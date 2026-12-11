@@ -95,6 +95,9 @@ function AnswerForm({
   const [edits, setEdits] = useState<RiskSheetDraft>({});
   const [errors, setErrors] = useState<Partial<Record<RiskSheetQuestion, string>>>({});
   const [failure, setFailure] = useState<string | null>(null);
+  const [refused, setRefused] = useState<{ question: RiskSheetQuestion; reason: string } | null>(
+    null
+  );
   const [saving, setSaving] = useState(false);
   const busy = saving || state.pending !== null;
   useHoldOpen(busy);
@@ -113,6 +116,20 @@ function AnswerForm({
   const change = (question: RiskSheetQuestion, value: DraftValue) => {
     setEdits((current) => ({ ...current, [question]: value }));
     setErrors((current) => without(current, question));
+    setRefused(null);
+  };
+
+  const accept = (suggestion: RiskSheetSuggestion) => {
+    // Once accepted, the saved answers hold the suggestion, which would then add nothing.
+    const before = saved;
+    const tried = draftWithSuggestion(edits, suggestion, before);
+    // Shown under the suggestion, whichever of its questions refused it.
+    setRefused(tried.refused && { question: suggestion.question, reason: tried.refused.reason });
+    if (tried.refused) return;
+    void settle(
+      () => state.accept(suggestion.id, { rethrow: true }),
+      () => setEdits((current) => draftWithSuggestion(current, suggestion, before).draft)
+    );
   };
 
   const fillLike = (kind: RiskSheetWorkKind) => {
@@ -225,6 +242,7 @@ function AnswerForm({
               saved[question] !== null &&
               !sameRiskSheetAnswer(merged[question], saved[question]);
             const offered = suggestions.filter((suggestion) => suggestion.question === question);
+            const note = refused?.question === question ? refused.reason : null;
             return (
               <RiskSheetField
                 key={question}
@@ -233,24 +251,31 @@ function AnswerForm({
                 disabled={busy}
                 error={errors[question]}
                 before={changed ? riskSheetAnswerText(question, saved[question] as never) : null}
-                aside={offered.map((suggestion) => (
-                  <SuggestionLine
-                    key={suggestion.id}
-                    suggestion={suggestion}
-                    saved={saved}
-                    pending={state.pending}
-                    disabled={busy}
-                    onAccept={() =>
-                      void settle(
-                        () => state.accept(suggestion.id, { rethrow: true }),
-                        () => setEdits((current) => draftWithSuggestion(current, suggestion))
-                      )
-                    }
-                    onDismiss={() =>
-                      void settle(() => state.dismiss(suggestion.id, { rethrow: true }))
-                    }
-                  />
-                ))}
+                aside={[
+                  note && (
+                    <p
+                      key="refused"
+                      className="mt-2 text-sm text-destructive"
+                      data-testid="risk-sheet-suggestion-refused"
+                      role="status"
+                    >
+                      {note}
+                    </p>
+                  ),
+                  ...offered.map((suggestion) => (
+                    <SuggestionLine
+                      key={suggestion.id}
+                      suggestion={suggestion}
+                      saved={saved}
+                      pending={state.pending}
+                      disabled={busy}
+                      onAccept={() => accept(suggestion)}
+                      onDismiss={() =>
+                        void settle(() => state.dismiss(suggestion.id, { rethrow: true }))
+                      }
+                    />
+                  )),
+                ]}
                 onChange={(value) => change(question, value)}
               />
             );

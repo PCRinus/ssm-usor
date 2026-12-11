@@ -8,6 +8,7 @@ import {
   notApplicableAnswer,
   physicalEfforts,
   type RiskSheetAnswers,
+  riskSheetAnswersSchema,
   riskSheetLongTextMaxLength,
   type RiskSheetQuestion,
   riskSheetQuestions,
@@ -403,18 +404,24 @@ function distinctBy<T>(values: readonly T[], key: (value: T) => string) {
   return [...kept.values()];
 }
 
+// What the question cannot hold: the answer it had stays, for the specialist to shorten by hand.
+const overflow = Symbol('overflow');
+type Overflow = typeof overflow;
+
+const joinedText = (values: readonly string[]) => {
+  const said = distinctBy(
+    values.filter((value) => !isNotApplicableAnswer(value)),
+    foldText
+  );
+  if (said.length === 0) return notApplicableAnswer;
+  return said.length === 1 ? said[0]! : distinctBy(said.flatMap(listParts), foldText).join(', ');
+};
+
 const joined =
   (max: number) =>
-  (values: readonly string[]): string | null => {
-    const said = distinctBy(
-      values.filter((value) => !isNotApplicableAnswer(value)),
-      foldText
-    );
-    if (said.length === 0) return notApplicableAnswer;
-    const text =
-      said.length === 1 ? said[0]! : distinctBy(said.flatMap(listParts), foldText).join(', ');
-    // Longer than the question takes, it is the specialist's to shorten.
-    return text.length <= max ? text : null;
+  (values: readonly string[]): string | Overflow => {
+    const text = joinedText(values);
+    return text.length <= max ? text : overflow;
   };
 
 // "Not measured" ranks above "below the limit": it is an unknown, never a measured safe level.
@@ -426,7 +433,7 @@ const conditionsRank = ['normal', 'particular', 'special'] as const;
 function mergedByName<T extends { name: string }>(
   max: number,
   merge: (kept: T, next: T) => T
-): (values: readonly (readonly T[])[]) => T[] | null {
+): (values: readonly (readonly T[])[]) => T[] | Overflow {
   return (values) => {
     const byName = new Map<string, T>();
     for (const item of values.flat()) {
@@ -434,14 +441,14 @@ function mergedByName<T extends { name: string }>(
       const kept = byName.get(key);
       byName.set(key, kept ? merge(kept, item) : item);
     }
-    return byName.size <= max ? [...byName.values()] : null;
+    return byName.size <= max ? [...byName.values()] : overflow;
   };
 }
 
 type Combiners = {
   [Question in RiskSheetQuestion]: (
     values: readonly NonNullable<RiskSheetAnswers[Question]>[]
-  ) => RiskSheetAnswers[Question];
+  ) => RiskSheetAnswers[Question] | Overflow;
 };
 
 const anyYes = (values: readonly boolean[]) => values.includes(true);
@@ -519,11 +526,6 @@ const combiners: Combiners = {
   remarks: longJoin,
 };
 
-export const combinedRiskSheetAnswer = <Question extends RiskSheetQuestion>(
-  question: Question,
-  values: readonly NonNullable<RiskSheetAnswers[Question]>[]
-): RiskSheetAnswers[Question] => combiners[question](values);
-
 /**
  * The answers of several sources together: a yes over a no, the heavier over the lighter, lists
  * and texts joined. A question one whole source leaves to the client stays the client's, unless
@@ -532,16 +534,20 @@ export const combinedRiskSheetAnswer = <Question extends RiskSheetQuestion>(
  *
  * With no whole source, `current` takes part as one more source that is not whole: an „În plus”
  * item alone adds to what the post already says, and replaces nothing (ADR 048).
+ *
+ * A question whose joined text or list it cannot hold is left out, so the post keeps its answer,
+ * and named in `tooLong`.
  */
-export function combineRiskSheetAnswers(
+export function combineRiskSheetSources(
   sources: readonly RiskSheetAnswerSource[],
   current?: RiskSheetAnswers
-): Partial<RiskSheetAnswers> {
+): { answers: Partial<RiskSheetAnswers>; tooLong: RiskSheetQuestion[] } {
   const all =
     current && !sources.some(({ whole }) => whole)
       ? [{ answers: current, whole: false }, ...sources]
       : sources;
   const combined: Partial<Record<RiskSheetQuestion, unknown>> = {};
+  const tooLong: RiskSheetQuestion[] = [];
   for (const question of riskSheetQuestions) {
     const values: unknown[] = [];
     let leftToClient = false;
@@ -557,10 +563,17 @@ export function combineRiskSheetAnswers(
     if (values.length === 0 && !leftToClient && !opened) continue;
     const answer =
       values.length === 0 ? null : (combiners[question] as (values: unknown[]) => unknown)(values);
-    combined[question] = leftToClient && answer !== true ? null : answer;
+    if (leftToClient && answer !== true) combined[question] = null;
+    else if (answer === overflow) tooLong.push(question);
+    else combined[question] = answer;
   }
-  return combined as Partial<RiskSheetAnswers>;
+  return { answers: combined as Partial<RiskSheetAnswers>, tooLong };
 }
+
+export const combineRiskSheetAnswers = (
+  sources: readonly RiskSheetAnswerSource[],
+  current?: RiskSheetAnswers
+) => combineRiskSheetSources(sources, current).answers;
 
 /** The questions no kind of work answers: only the client can, so a new choice never clears them. */
 export const riskSheetClientQuestions: readonly RiskSheetQuestion[] = riskSheetQuestions.filter(
@@ -580,15 +593,37 @@ const comparable = (value: unknown): unknown =>
 export const sameRiskSheetAnswer = (a: unknown, b: unknown) =>
   JSON.stringify(comparable(a)) === JSON.stringify(comparable(b));
 
+const sameItem = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+// A no that becomes a yes, or a list or text that keeps all it held, loses nothing the post says.
+function onlyAdds(question: RiskSheetQuestion, before: unknown, after: unknown) {
+  if (before === false) return after === true;
+  if (before === 'none') return typeof after === 'string' && after !== 'none';
+  if (typeof before === 'string' && typeof after === 'string' && isFreeText(question)) {
+    if (isNotApplicableAnswer(before)) return true;
+    const kept = new Set(partsOf(after).map(foldText));
+    return listParts(before).every((part) => kept.has(foldText(part)));
+  }
+  if (Array.isArray(before) && Array.isArray(after)) {
+    return before.every((item) => after.some((each) => sameItem(each, item)));
+  }
+  return false;
+}
+
 /**
  * What applying combined answers does to a post: `fills` answers what it leaves open, and
  * `changes` are the questions it already answers otherwise, which the specialist confirms one by
- * one. A question only the client answers is never cleared.
+ * one; `additions` are the changes that only add to what the post says. A question only the
+ * client answers is never cleared.
  */
 export function riskSheetWorkChanges(
   current: RiskSheetAnswers,
   combined: Partial<RiskSheetAnswers>
-): { fills: Partial<RiskSheetAnswers>; changes: RiskSheetQuestion[] } {
+): {
+  fills: Partial<RiskSheetAnswers>;
+  changes: RiskSheetQuestion[];
+  additions: RiskSheetQuestion[];
+} {
   const fills: Partial<Record<RiskSheetQuestion, unknown>> = {};
   const changes: RiskSheetQuestion[] = [];
   for (const question of riskSheetQuestions) {
@@ -603,5 +638,113 @@ export function riskSheetWorkChanges(
       changes.push(question);
     }
   }
-  return { fills: fills as Partial<RiskSheetAnswers>, changes };
+  const additions = changes.filter((question) =>
+    onlyAdds(question, current[question], combined[question])
+  );
+  return { fills: fills as Partial<RiskSheetAnswers>, changes, additions };
+}
+
+type Named = { name: string };
+
+const isNamedList = (value: unknown): value is Named[] =>
+  Array.isArray(value) && typeof value[0] === 'object';
+
+const namesOf = (value: unknown) =>
+  new Set(isNamedList(value) ? value.map((item) => foldText(item.name)) : []);
+
+const partsOf = (text: unknown) =>
+  typeof text === 'string' && !isNotApplicableAnswer(text) ? listParts(text) : [];
+
+// A choice is a string too; only a free text takes any words.
+const isFreeText = (question: RiskSheetQuestion) =>
+  riskSheetAnswersSchema.shape[question].safeParse('oricare cuvinte').success;
+
+/** What a suggestion adds beyond the answer saved when it was made: its own entry or text. */
+function suggestedAddition(
+  question: RiskSheetQuestion,
+  suggested: unknown,
+  saved: unknown
+): unknown {
+  if (isNamedList(suggested)) {
+    const known = namesOf(saved);
+    return suggested.filter((item) => !known.has(foldText(item.name)));
+  }
+  if (Array.isArray(suggested)) {
+    return suggested.filter((item) => !(Array.isArray(saved) && saved.includes(item)));
+  }
+  if (typeof suggested === 'string' && isFreeText(question)) {
+    const known = new Set(partsOf(saved).map(foldText));
+    if (known.size === 0) return suggested;
+    return listParts(suggested)
+      .filter((part) => !known.has(foldText(part)))
+      .join(', ');
+  }
+  return suggested;
+}
+
+function addedTo(question: RiskSheetQuestion, current: unknown, addition: unknown): unknown {
+  if (isNamedList(addition) || (Array.isArray(addition) && isNamedList(current))) {
+    const known = namesOf(current);
+    const items = (addition as Named[]).filter((item) => !known.has(foldText(item.name)));
+    return [...((current as Named[] | null) ?? []), ...items];
+  }
+  if (Array.isArray(addition)) {
+    return (combiners[question] as (values: unknown[]) => unknown)([current ?? [], addition]);
+  }
+  if (typeof addition === 'string' && isFreeText(question)) {
+    const parts = partsOf(current);
+    const known = new Set(parts.map(foldText));
+    const fresh = listParts(addition).filter((part) => !known.has(foldText(part)));
+    if (parts.length === 0) return addition;
+    return fresh.length === 0 ? current : [current, ...fresh].join(', ');
+  }
+  return current ?? addition;
+}
+
+export type RiskSheetAddition =
+  | { kind: 'added'; value: unknown }
+  | { kind: 'unchanged' }
+  | { kind: 'chosen_otherwise' }
+  | { kind: 'too_long'; limit: number; unit: 'characters' | 'items' };
+
+/**
+ * A suggestion accepted over an answer being edited: only what the suggestion itself adds joins
+ * the edited answer, which keeps everything else it holds. A single value set otherwise stays.
+ * Nothing is ever cleared: what the question cannot hold leaves the answer as it is.
+ * `unchanged` also covers a value the schema refuses for another reason than its length, which
+ * the save then names.
+ */
+export function riskSheetAnswerWithSuggestion(
+  question: RiskSheetQuestion,
+  current: unknown,
+  suggested: unknown,
+  saved: unknown
+): RiskSheetAddition {
+  if (suggested === null || suggested === undefined) return { kind: 'unchanged' };
+  const addition = suggestedAddition(question, suggested, saved);
+  if (Array.isArray(addition) ? addition.length === 0 : addition === '') {
+    return { kind: 'unchanged' };
+  }
+  const isList = Array.isArray(addition) || isFreeText(question);
+  if (
+    !isList &&
+    current !== null &&
+    current !== undefined &&
+    !sameRiskSheetAnswer(current, addition)
+  ) {
+    return { kind: 'chosen_otherwise' };
+  }
+  const value = addedTo(question, current, addition);
+  const checked = riskSheetAnswersSchema.shape[question].safeParse(value);
+  if (checked.success) return { kind: 'added', value };
+  const issue = checked.error.issues.find(
+    (each): each is typeof each & { maximum: number } => each.code === 'too_big'
+  );
+  return issue
+    ? {
+        kind: 'too_long',
+        limit: Number(issue.maximum),
+        unit: Array.isArray(value) ? 'items' : 'characters',
+      }
+    : { kind: 'unchanged' };
 }

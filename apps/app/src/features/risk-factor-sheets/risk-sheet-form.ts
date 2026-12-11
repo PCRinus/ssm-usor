@@ -1,8 +1,9 @@
 import {
-  combinedRiskSheetAnswer,
+  countOf,
   isRiskSheetQuestionAsked,
   type RiskSheetAnswers,
   riskSheetAnswersSchema,
+  riskSheetAnswerWithSuggestion,
   type RiskSheetQuestion,
   riskSheetQuestions,
   type RiskSheetSuggestion,
@@ -61,25 +62,51 @@ export function mergedAnswers(saved: RiskSheetAnswers, edits: RiskSheetDraft): R
 }
 
 /**
- * The draft once a suggestion is accepted: a question typed in keeps what was typed, with the
- * suggestion joined to it, since saving the dialog sends the draft over what the accepting saved.
+ * The draft once a suggestion is accepted, or why it is not: saving the dialog sends the draft
+ * over what accepting saved, so a question being edited takes only what the suggestion adds, and
+ * keeps every edit. `refused` names a question the suggestion cannot join without losing one.
  */
 export function draftWithSuggestion(
   edits: RiskSheetDraft,
-  suggestion: RiskSheetSuggestion
-): RiskSheetDraft {
-  const next: RiskSheetDraft = { ...edits };
+  suggestion: RiskSheetSuggestion,
+  saved: RiskSheetAnswers
+): { draft: RiskSheetDraft; refused: { question: RiskSheetQuestion; reason: string } | null } {
+  const draft: RiskSheetDraft = { ...edits };
   for (const [key, suggested] of Object.entries(suggestion.answers)) {
     const question = key as RiskSheetQuestion;
     if (!(question in edits)) continue;
     const typed = answerOf(question, edits[question]);
-    if (typed === null || Number.isNaN(typed) || suggested === null || suggested === undefined) {
-      delete next[question];
-      continue;
+    const outcome = riskSheetAnswerWithSuggestion(
+      question,
+      Number.isNaN(typed) ? null : typed,
+      suggested,
+      saved[question]
+    );
+    if (outcome.kind === 'too_long') {
+      const limit =
+        outcome.unit === 'items'
+          ? countOf(outcome.limit, 'rând', 'rânduri')
+          : countOf(outcome.limit, 'caracter', 'caractere');
+      return {
+        draft: edits,
+        refused: {
+          question,
+          reason: `Sugestia nu încape: răspunsul ar depăși ${limit}. Scurtează-l întâi, apoi adaug-o.`,
+        },
+      };
     }
-    next[question] = draftValue(combinedRiskSheetAnswer(question, [typed, suggested] as never));
+    if (outcome.kind === 'chosen_otherwise') {
+      return {
+        draft: edits,
+        refused: {
+          question,
+          reason: 'Ai ales deja alt răspuns. Schimbă-l tu dacă sugestia e cea potrivită.',
+        },
+      };
+    }
+    if (outcome.kind === 'added') draft[question] = draftValue(outcome.value);
   }
-  return next;
+  return { draft, refused: null };
 }
 
 export const draftFor = (saved: RiskSheetAnswers, edits: RiskSheetDraft): RiskSheetDraft => ({

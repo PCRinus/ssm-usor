@@ -2,7 +2,9 @@ import {
   combineRiskSheetAnswers,
   emptyRiskSheetAnswers,
   type RiskSheetAnswers,
+  riskSheetLongTextMaxLength,
   type RiskSheetResponse,
+  riskSheetShortTextMaxLength,
   type RiskSheetSuggestion,
   riskSheetWorkKindAnswers,
   riskSheetWorkSources,
@@ -171,6 +173,16 @@ const mount = (path = sellerPage) => mountApp(authFixture(makeSession()).client,
 
 installFetchMock();
 
+const tickedRows = (changes: HTMLElement) =>
+  Object.fromEntries(
+    within(changes)
+      .getAllByRole('checkbox')
+      .map((box) => [
+        box.getAttribute('aria-label')!.replace('Schimbă: ', ''),
+        box.getAttribute('aria-checked') === 'true',
+      ])
+  );
+
 describe("a post's risk-factor sheet", () => {
   it('starts from the kinds of work ticked, shows the answers, and saves them with what the client is asked', async () => {
     mockSheetApi(sheetOf(emptyRiskSheetAnswers, { started: false }));
@@ -301,7 +313,7 @@ describe("a post's risk-factor sheet", () => {
     expect(bodiesOf(sheetPath, 'PATCH')[0]).toMatchObject({ foodSector: true });
   });
 
-  it('lists the answers a new choice changes, unticked, and changes only those ticked', async () => {
+  it('ticks the rows that only add, leaves those that replace unticked, and changes only those ticked', async () => {
     mockSheetApi(sheetOf(answered(officeAnswers)));
     mount();
     const user = userEvent.setup();
@@ -311,22 +323,26 @@ describe("a post's risk-factor sheet", () => {
     await user.click(byId('risk-sheet-kind-office'));
     await user.click(byId('risk-sheet-kind-retail'));
     const changes = within(dialog).getByTestId('risk-sheet-work-changes');
-    expect(changes.textContent).toContain('Postul are deja alt răspuns la');
-    expect(
-      within(changes)
-        .getAllByRole('checkbox')
-        .map((box) => box.getAttribute('aria-checked'))
-    ).not.toContain('true');
+    expect(changes.textContent).toContain('Sunt bifate cele care doar adaugă');
+    expect(tickedRows(changes)).toMatchObject({
+      'Operațiuni executate': true,
+      'Poziția de lucru': false,
+      'Efort fizic': false,
+    });
+    await user.click(
+      within(changes).getByRole('checkbox', { name: 'Schimbă: Operațiuni executate' })
+    );
     await user.click(within(changes).getByRole('checkbox', { name: 'Schimbă: Poziția de lucru' }));
     await user.click(within(dialog).getByTestId('risk-sheet-work-apply'));
 
     await waitFor(() => expect(bodiesOf(sheetPath, 'PATCH')).toHaveLength(1));
     const [body] = bodiesOf(sheetPath, 'PATCH') as Record<string, unknown>[];
     expect(body).not.toHaveProperty('physicalEffort');
+    expect(body).not.toHaveProperty('operations');
     expect(body).toMatchObject({ posture: 'mixed' });
   });
 
-  it('adds what an „În plus” item alone brings to the answers the post has, once a row is ticked', async () => {
+  it('adds what an „În plus” item alone brings to the answers the post has, every row ticked', async () => {
     mockSheetApi(sheetOf(answered(officeAnswers)));
     mount();
     const user = userEvent.setup();
@@ -335,23 +351,19 @@ describe("a post's risk-factor sheet", () => {
     const dialog = await screen.findByTestId('risk-sheet-work-dialog');
     await user.click(byId('risk-sheet-extra-company_vehicle'));
     const changes = within(dialog).getByTestId('risk-sheet-work-changes');
-    expect(
-      within(changes).queryByRole('checkbox', { name: 'Schimbă: Poziția de lucru' })
-    ).toBeNull();
-    const apply = within(dialog).getByTestId<HTMLButtonElement>('risk-sheet-work-apply');
-    expect(apply.disabled).toBe(true);
-    await user.click(
-      within(changes).getByRole('checkbox', { name: 'Schimbă: Operațiuni executate' })
-    );
-    await user.click(apply);
+    expect(Object.values(tickedRows(changes))).not.toContain(false);
+    expect(tickedRows(changes)).not.toHaveProperty('Poziția de lucru');
+    await user.click(within(dialog).getByTestId('risk-sheet-work-apply'));
 
     await waitFor(() => expect(bodiesOf(sheetPath, 'PATCH')).toHaveLength(1));
-    expect(bodiesOf(sheetPath, 'PATCH')).toEqual([
-      { operations: `${officeAnswers.operations}, deplasări cu mașina firmei` },
-    ]);
+    expect(bodiesOf(sheetPath, 'PATCH')[0]).toMatchObject({
+      drivesCompanyVehicle: true,
+      operations: `${officeAnswers.operations}, deplasări cu mașina firmei`,
+    });
+    expect(bodiesOf(sheetPath, 'PATCH')[0]).not.toHaveProperty('posture');
   });
 
-  it('fills a follow-up only once the answer that opens it is ticked', async () => {
+  it('fills a follow-up only while the answer that opens it is ticked', async () => {
     mockSheetApi(sheetOf(answered(officeAnswers)));
     mount();
     const user = userEvent.setup();
@@ -360,8 +372,13 @@ describe("a post's risk-factor sheet", () => {
     const dialog = await screen.findByTestId('risk-sheet-work-dialog');
     await user.click(byId('risk-sheet-extra-field_work'));
     const changes = within(dialog).getByTestId('risk-sheet-work-changes');
-    await user.click(within(changes).getByRole('checkbox', { name: /^Schimbă: Deplasări/ }));
-    await user.click(within(dialog).getByTestId('risk-sheet-work-apply'));
+    expect(tickedRows(changes)).toEqual({ 'Deplasări pe teren': true });
+    const trips = within(changes).getByRole('checkbox', { name: /^Schimbă: Deplasări/ });
+    const apply = within(dialog).getByTestId<HTMLButtonElement>('risk-sheet-work-apply');
+    await user.click(trips);
+    expect(apply.disabled).toBe(true);
+    await user.click(trips);
+    await user.click(apply);
 
     await waitFor(() => expect(bodiesOf(sheetPath, 'PATCH')).toHaveLength(1));
     expect(bodiesOf(sheetPath, 'PATCH')).toEqual([
@@ -370,6 +387,27 @@ describe("a post's risk-factor sheet", () => {
         fieldTripsDescription: 'lucrări sau întâlniri la sediul clienților',
       },
     ]);
+  });
+
+  it('keeps an answer the addition would make too long, and says so', async () => {
+    const operations = 'x'.repeat(riskSheetLongTextMaxLength - 5);
+    mockSheetApi(sheetOf(answered({ ...officeAnswers, operations })));
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('risk-sheet-refill'));
+    const dialog = await screen.findByTestId('risk-sheet-work-dialog');
+    await user.click(byId('risk-sheet-extra-company_vehicle'));
+    expect(within(dialog).getByTestId('risk-sheet-work-too-long').textContent).toContain(
+      'Nu încape: Operațiuni executate.'
+    );
+    expect(tickedRows(within(dialog).getByTestId('risk-sheet-work-changes'))).not.toHaveProperty(
+      'Operațiuni executate'
+    );
+    await user.click(within(dialog).getByTestId('risk-sheet-work-apply'));
+
+    await waitFor(() => expect(bodiesOf(sheetPath, 'PATCH')).toHaveLength(1));
+    expect(bodiesOf(sheetPath, 'PATCH')[0]).not.toHaveProperty('operations');
   });
 
   it('refreshes the suggestions once the post itself is saved', async () => {
@@ -493,6 +531,174 @@ describe("a post's risk-factor sheet", () => {
         { collectiveProtection: 'hotă, geam de protecție' },
       ])
     );
+  });
+
+  const offer = (
+    id: string,
+    question: RiskSheetSuggestion['question'],
+    answers: RiskSheetSuggestion['answers']
+  ): RiskSheetSuggestion => ({
+    id,
+    question,
+    basis: 'risk_factors',
+    answers,
+    evidence: ['Din fișa de evaluare'],
+  });
+  const agent = (name: string) => ({
+    name,
+    exposure: 'not_measured' as const,
+    veryDangerous: false,
+    carcinogenic: false,
+    absorbedThroughSkin: false,
+  });
+
+  const openClientDialog = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByTestId('risk-sheet-answer-missing'));
+    return screen.findByTestId('risk-sheet-client-dialog');
+  };
+  const acceptIn = async (
+    user: ReturnType<typeof userEvent.setup>,
+    dialog: HTMLElement,
+    word: string
+  ) => {
+    const line = within(dialog)
+      .getAllByTestId('risk-sheet-suggestion')
+      .find((item) => item.textContent?.includes(word))!;
+    const button = within(line).getByTestId<HTMLButtonElement>('risk-sheet-suggestion-accept');
+    await waitFor(() => expect(button.disabled).toBe(false));
+    await user.click(button);
+  };
+
+  it('adds only its own agent to a list being edited, every edit kept', async () => {
+    const petrol = agent('benzină');
+    const glue = agent('adezivi');
+    const first = offer('1111111111111111', 'chemicalAgents', { chemicalAgents: [petrol] });
+    const second = offer('2222222222222222', 'chemicalAgents', {
+      chemicalAgents: [petrol, glue],
+    });
+    mockSheetApi(
+      sheetOf(answered({ ...officeAnswers, chemicalAgents: null }), {
+        suggestions: [first, second],
+      })
+    );
+    mount();
+    const user = userEvent.setup();
+    const dialog = await openClientDialog(user);
+
+    await acceptIn(user, dialog, 'benzinăDin');
+    await waitFor(() =>
+      expect(requestsTo(`${sheetPath}/suggestions/${first.id}/accept`, 'POST')).toHaveLength(1)
+    );
+    await user.selectOptions(
+      await within(dialog).findByTestId('risk-sheet-chemicalAgents-exposure'),
+      'below_limit'
+    );
+    await acceptIn(user, dialog, 'adezivi');
+    await waitFor(() =>
+      expect(
+        within(dialog)
+          .getAllByTestId<HTMLInputElement>('risk-sheet-chemicalAgents-name')
+          .map((input) => input.value)
+      ).toEqual(['benzină', 'adezivi'])
+    );
+    expect(
+      within(dialog).getAllByTestId<HTMLSelectElement>('risk-sheet-chemicalAgents-exposure')[0]!
+        .value
+    ).toBe('below_limit');
+    await user.click(within(dialog).getByTestId('risk-sheet-dialog-save'));
+
+    await waitFor(() =>
+      expect(bodiesOf(sheetPath, 'PATCH')).toEqual([
+        expect.objectContaining({
+          chemicalAgents: [{ ...petrol, exposure: 'below_limit' }, glue],
+        }),
+      ])
+    );
+  });
+
+  it('adds only its own box and its own part, leaving what was unticked or deleted out', async () => {
+    const shock = offer('3333333333333333', 'risks', { risks: ['electrocution', 'burn'] });
+    const cut = offer('4444444444444444', 'risks', { risks: ['cut'] });
+    const hits = offer('5555555555555555', 'otherRisks', { otherRisks: 'lovire, tăiere' });
+    const burns = offer('6666666666666666', 'otherRisks', { otherRisks: 'arsuri' });
+    mockSheetApi(
+      sheetOf(answered({ ...officeAnswers, risks: null, otherRisks: null }), {
+        suggestions: [shock, cut, hits, burns],
+      })
+    );
+    mount();
+    const user = userEvent.setup();
+    const dialog = await openClientDialog(user);
+
+    await acceptIn(user, dialog, 'electrocutare');
+    await waitFor(() =>
+      expect(requestsTo(`${sheetPath}/suggestions/${shock.id}/accept`, 'POST')).toHaveLength(1)
+    );
+    await user.click(await within(dialog).findByTestId('risk-sheet-risks-electrocution'));
+    await acceptIn(user, dialog, 'lovire');
+    await waitFor(() =>
+      expect(requestsTo(`${sheetPath}/suggestions/${hits.id}/accept`, 'POST')).toHaveLength(1)
+    );
+    const text = within(dialog).getByTestId<HTMLTextAreaElement>('risk-sheet-otherRisks');
+    await user.clear(text);
+    await user.type(text, 'lovire');
+    await acceptIn(user, dialog, 'risc de tăiereDin');
+    await waitFor(() =>
+      expect(requestsTo(`${sheetPath}/suggestions/${cut.id}/accept`, 'POST')).toHaveLength(1)
+    );
+    await acceptIn(user, dialog, 'arsuri');
+    await waitFor(() => expect(text.value).toBe('lovire, arsuri'));
+    await user.click(within(dialog).getByTestId('risk-sheet-dialog-save'));
+
+    await waitFor(() =>
+      expect(bodiesOf(sheetPath, 'PATCH')).toEqual([
+        expect.objectContaining({ risks: ['cut', 'burn'], otherRisks: 'lovire, arsuri' }),
+      ])
+    );
+  });
+
+  it('refuses a suggestion that would make the text too long, keeping the text', async () => {
+    const burns = offer('7777777777777777', 'otherRisks', { otherRisks: 'arsuri, tăiere' });
+    mockSheetApi(
+      sheetOf(answered({ ...officeAnswers, otherRisks: null }), { suggestions: [burns] })
+    );
+    mount();
+    const user = userEvent.setup();
+    const dialog = await openClientDialog(user);
+
+    const text = within(dialog).getByTestId<HTMLTextAreaElement>('risk-sheet-otherRisks');
+    const long = 'a'.repeat(riskSheetShortTextMaxLength - 5);
+    await user.click(text);
+    await user.paste(long);
+    await acceptIn(user, dialog, 'arsuri');
+
+    expect(within(dialog).getByTestId('risk-sheet-suggestion-refused').textContent).toBe(
+      `Sugestia nu încape: răspunsul ar depăși ${riskSheetShortTextMaxLength} de caractere. Scurtează-l întâi, apoi adaug-o.`
+    );
+    expect(text.value).toBe(long);
+    expect(requestsTo(`${sheetPath}/suggestions/${burns.id}/accept`, 'POST')).toEqual([]);
+    expect(within(dialog).getByTestId('risk-sheet-suggestion-accept')).toBeTruthy();
+  });
+
+  it('refuses a suggestion for a choice already made otherwise', async () => {
+    const heat = offer('8888888888888888', 'microclimate', { microclimate: 'heat' });
+    mockSheetApi(
+      sheetOf(answered({ ...officeAnswers, microclimate: null }), { suggestions: [heat] })
+    );
+    mount();
+    const user = userEvent.setup();
+    const dialog = await openClientDialog(user);
+
+    await user.click(within(dialog).getByTestId('risk-sheet-microclimate-cold'));
+    await user.click(within(dialog).getByTestId('risk-sheet-suggestion-accept'));
+
+    expect(within(dialog).getByTestId('risk-sheet-suggestion-refused').textContent).toBe(
+      'Ai ales deja alt răspuns. Schimbă-l tu dacă sugestia e cea potrivită.'
+    );
+    expect(
+      within(dialog).getByTestId<HTMLInputElement>('risk-sheet-microclimate-cold').checked
+    ).toBe(true);
+    expect(requestsTo(`${sheetPath}/suggestions/${heat.id}/accept`, 'POST')).toEqual([]);
   });
 
   it('opens a follow-up in the dialog once its question is answered yes', async () => {

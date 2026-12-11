@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   combineRiskSheetAnswers,
+  combineRiskSheetSources,
+  riskSheetAnswerWithSuggestion,
   riskSheetClientQuestions,
   riskSheetLoadPreset,
   riskSheetWorkChanges,
@@ -18,6 +20,7 @@ import {
   notApplicableAnswer,
   type RiskSheetAnswers,
   riskSheetAnswersSchema,
+  riskSheetLongTextMaxLength,
   type RiskSheetQuestion,
   settledRiskSheetAnswers,
   unansweredRiskSheetQuestions,
@@ -221,14 +224,28 @@ describe('combineRiskSheetAnswers', () => {
     );
   });
 
-  it('leaves a joined text the question cannot hold to the specialist', () => {
+  it('leaves out a joined text the question cannot hold, and names it', () => {
     const long = 'a'.repeat(200);
     expect(
-      combineRiskSheetAnswers([
+      combineRiskSheetSources([
         { answers: { otherRisks: long }, whole: false },
         { answers: { otherRisks: `b${long}` }, whole: false },
       ])
-    ).toEqual({ otherRisks: null });
+    ).toEqual({ answers: {}, tooLong: ['otherRisks'] });
+  });
+
+  it('keeps the post’s text when an extra would make it too long, offering no change', () => {
+    const post = answersOf({
+      ...combined(['office']),
+      operations: 'x'.repeat(riskSheetLongTextMaxLength - 5),
+    });
+    const { answers, tooLong } = combineRiskSheetSources(
+      riskSheetWorkSources({ extras: ['company_vehicle'] }),
+      post
+    );
+    expect(tooLong).toEqual(['operations']);
+    expect(answers).not.toHaveProperty('operations');
+    expect(riskSheetWorkChanges(post, answers).changes).not.toContain('operations');
   });
 
   it('prints „nu este cazul” only when every source says so', () => {
@@ -280,7 +297,8 @@ describe('combineRiskSheetAnswers', () => {
       riskSheetWorkSources({ extras: ['company_vehicle'] }),
       office
     );
-    const { fills, changes } = riskSheetWorkChanges(office, withCar);
+    const { fills, changes, additions } = riskSheetWorkChanges(office, withCar);
+    expect(additions).toEqual(changes);
     expect(withCar).toMatchObject({
       drivesCompanyVehicle: true,
       licenceCategory: null,
@@ -376,5 +394,118 @@ describe('riskSheetWorkChanges', () => {
       { bodyZones: ['cervical', 'shoulder', 'wrist'], operations: 'x' }
     );
     expect(changes).toEqual([]);
+  });
+});
+
+describe('which changes only add', () => {
+  const office = answersOf(combined(['office']));
+
+  it('takes a no turned yes and a list or text that keeps all it held', () => {
+    const { changes, additions } = riskSheetWorkChanges(office, {
+      drivesCompanyVehicle: true,
+      operations: `${office.operations}, deplasări`,
+      workSettings: ['in_motion', 'on_ground'],
+      physicalEffort: 'medium',
+      otherWorkSettings: 'în aer liber',
+    });
+    expect(changes).toEqual([
+      'drivesCompanyVehicle',
+      'operations',
+      'workSettings',
+      'otherWorkSettings',
+      'physicalEffort',
+    ]);
+    expect(additions).toEqual(['drivesCompanyVehicle', 'operations', 'workSettings']);
+  });
+
+  it('takes „nu este cazul” or no exposure given way to an answer', () => {
+    const quiet = answersOf({ ...office, carcinogens: notApplicableAnswer, noise: 'none' });
+    expect(
+      riskSheetWorkChanges(quiet, { carcinogens: 'gaze de eșapament', noise: 'not_measured' })
+        .additions
+    ).toEqual(['carcinogens', 'noise']);
+  });
+
+  it('leaves out an agent that changes, though its name stays', () => {
+    const petrol = {
+      name: 'benzină',
+      exposure: 'not_measured' as const,
+      veryDangerous: false,
+      carcinogenic: true,
+      absorbedThroughSkin: false,
+    };
+    const post = answersOf({ ...office, chemicalAgents: [petrol] });
+    expect(
+      riskSheetWorkChanges(post, {
+        chemicalAgents: [{ ...petrol, exposure: 'above_limit' }],
+      }).additions
+    ).toEqual([]);
+  });
+});
+
+describe('riskSheetAnswerWithSuggestion', () => {
+  const agent = (name: string, carcinogenic = false) => ({
+    name,
+    exposure: 'not_measured' as const,
+    veryDangerous: false,
+    carcinogenic,
+    absorbedThroughSkin: false,
+  });
+  const petrol = agent('benzină', true);
+  const glue = agent('adezivi');
+
+  it('adds only its own entry to an edited list, which keeps every edit', () => {
+    const edited = [{ ...petrol, exposure: 'below_limit' as const, carcinogenic: false }];
+    expect(
+      riskSheetAnswerWithSuggestion('chemicalAgents', edited, [petrol, glue], [petrol])
+    ).toEqual({ kind: 'added', value: [...edited, glue] });
+  });
+
+  it('adds only its own part to an edited text, a removed part staying removed', () => {
+    expect(
+      riskSheetAnswerWithSuggestion(
+        'otherRisks',
+        'lovire',
+        'lovire, tăiere, arsuri',
+        'lovire, tăiere'
+      )
+    ).toEqual({ kind: 'added', value: 'lovire, arsuri' });
+  });
+
+  it('adds a box to the boxes ticked, a box unticked staying unticked', () => {
+    expect(
+      riskSheetAnswerWithSuggestion(
+        'risks',
+        ['burn'],
+        ['electrocution', 'burn', 'cut'],
+        ['electrocution', 'burn']
+      )
+    ).toEqual({ kind: 'added', value: ['cut', 'burn'] });
+  });
+
+  it('keeps a single value chosen otherwise', () => {
+    expect(riskSheetAnswerWithSuggestion('microclimate', 'cold', 'heat', null)).toEqual({
+      kind: 'chosen_otherwise',
+    });
+    expect(riskSheetAnswerWithSuggestion('microclimate', null, 'heat', null)).toEqual({
+      kind: 'added',
+      value: 'heat',
+    });
+  });
+
+  it('never clears a text it cannot join, and says how long it may be', () => {
+    const typed = 'x'.repeat(280);
+    expect(
+      riskSheetAnswerWithSuggestion('otherRisks', typed, 'lovire de obiecte în cădere', null)
+    ).toEqual({ kind: 'too_long', limit: 300, unit: 'characters' });
+  });
+
+  it('never clears a list it cannot add to', () => {
+    const full = Array.from({ length: 30 }, (_, index) => agent(`agent ${index}`));
+    expect(riskSheetAnswerWithSuggestion('chemicalAgents', full, [glue], [])).toEqual({
+      kind: 'too_long',
+      limit: 30,
+      unit: 'items',
+    });
   });
 });

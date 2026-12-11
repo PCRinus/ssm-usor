@@ -180,7 +180,7 @@ Cele mai multe posturi seamănă: un birou, un magazin, un depozit, un șofer. D
 
 **Vezi răspunsurile** îți arată, grup cu grup, ce s-ar completa, și ce rămâne de întrebat clientul. **Folosește răspunsurile** le salvează. Răspunsurile gata făcute sunt ale tale de îndată ce le folosești: le verifici și le schimbi ca pe oricare altele.
 
-Mai târziu, **Completează din nou…** deschide aceeași alegere, fără nimic bifat. Dacă postul are deja alt răspuns la unele întrebări, vezi întrebările acelea cu răspunsul de acum și cu cel nou, nebifate; bifezi doar ce vrei să schimbi, iar restul rămâne cum e. Ce postul nu avea încă se completează fără să te mai întrebe. La fel se întâmplă când copiezi răspunsurile altui post.
+Mai târziu, **Completează din nou…** deschide aceeași alegere, fără nimic bifat. Dacă postul are deja alt răspuns la unele întrebări, vezi întrebările acelea cu răspunsul de acum și cu cel nou. Sunt bifate cele care doar adaugă la ce are postul: o listă sau un text care păstrează tot ce aveau și primesc ceva în plus, un „nu” care devine „da”, „nu este cazul” care lasă locul unui răspuns. Cele care ar scoate sau ar înlocui ceva rămân nebifate; le bifezi doar dacă vrei să le schimbi, iar ce rămâne nebifat nu se schimbă. Ce postul nu avea încă se completează fără să te mai întrebe. La fel se întâmplă când copiezi răspunsurile altui post.
 
 **Răspunde la toate întrebările** lasă alegerea deoparte și îți arată grupurile goale, ca să răspunzi tu la fiecare.
 
@@ -190,10 +190,10 @@ Când bifezi mai multe, răspunsurile lor se pun împreună, întrebare cu într
 
 - un „da” trece înaintea unui „nu”: un birou cu **Conduce mașina firmei** conduce mașina firmei;
 - cel mai greu trece înaintea celui mai ușor: efortul mediu al vânzării înaintea efortului mic al biroului, condițiile deosebite înaintea celor normale, zgomotul fără determinări înaintea lipsei zgomotului;
-- listele și textele se adună, fiecare lucru o singură dată și în ordinea din fișă, oricare ar fi ordinea în care ai bifat, iar „nu este cazul” lasă locul unui răspuns adevărat;
+- listele și textele se adună, fiecare lucru o singură dată și în ordinea din fișă, oricare ar fi ordinea în care ai bifat, iar „nu este cazul” lasă locul unui răspuns adevărat. Dacă textul sau lista adunată ar trece de lungimea pe care o primește întrebarea, răspunsul de acum al postului rămâne cum e, iar dialogul îți spune ce nu încape, ca să-l scurtezi tu;
 - lucrul așezat și lucrul în picioare dau poziția **mixtă**;
 - un microclimat care diferă de la un fel de muncă la altul rămâne de stabilit de tine;
-- ce un fel de muncă lasă clientului rămâne al clientului, chiar dacă alt fel de muncă ar spune „nu”: un post de birou care lucrează și pe șantier nu primește „nu este cazul” la noxele cancerigene ale biroului, pentru că pe șantier poate fi praf de siliciu. Un „da” rămâne „da”.
+- ce un fel de muncă lasă clientului rămâne al clientului, chiar dacă alt fel de muncă ar spune „nu”: un post de birou care lucrează și pe șantier nu primește „nu este cazul” la noxele cancerigene ale biroului, pentru că pe șantier poate fi praf de cuarț (silice cristalină). Un „da” rămâne „da”.
 
 Un lucru din **În plus** bifat singur doar adaugă la ce are deja postul: **Conduce mașina firmei** adaugă deplasările cu mașina și riscul de accident de circulație la răspunsurile de acum, fără să schimbe restul fișei.
 
@@ -215,6 +215,8 @@ Aplicația citește datele postului și îți propune răspunsuri, fiecare cu lo
 - din substanțele periculoase ale clientului, agenții chimici. Substanțele sunt ale clientului, nu ale unui post, așa că verifică dacă se folosesc pe postul acesta.
 
 O sugestie stă în rândul grupului ei. **Adaugă** o pune în răspunsuri, **Nu se aplică** o lasă deoparte, iar aplicația ține minte că ai lăsat-o; o propune din nou doar dacă se schimbă textul din care vine. Nimic nu se salvează până nu alegi **Adaugă**.
+
+Când adaugi o sugestie la un răspuns pe care tocmai îl schimbi, ea adaugă doar ce aduce nou, iar schimbările tale rămân: o parte ștearsă din text, o căsuță debifată sau un agent modificat rămân așa. Dacă sugestia nu încape în răspuns, sau propune altceva decât ai ales deja (căldură, când ai ales frig), nu se adaugă: dialogul îți spune de ce, iar sugestia rămâne propusă.
 
 ## Organizarea muncii
 

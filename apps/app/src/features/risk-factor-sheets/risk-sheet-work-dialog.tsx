@@ -1,5 +1,5 @@
 import {
-  combineRiskSheetAnswers,
+  combineRiskSheetSources,
   countOf,
   isRiskSheetQuestionAsked,
   type RiskSheetAnswers,
@@ -199,7 +199,7 @@ function WorkForm({
   const { request, key, ready } = useApi();
   const posts = useCopyablePosts(clientId, jobPositionId);
   const [choice, setChoice] = useState(initial);
-  const [ticked, setTicked] = useState<RiskSheetQuestion[]>([]);
+  const [overrides, setOverrides] = useState<Partial<Record<RiskSheetQuestion, boolean>>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   useHoldOpen(saving);
@@ -226,10 +226,12 @@ function WorkForm({
       sheet.data ? [{ answers: sheet.data.riskSheet.answers, whole: true }] : []
     ),
   ];
-  const combined = combineRiskSheetAnswers(sources, current);
-  const { fills, changes } = riskSheetWorkChanges(current, combined);
-  // Every row changes an answer the post already has, so nothing is changed until it is ticked.
-  const chosen = changes.filter((question) => ticked.includes(question));
+  const { answers: combined, tooLong } = combineRiskSheetSources(sources, current);
+  const { fills, changes, additions } = riskSheetWorkChanges(current, combined);
+  // A row that only adds loses nothing the post has; one that removes or replaces waits for a tick.
+  const ticked = (question: RiskSheetQuestion) =>
+    overrides[question] ?? additions.includes(question);
+  const chosen = changes.filter(ticked);
   const proposed = {
     ...current,
     ...fills,
@@ -286,7 +288,7 @@ function WorkForm({
           described={false}
           onChange={(next) => {
             setChoice(next);
-            setTicked([]);
+            setOverrides({});
           }}
         />
         <div className="grid content-start gap-4" aria-live="polite">
@@ -318,10 +320,13 @@ function WorkForm({
               changes={changes}
               ticked={ticked}
               disabled={saving}
-              onTick={(question, on) => setTicked(toggled(ticked, question, on))}
+              onTick={(question, on) => setOverrides({ ...overrides, [question]: on })}
             />
           ) : (
             <Preview answers={after} />
+          )}
+          {!isChoiceEmpty(choice) && !loading && unloaded.length === 0 && tooLong.length > 0 && (
+            <TooLong questions={tooLong} />
           )}
           {!isChoiceEmpty(choice) && !loading && leftForClient.length > 0 && (
             <p className="text-sm" data-testid="risk-sheet-work-client">
@@ -377,6 +382,17 @@ function Preview({ answers }: { answers: RiskSheetAnswers }) {
   );
 }
 
+function TooLong({ questions }: { questions: readonly RiskSheetQuestion[] }) {
+  const labels = joinedWithAnd(questions.map((question) => riskSheetQuestionInfo[question].label));
+  return (
+    <p className="text-sm" data-testid="risk-sheet-work-too-long">
+      {questions.length === 1
+        ? `Nu încape: ${labels}. Ce s-ar adăuga ar depăși lungimea permisă, așa că răspunsul rămâne cum e; scurtează-l de mână ca să încapă și restul.`
+        : `Nu încap: ${labels}. Ce s-ar adăuga ar depăși lungimea permisă, așa că răspunsurile rămân cum sunt; scurtează-le de mână ca să încapă și restul.`}
+    </p>
+  );
+}
+
 function ChangeList({
   current,
   combined,
@@ -388,7 +404,7 @@ function ChangeList({
   current: RiskSheetAnswers;
   combined: Partial<RiskSheetAnswers>;
   changes: readonly RiskSheetQuestion[];
-  ticked: readonly RiskSheetQuestion[];
+  ticked: (question: RiskSheetQuestion) => boolean;
   disabled: boolean;
   onTick: (question: RiskSheetQuestion, on: boolean) => void;
 }) {
@@ -399,8 +415,9 @@ function ChangeList({
   return (
     <div className="grid gap-3" data-testid="risk-sheet-work-changes">
       <p className="text-sm font-medium">
-        Postul are deja alt răspuns la {countOf(changes.length, 'întrebare', 'întrebări')}. Bifează
-        ce schimbi; restul rămâne cum e.
+        Postul are deja alt răspuns la {countOf(changes.length, 'întrebare', 'întrebări')}. Sunt
+        bifate cele care doar adaugă; bifează și ce vrei să înlocuiești. Ce rămâne nebifat nu se
+        schimbă.
       </p>
       <div className="-mx-1 overflow-x-auto">
         <table className="w-full text-sm">
@@ -430,7 +447,7 @@ function ChangeList({
                     <Checkbox
                       id={id}
                       aria-label={`Schimbă: ${label}`}
-                      checked={ticked.includes(question)}
+                      checked={ticked(question)}
                       disabled={disabled}
                       onCheckedChange={(checked) => onTick(question, checked === true)}
                     />
