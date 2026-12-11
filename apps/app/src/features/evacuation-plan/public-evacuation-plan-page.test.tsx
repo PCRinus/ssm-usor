@@ -22,20 +22,30 @@ afterEach(() => {
 });
 
 describe('public evacuation plan route and page', () => {
-  it('renders /plan-de-evacuare without authentication or API calls', async () => {
+  it('renders /plan-de-evacuare with unified top bar, Start dialog on clean visit, and zero API calls', async () => {
     const runtime = mountApp(authFixture().client, '/plan-de-evacuare');
 
     const page = await screen.findByTestId('public-evacuation-plan-page');
     expect(runtime.router.state.location.pathname).toBe('/plan-de-evacuare');
     await waitFor(() => expect(document.title).toBe('Generator plan de evacuare — SSM Ușor'));
 
+    expect(page.querySelectorAll('header')).toHaveLength(1);
+    expect(screen.getByTestId('evacuation-start-dialog')).toBeTruthy();
+    expect(screen.getByText('Cum începi planul de evacuare?')).toBeTruthy();
+
+    const user = userEvent.setup();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByTestId('evacuation-start-dialog')).toBeNull());
+
     const brandLink = screen.getByTestId('evacuation-plan-brand-link');
     expect(brandLink.getAttribute('href')).toBe('https://ssmusor.ro/plan-de-evacuare/');
     expect(screen.getByRole('heading', { name: 'Plan de evacuare gratuit' })).toBeTruthy();
 
-    const promoLink = screen.getByTestId('evacuation-plan-promo-link');
-    expect(promoLink.getAttribute('href')).toBe('https://ssmusor.ro/');
-    expect(promoLink.textContent).toContain('Administrezi Documentație SU? Vezi SSM Ușor');
+    const aboutLink = screen.getByTestId('evacuation-plan-about-link');
+    expect(aboutLink.getAttribute('href')).toBe('https://ssmusor.ro/');
+    expect(aboutLink.textContent).toBe('Ce este SSM Ușor?');
+    expect(screen.queryByTestId('evacuation-plan-promo-link')).toBeNull();
+    expect(page.textContent).not.toContain('Resetează planul');
     expect(page.textContent).not.toContain('Salvează la un client');
     expect(page.textContent).not.toMatch(/\.json/i);
 
@@ -70,13 +80,14 @@ describe('public evacuation plan route and page', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('loads a valid saved draft from localStorage on mount', () => {
+  it('skips the Start dialog and loads the saved draft on returning visits', () => {
     const saved = createStarterPlan('birou_parter');
     saved.meta.companyName = 'S.C. ATELIER NORD S.R.L.';
     window.localStorage.setItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY, JSON.stringify(saved));
 
     render(<PublicEvacuationPlanPage />);
 
+    expect(screen.queryByTestId('evacuation-start-dialog')).toBeNull();
     const companyInput = screen.getByLabelText('Denumire firmă / obiectiv') as HTMLInputElement;
     expect(companyInput.value).toBe('S.C. ATELIER NORD S.R.L.');
   });
@@ -84,35 +95,46 @@ describe('public evacuation plan route and page', () => {
   it.each([
     ['corrupted JSON', '{not-valid-json'],
     ['schema-invalid JSON', JSON.stringify({ version: 99, rooms: 'invalid' })],
-  ])('falls back to the starter template when localStorage holds %s', (_label, storedValue) => {
-    window.localStorage.setItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY, storedValue);
+  ])(
+    'falls back to the starter template and opens Start dialog when localStorage holds %s',
+    async (_label, storedValue) => {
+      window.localStorage.setItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY, storedValue);
 
-    render(<PublicEvacuationPlanPage />);
+      render(<PublicEvacuationPlanPage />);
+      expect(screen.getByTestId('evacuation-start-dialog')).toBeTruthy();
 
-    const companyInput = screen.getByLabelText('Denumire firmă / obiectiv') as HTMLInputElement;
-    expect(companyInput.value).toBe(createStarterPlan('birou_parter').meta.companyName);
-  });
+      const user = userEvent.setup();
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByTestId('evacuation-start-dialog')).toBeNull());
 
-  it('falls back cleanly when localStorage is blocked by the browser', () => {
+      const companyInput = screen.getByLabelText('Denumire firmă / obiectiv') as HTMLInputElement;
+      expect(companyInput.value).toBe(createStarterPlan('birou_parter').meta.companyName);
+    }
+  );
+
+  it('hides the local-save indicator cleanly when localStorage is blocked by the browser', async () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new DOMException('Blocked', 'SecurityError');
     });
 
     render(<PublicEvacuationPlanPage />);
+    const user = userEvent.setup();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByTestId('evacuation-start-dialog')).toBeNull());
 
     const companyInput = screen.getByLabelText('Denumire firmă / obiectiv') as HTMLInputElement;
     expect(companyInput.value).toBe(createStarterPlan('birou_parter').meta.companyName);
-    expect(screen.getByTestId('evacuation-plan-save-status').textContent).toContain(
-      'Fără salvare locală'
-    );
+    expect(screen.queryByTestId('evacuation-plan-save-status')).toBeNull();
   });
 
   it('flushes a pending debounced save on pagehide', () => {
+    const saved = createStarterPlan('birou_parter');
+    window.localStorage.setItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY, JSON.stringify(saved));
+
     render(<PublicEvacuationPlanPage />);
 
     const companyInput = screen.getByLabelText('Denumire firmă / obiectiv');
     fireEvent.change(companyInput, { target: { value: 'S.C. SALVARE RAPIDA S.R.L.' } });
-    expect(window.localStorage.getItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY)).toBeNull();
 
     window.dispatchEvent(new Event('pagehide'));
 
@@ -126,13 +148,15 @@ describe('public evacuation plan route and page', () => {
   });
 
   it('auto-saves edits to localStorage after the debounce and updates the status cue', async () => {
+    const saved = createStarterPlan('birou_parter');
+    window.localStorage.setItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY, JSON.stringify(saved));
+
     render(<PublicEvacuationPlanPage />);
 
     const companyInput = screen.getByLabelText('Denumire firmă / obiectiv');
     fireEvent.change(companyInput, { target: { value: 'S.C. BETA CONSTRUCT S.R.L.' } });
 
     expect(screen.getByTestId('evacuation-plan-save-status').textContent).toContain('Se salvează…');
-    expect(window.localStorage.getItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY)).toBeNull();
 
     await waitFor(() => {
       const raw = window.localStorage.getItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY);
@@ -148,6 +172,9 @@ describe('public evacuation plan route and page', () => {
   });
 
   it('handles storage write errors without crashing', async () => {
+    const saved = createStarterPlan('birou_parter');
+    window.localStorage.setItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY, JSON.stringify(saved));
+
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('Quota exceeded', 'QuotaExceededError');
     });
@@ -158,48 +185,51 @@ describe('public evacuation plan route and page', () => {
     fireEvent.change(companyInput, { target: { value: 'S.C. FARA STOCARE S.R.L.' } });
 
     await waitFor(() => {
-      expect(screen.getByTestId('evacuation-plan-save-status').textContent).toContain(
-        'Fără salvare locală'
-      );
+      expect(screen.queryByTestId('evacuation-plan-save-status')).toBeNull();
     });
   });
 
-  it('asks for confirmation before clearing the draft and resetting to the starter template', async () => {
+  it('previews and exports whichever posting point is currently selected in print preview', async () => {
     const saved = createStarterPlan('birou_parter');
-    saved.meta.companyName = 'S.C. MODIFICAT S.R.L.';
     window.localStorage.setItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY, JSON.stringify(saved));
 
-    render(<PublicEvacuationPlanPage />);
-    const user = userEvent.setup();
+    const capturedBlobs: Blob[] = [];
+    const origCreateObjectUrl = URL.createObjectURL;
+    const origRevokeObjectUrl = URL.revokeObjectURL;
+    const origAnchorClick = HTMLAnchorElement.prototype.click;
+    URL.createObjectURL = vi.fn((obj: Blob | MediaSource) => {
+      if (obj instanceof Blob) capturedBlobs.push(obj);
+      return 'blob:mock-pdf';
+    });
+    URL.revokeObjectURL = vi.fn();
+    HTMLAnchorElement.prototype.click = vi.fn();
 
-    await user.click(screen.getByTestId('evacuation-plan-reset'));
-    expect(screen.getByTestId('evacuation-plan-reset-confirm')).toBeTruthy();
+    try {
+      render(<PublicEvacuationPlanPage />);
+      const user = userEvent.setup();
 
-    await user.click(screen.getByTestId('evacuation-plan-reset-confirm-cancel'));
-    expect(screen.queryByTestId('evacuation-plan-reset-confirm')).toBeNull();
-    expect((screen.getByLabelText('Denumire firmă / obiectiv') as HTMLInputElement).value).toBe(
-      'S.C. MODIFICAT S.R.L.'
-    );
-    expect(window.localStorage.getItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY)).not.toBeNull();
+      await user.click(screen.getByRole('tab', { name: /Previzualizare tipar/ }));
+      expect(screen.getByTestId('evacuation-preview-export-note').textContent).toContain(
+        'Afiș 1 — Recepție'
+      );
+      expect(screen.getByText(/Realizat cu ssmusor\.ro/)).toBeTruthy();
 
-    await user.click(screen.getByTestId('evacuation-plan-reset'));
-    await user.click(screen.getByTestId('evacuation-plan-reset-confirm-yes'));
+      await user.click(screen.getByTestId('evacuation-preview-pin-p2'));
+      expect(screen.getByTestId('evacuation-preview-export-note').textContent).toContain(
+        'Afiș 2 — Hol central'
+      );
+      expect(screen.getByText(/Orientare: 180°/)).toBeTruthy();
 
-    expect(window.localStorage.getItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY)).toBeNull();
-    expect((screen.getByLabelText('Denumire firmă / obiectiv') as HTMLInputElement).value).toBe(
-      createStarterPlan('birou_parter').meta.companyName
-    );
-  });
-
-  it('applies the public 1-posting-point export notice and colophon in print preview', async () => {
-    render(<PublicEvacuationPlanPage />);
-    const user = userEvent.setup();
-
-    await user.click(screen.getByRole('tab', { name: /Previzualizare tipar/ }));
-
-    expect(screen.getByText(/Plan cu mai multe puncte de afișare:/)).toBeTruthy();
-    expect(screen.getByText(/primul punct de afișare/)).toBeTruthy();
-    expect(screen.getByText(/în curând/)).toBeTruthy();
-    expect(screen.getByText(/Realizat cu ssmusor\.ro/)).toBeTruthy();
+      await user.click(screen.getByTestId('evacuation-download-pdf'));
+      await waitFor(() => expect(capturedBlobs).toHaveLength(1));
+      const pdfBlob = capturedBlobs[0]!;
+      expect(pdfBlob.type).toBe('application/pdf');
+      const header = await pdfBlob.slice(0, 8).text();
+      expect(header).toBe('%PDF-1.7');
+    } finally {
+      URL.createObjectURL = origCreateObjectUrl;
+      URL.revokeObjectURL = origRevokeObjectUrl;
+      HTMLAnchorElement.prototype.click = origAnchorClick;
+    }
   });
 });

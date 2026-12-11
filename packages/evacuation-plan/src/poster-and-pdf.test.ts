@@ -5,6 +5,7 @@ import { computeAutoLegend } from './checks';
 import { exportEvacuationPlanPdf } from './pdf';
 import { buildPosterPages, type PosterElement, renderPosterPageToSvgString } from './poster';
 import {
+  evacuationInstructionStyles,
   evacuationOpeningKinds,
   evacuationPaperFormats,
   evacuationPosterLayouts,
@@ -33,47 +34,53 @@ function collectElements(elements: readonly PosterElement[]): PosterElement[] {
 }
 
 describe('poster engine & SVG output', () => {
-  it('renders all 3 layouts across A3 and A4 in both RO and RO+EN without dead 928/929 or PSI', () => {
+  it('renders all 3 layouts across A3, A4 and A4_landscape in both RO and RO+EN without dead 928/929 or PSI', () => {
     for (const layout of evacuationPosterLayouts) {
       for (const paperFormat of evacuationPaperFormats) {
         for (const bilingual of [true, false]) {
-          const plan = createStarterPlan('birou_parter');
-          plan.meta.layout = layout;
-          plan.meta.paperFormat = paperFormat;
-          plan.meta.bilingual = bilingual;
+          for (const instructionStyle of evacuationInstructionStyles) {
+            const plan = createStarterPlan('birou_parter');
+            plan.meta.layout = layout;
+            plan.meta.paperFormat = paperFormat;
+            plan.meta.bilingual = bilingual;
+            plan.meta.instructionStyle = instructionStyle;
 
-          const pages = buildPosterPages(plan, { colophonText: 'Realizat cu ssmusor.ro' });
-          expect(pages).toHaveLength(2);
-          const first = pages[0];
-          const second = pages[1];
-          expect(first?.rotationDeg).toBe(0);
-          expect(second?.rotationDeg).toBe(180);
+            const pages = buildPosterPages(plan, { colophonText: 'Realizat cu ssmusor.ro' });
+            expect(pages).toHaveLength(2);
+            const first = pages[0];
+            const second = pages[1];
+            expect(first?.rotationDeg).toBe(0);
+            expect(second?.rotationDeg).toBe(180);
 
-          const svg = renderPosterPageToSvgString(first!);
-          expect(svg).toMatch(/^<svg /);
-          expect(svg).toContain('Realizat cu ssmusor.ro');
-          expect(svg).not.toContain('928');
-          expect(svg).not.toContain('929');
-          expect(svg).not.toMatch(/\bPSI\b/);
+            const svg = renderPosterPageToSvgString(first!);
+            const text = extractSvgText(svg);
+            expect(svg).toMatch(/^<svg /);
+            expect(text).toContain('Realizat cu ssmusor.ro');
+            expect(text).not.toContain('928');
+            expect(text).not.toContain('929');
+            expect(text).not.toMatch(/\bPSI\b/);
+          }
         }
       }
     }
   });
 
-  it('adapts smoking rule notice in romanian_3col layout on both A3 and A4 and keeps lift prohibition on A4', () => {
+  it('uses sentence-case detailed copy, legible typography sizes, and adapts smoking rule across formats', () => {
     for (const paperFormat of evacuationPaperFormats) {
       const plan = createStarterPlan('birou_parter');
       plan.meta.paperFormat = paperFormat;
       plan.meta.layout = 'romanian_3col';
+      plan.meta.instructionStyle = 'detailed';
       plan.meta.bilingual = true;
       plan.meta.smokingRule = 'designated_places';
 
       const pageDesignated = buildPosterPages(plan)[0]!;
       const designatedText = extractSvgText(renderPosterPageToSvgString(pageDesignated));
-      expect(designatedText).toContain('FUMAȚI NUMAI ÎN LOCURILE SPECIAL AMENAJATE');
-      expect(designatedText).toContain('SMOKE ONLY IN DESIGNATED AREAS');
-      expect(designatedText).toContain('NU UTILIZAȚI LIFTUL');
-      expect(designatedText).toContain('DO NOT USE THE ELEVATOR');
+      expect(designatedText).toContain('Fumați numai în locurile special amenajate');
+      expect(designatedText).toContain('Smoke only in designated areas');
+      expect(designatedText).toContain('În caz de urgență nu utilizați liftul');
+      expect(designatedText).toContain('Do not use the elevator');
+      expect(designatedText).not.toContain('FUMAȚI NUMAI ÎN LOCURILE SPECIAL AMENAJATE');
 
       for (const el of pageDesignated.elements) {
         if (el.type === 'rect') {
@@ -82,12 +89,68 @@ describe('poster engine & SVG output', () => {
         }
       }
 
+      const allText = collectElements(pageDesignated.elements).filter(
+        (el): el is Extract<PosterElement, { type: 'text' }> => el.type === 'text'
+      );
+      const enSmoke = allText.find((t) => t.text.includes('Smoke only'));
+      expect(enSmoke).toBeDefined();
+      expect(enSmoke!.fill).toBe('#374151');
+      if (paperFormat === 'A3') {
+        expect(enSmoke!.fontSizeMm).toBeGreaterThanOrEqual(3.5);
+        const emergency112 = allText.find((t) => t.text === '112');
+        expect(emergency112?.fontSizeMm).toBeCloseTo(17, 1);
+      } else {
+        expect(enSmoke!.fontSizeMm).toBeGreaterThanOrEqual(2.5);
+      }
+
       plan.meta.smokingRule = 'forbidden_everywhere';
       const forbiddenText = extractSvgText(renderPosterPageToSvgString(buildPosterPages(plan)[0]!));
-      expect(forbiddenText).toContain('FUMATUL ESTE INTERZIS ÎN TOATE SPAȚIILE UNITĂȚII');
-      expect(forbiddenText).toContain('SMOKING IS FORBIDDEN EVERYWHERE');
-      expect(forbiddenText).not.toContain('FUMAȚI NUMAI ÎN LOCURILE SPECIAL AMENAJATE');
+      expect(forbiddenText).toContain('Fumatul este interzis în toate spațiile unității');
+      expect(forbiddenText).toContain('Smoking is forbidden everywhere');
+      expect(forbiddenText).not.toContain('Fumați numai în locurile special amenajate');
     }
+  });
+
+  it('renders concise mode in RO-only (6.8mm bold) and bilingual RO+EN with concise English on every card', () => {
+    const planRo = createStarterPlan('birou_parter');
+    planRo.meta.paperFormat = 'A3';
+    planRo.meta.layout = 'romanian_3col';
+    planRo.meta.instructionStyle = 'concise';
+    planRo.meta.bilingual = false;
+
+    const roPage = buildPosterPages(planRo)[0]!;
+    const roTextEls = collectElements(roPage.elements).filter(
+      (el): el is Extract<PosterElement, { type: 'text' }> => el.type === 'text'
+    );
+    const call112Ro = roTextEls.find((t) => t.text === 'Sunați la 112');
+    expect(call112Ro).toBeDefined();
+    expect(call112Ro!.fontWeight).toBe('bold');
+    expect(call112Ro!.fontSizeMm).toBeCloseTo(6.8, 1);
+    expect(extractSvgText(renderPosterPageToSvgString(roPage))).toContain('Fără foc deschis');
+
+    const planBi = createStarterPlan('birou_parter');
+    planBi.meta.paperFormat = 'A3';
+    planBi.meta.layout = 'romanian_3col';
+    planBi.meta.instructionStyle = 'concise';
+    planBi.meta.bilingual = true;
+
+    const biPage = buildPosterPages(planBi)[0]!;
+    const biText = extractSvgText(renderPosterPageToSvgString(biPage));
+    expect(biText).toContain('Fără foc deschis');
+    expect(biText).toContain('No open flame');
+    expect(biText).toContain('Sunați la 112');
+    expect(biText).toContain('Call 112');
+    expect(biText).toContain('Nu folosiți liftul');
+    expect(biText).toContain('Do not use lift');
+
+    const biTextEls = collectElements(biPage.elements).filter(
+      (el): el is Extract<PosterElement, { type: 'text' }> => el.type === 'text'
+    );
+    const call112BiRo = biTextEls.find((t) => t.text === 'Sunați la 112');
+    const call112BiEn = biTextEls.find((t) => t.text === 'Call 112');
+    expect(call112BiRo?.fontSizeMm).toBeCloseTo(5.4, 1);
+    expect(call112BiEn?.fontSizeMm).toBeGreaterThanOrEqual(3.5);
+    expect(call112BiEn?.fill).toBe('#374151');
   });
 
   it('omits lift prohibition across all layouts and formats when liftProhibition is never or no lift exists', () => {
@@ -102,7 +165,7 @@ describe('poster engine & SVG output', () => {
         const text = extractSvgText(svg);
         expect(text).not.toMatch(/LIFTUL/i);
         expect(text).not.toMatch(/ELEVATOR/i);
-        expect(text).not.toMatch(/DO NOT USE LIFT/i);
+        expect(text).not.toMatch(/DO NOT USE (THE )?LIFT/i);
       }
     }
 
@@ -114,7 +177,20 @@ describe('poster engine & SVG output', () => {
     expect(textAuto).not.toMatch(/DO NOT USE.*LIFT/i);
   });
 
-  it('renders all legend entries without truncation on A3 and A4 for starter (13) and 20-symbol plans', () => {
+  it('scales legend cleanly from 3 columns (<=12) to 4 columns (>12) keeping >=3.2mm on A3 without dropping entries', () => {
+    const compactPlan = createStarterPlan('cafenea_comercial');
+    compactPlan.meta.paperFormat = 'A3';
+    compactPlan.meta.layout = 'romanian_3col';
+    compactPlan.meta.bilingual = false;
+    const compactLegend = computeAutoLegend(compactPlan);
+    expect(compactLegend.length).toBeLessThanOrEqual(12);
+    const compactPage = buildPosterPages(compactPlan)[0]!;
+    const compactTextEls = collectElements(compactPage.elements).filter(
+      (el): el is Extract<PosterElement, { type: 'text' }> => el.type === 'text'
+    );
+    const compactLegendEntry = compactTextEls.find((t) => t.text === 'Vă aflați aici');
+    expect(compactLegendEntry?.fontSizeMm).toBeCloseTo(3.7, 1);
+
     const starter = createStarterPlan('birou_parter');
     const starterLegend = computeAutoLegend(starter);
     expect(starterLegend.length).toBeGreaterThanOrEqual(13);
@@ -155,6 +231,14 @@ describe('poster engine & SVG output', () => {
             const enPrefix = entry.labelEn.slice(0, 6);
             expect(text).toContain(roPrefix);
             expect(text).toContain(enPrefix);
+          }
+
+          if (layout === 'romanian_3col' && paperFormat === 'A3') {
+            const textEls = collectElements(page.elements).filter(
+              (el): el is Extract<PosterElement, { type: 'text' }> => el.type === 'text'
+            );
+            const legendItem = textEls.find((t) => t.text === 'Vă aflați aici');
+            expect(legendItem?.fontSizeMm).toBeGreaterThanOrEqual(3.2);
           }
         }
       }
@@ -220,15 +304,19 @@ describe('poster engine & SVG output', () => {
     }
   });
 
-  it('respects maxPostingPoints cap', () => {
+  it('respects maxPostingPoints cap and single selected postingPointId', () => {
     const plan = createStarterPlan('birou_parter');
     expect(buildPosterPages(plan)).toHaveLength(2);
     expect(buildPosterPages(plan, { maxPostingPoints: 1 })).toHaveLength(1);
+    const secondOnly = buildPosterPages(plan, { postingPointId: 'p2' });
+    expect(secondOnly).toHaveLength(1);
+    expect(secondOnly[0]?.postingPointId).toBe('p2');
+    expect(secondOnly[0]?.rotationDeg).toBe(180);
   });
 });
 
 describe('vector PDF export with Liberation Sans & Romanian diacritics', () => {
-  it('exports valid A3 multi-page PDF and respects maxPostingPoints', async () => {
+  it('exports valid %PDF-1.7 A3, A4, and A4_landscape PDFs across detailed and concise styles', async () => {
     const plan = createStarterPlan('birou_parter');
     plan.meta.companyName = 'S.C. ȘTIINȚĂ ȘI ÎNCREDERE ĂÂÎȘȚ S.R.L.';
     plan.meta.draftedBy = 'Ing. Ștefan Țăranu';
@@ -236,7 +324,7 @@ describe('vector PDF export with Liberation Sans & Romanian diacritics', () => {
     const fullBytes = await exportEvacuationPlanPdf(plan, {
       colophonText: 'Realizat cu ssmusor.ro',
     });
-    expect(new TextDecoder('ascii').decode(fullBytes.slice(0, 5))).toBe('%PDF-');
+    expect(new TextDecoder('ascii').decode(fullBytes.slice(0, 8))).toBe('%PDF-1.7');
 
     const loadedFull = await PDFDocument.load(fullBytes);
     expect(loadedFull.getPageCount()).toBe(2);
@@ -244,12 +332,25 @@ describe('vector PDF export with Liberation Sans & Romanian diacritics', () => {
     expect(page0.getWidth()).toBeCloseTo(420 * MM_TO_PT, 1);
     expect(page0.getHeight()).toBeCloseTo(297 * MM_TO_PT, 1);
 
-    const cappedBytes = await exportEvacuationPlanPdf(plan, {
-      maxPostingPoints: 1,
+    const selectedPinBytes = await exportEvacuationPlanPdf(plan, {
+      postingPointId: 'p2',
       colophonText: 'Realizat cu ssmusor.ro',
     });
-    const loadedCapped = await PDFDocument.load(cappedBytes);
-    expect(loadedCapped.getPageCount()).toBe(1);
+    const loadedPin2 = await PDFDocument.load(selectedPinBytes);
+    expect(loadedPin2.getPageCount()).toBe(1);
+
+    const conciseLandscape = createStarterPlan('birou_parter');
+    conciseLandscape.meta.paperFormat = 'A4_landscape';
+    conciseLandscape.meta.instructionStyle = 'concise';
+    conciseLandscape.meta.bilingual = true;
+    const conciseBytes = await exportEvacuationPlanPdf(conciseLandscape, {
+      postingPointId: 'p1',
+    });
+    expect(new TextDecoder('ascii').decode(conciseBytes.slice(0, 8))).toBe('%PDF-1.7');
+    const loadedConcise = await PDFDocument.load(conciseBytes);
+    expect(loadedConcise.getPageCount()).toBe(1);
+    expect(loadedConcise.getPage(0).getWidth()).toBeCloseTo(297 * MM_TO_PT, 1);
+    expect(loadedConcise.getPage(0).getHeight()).toBeCloseTo(210 * MM_TO_PT, 1);
   });
 
   it('exports valid A4 portrait PDFs across all 3 poster layouts', async () => {

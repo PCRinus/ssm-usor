@@ -49,8 +49,10 @@ export interface EvacuationPlanEditorProps {
   colophonText?: string | null;
   statusText?: string | null;
   banner?: ReactNode;
+  headerLeft?: ReactNode;
   headerExtra?: ReactNode;
-  onReset?: () => void;
+  showStartDialogOnMount?: boolean;
+  onStartDialogDismiss?: () => void;
   onExportPdf?: (pdfBytes: Uint8Array, filename: string) => void;
   className?: string;
 }
@@ -81,9 +83,52 @@ export function createElementId(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function detectIsMac(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  return /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+interface NavigatorWithUserAgentData {
+  userAgentData?: { platform?: string };
+  platform?: string;
+  userAgent?: string;
+}
+
+export function detectIsMac(nav?: NavigatorWithUserAgentData): boolean {
+  const source: NavigatorWithUserAgentData | undefined =
+    nav ??
+    (typeof navigator !== 'undefined' ? (navigator as NavigatorWithUserAgentData) : undefined);
+  if (!source) return false;
+  const platform = source.userAgentData?.platform || source.platform || source.userAgent || '';
+  return /Mac|iPhone|iPad|iPod/i.test(platform);
+}
+
+export interface ShortcutTokens {
+  undo: string;
+  redo: string;
+  duplicate: string;
+  copy: string;
+  paste: string;
+  wheelZoom: string;
+  deleteKey: string;
+}
+
+export function formatShortcutTokens(isMac: boolean): ShortcutTokens {
+  if (isMac) {
+    return {
+      undo: '⌘Z',
+      redo: '⇧⌘Z',
+      duplicate: '⌘D',
+      copy: '⌘C',
+      paste: '⌘V',
+      wheelZoom: '⌘+rotiță',
+      deleteKey: '⌫',
+    };
+  }
+  return {
+    undo: 'Ctrl+Z',
+    redo: 'Ctrl+Shift+Z',
+    duplicate: 'Ctrl+D',
+    copy: 'Ctrl+C',
+    paste: 'Ctrl+V',
+    wheelZoom: 'Ctrl+rotiță',
+    deleteKey: 'Delete',
+  };
 }
 
 export function buildPdfFilename(plan: EvacuationPlanScene): string {

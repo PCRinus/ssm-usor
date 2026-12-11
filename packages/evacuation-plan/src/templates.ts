@@ -11,28 +11,33 @@ export type StarterTemplateId = (typeof starterTemplateIds)[number];
 export interface StarterTemplateMeta {
   id: StarterTemplateId;
   name: string;
+  subtitle: string;
   description: string;
 }
 
 export const STARTER_TEMPLATE_LIST: readonly StarterTemplateMeta[] = [
   {
     id: 'birou_parter',
-    name: 'Birou Parter (2 puncte de afișare)',
+    name: 'Birou, parter',
+    subtitle: 'A3 peisaj, 2 puncte de afișare',
     description: 'Birou cu hol central, recepție, lift, casă de scări și 2 afișe rotite (A3).',
   },
   {
     id: 'pensiune_camera',
-    name: 'Pensiune / Cameră cazare (A4)',
+    name: 'Pensiune, cameră de cazare',
+    subtitle: 'A4 portret, 1 punct de afișare',
     description: 'Plan de ușă pentru cameră de cazare, bilingv RO + EN, format A4 portret.',
   },
   {
     id: 'cafenea_comercial',
-    name: 'Spațiu comercial / Cafenea (A3)',
+    name: 'Spațiu comercial, cafenea',
+    subtitle: 'A3 peisaj, 1 punct de afișare',
     description: 'Sală consumație, bucătărie, depozit, terasă și 2 ieșiri de urgență.',
   },
   {
     id: 'plan_gol',
-    name: 'Plan gol (de la zero)',
+    name: 'Plan gol',
+    subtitle: 'De la zero, cu grilă goală',
     description: 'Grilă goală pregătită pentru desenare sau trasare peste un releveu.',
   },
 ];
@@ -52,6 +57,7 @@ const TEMPLATES: Record<StarterTemplateId, EvacuationPlanScene> = {
       date: '',
       paperFormat: 'A3',
       layout: 'romanian_3col',
+      instructionStyle: 'detailed',
       bilingual: true,
       liftProhibition: 'auto',
       smokingRule: 'designated_places',
@@ -174,6 +180,7 @@ const TEMPLATES: Record<StarterTemplateId, EvacuationPlanScene> = {
       date: '',
       paperFormat: 'A4',
       layout: 'iso_23601',
+      instructionStyle: 'detailed',
       bilingual: true,
       liftProhibition: 'auto',
       smokingRule: 'forbidden_everywhere',
@@ -237,6 +244,7 @@ const TEMPLATES: Record<StarterTemplateId, EvacuationPlanScene> = {
       date: '',
       paperFormat: 'A3',
       layout: 'romanian_3col',
+      instructionStyle: 'detailed',
       bilingual: true,
       liftProhibition: 'auto',
       smokingRule: 'designated_places',
@@ -326,6 +334,7 @@ const TEMPLATES: Record<StarterTemplateId, EvacuationPlanScene> = {
       date: '',
       paperFormat: 'A3',
       layout: 'romanian_3col',
+      instructionStyle: 'detailed',
       bilingual: true,
       liftProhibition: 'auto',
       smokingRule: 'designated_places',
