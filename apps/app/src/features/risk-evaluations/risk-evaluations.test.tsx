@@ -8,6 +8,7 @@ import { bodiesOf, fetchMock, installFetchMock, mockApi } from '@/test/api';
 import { authFixture, makeSession } from '@/test/auth-fixture';
 import { mountApp } from '@/test/mount';
 import { clientId, clientRecord, jobPositionRecord } from '@/test/records';
+import { riskSheetReads } from '@/test/risk-sheets';
 import { noRiskZones, riskZonesPath } from '@/test/risk-zones';
 
 import { evaluationFailure } from './evaluation-failure';
@@ -231,6 +232,8 @@ function mockEvaluationsApi({
     if (pathname === `/clients/${clientId}/responsible-persons`) {
       return Response.json({ items: [workshopLead, firstAider] });
     }
+    const riskSheet = riskSheetReads(pathname, init?.method);
+    if (riskSheet) return riskSheet;
     const byPosition = pathname.match(/\/job-positions\/([^/]+)\/risk-evaluation$/);
     if (byPosition) {
       const evaluation = [...store.values()].find(

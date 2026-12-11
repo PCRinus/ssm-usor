@@ -95,6 +95,7 @@ export function isUndecided({ position, evaluation }: JobPositionRow) {
     position.needsProtectiveEquipment === null ||
     position.instructionCount === 0 ||
     position.fireInstructionCount === 0 ||
-    riskRank(evaluation) > 0
+    riskRank(evaluation) > 0 ||
+    position.riskSheetUnansweredCount > 0
   );
 }

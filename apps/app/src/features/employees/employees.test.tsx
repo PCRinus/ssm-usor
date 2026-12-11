@@ -30,6 +30,7 @@ import {
   workplaceListItem,
 } from '@/test/records';
 import { replayedInput, replayedText } from '@/test/replay';
+import { riskSheetReads } from '@/test/risk-sheets';
 import { fullText } from '@/test/text';
 import { employeeTests } from '@/test/training-fixture';
 
@@ -232,6 +233,8 @@ function mockApi(
     if (url.pathname === `${employeesPath}/${sampleEmployee.id}/duties-acknowledgement`) {
       return Response.json(dutiesNotIssued);
     }
+    const riskSheet = riskSheetReads(url.pathname, init?.method);
+    if (riskSheet) return riskSheet;
     if (url.pathname === `${employeesPath}/${sampleEmployee.id}/training-sheets`) {
       return Response.json({
         ssm: { ready: true, missing: [], stored: false, sequences: [], versions: {} },

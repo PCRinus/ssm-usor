@@ -6,6 +6,7 @@ import { bodiesOf, installFetchMock, mockApi } from '@/test/api';
 import { authFixture, makeSession } from '@/test/auth-fixture';
 import { mountApp } from '@/test/mount';
 import { clientId, clientRecord, jobPositionRecord } from '@/test/records';
+import { riskSheetReads } from '@/test/risk-sheets';
 
 import { entryCountLabel, equipmentStateLabel, quantityLabel } from './equipment-schema';
 
@@ -108,6 +109,7 @@ function mockEquipmentApi({
       return Response.json({ items: [] });
     }
     if (pathname.endsWith('/risk-evaluation')) return Response.json({ evaluation: null });
+    return riskSheetReads(pathname, method);
   });
 }
 
@@ -161,6 +163,7 @@ describe("a job position's page", () => {
       `${welderPage}#instructions`,
       `${welderPage}#fire-instructions`,
       `${welderPage}#risk-evaluation`,
+      `${welderPage}#risk-factor-sheet`,
     ]);
     expect(
       [

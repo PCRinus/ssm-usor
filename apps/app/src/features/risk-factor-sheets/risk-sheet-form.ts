@@ -1,0 +1,103 @@
+import {
+  isRiskSheetQuestionAsked,
+  type RiskSheetAnswers,
+  riskSheetAnswersSchema,
+  type RiskSheetQuestion,
+  riskSheetQuestions,
+  sameRiskSheetAnswer,
+  type UpdateRiskSheetRequest,
+} from '@ssm-usor/contracts';
+
+import { riskSheetQuestionInfo } from './risk-sheet-questions';
+import { formatDecimal } from './risk-sheet-summary';
+
+/** A number is kept as typed until it is saved, so „7,” can be on its way to „7,5”. */
+export type DraftValue = RiskSheetAnswers[RiskSheetQuestion] | string;
+export type RiskSheetDraft = Partial<Record<RiskSheetQuestion, DraftValue>>;
+
+export const fieldId = (question: RiskSheetQuestion) => `risk-sheet-${question}`;
+
+export function draftOf(answers: RiskSheetAnswers): RiskSheetDraft {
+  return Object.fromEntries(
+    Object.entries(answers).map(([question, value]) => [
+      question,
+      typeof value === 'number' ? String(value).replace('.', ',') : value,
+    ])
+  );
+}
+
+function numberFrom(text: string) {
+  const trimmed = text.trim().replace(',', '.');
+  if (trimmed === '') return null;
+  return /^\d+(\.\d+)?$/.test(trimmed) ? Number(trimmed) : Number.NaN;
+}
+
+export function answerOf(question: RiskSheetQuestion, value: DraftValue | undefined): unknown {
+  const { control } = riskSheetQuestionInfo[question];
+  if (value === undefined) return null;
+  if (control.kind === 'number') return typeof value === 'string' ? numberFrom(value) : value;
+  if (control.kind === 'text') {
+    const text = typeof value === 'string' ? value.trim() : '';
+    return text === '' ? null : text;
+  }
+  if (control.kind === 'agents' && Array.isArray(value)) {
+    return (value as { name: string }[])
+      .map((agent) => ({ ...agent, name: agent.name.trim() }))
+      .filter((agent) => agent.name !== '');
+  }
+  return value;
+}
+
+export function mergedAnswers(saved: RiskSheetAnswers, edits: RiskSheetDraft): RiskSheetAnswers {
+  const merged: Record<string, unknown> = { ...saved };
+  for (const [question, value] of Object.entries(edits)) {
+    const answer = answerOf(question as RiskSheetQuestion, value);
+    merged[question] = Number.isNaN(answer) ? null : answer;
+  }
+  return merged as RiskSheetAnswers;
+}
+
+export const draftFor = (saved: RiskSheetAnswers, edits: RiskSheetDraft): RiskSheetDraft => ({
+  ...draftOf(saved),
+  ...edits,
+});
+
+export function shownQuestions(
+  opened: readonly RiskSheetQuestion[],
+  saved: RiskSheetAnswers,
+  merged: RiskSheetAnswers
+) {
+  return riskSheetQuestions.filter(
+    (question) =>
+      isRiskSheetQuestionAsked(question, merged) &&
+      (opened.includes(question) || !isRiskSheetQuestionAsked(question, saved))
+  );
+}
+
+function errorFor(question: RiskSheetQuestion) {
+  const { control } = riskSheetQuestionInfo[question];
+  if (control.kind === 'number') {
+    return `Scrie un număr de la ${formatDecimal(control.min)} la ${formatDecimal(control.max)}, din jumătate în jumătate.`;
+  }
+  if (control.kind === 'text') return `Scrie cel mult ${control.max} de caractere.`;
+  return 'Verifică răspunsul.';
+}
+
+/** Only the questions changed in the dialog are sent, so nothing else on the sheet is touched. */
+export function requestOf(
+  saved: RiskSheetAnswers,
+  edits: RiskSheetDraft
+): { body: UpdateRiskSheetRequest; errors: Partial<Record<RiskSheetQuestion, string>> } {
+  const body: Record<string, unknown> = {};
+  const errors: Partial<Record<RiskSheetQuestion, string>> = {};
+  for (const [key, value] of Object.entries(edits)) {
+    const question = key as RiskSheetQuestion;
+    const answer = answerOf(question, value);
+    if (!riskSheetAnswersSchema.shape[question].safeParse(answer).success) {
+      errors[question] = errorFor(question);
+    } else if (!sameRiskSheetAnswer(answer, saved[question])) {
+      body[question] = answer;
+    }
+  }
+  return { body: body as UpdateRiskSheetRequest, errors };
+}

@@ -7,6 +7,7 @@ import { bodiesOf, installFetchMock, mockApi } from '@/test/api';
 import { authFixture, makeSession } from '@/test/auth-fixture';
 import { mountApp } from '@/test/mount';
 import { clientId, clientRecord, jobPositionRecord } from '@/test/records';
+import { riskSheetReads } from '@/test/risk-sheets';
 import { noRiskZones, riskZonesPath } from '@/test/risk-zones';
 
 import { employeeCountLabel } from './job-position-schema';
@@ -80,6 +81,8 @@ function mockPositionsApi({
       return Response.json({ items: evaluations });
     }
     if (pathname.endsWith('/risk-evaluation')) return Response.json({ evaluation: null });
+    const riskSheet = riskSheetReads(pathname, method);
+    if (riskSheet) return riskSheet;
     if (pathname.endsWith('/equipment')) {
       return Response.json({ items: [], needsProtectiveEquipment: null });
     }

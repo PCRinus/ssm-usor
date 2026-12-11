@@ -5,10 +5,12 @@ import { useState } from 'react';
 
 import {
   getGetJobPositionRiskEvaluationQueryKey,
+  getGetRiskFactorSheetQueryKey,
   getListEquipmentQueryKey,
   getListJobPositionsQueryKey,
   getListPositionInstructionsQueryKey,
   useGetJobPositionRiskEvaluation,
+  useGetRiskFactorSheet,
   useListEquipment,
   useListJobPositions,
   useListPositionInstructions,
@@ -23,6 +25,7 @@ import { HeaderFact, RecordHeader } from '@/features/clients/record-header';
 import { PositionInstructionsCard } from '@/features/instructions/position-instructions-card';
 import { EquipmentCard } from '@/features/protective-equipment/equipment-card';
 import { PositionRiskEvaluationCard } from '@/features/risk-evaluations/position-risk-evaluation-card';
+import { RiskFactorSheetCard } from '@/features/risk-factor-sheets/risk-factor-sheet-card';
 
 import { JobPositionBack } from './job-position-back';
 import { JobPositionDialog } from './job-position-dialog';
@@ -39,6 +42,7 @@ const sectionLinks = [
   { hash: positionSections.instructions, label: 'Instrucțiuni SSM' },
   { hash: positionSections.fireInstructions, label: 'Instrucțiuni SU' },
   { hash: positionSections.riskEvaluation, label: 'Fișa de evaluare a riscurilor' },
+  { hash: positionSections.riskFactorSheet, label: 'Fișa pentru medicina muncii' },
 ] as const;
 
 export function JobPositionPage() {
@@ -82,6 +86,10 @@ export function JobPositionPage() {
       enabled,
     },
   });
+  const riskSheet = useGetRiskFactorSheet(clientId, jobPositionId, {
+    request,
+    query: { queryKey: key(getGetRiskFactorSheetQueryKey(clientId, jobPositionId)), enabled },
+  });
   const [editing, setEditing] = useState(false);
   const position = positions.data?.items.find((item) => item.id === jobPositionId);
   useScrollToHash(
@@ -89,7 +97,8 @@ export function JobPositionPage() {
       !equipment.isPending &&
       !instructions.isPending &&
       !fireInstructions.isPending &&
-      !riskEvaluation.isPending
+      !riskEvaluation.isPending &&
+      !riskSheet.isPending
   );
   if (!position) return positions.data ? <JobPositionNotFound /> : <JobPositionPending />;
 
@@ -189,6 +198,12 @@ export function JobPositionPage() {
       />
       <PositionRiskEvaluationCard
         id={positionSections.riskEvaluation}
+        clientId={clientId}
+        position={position}
+        readOnly={readOnly}
+      />
+      <RiskFactorSheetCard
+        id={positionSections.riskFactorSheet}
         clientId={clientId}
         position={position}
         readOnly={readOnly}

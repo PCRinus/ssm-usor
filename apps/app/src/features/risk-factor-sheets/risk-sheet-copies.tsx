@@ -1,0 +1,590 @@
+import {
+  employeeConflictReasons,
+  examRequestRequired,
+  formatEmployeeName,
+  type MedicalExam,
+  medicalExamLabels,
+  medicalExams,
+  type RiskSheetCopyReason,
+} from '@ssm-usor/contracts';
+import { Button } from '@ssm-usor/ui/components/button';
+import { Checkbox } from '@ssm-usor/ui/components/checkbox';
+import {
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@ssm-usor/ui/components/dialog';
+import { Input } from '@ssm-usor/ui/components/input';
+import { Label } from '@ssm-usor/ui/components/label';
+import { Notice } from '@ssm-usor/ui/components/notice';
+import { Skeleton } from '@ssm-usor/ui/components/skeleton';
+import { saveFile } from '@ssm-usor/ui/lib/save-file';
+import { Link } from '@tanstack/react-router';
+import { ArrowRight, FileDown, LoaderCircle } from 'lucide-react';
+import { type FormEvent, type ReactNode, useState } from 'react';
+
+import {
+  getClientRiskSheetCopiesPdf,
+  getEmployeeRiskSheetCopyPdf,
+  getGetClientRiskSheetCopiesQueryKey,
+  getGetEmployeeRiskSheetCopyQueryKey,
+  updateEmployee,
+  useGetClientRiskSheetCopies,
+  useGetEmployeeRiskSheetCopy,
+} from '@/api/generated/api';
+import { apiErrorBody, apiErrorReason } from '@/api/http';
+import { useApi } from '@/api/use-api';
+import { replayMask, replayShow } from '@/app/observability/replay-masking';
+import { openedHere } from '@/app/opener';
+import { useHoldOpen } from '@/components/close-guard';
+import { FormDialog } from '@/components/form-dialog';
+import { Field } from '@/components/form-field';
+import { LoadFailed } from '@/components/load-failed';
+import { SectionCard } from '@/components/section-card';
+import { refreshWorkforce } from '@/features/employees/employee-cache';
+import {
+  type Employee,
+  employeeFormSchema,
+  employeeMessages,
+  toEmployeeForm,
+  toUpdateEmployeeRequest,
+} from '@/features/employees/employee-form-schema';
+import { positionSections } from '@/features/job-positions/position-sections';
+import { commonFailure } from '@/lib/api-errors';
+import { formatDate } from '@/lib/dates';
+
+const copyReasonText: Record<RiskSheetCopyReason, string> = {
+  client_archived: 'Clientul este arhivat, așa că fișele nu se mai eliberează.',
+  risk_sheets_not_issued:
+    'Fișa se ia din documentul 14 emis, iar clientul nu are încă documentul 14 emis.',
+  risk_sheets_form_changed:
+    'Documentul 14 a fost emis pe o formă mai veche a fișei. Generează-l din nou și emite-l.',
+  employee_terminated: 'Lucrătorul nu mai lucrează la client.',
+  risk_sheet_post_not_issued: 'Documentul 14 emis nu are fișa postului lucrătorului.',
+  risk_sheet_workplace_not_issued:
+    'Lucrătorul s-a mutat la alt punct de lucru decât cel din documentul 14 emis. Emite-l din nou.',
+  employee_cnp_missing: 'Fără CNP',
+};
+
+const downloadFailure = (cause: unknown) => {
+  if (apiErrorReason(cause) === 'pdf_unavailable') {
+    return 'Convertorul PDF nu este disponibil. Încearcă din nou peste câteva minute.';
+  }
+  return (
+    commonFailure(cause) ?? 'Nu am putut descărca fișa. Verifică conexiunea și încearcă din nou.'
+  );
+};
+
+function ToDocuments({ clientId }: { clientId: string }) {
+  return (
+    <Button asChild variant="secondary" size="sm">
+      <Link to="/clienti/$clientId/documente-ssm" params={{ clientId }} state={openedHere}>
+        Deschide Documentație SSM
+        <ArrowRight aria-hidden="true" />
+      </Link>
+    </Button>
+  );
+}
+
+function ToPosition({ clientId, jobPositionId }: { clientId: string; jobPositionId: string }) {
+  return (
+    <Button asChild variant="secondary" size="sm">
+      <Link
+        to="/clienti/$clientId/posturi/$jobPositionId"
+        params={{ clientId, jobPositionId }}
+        hash={positionSections.riskFactorSheet}
+        state={openedHere}
+      >
+        Deschide postul
+        <ArrowRight aria-hidden="true" />
+      </Link>
+    </Button>
+  );
+}
+
+function ExamChoice({
+  value,
+  disabled,
+  onPick,
+}: {
+  value: MedicalExam;
+  disabled: boolean;
+  onPick: (exam: MedicalExam) => void;
+}) {
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="mb-2 text-sm leading-none">Examenul medical</legend>
+      <div role="radiogroup" className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+        {medicalExams.map((exam) => (
+          <label key={exam} className="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="risk-sheet-copy-exam"
+              value={exam}
+              data-testid={`risk-sheet-copy-exam-${exam}`}
+              className="size-4 accent-primary"
+              checked={value === exam}
+              disabled={disabled}
+              onChange={() => onPick(exam)}
+            />
+            {medicalExamLabels[exam]}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function RequestChoice({
+  exam,
+  checked,
+  disabled,
+  many = false,
+  onChange,
+}: {
+  exam: MedicalExam;
+  checked: boolean;
+  disabled: boolean;
+  many?: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  if (examRequestRequired(exam)) {
+    return (
+      <p className="text-sm text-muted-foreground" data-testid="risk-sheet-copy-request-forced">
+        Se descarcă împreună cu fișa de solicitare a examenului medical.
+      </p>
+    );
+  }
+  return (
+    <div className="flex items-center gap-2">
+      <Checkbox
+        id="risk-sheet-copy-request"
+        data-testid="risk-sheet-copy-request"
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={(next) => onChange(next === true)}
+      />
+      <Label htmlFor="risk-sheet-copy-request" className="font-normal">
+        {many
+          ? 'Adaugă și fișele de solicitare a examenului medical'
+          : 'Adaugă și fișa de solicitare a examenului medical'}
+      </Label>
+    </div>
+  );
+}
+
+const fileName = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+export function EmployeeRiskSheetCopyCard({
+  clientId,
+  employee,
+  readOnly,
+}: {
+  clientId: string;
+  employee: Employee;
+  readOnly: boolean;
+}) {
+  const { request, key, ready } = useApi();
+  const copy = useGetEmployeeRiskSheetCopy(clientId, employee.id, {
+    request,
+    query: {
+      queryKey: key(getGetEmployeeRiskSheetCopyQueryKey(clientId, employee.id)),
+      enabled: ready,
+    },
+  });
+  const [open, setOpen] = useState(false);
+  const data = copy.data;
+  const onlyCnp =
+    data !== undefined &&
+    data.reasons.length > 0 &&
+    data.reasons.every((reason) => reason === 'employee_cnp_missing');
+  const downloadable = data !== undefined && (data.ready || (onlyCnp && !readOnly));
+  const blocking = data?.reasons.filter((reason) => reason !== 'employee_cnp_missing') ?? [];
+
+  let action: ReactNode = null;
+  if (blocking.some((reason) => reason === 'risk_sheet_post_not_issued')) {
+    action = <ToPosition clientId={clientId} jobPositionId={employee.jobPosition.id} />;
+  } else if (
+    blocking.some((reason) =>
+      [
+        'risk_sheets_not_issued',
+        'risk_sheets_form_changed',
+        'risk_sheet_workplace_not_issued',
+      ].includes(reason)
+    )
+  ) {
+    action = <ToDocuments clientId={clientId} />;
+  }
+
+  return (
+    <SectionCard
+      title="Fișa pentru medicina muncii"
+      headingLevel={2}
+      help="medicina-muncii.fisa-lucratorului"
+      data-testid="employee-risk-sheet-copy"
+    >
+      {copy.isPending ? (
+        <Skeleton className="h-9 w-full" />
+      ) : copy.isError || !data ? (
+        <LoadFailed error={copy.error} busy={copy.isFetching} onRetry={() => void copy.refetch()}>
+          Nu am putut afla dacă fișa lucrătorului se poate descărca.
+        </LoadFailed>
+      ) : downloadable ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <p className="min-w-0 flex-[1_1_16rem]" data-testid="employee-risk-sheet-copy-source">
+            {data.issueDate
+              ? `Din documentul 14, emis la ${formatDate(data.issueDate)}`
+              : 'Din documentul 14 emis'}
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            data-testid="employee-risk-sheet-copy-open"
+            onClick={() => setOpen(true)}
+          >
+            <FileDown aria-hidden="true" />
+            Descarcă fișa…
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <p className="min-w-0 flex-[1_1_16rem]" data-testid="employee-risk-sheet-copy-reason">
+            {(blocking.length > 0 ? blocking : data.reasons)
+              .map((reason) =>
+                reason === 'employee_cnp_missing'
+                  ? 'Fișa cere CNP-ul lucrătorului, care lipsește.'
+                  : copyReasonText[reason]
+              )
+              .join(' ')}
+          </p>
+          {!readOnly && action}
+        </div>
+      )}
+      <FormDialog open={open} onClose={() => setOpen(false)}>
+        {open && data && (
+          <EmployeeCopyForm
+            clientId={clientId}
+            employee={employee}
+            asksCnp={data.reasons.includes('employee_cnp_missing')}
+            onClose={() => setOpen(false)}
+          />
+        )}
+      </FormDialog>
+    </SectionCard>
+  );
+}
+
+function EmployeeCopyForm({
+  clientId,
+  employee,
+  asksCnp,
+  onClose,
+}: {
+  clientId: string;
+  employee: Employee;
+  asksCnp: boolean;
+  onClose: () => void;
+}) {
+  const { request, queryClient } = useApi();
+  const [exam, setExam] = useState<MedicalExam>('periodic');
+  const [withRequest, setWithRequest] = useState(false);
+  const [cnp, setCnp] = useState('');
+  const [cnpError, setCnpError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useHoldOpen(busy);
+
+  async function saveCnp() {
+    const parsed = employeeFormSchema.safeParse({ ...toEmployeeForm(employee), cnp });
+    if (!parsed.success) {
+      const issue =
+        parsed.error.issues.find((item) => item.path[0] === 'cnp') ??
+        parsed.error.issues.find((item) => item.path[0] === 'birthDate');
+      setCnpError(issue?.message ?? employeeMessages.cnpInvalid);
+      return false;
+    }
+    try {
+      await updateEmployee(
+        clientId,
+        employee.id,
+        toUpdateEmployeeRequest(parsed.data, employee),
+        request
+      );
+    } catch (cause) {
+      if (apiErrorBody(cause)?.reason === employeeConflictReasons.cnpTaken) {
+        setCnpError(employeeMessages.cnpTaken);
+        return false;
+      }
+      throw cause;
+    }
+    await refreshWorkforce(queryClient, clientId, { employeeId: employee.id });
+    return true;
+  }
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    setFailure(null);
+    setCnpError(null);
+    if (asksCnp && cnp.trim() === '') {
+      setCnpError('Scrie CNP-ul lucrătorului: fișa nu se eliberează fără el.');
+      return;
+    }
+    setBusy(true);
+    try {
+      if (asksCnp && !(await saveCnp())) return;
+      const file = await getEmployeeRiskSheetCopyPdf(
+        clientId,
+        employee.id,
+        { exam, withRequest: String(withRequest || examRequestRequired(exam)) },
+        request
+      );
+      saveFile(file, `Fisa-medicina-muncii-${fileName(formatEmployeeName(employee))}.pdf`);
+      onClose();
+    } catch (cause) {
+      setFailure(downloadFailure(cause));
+    } finally {
+      setBusy(false);
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: getGetEmployeeRiskSheetCopyQueryKey(clientId, employee.id),
+        }),
+        queryClient.invalidateQueries({ queryKey: getGetClientRiskSheetCopiesQueryKey(clientId) }),
+      ]);
+    }
+  }
+
+  return (
+    <DialogContent showCloseButton={!busy} data-testid="employee-risk-sheet-copy-dialog">
+      <form {...replayShow} onSubmit={(event) => void onSubmit(event)} aria-busy={busy} noValidate>
+        <DialogHeader>
+          <DialogTitle>Fișa pentru medicina muncii</DialogTitle>
+          <DialogDescription>
+            Fișa postului lucrătorului, cu datele lui, pentru examenul la medicul de medicina
+            muncii.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="mt-5 grid gap-5">
+          {failure && (
+            <Notice variant="destructive" data-testid="employee-risk-sheet-copy-error">
+              {failure}
+            </Notice>
+          )}
+          <ExamChoice value={exam} disabled={busy} onPick={setExam} />
+          {asksCnp && (
+            <Field
+              id="risk-sheet-copy-cnp"
+              label="CNP"
+              mark="required"
+              help="medicina-muncii.cnp"
+              hint="Se salvează și în datele lucrătorului."
+              error={cnpError ? { type: 'validate', message: cnpError } : undefined}
+            >
+              <Input
+                id="risk-sheet-copy-cnp"
+                data-testid="risk-sheet-copy-cnp"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={20}
+                value={cnp}
+                disabled={busy}
+                aria-invalid={Boolean(cnpError)}
+                aria-describedby={
+                  cnpError ? 'risk-sheet-copy-cnp-error' : 'risk-sheet-copy-cnp-hint'
+                }
+                onChange={(event) => setCnp(event.target.value)}
+                {...replayMask}
+              />
+            </Field>
+          )}
+          <RequestChoice
+            exam={exam}
+            checked={withRequest}
+            disabled={busy}
+            onChange={setWithRequest}
+          />
+        </div>
+        <DialogFooter className="mt-6">
+          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+            Renunță
+          </Button>
+          <Button type="submit" data-testid="employee-risk-sheet-copy-download" disabled={busy}>
+            {busy && <LoaderCircle aria-hidden="true" className="animate-spin" />}
+            Descarcă
+          </Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  );
+}
+
+export function ClientRiskSheetCopiesDialog({
+  clientId,
+  open,
+  onClose,
+}: {
+  clientId: string;
+  open: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <FormDialog open={open} onClose={onClose}>
+      {open && <ClientCopiesForm clientId={clientId} onClose={onClose} />}
+    </FormDialog>
+  );
+}
+
+function ClientCopiesForm({ clientId, onClose }: { clientId: string; onClose: () => void }) {
+  const { request, key, ready } = useApi();
+  const copies = useGetClientRiskSheetCopies(clientId, {
+    request,
+    query: {
+      queryKey: key(getGetClientRiskSheetCopiesQueryKey(clientId)),
+      enabled: ready,
+      staleTime: 0,
+    },
+  });
+  const [withRequest, setWithRequest] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useHoldOpen(busy);
+  const data = copies.data;
+
+  async function download() {
+    setFailure(null);
+    setBusy(true);
+    try {
+      const file = await getClientRiskSheetCopiesPdf(
+        clientId,
+        { exam: 'periodic', withRequest: String(withRequest) },
+        request
+      );
+      saveFile(file, 'Fise-medicina-muncii.pdf');
+      onClose();
+    } catch (cause) {
+      setFailure(downloadFailure(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <DialogContent
+      showCloseButton={!busy}
+      className="sm:max-w-xl"
+      data-testid="client-risk-sheet-copies-dialog"
+    >
+      <DialogHeader>
+        <DialogTitle>Fișele pentru controlul medical periodic</DialogTitle>
+        <DialogDescription>
+          Câte o fișă pentru fiecare lucrător actual, din documentul 14 emis
+          {data?.issueDate ? ` la ${formatDate(data.issueDate)}` : ''}.
+        </DialogDescription>
+      </DialogHeader>
+      <div className="mt-5 grid gap-5">
+        {failure && (
+          <Notice variant="destructive" data-testid="client-risk-sheet-copies-error">
+            {failure}
+          </Notice>
+        )}
+        {copies.isPending ? (
+          <Skeleton className="h-16 w-full" />
+        ) : copies.isError || !data ? (
+          <LoadFailed
+            error={copies.error}
+            busy={copies.isFetching}
+            onRetry={() => void copies.refetch()}
+          >
+            Nu am putut afla ce fișe se pot descărca.
+          </LoadFailed>
+        ) : data.reasons.length > 0 ? (
+          <div
+            className="grid justify-items-start gap-3 text-sm"
+            data-testid="client-risk-sheet-copies-blocked"
+          >
+            <p>{data.reasons.map((reason) => copyReasonText[reason]).join(' ')}</p>
+            {!data.reasons.includes('client_archived') && <ToDocuments clientId={clientId} />}
+          </div>
+        ) : (
+          <>
+            {data.readyCount > 0 && (
+              <RequestChoice
+                exam="periodic"
+                checked={withRequest}
+                disabled={busy}
+                many
+                onChange={setWithRequest}
+              />
+            )}
+            {data.leftOut.length > 0 && (
+              <section className="grid gap-2" data-testid="client-risk-sheet-copies-left-out">
+                <h3 className="text-sm font-semibold">
+                  Fără fișă acum:{' '}
+                  {data.leftOut.length === 1 ? 'un lucrător' : `${data.leftOut.length} lucrători`}
+                </h3>
+                <ul className="grid">
+                  {data.leftOut.map(({ employee, jobPosition, reasons }) => (
+                    <li
+                      key={employee.id}
+                      className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-row-rule py-2 text-sm first:border-t-0"
+                    >
+                      <span className="min-w-0 flex-[1_1_14rem]">
+                        <span className="font-medium" {...replayMask}>
+                          {formatEmployeeName(employee)}
+                        </span>
+                        <span className="block text-[0.8125rem] text-section-tab-foreground">
+                          {reasons
+                            .map((reason) =>
+                              reason === 'risk_sheet_post_not_issued'
+                                ? `Postul ${jobPosition.name} nu are fișă în documentul 14`
+                                : copyReasonText[reason]
+                            )
+                            .join('; ')}
+                        </span>
+                      </span>
+                      {reasons.includes('employee_cnp_missing') ? (
+                        <Button asChild variant="secondary" size="sm">
+                          <Link
+                            to="/clienti/$clientId/angajati/$employeeId/editare"
+                            params={{ clientId, employeeId: employee.id }}
+                            state={openedHere}
+                          >
+                            Adaugă CNP-ul
+                          </Link>
+                        </Button>
+                      ) : reasons.includes('risk_sheet_post_not_issued') ? (
+                        <ToPosition clientId={clientId} jobPositionId={jobPosition.id} />
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </>
+        )}
+      </div>
+      <DialogFooter className="mt-6">
+        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+          Renunță
+        </Button>
+        <Button
+          type="button"
+          data-testid="client-risk-sheet-copies-download"
+          disabled={busy || !data || data.readyCount === 0}
+          onClick={() => void download()}
+        >
+          {busy && <LoaderCircle aria-hidden="true" className="animate-spin" />}
+          {data && data.readyCount > 0
+            ? `Descarcă ${data.readyCount === 1 ? 'o fișă' : `${data.readyCount} fișe`}`
+            : 'Descarcă'}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  );
+}

@@ -43,6 +43,7 @@ import { type WorkplaceRow, workplaceRows } from './workplace-list';
 import {
   type differingClientAddress,
   firstMissingFireField,
+  firstMissingRiskSheetField,
   type Workplace,
   workplaceRequestOf,
 } from './workplace-schema';
@@ -137,7 +138,7 @@ export function WorkplacesCard({
       : incomplete
         ? focus === 'workplace-fire-data'
           ? (firstMissingFireField(incomplete) ?? undefined)
-          : undefined
+          : (firstMissingRiskSheetField(incomplete) ?? undefined)
         : 'workplace-name',
   });
 

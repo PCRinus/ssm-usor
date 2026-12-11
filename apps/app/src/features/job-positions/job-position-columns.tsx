@@ -15,6 +15,7 @@ import {
   evaluationNeedsAttention,
   factorsNote,
 } from '@/features/risk-evaluations/risk-evaluation-schema';
+import { riskSheetStateLabel } from '@/features/risk-factor-sheets/risk-sheet-state';
 
 import { DecisionBadge } from './decision-badge';
 import { PositionMenu, StateLink, WorkersCell } from './job-position-cells';
@@ -174,6 +175,25 @@ export function jobPositionColumns({
               </CellNote>
             )}
           </>
+        );
+      },
+    }),
+    helper.display({
+      id: 'riskSheet',
+      header: 'Medicina muncii',
+      meta: { headerClassName: 'min-w-38', skeletonClassName: 'w-24' },
+      cell: ({ row }) => {
+        const { position } = row.original;
+        return (
+          <StateLink
+            clientId={clientId}
+            position={position}
+            section={positionSections.riskFactorSheet}
+            decision={position.riskSheetUnansweredCount === 0 || null}
+            readOnly={readOnly}
+            label={riskSheetStateLabel(position.riskSheetUnansweredCount)}
+            testId="job-position-risk-sheet"
+          />
         );
       },
     }),

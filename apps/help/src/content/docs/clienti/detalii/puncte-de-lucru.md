@@ -36,8 +36,17 @@ topics:
     heading: Măsurile specifice
   - id: detalii.date-su-incomplete
     heading: Date SU incomplete
+  - id: detalii.fisa-medicina-muncii
+    heading: Fișa pentru medicina muncii
+  - id: detalii.anexe-sanitare
+    heading: Anexele igienico-sanitare
+  - id: detalii.iluminat
+    heading: Iluminatul
+  - id: detalii.dimensiuni-incapere
+    heading: Dimensiunile încăperii
 sources:
   - docs/architecture/adr-018-fire-safety-means.md
+  - docs/architecture/adr-048-risk-factor-sheets.md
   - docs/architecture/adr-020-fire-safety-from-ten-employees.md
   - docs/architecture/adr-021-training-records-and-individual-sheets.md
   - docs/architecture/adr-041-su-import-questions-and-suggestions.md
@@ -203,6 +212,24 @@ Măsurile generale, aceleași la orice punct de lucru, sunt deja în document. P
 ### Date SU incomplete
 
 Rândul din listă arată că punctului de lucru îi lipsește cel puțin unul dintre câmpurile cerute de documentele SU. Deschide-l și completează câmpurile fără „(opțional)” din secțiunea **Apărare împotriva incendiilor**.
+
+## Fișa pentru medicina muncii
+
+Fișa de identificare a factorilor de risc profesional a fiecărui post, din documentul 14, tipărește și cum arată locul în care se lucrează (H.G. nr. 355/2007, anexa nr. 3). Răspunzi o singură dată, la punctul de lucru, în secțiunea **Fișa pentru medicina muncii** a dialogului, iar răspunsurile ajung în fișele tuturor posturilor ai căror lucrători actuali lucrează acolo. Un lucrător fără punct de lucru și un post fără lucrători se socotesc la sediul social; când la sediu nu se desfășoară activitate, la celelalte puncte de lucru. Cum se răspunde despre post este în [Fișa pentru medicina muncii](/clienti/posturi/fisa-medicina-muncii/).
+
+Poți salva punctul de lucru și fără aceste răspunsuri. Documentul 14 le așteaptă pentru fiecare punct de lucru pe care îl descriu fișele; până atunci, fereastra de generare numește punctele de lucru și te aduce aici, iar restul documentației se generează.
+
+### Anexele igienico-sanitare
+
+Ce are locul de muncă: vestiar, chiuvetă, WC, duș, sală de mese, spațiu de recreere. Bifează **Niciuna** când nu are niciuna dintre ele. La **Alte anexe** scrii ce mai are, de exemplu „oficiu”; rămâne opțional.
+
+### Iluminatul
+
+Dacă iluminatul e **Suficient** sau **Insuficient**, și dacă e **Natural**, **Artificial** sau **Mixt**.
+
+### Dimensiunile încăperii
+
+Lungimea, lățimea și înălțimea încăperii în care se lucrează, în metri. Când se lucrează în mai multe încăperi, de mărimi diferite, bifează **Se lucrează în mai multe încăperi, de mărimi diferite** în loc de dimensiuni. La un șantier temporar sau mobil nu se întreabă: fișa tipărește „variabile (pe teren / la beneficiar)”.
 
 ## Substanțele periculoase
 

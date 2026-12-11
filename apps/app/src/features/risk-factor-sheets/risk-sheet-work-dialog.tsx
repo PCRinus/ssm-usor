@@ -1,0 +1,426 @@
+import {
+  combineRiskSheetAnswers,
+  countOf,
+  type RiskSheetAnswers,
+  type RiskSheetAnswerSource,
+  type RiskSheetQuestion,
+  riskSheetWorkChanges,
+  riskSheetWorkExtraAnswers,
+  riskSheetWorkExtras,
+  riskSheetWorkKindAnswers,
+  riskSheetWorkKinds,
+  riskSheetWorkSources,
+  unansweredRiskSheetQuestions,
+} from '@ssm-usor/contracts';
+import { Button } from '@ssm-usor/ui/components/button';
+import { Checkbox } from '@ssm-usor/ui/components/checkbox';
+import {
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@ssm-usor/ui/components/dialog';
+import { Label } from '@ssm-usor/ui/components/label';
+import { Notice } from '@ssm-usor/ui/components/notice';
+import { cn } from '@ssm-usor/ui/lib/utils';
+import { useQueries } from '@tanstack/react-query';
+import { type ReactNode, useState } from 'react';
+
+import {
+  getGetRiskFactorSheetQueryKey,
+  getGetRiskFactorSheetQueryOptions,
+} from '@/api/generated/api';
+import { useApi } from '@/api/use-api';
+import { useHoldOpen } from '@/components/close-guard';
+import { FormDialog } from '@/components/form-dialog';
+import type { JobPosition } from '@/features/job-positions/job-position-schema';
+
+import { riskSheetGroups, riskSheetQuestionInfo } from './risk-sheet-questions';
+import { joinedWithAnd, riskSheetAnswerText, riskSheetGroupSummary } from './risk-sheet-summary';
+import { isChoiceEmpty, useCopyablePosts, type WorkChoice } from './risk-sheet-work';
+import { riskSheetFailure, type RiskSheetState } from './use-risk-sheet';
+
+const toggled = <T,>(list: readonly T[], item: T, on: boolean) =>
+  on ? [...list, item] : list.filter((value) => value !== item);
+
+function ChoiceRow({
+  id,
+  checked,
+  disabled,
+  label,
+  description,
+  onChange,
+}: {
+  id: string;
+  checked: boolean;
+  disabled: boolean;
+  label: string;
+  description?: string;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="flex items-start gap-2.5">
+      <Checkbox
+        id={id}
+        data-testid={id}
+        className="mt-0.5"
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={(next) => onChange(next === true)}
+      />
+      <Label htmlFor={id} className="block leading-5 font-normal">
+        <span className="font-medium">{label}</span>
+        {description && (
+          <span className="block text-[0.8125rem] text-section-tab-foreground">{description}</span>
+        )}
+      </Label>
+    </div>
+  );
+}
+
+function ChoiceGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <fieldset className="grid content-start gap-3">
+      <legend className="mb-3 text-sm font-semibold">{title}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
+export function WorkChoiceFields({
+  choice,
+  posts,
+  disabled,
+  described,
+  onChange,
+}: {
+  choice: WorkChoice;
+  posts: readonly JobPosition[];
+  disabled: boolean;
+  described: boolean;
+  onChange: (choice: WorkChoice) => void;
+}) {
+  return (
+    <div className="grid gap-6">
+      <ChoiceGroup title="Ce face lucrătorul">
+        {riskSheetWorkKinds.map((kind) => (
+          <ChoiceRow
+            key={kind}
+            id={`risk-sheet-kind-${kind}`}
+            checked={choice.kinds.includes(kind)}
+            disabled={disabled}
+            label={riskSheetWorkKindAnswers[kind].label}
+            description={
+              described ? (riskSheetWorkKindAnswers[kind].answers.operations ?? '') : undefined
+            }
+            onChange={(on) => onChange({ ...choice, kinds: toggled(choice.kinds, kind, on) })}
+          />
+        ))}
+      </ChoiceGroup>
+      <ChoiceGroup title="În plus">
+        {riskSheetWorkExtras.map((extra) => (
+          <ChoiceRow
+            key={extra}
+            id={`risk-sheet-extra-${extra}`}
+            checked={choice.extras.includes(extra)}
+            disabled={disabled}
+            label={riskSheetWorkExtraAnswers[extra].label}
+            description={described ? riskSheetWorkExtraAnswers[extra].description : undefined}
+            onChange={(on) => onChange({ ...choice, extras: toggled(choice.extras, extra, on) })}
+          />
+        ))}
+      </ChoiceGroup>
+      {posts.length > 0 && (
+        <ChoiceGroup title="Ca la alt post al clientului">
+          {posts.map((post) => (
+            <ChoiceRow
+              key={post.id}
+              id={`risk-sheet-post-${post.id}`}
+              checked={choice.posts.includes(post.id)}
+              disabled={disabled}
+              label={post.name}
+              onChange={(on) => onChange({ ...choice, posts: toggled(choice.posts, post.id, on) })}
+            />
+          ))}
+        </ChoiceGroup>
+      )}
+    </div>
+  );
+}
+
+export function RiskSheetWorkDialog({
+  clientId,
+  jobPositionId,
+  state,
+  initial,
+  onClose,
+}: {
+  clientId: string;
+  jobPositionId: string;
+  state: RiskSheetState;
+  initial: WorkChoice | null;
+  onClose: () => void;
+}) {
+  const data = state.sheet.data;
+  return (
+    <FormDialog open={initial !== null && Boolean(data)} onClose={onClose}>
+      {initial && data && (
+        <WorkForm
+          clientId={clientId}
+          jobPositionId={jobPositionId}
+          state={state}
+          current={data.riskSheet.answers}
+          initial={initial}
+          onClose={onClose}
+        />
+      )}
+    </FormDialog>
+  );
+}
+
+function WorkForm({
+  clientId,
+  jobPositionId,
+  state,
+  current,
+  initial,
+  onClose,
+}: {
+  clientId: string;
+  jobPositionId: string;
+  state: RiskSheetState;
+  current: RiskSheetAnswers;
+  initial: WorkChoice;
+  onClose: () => void;
+}) {
+  const { request, key, ready } = useApi();
+  const posts = useCopyablePosts(clientId, jobPositionId);
+  const [choice, setChoice] = useState(initial);
+  const [kept, setKept] = useState<RiskSheetQuestion[]>([]);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  useHoldOpen(saving);
+
+  const sheets = useQueries({
+    queries: choice.posts.map((postId) =>
+      getGetRiskFactorSheetQueryOptions(clientId, postId, {
+        request,
+        query: { queryKey: key(getGetRiskFactorSheetQueryKey(clientId, postId)), enabled: ready },
+      })
+    ),
+  });
+  const loading = sheets.some((sheet) => sheet.isPending);
+  const sources: RiskSheetAnswerSource[] = [
+    ...riskSheetWorkSources(choice),
+    ...sheets.flatMap((sheet) =>
+      sheet.data ? [{ answers: sheet.data.riskSheet.answers, whole: true }] : []
+    ),
+  ];
+  const combined = combineRiskSheetAnswers(sources);
+  const { fills, changes } = riskSheetWorkChanges(current, combined);
+  const chosen = changes.filter((question) => !kept.includes(question));
+  const after = {
+    ...current,
+    ...fills,
+    ...Object.fromEntries(chosen.map((question) => [question, combined[question]])),
+  } as RiskSheetAnswers;
+  const leftForClient = unansweredRiskSheetQuestions(after);
+  const nothing = Object.keys(fills).length === 0 && chosen.length === 0;
+
+  async function apply() {
+    setFailure(null);
+    setSaving(true);
+    try {
+      await state.save(
+        {
+          ...fills,
+          ...Object.fromEntries(chosen.map((question) => [question, combined[question]])),
+        },
+        'Fișa a fost completată.'
+      );
+      onClose();
+    } catch (cause) {
+      setFailure(riskSheetFailure(cause));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <DialogContent
+      showCloseButton={!saving}
+      className="sm:max-w-5xl"
+      data-testid="risk-sheet-work-dialog"
+    >
+      <DialogHeader>
+        <DialogTitle>Completează fișa</DialogTitle>
+        <DialogDescription>
+          Bifează tot ce face lucrătorul pe acest post; răspunsurile se adună.
+        </DialogDescription>
+      </DialogHeader>
+      <div className="mt-5 grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-8">
+        <WorkChoiceFields
+          choice={choice}
+          posts={posts}
+          disabled={saving}
+          described={false}
+          onChange={(next) => {
+            setChoice(next);
+            setKept([]);
+          }}
+        />
+        <div className="grid content-start gap-4" aria-live="polite">
+          {failure && (
+            <Notice variant="destructive" data-testid="risk-sheet-work-error">
+              {failure}
+            </Notice>
+          )}
+          {isChoiceEmpty(choice) ? (
+            <p className="text-sm text-muted-foreground">
+              Bifează ce face lucrătorul ca să vezi răspunsurile.
+            </p>
+          ) : loading ? (
+            <p className="text-sm text-muted-foreground">Se încarcă fișa postului ales…</p>
+          ) : changes.length > 0 ? (
+            <ChangeList
+              current={current}
+              combined={combined}
+              changes={changes}
+              kept={kept}
+              disabled={saving}
+              onKeep={(question, keep) => setKept(toggled(kept, question, keep))}
+            />
+          ) : (
+            <Preview answers={after} />
+          )}
+          {!isChoiceEmpty(choice) && !loading && leftForClient.length > 0 && (
+            <p className="text-sm" data-testid="risk-sheet-work-client">
+              <span className="font-medium">Îl întrebi pe client: </span>
+              {joinedWithAnd(
+                leftForClient.map((question) => riskSheetQuestionInfo[question].missing)
+              )}
+            </p>
+          )}
+        </div>
+      </div>
+      <DialogFooter className="mt-6">
+        <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
+          Renunță
+        </Button>
+        <Button
+          type="button"
+          data-testid="risk-sheet-work-apply"
+          disabled={saving || loading || nothing}
+          onClick={() => void apply()}
+        >
+          {saving
+            ? 'Se salvează…'
+            : chosen.length > 0
+              ? `Schimbă ${countOf(chosen.length, 'răspuns', 'răspunsuri')}`
+              : 'Folosește răspunsurile'}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  );
+}
+
+function Preview({ answers }: { answers: RiskSheetAnswers }) {
+  return (
+    <dl className="grid text-sm" data-testid="risk-sheet-work-preview">
+      {riskSheetGroups.map(({ key, title }) => {
+        const { said, no } = riskSheetGroupSummary(key, answers);
+        return (
+          <div key={key} className="border-t border-row-rule py-2.5 first:border-t-0 first:pt-0">
+            <dt className="text-section-tab-foreground">{title}</dt>
+            <dd>
+              {said}
+              {no.length > 0 && (
+                <span className="mt-0.5 block text-[0.8125rem] leading-5 text-section-tab-foreground">
+                  Nu: {no.join(', ')}
+                </span>
+              )}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+function ChangeList({
+  current,
+  combined,
+  changes,
+  kept,
+  disabled,
+  onKeep,
+}: {
+  current: RiskSheetAnswers;
+  combined: Partial<RiskSheetAnswers>;
+  changes: readonly RiskSheetQuestion[];
+  kept: readonly RiskSheetQuestion[];
+  disabled: boolean;
+  onKeep: (question: RiskSheetQuestion, keep: boolean) => void;
+}) {
+  const text = (answers: Partial<RiskSheetAnswers>, question: RiskSheetQuestion) =>
+    answers[question] === null || answers[question] === undefined
+      ? 'pentru client'
+      : riskSheetAnswerText(question, answers[question] as never);
+  return (
+    <div className="grid gap-3" data-testid="risk-sheet-work-changes">
+      <p className="text-sm font-medium">
+        Postul are deja alt răspuns la {countOf(changes.length, 'întrebare', 'întrebări')}.
+        Debifează ce rămâne cum e.
+      </p>
+      <div className="-mx-1 overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="hidden text-left text-section-tab-foreground sm:table-header-group">
+            <tr>
+              <th className="w-8 px-1 py-2">
+                <span className="sr-only">Schimbă</span>
+              </th>
+              <th className="px-1 py-2 font-normal">Întrebarea</th>
+              <th className="px-1 py-2 font-normal">Acum</th>
+              <th className="px-1 py-2 font-normal">După</th>
+            </tr>
+          </thead>
+          <tbody>
+            {changes.map((question) => {
+              const id = `risk-sheet-change-${question}`;
+              const label = riskSheetQuestionInfo[question].label;
+              return (
+                <tr
+                  key={question}
+                  data-testid="risk-sheet-work-change"
+                  className={cn(
+                    'grid grid-cols-[2rem_minmax(0,1fr)] border-t border-row-rule align-top sm:table-row'
+                  )}
+                >
+                  <td className="row-span-3 px-1 py-2">
+                    <Checkbox
+                      id={id}
+                      aria-label={`Schimbă: ${label}`}
+                      checked={!kept.includes(question)}
+                      disabled={disabled}
+                      onCheckedChange={(checked) => onKeep(question, checked !== true)}
+                    />
+                  </td>
+                  <td className="px-1 pt-2 font-medium sm:py-2">{label}</td>
+                  <td className="px-1 text-section-tab-foreground sm:py-2 sm:text-foreground">
+                    <span className="sm:hidden">acum: </span>
+                    {text(current, question)}
+                  </td>
+                  <td className="px-1 pb-2 sm:py-2">
+                    <span className="sm:hidden">după: </span>
+                    {text(combined, question)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

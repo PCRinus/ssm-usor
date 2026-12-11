@@ -5,6 +5,10 @@ import {
   type FireExtinguisherNorm,
   fireExtinguisherNormLabels,
   fireExtinguisherNorms,
+  lightingKindLabels,
+  lightingKinds,
+  sanitaryFacilities,
+  sanitaryFacilityLabels,
   workplaceConflictReasons,
   workplaceHasAreaAndNorm,
   workplaceKindLabels,
@@ -40,6 +44,7 @@ import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
+import { Segmented } from '@/components/segmented';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { commonFailure } from '@/lib/api-errors';
 import { LocalityCombobox } from '@/lib/localities/locality-combobox';
@@ -49,6 +54,7 @@ import {
   emptyWorkplaceForm,
   toWorkplaceForm,
   toWorkplaceRequest,
+  toWorkplaceRiskSheetRequest,
   type Workplace,
   workplaceFormSchema,
   type WorkplaceFormValues,
@@ -189,14 +195,22 @@ function WorkplaceForm({
   const { errors } = form.formState;
   const busy = create.isPending || update.isPending;
   useHoldOpen(busy);
-  const [countyCode, kind, norm, isRegisteredOffice, officeHasActivity] = useWatch({
+  const [countyCode, kind, norm, isRegisteredOffice, officeHasActivity, roomSizeVaries] = useWatch({
     control: form.control,
-    name: ['countyCode', 'kind', 'extinguisherNorm', 'isRegisteredOffice', 'officeHasActivity'],
+    name: [
+      'countyCode',
+      'kind',
+      'extinguisherNorm',
+      'isRegisteredOffice',
+      'officeHasActivity',
+      'roomSizeVaries',
+    ],
   });
   const hasAreaAndNorm = workplaceHasAreaAndNorm(kind);
   // The import's review asks the office's activity as a decision of its own.
   const asksActivity = !draft && isRegisteredOffice;
   const carriesFireSafety = !asksActivity || officeHasActivity;
+  const asksRiskSheet = carriesFireSafety && !draft;
 
   const onSubmit = form.handleSubmit(async (values) => {
     if (draft) {
@@ -204,7 +218,10 @@ function WorkplaceForm({
       onClose();
       return;
     }
-    const data = toWorkplaceRequest(values);
+    const data = {
+      ...toWorkplaceRequest(values),
+      ...(asksRiskSheet && toWorkplaceRiskSheetRequest(values)),
+    };
     try {
       const saved = workplace
         ? await update.mutateAsync({ clientId, workplaceId: workplace.id, data })
@@ -442,6 +459,230 @@ function WorkplaceForm({
               {...form.register('addressLine')}
             />
           </Field>
+          {asksRiskSheet && (
+            <section
+              aria-labelledby="workplace-risk-sheet-title"
+              className="mt-2 grid gap-5 border-t pt-6 sm:col-span-2 sm:grid-cols-2"
+            >
+              <div className="grid gap-1 sm:col-span-2">
+                <div className="flex items-center gap-1">
+                  <h3 id="workplace-risk-sheet-title" className="font-semibold">
+                    Fișa pentru medicina muncii
+                  </h3>
+                  <HelpLink
+                    topic="detalii.fisa-medicina-muncii"
+                    label="Ajutor: Fișa pentru medicina muncii"
+                  />
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Se scriu în fișa fiecărui post care lucrează aici.
+                </p>
+              </div>
+              <fieldset className="grid gap-3 sm:col-span-2">
+                <legend className="mb-2 text-sm leading-none">
+                  Anexe igienico-sanitare
+                  <HelpLink
+                    topic="detalii.anexe-sanitare"
+                    label="Ajutor: Anexe igienico-sanitare"
+                    className="ml-1"
+                  />
+                </legend>
+                <Controller
+                  control={form.control}
+                  name="sanitaryFacilities"
+                  render={({ field }) => (
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+                      {sanitaryFacilities.map((facility, index) => (
+                        <div key={facility} className="flex items-center gap-2">
+                          <Checkbox
+                            id={
+                              index === 0 ? 'workplace-sanitary' : `workplace-sanitary-${facility}`
+                            }
+                            data-testid={`workplace-sanitary-${facility}`}
+                            checked={field.value.includes(facility)}
+                            disabled={busy}
+                            onCheckedChange={(checked) => {
+                              field.onChange(
+                                checked === true
+                                  ? [...field.value, facility]
+                                  : field.value.filter((item) => item !== facility)
+                              );
+                              if (checked === true) form.setValue('noSanitaryFacilities', false);
+                            }}
+                          />
+                          <Label
+                            htmlFor={
+                              index === 0 ? 'workplace-sanitary' : `workplace-sanitary-${facility}`
+                            }
+                            className="font-normal"
+                          >
+                            {sanitaryFacilityLabels[facility]}
+                          </Label>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                />
+                <Controller
+                  control={form.control}
+                  name="noSanitaryFacilities"
+                  render={({ field }) => (
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id="workplace-sanitary-none"
+                        data-testid="workplace-sanitary-none"
+                        checked={field.value}
+                        disabled={busy}
+                        onCheckedChange={(checked) => {
+                          field.onChange(checked === true);
+                          if (checked === true) form.setValue('sanitaryFacilities', []);
+                        }}
+                      />
+                      <Label htmlFor="workplace-sanitary-none" className="font-normal">
+                        niciuna
+                      </Label>
+                    </div>
+                  )}
+                />
+              </fieldset>
+              <Field
+                id="workplace-other-sanitary"
+                label="Alte anexe"
+                mark="optional"
+                error={errors.otherSanitaryFacilities}
+                className="sm:col-span-2"
+              >
+                <Input
+                  id="workplace-other-sanitary"
+                  data-testid="workplace-other-sanitary"
+                  autoComplete="off"
+                  disabled={busy}
+                  aria-invalid={Boolean(errors.otherSanitaryFacilities)}
+                  aria-describedby={
+                    errors.otherSanitaryFacilities ? 'workplace-other-sanitary-error' : undefined
+                  }
+                  {...form.register('otherSanitaryFacilities')}
+                />
+              </Field>
+              <div className="grid gap-2 sm:col-span-2">
+                <div className="text-sm leading-none">
+                  <span>Iluminat</span>
+                  <HelpLink topic="detalii.iluminat" label="Ajutor: Iluminat" className="ml-1" />
+                </div>
+                <div className="grid gap-2 sm:flex sm:flex-wrap sm:gap-3">
+                  <Controller
+                    control={form.control}
+                    name="sufficientLighting"
+                    render={({ field }) => (
+                      <Segmented
+                        id="workplace-lighting"
+                        name="workplace-lighting"
+                        label="Iluminat suficient"
+                        options={[
+                          { value: 'yes', label: 'Suficient' },
+                          { value: 'no', label: 'Insuficient' },
+                        ]}
+                        value={field.value === '' ? null : field.value}
+                        disabled={busy}
+                        testIdPrefix="workplace-lighting"
+                        onPick={field.onChange}
+                      />
+                    )}
+                  />
+                  <Controller
+                    control={form.control}
+                    name="lightingKind"
+                    render={({ field }) => (
+                      <Segmented
+                        name="workplace-lighting-kind"
+                        label="Felul iluminatului"
+                        options={lightingKinds.map((value) => ({
+                          value,
+                          label:
+                            lightingKindLabels[value].charAt(0).toUpperCase() +
+                            lightingKindLabels[value].slice(1),
+                        }))}
+                        value={field.value === '' ? null : field.value}
+                        disabled={busy}
+                        phone="one-row"
+                        testIdPrefix="workplace-lighting-kind"
+                        onPick={field.onChange}
+                      />
+                    )}
+                  />
+                </div>
+              </div>
+              {kind !== 'mobile_site' && (
+                <div className="grid gap-3 sm:col-span-2">
+                  <div className="text-sm leading-none">
+                    <span>Dimensiunile încăperii</span>
+                    <HelpLink
+                      topic="detalii.dimensiuni-incapere"
+                      label="Ajutor: Dimensiunile încăperii"
+                      className="ml-1"
+                    />
+                  </div>
+                  {!roomSizeVaries && (
+                    <div className="grid grid-cols-3 gap-3 sm:max-w-md">
+                      {(
+                        [
+                          ['roomLengthM', 'workplace-room-length', 'Lungime (m)'],
+                          ['roomWidthM', 'workplace-room-width', 'Lățime (m)'],
+                          ['roomHeightM', 'workplace-room-height', 'Înălțime (m)'],
+                        ] as const
+                      ).map(([name, id, label]) => (
+                        <div key={name} className="grid content-start gap-1.5">
+                          <Label htmlFor={id} className="font-normal text-muted-foreground">
+                            {label}
+                          </Label>
+                          <Input
+                            id={id}
+                            data-testid={id}
+                            inputMode="decimal"
+                            autoComplete="off"
+                            className="tabular-nums"
+                            disabled={busy}
+                            aria-invalid={Boolean(errors[name])}
+                            aria-describedby={errors[name] ? 'workplace-room-error' : undefined}
+                            {...form.register(name)}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {!roomSizeVaries &&
+                    (errors.roomLengthM ?? errors.roomWidthM ?? errors.roomHeightM) && (
+                      <p
+                        id="workplace-room-error"
+                        data-testid="workplace-room-error"
+                        role="alert"
+                        className="text-sm text-destructive"
+                      >
+                        {(errors.roomLengthM ?? errors.roomWidthM ?? errors.roomHeightM)?.message}
+                      </p>
+                    )}
+                  <Controller
+                    control={form.control}
+                    name="roomSizeVaries"
+                    render={({ field }) => (
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          id="workplace-room-varies"
+                          data-testid="workplace-room-varies"
+                          checked={field.value}
+                          disabled={busy}
+                          onCheckedChange={(checked) => field.onChange(checked === true)}
+                        />
+                        <Label htmlFor="workplace-room-varies" className="font-normal">
+                          Se lucrează în mai multe încăperi, de mărimi diferite
+                        </Label>
+                      </div>
+                    )}
+                  />
+                </div>
+              )}
+            </section>
+          )}
           {carriesFireSafety && (
             <section
               aria-labelledby="workplace-fire-title"
