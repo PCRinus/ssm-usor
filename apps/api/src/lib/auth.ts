@@ -17,7 +17,7 @@ interface ProjectKeys {
   fetchedAt: number;
   attemptedAt: number;
   failed: boolean;
-  inFlight?: Promise<void>;
+  inFlight?: { startedAt: number; done: Promise<void> };
 }
 
 // Per project, for the isolate's life: a warm isolate checks a token without a network call.
@@ -29,6 +29,10 @@ const signingKeysMaxAgeMs = 10 * 60_000;
 const refetchAfterMs = 30_000;
 // While the key set cannot be fetched, a request waits on its timeout at most this often.
 const retryAfterFailureMs = 5_000;
+const fetchTimeoutMs = 3_000;
+// Workers may cancel a fetch along with the request that started it, leaving it unsettled, so no
+// request waits on a shared fetch longer than this and a fetch pending longer is started again.
+const fetchWaitMs = 4_000;
 
 export function forgetSigningKeys() {
   keysByProject.clear();
@@ -36,7 +40,7 @@ export function forgetSigningKeys() {
 
 async function fetchSigningKeys(supabaseUrl: string) {
   // Not the request's signal: the key set outlives the request that fetched it.
-  const response = await timedFetch(3_000)(`${supabaseUrl}/auth/v1/.well-known/jwks.json`);
+  const response = await timedFetch(fetchTimeoutMs)(`${supabaseUrl}/auth/v1/.well-known/jwks.json`);
   if (!response.ok) throw new Error(`The signing keys answered ${response.status}.`);
   const { keys } = (await response.json()) as { keys?: unknown };
   const usable = new Map<string, CryptoKey>();
@@ -56,23 +60,38 @@ async function fetchSigningKeys(supabaseUrl: string) {
 }
 
 // One fetch at a time per project: a cold isolate's first burst of requests waits on the same one.
-function refresh(supabaseUrl: string, project: ProjectKeys) {
-  project.inFlight ??= (async () => {
-    project.attemptedAt = Date.now();
-    try {
-      project.keys = await fetchSigningKeys(supabaseUrl);
-      project.fetchedAt = Date.now();
-      project.failed = false;
-    } catch (error) {
-      project.failed = true;
-      console.error(
-        `Fetching the token signing keys failed: ${error instanceof Error ? error.message : error}`
-      );
-    } finally {
-      project.inFlight = undefined;
-    }
-  })();
-  return project.inFlight;
+async function refresh(supabaseUrl: string, project: ProjectKeys) {
+  const now = Date.now();
+  if (!project.inFlight || now - project.inFlight.startedAt > fetchWaitMs) {
+    const attempt = { startedAt: now, done: Promise.resolve() };
+    project.inFlight = attempt;
+    project.attemptedAt = now;
+    attempt.done = (async () => {
+      try {
+        const keys = await fetchSigningKeys(supabaseUrl);
+        if (project.inFlight !== attempt) return;
+        project.keys = keys;
+        project.fetchedAt = Date.now();
+        project.failed = false;
+      } catch (error) {
+        if (project.inFlight !== attempt) return;
+        project.failed = true;
+        console.error(
+          `Fetching the token signing keys failed: ${error instanceof Error ? error.message : error}`
+        );
+      } finally {
+        if (project.inFlight === attempt) project.inFlight = undefined;
+      }
+    })();
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    project.inFlight.done,
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, fetchWaitMs);
+    }),
+  ]);
+  clearTimeout(timer);
 }
 
 async function signingKey(supabaseUrl: string, kid: string) {

@@ -255,6 +255,22 @@ describe('the signing keys', () => {
     expect(callsTo(jwksPath)).toHaveLength(2);
   });
 
+  it('are not waited on past four seconds when a fetch never settles, and the next request fetches again', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    let calls = 0;
+    routeUpstream({
+      [jwksPath]: () => (++calls === 1 ? new Promise<Response>(() => {}) : Response.json(testJwks)),
+    });
+
+    const first = probe('auth', signAccessToken());
+    await vi.waitFor(() => expect(callsTo(jwksPath)).toHaveLength(1));
+    await vi.advanceTimersByTimeAsync(4_001);
+
+    expect((await first).status).toBe(503);
+    expect((await probe('auth', signAccessToken())).status).toBe(200);
+    expect(callsTo(jwksPath)).toHaveLength(2);
+  });
+
   it('leave the request unanswered with 503, not 401, when they cannot be fetched', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     routeUpstream({ [jwksPath]: () => Response.json({}, { status: 500 }) });

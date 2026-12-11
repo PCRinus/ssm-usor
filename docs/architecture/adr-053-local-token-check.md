@@ -34,7 +34,7 @@ hono's `verify` does the signature and claim checks. supabase-js `auth.getClaims
 - **Rotation.** A token naming a key the cache lacks fetches the key set again, so a rotated key is usually picked up by its first token. To keep made-up key ids from causing a fetch per request, that refetch happens at most once in 30 seconds: a token signed by a key that appeared within 30 seconds of the last fetch gets `401` until the next one. Supabase publishes a standby key before it signs with it, which makes this rare.
 - **Revocation.** The keys are fetched again once they are ten minutes old. Supabase's key set endpoint may itself be cached at its edge for some minutes, so a revoked key stops being trusted within those ten minutes plus Supabase's own caching, not at once.
 - **Failures.** If a refresh fails, the keys already held keep working and the failure is logged. A failed fetch is retried at most once in five seconds, so an outage does not make every request wait on the timeout. With no keys held at all, the answer is `503`.
-- **Fetching.** One fetch at a time per project: a cold isolate's first burst of requests, or a burst of tokens naming unknown keys, waits on the same fetch. It has a three-second timeout and is not tied to the request that caused it.
+- **Fetching.** One fetch at a time per project: a cold isolate's first burst of requests, or a burst of tokens naming unknown keys, waits on the same fetch. It has a three-second timeout and is not tied to the request that caused it. Workers may still cancel it with that request and leave it unsettled, so no request waits on it for more than four seconds, and one pending longer is started again.
 
 ### Ended sessions, inside the lookups the routes make anyway
 
