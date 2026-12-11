@@ -329,7 +329,7 @@ describe('what a person still needs', () => {
     expect(tags(contextOf(sameCnp), 'pop')).toContain('CNP-ul apare la două persoane');
   });
 
-  it('wants a job title of two characters and durations of 1 to 600 minutes', () => {
+  it('wants a job title of two characters, trainings of 1 to 600 minutes and a commute of 0 to 600', () => {
     const short = withField(emptyChanges(), 'pop', 'jobTitle', { value: 'V' });
     expect(decisionsOf(contextOf(short), person('pop'))).toContainEqual(
       expect.objectContaining({
@@ -339,8 +339,15 @@ describe('what a person still needs', () => {
     );
     const long = withRow(emptyChanges(), 'r3', () => ({ values: { durationMinutes: 720 } }));
     expect(tags(contextOf(long), 'pop')).toEqual(['O instruire cu durata de corectat']);
-    const commute = withField(emptyChanges(), 'pop', 'commuteMinutes', { value: 0 });
+    const commute = withField(emptyChanges(), 'pop', 'commuteMinutes', { value: 601 });
     expect(tags(contextOf(commute), 'pop')).toEqual(['Durata drumului de corectat']);
+    expect(decisionsOf(contextOf(commute), person('pop'))).toContainEqual(
+      expect.objectContaining({
+        label: 'Corectează durata drumului: între 0 și 600 de minute; 0 dacă nu face navetă',
+      })
+    );
+    const none = withField(emptyChanges(), 'pop', 'commuteMinutes', { value: 0 });
+    expect(tags(contextOf(none), 'pop')).toEqual([]);
   });
 
   it('asks to correct a training day in the future or not a calendar day, as confirming does', () => {

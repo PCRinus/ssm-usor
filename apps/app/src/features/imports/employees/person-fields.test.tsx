@@ -184,10 +184,13 @@ describe('the dialogs that correct the data read from the sheets', () => {
     await user.keyboard('{Enter}');
     expect(screen.getByTestId('person-fields-dialog')).toBeTruthy();
     expect(within(dialog()).getByRole('alert').textContent).toBe(
-      'Scrie un număr de minute între 1 și 600.'
+      'Scrie un număr de minute între 0 și 600; 0 dacă nu face navetă.'
     );
     expect(written()).toBeNull();
 
+    await user.clear(minutes);
+    await user.type(minutes, '0');
+    expect(within(dialog()).queryByRole('alert')).toBeNull();
     await user.clear(minutes);
     await user.type(minutes, '45');
     await user.click(screen.getByLabelText(/^Traseul spre locul de muncă/));
@@ -246,7 +249,10 @@ describe('the dialogs that correct the data read from the sheets', () => {
 
     expect(described()).toEqual(['min']);
     await user.type(minutes, '900');
-    expect(described()).toEqual(['min', 'Scrie un număr de minute între 1 și 600.']);
+    expect(described()).toEqual([
+      'min',
+      'Scrie un număr de minute între 0 și 600; 0 dacă nu face navetă.',
+    ]);
   });
 
   it('opens on the field whose row was clicked', async () => {

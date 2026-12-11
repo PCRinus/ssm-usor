@@ -1,4 +1,5 @@
 import {
+  commuteMinutesRange,
   countOf,
   decodeCnp,
   employeeImportValueAllowed,
@@ -499,7 +500,7 @@ function invalidField(
   if (employeeImportValueAllowed(name, value)) return null;
   if (name === 'commuteMinutes')
     return decision(
-      `Corectează ${lower}: între ${minutesRange.min} și ${minutesRange.max} de minute`
+      `Corectează ${lower}: între ${commuteMinutesRange.min} și ${commuteMinutesRange.max} de minute; 0 dacă nu face navetă`
     );
   const limits = employeeTextLimitsOf(name);
   if (!limits || typeof value !== 'string') return decision(`Corectează ${lower}`);

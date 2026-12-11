@@ -1,6 +1,6 @@
 import { isValidCnp } from './cnp';
 import { parseCommuteMeansKey } from './commute-means';
-import { bloodGroups, employeeTextLimits, rhFactors } from './employees';
+import { bloodGroups, employeeTextLimits, inCommuteMinutesRange, rhFactors } from './employees';
 import { foldText } from './fold-text';
 import { sameHomeAddress } from './home-address';
 import type { EmployeeImportFieldName } from './imports';
@@ -28,9 +28,7 @@ export function employeeImportValueAllowed(name: EmployeeImportFieldName, value:
   if (name === 'cnp') return typeof value === 'string' && isValidCnp(value);
   if (name === 'bloodGroup') return (bloodGroups as readonly FieldValue[]).includes(value);
   if (name === 'rhFactor') return (rhFactors as readonly FieldValue[]).includes(value);
-  if (name === 'commuteMinutes') {
-    return inMinutesRange(value);
-  }
+  if (name === 'commuteMinutes') return inCommuteMinutesRange(value);
   if (name === 'birthDate' || name === 'hiredAt' || name === 'leftOn') {
     return typeof value === 'string' && isoDate.test(value);
   }

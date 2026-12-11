@@ -73,6 +73,8 @@ describe('a value confirming takes', () => {
     expect(employeeImportValueAllowed('jobTitle', 'A')).toBe(false);
     expect(employeeImportValueAllowed('jobTitle', 'Ajutor')).toBe(true);
     expect(employeeImportValueAllowed('commuteMinutes', 601)).toBe(false);
+    expect(employeeImportValueAllowed('commuteMinutes', -1)).toBe(false);
+    expect(employeeImportValueAllowed('commuteMinutes', 0)).toBe(true);
     expect(employeeImportValueAllowed('hiredAt', '12.03.2024')).toBe(false);
     expect(employeeImportValueAllowed('bloodGroup', 'A(II)')).toBe(true);
     expect(employeeImportValueAllowed('cnp', '1234567890123')).toBe(false);
