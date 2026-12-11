@@ -92,6 +92,9 @@ export const employeeRiskSheetCopyResponseSchema = z.object({
   requestReasons: z.array(z.enum(riskSheetCopyRequestReasons)),
   // The date the issued document 14 carries; null while none is issued.
   issueDate: z.iso.date().nullable(),
+  // The post's issued sheet has ionizing radiation: its special part prints blank, to fill in by
+  // hand from the worker's dosimetry record.
+  ionizingRadiation: z.boolean(),
 });
 
 export type EmployeeRiskSheetCopyResponse = z.infer<typeof employeeRiskSheetCopyResponseSchema>;
@@ -102,6 +105,8 @@ export const clientRiskSheetCopiesResponseSchema = z.object({
   requestReasons: z.array(z.enum(riskSheetCopyRequestReasons)),
   issueDate: z.iso.date().nullable(),
   readyCount: z.int().min(0),
+  // A copy among the ready ones prints the special part of ionizing radiation blank.
+  ionizingRadiation: z.boolean(),
   // The current workers the file leaves out, by name.
   leftOut: z.array(
     z.object({

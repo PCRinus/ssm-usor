@@ -168,6 +168,9 @@ const sheetsOf = ({ issued }: IssuedSheets) => issued?.snapshot.riskFactorSheets
 const sheetOf = (sheets: IssuedSheets, worker: WorkerRow) =>
   sheetsOf(sheets).find((sheet) => sheet.positionId === worker.job_positions.id);
 
+export const printsIonizingPart = (sheets: IssuedSheets, workers: readonly WorkerRow[]) =>
+  workers.some((worker) => sheetOf(sheets, worker)?.ionizingExposure === true);
+
 const headerReasons = {
   'client.address': 'client_address_missing',
   'client.phone': 'client_phone_missing',

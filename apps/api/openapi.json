@@ -9765,9 +9765,12 @@
             "type": "string",
             "nullable": true,
             "format": "date"
+          },
+          "ionizingRadiation": {
+            "type": "boolean"
           }
         },
-        "required": ["ready", "reasons", "requestReasons", "issueDate"]
+        "required": ["ready", "reasons", "requestReasons", "issueDate", "ionizingRadiation"]
       },
       "ClientRiskSheetCopiesResponse": {
         "type": "object",
@@ -9801,6 +9804,9 @@
           "readyCount": {
             "type": "integer",
             "minimum": 0
+          },
+          "ionizingRadiation": {
+            "type": "boolean"
           },
           "leftOut": {
             "type": "array",
@@ -9855,7 +9861,14 @@
             }
           }
         },
-        "required": ["reasons", "requestReasons", "issueDate", "readyCount", "leftOut"]
+        "required": [
+          "reasons",
+          "requestReasons",
+          "issueDate",
+          "readyCount",
+          "ionizingRadiation",
+          "leftOut"
+        ]
       },
       "RiskZonesResponse": {
         "type": "object",

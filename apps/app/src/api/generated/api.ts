@@ -7701,6 +7701,7 @@ export interface EmployeeRiskSheetCopyResponse {
   requestReasons: EmployeeRiskSheetCopyResponseRequestReasonsItem[];
   /** @nullable */
   issueDate: string | null;
+  ionizingRadiation: boolean;
 }
 
 export type ClientRiskSheetCopiesResponseReasonsItem =
@@ -7758,6 +7759,7 @@ export interface ClientRiskSheetCopiesResponse {
   issueDate: string | null;
   /** @minimum 0 */
   readyCount: number;
+  ionizingRadiation: boolean;
   leftOut: ClientRiskSheetCopiesResponseLeftOutItem[];
 }
 

@@ -707,7 +707,8 @@ not, and the copy prints „nu”). `requestReasons` holds `client_caen_missing`
 prints the client's CAEN code, so a download refuses it only when it adds the request, and a
 periodic copy without one is drawn up. A missing qualification or birth date is no reason: each
 prints as a line to fill in by hand. A post with ionizing radiation prints the rubrics of the
-special part blank, filled in by hand from the worker's dosimetry record before signing.
+special part blank, filled in by hand from the worker's dosimetry record before signing:
+`ionizingRadiation` says so, of the employee's copy, and of the batch when any ready copy does.
 `GET …/risk-factor-sheet-copies` answers for every current employee, with the ones left out under
 `leftOut`; its `/pdf` answers `409 no_risk_sheet_copies` when that is everyone.
 

@@ -27,6 +27,7 @@ import {
   loadCurrentWorkers,
   loadIssuedSheets,
   loadWorker,
+  printsIonizingPart,
   requestReasons,
   workerReasons,
   type WorkerRow,
@@ -84,13 +85,17 @@ export const getEmployeeRiskSheetCopy: RouteHandler<
   typeof getEmployeeRiskSheetCopyRoute,
   ApiEnv
 > = async (c) => {
-  const { sheets, reasons } = await employeeSheets(createDataClient(c), c.req.valid('param'));
+  const { sheets, worker, reasons } = await employeeSheets(
+    createDataClient(c),
+    c.req.valid('param')
+  );
   return c.json(
     {
       ready: reasons.length === 0,
       reasons,
       requestReasons: requestReasons(sheets),
       issueDate: sheets.issued?.issueDate ?? null,
+      ionizingRadiation: printsIonizingPart(sheets, [worker]),
     } satisfies EmployeeRiskSheetCopyResponse,
     200
   );
@@ -161,6 +166,7 @@ export const getClientRiskSheetCopies: RouteHandler<
       requestReasons: requestReasons(sheets),
       issueDate: sheets.issued?.issueDate ?? null,
       readyCount: ready.length,
+      ionizingRadiation: printsIonizingPart(sheets, ready),
       leftOut: leftOut.map(({ worker, reasons }) => ({
         employee: { id: worker.id, lastName: worker.last_name, firstName: worker.first_name },
         jobPosition: worker.job_positions,

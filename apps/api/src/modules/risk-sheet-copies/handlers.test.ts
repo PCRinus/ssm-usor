@@ -151,6 +151,7 @@ describe('GET …/risk-factor-sheet', () => {
       reasons: [],
       requestReasons: [],
       issueDate: '2026-11-24',
+      ionizingRadiation: false,
     });
     const [documents] = callsTo('/rest/v1/client_documents');
     expect(documents!.url.searchParams.get('client_id')).toBe(`eq.${clientId}`);
@@ -167,6 +168,7 @@ describe('GET …/risk-factor-sheet', () => {
       reasons: ['risk_sheets_not_issued'],
       requestReasons: [],
       issueDate: null,
+      ionizingRadiation: false,
     });
   });
 
@@ -193,6 +195,26 @@ describe('GET …/risk-factor-sheet', () => {
       copyOf({ '/rest/v1/employees': () => [{ ...employeeRow, client_workplaces }] });
     expect((await at(elsewhere)).reasons).toEqual(['risk_sheet_workplace_not_issued']);
     expect((await at(workplace(sheet!.workplaceIds[0]!))).reasons).toEqual([]);
+  });
+
+  it('says when the copy prints the special part of ionizing radiation blank', async () => {
+    const exposed = { ...sheet, ionizingExposure: true };
+    const copy = await copyOf({
+      '/rest/v1/client_documents': () => [
+        {
+          document_revisions: [
+            {
+              ...issuedDocument.document_revisions[0],
+              data_snapshot: {
+                ...snapshot,
+                riskFactorSheets: { ...riskFactorSheets, sheets: [exposed, otherSheet] },
+              },
+            },
+          ],
+        },
+      ],
+    });
+    expect(copy).toMatchObject({ ready: true, ionizingRadiation: true });
   });
 
   it('counts a worker without a workplace where document 14 does', async () => {
@@ -371,6 +393,7 @@ describe('GET …/risk-factor-sheet-copies', () => {
       requestReasons: [],
       issueDate: '2026-11-24',
       readyCount: 1,
+      ionizingRadiation: false,
       leftOut: [
         {
           employee: left,
@@ -396,6 +419,7 @@ describe('GET …/risk-factor-sheet-copies', () => {
       requestReasons: [],
       issueDate: null,
       readyCount: 0,
+      ionizingRadiation: false,
       leftOut: [],
     });
     expect(await reasonOf(await apiRequest(`${copiesPath}/pdf`, {}, withConverter))).toBe(
