@@ -427,19 +427,32 @@ export function isRiskSheetQuestionAsked(question: RiskSheetQuestion, answers: R
   return followUps[question]?.(answers) ?? true;
 }
 
-// Only crystalline silica is a carcinogen: silicates, metallic silicon and amorphous silica are
-// not. Silica named without its form counts, and silicon dioxide only once called free or
-// crystalline, since either may be amorphous.
-const crystallineDust = /\b(?:azbest|cuart|cristobalit|tridimit|silicogen)/;
+// Only crystalline silica is a carcinogen: silicates, silicon carbide, metallic silicon, silica
+// fume and amorphous silica are not. A crystalline marker wins over „amorf” in the same name, which
+// may list both forms. Silica named without its form counts, and silicon dioxide only once called
+// free or crystalline, since either may be amorphous.
+const notCarcinogenic = [
+  /\bfum(?:ul)? de silice\w*/g,
+  /\bcarbur\w* de siliciu(?: cristalin\w*)?/g,
+  /\bsiliciu(?:l|lui)? metalic\w*(?: cristalin\w*)?/g,
+  /\bfara (?:silice\w*|siliciu\w*|sio2|cuart\w*|cvart\w*)(?: liber\w*)?(?: cristalin\w*| l c\b)?/g,
+];
+const alwaysCarcinogenic = /\b(?:azbest|cristobalit|tridimit|cuart|cvart|silicogen)/;
 const silica = /\bsilice[ai]?\b/;
-const siliconDioxide = /\b(?:sio2|siliciu(?:lui)?)\b/;
-const crystallineForm = /\b(?:cristalin|liber)/;
+const siliconDioxide = /\b(?:sio2|siliciu(?:l|lui)?)\b/;
+const crystallineForm = /\bcristalin|\bl c\b/;
 
 function isCarcinogenicDust(name: string) {
-  const text = foldText(name);
-  if (crystallineDust.test(text)) return true;
+  // NFKC first, so the subscript of „SiO₂” reads as a 2.
+  const text = notCarcinogenic.reduce(
+    (rest, phrase) => rest.replace(phrase, ' '),
+    foldText(name.normalize('NFKC'))
+  );
+  if (alwaysCarcinogenic.test(text)) return true;
+  const namesSilica = silica.test(text) || siliconDioxide.test(text);
+  if (namesSilica && crystallineForm.test(text)) return true;
   if (/\bamorf/.test(text)) return false;
-  return silica.test(text) || (siliconDioxide.test(text) && crystallineForm.test(text));
+  return silica.test(text) || (siliconDioxide.test(text) && /\bliber/.test(text));
 }
 
 const namesCarcinogen = ({ chemicalAgents, dusts }: RiskSheetAnswers) =>

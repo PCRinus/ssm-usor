@@ -139,6 +139,13 @@ describe('the questions', () => {
     'dioxid de siliciu cristalin',
     'cristobalit',
     'azbest',
+    'SiO2 l.c.',
+    'SiO₂ l.c.',
+    'SiO₂ liber cristalin',
+    'praf de cvarț',
+    'silice cristalină (nu amorfă)',
+    'silice cristalină și amorfă',
+    'SiO2 amorf și SiO2 cristalin',
   ])('read %s as a carcinogenic dust', (name) => {
     const dusts = [{ name, exposure: 'not_measured' as const }];
     expect(
@@ -157,6 +164,11 @@ describe('the questions', () => {
     'silicei amorfe',
     'silice sintetică amorfă',
     'silice coloidală amorfă',
+    'fum de silice',
+    'carbură de siliciu',
+    'carbură de siliciu cristalină',
+    'siliciu metalic cristalin',
+    'pulberi fără siliciu liber',
   ])('not read %s as a carcinogenic dust', (name) => {
     const dusts = [{ name, exposure: 'not_measured' as const }];
     expect(
