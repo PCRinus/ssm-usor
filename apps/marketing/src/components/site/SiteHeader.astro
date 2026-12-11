@@ -143,7 +143,13 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
                     <path d="M9 7h8v8" />
                   </svg>
                 </a>
-                <a class="tools-details-link" href={freeTools.flagship.href}>
+                <a
+                  class="tools-details-link"
+                  href={freeTools.flagship.href}
+                  data-track="cta_clicked"
+                  data-track-prop-target="evacuation_details"
+                  data-track-prop-placement="header_tools"
+                >
                   {freeTools.flagship.detailsCta}
                 </a>
               </div>
@@ -366,7 +372,13 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
                           <path d="M9 7h8v8" />
                         </svg>
                       </a>
-                      <a class="tools-details-link" href={freeTools.flagship.href}>
+                      <a
+                        class="tools-details-link"
+                        href={freeTools.flagship.href}
+                        data-track="cta_clicked"
+                        data-track-prop-target="evacuation_details"
+                        data-track-prop-placement="header_drawer_tools"
+                      >
                         {freeTools.flagship.detailsCta}
                       </a>
                     </div>
@@ -1062,13 +1074,13 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 14px;
+    gap: 0 12px;
     margin-top: 6px;
   }
   .drawer-tools-links a {
     display: inline-flex;
     align-items: center;
-    min-height: 40px;
+    min-height: 36px;
   }
   .drawer-tools-card .drawer-group {
     padding: 4px 16px 8px;
