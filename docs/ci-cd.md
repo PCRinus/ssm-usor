@@ -210,7 +210,11 @@ with an in-memory mailer and SMS sender, and a preview build of the SPA or the p
 can create users and "send" email and codes without touching production. No deployment waits for them.
 
 Browser tests run in their own job, **Verify deployed SPA**, after the SPA deployment has
-finished and been reported, and fail the workflow run if they fail. They run against the environment just
+finished and been reported, and fail the workflow run if they fail. Because the SPA is already
+deployed and the next automatic run compares against the last successful deploy, an exact revert
+alone will see no app diff and skip redeploying the SPA — trigger **Deploy non-prod** manually,
+or for production run **Deploy production** with an earlier release's tag, to redeploy everything.
+They run against the environment just
 deployed with a real account of its own (`E2E_EMAIL`), so they stay small. The login form needs a
 Turnstile token that a browser on a runner is not given, so the account's session comes from a
 magic link the Auth Admin API makes with `SUPABASE_SECRET_KEY`, which only that step receives; flows that create users or send email are tested against a

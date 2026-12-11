@@ -280,7 +280,10 @@ Main workflow runs are queued and are not automatically canceled by newer pushes
 version is tagged with the full Git commit SHA. When both applications change, the two deployments
 are **not atomic**: if the SPA upload fails, the API may already be live. Browser verification
 failures also leave the new SPA in place, since verification runs after **Deploy SPA** completes.
-API changes must remain compatible with the previous SPA during deployment.
+Because automatic runs diff against the last successful deploy, reverting the broken commit alone
+will see no app diff and skip redeploying the SPA: after reverting, trigger **Deploy non-prod**
+manually, or for production run **Deploy production** with an earlier release's tag (both deploy
+everything). API changes must remain compatible with the previous SPA during deployment.
 
 If deployment fails, resolve the cause and rerun the failed job in the original **CI** run while
 its release artifact is available (seven days). A rerun uses the original commit: do not rerun an
