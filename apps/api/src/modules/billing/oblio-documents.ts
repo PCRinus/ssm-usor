@@ -108,6 +108,7 @@ function products(lines: PaidInvoiceLine[]): OblioProduct[] {
       vatIncluded: line.vatIncluded ? 1 : 0,
       quantity: line.quantity,
       productType: 'Serviciu',
+      save: 0,
     };
   });
 }

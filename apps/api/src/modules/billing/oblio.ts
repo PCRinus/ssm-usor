@@ -55,6 +55,8 @@ export type OblioProduct = {
   vatIncluded: 0 | 1;
   quantity: number;
   productType: 'Serviciu';
+  // Oblio defaults to 1, adding every new line name to the product list.
+  save: 0 | 1;
 };
 
 export type OblioCollect = {

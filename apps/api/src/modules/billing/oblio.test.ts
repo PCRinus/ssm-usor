@@ -35,7 +35,20 @@ const proforma: OblioProformaPayload = {
   seriesName: 'TEST',
   language: 'RO',
   currency: 'EUR',
-  products: [],
+  products: [
+    {
+      name: 'SSM Ușor Start, abonament lunar',
+      price: 39,
+      measuringUnit: 'buc',
+      currency: 'EUR',
+      vatName: 'Normala',
+      vatPercentage: 21,
+      vatIncluded: 0,
+      quantity: 1,
+      productType: 'Serviciu',
+      save: 0,
+    },
+  ],
   sendEmail: 0,
   idempotencyKey: 'in_1',
 };
@@ -186,6 +199,7 @@ describe('Oblio client', () => {
     expect(JSON.parse(String(init?.body))).toMatchObject({
       cif: 'RO123456',
       idempotencyKey: 'in_2',
+      products: [expect.objectContaining({ save: 0 })],
     });
     expect(fetch).toHaveBeenCalledTimes(4);
   });
