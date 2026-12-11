@@ -691,11 +691,16 @@ names (`hiring`, `periodic`, `workplace_change` and so on). The exam request (an
 sheet for `hiring` and `workplace_change` whatever `withRequest` says, and for the others with
 `withRequest=true`. `GET …/employees/{employeeId}/risk-factor-sheet` gives every reason there is
 no copy, and a download answers `409` with the first: of the client, `client_archived`,
-`risk_sheets_not_issued` and `risk_sheets_form_changed` (document 14 was issued on an earlier form
-of the sheet, so it is generated and issued again); of the employee, `employee_terminated`,
-`risk_sheet_post_not_issued` (their post has no sheet in the issued document),
+`risk_sheets_not_issued`, `risk_sheets_form_changed` (document 14 was issued on an earlier form
+of the sheet, so it is generated and issued again), and what the copy prints of the client today
+and the client lacks, since art. 8 (5) wants every rubric filled in: `client_address_missing` (the
+registered office's county, locality or street), `client_phone_missing`, `client_caen_missing` and
+`client_representative_missing` (the legal representative's name or role); of the employee,
+`employee_terminated`, `risk_sheet_post_not_issued` (their post has no sheet in the issued
+document), `employee_workplace_archived` (no sheet describes an archived workplace),
 `risk_sheet_workplace_not_issued` (that sheet does not describe the workplace they moved to) and
-`employee_cnp_missing`. A missing commute is no reason: it prints as a line to fill in by hand.
+`employee_cnp_missing`. A missing commute, qualification or birth date is no reason: each prints
+as a line to fill in by hand.
 `GET …/risk-factor-sheet-copies` answers for every current employee, with the ones left out under
 `leftOut`; its `/pdf` answers `409 no_risk_sheet_copies` when that is everyone.
 

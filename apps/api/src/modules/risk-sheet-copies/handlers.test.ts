@@ -67,7 +67,12 @@ const clientRow = {
   caen_code: '2562',
   archived_at: null,
 };
-const workplace = (id: string) => ({ id, name: 'Atelier', is_registered_office: false });
+const workplace = (id: string) => ({
+  id,
+  name: 'Atelier',
+  is_registered_office: false,
+  archived_at: null,
+});
 const elsewhere = workplace('99999999-2a6b-4c3d-8e7f-000000000000');
 const newPost = { id: '99999999-2a6b-4c3d-8e7f-1a2b3c4d5e6f', name: 'Sudor' };
 const issuedDocument = {
@@ -171,6 +176,34 @@ describe('GET …/risk-factor-sheet', () => {
       copyOf({ '/rest/v1/employees': () => [{ ...employeeRow, client_workplaces }] });
     expect((await at(elsewhere)).reasons).toEqual(['risk_sheet_workplace_not_issued']);
     expect((await at(workplace(sheet!.workplaceIds[0]!))).reasons).toEqual([]);
+  });
+
+  it('waits for the worker to move from an archived workplace, which no sheet describes', async () => {
+    const archived = { ...workplace(sheet!.workplaceIds[0]!), archived_at: '2026-12-01T10:00:00Z' };
+    const copy = await copyOf({
+      '/rest/v1/employees': () => [{ ...employeeRow, client_workplaces: archived }],
+    });
+    expect(copy.reasons).toEqual(['employee_workplace_archived']);
+  });
+
+  it('waits for what it prints of the client today, every rubric filled in', async () => {
+    const copy = await copyOf({
+      '/rest/v1/clients': () => [
+        {
+          ...clientRow,
+          locality: null,
+          contact_phone: ' ',
+          caen_code: null,
+          legal_representative_role: null,
+        },
+      ],
+    });
+    expect(copy.reasons).toEqual([
+      'client_address_missing',
+      'client_phone_missing',
+      'client_caen_missing',
+      'client_representative_missing',
+    ]);
   });
 
   it('asks for document 14 again once the form has a field its sheets do not answer', async () => {
@@ -297,6 +330,18 @@ describe('GET …/risk-factor-sheet-copies', () => {
     });
     expect(await reasonOf(await apiRequest(`${copiesPath}/pdf`, {}, withConverter))).toBe(
       'risk_sheets_not_issued'
+    );
+  });
+
+  it('names nobody while the client has no phone to print', async () => {
+    mockUpstream(upstream({ '/rest/v1/clients': () => [{ ...clientRow, contact_phone: null }] }));
+    const response = await apiRequest(copiesPath, {});
+    expect(await response.json()).toMatchObject({
+      reasons: ['client_phone_missing'],
+      readyCount: 0,
+    });
+    expect(await reasonOf(await apiRequest(`${copiesPath}/pdf`, {}, withConverter))).toBe(
+      'client_phone_missing'
     );
   });
 

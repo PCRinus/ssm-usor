@@ -35,11 +35,18 @@ export const examRequestRequired = (exam: MedicalExam) =>
  * - `risk_sheets_not_issued`: the client has no issued document 14; a draft does not count.
  * - `risk_sheets_form_changed`: it was issued on an earlier form of the sheet, so it is regenerated
  *   and issued first.
+ * - The others name what the copy prints of the client today and the client lacks: the registered
+ *   office's county, locality or street, the contact's phone, the CAEN code of the exam request,
+ *   or the legal representative's name or role. Art. 8 (5) wants every rubric filled in.
  */
 export const riskSheetCopyClientReasons = [
   'client_archived',
   'risk_sheets_not_issued',
   'risk_sheets_form_changed',
+  'client_address_missing',
+  'client_phone_missing',
+  'client_caen_missing',
+  'client_representative_missing',
 ] as const;
 
 /**
@@ -47,10 +54,13 @@ export const riskSheetCopyClientReasons = [
  *   they took or the client added since.
  * - `risk_sheet_workplace_not_issued`: that sheet describes other workplaces than the worker's, who
  *   moved since.
+ * - `employee_workplace_archived`: the worker's workplace is archived, so no sheet describes it; the
+ *   worker is moved to a current one first.
  */
 export const riskSheetCopyWorkerReasons = [
   'employee_terminated',
   'risk_sheet_post_not_issued',
+  'employee_workplace_archived',
   'risk_sheet_workplace_not_issued',
   'employee_cnp_missing',
 ] as const;

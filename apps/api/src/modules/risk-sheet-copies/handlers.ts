@@ -181,7 +181,7 @@ export const getClientRiskSheetCopiesPdf: RouteHandler<
     'Content-Type': 'application/pdf',
     'Content-Disposition': contentDisposition(
       'attachment',
-      `${fileNameOf(sheets.client.legalName)} - fișele pentru medicina muncii.pdf`
+      `${fileNameOf(sheets.client.legal_name)} - fișele pentru medicina muncii.pdf`
     ),
   });
 };

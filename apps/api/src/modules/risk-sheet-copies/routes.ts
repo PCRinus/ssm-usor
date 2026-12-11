@@ -23,10 +23,10 @@ const noSuchEmployee = {
 };
 
 const refusedReasons =
-  'the client is archived (`client_archived`), has no issued document 14 (`risk_sheets_not_issued`) or one issued on an earlier form of the sheet, to be regenerated and issued (`risk_sheets_form_changed`)';
+  "the client is archived (`client_archived`), has no issued document 14 (`risk_sheets_not_issued`) or one issued on an earlier form of the sheet, to be regenerated and issued (`risk_sheets_form_changed`), or lacks what the copy prints of it: the registered office with its county, locality and street (`client_address_missing`), the contact phone (`client_phone_missing`), the CAEN code (`client_caen_missing`) or the legal representative's name and role (`client_representative_missing`)";
 
 const employeeRefused = {
-  description: `There is no copy, \`reason\` being the first that stands: ${refusedReasons}; the employee has left (\`employee_terminated\`), holds a post the issued document has no sheet of (\`risk_sheet_post_not_issued\`) or has no CNP (\`employee_cnp_missing\`)`,
+  description: `There is no copy, \`reason\` being the first that stands: ${refusedReasons}; the employee has left (\`employee_terminated\`), holds a post the issued document has no sheet of (\`risk_sheet_post_not_issued\`), works at an archived workplace (\`employee_workplace_archived\`) or at one the sheet of their post does not describe (\`risk_sheet_workplace_not_issued\`), or has no CNP (\`employee_cnp_missing\`)`,
   content: errorContent,
 };
 

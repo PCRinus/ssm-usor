@@ -40,11 +40,11 @@ export type RiskSheetCopiesFacts = {
   /** As it is today: whoever represents the employer now signs the copy. */
   client: {
     legalName: string;
-    representativeName: string | null;
-    representativeRole: string | null;
+    representativeName: string;
+    representativeRole: string;
     address: string;
-    phone: string | null;
-    caenCode: string | null;
+    phone: string;
+    caenCode: string;
   };
   /** Null leaves the exam request out. */
   request: MedicalExam | null;
@@ -98,8 +98,8 @@ const examLines = (requested: MedicalExam) =>
       .join('    '),
   }));
 
-const activityLine = (caenCode: string | null) =>
-  [caenCode, caenClassName(caenCode)].filter(Boolean).join(' – ') || toFillIn;
+const activityLine = (caenCode: string) =>
+  [caenCode, caenClassName(caenCode)].filter(Boolean).join(' – ');
 
 function birthLine({ birthDate, cnp }: RiskSheetWorker) {
   const date = birthDate ?? decodeCnp(cnp).birthDate;
@@ -115,11 +115,11 @@ export function buildRiskSheetCopies({ issued, client, request, workers }: RiskS
     ...issued,
     client: {
       legalName: client.legalName,
-      representativeName: filled(client.representativeName),
-      representativeRole: filled(client.representativeRole),
+      representativeName: client.representativeName.trim(),
+      representativeRole: client.representativeRole.trim(),
     },
     riskFactorSheets: {
-      unit: { address: filled(client.address), phone: filled(client.phone) },
+      unit: { address: client.address, phone: client.phone.trim() },
     },
     copies: workers.map((worker) => ({
       ...worker.sheet,

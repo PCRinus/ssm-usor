@@ -5,9 +5,7 @@ import { constructionSheets, officeSheets } from '../tools/risk-factor-sheet-sam
 import { setSamples } from '../tools/set-samples';
 import {
   ana,
-  client,
   copiesOf,
-  issued,
   longNamed,
   workerRiskFactorSheetSamples,
 } from '../tools/worker-risk-factor-sheet-samples';
@@ -15,7 +13,7 @@ import { renderDocument } from './render';
 import type { PrintedRiskFactorSheet } from './risk-factor-sheets';
 import { read } from './templates/read';
 import { documentText } from './text';
-import { buildRiskSheetCopies, onCurrentForm } from './worker-risk-factor-sheets';
+import { onCurrentForm } from './worker-risk-factor-sheets';
 
 const plain = (text: string) => text.replaceAll('\u00a0', ' ').replace(/ +/g, ' ');
 const rendered = (data: Record<string, unknown>, file = 'fisa_medicina_muncii.docx') =>
@@ -126,19 +124,6 @@ describe('the exam request', () => {
     expect(boxes.match(/[☐☒]/g)!.map((each) => each === '☒')).toEqual(
       medicalExams.map((each) => each === exam)
     );
-  });
-
-  it('leaves a line for what the client has not recorded', () => {
-    const unknown = { representativeName: null, representativeRole: ' ', address: '', phone: null };
-    const data = buildRiskSheetCopies({
-      issued,
-      client: { ...client, ...unknown },
-      request: 'hiring',
-      workers: [ana],
-    });
-    const line = '____________________';
-    expect(data.riskFactorSheets.unit).toEqual({ address: line, phone: line });
-    expect(data.client).toMatchObject({ representativeName: line, representativeRole: line });
   });
 
   it("names the worker's own workplace where the post has several, else the sheet's", () => {

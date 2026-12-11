@@ -148,7 +148,7 @@ const filled = (value: string | null) => Boolean(value?.trim());
 
 // Art. 8 (5) wants every rubric of the model filled in, the unit's address and phone among them,
 // and a county alone does not say where the unit is.
-export function clientHeaderGaps({ client }: ClientInput): MissingDocumentData[] {
+export function clientHeaderGaps({ client }: ClientInput) {
   return [
     ...(filled(client.countyCode) && filled(client.locality) && filled(client.addressLine)
       ? []

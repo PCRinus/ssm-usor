@@ -7677,8 +7677,13 @@ export const EmployeeRiskSheetCopyResponseReasonsItem = {
   client_archived: 'client_archived',
   risk_sheets_not_issued: 'risk_sheets_not_issued',
   risk_sheets_form_changed: 'risk_sheets_form_changed',
+  client_address_missing: 'client_address_missing',
+  client_phone_missing: 'client_phone_missing',
+  client_caen_missing: 'client_caen_missing',
+  client_representative_missing: 'client_representative_missing',
   employee_terminated: 'employee_terminated',
   risk_sheet_post_not_issued: 'risk_sheet_post_not_issued',
+  employee_workplace_archived: 'employee_workplace_archived',
   risk_sheet_workplace_not_issued: 'risk_sheet_workplace_not_issued',
   employee_cnp_missing: 'employee_cnp_missing',
 } as const;
@@ -7697,6 +7702,10 @@ export const ClientRiskSheetCopiesResponseReasonsItem = {
   client_archived: 'client_archived',
   risk_sheets_not_issued: 'risk_sheets_not_issued',
   risk_sheets_form_changed: 'risk_sheets_form_changed',
+  client_address_missing: 'client_address_missing',
+  client_phone_missing: 'client_phone_missing',
+  client_caen_missing: 'client_caen_missing',
+  client_representative_missing: 'client_representative_missing',
 } as const;
 
 export type ClientRiskSheetCopiesResponseLeftOutItemEmployee = {
@@ -7716,6 +7725,7 @@ export type ClientRiskSheetCopiesResponseLeftOutItemReasonsItem =
 export const ClientRiskSheetCopiesResponseLeftOutItemReasonsItem = {
   employee_terminated: 'employee_terminated',
   risk_sheet_post_not_issued: 'risk_sheet_post_not_issued',
+  employee_workplace_archived: 'employee_workplace_archived',
   risk_sheet_workplace_not_issued: 'risk_sheet_workplace_not_issued',
   employee_cnp_missing: 'employee_cnp_missing',
 } as const;

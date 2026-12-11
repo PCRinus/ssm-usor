@@ -1089,8 +1089,10 @@ a page of its own with the sheet, then, under `request`, the exam request of H.G
 on the next page. `buildRiskSheetCopies` in `src/worker-risk-factor-sheets.ts` (exported as
 `@ssm-usor/document-engine/worker-risk-factor-sheets`) builds them from a revision's snapshot and
 the workers' own data. The employer's name, address, phone and representative are the client's of
-today, since that person signs the copy. Two rules it keeps: what the app does not know prints as a line to fill in
-by hand, and a commute with no minutes leaves both "da" and "nu" unticked. `onCurrentForm` refuses a
+today, since that person signs the copy; the API refuses the copy while any of them, or the CAEN
+code, is missing, so every rubric of the client is filled in. Two rules it keeps: what the app does
+not know of the worker prints as a line to fill in by hand, and a commute with no minutes leaves
+both "da" and "nu" unticked. `onCurrentForm` refuses a
 snapshot taken on an earlier form of the sheet, which would print blanks where the template has
 gained a field. The basis line under each form names its articles with their act, one by one, since
 the legislation index reads them from the template.
