@@ -1,4 +1,5 @@
 /** Romanian, sentence case, with diacritics; the reader is addressed as "tu". */
+import { evacuationPlanPath } from '../evacuation-plan/copy';
 import type { FeatureSlug } from './features';
 import type { ScreenName } from './screens';
 import type { SiteMarkName } from './SiteMark.astro';
@@ -73,7 +74,7 @@ export const header = {
 };
 
 export const nav = [
-  { href: '/plan-de-evacuare/', label: 'Plan de evacuare' },
+  { href: evacuationPlanPath, label: 'Plan de evacuare' },
   { href: '/preturi/', label: 'Prețuri' },
 ];
 
@@ -390,8 +391,8 @@ export const evacuationHome = {
     'Desenezi schița spațiului, trasezi căile de evacuare și descarci afișul gata de tipărit, direct din browser. Îl poți folosi gratuit pentru orice client, fără cont.',
   facts: [
     'Încarci releveul sau o schiță pe fundal, trasezi căile verzi și așezi semnele de siguranță la locul lor.',
-    'Rotești schița după peretele pe care o montezi, ca stânga și dreapta de pe afiș să se potrivească cu clădirea.',
-    'Descarci direct în format A3 sau A4, gata de tipărit, și revii oricând la schița păstrată în browser.',
+    'Rotești schița după peretele pe care montezi afișul, ca stânga și dreapta de pe plan să se potrivească cu clădirea.',
+    'Descarci direct în format A3 sau A4, gata de tipărit, iar schița rămâne salvată local în browserul tău.',
   ],
   primaryCta: 'Deschide editorul gratuit',
   secondaryCta: 'Vezi detalii',
