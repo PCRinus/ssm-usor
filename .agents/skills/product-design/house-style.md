@@ -6,24 +6,24 @@ Concrete rules, each checkable against code. Where a note and the code on `main`
 
 Source: `packages/design-tokens/src/tokens.css`; dashboard tokens, and the app's own values for the field, grey, amber and table-header tokens below, are in `apps/app/src/styles.css` (portal, admin, marketing and help keep the shared values). Never hard-code a hex that has a token.
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `--brand-forest`, `--primary` | #18342e | text, the main action, the back arrow tint |
-| `--brand-lime`, `--accent` | #b6d86f | spent once per screen: the dashboard "Ce ai de făcut" panel, sidebar count pills |
-| `--brand-cream`, `--background` | #f8f7f1 | page background |
-| `--card` | #ffffff | white blocks, tables, fields |
-| `--secondary`, `--muted` | #edf0eb | in-card actions, quiet fills |
-| `--muted-foreground` | #5a6962 | second line under a value, the em dash of an empty cell |
-| `--section-tab`, `-hover`, `-foreground` | #e3e8e0, #d8dfd4, #4d5c55 | summary-list labels, quiet sage fills |
-| `--table-head`, `-hover`, `-foreground` | #e3e8e0, #d8dfd4, #33413b | table header: the sage fill of the tabs, darker text |
-| `--border` | #d4ddd5 | section and card edges, the line under a table header, chips, non-field outlines |
-| `--input` | #8a978f | controls only: field borders (inputs, selects, textareas, checkboxes, radios, comboboxes, date pickers), the switch's off track, the `bordered` button's edge, the drawer handle |
-| `--row-rule` | #e8ece5 | lines between table rows and summary-list rows |
-| `--folder`, `--folder-border`, `-hover` | #edf2ea, #cdd8c9, #9fb5a8 | folder tiles of the documentation tabs |
-| `--warning` family | #fdf2d3, border #e9c46a, text #8a5a00 | to do, something to decide (amber) |
-| `--destructive` family | #b42318; soft #fdecea, border #efb3ad, text #8c1c13 | overdue, blocked, wrong (red) |
-| `--success` family | #eff6dc, border #bfd98a, text #2e4712 | done, "La zi", "Are acces" |
-| `--dashboard-panel` | #eef5dc, border #d3e5a6 | the one lime panel: white tiles with solid lime badges |
+| Token                                    | Value                                               | Use                                                                                                                                                                              |
+| ---------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--brand-forest`, `--primary`            | #18342e                                             | text, the main action, the back arrow tint                                                                                                                                       |
+| `--brand-lime`, `--accent`               | #b6d86f                                             | spent once per screen: the dashboard "Ce ai de făcut" panel, sidebar count pills                                                                                                 |
+| `--brand-cream`, `--background`          | #f8f7f1                                             | page background                                                                                                                                                                  |
+| `--card`                                 | #ffffff                                             | white blocks, tables, fields                                                                                                                                                     |
+| `--secondary`, `--muted`                 | #edf0eb                                             | in-card actions, quiet fills                                                                                                                                                     |
+| `--muted-foreground`                     | #5a6962                                             | second line under a value, the em dash of an empty cell                                                                                                                          |
+| `--section-tab`, `-hover`, `-foreground` | #e3e8e0, #d8dfd4, #4d5c55                           | summary-list labels, quiet sage fills                                                                                                                                            |
+| `--table-head`, `-hover`, `-foreground`  | #e3e8e0, #d8dfd4, #33413b                           | table header: the sage fill of the tabs, darker text                                                                                                                             |
+| `--border`                               | #d4ddd5                                             | section and card edges, the line under a table header, chips, non-field outlines                                                                                                 |
+| `--input`                                | #8a978f                                             | controls only: field borders (inputs, selects, textareas, checkboxes, radios, comboboxes, date pickers), the switch's off track, the `bordered` button's edge, the drawer handle |
+| `--row-rule`                             | #e8ece5                                             | lines between table rows and summary-list rows                                                                                                                                   |
+| `--folder`, `--folder-border`, `-hover`  | #edf2ea, #cdd8c9, #9fb5a8                           | folder tiles of the documentation tabs                                                                                                                                           |
+| `--warning` family                       | #fdf2d3, border #e9c46a, text #8a5a00               | to do, something to decide (amber)                                                                                                                                               |
+| `--destructive` family                   | #b42318; soft #fdecea, border #efb3ad, text #8c1c13 | overdue, blocked, wrong (red)                                                                                                                                                    |
+| `--success` family                       | #eff6dc, border #bfd98a, text #2e4712               | done, "La zi", "Are acces"                                                                                                                                                       |
+| `--dashboard-panel`                      | #eef5dc, border #d3e5a6                             | the one lime panel: white tiles with solid lime badges                                                                                                                           |
 
 - Fields sit on white (`bg-card`): their border is 3:1 on white but not on cream.
 - The header search box is drawn as a field (white, `--input` edge) at the header's 36 px, so it reads as a place to type against the white header and the cream pages.
