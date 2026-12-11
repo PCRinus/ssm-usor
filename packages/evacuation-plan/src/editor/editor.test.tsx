@@ -451,4 +451,61 @@ describe('EvacuationPlanEditor interactions', () => {
     fireEvent.click(screen.getByTestId('evacuation-option-cafenea_comercial'));
     expect(dismissSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('crops a selected releveu inside Plan nou, updates CTA to "Pornește din releveu", and lets Palette re-crop it', async () => {
+    const initial = createStarterPlan('birou_parter');
+    const latest: { plan: EvacuationPlanScene } = { plan: initial };
+    const { container } = render(
+      <ControlledEditor
+        initialPlan={initial}
+        onChangeSpy={(next) => {
+          latest.plan = next;
+        }}
+      />
+    );
+
+    const fakeDataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB';
+    const originalFileReader = globalThis.FileReader;
+    class MockFileReader {
+      result: string | null = null;
+      onload: (() => void) | null = null;
+      readAsDataURL() {
+        this.result = fakeDataUrl;
+        this.onload?.();
+      }
+    }
+    vi.stubGlobal('FileReader', MockFileReader);
+
+    try {
+      fireEvent.click(screen.getByTestId('evacuation-new-plan-button'));
+      const dialog = screen.getByTestId('evacuation-new-plan-dialog');
+      const fileInput = dialog.querySelector('input[type="file"]') as HTMLInputElement;
+      const file = new File(['x'], 'releveu.jpg', { type: 'image/jpeg' });
+
+      fireEvent.change(fileInput, { target: { files: [file] } });
+
+      expect(screen.getByTestId('evacuation-trace-crop-workspace')).toBeTruthy();
+      const nwHandle = screen.getByRole('button', {
+        name: /Colțul din stânga sus al cadrului de decupare/i,
+      });
+      fireEvent.keyDown(nwHandle, { key: 'ArrowRight' });
+      fireEvent.click(screen.getByTestId('evacuation-crop-reset'));
+      fireEvent.click(screen.getByTestId('evacuation-crop-confirm'));
+
+      const confirmBtn = await screen.findByTestId('evacuation-new-plan-confirm');
+      expect(confirmBtn.textContent).toBe('Pornește din releveu');
+      expect(screen.getByTestId('evacuation-recrop-trace-button')).toBeTruthy();
+
+      fireEvent.click(confirmBtn);
+      expect(latest.plan.rooms).toHaveLength(0);
+      expect(container.querySelector('svg.evp-canvas-svg image')?.getAttribute('href')).toBe(
+        fakeDataUrl
+      );
+
+      fireEvent.click(screen.getByTestId('evacuation-palette-crop-trace'));
+      expect(screen.getByTestId('evacuation-trace-crop-dialog')).toBeTruthy();
+    } finally {
+      vi.stubGlobal('FileReader', originalFileReader);
+    }
+  });
 });

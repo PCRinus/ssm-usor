@@ -1536,11 +1536,11 @@ export function Canvas({
   return (
     <main
       ref={stageRef}
-      className="relative flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center overflow-hidden bg-background p-3 md:p-5"
+      className="relative flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center overflow-hidden bg-background p-2 md:p-3"
       aria-label="Zonă de desenare plan"
     >
       {!isTouchDevice && (
-        <div className="mb-3 hidden w-full max-w-[900px] items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground md:flex">
+        <div className="mb-2 hidden w-full items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-1 text-xs text-muted-foreground md:flex">
           <span>{hintText}</span>
           {activeDrawingRoute && activeDrawingRoute.length >= 2 && (
             <Button
@@ -1566,8 +1566,14 @@ export function Canvas({
         </div>
       )}
 
-      <div className="flex min-h-0 w-full flex-1 items-center justify-center">
-        <div className="evp-canvas-frame aspect-[860/560] max-h-full w-full max-w-[960px]">
+      <div className="flex min-h-0 w-full flex-1 items-center justify-center [container-type:size]">
+        <div
+          className="evp-canvas-frame"
+          style={{
+            width: 'min(100cqw, calc(100cqh * 860 / 560))',
+            height: 'min(100cqh, calc(100cqw * 560 / 860))',
+          }}
+        >
           <svg
             ref={svgRef}
             className="evp-canvas-svg h-full w-full"

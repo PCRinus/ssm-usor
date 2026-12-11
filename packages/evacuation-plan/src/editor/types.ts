@@ -35,8 +35,20 @@ export type SelectionRef =
   | { type: 'symbol'; id: string }
   | { type: 'pin'; id: string };
 
+export interface TraceCropRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export type TraceRotation = 0 | 90 | 180 | 270;
+
 export interface TraceUnderlayState {
   dataUrl: string | null;
+  sourceDataUrl?: string | null;
+  crop?: TraceCropRect;
+  rotation?: TraceRotation;
   opacity: number;
   visible: boolean;
 }

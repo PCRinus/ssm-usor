@@ -39,6 +39,7 @@ import { Palette } from './Palette';
 import { PrintPreview } from './PrintPreview';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { StartPlanDialog } from './StartPlanDialog';
+import { TraceCropDialog, type TraceCropResult } from './TraceCropDialog';
 import {
   buildPdfFilename,
   createElementId,
@@ -49,6 +50,8 @@ import {
   formatShortcutTokens,
   type PlanHistoryMode,
   type SelectionRef,
+  type TraceCropRect,
+  type TraceRotation,
   type TraceUnderlayState,
 } from './types';
 
@@ -111,9 +114,16 @@ export function EvacuationPlanEditor({
   const [placeFacing, setPlaceFacing] = useState<EvacuationDirection>(0);
   const [trace, setTrace] = useState<TraceUnderlayState>({
     dataUrl: null,
-    opacity: 0.3,
+    opacity: 0.35,
     visible: true,
   });
+  const cropSessionRef = useRef(0);
+  const [traceCropModal, setTraceCropModal] = useState<{
+    sessionId: number;
+    sourceDataUrl: string;
+    initialCrop?: TraceCropRect;
+    initialRotation?: TraceRotation;
+  } | null>(null);
   const [historyState, setHistoryState] = useState<HistoryState>({ past: [], future: [] });
   const historyRef = useRef<HistoryState>({ past: [], future: [] });
   const textBurstRef = useRef<{
@@ -265,14 +275,25 @@ export function EvacuationPlanEditor({
   }, [captureSnapshot, onChange, resetTextBurst]);
 
   const applyStarterPlan = useCallback(
-    (templateId: StarterTemplateId, traceDataUrl?: string | null, recordUndo: boolean = false) => {
+    (
+      templateId: StarterTemplateId,
+      traceResult?: TraceCropResult | null,
+      recordUndo: boolean = false
+    ) => {
       if (recordUndo) {
         pushHistory();
       }
       const starter = createStarterPlan(templateId);
-      const nextTrace: TraceUnderlayState = traceDataUrl
-        ? { dataUrl: traceDataUrl, opacity: 0.3, visible: true }
-        : { dataUrl: null, opacity: 0.3, visible: true };
+      const nextTrace: TraceUnderlayState = traceResult
+        ? {
+            dataUrl: traceResult.dataUrl,
+            sourceDataUrl: traceResult.sourceDataUrl,
+            crop: traceResult.crop,
+            rotation: traceResult.rotation,
+            opacity: traceRef.current.opacity,
+            visible: true,
+          }
+        : { dataUrl: null, opacity: traceRef.current.opacity, visible: true };
       valueRef.current = starter;
       traceRef.current = nextTrace;
       setTrace(nextTrace);
@@ -281,10 +302,28 @@ export function EvacuationPlanEditor({
       setTool({ kind: 'select' });
       setActivePinId(starter.postingPoints[0]?.id ?? null);
       if (recordUndo) {
-        showToast('Plan nou încărcat (poți reveni cu Anulează)');
+        showToast(
+          traceResult
+            ? 'Plan nou din releveu încărcat (poți reveni cu Anulează)'
+            : 'Plan nou încărcat (poți reveni cu Anulează)'
+        );
       }
     },
     [onChange, pushHistory, showToast]
+  );
+
+  const openTraceCropDialog = useCallback(
+    (sourceDataUrl: string, initialCrop?: TraceCropRect, initialRotation?: TraceRotation) => {
+      setMobileSheet(null);
+      cropSessionRef.current += 1;
+      setTraceCropModal({
+        sessionId: cropSessionRef.current,
+        sourceDataUrl,
+        initialCrop,
+        initialRotation,
+      });
+    },
+    []
   );
 
   const getSelectedObject = useCallback(
@@ -871,6 +910,7 @@ export function EvacuationPlanEditor({
             inventory={inventory}
             trace={trace}
             onTraceChange={setTrace}
+            onRequestTraceCrop={openTraceCropDialog}
             collapsed={paletteCollapsed}
             onToggleCollapse={() => setPaletteCollapsed((c) => !c)}
           />
@@ -1004,6 +1044,7 @@ export function EvacuationPlanEditor({
               inventory={inventory}
               trace={trace}
               onTraceChange={setTrace}
+              onRequestTraceCrop={openTraceCropDialog}
               inSheet
             />
           </div>
@@ -1054,13 +1095,37 @@ export function EvacuationPlanEditor({
             setPlanDialogMode(null);
           }
         }}
-        onConfirm={(templateId, traceDataUrl) => {
+        onConfirm={(templateId, traceResult) => {
           const isReplace = planDialogMode === 'replace';
-          applyStarterPlan(templateId, traceDataUrl, isReplace);
+          applyStarterPlan(templateId, traceResult, isReplace);
           if (!isReplace) {
             onStartDialogDismiss?.();
           }
           setPlanDialogMode(null);
+        }}
+      />
+
+      <TraceCropDialog
+        open={traceCropModal !== null}
+        sessionId={traceCropModal?.sessionId ?? 0}
+        sourceDataUrl={traceCropModal?.sourceDataUrl ?? null}
+        initialCrop={traceCropModal?.initialCrop}
+        initialRotation={traceCropModal?.initialRotation}
+        onOpenChange={(open) => {
+          if (!open) setTraceCropModal(null);
+        }}
+        onConfirm={(result) => {
+          const nextTrace: TraceUnderlayState = {
+            dataUrl: result.dataUrl,
+            sourceDataUrl: result.sourceDataUrl,
+            crop: result.crop,
+            rotation: result.rotation,
+            opacity: traceRef.current.opacity,
+            visible: true,
+          };
+          traceRef.current = nextTrace;
+          setTrace(nextTrace);
+          setTraceCropModal(null);
         }}
       />
 

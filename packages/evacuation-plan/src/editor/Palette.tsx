@@ -6,6 +6,7 @@ import { Label } from '@ssm-usor/ui/components/label';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import {
   ChevronDown,
+  Crop,
   MapPin,
   MousePointer2,
   PanelLeftClose,
@@ -31,7 +32,13 @@ import {
   SYMBOL_DEFINITIONS,
 } from '../symbols';
 import { SymbolIconSvg } from './SymbolSvg';
-import { type EditorTool, isSameTool, type TraceUnderlayState } from './types';
+import {
+  type EditorTool,
+  isSameTool,
+  type TraceCropRect,
+  type TraceRotation,
+  type TraceUnderlayState,
+} from './types';
 
 interface PaletteProps {
   tool: EditorTool;
@@ -40,6 +47,11 @@ interface PaletteProps {
   inventory?: readonly SyncedFireSafetyItem[];
   trace: TraceUnderlayState;
   onTraceChange: (next: TraceUnderlayState) => void;
+  onRequestTraceCrop: (
+    sourceDataUrl: string,
+    initialCrop?: TraceCropRect,
+    initialRotation?: TraceRotation
+  ) => void;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
   inSheet?: boolean;
@@ -389,6 +401,7 @@ export function Palette({
   inventory,
   trace,
   onTraceChange,
+  onRequestTraceCrop,
   collapsed = false,
   onToggleCollapse,
   inSheet = false,
@@ -463,11 +476,7 @@ export function Palette({
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        onTraceChange({
-          dataUrl: reader.result,
-          opacity: trace.opacity,
-          visible: true,
-        });
+        onRequestTraceCrop(reader.result);
       }
     };
     reader.readAsDataURL(file);
@@ -922,9 +931,36 @@ export function Palette({
             {trace.dataUrl && (
               <Button
                 type="button"
+                variant="secondary"
+                size="xs"
+                data-testid="evacuation-palette-crop-trace"
+                onClick={() =>
+                  onRequestTraceCrop(
+                    trace.sourceDataUrl ?? trace.dataUrl!,
+                    trace.crop,
+                    trace.rotation
+                  )
+                }
+              >
+                <Crop className="size-3" aria-hidden="true" />
+                Decupează
+              </Button>
+            )}
+            {trace.dataUrl && (
+              <Button
+                type="button"
                 variant="bordered"
                 size="xs"
-                onClick={() => onTraceChange({ ...trace, dataUrl: null })}
+                onClick={() =>
+                  onTraceChange({
+                    dataUrl: null,
+                    sourceDataUrl: null,
+                    crop: undefined,
+                    rotation: undefined,
+                    opacity: trace.opacity,
+                    visible: true,
+                  })
+                }
               >
                 Elimină
               </Button>
