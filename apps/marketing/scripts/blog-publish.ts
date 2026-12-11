@@ -22,6 +22,7 @@ import {
   decide,
   type Decision,
   describeDecision,
+  fetchSitemapUrls,
   liveMessage,
   marketingPatterns,
   parseNameStatus,
@@ -29,6 +30,7 @@ import {
   planRelease,
   postSlug,
   type PostSource,
+  submitIndexNow,
   waitMessage,
 } from './lib/publish';
 
@@ -194,18 +196,46 @@ async function releaseCommand(args: string[]) {
   const ahead = baseline.sha !== sha && isAncestor(baseline.sha, sha);
   const plan = planRelease({
     changes: ahead ? diff(baseline.sha, sha) : [],
+    patterns: marketingPatterns(git('show', `${sha}:.github/filters.yml`)),
     ahead,
   });
-  const decision = decide(plan, sha, baseline, postSource(sha, baseline.sha));
+  let siteUrls: string[] = [];
+  if (plan.kind === 'deploy' && plan.siteChanged) {
+    try {
+      siteUrls = await fetchSitemapUrls();
+    } catch (error) {
+      console.log(`::warning::Could not read the live sitemap for IndexNow: ${reason(error)}`);
+    }
+  }
+  const decision = decide(plan, sha, baseline, postSource(sha, baseline.sha), siteUrls);
 
   const text = describeDecision(decision, { release: values.tag || true });
   console.log(text);
-  summary(['### Blog posts', '', '```text', text, '```'].join('\n'));
+  summary(['### Marketing release', '', '```text', text, '```'].join('\n'));
 
   if (values['dry-run'] || decision.kind !== 'deploy') return;
   await announce(decision, {
     webhook: discordWebhook(process.env.DISCORD_BLOG_WEBHOOK, { what: 'A blog notice' }),
   });
+}
+
+async function indexNowCommand(args: string[]) {
+  const { values } = parseArgs({
+    args,
+    options: {
+      'dry-run': { type: 'boolean', default: false },
+    },
+  });
+  const urls = await fetchSitemapUrls();
+  if (urls.length === 0) {
+    console.log('The live sitemap contains no addresses.');
+    return;
+  }
+  if (values['dry-run']) {
+    console.log(`Would send ${urls.length} addresses to IndexNow:\n${urls.join('\n')}`);
+    return;
+  }
+  console.log(await submitIndexNow(urls));
 }
 
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -215,7 +245,8 @@ try {
   if (command === 'decide') await decideCommand(rest);
   else if (command === 'announce') await announceCommand();
   else if (command === 'release') await releaseCommand(rest);
-  else throw new Error('Run with decide, announce or release.');
+  else if (command === 'indexnow') await indexNowCommand(rest);
+  else throw new Error('Run with decide, announce, release or indexnow.');
 } catch (error) {
   console.log(`::error::${reason(error)}`);
   process.exitCode = 1;

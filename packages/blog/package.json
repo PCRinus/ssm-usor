@@ -12,7 +12,8 @@
     "photo": "node --import tsx scripts/cli.ts photo",
     "draw": "node --import tsx scripts/cli.ts draw",
     "style": "node --import tsx scripts/cli.ts style",
-    "date": "node --import tsx scripts/cli.ts date"
+    "date": "node --import tsx scripts/cli.ts date",
+    "visibility": "node --import tsx scripts/cli.ts visibility"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

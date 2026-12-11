@@ -95,6 +95,9 @@ import {
   verdictLine,
 } from '../src/report';
 import { datedClaims, flaggedClaims } from '../src/review';
+import { createSearchClient, defaultEngines, type SearchEngineId } from '../src/visibility/engines';
+import { readVisibilityQueries } from '../src/visibility/queries';
+import { runVisibilityCheck, visibilityMessage, visibilityText } from '../src/visibility/report';
 
 // blog-draft.yml runs this weekly and by hand (ADR 047):
 //   pnpm --filter @ssm-usor/blog draft [--slug <slug>] [--dry-run] [--no-pr] [--out <dir>]
@@ -139,6 +142,7 @@ const env = z
     NEWS_RELAY_CDEP_ORIGIN: z.url().optional(),
     PIXABAY_API_KEY: z.string().min(1).optional(),
     UNSPLASH_ACCESS_KEY: z.string().min(1).optional(),
+    PERPLEXITY_API_KEY: z.string().min(1).optional(),
   })
   .parse(Object.fromEntries(Object.entries(process.env).filter(([, value]) => value?.trim())));
 
@@ -787,6 +791,68 @@ function date(args: string[]) {
   }
 }
 
+const validEngines = new Set<SearchEngineId>(['openai', 'claude', 'google', 'perplexity']);
+
+async function visibility(args: string[]) {
+  const { values } = parseArgs({
+    args,
+    options: {
+      'dry-run': { type: 'boolean', default: false },
+      runs: { type: 'string' },
+      engines: { type: 'string' },
+      limit: { type: 'string' },
+    },
+  });
+  const runs = values.runs ? Number(values.runs) : 2;
+  if (!Number.isInteger(runs) || runs < 1 || runs > 5) {
+    throw new Error('--runs must be an integer between 1 and 5.');
+  }
+  const limit = values.limit ? Number(values.limit) : undefined;
+  if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
+    throw new Error('--limit must be a positive integer.');
+  }
+  const engines = values.engines
+    ? values.engines
+        .split(',')
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .map((part) => {
+          if (!validEngines.has(part as SearchEngineId)) {
+            throw new Error(`Unknown engine "${part}". Use openai, claude, google or perplexity.`);
+          }
+          return part as SearchEngineId;
+        })
+    : [...defaultEngines, ...(env.PERPLEXITY_API_KEY ? (['perplexity'] as const) : [])];
+
+  if (!env.AI_GATEWAY_URL || !env.AI_GATEWAY_TOKEN) {
+    throw new Error('Set AI_GATEWAY_URL and AI_GATEWAY_TOKEN to run visibility checks.');
+  }
+  const allQueries = readVisibilityQueries(new URL('visibility-queries.yaml', packageRoot));
+  const queries = limit ? allQueries.slice(0, limit) : allQueries;
+  const client = createSearchClient({
+    gateway: { url: env.AI_GATEWAY_URL, token: env.AI_GATEWAY_TOKEN },
+    perplexityApiKey: env.PERPLEXITY_API_KEY,
+    engines,
+  });
+
+  const report = await runVisibilityCheck(client, queries, {
+    date: bucharestDate(new Date()),
+    runs,
+    onProgress: log,
+  });
+  const message = visibilityMessage(report);
+  const rendered = visibilityText(message);
+  log(`\n${rendered}`);
+
+  if (values['dry-run']) return;
+  const discord = discordWebhook(env.DISCORD_BLOG_WEBHOOK, { what: 'The visibility digest' });
+  if (!discord.enabled) {
+    log('DISCORD_BLOG_WEBHOOK is not set; no Discord message.');
+  } else {
+    await discord.send(message);
+  }
+}
+
 try {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'draft') await draft(args);
@@ -796,7 +862,8 @@ try {
   else if (command === 'draw') await draw(args);
   else if (command === 'style') await style(args);
   else if (command === 'date') date(args);
-  else throw new Error('Usage: cli.ts draft|review|news|photo|draw|style|date …');
+  else if (command === 'visibility') await visibility(args);
+  else throw new Error('Usage: cli.ts draft|review|news|photo|draw|style|date|visibility …');
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

@@ -6,6 +6,7 @@ import {
   type DiscordWebhook,
   discordWebhook,
 } from '@ssm-usor/discord';
+import { XMLParser } from 'fast-xml-parser';
 import picomatch from 'picomatch';
 import { parse } from 'yaml';
 
@@ -48,7 +49,7 @@ export type PathPlan =
       fresh: FileChange[];
       others: string[];
     }
-  | { kind: 'deploy'; blog: FileChange[] };
+  | { kind: 'deploy'; blog: FileChange[]; siteChanged?: boolean };
 
 export type Decision =
   | { kind: 'nothing'; sha: string; baseline: Deployment; reason: string }
@@ -160,18 +161,22 @@ export function planPublish({
 
 export interface ReleasePlanInput {
   changes: FileChange[];
+  patterns: string[];
   ahead: boolean;
 }
 
-export function planRelease({ changes, ahead }: ReleasePlanInput): PathPlan {
+export function planRelease({ changes, patterns, ahead }: ReleasePlanInput): PathPlan {
   if (!ahead) {
     return { kind: 'nothing', reason: 'The commit is not ahead of what production runs.' };
   }
-  const blog = changes.filter((change) => isBlogFile(change.path));
-  if (blog.length === 0) {
-    return { kind: 'nothing', reason: 'No blog post differs from what production runs.' };
+  const isMarketing = picomatch(patterns, { dot: true });
+  const marketing = changes.filter((change) => isMarketing(change.path));
+  const blog = marketing.filter((change) => isBlogFile(change.path));
+  const siteChanged = marketing.some((change) => !isBlogFile(change.path));
+  if (blog.length === 0 && !siteChanged) {
+    return { kind: 'nothing', reason: 'No marketing page differs from what production runs.' };
   }
-  return { kind: 'deploy', blog };
+  return { kind: 'deploy', blog, ...(siteChanged ? { siteChanged: true } : {}) };
 }
 
 export interface PostSource {
@@ -228,7 +233,8 @@ export function decide(
   plan: PathPlan,
   sha: string,
   baseline: Deployment,
-  source: PostSource
+  source: PostSource,
+  siteUrls: string[] = []
 ): Decision {
   switch (plan.kind) {
     case 'nothing':
@@ -246,10 +252,59 @@ export function decide(
     case 'deploy': {
       const posts = resolvePosts(plan.blog, source);
       // IndexNow takes removed addresses too, so search engines drop them sooner.
-      const urls = posts.length > 0 ? [...posts.map((post) => post.url), blogUrl] : [];
+      const postUrls = posts.length > 0 ? [...posts.map((post) => post.url), blogUrl] : [];
+      const urls = [...new Set([...(plan.siteChanged ? siteUrls : []), ...postUrls])];
       return { kind: 'deploy', sha, baseline, posts, urls };
     }
   }
+}
+
+const xmlParser = new XMLParser({
+  ignoreAttributes: true,
+  isArray: (name) => name === 'sitemap' || name === 'url',
+});
+
+function locsOf(entries: unknown): string[] {
+  if (!Array.isArray(entries)) return [];
+  return entries
+    .map((entry) => (entry as { loc?: unknown } | null)?.loc)
+    .filter((loc): loc is string => typeof loc === 'string' && loc.trim() !== '')
+    .map((loc) => loc.trim());
+}
+
+export function parseSitemapXml(xml: string): { sitemaps: string[]; urls: string[] } {
+  const parsed = xmlParser.parse(xml) as {
+    sitemapindex?: { sitemap?: unknown };
+    urlset?: { url?: unknown };
+  };
+  return {
+    sitemaps: locsOf(parsed.sitemapindex?.sitemap),
+    urls: locsOf(parsed.urlset?.url),
+  };
+}
+
+export async function fetchSitemapUrls(
+  origin = siteOrigin,
+  fetcher: (input: string, init?: RequestInit) => Promise<Response> = (input, init) =>
+    fetch(input, init)
+): Promise<string[]> {
+  const expectedOrigin = new URL(origin).origin;
+  const readXml = async (url: string) => {
+    const response = await fetcher(url, { signal: AbortSignal.timeout(20_000) });
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      throw new Error(`Sitemap ${url} answered ${response.status}.`);
+    }
+    return response.text();
+  };
+
+  const index = parseSitemapXml(await readXml(`${expectedOrigin}/sitemap-index.xml`));
+  const urls = [...index.urls];
+  for (const childUrl of index.sitemaps) {
+    if (new URL(childUrl).origin !== expectedOrigin) continue;
+    urls.push(...parseSitemapXml(await readXml(childUrl)).urls);
+  }
+  return [...new Set(urls.filter((url) => new URL(url).origin === expectedOrigin))];
 }
 
 export function indexNowBody(urls: string[]) {
@@ -338,7 +393,7 @@ export function describeDecision(
         ...decision.posts.map((post) => `  ${post.change}: ${post.url} (${post.title})`),
         decision.urls.length > 0
           ? `IndexNow: ${decision.urls.join(' ')}`
-          : 'No post address to send to IndexNow.'
+          : 'No address to send to IndexNow.'
       );
       break;
     }
@@ -365,7 +420,7 @@ export async function announce(
       log(await indexNow(decision.urls));
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
-      log(`::warning::The post addresses were not sent to IndexNow: ${detail}`);
+      log(`::warning::The addresses were not sent to IndexNow: ${detail}`);
     }
   }
 
