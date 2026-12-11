@@ -1,5 +1,5 @@
 begin;
-select plan(33);
+select plan(41);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -124,47 +124,75 @@ select throws_ok(
   'nobody writes the version a save compares'
 );
 
+select throws_ok(
+  $$ insert into public.job_position_risk_sheets (job_position_id, organization_id, client_id, answers, updated_at)
+     values ('f1f1f1f1-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', '{}', '2020-01-01') $$,
+  '42501', null,
+  'not even on the first save'
+);
+
 select is_empty(
   $$ delete from public.job_position_risk_sheets returning 1 $$,
   'nor deletes a sheet on its own'
 );
 
 select public.dismiss_risk_sheet_suggestion('f1f1f1f1-0000-4000-8000-000000000005', id)
-from unnest(array['a', 'b', 'a']) as id;
+from unnest(array['aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb', 'aaaaaaaaaaaaaaaa']) as id;
 
 select results_eq(
   $$ select answers, dismissed_suggestions, updated_at from public.job_position_risk_sheets
      where job_position_id = 'f1f1f1f1-0000-4000-8000-000000000005' $$,
-  $$ values ('{"shifts": 1}'::jsonb, '{a,b}'::text[], '2026-01-01'::timestamptz) $$,
+  $$ values ('{"shifts": 1}'::jsonb, '{aaaaaaaaaaaaaaaa,bbbbbbbbbbbbbbbb}'::text[], '2026-01-01'::timestamptz) $$,
   'dismissed suggestions are each kept once, and leave the answers and when they changed'
 );
 
-select public.restore_risk_sheet_suggestion('f1f1f1f1-0000-4000-8000-000000000005', 'a');
+select public.restore_risk_sheet_suggestion('f1f1f1f1-0000-4000-8000-000000000005', 'aaaaaaaaaaaaaaaa');
 
 select results_eq(
   $$ select dismissed_suggestions, updated_at from public.job_position_risk_sheets
      where job_position_id = 'f1f1f1f1-0000-4000-8000-000000000005' $$,
-  $$ values ('{b}'::text[], '2026-01-01'::timestamptz) $$,
+  $$ values ('{bbbbbbbbbbbbbbbb}'::text[], '2026-01-01'::timestamptz) $$,
   'a restored one leaves the others'
 );
 
-select public.dismiss_risk_sheet_suggestion('f1f1f1f1-0000-4000-8000-000000000002', 'a');
+select throws_ok(
+  format($$ select public.dismiss_risk_sheet_suggestion('f1f1f1f1-0000-4000-8000-000000000005', %L) $$, id),
+  '23514', null,
+  'a dismissed suggestion is an id of 16 hex digits, never ' || quote_literal(id)
+)
+from (values (''), ('AAAAAAAAAAAAAAAA'), ('aaaaaaaaaaaaaaa'), ('aaaaaaaaaaaaaaaa,bbbbbbbbbbbbbbbb'), (repeat('a', 5000))) as refused (id);
+
+select throws_ok(
+  $$ update public.job_position_risk_sheets set dismissed_suggestions = array['x']
+     where job_position_id = 'f1f1f1f1-0000-4000-8000-000000000005' $$,
+  '23514', null,
+  'nor written past the function'
+);
+
+select throws_ok(
+  $$ update public.client_workplaces set sanitary_facilities = '{toilet,toilet}'
+     where id = 'a0a0a0a0-0000-4000-8000-000000000001' $$,
+  '23514', null,
+  'a workplace names each facility once'
+);
+
+select public.dismiss_risk_sheet_suggestion('f1f1f1f1-0000-4000-8000-000000000002', 'aaaaaaaaaaaaaaaa');
 
 select results_eq(
   $$ select answers, dismissed_suggestions from public.job_position_risk_sheets
      where job_position_id = 'f1f1f1f1-0000-4000-8000-000000000002' $$,
-  $$ values ('{}'::jsonb, '{a}'::text[]) $$,
+  $$ values ('{}'::jsonb, '{aaaaaaaaaaaaaaaa}'::text[]) $$,
   'a post without answers keeps its dismissed suggestions too'
 );
 
 select throws_ok(
-  $$ select public.dismiss_risk_sheet_suggestion('f1f1f1f1-0000-4000-8000-000000000003', 'a') $$,
+  $$ select public.dismiss_risk_sheet_suggestion('f1f1f1f1-0000-4000-8000-000000000003', 'aaaaaaaaaaaaaaaa') $$,
   'CLA01', null,
   'an archived client''s suggestions stay as they were'
 );
 
-select public.dismiss_risk_sheet_suggestion('f2f2f2f2-0000-4000-8000-000000000001', 'a');
-select public.restore_risk_sheet_suggestion('f2f2f2f2-0000-4000-8000-000000000001', 'b');
+select public.dismiss_risk_sheet_suggestion('f2f2f2f2-0000-4000-8000-000000000001', 'aaaaaaaaaaaaaaaa');
+select public.restore_risk_sheet_suggestion('f2f2f2f2-0000-4000-8000-000000000001', 'bbbbbbbbbbbbbbbb');
 
 update public.job_position_risk_sheets set answers = '{"shifts": 2}'
 where job_position_id = 'f1f1f1f1-0000-4000-8000-000000000005';
@@ -255,7 +283,7 @@ select is_empty(
 select set_config('role', 'anon', true);
 select throws_ok('select 1 from public.job_position_risk_sheets', '42501', null, 'a visitor reads nothing');
 select throws_ok(
-  $$ select public.dismiss_risk_sheet_suggestion('f1f1f1f1-0000-4000-8000-000000000005', 'a') $$,
+  $$ select public.dismiss_risk_sheet_suggestion('f1f1f1f1-0000-4000-8000-000000000005', 'aaaaaaaaaaaaaaaa') $$,
   '42501', null,
   'and dismisses nothing'
 );

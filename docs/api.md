@@ -677,7 +677,7 @@ adds the value to what is saved at that moment, so two accepted from the same re
 kept; its `answers` sent as a `PATCH` would replace a list with the one of that response.
 `…/dismiss` moves one to `dismissedSuggestions`, without changing the answers or `updatedAt`, and
 `…/restore` takes it back. The id follows the question, the value and the wording, so a source
-that is reworded is suggested again.
+that is reworded is suggested again. Dismissing an id the sheet no longer offers changes nothing.
 
 The instruction library ([ADR 012](architecture/adr-012-own-instructions.md),
 [ADR 034](architecture/adr-034-own-instructions-as-app-text.md)) is the organization's own

@@ -213,12 +213,21 @@ export const dismissRiskSheetSuggestion: RouteHandler<
 > = async (c) => {
   const { clientId, jobPositionId, suggestionId } = c.req.valid('param');
   const db = await writableSheets(c, clientId, jobPositionId);
+  const [stored, sources] = await Promise.all([
+    loadSheet(db, jobPositionId),
+    loadSources(db, clientId, jobPositionId),
+  ]);
+  const offered = await riskSheetSuggestions(stored.answers, sources);
+  // Like accepting, an id no longer offered changes nothing, so no id is kept that nothing reads.
+  if (!offered.some(({ id }) => id === suggestionId)) {
+    return c.json(await toResponse(jobPositionId, stored, sources), 200);
+  }
   const { error } = await db.rpc('dismiss_risk_sheet_suggestion', {
     p_job_position_id: jobPositionId,
     p_suggestion_id: suggestionId,
   });
   if (error) throw fromDatabaseError(error, 'dismiss risk-factor sheet suggestion');
-  return c.json(await currentResponse(db, clientId, jobPositionId), 200);
+  return c.json(await toResponse(jobPositionId, await loadSheet(db, jobPositionId), sources), 200);
 };
 
 export const restoreRiskSheetSuggestion: RouteHandler<

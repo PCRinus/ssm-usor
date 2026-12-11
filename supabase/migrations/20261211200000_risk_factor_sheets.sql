@@ -57,14 +57,29 @@ create policy "members update their risk-factor sheets"
   using (organization_id = (select public.current_organization_id()))
   with check (organization_id = (select public.current_organization_id()));
 
-revoke update on table public.job_position_risk_sheets from authenticated;
+-- `updated_at` is the version a save compares, so only the trigger and the default ever write it.
+revoke insert, update on table public.job_position_risk_sheets from authenticated;
+grant insert (job_position_id, organization_id, client_id, answers)
+  on table public.job_position_risk_sheets to authenticated;
 grant update (answers) on table public.job_position_risk_sheets to authenticated;
+
+create function public.text_items_distinct(p_items text[])
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select count(distinct item) = count(*) from unnest(p_items) as item;
+$$;
+
+revoke all on function public.text_items_distinct(text[]) from public, anon;
+grant execute on function public.text_items_distinct(text[]) to authenticated, service_role;
 
 alter table public.client_workplaces
   add column sanitary_facilities text[]
     constraint client_workplaces_sanitary_facilities_known check (
       sanitary_facilities <@ array['changing_room', 'washbasin', 'toilet', 'shower', 'dining_room', 'rest_area']
-      and cardinality(sanitary_facilities) <= 6
+      and public.text_items_distinct(sanitary_facilities)
     ),
   add column other_sanitary_facilities text
     constraint client_workplaces_other_sanitary_facilities_length

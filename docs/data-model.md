@@ -1142,9 +1142,9 @@ another position.
 answer or dismissed suggestion on, that goes with a position deleted as a mistake. `answers` is a JSON object by
 question, whose shape `riskSheetAnswersSchema` owns; null or missing is unanswered. The API
 saves the whole object only over the `updated_at` it read, which changes with `answers` alone.
-`dismissed_suggestions` holds the ids of the suggestions set aside, written by
+`dismissed_suggestions` holds the ids of the suggestions set aside (16 hex digits each), written by
 `dismiss_risk_sheet_suggestion` and `restore_risk_sheet_suggestion`. Members may update these
-two columns only.
+two columns only, and never write `created_at` or `updated_at`, not even on the first save.
 
 What the sheets say about the place is on `client_workplaces`, all nullable:
 `sanitary_facilities` (an empty list says there are none) and `other_sanitary_facilities`;

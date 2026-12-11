@@ -1,7 +1,23 @@
 -- The suggestions a specialist set aside on a post's risk-factor sheet (ADR 048).
 
+create function public.text_items_match(p_items text[], p_pattern text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce(bool_and(item is not null and item ~ p_pattern), true) from unnest(p_items) as item;
+$$;
+
+revoke all on function public.text_items_match(text[], text) from public, anon;
+grant execute on function public.text_items_match(text[], text) to authenticated, service_role;
+
 alter table public.job_position_risk_sheets
-  add column dismissed_suggestions text[] not null default '{}';
+  add column dismissed_suggestions text[] not null default '{}'
+    constraint job_position_risk_sheets_dismissed_suggestions_ids check (
+      cardinality(dismissed_suggestions) <= 1000
+      and public.text_items_match(dismissed_suggestions, '^[0-9a-f]{16}$')
+    );
 
 comment on table public.job_position_risk_sheets is
   'A job position''s answers for its risk-factor sheet, printed in document 14 (ADR 048). No row until the first answer or the first dismissed suggestion.';
@@ -13,7 +29,8 @@ drop trigger job_position_risk_sheets_set_updated_at on public.job_position_risk
 create trigger job_position_risk_sheets_set_updated_at before update of answers on public.job_position_risk_sheets
   for each row execute function public.set_updated_at();
 
-grant update (dismissed_suggestions) on table public.job_position_risk_sheets to authenticated;
+grant insert (dismissed_suggestions), update (dismissed_suggestions)
+  on table public.job_position_risk_sheets to authenticated;
 
 -- In one statement, so two suggestions dismissed at once are both kept.
 create function public.dismiss_risk_sheet_suggestion(p_job_position_id uuid, p_suggestion_id text)

@@ -244,6 +244,14 @@ export const riskSheetShortTextMaxLength = 300;
 export const riskSheetLongTextMaxLength = 2000;
 
 const text = (max: number) => z.string().trim().min(1).max(max);
+
+const choices = <Value extends string>(schema: z.ZodType<Value>, values: readonly Value[]) =>
+  z
+    .array(schema)
+    .max(values.length)
+    .refine((chosen) => new Set(chosen).size === chosen.length, {
+      message: 'A value is chosen twice.',
+    });
 const shortText = text(riskSheetShortTextMaxLength);
 
 export const sheetChemicalAgentSchema = z.object({
@@ -280,7 +288,7 @@ export const riskSheetAnswersSchema = z.object({
   organizedBreaks: z.boolean().nullable(),
   conveyorBelt: z.boolean().nullable(),
 
-  risks: z.array(sheetRiskSchema).max(sheetRisks.length).nullable(),
+  risks: choices(sheetRiskSchema, sheetRisks).nullable(),
   otherRisks: shortText.nullable(),
 
   drivesCompanyVehicle: z.boolean().nullable(),
@@ -291,8 +299,8 @@ export const riskSheetAnswersSchema = z.object({
   carriesWeapon: z.boolean().nullable(),
   operations: text(riskSheetLongTextMaxLength).nullable(),
 
-  workSurfaces: z.array(workSurfaceSchema).min(1).max(workSurfaces.length).nullable(),
-  workSettings: z.array(workSettingSchema).max(workSettings.length).nullable(),
+  workSurfaces: choices(workSurfaceSchema, workSurfaces).min(1).nullable(),
+  workSettings: choices(workSettingSchema, workSettings).nullable(),
   otherWorkSettings: shortText.nullable(),
   fieldTrips: z.boolean().nullable(),
   fieldTripsDescription: shortText.nullable(),
@@ -302,11 +310,11 @@ export const riskSheetAnswersSchema = z.object({
   forcedPostures: z.boolean().nullable(),
   forcedPosturesDescription: shortText.nullable(),
   professionalGestures: shortText.nullable(),
-  overloads: z.array(workOverloadSchema).max(workOverloads.length).nullable(),
+  overloads: choices(workOverloadSchema, workOverloads).nullable(),
   forcedMovements: z.boolean().nullable(),
   repetitiveMovements: z.boolean().nullable(),
-  bodyZones: z.array(bodyZoneSchema).min(1).max(bodyZones.length).nullable(),
-  handlingOperations: z.array(handlingOperationSchema).max(handlingOperations.length).nullable(),
+  bodyZones: choices(bodyZoneSchema, bodyZones).min(1).nullable(),
+  handlingOperations: choices(handlingOperationSchema, handlingOperations).nullable(),
   handledLoads: shortText.nullable(),
   heaviestLoadKg: z.number().min(0.5).max(1000).multipleOf(0.5).nullable(),
 
@@ -317,7 +325,7 @@ export const riskSheetAnswersSchema = z.object({
   noise: sourceExposureSchema.nullable(),
   impulsiveNoise: z.boolean().nullable(),
   vibration: sourceExposureSchema.nullable(),
-  vibrationZones: z.array(vibrationZoneSchema).min(1).max(vibrationZones.length).nullable(),
+  vibrationZones: choices(vibrationZoneSchema, vibrationZones).min(1).nullable(),
   microclimate: microclimateSchema.nullable(),
   temperatureVariations: z.boolean().nullable(),
   raisedPressure: z.boolean().nullable(),
@@ -337,7 +345,6 @@ export const riskSheetQuestions = riskSheetAnswersSchema.keyof().options;
 
 export const riskSheetQuestionSchema = z.enum(riskSheetQuestions);
 
-/** The groups the app asks in, each in the model's order. */
 export const riskSheetSections = {
   organization: [
     'department',
@@ -420,9 +427,13 @@ export function isRiskSheetQuestionAsked(question: RiskSheetQuestion, answers: R
   return followUps[question]?.(answers) ?? true;
 }
 
+// Only crystalline silica is a carcinogen: silicates, metallic silicon and amorphous silica are not.
+const carcinogenicDust =
+  /\b(?:azbest|cuart|cristobalit|tridimit|silice(?! amorf)|siliciu(?:lui)? (?:liber )?cristalin)/;
+
 const namesCarcinogen = ({ chemicalAgents, dusts }: RiskSheetAnswers) =>
   (chemicalAgents ?? []).some((agent) => agent.carcinogenic) ||
-  (dusts ?? []).some((dust) => /\b(?:azbest|silic)/.test(foldText(dust.name)));
+  (dusts ?? []).some((dust) => carcinogenicDust.test(foldText(dust.name)));
 
 export function settledRiskSheetAnswers(answers: RiskSheetAnswers): RiskSheetAnswers {
   const dropped = riskSheetQuestions.filter(
@@ -455,7 +466,6 @@ export const updateRiskSheetRequestSchema = riskSheetAnswersSchema
 
 export type UpdateRiskSheetRequest = z.infer<typeof updateRiskSheetRequestSchema>;
 
-/** Where a suggestion comes from: the post's evaluation, its activities, or the SU substances. */
 export const riskSheetSuggestionBases = [
   'risk_factors',
   'technical_measures',
@@ -533,9 +543,8 @@ export const lightingKindLabels: Record<LightingKind, string> = {
 
 const roomDimension = z.number().min(0.5).max(1000).multipleOf(0.1);
 
-/** What the sheets of a workplace's posts print about its building. */
 export const workplaceRiskSheetAnswersSchema = z.object({
-  sanitaryFacilities: z.array(sanitaryFacilitySchema).max(sanitaryFacilities.length).nullable(),
+  sanitaryFacilities: choices(sanitaryFacilitySchema, sanitaryFacilities).nullable(),
   // Optional: null prints as `notApplicableAnswer` once the facilities are answered.
   otherSanitaryFacilities: shortText.nullable(),
   sufficientLighting: z.boolean().nullable(),

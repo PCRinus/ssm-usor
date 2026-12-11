@@ -259,6 +259,14 @@ describe('POST …/risk-factor-sheet/suggestions/{suggestionId}', () => {
     expect(response.riskSheet).toMatchObject({ answers: emptyRiskSheetAnswers, updatedAt: null });
   });
 
+  it('dismisses nothing it does not offer', async () => {
+    mock(evaluation, {
+      '/rest/v1/rpc/dismiss_risk_sheet_suggestion': () => new Response(null, { status: 204 }),
+    });
+    expect((await act('0123456789abcdef', 'dismiss')).status).toBe(200);
+    expect(callsTo('/rest/v1/rpc/dismiss_risk_sheet_suggestion')).toEqual([]);
+  });
+
   it('restores one', async () => {
     mock(evaluation, {
       '/rest/v1/rpc/restore_risk_sheet_suggestion': () => new Response(null, { status: 204 }),

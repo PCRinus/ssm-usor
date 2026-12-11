@@ -12652,10 +12652,12 @@ export type Database = {
           explanation: string;
         }[];
       };
+      text_items_distinct: { Args: { p_items: string[] }; Returns: boolean };
       text_items_length_between: {
         Args: { p_items: string[]; p_max: number; p_min: number };
         Returns: boolean;
       };
+      text_items_match: { Args: { p_items: string[]; p_pattern: string }; Returns: boolean };
       training_record_has_slot: {
         Args: { p_record_id: string; p_slot: Database['public']['Enums']['signer_slot'] };
         Returns: boolean;

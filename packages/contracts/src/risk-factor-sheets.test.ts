@@ -16,6 +16,7 @@ import {
   unansweredRiskSheetQuestions,
   unansweredWorkplaceRiskSheetQuestions,
   updateRiskSheetRequestSchema,
+  workplaceRiskSheetAnswersSchema,
 } from './risk-factor-sheets';
 
 const answersOf = (answers: Partial<RiskSheetAnswers>): RiskSheetAnswers => ({
@@ -127,6 +128,26 @@ describe('the questions', () => {
     expect(settledRiskSheetAnswers({ ...answers, carcinogens: 'gaze' }).carcinogens).toBe('gaze');
   });
 
+  it.each(['Silice cristalină', 'praf de cuarț', 'dioxid de siliciu cristalin', 'azbest'])(
+    'read %s as a carcinogenic dust',
+    (name) => {
+      const dusts = [{ name, exposure: 'not_measured' as const }];
+      expect(
+        settledRiskSheetAnswers(answersOf({ dusts, carcinogens: 'nu este cazul' })).carcinogens
+      ).toBeNull();
+    }
+  );
+
+  it.each(['silicați', 'siliciu metalic', 'pulbere de silicon', 'silice amorfă'])(
+    'not read %s as a carcinogenic dust',
+    (name) => {
+      const dusts = [{ name, exposure: 'not_measured' as const }];
+      expect(
+        settledRiskSheetAnswers(answersOf({ dusts, carcinogens: 'nu este cazul' })).carcinogens
+      ).toBe('nu este cazul');
+    }
+  );
+
   it('never ask for remarks', () => {
     expect(unansweredRiskSheetQuestions(emptyRiskSheetAnswers)).not.toContain('remarks');
   });
@@ -136,6 +157,14 @@ describe('updateRiskSheetRequestSchema', () => {
   it('keeps what was not sent and clears what was sent as null', () => {
     expect(updateRiskSheetRequestSchema.parse({ teamWork: null })).toEqual({ teamWork: null });
     expect(updateRiskSheetRequestSchema.safeParse({}).success).toBe(false);
+  });
+
+  it('refuses a box ticked twice', () => {
+    expect(updateRiskSheetRequestSchema.safeParse({ risks: ['cut', 'cut'] }).success).toBe(false);
+    expect(updateRiskSheetRequestSchema.safeParse({ bodyZones: ['knee', 'knee'] }).success).toBe(
+      false
+    );
+    expect(updateRiskSheetRequestSchema.safeParse({ risks: ['cut', 'burn'] }).success).toBe(true);
   });
 });
 
@@ -171,5 +200,12 @@ describe('unansweredWorkplaceRiskSheetQuestions', () => {
     expect(
       unansweredWorkplaceRiskSheetQuestions({ ...nothing, roomSizeVaries: true }, { mobile: false })
     ).not.toContain('roomSize');
+  });
+
+  it('refuses a facility named twice', () => {
+    expect(
+      workplaceRiskSheetAnswersSchema.shape.sanitaryFacilities.safeParse(['toilet', 'toilet'])
+        .success
+    ).toBe(false);
   });
 });
