@@ -416,6 +416,35 @@ describe('client documents', () => {
     expect(row.getAttribute('href')).toBe(`/clienti/${clientId}/posturi/p-sudor#risk-factor-sheet`);
   });
 
+  it("names the client's address and phone, which the header of document 14 prints", async () => {
+    mockApi({
+      readiness: {
+        ready: true,
+        missing: [],
+        waitingDocuments: [
+          { typeKey: 'risk_factor_sheets', missing: ['client.address', 'client.phone'] },
+        ],
+      },
+    });
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('documents-generate'));
+    const rows = within(await screen.findByTestId('generate-waiting')).getAllByTestId(
+      'generate-waiting-row'
+    );
+    expect(rows.map((row) => [row.textContent, row.getAttribute('href')])).toEqual([
+      [
+        expect.stringContaining('Adresa sediului'),
+        `/clienti/${clientId}/detalii?focus=company-address`,
+      ],
+      [
+        expect.stringContaining('Telefonul persoanei de contact'),
+        `/clienti/${clientId}/detalii?focus=contact-phone`,
+      ],
+    ]);
+  });
+
   it('says nothing of a waiting record of risk zones that the client already has', async () => {
     mockApi({
       items: [{ ...report, typeKey: 'risk_zones_record', title: 'Evidența zonelor' }],
