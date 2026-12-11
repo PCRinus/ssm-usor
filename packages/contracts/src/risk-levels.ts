@@ -1,10 +1,36 @@
-import { type WorkSystemComponent, workSystemComponents } from './risk-evaluations';
-
 // The figures of the I.N.C.D.P.M. method, as the risk assessment's chapter on the method
 // states them (ADR 015).
 
-export type GravityClass = 1 | 2 | 3 | 4 | 5 | 6 | 7;
-export type ProbabilityClass = 1 | 2 | 3 | 4 | 5 | 6;
+export const workSystemComponents = [
+  'executant',
+  'work_task',
+  'means_of_production',
+  'work_environment',
+] as const;
+
+export type WorkSystemComponent = (typeof workSystemComponents)[number];
+
+// The order of the provider's evaluation sheet, which the documents print and the app shows;
+// `workSystemComponents` follows the method's chapter order instead.
+export const sheetComponents = [
+  'means_of_production',
+  'work_environment',
+  'executant',
+  'work_task',
+] as const satisfies readonly WorkSystemComponent[];
+
+export const workSystemComponentLabels = {
+  means_of_production: 'Mijloace de producție',
+  work_environment: 'Mediul de muncă',
+  work_task: 'Sarcina de muncă',
+  executant: 'Executant',
+} as const satisfies Record<WorkSystemComponent, string>;
+
+export const gravityClasses = [1, 2, 3, 4, 5, 6, 7] as const;
+export const probabilityClasses = [1, 2, 3, 4, 5, 6] as const;
+
+export type GravityClass = (typeof gravityClasses)[number];
+export type ProbabilityClass = (typeof probabilityClasses)[number];
 export type RiskLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export interface ClassedRiskFactor {

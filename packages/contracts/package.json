@@ -27,6 +27,10 @@
     "./romanian": {
       "types": "./dist/romanian.d.ts",
       "import": "./dist/romanian.js"
+    },
+    "./risk-levels": {
+      "types": "./dist/risk-levels.d.ts",
+      "import": "./dist/risk-levels.js"
     }
   },
   "scripts": {

@@ -1,4 +1,5 @@
 import { evacuationFaq, evacuationPlanPage, evacuationPlanPath } from '../evacuation-plan/copy';
+import { calculatorFaq, riskCalculatorPage, riskCalculatorPath } from '../risk-calculator/copy';
 import { safetySignsFaq, safetySignsPage, safetySignsPath } from '../safety-signs/copy';
 import { type Faq, faq, links, page } from './copy';
 import type { FeaturePageData } from './features';
@@ -228,6 +229,44 @@ export function safetySignsStructuredData(site: URL) {
         },
       },
       faqPage(`${url}#intrebari`, url, safetySignsFaq.items),
+    ],
+  };
+}
+
+export function riskCalculatorStructuredData(site: URL) {
+  const url = new URL(riskCalculatorPath, site).href;
+  const appId = `${url}#app`;
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        '@id': url,
+        url,
+        name: riskCalculatorPage.seoTitle,
+        description: riskCalculatorPage.seoDescription,
+        inLanguage: 'ro',
+        about: { '@id': appId },
+      },
+      {
+        '@type': 'SoftwareApplication',
+        '@id': appId,
+        name: riskCalculatorPage.appName,
+        url,
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Web',
+        inLanguage: 'ro',
+        isAccessibleForFree: true,
+        description: riskCalculatorPage.seoDescription,
+        publisher: { '@id': organizationId(site) },
+        offers: {
+          '@type': 'Offer',
+          price: 0,
+          priceCurrency: 'EUR',
+        },
+      },
+      faqPage(`${url}#intrebari`, url, calculatorFaq.items),
     ],
   };
 }

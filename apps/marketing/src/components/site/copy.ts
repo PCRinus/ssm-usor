@@ -1,5 +1,6 @@
 /** Romanian, sentence case, with diacritics; the reader is addressed as "tu". */
 import { evacuationPlanPath } from '../evacuation-plan/copy';
+import { riskCalculatorPath } from '../risk-calculator/copy';
 import { safetySignsPath } from '../safety-signs/copy';
 import type { FeatureSlug } from './features';
 import type { ScreenName } from './screens';
@@ -465,6 +466,7 @@ export const footer = {
     { href: '/preturi/', label: 'Prețuri' },
     { href: '/preturi/calculator/', label: 'Calculator de preț' },
     { href: '/plan-de-evacuare/', label: 'Plan de evacuare gratuit' },
+    { href: riskCalculatorPath, label: 'Calculator nivel de risc INCDPM' },
     { href: safetySignsPath, label: 'Indicatoare de securitate' },
     { href: '/#intrebari', label: 'Întrebări frecvente' },
   ],

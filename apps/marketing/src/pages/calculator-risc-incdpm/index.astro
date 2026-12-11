@@ -1,0 +1,1779 @@
+---
+import {
+  gravityClasses,
+  gravityConsequence,
+  isUnacceptableRiskLevel,
+  probabilityClasses,
+  probabilityFrequency,
+  riskLevel,
+  workSystemComponentLabels,
+} from '@ssm-usor/contracts/risk-levels';
+
+import {
+  renderComponentSharesChartSvg,
+  renderFactorLevelsChartSvg,
+} from '../../components/risk-calculator/charts';
+import {
+  calculatorBottomCta,
+  calculatorComparison,
+  calculatorFaq,
+  calculatorHero,
+  calculatorUi,
+  riskCalculatorPage,
+  riskCalculatorPath,
+} from '../../components/risk-calculator/copy';
+import {
+  computeSummary,
+  createDemoState,
+  factorCode,
+  formatRomanianDecimal,
+  formatRomanianPercent,
+  orderedComponents,
+} from '../../components/risk-calculator/model';
+import FaqAnswer from '../../components/site/FaqAnswer.astro';
+import { jsonForScript, riskCalculatorStructuredData } from '../../components/site/structuredData';
+import FluxLayout from '../../layouts/FluxLayout.astro';
+
+const initialState = createDemoState();
+const initialSummary = computeSummary(initialState.factors);
+const initialFactorChartSvg = renderFactorLevelsChartSvg({
+  jobPosition: initialState.jobPosition,
+  factors: initialState.factors,
+});
+const initialComponentChartSvg = renderComponentSharesChartSvg({
+  jobPosition: initialState.jobPosition,
+  factors: initialState.factors,
+});
+const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? Astro.url));
+---
+
+<FluxLayout
+  title={riskCalculatorPage.seoTitle}
+  description={riskCalculatorPage.seoDescription}
+  current={riskCalculatorPath}
+>
+  <script slot="head" type="application/ld+json" set:html={structuredData} />
+  <div class="rc">
+    <section class="wrap hero" id="inceput">
+      <p class="eyebrow">{calculatorHero.eyebrow}</p>
+      <h1>{calculatorHero.h1}</h1>
+      <p class="lede">{calculatorHero.lede}</p>
+      <ul class="facts" aria-label="Caracteristici principale">
+        {calculatorHero.facts.map((fact) => (
+          <li>
+            <span class="dot" aria-hidden="true"></span>
+            <span>{fact}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="workspace-band" id="calculator" data-risk-calculator>
+      <div class="wrap workspace">
+        <div class="print-head">
+          <p class="print-kicker">{calculatorUi.printMetaPrefix}</p>
+          <p class="print-job" data-print-job>
+            Post de lucru: {initialState.jobPosition}
+          </p>
+        </div>
+
+        <div class="topbar">
+          <div class="job-field">
+            <label for="rc-job-position">{calculatorUi.jobPositionLabel}</label>
+            <input
+              id="rc-job-position"
+              type="text"
+              class="rc-input"
+              maxlength="160"
+              value={initialState.jobPosition}
+              placeholder={calculatorUi.jobPositionPlaceholder}
+              data-job-position
+            />
+            <span class="field-hint">{calculatorUi.jobPositionHint}</span>
+          </div>
+
+          <div class="topbar-actions">
+            <span class="save-cue" data-save-indicator hidden>
+              <span class="save-dot" aria-hidden="true"></span>
+              {calculatorUi.savedLocally}
+            </span>
+            <button type="button" class="button quiet sm" data-load-example>
+              {calculatorUi.loadExample}
+            </button>
+            <button type="button" class="button quiet sm" data-reset>
+              {calculatorUi.reset}
+            </button>
+          </div>
+        </div>
+
+        <div class="notice-bar is-demo" data-demo-banner>
+          <span>{calculatorUi.demoBanner}</span>
+          <button type="button" class="inline-link-btn" data-reset>
+            {calculatorUi.clearDemo}
+          </button>
+        </div>
+
+        <div class="notice-bar is-undo" data-undo-banner hidden>
+          <span>{calculatorUi.resetDoneNote}</span>
+          <button type="button" class="inline-link-btn" data-undo-reset>
+            {calculatorUi.undoReset}
+          </button>
+        </div>
+
+        <div class="card summary-card">
+          <div class="summary-grid">
+            <div class="summary-hero">
+              <p class="summary-label">
+                Nivel de risc global (N<sub>r</sub>)
+              </p>
+              <div class="summary-score-row" aria-live="polite">
+                <span class="summary-score" data-global-value>
+                  {initialSummary.globalLevel === null
+                    ? '—'
+                    : formatRomanianDecimal(initialSummary.globalLevel)}
+                </span>
+                <span
+                  class:list={[
+                    'rc-status-pill',
+                    initialSummary.globalLevel === null
+                      ? 'is-empty'
+                      : initialSummary.isOverLimit
+                        ? 'is-over'
+                        : 'is-ok',
+                  ]}
+                  data-global-pill
+                >
+                  {initialSummary.globalLevel === null
+                    ? calculatorUi.summaryEmptyPill
+                    : initialSummary.isOverLimit
+                      ? calculatorUi.summaryOverLimitPill
+                      : calculatorUi.summaryAcceptablePill}
+                </span>
+              </div>
+              <p class="summary-footnote">{calculatorUi.summaryThresholdFootnote}</p>
+            </div>
+
+            <div class="summary-kpis">
+              <div class="kpi">
+                <span class="kpi-label">{calculatorUi.summaryTotalLabel}</span>
+                <span class="kpi-value" data-total-count>
+                  {initialSummary.totalCount}
+                </span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">{calculatorUi.summaryUnacceptableLabel}</span>
+                <span
+                  class:list={['kpi-value', { 'is-high': initialSummary.unacceptable.length > 0 }]}
+                  data-unacceptable-count
+                >
+                  {initialSummary.unacceptable.length}
+                </span>
+              </div>
+            </div>
+
+            <div class="summary-shares">
+              <p class="kpi-label">Ponderi pe elemente</p>
+              <ul class="share-list" data-component-shares>
+                {initialSummary.componentBreakdown.map((item) => (
+                  <li class="rc-share-item">
+                    <span class="rc-share-name">{item.label}</span>
+                    <span class="rc-share-val">
+                      {formatRomanianPercent(item.share)} ({item.count})
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div
+            class="unacceptable-box"
+            data-unacceptable-box
+            hidden={initialSummary.unacceptable.length === 0}
+          >
+            <p class="unacceptable-title">{calculatorUi.unacceptableTitle}</p>
+            <ul class="unacceptable-list" data-unacceptable-list>
+              {initialSummary.unacceptable.map((item) => (
+                <li class="rc-unacc-item">
+                  <span class="rc-unacc-badge">
+                    {item.code} · Nivel {item.level}
+                  </span>
+                  <span class="rc-unacc-text">
+                    {item.factor.description
+                      ? `${item.factor.description} (${workSystemComponentLabels[item.factor.component]})`
+                      : workSystemComponentLabels[item.factor.component]}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div class="card editor-card">
+          <div class="card-bar">
+            <h2>Factori de risc identificați</h2>
+            <div class="bar-actions">
+              <button type="button" class="button primary sm" data-add-factor>
+                {calculatorUi.addFactor}
+              </button>
+              <button type="button" class="button quiet sm" data-copy-table>
+                <span data-copy-label>{calculatorUi.copyTable}</span>
+              </button>
+              <button type="button" class="button quiet sm" data-print-report>
+                {calculatorUi.printReport}
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap" data-table-wrap>
+            <table class="factor-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="col-code">
+                    {calculatorUi.tableHeaders.code}
+                  </th>
+                  <th scope="col" class="col-comp">
+                    {calculatorUi.tableHeaders.component}
+                  </th>
+                  <th scope="col" class="col-desc">
+                    {calculatorUi.tableHeaders.description}
+                  </th>
+                  <th scope="col" class="col-grav">
+                    {calculatorUi.tableHeaders.gravity}
+                  </th>
+                  <th scope="col" class="col-prob">
+                    {calculatorUi.tableHeaders.probability}
+                  </th>
+                  <th scope="col" class="col-lvl">
+                    {calculatorUi.tableHeaders.level}
+                  </th>
+                  <th scope="col" class="col-act">
+                    {calculatorUi.tableHeaders.actions}
+                  </th>
+                </tr>
+              </thead>
+              <tbody data-factor-rows>
+                {initialState.factors.map((factor, index) => {
+                  const code = factorCode(index);
+                  const level = riskLevel(factor.gravityClass, factor.probabilityClass);
+                  const high = isUnacceptableRiskLevel(level);
+                  const freq = probabilityFrequency(factor.probabilityClass);
+                  return (
+                    <tr
+                      data-row-id={factor.id}
+                      class:list={['rc-row', { 'is-unacceptable': high }]}
+                    >
+                      <td class="rc-col-code" data-label={calculatorUi.tableHeaders.code}>
+                        <span class="rc-code-tag" data-code-cell>
+                          {code}
+                        </span>
+                      </td>
+                      <td class="rc-col-component" data-label={calculatorUi.tableHeaders.component}>
+                        <select
+                          class="rc-select"
+                          aria-label={`${calculatorUi.tableHeaders.component} pentru ${code}`}
+                          data-field="component"
+                        >
+                          {orderedComponents.map((component) => (
+                            <option value={component} selected={component === factor.component}>
+                              {workSystemComponentLabels[component]}
+                            </option>
+                          ))}
+                        </select>
+                        <span class="rc-print-only" data-print-component>
+                          {workSystemComponentLabels[factor.component]}
+                        </span>
+                      </td>
+                      <td class="rc-col-desc" data-label={calculatorUi.tableHeaders.description}>
+                        <input
+                          type="text"
+                          class="rc-input"
+                          maxlength="500"
+                          value={factor.description}
+                          placeholder={calculatorUi.descriptionPlaceholder}
+                          aria-label={`${calculatorUi.tableHeaders.description} pentru ${code}`}
+                          data-field="description"
+                        />
+                        <span class="rc-print-only" data-print-description>
+                          {factor.description || '—'}
+                        </span>
+                      </td>
+                      <td class="rc-col-gravity" data-label={calculatorUi.tableHeaders.gravity}>
+                        <select
+                          class="rc-select rc-select-class"
+                          aria-label={`${calculatorUi.tableHeaders.gravity} pentru ${code}`}
+                          data-field="gravity"
+                        >
+                          {gravityClasses.map((g) => (
+                            <option value={String(g)} selected={g === factor.gravityClass}>
+                              {g} – {gravityConsequence(g)}
+                            </option>
+                          ))}
+                        </select>
+                        <span class="rc-print-only" data-print-gravity>
+                          {factor.gravityClass} – {gravityConsequence(factor.gravityClass)}
+                        </span>
+                      </td>
+                      <td
+                        class="rc-col-probability"
+                        data-label={calculatorUi.tableHeaders.probability}
+                      >
+                        <select
+                          class="rc-select rc-select-class"
+                          aria-label={`${calculatorUi.tableHeaders.probability} pentru ${code}`}
+                          data-field="probability"
+                        >
+                          {probabilityClasses.map((p) => {
+                            const f = probabilityFrequency(p);
+                            return (
+                              <option value={String(p)} selected={p === factor.probabilityClass}>
+                                {p} – {f.label} ({f.period})
+                              </option>
+                            );
+                          })}
+                        </select>
+                        <span class="rc-print-only" data-print-probability>
+                          {factor.probabilityClass} – {freq.label}
+                        </span>
+                      </td>
+                      <td class="rc-col-level" data-label={calculatorUi.tableHeaders.level}>
+                        <span
+                          class:list={['rc-level-badge', high ? 'is-high' : 'is-ok']}
+                          data-level-badge
+                        >
+                          {level}
+                        </span>
+                      </td>
+                      <td class="rc-col-actions">
+                        <div class="rc-row-actions">
+                          <button
+                            type="button"
+                            class="rc-row-btn"
+                            data-action="duplicate"
+                            aria-label={`${calculatorUi.duplicateRow} ${code}`}
+                          >
+                            {calculatorUi.duplicateRow}
+                          </button>
+                          <button
+                            type="button"
+                            class="rc-row-btn is-danger"
+                            data-action="delete"
+                            aria-label={`${calculatorUi.deleteRow} ${code}`}
+                          >
+                            {calculatorUi.deleteRow}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="empty-table" data-empty-state hidden>
+            <p class="empty-title">{calculatorUi.emptyTableTitle}</p>
+            <p class="empty-text">{calculatorUi.emptyTableText}</p>
+            <div class="empty-actions">
+              <button type="button" class="button primary sm" data-add-factor>
+                {calculatorUi.addFactor}
+              </button>
+              <button type="button" class="button quiet sm" data-load-example>
+                {calculatorUi.loadExample}
+              </button>
+            </div>
+          </div>
+
+          <div class="table-foot">
+            <button type="button" class="button quiet sm" data-add-factor>
+              + {calculatorUi.addFactor}
+            </button>
+            <span class="table-foot-hint">
+              Apasă Enter în câmpul de descriere al ultimului rând pentru a adăuga rapid următorul
+              factor.
+            </span>
+          </div>
+        </div>
+
+        <details class="card grid-ref">
+          <summary class="grid-ref-summary">
+            <span>{calculatorUi.gridSummaryTitle}</span>
+            <span class="grid-ref-toggle" aria-hidden="true"></span>
+          </summary>
+          <div class="grid-ref-body">
+            <p class="grid-ref-intro">
+              {calculatorUi.gridIntro} {calculatorUi.gridApplyHint}
+            </p>
+            <div class="grid-scroll">
+              <table class="matrix-table">
+                <thead>
+                  <tr>
+                    <th scope="col" class="matrix-corner">
+                      Gravitate \ Probabilitate
+                    </th>
+                    {probabilityClasses.map((p) => {
+                      const freq = probabilityFrequency(p);
+                      return (
+                        <th scope="col">
+                          <span class="mx-num">P{p}</span>
+                          <span class="mx-sub">{freq.label}</span>
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                <tbody>
+                  {gravityClasses.map((g) => (
+                    <tr>
+                      <th scope="row">
+                        <span class="mx-num">G{g}</span>
+                        <span class="mx-sub">{gravityConsequence(g)}</span>
+                      </th>
+                      {probabilityClasses.map((p) => {
+                        const lvl = riskLevel(g, p);
+                        const high = isUnacceptableRiskLevel(lvl);
+                        return (
+                          <td>
+                            <button
+                              type="button"
+                              class:list={['mx-cell', high ? 'is-high' : 'is-ok']}
+                              data-grid-g={g}
+                              data-grid-p={p}
+                              aria-pressed="false"
+                              aria-label={`Gravitate ${g}, Probabilitate ${p}, nivel de risc ${lvl}`}
+                            >
+                              {lvl}
+                            </button>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="grid-inspect" data-grid-inspect hidden>
+              <p data-grid-inspect-text></p>
+              <button type="button" class="button quiet sm" data-grid-add-pair>
+                Adaugă factor
+              </button>
+            </div>
+          </div>
+        </details>
+
+        <div class="charts-section">
+          <div class="charts-head">
+            <h2>{calculatorUi.chartsTitle}</h2>
+            <p>{calculatorUi.chartsIntro}</p>
+          </div>
+
+          <div class="charts-stack">
+            <article class="card chart-card">
+              <div class="chart-bar">
+                <h3>{calculatorUi.factorChartTitle}</h3>
+                <div class="chart-actions">
+                  <button type="button" class="button quiet sm" data-download-factor-svg>
+                    {calculatorUi.downloadSvg}
+                  </button>
+                  <button type="button" class="button primary sm" data-download-factor-png>
+                    {calculatorUi.downloadPng}
+                  </button>
+                </div>
+              </div>
+              <div class="chart-frame" data-factor-chart set:html={initialFactorChartSvg} />
+            </article>
+
+            <article class="card chart-card">
+              <div class="chart-bar">
+                <h3>{calculatorUi.componentChartTitle}</h3>
+                <div class="chart-actions">
+                  <button type="button" class="button quiet sm" data-download-component-svg>
+                    {calculatorUi.downloadSvg}
+                  </button>
+                  <button type="button" class="button primary sm" data-download-component-png>
+                    {calculatorUi.downloadPng}
+                  </button>
+                </div>
+              </div>
+              <div class="chart-frame" data-component-chart set:html={initialComponentChartSvg} />
+            </article>
+          </div>
+        </div>
+
+        <p class="disclaimer">{calculatorUi.disclaimer}</p>
+      </div>
+    </section>
+
+    <section class="sec" id={calculatorComparison.id} aria-labelledby="rc-compare-title">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2 id="rc-compare-title">{calculatorComparison.title}</h2>
+          <p class="copy">{calculatorComparison.intro}</p>
+        </div>
+
+        <div class="compare-grid">
+          <div class="compare-card">
+            <div>
+              <span class="pill">{calculatorComparison.free.badge}</span>
+              <h3>{calculatorComparison.free.title}</h3>
+              <p class="card-sub">{calculatorComparison.free.subtitle}</p>
+              <ul class="check-list">
+                {calculatorComparison.free.items.map((item) => (
+                  <li>
+                    <svg
+                      class="ck"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.3"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div class="card-actions">
+              <a class="button quiet" href={calculatorComparison.free.ctaHref}>
+                {calculatorComparison.free.cta}
+              </a>
+            </div>
+          </div>
+
+          <div class="compare-card pro">
+            <div>
+              <span class="pill pro-pill">{calculatorComparison.app.badge}</span>
+              <h3>{calculatorComparison.app.title}</h3>
+              <p class="card-sub">{calculatorComparison.app.subtitle}</p>
+              <ul class="check-list">
+                {calculatorComparison.app.items.map((item) => (
+                  <li>
+                    <svg
+                      class="ck"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.3"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div class="card-actions">
+              <a
+                class="button lime"
+                href="/#cont"
+                data-track="cta_clicked"
+                data-track-prop-target="notify"
+                data-track-prop-placement="risk_calculator_compare_app"
+              >
+                {calculatorComparison.app.primaryCta}
+              </a>
+              <a
+                class="button ghost-dark"
+                href={calculatorComparison.app.secondaryHref}
+                data-track="cta_clicked"
+                data-track-prop-target="risk_evaluation_feature"
+                data-track-prop-placement="risk_calculator_compare_app"
+              >
+                {calculatorComparison.app.secondaryCta}
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap faqsec" id={calculatorFaq.id} aria-labelledby="rc-faq-title">
+      <h2 id="rc-faq-title">{calculatorFaq.title}</h2>
+      <div class="faq">
+        {calculatorFaq.items.map((item, index) => (
+          <details open={index === 0}>
+            <summary>{item.q}</summary>
+            <p>
+              <FaqAnswer item={item} />
+            </p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section class="wrap bottom-wrap" id={calculatorBottomCta.id} aria-labelledby="rc-bottom-cta">
+      <div class="bottom-cta">
+        <div>
+          <h2 id="rc-bottom-cta">{calculatorBottomCta.title}</h2>
+          <p class="copy">{calculatorBottomCta.text}</p>
+        </div>
+        <div class="bottom-actions">
+          <a
+            class="button lime"
+            href={calculatorBottomCta.primaryHref}
+            data-track="cta_clicked"
+            data-track-prop-target="notify"
+            data-track-prop-placement="risk_calculator_bottom_cta"
+          >
+            {calculatorBottomCta.primaryCta}
+          </a>
+          <a
+            class="button ghost-dark"
+            href={calculatorBottomCta.secondaryHref}
+            data-track="cta_clicked"
+            data-track-prop-target="evacuation_plan"
+            data-track-prop-placement="risk_calculator_bottom_cta"
+          >
+            {calculatorBottomCta.secondaryCta}
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
+</FluxLayout>
+
+<script>
+  import { mountRiskCalculator } from '../../components/risk-calculator/client';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-risk-calculator]')) {
+    mountRiskCalculator(root);
+  }
+</script>
+
+<style>
+  .rc h1 {
+    max-width: 22ch;
+    margin-inline: auto;
+    font-size: 48px;
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+  }
+  .rc h2 {
+    font-size: 36px;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+  .rc h3 {
+    font-family: var(--display);
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .copy {
+    max-width: 58ch;
+    color: var(--ink-2);
+    font-size: 16.5px;
+    line-height: 1.6;
+  }
+
+  .hero {
+    padding: 56px 0 40px;
+    text-align: center;
+  }
+  .eyebrow {
+    display: inline-block;
+    margin-bottom: 16px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--lime-soft);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .lede {
+    max-width: 66ch;
+    margin: 18px auto 0;
+    color: var(--ink-2);
+    font-size: 18px;
+    line-height: 1.55;
+    text-wrap: balance;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 24px;
+    margin-top: 20px;
+    color: var(--ink-2);
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+  .facts li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .facts .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--lime);
+  }
+
+  .workspace-band {
+    padding: 36px 0 64px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: var(--cream);
+  }
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .print-head {
+    display: none;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 24px;
+    padding: 20px 24px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+  }
+  .job-field {
+    display: flex;
+    flex: 1 1 320px;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 520px;
+  }
+  .job-field label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .field-hint {
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .topbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .save-cue {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+    color: var(--ink-2);
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  .save-cue[hidden] {
+    display: none;
+  }
+  .save-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #2a6f5c;
+  }
+
+  .button.sm {
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+  .button.is-copied {
+    border-color: var(--success-border);
+    background: var(--success);
+    color: var(--success-foreground);
+  }
+
+  .notice-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 12px 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--folder);
+    color: var(--ink);
+    font-size: 14.5px;
+  }
+  .notice-bar[hidden] {
+    display: none;
+  }
+  .notice-bar.is-undo {
+    border-color: var(--warning-border);
+    background: var(--warning);
+    color: #8a5a00;
+  }
+  .inline-link-btn {
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .inline-link-btn:hover {
+    border-color: var(--ink);
+  }
+
+  .card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    overflow: hidden;
+  }
+
+  .summary-card {
+    padding: 24px;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr) minmax(0, 1.25fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .summary-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--section-tab-foreground);
+  }
+  .summary-score-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 6px;
+  }
+  .summary-score {
+    font-family: var(--display);
+    font-size: 46px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .rc-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .rc-status-pill.is-ok {
+    border-color: var(--success-border);
+    background: var(--success);
+    color: var(--success-foreground);
+  }
+  .rc-status-pill.is-over {
+    border-color: var(--destructive-border);
+    background: var(--destructive-soft);
+    color: var(--destructive-foreground);
+  }
+  .rc-status-pill.is-empty {
+    border-color: var(--border);
+    background: var(--secondary);
+    color: var(--ink-2);
+  }
+  .summary-footnote {
+    margin-top: 10px;
+    max-width: 44ch;
+    color: var(--ink-2);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .summary-kpis {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    padding-left: 24px;
+    border-left: 1px solid var(--row-rule);
+  }
+  .kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .kpi-label {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--section-tab-foreground);
+    line-height: 1.35;
+  }
+  .kpi-value {
+    font-family: var(--display);
+    font-size: 30px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+  .kpi-value.is-high {
+    color: var(--destructive);
+  }
+
+  .summary-shares {
+    padding-left: 24px;
+    border-left: 1px solid var(--row-rule);
+  }
+  .share-list {
+    display: grid;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .share-list :global(.rc-share-item) {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+  .share-list :global(.rc-share-name) {
+    color: var(--ink-2);
+  }
+  .share-list :global(.rc-share-val) {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .unacceptable-box {
+    margin-top: 20px;
+    padding: 14px 16px;
+    border: 1px solid var(--destructive-border);
+    border-radius: 10px;
+    background: var(--destructive-soft);
+  }
+  .unacceptable-box[hidden] {
+    display: none;
+  }
+  .unacceptable-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--destructive-foreground);
+  }
+  .unacceptable-list {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .unacceptable-list :global(.rc-unacc-item) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 10px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .unacceptable-list :global(.rc-unacc-badge) {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1px solid var(--destructive-border);
+    color: var(--destructive-foreground);
+    font-size: 12.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .unacceptable-list :global(.rc-unacc-text) {
+    color: var(--ink);
+  }
+
+  .card-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-bar h2 {
+    font-size: 20px;
+    line-height: 1.25;
+  }
+  .bar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+  .table-wrap[hidden] {
+    display: none;
+  }
+  .factor-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .factor-table thead th {
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--border);
+    background: var(--table-head);
+    color: #33413b;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .factor-table thead th:first-child {
+    padding-left: 18px;
+  }
+  .factor-table thead th:last-child {
+    padding-right: 18px;
+    text-align: right;
+  }
+  .col-code {
+    width: 60px;
+  }
+  .col-comp {
+    width: 196px;
+  }
+  .col-desc {
+    min-width: 220px;
+  }
+  .col-grav {
+    width: 186px;
+  }
+  .col-prob {
+    width: 210px;
+  }
+  .col-lvl {
+    width: 96px;
+    text-align: center;
+  }
+  .col-act {
+    width: 128px;
+  }
+
+  .factor-table :global(tbody tr) {
+    border-bottom: 1px solid #e8ece5;
+  }
+  .factor-table :global(tbody tr:last-child) {
+    border-bottom: 0;
+  }
+  .factor-table :global(tbody tr.is-unacceptable) {
+    background: #fff9f8;
+  }
+  .factor-table :global(tbody td) {
+    padding: 10px;
+    vertical-align: middle;
+  }
+  .factor-table :global(tbody td:first-child) {
+    padding-left: 18px;
+  }
+  .factor-table :global(tbody td:last-child) {
+    padding-right: 18px;
+  }
+
+  .rc-input,
+  .factor-table :global(.rc-input),
+  .factor-table :global(.rc-select) {
+    width: 100%;
+    min-height: 38px;
+    padding: 6px 10px;
+    border: 1px solid #8a978f;
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .rc-input:focus-visible,
+  .factor-table :global(.rc-input:focus-visible),
+  .factor-table :global(.rc-select:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+    border-color: var(--ink);
+  }
+
+  .factor-table :global(.rc-code-tag) {
+    display: inline-block;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .factor-table :global(.rc-col-level) {
+    text-align: center;
+  }
+  .factor-table :global(.rc-level-badge) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .factor-table :global(.rc-level-badge.is-ok) {
+    border-color: var(--success-border);
+    background: var(--success);
+    color: var(--success-foreground);
+  }
+  .factor-table :global(.rc-level-badge.is-high) {
+    border-color: var(--destructive-border);
+    background: var(--destructive-soft);
+    color: var(--destructive-foreground);
+  }
+  .factor-table :global(.rc-row-actions) {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .factor-table :global(.rc-row-btn) {
+    min-height: 32px;
+    padding: 0 9px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--secondary);
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .factor-table :global(.rc-row-btn:hover) {
+    border-color: var(--ink);
+  }
+  .factor-table :global(.rc-row-btn.is-danger) {
+    border-color: var(--destructive-border);
+    background: var(--destructive-soft);
+    color: var(--destructive-foreground);
+  }
+  .factor-table :global(.rc-row-btn.is-danger:hover) {
+    border-color: var(--destructive);
+  }
+  .factor-table :global(.rc-print-only) {
+    display: none;
+  }
+
+  .empty-table {
+    padding: 40px 24px;
+    text-align: center;
+  }
+  .empty-table[hidden] {
+    display: none;
+  }
+  .empty-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .empty-text {
+    max-width: 48ch;
+    margin: 6px auto 0;
+    color: var(--ink-2);
+    font-size: 14.5px;
+  }
+  .empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .table-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    padding: 14px 22px;
+    border-top: 1px solid var(--border);
+    background: #fcfcf9;
+  }
+  .table-foot-hint {
+    color: var(--ink-2);
+    font-size: 13px;
+  }
+
+  .grid-ref-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 22px;
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--ink);
+    list-style: none;
+    cursor: pointer;
+  }
+  .grid-ref-summary::-webkit-details-marker {
+    display: none;
+  }
+  .grid-ref-toggle::before {
+    content: '+';
+    font-size: 20px;
+    font-weight: 400;
+    color: var(--ink-2);
+  }
+  .grid-ref[open] .grid-ref-toggle::before {
+    content: '−';
+  }
+  .grid-ref-body {
+    padding: 0 22px 22px;
+    border-top: 1px solid var(--row-rule);
+  }
+  .grid-ref-intro {
+    max-width: 72ch;
+    padding-top: 14px;
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+  .grid-scroll {
+    margin-top: 14px;
+    overflow-x: auto;
+  }
+  .matrix-table {
+    width: 100%;
+    min-width: 660px;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .matrix-table th,
+  .matrix-table td {
+    padding: 6px;
+    border: 1px solid #e2e8e3;
+    text-align: center;
+  }
+  .matrix-table thead th {
+    background: var(--table-head);
+    color: #33413b;
+    font-weight: 600;
+  }
+  .matrix-table tbody th {
+    background: #f8f9f6;
+    text-align: left;
+    padding: 6px 10px;
+    white-space: nowrap;
+  }
+  .matrix-corner {
+    text-align: left;
+    padding-left: 10px;
+  }
+  .mx-num {
+    display: inline-block;
+    font-weight: 700;
+    color: var(--ink);
+    margin-right: 6px;
+  }
+  .mx-sub {
+    display: inline-block;
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .matrix-table thead .mx-num,
+  .matrix-table thead .mx-sub {
+    display: block;
+    margin-right: 0;
+  }
+  .mx-cell {
+    position: relative;
+    width: 100%;
+    min-height: 36px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .mx-cell.is-ok {
+    background: var(--success);
+    color: var(--success-foreground);
+  }
+  .mx-cell.is-high {
+    background: var(--destructive-soft);
+    color: var(--destructive-foreground);
+  }
+  .mx-cell.is-used::after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .mx-cell.is-selected {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .grid-inspect {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    margin-top: 14px;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--cream);
+    font-size: 14px;
+    color: var(--ink);
+  }
+  .grid-inspect[hidden] {
+    display: none;
+  }
+
+  .charts-section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 8px;
+  }
+  .charts-head h2 {
+    font-size: 24px;
+  }
+  .charts-head p {
+    margin-top: 4px;
+    max-width: 68ch;
+    color: var(--ink-2);
+    font-size: 15px;
+  }
+  .charts-stack {
+    display: grid;
+    gap: 20px;
+  }
+  .chart-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--row-rule);
+  }
+  .chart-bar h3 {
+    font-size: 17px;
+  }
+  .chart-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chart-frame {
+    padding: 16px 20px 20px;
+    overflow-x: auto;
+    background: #ffffff;
+  }
+  .chart-frame :global(svg) {
+    height: auto;
+    min-width: min(100%, 640px);
+    margin-inline: auto;
+  }
+
+  .disclaimer {
+    max-width: 86ch;
+    color: var(--ink-2);
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+
+  .sec {
+    padding: 88px 0;
+  }
+  .sec-head {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+    gap: 48px;
+    align-items: end;
+  }
+  .sec-head h2 {
+    max-width: 19ch;
+  }
+
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 40px;
+  }
+  .compare-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 28px;
+    padding: 36px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: #ffffff;
+  }
+  .compare-card h3 {
+    margin-top: 14px;
+    font-size: 28px;
+    line-height: 1.15;
+  }
+  .card-sub {
+    margin-top: 8px;
+    color: var(--ink-2);
+    font-size: 16px;
+  }
+  .check-list {
+    display: grid;
+    gap: 14px;
+    margin-top: 24px;
+  }
+  .check-list li {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    font-size: 15.5px;
+    line-height: 1.5;
+  }
+  .ck {
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    color: var(--moss);
+  }
+  .card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .compare-card.pro {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #eef6f2;
+  }
+  .compare-card.pro h3 {
+    color: #ffffff;
+  }
+  .compare-card.pro .card-sub {
+    color: #c3d1ca;
+  }
+  .compare-card.pro .ck {
+    color: var(--lime);
+  }
+  .pro-pill {
+    background: rgba(182, 216, 111, 0.18);
+    color: var(--lime);
+  }
+  .button.lime {
+    background: var(--lime);
+    color: var(--ink);
+  }
+  .button.lime:hover {
+    background: #a7cc5c;
+    color: var(--ink);
+  }
+  .button.ghost-dark {
+    border-color: rgba(238, 246, 242, 0.28);
+    background: transparent;
+    color: #eef6f2;
+  }
+  .button.ghost-dark:hover {
+    border-color: #eef6f2;
+    color: #ffffff;
+  }
+
+  .faqsec {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 64px;
+    align-items: start;
+    padding-top: 8px;
+  }
+  .faqsec h2 {
+    max-width: 10ch;
+    font-size: 34px;
+  }
+  .faq {
+    border-top: 1px solid var(--line);
+  }
+  .faq details {
+    border-bottom: 1px solid var(--line);
+  }
+  .faq summary {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 0;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+  }
+  .faq summary::-webkit-details-marker {
+    display: none;
+  }
+  .faq summary::after {
+    content: '+';
+    color: var(--ink-2);
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1;
+  }
+  .faq details[open] summary::after {
+    content: '−';
+  }
+  .faq details p {
+    max-width: 68ch;
+    padding: 0 0 22px;
+    color: var(--ink-2);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  .bottom-wrap {
+    padding: 80px 0 96px;
+  }
+  .bottom-cta {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) auto;
+    gap: 32px;
+    align-items: center;
+    padding: 44px 48px;
+    border-radius: 24px;
+    background: var(--ink);
+    color: #eef6f2;
+  }
+  .bottom-cta h2 {
+    max-width: 24ch;
+    color: #ffffff;
+    font-size: 32px;
+    line-height: 1.12;
+  }
+  .bottom-cta .copy {
+    margin-top: 10px;
+    color: #c3d1ca;
+    font-size: 16px;
+  }
+  .bottom-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  @media (max-width: 1024px) {
+    .summary-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+    .summary-kpis,
+    .summary-shares {
+      padding-left: 0;
+      padding-top: 16px;
+      border-left: 0;
+      border-top: 1px solid var(--row-rule);
+    }
+    .sec-head,
+    .compare-grid,
+    .faqsec,
+    .bottom-cta {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+  }
+
+  @media (max-width: 920px) {
+    .factor-table thead {
+      display: none;
+    }
+    .factor-table,
+    .factor-table tbody {
+      display: block;
+    }
+    .factor-table :global(tbody tr) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 12px;
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .factor-table :global(tbody td) {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 0;
+    }
+    .factor-table :global(tbody td:first-child),
+    .factor-table :global(tbody td:last-child) {
+      padding: 0;
+    }
+    .factor-table :global(tbody td[data-label]::before) {
+      content: attr(data-label);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--section-tab-foreground);
+    }
+    .factor-table :global(.rc-col-code) {
+      grid-column: 1 / 2;
+      grid-row: 1;
+    }
+    .factor-table :global(.rc-col-level) {
+      grid-column: 2 / 3;
+      grid-row: 1;
+      align-items: flex-end;
+      text-align: right;
+    }
+    .factor-table :global(.rc-col-component),
+    .factor-table :global(.rc-col-desc),
+    .factor-table :global(.rc-col-gravity),
+    .factor-table :global(.rc-col-probability),
+    .factor-table :global(.rc-col-actions) {
+      grid-column: 1 / -1;
+    }
+    .factor-table :global(.rc-row-actions) {
+      justify-content: flex-start;
+      padding-top: 4px;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .hero {
+      padding: 40px 0 28px;
+    }
+    .rc h1 {
+      font-size: 34px;
+    }
+    .rc h2 {
+      font-size: 28px;
+    }
+    .lede {
+      font-size: 16.5px;
+    }
+    .topbar,
+    .summary-card,
+    .compare-card,
+    .bottom-cta {
+      padding: 20px;
+    }
+    .card-bar,
+    .chart-bar,
+    .table-foot {
+      padding: 14px 16px;
+    }
+    .chart-frame {
+      padding: 12px;
+    }
+    .sec {
+      padding: 64px 0;
+    }
+    .bottom-wrap {
+      padding: 56px 0 72px;
+    }
+  }
+
+  @media print {
+    :global(header.top),
+    :global(footer.foot),
+    .hero,
+    .topbar,
+    .notice-bar,
+    .bar-actions,
+    .table-foot,
+    .grid-ref,
+    .chart-actions,
+    .col-act,
+    .factor-table :global(.rc-col-actions),
+    .sec,
+    .faqsec,
+    .bottom-wrap {
+      display: none !important;
+    }
+
+    :global(body),
+    .workspace-band {
+      background: #ffffff !important;
+      border: 0 !important;
+      padding: 0 !important;
+    }
+
+    .wrap {
+      width: 100% !important;
+      max-width: none !important;
+      margin: 0 !important;
+    }
+
+    .print-head {
+      display: block;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #18342e;
+    }
+    .print-kicker {
+      font-size: 11px;
+      font-weight: 600;
+      color: #56645e;
+    }
+    .print-job {
+      margin-top: 4px;
+      font-size: 20px;
+      font-weight: 700;
+      color: #18342e;
+    }
+
+    .card {
+      border: 1px solid #cbd5ce !important;
+      border-radius: 6px !important;
+      break-inside: avoid;
+    }
+    .editor-card {
+      break-inside: auto;
+    }
+    .factor-table :global(.rc-select),
+    .factor-table :global(.rc-input) {
+      display: none !important;
+    }
+    .factor-table :global(.rc-print-only) {
+      display: inline !important;
+      font-size: 12px;
+      color: #18342e;
+    }
+    .factor-table thead th,
+    .factor-table :global(tbody td) {
+      padding: 6px 8px !important;
+      font-size: 12px !important;
+    }
+    .chart-frame {
+      overflow: visible !important;
+      padding: 8px !important;
+    }
+    .chart-frame :global(svg) {
+      width: 100% !important;
+      min-width: 0 !important;
+      max-height: 360px;
+    }
+    .disclaimer {
+      font-size: 11px;
+      color: #56645e;
+    }
+  }
+</style>
