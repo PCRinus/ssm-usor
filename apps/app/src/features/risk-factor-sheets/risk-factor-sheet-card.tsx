@@ -7,10 +7,13 @@ import {
 import { Button } from '@ssm-usor/ui/components/button';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
+import { Link } from '@tanstack/react-router';
+import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 
 import { getListWorkplacesQueryKey, useListWorkplaces } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
+import { openedHere } from '@/app/opener';
 import { HelpLink } from '@/components/help-link';
 import { LoadFailed } from '@/components/load-failed';
 import { SectionCard } from '@/components/section-card';
@@ -72,12 +75,16 @@ export function RiskFactorSheetCard({
           workplaceList.data?.items.filter((workplace) => workplace.id === workplaceId) ?? []
       )
     : [];
-  const workplaceGaps = workplaces.reduce(
-    (total, workplace) =>
-      total +
-      unansweredWorkplaceRiskSheetQuestions(workplace, { mobile: mobileOf(workplace) }).length,
-    0
-  );
+  // Without a workplace where activity takes place, the sheet has no building to describe.
+  const nowhere = data !== undefined && data.workplaceIds.length === 0;
+  const workplaceGaps = nowhere
+    ? 1
+    : workplaces.reduce(
+        (total, workplace) =>
+          total +
+          unansweredWorkplaceRiskSheetQuestions(workplace, { mobile: mobileOf(workplace) }).length,
+        0
+      );
   const postGaps = data?.riskSheet.unanswered.length ?? 0;
   const workplacesKnown =
     data !== undefined && (data.workplaceIds.length === 0 || workplaceList.isSuccess);
@@ -270,6 +277,33 @@ export function RiskFactorSheetCard({
                 ) : (
                   <Skeleton className="h-5 w-56" />
                 )}
+              </SummaryRow>
+            )}
+            {nowhere && (
+              <SummaryRow
+                label="Punctul de lucru"
+                help="medicina-muncii.punct-de-lucru"
+                testId="risk-sheet-workplace-none"
+                action={
+                  !readOnly && (
+                    <Button asChild variant="secondary" size="sm">
+                      <Link
+                        to="/clienti/$clientId/detalii"
+                        params={{ clientId }}
+                        search={{ focus: 'workplace-risk-sheet' }}
+                        state={openedHere}
+                      >
+                        Adaugă punctul de lucru
+                        <ArrowRight aria-hidden="true" />
+                      </Link>
+                    </Button>
+                  )
+                }
+              >
+                <SummaryNote className="font-medium text-warning-foreground">
+                  De completat: clientul nu are niciun punct de lucru în care se desfășoară
+                  activitate, așa că fișa nu are ce loc de muncă să descrie.
+                </SummaryNote>
               </SummaryRow>
             )}
             {workplaces.map((workplace) => {

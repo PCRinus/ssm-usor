@@ -1687,6 +1687,12 @@ export const helpTopics = {
     title: 'Fișa pentru medicina muncii',
     heading: 'Mișcări repetitive',
   },
+  'medicina-muncii.naveta': {
+    path: '/clienti/posturi/fisa-medicina-muncii/',
+    anchor: 'naveta-lucrătorului',
+    title: 'Fișa pentru medicina muncii',
+    heading: 'Naveta lucrătorului',
+  },
   'medicina-muncii.neionizante': {
     path: '/clienti/posturi/fisa-medicina-muncii/',
     anchor: 'radiații-neionizante',

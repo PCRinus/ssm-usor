@@ -255,7 +255,7 @@ Transportul asigurat de angajator schimbă cine cercetează un accident pe drum:
 
 ### Durata deplasării
 
-Cât durează drumul obișnuit într-un singur sens, în minute: un număr întreg între 1 și 600. Se tipărește lângă traseu, de exemplu „(25 de minute)”.
+Cât durează drumul obișnuit într-un singur sens, în minute: un număr întreg între 1 și 600. Se tipărește lângă traseu, de exemplu „(25 de minute)”. Scrie 0 dacă lucrătorul nu face navetă: fișa pentru medicina muncii bifează atunci „nu” la navetă, iar fișa de instruire nu tipărește nicio durată. Câmpul gol înseamnă că nu se știe încă, și fișa pentru medicina muncii nu se descarcă până nu îl completezi, aici sau în dialogul ei.
 
 ### Observațiile
 

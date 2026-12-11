@@ -136,6 +136,8 @@ topics:
     heading: Examenul medical
   - id: medicina-muncii.cnp
     heading: CNP-ul lucrătorului
+  - id: medicina-muncii.naveta
+    heading: Naveta lucrătorului
   - id: medicina-muncii.solicitare
     heading: Fișa de solicitare a examenului medical
   - id: medicina-muncii.control-periodic
@@ -448,7 +450,7 @@ Ce mai vrei să afle medicul. Singura rubrică ce poate rămâne goală.
 
 ## Punctul de lucru
 
-Anexele igienico-sanitare, iluminatul și dimensiunile încăperii țin de clădire, așa că le răspunzi la punctul de lucru, o singură dată pentru toate posturile de acolo (vezi [Fișa pentru medicina muncii](/clienti/detalii/puncte-de-lucru/#fișa-pentru-medicina-muncii)). Rândul **Punctul de lucru** din secțiunea postului arată punctele de lucru ale lucrătorilor actuali de pe post; un lucrător fără punct de lucru și un post fără lucrători se socotesc la sediul social. **Modifică** deschide punctul de lucru.
+Anexele igienico-sanitare, iluminatul și dimensiunile încăperii țin de clădire, așa că le răspunzi la punctul de lucru, o singură dată pentru toate posturile de acolo (vezi [Fișa pentru medicina muncii](/clienti/detalii/puncte-de-lucru/#fișa-pentru-medicina-muncii)). Rândul **Punctul de lucru** din secțiunea postului arată punctele de lucru ale lucrătorilor actuali de pe post; un lucrător fără punct de lucru și un post fără lucrători se socotesc la sediul social. **Modifică** deschide punctul de lucru. Dacă clientul nu are niciun punct de lucru în care se desfășoară activitate, fișa nu are ce loc de muncă să descrie: rândul îți spune asta, iar **Adaugă punctul de lucru** te duce în fila **Firmă și puncte de lucru**.
 
 ## Coloana Medicina muncii
 

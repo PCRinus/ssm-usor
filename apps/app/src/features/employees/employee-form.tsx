@@ -623,6 +623,7 @@ export function EmployeeForm({
               label="Durata deplasării (minute)"
               mark="optional"
               help="angajati.durata-deplasarii"
+              hint="0 dacă nu face navetă."
               error={errors.commuteMinutes}
             >
               <Input
@@ -630,13 +631,13 @@ export function EmployeeForm({
                 data-testid="employee-commute-minutes"
                 type="number"
                 inputMode="numeric"
-                min={minutesRange.min}
+                min={0}
                 max={minutesRange.max}
                 step={1}
                 className="h-11"
                 {...register('commuteMinutes')}
                 autoComplete="off"
-                {...control('commuteMinutes')}
+                {...control('commuteMinutes', true)}
               />
             </Field>
             <Field

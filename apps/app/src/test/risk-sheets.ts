@@ -22,6 +22,7 @@ export const notIssuedCopy: EmployeeRiskSheetCopyResponse = {
   reasons: ['risk_sheets_not_issued'],
   requestReasons: [],
   issueDate: null,
+  ionizingRadiation: false,
 };
 
 export function riskSheetReads(pathname: string, method = 'GET') {

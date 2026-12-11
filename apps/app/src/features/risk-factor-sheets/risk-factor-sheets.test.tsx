@@ -1017,6 +1017,21 @@ describe("a post's risk-factor sheet", () => {
     );
   });
 
+  it('asks for a workplace when the client has none where activity takes place', async () => {
+    mockSheetApi({ ...sheetOf(completeAnswers), workplaceIds: [] });
+    mount();
+
+    const card = await screen.findByTestId('risk-sheet-card');
+    const row = await within(card).findByTestId('risk-sheet-workplace-none');
+    expect(row.textContent).toContain('clientul nu are niciun punct de lucru');
+    expect(
+      within(row).getByRole('link', { name: 'Adaugă punctul de lucru' }).getAttribute('href')
+    ).toBe(`/clienti/${clientId}/detalii?focus=workplace-risk-sheet`);
+    expect(within(card).getByTestId('risk-sheet-state').textContent).toBe(
+      'Lipsește punctul de lucru'
+    );
+  });
+
   it("describes the post's workplace, and opens its dialog at the sheet's fields", async () => {
     mockSheetApi(sheetOf(answered(officeAnswers)));
     mount();
@@ -1051,6 +1066,7 @@ const saved: { name: string }[] = [];
 function mockCopyApi({
   reasons = [] as string[],
   requestReasons = [] as string[],
+  ionizingRadiation = false,
   update = (() => Response.json({ employee: { ...employee, cnp: '1900101400127' } })) as (
     init: RequestInit | undefined
   ) => Response,
@@ -1079,6 +1095,7 @@ function mockCopyApi({
         reasons,
         requestReasons,
         issueDate: '2026-12-03',
+        ionizingRadiation,
       });
     }
     if (pathname === `${employeePath}/risk-factor-sheet/pdf`) {
@@ -1157,6 +1174,62 @@ describe("a worker's copy of their post's sheet", () => {
       exam: 'hiring',
       withRequest: 'true',
     });
+  });
+
+  it.each([
+    { answer: 'risk-sheet-copy-commute-no', minutes: null, saved: 0 },
+    { answer: 'risk-sheet-copy-commute-yes', minutes: '25', saved: 25 },
+  ])(
+    'asks whether the worker commutes, and saves $saved minutes before downloading',
+    async ({ answer, minutes, saved: commuteMinutes }) => {
+      mockCopyApi({ reasons: ['employee_commute_missing'] });
+      mount(documentsPage);
+      const user = userEvent.setup();
+
+      await user.click(await screen.findByTestId('employee-risk-sheet-copy-open'));
+      const dialog = await screen.findByTestId('employee-risk-sheet-copy-dialog');
+      const download = within(dialog).getByTestId('employee-risk-sheet-copy-download');
+      await user.click(download);
+      expect(within(dialog).getByTestId('risk-sheet-copy-commute-error').textContent).toBe(
+        'Alege dacă lucrătorul face navetă: fișa are rubrica „NAVETĂ”.'
+      );
+      await user.click(within(dialog).getByTestId(answer));
+      if (minutes) {
+        await user.click(download);
+        expect(within(dialog).getByTestId('risk-sheet-copy-commute-error').textContent).toBe(
+          'Scrie cât durează drumul, în minute, într-un singur sens.'
+        );
+        await user.type(within(dialog).getByTestId('risk-sheet-copy-commute-minutes'), minutes);
+      }
+      await user.click(download);
+
+      await waitFor(() => expect(saved).toHaveLength(1));
+      expect(bodiesOf(employeePath, 'PUT')).toEqual([expect.objectContaining({ commuteMinutes })]);
+    }
+  );
+
+  it('says the special part of ionizing radiation is filled in by hand', async () => {
+    mockCopyApi({ ionizingRadiation: true });
+    mount(documentsPage);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('employee-risk-sheet-copy-open'));
+    const dialog = await screen.findByTestId('employee-risk-sheet-copy-dialog');
+    expect(within(dialog).getByTestId('employee-risk-sheet-copy-ionizing').textContent).toContain(
+      'din evidența dozimetrică individuală a lucrătorului, înainte de semnare'
+    );
+  });
+
+  it("offers nothing to fill in for a worker who has left, even when the client's data lacks", async () => {
+    mockCopyApi({ reasons: ['client_phone_missing', 'employee_terminated'] });
+    mount(documentsPage);
+
+    const block = await screen.findByTestId('employee-risk-sheet-copy');
+    expect(
+      (await within(block).findByTestId('employee-risk-sheet-copy-reason')).textContent
+    ).toContain('Lucrătorul nu mai lucrează la client.');
+    expect(within(block).queryByRole('link', { name: 'Completează datele firmei' })).toBeNull();
+    expect(within(block).queryByTestId('employee-risk-sheet-copy-open')).toBeNull();
   });
 
   it('shows a CNP another worker has on the field, and downloads nothing', async () => {
@@ -1261,11 +1334,22 @@ describe("a worker's copy of their post's sheet", () => {
           requestReasons: [],
           issueDate: '2026-12-03',
           readyCount: 2,
+          ionizingRadiation: true,
           leftOut: [
             {
               employee: { id: employee.id, lastName: 'Vasile', firstName: 'Ion' },
               jobPosition: { id: seller.id, name: seller.name },
               reasons: ['employee_cnp_missing'],
+            },
+            {
+              employee: { id: 'e2', lastName: 'Vasile', firstName: 'Ana' },
+              jobPosition: { id: seller.id, name: seller.name },
+              reasons: ['employee_commute_missing'],
+            },
+            {
+              employee: { id: 'e3', lastName: 'Vasile', firstName: 'Dan' },
+              jobPosition: { id: seller.id, name: seller.name },
+              reasons: ['risk_sheet_workplace_not_issued'],
             },
           ],
         });
@@ -1282,10 +1366,17 @@ describe("a worker's copy of their post's sheet", () => {
     await user.click(await screen.findByTestId('job-positions-risk-sheet-copies'));
     const dialog = await screen.findByTestId('client-risk-sheet-copies-dialog');
     const leftOut = await within(dialog).findByTestId('client-risk-sheet-copies-left-out');
-    expect(leftOut.textContent).toContain('Fără fișă acum: un lucrător');
+    expect(leftOut.textContent).toContain('Fără fișă acum: 3 lucrători');
     expect(within(leftOut).getByRole('link', { name: 'Adaugă CNP-ul' }).getAttribute('href')).toBe(
       `/clienti/${clientId}/angajati/${employee.id}/editare`
     );
+    expect(
+      within(leftOut).getByRole('link', { name: 'Completează naveta' }).getAttribute('href')
+    ).toBe(`/clienti/${clientId}/angajati/e2/editare`);
+    expect(
+      within(leftOut).getByRole('link', { name: 'Deschide Documentație SSM' }).getAttribute('href')
+    ).toBe(`/clienti/${clientId}/documente-ssm`);
+    expect(within(dialog).getByTestId('client-risk-sheet-copies-ionizing')).toBeTruthy();
     const download = within(dialog).getByTestId('client-risk-sheet-copies-download');
     expect(download.textContent).toBe('Descarcă 2 fișe');
     await user.click(download);

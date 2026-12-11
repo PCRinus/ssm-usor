@@ -148,9 +148,8 @@ export const employeeFormSchema = z
       .trim()
       .regex(/^([0-9]{1,3})?$/, 'Introdu durata în minute, un număr întreg.')
       .refine(
-        (value) =>
-          value === '' || (Number(value) >= minutesRange.min && Number(value) <= minutesRange.max),
-        `Durata trebuie să fie între ${minutesRange.min} și ${minutesRange.max} de minute.`
+        (value) => value === '' || Number(value) <= minutesRange.max,
+        `Durata trebuie să fie între 0 și ${minutesRange.max} de minute.`
       ),
   })
   .superRefine((values, ctx) => {
@@ -269,7 +268,7 @@ export function toCreateEmployeeRequest(values: EmployeeFormValues): CreateEmplo
     commuteRoute: textOrNull(values.commuteRoute),
     commuteMeans: values.commuteMeans,
     commuteMeansOther: textOrNull(values.commuteMeansOther),
-    commuteMinutes: values.commuteMinutes ? Number(values.commuteMinutes) : null,
+    commuteMinutes: values.commuteMinutes === '' ? null : Number(values.commuteMinutes),
   };
 }
 

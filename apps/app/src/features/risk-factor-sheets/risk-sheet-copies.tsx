@@ -77,7 +77,21 @@ const copyReasonText: Record<RiskSheetCopyReason, string> = {
   risk_sheet_workplace_not_issued:
     'Lucrătorul s-a mutat la alt punct de lucru decât cel din documentul 14 emis. Emite-l din nou.',
   employee_cnp_missing: 'Fără CNP',
+  employee_commute_missing: 'Nu se știe dacă face navetă',
 };
+
+// What the download dialog asks and saves to the worker.
+const askedInDialog: readonly RiskSheetCopyReason[] = [
+  'employee_cnp_missing',
+  'employee_commute_missing',
+];
+const askedText: Partial<Record<RiskSheetCopyReason, string>> = {
+  employee_cnp_missing: 'Fișa cere CNP-ul lucrătorului, care lipsește.',
+  employee_commute_missing: 'Fișa cere să știe dacă lucrătorul face navetă.',
+};
+
+const ionizingNote =
+  'partea specială pentru radiații ionizante se tipărește necompletată. O completezi de mână, din evidența dozimetrică individuală a lucrătorului, înainte de semnare.';
 
 const requestReasonText: Record<RiskSheetCopyRequestReason, string> = {
   client_caen_missing:
@@ -303,16 +317,14 @@ export function EmployeeRiskSheetCopyCard({
   });
   const [open, setOpen] = useState(false);
   const data = copy.data;
-  const onlyCnp =
-    data !== undefined &&
-    data.reasons.length > 0 &&
-    data.reasons.every((reason) => reason === 'employee_cnp_missing');
-  const downloadable = data !== undefined && (data.ready || (onlyCnp && !readOnly));
-  const blocking = data?.reasons.filter((reason) => reason !== 'employee_cnp_missing') ?? [];
+  const blocking = data?.reasons.filter((reason) => !askedInDialog.includes(reason)) ?? [];
+  const downloadable = data !== undefined && (data.ready || (blocking.length === 0 && !readOnly));
 
   let action: ReactNode = null;
   const clientData = blocking.find(isClientDataReason);
-  if (clientData && !blocking.includes('client_archived')) {
+  if (blocking.includes('client_archived') || blocking.includes('employee_terminated')) {
+    action = null;
+  } else if (clientData) {
     action = <ToClientDetails clientId={clientId} reason={clientData} />;
   } else if (blocking.includes('employee_workplace_archived')) {
     action = (
@@ -354,11 +366,7 @@ export function EmployeeRiskSheetCopyCard({
     status = (
       <p data-testid="employee-risk-sheet-copy-reason">
         {(blocking.length > 0 ? blocking : data.reasons)
-          .map((reason) =>
-            reason === 'employee_cnp_missing'
-              ? 'Fișa cere CNP-ul lucrătorului, care lipsește.'
-              : copyReasonText[reason]
-          )
+          .map((reason) => askedText[reason] ?? copyReasonText[reason])
           .join(' ')}
       </p>
     );
@@ -400,6 +408,8 @@ export function EmployeeRiskSheetCopyCard({
             clientId={clientId}
             employee={employee}
             asksCnp={data.reasons.includes('employee_cnp_missing')}
+            asksCommute={data.reasons.includes('employee_commute_missing')}
+            ionizing={data.ionizingRadiation}
             requestReasons={data.requestReasons}
             readOnly={readOnly}
             onClose={() => setOpen(false)}
@@ -414,6 +424,8 @@ function EmployeeCopyForm({
   clientId,
   employee,
   asksCnp,
+  asksCommute,
+  ionizing,
   requestReasons,
   readOnly,
   onClose,
@@ -421,6 +433,8 @@ function EmployeeCopyForm({
   clientId: string;
   employee: Employee;
   asksCnp: boolean;
+  asksCommute: boolean;
+  ionizing: boolean;
   requestReasons: readonly RiskSheetCopyRequestReason[];
   readOnly: boolean;
   onClose: () => void;
@@ -430,25 +444,30 @@ function EmployeeCopyForm({
   const [withRequest, setWithRequest] = useState(false);
   const [cnp, setCnp] = useState('');
   const [cnpError, setCnpError] = useState<string | null>(null);
+  const [commutes, setCommutes] = useState<boolean | null>(null);
+  const [minutes, setMinutes] = useState('');
+  const [commuteError, setCommuteError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useHoldOpen(busy);
   const withExamRequest = includesExamRequest({ exam, withRequest });
   const requestBlocked = withExamRequest && requestReasons.length > 0;
 
-  async function saveCnp() {
+  async function saveWorker() {
     const values = toEmployeeForm(employee);
     const parsed = employeeFormSchema.safeParse({
       ...values,
-      cnp,
-      birthDate: values.birthDate || (birthDateFromCnp(cnp) ?? ''),
+      ...(asksCnp && { cnp, birthDate: values.birthDate || (birthDateFromCnp(cnp) ?? '') }),
+      ...(asksCommute && { commuteMinutes: commutes ? minutes : '0' }),
     });
     if (!parsed.success) {
-      const issue =
-        parsed.error.issues.find((item) => item.path[0] === 'cnp') ??
-        parsed.error.issues.find((item) => item.path[0] === 'birthDate');
-      if (issue) setCnpError(issue.message);
-      else
+      const issueOf = (...fields: string[]) =>
+        parsed.error.issues.find((item) => fields.includes(String(item.path[0])));
+      const cnpIssue = asksCnp ? issueOf('cnp', 'birthDate') : undefined;
+      const commuteIssue = asksCommute ? issueOf('commuteMinutes') : undefined;
+      if (cnpIssue) setCnpError(cnpIssue.message);
+      if (commuteIssue) setCommuteError(commuteIssue.message);
+      if (!cnpIssue && !commuteIssue)
         setFailure(
           'Datele lucrătorului au o greșeală. Corectează-le în pagina lui, apoi descarcă fișa.'
         );
@@ -476,14 +495,22 @@ function EmployeeCopyForm({
     event.preventDefault();
     setFailure(null);
     setCnpError(null);
+    setCommuteError(null);
     if (requestBlocked) return;
-    if (asksCnp && cnp.trim() === '') {
-      setCnpError('Scrie CNP-ul lucrătorului: fișa nu se eliberează fără el.');
-      return;
+    const noCnp = asksCnp && cnp.trim() === '';
+    if (noCnp) setCnpError('Scrie CNP-ul lucrătorului: fișa nu se eliberează fără el.');
+    const noCommute = asksCommute && (commutes === null || (commutes && minutes.trim() === ''));
+    if (noCommute) {
+      setCommuteError(
+        commutes
+          ? 'Scrie cât durează drumul, în minute, într-un singur sens.'
+          : 'Alege dacă lucrătorul face navetă: fișa are rubrica „NAVETĂ”.'
+      );
     }
+    if (noCnp || noCommute) return;
     setBusy(true);
     try {
-      if (asksCnp && !(await saveCnp())) return;
+      if ((asksCnp || asksCommute) && !(await saveWorker())) return;
       const file = await getEmployeeRiskSheetCopyPdf(
         clientId,
         employee.id,
@@ -521,6 +548,11 @@ function EmployeeCopyForm({
               {failure}
             </Notice>
           )}
+          {ionizing && (
+            <Notice variant="info" data-testid="employee-risk-sheet-copy-ionizing">
+              Postul lucrătorului are radiații ionizante: {ionizingNote}
+            </Notice>
+          )}
           <ExamChoice value={exam} disabled={busy} onPick={setExam} />
           {asksCnp && (
             <Field
@@ -548,6 +580,16 @@ function EmployeeCopyForm({
               />
             </Field>
           )}
+          {asksCommute && (
+            <CommuteChoice
+              commutes={commutes}
+              minutes={minutes}
+              error={commuteError}
+              disabled={busy}
+              onCommutes={setCommutes}
+              onMinutes={setMinutes}
+            />
+          )}
           <RequestChoice
             exam={exam}
             checked={withRequest}
@@ -573,6 +615,87 @@ function EmployeeCopyForm({
         </DialogFooter>
       </form>
     </DialogContent>
+  );
+}
+
+function CommuteChoice({
+  commutes,
+  minutes,
+  error,
+  disabled,
+  onCommutes,
+  onMinutes,
+}: {
+  commutes: boolean | null;
+  minutes: string;
+  error: string | null;
+  disabled: boolean;
+  onCommutes: (commutes: boolean) => void;
+  onMinutes: (minutes: string) => void;
+}) {
+  return (
+    <fieldset
+      className="grid gap-2"
+      data-testid="risk-sheet-copy-commute"
+      aria-describedby={error ? 'risk-sheet-copy-commute-error' : 'risk-sheet-copy-commute-hint'}
+    >
+      <legend className="mb-2 text-sm leading-none">
+        Navetă
+        <HelpLink topic="medicina-muncii.naveta" label="Ajutor: Navetă" className="ml-1" />
+      </legend>
+      <div role="radiogroup" className="flex flex-wrap gap-x-5 gap-y-2">
+        {[
+          { value: true, label: 'Face navetă', testId: 'risk-sheet-copy-commute-yes' },
+          { value: false, label: 'Nu face navetă', testId: 'risk-sheet-copy-commute-no' },
+        ].map((option) => (
+          <label key={option.testId} className="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="risk-sheet-copy-commute"
+              data-testid={option.testId}
+              className="size-4 accent-primary"
+              checked={commutes === option.value}
+              disabled={disabled}
+              onChange={() => onCommutes(option.value)}
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+      {commutes && (
+        <div className="flex items-center gap-2">
+          <Input
+            id="risk-sheet-copy-commute-minutes"
+            data-testid="risk-sheet-copy-commute-minutes"
+            aria-label="Minute, într-un singur sens"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={600}
+            step={1}
+            className="w-28"
+            value={minutes}
+            disabled={disabled}
+            aria-invalid={Boolean(error)}
+            onChange={(event) => onMinutes(event.target.value)}
+          />
+          <span className="text-sm text-muted-foreground">minute, într-un singur sens</span>
+        </div>
+      )}
+      {error ? (
+        <p
+          id="risk-sheet-copy-commute-error"
+          className="text-sm text-destructive"
+          data-testid="risk-sheet-copy-commute-error"
+        >
+          {error}
+        </p>
+      ) : (
+        <p id="risk-sheet-copy-commute-hint" className="text-sm text-muted-foreground">
+          Se salvează și în datele lucrătorului.
+        </p>
+      )}
+    </fieldset>
   );
 }
 
@@ -686,6 +809,11 @@ function ClientCopiesForm({ clientId, onClose }: { clientId: string; onClose: ()
           </p>
         ) : (
           <>
+            {data.ionizingRadiation && (
+              <Notice variant="info" data-testid="client-risk-sheet-copies-ionizing">
+                Unele posturi au radiații ionizante: la fișele lor, {ionizingNote}
+              </Notice>
+            )}
             {data.readyCount > 0 && (
               <RequestChoice
                 exam="periodic"
@@ -728,12 +856,18 @@ function ClientCopiesForm({ clientId, onClose }: { clientId: string; onClose: ()
                         <ToEmployeeEdit clientId={clientId} employeeId={employee.id}>
                           Adaugă CNP-ul
                         </ToEmployeeEdit>
+                      ) : reasons.includes('employee_commute_missing') ? (
+                        <ToEmployeeEdit clientId={clientId} employeeId={employee.id}>
+                          Completează naveta
+                        </ToEmployeeEdit>
                       ) : reasons.includes('employee_workplace_archived') ? (
                         <ToEmployeeEdit clientId={clientId} employeeId={employee.id}>
                           Schimbă punctul de lucru
                         </ToEmployeeEdit>
                       ) : reasons.includes('risk_sheet_post_not_issued') ? (
                         <ToPosition clientId={clientId} jobPositionId={jobPosition.id} />
+                      ) : reasons.includes('risk_sheet_workplace_not_issued') ? (
+                        <ToDocuments clientId={clientId} />
                       ) : null}
                     </li>
                   ))}
