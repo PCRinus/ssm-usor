@@ -17,11 +17,7 @@ interface Props {
 const { home = '/', current } = Astro.props;
 const blog = await hasPosts();
 const onFeature = current?.startsWith('/functionalitati/') ?? false;
-const topLinks = [
-  nav[0]!,
-  ...(blog ? [{ href: blogPath, label: blogCopy.name }] : []),
-  ...nav.slice(1),
-];
+const topLinks = [...nav, ...(blog ? [{ href: blogPath, label: blogCopy.name }] : [])];
 const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
 ---
 

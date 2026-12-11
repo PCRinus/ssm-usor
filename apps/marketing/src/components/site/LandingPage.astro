@@ -1,8 +1,10 @@
 ---
 import FluxLayout from '../../layouts/FluxLayout.astro';
+import { evacuationPlanPath } from '../evacuation-plan/copy';
+import PosterPreviews from '../evacuation-plan/PosterPreviews.astro';
 import AccessSection from './AccessSection.astro';
 import BrowserFrame from './BrowserFrame.astro';
-import { beyond, cta, faq, hero, links, page, portal } from './copy';
+import { beyond, cta, evacuationHome, faq, hero, links, page, portal } from './copy';
 import FaqAnswer from './FaqAnswer.astro';
 import ImportSection from './ImportSection.astro';
 import IPhone from './IPhone.astro';
@@ -114,6 +116,60 @@ const structuredData = jsonForScript(homeStructuredData(Astro.site ?? Astro.url)
           </a>
         ))}
       </div>
+    </div>
+  </section>
+
+  <section class="sec flush" id="plan-evacuare" aria-labelledby="evac-title">
+    <div class="wrap evac">
+      <div class="evac-copy">
+        <span class="pill">{evacuationHome.eyebrow}</span>
+        <h2 id="evac-title">{evacuationHome.title}</h2>
+        <p class="intro">{evacuationHome.intro}</p>
+        <ul class="evac-facts">
+          {evacuationHome.facts.map((fact) => (
+            <li>{fact}</li>
+          ))}
+        </ul>
+        <div class="evac-actions">
+          <a
+            class="button primary"
+            href={links.evacuationPlanEditor}
+            target="_blank"
+            rel="noopener"
+            data-track="cta_clicked"
+            data-track-prop-target="evacuation_editor"
+            data-track-prop-placement="home_evacuation"
+          >
+            {evacuationHome.primaryCta}
+            <svg
+              class="ext"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M7 17 17 7" />
+              <path d="M9 7h8v8" />
+            </svg>
+          </a>
+          <a
+            class="evac-link"
+            href={evacuationPlanPath}
+            data-track="cta_clicked"
+            data-track-prop-target="evacuation_details"
+            data-track-prop-placement="home_evacuation"
+          >
+            {evacuationHome.secondaryCta}
+          </a>
+        </div>
+      </div>
+
+      <figure class="evac-preview">
+        <PosterPreviews variant="hero" ariaLabel={evacuationHome.previewAlt} />
+      </figure>
     </div>
   </section>
 
@@ -362,6 +418,72 @@ const structuredData = jsonForScript(homeStructuredData(Astro.site ?? Astro.url)
     text-underline-offset: 4px;
   }
 
+  #plan-evacuare {
+    scroll-margin-top: 96px;
+  }
+  .evac {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 56px;
+    align-items: center;
+  }
+  .evac-copy .pill {
+    margin-bottom: 16px;
+  }
+  .evac-copy h2 {
+    max-width: 18ch;
+  }
+  .evac-facts {
+    display: grid;
+    gap: 12px;
+    max-width: 52ch;
+    margin-top: 24px;
+  }
+  .evac-facts li {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    gap: 10px;
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .evac-facts li::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    margin: 8px 0 0 2px;
+    border-radius: 50%;
+    background: var(--lime);
+  }
+  .evac-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 22px;
+    margin-top: 28px;
+  }
+  .evac-actions .ext {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .evac-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 15.5px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: #b9c6bf;
+    text-underline-offset: 4px;
+  }
+  .evac-preview {
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--cream);
+  }
+
   .faq {
     max-width: 860px;
     margin-top: 36px;
@@ -411,8 +533,12 @@ const structuredData = jsonForScript(homeStructuredData(Astro.site ?? Astro.url)
   }
   @media (max-width: 1080px) {
     .hero,
-    .portalgrid {
+    .portalgrid,
+    .evac {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .evac {
+      gap: 36px;
     }
     .phones3 {
       justify-content: flex-start;
@@ -481,6 +607,22 @@ const structuredData = jsonForScript(homeStructuredData(Astro.site ?? Astro.url)
     }
     .bitem .go {
       display: none;
+    }
+    .evac {
+      gap: 28px;
+    }
+    .evac-facts li {
+      font-size: 15px;
+    }
+    .evac-actions {
+      gap: 10px 20px;
+    }
+    .evac-actions .button {
+      flex: 1 1 100%;
+    }
+    .evac-preview {
+      padding: 14px;
+      border-radius: 18px;
     }
   }
 </style>

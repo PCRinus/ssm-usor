@@ -25,13 +25,13 @@ export interface FeatureMenuGroup {
 
 export const featureGroups: FeatureMenuGroup[] = [
   {
-    title: 'Dosare și conformitate',
+    title: 'Documentație și conformitate',
     items: [
       {
         slug: 'documente-ssm-su',
         href: '/functionalitati/documente-ssm-su/',
         title: 'Documentație SSM și SU',
-        subtitle: 'Dosarele clientului, gata completate.',
+        subtitle: 'Documentele clientului, gata completate.',
         mark: 'formats',
       },
       {
@@ -57,7 +57,7 @@ export const featureGroups: FeatureMenuGroup[] = [
         slug: 'accidente-de-munca',
         href: '/functionalitati/accidente-de-munca/',
         title: 'Accidente de muncă',
-        subtitle: 'Dosarul, cu termenul fiecărui pas.',
+        subtitle: 'Cercetarea, cu termenul fiecărui pas.',
         mark: 'accidents',
       },
     ],
@@ -68,8 +68,8 @@ export const featureGroups: FeatureMenuGroup[] = [
       {
         slug: 'import-ai',
         href: '/functionalitati/import-ai/',
-        title: 'Import AI din dosare vechi',
-        subtitle: 'Clienții, preluați din dosarele vechi.',
+        title: 'Import AI din documente vechi',
+        subtitle: 'Clienții, preluați din documente vechi.',
         mark: 'sheets',
       },
       {
@@ -507,7 +507,7 @@ export const featurePages: FeaturePageData[] = [
   {
     slug: 'import-ai',
     href: '/functionalitati/import-ai/',
-    name: 'Import AI din dosare vechi',
+    name: 'Import AI din documente vechi',
     seoTitle: 'Import AI din dosare SSM și fișe de instruire | SSM Ușor',
     seoDescription:
       'Încarci documentația clientului și fotografiile fișelor de instruire, iar inteligența artificială îți propune firma, posturile și lucrătorii. Tu verifici și confirmi.',
