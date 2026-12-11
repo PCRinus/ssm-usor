@@ -267,6 +267,29 @@ describe('the answers as the model prints them', () => {
     );
   });
 
+  it('prints a no-answer typed by hand in the words of the model', () => {
+    const printed = sheet({
+      department: 'n/a',
+      otherRisks: '-',
+      operations: 'nu se aplică',
+      otherWorkSettings: '—',
+      carcinogens: 'nu',
+      collectiveProtection: 'nu e cazul',
+      workClothes: 'Nu',
+      remarks: '-',
+    });
+    expect(printed).toMatchObject({
+      department: 'nu este cazul',
+      otherRisks: 'nu este cazul',
+      operations: 'nu este cazul',
+      otherSettings: 'nu este cazul',
+      carcinogens: 'nu este cazul',
+      collectiveProtection: 'nu este cazul',
+      workClothes: 'nu este cazul',
+      remarks: 'nu sunt',
+    });
+  });
+
   it('says in words that the group of a biological agent is not known', () => {
     const biologicalAgents = [
       { name: 'Clostridium tetani', group: 2 as const },
@@ -405,6 +428,10 @@ describe('the list of art. 38', () => {
 
   it('says so when a post records none', () => {
     expect(sheet(noRisks).occupationalRisks).toBe('Fără riscuri profesionale consemnate în fișă.');
+    expect(
+      sheet({ ...noRisks, otherRisks: '-', otherWorkSettings: 'nu', carcinogens: 'nu' })
+        .occupationalRisks
+    ).toBe('Fără riscuri profesionale consemnate în fișă.');
   });
 
   it('never says so over a place described in words', () => {

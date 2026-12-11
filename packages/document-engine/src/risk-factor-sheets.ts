@@ -4,7 +4,7 @@ import {
   exposureLevelLabels,
   handlingOperationLabels,
   handlingOperations,
-  isNotApplicableAnswer,
+  isNoAnswerText,
   type LightingKind,
   lightingKindLabels,
   lightingKinds,
@@ -164,8 +164,10 @@ const yesNo = (yes: boolean, separator = '; ') =>
   `${boxed('da', yes)}${separator}${boxed('nu', !yes)}`;
 
 const decimal = (value: number) => String(value).replace('.', ',');
-const written = (text: string | null) => text?.trim() || notApplicableAnswer;
-const applies = (text: string | null) => text !== null && !isNotApplicableAnswer(text);
+// „nu”, „-” or „n/a” typed by hand prints as the model's own words.
+const written = (text: string | null) =>
+  text === null || isNoAnswerText(text) ? notApplicableAnswer : text.trim();
+const applies = (text: string | null) => text !== null && !isNoAnswerText(text);
 
 const neuropsychosensory: readonly WorkOverload[] = ['mental', 'emotional', 'other'];
 const senses = ['visual', 'auditory'] as const satisfies readonly WorkOverload[];
@@ -328,7 +330,7 @@ export function buildRiskFactorSheet(facts: RiskFactorSheetFacts): PrintedRiskFa
     workerName: filledInForTheWorker,
     workerCnp: filledInForTheWorker,
     commute: filledInForTheWorker,
-    department: answers.department!,
+    department: written(answers.department),
     teamWork: yesNo(answers.teamWork!, ', '),
     hoursPerDay: decimal(answers.hoursPerDay!),
     shifts: String(answers.shifts),
@@ -339,7 +341,7 @@ export function buildRiskFactorSheet(facts: RiskFactorSheetFacts): PrintedRiskFa
       boxes(sheetRisks, sheetRiskLabels, answers.risks!, ' / '),
       boxed('mișcări repetitive', answers.repetitiveMovements!),
     ].join(' / '),
-    otherRisks: answers.otherRisks!,
+    otherRisks: written(answers.otherRisks),
     companyVehicle: yesNo(answers.drivesCompanyVehicle!),
     licenceCategory: written(answers.licenceCategory),
     premisesVehicles: box(answers.drivesOnPremisesOnly!),
@@ -349,17 +351,17 @@ export function buildRiskFactorSheet(facts: RiskFactorSheetFacts): PrintedRiskFa
       boxed('sector alimentar', answers.foodSector!),
       boxed('port-armă', answers.carriesWeapon!),
     ].join(' / '),
-    operations: answers.operations!,
+    operations: written(answers.operations),
     surfaces: boxes(workSurfaces, workSurfaceLabels, answers.workSurfaces!),
     settings: boxes(workSettings, workSettingLabels, answers.workSettings!, ' / '),
-    otherSettings: answers.otherWorkSettings!,
+    otherSettings: written(answers.otherWorkSettings),
     fieldTrips: yesNo(answers.fieldTrips!),
     fieldTripsDescription: written(answers.fieldTripsDescription),
     effort: boxes(physicalEfforts, physicalEffortLabels, [answers.physicalEffort!]),
     posture: boxes(workPostures, workPostureLabels, [answers.posture!]),
     forcedPostures: yesNo(answers.forcedPostures!),
     forcedPosturesKind: written(answers.forcedPosturesDescription),
-    gestures: answers.professionalGestures!,
+    gestures: written(answers.professionalGestures),
     overloads: [
       boxes(senses, workOverloadLabels, overloads),
       `${boxed(
@@ -412,7 +414,7 @@ export function buildRiskFactorSheet(facts: RiskFactorSheetFacts): PrintedRiskFa
             )
             .join('; ')
         : `${notApplicableAnswer}, Grupa: ${notApplicableAnswer}`,
-    carcinogens: answers.carcinogens!,
+    carcinogens: written(answers.carcinogens),
     hasDusts: yesNo(dusts.length > 0),
     dusts:
       dusts.length > 0
@@ -435,11 +437,14 @@ export function buildRiskFactorSheet(facts: RiskFactorSheetFacts): PrintedRiskFa
     ionizingExposure: answers.ionizingRadiation!,
     nonIonizingRadiation: written(answers.nonIonizingRadiationKind),
     buildings: facts.workplaces.map((workplace) => printedBuilding(workplace, several)),
-    collectiveProtection: answers.collectiveProtection!,
+    collectiveProtection: written(answers.collectiveProtection),
     individualProtection: facts.equipment.length
       ? [...new Set(facts.equipment.map((item) => item.trim()))].join('; ')
       : notApplicableAnswer,
-    workClothes: answers.workClothes!,
-    remarks: answers.remarks?.trim() || 'nu sunt',
+    workClothes: written(answers.workClothes),
+    remarks:
+      answers.remarks === null || isNoAnswerText(answers.remarks)
+        ? 'nu sunt'
+        : answers.remarks.trim(),
   };
 }
