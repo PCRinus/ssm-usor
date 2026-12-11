@@ -256,15 +256,19 @@ function articlesAround(
 }
 
 const annexNumbers = String.raw`\d+(?:(?: \([^)]*\))?(?:, | și | – |–|-)\d+)*(?!\d)`;
-const annexes = String.raw`[Aa]nex(?:a|ei|ele|elor) (?:nr\. )?(?<numbers>${annexNumbers})(?: lit\. [A-Za-z])?`;
+// "lit. a", "lit. b) și c)", ", pct. 3": parts of the annex, which say nothing of its act.
+const annexParts = String.raw`(?: lit\. [A-Za-z]\)?(?:(?:, | și )[A-Za-z]\)?)*)?(?:, (?:punctul|pct\.) \d+)?`;
+const annexes = String.raw`[Aa]nex(?:a|ei|ele|elor) (?:nr\. )?(?<numbers>${annexNumbers})${annexParts}`;
+const annexesOfAnAct = String.raw`[Aa]nex(?:a|ei|ele|elor) (?:nr\. )?${annexNumbers}(?: \([^)]*\))?${annexParts} (?:din|la|ale)\s`;
 // "anexele nr. 1 și 2 din", "anexa nr. 11 la normele metodologice aprobate prin".
 const annexesBefore = new RegExp(
-  String.raw`(?<!\p{L})${annexes}(?:, (?:punctul|pct\.) \d+)? (?:din|la|ale)(?: normele metodologice aprobate prin)? $`,
+  String.raw`(?<!\p{L})${annexes} (?:din|la|ale)(?: normele metodologice aprobate prin)? $`,
   'u'
 );
-// " – Art. 2, 3, Anexele 1, 2", ", anexa 6". One followed by "la" or "din" belongs to the next act.
+// " – Art. 2, 3, Anexele 1, 2", ", anexa 6". One followed by "la" or "din" belongs to the next act;
+// the check comes before the annexes are read, so no shorter reading of them slips past it.
 const annexesAfter = new RegExp(
-  String.raw`^(?:, | – | )(?:[Aa]rt\. \d+(?:(?:, | – )\d+)*, )?${annexes}(?!(?: \([^)]*\))?(?:(?:, | și | – |–|-)\d+(?: \([^)]*\))?)*(?: lit\. [A-Za-z])? (?:din|la|ale)\s)`,
+  String.raw`^(?:, | – | )(?:[Aa]rt\. \d+(?:(?:, | – )\d+)*, )?(?!${annexesOfAnAct})${annexes}`,
   'u'
 );
 

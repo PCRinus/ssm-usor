@@ -319,6 +319,12 @@ describe('a reference', () => {
     ['art. 8 din Legea 319/2006, anexele 1, 2 din H.G. 971/2006', ['Anexa 1', 'Anexa 2']],
     ['art. 8 din Legea 319/2006, anexa nr. 6 lit. A din H.G. 1425/2006', ['Anexa 6']],
     ['art. 8 din Legea 319/2006, anexa 6 lit. a din H.G. 1425/2006', ['Anexa 6']],
+    ['art. 8 din Legea 319/2006, anexa 6 lit. a) din H.G. 1425/2006', ['Anexa 6']],
+    ['art. 8 din Legea 319/2006, anexa 6, pct. 3 din H.G. 1425/2006', ['Anexa 6']],
+    [
+      'art. 8 din Legea 319/2006, anexele 1 – 3 lit. b și c din H.G. 1048/2006',
+      ['Anexa 1', 'Anexa 2', 'Anexa 3'],
+    ],
     [
       'art. 8 din Legea 319/2006, anexele 1 (cu modificări), 2 din H.G. 971/2006',
       ['Anexa 1', 'Anexa 2'],
