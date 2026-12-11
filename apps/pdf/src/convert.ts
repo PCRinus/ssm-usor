@@ -8,22 +8,29 @@ import { callContainer, type Fetcher } from './container-call';
 const docxType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const xlsxType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
+// A cold start usually recovers within 2 s; a LibreOffice crash needs longer to restart.
+const defaultPausesMs = [2000, 10_000];
+// Keeps retries inside the API's 120 s budget even if an earlier attempt was slow.
+const defaultTimeoutMs = 115_000;
+
 export function convertDocx(
   fetcher: Fetcher,
   docx: ArrayBuffer,
-  pauseMs = 2000
+  pausesMs: readonly number[] = defaultPausesMs,
+  timeoutMs = defaultTimeoutMs
 ): Promise<ArrayBuffer> {
-  return convertDocuments(fetcher, [docx], pauseMs);
+  return convertDocuments(fetcher, [docx], pausesMs, timeoutMs);
 }
 
 /** One PDF of several Word files, in the order given: a document and its annexes. */
 export async function convertDocuments(
   fetcher: Fetcher,
   files: ArrayBuffer[],
-  pauseMs = 2000
+  pausesMs: readonly number[] = defaultPausesMs,
+  timeoutMs = defaultTimeoutMs
 ): Promise<ArrayBuffer> {
   if (files.length === 0) throw new Error(pdfConversionFailed);
-  return post(fetcher, '/forms/libreoffice/convert', converting(files, true), pauseMs);
+  return post(fetcher, '/forms/libreoffice/convert', converting(files, true), pausesMs, timeoutMs);
 }
 
 /**
@@ -34,27 +41,36 @@ export async function convertDocuments(
 export async function convertForm(
   fetcher: Fetcher,
   docx: ArrayBuffer,
-  pauseMs = 2000
+  pausesMs: readonly number[] = defaultPausesMs,
+  timeoutMs = defaultTimeoutMs
 ): Promise<ArrayBuffer> {
-  return post(fetcher, '/forms/libreoffice/convert', converting([docx], false), pauseMs);
+  return post(
+    fetcher,
+    '/forms/libreoffice/convert',
+    converting([docx], false),
+    pausesMs,
+    timeoutMs
+  );
 }
 
 export async function convertXlsx(
   fetcher: Fetcher,
   xlsx: ArrayBuffer,
-  pauseMs = 2000
+  pausesMs: readonly number[] = defaultPausesMs,
+  timeoutMs = defaultTimeoutMs
 ): Promise<ArrayBuffer> {
   const form = new FormData();
   form.append('files', new Blob([xlsx], { type: xlsxType }), `${numbered(0)}.xlsx`);
   form.append('pdfa', 'PDF/A-2b');
-  return post(fetcher, '/forms/libreoffice/convert', form, pauseMs);
+  return post(fetcher, '/forms/libreoffice/convert', form, pausesMs, timeoutMs);
 }
 
 /** One PDF of several, in the order given, its fields flattened into the pages. */
 export async function mergePdfs(
   fetcher: Fetcher,
   files: ArrayBuffer[],
-  pauseMs = 2000
+  pausesMs: readonly number[] = defaultPausesMs,
+  timeoutMs = defaultTimeoutMs
 ): Promise<ArrayBuffer> {
   if (files.length === 0) throw new Error(pdfConversionFailed);
   const form = new FormData();
@@ -62,7 +78,7 @@ export async function mergePdfs(
     form.append('files', new Blob([file], { type: 'application/pdf' }), `${numbered(index)}.pdf`);
   });
   form.append('flatten', 'true');
-  return post(fetcher, '/forms/pdfengines/merge', form, pauseMs);
+  return post(fetcher, '/forms/pdfengines/merge', form, pausesMs, timeoutMs);
 }
 
 // Gotenberg picks the converter by the file's extension and merges in the alphanumeric order of
@@ -91,17 +107,20 @@ function post(
   fetcher: Fetcher,
   route: string,
   form: FormData,
-  pauseMs: number
+  pausesMs: readonly number[],
+  timeoutMs: number
 ): Promise<ArrayBuffer> {
-  // No timer: Gotenberg bounds its own conversions (`--api-timeout` in the Dockerfile) and
-  // answers 5xx when one runs out.
+  // Aborted on timeout so Gotenberg stops a stuck conversion rather than hold its one instance.
   return callContainer(fetcher, {
     // The host is ignored: the request goes to the container's port.
-    request: () => new Request(`http://gotenberg${route}`, { method: 'POST', body: form }),
+    request: (signal) =>
+      new Request(`http://gotenberg${route}`, { method: 'POST', body: form, signal }),
     read: readPdf,
     event: 'pdf_conversion',
     failed: pdfConversionFailed,
-    pauseMs,
+    pausesMs,
+    timeoutMs,
+    abortOnTimeout: true,
     collapseSecondFailure: true,
   });
 }

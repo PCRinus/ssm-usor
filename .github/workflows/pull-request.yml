@@ -137,12 +137,12 @@ jobs:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v3
 
-      # The three slow parts do not depend on one another: the Supabase containers, the download
-      # of the PDF converter's image (the one apps/pdf deploys, so issuing makes real PDFs), and
-      # further down the browser. The first two go on in the background from here. The
-      # converter is only downloaded here and started once Supabase is up: Docker fails to set
-      # up a container's networking when two containers are started at the same moment.
-      - name: Start the local Supabase stack and download the PDF converter in the background
+      # The three slow parts do not depend on one another: the Supabase containers, the build of
+      # the PDF converter's image (apps/pdf/Dockerfile, so issuing runs with the same flags as
+      # production), and further down the browser. The first two go on in the background from
+      # here. The converter is only built here and started once Supabase is up: Docker fails to
+      # set up a container's networking when two containers are started at the same moment.
+      - name: Start the local Supabase stack and build the PDF converter in the background
         shell: bash
         run: |
           # shellcheck disable=SC2016
@@ -151,8 +151,13 @@ jobs:
               > "$RUNNER_TEMP/supabase-start.log" 2>&1
             echo $? > "$RUNNER_TEMP/supabase-start.exit"
           ' > /dev/null 2>&1 &
-          image=$(grep -m1 '^FROM ' apps/pdf/Dockerfile | cut -d' ' -f2)
-          nohup docker pull --quiet "$image" > "$RUNNER_TEMP/gotenberg-pull.log" 2>&1 &
+          # Stdin gives no build context, so this does not race with pnpm install writing apps/pdf/node_modules.
+          # shellcheck disable=SC2016
+          nohup bash -c '
+            docker build --quiet -t gotenberg - < apps/pdf/Dockerfile \
+              > "$RUNNER_TEMP/gotenberg-build.log" 2>&1
+            echo $? > "$RUNNER_TEMP/gotenberg-build.exit"
+          ' > /dev/null 2>&1 &
 
       - uses: ./.github/actions/setup
         with:
@@ -223,21 +228,26 @@ jobs:
       - name: Register the document templates in the local stack
         run: pnpm templates:register:local
 
-      # `docker run` waits for the download above if it is still going, or does it itself.
       - name: Start the PDF converter
         id: converter
         shell: bash
         run: |
-          image=$(grep -m1 '^FROM ' apps/pdf/Dockerfile | cut -d' ' -f2)
-          docker run -d --name gotenberg -p 3300:3000 "$image"
+          # shellcheck disable=SC2016
+          timeout 600 bash -c 'until [[ -f "$RUNNER_TEMP/gotenberg-build.exit" ]]; do sleep 1; done' || true
+          if [[ "$(cat "$RUNNER_TEMP/gotenberg-build.exit" 2>/dev/null)" != 0 ]]; then
+            echo "The PDF converter image did not build:"
+            cat "$RUNNER_TEMP/gotenberg-build.log" || true
+            exit 1
+          fi
+          docker run -d --name gotenberg -p 3300:3000 gotenberg
           if ! timeout 180 bash -c 'until curl -sf localhost:3300/health >/dev/null; do sleep 1; done'; then
             echo "The PDF converter did not start:"
-            cat "$RUNNER_TEMP/gotenberg-pull.log" || true
             docker logs gotenberg || true
             exit 1
           fi
 
       - name: Run the browser flows
+        id: app-flows
         if: >-
           needs.changes.outputs.app == 'true' ||
           needs.changes.outputs.api == 'true' ||
@@ -248,6 +258,7 @@ jobs:
 
       # After the app's: both serve the API on the port the local stack's hooks call.
       - name: Run the portal's browser flows
+        id: portal-flows
         if: >-
           !cancelled() && (
             needs.changes.outputs.portal == 'true' ||
@@ -259,12 +270,22 @@ jobs:
       # The tests job has no converter, so the engine's tests that convert skip there: the
       # annexes' pages, and every word of every template's samples on the converted pages.
       - name: Convert the templates and the own instructions' annexes
+        id: convert-templates
         if: >-
           !cancelled() && steps.converter.outcome == 'success' &&
           needs.changes.outputs.api == 'true'
         env:
           GOTENBERG_URL: http://localhost:3300
         run: pnpm --filter @ssm-usor/document-engine exec vitest run src/annex.test.ts src/templates/converted-words.test.ts
+
+      - name: Print the PDF converter logs
+        if: >-
+          failure() && steps.converter.outcome == 'success' && (
+            steps.app-flows.outcome == 'failure' ||
+            steps.portal-flows.outcome == 'failure' ||
+            steps.convert-templates.outcome == 'failure'
+          )
+        run: docker logs gotenberg || true
 
       - name: Upload the flow test report
         if: ${{ failure() }}

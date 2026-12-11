@@ -31,7 +31,7 @@ export function postToExtractor(
       context: { route },
       failed: extractionFailed,
       refusal: extractorAnswerError,
-      pauseMs,
+      pausesMs: [pauseMs],
       timeoutMs,
       // Aborted, so the container stops the work too rather than finish it for nobody.
       abortOnTimeout: true,

@@ -8,29 +8,36 @@ export type ContainerCall<T> = {
   context?: Record<string, unknown>;
   failed: string;
   refusal?: (status: number, text: string) => Error;
-  pauseMs: number;
-  /** Not retried when it runs out, since the service may still be working on it. */
+  /** Wait before each retry; its length is the retry count. */
+  pausesMs: readonly number[];
+  /** Total budget across all attempts and pauses; not retried when it runs out. */
   timeoutMs?: number;
   abortOnTimeout?: boolean;
-  /** The second attempt fails with `failed` whatever went wrong, a refusal included. */
+  /** Any retry attempt fails with `failed` whatever went wrong, a refusal included. */
   collapseSecondFailure?: boolean;
 };
 
 /**
  * A container that was asleep sometimes fails its first start and comes up on the second,
- * so a failure that is not about the request is tried once more after a pause.
+ * and LibreOffice sometimes restarts mid-conversion, so a failure that is not about the
+ * request is tried again after each pause in `pausesMs`.
  */
 export async function callContainer<T>(fetcher: Fetcher, call: ContainerCall<T>): Promise<T> {
-  try {
-    return await attempt(fetcher, call);
-  } catch (error) {
-    if (!(error instanceof RetryableFailure)) throw error;
-    await new Promise((resolve) => setTimeout(resolve, call.pauseMs));
+  const deadline = call.timeoutMs === undefined ? undefined : Date.now() + call.timeoutMs;
+  for (let index = 0; ; index += 1) {
+    const remainingMs = deadline === undefined ? undefined : Math.max(0, deadline - Date.now());
     try {
-      return await attempt(fetcher, call);
-    } catch (retryError) {
-      const collapse = call.collapseSecondFailure || retryError instanceof RetryableFailure;
-      throw collapse ? new Error(call.failed) : retryError;
+      return await attempt(fetcher, call, remainingMs);
+    } catch (error) {
+      const pauseMs = call.pausesMs[index];
+      const hasBudget = deadline === undefined || Date.now() + (pauseMs ?? 0) < deadline;
+      if (error instanceof RetryableFailure && pauseMs !== undefined && hasBudget) {
+        await new Promise((resolve) => setTimeout(resolve, pauseMs));
+        continue;
+      }
+      const retried = index > 0;
+      const collapse = error instanceof RetryableFailure || (retried && call.collapseSecondFailure);
+      throw collapse ? new Error(call.failed) : error;
     }
   }
 }
@@ -38,7 +45,11 @@ export async function callContainer<T>(fetcher: Fetcher, call: ContainerCall<T>)
 class RetryableFailure extends Error {}
 class TimedOut extends Error {}
 
-async function attempt<T>(fetcher: Fetcher, call: ContainerCall<T>): Promise<T> {
+async function attempt<T>(
+  fetcher: Fetcher,
+  call: ContainerCall<T>,
+  remainingMs?: number
+): Promise<T> {
   const { event, context, failed, timeoutMs } = call;
   let response: Response;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -46,13 +57,13 @@ async function attempt<T>(fetcher: Fetcher, call: ContainerCall<T>): Promise<T> 
   try {
     // A timer rather than a request signal, so that it bounds any fetcher, the container's included.
     const timeout =
-      timeoutMs === undefined
+      remainingMs === undefined
         ? undefined
         : new Promise<never>((_, reject) => {
             timer = setTimeout(() => {
               abandon?.abort();
               reject(new TimedOut());
-            }, timeoutMs);
+            }, remainingMs);
           });
     const request = call.request(abandon?.signal);
     response = await (timeout ? Promise.race([fetcher(request), timeout]) : fetcher(request));
