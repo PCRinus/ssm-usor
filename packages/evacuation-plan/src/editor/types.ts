@@ -9,6 +9,7 @@ import type {
 } from '../schema';
 
 export type EditorView = 'edit' | 'preview';
+export type PlanHistoryMode = boolean | string;
 
 export type EditorTool =
   | { kind: 'select' }

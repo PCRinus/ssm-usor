@@ -1,3 +1,6 @@
+// Provenance: all 37 pictograms below are original clean-room vector geometry authored and owned
+// by SSM Ușor following public H.G. 971/2006 and SR EN ISO 7010 visual conventions (no copied
+// third-party or copyrighted ISO files).
 import type { EvacuationOpeningKind, EvacuationRoomKind, EvacuationSymbolKind } from './schema';
 
 export type VectorPrimitive =
@@ -182,6 +185,15 @@ export function installationKindToSymbolKind(kind: FireInstallationKindLike): Ev
     case 'other':
       return 'installation_other';
   }
+}
+
+export function installationKindToSymbolKinds(
+  kind: FireInstallationKindLike
+): readonly EvacuationSymbolKind[] {
+  if (kind === 'detection_alarm') {
+    return ['alarm_panel', 'alarm_button'];
+  }
+  return [installationKindToSymbolKind(kind)];
 }
 
 const F_BG: VectorPrimitive = {
@@ -1275,12 +1287,12 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
   },
   {
     kind: 'evacuation_chair',
-    isoCode: 'E024',
-    labelRo: 'Scaun de evacuare / refugiu dizabilități',
-    labelEn: 'Evacuation temporary refuge',
-    shortRo: 'Refugiu / Scaun',
+    isoCode: 'E060',
+    labelRo: 'Scaun de evacuare (dizabilități)',
+    labelEn: 'Evacuation chair',
+    shortRo: 'Scaun evac.',
     category: 'first_aid_evacuation',
-    searchTerms: ['scaun', 'dizabilitati', 'refugiu', 'e024', 'evacuare'],
+    searchTerms: ['scaun', 'dizabilitati', 'refugiu', 'e060', 'evacuare'],
     svgPrimitives: [
       E_BG,
       { type: 'circle', cx: 42, cy: 26, r: 7, fill: ISO_COLORS.white },
@@ -1639,12 +1651,12 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
   },
   {
     kind: 'radioactive',
-    isoCode: 'W002',
+    isoCode: 'W003',
     labelRo: 'Materiale radioactive',
     labelEn: 'Radioactive material',
     shortRo: 'Radioactiv',
     category: 'utilities_hazards',
-    searchTerms: ['radioactiv', 'radiatii', 'w002'],
+    searchTerms: ['radioactiv', 'radiatii', 'w003'],
     svgPrimitives: [
       W_TRIANGLE,
       { type: 'circle', cx: 50, cy: 59, r: 5, fill: ISO_COLORS.ink },

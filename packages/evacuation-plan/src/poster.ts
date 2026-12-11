@@ -1,5 +1,6 @@
-import { computeAutoLegend, isLiftProhibitionActive } from './checks';
+import { computeAutoLegend, isLiftProhibitionActive, type LegendEntry } from './checks';
 import {
+  clamp,
   computeSceneBounds,
   counterRotationForPoster,
   posterRotationForFacing,
@@ -498,6 +499,7 @@ function buildFloorSchematicElements(
   const invRot = counterRotationForPoster(rotationDeg);
 
   const sceneChildren: PosterElement[] = [];
+  const roomLabels: PosterElement[] = [];
 
   for (const r of plan.rooms) {
     const style = ROOM_STYLES[r.kind];
@@ -592,15 +594,28 @@ function buildFloorSchematicElements(
           : r.kind === 'spiral_stairs'
             ? r.y + r.h - 14
             : r.y + r.h / 2;
-      sceneChildren.push({
+      const labelText = r.label.trim();
+      const pillW = Math.max(28, estimateTextWidthMm(labelText, 12.5, true) + 12);
+      const pillH = 18;
+      roomLabels.push({
         type: 'group',
         transform: { translateX: lx, translateY: ly, rotateDeg: invRot },
         children: [
           {
+            type: 'rect',
+            x: -pillW / 2,
+            y: -pillH / 2,
+            w: pillW,
+            h: pillH,
+            rx: 4,
+            fill: '#ffffff',
+            fillOpacity: 0.86,
+          },
+          {
             type: 'text',
             x: 0,
             y: 4,
-            text: r.label,
+            text: labelText,
             fontSizeMm: 12.5,
             fontWeight: 'bold',
             fill: r.kind === 'lift' ? '#991b1b' : '#334155',
@@ -727,6 +742,8 @@ function buildFloorSchematicElements(
       }
     }
   }
+
+  sceneChildren.push(...roomLabels);
 
   for (const lbl of plan.labels) {
     if (lbl.kind === 'north_arrow') {
@@ -1159,13 +1176,15 @@ function drawSectionHeader(
 ): PosterElement[] {
   const out: PosterElement[] = [{ type: 'rect', x, y, w, h, rx: 1.5, fill: bg }];
   if (titleEn) {
+    const roSize = Math.min(3.1, h * 0.36);
+    const enSize = Math.min(2.45, h * 0.28);
     out.push(
       {
         type: 'text',
         x: x + w / 2,
         y: y + h * 0.44,
-        text: titleRo,
-        fontSizeMm: 3.1,
+        text: truncateText(titleRo, w - 3, roSize, true),
+        fontSizeMm: roSize,
         fontWeight: 'bold',
         fill: '#ffffff',
         anchor: 'middle',
@@ -1173,21 +1192,22 @@ function drawSectionHeader(
       {
         type: 'text',
         x: x + w / 2,
-        y: y + h * 0.82,
-        text: titleEn,
-        fontSizeMm: 2.45,
+        y: y + h * 0.84,
+        text: truncateText(titleEn, w - 3, enSize, false),
+        fontSizeMm: enSize,
         fontWeight: 'normal',
         fill: '#f1f5f9',
         anchor: 'middle',
       }
     );
   } else {
+    const roSize = Math.min(3.25, h * 0.46);
     out.push({
       type: 'text',
       x: x + w / 2,
-      y: y + h * 0.66,
-      text: titleRo,
-      fontSizeMm: 3.25,
+      y: y + h * 0.5 + roSize * 0.35,
+      text: truncateText(titleRo, w - 3, roSize, true),
+      fontSizeMm: roSize,
       fontWeight: 'bold',
       fill: '#ffffff',
       anchor: 'middle',
@@ -1204,11 +1224,13 @@ function drawRulePill(
   pill: RulePillSpec,
   bilingual: boolean
 ): PosterElement[] {
-  const iconSize = Math.min(h - 2.6, 10.2);
-  const iconX = x + 1.8;
+  const compact = h < 15;
+  const iconPad = compact ? 1.4 : 1.8;
+  const iconSize = clamp(h - (compact ? 2.0 : 2.6), 5.5, compact ? 8.2 : 10.2);
+  const iconX = x + iconPad;
   const iconY = y + (h - iconSize) / 2;
-  const textX = iconX + iconSize + 2.2;
-  const maxTextW = Math.max(10, w - (textX - x) - 1.8);
+  const textX = iconX + iconSize + (compact ? 1.8 : 2.2);
+  const maxTextW = Math.max(10, w - (textX - x) - iconPad);
 
   const out: PosterElement[] = [
     {
@@ -1217,7 +1239,7 @@ function drawRulePill(
       y,
       w,
       h,
-      rx: 1.8,
+      rx: compact ? 1.4 : 1.8,
       fill: '#ffffff',
       stroke: '#9ca3af',
       strokeWidth: 0.35,
@@ -1225,15 +1247,16 @@ function drawRulePill(
     placedIconGroup(pill.icon, iconX, iconY, iconSize),
   ];
 
-  const roSize = bilingual ? 2.45 : 2.85;
-  const enSize = 2.15;
+  const roSize = compact ? (bilingual ? 2.05 : 2.35) : bilingual ? 2.45 : 2.85;
+  const enSize = compact ? 1.75 : 2.15;
   const roLines = wrapTextLines(pill.ro, maxTextW, roSize, true, 2);
-  const enLines = bilingual ? wrapTextLines(pill.en, maxTextW, enSize, false, 2) : [];
+  const enLines = bilingual ? wrapTextLines(pill.en, maxTextW, enSize, false, compact ? 1 : 2) : [];
 
-  const roLineH = roSize * 1.22;
-  const enLineH = enSize * 1.2;
+  const roLineH = roSize * 1.18;
+  const enLineH = enSize * 1.16;
+  const gapBetween = enLines.length > 0 ? (compact ? 0.35 : 0.6) : 0;
   const totalH =
-    roLines.length * roLineH + (enLines.length > 0 ? 0.8 + enLines.length * enLineH : 0);
+    roLines.length * roLineH + gapBetween + (enLines.length > 0 ? enLines.length * enLineH : 0);
   let curY = y + (h - totalH) / 2 + roSize * 0.85;
 
   for (const line of roLines) {
@@ -1250,7 +1273,7 @@ function drawRulePill(
     curY += roLineH;
   }
   if (enLines.length > 0) {
-    curY += 0.4;
+    curY += gapBetween;
     for (const line of enLines) {
       out.push({
         type: 'text',
@@ -1265,6 +1288,213 @@ function drawRulePill(
       curY += enLineH;
     }
   }
+  return out;
+}
+
+interface LegendGridLayout {
+  cols: number;
+  rows: number;
+  rowH: number;
+  contentH: number;
+  iconSize: number;
+  stackedBilingual: boolean;
+  fontSizeRo: number;
+  fontSizeEn: number;
+}
+
+function computeLegendGridLayout(
+  count: number,
+  innerW: number,
+  maxInnerH: number,
+  options: {
+    minCols: number;
+    maxCols: number;
+    bilingual: boolean;
+    idealRowH?: number;
+    minComfortableRowH?: number;
+  }
+): LegendGridLayout {
+  if (count === 0) {
+    return {
+      cols: options.minCols,
+      rows: 0,
+      rowH: 0,
+      contentH: 0,
+      iconSize: 0,
+      stackedBilingual: false,
+      fontSizeRo: 2.4,
+      fontSizeEn: 1.9,
+    };
+  }
+
+  const idealRowH = options.idealRowH ?? (options.bilingual ? 6.6 : 5.8);
+  const minComfortableRowH = options.minComfortableRowH ?? (options.bilingual ? 5.0 : 4.4);
+  const maxFittingCols = Math.max(
+    options.minCols,
+    Math.min(options.maxCols, Math.floor(innerW / 26))
+  );
+
+  let cols = options.minCols;
+  while (cols < maxFittingCols && Math.ceil(count / cols) * minComfortableRowH > maxInnerH) {
+    cols += 1;
+  }
+
+  const rows = Math.ceil(count / cols);
+  const rowH = Math.min(idealRowH, maxInnerH / rows);
+  const contentH = rows * rowH;
+  const stackedBilingual = options.bilingual && rowH >= 4.4;
+  const iconSize = clamp(rowH * 0.78, 2.5, 5.2);
+  const fontSizeRo = stackedBilingual
+    ? clamp(rowH * 0.34, 1.5, 2.35)
+    : clamp(rowH * 0.44, 1.5, 2.65);
+  const fontSizeEn = clamp(rowH * 0.28, 1.3, 1.95);
+
+  return {
+    cols,
+    rows,
+    rowH,
+    contentH,
+    iconSize,
+    stackedBilingual,
+    fontSizeRo,
+    fontSizeEn,
+  };
+}
+
+function drawLegendGrid(
+  entries: readonly LegendEntry[],
+  x: number,
+  y: number,
+  w: number,
+  layout: LegendGridLayout,
+  bilingual: boolean,
+  boldRo: boolean
+): PosterElement[] {
+  if (entries.length === 0) return [];
+  const out: PosterElement[] = [];
+  const cellW = w / layout.cols;
+  const iconGap = Math.max(1.0, layout.iconSize * 0.25);
+
+  entries.forEach((entry, idx) => {
+    const col = idx % layout.cols;
+    const row = Math.floor(idx / layout.cols);
+    const cx = x + col * cellW;
+    const cy = y + row * layout.rowH;
+    const iconY = cy + (layout.rowH - layout.iconSize) / 2;
+    const textX = cx + layout.iconSize + iconGap;
+    const maxTextW = Math.max(8, cellW - layout.iconSize - iconGap - 1.2);
+
+    out.push(placedIconGroup(entry.primitives, cx, iconY, layout.iconSize));
+
+    if (layout.stackedBilingual) {
+      out.push(
+        {
+          type: 'text',
+          x: textX,
+          y: cy + layout.rowH * 0.44,
+          text: truncateText(entry.labelRo, maxTextW, layout.fontSizeRo, boldRo),
+          fontSizeMm: layout.fontSizeRo,
+          fontWeight: boldRo ? 'bold' : 'normal',
+          fill: '#1f2937',
+        },
+        {
+          type: 'text',
+          x: textX,
+          y: cy + layout.rowH * 0.82,
+          text: truncateText(entry.labelEn, maxTextW, layout.fontSizeEn, false),
+          fontSizeMm: layout.fontSizeEn,
+          fontWeight: 'normal',
+          fill: '#4b5563',
+        }
+      );
+    } else {
+      const label = bilingual ? `${entry.labelRo} / ${entry.labelEn}` : entry.labelRo;
+      out.push({
+        type: 'text',
+        x: textX,
+        y: cy + layout.rowH * 0.5 + layout.fontSizeRo * 0.34,
+        text: truncateText(label, maxTextW, layout.fontSizeRo, boldRo),
+        fontSizeMm: layout.fontSizeRo,
+        fontWeight: boldRo ? 'bold' : 'normal',
+        fill: '#1f2937',
+      });
+    }
+  });
+
+  return out;
+}
+
+function drawFramedSchematic(
+  plan: EvacuationPlanScene,
+  outerBox: PosterClipRect,
+  activePin: EvacuationPostingPoint | null,
+  rotationDeg: number,
+  captionText: string | null,
+  options: {
+    stroke: string;
+    strokeWidth: number;
+    rx: number;
+    captionStripH?: number;
+    captionFontSize?: number;
+  }
+): PosterElement[] {
+  const stripH = captionText ? (options.captionStripH ?? 8.5) : 0;
+  const schematicBox: PosterClipRect = {
+    x: outerBox.x,
+    y: outerBox.y,
+    w: outerBox.w,
+    h: Math.max(20, outerBox.h - stripH),
+  };
+
+  const out: PosterElement[] = [
+    {
+      type: 'rect',
+      x: outerBox.x,
+      y: outerBox.y,
+      w: outerBox.w,
+      h: outerBox.h,
+      rx: options.rx,
+      fill: '#ffffff',
+      stroke: options.stroke,
+      strokeWidth: options.strokeWidth,
+    },
+    buildFloorSchematicElements(plan, schematicBox, activePin, rotationDeg),
+  ];
+
+  if (captionText && stripH > 0) {
+    const stripY = outerBox.y + outerBox.h - stripH;
+    const fontSize = options.captionFontSize ?? 2.55;
+    const capText = truncateText(captionText, outerBox.w - 7, fontSize, true);
+    out.push(
+      {
+        type: 'rect',
+        x: outerBox.x + 0.4,
+        y: stripY,
+        w: outerBox.w - 0.8,
+        h: stripH - 0.4,
+        fill: '#f8fafc',
+      },
+      {
+        type: 'line',
+        x1: outerBox.x,
+        y1: stripY,
+        x2: outerBox.x + outerBox.w,
+        y2: stripY,
+        stroke: '#cbd5e1',
+        strokeWidth: 0.35,
+      },
+      {
+        type: 'text',
+        x: outerBox.x + 3.5,
+        y: stripY + stripH * 0.5 + fontSize * 0.34,
+        text: capText,
+        fontSizeMm: fontSize,
+        fontWeight: 'bold',
+        fill: ISO_COLORS.blue,
+      }
+    );
+  }
+
   return out;
 }
 
@@ -1294,9 +1524,23 @@ function buildRomanian3ColElements(
     { type: 'rect', x: 0, y: 0, w: widthMm, h: heightMm, fill: '#ffffff' },
   ];
   const bilingual = plan.meta.bilingual;
+  const showNoLift = isLiftProhibitionActive(plan);
   const legend = computeAutoLegend(plan);
   const approvalLine = buildApprovalLine(plan);
   const workplaceLine = buildWorkplaceLine(plan);
+
+  const smokingPolicyPill: RulePillSpec =
+    plan.meta.smokingRule === 'forbidden_everywhere'
+      ? {
+          icon: RULE_ICONS.noSmoke,
+          ro: 'FUMATUL ESTE INTERZIS ÎN TOATE SPAȚIILE UNITĂȚII',
+          en: 'SMOKING IS FORBIDDEN EVERYWHERE ON PREMISES',
+        }
+      : {
+          icon: RULE_ICONS.smokeAllowed,
+          ro: 'FUMAȚI NUMAI ÎN LOCURILE SPECIAL AMENAJATE',
+          en: 'SMOKE ONLY IN DESIGNATED AREAS',
+        };
 
   const preventionPills: RulePillSpec[] = [
     {
@@ -1314,17 +1558,7 @@ function buildRomanian3ColElements(
       ro: 'NU FOLOSIȚI APARATE ELECTRICE CU DEFECȚIUNI',
       en: 'DO NOT USE DEFECTIVE ELECTRICAL EQUIPMENT',
     },
-    plan.meta.smokingRule === 'forbidden_everywhere'
-      ? {
-          icon: RULE_ICONS.noSmoke,
-          ro: 'FUMATUL ESTE INTERZIS ÎN TOATE SPAȚIILE UNITĂȚII',
-          en: 'SMOKING IS FORBIDDEN EVERYWHERE ON PREMISES',
-        }
-      : {
-          icon: RULE_ICONS.smokeAllowed,
-          ro: 'FUMAȚI NUMAI ÎN LOCURILE SPECIAL AMENAJATE',
-          en: 'SMOKE ONLY IN DESIGNATED AREAS',
-        },
+    smokingPolicyPill,
     {
       icon: RULE_ICONS.noBlockFire,
       ro: 'NU BLOCAȚI ACCESUL LA MIJLOACELE DE APĂRARE',
@@ -1360,6 +1594,12 @@ function buildRomanian3ColElements(
     },
   ];
 
+  const noLiftPill: RulePillSpec = {
+    icon: RULE_ICONS.noLift,
+    ro: 'ÎN CAZ DE URGENȚĂ NU UTILIZAȚI LIFTUL',
+    en: 'DO NOT USE THE ELEVATOR',
+  };
+
   const evacuationPills: RulePillSpec[] = [
     {
       icon: RULE_ICONS.alertGreen,
@@ -1381,11 +1621,7 @@ function buildRomanian3ColElements(
       ro: 'ÎNDREPTAȚI-VĂ SPRE LOCUL DE ADUNARE',
       en: 'GO TO THE ASSEMBLY POINT',
     },
-    {
-      icon: RULE_ICONS.noLift,
-      ro: 'ÎN CAZ DE URGENȚĂ NU UTILIZAȚI LIFTUL',
-      en: 'DO NOT USE THE ELEVATOR',
-    },
+    ...(showNoLift ? [noLiftPill] : []),
   ];
 
   const earthquakePills: RulePillSpec[] = [
@@ -1416,12 +1652,12 @@ function buildRomanian3ColElements(
     },
   ];
 
-  const pad = 6;
   const titleText = bilingual
     ? 'PLAN DE EVACUARE ÎN CAZ DE URGENȚĂ  •  EMERGENCY EVACUATION PLAN'
     : 'PLAN DE EVACUARE ÎN CAZ DE URGENȚĂ';
 
   if (plan.meta.paperFormat === 'A3') {
+    const pad = 6;
     elements.push(
       {
         type: 'text',
@@ -1457,7 +1693,12 @@ function buildRomanian3ColElements(
     const hdrH = bilingual ? 9.5 : 7.5;
     const sectionGap = 3;
     const pillGap = 1.8;
-    const pillH = (bodyH - hdrH * 2 - sectionGap - pillGap * 9) / 10;
+    const leftPillCount = preventionPills.length + fireActionPills.length;
+    const leftPillH =
+      (bodyH - hdrH * 2 - sectionGap - pillGap * (leftPillCount - 1)) / leftPillCount;
+    const rightPillCount = evacuationPills.length + earthquakePills.length;
+    const rightPillH =
+      (bodyH - hdrH * 2 - sectionGap - pillGap * (rightPillCount - 1)) / rightPillCount;
 
     let yL = bodyTop;
     elements.push(
@@ -1473,8 +1714,8 @@ function buildRomanian3ColElements(
     );
     yL += hdrH + pillGap;
     for (const pill of preventionPills) {
-      elements.push(...drawRulePill(leftX, yL, colW, pillH, pill, bilingual));
-      yL += pillH + pillGap;
+      elements.push(...drawRulePill(leftX, yL, colW, leftPillH, pill, bilingual));
+      yL += leftPillH + pillGap;
     }
     yL += sectionGap - pillGap;
     elements.push(
@@ -1490,8 +1731,8 @@ function buildRomanian3ColElements(
     );
     yL += hdrH + pillGap;
     for (const pill of fireActionPills) {
-      elements.push(...drawRulePill(leftX, yL, colW, pillH, pill, bilingual));
-      yL += pillH + pillGap;
+      elements.push(...drawRulePill(leftX, yL, colW, leftPillH, pill, bilingual));
+      yL += leftPillH + pillGap;
     }
 
     let yR = bodyTop;
@@ -1508,8 +1749,8 @@ function buildRomanian3ColElements(
     );
     yR += hdrH + pillGap;
     for (const pill of evacuationPills) {
-      elements.push(...drawRulePill(rightX, yR, colW, pillH, pill, bilingual));
-      yR += pillH + pillGap;
+      elements.push(...drawRulePill(rightX, yR, colW, rightPillH, pill, bilingual));
+      yR += rightPillH + pillGap;
     }
     yR += sectionGap - pillGap;
     elements.push(
@@ -1525,8 +1766,8 @@ function buildRomanian3ColElements(
     );
     yR += hdrH + pillGap;
     for (const pill of earthquakePills) {
-      elements.push(...drawRulePill(rightX, yR, colW, pillH, pill, bilingual));
-      yR += pillH + pillGap;
+      elements.push(...drawRulePill(rightX, yR, colW, rightPillH, pill, bilingual));
+      yR += rightPillH + pillGap;
     }
 
     const blueHdrH = 7;
@@ -1663,64 +1904,37 @@ function buildRomanian3ColElements(
       }
     );
 
-    const legendCols = 3;
-    const legendRows = Math.max(1, Math.ceil(legend.length / legendCols));
     const hasMetaStrip = Boolean(approvalLine || colophonText);
-    const legendH = Math.min(54, 8.5 + legendRows * 6.2 + (hasMetaStrip ? 6.5 : 2));
+    const legendLayout = computeLegendGridLayout(legend.length, centerW - 6, 56, {
+      minCols: 3,
+      maxCols: 5,
+      bilingual,
+      idealRowH: bilingual ? 6.6 : 5.8,
+      minComfortableRowH: bilingual ? 5.0 : 4.4,
+    });
+    const legendH = 7.6 + Math.max(6, legendLayout.contentH) + (hasMetaStrip ? 6.5 : 2);
     const mapY = barY + barH + 2.5;
     const mapH = bodyBottom - mapY - legendH - 2.5;
     const mapBox: PosterClipRect = { x: centerX, y: mapY, w: centerW, h: mapH };
 
+    const mapCaption = [
+      activePin ? `Orientare: ${rotationDeg}°` : null,
+      plan.meta.assemblyPoint.trim()
+        ? `${bilingual ? 'Punct de adunare / Assembly' : 'Punct de adunare'}: ${plan.meta.assemblyPoint.trim()}`
+        : null,
+    ]
+      .filter(Boolean)
+      .join('  •  ');
+
     elements.push(
-      {
-        type: 'rect',
-        x: mapBox.x,
-        y: mapBox.y,
-        w: mapBox.w,
-        h: mapBox.h,
-        rx: 1.8,
-        fill: '#ffffff',
+      ...drawFramedSchematic(plan, mapBox, activePin, rotationDeg, mapCaption || null, {
         stroke: '#374151',
         strokeWidth: 0.6,
-      },
-      buildFloorSchematicElements(plan, mapBox, activePin, rotationDeg)
+        rx: 1.8,
+        captionStripH: 8.5,
+        captionFontSize: 2.5,
+      })
     );
-
-    if (activePin || plan.meta.assemblyPoint.trim()) {
-      const caption = [
-        activePin ? `Orientare: ${rotationDeg}°` : null,
-        plan.meta.assemblyPoint.trim()
-          ? `Punct de adunare: ${plan.meta.assemblyPoint.trim()}`
-          : null,
-      ]
-        .filter(Boolean)
-        .join('  •  ');
-      const capText = truncateText(caption, mapBox.w - 10, 2.5, true);
-      const capW = Math.min(mapBox.w - 6, estimateTextWidthMm(capText, 2.5, true) + 5);
-      elements.push(
-        {
-          type: 'rect',
-          x: mapBox.x + 2.5,
-          y: mapBox.y + mapBox.h - 7.5,
-          w: capW,
-          h: 5.5,
-          rx: 1.2,
-          fill: '#ffffff',
-          fillOpacity: 0.94,
-          stroke: '#cbd5e1',
-          strokeWidth: 0.3,
-        },
-        {
-          type: 'text',
-          x: mapBox.x + 5,
-          y: mapBox.y + mapBox.h - 3.9,
-          text: capText,
-          fontSizeMm: 2.5,
-          fontWeight: 'bold',
-          fill: ISO_COLORS.blue,
-        }
-      );
-    }
 
     const legY = mapY + mapH + 2.5;
     elements.push(
@@ -1738,31 +1952,14 @@ function buildRomanian3ColElements(
       {
         type: 'text',
         x: centerX + 3,
-        y: legY + 5.2,
+        y: legY + 5.0,
         text: bilingual ? 'LEGENDĂ  /  LEGEND' : 'LEGENDĂ — SEMNE CONVENȚIONALE',
-        fontSizeMm: 3.0,
+        fontSizeMm: 2.95,
         fontWeight: 'bold',
         fill: '#111827',
-      }
+      },
+      ...drawLegendGrid(legend, centerX + 3, legY + 7.2, centerW - 6, legendLayout, bilingual, true)
     );
-
-    const cellW = (centerW - 6) / legendCols;
-    legend.forEach((entry, idx) => {
-      const col = idx % legendCols;
-      const row = Math.floor(idx / legendCols);
-      const cx = centerX + 3 + col * cellW;
-      const cy = legY + 7.5 + row * 6.0;
-      if (cy + 5.5 > legY + legendH - (hasMetaStrip ? 6.2 : 1)) return;
-      elements.push(placedIconGroup(entry.primitives, cx, cy, 4.8), {
-        type: 'text',
-        x: cx + 6.2,
-        y: cy + 3.4,
-        text: truncateText(entry.labelRo, cellW - 7.5, 2.55, true),
-        fontSizeMm: 2.55,
-        fontWeight: 'bold',
-        fill: '#1f2937',
-      });
-    });
 
     if (hasMetaStrip) {
       const stripY = legY + legendH - 5.5;
@@ -1801,13 +1998,14 @@ function buildRomanian3ColElements(
     return elements;
   }
 
+  const pad = 5;
   elements.push(
     {
       type: 'text',
       x: widthMm / 2,
-      y: pad + 4.8,
+      y: pad + 4.4,
       text: bilingual ? 'PLAN DE EVACUARE • EVACUATION PLAN' : 'PLAN DE EVACUARE ÎN CAZ DE URGENȚĂ',
-      fontSizeMm: 5.0,
+      fontSizeMm: 4.8,
       fontWeight: 'bold',
       fill: '#111827',
       anchor: 'middle',
@@ -1815,17 +2013,17 @@ function buildRomanian3ColElements(
     {
       type: 'line',
       x1: pad,
-      y1: pad + 6.8,
+      y1: pad + 6.4,
       x2: widthMm - pad,
-      y2: pad + 6.8,
+      y2: pad + 6.4,
       stroke: ISO_COLORS.red,
       strokeWidth: 0.8,
     }
   );
 
   const innerW = widthMm - pad * 2;
-  const barY = pad + 8.8;
-  const barH = 14.5;
+  const barY = pad + 8.0;
+  const barH = 13.8;
   elements.push(
     {
       type: 'rect',
@@ -1838,40 +2036,40 @@ function buildRomanian3ColElements(
       stroke: '#1d6fb8',
       strokeWidth: 0.45,
     },
-    placedIconGroup(RULE_ICONS.phoneBlue, pad + 2, barY + 2.5, 9.5),
+    placedIconGroup(RULE_ICONS.phoneBlue, pad + 2, barY + 2.2, 9.2),
     {
       type: 'text',
-      x: pad + 13.5,
-      y: barY + 10.6,
+      x: pad + 13.2,
+      y: barY + 10.2,
       text: '112',
-      fontSizeMm: 8.8,
+      fontSizeMm: 8.6,
       fontWeight: 'bold',
       fill: ISO_COLORS.red,
     },
     {
       type: 'text',
-      x: pad + 31,
-      y: barY + 5.2,
+      x: pad + 30.5,
+      y: barY + 5.0,
       text: 'POLIȚIE · AMBULANȚĂ',
-      fontSizeMm: 2.3,
+      fontSizeMm: 2.25,
       fontWeight: 'bold',
       fill: '#1e293b',
     },
     {
       type: 'text',
-      x: pad + 31,
-      y: barY + 9.2,
+      x: pad + 30.5,
+      y: barY + 8.8,
       text: 'POMPIERI',
-      fontSizeMm: 2.3,
+      fontSizeMm: 2.25,
       fontWeight: 'bold',
       fill: '#1e293b',
     },
     {
       type: 'text',
       x: pad + innerW - 2.5,
-      y: barY + 4.8,
-      text: truncateText(plan.meta.companyName || 'Denumire organizație', innerW - 72, 3.1, true),
-      fontSizeMm: 3.1,
+      y: barY + 4.6,
+      text: truncateText(plan.meta.companyName || 'Denumire organizație', innerW - 72, 3.0, true),
+      fontSizeMm: 3.0,
       fontWeight: 'bold',
       fill: '#111827',
       anchor: 'end',
@@ -1879,14 +2077,14 @@ function buildRomanian3ColElements(
     {
       type: 'text',
       x: pad + innerW - 2.5,
-      y: barY + 8.9,
+      y: barY + 8.6,
       text: truncateText(
         [plan.meta.levelTitle.trim(), activePin?.label.trim()].filter(Boolean).join(' · '),
         innerW - 72,
-        2.7,
+        2.6,
         true
       ),
-      fontSizeMm: 2.7,
+      fontSizeMm: 2.6,
       fontWeight: 'bold',
       fill: ISO_COLORS.green,
       anchor: 'end',
@@ -1894,36 +2092,69 @@ function buildRomanian3ColElements(
     {
       type: 'text',
       x: pad + innerW - 2.5,
-      y: barY + 12.6,
-      text: truncateText(workplaceLine, innerW - 72, 2.3, false),
-      fontSizeMm: 2.3,
+      y: barY + 12.1,
+      text: truncateText(workplaceLine, innerW - 72, 2.25, false),
+      fontSizeMm: 2.25,
       fill: '#4b5563',
       anchor: 'end',
     }
   );
 
-  const mapY = barY + barH + 2.5;
-  const mapH = 122;
+  const footerH = approvalLine || colophonText ? 7.0 : 0;
+  const compactFirePills: RulePillSpec[] = [
+    smokingPolicyPill,
+    preventionPills[1]!,
+    fireActionPills[0]!,
+    fireActionPills[1]!,
+    fireActionPills[2]!,
+  ];
+  const compactEvacEqPills: RulePillSpec[] = showNoLift
+    ? [
+        evacuationPills[2]!,
+        evacuationPills[3]!,
+        noLiftPill,
+        earthquakePills[0]!,
+        earthquakePills[1]!,
+      ]
+    : [
+        evacuationPills[1]!,
+        evacuationPills[2]!,
+        evacuationPills[3]!,
+        earthquakePills[0]!,
+        earthquakePills[1]!,
+      ];
+
+  const rulesHdrH = bilingual ? 7.6 : 5.8;
+  const pGap = 1.2;
+  const pillCountA4 = Math.max(compactFirePills.length, compactEvacEqPills.length);
+  const rulesH = bilingual ? 72 : 64;
+  const pH = (rulesH - rulesHdrH - pGap * pillCountA4) / pillCountA4;
+
+  const legendLayout = computeLegendGridLayout(legend.length, innerW - 5, 44, {
+    minCols: 3,
+    maxCols: 5,
+    bilingual,
+    idealRowH: bilingual ? 5.8 : 5.2,
+    minComfortableRowH: bilingual ? 4.6 : 4.2,
+  });
+  const legH = 6.8 + Math.max(5.2, legendLayout.contentH) + 1.2;
+
+  const mapY = barY + barH + 2.2;
+  const mapH = Math.max(80, heightMm - pad - footerH - rulesH - legH - 4.4 - mapY);
   const mapBox: PosterClipRect = { x: pad, y: mapY, w: innerW, h: mapH };
+
+  const a4Caption = activePin ? `Orientare: ${rotationDeg}°` : null;
   elements.push(
-    {
-      type: 'rect',
-      x: mapBox.x,
-      y: mapBox.y,
-      w: mapBox.w,
-      h: mapBox.h,
-      rx: 1.5,
-      fill: '#ffffff',
+    ...drawFramedSchematic(plan, mapBox, activePin, rotationDeg, a4Caption, {
       stroke: '#374151',
       strokeWidth: 0.55,
-    },
-    buildFloorSchematicElements(plan, mapBox, activePin, rotationDeg)
+      rx: 1.5,
+      captionStripH: 7.5,
+      captionFontSize: 2.35,
+    })
   );
 
-  const legY = mapY + mapH + 2.5;
-  const legCols = 3;
-  const legRows = Math.max(1, Math.min(4, Math.ceil(legend.length / legCols)));
-  const legH = 7.5 + legRows * 5.6;
+  const legY = mapY + mapH + 2.2;
   elements.push(
     {
       type: 'rect',
@@ -1939,9 +2170,9 @@ function buildRomanian3ColElements(
     {
       type: 'text',
       x: pad + 2.5,
-      y: legY + 4.5,
+      y: legY + 4.4,
       text: bilingual ? 'LEGENDĂ / LEGEND' : 'LEGENDĂ',
-      fontSizeMm: 2.7,
+      fontSizeMm: 2.65,
       fontWeight: 'bold',
       fill: '#111827',
     }
@@ -1950,88 +2181,68 @@ function buildRomanian3ColElements(
     elements.push({
       type: 'text',
       x: pad + innerW - 2.5,
-      y: legY + 4.5,
+      y: legY + 4.4,
       text: truncateText(
-        `Punct de adunare: ${plan.meta.assemblyPoint.trim()}`,
-        innerW - 46,
-        2.4,
+        `${bilingual ? 'Punct adunare / Assembly' : 'Punct de adunare'}: ${plan.meta.assemblyPoint.trim()}`,
+        innerW - 44,
+        2.3,
         true
       ),
-      fontSizeMm: 2.4,
+      fontSizeMm: 2.3,
       fontWeight: 'bold',
       fill: ISO_COLORS.green,
       anchor: 'end',
     });
   }
-  const legCellW = (innerW - 5) / legCols;
-  legend.slice(0, legCols * legRows).forEach((entry, idx) => {
-    const col = idx % legCols;
-    const row = Math.floor(idx / legCols);
-    const cx = pad + 2.5 + col * legCellW;
-    const cy = legY + 6.5 + row * 5.4;
-    elements.push(placedIconGroup(entry.primitives, cx, cy, 4.4), {
-      type: 'text',
-      x: cx + 5.5,
-      y: cy + 3.2,
-      text: truncateText(entry.labelRo, legCellW - 6.5, 2.35, true),
-      fontSizeMm: 2.35,
-      fontWeight: 'bold',
-      fill: '#1f2937',
-    });
-  });
+  elements.push(
+    ...drawLegendGrid(legend, pad + 2.5, legY + 6.4, innerW - 5, legendLayout, bilingual, true)
+  );
 
-  const rulesY = legY + legH + 2.5;
-  const footerH = approvalLine || colophonText ? 7.5 : 0;
-  const rulesH = heightMm - pad - footerH - rulesY;
-  const colGap = 3.5;
+  const rulesY = legY + legH + 2.2;
+  const colGap = 3.2;
   const halfW = (innerW - colGap) / 2;
-  const hdrH = 6.2;
-  const compactFirePills = [...preventionPills.slice(0, 2), ...fireActionPills.slice(0, 3)];
-  const compactEvacEqPills = [...evacuationPills.slice(0, 3), ...earthquakePills.slice(0, 2)];
-  const pGap = 1.6;
-  const pH = Math.max(8, (rulesH - hdrH - pGap * 5) / 5);
 
   elements.push(
     ...drawSectionHeader(
       pad,
       rulesY,
       halfW,
-      hdrH,
+      rulesHdrH,
       ISO_COLORS.red,
       'PREVENIRE ȘI ÎN CAZ DE INCENDIU',
-      null
+      bilingual ? 'FIRE PREVENTION & ACTION' : null
     ),
     ...drawSectionHeader(
       pad + halfW + colGap,
       rulesY,
       halfW,
-      hdrH,
+      rulesHdrH,
       ISO_COLORS.green,
       'EVACUARE ȘI CUTREMUR',
-      null
+      bilingual ? 'EVACUATION & EARTHQUAKE' : null
     )
   );
 
   compactFirePills.forEach((pill, i) => {
     elements.push(
-      ...drawRulePill(pad, rulesY + hdrH + pGap + i * (pH + pGap), halfW, pH, pill, false)
+      ...drawRulePill(pad, rulesY + rulesHdrH + pGap + i * (pH + pGap), halfW, pH, pill, bilingual)
     );
   });
   compactEvacEqPills.forEach((pill, i) => {
     elements.push(
       ...drawRulePill(
         pad + halfW + colGap,
-        rulesY + hdrH + pGap + i * (pH + pGap),
+        rulesY + rulesHdrH + pGap + i * (pH + pGap),
         halfW,
         pH,
         pill,
-        false
+        bilingual
       )
     );
   });
 
   if (footerH > 0) {
-    const fY = heightMm - pad - footerH + 1.5;
+    const fY = heightMm - pad - footerH + 1.4;
     elements.push({
       type: 'line',
       x1: pad,
@@ -2045,9 +2256,9 @@ function buildRomanian3ColElements(
       elements.push({
         type: 'text',
         x: pad,
-        y: fY + 4.3,
-        text: truncateText(approvalLine, colophonText ? innerW - 42 : innerW, 2.4, false),
-        fontSizeMm: 2.4,
+        y: fY + 4.1,
+        text: truncateText(approvalLine, colophonText ? innerW - 42 : innerW, 2.35, false),
+        fontSizeMm: 2.35,
         fill: '#374151',
       });
     }
@@ -2055,9 +2266,9 @@ function buildRomanian3ColElements(
       elements.push({
         type: 'text',
         x: widthMm - pad,
-        y: fY + 4.3,
+        y: fY + 4.1,
         text: colophonText,
-        fontSizeMm: 2.35,
+        fontSizeMm: 2.3,
         fill: '#6b7280',
         anchor: 'end',
       });
@@ -2065,6 +2276,80 @@ function buildRomanian3ColElements(
   }
 
   return elements;
+}
+
+function drawIsoInstructions(
+  instructions: readonly { ro: string; en: string }[],
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  bilingual: boolean,
+  baseFontRo: number
+): PosterElement[] {
+  const out: PosterElement[] = [];
+  const candidates = [baseFontRo, baseFontRo * 0.88, baseFontRo * 0.78, 1.75];
+
+  let chosenRo = candidates[candidates.length - 1]!;
+  let chosenEn = chosenRo * 0.84;
+  let chosenLines: { ro: string[]; en: string[] }[] = [];
+
+  for (const roSize of candidates) {
+    const enSize = roSize * 0.84;
+    const roLineH = roSize * 1.24;
+    const enLineH = enSize * 1.2;
+    const itemGap = bilingual ? roSize * 0.42 : roSize * 0.5;
+    let totalH = 0;
+    const built = instructions.map((item, idx) => {
+      const num = `${idx + 1}. `;
+      const roWrapped = wrapTextLines(`${num}${item.ro}`, w, roSize, false, 3);
+      const enWrapped = bilingual ? wrapTextLines(item.en, w - 2.5, enSize, false, 2) : [];
+      totalH += roWrapped.length * roLineH + enWrapped.length * enLineH + itemGap;
+      return { ro: roWrapped, en: enWrapped };
+    });
+    chosenRo = roSize;
+    chosenEn = enSize;
+    chosenLines = built;
+    if (totalH <= h) break;
+  }
+
+  const roLineH = chosenRo * 1.24;
+  const enLineH = chosenEn * 1.2;
+  const itemGap = bilingual ? chosenRo * 0.42 : chosenRo * 0.5;
+  let ty = y + chosenRo * 0.9;
+  const maxY = y + h;
+
+  for (const item of chosenLines) {
+    for (const wl of item.ro) {
+      if (ty > maxY) break;
+      out.push({
+        type: 'text',
+        x,
+        y: ty,
+        text: wl,
+        fontSizeMm: chosenRo,
+        fontWeight: bilingual ? 'bold' : 'normal',
+        fill: '#1f2937',
+      });
+      ty += roLineH;
+    }
+    for (const wl of item.en) {
+      if (ty > maxY) break;
+      out.push({
+        type: 'text',
+        x: x + 2.5,
+        y: ty,
+        text: wl,
+        fontSizeMm: chosenEn,
+        fontWeight: 'normal',
+        fill: '#4b5563',
+      });
+      ty += enLineH;
+    }
+    ty += itemGap;
+  }
+
+  return out;
 }
 
 function buildIso23601Elements(
@@ -2151,13 +2436,37 @@ function buildIso23601Elements(
   const bodyBottom = heightMm - pad - footerH - 3;
   const bodyH = bodyBottom - bodyTop;
 
-  const instructionsRo = [
-    '1. Păstrați-vă calmul și alertați imediat persoanele din jur.',
-    '2. Acționați butonul manual de alarmare și sunați la 112.',
-    '3. Părăsiți clădirea pe traseele marcate cu verde spre cea mai apropiată ieșire.',
-    '4. Nu folosiți liftul și nu vă întoarceți după bunuri personale.',
-    '5. În caz de fum dens, deplasați-vă aplecat, aproape de pardoseală.',
-    `6. Mergeți la punctul de adunare: ${plan.meta.assemblyPoint.trim() || 'zona exterioară desemnată'}.`,
+  const assemblyRo = plan.meta.assemblyPoint.trim() || 'zona exterioară desemnată';
+  const assemblyEn = plan.meta.assemblyPoint.trim() || 'designated outdoor assembly point';
+  const instructions: { ro: string; en: string }[] = [
+    {
+      ro: 'Păstrați-vă calmul și alertați imediat persoanele din jur.',
+      en: 'Stay calm and alert people nearby immediately.',
+    },
+    {
+      ro: 'Acționați butonul manual de alarmare și sunați la 112.',
+      en: 'Activate the manual call point and call 112.',
+    },
+    {
+      ro: 'Părăsiți clădirea pe traseele marcate cu verde spre cea mai apropiată ieșire.',
+      en: 'Leave the building via the green routes to the nearest exit.',
+    },
+    ...(showNoLift
+      ? [
+          {
+            ro: 'Nu folosiți liftul și nu vă întoarceți după bunuri personale.',
+            en: 'Do not use the lift and do not return for personal belongings.',
+          },
+        ]
+      : []),
+    {
+      ro: 'În caz de fum dens, deplasați-vă aplecat, aproape de pardoseală.',
+      en: 'In dense smoke, stay low near the floor.',
+    },
+    {
+      ro: `Mergeți la punctul de adunare: ${assemblyRo}.`,
+      en: `Proceed to the assembly point: ${assemblyEn}.`,
+    },
   ];
 
   if (plan.meta.paperFormat === 'A3') {
@@ -2171,51 +2480,26 @@ function buildIso23601Elements(
     };
     const sideX = mapBox.x + mapBox.w + gap;
 
+    const mapCaption = activePin ? `Afișaj: ${activePin.label} · Orientare ${rotationDeg}°` : null;
     elements.push(
-      {
-        type: 'rect',
-        x: mapBox.x,
-        y: mapBox.y,
-        w: mapBox.w,
-        h: mapBox.h,
-        rx: 1.5,
-        fill: '#ffffff',
+      ...drawFramedSchematic(plan, mapBox, activePin, rotationDeg, mapCaption, {
         stroke: '#1f2937',
         strokeWidth: 0.7,
-      },
-      buildFloorSchematicElements(plan, mapBox, activePin, rotationDeg)
+        rx: 1.5,
+        captionStripH: 9,
+        captionFontSize: 2.75,
+      })
     );
 
-    if (activePin) {
-      const cap = `Afișaj: ${activePin.label} · Orientare ${rotationDeg}°`;
-      const capW = Math.min(mapBox.w - 8, estimateTextWidthMm(cap, 2.8, true) + 6);
-      elements.push(
-        {
-          type: 'rect',
-          x: mapBox.x + 3,
-          y: mapBox.y + mapBox.h - 8.5,
-          w: capW,
-          h: 6,
-          rx: 1.2,
-          fill: '#ffffff',
-          fillOpacity: 0.94,
-          stroke: '#cbd5e1',
-          strokeWidth: 0.35,
-        },
-        {
-          type: 'text',
-          x: mapBox.x + 6,
-          y: mapBox.y + mapBox.h - 4.4,
-          text: cap,
-          fontSizeMm: 2.8,
-          fontWeight: 'bold',
-          fill: ISO_COLORS.blue,
-        }
-      );
-    }
-
     const noLiftH = showNoLift ? 18 : 0;
-    const legendBlockH = Math.min(118, Math.max(54, 12 + legend.length * 7.2));
+    const legendLayout = computeLegendGridLayout(legend.length, sideW - 5, 108, {
+      minCols: legend.length <= 8 ? 1 : 2,
+      maxCols: 3,
+      bilingual,
+      idealRowH: bilingual ? 6.6 : 6.0,
+      minComfortableRowH: bilingual ? 4.8 : 4.4,
+    });
+    const legendBlockH = Math.max(36, 10 + legendLayout.contentH + 2);
     const instrY = bodyTop + legendBlockH + 4;
     const instrH = bodyBottom - instrY - (showNoLift ? noLiftH + 4 : 0);
 
@@ -2239,20 +2523,17 @@ function buildIso23601Elements(
         ISO_COLORS.green,
         bilingual ? 'LEGENDĂ / LEGEND' : 'LEGENDĂ',
         null
+      ),
+      ...drawLegendGrid(
+        legend,
+        sideX + 2.5,
+        bodyTop + 9.5,
+        sideW - 5,
+        legendLayout,
+        bilingual,
+        false
       )
     );
-    legend.forEach((entry, idx) => {
-      const ry = bodyTop + 10.5 + idx * 6.8;
-      if (ry + 5.5 > bodyTop + legendBlockH - 2) return;
-      elements.push(placedIconGroup(entry.primitives, sideX + 3, ry, 5.4), {
-        type: 'text',
-        x: sideX + 10.5,
-        y: ry + 3.8,
-        text: truncateText(entry.labelRo, sideW - 13, 2.85, false),
-        fontSizeMm: 2.85,
-        fill: '#111827',
-      });
-    });
 
     elements.push(
       {
@@ -2274,25 +2555,17 @@ function buildIso23601Elements(
         '#1f2937',
         bilingual ? 'ÎN CAZ DE INCENDIU / IN CASE OF FIRE' : 'ÎN CAZ DE INCENDIU',
         null
+      ),
+      ...drawIsoInstructions(
+        instructions,
+        sideX + 3.5,
+        instrY + 10.2,
+        sideW - 7,
+        instrH - 12.2,
+        bilingual,
+        2.75
       )
     );
-    let ty = instrY + 12.5;
-    for (const line of instructionsRo) {
-      const wrapped = wrapTextLines(line, sideW - 7, 2.85, false, 2);
-      for (const wl of wrapped) {
-        if (ty > instrY + instrH - 3) break;
-        elements.push({
-          type: 'text',
-          x: sideX + 3.5,
-          y: ty,
-          text: wl,
-          fontSizeMm: 2.85,
-          fill: '#1f2937',
-        });
-        ty += 3.9;
-      }
-      ty += 1.4;
-    }
 
     if (showNoLift) {
       const nlY = bodyBottom - noLiftH;
@@ -2331,33 +2604,36 @@ function buildIso23601Elements(
       );
     }
   } else {
-    const bottomH = showNoLift ? 92 : 76;
+    const halfW = (innerW - 4) / 2;
+    const legendLayout = computeLegendGridLayout(legend.length, halfW - 4, 88, {
+      minCols: legend.length <= 6 ? 1 : 2,
+      maxCols: 3,
+      bilingual,
+      idealRowH: bilingual ? 6.0 : 5.4,
+      minComfortableRowH: bilingual ? 4.5 : 4.0,
+    });
+    const panelsH = Math.min(104, Math.max(bilingual ? 84 : 72, 9.5 + legendLayout.contentH + 2));
+    const noLiftH = showNoLift ? 14 : 0;
+    const bottomH = panelsH + (showNoLift ? noLiftH + 3 : 0);
     const mapBox: PosterClipRect = {
       x: pad,
       y: bodyTop,
       w: innerW,
       h: bodyH - bottomH - 4,
     };
+
+    const a4Caption = activePin ? `Afișaj: ${activePin.label} · Orientare ${rotationDeg}°` : null;
     elements.push(
-      {
-        type: 'rect',
-        x: mapBox.x,
-        y: mapBox.y,
-        w: mapBox.w,
-        h: mapBox.h,
-        rx: 1.5,
-        fill: '#ffffff',
+      ...drawFramedSchematic(plan, mapBox, activePin, rotationDeg, a4Caption, {
         stroke: '#1f2937',
         strokeWidth: 0.7,
-      },
-      buildFloorSchematicElements(plan, mapBox, activePin, rotationDeg)
+        rx: 1.5,
+        captionStripH: 8,
+        captionFontSize: 2.4,
+      })
     );
 
     const panelsY = mapBox.y + mapBox.h + 4;
-    const noLiftH = showNoLift ? 14 : 0;
-    const panelsH = bottomH - (showNoLift ? noLiftH + 3 : 0);
-    const halfW = (innerW - 4) / 2;
-
     elements.push(
       {
         type: 'rect',
@@ -2370,7 +2646,16 @@ function buildIso23601Elements(
         stroke: '#cbd5e1',
         strokeWidth: 0.45,
       },
-      ...drawSectionHeader(pad, panelsY, halfW, 7, ISO_COLORS.green, 'LEGENDĂ', null),
+      ...drawSectionHeader(
+        pad,
+        panelsY,
+        halfW,
+        7,
+        ISO_COLORS.green,
+        bilingual ? 'LEGENDĂ / LEGEND' : 'LEGENDĂ',
+        null
+      ),
+      ...drawLegendGrid(legend, pad + 2, panelsY + 8.5, halfW - 4, legendLayout, bilingual, false),
       {
         type: 'rect',
         x: pad + halfW + 4,
@@ -2388,41 +2673,19 @@ function buildIso23601Elements(
         halfW,
         7,
         '#1f2937',
-        'ÎN CAZ DE INCENDIU',
+        bilingual ? 'ÎN CAZ DE INCENDIU / IN CASE OF FIRE' : 'ÎN CAZ DE INCENDIU',
         null
+      ),
+      ...drawIsoInstructions(
+        instructions,
+        pad + halfW + 7,
+        panelsY + 9.2,
+        halfW - 6,
+        panelsH - 11.2,
+        bilingual,
+        2.45
       )
     );
-
-    legend.forEach((entry, idx) => {
-      const ry = panelsY + 9 + idx * 6.0;
-      if (ry + 5 > panelsY + panelsH - 2) return;
-      elements.push(placedIconGroup(entry.primitives, pad + 2.5, ry, 4.8), {
-        type: 'text',
-        x: pad + 8.8,
-        y: ry + 3.5,
-        text: truncateText(entry.labelRo, halfW - 11, 2.55, false),
-        fontSizeMm: 2.55,
-        fill: '#111827',
-      });
-    });
-
-    let ty = panelsY + 11.2;
-    for (const line of instructionsRo) {
-      const wrapped = wrapTextLines(line, halfW - 6, 2.55, false, 2);
-      for (const wl of wrapped) {
-        if (ty > panelsY + panelsH - 2) break;
-        elements.push({
-          type: 'text',
-          x: pad + halfW + 7,
-          y: ty,
-          text: wl,
-          fontSizeMm: 2.55,
-          fill: '#1f2937',
-        });
-        ty += 3.5;
-      }
-      ty += 1.2;
-    }
 
     if (showNoLift) {
       const nlY = bodyBottom - noLiftH;
@@ -2523,7 +2786,7 @@ function buildPvcInsertElements(
   ];
   const pad = 7;
   const innerW = widthMm - pad * 2;
-  const legend = computeAutoLegend(plan);
+  const bilingual = plan.meta.bilingual;
   const approvalLine = buildApprovalLine(plan);
   const workplaceLine = buildWorkplaceLine(plan);
 
@@ -2573,8 +2836,8 @@ function buildPvcInsertElements(
       type: 'text',
       x: pad + innerW - 4,
       y: pad + 6.8,
-      text: 'PUNCT DE ADUNARE:',
-      fontSizeMm: 2.5,
+      text: bilingual ? 'PUNCT DE ADUNARE / ASSEMBLY POINT:' : 'PUNCT DE ADUNARE:',
+      fontSizeMm: 2.4,
       fontWeight: 'bold',
       fill: ISO_COLORS.green,
       anchor: 'end',
@@ -2591,77 +2854,31 @@ function buildPvcInsertElements(
     }
   );
 
-  const legCols = plan.meta.paperFormat === 'A3' ? 5 : 3;
-  const legRows = Math.max(1, Math.min(3, Math.ceil(legend.length / legCols)));
   const hasFooter = Boolean(approvalLine || colophonText);
-  const bottomH = 7.5 + legRows * 5.6 + (hasFooter ? 6 : 1);
+  const footerH = hasFooter ? 7 : 0;
 
   const mapY = pad + headerH + 3;
-  const mapH = heightMm - pad - bottomH - 3 - mapY;
+  const mapH = heightMm - pad - footerH - (hasFooter ? 2 : 0) - mapY;
   const mapBox: PosterClipRect = { x: pad, y: mapY, w: innerW, h: mapH };
 
+  const captionText = activePin ? `Afișaj: ${activePin.label} · Orientare ${rotationDeg}°` : null;
   elements.push(
-    {
-      type: 'rect',
-      x: mapBox.x,
-      y: mapBox.y,
-      w: mapBox.w,
-      h: mapBox.h,
-      rx: 1.5,
-      fill: '#ffffff',
+    ...drawFramedSchematic(plan, mapBox, activePin, rotationDeg, captionText, {
       stroke: '#1f2937',
       strokeWidth: 0.65,
-    },
-    buildFloorSchematicElements(plan, mapBox, activePin, rotationDeg)
-  );
-
-  const legY = mapY + mapH + 3;
-  elements.push(
-    {
-      type: 'rect',
-      x: pad,
-      y: legY,
-      w: innerW,
-      h: bottomH,
       rx: 1.5,
-      fill: '#ffffff',
-      stroke: '#cbd5e1',
-      strokeWidth: 0.4,
-    },
-    {
-      type: 'text',
-      x: pad + 3,
-      y: legY + 4.8,
-      text: 'LEGENDĂ',
-      fontSizeMm: 2.8,
-      fontWeight: 'bold',
-      fill: '#111827',
-    }
+      captionStripH: 8,
+      captionFontSize: 2.5,
+    })
   );
-
-  const cellW = (innerW - 6) / legCols;
-  legend.slice(0, legCols * legRows).forEach((entry, idx) => {
-    const col = idx % legCols;
-    const row = Math.floor(idx / legCols);
-    const cx = pad + 3 + col * cellW;
-    const cy = legY + 6.8 + row * 5.5;
-    elements.push(placedIconGroup(entry.primitives, cx, cy, 4.6), {
-      type: 'text',
-      x: cx + 6,
-      y: cy + 3.4,
-      text: truncateText(entry.labelRo, cellW - 7.5, 2.5, false),
-      fontSizeMm: 2.5,
-      fill: '#1f2937',
-    });
-  });
 
   if (hasFooter) {
-    const fY = legY + bottomH - 5.4;
+    const fY = heightMm - pad - footerH + 1.5;
     elements.push({
       type: 'line',
-      x1: pad + 3,
+      x1: pad,
       y1: fY,
-      x2: pad + innerW - 3,
+      x2: pad + innerW,
       y2: fY,
       stroke: '#e2e8f0',
       strokeWidth: 0.3,
@@ -2669,9 +2886,9 @@ function buildPvcInsertElements(
     if (approvalLine) {
       elements.push({
         type: 'text',
-        x: pad + 3,
-        y: fY + 3.8,
-        text: truncateText(approvalLine, colophonText ? innerW - 46 : innerW - 6, 2.45, false),
+        x: pad,
+        y: fY + 4.0,
+        text: truncateText(approvalLine, colophonText ? innerW - 46 : innerW, 2.45, false),
         fontSizeMm: 2.45,
         fill: '#475569',
       });
@@ -2679,8 +2896,8 @@ function buildPvcInsertElements(
     if (colophonText) {
       elements.push({
         type: 'text',
-        x: pad + innerW - 3,
-        y: fY + 3.8,
+        x: pad + innerW,
+        y: fY + 4.0,
         text: colophonText,
         fontSizeMm: 2.4,
         fill: '#6b7280',

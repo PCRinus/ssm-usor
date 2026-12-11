@@ -1,3 +1,4 @@
+import { fireEquipmentKinds, fireInstallationKinds } from '@ssm-usor/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { evacuationSymbolKinds } from './schema';
@@ -7,6 +8,7 @@ import {
   fireEquipmentKindValues,
   fireInstallationKindValues,
   installationKindToSymbolKind,
+  installationKindToSymbolKinds,
   isBuildingWideInstallationKind,
   matchesSearchQuery,
   PALETTE_CATEGORY_LABELS,
@@ -26,27 +28,29 @@ describe('ISO 7010 & Romanian technical symbol catalogue', () => {
     }
   });
 
-  it('maps all 5 fire_equipment kinds and all 9 fire_installations kinds 1-to-1', () => {
-    expect(fireEquipmentKindValues).toEqual([
-      'extinguisher',
-      'sand_box',
-      'fire_post',
-      'fire_blanket',
-      'other',
-    ]);
-    expect(fireInstallationKindValues).toEqual([
-      'detection_alarm',
-      'interior_hydrants',
-      'exterior_hydrants',
-      'sprinklers',
-      'smoke_exhaust',
-      'emergency_lighting',
-      'lightning_protection',
-      'gas_detection',
-      'other',
-    ]);
+  it('uses accurate ISO 7010 codes for radioactive (W003) and evacuation chair (E060)', () => {
+    expect(SYMBOL_BY_KIND.radioactive.isoCode).toBe('W003');
+    expect(
+      matchesSearchQuery('W003', [
+        SYMBOL_BY_KIND.radioactive.isoCode,
+        ...SYMBOL_BY_KIND.radioactive.searchTerms,
+      ])
+    ).toBe(true);
 
-    for (const eq of fireEquipmentKindValues) {
+    expect(SYMBOL_BY_KIND.evacuation_chair.isoCode).toBe('E060');
+    expect(
+      matchesSearchQuery('E060', [
+        SYMBOL_BY_KIND.evacuation_chair.isoCode,
+        ...SYMBOL_BY_KIND.evacuation_chair.searchTerms,
+      ])
+    ).toBe(true);
+  });
+
+  it('maps every contract fire_equipment and fire_installations kind 1-to-1 without drift', () => {
+    expect(fireEquipmentKindValues).toEqual(fireEquipmentKinds);
+    expect(fireInstallationKindValues).toEqual(fireInstallationKinds);
+
+    for (const eq of fireEquipmentKinds) {
       const mapped = equipmentKindToSymbolKind(eq);
       expect(SYMBOL_BY_KIND[mapped]).toBeDefined();
     }
@@ -54,11 +58,15 @@ describe('ISO 7010 & Romanian technical symbol catalogue', () => {
       'extinguisher_wheeled'
     );
 
-    for (const inst of fireInstallationKindValues) {
+    for (const inst of fireInstallationKinds) {
       const mapped = installationKindToSymbolKind(inst);
       expect(SYMBOL_BY_KIND[mapped]).toBeDefined();
     }
     expect(installationKindToSymbolKind('detection_alarm')).toBe('alarm_panel');
+    expect(installationKindToSymbolKinds('detection_alarm')).toEqual([
+      'alarm_panel',
+      'alarm_button',
+    ]);
     expect(installationKindToSymbolKind('interior_hydrants')).toBe('hydrant_interior');
   });
 

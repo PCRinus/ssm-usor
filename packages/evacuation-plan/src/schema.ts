@@ -3,6 +3,14 @@ import { z } from 'zod';
 export const CANVAS_GRID = 20;
 export const CANVAS_WIDTH = 860;
 export const CANVAS_HEIGHT = 560;
+export const MAX_OCCUPANCY = 100_000;
+const COORD_MIN = -10_000;
+const COORD_MAX = 10_000;
+const DIMENSION_MIN = 1;
+const DIMENSION_MAX = 10_000;
+
+const coordSchema = z.number().finite().min(COORD_MIN).max(COORD_MAX);
+const dimensionSchema = z.number().finite().min(DIMENSION_MIN).max(DIMENSION_MAX);
 
 export const evacuationPaperFormats = ['A3', 'A4'] as const;
 export const evacuationPaperFormatSchema = z.enum(evacuationPaperFormats);
@@ -111,8 +119,8 @@ export const evacuationSymbolKindSchema = z.enum(evacuationSymbolKinds);
 export type EvacuationSymbolKind = z.infer<typeof evacuationSymbolKindSchema>;
 
 export const evacuationPointSchema = z.object({
-  x: z.number().finite(),
-  y: z.number().finite(),
+  x: coordSchema,
+  y: coordSchema,
 });
 export type EvacuationPoint = z.infer<typeof evacuationPointSchema>;
 
@@ -122,7 +130,7 @@ export const evacuationPlanMetaSchema = z.object({
   workplaceAddress: z.string().default(''),
   levelTitle: z.string().default(''),
   assemblyPoint: z.string().default(''),
-  maxOccupancy: z.number().int().min(1).max(100000).nullable().default(null),
+  maxOccupancy: z.number().int().min(1).max(MAX_OCCUPANCY).nullable().default(null),
   draftedBy: z.string().default(''),
   approvedBy: z.string().default(''),
   date: z.string().default(''),
@@ -136,10 +144,10 @@ export type EvacuationPlanMeta = z.infer<typeof evacuationPlanMetaSchema>;
 
 export const evacuationRoomSchema = z.object({
   id: z.string().min(1),
-  x: z.number().finite(),
-  y: z.number().finite(),
-  w: z.number().finite().positive(),
-  h: z.number().finite().positive(),
+  x: coordSchema,
+  y: coordSchema,
+  w: dimensionSchema,
+  h: dimensionSchema,
   label: z.string(),
   kind: evacuationRoomKindSchema,
 });
@@ -147,29 +155,29 @@ export type EvacuationRoom = z.infer<typeof evacuationRoomSchema>;
 
 export const evacuationWallSchema = z.object({
   id: z.string().min(1),
-  x1: z.number().finite(),
-  y1: z.number().finite(),
-  x2: z.number().finite(),
-  y2: z.number().finite(),
+  x1: coordSchema,
+  y1: coordSchema,
+  x2: coordSchema,
+  y2: coordSchema,
   thickness: z.number().finite().positive().max(24).optional(),
 });
 export type EvacuationWall = z.infer<typeof evacuationWallSchema>;
 
 export const evacuationPillarSchema = z.object({
   id: z.string().min(1),
-  x: z.number().finite(),
-  y: z.number().finite(),
-  w: z.number().finite().positive(),
-  h: z.number().finite().positive(),
+  x: coordSchema,
+  y: coordSchema,
+  w: dimensionSchema,
+  h: dimensionSchema,
 });
 export type EvacuationPillar = z.infer<typeof evacuationPillarSchema>;
 
 export const evacuationRampSchema = z.object({
   id: z.string().min(1),
-  x: z.number().finite(),
-  y: z.number().finite(),
-  w: z.number().finite().positive(),
-  h: z.number().finite().positive(),
+  x: coordSchema,
+  y: coordSchema,
+  w: dimensionSchema,
+  h: dimensionSchema,
   direction: evacuationDirectionSchema,
   label: z.string().optional(),
 });
@@ -177,8 +185,8 @@ export type EvacuationRamp = z.infer<typeof evacuationRampSchema>;
 
 export const evacuationLabelSchema = z.object({
   id: z.string().min(1),
-  x: z.number().finite(),
-  y: z.number().finite(),
+  x: coordSchema,
+  y: coordSchema,
   text: z.string(),
   size: evacuationLabelSizeSchema.optional(),
   kind: evacuationLabelKindSchema.optional(),
@@ -188,10 +196,10 @@ export type EvacuationLabel = z.infer<typeof evacuationLabelSchema>;
 
 export const evacuationOpeningSchema = z.object({
   id: z.string().min(1),
-  x: z.number().finite(),
-  y: z.number().finite(),
+  x: coordSchema,
+  y: coordSchema,
   orientation: z.enum(['h', 'v']),
-  width: z.number().finite().positive(),
+  width: dimensionSchema,
   kind: evacuationOpeningKindSchema,
   isExit: z.boolean(),
   flipSwing: z.boolean().optional(),
@@ -207,8 +215,8 @@ export type EvacuationRoute = z.infer<typeof evacuationRouteSchema>;
 
 export const evacuationSymbolSchema = z.object({
   id: z.string().min(1),
-  x: z.number().finite(),
-  y: z.number().finite(),
+  x: coordSchema,
+  y: coordSchema,
   kind: evacuationSymbolKindSchema,
   label: z.string().optional(),
   linkedInventoryId: z.string().min(1).optional(),
@@ -218,8 +226,8 @@ export type EvacuationSymbol = z.infer<typeof evacuationSymbolSchema>;
 
 export const evacuationPostingPointSchema = z.object({
   id: z.string().min(1),
-  x: z.number().finite(),
-  y: z.number().finite(),
+  x: coordSchema,
+  y: coordSchema,
   label: z.string(),
   facing: evacuationDirectionSchema,
 });

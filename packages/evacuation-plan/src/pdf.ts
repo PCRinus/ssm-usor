@@ -38,17 +38,31 @@ export interface ExportPdfOptions extends BuildPosterOptions {
 
 let cachedFontsPromise: Promise<PdfFontBytes> | null = null;
 
+interface NodeFsPromisesLike {
+  readFile(path: string): Promise<ArrayBufferView | ArrayBuffer>;
+}
+
+interface NodeUrlLike {
+  fileURLToPath(url: string): string;
+}
+
 async function createNodeFileFetcher(): Promise<typeof fetch> {
   const fsModuleName = 'node:' + 'fs/promises';
   const urlModuleName = 'node:' + 'url';
-  const fs = (await import(/* @vite-ignore */ fsModuleName)) as typeof import('node:fs/promises');
-  const url = (await import(/* @vite-ignore */ urlModuleName)) as typeof import('node:url');
+  const fs = (await import(/* @vite-ignore */ fsModuleName)) as unknown as NodeFsPromisesLike;
+  const url = (await import(/* @vite-ignore */ urlModuleName)) as unknown as NodeUrlLike;
 
   const nodeFetch = async (input: string | URL | Request): Promise<Response> => {
     const target =
       typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-    const bytes = await fs.readFile(url.fileURLToPath(target));
-    return new Response(new Uint8Array(bytes), { status: 200 });
+    const data = await fs.readFile(url.fileURLToPath(target));
+    const view =
+      data instanceof ArrayBuffer
+        ? new Uint8Array(data)
+        : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+    const bytes = new Uint8Array(view.byteLength);
+    bytes.set(view);
+    return new Response(bytes, { status: 200 });
   };
   return nodeFetch as typeof fetch;
 }

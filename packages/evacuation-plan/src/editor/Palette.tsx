@@ -1,7 +1,11 @@
 import { ChevronDown, Search, Upload, X } from 'lucide-react';
 import { type ChangeEvent, type DragEvent, useState } from 'react';
 
-import { type SyncedFireSafetyItem, syncedItemToSymbolKind } from '../checks';
+import {
+  isSyncedInventoryItemSatisfied,
+  type SyncedFireSafetyItem,
+  syncedItemToSymbolKind,
+} from '../checks';
 import type { EvacuationPlanScene, EvacuationRoomKind } from '../schema';
 import {
   matchesSearchQuery,
@@ -410,10 +414,6 @@ export function Palette({
   const firstAidSymbols = symbolsByCategory('first_aid_evacuation');
   const utilitySymbols = symbolsByCategory('utilities_hazards');
 
-  const placedInventoryIds = new Set(
-    plan.symbols.map((s) => s.linkedInventoryId).filter((id): id is string => Boolean(id))
-  );
-
   const isSearching = search.trim().length > 0;
 
   return (
@@ -624,7 +624,7 @@ export function Palette({
       )}
 
       {firstAidSymbols.length > 0 && (
-        <details className="evp-palette-group" open={isSearching || true}>
+        <details className="evp-palette-group" open>
           <summary>
             <span>{PALETTE_CATEGORY_LABELS.first_aid_evacuation}</span>
             <ChevronDown size={13} aria-hidden="true" />
@@ -680,11 +680,12 @@ export function Palette({
           <div className="evp-section-title">
             <span>Mijloace de apărare (punct de lucru)</span>
             <span style={{ color: 'var(--evp-forest)' }}>
-              {inventory.filter((i) => placedInventoryIds.has(i.id)).length}/{inventory.length}
+              {inventory.filter((i) => isSyncedInventoryItemSatisfied(i, plan.symbols)).length}/
+              {inventory.length}
             </span>
           </div>
           {inventory.map((item) => {
-            const placed = placedInventoryIds.has(item.id);
+            const placed = isSyncedInventoryItemSatisfied(item, plan.symbols);
             const active = tool.kind === 'inventory_symbol' && tool.item.id === item.id;
             const symKind = syncedItemToSymbolKind(item);
             return (

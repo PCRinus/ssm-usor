@@ -1,9 +1,10 @@
-import type { EvacuationPlanScene, EvacuationSymbolKind } from './schema';
+import type { EvacuationPlanScene, EvacuationSymbol, EvacuationSymbolKind } from './schema';
 import {
   equipmentKindToSymbolKind,
   type FireEquipmentKindLike,
   type FireInstallationKindLike,
   installationKindToSymbolKind,
+  installationKindToSymbolKinds,
   isBuildingWideInstallationKind,
   LEGEND_NON_SYMBOL_PRIMITIVES,
   SYMBOL_BY_KIND,
@@ -27,6 +28,32 @@ export function syncedItemToSymbolKind(item: SyncedFireSafetyItem): EvacuationSy
     });
   }
   return installationKindToSymbolKind(item.kind as FireInstallationKindLike);
+}
+
+export function syncedItemAcceptedSymbolKinds(
+  item: SyncedFireSafetyItem
+): readonly EvacuationSymbolKind[] {
+  if (item.source === 'equipment') {
+    if (item.kind === 'extinguisher') {
+      return item.wheeled ? ['extinguisher_wheeled'] : ['extinguisher', 'extinguisher_wheeled'];
+    }
+    return [equipmentKindToSymbolKind(item.kind as FireEquipmentKindLike)];
+  }
+  return installationKindToSymbolKinds(item.kind as FireInstallationKindLike);
+}
+
+export function isSyncedInventoryItemSatisfied(
+  item: SyncedFireSafetyItem,
+  symbols: readonly EvacuationSymbol[]
+): boolean {
+  if (symbols.some((s) => s.linkedInventoryId === item.id)) {
+    return true;
+  }
+  if (item.source === 'installation') {
+    const acceptedKinds = installationKindToSymbolKinds(item.kind as FireInstallationKindLike);
+    return symbols.some((s) => acceptedKinds.includes(s.kind));
+  }
+  return false;
 }
 
 export function hasLiftOnPlan(plan: EvacuationPlanScene): boolean {
@@ -248,10 +275,9 @@ export function evaluateComplianceChecks(
         !isBuildingWideInstallationKind(item.kind as FireInstallationKindLike)
     );
     if (pointBasedItems.length > 0) {
-      const placedIds = new Set(
-        plan.symbols.map((s) => s.linkedInventoryId).filter((id): id is string => Boolean(id))
-      );
-      const missingCount = pointBasedItems.filter((item) => !placedIds.has(item.id)).length;
+      const missingCount = pointBasedItems.filter(
+        (item) => !isSyncedInventoryItemSatisfied(item, plan.symbols)
+      ).length;
       checks.push(
         missingCount === 0
           ? {

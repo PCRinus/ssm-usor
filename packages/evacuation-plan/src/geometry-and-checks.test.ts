@@ -129,4 +129,33 @@ describe('auto-legend and compliance checks', () => {
     const checksAllPlaced = evaluateComplianceChecks(plan, inventory);
     expect(checksAllPlaced.find((c) => c.id === 'synced_inventory')?.level).toBe('ok');
   });
+
+  it('satisfies a detection_alarm inventory item with either alarm_panel or alarm_button', () => {
+    const inventory: SyncedFireSafetyItem[] = [
+      {
+        id: 'inst-alarm',
+        source: 'installation',
+        kind: 'detection_alarm',
+        label: 'Sistem detecție incendiu',
+      },
+    ];
+
+    const empty = createStarterPlan('plan_gol');
+    expect(
+      evaluateComplianceChecks(empty, inventory).find((c) => c.id === 'synced_inventory')?.level
+    ).toBe('warn');
+
+    const withPanel = createStarterPlan('plan_gol');
+    withPanel.symbols.push({ id: 's1', x: 100, y: 100, kind: 'alarm_panel', label: 'CIA' });
+    expect(
+      evaluateComplianceChecks(withPanel, inventory).find((c) => c.id === 'synced_inventory')?.level
+    ).toBe('ok');
+
+    const withButton = createStarterPlan('plan_gol');
+    withButton.symbols.push({ id: 's2', x: 100, y: 100, kind: 'alarm_button', label: 'B1' });
+    expect(
+      evaluateComplianceChecks(withButton, inventory).find((c) => c.id === 'synced_inventory')
+        ?.level
+    ).toBe('ok');
+  });
 });

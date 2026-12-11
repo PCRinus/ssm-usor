@@ -85,13 +85,8 @@ export function computeSceneBounds(plan: EvacuationPlanScene): SceneBounds {
   }
   for (const o of plan.openings) {
     const half = o.width / 2;
-    if (o.orientation === 'h') {
-      include(o.x - half, o.y - half);
-      include(o.x + half, o.y + half);
-    } else {
-      include(o.x - half, o.y - half);
-      include(o.x + half, o.y + half);
-    }
+    include(o.x - half, o.y - half);
+    include(o.x + half, o.y + half);
   }
   for (const rt of plan.routes) {
     for (const pt of rt.points) {

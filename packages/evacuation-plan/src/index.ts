@@ -9,6 +9,8 @@ export {
   evaluateComplianceChecks,
   hasLiftOnPlan,
   isLiftProhibitionActive,
+  isSyncedInventoryItemSatisfied,
+  syncedItemAcceptedSymbolKinds,
   syncedItemToSymbolKind,
 } from './checks';
 export { EvacuationPlanEditor } from './editor/EvacuationPlanEditor';
@@ -117,6 +119,7 @@ export {
   evacuationSymbolKindSchema,
   evacuationSymbolSchema,
   evacuationWallSchema,
+  MAX_OCCUPANCY,
   parseEvacuationPlan,
 } from './schema';
 export type {
@@ -134,6 +137,7 @@ export {
   fireEquipmentKindValues,
   fireInstallationKindValues,
   installationKindToSymbolKind,
+  installationKindToSymbolKinds,
   isBuildingWideInstallationKind,
   ISO_COLORS,
   LEGEND_NON_SYMBOL_PRIMITIVES,

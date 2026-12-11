@@ -1,8 +1,11 @@
 import { AlertTriangle, Check, RotateCw, Trash2, X } from 'lucide-react';
+import { useState } from 'react';
 
 import { evaluateComplianceChecks, type SyncedFireSafetyItem } from '../checks';
 import { clamp, facingDirectionLabel, posterRotationForFacing, snapToGrid } from '../geometry';
 import {
+  CANVAS_HEIGHT,
+  CANVAS_WIDTH,
   type EvacuationDirection,
   evacuationDirections,
   type EvacuationLabelSize,
@@ -14,9 +17,87 @@ import {
   type EvacuationPosterLayout,
   type EvacuationRoomKind,
   type EvacuationSmokingRule,
+  MAX_OCCUPANCY,
 } from '../schema';
 import { OPENING_STYLES, ROOM_STYLES, SYMBOL_BY_KIND } from '../symbols';
-import type { EditorView, SelectionRef } from './types';
+import type { EditorView, PlanHistoryMode, SelectionRef } from './types';
+
+interface NumericDraftInputProps {
+  id: string;
+  value: number | null;
+  min: number;
+  max?: number;
+  step?: number;
+  placeholder?: string;
+  allowEmpty?: boolean;
+  snap?: (v: number) => number;
+  onCommit: (next: number | null) => void;
+}
+
+function NumericDraftInput({
+  id,
+  value,
+  min,
+  max,
+  step,
+  placeholder,
+  allowEmpty = false,
+  snap,
+  onCommit,
+}: NumericDraftInputProps) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const commit = (raw: string) => {
+    const trimmed = raw.trim();
+    if (trimmed === '') {
+      if (allowEmpty && value !== null) {
+        onCommit(null);
+      }
+      setDraft(null);
+      return;
+    }
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed)) {
+      setDraft(null);
+      return;
+    }
+    const snapped = snap ? snap(parsed) : parsed;
+    const clamped = clamp(snapped, min, max ?? Number.POSITIVE_INFINITY);
+    if (clamped !== value) {
+      onCommit(clamped);
+    }
+    setDraft(null);
+  };
+
+  return (
+    <input
+      id={id}
+      type="number"
+      min={min}
+      max={max}
+      step={step}
+      placeholder={placeholder}
+      className="evp-input"
+      value={draft ?? (value == null ? '' : String(value))}
+      onFocus={() => setDraft(value == null ? '' : String(value))}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        if (draft !== null) commit(draft);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (draft !== null) commit(draft);
+          e.currentTarget.blur();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          setDraft(null);
+          e.currentTarget.blur();
+        }
+      }}
+    />
+  );
+}
 
 interface InspectorProps {
   plan: EvacuationPlanScene;
@@ -28,7 +109,10 @@ interface InspectorProps {
   onSelect: (sel: SelectionRef | null) => void;
   onFocusPin: (pinId: string) => void;
   onDeleteSelected: () => void;
-  onUpdatePlan: (updater: (draft: EvacuationPlanScene) => void, recordHistory?: boolean) => void;
+  onUpdatePlan: (
+    updater: (draft: EvacuationPlanScene) => void,
+    recordHistory?: PlanHistoryMode
+  ) => void;
 }
 
 export function Inspector({
@@ -46,11 +130,14 @@ export function Inspector({
   const updateMeta = <K extends keyof EvacuationPlanMeta>(
     key: K,
     val: EvacuationPlanMeta[K],
-    recordHistory = false
+    recordHistory?: PlanHistoryMode
   ) => {
-    onUpdatePlan((draft) => {
-      draft.meta[key] = val;
-    }, recordHistory);
+    onUpdatePlan(
+      (draft) => {
+        draft.meta[key] = val;
+      },
+      recordHistory ?? `meta:${key}`
+    );
   };
 
   if (view === 'edit' && selected) {
@@ -83,7 +170,7 @@ export function Inspector({
                       onUpdatePlan((d) => {
                         const target = d.rooms.find((x) => x.id === room.id);
                         if (target) target.label = e.target.value;
-                      })
+                      }, `room:${room.id}:label`)
                     }
                   />
                 </div>
@@ -110,38 +197,40 @@ export function Inspector({
                 <div className="evp-field-row">
                   <div className="evp-field">
                     <label htmlFor="evp-room-w">Lățime (px)</label>
-                    <input
+                    <NumericDraftInput
+                      key={`${room.id}-w`}
                       id="evp-room-w"
-                      type="number"
-                      step={20}
-                      min={60}
-                      className="evp-input"
                       value={room.w}
-                      onChange={(e) =>
+                      min={60}
+                      max={CANVAS_WIDTH - 40}
+                      step={20}
+                      snap={snapToGrid}
+                      onCommit={(next) => {
+                        if (next == null) return;
                         onUpdatePlan((d) => {
                           const target = d.rooms.find((x) => x.id === room.id);
-                          if (target)
-                            target.w = Math.max(60, snapToGrid(Number(e.target.value) || 60));
-                        }, true)
-                      }
+                          if (target) target.w = next;
+                        }, true);
+                      }}
                     />
                   </div>
                   <div className="evp-field">
                     <label htmlFor="evp-room-h">Înălțime (px)</label>
-                    <input
+                    <NumericDraftInput
+                      key={`${room.id}-h`}
                       id="evp-room-h"
-                      type="number"
-                      step={20}
-                      min={60}
-                      className="evp-input"
                       value={room.h}
-                      onChange={(e) =>
+                      min={60}
+                      max={CANVAS_HEIGHT - 40}
+                      step={20}
+                      snap={snapToGrid}
+                      onCommit={(next) => {
+                        if (next == null) return;
                         onUpdatePlan((d) => {
                           const target = d.rooms.find((x) => x.id === room.id);
-                          if (target)
-                            target.h = Math.max(60, snapToGrid(Number(e.target.value) || 60));
-                        }, true)
-                      }
+                          if (target) target.h = next;
+                        }, true);
+                      }}
                     />
                   </div>
                 </div>
@@ -166,19 +255,20 @@ export function Inspector({
               <div className="evp-card-box">
                 <div className="evp-field">
                   <label htmlFor="evp-wall-thickness">Grosime perete (px)</label>
-                  <input
+                  <NumericDraftInput
+                    key={`${wall.id}-thickness`}
                     id="evp-wall-thickness"
-                    type="number"
+                    value={wall.thickness ?? 4}
                     min={2}
                     max={14}
-                    className="evp-input"
-                    value={wall.thickness ?? 4}
-                    onChange={(e) =>
+                    step={1}
+                    onCommit={(next) => {
+                      if (next == null) return;
                       onUpdatePlan((d) => {
                         const target = d.walls.find((x) => x.id === wall.id);
-                        if (target) target.thickness = clamp(Number(e.target.value) || 4, 2, 14);
-                      }, true)
-                    }
+                        if (target) target.thickness = next;
+                      }, true);
+                    }}
                   />
                 </div>
                 <button
@@ -203,38 +293,40 @@ export function Inspector({
                 <div className="evp-field-row">
                   <div className="evp-field">
                     <label htmlFor="evp-pillar-w">Lățime (px)</label>
-                    <input
+                    <NumericDraftInput
+                      key={`${pillar.id}-w`}
                       id="evp-pillar-w"
-                      type="number"
-                      step={20}
-                      min={20}
-                      className="evp-input"
                       value={pillar.w}
-                      onChange={(e) =>
+                      min={20}
+                      max={CANVAS_WIDTH - 40}
+                      step={20}
+                      snap={snapToGrid}
+                      onCommit={(next) => {
+                        if (next == null) return;
                         onUpdatePlan((d) => {
                           const target = d.pillars.find((x) => x.id === pillar.id);
-                          if (target)
-                            target.w = Math.max(20, snapToGrid(Number(e.target.value) || 20));
-                        }, true)
-                      }
+                          if (target) target.w = next;
+                        }, true);
+                      }}
                     />
                   </div>
                   <div className="evp-field">
                     <label htmlFor="evp-pillar-h">Înălțime (px)</label>
-                    <input
+                    <NumericDraftInput
+                      key={`${pillar.id}-h`}
                       id="evp-pillar-h"
-                      type="number"
-                      step={20}
-                      min={20}
-                      className="evp-input"
                       value={pillar.h}
-                      onChange={(e) =>
+                      min={20}
+                      max={CANVAS_HEIGHT - 40}
+                      step={20}
+                      snap={snapToGrid}
+                      onCommit={(next) => {
+                        if (next == null) return;
                         onUpdatePlan((d) => {
                           const target = d.pillars.find((x) => x.id === pillar.id);
-                          if (target)
-                            target.h = Math.max(20, snapToGrid(Number(e.target.value) || 20));
-                        }, true)
-                      }
+                          if (target) target.h = next;
+                        }, true);
+                      }}
                     />
                   </div>
                 </div>
@@ -269,7 +361,7 @@ export function Inspector({
                       onUpdatePlan((d) => {
                         const target = d.ramps.find((x) => x.id === ramp.id);
                         if (target) target.label = e.target.value;
-                      })
+                      }, `ramp:${ramp.id}:label`)
                     }
                   />
                 </div>
@@ -346,7 +438,7 @@ export function Inspector({
                           onUpdatePlan((d) => {
                             const target = d.labels.find((x) => x.id === lbl.id);
                             if (target) target.text = e.target.value;
-                          })
+                          }, `label:${lbl.id}:text`)
                         }
                       />
                     </div>
@@ -415,20 +507,20 @@ export function Inspector({
                 </div>
                 <div className="evp-field">
                   <label htmlFor="evp-opening-width">Lățime (px)</label>
-                  <input
+                  <NumericDraftInput
+                    key={`${op.id}-width`}
                     id="evp-opening-width"
-                    type="number"
-                    step={4}
+                    value={op.width}
                     min={28}
                     max={220}
-                    className="evp-input"
-                    value={op.width}
-                    onChange={(e) =>
+                    step={4}
+                    onCommit={(next) => {
+                      if (next == null) return;
                       onUpdatePlan((d) => {
                         const target = d.openings.find((x) => x.id === op.id);
-                        if (target) target.width = clamp(Number(e.target.value) || 44, 28, 220);
-                      }, true)
-                    }
+                        if (target) target.width = next;
+                      }, true);
+                    }}
                   />
                 </div>
                 {op.kind !== 'window' && (
@@ -551,7 +643,7 @@ export function Inspector({
                       onUpdatePlan((d) => {
                         const target = d.symbols.find((x) => x.id === sym.id);
                         if (target) target.label = e.target.value;
-                      })
+                      }, `symbol:${sym.id}:label`)
                     }
                   />
                 </div>
@@ -585,7 +677,7 @@ export function Inspector({
                       onUpdatePlan((d) => {
                         const target = d.postingPoints.find((x) => x.id === pin.id);
                         if (target) target.label = e.target.value;
-                      })
+                      }, `pin:${pin.id}:label`)
                     }
                   />
                 </div>
@@ -823,18 +915,16 @@ export function Inspector({
         <div className="evp-field-row">
           <div className="evp-field">
             <label htmlFor="evp-meta-occupancy">Capacitate max. estimată</label>
-            <input
+            <NumericDraftInput
               id="evp-meta-occupancy"
-              type="number"
+              value={m.maxOccupancy}
               min={1}
-              className="evp-input"
-              value={m.maxOccupancy ?? ''}
+              max={MAX_OCCUPANCY}
+              step={1}
               placeholder="pers."
-              onChange={(e) => {
-                const raw = e.target.value.trim();
-                const parsed = raw ? Math.max(1, Math.floor(Number(raw))) : null;
-                updateMeta('maxOccupancy', parsed && Number.isFinite(parsed) ? parsed : null);
-              }}
+              allowEmpty
+              snap={Math.floor}
+              onCommit={(next) => updateMeta('maxOccupancy', next, true)}
             />
           </div>
           <div className="evp-field">

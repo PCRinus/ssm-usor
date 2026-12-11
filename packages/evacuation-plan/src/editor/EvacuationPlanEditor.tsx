@@ -26,6 +26,7 @@ import {
   type EditorTool,
   type EditorView,
   type EvacuationPlanEditorProps,
+  type PlanHistoryMode,
   type SelectionRef,
   type TraceUnderlayState,
 } from './types';
@@ -37,6 +38,12 @@ interface ClipboardState {
 }
 
 const MAX_HISTORY = 40;
+const TEXT_HISTORY_BURST_MS = 800;
+
+interface HistoryState {
+  past: EvacuationPlanScene[];
+  future: EvacuationPlanScene[];
+}
 
 export function EvacuationPlanEditor({
   value,
@@ -62,8 +69,12 @@ export function EvacuationPlanEditor({
     opacity: 0.3,
     visible: true,
   });
-  const [history, setHistory] = useState<EvacuationPlanScene[]>([]);
-  const [future, setFuture] = useState<EvacuationPlanScene[]>([]);
+  const [historyState, setHistoryState] = useState<HistoryState>({ past: [], future: [] });
+  const historyRef = useRef<HistoryState>({ past: [], future: [] });
+  const textBurstRef = useRef<{
+    key: string | null;
+    timer: ReturnType<typeof setTimeout> | null;
+  }>({ key: null, timer: null });
   const [clipboard, setClipboard] = useState<ClipboardState | null>(null);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -85,47 +96,102 @@ export function EvacuationPlanEditor({
     toastTimerRef.current = setTimeout(() => setToast(null), 1900);
   }, []);
 
-  const pushHistory = useCallback(() => {
-    const snapshot = cloneEvacuationPlan(valueRef.current);
-    setHistory((prev) => [...prev.slice(-(MAX_HISTORY - 1)), snapshot]);
-    setFuture([]);
+  const resetTextBurst = useCallback(() => {
+    if (textBurstRef.current.timer) {
+      clearTimeout(textBurstRef.current.timer);
+      textBurstRef.current.timer = null;
+    }
+    textBurstRef.current.key = null;
   }, []);
 
+  useEffect(() => {
+    const burst = textBurstRef.current;
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (burst.timer) clearTimeout(burst.timer);
+    };
+  }, []);
+
+  const pushHistory = useCallback(() => {
+    resetTextBurst();
+    const snapshot = cloneEvacuationPlan(valueRef.current);
+    const nextHistory: HistoryState = {
+      past: [...historyRef.current.past.slice(-(MAX_HISTORY - 1)), snapshot],
+      future: [],
+    };
+    historyRef.current = nextHistory;
+    setHistoryState(nextHistory);
+  }, [resetTextBurst]);
+
   const updatePlan = useCallback(
-    (updater: (draft: EvacuationPlanScene) => void, recordHistory = false) => {
-      if (recordHistory) {
+    (updater: (draft: EvacuationPlanScene) => void, recordHistory: PlanHistoryMode = false) => {
+      if (recordHistory === true) {
         pushHistory();
+      } else if (typeof recordHistory === 'string') {
+        if (textBurstRef.current.key !== recordHistory) {
+          const snapshot = cloneEvacuationPlan(valueRef.current);
+          const nextHistory: HistoryState = {
+            past: [...historyRef.current.past.slice(-(MAX_HISTORY - 1)), snapshot],
+            future: [],
+          };
+          historyRef.current = nextHistory;
+          setHistoryState(nextHistory);
+          textBurstRef.current.key = recordHistory;
+        } else if (historyRef.current.future.length > 0) {
+          const nextHistory: HistoryState = {
+            past: historyRef.current.past,
+            future: [],
+          };
+          historyRef.current = nextHistory;
+          setHistoryState(nextHistory);
+        }
+        if (textBurstRef.current.timer) clearTimeout(textBurstRef.current.timer);
+        textBurstRef.current.timer = setTimeout(() => {
+          textBurstRef.current.key = null;
+          textBurstRef.current.timer = null;
+        }, TEXT_HISTORY_BURST_MS);
       }
       const next = cloneEvacuationPlan(valueRef.current);
       updater(next);
+      valueRef.current = next;
       onChange(next);
     },
     [onChange, pushHistory]
   );
 
   const undo = useCallback(() => {
-    setHistory((prev) => {
-      if (prev.length === 0) return prev;
-      const previous = prev[prev.length - 1];
-      if (!previous) return prev;
-      setFuture((f) => [...f, cloneEvacuationPlan(valueRef.current)]);
-      onChange(previous);
-      setSelected(null);
-      return prev.slice(0, -1);
-    });
-  }, [onChange]);
+    resetTextBurst();
+    const current = historyRef.current;
+    if (current.past.length === 0) return;
+    const previous = current.past[current.past.length - 1];
+    if (!previous) return;
+    const nextHistory: HistoryState = {
+      past: current.past.slice(0, -1),
+      future: [...current.future, cloneEvacuationPlan(valueRef.current)],
+    };
+    historyRef.current = nextHistory;
+    setHistoryState(nextHistory);
+    valueRef.current = previous;
+    onChange(previous);
+    setSelected(null);
+  }, [onChange, resetTextBurst]);
 
   const redo = useCallback(() => {
-    setFuture((prev) => {
-      if (prev.length === 0) return prev;
-      const next = prev[prev.length - 1];
-      if (!next) return prev;
-      setHistory((h) => [...h, cloneEvacuationPlan(valueRef.current)]);
-      onChange(next);
-      setSelected(null);
-      return prev.slice(0, -1);
-    });
-  }, [onChange]);
+    resetTextBurst();
+    const current = historyRef.current;
+    if (current.future.length === 0) return;
+    const next = current.future[current.future.length - 1];
+    if (!next) return;
+    const nextHistory: HistoryState = {
+      past: [...current.past, cloneEvacuationPlan(valueRef.current)],
+      future: current.future.slice(0, -1),
+    };
+    historyRef.current = nextHistory;
+    setHistoryState(nextHistory);
+    valueRef.current = next;
+    onChange(next);
+    setSelected(null);
+  }, [onChange, resetTextBurst]);
 
   const getSelectedObject = useCallback(
     (plan: EvacuationPlanScene, sel: SelectionRef | null): unknown => {
@@ -459,6 +525,9 @@ export function EvacuationPlanEditor({
         return;
       }
       if (
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
         view === 'edit' &&
         selected &&
         (e.key === 'ArrowUp' ||
@@ -473,7 +542,7 @@ export function EvacuationPlanEditor({
         );
         return;
       }
-      if (key === 'r' && view === 'edit') {
+      if (key === 'r' && !e.metaKey && !e.ctrlKey && !e.altKey && view === 'edit') {
         if (tool.kind === 'opening') {
           setPlaceOrientation((o) => (o === 'h' ? 'v' : 'h'));
           return;
@@ -551,6 +620,7 @@ export function EvacuationPlanEditor({
               if (!id) return;
               pushHistory();
               const starter = createStarterPlan(id);
+              valueRef.current = starter;
               onChange(starter);
               setSelected(null);
               setActivePinId(starter.postingPoints[0]?.id ?? null);
@@ -573,7 +643,7 @@ export function EvacuationPlanEditor({
           <button
             type="button"
             className="evp-btn"
-            disabled={history.length === 0}
+            disabled={historyState.past.length === 0}
             onClick={undo}
             title={`Anulează (${modLabel}Z)`}
           >
@@ -583,7 +653,7 @@ export function EvacuationPlanEditor({
           <button
             type="button"
             className="evp-btn"
-            disabled={future.length === 0}
+            disabled={historyState.future.length === 0}
             onClick={redo}
             title={`Refă (${modLabel}⇧Z)`}
           >

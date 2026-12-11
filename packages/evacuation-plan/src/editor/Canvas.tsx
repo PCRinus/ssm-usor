@@ -1,4 +1,4 @@
-import { type MouseEvent, type PointerEvent, useRef, useState } from 'react';
+import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
 
 import { syncedItemToSymbolKind } from '../checks';
 import {
@@ -21,9 +21,12 @@ import { VectorPrimitivesGroup } from './SymbolSvg';
 import {
   createElementId,
   type EditorTool,
+  type PlanHistoryMode,
   type SelectionRef,
   type TraceUnderlayState,
 } from './types';
+
+const DRAG_THRESHOLD_PX = 4;
 
 interface CanvasProps {
   plan: EvacuationPlanScene;
@@ -36,7 +39,10 @@ interface CanvasProps {
   onFocusPin: (pinId: string) => void;
   onSelectTool: (tool: EditorTool) => void;
   onPushHistory: () => void;
-  onUpdatePlan: (updater: (draft: EvacuationPlanScene) => void, recordHistory?: boolean) => void;
+  onUpdatePlan: (
+    updater: (draft: EvacuationPlanScene) => void,
+    recordHistory?: PlanHistoryMode
+  ) => void;
   onOpenContextMenu: (clientX: number, clientY: number) => void;
   onToast: (message: string) => void;
 }
@@ -51,6 +57,9 @@ type ActiveDrag =
       corner: ResizeCorner;
       orig: { x: number; y: number; w: number; h: number };
       minSize: number;
+      startClientX: number;
+      startClientY: number;
+      moved: boolean;
       pushed: boolean;
     }
   | {
@@ -59,8 +68,14 @@ type ActiveDrag =
       id: string;
       offsetX: number;
       offsetY: number;
+      origX: number;
+      origY: number;
+      origOrientation?: 'h' | 'v';
       w: number;
       h: number;
+      startClientX: number;
+      startClientY: number;
+      moved: boolean;
       pushed: boolean;
     }
   | {
@@ -68,18 +83,27 @@ type ActiveDrag =
       id: string;
       startPt: EvacuationPoint;
       orig: { x1: number; y1: number; x2: number; y2: number };
+      startClientX: number;
+      startClientY: number;
+      moved: boolean;
       pushed: boolean;
     }
   | {
       kind: 'wall_end';
       id: string;
       end: 1 | 2;
+      startClientX: number;
+      startClientY: number;
+      moved: boolean;
       pushed: boolean;
     }
   | {
       kind: 'route_pt';
       routeId: string;
       idx: number;
+      startClientX: number;
+      startClientY: number;
+      moved: boolean;
       pushed: boolean;
     };
 
@@ -333,21 +357,50 @@ export function Canvas({
     startPt: EvacuationPoint;
     currentPt: EvacuationPoint;
   } | null>(null);
+  const [prevToolKind, setPrevToolKind] = useState(tool.kind);
+
+  if (prevToolKind !== tool.kind) {
+    setPrevToolKind(tool.kind);
+    if (tool.kind !== 'route') {
+      if (drawingRoute !== null) setDrawingRoute(null);
+      if (routeDrag !== null) setRouteDrag(null);
+    }
+    if (tool.kind !== 'wall' && wallDrag !== null) {
+      setWallDrag(null);
+    }
+  }
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setDrawingRoute(null);
+        setRouteDrag(null);
+        setWallDrag(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const isSelect = tool.kind === 'select';
   const activeDrawingRoute = tool.kind === 'route' ? drawingRoute : null;
   const activeRouteDrag = tool.kind === 'route' ? routeDrag : null;
   const activeWallDrag = tool.kind === 'wall' ? wallDrag : null;
 
-  const ptFromPointerEvent = (e: { clientX: number; clientY: number }): EvacuationPoint => {
+  const rawPtFromPointerEvent = (e: { clientX: number; clientY: number }): EvacuationPoint => {
     const svg = svgRef.current;
     if (!svg) return { x: 20, y: 20 };
     const rect = svg.getBoundingClientRect();
     const rx = rect.width > 0 ? (e.clientX - rect.left) * (CANVAS_WIDTH / rect.width) : 20;
     const ry = rect.height > 0 ? (e.clientY - rect.top) * (CANVAS_HEIGHT / rect.height) : 20;
+    return { x: rx, y: ry };
+  };
+
+  const ptFromPointerEvent = (e: { clientX: number; clientY: number }): EvacuationPoint => {
+    const raw = rawPtFromPointerEvent(e);
     return {
-      x: clamp(snapToGrid(rx), 20, CANVAS_WIDTH - 20),
-      y: clamp(snapToGrid(ry), 20, CANVAS_HEIGHT - 20),
+      x: clamp(snapToGrid(raw.x), 20, CANVAS_WIDTH - 20),
+      y: clamp(snapToGrid(raw.y), 20, CANVAS_HEIGHT - 20),
     };
   };
 
@@ -392,10 +445,13 @@ export function Canvas({
             corner,
             orig: { x: box.x, y: box.y, w: box.w, h: box.h },
             minSize: boxType === 'pillar' ? 20 : 60,
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            moved: false,
             pushed: false,
           };
           setIsDragging(true);
-          svgRef.current?.setPointerCapture(e.pointerId);
+          svgRef.current?.setPointerCapture?.(e.pointerId);
           return;
         }
       }
@@ -408,10 +464,13 @@ export function Canvas({
             kind: 'wall_end',
             id,
             end: endStr === '1' ? 1 : 2,
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            moved: false,
             pushed: false,
           };
           setIsDragging(true);
-          svgRef.current?.setPointerCapture(e.pointerId);
+          svgRef.current?.setPointerCapture?.(e.pointerId);
           return;
         }
       }
@@ -421,9 +480,17 @@ export function Canvas({
         const [routeId, idxStr] = (routePtEl.dataset.routePt ?? '').split(':');
         const idx = Number(idxStr);
         if (routeId && Number.isInteger(idx)) {
-          dragRef.current = { kind: 'route_pt', routeId, idx, pushed: false };
+          dragRef.current = {
+            kind: 'route_pt',
+            routeId,
+            idx,
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            moved: false,
+            pushed: false,
+          };
           setIsDragging(true);
-          svgRef.current?.setPointerCapture(e.pointerId);
+          svgRef.current?.setPointerCapture?.(e.pointerId);
           return;
         }
       }
@@ -439,9 +506,17 @@ export function Canvas({
               rt.points.splice(segIdx + 1, 0, { x: pt.x, y: pt.y });
             }
           }, true);
-          dragRef.current = { kind: 'route_pt', routeId, idx: segIdx + 1, pushed: true };
+          dragRef.current = {
+            kind: 'route_pt',
+            routeId,
+            idx: segIdx + 1,
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            moved: true,
+            pushed: true,
+          };
           setIsDragging(true);
-          svgRef.current?.setPointerCapture(e.pointerId);
+          svgRef.current?.setPointerCapture?.(e.pointerId);
           return;
         }
       }
@@ -461,10 +536,13 @@ export function Canvas({
                 id,
                 startPt: pt,
                 orig: { x1: wall.x1, y1: wall.y1, x2: wall.x2, y2: wall.y2 },
+                startClientX: e.clientX,
+                startClientY: e.clientY,
+                moved: false,
                 pushed: false,
               };
               setIsDragging(true);
-              svgRef.current?.setPointerCapture(e.pointerId);
+              svgRef.current?.setPointerCapture?.(e.pointerId);
             }
           } else if (type !== 'route') {
             const item =
@@ -482,20 +560,27 @@ export function Canvas({
                           ? plan.labels.find((x) => x.id === id)
                           : plan.postingPoints.find((x) => x.id === id);
             if (item) {
+              const raw = rawPtFromPointerEvent(e);
               const w = 'w' in item ? item.w : 20;
               const h = 'h' in item ? item.h : 20;
               dragRef.current = {
                 kind: 'move',
                 selType: type,
                 id,
-                offsetX: pt.x - item.x,
-                offsetY: pt.y - item.y,
+                offsetX: raw.x - item.x,
+                offsetY: raw.y - item.y,
+                origX: item.x,
+                origY: item.y,
+                origOrientation: 'orientation' in item ? item.orientation : undefined,
                 w,
                 h,
+                startClientX: e.clientX,
+                startClientY: e.clientY,
+                moved: false,
                 pushed: false,
               };
               setIsDragging(true);
-              svgRef.current?.setPointerCapture(e.pointerId);
+              svgRef.current?.setPointerCapture?.(e.pointerId);
             }
           }
           return;
@@ -509,7 +594,7 @@ export function Canvas({
     if (tool.kind === 'route') {
       if (!activeDrawingRoute) {
         setRouteDrag({ startPt: pt, currentPt: pt, hasDragged: false });
-        svgRef.current?.setPointerCapture(e.pointerId);
+        svgRef.current?.setPointerCapture?.(e.pointerId);
         return;
       }
       const prev = activeDrawingRoute[activeDrawingRoute.length - 1];
@@ -540,7 +625,7 @@ export function Canvas({
 
     if (tool.kind === 'wall') {
       setWallDrag({ startPt: pt, currentPt: pt });
-      svgRef.current?.setPointerCapture(e.pointerId);
+      svgRef.current?.setPointerCapture?.(e.pointerId);
       return;
     }
 
@@ -728,6 +813,12 @@ export function Canvas({
     const drag = dragRef.current;
     if (!drag) return;
 
+    if (!drag.moved) {
+      const pointerDelta = Math.hypot(e.clientX - drag.startClientX, e.clientY - drag.startClientY);
+      if (pointerDelta < DRAG_THRESHOLD_PX) return;
+      drag.moved = true;
+    }
+
     if (drag.kind === 'resize_box') {
       const o = drag.orig;
       const right = o.x + o.w;
@@ -756,6 +847,16 @@ export function Canvas({
         nh = bottom - ny;
       }
 
+      const currentBox = (
+        drag.boxType === 'room' ? plan.rooms : drag.boxType === 'pillar' ? plan.pillars : plan.ramps
+      ).find((item) => item.id === drag.id);
+      if (
+        !currentBox ||
+        (currentBox.x === nx && currentBox.y === ny && currentBox.w === nw && currentBox.h === nh)
+      ) {
+        return;
+      }
+
       if (!drag.pushed) {
         onPushHistory();
         drag.pushed = true;
@@ -779,6 +880,22 @@ export function Canvas({
     }
 
     if (drag.kind === 'wall_end') {
+      const currentWall = plan.walls.find((w) => w.id === drag.id);
+      if (!currentWall) return;
+      const anchor =
+        drag.end === 1
+          ? { x: currentWall.x2, y: currentWall.y2 }
+          : { x: currentWall.x1, y: currentWall.y1 };
+      const snapped =
+        Math.abs(pt.x - anchor.x) >= Math.abs(pt.y - anchor.y)
+          ? { x: pt.x, y: anchor.y }
+          : { x: anchor.x, y: pt.y };
+      const unchanged =
+        drag.end === 1
+          ? currentWall.x1 === snapped.x && currentWall.y1 === snapped.y
+          : currentWall.x2 === snapped.x && currentWall.y2 === snapped.y;
+      if (unchanged) return;
+
       if (!drag.pushed) {
         onPushHistory();
         drag.pushed = true;
@@ -786,11 +903,6 @@ export function Canvas({
       onUpdatePlan((draft) => {
         const wall = draft.walls.find((w) => w.id === drag.id);
         if (!wall) return;
-        const anchor = drag.end === 1 ? { x: wall.x2, y: wall.y2 } : { x: wall.x1, y: wall.y1 };
-        const snapped =
-          Math.abs(pt.x - anchor.x) >= Math.abs(pt.y - anchor.y)
-            ? { x: pt.x, y: anchor.y }
-            : { x: anchor.x, y: pt.y };
         if (drag.end === 1) {
           wall.x1 = snapped.x;
           wall.y1 = snapped.y;
@@ -805,7 +917,20 @@ export function Canvas({
     if (drag.kind === 'wall_move') {
       const dx = pt.x - drag.startPt.x;
       const dy = pt.y - drag.startPt.y;
-      if (dx === 0 && dy === 0) return;
+      const nx1 = clamp(drag.orig.x1 + dx, 20, CANVAS_WIDTH - 20);
+      const ny1 = clamp(drag.orig.y1 + dy, 20, CANVAS_HEIGHT - 20);
+      const nx2 = clamp(drag.orig.x2 + dx, 20, CANVAS_WIDTH - 20);
+      const ny2 = clamp(drag.orig.y2 + dy, 20, CANVAS_HEIGHT - 20);
+      const currentWall = plan.walls.find((w) => w.id === drag.id);
+      if (
+        !currentWall ||
+        (currentWall.x1 === nx1 &&
+          currentWall.y1 === ny1 &&
+          currentWall.x2 === nx2 &&
+          currentWall.y2 === ny2)
+      ) {
+        return;
+      }
       if (!drag.pushed) {
         onPushHistory();
         drag.pushed = true;
@@ -813,15 +938,17 @@ export function Canvas({
       onUpdatePlan((draft) => {
         const wall = draft.walls.find((w) => w.id === drag.id);
         if (!wall) return;
-        wall.x1 = clamp(drag.orig.x1 + dx, 20, CANVAS_WIDTH - 20);
-        wall.y1 = clamp(drag.orig.y1 + dy, 20, CANVAS_HEIGHT - 20);
-        wall.x2 = clamp(drag.orig.x2 + dx, 20, CANVAS_WIDTH - 20);
-        wall.y2 = clamp(drag.orig.y2 + dy, 20, CANVAS_HEIGHT - 20);
+        wall.x1 = nx1;
+        wall.y1 = ny1;
+        wall.x2 = nx2;
+        wall.y2 = ny2;
       });
       return;
     }
 
     if (drag.kind === 'route_pt') {
+      const currentPt = plan.routes.find((r) => r.id === drag.routeId)?.points[drag.idx];
+      if (!currentPt || (currentPt.x === pt.x && currentPt.y === pt.y)) return;
       if (!drag.pushed) {
         onPushHistory();
         drag.pushed = true;
@@ -838,8 +965,9 @@ export function Canvas({
     }
 
     if (drag.kind === 'move') {
-      let nx = clamp(snapToGrid(pt.x - drag.offsetX), 20, CANVAS_WIDTH - drag.w - 20);
-      let ny = clamp(snapToGrid(pt.y - drag.offsetY), 20, CANVAS_HEIGHT - drag.h - 20);
+      const raw = rawPtFromPointerEvent(e);
+      let nx = clamp(snapToGrid(raw.x - drag.offsetX), 20, CANVAS_WIDTH - drag.w - 20);
+      let ny = clamp(snapToGrid(raw.y - drag.offsetY), 20, CANVAS_HEIGHT - drag.h - 20);
       let nextOrientation: 'h' | 'v' | null = null;
 
       if (drag.selType === 'opening') {
@@ -853,6 +981,31 @@ export function Canvas({
         nx = snapped.x;
         ny = snapped.y;
         nextOrientation = snapped.orientation;
+      }
+
+      const currentItem =
+        drag.selType === 'room'
+          ? plan.rooms.find((x) => x.id === drag.id)
+          : drag.selType === 'pillar'
+            ? plan.pillars.find((x) => x.id === drag.id)
+            : drag.selType === 'ramp'
+              ? plan.ramps.find((x) => x.id === drag.id)
+              : drag.selType === 'opening'
+                ? plan.openings.find((x) => x.id === drag.id)
+                : drag.selType === 'symbol'
+                  ? plan.symbols.find((x) => x.id === drag.id)
+                  : drag.selType === 'label'
+                    ? plan.labels.find((x) => x.id === drag.id)
+                    : plan.postingPoints.find((x) => x.id === drag.id);
+      if (
+        !currentItem ||
+        (currentItem.x === nx &&
+          currentItem.y === ny &&
+          (!nextOrientation ||
+            !('orientation' in currentItem) ||
+            currentItem.orientation === nextOrientation))
+      ) {
+        return;
       }
 
       if (!drag.pushed) {
