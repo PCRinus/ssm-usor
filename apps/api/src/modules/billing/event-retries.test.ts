@@ -1,3 +1,4 @@
+import type { BillingPaymentNoticeEmail, MailService } from '@ssm-usor/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { romanianDay } from '../../lib/romanian';
@@ -557,5 +558,55 @@ describe('retryUnprocessedStripeEvents', () => {
 
     expect(result).toEqual({ processed: 1, failed: 0, skipped: 0, expired: 25, alerted: 0 });
     expect(rowOf(fake, 'evt_live_ok')?.processed_at).toBe(fixedNow.toISOString());
+  });
+
+  it('awaits customer payment-failed emails scheduled during a retried Stripe event', async () => {
+    const fake = createFake();
+    fake.tables.subscriptions!.push(paidRow(pro));
+    fake.tables.stripe_events!.push(stripeEventRow('evt_retry_mail', 'invoice.payment_failed'));
+    const failedInvoice = {
+      ...paidInvoice({ status: 'open', number: 'YZSR1GVQ-0099', amount_due: 18029 }),
+      id: 'in_1RetryOpen',
+      status_transitions: { paid_at: null },
+      next_payment_attempt: Math.floor(fixedNow.getTime() / 1000) + 86_400,
+      payments: stripeList([
+        {
+          status: 'open',
+          payment: {
+            type: 'payment_intent',
+            payment_intent: {
+              id: 'pi_1RetryOpen',
+              object: 'payment_intent',
+              status: 'requires_payment_method',
+            },
+          },
+        },
+      ]),
+    };
+    fake.stripe['GET /v1/events/evt_retry_mail'] = () =>
+      stripeEventPayload('evt_retry_mail', 'invoice.payment_failed', failedInvoice);
+    fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+      stripeSubscription({ status: 'past_due', choice: pro });
+    fake.stripe['GET /v1/invoices/in_1RetryOpen'] = () => failedInvoice;
+
+    const sent: BillingPaymentNoticeEmail[] = [];
+    const mail = {
+      sendBillingPaymentNotice: vi.fn(async (input: BillingPaymentNoticeEmail) => {
+        sent.push(input);
+        return { id: 'msg_retry_1' };
+      }),
+    } as unknown as MailService;
+
+    const result = await retryUnprocessedStripeEvents({ ...env, MAIL: mail }, { now: clock });
+
+    expect(result).toEqual({ processed: 1, failed: 0, skipped: 0, expired: 0, alerted: 0 });
+    expect(sent).toEqual([
+      expect.objectContaining({
+        kind: 'payment_failed',
+        reason: 'renewal',
+        amountCents: 18029,
+        nextStep: 'retry',
+      }),
+    ]);
   });
 });

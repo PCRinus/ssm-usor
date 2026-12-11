@@ -12,6 +12,7 @@ import {
   type StripeEventAlertCause,
   stripeEventStuckAlertMessage,
 } from './operator-alerts';
+import { billingPaymentNotices } from './payment-notices';
 import {
   assertStripeEventScope,
   isStripeError,
@@ -133,15 +134,12 @@ export async function retryUnprocessedStripeEvents(
   ]);
   if (candidates.length === 0 && expiredRows.length === 0) return emptyResult();
 
-  const pendingAlerts: Promise<unknown>[] = [];
-  const alerts = billingAlerts(
-    env,
-    db,
-    (work) => {
-      pendingAlerts.push(work);
-    },
-    options.fetcher
-  );
+  const pendingLater: Promise<unknown>[] = [];
+  const collectLater = (work: Promise<unknown>) => {
+    pendingLater.push(work);
+  };
+  const alerts = billingAlerts(env, db, collectLater, options.fetcher);
+  const notices = billingPaymentNotices(env, db, collectLater);
   const result = emptyResult();
 
   async function notifyStuck(
@@ -197,6 +195,7 @@ export async function retryUnprocessedStripeEvents(
           catalogue,
           event,
           alerts,
+          notices,
           delivery: { eventId: event.id, redelivered: true },
         });
         const done = await db
@@ -261,7 +260,7 @@ export async function retryUnprocessedStripeEvents(
       }
     }
   } finally {
-    await Promise.allSettled(pendingAlerts);
+    await Promise.allSettled(pendingLater);
   }
 
   return result;

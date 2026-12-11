@@ -63,6 +63,12 @@ const mail: MailService = {
     record('employees-over-step-notice', to, `${subscriptionUrl} kind=${kind} lastDay=${lastDay}`),
   sendExtrasNotice: ({ to, kind, level, subscriptionUrl }) =>
     record('extras-notice', to, `${subscriptionUrl} kind=${kind} level=${level}`),
+  sendBillingPaymentNotice: ({ to, kind, subscriptionUrl, accessUntil }) =>
+    record(
+      'billing-payment-notice',
+      to,
+      `${subscriptionUrl} kind=${kind} accessUntil=${accessUntil ?? 'none'}`
+    ),
   sendStatementRequest: ({ to, portalUrl }) => record('statement-request', to, portalUrl),
   sendStatementCorrection: ({ to, caseUrl }) => record('statement-correction', to, caseUrl),
 };
