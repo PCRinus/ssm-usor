@@ -1,6 +1,7 @@
 import {
   combineRiskSheetAnswers,
   countOf,
+  isRiskSheetQuestionAsked,
   type RiskSheetAnswers,
   type RiskSheetAnswerSource,
   type RiskSheetQuestion,
@@ -229,25 +230,26 @@ function WorkForm({
   const { fills, changes } = riskSheetWorkChanges(current, combined);
   // Every row changes an answer the post already has, so nothing is changed until it is ticked.
   const chosen = changes.filter((question) => ticked.includes(question));
-  const after = {
+  const proposed = {
     ...current,
     ...fills,
     ...Object.fromEntries(chosen.map((question) => [question, combined[question]])),
   } as RiskSheetAnswers;
+  // A follow-up whose question stays unticked is no answer: the save would drop it anyway.
+  const applied = Object.fromEntries(
+    [...Object.keys(fills), ...chosen]
+      .filter((question) => isRiskSheetQuestionAsked(question as RiskSheetQuestion, proposed))
+      .map((question) => [question, proposed[question as RiskSheetQuestion]])
+  ) as Partial<RiskSheetAnswers>;
+  const after = { ...current, ...applied } as RiskSheetAnswers;
   const leftForClient = unansweredRiskSheetQuestions(after);
-  const nothing = Object.keys(fills).length === 0 && chosen.length === 0;
+  const nothing = Object.keys(applied).length === 0;
 
   async function apply() {
     setFailure(null);
     setSaving(true);
     try {
-      await state.save(
-        {
-          ...fills,
-          ...Object.fromEntries(chosen.map((question) => [question, combined[question]])),
-        },
-        'Fișa a fost completată.'
-      );
+      await state.save(applied, 'Fișa a fost completată.');
       onClose();
     } catch (cause) {
       setFailure(riskSheetFailure(cause));

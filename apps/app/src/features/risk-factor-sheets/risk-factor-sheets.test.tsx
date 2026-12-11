@@ -326,7 +326,7 @@ describe("a post's risk-factor sheet", () => {
     expect(body).toMatchObject({ posture: 'mixed' });
   });
 
-  it('adds what an „În plus” item alone brings to the answers the post has', async () => {
+  it('adds what an „În plus” item alone brings to the answers the post has, once a row is ticked', async () => {
     mockSheetApi(sheetOf(answered(officeAnswers)));
     mount();
     const user = userEvent.setup();
@@ -338,18 +338,38 @@ describe("a post's risk-factor sheet", () => {
     expect(
       within(changes).queryByRole('checkbox', { name: 'Schimbă: Poziția de lucru' })
     ).toBeNull();
+    const apply = within(dialog).getByTestId<HTMLButtonElement>('risk-sheet-work-apply');
+    expect(apply.disabled).toBe(true);
     await user.click(
       within(changes).getByRole('checkbox', { name: 'Schimbă: Operațiuni executate' })
     );
+    await user.click(apply);
+
+    await waitFor(() => expect(bodiesOf(sheetPath, 'PATCH')).toHaveLength(1));
+    expect(bodiesOf(sheetPath, 'PATCH')).toEqual([
+      { operations: `${officeAnswers.operations}, deplasări cu mașina firmei` },
+    ]);
+  });
+
+  it('fills a follow-up only once the answer that opens it is ticked', async () => {
+    mockSheetApi(sheetOf(answered(officeAnswers)));
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('risk-sheet-refill'));
+    const dialog = await screen.findByTestId('risk-sheet-work-dialog');
+    await user.click(byId('risk-sheet-extra-field_work'));
+    const changes = within(dialog).getByTestId('risk-sheet-work-changes');
+    await user.click(within(changes).getByRole('checkbox', { name: /^Schimbă: Deplasări/ }));
     await user.click(within(dialog).getByTestId('risk-sheet-work-apply'));
 
     await waitFor(() => expect(bodiesOf(sheetPath, 'PATCH')).toHaveLength(1));
-    const [body] = bodiesOf(sheetPath, 'PATCH') as Record<string, unknown>[];
-    expect(body).toMatchObject({
-      operations: `${officeAnswers.operations}, deplasări cu mașina firmei`,
-    });
-    expect(body).not.toHaveProperty('posture');
-    expect(body).not.toHaveProperty('drivesCompanyVehicle');
+    expect(bodiesOf(sheetPath, 'PATCH')).toEqual([
+      {
+        fieldTrips: true,
+        fieldTripsDescription: 'lucrări sau întâlniri la sediul clienților',
+      },
+    ]);
   });
 
   it('refreshes the suggestions once the post itself is saved', async () => {
