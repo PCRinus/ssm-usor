@@ -874,17 +874,22 @@ user's bearer token to PostgREST, so row-level security runs as that user. Datab
 
 `src/lib/auth.ts` checks the token in the Worker ([ADR 053](architecture/adr-053-local-token-check.md)):
 its ES256 signature against the project's published keys
-(`<SUPABASE_URL>/auth/v1/.well-known/jwks.json`, kept per isolate, fetched again for an unknown
-key id at most every 30 seconds and after ten minutes), its expiry, issuer
-(`<SUPABASE_URL>/auth/v1`) and audience (`authenticated`); an anonymous sign-in is refused. The
-caller (`user`, the admin claim and the second factor) comes from the token's claims, so a warm
-isolate makes no Auth request. A bad token gets `401`; keys that cannot be fetched, `503`.
+(`<SUPABASE_URL>/auth/v1/.well-known/jwks.json`, kept per isolate, fetched once at a time),
+its expiry and `nbf`, issuer (`<SUPABASE_URL>/auth/v1`), audience (`authenticated`) and role
+(`authenticated`); an anonymous sign-in is refused. The caller (`user`, the admin claim and the
+second factor) comes from the token's claims, so a warm isolate makes no Auth request. A bad
+token gets `401`; keys that cannot be fetched when none are held, `503`. The keys are fetched
+again for an unknown key id at most every 30 seconds, so a token signed by a key rotated in
+within that window gets `401` until the next fetch, and after ten minutes, so a revoked key
+stops being trusted within ten minutes plus however long Supabase's edge caches the key set. A
+failed refresh keeps the keys held, is logged, and is retried at most every five seconds.
 
 A signature cannot tell that the token's session has ended, by sign-out or by deleting the
 account. `current_membership()` and `current_participations()`, which every member and portal
-request calls anyway, raise `SES01` for a token whose session (`session_id`) no longer exists,
-and the API answers `401` (an impersonating admin's own session is the one checked). The routes
-without either lookup do only what the token could do through PostgREST itself until it expires,
+request calls anyway, raise `SES01` for a token whose session (`session_id`) no longer exists
+or whose account is banned or soft-deleted, and the API answers `401` (an impersonating admin's
+own session is the one checked). The routes without either lookup do only what the token could
+do through PostgREST itself until it expires,
 except `GET /companies/lookup` for a caller without a membership, which asks Supabase Auth
 (`getUser`) whether the email is confirmed. The `Admin` entrypoint (`requireAuthForAdmin`) asks
 Supabase Auth on every request. A new route that uses the secret key without a membership or a

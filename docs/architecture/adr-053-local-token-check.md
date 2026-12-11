@@ -21,7 +21,7 @@ Such a token already reaches the database: PostgREST accepts any token the proje
 `requireAuth`, the public entrypoint's guard, checks the token in the Worker (`src/lib/auth.ts`):
 
 - **Signature.** ES256 only, against the project's key named by the token's `kid`. A token without a `kid`, or naming another algorithm, is refused.
-- **Claims.** `exp` must be present and in the future. `iss` must be `<SUPABASE_URL>/auth/v1`. `aud` must be `authenticated`. `sub` must be an account id. `iat` is not checked, so a clock a little behind the issuer's still accepts a fresh token.
+- **Claims.** `exp` must be present and in the future. `iss` must be `<SUPABASE_URL>/auth/v1`. `aud` must be `authenticated`. `sub` must be an account id. `role` must be `authenticated`, so a token minted for the `anon` or `service_role` database role is refused even if signed. A future `nbf` is refused. `iat` is not checked, so a clock a little behind the issuer's still accepts a fresh token.
 - **Anonymous sign-ins.** A token with `is_anonymous` is refused.
 - **The caller.** `user` (`sub`, `email`), `adminClaim`, `platformAdmin` and `mayImpersonate` come from the claims. `app_metadata.role` is the admin claim, given an admin's power only with `aal2`, as `is_platform_admin()` reads it.
 - **Errors.** A token that fails any check gets `401`. Signing keys that cannot be fetched give `503`. The `auth` entry of `Server-Timing` stays.
@@ -31,13 +31,14 @@ hono's `verify` does the signature and claim checks. supabase-js `auth.getClaims
 ### The signing keys
 
 - **Cache.** The keys are kept per project in the module, for the life of the isolate. A warm isolate checks a token without a network call.
-- **Rotation.** A token naming a key the cache lacks fetches the key set again, so a rotated key is picked up by its first token. To keep made-up key ids from causing a fetch per request, that refetch happens at most once in 30 seconds.
-- **Revocation.** The keys are fetched again once they are ten minutes old, so a key Supabase revokes stops being trusted within ten minutes. If that fetch fails, the keys already held keep working.
-- **Fetching.** The fetch has a three-second timeout and is not tied to the request that caused it.
+- **Rotation.** A token naming a key the cache lacks fetches the key set again, so a rotated key is usually picked up by its first token. To keep made-up key ids from causing a fetch per request, that refetch happens at most once in 30 seconds: a token signed by a key that appeared within 30 seconds of the last fetch gets `401` until the next one. Supabase publishes a standby key before it signs with it, which makes this rare.
+- **Revocation.** The keys are fetched again once they are ten minutes old. Supabase's key set endpoint may itself be cached at its edge for some minutes, so a revoked key stops being trusted within those ten minutes plus Supabase's own caching, not at once.
+- **Failures.** If a refresh fails, the keys already held keep working and the failure is logged. A failed fetch is retried at most once in five seconds, so an outage does not make every request wait on the timeout. With no keys held at all, the answer is `503`.
+- **Fetching.** One fetch at a time per project: a cold isolate's first burst of requests, or a burst of tokens naming unknown keys, waits on the same fetch. It has a three-second timeout and is not tied to the request that caused it.
 
 ### Ended sessions, inside the lookups the routes make anyway
 
-A new function `public.session_is_active()` (security definer) says whether the token's `session_id` claim names a session of `auth.uid()` that still exists and is not past its `not_after`. A token without `session_id` has none.
+A new function `public.session_is_active()` (security definer) says whether the token's `session_id` claim names a session of `auth.uid()` that still exists and is not past its `not_after`, of an account that is neither banned nor soft-deleted, as Supabase Auth checked. A token without `session_id` has none.
 
 `current_membership()` and `current_participations()` raise `SES01` when there is none, and the API answers `401`. A missing membership still gives no rows and `403`. An error was chosen over an extra column: every caller fails closed without having to read it. That includes `GET /me`, which calls `current_membership()` itself and then reads usage with the secret key.
 

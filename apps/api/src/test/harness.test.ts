@@ -2,14 +2,15 @@ import { clientContract, clientContractHeader } from '@ssm-usor/contracts';
 import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
 
+import { testJwks } from '../lib/access-token.fixture';
 import { apiRequest, type ApiRequestInit, testAccessToken } from './request';
 import {
+  authUserRoutes,
   callsTo,
   fetchMock,
   membershipRow,
   mockUpstream,
   routeUpstream,
-  signedInUserRoutes,
   stubFetch,
   testOrganizationId,
   testSecretKey,
@@ -20,15 +21,17 @@ import {
 stubFetch();
 
 describe('mockUpstream', () => {
-  it('answers the signed-in user and a writable membership unless a layer replaces them', async () => {
+  it('answers the signing keys and a writable membership unless a layer replaces them', async () => {
     mockUpstream();
 
-    const user = await (await fetch('https://example.supabase.co/auth/v1/user')).json();
+    const keys = await (
+      await fetch('https://example.supabase.co/auth/v1/.well-known/jwks.json')
+    ).json();
     const membership = await (
       await fetch('https://example.supabase.co/rest/v1/rpc/current_membership', { method: 'POST' })
     ).json();
 
-    expect(user).toEqual(testUser);
+    expect(keys).toEqual(testJwks);
     expect(membership).toEqual([
       {
         user_id: testUser.id,
@@ -82,7 +85,7 @@ describe('mockUpstream', () => {
 
     expect(await answer('/rest/v1/clients')).toEqual(['test']);
     expect(await answer('/rest/v1/employees')).toEqual(['module']);
-    expect(await answer('/auth/v1/user')).toEqual(testUser);
+    expect(await answer('/auth/v1/.well-known/jwks.json')).toEqual(testJwks);
     await expect(fetch('https://example.supabase.co/rest/v1/sites')).rejects.toThrow(
       'Unexpected upstream request: GET https://example.supabase.co/rest/v1/sites'
     );
@@ -126,7 +129,7 @@ describe('mockUpstream', () => {
   });
 
   it('answers only the given layers through routeUpstream', async () => {
-    routeUpstream(signedInUserRoutes);
+    routeUpstream(authUserRoutes);
 
     expect(await (await fetch('https://example.supabase.co/auth/v1/user')).json()).toEqual(
       testUser
@@ -134,6 +137,14 @@ describe('mockUpstream', () => {
     await expect(
       fetch('https://example.supabase.co/rest/v1/rpc/current_membership', { method: 'POST' })
     ).rejects.toThrow('Unexpected upstream request');
+  });
+
+  it('does not answer Supabase Auth’s user, which the public app never asks for', async () => {
+    mockUpstream();
+
+    await expect(fetch('https://example.supabase.co/auth/v1/user')).rejects.toThrow(
+      'Unexpected upstream request'
+    );
   });
 
   it('refuses a request no layer routes', async () => {

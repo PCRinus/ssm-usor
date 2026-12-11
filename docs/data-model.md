@@ -22,8 +22,9 @@ impersonation) and returns that user's membership. `public.current_membership()`
 same information as one row for the API. Both helpers run as `security definer` so they can
 read memberships regardless of the caller's own policies. `current_membership()` and the
 portal's `current_participations()` also raise `SES01` when the token's session (`session_id`)
-is gone from `auth.sessions`, by sign-out or a deleted account, which `public.session_is_active()`
-checks: the API checks tokens without asking Supabase Auth, and answers that with `401`
+is gone from `auth.sessions`, by sign-out or a deleted account, or when the account is banned
+or soft-deleted, which `public.session_is_active()` checks: the API checks tokens without
+asking Supabase Auth, and answers that with `401`
 ([ADR 053](architecture/adr-053-local-token-check.md)). An impersonating admin's own session is
 the one checked.
 

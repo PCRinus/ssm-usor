@@ -26,7 +26,7 @@ async function currentMembership(c: Context<ApiEnv>) {
   const { data, error } = await db.rpc('current_membership');
   endTime(c, 'membership');
   if (error) throw fromDatabaseError(error, 'current_membership');
-  const membership = data[0];
+  const membership = data?.[0];
   if (!membership) return undefined;
   c.set('membership', {
     userId: membership.user_id,

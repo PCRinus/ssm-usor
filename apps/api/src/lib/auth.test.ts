@@ -90,6 +90,9 @@ describe('the token check', () => {
     ['a token for another audience', { aud: 'anon' }],
     ['an anonymous sign-in', { is_anonymous: true }],
     ['a token without a subject', { sub: undefined }],
+    ['a token minted for the secret key’s role', { role: 'service_role' }],
+    ['a token minted for the publishable key’s role', { role: 'anon' }],
+    ['a token not valid yet', { nbf: Math.floor(Date.now() / 1000) + 300 }],
   ])('refuses %s', async (_, overrides) => {
     const response = await probe('auth', tokenWith(overrides));
 
@@ -185,9 +188,8 @@ describe('the signing keys', () => {
     expect(callsTo(jwksPath)).toHaveLength(1);
   });
 
-  it('are fetched again after ten minutes, and the known key is kept if that fetch fails', async () => {
+  it('are fetched again after ten minutes, and the known key is kept, with a log, if that fetch fails', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.spyOn(console, 'error').mockImplementation(() => {});
     let up = true;
     routeUpstream({
       [jwksPath]: () => (up ? testJwks : Response.json({}, { status: 503 })),
@@ -197,7 +199,59 @@ describe('the signing keys', () => {
     vi.advanceTimersByTime(11 * 60_000);
     up = false;
 
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect((await probe('auth', signAccessToken())).status).toBe(200);
+    expect(callsTo(jwksPath)).toHaveLength(2);
+    expect(logged).toHaveBeenCalledWith(
+      'Fetching the token signing keys failed: The signing keys answered 503.'
+    );
+  });
+
+  it('are fetched at most once every five seconds while a refresh keeps failing', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let up = true;
+    routeUpstream({
+      [jwksPath]: () => (up ? testJwks : Response.json({}, { status: 503 })),
+    });
+    expect((await probe('auth', signAccessToken())).status).toBe(200);
+    vi.advanceTimersByTime(11 * 60_000);
+    up = false;
+
+    for (let i = 0; i < 5; i++) expect((await probe('auth', signAccessToken())).status).toBe(200);
+    expect(callsTo(jwksPath)).toHaveLength(2);
+
+    vi.advanceTimersByTime(5_001);
+    for (let i = 0; i < 5; i++) expect((await probe('auth', signAccessToken())).status).toBe(200);
+    expect(callsTo(jwksPath)).toHaveLength(3);
+  });
+
+  it('are fetched once for a burst of first requests on a cold isolate', async () => {
+    let answer: (response: Response) => void = () => {};
+    routeUpstream({
+      [jwksPath]: () => new Promise<Response>((resolve) => (answer = resolve)),
+    });
+
+    const pending = Array.from({ length: 8 }, () => probe('auth', signAccessToken()));
+    await vi.waitFor(() => expect(callsTo(jwksPath)).toHaveLength(1));
+    answer(Response.json(testJwks));
+    const statuses = (await Promise.all(pending)).map((response) => response.status);
+
+    expect(statuses).toEqual(Array(8).fill(200));
+    expect(callsTo(jwksPath)).toHaveLength(1);
+  });
+
+  it('are fetched once for a burst of tokens naming unknown key ids', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    expect((await probe('auth', signAccessToken())).status).toBe(200);
+    vi.advanceTimersByTime(31_000);
+
+    const junk = Array.from({ length: 8 }, (_, i) =>
+      probe('auth', signAccessToken(accessTokenClaims(), signingKeyPair(`junk-${i}`)))
+    );
+    const statuses = (await Promise.all(junk)).map((response) => response.status);
+
+    expect(statuses).toEqual(Array(8).fill(401));
     expect(callsTo(jwksPath)).toHaveLength(2);
   });
 

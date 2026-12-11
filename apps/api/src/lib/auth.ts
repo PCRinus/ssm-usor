@@ -12,24 +12,29 @@ import { refuseChangedIdentity } from './impersonation';
 
 type TokenClaims = ReturnType<typeof decode>['payload'];
 
-interface SigningKeys {
+interface ProjectKeys {
   keys: Map<string, CryptoKey>;
   fetchedAt: number;
+  attemptedAt: number;
+  failed: boolean;
+  inFlight?: Promise<void>;
 }
 
 // Per project, for the isolate's life: a warm isolate checks a token without a network call.
-const signingKeysByProject = new Map<string, SigningKeys>();
+const keysByProject = new Map<string, ProjectKeys>();
 
 // A key Supabase revokes leaves its key set; this bounds how long an isolate still trusts it.
 const signingKeysMaxAgeMs = 10 * 60_000;
 // Otherwise a token naming a made-up key would cost a fetch of the key set every time.
-const unknownKeyRefetchAfterMs = 30_000;
+const refetchAfterMs = 30_000;
+// While the key set cannot be fetched, a request waits on its timeout at most this often.
+const retryAfterFailureMs = 5_000;
 
 export function forgetSigningKeys() {
-  signingKeysByProject.clear();
+  keysByProject.clear();
 }
 
-async function fetchSigningKeys(supabaseUrl: string): Promise<SigningKeys> {
+async function fetchSigningKeys(supabaseUrl: string) {
   // Not the request's signal: the key set outlives the request that fetched it.
   const response = await timedFetch(3_000)(`${supabaseUrl}/auth/v1/.well-known/jwks.json`);
   if (!response.ok) throw new Error(`The signing keys answered ${response.status}.`);
@@ -47,27 +52,47 @@ async function fetchSigningKeys(supabaseUrl: string): Promise<SigningKeys> {
     );
     usable.set(jwk.kid, publicKey);
   }
-  return { keys: usable, fetchedAt: Date.now() };
+  return usable;
+}
+
+// One fetch at a time per project: a cold isolate's first burst of requests waits on the same one.
+function refresh(supabaseUrl: string, project: ProjectKeys) {
+  project.inFlight ??= (async () => {
+    project.attemptedAt = Date.now();
+    try {
+      project.keys = await fetchSigningKeys(supabaseUrl);
+      project.fetchedAt = Date.now();
+      project.failed = false;
+    } catch (error) {
+      project.failed = true;
+      console.error(
+        `Fetching the token signing keys failed: ${error instanceof Error ? error.message : error}`
+      );
+    } finally {
+      project.inFlight = undefined;
+    }
+  })();
+  return project.inFlight;
 }
 
 async function signingKey(supabaseUrl: string, kid: string) {
-  const cached = signingKeysByProject.get(supabaseUrl);
-  const age = cached ? Date.now() - cached.fetchedAt : Infinity;
-  const known = cached?.keys.get(kid);
+  let project = keysByProject.get(supabaseUrl);
+  if (!project) {
+    project = { keys: new Map(), fetchedAt: -Infinity, attemptedAt: -Infinity, failed: false };
+    keysByProject.set(supabaseUrl, project);
+  }
+  const now = Date.now();
+  const stale = now - project.fetchedAt > signingKeysMaxAgeMs;
   // A new kid is how a rotated key first shows.
-  const refetch = age > signingKeysMaxAgeMs || (!known && age > unknownKeyRefetchAfterMs);
-  if (!refetch) return known;
-  try {
-    const fresh = await fetchSigningKeys(supabaseUrl);
-    signingKeysByProject.set(supabaseUrl, fresh);
-    return fresh.keys.get(kid);
-  } catch (error) {
-    if (known) return known;
-    console.error(
-      `Fetching the token signing keys failed: ${error instanceof Error ? error.message : error}`
-    );
+  const wanted = stale || !project.keys.has(kid);
+  const due = now - project.attemptedAt > (project.failed ? retryAfterFailureMs : refetchAfterMs);
+  if (wanted && (due || project.inFlight)) await refresh(supabaseUrl, project);
+  const key = project.keys.get(kid);
+  if (key) return key;
+  if (project.fetchedAt === -Infinity) {
     throw new ApiError('service_unavailable', 'Authentication is temporarily unavailable.');
   }
+  return undefined;
 }
 
 // A valid token may outlive its session: the lookup each member or participant route makes anyway
@@ -99,6 +124,8 @@ export async function verifiedClaims(projectUrl: string, token: string): Promise
   if (typeof claims.exp !== 'number' || typeof claims.sub !== 'string') {
     throw new ApiError('unauthorized');
   }
+  // The audience alone would let through a token minted with a database role, as getUser did not.
+  if (claims.role !== 'authenticated') throw new ApiError('unauthorized');
   if (claims.is_anonymous === true) throw new ApiError('unauthorized');
   return claims;
 }

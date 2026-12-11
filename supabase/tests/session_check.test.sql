@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(15);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -130,6 +130,31 @@ select throws_ok(
 );
 
 select is(public.session_is_active(), false, 'a deleted session is not active');
+
+-- Supabase Auth refused a banned or soft-deleted account whose session was still there.
+reset role;
+insert into auth.sessions (id, user_id) values ('5e550000-0000-4000-8000-0000000000b2', 'bbbbbbbb-0000-4000-8000-000000000001');
+update auth.users set banned_until = now() + interval '1 day' where id = 'bbbbbbbb-0000-4000-8000-000000000001';
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-000000000001', '5e550000-0000-4000-8000-0000000000b2');
+
+select is(public.session_is_active(), false, 'a banned account has no active session');
+
+reset role;
+update auth.users set banned_until = now() - interval '1 day' where id = 'bbbbbbbb-0000-4000-8000-000000000001';
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-000000000001', '5e550000-0000-4000-8000-0000000000b2');
+
+select is(public.session_is_active(), true, 'a ban that has run out no longer counts');
+
+reset role;
+update auth.users set deleted_at = now() where id = 'bbbbbbbb-0000-4000-8000-000000000001';
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-000000000001', '5e550000-0000-4000-8000-0000000000b2');
+
+select throws_ok(
+  $$ select * from public.current_membership() $$,
+  'SES01',
+  'session_ended',
+  'a soft-deleted account gets no membership'
+);
 
 select * from finish();
 rollback;

@@ -1,7 +1,8 @@
 -- The API checks an access token's signature itself instead of asking Supabase Auth, which
 -- leaves a token usable until it expires after its session has ended. The lookups every member
 -- and participant request makes anyway refuse such a token (ADR 053). With impersonation the
--- session is the admin's own, which is whose token it is.
+-- session is the admin's own, which is whose token it is. A banned or soft-deleted account is
+-- refused too, as Supabase Auth refused it.
 create function public.session_is_active()
 returns boolean
 language sql
@@ -12,9 +13,12 @@ as $$
   select exists (
     select 1
     from auth.sessions s
+    join auth.users u on u.id = s.user_id
     where s.id = nullif(auth.jwt() ->> 'session_id', '')::uuid
       and s.user_id = auth.uid()
       and (s.not_after is null or s.not_after > now())
+      and u.deleted_at is null
+      and (u.banned_until is null or u.banned_until <= now())
   );
 $$;
 

@@ -101,10 +101,12 @@ export const signingKeyRoutes: UpstreamRoutes = {
   '/auth/v1/.well-known/jwks.json': () => testJwks,
 };
 
-// The token is checked against the signing keys; Supabase Auth itself is asked only where a
-// route needs it: the admin entrypoint, and onboarding without a membership.
-export const signedInUserRoutes: UpstreamRoutes = {
-  ...signingKeyRoutes,
+// The public app checks the token against the signing keys and never asks Supabase Auth, so a
+// test that reaches it fails loudly. The admin entrypoint and onboarding without a membership
+// do ask; their tests add authUserRoutes.
+export const signedInUserRoutes: UpstreamRoutes = signingKeyRoutes;
+
+export const authUserRoutes: UpstreamRoutes = {
   '/auth/v1/user': () => ({ ...testUser }),
 };
 
