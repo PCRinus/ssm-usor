@@ -256,8 +256,10 @@ function articlesAround(
 }
 
 const annexNumbers = String.raw`\d+(?:(?: \([^)]*\))?(?:, | și | – |–|-)\d+)*(?!\d)`;
-// "lit. a", "lit. b) și c)", ", pct. 3": parts of the annex, which say nothing of its act.
-const annexParts = String.raw`(?: lit\. [A-Za-z]\)?(?:(?:, | și )[A-Za-z]\)?)*)?(?:, (?:punctul|pct\.) \d+)?`;
+// Parts of the annex, which say nothing of its act: "lit. a)", "lit. a-c", "lit. b și c",
+// "pct. 3.1", "alin. (2)", one after another, with or without a comma before each.
+const annexLetters = String.raw`[A-Za-z]\)?(?:(?: – |–|-)[A-Za-z]\)?)?(?:(?:, | și )[A-Za-z]\)?)*`;
+const annexParts = String.raw`(?:,? (?:lit\. ${annexLetters}|(?:pct\.|punctul) \d+(?:\.\d+)*|alin\. \(\d+\)))*`;
 const annexes = String.raw`[Aa]nex(?:a|ei|ele|elor) (?:nr\. )?(?<numbers>${annexNumbers})${annexParts}`;
 const annexesOfAnAct = String.raw`[Aa]nex(?:a|ei|ele|elor) (?:nr\. )?${annexNumbers}(?: \([^)]*\))?${annexParts} (?:din|la|ale)\s`;
 // "anexele nr. 1 și 2 din", "anexa nr. 11 la normele metodologice aprobate prin".
