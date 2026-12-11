@@ -1,5 +1,19 @@
 import { z } from 'zod';
 
+import {
+  sheetComponents,
+  type WorkSystemComponent,
+  workSystemComponentLabels,
+  workSystemComponents,
+} from './risk-levels';
+
+export {
+  sheetComponents,
+  type WorkSystemComponent,
+  workSystemComponentLabels,
+  workSystemComponents,
+};
+
 // A request never carries a risk level: `./risk-levels` reads it from the classes (ADR 015).
 
 export const riskEvaluationKinds = ['job_position', 'sensitive_groups', 'other'] as const;
@@ -8,25 +22,7 @@ export const riskEvaluationKindSchema = z.enum(riskEvaluationKinds);
 
 export type RiskEvaluationKind = z.infer<typeof riskEvaluationKindSchema>;
 
-export const workSystemComponents = [
-  'executant',
-  'work_task',
-  'means_of_production',
-  'work_environment',
-] as const;
-
 export const workSystemComponentSchema = z.enum(workSystemComponents);
-
-export type WorkSystemComponent = z.infer<typeof workSystemComponentSchema>;
-
-// The order of the provider's evaluation sheet, which the documents print and the app shows;
-// `workSystemComponents` follows the method's chapter order instead.
-export const sheetComponents = [
-  'means_of_production',
-  'work_environment',
-  'executant',
-  'work_task',
-] as const satisfies readonly WorkSystemComponent[];
 
 // The INCDPM method's groups under each component. A factor's group stays free text: the
 // library and older evaluations hold groups outside this list.

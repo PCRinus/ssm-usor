@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { evacuationFaq, evacuationPlanPath } from '../evacuation-plan/copy';
+import { calculatorFaq, riskCalculatorPath } from '../risk-calculator/copy';
 import { safetySignsFaq, safetySignsPath } from '../safety-signs/copy';
 import { links } from './copy';
 import { featurePages } from './features';
@@ -9,6 +10,7 @@ import {
   evacuationPlanStructuredData,
   featureStructuredData,
   homeStructuredData,
+  riskCalculatorStructuredData,
   safetySignsStructuredData,
 } from './structuredData';
 
@@ -89,5 +91,27 @@ describe('safety signs structured data', () => {
 
     const faqNode = graph[2] as { mainEntity: unknown[] };
     expect(faqNode.mainEntity).toHaveLength(safetySignsFaq.items.length);
+  });
+});
+
+describe('risk calculator structured data', () => {
+  it('emits WebPage, free SoftwareApplication and FAQPage', () => {
+    const graph = riskCalculatorStructuredData(new URL('https://ssmusor.ro'))['@graph'];
+    expect(graph.map((node) => node['@type'])).toEqual([
+      'WebPage',
+      'SoftwareApplication',
+      'FAQPage',
+    ]);
+
+    const webPage = graph[0] as Record<string, unknown>;
+    expect(webPage.url).toBe(`https://ssmusor.ro${riskCalculatorPath}`);
+
+    const softwareApp = graph[1] as Record<string, unknown>;
+    expect(softwareApp.url).toBe(`https://ssmusor.ro${riskCalculatorPath}`);
+    expect(softwareApp.isAccessibleForFree).toBe(true);
+    expect(softwareApp.offers).toEqual({ '@type': 'Offer', price: 0, priceCurrency: 'EUR' });
+
+    const faqNode = graph[2] as { mainEntity: unknown[] };
+    expect(faqNode.mainEntity).toHaveLength(calculatorFaq.items.length);
   });
 });

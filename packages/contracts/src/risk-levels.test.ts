@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import type { WorkSystemComponent } from './risk-evaluations';
 import {
   componentShares,
   evaluationGlobalRiskLevel,
@@ -11,7 +10,11 @@ import {
   probabilityFrequency,
   riskLevel,
   riskLevelTotals,
+  sheetComponents,
   unacceptableFactors,
+  type WorkSystemComponent,
+  workSystemComponentLabels,
+  workSystemComponents,
 } from './risk-levels';
 
 // The pairs as the risk assessment template lists them under "Nivelul de risc N – cuplurile g-p".
@@ -249,5 +252,17 @@ describe('probabilityFrequency', () => {
     ]);
     expect(() => probabilityFrequency(0)).toThrow(RangeError);
     expect(() => probabilityFrequency(7)).toThrow(RangeError);
+  });
+});
+
+describe('workSystemComponentLabels', () => {
+  it('labels every work system component in Romanian', () => {
+    expect(Object.keys(workSystemComponentLabels).sort()).toEqual([...workSystemComponents].sort());
+    expect(sheetComponents.map((c) => workSystemComponentLabels[c])).toEqual([
+      'Mijloace de producție',
+      'Mediul de muncă',
+      'Executant',
+      'Sarcina de muncă',
+    ]);
   });
 });
