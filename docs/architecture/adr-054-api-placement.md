@@ -1,51 +1,50 @@
-# ADR 054: Run the API Worker near AWS eu-central-1
+# ADR 054: The API runs next to its database
 
 - Status: accepted
 - Date: 2026-12-11
-- Builds on [ADR 053](adr-053-local-token-check.md) (local token verification).
+- Builds on [ADR 053](adr-053-local-token-check.md) (the API checks access tokens itself).
 
 ## Context
 
-By default a Cloudflare Worker runs at the Cloudflare location nearest the caller—mostly Bucharest for Romanian specialists. Every authenticated request to the API now checks its access token locally ([ADR 053](adr-053-local-token-check.md)), so database calls to Supabase are the main network cost left on the request path.
+A Worker runs at the Cloudflare location nearest the caller unless told otherwise. For specialists in Romania that is Bucharest (`OTP` in the `cf-ray` header). Both Supabase projects, production (`xvhiwymggufbvjdfywjg`) and non-prod (`vzgwbdxmimbcqftltmmo`), run in AWS `eu-central-1`, Frankfurt: their database hosts resolve into `2a05:d014::/32`. So every call the API makes to the database crosses from Bucharest to Frankfurt and back, about 25 to 30 ms each.
 
-Both hosted Supabase projects—production (`xvhiwymggufbvjdfywjg`) and non-prod (`vzgwbdxmimbcqftltmmo`)—run in AWS `eu-central-1` (Frankfurt; their database hosts resolve to `2a05:d014::/32`). Every member request makes at least one round trip across Europe for `current_membership()` and most routes make more. On non-prod (`api.non-prod.ssmusor.ro`), 30 sequential requests from a laptop gave the following `Server-Timing` values (median / slowest 5%):
-
-- `GET /search?q=…`: `total` 138 / 153 ms, of which `membership` is 54 / 60 ms.
-- `GET /me`: `total` 119 / 179 ms.
+Since ADR 053 the token check makes no network call, which leaves the database calls as the API's network cost. A member request makes at least one, `current_membership()`, and most make two or three in a row. On non-prod the membership lookup alone measures about 57 ms inside the API.
 
 ## Decision
 
-Set explicit region placement on the API Worker in `apps/api/wrangler.jsonc`:
+The API Worker is placed in the Cloudflare location closest to AWS `eu-central-1`, in `apps/api/wrangler.jsonc`:
 
 ```jsonc
 "placement": { "region": "aws:eu-central-1" }
 ```
 
-Wrangler normalizes this to `{ "mode": "targeted", "region": "aws:eu-central-1" }` and inherits top-level `placement` into `env.non-prod`, so both production (`ssm-usor-api`) and non-prod (`ssm-usor-api-non-prod`) run in the Cloudflare location with the lowest latency to AWS `eu-central-1`.
+Wrangler sends it as `{ "mode": "targeted", "region": "aws:eu-central-1" }`, and `env.non-prod` inherits it, so both `ssm-usor-api` and `ssm-usor-api-non-prod` get it. The account has been on Workers Paid since 2026-09-18 ([ADR 025](adr-025-non-production-environment.md)).
 
-Only `apps/api` gets this setting. The other Workers stay as they are:
-
-- `apps/mail`, `apps/sms` and `apps/pdf` have no HTTP routes and make no Supabase calls; `apps/api` invokes them over RPC service bindings, which run colocated with their caller.
-- `apps/legislation` calls Supabase, but almost always from its daily cron trigger (`scheduled`, which placement ignores); manual `POST /run` streams for minutes waiting on the legislation relay in Romania.
-- `apps/app`, `apps/portal`, `apps/admin`, `apps/marketing` and `apps/help` serve static assets and should stay near the user.
+Only the API gets it. Mail, SMS and the PDF Worker make no database calls and are reached from the API by service binding. The legislation Worker reads the database from its daily cron, which placement does not move. The app, portal, admin, marketing and help sites serve files and stay near the reader.
 
 ## Consequences
 
-- **One hop to Frankfurt, local database calls.** Cloudflare terminates the client's connection at the nearest location and forwards the request once over its backbone to Frankfurt; every Supabase round trip inside the handler then runs next to AWS `eu-central-1`.
-- **Default `fetch` handler only.** Cloudflare placement applies to the Worker's default `fetch` handler (reached through `api.ssmusor.ro` and `api.non-prod.ssmusor.ro`). It does not relocate `scheduled` cron triggers, `queue` consumers, or the named `Admin` entrypoint called by `apps/admin`.
-- **Service bindings.** Outbound RPC calls from the API's `fetch` handler (`MAIL`, `SMS`, `PDF`, `SIGNER`, `EXTRACTOR`) stay colocated on the same Cloudflare server as the API; `apps/pdf`'s Durable Object containers (`Gotenberg`, `Signer`, `Extractor`) take hundreds of milliseconds to seconds, so any change in hop is negligible.
-- **Other external calls.** Supabase Auth hooks (`eu-central-1`) move closer. Resend, Twilio and Stripe are equal or closer from Frankfurt; Cloudflare Turnstile and AI Gateway are anycast. Oblio (billing webhooks) and ANAF (`GET /companies/lookup`) sit in Romania and add ~20–30 ms, which is immaterial on webhooks and occasional CUI lookups. PostHog support identity (`GET /me/support-identity`) is a local HMAC with no outbound request.
-- **No location assumptions broken.** `apps/api` does not read `request.cf`. It reads `cf-ray` (for 5xx logs and CORS) and `cf-connecting-ip` (signing evidence), both of which Cloudflare preserves across placement.
+- **One trip to Frankfurt per request, local database calls after it.** Cloudflare takes the request at the location nearest the user and forwards it once to Frankfurt. A request with two or three database calls should gain; one with a single call roughly breaks even.
+- **Requests without a database call get slower** by that one trip: `/health`, CORS preflights (cached for 600 s), and requests refused before the membership lookup.
+- **Only HTTP requests move.** Placement applies to the `fetch` handler. Cron triggers, queue consumers (imports, regeneration) and the `Admin` entrypoint, reached by service binding from the admin site, run where they ran before and gain nothing.
+- **Other services.** Resend, Twilio and Stripe are as close or closer from Frankfurt; Turnstile and the AI Gateway are Cloudflare's own. ANAF (company lookup) and Oblio (invoices) are in Romania, about 25 ms farther away, and now see requests from German Cloudflare addresses.
+- **The caller's address and ray id are expected to stay the same.** The API stores `cf-connecting-ip` as signing evidence and logs `cf-ray` with each 5xx. Cloudflare's documentation does not say how placement treats either header, so both are checked on non-prod before production gets this setting (below).
+- **Cloudflare may move the Worker** for network maintenance, so Frankfurt is where it usually runs, not a guarantee.
 
 ## Alternatives rejected
 
-- **Smart Placement (`"placement": { "mode": "smart" }`).** Analyses live traffic before deciding whether and where to relocate a Worker. Non-prod has almost no traffic, and production starts with low volume, so Smart Placement may never activate or may take time to settle—whereas the databases' region (`aws:eu-central-1`) is known and fixed.
-- **Targeted `host` or `hostname` placement.** Requires probing a host per environment (`auth.ssmusor.ro` vs `vzgwbdxmimbcqftltmmo.supabase.co`, or Postgres TCP hosts the Worker does not dial directly) instead of naming the AWS region directly.
-- **Leave placement off.** Keeps the first hop at the user's edge, but every single Supabase query continues crossing Europe on every request.
+- **Smart Placement** (`"mode": "smart"`) learns from live traffic where to run. Non-prod has too little traffic for it to act, and the database's region is known.
+- **Placement by host** names a server to probe per environment instead of the region both databases share.
+- **Leaving it as it was** keeps the first hop short and every database call long.
 
-## Verification
+## Measuring it
 
-After deploying to non-prod:
+The API's own `Server-Timing` cannot see the new trip to Frankfurt, so it cannot judge this change alone: its `total` drops even if the user waits longer. The judge is the time to first byte at the client.
 
-1. Check the `cf-placement` response header on `https://api.non-prod.ssmusor.ro/health` (expected `remote-FRA` or another location near `eu-central-1`).
-2. Repeat the 30 sequential requests to `GET /search?q=…` and `GET /me` on `api.non-prod.ssmusor.ro` and compare the `membership` and `total` `Server-Timing` medians and slowest 5% against the baseline above.
+1. Just before the merge, from one machine and network in Romania, run three rounds of 100 sequential requests each to `/health`, `/me`, `/search?q=…` and `/clients?page=1` on `api.non-prod.ssmusor.ro`, as the end-to-end account. Record the client's time to first byte and the `Server-Timing` breakdown.
+2. After the non-prod deploy, check that the Worker moved: the `membership` time in `Server-Timing` falls from about 57 ms to a few milliseconds.
+3. Before another merge redeploys non-prod, run the same rounds again.
+4. `/health` shows the cost of the trip, about 25 ms slower. The change stays if `/search` and `/clients` gain clearly more than that at the median.
+5. On non-prod, sign one document and check that the stored address is the signer's public address. Compare the `cf-ray` the Worker logs (`wrangler tail`) with the one the client receives. Look one company up, to see that ANAF still answers.
+
+**Undoing it.** Removing `placement` from the config may not clear it, because Wrangler then sends nothing. After removing it, check that `membership` rises back to about 57 ms; if it does not, turn placement off in the dashboard (the Worker's Settings, Placement).

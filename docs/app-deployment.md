@@ -231,9 +231,9 @@ Local `.env.local` and `.dev.vars` files are ignored by Git and are not uploaded
 workflow. API `keep_vars: true` retains the deployed public bindings on subsequent manual
 Wrangler deployments; this workflow explicitly updates them on every release. Production
 `CORS_ORIGINS` is set to `https://app.ssmusor.ro` in the API Wrangler configuration, and
-`placement.region` is set to `aws:eu-central-1` (inherited by `env.non-prod`) so both API
-Workers execute close to the hosted Supabase projects
-([ADR 054](architecture/adr-054-api-placement.md)).
+`placement.region` is set to `aws:eu-central-1` (inherited by `env.non-prod`), so both API
+Workers handle HTTP requests next to the hosted Supabase projects; crons, queues and the
+`Admin` entrypoint are not moved ([ADR 054](architecture/adr-054-api-placement.md)).
 
 ## Release
 

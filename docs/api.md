@@ -3311,8 +3311,8 @@ authentication still applies independently, including to non-browser clients.
 ## Deployment and verification
 
 `apps/api/wrangler.jsonc` declares the `ssm-usor-api` Worker at `api.ssmusor.ro`, its
-production origins, targeted `placement.region` (`aws:eu-central-1`, inherited by `env.non-prod`,
-[ADR 054](architecture/adr-054-api-placement.md)), and the service bindings to `ssm-usor-mail` and `ssm-usor-sms`, which therefore deploy first. The **CI** workflow supplies the public Supabase bindings and deploys
+production origins, and the service bindings to `ssm-usor-mail` and `ssm-usor-sms`, which therefore deploy first. Its HTTP requests run next to the Supabase projects in AWS
+`eu-central-1` (`placement.region`, inherited by `env.non-prod`, [ADR 054](architecture/adr-054-api-placement.md)). The **CI** workflow supplies the public Supabase bindings and deploys
 and checks the API when its inputs change on `main`. If the SPA also changed, its deployment
 waits for the API checks; otherwise the SPA is left untouched. `.dev.vars` is local only.
 See the [application deployment guide](app-deployment.md) for GitHub configuration and release steps.
