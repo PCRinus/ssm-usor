@@ -1,5 +1,5 @@
 begin;
-select plan(24);
+select plan(26);
 
 insert into public.organizations (id, name) values
   ('11111111-0000-4000-8000-000000000001', 'Billing Org One'),
@@ -105,6 +105,21 @@ select ok(
       and data_type = 'timestamp with time zone'
   ),
   'stripe_events has a timestamptz given_up_at column'
+);
+
+insert into public.stripe_events (id, type, attempted_at, attempts, given_up_at)
+values ('evt_1GivenUp', 'invoice.paid', null, 2, now());
+
+select is(
+  public.claim_stripe_event('evt_1GivenUp', 'invoice.paid'),
+  'done',
+  'an event with given_up_at returns done so neither cron nor webhook redelivery runs it again'
+);
+
+select is(
+  (select attempts from public.stripe_events where id = 'evt_1GivenUp'),
+  2,
+  'claiming a given-up event does not increment attempts'
 );
 
 update public.stripe_events

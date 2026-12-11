@@ -193,6 +193,25 @@ describe('POST /billing/stripe-webhook', () => {
     expect(fake.calls.filter((call) => call.url.host === 'api.stripe.com')).toEqual([]);
   });
 
+  it('does nothing for an event marked given_up_at, blocking Stripe redeliveries and dashboard resends', async () => {
+    const fake = createFake();
+    fake.tables.stripe_events!.push({
+      id: 'evt_1',
+      type: 'invoice.paid',
+      processed_at: null,
+      given_up_at: '2026-12-11T10:00:00Z',
+    });
+
+    const response = await deliver({
+      id: 'evt_1',
+      type: 'invoice.paid',
+      data: { object: { id: 'in_1Paid', object: 'invoice' } },
+    });
+
+    expect(response.status).toBe(200);
+    expect(fake.calls.filter((call) => call.url.host === 'api.stripe.com')).toEqual([]);
+  });
+
   it('records a failure and answers 500, so Stripe delivers it again', async () => {
     const fake = createFake();
     fake.stripe['GET /v1/subscriptions/sub_1Test'] = stripeDown;
@@ -1567,7 +1586,7 @@ describe('POST /billing/stripe-webhook', () => {
       expect(posted).not.toContain('Email invalid');
       expect(posted).not.toContain(owner.email);
       expect(posted).toContain('dacă o reîncercare reușește, documentul se emite singur');
-      expect(posted).toContain('Nu o emite manual fără să verifici întâi în Oblio');
+      expect(posted).toContain('Nu o emite manual cât timp Stripe sau cronul reîncearcă');
     });
 
     it('waits for a redelivery before telling the operator of a failure that may pass, and posts a later, different one again', async () => {

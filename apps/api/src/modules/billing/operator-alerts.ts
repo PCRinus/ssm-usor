@@ -225,7 +225,7 @@ export function billingAlertMessage(alert: BillingAlert): AlertMessage {
             : `Clientul a plătit și nu are ${document}; Stripe reîncearcă evenimentul timp de trei zile, iar cronul din oră în oră timp de 30 de zile — dacă o reîncercare reușește, documentul se emite singur.`,
           linesMismatch
             ? `Ce faci: corectează cauza și lasă cronul să reîncerce, sau emite-o manual în Oblio după ce oprești reîncercările (setează \`given_up_at\` în \`stripe_events\` pentru ${alert.eventId}).`
-            : `Ce faci: corectează cauza, dacă nu trece singură; cronul va reîncerca singur. Nu o emite manual fără să verifici întâi în Oblio și să oprești reîncercările (\`given_up_at\` în \`stripe_events\` pentru ${alert.eventId}), ca să nu iasă două.`,
+            : `Ce faci: corectează cauza, dacă nu trece singură; cronul va reîncerca singur. Nu o emite manual cât timp Stripe sau cronul reîncearcă, ca să nu iasă două — dacă trebuie emisă manual, verifică întâi în Oblio și oprește reîncercările (\`given_up_at\` în \`stripe_events\` pentru ${alert.eventId}).`,
         ],
       };
     }

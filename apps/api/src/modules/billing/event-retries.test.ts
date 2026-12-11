@@ -35,6 +35,7 @@ function stripeEventRow(id: string, type: string, overrides: Record<string, unkn
     attempts: 1,
     processed_at: null,
     alerted_at: null,
+    given_up_at: null,
     error: 'previous failure',
     ...overrides,
   };
@@ -380,6 +381,48 @@ describe('retryUnprocessedStripeEvents', () => {
     expect(
       fake.calls.filter((call) => call.url.pathname === '/v1/events/evt_missing')
     ).toHaveLength(1);
+  });
+
+  it('keeps retrying a resource_missing alert while Discord fails, then stamps given_up_at once posted', async () => {
+    const fake = createFake();
+    fake.tables.stripe_events!.push(
+      stripeEventRow('evt_missing_retry', 'invoice.paid', {
+        received_at: new Date(fixedNow.getTime() - 3 * hourMs).toISOString(),
+      })
+    );
+    fake.stripe['GET /v1/events/evt_missing_retry'] = () =>
+      new Response(
+        JSON.stringify({
+          error: {
+            type: 'invalid_request_error',
+            code: 'resource_missing',
+            message: 'No such event',
+          },
+        }),
+        { status: 404, headers: { 'content-type': 'application/json' } }
+      );
+    fake.discord = () => new Response('unavailable', { status: 503 });
+
+    const first = await retryUnprocessedStripeEvents(alerting, { now: clock });
+    expect(first).toEqual({ processed: 0, failed: 1, skipped: 0, expired: 0, alerted: 0 });
+    expect(rowOf(fake, 'evt_missing_retry')).toMatchObject({
+      alerted_at: null,
+      given_up_at: null,
+    });
+
+    fake.discord = () => new Response(null, { status: 204 });
+    const second = await retryUnprocessedStripeEvents(alerting, { now: clock });
+    expect(second).toEqual({ processed: 0, failed: 1, skipped: 0, expired: 0, alerted: 1 });
+    expect(rowOf(fake, 'evt_missing_retry')).toMatchObject({
+      alerted_at: fixedNow.toISOString(),
+      given_up_at: fixedNow.toISOString(),
+    });
+
+    const third = await retryUnprocessedStripeEvents(alerting, { now: clock });
+    expect(third).toEqual({ processed: 0, failed: 0, skipped: 0, expired: 0, alerted: 0 });
+    expect(
+      fake.calls.filter((call) => call.url.pathname === '/v1/events/evt_missing_retry')
+    ).toHaveLength(2);
   });
 
   it('alerts once on an event past the 30-day retention window without calling events.retrieve, then stops selecting it', async () => {

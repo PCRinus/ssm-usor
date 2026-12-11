@@ -149,8 +149,9 @@ export async function retryUnprocessedStripeEvents(
     attempts: number,
     accountId: string | null,
     cause: StripeEventAlertCause
-  ) {
-    if (row.alerted_at !== null || !sender.enabled) return;
+  ): Promise<boolean> {
+    if (row.alerted_at !== null) return true;
+    if (!sender.enabled) return false;
     const at = now();
     const posted = await sender.send(
       stripeEventStuckAlertMessage({
@@ -163,7 +164,9 @@ export async function retryUnprocessedStripeEvents(
     );
     if (posted && (await markAlerted(db, row.id, at))) {
       result.alerted += 1;
+      return true;
     }
+    return false;
   }
 
   try {
@@ -211,7 +214,6 @@ export async function retryUnprocessedStripeEvents(
             error: message.slice(0, 2000),
             processed_at: null,
             attempted_at: null,
-            ...(missing ? { given_up_at: now().toISOString() } : {}),
           })
           .eq('id', row.id)
           .is('processed_at', null)
@@ -224,12 +226,27 @@ export async function retryUnprocessedStripeEvents(
         }
         const attempts = updated.data?.attempts ?? row.attempts + 1;
         result.failed += 1;
-        await notifyStuck(
+        const notified = await notifyStuck(
           row,
           attempts,
           accountId,
           missing ? { kind: 'missing' } : { kind: 'failed', code: stripeEventErrorCode(error) }
         );
+        // Stop retrying a missing event only once the alert landed (or when alerting is off), so a
+        // transient Discord outage does not swallow the alert forever.
+        if (missing && (!sender.enabled || notified)) {
+          const stopped = await db
+            .from('stripe_events')
+            .update({ given_up_at: now().toISOString() })
+            .eq('id', row.id)
+            .is('processed_at', null)
+            .is('given_up_at', null);
+          if (stopped.error) {
+            console.error(
+              `Stripe event ${row.id} given_up_at was not saved: ${errorMessage(stopped.error)}`
+            );
+          }
+        }
       }
     }
 

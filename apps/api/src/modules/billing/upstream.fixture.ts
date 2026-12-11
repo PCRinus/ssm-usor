@@ -526,11 +526,12 @@ export function createFake(overrides: Partial<Fake> = {}): Fake {
           attempts: 1,
           processed_at: null,
           alerted_at: null,
+          given_up_at: null,
           error: null,
         });
         return json('new');
       }
-      if (existing.processed_at) return json('done');
+      if (existing.processed_at || existing.given_up_at) return json('done');
       const attemptedAt =
         typeof existing.attempted_at === 'string' ? Date.parse(existing.attempted_at) : null;
       if (attemptedAt === null || attemptedAt <= Date.now() - p_lease_seconds * 1000) {
