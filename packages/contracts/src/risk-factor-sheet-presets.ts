@@ -3,7 +3,7 @@ import {
   bodyZones,
   emptyRiskSheetAnswers,
   handlingOperations,
-  isNotApplicableAnswer,
+  isNoAnswerText,
   isRiskSheetQuestionAsked,
   notApplicableAnswer,
   physicalEfforts,
@@ -365,6 +365,8 @@ export function riskSheetLoadPreset(kind: RiskSheetWorkKind): Partial<RiskSheetA
 export interface RiskSheetAnswerSource {
   answers: Partial<RiskSheetAnswers>;
   whole: boolean;
+  /** Another post's sheet: what it says, the specialist said of a real post. */
+  copied?: boolean;
 }
 
 // In the catalogue's order, so the joined texts never depend on the order of the ticks.
@@ -415,7 +417,7 @@ type Overflow = typeof overflow;
 
 const joinedText = (values: readonly string[]) => {
   const said = distinctBy(
-    values.filter((value) => !isNotApplicableAnswer(value)),
+    values.filter((value) => !isNoAnswerText(value)),
     foldText
   );
   if (said.length === 0) return notApplicableAnswer;
@@ -531,11 +533,19 @@ const combiners: Combiners = {
   remarks: longJoin,
 };
 
+// A no, „nu este cazul”, no exposure or an empty list.
+const saysNothing = (value: unknown) =>
+  value === false ||
+  value === 'none' ||
+  (typeof value === 'string' && isNoAnswerText(value)) ||
+  (Array.isArray(value) && value.length === 0);
+
 /**
  * The answers of several sources together: a yes over a no, the heavier over the lighter, lists
  * and texts joined. A question one whole source leaves to the client stays the client's, unless
- * another source answers it yes, which nothing the client says can make lighter. A question no
- * source takes part in is left out of the result.
+ * another source answers it yes, which nothing the client says can make lighter, or a copied post
+ * answers it with more than a no: the client would be asked what a real post already says. A
+ * question no source takes part in is left out of the result.
  *
  * With no whole source, `current` takes part as one more source that is not whole: an „În plus”
  * item alone adds to what the post already says, and replaces nothing (ADR 048).
@@ -556,19 +566,22 @@ export function combineRiskSheetSources(
   for (const question of riskSheetQuestions) {
     const values: unknown[] = [];
     let leftToClient = false;
+    let copiedSays = false;
     let opened = false;
-    for (const { answers, whole } of all) {
+    for (const { answers, whole, copied } of all) {
       if (!isRiskSheetQuestionAsked(question, { ...emptyRiskSheetAnswers, ...answers })) continue;
       const value = answers[question];
-      if (value !== undefined && value !== null) values.push(value);
-      else if (whole) leftToClient = true;
+      if (value !== undefined && value !== null) {
+        values.push(value);
+        if (copied && !saysNothing(value)) copiedSays = true;
+      } else if (whole) leftToClient = true;
       // A follow-up an added item opens is the client's to answer, unless a source already does.
       else if (isFollowUp(question)) opened = true;
     }
     if (values.length === 0 && !leftToClient && !opened) continue;
     const answer =
       values.length === 0 ? null : (combiners[question] as (values: unknown[]) => unknown)(values);
-    if (leftToClient && answer !== true) combined[question] = null;
+    if (leftToClient && answer !== true && !copiedSays) combined[question] = null;
     else if (answer === overflow) tooLong.push(question);
     else combined[question] = answer;
   }
@@ -600,11 +613,6 @@ export const sameRiskSheetAnswer = (a: unknown, b: unknown) =>
 
 const sameItem = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-// Typed by hand in place of „nu este cazul”, and meaning the same.
-const noTextAnswers = new Set(['', 'nu', 'nu e cazul', 'n a', 'nu se aplica']);
-const isNoTextAnswer = (text: string) =>
-  isNotApplicableAnswer(text) || noTextAnswers.has(foldText(text));
-
 // A list or text that keeps all it held loses nothing the post says. A „nu”, „nu este cazul” or
 // no exposure is an answer too, which a yes replaces, unless the specialist asked for that yes by
 // ticking the „În plus” item it belongs to.
@@ -616,7 +624,7 @@ function onlyAdds(
 ) {
   if (before === false) return after === true && asked.includes(question);
   if (typeof before === 'string' && typeof after === 'string' && isFreeText(question)) {
-    if (isNoTextAnswer(before)) return false;
+    if (isNoAnswerText(before)) return false;
     const kept = new Set(partsOf(after).map(foldText));
     const parts = listParts(before);
     return parts.length > 0 && parts.every((part) => kept.has(foldText(part)));
@@ -698,7 +706,7 @@ function carcinogenTies(
   current: RiskSheetAnswers,
   combined: Partial<RiskSheetAnswers>
 ): RiskSheetQuestion[] {
-  if (current.carcinogens === null || !isNotApplicableAnswer(current.carcinogens)) return [];
+  if (current.carcinogens === null || !isNoAnswerText(current.carcinogens)) return [];
   return carcinogenSources.filter(
     (question) =>
       combined[question] !== undefined &&
@@ -717,7 +725,7 @@ const namesOf = (value: unknown) =>
   new Set(isNamedList(value) ? value.map((item) => foldText(item.name)) : []);
 
 const partsOf = (text: unknown) =>
-  typeof text === 'string' && !isNotApplicableAnswer(text) ? listParts(text) : [];
+  typeof text === 'string' && !isNoAnswerText(text) ? listParts(text) : [];
 
 // A choice is a string too; only a free text takes any words.
 const isFreeText = (question: RiskSheetQuestion) =>

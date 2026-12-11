@@ -33,6 +33,9 @@ import type { ReactNode } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import {
+  getGetClientOverviewQueryKey,
+  getGetDocumentReadinessQueryKey,
+  getListClientDocumentsQueryKey,
   getListWorkplacesQueryKey,
   useCreateWorkplace,
   useUpdateWorkplace,
@@ -231,7 +234,17 @@ function WorkplaceForm({
       const saved = workplace
         ? await update.mutateAsync({ clientId, workplaceId: workplace.id, data })
         : await create.mutateAsync({ clientId, data });
-      await queryClient.invalidateQueries({ queryKey: getListWorkplacesQueryKey(clientId) });
+      const postSheet = new RegExp(`^/clients/${clientId}/job-positions/[^/]+/risk-factor-sheet$`);
+      // Each post's sheet shows its workplaces' answers, and document 14 waits on them.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: getListWorkplacesQueryKey(clientId) }),
+        queryClient.invalidateQueries({ queryKey: getGetDocumentReadinessQueryKey(clientId) }),
+        queryClient.invalidateQueries({ queryKey: getListClientDocumentsQueryKey(clientId) }),
+        queryClient.invalidateQueries({ queryKey: getGetClientOverviewQueryKey(clientId) }),
+        queryClient.invalidateQueries({
+          predicate: ({ queryKey: [path] }) => typeof path === 'string' && postSheet.test(path),
+        }),
+      ]);
       toast.success(
         workplace ? 'Punctul de lucru a fost salvat.' : 'Punctul de lucru a fost adăugat.'
       );

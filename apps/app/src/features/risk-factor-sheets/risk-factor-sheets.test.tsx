@@ -125,6 +125,9 @@ function mockSheetApi(
       });
     }
     if (pathname === `/clients/${clientId}/workplaces`) return workplaces();
+    if (pathname === `/clients/${clientId}/workplaces/${workplace.id}` && method === 'PUT') {
+      return Response.json({ workplace });
+    }
     if (pathname === sellerPath && method === 'PUT') return Response.json({ jobPosition: seller });
     if (pathname.endsWith('/equipment')) {
       return Response.json({ items: [], needsProtectiveEquipment: null });
@@ -510,6 +513,10 @@ describe("a post's risk-factor sheet", () => {
       expect(tickedRows(changes)).toMatchObject({ [row]: true, 'Noxe cancerigene': true });
       await user.click(box('Noxe cancerigene'));
       expect(tickedRows(changes)).toMatchObject({ [row]: false, 'Noxe cancerigene': false });
+      await user.click(box('Noxe cancerigene'));
+      expect(tickedRows(changes)).toMatchObject({ [row]: true, 'Noxe cancerigene': true });
+      await user.click(box(row));
+      expect(tickedRows(changes)).toMatchObject({ [row]: false, 'Noxe cancerigene': false });
       await user.click(box(row));
       await user.click(within(dialog).getByTestId('risk-sheet-work-apply'));
 
@@ -517,6 +524,60 @@ describe("a post's risk-factor sheet", () => {
       expect(bodiesOf(sheetPath, 'PATCH')[0]).toMatchObject(saved);
     }
   );
+
+  it('ticks a carcinogenic dust and agent together with the carcinogens', async () => {
+    const mine = answered({
+      ...officeAnswers,
+      carcinogens: 'nu este cazul',
+      dusts: [paperDust],
+      chemicalAgents: [chemical('toner', false)],
+    });
+    const bakers = answered({
+      ...officeAnswers,
+      dusts: [paperDust, quartzDust],
+      chemicalAgents: [chemical('toner', false), chemical('benzen', true)],
+      carcinogens: 'praf de cuarț; benzen',
+    });
+    mockSheetApi(sheetOf(mine), {
+      baker: {
+        ...sheetOf(bakers),
+        riskSheet: { ...sheetOf(bakers).riskSheet, jobPositionId: baker.id },
+      },
+    });
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('risk-sheet-refill'));
+    const dialog = await screen.findByTestId('risk-sheet-work-dialog');
+    await user.click(byId(`risk-sheet-post-${baker.id}`));
+    const changes = await within(dialog).findByTestId('risk-sheet-work-changes');
+    const group = { Pulberi: false, 'Agenți chimici': false, 'Noxe cancerigene': false };
+    expect(tickedRows(changes)).toMatchObject(group);
+    expect(
+      within(changes)
+        .getAllByTestId('risk-sheet-work-together')
+        .map((note) => note.textContent)
+    ).toContain('se schimbă împreună cu Agenți chimici și Pulberi');
+
+    const box = (label: string) =>
+      within(changes).getByRole('checkbox', { name: `Schimbă: ${label}` });
+    await user.click(box('Pulberi'));
+    expect(tickedRows(changes)).toMatchObject({
+      Pulberi: true,
+      'Agenți chimici': true,
+      'Noxe cancerigene': true,
+    });
+    await user.click(box('Agenți chimici'));
+    expect(tickedRows(changes)).toMatchObject(group);
+    await user.click(box('Noxe cancerigene'));
+    await user.click(within(dialog).getByTestId('risk-sheet-work-apply'));
+
+    await waitFor(() => expect(bodiesOf(sheetPath, 'PATCH')).toHaveLength(1));
+    expect(bodiesOf(sheetPath, 'PATCH')[0]).toMatchObject({
+      dusts: [paperDust, quartzDust],
+      chemicalAgents: [chemical('toner', false), chemical('benzen', true)],
+    });
+  });
 
   it('saves neither the dust nor the carcinogens while their rows stay unticked', async () => {
     const mine = answered({ ...officeAnswers, carcinogens: 'nu este cazul', dusts: null });
@@ -972,6 +1033,10 @@ describe("a post's risk-factor sheet", () => {
         within(dialog).getByTestId('workplace-sanitary-changing_room')
       )
     );
+
+    const before = requestsTo(sheetPath, 'GET').length;
+    await user.click(within(dialog).getByTestId('workplace-save'));
+    await waitFor(() => expect(requestsTo(sheetPath, 'GET').length).toBeGreaterThan(before));
   });
 });
 

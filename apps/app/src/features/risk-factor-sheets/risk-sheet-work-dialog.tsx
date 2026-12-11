@@ -223,7 +223,7 @@ function WorkForm({
   const sources: RiskSheetAnswerSource[] = [
     ...riskSheetWorkSources(choice),
     ...sheets.flatMap((sheet) =>
-      sheet.data ? [{ answers: sheet.data.riskSheet.answers, whole: true }] : []
+      sheet.data ? [{ answers: sheet.data.riskSheet.answers, whole: true, copied: true }] : []
     ),
   ];
   const { answers: combined, tooLong } = combineRiskSheetSources(sources, current);
@@ -235,19 +235,11 @@ function WorkForm({
   // A row that only adds loses nothing the post has; one that removes or replaces waits for a tick.
   const ticked = (question: RiskSheetQuestion) =>
     overrides[question] ?? additions.includes(question);
-  // A carcinogen beside „nu este cazul” would clear it on saving, so the two never part.
+  // A carcinogen beside „nu este cazul” would clear it on saving, so the group is ticked as one.
   const tick = (question: RiskSheetQuestion, on: boolean) => {
     const group: RiskSheetQuestion[] = ['carcinogens', ...tied];
-    if (!group.includes(question) || tied.length === 0) {
-      setOverrides({ ...overrides, [question]: on });
-    } else if (on) {
-      setOverrides({ ...overrides, [question]: true, carcinogens: true });
-    } else {
-      setOverrides({
-        ...overrides,
-        ...Object.fromEntries(group.map((each) => [each, false])),
-      });
-    }
+    const together = tied.length > 0 && group.includes(question) ? group : [question];
+    setOverrides({ ...overrides, ...Object.fromEntries(together.map((each) => [each, on])) });
   };
   const chosen = changes.filter(ticked);
   const proposed = {
@@ -435,11 +427,10 @@ function ChangeList({
       : riskSheetAnswerText(question, answers[question] as never);
   const labelOf = (question: RiskSheetQuestion) => riskSheetQuestionInfo[question].label;
   const together = (question: RiskSheetQuestion) => {
-    if (tied.length === 0) return null;
-    if (question === 'carcinogens') {
-      return `se schimbă împreună cu ${joinedWithAnd(tied.map(labelOf))}`;
-    }
-    return tied.includes(question) ? `se schimbă împreună cu ${labelOf('carcinogens')}` : null;
+    const group: RiskSheetQuestion[] = ['carcinogens', ...tied];
+    if (tied.length === 0 || !group.includes(question)) return null;
+    const others = group.filter((each) => each !== question);
+    return `se schimbă împreună cu ${joinedWithAnd(others.map(labelOf))}`;
   };
   return (
     <div className="grid gap-3" data-testid="risk-sheet-work-changes">

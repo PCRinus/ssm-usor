@@ -149,6 +149,36 @@ describe('combineRiskSheetAnswers', () => {
     expect(combined(['office', 'construction']).nonIonizingRadiation).toBeNull();
   });
 
+  it('keeps what a copied post really says over a kind that leaves it to the client', () => {
+    const site = answersOf({
+      ...combined(['construction']),
+      carcinogens: 'pulbere de silice cristalină',
+      workClothes: 'salopetă',
+      nonIonizingRadiation: false,
+      collectiveProtection: 'nu este cazul',
+    });
+    const answers = answersOf(
+      combineRiskSheetAnswers([
+        ...riskSheetWorkSources({ kinds: ['construction'] }),
+        { answers: site, whole: true, copied: true },
+      ])
+    );
+    expect(answers.carcinogens).toBe('pulbere de silice cristalină');
+    expect(answers.workClothes).toBe('salopetă');
+    expect(answers.nonIonizingRadiation).toBeNull();
+    expect(answers.collectiveProtection).toBeNull();
+  });
+
+  it('keeps a kind’s gap over a copied post that leaves it to the client too', () => {
+    const office = answersOf({ ...combined(['office']), collectiveProtection: null });
+    const answers = combineRiskSheetAnswers([
+      ...riskSheetWorkSources({ kinds: ['construction'] }),
+      { answers: office, whole: true, copied: true },
+    ]);
+    expect(answers.carcinogens).toBeNull();
+    expect(answers.workClothes).toBeNull();
+  });
+
   it('keeps a yes that another kind leaves to the client', () => {
     expect(combined(['driver', 'construction']).drivesCompanyVehicle).toBe(true);
   });
@@ -499,6 +529,16 @@ describe('a text typed as no answer', () => {
   );
 });
 
+describe('a text typed as no answer, joined', () => {
+  it('drops out once another source names something', () => {
+    const answers = combineRiskSheetAnswers([
+      { answers: { otherRisks: 'nu' }, whole: false },
+      { answers: { otherRisks: 'accident de circulație' }, whole: false },
+    ]);
+    expect(answers.otherRisks).toBe('accident de circulație');
+  });
+});
+
 describe('carcinogens beside „nu este cazul”', () => {
   const office = answersOf({ ...combined(['office']), carcinogens: notApplicableAnswer });
   const paper = { name: 'praf de hârtie', exposure: 'below_limit' as const };
@@ -541,6 +581,17 @@ describe('carcinogens beside „nu este cazul”', () => {
     expect(tied).toEqual(['dusts']);
     expect(changes).toEqual(['carcinogens', 'dusts']);
   });
+
+  it.each(['nu', 'N/A', 'nu se aplică'])(
+    'ties a carcinogenic dust to carcinogens typed as %s, which saving would clear too',
+    (typed) => {
+      const post = answersOf({ ...office, carcinogens: typed, dusts: [paper] });
+      const { changes, tied, values } = riskSheetWorkChanges(post, { dusts: [paper, quartz] });
+      expect(tied).toEqual(['dusts']);
+      expect(changes).toEqual(['carcinogens', 'dusts']);
+      expect(values.carcinogens).toBeNull();
+    }
+  );
 
   it('ties nothing to a dust that names no carcinogen', () => {
     const post = answersOf({ ...office, dusts: null });

@@ -150,7 +150,7 @@ sources:
   - apps/app/src/features/job-positions/job-position-columns.tsx
 ---
 
-Orice angajator ține, pentru fiecare loc de muncă, o fișă de identificare a factorilor de risc profesional, după modelul din anexa nr. 3 la H.G. nr. 355/2007. Obligația nu depinde de domeniu sau de numărul de angajați (art. 6). Fișa este temeiul oricărui examen medical profilactic: se completează în mod obligatoriu la toate rubricile și o semnează angajatorul (art. 8 alin. (5)). Angajatorul păstrează și lista locurilor de muncă cu riscuri profesionale (art. 38).
+Orice angajator își supraveghează lucrătorii la medicina muncii, oricare i-ar fi domeniul (H.G. nr. 355/2007, art. 6). Examenele medicale se fac pe baza fișei de identificare a factorilor de risc profesional, după modelul din anexa nr. 3, pe care angajatorul o completează în mod obligatoriu la toate rubricile și o semnează (art. 8 alin. (5)). Fișele completate se păstrează la serviciul de medicina muncii, pe durata contractului cu angajatorul (art. 37 alin. (1)), iar angajatorul păstrează lista locurilor de muncă cu riscuri profesionale și fișele de aptitudine (art. 38).
 
 Aplicația scrie aceste fișe în documentul **14** al documentației SSM, câte una pentru fiecare post, din răspunsurile pe care le dai pe pagina postului (vezi [Fișele factorilor de risc profesional](/clienti/documente-ssm/#fișele-factorilor-de-risc-profesional)). Fiecare lucrător primește apoi fișa postului lui, cu numele și CNP-ul, pentru examenul medical.
 
@@ -180,7 +180,7 @@ Cele mai multe posturi seamănă: un birou, un magazin, un depozit, un șofer. D
 
 **Vezi răspunsurile** îți arată, grup cu grup, ce s-ar completa, și ce rămâne de întrebat clientul. **Folosește răspunsurile** le salvează. Răspunsurile gata făcute sunt ale tale de îndată ce le folosești: le verifici și le schimbi ca pe oricare altele.
 
-Mai târziu, **Completează din nou…** deschide aceeași alegere, fără nimic bifat. Dacă postul are deja alt răspuns la unele întrebări, vezi întrebările acelea cu răspunsul de acum și cu cel nou. Sunt bifate cele care doar adaugă la ce are postul: o listă sau un text care păstrează tot ce aveau și primesc ceva în plus, și „da”-ul unui lucru din **În plus** pe care l-ai bifat, la întrebarea lui: **Conduce mașina firmei** la condusul mașinii firmei, **Merge pe teren** la deplasările pe teren. Celelalte rămân nebifate, printre ele un „nu”, un „nu este cazul” sau o expunere absentă pe care un răspuns nou le-ar înlocui, pentru că și ele sunt răspunsuri date de tine; un text scris de mână ca „nu”, „-”, „nu se aplică” sau „n/a” contează la fel. Le bifezi doar dacă vrei să le schimbi, iar ce rămâne nebifat nu se schimbă. Un agent chimic sau o pulbere care ar aduce un agent cancerigen lângă „nu este cazul” de la noxele cancerigene se schimbă împreună cu noxele: „nu este cazul” nu poate rămâne lângă un agent cancerigen, așa că bifarea unuia îl bifează și pe celălalt, iar debifarea unuia îi debifează pe amândoi. Ce postul nu avea încă se completează fără să te mai întrebe. La fel se întâmplă când copiezi răspunsurile altui post.
+Mai târziu, **Completează din nou…** deschide aceeași alegere, fără nimic bifat. Dacă postul are deja alt răspuns la unele întrebări, vezi întrebările acelea cu răspunsul de acum și cu cel nou. Sunt bifate cele care doar adaugă la ce are postul: o listă sau un text care păstrează tot ce aveau și primesc ceva în plus, și „da”-ul unui lucru din **În plus** pe care l-ai bifat, la întrebarea lui: **Conduce mașina firmei** la condusul mașinii firmei, **Merge pe teren** la deplasările pe teren. Celelalte rămân nebifate, printre ele un „nu”, un „nu este cazul” sau o expunere absentă pe care un răspuns nou le-ar înlocui, pentru că și ele sunt răspunsuri date de tine; un text scris de mână ca „nu”, „-”, „nu se aplică” sau „n/a” contează la fel. Le bifezi doar dacă vrei să le schimbi, iar ce rămâne nebifat nu se schimbă. Un agent chimic sau o pulbere care ar aduce un agent cancerigen lângă „nu este cazul” de la noxele cancerigene se schimbă împreună cu noxele: „nu este cazul” nu poate rămâne lângă un agent cancerigen, așa că bifarea oricăruia dintre ele le bifează pe toate, noxele și fiecare agent sau pulbere de felul acesta, iar debifarea oricăruia le debifează pe toate. Ce postul nu avea încă se completează fără să te mai întrebe. La fel se întâmplă când copiezi răspunsurile altui post.
 
 **Răspunde la toate întrebările** lasă alegerea deoparte și îți arată grupurile goale, ca să răspunzi tu la fiecare.
 
@@ -193,7 +193,7 @@ Când bifezi mai multe, răspunsurile lor se pun împreună, întrebare cu într
 - listele și textele se adună, fiecare lucru o singură dată și în ordinea din fișă, oricare ar fi ordinea în care ai bifat, iar „nu este cazul” lasă locul unui răspuns adevărat. Dacă textul sau lista adunată ar trece de lungimea pe care o primește întrebarea, răspunsul de acum al postului rămâne cum e, iar dialogul îți spune ce nu încape, ca să-l scurtezi tu;
 - lucrul așezat și lucrul în picioare dau poziția **mixtă**;
 - un microclimat care diferă de la un fel de muncă la altul rămâne de stabilit de tine;
-- ce un fel de muncă lasă clientului rămâne al clientului, chiar dacă alt fel de muncă ar spune „nu”: un post de birou care lucrează și pe șantier nu primește „nu este cazul” la noxele cancerigene ale biroului, pentru că pe șantier poate fi praf de cuarț (silice cristalină). Un „da” rămâne „da”.
+- ce un fel de muncă lasă clientului rămâne al clientului, chiar dacă alt fel de muncă ar spune „nu”: un post de birou care lucrează și pe șantier nu primește „nu este cazul” la noxele cancerigene ale biroului, pentru că pe șantier poate fi praf de cuarț (silice cristalină). Un „da” rămâne „da”, și la fel ce spune cu adevărat un post copiat: un post de șantier copiat lângă **Construcții** își păstrează „pulbere de silice cristalină” la noxele cancerigene și „salopetă” la echipamentul de lucru. Un „nu” sau un „nu este cazul” al postului copiat lasă însă întrebarea clientului.
 
 Un lucru din **În plus** bifat singur doar adaugă la ce are deja postul: **Conduce mașina firmei** adaugă condusul mașinii firmei, deplasările cu mașina printre operațiuni și riscul de accident de circulație la răspunsurile de acum, fără să schimbe restul fișei. Deplasările pe teren rămân nebifate dacă postul are „nu” la ele.
 
@@ -382,7 +382,9 @@ Fiecare agent biologic, cu grupa lui. Grupa se poate lăsa „neprecizată”, d
 
 ### Noxe cancerigene
 
-Agenții cancerigeni ai locului de muncă. **Nu este cazul** când nu sunt; răspunsul nu se poate da cât timp un agent chimic e bifat cancerigen sau pulberile numesc azbest ori silice cristalină: cuarț (scris și „cvarț”), cristobalit, tridimit, pulberi silicogene, siliciu sau SiO₂ liber ori cristalin, prescurtat și „l.c.”; azbestul se recunoaște și ca amiant sau azbociment. Silicea numită fără formă se socotește și ea, ca și siliciul liber. Silicații, carbura de siliciu, siliciul metalic, fumul de silice, silicea amorfă și pulberile „fără siliciu liber” sau „non-silicogene” nu sunt cancerigene și nu opresc răspunsul; o pulbere care numește și forma cristalină sau liberă, alături de cea amorfă, îl oprește. Fiecare pulbere dintr-o listă despărțită prin virgulă sau punct și virgulă se citește singură.
+Agenții cancerigeni ai locului de muncă. **Nu este cazul** când nu sunt; răspunsul nu se poate da cât timp un agent chimic e bifat cancerigen sau pulberile numesc azbest ori silice cristalină: cuarț (scris și „cvarț”), cristobalit, tridimit, pulberi silicogene, siliciu sau SiO₂ liber ori cristalin, prescurtat și „l.c.”; azbestul se recunoaște și ca amiant sau azbociment. Silicea numită fără formă se socotește și ea, ca și siliciul liber. Silicații (în afară de azbest), carbura de siliciu, siliciul metalic, fumul de silice, silicea amorfă și pulberile „fără siliciu liber” sau „non-silicogene” nu sunt cancerigene și nu opresc răspunsul; o pulbere care numește și forma cristalină sau liberă, alături de cea amorfă, îl oprește. Un „fără” sau „non” se referă doar la pulberea numită imediat după el: „pulberi non-metalice cu silice cristalină” și „caolin fără azbest, dar cu cuarț 2%” opresc răspunsul. Fiecare pulbere dintr-o listă despărțită prin virgulă sau punct și virgulă se citește singură.
+
+Opresc răspunsul și praful de lemn de esență tare (H.G. nr. 1.093/2006, anexa nr. 1, și H.G. nr. 1.218/2006, anexa nr. 4), numit ca atare sau prin specia lemnului: fag, stejar, gorun, frasin, nuc, mesteacăn, cireș, arțar, carpen, plop, tei, ulm, anin, castan, salcie și esențele exotice (tec, mahon, abanos, palisandru, iroko, meranti, abachi, balsa, wenge, limba), precum și fibrele ceramice refractare (H.G. nr. 1.218/2006, anexa nr. 4). Praful de lemn fără specie și lemnul de rășinoase (brad, molid, pin) nu îl opresc; de aceea sugestia pentru praful de lemn numește specia scrisă în activitățile postului sau îți cere s-o precizezi.
 
 ### Pulberi
 
@@ -406,7 +408,7 @@ Unde acționează vibrațiile: asupra coloanei, a membrelor superioare sau a în
 
 ### Microclimat
 
-Alege **normal (spațiu închis, încălzit și ventilat)**, **temperaturi ridicate**, **temperaturi scăzute** sau **în aer liber, variabil cu anotimpul**. Presiunea se tipărește „normală (atmosferică)”, iar umiditatea urmează microclimatul. Fișa nu cere temperaturi în grade.
+Alege **normal (spațiu închis, încălzit și ventilat)**, **temperaturi ridicate**, **temperaturi scăzute** sau **în aer liber, variabil cu anotimpul**. Presiunea se tipărește „normală (atmosferică)”, sau „crescută” când răspunzi **Da** la **Presiune crescută**, iar umiditatea urmează microclimatul. Fișa nu cere temperaturi în grade.
 
 ### Variații repetate de temperatură
 
@@ -418,7 +420,7 @@ Alege **normal (spațiu închis, încălzit și ventilat)**, **temperaturi ridic
 
 ### Radiații ionizante
 
-**Da** când lucrătorul e expus la radiații ionizante. Partea specială a modelului pentru radiații ionizante se completează din evidența dozimetrică a lucrătorului, nu din aplicație.
+**Da** când lucrătorul e expus la radiații ionizante. Fișa tipărește atunci toate rubricile părții speciale a modelului (data intrării în mediul cu expunere, grupa A sau B, aparatura, sursele, tipul de expunere, dozele cumulate, supraexpunerile anterioare), goale: le completezi de mână, din evidența dozimetrică individuală a lucrătorului, înainte de semnare. Fereastra de generare a documentației și cea de descărcare a fișei lucrătorului îți amintesc de ele.
 
 ### Radiații neionizante
 
@@ -454,11 +456,11 @@ Anexele igienico-sanitare, iluminatul și dimensiunile încăperii țin de clăd
 
 ## Fișa lucrătorului
 
-Medicul de medicina muncii examinează fiecare lucrător pe baza fișei postului lui. Pe pagina lucrătorului, în fila **Documente**, deasupra fișierelor, **Descarcă fișa…** dă fișa postului din ultimul document 14 emis, cu numele, CNP-ul și traseul lucrătorului. Nu se păstrează în aplicație: se face când o descarci, iar angajatorul semnează hârtia care merge la clinică.
+Medicul de medicina muncii examinează fiecare lucrător pe baza fișei postului lui. Pe pagina lucrătorului, în fila **Documente**, deasupra fișierelor, **Descarcă fișa…** dă fișa postului din ultimul document 14 emis, cu numele, CNP-ul și naveta lucrătorului. Nu se păstrează în aplicație: se face când o descarci, iar angajatorul semnează hârtia care merge la clinică.
 
 Fișa se poate descărca după ce documentul 14 e emis. Dacă nu se poate încă, rândul spune de ce și te duce acolo unde se rezolvă: la documentație, când documentul 14 nu e emis, a fost emis pe o formă mai veche a fișei sau nu descrie punctul de lucru al lucrătorului, ori la postul lucrătorului, când documentul emis nu are încă fișa postului.
 
-Fișa se completează la toate rubricile (H.G. nr. 355/2007, art. 8 alin. (5)), așa că nu se descarcă nici cât timp clientului îi lipsește ceva din ce tipărește ea: adresa sediului, cu județul, localitatea și strada, telefonul persoanei de contact sau numele și funcția reprezentantului legal. Rândul te duce atunci în fila **Firmă și puncte de lucru** a clientului. Nu se descarcă nici pentru un lucrător al cărui punct de lucru e arhivat, pentru că nicio fișă nu îl descrie: îl muți întâi la un punct de lucru actual, din datele lucrătorului.
+Fișa se completează la toate rubricile (H.G. nr. 355/2007, art. 8 alin. (5)), așa că nu se descarcă nici cât timp clientului îi lipsește ceva din ce tipărește ea: adresa sediului, cu județul, localitatea și strada, telefonul persoanei de contact sau numele și funcția reprezentantului legal. Rândul te duce atunci în fila **Firmă și puncte de lucru** a clientului. Nu se descarcă nici pentru un lucrător al cărui punct de lucru e arhivat, pentru că nicio fișă nu îl descrie: îl muți întâi la un punct de lucru actual, din datele lucrătorului. Un lucrător fără punct de lucru se socotește la sediul social, ca în documentul 14 (la celelalte puncte de lucru, dacă la sediu nu se desfășoară activitate); dacă fișa postului lui nu descrie locul acela, generezi și emiți din nou documentul 14.
 
 ### Examenul medical
 
@@ -468,12 +470,16 @@ Alegi examenul pentru care trimiți lucrătorul, din cele opt ale fișei de soli
 
 Fișa nu se face fără CNP. Dacă lucrătorul nu are CNP-ul trecut, îl scrii în dialog, iar aplicația îl salvează și în datele lucrătorului înainte de descărcare.
 
+### Naveta lucrătorului
+
+Rubrica „NAVETĂ” se completează și ea, iar un rând gol s-ar citi „nu”. Dacă nimeni n-a spus încă dacă lucrătorul face navetă, alegi în dialog **Face navetă**, cu minutele drumului într-un singur sens, sau **Nu face navetă**, iar aplicația salvează răspunsul și în datele lucrătorului înainte de descărcare. Fișa tipărește la „câte ore/zi” drumul dus și întors, sau bifează „nu”.
+
 ### Fișa de solicitare a examenului medical
 
-La angajare, angajatorul completează și fișa de solicitare a examenului medical, după modelul din anexa nr. 2 (H.G. nr. 355/2007, art. 16 alin. (1)). Aceeași regulă se aplică la schimbarea locului de muncă (art. 15). Pentru aceste două examene fișa de solicitare vine mereu împreună cu fișa lucrătorului. Pentru celelalte o adaugi bifând **Adaugă și fișa de solicitare a examenului medical**.
+La examenul medical la angajare, angajatorul completează și fișa de solicitare a examenului medical, după modelul din anexa nr. 2 (H.G. nr. 355/2007, art. 16 alin. (1)). Examenul la angajare se face și lucrătorului care își schimbă locul de muncă sau e detașat în alt loc de muncă ori în altă activitate și celui care își schimbă meseria sau profesia (art. 15 lit. b) și c)). Când alegi **Angajare** sau **Schimbarea locului de muncă**, fișa de solicitare vine mereu împreună cu fișa lucrătorului. Pentru celelalte o adaugi bifând **Adaugă și fișa de solicitare a examenului medical**.
 
 Fișa de solicitare tipărește codul CAEN al clientului, așa că nu se descarcă cât timp acesta lipsește. Fișa lucrătorului fără fișa de solicitare se descarcă și fără codul CAEN. Când îl ceri, dialogul spune că lipsește și te duce la el, în datele firmei clientului.
 
 ## Fișele pentru controlul medical periodic
 
-În lista **Posturi și riscuri**, **Fișe pentru medicina muncii…** dă într-un singur fișier fișele tuturor lucrătorilor actuali, pentru controlul medical periodic. Dialogul spune câte fișe conține și numește lucrătorii lăsați deoparte, fiecare cu motivul și cu un buton spre ce trebuie completat: CNP-ul lucrătorului, punctul lui de lucru sau postul lui. Când clientului îi lipsesc date pe care le tipăresc fișele, dialogul le numește și te duce la ele. Poți adăuga și fișele de solicitare, dacă clientul are codul CAEN trecut.
+În lista **Posturi și riscuri**, **Fișe pentru medicina muncii…** dă într-un singur fișier fișele tuturor lucrătorilor actuali, pentru controlul medical periodic. Dialogul spune câte fișe conține și numește lucrătorii lăsați deoparte, fiecare cu motivul și cu un buton spre ce trebuie completat: datele lucrătorului (CNP-ul, naveta sau punctul lui de lucru), postul lui sau documentația SSM, când documentul 14 emis nu descrie punctul lui de lucru. Când clientului îi lipsesc date pe care le tipăresc fișele, dialogul le numește și te duce la ele. Poți adăuga și fișele de solicitare, dacă clientul are codul CAEN trecut.
