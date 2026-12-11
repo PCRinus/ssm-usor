@@ -349,6 +349,16 @@ describe("the organization's employees", () => {
     ).toContain('Șantierul Naval SA');
   });
 
+  it('applies the pending signatures filter from the URL', async () => {
+    mockApi(() => Response.json(page([{ ...popescu, signaturesPending: 2 }])));
+    mountApp(authFixture(makeSession()).client, '/angajati?attention=signaturesPending');
+    await screen.findAllByTestId('organization-employees-row');
+    expect(listRequests()[0]!.searchParams.getAll('attention')).toEqual(['signaturesPending']);
+    expect(
+      screen.getByTestId('organization-employees-applied-filters-attention').textContent
+    ).toContain('Semnături în așteptare');
+  });
+
   it('drops words still waiting to be searched when the search is cleared', async () => {
     mockApi((url) =>
       Response.json(url.searchParams.get('q') ? page([], 0, 2) : page([popescu, taranu]))

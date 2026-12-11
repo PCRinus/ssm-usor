@@ -3,6 +3,7 @@
 - Status: proposed
 - Date: 2026-10-24
 - Amended 2026-10-31: the training and test counts are read through a function that checks the caller; see the amendment below.
+- Amended 2026-12-11: the pending employee signatures row links to `/angajati?attention=signaturesPending` (#580).
 
 ## Context
 
@@ -23,7 +24,7 @@ Top to bottom:
 1. The heading **Dashboard**, a greeting line with the totals, and the day.
 2. **Ce ai de făcut**, the lime panel, with three tiles: _semnături de dat_, the caller's own pending signature slots (to `/signatures`); _documente gata de emis_, drafts waiting to be issued (to `/clients?sort=documentation&order=asc`); _clienți cu date lipsă_, red, with the detail "date de bază".
 3. **Situația clienților**, one card: a row for SSM and one for PSI, each with the overdue count, one segmented strip over the four states, and under it the count of each state linking to `/employees?trainingState=<state>&domain=<ssm|psi>`; then a third row, _documente de actualizat_, the documents behind their template or their instruction modules (to `/legislatie/documente`).
-4. A bottom row: **Așteptăm de la angajați**, the employees' pending signatures with the age of the oldest (to `/clients`, until #580) and the hiring tests waiting (to `/employees?testState=pending`); **Portofoliu**, the active clients, the employees, "+N față de luna trecută" and twelve monthly bars captioned with the month; **Contracte**, for owners only, the signed copies received and not yet confirmed and the contracts ending within 60 days.
+4. A bottom row: **Așteptăm de la angajați**, the employees' pending signatures with the age of the oldest (to `/angajati?attention=signaturesPending`, #580) and the hiring tests waiting (to `/employees?testState=pending`); **Portofoliu**, the active clients, the employees, "+N față de luna trecută" and twelve monthly bars captioned with the month; **Contracte**, for owners only, the signed copies received and not yet confirmed and the contracts ending within 60 days.
 
 A specialist sees the same page without the contracts card, and the same numbers as the owner otherwise: with no client assignment, a per-specialist page would be a guess. The owner check is the endpoint's, and the database agrees by itself, since a specialist reads no service contract and no copy of one.
 
@@ -76,7 +77,6 @@ The card counts the signed copies received through the return link ([ADR 007](ad
 - Numbers per specialist, until a client is assigned to one.
 - Trends other than the portfolio's bars, and any stored history of counts.
 - The full readiness check in the count of clients missing data.
-- A filter of the employees list on pending signatures (#580).
 - Notifications about any of these numbers: the page is read when opened.
 - Caching the summary: it is computed on every load.
 
