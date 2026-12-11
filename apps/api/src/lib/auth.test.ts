@@ -27,6 +27,7 @@ import { requireMembership } from './membership';
 import { requireParticipant } from './participant';
 
 const jwksPath = '/auth/v1/.well-known/jwks.json';
+const openidPath = '/auth/v1/.well-known/openid-configuration';
 const env = testEnv();
 
 function appWithProbes() {
@@ -161,14 +162,34 @@ describe('the signing keys', () => {
 
     expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
       `${testSupabaseUrl}${jwksPath}`,
+      `${testSupabaseUrl}${openidPath}`,
     ]);
+  });
+
+  it('uses the issuer published by OpenID configuration behind a custom domain', async () => {
+    const customDomain = 'https://auth.ssmusor.ro';
+    const canonicalIssuer = 'https://project-ref.supabase.co/auth/v1';
+    routeUpstream({
+      [jwksPath]: () => testJwks,
+      [openidPath]: () => ({ issuer: `${canonicalIssuer}/` }),
+    });
+    const probeCustom = (claims: TestClaims) =>
+      apiRequest(
+        '/probe/auth',
+        { token: tokenWith(claims), app: appWithProbes() },
+        testEnv({ SUPABASE_URL: customDomain })
+      );
+
+    expect((await probeCustom({ iss: canonicalIssuer })).status).toBe(200);
+    expect((await probeCustom({ iss: `${customDomain}/auth/v1` })).status).toBe(401);
+    expect((await probeCustom({ iss: 'https://other.supabase.co/auth/v1' })).status).toBe(401);
   });
 
   it('are fetched again for a key id they do not hold, which is how a rotated key first shows', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const rotated = signingKeyPair('rotated-key');
     let keys = testJwks.keys;
-    routeUpstream({ [jwksPath]: () => ({ keys }) });
+    routeUpstream({ [jwksPath]: () => ({ keys }) }, signingKeyRoutes);
     expect((await probe('auth', signAccessToken())).status).toBe(200);
 
     keys = [...testJwks.keys, rotated.jwk];
@@ -191,9 +212,12 @@ describe('the signing keys', () => {
   it('are fetched again after ten minutes, and the known key is kept, with a log, if that fetch fails', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     let up = true;
-    routeUpstream({
-      [jwksPath]: () => (up ? testJwks : Response.json({}, { status: 503 })),
-    });
+    routeUpstream(
+      {
+        [jwksPath]: () => (up ? testJwks : Response.json({}, { status: 503 })),
+      },
+      signingKeyRoutes
+    );
     expect((await probe('auth', signAccessToken())).status).toBe(200);
 
     vi.advanceTimersByTime(11 * 60_000);
@@ -211,9 +235,12 @@ describe('the signing keys', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.spyOn(console, 'error').mockImplementation(() => {});
     let up = true;
-    routeUpstream({
-      [jwksPath]: () => (up ? testJwks : Response.json({}, { status: 503 })),
-    });
+    routeUpstream(
+      {
+        [jwksPath]: () => (up ? testJwks : Response.json({}, { status: 503 })),
+      },
+      signingKeyRoutes
+    );
     expect((await probe('auth', signAccessToken())).status).toBe(200);
     vi.advanceTimersByTime(11 * 60_000);
     up = false;
@@ -228,9 +255,12 @@ describe('the signing keys', () => {
 
   it('are fetched once for a burst of first requests on a cold isolate', async () => {
     let answer: (response: Response) => void = () => {};
-    routeUpstream({
-      [jwksPath]: () => new Promise<Response>((resolve) => (answer = resolve)),
-    });
+    routeUpstream(
+      {
+        [jwksPath]: () => new Promise<Response>((resolve) => (answer = resolve)),
+      },
+      signingKeyRoutes
+    );
 
     const pending = Array.from({ length: 8 }, () => probe('auth', signAccessToken()));
     await vi.waitFor(() => expect(callsTo(jwksPath)).toHaveLength(1));
@@ -239,6 +269,7 @@ describe('the signing keys', () => {
 
     expect(statuses).toEqual(Array(8).fill(200));
     expect(callsTo(jwksPath)).toHaveLength(1);
+    expect(callsTo(openidPath)).toHaveLength(1);
   });
 
   it('are fetched once for a burst of tokens naming unknown key ids', async () => {
@@ -258,9 +289,13 @@ describe('the signing keys', () => {
   it('are not waited on past four seconds when a fetch never settles, and the next request fetches again', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
     let calls = 0;
-    routeUpstream({
-      [jwksPath]: () => (++calls === 1 ? new Promise<Response>(() => {}) : Response.json(testJwks)),
-    });
+    routeUpstream(
+      {
+        [jwksPath]: () =>
+          ++calls === 1 ? new Promise<Response>(() => {}) : Response.json(testJwks),
+      },
+      signingKeyRoutes
+    );
 
     const first = probe('auth', signAccessToken());
     await vi.waitFor(() => expect(callsTo(jwksPath)).toHaveLength(1));
@@ -273,11 +308,51 @@ describe('the signing keys', () => {
 
   it('leave the request unanswered with 503, not 401, when they cannot be fetched', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    routeUpstream({ [jwksPath]: () => Response.json({}, { status: 500 }) });
+    routeUpstream({ [jwksPath]: () => Response.json({}, { status: 500 }) }, signingKeyRoutes);
 
     const response = await probe('auth', signAccessToken());
 
     expect(response.status).toBe(503);
+  });
+
+  it.each([
+    [
+      'an outage',
+      () => Response.json({}, { status: 503 }),
+      'The OpenID configuration answered 503.',
+    ],
+    ['no issuer', () => ({}), 'The OpenID configuration named no issuer.'],
+  ])('answers 503 when OpenID configuration returns %s', async (_, answer, detail) => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    routeUpstream({ [openidPath]: answer }, signingKeyRoutes);
+
+    const response = await probe('auth', signAccessToken());
+
+    expect(response.status).toBe(503);
+    expect(logged).toHaveBeenCalledWith(`Fetching the token signing keys failed: ${detail}`);
+  });
+
+  it('keeps the known keys and issuer when only the OpenID configuration refresh fails', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    let openidUp = true;
+    routeUpstream(
+      {
+        [openidPath]: () =>
+          openidUp ? { issuer: `${testSupabaseUrl}/auth/v1` } : Response.json({}, { status: 503 }),
+      },
+      signingKeyRoutes
+    );
+    expect((await probe('auth', signAccessToken())).status).toBe(200);
+
+    vi.advanceTimersByTime(11 * 60_000);
+    openidUp = false;
+
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect((await probe('auth', signAccessToken())).status).toBe(200);
+    expect(callsTo(openidPath)).toHaveLength(2);
+    expect(logged).toHaveBeenCalledWith(
+      'Fetching the token signing keys failed: The OpenID configuration answered 503.'
+    );
   });
 });
 

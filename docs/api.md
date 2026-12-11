@@ -929,7 +929,9 @@ user's bearer token to PostgREST, so row-level security runs as that user. Datab
 `src/lib/auth.ts` checks the token in the Worker ([ADR 053](architecture/adr-053-local-token-check.md)):
 its ES256 signature against the project's published keys
 (`<SUPABASE_URL>/auth/v1/.well-known/jwks.json`, kept per isolate, fetched once at a time),
-its expiry and `nbf`, issuer (`<SUPABASE_URL>/auth/v1`), audience (`authenticated`) and role
+its expiry and `nbf`, issuer (from `<SUPABASE_URL>/auth/v1/.well-known/openid-configuration`,
+fetched alongside the keys because a custom domain still signs with the project's canonical
+`.supabase.co` issuer), audience (`authenticated`) and role
 (`authenticated`); an anonymous sign-in is refused. The caller (`user`, the admin claim and the
 second factor) comes from the token's claims, so a warm isolate makes no Auth request. A bad
 token gets `401`; keys that cannot be fetched when none are held, `503`. The keys are fetched

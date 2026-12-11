@@ -15,6 +15,7 @@ export function signingKeyPair(kid: string) {
 const testKey = signingKeyPair(testSigningKeyId);
 
 export const testJwks = { keys: [testKey.jwk] };
+export const testOpenIdConfiguration = { issuer: `${testSupabaseUrl}/auth/v1` };
 
 export type TestClaims = Record<string, unknown>;
 

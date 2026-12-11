@@ -8,7 +8,7 @@
 
 Every authenticated request to the API asked Supabase Auth about its token (`getUser`): one round trip, about 45 ms on non-prod, before the request did anything. Most requests then made a second round trip to the database, `current_membership()`, to learn the caller's organization.
 
-Both hosted projects and the local stack sign access tokens with ES256 and publish the public keys at `<SUPABASE_URL>/auth/v1/.well-known/jwks.json`. A token lives one hour (`jwt_expiry = 3600`).
+Both hosted projects and the local stack sign access tokens with ES256 and publish the public keys at `<SUPABASE_URL>/auth/v1/.well-known/jwks.json` and the token issuer at `<SUPABASE_URL>/auth/v1/.well-known/openid-configuration`. Behind a Supabase custom domain (such as production's `https://auth.ssmusor.ro`), Supabase Auth still mints tokens with the project's canonical `.supabase.co` issuer, which the OpenID configuration publishes. A token lives one hour (`jwt_expiry = 3600`).
 
 A signature check alone cannot tell that a token's session has ended. Signing out, or deleting the account, deletes the session in `auth.sessions`, but the token stays valid until it expires. `getUser` refused such a token at once, because Supabase Auth looks the session up.
 
@@ -21,7 +21,7 @@ Such a token already reaches the database: PostgREST accepts any token the proje
 `requireAuth`, the public entrypoint's guard, checks the token in the Worker (`src/lib/auth.ts`):
 
 - **Signature.** ES256 only, against the project's key named by the token's `kid`. A token without a `kid`, or naming another algorithm, is refused.
-- **Claims.** `exp` must be present and in the future. `iss` must be `<SUPABASE_URL>/auth/v1`. `aud` must be `authenticated`. `sub` must be an account id. `role` must be `authenticated`, so a token minted for the `anon` or `service_role` database role is refused even if signed. A future `nbf` is refused. `iat` is not checked, so a clock a little behind the issuer's still accepts a fresh token.
+- **Claims.** `exp` must be present and in the future. `iss` must match the `issuer` published by `<SUPABASE_URL>/auth/v1/.well-known/openid-configuration` (fetched and cached alongside the signing keys). `aud` must be `authenticated`. `sub` must be an account id. `role` must be `authenticated`, so a token minted for the `anon` or `service_role` database role is refused even if signed. A future `nbf` is refused. `iat` is not checked, so a clock a little behind the issuer's still accepts a fresh token.
 - **Anonymous sign-ins.** A token with `is_anonymous` is refused.
 - **The caller.** `user` (`sub`, `email`), `adminClaim`, `platformAdmin` and `mayImpersonate` come from the claims. `app_metadata.role` is the admin claim, given an admin's power only with `aal2`, as `is_platform_admin()` reads it.
 - **Errors.** A token that fails any check gets `401`. Signing keys that cannot be fetched give `503`. The `auth` entry of `Server-Timing` stays.

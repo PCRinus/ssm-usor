@@ -1,7 +1,12 @@
 import type { AccessLevel, OrganizationRole } from '@ssm-usor/contracts';
 import { afterEach, beforeEach, vi } from 'vitest';
 
-import { signAccessToken, testJwks, testSupabaseUrl } from '../lib/access-token.fixture';
+import {
+  signAccessToken,
+  testJwks,
+  testOpenIdConfiguration,
+  testSupabaseUrl,
+} from '../lib/access-token.fixture';
 import { forgetSigningKeys, verifiedClaims } from '../lib/auth';
 import type { ApiEnv } from '../lib/env';
 
@@ -63,7 +68,13 @@ export function stubFetch() {
     vi.stubGlobal('fetch', fetchMock);
     forgetSigningKeys();
     fetchMock.mockReset();
-    fetchMock.mockImplementation(async () => Response.json(testJwks));
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.pathname === '/auth/v1/.well-known/openid-configuration') {
+        return Response.json(testOpenIdConfiguration);
+      }
+      return Response.json(testJwks);
+    });
     await verifiedClaims(testSupabaseUrl, signAccessToken());
     fetchMock.mockReset();
   });
@@ -99,6 +110,7 @@ function toCall(input: Parameters<typeof fetch>[0], init?: RequestInit): Upstrea
 
 export const signingKeyRoutes: UpstreamRoutes = {
   '/auth/v1/.well-known/jwks.json': () => testJwks,
+  '/auth/v1/.well-known/openid-configuration': () => testOpenIdConfiguration,
 };
 
 // The public app checks the token against the signing keys and never asks Supabase Auth, so a
