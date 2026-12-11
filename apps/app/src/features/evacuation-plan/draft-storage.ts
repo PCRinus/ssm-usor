@@ -9,6 +9,7 @@ export const EVACUATION_PLAN_DRAFT_STORAGE_KEY = 'ssm-usor:evacuation-plan:draft
 export interface LoadedDraft {
   plan: EvacuationPlanScene;
   storageAvailable: boolean;
+  hasSavedDraft: boolean;
 }
 
 export function loadStoredEvacuationPlanDraft(): LoadedDraft {
@@ -16,11 +17,21 @@ export function loadStoredEvacuationPlanDraft(): LoadedDraft {
     const raw = window.localStorage.getItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY);
     if (raw) {
       const parsed = parseEvacuationPlan(raw);
-      if (parsed.ok) return { plan: parsed.data, storageAvailable: true };
+      if (parsed.ok) {
+        return { plan: parsed.data, storageAvailable: true, hasSavedDraft: true };
+      }
     }
-    return { plan: createStarterPlan('birou_parter'), storageAvailable: true };
+    return {
+      plan: createStarterPlan('birou_parter'),
+      storageAvailable: true,
+      hasSavedDraft: false,
+    };
   } catch {
-    return { plan: createStarterPlan('birou_parter'), storageAvailable: false };
+    return {
+      plan: createStarterPlan('birou_parter'),
+      storageAvailable: false,
+      hasSavedDraft: false,
+    };
   }
 }
 

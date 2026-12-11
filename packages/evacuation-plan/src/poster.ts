@@ -7,6 +7,7 @@ import {
   rotatePointAround,
 } from './geometry';
 import type {
+  EvacuationInstructionStyle,
   EvacuationOpening,
   EvacuationPaperFormat,
   EvacuationPlanScene,
@@ -132,6 +133,7 @@ export const PAPER_DIMENSIONS_MM: Record<
 > = {
   A3: { widthMm: 420, heightMm: 297 },
   A4: { widthMm: 210, heightMm: 297 },
+  A4_landscape: { widthMm: 297, heightMm: 210 },
 };
 
 export function vectorPrimitivesToPosterElements(
@@ -913,6 +915,8 @@ interface RulePillSpec {
   icon: readonly VectorPrimitive[];
   ro: string;
   en: string;
+  shortRo: string;
+  shortEn: string;
 }
 
 function makeProhibitionIcon(inner: readonly VectorPrimitive[]): VectorPrimitive[] {
@@ -1172,18 +1176,19 @@ function drawSectionHeader(
   h: number,
   bg: string,
   titleRo: string,
-  titleEn: string | null
+  titleEn: string | null,
+  scale: number = 1
 ): PosterElement[] {
-  const out: PosterElement[] = [{ type: 'rect', x, y, w, h, rx: 1.5, fill: bg }];
+  const out: PosterElement[] = [{ type: 'rect', x, y, w, h, rx: 1.5 * scale, fill: bg }];
   if (titleEn) {
-    const roSize = Math.min(3.1, h * 0.36);
-    const enSize = Math.min(2.45, h * 0.28);
+    const roSize = Math.min(4.0 * scale, h * 0.37);
+    const enSize = Math.max(2.5, Math.min(3.5 * scale, h * 0.3));
     out.push(
       {
         type: 'text',
         x: x + w / 2,
-        y: y + h * 0.44,
-        text: truncateText(titleRo, w - 3, roSize, true),
+        y: y + h * 0.43,
+        text: truncateText(titleRo, w - 3 * scale, roSize, true),
         fontSizeMm: roSize,
         fontWeight: 'bold',
         fill: '#ffffff',
@@ -1193,7 +1198,7 @@ function drawSectionHeader(
         type: 'text',
         x: x + w / 2,
         y: y + h * 0.84,
-        text: truncateText(titleEn, w - 3, enSize, false),
+        text: truncateText(titleEn, w - 3 * scale, enSize, false),
         fontSizeMm: enSize,
         fontWeight: 'normal',
         fill: '#f1f5f9',
@@ -1201,12 +1206,12 @@ function drawSectionHeader(
       }
     );
   } else {
-    const roSize = Math.min(3.25, h * 0.46);
+    const roSize = Math.min(4.2 * scale, h * 0.48);
     out.push({
       type: 'text',
       x: x + w / 2,
       y: y + h * 0.5 + roSize * 0.35,
-      text: truncateText(titleRo, w - 3, roSize, true),
+      text: truncateText(titleRo, w - 3 * scale, roSize, true),
       fontSizeMm: roSize,
       fontWeight: 'bold',
       fill: '#ffffff',
@@ -1222,14 +1227,32 @@ function drawRulePill(
   w: number,
   h: number,
   pill: RulePillSpec,
-  bilingual: boolean
+  bilingual: boolean,
+  instructionStyle: EvacuationInstructionStyle,
+  options: { scale?: number; compact?: boolean } = {}
 ): PosterElement[] {
-  const compact = h < 15;
-  const iconPad = compact ? 1.4 : 1.8;
-  const iconSize = clamp(h - (compact ? 2.0 : 2.6), 5.5, compact ? 8.2 : 10.2);
+  const scale = options.scale ?? 1;
+  const compact = options.compact ?? false;
+  const isConcise = instructionStyle === 'concise';
+  const roText = isConcise ? pill.shortRo : pill.ro;
+  const enText = isConcise ? pill.shortEn : pill.en;
+
+  const iconPad = (compact ? 1.5 : 1.8) * scale;
+  const targetIconMm = compact
+    ? isConcise
+      ? bilingual
+        ? 11.4
+        : 12.6
+      : 11.0
+    : isConcise
+      ? bilingual
+        ? 18 * scale
+        : 20 * scale
+      : 17 * scale;
+  const iconSize = clamp(targetIconMm, 8.5 * scale, h - (compact ? 2.2 : 2.2 * scale));
   const iconX = x + iconPad;
   const iconY = y + (h - iconSize) / 2;
-  const textX = iconX + iconSize + (compact ? 1.8 : 2.2);
+  const textX = iconX + iconSize + (compact ? 1.8 : 2.2 * scale);
   const maxTextW = Math.max(10, w - (textX - x) - iconPad);
 
   const out: PosterElement[] = [
@@ -1239,25 +1262,43 @@ function drawRulePill(
       y,
       w,
       h,
-      rx: compact ? 1.4 : 1.8,
+      rx: (compact ? 1.4 : 1.8) * scale,
       fill: '#ffffff',
       stroke: '#9ca3af',
-      strokeWidth: 0.35,
+      strokeWidth: 0.35 * scale,
     },
     placedIconGroup(pill.icon, iconX, iconY, iconSize),
   ];
 
-  const roSize = compact ? (bilingual ? 2.05 : 2.35) : bilingual ? 2.45 : 2.85;
-  const enSize = compact ? 1.75 : 2.15;
-  const roLines = wrapTextLines(pill.ro, maxTextW, roSize, true, 2);
-  const enLines = bilingual ? wrapTextLines(pill.en, maxTextW, enSize, false, compact ? 1 : 2) : [];
+  const roSize = compact
+    ? isConcise
+      ? bilingual
+        ? 3.7
+        : 4.5
+      : bilingual
+        ? 3.1
+        : 3.45
+    : isConcise
+      ? bilingual
+        ? 5.4 * scale
+        : 6.8 * scale
+      : 4.6 * scale;
+  const enSize = compact
+    ? isConcise
+      ? 2.6
+      : 2.55
+    : Math.max(2.5, (isConcise ? 3.6 : 3.55) * scale);
 
-  const roLineH = roSize * 1.18;
-  const enLineH = enSize * 1.16;
-  const gapBetween = enLines.length > 0 ? (compact ? 0.35 : 0.6) : 0;
+  const roWeight: 'normal' | 'bold' = isConcise ? 'bold' : bilingual ? 'bold' : 'normal';
+  const roLines = wrapTextLines(roText, maxTextW, roSize, roWeight === 'bold', 2);
+  const enLines = bilingual ? wrapTextLines(enText, maxTextW, enSize, false, compact ? 1 : 2) : [];
+
+  const roLineH = roSize * (isConcise ? 1.12 : 1.15);
+  const enLineH = enSize * 1.14;
+  const gapBetween = enLines.length > 0 ? (compact ? 0.55 : 0.85 * scale) : 0;
   const totalH =
     roLines.length * roLineH + gapBetween + (enLines.length > 0 ? enLines.length * enLineH : 0);
-  let curY = y + (h - totalH) / 2 + roSize * 0.85;
+  let curY = y + (h - totalH) / 2 + roSize * 0.82;
 
   for (const line of roLines) {
     out.push({
@@ -1266,7 +1307,7 @@ function drawRulePill(
       y: curY,
       text: line,
       fontSizeMm: roSize,
-      fontWeight: 'bold',
+      fontWeight: roWeight,
       fill: '#111827',
       anchor: 'start',
     });
@@ -1282,7 +1323,7 @@ function drawRulePill(
         text: line,
         fontSizeMm: enSize,
         fontWeight: 'normal',
-        fill: '#4b5563',
+        fill: '#374151',
         anchor: 'start',
       });
       curY += enLineH;
@@ -1310,10 +1351,18 @@ function computeLegendGridLayout(
     minCols: number;
     maxCols: number;
     bilingual: boolean;
-    idealRowH?: number;
-    minComfortableRowH?: number;
+    scale?: number;
+    minRoSizeMm?: number;
+    baseRoSizeMm?: number;
+    minEnSizeMm?: number;
+    expandAfterCount?: number;
   }
 ): LegendGridLayout {
+  const scale = options.scale ?? 1;
+  const baseRo = (options.baseRoSizeMm ?? 3.7) * scale;
+  const minRo = (options.minRoSizeMm ?? 3.2) * scale;
+  const minEn = options.minEnSizeMm ?? Math.max(2.5, 2.6 * scale);
+
   if (count === 0) {
     return {
       cols: options.minCols,
@@ -1322,36 +1371,55 @@ function computeLegendGridLayout(
       contentH: 0,
       iconSize: 0,
       stackedBilingual: false,
-      fontSizeRo: 2.4,
-      fontSizeEn: 1.9,
+      fontSizeRo: baseRo,
+      fontSizeEn: minEn,
     };
   }
 
-  const idealRowH = options.idealRowH ?? (options.bilingual ? 6.6 : 5.8);
-  const minComfortableRowH = options.minComfortableRowH ?? (options.bilingual ? 5.0 : 4.4);
+  const expandAfter = options.expandAfterCount ?? 12;
+  const minCellW = Math.max(options.bilingual ? 44 : 34, (options.bilingual ? 46 : 36) * scale);
   const maxFittingCols = Math.max(
     options.minCols,
-    Math.min(options.maxCols, Math.floor(innerW / 26))
+    Math.min(options.maxCols, Math.floor(innerW / minCellW))
   );
 
   let cols = options.minCols;
+  if (count > expandAfter && cols < maxFittingCols) {
+    cols = Math.min(maxFittingCols, cols + 1);
+  }
+
+  const densityRatio = count <= expandAfter ? 0 : clamp((count - expandAfter) / 12, 0, 1);
+  const targetRo = baseRo - (baseRo - minRo) * densityRatio;
+  const maxEnCap =
+    count > expandAfter ? Math.max(minEn, 2.75 * scale) : Math.max(minEn, 3.5 * scale);
+  const targetEn = Math.min(maxEnCap, Math.max(minEn, targetRo * 0.84));
+  const needsTwoRoLines = cols >= 4 || innerW / cols < 54;
+  const idealRowH = options.bilingual
+    ? needsTwoRoLines
+      ? targetRo * 2.25 + targetEn * 2.1 + 1.8 * scale
+      : targetRo * 1.45 + targetEn * 1.85 + 1.6 * scale
+    : targetRo * 2.15;
+  const minComfortableRowH = options.bilingual
+    ? (minRo * (needsTwoRoLines ? 2.0 : 1.25) + minEn * 1.6) * 1.15
+    : minRo * 1.85;
+
   while (cols < maxFittingCols && Math.ceil(count / cols) * minComfortableRowH > maxInnerH) {
     cols += 1;
   }
 
-  const rows = Math.ceil(count / cols);
-  const rowH = Math.min(idealRowH, maxInnerH / rows);
-  const contentH = rows * rowH;
-  const stackedBilingual = options.bilingual && rowH >= 4.4;
-  const iconSize = clamp(rowH * 0.78, 2.5, 5.2);
-  const fontSizeRo = stackedBilingual
-    ? clamp(rowH * 0.34, 1.5, 2.35)
-    : clamp(rowH * 0.44, 1.5, 2.65);
-  const fontSizeEn = clamp(rowH * 0.28, 1.3, 1.95);
+  const finalRows = Math.ceil(count / cols);
+  const rowH = Math.min(idealRowH, maxInnerH / finalRows);
+  const contentH = finalRows * rowH;
+  const stackedBilingual = options.bilingual && rowH >= (minRo + minEn) * 1.1;
+  const fontSizeRo = Math.max(minRo, Math.min(targetRo, rowH * (stackedBilingual ? 0.36 : 0.56)));
+  const fontSizeEn = stackedBilingual
+    ? Math.max(minEn, Math.min(targetEn, (rowH - fontSizeRo * 1.15) * 0.72))
+    : minEn;
+  const iconSize = clamp(rowH * 0.56, 3.0 * scale, (count > expandAfter ? 5.2 : 6.0) * scale);
 
   return {
     cols,
-    rows,
+    rows: finalRows,
     rowH,
     contentH,
     iconSize,
@@ -1373,7 +1441,7 @@ function drawLegendGrid(
   if (entries.length === 0) return [];
   const out: PosterElement[] = [];
   const cellW = w / layout.cols;
-  const iconGap = Math.max(1.0, layout.iconSize * 0.25);
+  const iconGap = Math.max(1.0, layout.iconSize * 0.24);
 
   entries.forEach((entry, idx) => {
     const col = idx % layout.cols;
@@ -1382,42 +1450,98 @@ function drawLegendGrid(
     const cy = y + row * layout.rowH;
     const iconY = cy + (layout.rowH - layout.iconSize) / 2;
     const textX = cx + layout.iconSize + iconGap;
-    const maxTextW = Math.max(8, cellW - layout.iconSize - iconGap - 1.2);
+    const maxTextW = Math.max(8, cellW - layout.iconSize - iconGap - 1.4);
 
     out.push(placedIconGroup(entry.primitives, cx, iconY, layout.iconSize));
 
     if (layout.stackedBilingual) {
-      out.push(
-        {
-          type: 'text',
-          x: textX,
-          y: cy + layout.rowH * 0.44,
-          text: truncateText(entry.labelRo, maxTextW, layout.fontSizeRo, boldRo),
-          fontSizeMm: layout.fontSizeRo,
-          fontWeight: boldRo ? 'bold' : 'normal',
-          fill: '#1f2937',
-        },
-        {
-          type: 'text',
-          x: textX,
-          y: cy + layout.rowH * 0.82,
-          text: truncateText(entry.labelEn, maxTextW, layout.fontSizeEn, false),
-          fontSizeMm: layout.fontSizeEn,
-          fontWeight: 'normal',
-          fill: '#4b5563',
+      let roSize = layout.fontSizeRo;
+      let enSize = layout.fontSizeEn;
+      let roLines = wrapTextLines(entry.labelRo, maxTextW, roSize, boldRo);
+      let enLines = wrapTextLines(entry.labelEn, maxTextW, enSize, false);
+      const maxBlockH = Math.max(3.6, layout.rowH - 0.8);
+
+      const measureBlock = () => {
+        const roLineH = roSize * 1.12;
+        const enLineH = enSize * 1.12;
+        const gap = Math.max(0.35, enSize * 0.24);
+        return {
+          roLineH,
+          enLineH,
+          gap,
+          total: roLines.length * roLineH + gap + enLines.length * enLineH,
+        };
+      };
+
+      // Shrink English first, then both slightly if needed so long bilingual labels wrap cleanly without truncation or overlap.
+      let metrics = measureBlock();
+      for (let step = 0; step < 8 && (metrics.total > maxBlockH || enLines.length > 2); step += 1) {
+        if (enSize > 1.85) {
+          enSize = Math.max(1.85, enSize * 0.9);
+          enLines = wrapTextLines(entry.labelEn, maxTextW, enSize, false);
+        } else if (roSize > 2.2) {
+          roSize = Math.max(2.2, roSize * 0.92);
+          roLines = wrapTextLines(entry.labelRo, maxTextW, roSize, boldRo);
+        } else {
+          break;
         }
-      );
+        metrics = measureBlock();
+      }
+
+      let curY = cy + Math.max(0.35, (layout.rowH - metrics.total) / 2) + roSize * 0.84;
+      for (const line of roLines) {
+        out.push({
+          type: 'text',
+          x: textX,
+          y: curY,
+          text: line,
+          fontSizeMm: roSize,
+          fontWeight: boldRo ? 'bold' : 'normal',
+          fill: '#111827',
+        });
+        curY += metrics.roLineH;
+      }
+      curY += metrics.gap;
+      for (const line of enLines) {
+        out.push({
+          type: 'text',
+          x: textX,
+          y: curY,
+          text: line,
+          fontSizeMm: enSize,
+          fontWeight: 'normal',
+          fill: '#374151',
+        });
+        curY += metrics.enLineH;
+      }
     } else {
       const label = bilingual ? `${entry.labelRo} / ${entry.labelEn}` : entry.labelRo;
-      out.push({
-        type: 'text',
-        x: textX,
-        y: cy + layout.rowH * 0.5 + layout.fontSizeRo * 0.34,
-        text: truncateText(label, maxTextW, layout.fontSizeRo, boldRo),
-        fontSizeMm: layout.fontSizeRo,
-        fontWeight: boldRo ? 'bold' : 'normal',
-        fill: '#1f2937',
-      });
+      let roSize = layout.fontSizeRo;
+      let lines = wrapTextLines(label, maxTextW, roSize, boldRo);
+      const maxBlockH = Math.max(3.2, layout.rowH - 0.6);
+      for (
+        let step = 0;
+        step < 6 && lines.length * roSize * 1.12 > maxBlockH && roSize > 2.1;
+        step += 1
+      ) {
+        roSize = Math.max(2.1, roSize * 0.9);
+        lines = wrapTextLines(label, maxTextW, roSize, boldRo);
+      }
+      const lineH = roSize * 1.12;
+      const totalH = lines.length * lineH;
+      let curY = cy + Math.max(0.3, (layout.rowH - totalH) / 2) + roSize * 0.82;
+      for (const line of lines) {
+        out.push({
+          type: 'text',
+          x: textX,
+          y: curY,
+          text: line,
+          fontSizeMm: roSize,
+          fontWeight: boldRo ? 'bold' : 'normal',
+          fill: '#111827',
+        });
+        curY += lineH;
+      }
     }
   });
 
@@ -1524,6 +1648,7 @@ function buildRomanian3ColElements(
     { type: 'rect', x: 0, y: 0, w: widthMm, h: heightMm, fill: '#ffffff' },
   ];
   const bilingual = plan.meta.bilingual;
+  const instructionStyle: EvacuationInstructionStyle = plan.meta.instructionStyle ?? 'detailed';
   const showNoLift = isLiftProhibitionActive(plan);
   const legend = computeAutoLegend(plan);
   const approvalLine = buildApprovalLine(plan);
@@ -1533,93 +1658,125 @@ function buildRomanian3ColElements(
     plan.meta.smokingRule === 'forbidden_everywhere'
       ? {
           icon: RULE_ICONS.noSmoke,
-          ro: 'FUMATUL ESTE INTERZIS ÎN TOATE SPAȚIILE UNITĂȚII',
-          en: 'SMOKING IS FORBIDDEN EVERYWHERE ON PREMISES',
+          ro: 'Fumatul este interzis în toate spațiile unității',
+          en: 'Smoking is forbidden everywhere on premises',
+          shortRo: 'Fumatul interzis peste tot',
+          shortEn: 'No smoking anywhere',
         }
       : {
           icon: RULE_ICONS.smokeAllowed,
-          ro: 'FUMAȚI NUMAI ÎN LOCURILE SPECIAL AMENAJATE',
-          en: 'SMOKE ONLY IN DESIGNATED AREAS',
+          ro: 'Fumați numai în locurile special amenajate',
+          en: 'Smoke only in designated areas',
+          shortRo: 'Fumați doar în locul amenajat',
+          shortEn: 'Smoke in designated area',
         };
 
   const preventionPills: RulePillSpec[] = [
     {
       icon: RULE_ICONS.noSmoke,
-      ro: 'NU FUMAȚI ÎN SPAȚIILE UNDE ESTE INTERZIS',
-      en: 'NO SMOKING IN FORBIDDEN AREAS',
+      ro: 'Nu fumați în spațiile unde este interzis',
+      en: 'No smoking in prohibited areas',
+      shortRo: 'Nu fumați unde e interzis',
+      shortEn: 'No smoking',
     },
     {
       icon: RULE_ICONS.noFire,
-      ro: 'NU UTILIZAȚI FOCUL DESCHIS ÎN LOCURI CU PERICOL',
-      en: 'NO OPEN FLAME IN FLAMMABLE AREAS',
+      ro: 'Nu utilizați focul deschis în zone cu pericol',
+      en: 'No open flame in hazardous areas',
+      shortRo: 'Fără foc deschis',
+      shortEn: 'No open flame',
     },
     {
       icon: RULE_ICONS.noFaultElec,
-      ro: 'NU FOLOSIȚI APARATE ELECTRICE CU DEFECȚIUNI',
-      en: 'DO NOT USE DEFECTIVE ELECTRICAL EQUIPMENT',
+      ro: 'Nu folosiți aparate electrice cu defecțiuni',
+      en: 'Do not use defective electrical devices',
+      shortRo: 'Fără aparate electrice defecte',
+      shortEn: 'No faulty electrical devices',
     },
     smokingPolicyPill,
     {
       icon: RULE_ICONS.noBlockFire,
-      ro: 'NU BLOCAȚI ACCESUL LA MIJLOACELE DE APĂRARE',
-      en: 'DO NOT BLOCK FIRE-FIGHTING EQUIPMENT',
+      ro: 'Nu blocați accesul la mijloacele de apărare',
+      en: 'Do not block fire-fighting equipment',
+      shortRo: 'Nu blocați stingătoarele',
+      shortEn: 'Keep extinguishers clear',
     },
   ];
 
   const fireActionPills: RulePillSpec[] = [
     {
       icon: RULE_ICONS.alertRed,
-      ro: 'PĂSTRAȚI-VĂ CALMUL, ALERTAȚI PERSONALUL',
-      en: 'STAY CALM, ALERT PERSONNEL',
+      ro: 'Păstrați-vă calmul și alertați personalul',
+      en: 'Stay calm and alert personnel',
+      shortRo: 'Alertați personalul',
+      shortEn: 'Alert staff',
     },
     {
       icon: RULE_ICONS.phoneRed,
-      ro: 'ANUNȚAȚI INCENDIUL LA NUMĂRUL UNIC 112',
-      en: 'CALL EMERGENCY NUMBER 112',
+      ro: 'Anunțați incendiul la numărul unic 112',
+      en: 'Call emergency number 112',
+      shortRo: 'Sunați la 112',
+      shortEn: 'Call 112',
     },
     {
       icon: RULE_ICONS.useExt,
-      ro: 'FOLOSIȚI MIJLOACELE DE STINGERE DIN DOTARE',
-      en: 'USE AVAILABLE FIRE EXTINGUISHERS',
+      ro: 'Folosiți mijloacele de stingere din dotare',
+      en: 'Use available fire extinguishers',
+      shortRo: 'Folosiți stingătorul',
+      shortEn: 'Use fire extinguisher',
     },
     {
       icon: RULE_ICONS.crawlSmoke,
-      ro: 'ÎN FUM ȘI CĂLDURĂ RESPIRAȚI APROAPE DE SOL',
-      en: 'STAY LOW IN SMOKE AND HEAT',
+      ro: 'În fum și căldură respirați aproape de sol',
+      en: 'Stay low in smoke and heat',
+      shortRo: 'În fum, stați aplecat',
+      shortEn: 'Stay low in smoke',
     },
     {
       icon: RULE_ICONS.shutOff,
-      ro: 'ÎNTRERUPEȚI ENERGIA ELECTRICĂ ȘI GAZELE',
-      en: 'SWITCH OFF POWER AND GAS',
+      ro: 'Întrerupeți energia electrică și gazele',
+      en: 'Switch off power and gas',
+      shortRo: 'Opriți curentul și gazul',
+      shortEn: 'Shut off power & gas',
     },
   ];
 
   const noLiftPill: RulePillSpec = {
     icon: RULE_ICONS.noLift,
-    ro: 'ÎN CAZ DE URGENȚĂ NU UTILIZAȚI LIFTUL',
-    en: 'DO NOT USE THE ELEVATOR',
+    ro: 'În caz de urgență nu utilizați liftul',
+    en: 'Do not use the elevator',
+    shortRo: 'Nu folosiți liftul',
+    shortEn: 'Do not use lift',
   };
 
   const evacuationPills: RulePillSpec[] = [
     {
       icon: RULE_ICONS.alertGreen,
-      ro: 'ÎN CAZ DE URGENȚĂ ALERTAȚI PERSONALUL',
-      en: 'ALERT RESPONSIBLE PERSONNEL',
+      ro: 'În caz de urgență alertați personalul',
+      en: 'Alert responsible personnel',
+      shortRo: 'Alertați personalul',
+      shortEn: 'Alert staff',
     },
     {
       icon: RULE_ICONS.followGreen,
-      ro: 'URMĂRIȚI INDICATOARELE ȘI RESPONSABILUL',
-      en: 'FOLLOW SIGNS AND WARDEN',
+      ro: 'Urmăriți indicatoarele și responsabilul',
+      en: 'Follow signs and evacuation warden',
+      shortRo: 'Urmați indicatoarele',
+      shortEn: 'Follow exit signs',
     },
     {
       icon: RULE_ICONS.exitGreen,
-      ro: 'FOLOSIȚI TRASEELE VERZI DE EVACUARE',
-      en: 'FOLLOW GREEN EVACUATION ROUTES',
+      ro: 'Folosiți traseele verzi de evacuare',
+      en: 'Follow green evacuation routes',
+      shortRo: 'Urmați traseele verzi',
+      shortEn: 'Follow green routes',
     },
     {
       icon: RULE_ICONS.assemblyGreen,
-      ro: 'ÎNDREPTAȚI-VĂ SPRE LOCUL DE ADUNARE',
-      en: 'GO TO THE ASSEMBLY POINT',
+      ro: 'Îndreptați-vă spre locul de adunare',
+      en: 'Go to the assembly point',
+      shortRo: 'La punctul de adunare',
+      shortEn: 'Go to assembly point',
     },
     ...(showNoLift ? [noLiftPill] : []),
   ];
@@ -1627,28 +1784,38 @@ function buildRomanian3ColElements(
   const earthquakePills: RulePillSpec[] = [
     {
       icon: RULE_ICONS.noStairsEq,
-      ro: 'ÎN TIMPUL CUTREMURULUI NU FUGIȚI PE SCĂRI',
-      en: 'DO NOT RUN ON STAIRS',
+      ro: 'În timpul cutremurului nu fugiți pe scări',
+      en: 'Do not run on stairs during shaking',
+      shortRo: 'Nu fugiți pe scări',
+      shortEn: 'Do not use stairs',
     },
     {
       icon: RULE_ICONS.protectHead,
-      ro: 'PĂSTRAȚI-VĂ CALMUL, PROTEJAȚI-VĂ CAPUL',
-      en: 'STAY CALM, PROTECT YOUR HEAD',
+      ro: 'Păstrați-vă calmul și protejați-vă capul',
+      en: 'Stay calm and protect your head',
+      shortRo: 'Protejați-vă capul',
+      shortEn: 'Protect your head',
     },
     {
       icon: RULE_ICONS.doorFrame,
-      ro: 'ADĂPOSTIȚI-VĂ SUB GRINZI SAU CADRUL UȘILOR',
-      en: 'TAKE COVER UNDER BEAMS OR DOORWAYS',
+      ro: 'Adăpostiți-vă sub grinzi sau cadrul ușilor',
+      en: 'Take cover under beams or doorways',
+      shortRo: 'Stați sub grinzi',
+      shortEn: 'Shelter under beams',
     },
     {
       icon: RULE_ICONS.exitAfterEq,
-      ro: 'PĂRĂSIȚI CLĂDIREA DUPĂ ÎNCETAREA SEISMULUI',
-      en: 'EXIT ONLY AFTER SHAKING STOPS',
+      ro: 'Părăsiți clădirea după încetarea seismului',
+      en: 'Exit only after shaking stops',
+      shortRo: 'Ieșiți după seism',
+      shortEn: 'Exit after shaking',
     },
     {
       icon: RULE_ICONS.noNearBldg,
-      ro: 'NU CIRCULAȚI PE LÂNGĂ CLĂDIRI AVARIATE',
-      en: 'STAY AWAY FROM DAMAGED BUILDINGS',
+      ro: 'Nu circulați pe lângă clădiri avariate',
+      en: 'Stay away from damaged buildings',
+      shortRo: 'Feriți clădirile avariate',
+      shortEn: 'Avoid damaged buildings',
     },
   ];
 
@@ -1656,15 +1823,17 @@ function buildRomanian3ColElements(
     ? 'PLAN DE EVACUARE ÎN CAZ DE URGENȚĂ  •  EMERGENCY EVACUATION PLAN'
     : 'PLAN DE EVACUARE ÎN CAZ DE URGENȚĂ';
 
-  if (plan.meta.paperFormat === 'A3') {
-    const pad = 6;
+  if (plan.meta.paperFormat === 'A3' || plan.meta.paperFormat === 'A4_landscape') {
+    const s = widthMm / 420;
+    const pad = 5 * s;
+    const titleSize = 8.6 * s;
     elements.push(
       {
         type: 'text',
         x: widthMm / 2,
-        y: pad + 5.8,
+        y: pad + 7.6 * s,
         text: titleText,
-        fontSizeMm: 6.4,
+        fontSizeMm: titleSize,
         fontWeight: 'bold',
         fill: '#111827',
         anchor: 'middle',
@@ -1672,27 +1841,27 @@ function buildRomanian3ColElements(
       {
         type: 'line',
         x1: pad,
-        y1: pad + 8.5,
+        y1: pad + 10.2 * s,
         x2: widthMm - pad,
-        y2: pad + 8.5,
+        y2: pad + 10.2 * s,
         stroke: ISO_COLORS.red,
-        strokeWidth: 0.9,
+        strokeWidth: 0.9 * s,
       }
     );
 
-    const bodyTop = pad + 11;
+    const bodyTop = pad + 12.2 * s;
     const bodyBottom = heightMm - pad;
     const bodyH = bodyBottom - bodyTop;
-    const colW = 82;
-    const gap = 4.5;
+    const colW = 96 * s;
+    const gap = 4 * s;
     const leftX = pad;
     const centerX = leftX + colW + gap;
     const centerW = widthMm - pad * 2 - colW * 2 - gap * 2;
     const rightX = centerX + centerW + gap;
 
-    const hdrH = bilingual ? 9.5 : 7.5;
-    const sectionGap = 3;
-    const pillGap = 1.8;
+    const hdrH = (bilingual ? 10.8 : 8.2) * s;
+    const sectionGap = 3.0 * s;
+    const pillGap = 1.6 * s;
     const leftPillCount = preventionPills.length + fireActionPills.length;
     const leftPillH =
       (bodyH - hdrH * 2 - sectionGap - pillGap * (leftPillCount - 1)) / leftPillCount;
@@ -1709,12 +1878,15 @@ function buildRomanian3ColElements(
         hdrH,
         ISO_COLORS.red,
         'PREVENIREA INCENDIILOR',
-        bilingual ? 'FIRE PREVENTION' : null
+        bilingual ? 'FIRE PREVENTION' : null,
+        s
       )
     );
     yL += hdrH + pillGap;
     for (const pill of preventionPills) {
-      elements.push(...drawRulePill(leftX, yL, colW, leftPillH, pill, bilingual));
+      elements.push(
+        ...drawRulePill(leftX, yL, colW, leftPillH, pill, bilingual, instructionStyle, { scale: s })
+      );
       yL += leftPillH + pillGap;
     }
     yL += sectionGap - pillGap;
@@ -1726,12 +1898,15 @@ function buildRomanian3ColElements(
         hdrH,
         ISO_COLORS.red,
         'ÎN CAZ DE INCENDIU',
-        bilingual ? 'IN CASE OF FIRE' : null
+        bilingual ? 'IN CASE OF FIRE' : null,
+        s
       )
     );
     yL += hdrH + pillGap;
     for (const pill of fireActionPills) {
-      elements.push(...drawRulePill(leftX, yL, colW, leftPillH, pill, bilingual));
+      elements.push(
+        ...drawRulePill(leftX, yL, colW, leftPillH, pill, bilingual, instructionStyle, { scale: s })
+      );
       yL += leftPillH + pillGap;
     }
 
@@ -1744,12 +1919,17 @@ function buildRomanian3ColElements(
         hdrH,
         ISO_COLORS.green,
         'EVACUARE DE URGENȚĂ',
-        bilingual ? 'EMERGENCY EVACUATION' : null
+        bilingual ? 'EMERGENCY EVACUATION' : null,
+        s
       )
     );
     yR += hdrH + pillGap;
     for (const pill of evacuationPills) {
-      elements.push(...drawRulePill(rightX, yR, colW, rightPillH, pill, bilingual));
+      elements.push(
+        ...drawRulePill(rightX, yR, colW, rightPillH, pill, bilingual, instructionStyle, {
+          scale: s,
+        })
+      );
       yR += rightPillH + pillGap;
     }
     yR += sectionGap - pillGap;
@@ -1761,16 +1941,21 @@ function buildRomanian3ColElements(
         hdrH,
         '#1e293b',
         'ÎN CAZ DE CUTREMUR',
-        bilingual ? 'IN CASE OF EARTHQUAKE' : null
+        bilingual ? 'IN CASE OF EARTHQUAKE' : null,
+        s
       )
     );
     yR += hdrH + pillGap;
     for (const pill of earthquakePills) {
-      elements.push(...drawRulePill(rightX, yR, colW, rightPillH, pill, bilingual));
+      elements.push(
+        ...drawRulePill(rightX, yR, colW, rightPillH, pill, bilingual, instructionStyle, {
+          scale: s,
+        })
+      );
       yR += rightPillH + pillGap;
     }
 
-    const blueHdrH = 7;
+    const blueHdrH = 7.2 * s;
     elements.push(
       ...drawSectionHeader(
         centerX,
@@ -1779,12 +1964,13 @@ function buildRomanian3ColElements(
         blueHdrH,
         '#1d6fb8',
         bilingual ? 'NUMĂR UNIC DE URGENȚĂ  /  EMERGENCY NUMBER' : 'NUMĂR UNIC DE URGENȚĂ',
-        null
+        null,
+        s
       )
     );
 
-    const barY = bodyTop + blueHdrH + 1.8;
-    const barH = 16.5;
+    const barY = bodyTop + blueHdrH + 1.6 * s;
+    const barH = 21.5 * s;
     elements.push(
       {
         type: 'rect',
@@ -1792,81 +1978,64 @@ function buildRomanian3ColElements(
         y: barY,
         w: centerW,
         h: barH,
-        rx: 1.8,
+        rx: 1.8 * s,
         fill: '#f8fbfe',
         stroke: '#1d6fb8',
-        strokeWidth: 0.45,
+        strokeWidth: 0.45 * s,
       },
-      placedIconGroup(RULE_ICONS.phoneBlue, centerX + 2.5, barY + 2.8, 10.8),
+      placedIconGroup(RULE_ICONS.phoneBlue, centerX + 2.6 * s, barY + 3.6 * s, 14.2 * s),
       {
         type: 'text',
-        x: centerX + 15.5,
-        y: barY + 6.8,
-        text: 'APELAȚI',
-        fontSizeMm: 2.9,
-        fontWeight: 'bold',
-        fill: '#1e293b',
-      },
-      {
-        type: 'text',
-        x: centerX + 15.5,
-        y: barY + 10.6,
-        text: bilingual ? 'EMERGENCY:' : 'URGENȚE:',
-        fontSizeMm: 2.4,
-        fill: '#475569',
-      },
-      {
-        type: 'text',
-        x: centerX + 35,
-        y: barY + 12.2,
+        x: centerX + 19.5 * s,
+        y: barY + 16.6 * s,
         text: '112',
-        fontSizeMm: 10.5,
+        fontSizeMm: 17 * s,
         fontWeight: 'bold',
         fill: ISO_COLORS.red,
       },
       {
         type: 'text',
-        x: centerX + 56,
-        y: barY + 5.5,
-        text: 'POLIȚIE',
-        fontSizeMm: 2.6,
+        x: centerX + 54 * s,
+        y: barY + 6.4 * s,
+        text: 'Poliție',
+        fontSizeMm: 3.3 * s,
         fontWeight: 'bold',
         fill: '#1e293b',
       },
       {
         type: 'text',
-        x: centerX + 56,
-        y: barY + 9.2,
-        text: 'AMBULANȚĂ',
-        fontSizeMm: 2.6,
+        x: centerX + 54 * s,
+        y: barY + 11.6 * s,
+        text: 'Ambulanță',
+        fontSizeMm: 3.3 * s,
         fontWeight: 'bold',
         fill: '#1e293b',
       },
       {
         type: 'text',
-        x: centerX + 56,
-        y: barY + 12.9,
-        text: 'POMPIERI',
-        fontSizeMm: 2.6,
+        x: centerX + 54 * s,
+        y: barY + 16.8 * s,
+        text: 'Pompieri',
+        fontSizeMm: 3.3 * s,
         fontWeight: 'bold',
         fill: '#1e293b',
       },
       {
         type: 'line',
-        x1: centerX + 79,
-        y1: barY + 2.2,
-        x2: centerX + 79,
-        y2: barY + barH - 2.2,
+        x1: centerX + 79 * s,
+        y1: barY + 2.5 * s,
+        x2: centerX + 79 * s,
+        y2: barY + barH - 2.5 * s,
         stroke: '#cbd5e1',
-        strokeWidth: 0.35,
+        strokeWidth: 0.35 * s,
       }
     );
 
-    const badgeMaxW = centerW - 83;
+    const badgeMaxW = centerW - 83 * s;
     const companyText = truncateText(
       plan.meta.companyName || 'Denumire organizație / obiectiv',
       badgeMaxW,
-      3.5,
+      4.1 * s,
       true
     );
     const levelLabel = [plan.meta.levelTitle.trim(), activePin?.label.trim()]
@@ -1875,46 +2044,51 @@ function buildRomanian3ColElements(
     elements.push(
       {
         type: 'text',
-        x: centerX + centerW - 3,
-        y: barY + 5.6,
+        x: centerX + centerW - 3 * s,
+        y: barY + 6.8 * s,
         text: companyText,
-        fontSizeMm: 3.5,
+        fontSizeMm: 4.1 * s,
         fontWeight: 'bold',
         fill: '#111827',
         anchor: 'end',
       },
       {
         type: 'text',
-        x: centerX + centerW - 3,
-        y: barY + 10.1,
-        text: truncateText(levelLabel || 'PLAN DE NIVEL', badgeMaxW, 3.0, true),
-        fontSizeMm: 3.0,
+        x: centerX + centerW - 3 * s,
+        y: barY + 12.4 * s,
+        text: truncateText(levelLabel || 'Plan de nivel', badgeMaxW, 3.4 * s, true),
+        fontSizeMm: 3.4 * s,
         fontWeight: 'bold',
         fill: ISO_COLORS.green,
         anchor: 'end',
       },
       {
         type: 'text',
-        x: centerX + centerW - 3,
-        y: barY + 14.1,
-        text: truncateText(workplaceLine, badgeMaxW, 2.55, false),
-        fontSizeMm: 2.55,
-        fill: '#4b5563',
+        x: centerX + centerW - 3 * s,
+        y: barY + 17.5 * s,
+        text: truncateText(workplaceLine, badgeMaxW, Math.max(2.5, 2.9 * s), false),
+        fontSizeMm: Math.max(2.5, 2.9 * s),
+        fill: '#374151',
         anchor: 'end',
       }
     );
 
     const hasMetaStrip = Boolean(approvalLine || colophonText);
-    const legendLayout = computeLegendGridLayout(legend.length, centerW - 6, 56, {
+    const legendLayout = computeLegendGridLayout(legend.length, centerW - 6 * s, 82 * s, {
       minCols: 3,
-      maxCols: 5,
+      maxCols: 4,
       bilingual,
-      idealRowH: bilingual ? 6.6 : 5.8,
-      minComfortableRowH: bilingual ? 5.0 : 4.4,
+      scale: s,
+      baseRoSizeMm: 3.7,
+      minRoSizeMm: 3.2,
+      minEnSizeMm: Math.max(2.5, (legend.length <= 12 ? 3.5 : 2.6) * s),
+      expandAfterCount: 12,
     });
-    const legendH = 7.6 + Math.max(6, legendLayout.contentH) + (hasMetaStrip ? 6.5 : 2);
-    const mapY = barY + barH + 2.5;
-    const mapH = bodyBottom - mapY - legendH - 2.5;
+    const legendHeaderH = 7.4 * s;
+    const metaStripH = hasMetaStrip ? 6.4 * s : 2.0 * s;
+    const legendH = legendHeaderH + Math.max(6 * s, legendLayout.contentH) + metaStripH;
+    const mapY = barY + barH + 2.4 * s;
+    const mapH = bodyBottom - mapY - legendH - 2.4 * s;
     const mapBox: PosterClipRect = { x: centerX, y: mapY, w: centerW, h: mapH };
 
     const mapCaption = [
@@ -1929,14 +2103,14 @@ function buildRomanian3ColElements(
     elements.push(
       ...drawFramedSchematic(plan, mapBox, activePin, rotationDeg, mapCaption || null, {
         stroke: '#374151',
-        strokeWidth: 0.6,
-        rx: 1.8,
-        captionStripH: 8.5,
-        captionFontSize: 2.5,
+        strokeWidth: 0.6 * s,
+        rx: 1.8 * s,
+        captionStripH: 8.6 * s,
+        captionFontSize: Math.max(2.5, 2.8 * s),
       })
     );
 
-    const legY = mapY + mapH + 2.5;
+    const legY = mapY + mapH + 2.4 * s;
     elements.push(
       {
         type: 'rect',
@@ -1944,51 +2118,64 @@ function buildRomanian3ColElements(
         y: legY,
         w: centerW,
         h: legendH,
-        rx: 1.8,
+        rx: 1.8 * s,
         fill: '#ffffff',
         stroke: '#4b5563',
-        strokeWidth: 0.45,
+        strokeWidth: 0.45 * s,
       },
       {
         type: 'text',
-        x: centerX + 3,
-        y: legY + 5.0,
+        x: centerX + 3 * s,
+        y: legY + 5.1 * s,
         text: bilingual ? 'LEGENDĂ  /  LEGEND' : 'LEGENDĂ — SEMNE CONVENȚIONALE',
-        fontSizeMm: 2.95,
+        fontSizeMm: 3.2 * s,
         fontWeight: 'bold',
         fill: '#111827',
       },
-      ...drawLegendGrid(legend, centerX + 3, legY + 7.2, centerW - 6, legendLayout, bilingual, true)
+      ...drawLegendGrid(
+        legend,
+        centerX + 3 * s,
+        legY + legendHeaderH,
+        centerW - 6 * s,
+        legendLayout,
+        bilingual,
+        false
+      )
     );
 
     if (hasMetaStrip) {
-      const stripY = legY + legendH - 5.5;
+      const stripY = legY + legendH - 5.4 * s;
       elements.push({
         type: 'line',
-        x1: centerX + 3,
+        x1: centerX + 3 * s,
         y1: stripY,
-        x2: centerX + centerW - 3,
+        x2: centerX + centerW - 3 * s,
         y2: stripY,
         stroke: '#d1d5db',
-        strokeWidth: 0.3,
+        strokeWidth: 0.3 * s,
       });
       if (approvalLine) {
         elements.push({
           type: 'text',
-          x: centerX + 3,
-          y: stripY + 3.8,
-          text: truncateText(approvalLine, colophonText ? centerW - 44 : centerW - 6, 2.45, false),
-          fontSizeMm: 2.45,
+          x: centerX + 3 * s,
+          y: stripY + 3.8 * s,
+          text: truncateText(
+            approvalLine,
+            colophonText ? centerW - 46 * s : centerW - 6 * s,
+            Math.max(2.2, 2.55 * s),
+            false
+          ),
+          fontSizeMm: Math.max(2.2, 2.55 * s),
           fill: '#374151',
         });
       }
       if (colophonText) {
         elements.push({
           type: 'text',
-          x: centerX + centerW - 3,
-          y: stripY + 3.8,
+          x: centerX + centerW - 3 * s,
+          y: stripY + 3.8 * s,
           text: colophonText,
-          fontSizeMm: 2.4,
+          fontSizeMm: Math.max(2.2, 2.5 * s),
           fill: '#6b7280',
           anchor: 'end',
         });
@@ -2003,9 +2190,9 @@ function buildRomanian3ColElements(
     {
       type: 'text',
       x: widthMm / 2,
-      y: pad + 4.4,
+      y: pad + 5.2,
       text: bilingual ? 'PLAN DE EVACUARE • EVACUATION PLAN' : 'PLAN DE EVACUARE ÎN CAZ DE URGENȚĂ',
-      fontSizeMm: 4.8,
+      fontSizeMm: 5.8,
       fontWeight: 'bold',
       fill: '#111827',
       anchor: 'middle',
@@ -2013,17 +2200,17 @@ function buildRomanian3ColElements(
     {
       type: 'line',
       x1: pad,
-      y1: pad + 6.4,
+      y1: pad + 7.2,
       x2: widthMm - pad,
-      y2: pad + 6.4,
+      y2: pad + 7.2,
       stroke: ISO_COLORS.red,
       strokeWidth: 0.8,
     }
   );
 
   const innerW = widthMm - pad * 2;
-  const barY = pad + 8.0;
-  const barH = 13.8;
+  const barY = pad + 8.8;
+  const barH = 15.2;
   elements.push(
     {
       type: 'rect',
@@ -2036,40 +2223,40 @@ function buildRomanian3ColElements(
       stroke: '#1d6fb8',
       strokeWidth: 0.45,
     },
-    placedIconGroup(RULE_ICONS.phoneBlue, pad + 2, barY + 2.2, 9.2),
+    placedIconGroup(RULE_ICONS.phoneBlue, pad + 2, barY + 2.4, 10.4),
     {
       type: 'text',
-      x: pad + 13.2,
-      y: barY + 10.2,
+      x: pad + 14.5,
+      y: barY + 11.4,
       text: '112',
-      fontSizeMm: 8.6,
+      fontSizeMm: 10.4,
       fontWeight: 'bold',
       fill: ISO_COLORS.red,
     },
     {
       type: 'text',
-      x: pad + 30.5,
-      y: barY + 5.0,
-      text: 'POLIȚIE · AMBULANȚĂ',
-      fontSizeMm: 2.25,
+      x: pad + 34.5,
+      y: barY + 5.8,
+      text: 'Poliție · Ambulanță',
+      fontSizeMm: 2.6,
       fontWeight: 'bold',
       fill: '#1e293b',
     },
     {
       type: 'text',
-      x: pad + 30.5,
-      y: barY + 8.8,
-      text: 'POMPIERI',
-      fontSizeMm: 2.25,
+      x: pad + 34.5,
+      y: barY + 10.2,
+      text: 'Pompieri',
+      fontSizeMm: 2.6,
       fontWeight: 'bold',
       fill: '#1e293b',
     },
     {
       type: 'text',
       x: pad + innerW - 2.5,
-      y: barY + 4.6,
-      text: truncateText(plan.meta.companyName || 'Denumire organizație', innerW - 72, 3.0, true),
-      fontSizeMm: 3.0,
+      y: barY + 4.9,
+      text: truncateText(plan.meta.companyName || 'Denumire organizație', innerW - 76, 3.2, true),
+      fontSizeMm: 3.2,
       fontWeight: 'bold',
       fill: '#111827',
       anchor: 'end',
@@ -2077,14 +2264,14 @@ function buildRomanian3ColElements(
     {
       type: 'text',
       x: pad + innerW - 2.5,
-      y: barY + 8.6,
+      y: barY + 9.2,
       text: truncateText(
         [plan.meta.levelTitle.trim(), activePin?.label.trim()].filter(Boolean).join(' · '),
-        innerW - 72,
-        2.6,
+        innerW - 76,
+        2.75,
         true
       ),
-      fontSizeMm: 2.6,
+      fontSizeMm: 2.75,
       fontWeight: 'bold',
       fill: ISO_COLORS.green,
       anchor: 'end',
@@ -2092,10 +2279,10 @@ function buildRomanian3ColElements(
     {
       type: 'text',
       x: pad + innerW - 2.5,
-      y: barY + 12.1,
-      text: truncateText(workplaceLine, innerW - 72, 2.25, false),
-      fontSizeMm: 2.25,
-      fill: '#4b5563',
+      y: barY + 13.1,
+      text: truncateText(workplaceLine, innerW - 76, 2.5, false),
+      fontSizeMm: 2.5,
+      fill: '#374151',
       anchor: 'end',
     }
   );
@@ -2124,23 +2311,26 @@ function buildRomanian3ColElements(
         earthquakePills[1]!,
       ];
 
-  const rulesHdrH = bilingual ? 7.6 : 5.8;
+  const rulesHdrH = bilingual ? 8.8 : 6.4;
   const pGap = 1.2;
   const pillCountA4 = Math.max(compactFirePills.length, compactEvacEqPills.length);
-  const rulesH = bilingual ? 72 : 64;
+  const rulesH = bilingual ? 96 : 78;
   const pH = (rulesH - rulesHdrH - pGap * pillCountA4) / pillCountA4;
 
-  const legendLayout = computeLegendGridLayout(legend.length, innerW - 5, 44, {
+  const legendLayout = computeLegendGridLayout(legend.length, innerW - 5, 52, {
     minCols: 3,
-    maxCols: 5,
+    maxCols: 4,
     bilingual,
-    idealRowH: bilingual ? 5.8 : 5.2,
-    minComfortableRowH: bilingual ? 4.6 : 4.2,
+    scale: 0.78,
+    baseRoSizeMm: 3.4,
+    minRoSizeMm: 2.7,
+    minEnSizeMm: 2.5,
+    expandAfterCount: 12,
   });
-  const legH = 6.8 + Math.max(5.2, legendLayout.contentH) + 1.2;
+  const legH = 6.8 + Math.max(5.2, legendLayout.contentH) + 1.4;
 
   const mapY = barY + barH + 2.2;
-  const mapH = Math.max(80, heightMm - pad - footerH - rulesH - legH - 4.4 - mapY);
+  const mapH = Math.max(76, heightMm - pad - footerH - rulesH - legH - 4.4 - mapY);
   const mapBox: PosterClipRect = { x: pad, y: mapY, w: innerW, h: mapH };
 
   const a4Caption = activePin ? `Orientare: ${rotationDeg}°` : null;
@@ -2150,7 +2340,7 @@ function buildRomanian3ColElements(
       strokeWidth: 0.55,
       rx: 1.5,
       captionStripH: 7.5,
-      captionFontSize: 2.35,
+      captionFontSize: 2.5,
     })
   );
 
@@ -2172,7 +2362,7 @@ function buildRomanian3ColElements(
       x: pad + 2.5,
       y: legY + 4.4,
       text: bilingual ? 'LEGENDĂ / LEGEND' : 'LEGENDĂ',
-      fontSizeMm: 2.65,
+      fontSizeMm: 2.8,
       fontWeight: 'bold',
       fill: '#111827',
     }
@@ -2185,17 +2375,17 @@ function buildRomanian3ColElements(
       text: truncateText(
         `${bilingual ? 'Punct adunare / Assembly' : 'Punct de adunare'}: ${plan.meta.assemblyPoint.trim()}`,
         innerW - 44,
-        2.3,
+        2.5,
         true
       ),
-      fontSizeMm: 2.3,
+      fontSizeMm: 2.5,
       fontWeight: 'bold',
       fill: ISO_COLORS.green,
       anchor: 'end',
     });
   }
   elements.push(
-    ...drawLegendGrid(legend, pad + 2.5, legY + 6.4, innerW - 5, legendLayout, bilingual, true)
+    ...drawLegendGrid(legend, pad + 2.5, legY + 6.4, innerW - 5, legendLayout, bilingual, false)
   );
 
   const rulesY = legY + legH + 2.2;
@@ -2210,7 +2400,8 @@ function buildRomanian3ColElements(
       rulesHdrH,
       ISO_COLORS.red,
       'PREVENIRE ȘI ÎN CAZ DE INCENDIU',
-      bilingual ? 'FIRE PREVENTION & ACTION' : null
+      bilingual ? 'FIRE PREVENTION & ACTION' : null,
+      0.8
     ),
     ...drawSectionHeader(
       pad + halfW + colGap,
@@ -2219,13 +2410,23 @@ function buildRomanian3ColElements(
       rulesHdrH,
       ISO_COLORS.green,
       'EVACUARE ȘI CUTREMUR',
-      bilingual ? 'EVACUATION & EARTHQUAKE' : null
+      bilingual ? 'EVACUATION & EARTHQUAKE' : null,
+      0.8
     )
   );
 
   compactFirePills.forEach((pill, i) => {
     elements.push(
-      ...drawRulePill(pad, rulesY + rulesHdrH + pGap + i * (pH + pGap), halfW, pH, pill, bilingual)
+      ...drawRulePill(
+        pad,
+        rulesY + rulesHdrH + pGap + i * (pH + pGap),
+        halfW,
+        pH,
+        pill,
+        bilingual,
+        instructionStyle,
+        { compact: true }
+      )
     );
   });
   compactEvacEqPills.forEach((pill, i) => {
@@ -2236,7 +2437,9 @@ function buildRomanian3ColElements(
         halfW,
         pH,
         pill,
-        bilingual
+        bilingual,
+        instructionStyle,
+        { compact: true }
       )
     );
   });
@@ -2257,8 +2460,8 @@ function buildRomanian3ColElements(
         type: 'text',
         x: pad,
         y: fY + 4.1,
-        text: truncateText(approvalLine, colophonText ? innerW - 42 : innerW, 2.35, false),
-        fontSizeMm: 2.35,
+        text: truncateText(approvalLine, colophonText ? innerW - 42 : innerW, 2.4, false),
+        fontSizeMm: 2.4,
         fill: '#374151',
       });
     }
@@ -2268,7 +2471,7 @@ function buildRomanian3ColElements(
         x: widthMm - pad,
         y: fY + 4.1,
         text: colophonText,
-        fontSizeMm: 2.3,
+        fontSizeMm: 2.35,
         fill: '#6b7280',
         anchor: 'end',
       });
@@ -2285,24 +2488,31 @@ function drawIsoInstructions(
   w: number,
   h: number,
   bilingual: boolean,
-  baseFontRo: number
+  baseFontRo: number,
+  minFontEn: number = 2.5,
+  boldAlways: boolean = false
 ): PosterElement[] {
   const out: PosterElement[] = [];
-  const candidates = [baseFontRo, baseFontRo * 0.88, baseFontRo * 0.78, 1.75];
+  const candidates = [
+    baseFontRo,
+    baseFontRo * 0.9,
+    baseFontRo * 0.82,
+    Math.max(2.5, baseFontRo * 0.72),
+  ];
 
   let chosenRo = candidates[candidates.length - 1]!;
-  let chosenEn = chosenRo * 0.84;
+  let chosenEn = Math.max(minFontEn, chosenRo * 0.85);
   let chosenLines: { ro: string[]; en: string[] }[] = [];
 
   for (const roSize of candidates) {
-    const enSize = roSize * 0.84;
-    const roLineH = roSize * 1.24;
-    const enLineH = enSize * 1.2;
-    const itemGap = bilingual ? roSize * 0.42 : roSize * 0.5;
+    const enSize = Math.max(minFontEn, roSize * 0.85);
+    const roLineH = roSize * 1.2;
+    const enLineH = enSize * 1.16;
+    const itemGap = bilingual ? roSize * 0.36 : roSize * 0.48;
     let totalH = 0;
     const built = instructions.map((item, idx) => {
       const num = `${idx + 1}. `;
-      const roWrapped = wrapTextLines(`${num}${item.ro}`, w, roSize, false, 3);
+      const roWrapped = wrapTextLines(`${num}${item.ro}`, w, roSize, boldAlways || bilingual, 3);
       const enWrapped = bilingual ? wrapTextLines(item.en, w - 2.5, enSize, false, 2) : [];
       totalH += roWrapped.length * roLineH + enWrapped.length * enLineH + itemGap;
       return { ro: roWrapped, en: enWrapped };
@@ -2313,10 +2523,10 @@ function drawIsoInstructions(
     if (totalH <= h) break;
   }
 
-  const roLineH = chosenRo * 1.24;
-  const enLineH = chosenEn * 1.2;
-  const itemGap = bilingual ? chosenRo * 0.42 : chosenRo * 0.5;
-  let ty = y + chosenRo * 0.9;
+  const roLineH = chosenRo * 1.2;
+  const enLineH = chosenEn * 1.16;
+  const itemGap = bilingual ? chosenRo * 0.36 : chosenRo * 0.48;
+  let ty = y + chosenRo * 0.88;
   const maxY = y + h;
 
   for (const item of chosenLines) {
@@ -2328,8 +2538,8 @@ function drawIsoInstructions(
         y: ty,
         text: wl,
         fontSizeMm: chosenRo,
-        fontWeight: bilingual ? 'bold' : 'normal',
-        fill: '#1f2937',
+        fontWeight: boldAlways || bilingual ? 'bold' : 'normal',
+        fill: '#111827',
       });
       ty += roLineH;
     }
@@ -2342,7 +2552,7 @@ function drawIsoInstructions(
         text: wl,
         fontSizeMm: chosenEn,
         fontWeight: 'normal',
-        fill: '#4b5563',
+        fill: '#374151',
       });
       ty += enLineH;
     }
@@ -2363,15 +2573,18 @@ function buildIso23601Elements(
   const elements: PosterElement[] = [
     { type: 'rect', x: 0, y: 0, w: widthMm, h: heightMm, fill: '#ffffff' },
   ];
-  const pad = 8;
+  const isLandscape = plan.meta.paperFormat === 'A3' || plan.meta.paperFormat === 'A4_landscape';
+  const s = isLandscape ? widthMm / 420 : 1;
+  const pad = isLandscape ? 8 * s : 7;
   const innerW = widthMm - pad * 2;
   const bilingual = plan.meta.bilingual;
+  const isConcise = (plan.meta.instructionStyle ?? 'detailed') === 'concise';
   const legend = computeAutoLegend(plan);
   const showNoLift = isLiftProhibitionActive(plan);
   const approvalLine = buildApprovalLine(plan);
   const workplaceLine = buildWorkplaceLine(plan);
 
-  const hdrH = plan.meta.paperFormat === 'A3' ? 20 : 18;
+  const hdrH = isLandscape ? 20 * s : 18;
   elements.push(
     {
       type: 'rect',
@@ -2379,15 +2592,15 @@ function buildIso23601Elements(
       y: pad,
       w: innerW,
       h: hdrH,
-      rx: 2,
+      rx: 2 * s,
       fill: ISO_COLORS.green,
     },
     {
       type: 'text',
-      x: pad + 6,
-      y: pad + (bilingual ? 8.6 : 12.2),
+      x: pad + 6 * s,
+      y: pad + (bilingual ? 8.8 : 12.6) * s,
       text: 'PLAN DE EVACUARE ÎN CAZ DE INCENDIU',
-      fontSizeMm: plan.meta.paperFormat === 'A3' ? 6.8 : 4.8,
+      fontSizeMm: isLandscape ? 7.4 * s : 5.0,
       fontWeight: 'bold',
       fill: '#ffffff',
     }
@@ -2395,88 +2608,99 @@ function buildIso23601Elements(
   if (bilingual) {
     elements.push({
       type: 'text',
-      x: pad + 6,
-      y: pad + 15,
+      x: pad + 6 * s,
+      y: pad + 15.2 * s,
       text: 'FIRE EVACUATION PLAN',
-      fontSizeMm: plan.meta.paperFormat === 'A3' ? 4.2 : 3.3,
+      fontSizeMm: isLandscape ? Math.max(2.6, 4.2 * s) : 3.3,
       fill: '#dcfce7',
     });
   }
 
-  const subMaxW = plan.meta.paperFormat === 'A3' ? 140 : 72;
+  const subMaxW = isLandscape ? 140 * s : 72;
   elements.push(
     {
       type: 'text',
-      x: pad + innerW - 6,
-      y: pad + 7.6,
-      text: truncateText(plan.meta.companyName || '', subMaxW, 3.8, true),
-      fontSizeMm: plan.meta.paperFormat === 'A3' ? 3.8 : 3.0,
+      x: pad + innerW - 6 * s,
+      y: pad + 7.8 * s,
+      text: truncateText(plan.meta.companyName || '', subMaxW, isLandscape ? 4.0 * s : 3.1, true),
+      fontSizeMm: isLandscape ? 4.0 * s : 3.1,
       fontWeight: 'bold',
       fill: '#ffffff',
       anchor: 'end',
     },
     {
       type: 'text',
-      x: pad + innerW - 6,
-      y: pad + 13.6,
+      x: pad + innerW - 6 * s,
+      y: pad + 14.0 * s,
       text: truncateText(
         [plan.meta.levelTitle.trim(), workplaceLine].filter(Boolean).join(' · '),
         subMaxW,
-        3.0,
+        isLandscape ? Math.max(2.5, 3.1 * s) : 2.5,
         false
       ),
-      fontSizeMm: plan.meta.paperFormat === 'A3' ? 3.0 : 2.4,
+      fontSizeMm: isLandscape ? Math.max(2.5, 3.1 * s) : 2.5,
       fill: '#ecfdf5',
       anchor: 'end',
     }
   );
 
-  const footerH = 12;
-  const bodyTop = pad + hdrH + 4;
-  const bodyBottom = heightMm - pad - footerH - 3;
+  const footerH = 12 * s;
+  const bodyTop = pad + hdrH + 4 * s;
+  const bodyBottom = heightMm - pad - footerH - 3 * s;
   const bodyH = bodyBottom - bodyTop;
 
   const assemblyRo = plan.meta.assemblyPoint.trim() || 'zona exterioară desemnată';
   const assemblyEn = plan.meta.assemblyPoint.trim() || 'designated outdoor assembly point';
-  const instructions: { ro: string; en: string }[] = [
-    {
-      ro: 'Păstrați-vă calmul și alertați imediat persoanele din jur.',
-      en: 'Stay calm and alert people nearby immediately.',
-    },
-    {
-      ro: 'Acționați butonul manual de alarmare și sunați la 112.',
-      en: 'Activate the manual call point and call 112.',
-    },
-    {
-      ro: 'Părăsiți clădirea pe traseele marcate cu verde spre cea mai apropiată ieșire.',
-      en: 'Leave the building via the green routes to the nearest exit.',
-    },
-    ...(showNoLift
-      ? [
-          {
-            ro: 'Nu folosiți liftul și nu vă întoarceți după bunuri personale.',
-            en: 'Do not use the lift and do not return for personal belongings.',
-          },
-        ]
-      : [
-          {
-            ro: 'Nu vă întoarceți în clădire după bunuri personale.',
-            en: 'Do not return to the building for personal belongings.',
-          },
-        ]),
-    {
-      ro: 'În caz de fum dens, deplasați-vă aplecat, aproape de pardoseală.',
-      en: 'In dense smoke, stay low near the floor.',
-    },
-    {
-      ro: `Mergeți la punctul de adunare: ${assemblyRo}.`,
-      en: `Proceed to the assembly point: ${assemblyEn}.`,
-    },
-  ];
+  const instructions: { ro: string; en: string }[] = isConcise
+    ? [
+        { ro: 'Alertați personalul', en: 'Alert staff' },
+        { ro: 'Sunați la 112', en: 'Call 112' },
+        { ro: 'Urmați traseele verzi', en: 'Follow green routes' },
+        ...(showNoLift
+          ? [{ ro: 'Nu folosiți liftul', en: 'Do not use lift' }]
+          : [{ ro: 'Nu vă întoarceți după bunuri', en: 'Do not go back' }]),
+        { ro: 'În fum, stați aplecat', en: 'Stay low in smoke' },
+        { ro: `La punctul de adunare: ${assemblyRo}`, en: `Assembly point: ${assemblyEn}` },
+      ]
+    : [
+        {
+          ro: 'Păstrați-vă calmul și alertați imediat persoanele din jur.',
+          en: 'Stay calm and alert people nearby immediately.',
+        },
+        {
+          ro: 'Acționați butonul manual de alarmare și sunați la 112.',
+          en: 'Activate the manual call point and call 112.',
+        },
+        {
+          ro: 'Părăsiți clădirea pe traseele marcate cu verde spre cea mai apropiată ieșire.',
+          en: 'Leave the building via the green routes to the nearest exit.',
+        },
+        ...(showNoLift
+          ? [
+              {
+                ro: 'Nu folosiți liftul și nu vă întoarceți după bunuri personale.',
+                en: 'Do not use the lift and do not return for personal belongings.',
+              },
+            ]
+          : [
+              {
+                ro: 'Nu vă întoarceți în clădire după bunuri personale.',
+                en: 'Do not return to the building for personal belongings.',
+              },
+            ]),
+        {
+          ro: 'În caz de fum dens, deplasați-vă aplecat, aproape de pardoseală.',
+          en: 'In dense smoke, stay low near the floor.',
+        },
+        {
+          ro: `Mergeți la punctul de adunare: ${assemblyRo}.`,
+          en: `Proceed to the assembly point: ${assemblyEn}.`,
+        },
+      ];
 
-  if (plan.meta.paperFormat === 'A3') {
-    const sideW = 104;
-    const gap = 5;
+  if (isLandscape) {
+    const sideW = 112 * s;
+    const gap = 5 * s;
     const mapBox: PosterClipRect = {
       x: pad,
       y: bodyTop,
@@ -2489,24 +2713,30 @@ function buildIso23601Elements(
     elements.push(
       ...drawFramedSchematic(plan, mapBox, activePin, rotationDeg, mapCaption, {
         stroke: '#1f2937',
-        strokeWidth: 0.7,
-        rx: 1.5,
-        captionStripH: 9,
-        captionFontSize: 2.75,
+        strokeWidth: 0.7 * s,
+        rx: 1.5 * s,
+        captionStripH: 9 * s,
+        captionFontSize: Math.max(2.5, 2.85 * s),
       })
     );
 
-    const noLiftH = showNoLift ? 18 : 0;
-    const legendLayout = computeLegendGridLayout(legend.length, sideW - 5, 108, {
+    const noLiftH = showNoLift ? 18 * s : 0;
+    const legendLayout = computeLegendGridLayout(legend.length, sideW - 5 * s, 114 * s, {
       minCols: legend.length <= 16 ? 1 : 2,
-      maxCols: 3,
+      maxCols: 2,
       bilingual,
-      idealRowH: bilingual ? 6.6 : 6.0,
-      minComfortableRowH: bilingual ? 4.8 : 4.4,
+      scale: s,
+      baseRoSizeMm: 3.5,
+      minRoSizeMm: 2.8,
+      minEnSizeMm: Math.max(2.1, 2.5 * s),
+      expandAfterCount: 16,
     });
-    const legendBlockH = Math.max(36, 10 + legendLayout.contentH + 2);
-    const instrY = bodyTop + legendBlockH + 4;
-    const instrH = bodyBottom - instrY - (showNoLift ? noLiftH + 4 : 0);
+    const legendBlockH = Math.min(
+      bodyH * 0.48,
+      Math.max(36 * s, 10 * s + legendLayout.contentH + 2 * s)
+    );
+    const instrY = bodyTop + legendBlockH + 4 * s;
+    const instrH = bodyBottom - instrY - (showNoLift ? noLiftH + 4 * s : 0);
 
     elements.push(
       {
@@ -2515,25 +2745,26 @@ function buildIso23601Elements(
         y: bodyTop,
         w: sideW,
         h: legendBlockH,
-        rx: 1.5,
+        rx: 1.5 * s,
         fill: '#ffffff',
         stroke: '#cbd5e1',
-        strokeWidth: 0.45,
+        strokeWidth: 0.45 * s,
       },
       ...drawSectionHeader(
         sideX,
         bodyTop,
         sideW,
-        8,
+        8 * s,
         ISO_COLORS.green,
         bilingual ? 'LEGENDĂ / LEGEND' : 'LEGENDĂ',
-        null
+        null,
+        s
       ),
       ...drawLegendGrid(
         legend,
-        sideX + 2.5,
-        bodyTop + 9.5,
-        sideW - 5,
+        sideX + 2.5 * s,
+        bodyTop + 9.5 * s,
+        sideW - 5 * s,
         legendLayout,
         bilingual,
         false
@@ -2547,28 +2778,31 @@ function buildIso23601Elements(
         y: instrY,
         w: sideW,
         h: instrH,
-        rx: 1.5,
+        rx: 1.5 * s,
         fill: '#ffffff',
         stroke: '#cbd5e1',
-        strokeWidth: 0.45,
+        strokeWidth: 0.45 * s,
       },
       ...drawSectionHeader(
         sideX,
         instrY,
         sideW,
-        8,
+        8 * s,
         '#1f2937',
         bilingual ? 'ÎN CAZ DE INCENDIU / IN CASE OF FIRE' : 'ÎN CAZ DE INCENDIU',
-        null
+        null,
+        s
       ),
       ...drawIsoInstructions(
         instructions,
-        sideX + 3.5,
-        instrY + 10.2,
-        sideW - 7,
-        instrH - 12.2,
+        sideX + 3.5 * s,
+        instrY + 10.2 * s,
+        sideW - 7 * s,
+        instrH - 12.2 * s,
         bilingual,
-        2.75
+        (isConcise ? (bilingual ? 4.4 : 5.4) : 3.9) * s,
+        Math.max(2.5, 3.5 * s),
+        isConcise
       )
     );
 
@@ -2581,43 +2815,46 @@ function buildIso23601Elements(
           y: nlY,
           w: sideW,
           h: noLiftH,
-          rx: 1.5,
+          rx: 1.5 * s,
           fill: '#fef2f2',
           stroke: ISO_COLORS.red,
-          strokeWidth: 0.7,
+          strokeWidth: 0.7 * s,
         },
-        placedIconGroup(SYMBOL_BY_KIND.no_lift.svgPrimitives, sideX + 3, nlY + 3, 12),
+        placedIconGroup(SYMBOL_BY_KIND.no_lift.svgPrimitives, sideX + 3 * s, nlY + 3 * s, 12 * s),
         {
           type: 'text',
-          x: sideX + 17.5,
-          y: nlY + 8,
-          text: 'NU FOLOSIȚI LIFTUL ÎN CAZ DE INCENDIU!',
-          fontSizeMm: 2.9,
+          x: sideX + 17.5 * s,
+          y: nlY + 8 * s,
+          text: 'Nu folosiți liftul în caz de incendiu!',
+          fontSizeMm: 3.2 * s,
           fontWeight: 'bold',
           fill: '#991b1b',
         },
         {
           type: 'text',
-          x: sideX + 17.5,
-          y: nlY + 13,
+          x: sideX + 17.5 * s,
+          y: nlY + 13.2 * s,
           text: bilingual
             ? 'Utilizați scările. / Do not use lift — use stairs.'
             : 'Utilizați scările de evacuare.',
-          fontSizeMm: 2.55,
+          fontSizeMm: Math.max(2.5, 2.75 * s),
           fill: '#991b1b',
         }
       );
     }
   } else {
     const halfW = (innerW - 4) / 2;
-    const legendLayout = computeLegendGridLayout(legend.length, halfW - 4, 88, {
+    const legendLayout = computeLegendGridLayout(legend.length, halfW - 4, 92, {
       minCols: legend.length <= 14 ? 1 : 2,
-      maxCols: 3,
+      maxCols: 2,
       bilingual,
-      idealRowH: bilingual ? 6.0 : 5.4,
-      minComfortableRowH: bilingual ? 4.5 : 4.0,
+      scale: 0.78,
+      baseRoSizeMm: 3.1,
+      minRoSizeMm: 2.4,
+      minEnSizeMm: 2.0,
+      expandAfterCount: 14,
     });
-    const panelsH = Math.min(104, Math.max(bilingual ? 84 : 72, 9.5 + legendLayout.contentH + 2));
+    const panelsH = Math.min(110, Math.max(bilingual ? 90 : 76, 9.5 + legendLayout.contentH + 2));
     const noLiftH = showNoLift ? 14 : 0;
     const bottomH = panelsH + (showNoLift ? noLiftH + 3 : 0);
     const mapBox: PosterClipRect = {
@@ -2634,7 +2871,7 @@ function buildIso23601Elements(
         strokeWidth: 0.7,
         rx: 1.5,
         captionStripH: 8,
-        captionFontSize: 2.4,
+        captionFontSize: 2.5,
       })
     );
 
@@ -2658,7 +2895,8 @@ function buildIso23601Elements(
         7,
         ISO_COLORS.green,
         bilingual ? 'LEGENDĂ / LEGEND' : 'LEGENDĂ',
-        null
+        null,
+        0.8
       ),
       ...drawLegendGrid(legend, pad + 2, panelsY + 8.5, halfW - 4, legendLayout, bilingual, false),
       {
@@ -2679,7 +2917,8 @@ function buildIso23601Elements(
         7,
         '#1f2937',
         bilingual ? 'ÎN CAZ DE INCENDIU / IN CASE OF FIRE' : 'ÎN CAZ DE INCENDIU',
-        null
+        null,
+        0.8
       ),
       ...drawIsoInstructions(
         instructions,
@@ -2688,7 +2927,9 @@ function buildIso23601Elements(
         halfW - 6,
         panelsH - 11.2,
         bilingual,
-        2.45
+        isConcise ? (bilingual ? 3.5 : 4.2) : 2.95,
+        2.5,
+        isConcise
       )
     );
 
@@ -2712,8 +2953,8 @@ function buildIso23601Elements(
           x: pad + 15.5,
           y: nlY + 8.3,
           text: bilingual
-            ? 'NU FOLOSIȚI LIFTUL ÎN CAZ DE INCENDIU! / DO NOT USE LIFT IN CASE OF FIRE!'
-            : 'NU FOLOSIȚI LIFTUL ÎN CAZ DE INCENDIU! Utilizați scările.',
+            ? 'Nu folosiți liftul în caz de incendiu! / Do not use lift in case of fire!'
+            : 'Nu folosiți liftul în caz de incendiu! Utilizați scările.',
           fontSizeMm: 2.9,
           fontWeight: 'bold',
           fill: '#991b1b',
@@ -2731,23 +2972,23 @@ function buildIso23601Elements(
       x2: pad + innerW,
       y2: fY,
       stroke: '#cbd5e1',
-      strokeWidth: 0.45,
+      strokeWidth: 0.45 * s,
     },
     {
       type: 'rect',
       x: pad,
-      y: fY + 2.5,
-      w: 36,
-      h: 7.5,
-      rx: 1.2,
+      y: fY + 2.5 * s,
+      w: 36 * s,
+      h: 7.5 * s,
+      rx: 1.2 * s,
       fill: ISO_COLORS.red,
     },
     {
       type: 'text',
-      x: pad + 18,
-      y: fY + 7.5,
+      x: pad + 18 * s,
+      y: fY + 7.5 * s,
       text: 'URGENȚE: 112',
-      fontSizeMm: 3.3,
+      fontSizeMm: 3.3 * s,
       fontWeight: 'bold',
       fill: '#ffffff',
       anchor: 'middle',
@@ -2756,10 +2997,15 @@ function buildIso23601Elements(
   if (approvalLine) {
     elements.push({
       type: 'text',
-      x: pad + 41,
-      y: fY + 7.4,
-      text: truncateText(approvalLine, innerW - (colophonText ? 90 : 44), 2.8, false),
-      fontSizeMm: 2.8,
+      x: pad + 41 * s,
+      y: fY + 7.4 * s,
+      text: truncateText(
+        approvalLine,
+        innerW - (colophonText ? 90 : 44) * s,
+        Math.max(2.3, 2.8 * s),
+        false
+      ),
+      fontSizeMm: Math.max(2.3, 2.8 * s),
       fill: '#374151',
     });
   }
@@ -2767,9 +3013,9 @@ function buildIso23601Elements(
     elements.push({
       type: 'text',
       x: pad + innerW,
-      y: fY + 7.4,
+      y: fY + 7.4 * s,
       text: colophonText,
-      fontSizeMm: 2.6,
+      fontSizeMm: Math.max(2.3, 2.6 * s),
       fill: '#6b7280',
       anchor: 'end',
     });

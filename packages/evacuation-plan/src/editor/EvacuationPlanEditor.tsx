@@ -1,6 +1,25 @@
 import './editor.css';
 
-import { Download, HelpCircle, Redo2, RotateCcw, Undo2 } from 'lucide-react';
+import { Button } from '@ssm-usor/ui/components/button';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@ssm-usor/ui/components/sheet';
+import { cn } from '@ssm-usor/ui/lib/utils';
+import {
+  Check,
+  Download,
+  FilePlus2,
+  Keyboard,
+  Layers,
+  Monitor,
+  Redo2,
+  SlidersHorizontal,
+  Undo2,
+} from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { clamp } from '../geometry';
@@ -13,12 +32,13 @@ import {
   type EvacuationDirection,
   type EvacuationPlanScene,
 } from '../schema';
-import { createStarterPlan, STARTER_TEMPLATE_LIST, type StarterTemplateId } from '../templates';
+import { createStarterPlan, type StarterTemplateId } from '../templates';
 import { Canvas } from './Canvas';
 import { Inspector } from './Inspector';
 import { Palette } from './Palette';
 import { PrintPreview } from './PrintPreview';
-import { ShortcutsPopover } from './ShortcutsPopover';
+import { ShortcutsDialog } from './ShortcutsDialog';
+import { StartPlanDialog } from './StartPlanDialog';
 import {
   buildPdfFilename,
   createElementId,
@@ -26,6 +46,7 @@ import {
   type EditorTool,
   type EditorView,
   type EvacuationPlanEditorProps,
+  formatShortcutTokens,
   type PlanHistoryMode,
   type SelectionRef,
   type TraceUnderlayState,
@@ -40,9 +61,31 @@ interface ClipboardState {
 const MAX_HISTORY = 40;
 const TEXT_HISTORY_BURST_MS = 800;
 
+interface HistorySnapshot {
+  plan: EvacuationPlanScene;
+  trace: TraceUnderlayState;
+}
+
 interface HistoryState {
-  past: EvacuationPlanScene[];
-  future: EvacuationPlanScene[];
+  past: HistorySnapshot[];
+  future: HistorySnapshot[];
+}
+
+function useIsTouchDevice(): boolean {
+  const [isTouch, setIsTouch] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+    return window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(hover: none) and (pointer: coarse)');
+    const onChange = () => setIsTouch(mq.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  return isTouch;
 }
 
 export function EvacuationPlanEditor({
@@ -53,8 +96,10 @@ export function EvacuationPlanEditor({
   colophonText,
   statusText,
   banner,
+  headerLeft,
   headerExtra,
-  onReset,
+  showStartDialogOnMount = false,
+  onStartDialogDismiss,
   onExportPdf,
   className,
 }: EvacuationPlanEditorProps) {
@@ -78,16 +123,28 @@ export function EvacuationPlanEditor({
   const [clipboard, setClipboard] = useState<ClipboardState | null>(null);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [planDialogMode, setPlanDialogMode] = useState<'start' | 'replace' | null>(
+    showStartDialogOnMount ? 'start' : null
+  );
+  const [paletteCollapsed, setPaletteCollapsed] = useState(false);
+  const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
+  const [mobileSheet, setMobileSheet] = useState<'palette' | 'inspector' | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
 
   const isMac = detectIsMac();
-  const modLabel = isMac ? '⌘' : 'Ctrl+';
+  const isTouchDevice = useIsTouchDevice();
+  const shortcuts = formatShortcutTokens(isMac);
 
   const valueRef = useRef(value);
   useEffect(() => {
     valueRef.current = value;
   }, [value]);
+
+  const traceRef = useRef(trace);
+  useEffect(() => {
+    traceRef.current = trace;
+  }, [trace]);
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showToast = useCallback((message: string) => {
@@ -112,16 +169,24 @@ export function EvacuationPlanEditor({
     };
   }, []);
 
+  const captureSnapshot = useCallback(
+    (): HistorySnapshot => ({
+      plan: cloneEvacuationPlan(valueRef.current),
+      trace: { ...traceRef.current },
+    }),
+    []
+  );
+
   const pushHistory = useCallback(() => {
     resetTextBurst();
-    const snapshot = cloneEvacuationPlan(valueRef.current);
+    const snapshot = captureSnapshot();
     const nextHistory: HistoryState = {
       past: [...historyRef.current.past.slice(-(MAX_HISTORY - 1)), snapshot],
       future: [],
     };
     historyRef.current = nextHistory;
     setHistoryState(nextHistory);
-  }, [resetTextBurst]);
+  }, [captureSnapshot, resetTextBurst]);
 
   const updatePlan = useCallback(
     (updater: (draft: EvacuationPlanScene) => void, recordHistory: PlanHistoryMode = false) => {
@@ -129,7 +194,7 @@ export function EvacuationPlanEditor({
         pushHistory();
       } else if (typeof recordHistory === 'string') {
         if (textBurstRef.current.key !== recordHistory) {
-          const snapshot = cloneEvacuationPlan(valueRef.current);
+          const snapshot = captureSnapshot();
           const nextHistory: HistoryState = {
             past: [...historyRef.current.past.slice(-(MAX_HISTORY - 1)), snapshot],
             future: [],
@@ -156,7 +221,7 @@ export function EvacuationPlanEditor({
       valueRef.current = next;
       onChange(next);
     },
-    [onChange, pushHistory]
+    [captureSnapshot, onChange, pushHistory]
   );
 
   const undo = useCallback(() => {
@@ -167,14 +232,17 @@ export function EvacuationPlanEditor({
     if (!previous) return;
     const nextHistory: HistoryState = {
       past: current.past.slice(0, -1),
-      future: [...current.future, cloneEvacuationPlan(valueRef.current)],
+      future: [...current.future, captureSnapshot()],
     };
     historyRef.current = nextHistory;
     setHistoryState(nextHistory);
-    valueRef.current = previous;
-    onChange(previous);
+    valueRef.current = previous.plan;
+    traceRef.current = previous.trace;
+    setTrace(previous.trace);
+    onChange(previous.plan);
+    setActivePinId(previous.plan.postingPoints[0]?.id ?? null);
     setSelected(null);
-  }, [onChange, resetTextBurst]);
+  }, [captureSnapshot, onChange, resetTextBurst]);
 
   const redo = useCallback(() => {
     resetTextBurst();
@@ -183,15 +251,41 @@ export function EvacuationPlanEditor({
     const next = current.future[current.future.length - 1];
     if (!next) return;
     const nextHistory: HistoryState = {
-      past: [...current.past, cloneEvacuationPlan(valueRef.current)],
+      past: [...current.past, captureSnapshot()],
       future: current.future.slice(0, -1),
     };
     historyRef.current = nextHistory;
     setHistoryState(nextHistory);
-    valueRef.current = next;
-    onChange(next);
+    valueRef.current = next.plan;
+    traceRef.current = next.trace;
+    setTrace(next.trace);
+    onChange(next.plan);
+    setActivePinId(next.plan.postingPoints[0]?.id ?? null);
     setSelected(null);
-  }, [onChange, resetTextBurst]);
+  }, [captureSnapshot, onChange, resetTextBurst]);
+
+  const applyStarterPlan = useCallback(
+    (templateId: StarterTemplateId, traceDataUrl?: string | null, recordUndo: boolean = false) => {
+      if (recordUndo) {
+        pushHistory();
+      }
+      const starter = createStarterPlan(templateId);
+      const nextTrace: TraceUnderlayState = traceDataUrl
+        ? { dataUrl: traceDataUrl, opacity: 0.3, visible: true }
+        : { dataUrl: null, opacity: 0.3, visible: true };
+      valueRef.current = starter;
+      traceRef.current = nextTrace;
+      setTrace(nextTrace);
+      onChange(starter);
+      setSelected(null);
+      setTool({ kind: 'select' });
+      setActivePinId(starter.postingPoints[0]?.id ?? null);
+      if (recordUndo) {
+        showToast('Plan nou încărcat (poți reveni cu Anulează)');
+      }
+    },
+    [onChange, pushHistory, showToast]
+  );
 
   const getSelectedObject = useCallback(
     (plan: EvacuationPlanScene, sel: SelectionRef | null): unknown => {
@@ -341,8 +435,8 @@ export function EvacuationPlanEditor({
     const obj = getSelectedObject(valueRef.current, selected);
     if (!obj || !selected) return;
     setClipboard({ type: selected.type, data: structuredClone(obj), pasteCount: 0 });
-    showToast(`Copiat (${modLabel}V pentru lipire)`);
-  }, [getSelectedObject, modLabel, selected, showToast]);
+    showToast(`Copiat (${shortcuts.paste} pentru lipire)`);
+  }, [getSelectedObject, selected, shortcuts.paste, showToast]);
 
   const pasteClipboard = useCallback(() => {
     if (!clipboard) return;
@@ -432,15 +526,23 @@ export function EvacuationPlanEditor({
     [selected, updatePlan]
   );
 
+  const effectivePinId =
+    value.postingPoints.find((p) => p.id === activePinId)?.id ?? value.postingPoints[0]?.id ?? null;
+
   const handleDownloadPdf = useCallback(async () => {
     if (isExporting) return;
     setIsExporting(true);
     try {
-      const pdfBytes = await exportEvacuationPlanPdf(valueRef.current, {
-        maxPostingPoints: maxPostingPointsForExport,
-        colophonText,
-      });
-      const filename = buildPdfFilename(valueRef.current);
+      const currentPlan = valueRef.current;
+      const selectedPinId =
+        currentPlan.postingPoints.find((p) => p.id === activePinId)?.id ??
+        currentPlan.postingPoints[0]?.id;
+      const exportOptions =
+        maxPostingPointsForExport === 1 && selectedPinId
+          ? { postingPointId: selectedPinId, colophonText }
+          : { maxPostingPoints: maxPostingPointsForExport, colophonText };
+      const pdfBytes = await exportEvacuationPlanPdf(currentPlan, exportOptions);
+      const filename = buildPdfFilename(currentPlan);
       if (onExportPdf) {
         onExportPdf(pdfBytes, filename);
       } else {
@@ -462,18 +564,12 @@ export function EvacuationPlanEditor({
     } finally {
       setIsExporting(false);
     }
-  }, [colophonText, isExporting, maxPostingPointsForExport, onExportPdf, showToast]);
+  }, [activePinId, colophonText, isExporting, maxPostingPointsForExport, onExportPdf, showToast]);
 
   useEffect(() => {
     const onPointerDown = (e: globalThis.PointerEvent) => {
       const target = e.target as Element | null;
-      if (!target?.closest('.evp-ctx-menu')) setCtxMenu(null);
-      if (
-        !target?.closest('.evp-shortcuts-popover') &&
-        !target?.closest('[data-evp-shortcuts-trigger]')
-      ) {
-        setShortcutsOpen(false);
-      }
+      if (!target?.closest('[data-evp-ctx-menu]')) setCtxMenu(null);
     };
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
@@ -481,6 +577,7 @@ export function EvacuationPlanEditor({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (planDialogMode !== null || shortcutsOpen) return;
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
@@ -515,7 +612,6 @@ export function EvacuationPlanEditor({
       }
       if (e.key === 'Escape') {
         setCtxMenu(null);
-        setShortcutsOpen(false);
         setTool({ kind: 'select' });
         return;
       }
@@ -569,9 +665,11 @@ export function EvacuationPlanEditor({
     isMac,
     nudgeSelected,
     pasteClipboard,
+    planDialogMode,
     redo,
     rotateSelected,
     selected,
+    shortcutsOpen,
     tool,
     undo,
     view,
@@ -585,116 +683,186 @@ export function EvacuationPlanEditor({
       value.labels.find((l) => l.id === selected.id)?.kind === 'north_arrow');
 
   return (
-    <div className={`evp-root ${className ?? ''}`}>
+    <div
+      className={cn(
+        'relative flex h-full w-full flex-col bg-background text-foreground',
+        className
+      )}
+    >
       {banner}
 
-      <div className="evp-topbar">
-        <div className="evp-topbar-group">
-          <div className="evp-seg" role="tablist" aria-label="Mod de vizualizare">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === 'edit'}
-              className={view === 'edit' ? 'active' : ''}
-              onClick={() => setView('edit')}
-            >
-              Editare schiță
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === 'preview'}
-              className={view === 'preview' ? 'active' : ''}
-              onClick={() => setView('preview')}
-            >
-              Previzualizare tipar (A3 / A4)
-            </button>
-          </div>
-
-          <select
-            className="evp-select"
-            aria-label="Încarcă un șablon de pornire"
-            defaultValue=""
-            onChange={(e) => {
-              const id = e.target.value as StarterTemplateId | '';
-              if (!id) return;
-              pushHistory();
-              const starter = createStarterPlan(id);
-              valueRef.current = starter;
-              onChange(starter);
-              setSelected(null);
-              setActivePinId(starter.postingPoints[0]?.id ?? null);
-              e.target.value = '';
-              showToast('Șablon încărcat');
-            }}
-          >
-            <option value="">Încarcă șablon…</option>
-            {STARTER_TEMPLATE_LIST.map((tpl) => (
-              <option key={tpl.id} value={tpl.id}>
-                {tpl.name}
-              </option>
-            ))}
-          </select>
-
-          {statusText && <span className="evp-status-pill">{statusText}</span>}
+      <header
+        data-testid="evacuation-topbar"
+        className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-3 md:gap-3 md:px-4"
+      >
+        <div className="flex min-w-0 items-center gap-2.5">
+          {headerLeft ?? (
+            <span className="truncate text-sm font-semibold text-foreground">Plan de evacuare</span>
+          )}
         </div>
 
-        <div className="evp-topbar-group">
+        <div
+          role="tablist"
+          aria-label="Mod de vizualizare"
+          className="inline-flex shrink-0 rounded-lg border border-border bg-secondary p-0.5"
+        >
           <button
             type="button"
-            className="evp-btn"
+            role="tab"
+            aria-selected={view === 'edit'}
+            onClick={() => setView('edit')}
+            className={cn(
+              'rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3',
+              view === 'edit'
+                ? 'bg-card font-semibold text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <span className="sm:hidden">Editare</span>
+            <span className="hidden sm:inline">Editare schiță</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'preview'}
+            onClick={() => setView('preview')}
+            className={cn(
+              'rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3',
+              view === 'preview'
+                ? 'bg-card font-semibold text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <span className="sm:hidden">Tipar</span>
+            <span className="hidden sm:inline">Previzualizare tipar</span>
+          </button>
+        </div>
+
+        <div className="hidden min-w-0 items-center justify-end gap-1.5 md:flex">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            data-testid="evacuation-new-plan-button"
+            onClick={() => setPlanDialogMode('replace')}
+          >
+            <FilePlus2 className="size-3.5" aria-hidden="true" />
+            Plan nou
+          </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
             disabled={historyState.past.length === 0}
             onClick={undo}
-            title={`Anulează (${modLabel}Z)`}
+            title={`Anulează (${shortcuts.undo})`}
+            aria-label={`Anulează (${shortcuts.undo})`}
           >
-            <Undo2 size={14} aria-hidden="true" />
-            Anulează <span className="evp-kbd">{modLabel}Z</span>
-          </button>
-          <button
+            <Undo2 className="size-3.5" aria-hidden="true" />
+            <span className="hidden xl:inline">Anulează</span>
+          </Button>
+
+          <Button
             type="button"
-            className="evp-btn"
+            variant="ghost"
+            size="sm"
             disabled={historyState.future.length === 0}
             onClick={redo}
-            title={`Refă (${modLabel}⇧Z)`}
+            title={`Refă (${shortcuts.redo})`}
+            aria-label={`Refă (${shortcuts.redo})`}
           >
-            <Redo2 size={14} aria-hidden="true" />
-            Refă <span className="evp-kbd">{modLabel}⇧Z</span>
-          </button>
+            <Redo2 className="size-3.5" aria-hidden="true" />
+            <span className="hidden xl:inline">Refă</span>
+          </Button>
 
-          <button
-            type="button"
-            className="evp-btn"
-            data-evp-shortcuts-trigger
-            aria-expanded={shortcutsOpen}
-            aria-label="Scurtături de tastatură"
-            onClick={() => setShortcutsOpen((open) => !open)}
-          >
-            <HelpCircle size={14} aria-hidden="true" />
-            Scurtături
-          </button>
+          {!isTouchDevice && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              data-testid="evacuation-shortcuts-button"
+              onClick={() => setShortcutsOpen(true)}
+            >
+              <Keyboard className="size-3.5" aria-hidden="true" />
+              <span className="hidden lg:inline">Scurtături</span>
+            </Button>
+          )}
 
-          {onReset && (
-            <button type="button" className="evp-btn" onClick={onReset}>
-              <RotateCcw size={13} aria-hidden="true" />
-              Resetează planul
-            </button>
+          {statusText && (
+            <span
+              role="status"
+              aria-live="polite"
+              data-testid="evacuation-plan-save-status"
+              className="hidden items-center gap-1 px-1.5 text-xs whitespace-nowrap text-muted-foreground lg:inline-flex"
+            >
+              <Check className="size-3 text-success-foreground" aria-hidden="true" />
+              {statusText}
+            </span>
           )}
 
           {headerExtra}
 
-          <button
+          <Button
             type="button"
-            className="evp-btn evp-btn-primary"
+            variant="default"
+            size="sm"
+            data-testid="evacuation-download-pdf"
             disabled={isExporting}
             onClick={handleDownloadPdf}
           >
-            <Download size={14} aria-hidden="true" />
-            {isExporting ? 'Se generează PDF…' : 'Descarcă PDF'}
-          </button>
+            <Download className="size-3.5" aria-hidden="true" />
+            {isExporting ? 'Se generează…' : 'Descarcă PDF'}
+          </Button>
         </div>
+
+        <div className="flex items-center gap-0.5 md:hidden">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={historyState.past.length === 0}
+            aria-label="Anulează"
+            data-testid="evacuation-mobile-undo"
+            onClick={undo}
+          >
+            <Undo2 className="size-4" aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={historyState.future.length === 0}
+            aria-label="Refă"
+            data-testid="evacuation-mobile-redo"
+            onClick={redo}
+          >
+            <Redo2 className="size-4" aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Plan nou"
+            onClick={() => setPlanDialogMode('replace')}
+          >
+            <FilePlus2 className="size-4" aria-hidden="true" />
+          </Button>
+        </div>
+      </header>
+
+      <div
+        data-testid="evacuation-plan-mobile-note"
+        className="flex shrink-0 items-center gap-2 border-b border-border bg-card px-3 py-2 text-xs text-muted-foreground md:hidden"
+      >
+        <Monitor className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <span>
+          Pentru desenare comodă recomandăm un ecran mai mare. Poți ajusta detaliile și descărca
+          PDF-ul direct de aici.
+        </span>
       </div>
 
-      <div className={`evp-workspace ${view === 'preview' ? 'preview-mode' : ''}`}>
+      <div className="flex min-h-0 flex-1 overflow-hidden pb-16 md:pb-0">
         {view === 'edit' && (
           <Palette
             tool={tool}
@@ -703,6 +871,8 @@ export function EvacuationPlanEditor({
             inventory={inventory}
             trace={trace}
             onTraceChange={setTrace}
+            collapsed={paletteCollapsed}
+            onToggleCollapse={() => setPaletteCollapsed((c) => !c)}
           />
         )}
 
@@ -714,6 +884,7 @@ export function EvacuationPlanEditor({
             placeOrientation={placeOrientation}
             placeFacing={placeFacing}
             trace={trace}
+            isTouchDevice={isTouchDevice}
             onSelect={setSelected}
             onFocusPin={setActivePinId}
             onSelectTool={setTool}
@@ -725,7 +896,7 @@ export function EvacuationPlanEditor({
         ) : (
           <PrintPreview
             plan={value}
-            activePinId={activePinId}
+            activePinId={effectivePinId}
             onSelectPin={setActivePinId}
             onChangeLayout={(layout) =>
               updatePlan((d) => {
@@ -742,8 +913,11 @@ export function EvacuationPlanEditor({
                 d.meta.bilingual = bilingual;
               }, true)
             }
-            onDownloadPdf={handleDownloadPdf}
-            isExporting={isExporting}
+            onChangeInstructionStyle={(instructionStyle) =>
+              updatePlan((d) => {
+                d.meta.instructionStyle = instructionStyle;
+              }, true)
+            }
             maxPostingPointsForExport={maxPostingPointsForExport}
             colophonText={colophonText}
           />
@@ -753,8 +927,10 @@ export function EvacuationPlanEditor({
           plan={value}
           view={view}
           selected={selected}
-          activePinId={activePinId}
+          activePinId={effectivePinId}
           inventory={inventory}
+          collapsed={inspectorCollapsed}
+          onToggleCollapse={() => setInspectorCollapsed((c) => !c)}
           onDeselect={() => setSelected(null)}
           onSelect={setSelected}
           onFocusPin={setActivePinId}
@@ -763,11 +939,139 @@ export function EvacuationPlanEditor({
         />
       </div>
 
-      {shortcutsOpen && <ShortcutsPopover isMac={isMac} />}
+      <div
+        data-testid="evacuation-mobile-bottom-bar"
+        className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-border bg-card px-3 py-2.5 md:hidden"
+      >
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="flex-1"
+          data-testid="evacuation-mobile-elements-btn"
+          onClick={() => setMobileSheet('palette')}
+        >
+          <Layers className="size-4" aria-hidden="true" />
+          Elemente
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="flex-1"
+          data-testid="evacuation-mobile-details-btn"
+          onClick={() => setMobileSheet('inspector')}
+        >
+          <SlidersHorizontal className="size-4" aria-hidden="true" />
+          Detalii
+        </Button>
+        <Button
+          type="button"
+          variant="default"
+          size="sm"
+          className="flex-[1.3]"
+          disabled={isExporting}
+          onClick={handleDownloadPdf}
+        >
+          <Download className="size-4" aria-hidden="true" />
+          {isExporting ? 'Se generează…' : 'Descarcă PDF'}
+        </Button>
+      </div>
+
+      <Sheet
+        open={mobileSheet === 'palette'}
+        onOpenChange={(open) => setMobileSheet(open ? 'palette' : null)}
+      >
+        <SheetContent
+          side="bottom"
+          data-testid="evacuation-mobile-elements-sheet"
+          className="max-h-[82dvh] gap-0 rounded-t-2xl bg-card p-0"
+        >
+          <SheetHeader className="border-b border-border px-4 py-3 text-left">
+            <SheetTitle className="text-base">Elemente</SheetTitle>
+            <SheetDescription className="sr-only">
+              Paletă de elemente și simboluri pentru planul de evacuare
+            </SheetDescription>
+          </SheetHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <Palette
+              tool={tool}
+              onSelectTool={(nextTool) => {
+                setTool(nextTool);
+                setMobileSheet(null);
+              }}
+              plan={value}
+              inventory={inventory}
+              trace={trace}
+              onTraceChange={setTrace}
+              inSheet
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet
+        open={mobileSheet === 'inspector'}
+        onOpenChange={(open) => setMobileSheet(open ? 'inspector' : null)}
+      >
+        <SheetContent
+          side="bottom"
+          data-testid="evacuation-mobile-details-sheet"
+          className="max-h-[85dvh] gap-0 rounded-t-2xl bg-card p-0"
+        >
+          <SheetHeader className="border-b border-border px-4 py-3 text-left">
+            <SheetTitle className="text-base">Detaliile planului</SheetTitle>
+            <SheetDescription className="sr-only">
+              Verificări, puncte de afișare și datele tipărite pe afiș
+            </SheetDescription>
+          </SheetHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <Inspector
+              plan={value}
+              view={view}
+              selected={selected}
+              activePinId={effectivePinId}
+              inventory={inventory}
+              inSheet
+              onDeselect={() => setSelected(null)}
+              onSelect={setSelected}
+              onFocusPin={setActivePinId}
+              onDeleteSelected={deleteSelected}
+              onUpdatePlan={updatePlan}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <StartPlanDialog
+        open={planDialogMode !== null}
+        mode={planDialogMode ?? 'start'}
+        onOpenChange={(open) => {
+          if (!open) {
+            if (planDialogMode === 'start') {
+              onStartDialogDismiss?.();
+            }
+            setPlanDialogMode(null);
+          }
+        }}
+        onConfirm={(templateId, traceDataUrl) => {
+          const isReplace = planDialogMode === 'replace';
+          applyStarterPlan(templateId, traceDataUrl, isReplace);
+          if (!isReplace) {
+            onStartDialogDismiss?.();
+          }
+          setPlanDialogMode(null);
+        }}
+      />
+
+      {!isTouchDevice && (
+        <ShortcutsDialog open={shortcutsOpen} isMac={isMac} onOpenChange={setShortcutsOpen} />
+      )}
 
       {ctxMenu && (
         <div
-          className="evp-ctx-menu"
+          data-evp-ctx-menu
+          className="fixed z-50 min-w-[196px] rounded-lg border border-border bg-card p-1 shadow-lg"
           style={{
             left: Math.min(
               ctxMenu.x,
@@ -782,7 +1086,7 @@ export function EvacuationPlanEditor({
         >
           <button
             type="button"
-            className="evp-ctx-item"
+            className="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-xs text-foreground hover:bg-secondary disabled:opacity-40"
             disabled={!selected}
             onClick={() => {
               setCtxMenu(null);
@@ -790,11 +1094,13 @@ export function EvacuationPlanEditor({
             }}
           >
             <span>Duplică</span>
-            <span className="evp-kbd">{modLabel}D</span>
+            <kbd className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              {shortcuts.duplicate}
+            </kbd>
           </button>
           <button
             type="button"
-            className="evp-ctx-item"
+            className="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-xs text-foreground hover:bg-secondary disabled:opacity-40"
             disabled={!selected}
             onClick={() => {
               setCtxMenu(null);
@@ -802,11 +1108,13 @@ export function EvacuationPlanEditor({
             }}
           >
             <span>Copiază</span>
-            <span className="evp-kbd">{modLabel}C</span>
+            <kbd className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              {shortcuts.copy}
+            </kbd>
           </button>
           <button
             type="button"
-            className="evp-ctx-item"
+            className="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-xs text-foreground hover:bg-secondary disabled:opacity-40"
             disabled={!clipboard}
             onClick={() => {
               setCtxMenu(null);
@@ -814,25 +1122,29 @@ export function EvacuationPlanEditor({
             }}
           >
             <span>Lipește</span>
-            <span className="evp-kbd">{modLabel}V</span>
+            <kbd className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              {shortcuts.paste}
+            </kbd>
           </button>
           {canRotateSelected && (
             <button
               type="button"
-              className="evp-ctx-item"
+              className="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-xs text-foreground hover:bg-secondary"
               onClick={() => {
                 setCtxMenu(null);
                 rotateSelected();
               }}
             >
               <span>Rotește 90°</span>
-              <span className="evp-kbd">R</span>
+              <kbd className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                R
+              </kbd>
             </button>
           )}
-          <div className="evp-ctx-sep" />
+          <div className="my-1 h-px bg-border" />
           <button
             type="button"
-            className="evp-ctx-item danger"
+            className="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-xs text-destructive-foreground hover:bg-destructive-soft disabled:opacity-40"
             disabled={!selected}
             onClick={() => {
               setCtxMenu(null);
@@ -840,13 +1152,19 @@ export function EvacuationPlanEditor({
             }}
           >
             <span>Șterge</span>
-            <span className="evp-kbd">⌫</span>
+            <kbd className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              {shortcuts.deleteKey}
+            </kbd>
           </button>
         </div>
       )}
 
       {toast && (
-        <div className="evp-toast" role="status" aria-live="polite">
+        <div
+          className="pointer-events-none fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground shadow-lg md:bottom-4"
+          role="status"
+          aria-live="polite"
+        >
           {toast}
         </div>
       )}

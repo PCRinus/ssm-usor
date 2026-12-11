@@ -20,21 +20,36 @@ export type {
   EditorView,
   EvacuationPlanEditorProps,
   SelectionRef,
+  ShortcutTokens,
   TraceUnderlayState,
 } from './editor/types';
-export { buildPdfFilename } from './editor/types';
-export type { RouteSnapTarget, SceneBounds, WallSnapResult } from './geometry';
+export { buildPdfFilename, detectIsMac, formatShortcutTokens } from './editor/types';
+export type { CanvasViewport, RouteSnapTarget, SceneBounds, WallSnapResult } from './geometry';
 export {
   buildOrthogonalRoute,
   clamp,
+  clampCanvasViewport,
+  clampCanvasZoom,
+  computeOpeningEndpointResize,
   computeSceneBounds,
+  computeWallEndpointResize,
   counterRotationForPoster,
+  DEFAULT_CANVAS_VIEWPORT,
   facingDirectionLabel,
   findRouteSnapTarget,
+  getOpeningEndpoints,
+  getViewportViewBox,
+  MAX_CANVAS_ZOOM,
+  MIN_CANVAS_ZOOM,
+  OPENING_MAX_WIDTH,
+  OPENING_MIN_WIDTH,
+  panViewportBy,
   posterRotationForFacing,
   rotatePointAround,
   snapOpeningToNearestWall,
   snapToGrid,
+  WALL_MIN_LENGTH,
+  zoomViewportAtPoint,
 } from './geometry';
 export type { ExportPdfOptions, PdfFontBytes } from './pdf';
 export { exportEvacuationPlanPdf, renderPosterPagesToPdf } from './pdf';
@@ -56,6 +71,7 @@ export type { PosterPreviewSvgProps } from './PosterPreviewSvg';
 export { PosterPreviewSvg } from './PosterPreviewSvg';
 export type {
   EvacuationDirection,
+  EvacuationInstructionStyle,
   EvacuationLabel,
   EvacuationLabelKind,
   EvacuationLabelSize,
@@ -87,6 +103,8 @@ export {
   cloneEvacuationPlan,
   evacuationDirections,
   evacuationDirectionSchema,
+  evacuationInstructionStyles,
+  evacuationInstructionStyleSchema,
   evacuationLabelKinds,
   evacuationLabelKindSchema,
   evacuationLabelSchema,

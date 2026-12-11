@@ -12,9 +12,13 @@ const DIMENSION_MAX = 10_000;
 const coordSchema = z.number().finite().min(COORD_MIN).max(COORD_MAX);
 const dimensionSchema = z.number().finite().min(DIMENSION_MIN).max(DIMENSION_MAX);
 
-export const evacuationPaperFormats = ['A3', 'A4'] as const;
+export const evacuationPaperFormats = ['A3', 'A4', 'A4_landscape'] as const;
 export const evacuationPaperFormatSchema = z.enum(evacuationPaperFormats);
 export type EvacuationPaperFormat = z.infer<typeof evacuationPaperFormatSchema>;
+
+export const evacuationInstructionStyles = ['detailed', 'concise'] as const;
+export const evacuationInstructionStyleSchema = z.enum(evacuationInstructionStyles);
+export type EvacuationInstructionStyle = z.infer<typeof evacuationInstructionStyleSchema>;
 
 export const evacuationPosterLayouts = ['romanian_3col', 'iso_23601', 'pvc_insert'] as const;
 export const evacuationPosterLayoutSchema = z.enum(evacuationPosterLayouts);
@@ -136,6 +140,7 @@ export const evacuationPlanMetaSchema = z.object({
   date: z.string().default(''),
   paperFormat: evacuationPaperFormatSchema.default('A3'),
   layout: evacuationPosterLayoutSchema.default('romanian_3col'),
+  instructionStyle: evacuationInstructionStyleSchema.default('detailed'),
   bilingual: z.boolean().default(true),
   liftProhibition: evacuationLiftProhibitionModeSchema.default('auto'),
   smokingRule: evacuationSmokingRuleSchema.default('designated_places'),

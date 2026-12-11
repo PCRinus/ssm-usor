@@ -1,6 +1,7 @@
 @import '@ssm-usor/ui/globals.css';
 
 @source './';
+@source '../../../packages/evacuation-plan/src';
 
 @layer base {
   :root {

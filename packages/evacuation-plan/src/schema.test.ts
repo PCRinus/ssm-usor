@@ -134,6 +134,7 @@ describe('EvacuationPlanScene schema & starter templates', () => {
     expect(parsed.meta.draftedBy).toBe('');
     expect(parsed.meta.paperFormat).toBe('A3');
     expect(parsed.meta.layout).toBe('romanian_3col');
+    expect(parsed.meta.instructionStyle).toBe('detailed');
     expect(parsed.meta.bilingual).toBe(true);
     expect(parsed.meta.liftProhibition).toBe('auto');
     expect(parsed.meta.smokingRule).toBe('designated_places');
@@ -142,5 +143,11 @@ describe('EvacuationPlanScene schema & starter templates', () => {
     expect(parsed.pillars).toEqual([]);
     expect(parsed.ramps).toEqual([]);
     expect(parsed.labels).toEqual([]);
+
+    const conciseLandscape = evacuationPlanSceneSchema.parse({
+      meta: { paperFormat: 'A4_landscape', instructionStyle: 'concise' },
+    });
+    expect(conciseLandscape.meta.paperFormat).toBe('A4_landscape');
+    expect(conciseLandscape.meta.instructionStyle).toBe('concise');
   });
 });

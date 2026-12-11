@@ -312,3 +312,180 @@ export function findRouteSnapTarget(
 
   return best;
 }
+
+export const MIN_CANVAS_ZOOM = 0.4;
+export const MAX_CANVAS_ZOOM = 3.0;
+export const OPENING_MIN_WIDTH = 20;
+export const OPENING_MAX_WIDTH = 400;
+export const WALL_MIN_LENGTH = 20;
+
+export interface CanvasViewport {
+  zoom: number;
+  panX: number;
+  panY: number;
+}
+
+export const DEFAULT_CANVAS_VIEWPORT: CanvasViewport = {
+  zoom: 1,
+  panX: 0,
+  panY: 0,
+};
+
+export function clampCanvasZoom(zoom: number): number {
+  return clamp(Math.round(zoom * 100) / 100, MIN_CANVAS_ZOOM, MAX_CANVAS_ZOOM);
+}
+
+export function clampCanvasViewport(viewport: CanvasViewport): CanvasViewport {
+  const zoom = clampCanvasZoom(viewport.zoom);
+  const viewW = CANVAS_WIDTH / zoom;
+  const viewH = CANVAS_HEIGHT / zoom;
+  const marginX = Math.max(CANVAS_WIDTH * 0.45, viewW * 0.45);
+  const marginY = Math.max(CANVAS_HEIGHT * 0.45, viewH * 0.45);
+  const minX = -marginX;
+  const maxX = CANVAS_WIDTH + marginX - viewW;
+  const minY = -marginY;
+  const maxY = CANVAS_HEIGHT + marginY - viewH;
+  return {
+    zoom,
+    panX: minX <= maxX ? clamp(viewport.panX, minX, maxX) : (CANVAS_WIDTH - viewW) / 2,
+    panY: minY <= maxY ? clamp(viewport.panY, minY, maxY) : (CANVAS_HEIGHT - viewH) / 2,
+  };
+}
+
+export function getViewportViewBox(viewport: CanvasViewport): {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+} {
+  const zoom = clampCanvasZoom(viewport.zoom);
+  return {
+    x: viewport.panX,
+    y: viewport.panY,
+    w: CANVAS_WIDTH / zoom,
+    h: CANVAS_HEIGHT / zoom,
+  };
+}
+
+export function zoomViewportAtPoint(
+  viewport: CanvasViewport,
+  nextZoomRaw: number,
+  anchorSvg: EvacuationPoint
+): CanvasViewport {
+  const prevBox = getViewportViewBox(viewport);
+  const nextZoom = clampCanvasZoom(nextZoomRaw);
+  const nextW = CANVAS_WIDTH / nextZoom;
+  const nextH = CANVAS_HEIGHT / nextZoom;
+  const relX = prevBox.w > 0 ? (anchorSvg.x - prevBox.x) / prevBox.w : 0.5;
+  const relY = prevBox.h > 0 ? (anchorSvg.y - prevBox.y) / prevBox.h : 0.5;
+  return clampCanvasViewport({
+    zoom: nextZoom,
+    panX: anchorSvg.x - relX * nextW,
+    panY: anchorSvg.y - relY * nextH,
+  });
+}
+
+export function panViewportBy(
+  viewport: CanvasViewport,
+  deltaSvgX: number,
+  deltaSvgY: number
+): CanvasViewport {
+  return clampCanvasViewport({
+    zoom: viewport.zoom,
+    panX: viewport.panX + deltaSvgX,
+    panY: viewport.panY + deltaSvgY,
+  });
+}
+
+export function getOpeningEndpoints(opening: {
+  x: number;
+  y: number;
+  orientation: 'h' | 'v';
+  width: number;
+}): { start: EvacuationPoint; end: EvacuationPoint } {
+  const half = opening.width / 2;
+  if (opening.orientation === 'v') {
+    return {
+      start: { x: opening.x, y: opening.y - half },
+      end: { x: opening.x, y: opening.y + half },
+    };
+  }
+  return {
+    start: { x: opening.x - half, y: opening.y },
+    end: { x: opening.x + half, y: opening.y },
+  };
+}
+
+export function computeOpeningEndpointResize(
+  orig: { x: number; y: number; orientation: 'h' | 'v'; width: number },
+  handle: 'start' | 'end',
+  pointerRaw: EvacuationPoint,
+  options: { minWidth?: number; maxWidth?: number; grid?: number } = {}
+): { x: number; y: number; width: number } {
+  const minWidth = options.minWidth ?? OPENING_MIN_WIDTH;
+  const maxWidth = options.maxWidth ?? OPENING_MAX_WIDTH;
+  const grid = options.grid ?? CANVAS_GRID;
+
+  const isVertical = orig.orientation === 'v';
+  const origCenter = isVertical ? orig.y : orig.x;
+  const pointerCoord = isVertical ? pointerRaw.y : pointerRaw.x;
+  const canvasMin = 20;
+  const canvasMax = (isVertical ? CANVAS_HEIGHT : CANVAS_WIDTH) - 20;
+
+  if (handle === 'end') {
+    const anchor = origCenter - orig.width / 2;
+    const allowedMax = Math.max(minWidth, Math.min(maxWidth, canvasMax - anchor));
+    const snappedWidth = snapToGrid(pointerCoord - anchor, grid);
+    const width = clamp(snappedWidth, minWidth, allowedMax);
+    const nextCenter = anchor + width / 2;
+    return isVertical ? { x: orig.x, y: nextCenter, width } : { x: nextCenter, y: orig.y, width };
+  }
+
+  const anchor = origCenter + orig.width / 2;
+  const allowedMax = Math.max(minWidth, Math.min(maxWidth, anchor - canvasMin));
+  const snappedWidth = snapToGrid(anchor - pointerCoord, grid);
+  const width = clamp(snappedWidth, minWidth, allowedMax);
+  const nextCenter = anchor - width / 2;
+  return isVertical ? { x: orig.x, y: nextCenter, width } : { x: nextCenter, y: orig.y, width };
+}
+
+export function computeWallEndpointResize(
+  wall: Pick<EvacuationWall, 'x1' | 'y1' | 'x2' | 'y2'>,
+  end: 1 | 2,
+  pointerSnapped: EvacuationPoint,
+  minLength: number = WALL_MIN_LENGTH
+): { x1: number; y1: number; x2: number; y2: number } {
+  const anchor = end === 1 ? { x: wall.x2, y: wall.y2 } : { x: wall.x1, y: wall.y1 };
+  const clampedX = clamp(snapToGrid(pointerSnapped.x), 20, CANVAS_WIDTH - 20);
+  const clampedY = clamp(snapToGrid(pointerSnapped.y), 20, CANVAS_HEIGHT - 20);
+
+  let nextPt: EvacuationPoint =
+    Math.abs(clampedX - anchor.x) >= Math.abs(clampedY - anchor.y)
+      ? { x: clampedX, y: anchor.y }
+      : { x: anchor.x, y: clampedY };
+
+  const dx = nextPt.x - anchor.x;
+  const dy = nextPt.y - anchor.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < minLength) {
+    const origDx = end === 1 ? wall.x1 - wall.x2 : wall.x2 - wall.x1;
+    const origDy = end === 1 ? wall.y1 - wall.y2 : wall.y2 - wall.y1;
+    if (Math.abs(origDx) >= Math.abs(origDy)) {
+      const sign = dx !== 0 ? Math.sign(dx) : origDx >= 0 ? 1 : -1;
+      nextPt = {
+        x: clamp(anchor.x + sign * minLength, 20, CANVAS_WIDTH - 20),
+        y: anchor.y,
+      };
+    } else {
+      const sign = dy !== 0 ? Math.sign(dy) : origDy >= 0 ? 1 : -1;
+      nextPt = {
+        x: anchor.x,
+        y: clamp(anchor.y + sign * minLength, 20, CANVAS_HEIGHT - 20),
+      };
+    }
+  }
+
+  return end === 1
+    ? { x1: nextPt.x, y1: nextPt.y, x2: wall.x2, y2: wall.y2 }
+    : { x1: wall.x1, y1: wall.y1, x2: nextPt.x, y2: nextPt.y };
+}

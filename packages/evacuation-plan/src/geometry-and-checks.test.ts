@@ -8,10 +8,23 @@ import {
 } from './checks';
 import {
   buildOrthogonalRoute,
+  clampCanvasZoom,
+  computeOpeningEndpointResize,
+  computeWallEndpointResize,
   counterRotationForPoster,
+  DEFAULT_CANVAS_VIEWPORT,
   findRouteSnapTarget,
+  getOpeningEndpoints,
+  getViewportViewBox,
+  MAX_CANVAS_ZOOM,
+  MIN_CANVAS_ZOOM,
+  OPENING_MAX_WIDTH,
+  OPENING_MIN_WIDTH,
+  panViewportBy,
   posterRotationForFacing,
   snapOpeningToNearestWall,
+  WALL_MIN_LENGTH,
+  zoomViewportAtPoint,
 } from './geometry';
 import { createStarterPlan } from './templates';
 
@@ -60,6 +73,73 @@ describe('geometry helpers', () => {
     const tJunctionSnap = findRouteSnapTarget({ x: 300, y: 274 }, plan);
     expect(tJunctionSnap?.kind).toBe('route');
     expect(tJunctionSnap?.y).toBe(270);
+  });
+
+  it('zooms toward a cursor anchor point and clamps zoom and pan bounds', () => {
+    expect(clampCanvasZoom(0.1)).toBe(MIN_CANVAS_ZOOM);
+    expect(clampCanvasZoom(9)).toBe(MAX_CANVAS_ZOOM);
+
+    const anchor = { x: 300, y: 200 };
+    const beforeBox = getViewportViewBox(DEFAULT_CANVAS_VIEWPORT);
+    const zoomed = zoomViewportAtPoint(DEFAULT_CANVAS_VIEWPORT, 2, anchor);
+    const afterBox = getViewportViewBox(zoomed);
+
+    expect(zoomed.zoom).toBe(2);
+    expect(afterBox.w).toBeCloseTo(beforeBox.w / 2, 4);
+    expect(afterBox.h).toBeCloseTo(beforeBox.h / 2, 4);
+    const relXBefore = (anchor.x - beforeBox.x) / beforeBox.w;
+    const relYBefore = (anchor.y - beforeBox.y) / beforeBox.h;
+    const relXAfter = (anchor.x - afterBox.x) / afterBox.w;
+    const relYAfter = (anchor.y - afterBox.y) / afterBox.h;
+    expect(relXAfter).toBeCloseTo(relXBefore, 4);
+    expect(relYAfter).toBeCloseTo(relYBefore, 4);
+
+    const panned = panViewportBy(zoomed, 40, -30);
+    expect(panned.panX).toBeCloseTo(zoomed.panX + 40, 4);
+    expect(panned.panY).toBeCloseTo(zoomed.panY - 30, 4);
+  });
+
+  it('resizes openings from either endpoint while keeping the opposite endpoint anchored', () => {
+    const hOrig = { x: 200, y: 220, orientation: 'h' as const, width: 60 };
+    const hEndpoints = getOpeningEndpoints(hOrig);
+    expect(hEndpoints.start).toEqual({ x: 170, y: 220 });
+    expect(hEndpoints.end).toEqual({ x: 230, y: 220 });
+
+    const resizedEnd = computeOpeningEndpointResize(hOrig, 'end', { x: 290, y: 220 });
+    expect(resizedEnd.width).toBe(120);
+    expect(resizedEnd.x - resizedEnd.width / 2).toBe(hEndpoints.start.x);
+    expect(resizedEnd.y).toBe(220);
+
+    const resizedStart = computeOpeningEndpointResize(hOrig, 'start', { x: 130, y: 220 });
+    expect(resizedStart.width).toBe(100);
+    expect(resizedStart.x + resizedStart.width / 2).toBe(hEndpoints.end.x);
+
+    const vOrig = { x: 400, y: 260, orientation: 'v' as const, width: 80 };
+    const vEndpoints = getOpeningEndpoints(vOrig);
+    const vResized = computeOpeningEndpointResize(vOrig, 'end', { x: 400, y: 380 });
+    expect(vResized.width).toBe(160);
+    expect(vResized.y - vResized.width / 2).toBe(vEndpoints.start.y);
+    expect(vResized.x).toBe(400);
+
+    const clampedMin = computeOpeningEndpointResize(hOrig, 'end', { x: 172, y: 220 });
+    expect(clampedMin.width).toBe(OPENING_MIN_WIDTH);
+    const clampedMax = computeOpeningEndpointResize(
+      { x: 240, y: 220, orientation: 'h', width: 60 },
+      'end',
+      { x: 800, y: 220 }
+    );
+    expect(clampedMax.width).toBe(OPENING_MAX_WIDTH);
+  });
+
+  it('resizes free wall endpoints snapped orthogonally with a 20px minimum length', () => {
+    const wall = { x1: 100, y1: 100, x2: 220, y2: 100 };
+    const extended = computeWallEndpointResize(wall, 2, { x: 300, y: 105 });
+    expect(extended).toEqual({ x1: 100, y1: 100, x2: 300, y2: 100 });
+
+    const collapsed = computeWallEndpointResize(wall, 2, { x: 100, y: 100 });
+    expect(
+      Math.hypot(collapsed.x2 - collapsed.x1, collapsed.y2 - collapsed.y1)
+    ).toBeGreaterThanOrEqual(WALL_MIN_LENGTH);
   });
 });
 
