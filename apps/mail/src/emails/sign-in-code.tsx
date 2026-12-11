@@ -22,7 +22,9 @@ export default function SignInCode({ code, expiresInMinutes }: SignInCodeProps) 
     >
       <Title>Codul tău de conectare</Title>
       <Paragraph>Introdu codul de mai jos în pagina de conectare a portalului SSM Ușor.</Paragraph>
-      <Text style={codeStyle}>{code}</Text>
+      <Text className="email-code" style={codeStyle}>
+        {code}
+      </Text>
       <Paragraph>
         {`Codul este valabil ${validity(expiresInMinutes)} și poate fi folosit o singură dată. Nu îl da nimănui: nimeni de la SSM Ușor nu ți-l va cere.`}
       </Paragraph>

@@ -58,14 +58,22 @@ function Figures({ rows, total }: { rows: Figure[]; total?: Figure }) {
       <tbody>
         {rows.map((row) => (
           <tr key={row.label}>
-            <td style={figureLabel}>{row.label}</td>
-            <td style={figureValue}>{row.value}</td>
+            <td className="email-muted" style={figureLabel}>
+              {row.label}
+            </td>
+            <td className="email-text" style={figureValue}>
+              {row.value}
+            </td>
           </tr>
         ))}
         {total && (
           <tr>
-            <td style={{ ...figureLabel, ...totalCell }}>{total.label}</td>
-            <td style={{ ...figureValue, ...totalCell }}>{total.value}</td>
+            <td className="email-figure-total" style={{ ...figureLabel, ...totalCell }}>
+              {total.label}
+            </td>
+            <td className="email-figure-total" style={{ ...figureValue, ...totalCell }}>
+              {total.value}
+            </td>
           </tr>
         )}
       </tbody>

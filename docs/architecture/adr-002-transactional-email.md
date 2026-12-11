@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-09-18
+- Amended 2026-12-11: the email header sits on a `#18342e` forest-green band with the light-wordmark PNG (`logo-email-dark.png`), because Gmail mobile auto-inverts the white card background without honoring `prefers-color-scheme: dark`, making a dark wordmark unreadable. Clients that support `prefers-color-scheme: dark` receive a matching dark palette.
 
 ## Context
 

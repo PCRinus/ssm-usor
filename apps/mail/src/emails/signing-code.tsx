@@ -25,7 +25,9 @@ export default function SigningCode({ code, expiresInMinutes }: SigningCodeProps
         Introdu codul de mai jos în ecranul de semnare din SSM Ușor. Cu el semnezi documentele pe
         care le-ai văzut în listă înainte de a cere codul.
       </Paragraph>
-      <Text style={codeStyle}>{code}</Text>
+      <Text className="email-code" style={codeStyle}>
+        {code}
+      </Text>
       <Paragraph>
         {`Codul este valabil ${validity(expiresInMinutes)} și poate fi folosit o singură dată. Nu îl da nimănui: nimeni de la SSM Ușor nu ți-l va cere.`}
       </Paragraph>
