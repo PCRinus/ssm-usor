@@ -59,6 +59,7 @@ const expectedProducts = [
     vatIncluded: 0,
     quantity: 1,
     productType: 'Serviciu',
+    save: 0,
   },
   {
     name: 'Pachet 50 de angajați',
@@ -70,6 +71,7 @@ const expectedProducts = [
     vatIncluded: 0,
     quantity: 2,
     productType: 'Serviciu',
+    save: 0,
   },
 ];
 
