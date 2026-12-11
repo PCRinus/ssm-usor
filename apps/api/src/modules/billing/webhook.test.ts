@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../../app';
+import { adminClient } from '../../lib/admin-db';
 import { romanianDay } from '../../lib/romanian';
 import { stubFetch } from '../../test/upstream';
+import { recordChange } from './store';
 import {
   accountId,
   billingWebhook,
@@ -199,8 +201,205 @@ describe('POST /billing/stripe-webhook', () => {
 
     expect(response.status).toBe(500);
     expect(fake.tables.stripe_events).toEqual([
-      expect.objectContaining({ id: 'evt_1', processed_at: null, error: expect.any(String) }),
+      expect.objectContaining({
+        id: 'evt_1',
+        processed_at: null,
+        attempted_at: null,
+        attempts: 1,
+        error: expect.any(String),
+      }),
     ]);
+  });
+
+  it('reclaims a failed event as a retry once the failure clears its lease', async () => {
+    const fake = createFake();
+    fake.tables.subscriptions!.push(paidRow(pro));
+    fake.stripe['GET /v1/subscriptions/sub_1Test'] = stripeDown;
+
+    const failed = await deliver(subscriptionEvent('customer.subscription.updated', 'evt_retry'));
+    expect(failed.status).toBe(500);
+    expect(fake.tables.stripe_events![0]).toMatchObject({
+      id: 'evt_retry',
+      processed_at: null,
+      attempted_at: null,
+      attempts: 1,
+      error: expect.any(String),
+    });
+
+    fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+      stripeSubscription({ status: 'past_due', choice: pro });
+    const retried = await deliver(subscriptionEvent('customer.subscription.updated', 'evt_retry'));
+
+    expect(retried.status).toBe(200);
+    expect(fake.tables.stripe_events![0]).toMatchObject({
+      id: 'evt_retry',
+      processed_at: expect.any(String),
+      attempted_at: expect.any(String),
+      attempts: 2,
+      error: null,
+    });
+    expect(changes(fake)).toHaveLength(1);
+  });
+
+  it('reclaims an unprocessed event as a retry once its lease has expired', async () => {
+    const fake = createFake();
+    fake.tables.subscriptions!.push(paidRow(pro));
+    fake.tables.stripe_events!.push({
+      id: 'evt_stale',
+      type: 'customer.subscription.updated',
+      received_at: new Date(Date.now() - 400_000).toISOString(),
+      attempted_at: new Date(Date.now() - 301_000).toISOString(),
+      attempts: 1,
+      processed_at: null,
+      error: null,
+    });
+    fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+      stripeSubscription({ status: 'past_due', choice: pro });
+
+    const response = await deliver(subscriptionEvent('customer.subscription.updated', 'evt_stale'));
+
+    expect(response.status).toBe(200);
+    expect(fake.tables.stripe_events![0]).toMatchObject({
+      id: 'evt_stale',
+      processed_at: expect.any(String),
+      attempts: 2,
+      error: null,
+    });
+    expect(changes(fake)).toHaveLength(1);
+  });
+
+  it('answers 503 for a concurrent delivery of invoice.payment_action_required while the first is in flight', async () => {
+    const fake = createFake();
+    fake.tables.subscriptions!.push(paidRow(pro));
+    let releaseFirst!: () => void;
+    let firstInFlight!: () => void;
+    const paused = new Promise<void>((resolve) => {
+      firstInFlight = resolve;
+    });
+    const gate = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    let subscriptionReads = 0;
+    fake.beforeDatabase = async (call) => {
+      if (call.method === 'GET' && call.url.pathname === '/rest/v1/subscriptions') {
+        subscriptionReads += 1;
+        if (subscriptionReads === 1) {
+          firstInFlight();
+          await gate;
+        }
+      }
+    };
+    const event = {
+      id: 'evt_action_race',
+      type: 'invoice.payment_action_required',
+      data: { object: { id: 'in_1Action', object: 'invoice', customer: 'cus_1Test' } },
+    };
+
+    const firstPromise = deliver(event);
+    await paused;
+    const activeLease = fake.tables.stripe_events![0]!.attempted_at;
+
+    const second = await deliver(event);
+    expect(second.status).toBe(503);
+    expect(subscriptionReads).toBe(1);
+    expect(fake.tables.stripe_events![0]).toMatchObject({
+      id: 'evt_action_race',
+      attempted_at: activeLease,
+      attempts: 1,
+      processed_at: null,
+      error: null,
+    });
+    expect(changes(fake)).toEqual([]);
+
+    releaseFirst();
+    const first = await firstPromise;
+    expect(first.status).toBe(200);
+    expect(changes(fake)).toEqual([
+      expect.objectContaining({
+        source: 'stripe',
+        change: 'payment_action_required',
+        details: { stripe_event: 'evt_action_race', stripe_invoice: 'in_1Action' },
+      }),
+    ]);
+
+    const afterDone = await deliver(event);
+    expect(afterDone.status).toBe(200);
+    expect(subscriptionReads).toBe(1);
+    expect(changes(fake)).toHaveLength(1);
+  });
+
+  it('answers 503 for a concurrent delivery of customer.subscription.updated while the first is in flight', async () => {
+    const fake = createFake();
+    fake.tables.subscriptions!.push(paidRow(pro));
+    let releaseFirst!: () => void;
+    let firstInFlight!: () => void;
+    const paused = new Promise<void>((resolve) => {
+      firstInFlight = resolve;
+    });
+    const gate = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    let stripeReads = 0;
+    fake.stripe['GET /v1/subscriptions/sub_1Test'] = async () => {
+      stripeReads += 1;
+      firstInFlight();
+      await gate;
+      return stripeSubscription({ status: 'past_due', choice: pro });
+    };
+    const event = subscriptionEvent('customer.subscription.updated', 'evt_sub_race');
+
+    const firstPromise = deliver(event);
+    await paused;
+    const activeLease = fake.tables.stripe_events![0]!.attempted_at;
+
+    const second = await deliver(event);
+    expect(second.status).toBe(503);
+    expect(stripeReads).toBe(1);
+    expect(fake.tables.stripe_events![0]).toMatchObject({
+      id: 'evt_sub_race',
+      attempted_at: activeLease,
+      attempts: 1,
+      processed_at: null,
+      error: null,
+    });
+
+    releaseFirst();
+    const first = await firstPromise;
+    expect(first.status).toBe(200);
+    expect(changes(fake)).toHaveLength(1);
+    expect(changes(fake)[0]).toMatchObject({
+      source: 'stripe',
+      change: 'customer.subscription.updated',
+      details: expect.objectContaining({ stripe_event: 'evt_sub_race' }),
+    });
+
+    const afterDone = await deliver(event);
+    expect(afterDone.status).toBe(200);
+    expect(stripeReads).toBe(1);
+    expect(changes(fake)).toHaveLength(1);
+  });
+
+  it('treats duplicate recordChange writes for the same Stripe event and change as idempotent', async () => {
+    const fake = createFake();
+    const db = adminClient(env);
+
+    await recordChange(db, organizationId, {
+      source: 'stripe',
+      change: 'payment_action_required',
+      details: { stripe_event: 'evt_dup_change', stripe_invoice: 'in_1' },
+    });
+    await recordChange(db, organizationId, {
+      source: 'stripe',
+      change: 'payment_action_required',
+      details: { stripe_event: 'evt_dup_change', stripe_invoice: 'in_1' },
+    });
+    await recordChange(db, organizationId, {
+      source: 'stripe',
+      change: 'payment_action_required',
+      details: { stripe_event: 'evt_other_change', stripe_invoice: 'in_1' },
+    });
+
+    expect(changes(fake)).toHaveLength(2);
   });
 
   describe('a subscription event', () => {
