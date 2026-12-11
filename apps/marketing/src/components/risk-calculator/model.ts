@@ -7,6 +7,7 @@ import {
   type ProbabilityClass,
   type RiskLevel,
   riskLevel,
+  sheetComponents,
   type WorkSystemComponent,
   workSystemComponentLabels,
   workSystemComponents,
@@ -49,12 +50,7 @@ export interface RiskSummary {
   componentBreakdown: ComponentBreakdownItem[];
 }
 
-export const orderedComponents = [
-  'means_of_production',
-  'work_environment',
-  'work_task',
-  'executant',
-] as const satisfies readonly WorkSystemComponent[];
+export const orderedComponents = sheetComponents;
 
 export const defaultDemoJobPosition = 'Electrician întreținere';
 
@@ -156,6 +152,8 @@ export function formatRomanianPercent(value: number): string {
 
 export function factorCountLabel(count: number): string {
   if (count === 1) return '1 factor';
+  const mod100 = Math.abs(count) % 100;
+  if (count !== 0 && (mod100 === 0 || mod100 >= 20)) return `${count} de factori`;
   return `${count} factori`;
 }
 
@@ -201,11 +199,19 @@ export function computeSummary(factors: readonly CalculatorFactor[]): RiskSummar
 
 const validComponents = new Set<string>(workSystemComponents);
 
+const maxStoredFactors = 200;
+
 function clampInt(value: unknown, min: number, max: number, fallback: number): number {
-  const parsed = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(parsed)) return fallback;
-  const rounded = Math.round(parsed);
-  return Math.min(max, Math.max(min, rounded));
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) return fallback;
+    return Math.min(max, Math.max(min, Math.round(value)));
+  }
+  if (typeof value === 'string' && value.trim().length > 0) {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) return fallback;
+    return Math.min(max, Math.max(min, Math.round(parsed)));
+  }
+  return fallback;
 }
 
 export function normalizeStoredState(raw: unknown): CalculatorState | null {
@@ -213,8 +219,10 @@ export function normalizeStoredState(raw: unknown): CalculatorState | null {
   const candidate = raw as Record<string, unknown>;
   if (!Array.isArray(candidate.factors)) return null;
 
+  const seenIds = new Set<string>();
   const factors: CalculatorFactor[] = [];
   for (const item of candidate.factors) {
+    if (factors.length >= maxStoredFactors) break;
     if (!item || typeof item !== 'object') continue;
     const entry = item as Record<string, unknown>;
     const component =
@@ -225,8 +233,10 @@ export function normalizeStoredState(raw: unknown): CalculatorState | null {
       typeof entry.description === 'string' ? entry.description.slice(0, 500) : '';
     const gravityClass = clampInt(entry.gravityClass, 1, 7, 2) as GravityClass;
     const probabilityClass = clampInt(entry.probabilityClass, 1, 6, 3) as ProbabilityClass;
-    const id =
-      typeof entry.id === 'string' && entry.id.trim().length > 0 ? entry.id : createFactorId();
+    const candidateId =
+      typeof entry.id === 'string' && entry.id.trim().length > 0 ? entry.id.trim() : '';
+    const id = candidateId && !seenIds.has(candidateId) ? candidateId : createFactorId();
+    seenIds.add(id);
     factors.push({ id, component, description, gravityClass, probabilityClass });
   }
 

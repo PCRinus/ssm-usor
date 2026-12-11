@@ -13,7 +13,7 @@ import {
   formatRomanianPercent,
 } from './model';
 
-const FONT_STACK = "Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+const FONT_STACK = 'Inter, Arial, Helvetica, sans-serif';
 
 const COLORS = {
   bg: '#ffffff',
@@ -40,8 +40,21 @@ const COMPONENT_COLORS: Record<WorkSystemComponent, string> = {
   executant: '#4a6b8a',
 };
 
+function stripXmlControlChars(text: string): string {
+  let out = '';
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code >= 0x20 && code !== 0x7f) {
+      out += text[i]!;
+    } else if (code === 0x09 || code === 0x0a || code === 0x0d) {
+      out += text[i]!;
+    }
+  }
+  return out;
+}
+
 export function escapeXml(text: string): string {
-  return text
+  return stripXmlControlChars(text)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -50,9 +63,9 @@ export function escapeXml(text: string): string {
 }
 
 function truncateText(text: string, maxChars: number): string {
-  const trimmed = text.trim();
-  if (trimmed.length <= maxChars) return trimmed;
-  return `${trimmed.slice(0, Math.max(1, maxChars - 1))}…`;
+  const chars = Array.from(text.trim());
+  if (chars.length <= maxChars) return chars.join('');
+  return `${chars.slice(0, Math.max(1, maxChars - 1)).join('')}…`;
 }
 
 export interface ChartRenderInput {
@@ -65,7 +78,7 @@ export function renderFactorLevelsChartSvg({ jobPosition, factors }: ChartRender
   const count = factors.length;
 
   const padLeft = 58;
-  const padRight = 102;
+  const padRight = 108;
   const padTop = 86;
   const rotateLabels = count > 18;
   const padBottom = rotateLabels ? 86 : 70;
@@ -84,8 +97,8 @@ export function renderFactorLevelsChartSvg({ jobPosition, factors }: ChartRender
 
   const badgeParts: string[] = [];
   if (summary.globalLevel !== null) {
-    const badgeText = `Nivel global Nᵣ = ${formatRomanianDecimal(summary.globalLevel)}`;
-    const badgeWidth = 188;
+    const formattedLevel = formatRomanianDecimal(summary.globalLevel);
+    const badgeWidth = 196;
     const badgeX = width - 24 - badgeWidth;
     const badgeY = 22;
     const bg = summary.isOverLimit ? COLORS.thresholdBg : COLORS.okBadgeBg;
@@ -93,7 +106,7 @@ export function renderFactorLevelsChartSvg({ jobPosition, factors }: ChartRender
     const textColor = summary.isOverLimit ? COLORS.thresholdText : COLORS.okBadgeText;
     badgeParts.push(
       `<rect x="${badgeX}" y="${badgeY}" width="${badgeWidth}" height="32" rx="8" fill="${bg}" stroke="${border}" stroke-width="1" />`,
-      `<text x="${badgeX + badgeWidth / 2}" y="${badgeY + 21}" text-anchor="middle" font-size="13" font-weight="700" fill="${textColor}">${escapeXml(badgeText)}</text>`
+      `<text x="${badgeX + badgeWidth / 2}" y="${badgeY + 21}" text-anchor="middle" font-size="13" font-weight="700" fill="${textColor}">Nivel global N<tspan dy="3" font-size="9.5">r</tspan><tspan dy="-3"> = ${escapeXml(formattedLevel)}</tspan></text>`
     );
   }
 
@@ -153,7 +166,7 @@ export function renderFactorLevelsChartSvg({ jobPosition, factors }: ChartRender
 
   const thresholdY = yForValue(maxAcceptableGlobalRiskLevel);
   const thresholdLabel = `Prag ${formatRomanianDecimal(maxAcceptableGlobalRiskLevel)}`;
-  const thresholdTagW = 78;
+  const thresholdTagW = 84;
   const thresholdTagX = width - padRight + 8;
   const thresholdTagY = thresholdY - 10;
 
@@ -206,7 +219,7 @@ export function renderComponentSharesChartSvg({ jobPosition, factors }: ChartRen
 
   const subtitle = jobPosition.trim()
     ? `Post de lucru: ${truncateText(jobPosition, 64)} · Total: ${factorCountLabel(summary.totalCount)}`
-    : `Total: ${factorCountLabel(summary.totalCount)} de risc`;
+    : `Total: ${factorCountLabel(summary.totalCount)}`;
 
   const gridLines: string[] = [];
   for (const pct of [0, 25, 50, 75, 100]) {

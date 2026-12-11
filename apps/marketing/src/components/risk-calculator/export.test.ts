@@ -49,6 +49,7 @@ describe('buildClipboardTableHtml', () => {
     expect(html).toContain('2 (Foarte rare)');
     expect(html).toContain('>—<');
     expect(html).toContain('>3,33<');
+    expect(html).toContain('Nivel de risc global (N<sub>r</sub>)');
     expect(html).toContain('Acceptabil (≤ 3,50)');
     expect(html).toContain('background:#fdecea;color:#8c1c13;');
   });
@@ -85,6 +86,24 @@ describe('buildClipboardTableTsv', () => {
       'F1\tSarcina de muncă\tPoziție forțată prelungită\t6 (Invaliditate gradul I)\t3 (Rare)\t5'
     );
     expect(lines[3]).toBe('Nivel de risc global (Nr)\t\t\t\tPeste pragul de 3,50\t5,00');
+  });
+
+  it('neutralizes leading spreadsheet formula characters in TSV cells', () => {
+    const tsv = buildClipboardTableTsv({
+      jobPosition: '=CMD()',
+      factors: [
+        {
+          id: '1',
+          component: 'executant',
+          description: '+1+1',
+          gravityClass: 2,
+          probabilityClass: 2,
+        },
+      ],
+    });
+
+    expect(tsv).toContain("Post de lucru:\t'=CMD()");
+    expect(tsv).toContain("\t'+1+1\t");
   });
 });
 

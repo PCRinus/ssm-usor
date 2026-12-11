@@ -22,7 +22,9 @@ export function escapeHtml(text: string): string {
 }
 
 function sanitizeTsvCell(text: string): string {
-  return text.replace(/[\t\r\n]+/g, ' ').trim();
+  const cleaned = text.replace(/[\t\r\n]+/g, ' ').trim();
+  if (/^[=+\-@]/.test(cleaned)) return `'${cleaned}`;
+  return cleaned;
 }
 
 export function slugifyFilenamePart(text: string): string {
@@ -94,7 +96,7 @@ export function buildClipboardTableHtml({ jobPosition, factors }: TableExportInp
     `</tr></thead>`,
     `<tbody>${bodyRows.join('')}</tbody>`,
     `<tfoot><tr>`,
-    `<td colspan="5" style="${cellStyle}font-weight:700;background:#f8f7f1;">Nivel de risc global (Nᵣ) — ${escapeHtml(statusDisplay)}</td>`,
+    `<td colspan="5" style="${cellStyle}font-weight:700;background:#f8f7f1;">Nivel de risc global (N<sub>r</sub>) — ${escapeHtml(statusDisplay)}</td>`,
     `<td style="${summaryRowStyle}">${escapeHtml(globalDisplay)}</td>`,
     `</tr></tfoot>`,
     `</table>`,
@@ -162,7 +164,7 @@ export async function copyTableToClipboard(input: TableExportInput): Promise<'ri
         await navigator.clipboard.write([item]);
         return 'rich';
       } catch {
-        // Browsers without rich HTML clipboard permission fall back cleanly to TSV plain text.
+        // ClipboardItem fails in browsers without rich clipboard permission.
       }
     }
     if (typeof navigator.clipboard.writeText === 'function') {

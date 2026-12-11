@@ -120,11 +120,13 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
           </button>
         </div>
 
-        <div class="card summary-card" aria-live="polite">
+        <div class="card summary-card">
           <div class="summary-grid">
             <div class="summary-hero">
-              <p class="summary-label">{calculatorUi.summaryGlobalLabel}</p>
-              <div class="summary-score-row">
+              <p class="summary-label">
+                Nivel de risc global (N<sub>r</sub>)
+              </p>
+              <div class="summary-score-row" aria-live="polite">
                 <span class="summary-score" data-global-value>
                   {initialSummary.globalLevel === null
                     ? '—'

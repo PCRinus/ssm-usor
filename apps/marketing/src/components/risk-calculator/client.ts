@@ -488,6 +488,10 @@ export function mountRiskCalculator(root: HTMLElement): void {
       persist();
       renderTable();
       renderComputedViews();
+      const inserted = tbody.querySelector<HTMLInputElement>(
+        `tr[data-row-id="${copy.id}"] input[data-field="description"]`
+      );
+      inserted?.focus();
       markUsed('duplicate_row');
     } else if (button.dataset.action === 'delete') {
       const next = state.factors.filter((_, i) => i !== index);
@@ -496,6 +500,15 @@ export function mountRiskCalculator(root: HTMLElement): void {
       persist();
       renderTable();
       renderComputedViews();
+      if (next.length > 0) {
+        const targetFactor = next[Math.min(index, next.length - 1)]!;
+        const targetInput = tbody.querySelector<HTMLInputElement>(
+          `tr[data-row-id="${targetFactor.id}"] input[data-field="description"]`
+        );
+        targetInput?.focus();
+      } else {
+        root.querySelector<HTMLButtonElement>('[data-add-factor]')?.focus();
+      }
       markUsed('delete_row');
     }
   });
@@ -596,12 +609,35 @@ export function mountRiskCalculator(root: HTMLElement): void {
       track('risk_calculator_exported', { format: 'factor_svg' });
     });
 
-  root
-    .querySelector<HTMLButtonElement>('[data-download-factor-png]')
-    ?.addEventListener('click', () => {
-      void downloadPngFromSvg(currentFactorSvg, `niveluri-risc-incdpm${fileSuffix()}.png`);
-      track('risk_calculator_exported', { format: 'factor_png' });
+  const bindPngDownload = (
+    selector: string,
+    getSvg: () => string,
+    prefix: string,
+    format: 'factor_png' | 'component_png'
+  ) => {
+    const button = root.querySelector<HTMLButtonElement>(selector);
+    if (!button) return;
+    let errorTimer: number | undefined;
+    button.addEventListener('click', async () => {
+      try {
+        await downloadPngFromSvg(getSvg(), `${prefix}${fileSuffix()}.png`);
+        track('risk_calculator_exported', { format });
+      } catch {
+        button.textContent = calculatorUi.downloadPngFailed;
+        if (errorTimer !== undefined) window.clearTimeout(errorTimer);
+        errorTimer = window.setTimeout(() => {
+          button.textContent = calculatorUi.downloadPng;
+        }, 2600);
+      }
     });
+  };
+
+  bindPngDownload(
+    '[data-download-factor-png]',
+    () => currentFactorSvg,
+    'niveluri-risc-incdpm',
+    'factor_png'
+  );
 
   root
     .querySelector<HTMLButtonElement>('[data-download-component-svg]')
@@ -610,12 +646,12 @@ export function mountRiskCalculator(root: HTMLElement): void {
       track('risk_calculator_exported', { format: 'component_svg' });
     });
 
-  root
-    .querySelector<HTMLButtonElement>('[data-download-component-png]')
-    ?.addEventListener('click', () => {
-      void downloadPngFromSvg(currentComponentSvg, `pondere-componente-incdpm${fileSuffix()}.png`);
-      track('risk_calculator_exported', { format: 'component_png' });
-    });
+  bindPngDownload(
+    '[data-download-component-png]',
+    () => currentComponentSvg,
+    'pondere-componente-incdpm',
+    'component_png'
+  );
 
   renderAll();
 }

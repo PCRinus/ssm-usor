@@ -13,7 +13,7 @@ export const riskCalculatorPage = {
 export const calculatorHero = {
   eyebrow: 'Instrument gratuit · Metoda I.N.C.D.P.M. București',
   h1: 'Calculator nivel de risc global și grafice pentru raport',
-  lede: 'Introduci clasele de gravitate și probabilitate pentru fiecare factor de risc, iar calculatorul aplică grila 7×6, calculează nivelul de risc global (Nᵣ) și îți pregătește cele două grafice pentru fișa de evaluare a riscurilor. Direct în browser, fără cont.',
+  lede: 'Introduci clasele de gravitate și probabilitate pentru fiecare factor de risc, iar calculatorul aplică grila 7×6, calculează nivelul de risc global (Nr) și îți pregătește cele două grafice pentru fișa de evaluare a riscurilor. Direct în browser, fără cont.',
   facts: ['Gratuit, fără cont', 'Grafice SVG și PNG pentru Word', 'Datele rămân în browserul tău'],
 };
 
@@ -33,7 +33,7 @@ export const calculatorUi = {
   copiedTable: 'Copiat',
   copyFailed: 'Nu am putut copia automat',
   printReport: 'Tipărește / PDF',
-  summaryGlobalLabel: 'Nivel de risc global (Nᵣ)',
+  summaryGlobalLabel: 'Nivel de risc global (Nr)',
   summaryAcceptablePill: 'Acceptabil ≤ 3,50',
   summaryOverLimitPill: 'Peste pragul de 3,50',
   summaryEmptyPill: 'Fără factori',
@@ -69,6 +69,7 @@ export const calculatorUi = {
   componentChartTitle: 'Ponderea factorilor de risc pe elemente ale sistemului de muncă',
   downloadSvg: 'Descarcă SVG',
   downloadPng: 'Descarcă PNG',
+  downloadPngFailed: 'Exportul PNG a eșuat',
   disclaimer:
     'Metoda I.N.C.D.P.M. București este metoda cea mai folosită în România pentru evaluarea riscurilor de accidentare și îmbolnăvire profesională, nu singura metodă posibilă. Pragul de 3,50 este un prag de acceptabilitate folosit în practică. SSM Ușor nu este afiliat cu I.N.C.D.P.M. „Alexandru Darabont”.',
   printMetaPrefix: 'Evaluare nivel de risc global · Metoda I.N.C.D.P.M. București',
@@ -84,7 +85,7 @@ export const calculatorComparison = {
     title: 'Calculator gratuit',
     subtitle: 'Pentru un post de lucru, direct în browser.',
     items: [
-      'Calcul instant pentru nivelul parțial (grila 7×6) și nivelul de risc global (Nᵣ)',
+      'Calcul instant pentru nivelul parțial (grila 7×6) și nivelul de risc global (Nr)',
       'Cele două grafice ale raportului, gata de descărcat în PNG și SVG',
       'Copiere directă a tabelului în Word sau Excel și tipărire curată pe A4',
       'Salvare automată locală în browser — datele nu părăsesc dispozitivul tău',
@@ -114,8 +115,8 @@ export const calculatorFaq = {
   title: 'Întrebări frecvente',
   items: [
     {
-      q: 'Cum se calculează nivelul de risc global (Nᵣ)?',
-      a: 'Nivelul de risc global se calculează ca medie ponderată a nivelurilor parțiale de risc stabilite pentru factorii identificați, unde fiecare nivel parțial este ponderat cu propria lui valoare: Nᵣ = Σ(rᵢ · Rᵢ) / Σ rᵢ, adică suma pătratelor nivelurilor parțiale împărțită la suma lor, rotunjită la două zecimale.',
+      q: 'Cum se calculează nivelul de risc global (Nr)?',
+      a: 'Nivelul de risc global se calculează ca medie ponderată a nivelurilor parțiale de risc stabilite pentru factorii identificați, unde fiecare nivel parțial este ponderat cu propria lui valoare: Nr = Σ(R²) / ΣR, adică suma pătratelor nivelurilor parțiale împărțită la suma lor, rotunjită la două zecimale.',
     },
     {
       q: 'Cum funcționează grila 7×6 din metoda I.N.C.D.P.M.?',
@@ -123,7 +124,7 @@ export const calculatorFaq = {
     },
     {
       q: 'De unde vine pragul de 3,50 pentru nivelul de risc global?',
-      a: 'Pragul de 3,50 este un prag de acceptabilitate folosit în practică în metoda I.N.C.D.P.M. București, situat la jumătatea intervalului 1–7. Un nivel global de până la 3,50 indică un risc global acceptabil, iar peste 3,50 indică un nivel global ridicat; indiferent de media globală, factorii individuali cu nivel parțial 4–7 necesită măsuri de prevenire.',
+      a: 'Pragul de 3,50 este un prag de acceptabilitate folosit în practică în metoda I.N.C.D.P.M. București, la jumătatea scării de 7 niveluri. Un nivel global de până la 3,50 indică un risc global acceptabil, iar peste 3,50 indică un nivel global ridicat; indiferent de media globală, factorii individuali cu nivel parțial 4–7 necesită măsuri de prevenire.',
     },
     {
       q: 'Este obligatorie metoda I.N.C.D.P.M. prin lege?',

@@ -14,8 +14,8 @@ function makeFactors(count: number): CalculatorFactor[] {
 }
 
 describe('escapeXml', () => {
-  it('escapes XML special characters while preserving Romanian diacritics', () => {
-    expect(escapeXml('Șantier <A & B> "întreținere" \'țăruș\'')).toBe(
+  it('escapes XML special characters and strips control chars while preserving Romanian diacritics', () => {
+    expect(escapeXml('Șantier\u0007 <A & B> "întreținere" \'țăruș\'')).toBe(
       'Șantier &lt;A &amp; B&gt; &quot;întreținere&quot; &#39;țăruș&#39;'
     );
   });
@@ -48,7 +48,9 @@ describe('renderFactorLevelsChartSvg', () => {
 
     expect(svg).toContain('Post de lucru: Lăcătuș mecanic &amp; sudură &lt;hală&gt;');
     expect(svg).toContain('>F1<');
-    expect(svg).toContain('Nivel global Nᵣ = 4,00');
+    expect(svg).toContain(
+      'Nivel global N<tspan dy="3" font-size="9.5">r</tspan><tspan dy="-3"> = 4,00</tspan>'
+    );
     expect(svg).toContain('fill="#c84b31"');
     expect(svg).toContain('fill="#fdecea"');
   });

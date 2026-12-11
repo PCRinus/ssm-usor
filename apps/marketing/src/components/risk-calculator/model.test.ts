@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   computeSummary,
   createDemoState,
+  factorCountLabel,
   formatRomanianDecimal,
   normalizeStoredState,
 } from './model';
@@ -21,8 +22,8 @@ describe('createDemoState & computeSummary', () => {
     ).toEqual([
       ['means_of_production', 3, 37.5],
       ['work_environment', 2, 25],
-      ['work_task', 1, 12.5],
       ['executant', 2, 25],
+      ['work_task', 1, 12.5],
     ]);
   });
 
@@ -95,5 +96,48 @@ describe('normalizeStoredState', () => {
   it('returns null for malformed storage payloads', () => {
     expect(normalizeStoredState(null)).toBeNull();
     expect(normalizeStoredState({ factors: 'nope' })).toBeNull();
+  });
+
+  it('uses defaults for null classes and deduplicates repeated row ids', () => {
+    const normalized = normalizeStoredState({
+      jobPosition: 'Sudor',
+      isDemo: false,
+      factors: [
+        {
+          id: 'dup',
+          component: 'executant',
+          description: 'A',
+          gravityClass: null,
+          probabilityClass: '',
+        },
+        {
+          id: 'dup',
+          component: 'work_task',
+          description: 'B',
+          gravityClass: 4,
+          probabilityClass: 2,
+        },
+      ],
+    });
+
+    expect(normalized?.factors[0]?.gravityClass).toBe(2);
+    expect(normalized?.factors[0]?.probabilityClass).toBe(3);
+    expect(normalized?.factors[0]?.id).toBe('dup');
+    expect(normalized?.factors[1]?.id).not.toBe('dup');
+  });
+});
+
+describe('factorCountLabel', () => {
+  it('applies Romanian "de" rule for counts of 20 and above', () => {
+    expect(factorCountLabel(0)).toBe('0 factori');
+    expect(factorCountLabel(1)).toBe('1 factor');
+    expect(factorCountLabel(2)).toBe('2 factori');
+    expect(factorCountLabel(19)).toBe('19 factori');
+    expect(factorCountLabel(20)).toBe('20 de factori');
+    expect(factorCountLabel(21)).toBe('21 de factori');
+    expect(factorCountLabel(100)).toBe('100 de factori');
+    expect(factorCountLabel(101)).toBe('101 factori');
+    expect(factorCountLabel(119)).toBe('119 factori');
+    expect(factorCountLabel(120)).toBe('120 de factori');
   });
 });

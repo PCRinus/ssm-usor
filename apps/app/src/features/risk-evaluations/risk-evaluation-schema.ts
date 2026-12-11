@@ -11,6 +11,7 @@ import {
   probabilityFrequency,
   sheetComponents,
   type WorkSystemComponent,
+  workSystemComponentLabels,
   workSystemComponents,
 } from '@ssm-usor/contracts';
 import { z } from 'zod';
@@ -38,12 +39,7 @@ export const evaluationSections = {
   factors: 'factors',
 } as const;
 
-export const componentLabels: Record<WorkSystemComponent, string> = {
-  means_of_production: 'Mijloace de producție',
-  work_environment: 'Mediul de muncă',
-  work_task: 'Sarcina de muncă',
-  executant: 'Executant',
-};
+export const componentLabels: Record<WorkSystemComponent, string> = workSystemComponentLabels;
 
 export const measureKindLabels: Record<PreventionMeasureKind, string> = {
   technical: 'Tehnică',
