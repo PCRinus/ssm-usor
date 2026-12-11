@@ -1,5 +1,6 @@
 import {
   foldText,
+  hardwoods,
   isNotApplicableAnswer,
   type Microclimate,
   type PreventionMeasureKind,
@@ -208,8 +209,21 @@ const dust = (name: string, pattern: RegExp): Agent<SheetDust> => ({
 // "Pulbere" alone is what an extinguisher holds.
 const isDust = /\b(?:pulberi|praf)/;
 
+const woodDust = /\b(?:pulberi|praf)\w* (?:\w+ ){0,2}lemn|\brumegus/;
+
+// Only some hardwoods' dust is a carcinogen, so the dust names its species, or asks for it.
+const woodSpecies = [...hardwoods, 'brad', 'molid', 'pin', 'larice', 'zadă'].map((name) => ({
+  name,
+  pattern: new RegExp(String.raw`\b${foldText(name)}(?:ul|ului|i|ilor)?\b`),
+}));
+
+const woodDustNamed = (texts: readonly string[]) => {
+  const species = woodSpecies.find(({ pattern }) => texts.some((text) => pattern.test(text)));
+  return dust(species ? `praf de lemn de ${species.name}` : 'praf de lemn (esența: …)', woodDust);
+};
+
 const dusts = [
-  dust('praf de lemn', /\b(?:pulberi|praf)\w* (?:\w+ ){0,2}lemn|\brumegus/),
+  dust('praf de lemn', woodDust),
   dust('pulberi metalice', /\b(?:pulberi|praf)\w* (?:\w+ ){0,2}metal/),
   dust('praf de ciment', /\b(?:pulberi|praf)\w* (?:\w+ ){0,2}ciment/),
   dust('praf de făină', /\b(?:pulberi|praf)\w* (?:\w+ ){0,2}faina/),
@@ -343,7 +357,13 @@ export async function riskSheetSuggestions(
   } else {
     suggestAgents('biologicalAgents', null, [unnamedBiologicalAgent], boxes.infection);
   }
-  const namedDusts = dusts.filter(({ pattern }) => evidenceOf(says(pattern)).length > 0);
+  const namedDusts = dusts
+    .filter(({ pattern }) => evidenceOf(says(pattern)).length > 0)
+    .map((each) =>
+      each.pattern === woodDust
+        ? woodDustNamed(factors.filter(says(woodDust)).map(({ text }) => text))
+        : each
+    );
   suggestAgents(
     'dusts',
     saved.dusts,
@@ -439,9 +459,10 @@ export async function riskSheetSuggestions(
     const agent: SheetChemicalAgent = {
       name,
       exposure: 'not_measured',
-      // The hazard statements of Regulation (EC) 1272/2008: fatal, carcinogenic, harmful through
-      // the skin.
-      veryDangerous: /\bH3[013]0/.test(classification ?? ''),
+      // The hazard statements of Regulation (EC) 1272/2008: carcinogenic, harmful through the
+      // skin. „Foarte periculos” is H.G. 1218/2006's own list of agents kept near zero, which no
+      // hazard statement reads, so it is left to the specialist.
+      veryDangerous: false,
       carcinogenic: /\bH350/.test(classification ?? ''),
       absorbedThroughSkin: /\bH31[0-2]/.test(classification ?? ''),
     };

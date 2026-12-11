@@ -223,7 +223,13 @@ describe('the exposures', () => {
       { name: 'praf, pulberi', exposure: 'not_measured' },
     ]);
     expect((await read('Praf fin de lemn la tâmplărie', chemical)).dusts).toEqual([
-      { name: 'praf de lemn', exposure: 'not_measured' },
+      { name: 'praf de lemn (esența: …)', exposure: 'not_measured' },
+    ]);
+    expect((await read('Pulberi de lemn de fag la debitare', chemical)).dusts).toEqual([
+      { name: 'praf de lemn de fag', exposure: 'not_measured' },
+    ]);
+    expect((await read('Rumeguș de brad', chemical)).dusts).toEqual([
+      { name: 'praf de lemn de brad', exposure: 'not_measured' },
     ]);
     expect((await read('Lipsa stingătorului cu pulbere')).dusts).toBeUndefined();
     const factors = [factor('Praf în depozit', chemical)];
@@ -331,11 +337,13 @@ describe('the other sources', () => {
       { name: 'acetona', classification: 'Flam. Liq. 2, H225' },
       { name: 'Benzină', classification: 'Flam. Liq. 1, H224; Carc. 1B, H350' },
       { name: 'Fenol', classification: 'Acute Tox. 3, H301, H311, H331' },
+      { name: 'Acid cianhidric', classification: 'Acute Tox. 2, H330' },
     ];
     expect((await answered({ substances }, { chemicalAgents: [saved] })).chemicalAgents).toEqual([
       saved,
       { ...saved, name: 'Benzină', exposure: 'not_measured', carcinogenic: true },
       { ...saved, name: 'Fenol', exposure: 'not_measured', absorbedThroughSkin: true },
+      { ...saved, name: 'Acid cianhidric', exposure: 'not_measured' },
     ]);
     expect(await suggest({ substances: [substances[0]!] }, { chemicalAgents: [saved] })).toEqual(
       []

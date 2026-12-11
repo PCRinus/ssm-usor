@@ -90,6 +90,11 @@ describe('GET …/risk-factor-sheet', () => {
     });
   });
 
+  it('calls a sheet whose answers were all cleared back not started', async () => {
+    mock(sheetTable({ teamWork: null, hoursPerDay: null, aQuestionOfAnOlderForm: 'da' }).routes);
+    expect((await read(await request())).riskSheet.updatedAt).toBeNull();
+  });
+
   it('reads a sheet saved before a question was added or after one was dropped', async () => {
     mock(sheetTable({ teamWork: false, aQuestionOfAnOlderForm: 'da' }).routes);
     const { riskSheet } = await read(await request());

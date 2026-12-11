@@ -41,13 +41,17 @@ const toStoredSheet = (
     Database['public']['Tables']['job_position_risk_sheets']['Row'],
     'answers' | 'updated_at' | 'dismissed_suggestions'
   > | null
-): StoredSheet => ({
-  answers: storedRiskSheetAnswers(row?.answers),
-  version: row?.updated_at ?? null,
-  // A suggestion dismissed before the first answer leaves a row with none.
-  answered: Object.keys(row?.answers ?? {}).length > 0,
-  dismissed: row?.dismissed_suggestions ?? [],
-});
+): StoredSheet => {
+  const answers = storedRiskSheetAnswers(row?.answers);
+  return {
+    answers,
+    version: row?.updated_at ?? null,
+    // A suggestion dismissed before the first answer, or answers cleared back, leave a row with
+    // none: started means an answer, as in the positions list.
+    answered: Object.values(answers).some((answer) => answer !== null),
+    dismissed: row?.dismissed_suggestions ?? [],
+  };
+};
 
 async function loadSheet(db: DataClient, jobPositionId: string): Promise<StoredSheet> {
   const { data, error } = await db
