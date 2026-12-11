@@ -136,6 +136,7 @@ export interface TileDoc {
   readonly shapes: readonly PictogramShape[];
   readonly texts: readonly TextLineSpec[];
   readonly codeLabel?: TextLineSpec;
+  readonly hasOverflow: boolean;
 }
 
 export interface SheetDoc {
@@ -147,6 +148,7 @@ export interface SheetDoc {
   readonly tiles: readonly TileDoc[];
   readonly cutGuides: readonly LineSpec[];
   readonly footer?: TextLineSpec;
+  readonly hasOverflow: boolean;
 }
 
 // Conservative average character-width ratios for sans-serif glyphs so SVG preview and PDF
@@ -164,14 +166,25 @@ function estimateTextWidthMm(text: string, fontSizeMm: number, weight: 'bold' | 
   return units * fontSizeMm * (weight === 'bold' ? 1.04 : 0.98);
 }
 
-export function wrapTextLines(
-  rawText: string,
+export function sanitizeSignText(rawText: string): string {
+  let out = '';
+  for (let i = 0; i < rawText.length; i += 1) {
+    const code = rawText.charCodeAt(i);
+    if (code >= 0x20 && code !== 0x7f) {
+      out += rawText[i]!;
+    } else if (code === 0x09 || code === 0x0a || code === 0x0d) {
+      out += ' ';
+    }
+  }
+  return out.replace(/\s+/g, ' ').trim();
+}
+
+function wrapAllWords(
+  cleaned: string,
   maxWidthMm: number,
   fontSizeMm: number,
-  weight: 'bold' | 'regular',
-  maxLines: number
+  weight: 'bold' | 'regular'
 ): string[] {
-  const cleaned = rawText.replace(/\s+/g, ' ').trim();
   if (!cleaned) return [];
   const words = cleaned.split(' ');
   const lines: string[] = [];
@@ -184,13 +197,37 @@ export function wrapTextLines(
     } else {
       lines.push(current);
       current = word;
-      if (lines.length === maxLines) break;
     }
   }
-  if (current && lines.length < maxLines) {
-    lines.push(current);
-  }
+  if (current) lines.push(current);
   return lines;
+}
+
+export function wrapTextLines(
+  rawText: string,
+  maxWidthMm: number,
+  fontSizeMm: number,
+  weight: 'bold' | 'regular',
+  maxLines: number
+): string[] {
+  const cleaned = sanitizeSignText(rawText);
+  return wrapAllWords(cleaned, maxWidthMm, fontSizeMm, weight).slice(0, maxLines);
+}
+
+function truncateLineWithEllipsis(
+  line: string,
+  maxWidthMm: number,
+  fontSizeMm: number,
+  weight: 'bold' | 'regular'
+): string {
+  const chars = Array.from(line.trim());
+  while (
+    chars.length > 1 &&
+    estimateTextWidthMm(`${chars.join('')}…`, fontSizeMm, weight) > maxWidthMm
+  ) {
+    chars.pop();
+  }
+  return `${chars.join('').trimEnd()}…`;
 }
 
 function fitTextBlock(
@@ -199,24 +236,35 @@ function fitTextBlock(
   maxFontMm: number,
   minFontMm: number,
   weight: 'bold' | 'regular',
-  maxLines: number
-): { lines: string[]; fontSizeMm: number } {
-  const cleaned = rawText.replace(/\s+/g, ' ').trim();
-  if (!cleaned) return { lines: [], fontSizeMm: minFontMm };
+  maxLines: number,
+  hardMinFontMm = 2.0
+): { lines: string[]; fontSizeMm: number; truncated: boolean } {
+  const cleaned = sanitizeSignText(rawText);
+  if (!cleaned) return { lines: [], fontSizeMm: minFontMm, truncated: false };
 
-  for (let size = maxFontMm; size >= minFontMm; size -= 0.4) {
-    const lines = wrapTextLines(cleaned, maxWidthMm, size, weight, maxLines + 1);
+  const floor = Math.min(minFontMm, hardMinFontMm);
+  for (let size = maxFontMm; size >= floor - 0.001; size -= 0.25) {
+    const clampedSize = Math.max(floor, size);
+    const lines = wrapAllWords(cleaned, maxWidthMm, clampedSize, weight);
     const fitsCount = lines.length <= maxLines;
     const fitsWidth = lines.every(
-      (line) => estimateTextWidthMm(line, size, weight) <= maxWidthMm * 1.02
+      (line) => estimateTextWidthMm(line, clampedSize, weight) <= maxWidthMm * 1.02
     );
     if (fitsCount && fitsWidth) {
-      return { lines, fontSizeMm: Math.round(size * 100) / 100 };
+      return { lines, fontSizeMm: Math.round(clampedSize * 100) / 100, truncated: false };
     }
   }
+
+  const allLines = wrapAllWords(cleaned, maxWidthMm, floor, weight);
+  const kept = allLines.slice(0, maxLines);
+  const lastIdx = kept.length - 1;
+  if (lastIdx >= 0) {
+    kept[lastIdx] = truncateLineWithEllipsis(kept[lastIdx]!, maxWidthMm, floor, weight);
+  }
   return {
-    lines: wrapTextLines(cleaned, maxWidthMm, minFontMm, weight, maxLines),
-    fontSizeMm: minFontMm,
+    lines: kept,
+    fontSizeMm: Math.round(floor * 100) / 100,
+    truncated: true,
   };
 }
 
@@ -246,10 +294,11 @@ function buildTile(
     strokeWidth: borderWidth,
   };
 
-  const headlineRo = config.headlineRo.trim();
-  const headlineEn = config.bilingual ? config.headlineEn.trim() : '';
-  const detailRo = config.detailRo.trim();
-  const hasAnyText = config.showTextPanel && Boolean(headlineRo || headlineEn || detailRo);
+  const headlineRo = sanitizeSignText(config.headlineRo);
+  const headlineEn = config.bilingual ? sanitizeSignText(config.headlineEn) : '';
+  const detailRo = sanitizeSignText(config.detailRo);
+  const hasHeadline = Boolean(headlineRo || headlineEn);
+  const hasAnyText = config.showTextPanel && Boolean(hasHeadline || detailRo);
 
   const codeFontSize = Math.max(2.2, Math.min(3.4, minDim * 0.018));
 
@@ -278,12 +327,14 @@ function buildTile(
         fill: '#7b8782',
         anchor: 'middle',
       },
+      hasOverflow: false,
     };
   }
 
   const isLandscapeTile = w > h * 1.15;
   const inset = borderWidth + Math.max(2.5, minDim * 0.032);
   const texts: TextLineSpec[] = [];
+  let hasOverflow = false;
 
   if (isLandscapeTile) {
     const leftW = w * 0.46;
@@ -296,44 +347,220 @@ function buildTile(
     const panelY = y + inset;
     const panelW = w - leftW - inset;
     const panelH = h - inset * 2;
-    const detailRatio = detailRo ? 0.34 : 0;
-    const headerH = detailRo ? panelH * (1 - detailRatio) : panelH;
+    const detailRatio = !hasHeadline ? 1 : detailRo ? 0.34 : 0;
+    const headerH = hasHeadline ? (detailRo ? panelH * (1 - detailRatio) : panelH) : 0;
     const detailH = detailRo ? panelH * detailRatio : 0;
     const innerPadX = Math.max(4, panelW * 0.065);
     const textMaxW = panelW - innerPadX * 2;
     const centerX = panelX + panelW / 2;
 
+    let dividerLine: LineSpec | undefined;
+    if (hasHeadline) {
+      const roFit = fitTextBlock(
+        headlineRo,
+        textMaxW,
+        Math.min(18, headerH * 0.24),
+        Math.max(3.0, headerH * 0.06),
+        'bold',
+        headlineEn ? 3 : 4,
+        2.2
+      );
+      const enFit = headlineEn
+        ? fitTextBlock(
+            headlineEn,
+            textMaxW,
+            Math.min(roFit.fontSizeMm * 0.72, headerH * 0.14),
+            Math.max(2.5, headerH * 0.05),
+            'regular',
+            3,
+            2.0
+          )
+        : { lines: [], fontSizeMm: 0, truncated: false };
+      hasOverflow ||= roFit.truncated || enFit.truncated;
+
+      const roLineH0 = roFit.fontSizeMm * 1.2;
+      const enLineH0 = enFit.fontSizeMm * 1.24;
+      const gapRoEn0 =
+        enFit.lines.length > 0 && roFit.lines.length > 0 ? roFit.fontSizeMm * 0.55 : 0;
+      const rawHeaderTextH =
+        roFit.lines.length * roLineH0 + gapRoEn0 + enFit.lines.length * enLineH0;
+      const headerScale = rawHeaderTextH > headerH * 0.84 ? (headerH * 0.84) / rawHeaderTextH : 1;
+      const roSize = Math.round(roFit.fontSizeMm * headerScale * 100) / 100;
+      const enSize = Math.round(enFit.fontSizeMm * headerScale * 100) / 100;
+      const roLineH = roLineH0 * headerScale;
+      const enLineH = enLineH0 * headerScale;
+      const gapRoEn = gapRoEn0 * headerScale;
+      const totalHeaderTextH = rawHeaderTextH * headerScale;
+      let cursorY = panelY + (headerH - totalHeaderTextH) / 2;
+
+      for (const line of roFit.lines) {
+        cursorY += roLineH * 0.82;
+        texts.push({
+          text: line,
+          x: centerX,
+          y: cursorY,
+          fontSizeMm: roSize,
+          weight: 'bold',
+          fill: category.textOnColor,
+          anchor: 'middle',
+        });
+        cursorY += roLineH * 0.18;
+      }
+
+      if (enFit.lines.length > 0) {
+        if (roFit.lines.length > 0) {
+          const divY = cursorY + gapRoEn * 0.45;
+          dividerLine = {
+            x1: panelX + innerPadX * 2,
+            y1: divY,
+            x2: panelX + panelW - innerPadX * 2,
+            y2: divY,
+            stroke: category.id === 'W' ? 'rgba(17,17,17,0.35)' : 'rgba(255,255,255,0.45)',
+            strokeWidth: 0.35,
+          };
+        }
+        cursorY += gapRoEn;
+        for (const line of enFit.lines) {
+          cursorY += enLineH * 0.82;
+          texts.push({
+            text: line,
+            x: centerX,
+            y: cursorY,
+            fontSizeMm: enSize,
+            weight: 'regular',
+            fill: category.textOnColor,
+            anchor: 'middle',
+          });
+          cursorY += enLineH * 0.18;
+        }
+      }
+    }
+
+    let detailRect: RectSpec | undefined;
+    if (detailRo) {
+      const detailY = hasHeadline ? panelY + headerH + 2 : panelY;
+      const boxH = Math.max(0, hasHeadline ? detailH - 2 : detailH);
+      detailRect = {
+        x: panelX,
+        y: detailY,
+        w: panelW,
+        h: boxH,
+        rx: Math.max(1.5, cornerRadius * 0.55),
+        fill: '#f8f9f8',
+        stroke: '#d4ddd5',
+        strokeWidth: 0.45,
+      };
+      const detailFit = fitTextBlock(
+        detailRo,
+        textMaxW,
+        Math.min(7.4, boxH * 0.28),
+        Math.max(2.4, boxH * 0.1),
+        'regular',
+        hasHeadline ? 4 : 5,
+        2.0
+      );
+      hasOverflow ||= detailFit.truncated;
+      const dLineH0 = detailFit.fontSizeMm * 1.28;
+      const rawDetailH = detailFit.lines.length * dLineH0;
+      const dScale = rawDetailH > boxH * 0.86 ? (boxH * 0.86) / rawDetailH : 1;
+      const dSize = Math.round(detailFit.fontSizeMm * dScale * 100) / 100;
+      const dLineH = dLineH0 * dScale;
+      const totalDetailH = rawDetailH * dScale;
+      let dY = detailY + (boxH - totalDetailH) / 2;
+      for (const line of detailFit.lines) {
+        dY += dLineH * 0.82;
+        texts.push({
+          text: line,
+          x: centerX,
+          y: dY,
+          fontSizeMm: dSize,
+          weight: 'regular',
+          fill: SAFETY_COLORS.black,
+          anchor: 'middle',
+        });
+        dY += dLineH * 0.18;
+      }
+    }
+
+    return {
+      x,
+      y,
+      w,
+      h,
+      outerRect,
+      panelRect: hasHeadline
+        ? {
+            x: panelX,
+            y: panelY,
+            w: panelW,
+            h: headerH,
+            rx: Math.max(1.8, cornerRadius * 0.65),
+            fill: category.color,
+          }
+        : undefined,
+      detailRect,
+      dividerLine,
+      pictogramBox: { x: picX, y: picY, size: picSize },
+      shapes,
+      texts,
+      hasOverflow,
+    };
+  }
+
+  const panelShare = !hasHeadline ? 0.22 : detailRo ? 0.37 : headlineEn ? 0.32 : 0.27;
+  const topAreaH = h * (1 - panelShare);
+  const picPad = Math.max(4, Math.min(w, topAreaH) * 0.085);
+  const picSize = Math.min(w - picPad * 2, topAreaH - picPad * 1.8);
+  const picX = x + (w - picSize) / 2;
+  const picY = y + (topAreaH - picSize) / 2 + inset * 0.15;
+
+  const panelX = x + inset;
+  const panelY = y + topAreaH;
+  const panelW = w - inset * 2;
+  const panelTotalH = h - topAreaH - inset;
+  const detailGap = hasHeadline && detailRo ? Math.max(1.8, panelTotalH * 0.05) : 0;
+  const headerH = hasHeadline ? (detailRo ? (panelTotalH - detailGap) * 0.64 : panelTotalH) : 0;
+  const detailH = detailRo ? (hasHeadline ? panelTotalH - headerH - detailGap : panelTotalH) : 0;
+  const innerPadX = Math.max(3.5, panelW * 0.055);
+  const textMaxW = panelW - innerPadX * 2;
+  const centerX = panelX + panelW / 2;
+
+  let dividerLine: LineSpec | undefined;
+  if (hasHeadline) {
     const roFit = fitTextBlock(
       headlineRo,
       textMaxW,
-      Math.min(18, headerH * 0.24),
-      Math.max(4.4, headerH * 0.085),
+      Math.min(16, headerH * 0.34),
+      Math.max(2.6, headerH * 0.1),
       'bold',
-      headlineEn ? 2 : 3
+      headlineEn ? 3 : 4,
+      2.0
     );
     const enFit = headlineEn
       ? fitTextBlock(
           headlineEn,
           textMaxW,
-          Math.min(roFit.fontSizeMm * 0.72, headerH * 0.14),
-          Math.max(3.6, headerH * 0.065),
+          Math.min(roFit.fontSizeMm * 0.72, headerH * 0.22),
+          Math.max(2.2, headerH * 0.08),
           'regular',
-          2
+          3,
+          1.8
         )
-      : { lines: [], fontSizeMm: 0 };
+      : { lines: [], fontSizeMm: 0, truncated: false };
+    hasOverflow ||= roFit.truncated || enFit.truncated;
 
-    const roLineH0 = roFit.fontSizeMm * 1.2;
-    const enLineH0 = enFit.fontSizeMm * 1.24;
-    const gapRoEn0 = enFit.lines.length > 0 && roFit.lines.length > 0 ? roFit.fontSizeMm * 0.55 : 0;
-    const rawHeaderTextH = roFit.lines.length * roLineH0 + gapRoEn0 + enFit.lines.length * enLineH0;
-    const headerScale = rawHeaderTextH > headerH * 0.78 ? (headerH * 0.78) / rawHeaderTextH : 1;
+    const roLineH0 = roFit.fontSizeMm * 1.18;
+    const enLineH0 = enFit.fontSizeMm * 1.22;
+    const gapRoEn0 = enFit.lines.length > 0 && roFit.lines.length > 0 ? roFit.fontSizeMm * 0.48 : 0;
+    const rawHeaderH = roFit.lines.length * roLineH0 + gapRoEn0 + enFit.lines.length * enLineH0;
+    const headerScale = rawHeaderH > headerH * 0.84 ? (headerH * 0.84) / rawHeaderH : 1;
     const roSize = Math.round(roFit.fontSizeMm * headerScale * 100) / 100;
     const enSize = Math.round(enFit.fontSizeMm * headerScale * 100) / 100;
     const roLineH = roLineH0 * headerScale;
     const enLineH = enLineH0 * headerScale;
     const gapRoEn = gapRoEn0 * headerScale;
-    const totalHeaderTextH = rawHeaderTextH * headerScale;
-    let cursorY = panelY + (headerH - totalHeaderTextH) / 2;
+    const totalHeaderH = rawHeaderH * headerScale;
+    let cursorY = panelY + (headerH - totalHeaderH) / 2;
 
     for (const line of roFit.lines) {
       cursorY += roLineH * 0.82;
@@ -349,14 +576,13 @@ function buildTile(
       cursorY += roLineH * 0.18;
     }
 
-    let dividerLine: LineSpec | undefined;
     if (enFit.lines.length > 0) {
       if (roFit.lines.length > 0) {
-        const divY = cursorY + gapRoEn * 0.45;
+        const divY = cursorY + gapRoEn * 0.42;
         dividerLine = {
-          x1: panelX + innerPadX * 2,
+          x1: panelX + innerPadX * 2.4,
           y1: divY,
-          x2: panelX + panelW - innerPadX * 2,
+          x2: panelX + panelW - innerPadX * 2.4,
           y2: divY,
           stroke: category.id === 'W' ? 'rgba(17,17,17,0.35)' : 'rgba(255,255,255,0.45)',
           strokeWidth: 0.35,
@@ -377,165 +603,11 @@ function buildTile(
         cursorY += enLineH * 0.18;
       }
     }
-
-    let detailRect: RectSpec | undefined;
-    if (detailRo) {
-      const detailY = panelY + headerH + 2;
-      const boxH = Math.max(0, detailH - 2);
-      detailRect = {
-        x: panelX,
-        y: detailY,
-        w: panelW,
-        h: boxH,
-        rx: Math.max(1.5, cornerRadius * 0.55),
-        fill: '#f8f9f8',
-        stroke: '#d4ddd5',
-        strokeWidth: 0.45,
-      };
-      const detailFit = fitTextBlock(
-        detailRo,
-        textMaxW,
-        Math.min(7.4, boxH * 0.28),
-        Math.max(3.2, boxH * 0.14),
-        'regular',
-        3
-      );
-      const dLineH = detailFit.fontSizeMm * 1.28;
-      const totalDetailH = detailFit.lines.length * dLineH;
-      let dY = detailY + (boxH - totalDetailH) / 2;
-      for (const line of detailFit.lines) {
-        dY += dLineH * 0.82;
-        texts.push({
-          text: line,
-          x: centerX,
-          y: dY,
-          fontSizeMm: detailFit.fontSizeMm,
-          weight: 'regular',
-          fill: SAFETY_COLORS.black,
-          anchor: 'middle',
-        });
-        dY += dLineH * 0.18;
-      }
-    }
-
-    return {
-      x,
-      y,
-      w,
-      h,
-      outerRect,
-      panelRect: {
-        x: panelX,
-        y: panelY,
-        w: panelW,
-        h: headerH,
-        rx: Math.max(1.8, cornerRadius * 0.65),
-        fill: category.color,
-      },
-      detailRect,
-      dividerLine,
-      pictogramBox: { x: picX, y: picY, size: picSize },
-      shapes,
-      texts,
-    };
-  }
-
-  const panelShare = detailRo ? 0.37 : headlineEn ? 0.32 : 0.27;
-  const topAreaH = h * (1 - panelShare);
-  const picPad = Math.max(4, Math.min(w, topAreaH) * 0.085);
-  const picSize = Math.min(w - picPad * 2, topAreaH - picPad * 1.8);
-  const picX = x + (w - picSize) / 2;
-  const picY = y + (topAreaH - picSize) / 2 + inset * 0.15;
-
-  const panelX = x + inset;
-  const panelY = y + topAreaH;
-  const panelW = w - inset * 2;
-  const panelTotalH = h - topAreaH - inset;
-  const detailGap = detailRo ? Math.max(1.8, panelTotalH * 0.05) : 0;
-  const headerH = detailRo ? (panelTotalH - detailGap) * 0.64 : panelTotalH;
-  const detailH = detailRo ? panelTotalH - headerH - detailGap : 0;
-  const innerPadX = Math.max(3.5, panelW * 0.055);
-  const textMaxW = panelW - innerPadX * 2;
-  const centerX = panelX + panelW / 2;
-
-  const roFit = fitTextBlock(
-    headlineRo,
-    textMaxW,
-    Math.min(16, headerH * 0.34),
-    Math.max(4.0, headerH * 0.14),
-    'bold',
-    headlineEn ? 2 : 3
-  );
-  const enFit = headlineEn
-    ? fitTextBlock(
-        headlineEn,
-        textMaxW,
-        Math.min(roFit.fontSizeMm * 0.72, headerH * 0.22),
-        Math.max(3.2, headerH * 0.1),
-        'regular',
-        2
-      )
-    : { lines: [], fontSizeMm: 0 };
-
-  const roLineH0 = roFit.fontSizeMm * 1.18;
-  const enLineH0 = enFit.fontSizeMm * 1.22;
-  const gapRoEn0 = enFit.lines.length > 0 && roFit.lines.length > 0 ? roFit.fontSizeMm * 0.48 : 0;
-  const rawHeaderH = roFit.lines.length * roLineH0 + gapRoEn0 + enFit.lines.length * enLineH0;
-  const headerScale = rawHeaderH > headerH * 0.78 ? (headerH * 0.78) / rawHeaderH : 1;
-  const roSize = Math.round(roFit.fontSizeMm * headerScale * 100) / 100;
-  const enSize = Math.round(enFit.fontSizeMm * headerScale * 100) / 100;
-  const roLineH = roLineH0 * headerScale;
-  const enLineH = enLineH0 * headerScale;
-  const gapRoEn = gapRoEn0 * headerScale;
-  const totalHeaderH = rawHeaderH * headerScale;
-  let cursorY = panelY + (headerH - totalHeaderH) / 2;
-
-  for (const line of roFit.lines) {
-    cursorY += roLineH * 0.82;
-    texts.push({
-      text: line,
-      x: centerX,
-      y: cursorY,
-      fontSizeMm: roSize,
-      weight: 'bold',
-      fill: category.textOnColor,
-      anchor: 'middle',
-    });
-    cursorY += roLineH * 0.18;
-  }
-
-  let dividerLine: LineSpec | undefined;
-  if (enFit.lines.length > 0) {
-    if (roFit.lines.length > 0) {
-      const divY = cursorY + gapRoEn * 0.42;
-      dividerLine = {
-        x1: panelX + innerPadX * 2.4,
-        y1: divY,
-        x2: panelX + panelW - innerPadX * 2.4,
-        y2: divY,
-        stroke: category.id === 'W' ? 'rgba(17,17,17,0.35)' : 'rgba(255,255,255,0.45)',
-        strokeWidth: 0.35,
-      };
-    }
-    cursorY += gapRoEn;
-    for (const line of enFit.lines) {
-      cursorY += enLineH * 0.82;
-      texts.push({
-        text: line,
-        x: centerX,
-        y: cursorY,
-        fontSizeMm: enSize,
-        weight: 'regular',
-        fill: category.textOnColor,
-        anchor: 'middle',
-      });
-      cursorY += enLineH * 0.18;
-    }
   }
 
   let detailRect: RectSpec | undefined;
   if (detailRo) {
-    const detailY = panelY + headerH + detailGap;
+    const detailY = hasHeadline ? panelY + headerH + detailGap : panelY;
     detailRect = {
       x: panelX,
       y: detailY,
@@ -550,12 +622,18 @@ function buildTile(
       detailRo,
       textMaxW,
       Math.min(7.2, detailH * 0.34),
-      Math.max(3.0, detailH * 0.16),
+      Math.max(2.2, detailH * 0.12),
       'regular',
-      2
+      3,
+      1.8
     );
-    const dLineH = detailFit.fontSizeMm * 1.25;
-    const totalDetailH = detailFit.lines.length * dLineH;
+    hasOverflow ||= detailFit.truncated;
+    const dLineH0 = detailFit.fontSizeMm * 1.25;
+    const rawDetailH = detailFit.lines.length * dLineH0;
+    const dScale = rawDetailH > detailH * 0.86 ? (detailH * 0.86) / rawDetailH : 1;
+    const dSize = Math.round(detailFit.fontSizeMm * dScale * 100) / 100;
+    const dLineH = dLineH0 * dScale;
+    const totalDetailH = rawDetailH * dScale;
     let dY = detailY + (detailH - totalDetailH) / 2;
     for (const line of detailFit.lines) {
       dY += dLineH * 0.82;
@@ -563,7 +641,7 @@ function buildTile(
         text: line,
         x: centerX,
         y: dY,
-        fontSizeMm: detailFit.fontSizeMm,
+        fontSizeMm: dSize,
         weight: 'regular',
         fill: SAFETY_COLORS.black,
         anchor: 'middle',
@@ -578,19 +656,22 @@ function buildTile(
     w,
     h,
     outerRect,
-    panelRect: {
-      x: panelX,
-      y: panelY,
-      w: panelW,
-      h: headerH,
-      rx: Math.max(1.8, cornerRadius * 0.65),
-      fill: category.color,
-    },
+    panelRect: hasHeadline
+      ? {
+          x: panelX,
+          y: panelY,
+          w: panelW,
+          h: headerH,
+          rx: Math.max(1.8, cornerRadius * 0.65),
+          fill: category.color,
+        }
+      : undefined,
     detailRect,
     dividerLine,
     pictogramBox: { x: picX, y: picY, size: picSize },
     shapes,
     texts,
+    hasOverflow,
   };
 }
 
@@ -658,6 +739,7 @@ export function buildSheetDoc(config: SignConfig): SheetDoc {
     category,
     tiles,
     cutGuides,
+    hasOverflow: tiles.some((tile) => tile.hasOverflow),
     footer: {
       text: `${sign.code} · ${SHEET_FOOTER_TEXT}`,
       x: widthMm / 2,
@@ -671,7 +753,7 @@ export function buildSheetDoc(config: SignConfig): SheetDoc {
 }
 
 function escapeXml(text: string): string {
-  return text
+  return sanitizeSignText(text)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -814,7 +896,8 @@ export function buildExportFileName(config: SignConfig, ext: 'pdf' | 'svg'): str
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 40);
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+    .replace(/-+$/g, '');
   return `indicator-${sign.code.toLowerCase()}-${slug}-${config.layout}.${ext}`;
 }

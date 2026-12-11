@@ -14,7 +14,9 @@ import {
   buildSheetDoc,
   renderSheetSvg,
   renderSingleSignSvg,
+  sanitizeSignText,
   SHEET_FOOTER_TEXT,
+  SHEET_LAYOUTS,
   type SignConfig,
 } from './layout';
 import { exportSafetySignPdf } from './pdf';
@@ -26,7 +28,7 @@ const ALLOWED_COLORS = new Set<string>(Object.values(SAFETY_COLORS));
 describe('safety signs catalogue & provenance', () => {
   it('covers all 5 categories with unique valid ISO 7010 codes', () => {
     expect(SAFETY_CATEGORIES.map((c) => c.id)).toEqual(['P', 'W', 'M', 'E', 'F']);
-    expect(SAFETY_SIGNS.length).toBeGreaterThanOrEqual(38);
+    expect(SAFETY_SIGNS).toHaveLength(60);
 
     const codes = new Set<string>();
     for (const sign of SAFETY_SIGNS) {
@@ -154,10 +156,83 @@ describe('safety sign sheet layout & SVG rendering', () => {
     expect(singleSvg).not.toContain(SHEET_FOOTER_TEXT);
   });
 
-  it('produces clean export file names', () => {
+  it('fits every built-in sign headline across all 4 layouts and both language modes without dropping words', () => {
+    for (const sign of SAFETY_SIGNS) {
+      for (const layout of SHEET_LAYOUTS) {
+        for (const bilingual of [false, true]) {
+          const doc = buildSheetDoc({
+            code: sign.code,
+            layout: layout.id,
+            showTextPanel: true,
+            bilingual,
+            headlineRo: sign.headlineRo,
+            headlineEn: sign.headlineEn,
+            detailRo: '',
+          });
+          expect(doc.hasOverflow, `${sign.code} / ${layout.id} / bilingual=${bilingual}`).toBe(
+            false
+          );
+          const rendered = doc.tiles[0]!.texts.map((t) => t.text).join(' ');
+          expect(rendered, `${sign.code} RO in ${layout.id}`).toContain(
+            sanitizeSignText(sign.headlineRo)
+          );
+          if (bilingual) {
+            expect(rendered, `${sign.code} EN in ${layout.id}`).toContain(
+              sanitizeSignText(sign.headlineEn)
+            );
+          }
+        }
+      }
+    }
+  });
+
+  it('omits empty colored headline panel when only detail text is provided and strips control chars', () => {
+    const doc = buildSheetDoc({
+      ...baseConfig,
+      layout: 'a4-landscape',
+      headlineRo: '   ',
+      headlineEn: '',
+      detailRo: 'Instrucțiune\u0007 specială',
+    });
+    expect(doc.tiles[0]!.panelRect).toBeUndefined();
+    expect(doc.tiles[0]!.detailRect).toBeDefined();
+    const svg = renderSheetSvg(doc);
+    expect(svg).not.toContain('\u0007');
+    expect(svg).toContain('Instrucțiune specială');
+  });
+
+  it('fits an 80-character custom headline in landscape and flags genuine overflow with an ellipsis', () => {
+    const longHeadline =
+      'ATENȚIE ZONĂ CU RISC ELECTRIC RIDICAT ACCES STRICT INTERZIS PERSONALULUI NEAUTORIZAT';
+    const fitted = buildSheetDoc({
+      ...baseConfig,
+      layout: 'a4-landscape',
+      headlineRo: longHeadline,
+      detailRo: '',
+    });
+    expect(fitted.hasOverflow).toBe(false);
+    expect(fitted.tiles[0]!.texts.map((t) => t.text).join(' ')).toContain('NEAUTORIZAT');
+
+    const overflowed = buildSheetDoc({
+      ...baseConfig,
+      layout: 'a4-4up',
+      bilingual: true,
+      headlineRo: 'M'.repeat(80),
+      headlineEn: 'W'.repeat(80),
+      detailRo: '',
+    });
+    expect(overflowed.hasOverflow).toBe(true);
+    expect(overflowed.tiles[0]!.texts.some((t) => t.text.endsWith('…'))).toBe(true);
+  });
+
+  it('produces clean export file names without trailing hyphens', () => {
     expect(buildExportFileName(baseConfig, 'pdf')).toBe(
       'indicator-w012-pericol-electric-tensiune-periculoasa-a4-portrait.pdf'
     );
+    for (const sign of SAFETY_SIGNS) {
+      const name = buildExportFileName({ ...baseConfig, code: sign.code }, 'pdf');
+      expect(name).not.toContain('--');
+    }
   });
 });
 

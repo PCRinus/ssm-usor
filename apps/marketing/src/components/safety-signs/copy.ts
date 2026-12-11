@@ -6,7 +6,7 @@ export const safetySignsPath = '/indicatoare-de-securitate/';
 export const safetySignsPage = {
   seoTitle: 'Generator indicatoare de securitate (H.G. 971/2006 / ISO 7010) | SSM Ușor',
   seoDescription:
-    'Alegi din 60 de pictograme ISO 7010 actualizate după H.G. 359/2015, adaugi panou suplimentar în română sau bilingv (RO+EN) și descarci gratuit PDF vectorial A4, A5 sau A6. Fără cont.',
+    'Pregătești rapid indicatoare de securitate actualizate după H.G. 971/2006 și H.G. 359/2015, cu text personalizat în română sau bilingv (RO+EN), gata de tipărit pe A4, A5 sau A6. Gratuit, fără cont.',
   appName: 'Generator de indicatoare de securitate SSM Ușor',
   llmsLabel: 'Generator gratuit de indicatoare de securitate (H.G. 971/2006 / ISO 7010)',
 };
@@ -16,15 +16,15 @@ export const safetySignsHero = {
   h1: 'Generator de indicatoare de securitate gata de tipărit',
   lede: 'Alegi pictograma conformă H.G. 971/2006 (actualizat H.G. 359/2015), personalizezi panoul suplimentar în română sau bilingv (RO + EN) și descarci PDF vectorial A4, 2 × A5 ori 4 × A6. Direct în browser, fără cont.',
   facts: [
-    '60 de pictograme ISO 7010',
-    'Panou suplimentar RO și RO+EN',
-    'PDF vectorial A4, A5 și A6',
+    'Catalog actualizat după H.G. 359/2015',
+    'Text personalizat în română și engleză',
+    'Gata de tipărit pe A4, A5 sau A6',
   ],
 };
 
 export const escapeRouteCallout = {
   title: 'De ce lipsesc indicatoarele de evacuare (E001, E002) din acest generator?',
-  text: 'Conform H.G. 971/2006, Anexa 2 pct. 2.1, indicatoarele pentru căile de evacuare și ieșirile de urgență trebuie să rămână vizibile și la căderea iluminatului normal — adică să fie fotoluminescente, reflectorizante sau iluminate. O foaie tipărită pe hârtie simplă nu îndeplinește această cerință. Pentru schița afișată pe perete, folosește ',
+  text: 'În spațiile unde iluminatul normal poate lipsi sau poate ceda, H.G. 971/2006 (Anexa 2 pct. 2.1) și normele de securitate la incendiu cer ca indicatoarele pentru căile de evacuare să fie fotoluminescente, reflectorizante sau iluminate — lucru pe care o foaie tipărită pe hârtie obișnuită nu îl asigură. Pentru schița afișată pe perete, folosește ',
   linkText: 'generatorul gratuit de plan de evacuare',
   linkHref: evacuationPlanPath,
 };
@@ -61,12 +61,12 @@ export const safetySignsFaq = {
   title: 'Întrebări frecvente',
   items: [
     {
-      q: 'Sunt acceptate la control indicatoarele tipărite și plastifiate?',
-      a: 'Pentru spații interioare uscate (tablouri electrice, dulapuri, ateliere, uși tehnice, marcarea EIP sau a stingătoarelor), indicatoarele tipărite clar, color și plastifiate respectă cerințele de formă, culoare și lizibilitate din H.G. 971/2006. În spații umede, exterioare, cu risc mecanic sau pe căile de evacuare trebuie montate panouri rigide rezistente, respectiv fotoluminescente sau iluminate.',
+      q: 'Când pot folosi indicatoare tipărite și plastifiate?',
+      a: 'Indicatoarele tipărite color și plastifiate sunt o soluție practică pentru semnalizare temporară sau marcaje interioare în spații uscate (tablouri electrice, dulapuri, ateliere, uși tehnice, marcarea EIP ori a stingătoarelor), păstrând formele și culorile din H.G. 971/2006. Pentru montaj permanent în zone cu umezeală, trafic, risc mecanic, exterior sau pe căi de evacuare, alege panouri rigide rezistente, respectiv fotoluminescente sau iluminate.',
     },
     {
       q: 'De ce nu pot genera din acest instrument semnul „Ieșire de urgență” (E001 / E002)?',
-      a: 'H.G. 971/2006, Anexa 2 pct. 2.1 impune ca indicatoarele pentru căile de evacuare să fie vizibile și în lipsa iluminatului normal (material fotoluminescent, reflectorizant sau iluminare de securitate). Un afiș pe hârtie simplă nu poate respecta această condiție, așa că le-am exclus intenționat din generator.',
+      a: 'În spațiile unde iluminatul normal poate lipsi sau poate ceda, H.G. 971/2006 (Anexa 2 pct. 2.1) și normele de securitate la incendiu cer ca indicatoarele pentru căile de evacuare să fie fotoluminescente, reflectorizante sau iluminate. Deoarece hârtia obișnuită nu asigură vizibilitate pe întuneric, le-am exclus intenționat din generator.',
     },
     {
       q: 'Ce s-a schimbat prin H.G. 359/2015 în catalogul de indicatoare?',

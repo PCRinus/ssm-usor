@@ -102,24 +102,12 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
               />
             </div>
 
-            <div class="cat-tabs" role="tablist" aria-label="Categorii de indicatoare">
-              <button
-                type="button"
-                role="tab"
-                class="cat-tab"
-                data-category="ALL"
-                aria-selected="true"
-              >
+            <div class="cat-tabs" role="group" aria-label="Categorii de indicatoare">
+              <button type="button" class="cat-tab" data-category="ALL" aria-pressed="true">
                 Toate ({SAFETY_SIGNS.length})
               </button>
               {SAFETY_CATEGORIES.map((cat) => (
-                <button
-                  type="button"
-                  role="tab"
-                  class="cat-tab"
-                  data-category={cat.id}
-                  aria-selected="false"
-                >
+                <button type="button" class="cat-tab" data-category={cat.id} aria-pressed="false">
                   <span class="cat-dot" style={`background:${cat.color}`} aria-hidden="true"></span>
                   <span>{cat.shortLabel}</span>
                 </button>
@@ -128,18 +116,22 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
 
             <div class="cat-note" data-category-note hidden></div>
 
-            <div class="signs-grid" role="listbox" aria-label="Catalog indicatoare" data-signs-grid>
+            <div
+              class="signs-grid"
+              role="group"
+              aria-label="Catalogul de indicatoare"
+              data-signs-grid
+            >
               {SAFETY_SIGNS.map((sign) => {
                 const cat = CATEGORY_BY_ID[sign.category];
                 const isSelected = sign.code === initialConfig.code;
                 return (
                   <button
                     type="button"
-                    role="option"
                     class:list={['sign-tile', { selected: isSelected }]}
                     data-sign-code={sign.code}
                     data-sign-cat={sign.category}
-                    aria-selected={isSelected ? 'true' : 'false'}
+                    aria-pressed={isSelected ? 'true' : 'false'}
                     title={`${sign.code} — ${sign.titleRo} (${sign.titleEn})`}
                   >
                     <span class="sign-thumb" set:html={renderPictogramThumbSvg(sign.code)} />
@@ -228,6 +220,10 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
                   data-detail-ro
                 />
               </div>
+              <p class="overflow-warning" data-overflow-warning role="status" hidden>
+                Textul este prea lung pentru formatul ales — scurtează-l sau alege formatul A4
+                pentru a nu fi trunchiat.
+              </p>
             </div>
           </div>
 
@@ -239,16 +235,15 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
               </span>
             </div>
 
-            <div class="layout-grid" role="radiogroup" aria-label="Format și așezare pe coală">
+            <div class="layout-grid" role="group" aria-label="Format și așezare pe coală">
               {SHEET_LAYOUTS.map((layout) => {
                 const active = layout.id === initialConfig.layout;
                 return (
                   <button
                     type="button"
-                    role="radio"
                     class="layout-btn"
                     data-layout-id={layout.id}
-                    aria-checked={active ? 'true' : 'false'}
+                    aria-pressed={active ? 'true' : 'false'}
                   >
                     <span class="layout-icon" data-layout-icon={layout.id} aria-hidden="true">
                       {layout.id === 'a4-portrait' && (
@@ -433,7 +428,6 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
     buildSheetDoc,
     LAYOUT_BY_ID,
     renderSheetSvg,
-    renderSingleSignSvg,
     type SignConfig,
   } from '../../components/safety-signs/layout';
   import type { SignCode } from '../../components/safety-signs/pictograms';
@@ -456,6 +450,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
     const headlineRoInput = root.querySelector<HTMLInputElement>('[data-headline-ro]')!;
     const headlineEnInput = root.querySelector<HTMLInputElement>('[data-headline-en]')!;
     const detailRoInput = root.querySelector<HTMLInputElement>('[data-detail-ro]')!;
+    const overflowWarningEl = root.querySelector<HTMLElement>('[data-overflow-warning]')!;
 
     const layoutBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-layout-id]')];
     const layoutSummaryEl = root.querySelector<HTMLElement>('[data-layout-summary]')!;
@@ -501,11 +496,11 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
       for (const tile of signTiles) {
         const selected = tile.dataset.signCode === state.code;
         tile.classList.toggle('selected', selected);
-        tile.setAttribute('aria-selected', String(selected));
+        tile.setAttribute('aria-pressed', String(selected));
       }
 
       for (const btn of layoutBtns) {
-        btn.setAttribute('aria-checked', String(btn.dataset.layoutId === state.layout));
+        btn.setAttribute('aria-pressed', String(btn.dataset.layoutId === state.layout));
       }
 
       for (const btn of presetBtns) {
@@ -520,13 +515,19 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
       }
     };
 
+    const printPageStyle = document.createElement('style');
+    document.head.append(printPageStyle);
+
     const renderPreview = () => {
       const doc = buildSheetDoc(state);
       previewCodeEl.textContent = doc.sign.code;
       previewNameEl.textContent = doc.sign.titleRo;
       previewAnnexEl.textContent = `${doc.category.label} · ${doc.category.annexRef}`;
       layoutSummaryEl.textContent = LAYOUT_BY_ID[state.layout].tileFormatLabel;
-      sheetFrameEl.dataset.orientation = state.layout === 'a4-landscape' ? 'landscape' : 'portrait';
+      const orientation = state.layout === 'a4-landscape' ? 'landscape' : 'portrait';
+      sheetFrameEl.dataset.orientation = orientation;
+      printPageStyle.textContent = `@page { size: A4 ${orientation}; margin: 0; }`;
+      overflowWarningEl.hidden = !doc.hasOverflow;
       sheetSvgHost.innerHTML = renderSheetSvg(doc);
     };
 
@@ -545,7 +546,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
           : `${visible.size} din ${signTiles.length}`;
 
       for (const tab of categoryTabs) {
-        tab.setAttribute('aria-selected', String(tab.dataset.category === activeCategory));
+        tab.setAttribute('aria-pressed', String(tab.dataset.category === activeCategory));
       }
 
       if (activeCategory !== 'ALL' && CATEGORY_BY_ID[activeCategory].note) {
@@ -680,12 +681,12 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
     });
 
     downloadSvgBtn.addEventListener('click', () => {
-      const svg = renderSingleSignSvg(state);
+      const svg = renderSheetSvg(buildSheetDoc(state));
       triggerBlobDownload(
         new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }),
         buildExportFileName(state, 'svg')
       );
-      statusEl.textContent = 'Fișierul SVG a fost descărcat.';
+      statusEl.textContent = 'Fișierul SVG al colii a fost descărcat.';
       track('safety_sign_exported', {
         format: 'svg',
         code: state.code,
@@ -704,6 +705,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
       window.print();
     });
 
+    printPageStyle.textContent = '@page { size: A4 portrait; margin: 0; }';
     syncControlsFromState();
   }
 </script>
@@ -905,7 +907,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
     border-color: var(--ink);
     color: var(--ink);
   }
-  .cat-tab[aria-selected='true'] {
+  .cat-tab[aria-pressed='true'] {
     border-color: var(--ink);
     background: var(--ink);
     color: #fff;
@@ -916,7 +918,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
     border-radius: 50%;
     flex: none;
   }
-  .cat-tab[aria-selected='true'] .cat-dot {
+  .cat-tab[aria-pressed='true'] .cat-dot {
     box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.75);
   }
 
@@ -1079,7 +1081,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
   .layout-btn:hover {
     border-color: var(--ink);
   }
-  .layout-btn[aria-checked='true'] {
+  .layout-btn[aria-pressed='true'] {
     border-color: var(--ink);
     background: var(--lime-soft);
     box-shadow: inset 0 0 0 1px var(--ink);
@@ -1465,6 +1467,17 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
     .bottom-actions .button {
       width: 100%;
     }
+  }
+
+  .overflow-warning {
+    margin: 4px 0 0;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: #fef3c7;
+    border: 1px solid #f59e0b;
+    color: #78350f;
+    font-size: 13px;
+    line-height: 1.45;
   }
 
   @media print {
