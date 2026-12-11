@@ -1,6 +1,6 @@
 # ADR 054: Evacuation plans — schematic editor, print layouts, public tool and fire-safety set integration
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-11
 - Amends [ADR 020](adr-020-fire-safety-from-ten-employees.md) (the evacuation plan moves from "What is left out" to a phased feature of its own).
 - Prototype: branch `prototype/evacuation-plan-editor` (`2834aa68d`), capturing both the interactive editor workbench and the public marketing layout validated before this ADR.
@@ -87,17 +87,17 @@ Because OMAI 163/2007 art. 29 depends on simultaneous occupancy and accommodatio
 
 As a companion step inside `Documentație SU`, we add the written evacuation plan document following **OMAI 163/2007 annex 2** (Word/PDF template via `packages/document-engine`): organization/workplace facts, building summary, estimated maximum occupancy, assembly point, named evacuation and roll-call responsibles per level, and a list of the drawn floor/room evacuation plans attached. It applies whenever the client has at least one evacuation plan (or opts in), and never blocks smaller clients without one.
 
-### 6. Optional AI assistance via organization AI credits (Phase 4)
+### 6. Optional AI sketch-to-plan scaffold via organization AI credits (Phase 4)
 
-Because the scene is a compact semantic JSON object rather than raw vector paths, AI assistance integrates cleanly with the existing Cloudflare AI Gateway (`packages/import/src/gateway.ts`) and organization AI credits ledger (ADR 029, ADR 030):
+Because the scene is a compact semantic JSON object rather than raw vector paths, vision scaffolding integrates cleanly with the existing Cloudflare AI Gateway (`packages/import/src/gateway.ts`) and organization AI credits ledger (ADR 029, ADR 030):
 
 - **Sketch / floor-plan photo → editable scaffold:** a member uploads a photograph of a hand-drawn sketch or architectural _releveu_; a vision model produces an initial validated scene JSON (rooms, walls, doors, labels) that opens directly in the editor for review and refinement.
-- **Natural-language edits & route helper:** short Romanian instructions (_„Adaugă 3 birouri pe peretele de nord și trasează căile de evacuare spre ieșirea din sud”_) produce a validated patch applied as a single undoable history step.
 - Charged in organization AI credits (exact credit cost settled from measured token usage before launch, following ADR 030's charge-on-start, refund-on-our-failure rule). Never offered on the anonymous public route.
 
 ## Alternatives rejected
 
-- **Embedding `diagrams.net`, Excalidraw or tldraw.** Generic diagrammers overwhelm specialists with hundreds of non-domain shapes, lack wall-snapping doors and ISO 23601 poster rotation/auto-legend, produce verbose XML/canvas formats that are brittle for AI editing, and (for tldraw) carry commercial watermark licensing.
+- **Embedding `diagrams.net`, Excalidraw or tldraw.** Generic diagrammers overwhelm specialists with hundreds of non-domain shapes, lack wall-snapping doors and ISO 23601 poster rotation/auto-legend, produce verbose XML/canvas formats that are brittle for AI scaffolding, and (for tldraw) carry commercial watermark licensing.
+- **Natural-language chat editing inside the canvas.** Once direct manipulation takes 3–5 minutes per floor, typing Romanian instructions and waiting for JSON patches (while spending AI credits) is slower and less predictable than dragging rooms or routes directly. AI credits are reserved for photo/sketch → scaffold, where they save real time.
 - **Gating by the ten-employee headcount threshold.** OMAI 163/2007 art. 29 applies by simultaneous occupancy (>30/level, ≥50/room) and accommodation rooms, not employee count; a headcount gate would misclassify both small HoReCa/hotel clients and low-occupancy offices.
 - **Gating public PDF export behind signup or a diagonal watermark.** A watermarked poster cannot be hung on a wall, killing organic sharing in Romanian SSM groups, while forcing signup before export pulls one-off small-business owners (non-ICP) into external-service trials.
 - **Hosting the public editor inside `apps/marketing` as an Astro React island, or spinning up a dedicated subdomain SPA (`instrumente.ssmusor.ro`) on day one.** Adding React + Tailwind v4 to `apps/marketing` complicates a zero-framework static site, and a separate subdomain adds a new Worker/DNS/CI pipeline and breaks same-origin `localStorage` handoff to `app.ssmusor.ro`. Because the editor lives in `packages/evacuation-plan`, moving it to a dedicated subdomain later remains trivial if a multi-tool hub emerges.
@@ -125,5 +125,5 @@ Because the scene is a compact semantic JSON object rather than raw vector paths
    - Workplace editor entry point, art. 29 soft prompt (>30 employees or accommodation CAEN), client/organization auto-fill, synced _Mijloace de apărare_ tray, batch multi-posting-point rotated PDF export, unbranded export, _Documentație SU_ tab & archive inclusion, help articles and `## Actualizări`.
 4. **Phase 3 — Written Anexa nr. 2 companion document:**
    - Conditional built-in document in _Documentație SU_ (`packages/document-engine` template + merge context referencing the client's drawn plans, occupancy, assembly point and named evacuation responsibles).
-5. **Phase 4 — AI features (organization AI credits):**
-   - Vision sketch/floorplan → scene JSON scaffold and natural-language edit patches via Cloudflare AI Gateway and the credits ledger.
+5. **Phase 4 — AI sketch-to-plan scaffold (organization AI credits):**
+   - Vision sketch / floor-plan photo → validated scene JSON scaffold via Cloudflare AI Gateway and the credits ledger.
