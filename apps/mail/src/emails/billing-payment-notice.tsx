@@ -61,7 +61,7 @@ function nextStepParagraph(
 
 export default function BillingPaymentNotice(props: BillingPaymentNoticeProps) {
   const { organizationName, subscriptionUrl } = props;
-  const reason = `Primești acest email pentru că ești adminul organizației ${organizationName} în SSM Ușor sau adresa setată pentru facturi.`;
+  const reason = `Primești acest email pentru că ești adminul organizației ${organizationName} în SSM Ușor sau pentru că această adresă este setată pentru facturi.`;
 
   if (props.kind === 'payment_failed') {
     const amount = formatAmount(props.amountCents, props.currency);
@@ -83,8 +83,9 @@ export default function BillingPaymentNotice(props: BillingPaymentNoticeProps) {
         </Paragraph>
         <Paragraph>{nextStepParagraph(props.nextStep, props.accessUntil)}</Paragraph>
         <Paragraph>
-          Cel mai repede rezolvi din pagina Abonament, cu „Schimbă metoda de plată”: când salvezi un
-          card nou sau Revolut Pay, plata restantă se reîncearcă pe loc.
+          {props.accessUntil
+            ? 'Cel mai repede rezolvi din pagina Abonament, cu „Schimbă metoda de plată”: când salvezi un card nou sau Revolut Pay, plata restantă se reîncearcă pe loc.'
+            : 'Poți actualiza metoda de plată din pagina Abonament, cu „Schimbă metoda de plată”.'}
         </Paragraph>
         <Action href={subscriptionUrl}>Actualizează metoda de plată</Action>
         <FallbackLink href={subscriptionUrl} />
@@ -135,7 +136,7 @@ export default function BillingPaymentNotice(props: BillingPaymentNoticeProps) {
         Poți reveni oricând la acces complet în cele 30 de zile, cu toate datele păstrate: intră în
         pagina Abonament și alege din nou un plan.
       </Paragraph>
-      <Action href={subscriptionUrl}>Alege un plan</Action>
+      <Action href={subscriptionUrl}>Reactivează abonamentul</Action>
       <FallbackLink href={subscriptionUrl} />
     </Layout>
   );

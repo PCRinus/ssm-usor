@@ -186,9 +186,9 @@ async function deliver(
         );
       }
     }
-    if (delivered > 0) return 'sent';
     // Keep the claim if at least one recipient received the email so retries do not duplicate it;
     // release only when nothing was delivered.
+    if (delivered > 0) return 'sent';
     await release(db, claimId).catch(() => {
       console.error(`Billing notice ${notice.kind} for ${notice.organizationId} stays claimed.`);
     });

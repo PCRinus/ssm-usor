@@ -80,6 +80,8 @@ describe('billing payment notice', () => {
       expect(body).toContain('Plata de 39 € (cu TVA)');
       expect(body).toContain('Această plată nu se mai reîncearcă automat.');
       expect(body).not.toContain('14 zile');
+      expect(body).not.toContain('se reîncearcă pe loc');
+      expect(body).toContain('pentru că această adresă este setată pentru facturi.');
     }
   });
 
@@ -116,7 +118,7 @@ describe('billing payment notice', () => {
       expect(body).toContain('25.12.2026');
       expect(body).toContain('timp de 30 de zile (până pe 24.01.2027)');
       expect(body).toContain('datele organizației sunt șterse definitiv');
-      expect(body).toContain('Alege un plan');
+      expect(body).toContain('Reactivează abonamentul');
       expect(body).toContain('https://app.ssmusor.ro/organizatie/abonament');
     }
   });

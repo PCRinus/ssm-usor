@@ -1238,9 +1238,11 @@ webhook's guards and `invoices.retrieve` call with `operator-alerts`, never fail
 response, and awaited by the hourly retry cron), once when Stripe cancels a subscription with
 `cancellation_details.reason === 'payment_failed'`, and once per `(subscription, accessUntilDay)`
 from the daily cron (`scheduledPaymentFailedReminders`) while `status = 'past_due'` and
-`access_until` is within the next three days. Each email is claimed atomically by a
-`customer_notified` row in `subscription_changes` unique on `details.notice_key` and released when
-nothing was delivered or no recipient exists so retries can deliver it.
+`access_until` is within the next three days. Each email is claimed atomically by a `customer_notified` row in `subscription_changes` unique on
+`details.notice_key` and released when nothing was delivered or no recipient exists (a later
+Stripe retry re-attempts a retrying `payment_failed` email and the next daily cron re-attempts a
+reminder; a failed send for a non-retried failure or cancellation after the webhook answered `200`
+stays logged alongside the operator alert and is not automatically replayed).
 
 An hourly cron (`modules/billing/event-retries.ts`, at `:17` in production and `:47` in non-prod)
 picks up up to 25 live rows of `stripe_events` (`processed_at` and `given_up_at` null, at least an

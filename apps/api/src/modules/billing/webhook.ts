@@ -130,21 +130,23 @@ async function paymentFailed(handling: Handling, invoice: Stripe.Invoice) {
       next: nextStep(current),
     };
   });
-  handling.notices.notify(async () => {
-    const current = await openInvoice();
-    if (!current || current.amount_due <= 0) return null;
-    return {
-      kind: 'payment_failed',
-      organizationId,
-      invoiceId: current.id,
-      reason,
-      amountCents: current.amount_due,
-      currency: current.currency,
-      accessUntil,
-      nextStep: nextStep(current) ?? 'none',
-      invoiceEmail,
-    };
-  });
+  if (row.status !== 'canceled') {
+    handling.notices.notify(async () => {
+      const current = await openInvoice();
+      if (!current || current.amount_due <= 0) return null;
+      return {
+        kind: 'payment_failed',
+        organizationId,
+        invoiceId: current.id,
+        reason,
+        amountCents: current.amount_due,
+        currency: current.currency,
+        accessUntil,
+        nextStep: nextStep(current) ?? 'none',
+        invoiceEmail,
+      };
+    });
+  }
 }
 
 async function paymentActionRequired(handling: Handling, invoice: Stripe.Invoice) {

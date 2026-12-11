@@ -243,7 +243,7 @@ Fiecare factură vine și pe email, după ce plata a reușit. Tot atunci apare �
 
 Dacă o plată de reînnoire e refuzată, pagina arată metoda de plată refuzată, iar insigna planului primește un punct. Reîncercăm plata automat în zilele următoare. Ai acces complet încă 14 zile de la prima plată nereușită; data apare pe pagină.
 
-Adminul organizației (și adresa setată la **Email pentru facturi**, dacă e diferită) primește un email când plata nu reușește — o singură dată pe factură, nu la fiecare reîncercare —, un memento cu câteva zile înainte de sfârșitul celor 14 zile de acces complet, și un email dacă abonamentul se anulează după reîncercări.
+Adminul organizației (și adresa setată la **Email pentru facturi**, dacă e diferită) primește un email când plata nu reușește (o singură dată pe factură, nu la fiecare reîncercare), un memento cu câteva zile înainte de sfârșitul celor 14 zile de acces complet și un email dacă abonamentul se anulează după reîncercări.
 
 Cel mai repede rezolvi cu **Schimbă metoda de plată**: când salvezi o metodă de plată nouă, plata restantă se reîncearcă pe loc. Dacă plata nu reușește în cele 14 zile, contul devine doar pentru citire.
 
