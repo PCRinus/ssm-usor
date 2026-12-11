@@ -38,7 +38,7 @@ The vocabulary of SSM Ușor. One product, one vocabulary: code, documentation, i
 
 **Client administrator** (_administratorul clientului_): the participant who runs a client's safety records on the employer's side, the administrator, the HR person or the legal representative, and sees the client's employees, their training states and their sheets, and the client's responsible persons. Not a responsible-person role and not a job position; may be an employee too. ADR 022. Avoid: HR, client user, manager, and administrator on its own, which the legal representative's role also says.
 
-**Workers' representative** (_reprezentantul lucrătorilor_): the responsible-person role of an employee chosen by the workers to speak for them on safety and health. Required from 10 current employees, two from 50. Always an employee, never the client's legal representative. ADR 010. Avoid: employee representative, union representative.
+**Workers' representative** (_reprezentantul lucrătorilor_): the responsible-person role of an employee chosen by the workers to speak for them on safety and health. Required from 10 current employees, two from 50, three from 101 and more above 500 (H.G. 1425/2006 art. 53(2), 60(3)). Always an employee, never the client's legal representative. ADR 010. Avoid: employee representative, union representative.
 
 **Fire-safety coordinator** (_coordonator privind apărarea împotriva incendiilor_): the responsible-person role of the person who organizes fire defence at a client and holds the designations of its organization decision, with the fire-safety technician beside them where the decision says so. ADR 018. Avoid: _responsabil PSI_, which the old norms used, and fire officer.
 

@@ -351,7 +351,7 @@ describe('decision_workers_representative', () => {
     expect(text).toContain('cel puțin trei reprezentanți, în cazul în care');
     expect(text).toContain('va avea între 101 și 500 de lucrători inclusiv;');
     expect(text).toContain(
-      'numărul de reprezentanți stabilit potrivit H.G. 1425/2006 – Art. 60 alin. (3), în cazul în care'
+      'cel puțin numărul de reprezentanți stabilit potrivit H.G. 1425/2006 – Art. 60 alin. (3), în cazul în care'
     );
     expect(text).toContain('va avea peste 500 de lucrători.');
   });

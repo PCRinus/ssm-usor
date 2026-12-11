@@ -182,7 +182,7 @@ Fereastra de generare spune ce înseamnă numărul de lucrători al clientului p
 
 ## De la 50 de lucrători
 
-De la 50 de lucrători, legea cere în plus un lucrător desemnat sau un serviciu intern de prevenire și protecție (H.G. nr. 1425/2006, art. 18) și un comitet de securitate și sănătate în muncă (art. 57). Aplicația nu generează încă documentele lor, așa că fereastra de generare te avertizează când clientul are cel puțin 50 de lucrători în listă. Restul documentației se generează ca la orice client.
+De la 50 de lucrători, legea cere în plus un comitet de securitate și sănătate în muncă (H.G. nr. 1425/2006, art. 57) și pe cineva din firmă pentru activitățile de prevenire și protecție: între 50 și 249 de lucrători, un lucrător desemnat sau un serviciu intern (art. 18), iar serviciul intern este obligatoriu dacă firma are activități din anexa nr. 5 a normelor; de la 250 de lucrători, un serviciu intern (art. 19). Serviciul extern face doar ce aceștia nu pot face. Aplicația nu generează încă documentele lor, așa că fereastra de generare te avertizează când clientul are cel puțin 50 de lucrători în listă. Restul documentației se generează ca la orice client.
 
 ## Clientul arhivat
 
