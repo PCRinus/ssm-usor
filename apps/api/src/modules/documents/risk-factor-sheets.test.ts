@@ -66,6 +66,15 @@ describe('the sheets of document 14', () => {
     expect(sheetsOf(workingAt([])).sheets[1]!.place).toBe('Sediu social');
   });
 
+  it('keep only the current workplaces they describe, for the copies to check', () => {
+    const archivedId = '99999999-0000-4000-8000-000000000000';
+    expect(sheetsOf(workingAt([archivedId])).sheets[1]!.workplaceIds).toEqual([officeId]);
+    expect(sheetsOf(workingAt([workshopId, null])).sheets[1]!.workplaceIds).toEqual([
+      workshopId,
+      officeId,
+    ]);
+  });
+
   it('describe the other workplaces while nothing is done at the registered office', () => {
     const variant = workingAt([]);
     const sheet = sheetsOf({

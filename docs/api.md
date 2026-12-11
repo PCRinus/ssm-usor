@@ -471,8 +471,9 @@ The facts the individual training sheets print
 bodies, all optional: `workplaceId`, `qualification` and `education` (up to 160 characters),
 `authorizations` (up to 500), `commuteRoute` (up to 1000), `commuteMeans` (codes among `on_foot`,
 `bicycle`, `personal_car`, `employer_transport` and `public_transport`, stored once each in that
-order; left out, none), `commuteMeansOther` (up to 120) and `commuteMinutes` (an integer from 1
-to 600). `residenceAddress` (up to 240), where the person lives when it is not the domicile, rides
+order; left out, none), `commuteMeansOther` (up to 120) and `commuteMinutes` (an integer from 0
+to 600, one way; 0 for a worker who does not commute, which the copy of the risk-factor sheet
+prints as „nu”). `residenceAddress` (up to 240), where the person lives when it is not the domicile, rides
 along too, though no sheet prints it. A `workplaceId` that is archived, belongs to another client or is a registered office
 where no activity takes place (ADR 041) answers `400` with an issue on `workplaceId`, as for a
 job position. `POST` without one gives the employee the client's only active workplace where
@@ -698,11 +699,15 @@ registered office's county, locality or street), `client_phone_missing` and
 `client_representative_missing` (the legal representative's name or role); of the employee,
 `employee_terminated`, `risk_sheet_post_not_issued` (their post has no sheet in the issued
 document), `employee_workplace_archived` (no sheet describes an archived workplace),
-`risk_sheet_workplace_not_issued` (that sheet does not describe the workplace they moved to) and
-`employee_cnp_missing`. `requestReasons` holds `client_caen_missing` apart: only the exam request
+`risk_sheet_workplace_not_issued` (that sheet does not describe the workplace they moved to; an
+employee without a workplace counts where document 14 counts them, at the registered office, or at
+the other workplaces while nothing is done at the office), `employee_cnp_missing` and
+`employee_commute_missing` (nobody has said whether they commute; `commuteMinutes` 0 says they do
+not, and the copy prints „nu”). `requestReasons` holds `client_caen_missing` apart: only the exam request
 prints the client's CAEN code, so a download refuses it only when it adds the request, and a
-periodic copy without one is drawn up. A missing commute, qualification or birth date is no
-reason: each prints as a line to fill in by hand.
+periodic copy without one is drawn up. A missing qualification or birth date is no reason: each
+prints as a line to fill in by hand. A post with ionizing radiation prints the rubrics of the
+special part blank, filled in by hand from the worker's dosimetry record before signing.
 `GET …/risk-factor-sheet-copies` answers for every current employee, with the ones left out under
 `leftOut`; its `/pdf` answers `409 no_risk_sheet_copies` when that is everyone.
 

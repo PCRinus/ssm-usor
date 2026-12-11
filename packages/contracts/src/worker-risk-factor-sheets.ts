@@ -61,6 +61,8 @@ export const riskSheetCopyRequestReasons = ['client_caen_missing'] as const;
  *   moved since.
  * - `employee_workplace_archived`: the worker's workplace is archived, so no sheet describes it; the
  *   worker is moved to a current one first.
+ * - `employee_commute_missing`: nobody has said whether the worker commutes; art. 8 (5) wants the
+ *   rubric answered, and a blank would read as „nu”.
  */
 export const riskSheetCopyWorkerReasons = [
   'employee_terminated',
@@ -68,6 +70,7 @@ export const riskSheetCopyWorkerReasons = [
   'employee_workplace_archived',
   'risk_sheet_workplace_not_issued',
   'employee_cnp_missing',
+  'employee_commute_missing',
 ] as const;
 
 export const riskSheetCopyReasons = [

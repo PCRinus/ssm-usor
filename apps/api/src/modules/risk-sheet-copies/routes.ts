@@ -26,7 +26,7 @@ const refusedReasons =
   "the client is archived (`client_archived`), has no issued document 14 (`risk_sheets_not_issued`) or one issued on an earlier form of the sheet, to be regenerated and issued (`risk_sheets_form_changed`), or lacks what the copy prints of it: the registered office with its county, locality and street (`client_address_missing`), the contact phone (`client_phone_missing`) or the legal representative's name and role (`client_representative_missing`); or the download adds the exam request and the client has no CAEN code (`client_caen_missing`)";
 
 const employeeRefused = {
-  description: `There is no copy, \`reason\` being the first that stands: ${refusedReasons}; the employee has left (\`employee_terminated\`), holds a post the issued document has no sheet of (\`risk_sheet_post_not_issued\`), works at an archived workplace (\`employee_workplace_archived\`) or at one the sheet of their post does not describe (\`risk_sheet_workplace_not_issued\`), or has no CNP (\`employee_cnp_missing\`)`,
+  description: `There is no copy, \`reason\` being the first that stands: ${refusedReasons}; the employee has left (\`employee_terminated\`), holds a post the issued document has no sheet of (\`risk_sheet_post_not_issued\`), works at an archived workplace (\`employee_workplace_archived\`) or at one the sheet of their post does not describe, the registered office for an employee without a workplace (\`risk_sheet_workplace_not_issued\`), has no CNP (\`employee_cnp_missing\`), or nobody has said whether they commute (\`employee_commute_missing\`, 0 minutes being no commute)`,
   content: errorContent,
 };
 
@@ -41,7 +41,7 @@ const pdfContent = {
 };
 
 const copyDescription =
-  "The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.";
+  "The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A qualification or birth date the employee does not have prints as a line to fill in by hand; a commute of 0 minutes prints as „nu”. When the post has ionizing radiation, the special part prints its rubrics blank, to be filled in by hand from the dosimetry record. Nothing is stored.";
 
 export const getEmployeeRiskSheetCopyRoute = createRoute({
   method: 'get',

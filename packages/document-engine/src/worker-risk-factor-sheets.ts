@@ -21,8 +21,11 @@ export type RiskSheetWorker = {
   birthDate: string | null;
   qualification: string | null;
   contractTitle: string;
-  /** One way: the employee's form and training sheet print it beside the route from home to work. */
-  commuteMinutes: number | null;
+  /**
+   * One way: the employee's form and training sheet print it beside the route from home to work.
+   * 0 for a worker who does not commute; a copy is never drawn up while it is not known.
+   */
+  commuteMinutes: number;
   /** "Punct de lucru „Atelier”"; null for a worker without a workplace. */
   workplace: string | null;
   /** Their post's, as the issued document 14 printed it. */
@@ -77,10 +80,9 @@ function duration(minutes: number) {
   ].join(' și ');
 }
 
-// Never "nu" from a blank: nobody has said that the worker does not commute.
-const commuteLine = (minutes: number | null) =>
-  minutes === null
-    ? `${boxed('da', false)}, câte ore/zi? ${toFillIn}; ${boxed('nu', false)}`
+const commuteLine = (minutes: number) =>
+  minutes === 0
+    ? `${boxed('da', false)}, câte ore/zi? —; ${boxed('nu', true)}`
     : `${boxed('da', true)}, câte ore/zi? ${duration(2 * minutes)} (${duration(minutes)} la dus și tot atât la întors); ${boxed('nu', false)}`;
 
 // The boxes' rows on the model.

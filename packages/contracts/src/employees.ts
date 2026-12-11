@@ -99,7 +99,8 @@ export const createEmployeeRequestSchema = z
     // Left out, none; repeated codes count once.
     commuteMeans: z.array(commuteMeanSchema).max(20).nullish(),
     commuteMeansOther: optionalText(1, commuteMeansOtherMaxLength),
-    commuteMinutes: z.number().int().min(minutesRange.min).max(minutesRange.max).nullish(),
+    // 0: the worker does not commute; null: not known yet.
+    commuteMinutes: z.number().int().min(0).max(minutesRange.max).nullish(),
     workerFacts: workerFactsPatchSchema.optional(),
   })
   .superRefine((body, ctx) => {

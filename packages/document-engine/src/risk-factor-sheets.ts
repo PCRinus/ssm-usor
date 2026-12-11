@@ -53,7 +53,7 @@ export type RiskFactorSheetFacts = {
   answers: RiskSheetAnswers;
   /** Where the post's workers work, one or more. */
   workplaces: readonly RiskFactorSheetWorkplace[];
-  /** The workplaces the sheet speaks for, with those another one stands in for. */
+  /** The current workplaces the sheet describes: a worker's copy needs theirs among them. */
   workplaceIds: string[];
   /** The post's individual protective equipment, as document 6 lists it. */
   equipment: readonly string[];

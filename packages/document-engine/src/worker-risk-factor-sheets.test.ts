@@ -61,6 +61,16 @@ describe("a worker's copy", () => {
     }
   });
 
+  it('prints the rubrics of the special part of ionizing radiation, blank, when the post has it', () => {
+    const [ionizing] = workerRiskFactorSheetSamples().filter(({ label }) => label === 'ionizing');
+    const text = rendered(ionizing!.data);
+    expect(text).toContain(
+      'PARTE SPECIALĂ PENTRU EXPUNEREA PROFESIONALĂ LA RADIAȚII IONIZANTE: se completează de mână'
+    );
+    expect(text).toContain('Doză totală: ____________');
+    expect(rendered(copiesOf(null, ana))).not.toContain('Doză totală');
+  });
+
   it("says what its post's sheet in document 14 says, but for the worker's own lines", () => {
     const data = copiesOf(null, { ...ana, sheet: officeSheets.sheets[0]! });
     const issued = rendered(
@@ -85,13 +95,10 @@ describe("a worker's copy", () => {
     [25, 'da ☒, câte ore/zi? 50 de minute (25 de minute la dus și tot atât la întors); nu ☐'],
     [60, 'da ☒, câte ore/zi? 2 ore (1 oră la dus și tot atât la întors); nu ☐'],
     [35, 'da ☒, câte ore/zi? 1 oră și 10 minute (35 de minute la dus și tot atât la întors); nu ☐'],
-    [null, 'da ☐, câte ore/zi? ____________________; nu ☐'],
-  ])(
-    'counts a commute of %s minutes both ways, and never reads a blank as none',
-    (minutes, line) => {
-      expect(plain(copy(null, { ...ana, commuteMinutes: minutes }).commute)).toBe(line);
-    }
-  );
+    [0, 'da ☐, câte ore/zi? —; nu ☒'],
+  ])('counts a commute of %s minutes both ways, and 0 as none', (minutes, line) => {
+    expect(plain(copy(null, { ...ana, commuteMinutes: minutes }).commute)).toBe(line);
+  });
 
   it('is on the current form only with an answer for every field, those of the rows too', () => {
     const sheet = officeSheets.sheets[0]!;

@@ -94,14 +94,22 @@ export const riskSheetsFacts = (
   ),
 });
 
-// A worker without a workplace, or a post without workers, counts at the registered office. A
-// client whose office has no activity has nothing to describe there, so its other workplaces
-// stand in.
-function workplacesOfPosition({ workplaces, riskSheets }: RiskSheetsInput, positionId: string) {
+/**
+ * Where a worker without a workplace, or a post without workers, counts: the registered office. A
+ * client whose office has no activity has nothing to describe there, so its other workplaces
+ * stand in. The current workplaces only.
+ */
+export function unassignedWorkplaces<
+  Workplace extends { registeredOffice: boolean; officeHasActivity: boolean },
+>(workplaces: readonly Workplace[]): Workplace[] {
   const office = workplaces.find(
     (workplace) => workplace.registeredOffice && workplace.officeHasActivity
   );
-  const unassigned = office ? [office] : workplaces.filter((each) => !each.registeredOffice);
+  return office ? [office] : workplaces.filter((each) => !each.registeredOffice);
+}
+
+function workplacesOfPosition({ workplaces, riskSheets }: RiskSheetsInput, positionId: string) {
+  const unassigned = unassignedWorkplaces(workplaces);
   const named = riskSheets.workplacesOf[positionId] ?? [];
   const used = new Set(
     (named.length > 0 ? named : [null]).flatMap((id) => {
@@ -182,7 +190,6 @@ export function riskFactorSheets(
     },
     sheets: input.jobPositions.map((position) => {
       const workplaces = workplacesOfPosition(input, position.id);
-      const named = input.riskSheets.workplacesOf[position.id] ?? [];
       return buildRiskFactorSheet({
         position,
         answers: input.riskSheets.answers[position.id]!,
@@ -191,12 +198,7 @@ export function riskFactorSheets(
           mobile: isMobile(workplace),
           answers: answersOf(input, workplace),
         })),
-        workplaceIds: [
-          ...new Set([
-            ...workplaces.map((workplace) => workplace.id),
-            ...named.filter((id) => id !== null),
-          ]),
-        ],
+        workplaceIds: workplaces.map((workplace) => workplace.id),
         equipment: position.equipment.map((entry) => entry.item),
       });
     }),

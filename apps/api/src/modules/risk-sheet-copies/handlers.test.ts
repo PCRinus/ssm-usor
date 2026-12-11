@@ -18,6 +18,7 @@ import {
   testEnv,
   type UpstreamRoutes,
 } from '../../test/upstream';
+import { officeId, workshopId } from '../documents/context.fixture';
 import context from '../documents/context.snapshot.json';
 
 const clientId = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
@@ -74,6 +75,15 @@ const workplace = (id: string) => ({
   archived_at: null,
 });
 const elsewhere = workplace('99999999-2a6b-4c3d-8e7f-000000000000');
+const workplaceRows = [
+  {
+    id: workshopId,
+    name: 'Atelier Ghiroda',
+    is_registered_office: false,
+    office_has_activity: true,
+  },
+  { id: officeId, name: 'Sediu social', is_registered_office: true, office_has_activity: true },
+];
 const newPost = { id: '99999999-2a6b-4c3d-8e7f-1a2b3c4d5e6f', name: 'Sudor' };
 const issuedDocument = {
   document_revisions: [
@@ -86,6 +96,7 @@ const templatePath = 'document-templates/built-in/worker_risk_factor_sheet/v1.do
 function upstream(overrides: UpstreamRoutes = {}): UpstreamRoutes {
   return {
     '/rest/v1/clients': () => [clientRow],
+    '/rest/v1/client_workplaces': () => workplaceRows,
     '/rest/v1/client_documents': () => [issuedDocument],
     '/rest/v1/employees': () => [employeeRow],
     '/rest/v1/document_templates': () => [
@@ -184,6 +195,26 @@ describe('GET …/risk-factor-sheet', () => {
     expect((await at(workplace(sheet!.workplaceIds[0]!))).reasons).toEqual([]);
   });
 
+  it('counts a worker without a workplace where document 14 does', async () => {
+    expect((await copyOf()).reasons).toEqual([]);
+    expect(sheet!.workplaceIds).toEqual([officeId]);
+    const idleOffice = workplaceRows.map((row) => ({ ...row, office_has_activity: false }));
+    const copy = await copyOf({ '/rest/v1/client_workplaces': () => idleOffice });
+    expect(copy.reasons).toEqual(['risk_sheet_workplace_not_issued']);
+    const [workplaces] = callsTo('/rest/v1/client_workplaces');
+    expect(Object.fromEntries(workplaces!.url.searchParams)).toMatchObject({
+      client_id: `eq.${clientId}`,
+      archived_at: 'is.null',
+    });
+  });
+
+  it('waits until someone says whether the worker commutes', async () => {
+    const at = (commute_minutes: number | null) =>
+      copyOf({ '/rest/v1/employees': () => [{ ...employeeRow, commute_minutes }] });
+    expect((await at(null)).reasons).toEqual(['employee_commute_missing']);
+    expect((await at(0)).reasons).toEqual([]);
+  });
+
   it('waits for the worker to move from an archived workplace, which no sheet describes', async () => {
     const archived = { ...workplace(sheet!.workplaceIds[0]!), archived_at: '2026-12-01T10:00:00Z' };
     const copy = await copyOf({
@@ -268,6 +299,18 @@ describe('GET …/risk-factor-sheet/word and /pdf', () => {
     expect(text).toContain('Cod CAEN și domeniu de activitate: 2562');
     expect(text).toContain('ANGAJARE ☒');
     expect(text).toContain('în funcția: Operator la mașini-unelte');
+  });
+
+  it("ticks „nu” for a worker who does not commute, and names a worker's place without one", async () => {
+    const welder = {
+      ...employeeRow,
+      commute_minutes: 0,
+      job_positions: { id: otherSheet!.positionId, name: otherSheet!.post },
+    };
+    mockUpstream(upstream({ '/rest/v1/employees': () => [welder] }));
+    const text = plain(await (await apiRequest(`${copyPath}/word?exam=hiring`, {})).arrayBuffer());
+    expect(text).toContain('NAVETĂ: da ☐, câte ore/zi? —; nu ☒');
+    expect(text).toContain('la locul de muncă: Sediu social');
   });
 
   it('names the employer as it is today, not as document 14 printed it', async () => {

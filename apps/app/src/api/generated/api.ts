@@ -2273,7 +2273,7 @@ export interface CreateEmployeeRequest {
    */
   commuteMeansOther?: string | null;
   /**
-   * @minimum 1
+   * @minimum 0
    * @maximum 600
    * @nullable
    */
@@ -2428,7 +2428,7 @@ export interface UpdateEmployeeRequest {
    */
   commuteMeansOther?: string | null;
   /**
-   * @minimum 1
+   * @minimum 0
    * @maximum 600
    * @nullable
    */
@@ -7685,6 +7685,7 @@ export const EmployeeRiskSheetCopyResponseReasonsItem = {
   employee_workplace_archived: 'employee_workplace_archived',
   risk_sheet_workplace_not_issued: 'risk_sheet_workplace_not_issued',
   employee_cnp_missing: 'employee_cnp_missing',
+  employee_commute_missing: 'employee_commute_missing',
 } as const;
 
 export type EmployeeRiskSheetCopyResponseRequestReasonsItem =
@@ -7741,6 +7742,7 @@ export const ClientRiskSheetCopiesResponseLeftOutItemReasonsItem = {
   employee_workplace_archived: 'employee_workplace_archived',
   risk_sheet_workplace_not_issued: 'risk_sheet_workplace_not_issued',
   employee_cnp_missing: 'employee_cnp_missing',
+  employee_commute_missing: 'employee_commute_missing',
 } as const;
 
 export type ClientRiskSheetCopiesResponseLeftOutItem = {
@@ -36119,7 +36121,7 @@ export const getGetEmployeeRiskSheetCopyPdfUrl = (
 };
 
 /**
- * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A qualification or birth date the employee does not have prints as a line to fill in by hand; a commute of 0 minutes prints as „nu”. When the post has ionizing radiation, the special part prints its rubrics blank, to be filled in by hand from the dosimetry record. Nothing is stored.
  * @summary Download an employee's copy of their post's risk-factor sheet as a PDF
  */
 export const getEmployeeRiskSheetCopyPdf = async (
@@ -36188,7 +36190,7 @@ export type GetEmployeeRiskSheetCopyPdfQueryResult = NonNullable<
 export type GetEmployeeRiskSheetCopyPdfQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A qualification or birth date the employee does not have prints as a line to fill in by hand; a commute of 0 minutes prints as „nu”. When the post has ionizing radiation, the special part prints its rubrics blank, to be filled in by hand from the dosimetry record. Nothing is stored.
  * @summary Download an employee's copy of their post's risk-factor sheet as a PDF
  */
 export function useGetEmployeeRiskSheetCopyPdf<
@@ -36215,7 +36217,7 @@ export function useGetEmployeeRiskSheetCopyPdf<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A qualification or birth date the employee does not have prints as a line to fill in by hand; a commute of 0 minutes prints as „nu”. When the post has ionizing radiation, the special part prints its rubrics blank, to be filled in by hand from the dosimetry record. Nothing is stored.
  * @summary Download an employee's copy of their post's risk-factor sheet as a PDF
  */
 export function useGetEmployeeRiskSheetCopyPdf<
@@ -36242,7 +36244,7 @@ export function useGetEmployeeRiskSheetCopyPdf<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A qualification or birth date the employee does not have prints as a line to fill in by hand; a commute of 0 minutes prints as „nu”. When the post has ionizing radiation, the special part prints its rubrics blank, to be filled in by hand from the dosimetry record. Nothing is stored.
  * @summary Download an employee's copy of their post's risk-factor sheet as a PDF
  */
 export function useGetEmployeeRiskSheetCopyPdf<
@@ -36261,7 +36263,7 @@ export function useGetEmployeeRiskSheetCopyPdf<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A qualification or birth date the employee does not have prints as a line to fill in by hand; a commute of 0 minutes prints as „nu”. When the post has ionizing radiation, the special part prints its rubrics blank, to be filled in by hand from the dosimetry record. Nothing is stored.
  * @summary Download an employee's copy of their post's risk-factor sheet as a PDF
  */
 export function useGetEmployeeRiskSheetCopyPdf<
@@ -36314,7 +36316,7 @@ export const getGetEmployeeRiskSheetCopyWordUrl = (
 };
 
 /**
- * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A qualification or birth date the employee does not have prints as a line to fill in by hand; a commute of 0 minutes prints as „nu”. When the post has ionizing radiation, the special part prints its rubrics blank, to be filled in by hand from the dosimetry record. Nothing is stored.
  * @summary Download an employee's copy of their post's risk-factor sheet as a Word file
  */
 export const getEmployeeRiskSheetCopyWord = async (
@@ -36383,7 +36385,7 @@ export type GetEmployeeRiskSheetCopyWordQueryResult = NonNullable<
 export type GetEmployeeRiskSheetCopyWordQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A qualification or birth date the employee does not have prints as a line to fill in by hand; a commute of 0 minutes prints as „nu”. When the post has ionizing radiation, the special part prints its rubrics blank, to be filled in by hand from the dosimetry record. Nothing is stored.
  * @summary Download an employee's copy of their post's risk-factor sheet as a Word file
  */
 export function useGetEmployeeRiskSheetCopyWord<
@@ -36410,7 +36412,7 @@ export function useGetEmployeeRiskSheetCopyWord<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A qualification or birth date the employee does not have prints as a line to fill in by hand; a commute of 0 minutes prints as „nu”. When the post has ionizing radiation, the special part prints its rubrics blank, to be filled in by hand from the dosimetry record. Nothing is stored.
  * @summary Download an employee's copy of their post's risk-factor sheet as a Word file
  */
 export function useGetEmployeeRiskSheetCopyWord<
@@ -36437,7 +36439,7 @@ export function useGetEmployeeRiskSheetCopyWord<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A qualification or birth date the employee does not have prints as a line to fill in by hand; a commute of 0 minutes prints as „nu”. When the post has ionizing radiation, the special part prints its rubrics blank, to be filled in by hand from the dosimetry record. Nothing is stored.
  * @summary Download an employee's copy of their post's risk-factor sheet as a Word file
  */
 export function useGetEmployeeRiskSheetCopyWord<
@@ -36456,7 +36458,7 @@ export function useGetEmployeeRiskSheetCopyWord<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A commute, qualification or birth date the employee does not have prints as a line to fill in by hand. Nothing is stored.
+ * The sheet the occupational-medicine clinic examines by (H.G. 355/2007 annex 3, ADR 048): the one of the employee's post in the latest issued document 14, as that revision's snapshot keeps it, with their name, CNP and commute; then the exam request (annex 2) for `exam`, always for `hiring` and `workplace_change` and with `withRequest` for the others. A qualification or birth date the employee does not have prints as a line to fill in by hand; a commute of 0 minutes prints as „nu”. When the post has ionizing radiation, the special part prints its rubrics blank, to be filled in by hand from the dosimetry record. Nothing is stored.
  * @summary Download an employee's copy of their post's risk-factor sheet as a Word file
  */
 export function useGetEmployeeRiskSheetCopyWord<

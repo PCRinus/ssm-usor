@@ -1,13 +1,31 @@
 import type { MedicalExam } from '@ssm-usor/contracts';
 
+import { buildRiskFactorSheet } from '../src/risk-factor-sheets';
 import {
   buildRiskSheetCopies,
   type RiskSheetCopiesFacts,
   type RiskSheetWorker,
 } from '../src/worker-risk-factor-sheets';
-import { constructionSheets, severalSheets } from './risk-factor-sheet-samples';
+import {
+  constructionSheets,
+  office as officeWorkplace,
+  officeAnswers,
+  severalSheets,
+} from './risk-factor-sheet-samples';
 
 const [office, , driver] = severalSheets.sheets;
+
+const radiologySheet = buildRiskFactorSheet({
+  position: {
+    id: '00000000-0000-4000-8000-000000000041',
+    name: 'Asistent medical radiologie',
+    workZone: 'Cabinetul de radiologie',
+  },
+  answers: { ...officeAnswers, ionizingRadiation: true },
+  workplaces: [officeWorkplace],
+  workplaceIds: [],
+  equipment: ['Șorț de protecție cu plumb', 'Dozimetru individual'],
+});
 
 export const issued: RiskSheetCopiesFacts['issued'] = {
   branding: true,
@@ -43,7 +61,7 @@ export const longNamed: RiskSheetWorker = {
   birthDate: null,
   qualification: null,
   contractTitle: 'Conducător auto transport rutier de mărfuri periculoase și agabaritice',
-  commuteMinutes: null,
+  commuteMinutes: 0,
   sheet: {
     ...driver!,
     post: 'Conducător auto transport rutier de mărfuri periculoase și agabaritice, cu atribuții de încărcare și descărcare',
@@ -62,7 +80,8 @@ export function workerRiskFactorSheetSamples() {
   return [
     { label: 'hiring', data: copiesOf('hiring', ana) },
     { label: 'periodic', data: copiesOf(null, { ...ana, sheet: constructionSheets.sheets[0]! }) },
-    { label: 'no-commute', data: copiesOf(null, { ...ana, commuteMinutes: null }) },
+    { label: 'no-commute', data: copiesOf(null, { ...ana, commuteMinutes: 0 }) },
+    { label: 'ionizing', data: copiesOf('hiring', { ...ana, sheet: radiologySheet }) },
     { label: 'long', data: copiesOf('workplace_change', longNamed) },
     { label: 'batch', data: copiesOf('periodic', ana, longNamed) },
   ];

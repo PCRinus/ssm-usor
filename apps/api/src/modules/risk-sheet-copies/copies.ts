@@ -18,7 +18,11 @@ import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 import { clientNotFound } from '../clients/lookup';
 import { workplaceLabel } from '../documents/risk-assessment';
-import { clientHeaderGaps, riskFactorSheetsTypeKey } from '../documents/risk-factor-sheets';
+import {
+  clientHeaderGaps,
+  riskFactorSheetsTypeKey,
+  unassignedWorkplaces,
+} from '../documents/risk-factor-sheets';
 
 /** The names document 14's template prints, which its revision's snapshot therefore keeps. */
 type IssuedSnapshot = RiskSheetCopiesFacts['issued'] & {
@@ -42,13 +46,29 @@ export type IssuedSheets = {
     | 'caen_code'
   >;
   archived: boolean;
+  /** The current ones, for a worker without a workplace. */
+  workplaces: Place[];
   /** Null while no document 14 is issued. */
   issued: { issueDate: string; snapshot: IssuedSnapshot } | null;
 };
 
+type Place = {
+  id: string;
+  name: string;
+  registeredOffice: boolean;
+  officeHasActivity: boolean;
+};
+
 export async function loadIssuedSheets(db: DataClient, clientId: string): Promise<IssuedSheets> {
-  const [client, document] = await Promise.all([
+  const [client, workplaces, document] = await Promise.all([
     db.from('clients').select(`${clientColumns}, archived_at`).eq('id', clientId).maybeSingle(),
+    db
+      .from('client_workplaces')
+      .select('id, name, is_registered_office, office_has_activity')
+      .eq('client_id', clientId)
+      .is('archived_at', null)
+      .order('name')
+      .order('id'),
     db
       .from('client_documents')
       .select('document_revisions(data_snapshot, document_generations(issue_date))')
@@ -66,6 +86,8 @@ export async function loadIssuedSheets(db: DataClient, clientId: string): Promis
       .maybeSingle(),
   ]);
   if (client.error) throw fromDatabaseError(client.error, 'find client of risk-factor sheets');
+  if (workplaces.error)
+    throw fromDatabaseError(workplaces.error, 'workplaces of risk-factor sheets');
   if (document.error) throw fromDatabaseError(document.error, 'issued risk-factor sheets');
   if (!client.data) throw clientNotFound();
   const revision = document.data?.document_revisions[0];
@@ -73,6 +95,12 @@ export async function loadIssuedSheets(db: DataClient, clientId: string): Promis
   return {
     client: today,
     archived: archived_at !== null,
+    workplaces: workplaces.data.map((row) => ({
+      id: row.id,
+      name: row.name,
+      registeredOffice: row.is_registered_office,
+      officeHasActivity: row.office_has_activity,
+    })),
     issued: revision
       ? {
           issueDate: revision.document_generations.issue_date,
@@ -170,21 +198,41 @@ export function clientReasons(sheets: IssuedSheets): RiskSheetCopyClientReason[]
 export const requestReasons = ({ client }: IssuedSheets): RiskSheetCopyRequestReason[] =>
   filled(client.caen_code) ? [] : ['client_caen_missing'];
 
+// As document 14 counts them: a worker without a workplace works where the unassigned do.
+function placesOf(
+  sheets: IssuedSheets,
+  worker: WorkerRow
+): Pick<Place, 'id' | 'name' | 'registeredOffice'>[] {
+  const own = worker.client_workplaces;
+  return own
+    ? [{ id: own.id, name: own.name, registeredOffice: own.is_registered_office }]
+    : unassignedWorkplaces(sheets.workplaces);
+}
+
 export function workerReasons(
   sheets: IssuedSheets,
   worker: WorkerRow
 ): RiskSheetCopyWorkerReason[] {
   const sheet = sheetOf(sheets, worker);
-  const workplace = worker.client_workplaces;
+  const archived = Boolean(worker.client_workplaces?.archived_at);
+  const places = placesOf(sheets, worker);
   return [
     ...(worker.status === 'terminated' ? (['employee_terminated'] as const) : []),
     ...(sheets.issued && !sheet ? (['risk_sheet_post_not_issued'] as const) : []),
-    ...(workplace?.archived_at ? (['employee_workplace_archived'] as const) : []),
-    ...(sheet && workplace && !workplace.archived_at && !sheet.workplaceIds.includes(workplace.id)
+    ...(archived ? (['employee_workplace_archived'] as const) : []),
+    ...(sheet &&
+    !archived &&
+    (places.length === 0 || places.some((place) => !sheet.workplaceIds.includes(place.id)))
       ? (['risk_sheet_workplace_not_issued'] as const)
       : []),
     ...(worker.cnp ? [] : (['employee_cnp_missing'] as const)),
+    ...(worker.commute_minutes === null ? (['employee_commute_missing'] as const) : []),
   ];
+}
+
+function workplaceOf(sheets: IssuedSheets, worker: WorkerRow) {
+  const places = placesOf(sheets, worker);
+  return places.length === 1 ? workplaceLabel(places[0]!) : null;
 }
 
 /** For workers that neither `clientReasons` nor `workerReasons` keeps out. */
@@ -214,13 +262,8 @@ export function copiesData(
       birthDate: worker.birth_date,
       qualification: worker.qualification,
       contractTitle: worker.job_title,
-      commuteMinutes: worker.commute_minutes,
-      workplace:
-        worker.client_workplaces &&
-        workplaceLabel({
-          name: worker.client_workplaces.name,
-          registeredOffice: worker.client_workplaces.is_registered_office,
-        }),
+      commuteMinutes: worker.commute_minutes!,
+      workplace: workplaceOf(sheets, worker),
       sheet: sheetOf(sheets, worker)!,
     })),
   });

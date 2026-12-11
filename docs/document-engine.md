@@ -1091,9 +1091,9 @@ on the next page. `buildRiskSheetCopies` in `src/worker-risk-factor-sheets.ts` (
 the workers' own data. The employer's name, address, phone and representative are the client's of
 today, since that person signs the copy; the API refuses the copy while any of them is missing,
 and the one with the exam request while the CAEN code is, so every rubric printed is filled in.
-`request` carries that code, which only the request prints. Two rules it keeps: what the app does
-not know of the worker prints as a line to fill in by hand, and a commute with no minutes leaves
-both "da" and "nu" unticked. `onCurrentForm` refuses a
+`request` carries that code, which only the request prints. What the app does not know of the
+worker prints as a line to fill in by hand; the commute is never unknown, since the API refuses
+the copy until it is given, and 0 minutes ticks "nu". `onCurrentForm` refuses a
 snapshot taken on an earlier form of the sheet, which would print blanks where the template has
 gained a field. The basis line under each form names its articles with their act, one by one, since
 the legislation index reads them from the template.
