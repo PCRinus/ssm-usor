@@ -14,6 +14,7 @@ const reactFiles = [
   'apps/admin/src/**/*.{js,jsx,ts,tsx}',
   'packages/ui/**/*.{js,jsx,ts,tsx}',
   'packages/spa-runtime/**/*.{js,jsx,ts,tsx}',
+  'packages/evacuation-plan/**/*.{js,jsx,ts,tsx}',
 ];
 
 const orderedImports = {
