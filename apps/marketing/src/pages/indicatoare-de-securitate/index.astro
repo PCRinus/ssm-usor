@@ -1,0 +1,1501 @@
+---
+import {
+  CATEGORY_BY_ID,
+  SAFETY_CATEGORIES,
+  SAFETY_SIGNS,
+  SIGN_PRESETS,
+} from '../../components/safety-signs/catalogue';
+import {
+  escapeRouteCallout,
+  safetySignsBottomCta,
+  safetySignsFaq,
+  safetySignsHero,
+  safetySignsLegal,
+  safetySignsPage,
+  safetySignsPath,
+} from '../../components/safety-signs/copy';
+import {
+  buildSheetDoc,
+  renderPictogramThumbSvg,
+  renderSheetSvg,
+  SHEET_LAYOUTS,
+  type SignConfig,
+} from '../../components/safety-signs/layout';
+import FaqAnswer from '../../components/site/FaqAnswer.astro';
+import { jsonForScript, safetySignsStructuredData } from '../../components/site/structuredData';
+import FluxLayout from '../../layouts/FluxLayout.astro';
+
+const initialPreset = SIGN_PRESETS[0];
+const initialConfig: SignConfig = {
+  code: initialPreset.code,
+  layout: initialPreset.layout,
+  showTextPanel: initialPreset.showTextPanel,
+  bilingual: initialPreset.bilingual,
+  headlineRo: initialPreset.headlineRo,
+  headlineEn: initialPreset.headlineEn,
+  detailRo: initialPreset.detailRo,
+};
+const initialDoc = buildSheetDoc(initialConfig);
+const initialSheetSvg = renderSheetSvg(initialDoc);
+const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Astro.url));
+---
+
+<FluxLayout
+  title={safetySignsPage.seoTitle}
+  description={safetySignsPage.seoDescription}
+  current={safetySignsPath}
+>
+  <script slot="head" type="application/ld+json" set:html={structuredData} />
+  <div class="ss" data-safety-signs>
+    <section class="hero-band" id="inceput">
+      <div class="wrap hero">
+        <p class="eyebrow">{safetySignsHero.eyebrow}</p>
+        <h1>{safetySignsHero.h1}</h1>
+        <p class="lede">{safetySignsHero.lede}</p>
+        <ul class="facts" aria-label="Caracteristici principale">
+          {safetySignsHero.facts.map((fact) => (
+            <li>
+              <span class="dot" aria-hidden="true"></span>
+              <span>{fact}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="wrap presets-bar" role="region" aria-label="Exemple frecvente">
+        <span class="presets-label">Exemple frecvente:</span>
+        <div class="presets-list">
+          {SIGN_PRESETS.map((preset, index) => (
+            <button
+              type="button"
+              class="preset-btn"
+              data-preset-id={preset.id}
+              aria-pressed={index === 0 ? 'true' : 'false'}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="wrap workbench">
+        <div class="controls">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>1. Alege indicatorul</h2>
+              <span class="count-meta" data-sign-count>
+                {SAFETY_SIGNS.length} indicatoare
+              </span>
+            </div>
+
+            <div class="search-row">
+              <label for="sign-search" class="sr-only">
+                Caută indicator după nume sau cod ISO 7010
+              </label>
+              <input
+                id="sign-search"
+                type="search"
+                class="field-input"
+                placeholder="Caută după nume sau cod (ex: W012, cască, fumat, stingător)…"
+                autocomplete="off"
+                data-search-input
+              />
+            </div>
+
+            <div class="cat-tabs" role="tablist" aria-label="Categorii de indicatoare">
+              <button
+                type="button"
+                role="tab"
+                class="cat-tab"
+                data-category="ALL"
+                aria-selected="true"
+              >
+                Toate ({SAFETY_SIGNS.length})
+              </button>
+              {SAFETY_CATEGORIES.map((cat) => (
+                <button
+                  type="button"
+                  role="tab"
+                  class="cat-tab"
+                  data-category={cat.id}
+                  aria-selected="false"
+                >
+                  <span class="cat-dot" style={`background:${cat.color}`} aria-hidden="true"></span>
+                  <span>{cat.shortLabel}</span>
+                </button>
+              ))}
+            </div>
+
+            <div class="cat-note" data-category-note hidden></div>
+
+            <div class="signs-grid" role="listbox" aria-label="Catalog indicatoare" data-signs-grid>
+              {SAFETY_SIGNS.map((sign) => {
+                const cat = CATEGORY_BY_ID[sign.category];
+                const isSelected = sign.code === initialConfig.code;
+                return (
+                  <button
+                    type="button"
+                    role="option"
+                    class:list={['sign-tile', { selected: isSelected }]}
+                    data-sign-code={sign.code}
+                    data-sign-cat={sign.category}
+                    aria-selected={isSelected ? 'true' : 'false'}
+                    title={`${sign.code} — ${sign.titleRo} (${sign.titleEn})`}
+                  >
+                    <span class="sign-thumb" set:html={renderPictogramThumbSvg(sign.code)} />
+                    <span class="sign-meta">
+                      <span class="sign-code">
+                        <span
+                          class="code-dot"
+                          style={`background:${cat.color}`}
+                          aria-hidden="true"
+                        />
+                        {sign.code}
+                      </span>
+                      <span class="sign-name">{sign.titleRo}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <p class="empty-results" data-empty-results hidden>
+              Niciun indicator nu se potrivește căutării. Încearcă alt cuvânt sau resetează
+              categoria.
+            </p>
+
+            <div class="sign-legal-note" data-sign-legal-note hidden></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>2. Panou suplimentar</h2>
+              <span class="annex-tag">H.G. 971/2006 art. 5 lit. h)</span>
+            </div>
+
+            <div class="toggles">
+              <label class="toggle-item">
+                <input type="checkbox" checked={initialConfig.showTextPanel} data-toggle-panel />
+                <span>Afișează panou suplimentar cu text</span>
+              </label>
+
+              <label class="toggle-item">
+                <input type="checkbox" checked={initialConfig.bilingual} data-toggle-bilingual />
+                <span>Mod bilingv (RO + EN)</span>
+              </label>
+            </div>
+
+            <div class="text-fields" data-text-fields>
+              <div class="field-group">
+                <label for="headline-ro" class="field-label">
+                  Titlu principal (română)
+                </label>
+                <input
+                  id="headline-ro"
+                  type="text"
+                  class="field-input"
+                  maxlength="80"
+                  value={initialConfig.headlineRo}
+                  data-headline-ro
+                />
+              </div>
+
+              <div class="field-group" data-bilingual-field hidden={!initialConfig.bilingual}>
+                <label for="headline-en" class="field-label">
+                  Titlu în engleză (EN)
+                </label>
+                <input
+                  id="headline-en"
+                  type="text"
+                  class="field-input"
+                  maxlength="80"
+                  value={initialConfig.headlineEn}
+                  data-headline-en
+                />
+              </div>
+
+              <div class="field-group">
+                <label for="detail-ro" class="field-label">
+                  Instrucțiune sau detaliu (opțional)
+                </label>
+                <input
+                  id="detail-ro"
+                  type="text"
+                  class="field-input"
+                  maxlength="120"
+                  value={initialConfig.detailRo}
+                  placeholder={initialDoc.sign.detailPlaceholderRo}
+                  data-detail-ro
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>3. Format coală A4</h2>
+              <span class="annex-tag" data-layout-summary>
+                {initialDoc.layout.tileFormatLabel}
+              </span>
+            </div>
+
+            <div class="layout-grid" role="radiogroup" aria-label="Format și așezare pe coală">
+              {SHEET_LAYOUTS.map((layout) => {
+                const active = layout.id === initialConfig.layout;
+                return (
+                  <button
+                    type="button"
+                    role="radio"
+                    class="layout-btn"
+                    data-layout-id={layout.id}
+                    aria-checked={active ? 'true' : 'false'}
+                  >
+                    <span class="layout-icon" data-layout-icon={layout.id} aria-hidden="true">
+                      {layout.id === 'a4-portrait' && (
+                        <span class="mini-sheet p1">
+                          <i />
+                        </span>
+                      )}
+                      {layout.id === 'a4-landscape' && (
+                        <span class="mini-sheet l1">
+                          <i />
+                        </span>
+                      )}
+                      {layout.id === 'a4-2up' && (
+                        <span class="mini-sheet p2">
+                          <i />
+                          <i />
+                        </span>
+                      )}
+                      {layout.id === 'a4-4up' && (
+                        <span class="mini-sheet p4">
+                          <i />
+                          <i />
+                          <i />
+                          <i />
+                        </span>
+                      )}
+                    </span>
+                    <span class="layout-text">
+                      <strong>{layout.shortLabel}</strong>
+                      <span>{layout.label}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div class="preview-col">
+          <div class="preview-card">
+            <div class="preview-meta">
+              <div class="preview-title-wrap">
+                <span class="code-pill" data-preview-code>
+                  {initialDoc.sign.code}
+                </span>
+                <div>
+                  <strong class="preview-name" data-preview-name>
+                    {initialDoc.sign.titleRo}
+                  </strong>
+                  <span class="preview-annex" data-preview-annex>
+                    {initialDoc.category.label} · {initialDoc.category.annexRef}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="sheet-stage">
+              <div
+                class="sheet-frame"
+                data-sheet-frame
+                data-orientation={
+                  initialConfig.layout === 'a4-landscape' ? 'landscape' : 'portrait'
+                }
+              >
+                <div class="sheet-svg-host" data-sheet-svg set:html={initialSheetSvg} />
+              </div>
+            </div>
+
+            <div class="export-bar">
+              <button type="button" class="button primary export-main" data-download-pdf>
+                Descarcă PDF (vectorial)
+              </button>
+              <button type="button" class="button quiet" data-download-svg>
+                Descarcă SVG
+              </button>
+              <button type="button" class="button quiet" data-print-sheet>
+                Tipărește
+              </button>
+            </div>
+
+            <p class="export-status" role="status" aria-live="polite" data-export-status></p>
+            <p class="export-note">
+              Totul se generează local în browser, cu diacritice românești. Pentru durabilitate la
+              interior, recomandăm tipărirea color și plastifierea.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap">
+        <aside class="escape-callout" aria-labelledby="escape-callout-title">
+          <div class="escape-badge" aria-hidden="true">
+            H.G. 971/2006 · Anexa 2 pct. 2.1
+          </div>
+          <div>
+            <h2 id="escape-callout-title">{escapeRouteCallout.title}</h2>
+            <p>
+              {escapeRouteCallout.text}
+              <a href={escapeRouteCallout.linkHref}>{escapeRouteCallout.linkText}</a>.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="sec" id={safetySignsLegal.id} aria-labelledby="ss-legal-title">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2 id="ss-legal-title">{safetySignsLegal.title}</h2>
+          <p class="copy">{safetySignsLegal.intro}</p>
+        </div>
+
+        <div class="legal-grid">
+          {safetySignsLegal.cards.map((card) => (
+            <article class="legal-card">
+              <span class="pill">{card.badge}</span>
+              <p class="legal-act">{card.act}</p>
+              <h3>{card.title}</h3>
+              <p class="legal-text">{card.text}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap faqsec" id={safetySignsFaq.id} aria-labelledby="ss-faq-title">
+      <h2 id="ss-faq-title">{safetySignsFaq.title}</h2>
+      <div class="faq">
+        {safetySignsFaq.items.map((item, index) => (
+          <details open={index === 0}>
+            <summary>{item.q}</summary>
+            <p>
+              <FaqAnswer item={item} />
+            </p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section class="wrap bottom-wrap" id={safetySignsBottomCta.id} aria-labelledby="ss-bottom-cta">
+      <div class="bottom-cta">
+        <div>
+          <h2 id="ss-bottom-cta">{safetySignsBottomCta.title}</h2>
+          <p class="copy">{safetySignsBottomCta.text}</p>
+        </div>
+        <div class="bottom-actions">
+          <a
+            class="button lime"
+            href={safetySignsBottomCta.primaryHref}
+            data-track="cta_clicked"
+            data-track-prop-target="notify"
+            data-track-prop-placement="safety_signs_bottom_cta"
+          >
+            {safetySignsBottomCta.primaryCta}
+          </a>
+          <a
+            class="button ghost-dark"
+            href={safetySignsBottomCta.secondaryHref}
+            data-track="cta_clicked"
+            data-track-prop-target="evacuation_plan"
+            data-track-prop-placement="safety_signs_bottom_cta"
+          >
+            {safetySignsBottomCta.secondaryCta}
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
+</FluxLayout>
+
+<script>
+  import {
+    CATEGORY_BY_ID,
+    filterSigns,
+    type SheetLayoutId,
+    SIGN_BY_CODE,
+    SIGN_PRESETS,
+    type SignCategoryId,
+  } from '../../components/safety-signs/catalogue';
+  import {
+    buildExportFileName,
+    buildSheetDoc,
+    LAYOUT_BY_ID,
+    renderSheetSvg,
+    renderSingleSignSvg,
+    type SignConfig,
+  } from '../../components/safety-signs/layout';
+  import type { SignCode } from '../../components/safety-signs/pictograms';
+  import { track } from '../../lib/analytics';
+
+  const root = document.querySelector<HTMLElement>('[data-safety-signs]');
+  if (root) {
+    const searchInput = root.querySelector<HTMLInputElement>('[data-search-input]')!;
+    const signCountEl = root.querySelector<HTMLElement>('[data-sign-count]')!;
+    const categoryTabs = [...root.querySelectorAll<HTMLButtonElement>('[data-category]')];
+    const categoryNoteEl = root.querySelector<HTMLElement>('[data-category-note]')!;
+    const signTiles = [...root.querySelectorAll<HTMLButtonElement>('[data-sign-code]')];
+    const emptyResultsEl = root.querySelector<HTMLElement>('[data-empty-results]')!;
+    const signLegalNoteEl = root.querySelector<HTMLElement>('[data-sign-legal-note]')!;
+
+    const togglePanel = root.querySelector<HTMLInputElement>('[data-toggle-panel]')!;
+    const toggleBilingual = root.querySelector<HTMLInputElement>('[data-toggle-bilingual]')!;
+    const textFieldsWrap = root.querySelector<HTMLElement>('[data-text-fields]')!;
+    const bilingualField = root.querySelector<HTMLElement>('[data-bilingual-field]')!;
+    const headlineRoInput = root.querySelector<HTMLInputElement>('[data-headline-ro]')!;
+    const headlineEnInput = root.querySelector<HTMLInputElement>('[data-headline-en]')!;
+    const detailRoInput = root.querySelector<HTMLInputElement>('[data-detail-ro]')!;
+
+    const layoutBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-layout-id]')];
+    const layoutSummaryEl = root.querySelector<HTMLElement>('[data-layout-summary]')!;
+    const presetBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-preset-id]')];
+
+    const previewCodeEl = root.querySelector<HTMLElement>('[data-preview-code]')!;
+    const previewNameEl = root.querySelector<HTMLElement>('[data-preview-name]')!;
+    const previewAnnexEl = root.querySelector<HTMLElement>('[data-preview-annex]')!;
+    const sheetFrameEl = root.querySelector<HTMLElement>('[data-sheet-frame]')!;
+    const sheetSvgHost = root.querySelector<HTMLElement>('[data-sheet-svg]')!;
+
+    const downloadPdfBtn = root.querySelector<HTMLButtonElement>('[data-download-pdf]')!;
+    const downloadSvgBtn = root.querySelector<HTMLButtonElement>('[data-download-svg]')!;
+    const printBtn = root.querySelector<HTMLButtonElement>('[data-print-sheet]')!;
+    const statusEl = root.querySelector<HTMLElement>('[data-export-status]')!;
+
+    const initialPreset = SIGN_PRESETS[0];
+    let activeCategory: SignCategoryId | 'ALL' = 'ALL';
+    let activePresetId: string | null = initialPreset.id;
+    let state: SignConfig = {
+      code: initialPreset.code,
+      layout: initialPreset.layout,
+      showTextPanel: initialPreset.showTextPanel,
+      bilingual: initialPreset.bilingual,
+      headlineRo: initialPreset.headlineRo,
+      headlineEn: initialPreset.headlineEn,
+      detailRo: initialPreset.detailRo,
+    };
+
+    const syncControlsFromState = () => {
+      togglePanel.checked = state.showTextPanel;
+      toggleBilingual.checked = state.bilingual;
+      headlineRoInput.value = state.headlineRo;
+      headlineEnInput.value = state.headlineEn;
+      detailRoInput.value = state.detailRo;
+      const sign = SIGN_BY_CODE[state.code];
+      detailRoInput.placeholder = sign.detailPlaceholderRo;
+
+      textFieldsWrap.hidden = !state.showTextPanel;
+      toggleBilingual.disabled = !state.showTextPanel;
+      bilingualField.hidden = !state.showTextPanel || !state.bilingual;
+
+      for (const tile of signTiles) {
+        const selected = tile.dataset.signCode === state.code;
+        tile.classList.toggle('selected', selected);
+        tile.setAttribute('aria-selected', String(selected));
+      }
+
+      for (const btn of layoutBtns) {
+        btn.setAttribute('aria-checked', String(btn.dataset.layoutId === state.layout));
+      }
+
+      for (const btn of presetBtns) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.presetId === activePresetId));
+      }
+
+      if (sign.legalNote) {
+        signLegalNoteEl.textContent = sign.legalNote;
+        signLegalNoteEl.hidden = false;
+      } else {
+        signLegalNoteEl.hidden = true;
+      }
+    };
+
+    const renderPreview = () => {
+      const doc = buildSheetDoc(state);
+      previewCodeEl.textContent = doc.sign.code;
+      previewNameEl.textContent = doc.sign.titleRo;
+      previewAnnexEl.textContent = `${doc.category.label} · ${doc.category.annexRef}`;
+      layoutSummaryEl.textContent = LAYOUT_BY_ID[state.layout].tileFormatLabel;
+      sheetFrameEl.dataset.orientation = state.layout === 'a4-landscape' ? 'landscape' : 'portrait';
+      sheetSvgHost.innerHTML = renderSheetSvg(doc);
+    };
+
+    const applyFilter = () => {
+      const visible = new Set(
+        filterSigns(searchInput.value, activeCategory).map((sign) => sign.code)
+      );
+      for (const tile of signTiles) {
+        const code = tile.dataset.signCode as SignCode;
+        tile.hidden = !visible.has(code);
+      }
+      emptyResultsEl.hidden = visible.size > 0;
+      signCountEl.textContent =
+        visible.size === signTiles.length
+          ? `${visible.size} indicatoare`
+          : `${visible.size} din ${signTiles.length}`;
+
+      for (const tab of categoryTabs) {
+        tab.setAttribute('aria-selected', String(tab.dataset.category === activeCategory));
+      }
+
+      if (activeCategory !== 'ALL' && CATEGORY_BY_ID[activeCategory].note) {
+        categoryNoteEl.textContent = CATEGORY_BY_ID[activeCategory].note!;
+        categoryNoteEl.hidden = false;
+      } else {
+        categoryNoteEl.hidden = true;
+      }
+    };
+
+    const updateState = (patch: Partial<SignConfig>, presetId: string | null = null) => {
+      activePresetId = presetId;
+      state = { ...state, ...patch };
+      syncControlsFromState();
+      renderPreview();
+      statusEl.textContent = '';
+    };
+
+    searchInput.addEventListener('input', applyFilter);
+
+    for (const tab of categoryTabs) {
+      tab.addEventListener('click', () => {
+        activeCategory = (tab.dataset.category ?? 'ALL') as SignCategoryId | 'ALL';
+        applyFilter();
+      });
+    }
+
+    for (const tile of signTiles) {
+      tile.addEventListener('click', () => {
+        const code = tile.dataset.signCode as SignCode;
+        const sign = SIGN_BY_CODE[code];
+        updateState({
+          code,
+          headlineRo: sign.headlineRo,
+          headlineEn: sign.headlineEn,
+          detailRo: '',
+        });
+      });
+    }
+
+    for (const btn of presetBtns) {
+      btn.addEventListener('click', () => {
+        const preset = SIGN_PRESETS.find((p) => p.id === btn.dataset.presetId);
+        if (!preset) return;
+        searchInput.value = '';
+        activeCategory = 'ALL';
+        applyFilter();
+        updateState(
+          {
+            code: preset.code,
+            layout: preset.layout,
+            showTextPanel: preset.showTextPanel,
+            bilingual: preset.bilingual,
+            headlineRo: preset.headlineRo,
+            headlineEn: preset.headlineEn,
+            detailRo: preset.detailRo,
+          },
+          preset.id
+        );
+        track('safety_sign_preset_selected', { preset: preset.id, code: preset.code });
+      });
+    }
+
+    togglePanel.addEventListener('change', () => {
+      updateState({ showTextPanel: togglePanel.checked });
+    });
+
+    toggleBilingual.addEventListener('change', () => {
+      updateState({ bilingual: toggleBilingual.checked });
+    });
+
+    headlineRoInput.addEventListener('input', () => {
+      updateState({ headlineRo: headlineRoInput.value });
+    });
+
+    headlineEnInput.addEventListener('input', () => {
+      updateState({ headlineEn: headlineEnInput.value });
+    });
+
+    detailRoInput.addEventListener('input', () => {
+      updateState({ detailRo: detailRoInput.value });
+    });
+
+    for (const btn of layoutBtns) {
+      btn.addEventListener('click', () => {
+        const layout = btn.dataset.layoutId as SheetLayoutId;
+        updateState({ layout });
+      });
+    }
+
+    const triggerBlobDownload = (blob: Blob, filename: string) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    downloadPdfBtn.addEventListener('click', async () => {
+      if (downloadPdfBtn.disabled) return;
+      const originalLabel = downloadPdfBtn.textContent ?? 'Descarcă PDF (vectorial)';
+      downloadPdfBtn.disabled = true;
+      downloadPdfBtn.textContent = 'Se generează PDF…';
+      statusEl.textContent = '';
+      try {
+        const { exportSafetySignPdf } = await import('../../components/safety-signs/pdf');
+        const bytes = await exportSafetySignPdf(state);
+        const pdfBytes = new Uint8Array(bytes.byteLength);
+        pdfBytes.set(bytes);
+        triggerBlobDownload(
+          new Blob([pdfBytes], { type: 'application/pdf' }),
+          buildExportFileName(state, 'pdf')
+        );
+        statusEl.textContent = 'PDF-ul vectorial a fost descărcat.';
+        track('safety_sign_exported', {
+          format: 'pdf',
+          code: state.code,
+          layout: state.layout,
+          bilingual: state.bilingual,
+        });
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent =
+          'Nu am putut genera PDF-ul. Încearcă din nou sau folosește opțiunea Tipărește.';
+      } finally {
+        downloadPdfBtn.disabled = false;
+        downloadPdfBtn.textContent = originalLabel;
+      }
+    });
+
+    downloadSvgBtn.addEventListener('click', () => {
+      const svg = renderSingleSignSvg(state);
+      triggerBlobDownload(
+        new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }),
+        buildExportFileName(state, 'svg')
+      );
+      statusEl.textContent = 'Fișierul SVG a fost descărcat.';
+      track('safety_sign_exported', {
+        format: 'svg',
+        code: state.code,
+        layout: state.layout,
+        bilingual: state.bilingual,
+      });
+    });
+
+    printBtn.addEventListener('click', () => {
+      track('safety_sign_exported', {
+        format: 'print',
+        code: state.code,
+        layout: state.layout,
+        bilingual: state.bilingual,
+      });
+      window.print();
+    });
+
+    syncControlsFromState();
+  }
+</script>
+
+<style>
+  .ss h1 {
+    max-width: 20ch;
+    margin-inline: auto;
+    font-size: 48px;
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+  }
+  .ss h2 {
+    font-size: 38px;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+  }
+  .ss h3 {
+    font-family: var(--display);
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+
+  .hero-band {
+    padding: 56px 0 64px;
+    border-bottom: 1px solid var(--line);
+    background: var(--cream);
+  }
+  .hero {
+    text-align: center;
+  }
+  .eyebrow {
+    display: inline-block;
+    margin-bottom: 16px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--lime-soft);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .lede {
+    max-width: 64ch;
+    margin: 18px auto 0;
+    color: var(--ink-2);
+    font-size: 18px;
+    line-height: 1.55;
+    text-wrap: balance;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 22px;
+    margin-top: 18px;
+    color: var(--ink-2);
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+  .facts li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .facts .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--lime);
+  }
+
+  .presets-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    margin-top: 32px;
+  }
+  .presets-label {
+    color: var(--ink-2);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .presets-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .preset-btn {
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      border-color 0.14s ease,
+      background 0.14s ease;
+  }
+  .preset-btn:hover {
+    border-color: var(--ink);
+  }
+  .preset-btn[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .workbench {
+    display: grid;
+    grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+    margin-top: 18px;
+  }
+
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px 22px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: #fff;
+  }
+  .panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .panel-head h2 {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+  .count-meta,
+  .annex-tag {
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .field-input {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 12px;
+    border: 1px solid var(--input);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 15px;
+  }
+  .field-input::placeholder {
+    color: var(--muted-ink);
+  }
+  .field-input:focus {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+    border-color: var(--ink);
+  }
+
+  .cat-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .cat-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .cat-tab:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+  .cat-tab[aria-selected='true'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #fff;
+  }
+  .cat-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+  }
+  .cat-tab[aria-selected='true'] .cat-dot {
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.75);
+  }
+
+  .cat-note,
+  .sign-legal-note {
+    padding: 10px 12px;
+    border: 1px solid #e9c46a;
+    border-radius: 10px;
+    background: #fdf2d3;
+    color: #8a5a00;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .signs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    max-height: 312px;
+    padding: 2px 4px 2px 2px;
+    overflow-y: auto;
+  }
+  .sign-tile {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color 0.12s ease,
+      background 0.12s ease;
+  }
+  .sign-tile[hidden] {
+    display: none;
+  }
+  .sign-tile:hover {
+    border-color: var(--ink);
+    background: var(--cream);
+  }
+  .sign-tile.selected {
+    border-color: var(--ink);
+    background: var(--lime-soft);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .sign-thumb {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .sign-thumb :global(svg) {
+    width: 42px;
+    height: 42px;
+  }
+  .sign-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .sign-code {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ink-2);
+    font-size: 11.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .code-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+  .sign-name {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .empty-results {
+    padding: 18px 12px;
+    color: var(--ink-2);
+    font-size: 14px;
+    text-align: center;
+  }
+
+  .toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+  }
+  .toggle-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink);
+    font-size: 14.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .toggle-item input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--ink);
+    cursor: pointer;
+  }
+  .toggle-item input:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  .text-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .text-fields[hidden],
+  .field-group[hidden] {
+    display: none;
+  }
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .field-label {
+    color: var(--ink-2);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  .layout-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .layout-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+  .layout-btn:hover {
+    border-color: var(--ink);
+  }
+  .layout-btn[aria-checked='true'] {
+    border-color: var(--ink);
+    background: var(--lime-soft);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .layout-icon {
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .mini-sheet {
+    display: grid;
+    gap: 2px;
+    padding: 2px;
+    border: 1.5px solid var(--ink);
+    border-radius: 3px;
+    background: #fff;
+  }
+  .mini-sheet.p1 {
+    width: 20px;
+    height: 28px;
+    grid-template-columns: 1fr;
+  }
+  .mini-sheet.l1 {
+    width: 28px;
+    height: 20px;
+    grid-template-columns: 1fr;
+  }
+  .mini-sheet.p2 {
+    width: 20px;
+    height: 28px;
+    grid-template-rows: 1fr 1fr;
+  }
+  .mini-sheet.p4 {
+    width: 20px;
+    height: 28px;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+  .mini-sheet i {
+    display: block;
+    border-radius: 1px;
+    background: var(--moss);
+    opacity: 0.72;
+  }
+  .layout-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .layout-text strong {
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .layout-text span {
+    color: var(--ink-2);
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .preview-col {
+    position: sticky;
+    top: 92px;
+    min-width: 0;
+  }
+  .preview-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px 22px 22px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: #fff;
+  }
+  .preview-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .preview-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .code-pill {
+    flex: none;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: var(--secondary);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .preview-name {
+    display: block;
+    font-size: 16px;
+    line-height: 1.25;
+  }
+  .preview-annex {
+    display: block;
+    margin-top: 2px;
+    color: var(--ink-2);
+    font-size: 13px;
+  }
+
+  .sheet-stage {
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #eef1ed;
+  }
+  .sheet-frame {
+    width: 100%;
+    max-width: 390px;
+    background: #fff;
+    border-radius: 4px;
+    box-shadow:
+      0 14px 32px -16px rgba(24, 52, 46, 0.32),
+      0 1px 4px rgba(24, 52, 46, 0.08);
+    overflow: hidden;
+  }
+  .sheet-frame[data-orientation='landscape'] {
+    max-width: 540px;
+  }
+  .sheet-svg-host :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .export-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .export-main {
+    flex: 1 1 210px;
+  }
+  .export-status {
+    min-height: 20px;
+    color: var(--moss);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .export-status:empty {
+    display: none;
+  }
+  .export-note {
+    color: var(--ink-2);
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+
+  .escape-callout {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 28px;
+    padding: 20px 24px;
+    border: 1px solid #bfd98a;
+    border-radius: 16px;
+    background: #eff6dc;
+  }
+  .escape-badge {
+    align-self: flex-start;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid #bfd98a;
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .escape-callout h2 {
+    font-size: 20px;
+    line-height: 1.25;
+  }
+  .escape-callout p {
+    max-width: 82ch;
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .escape-callout a {
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .sec {
+    padding: 80px 0;
+  }
+  .sec-head {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 40px;
+    align-items: end;
+  }
+  .copy {
+    max-width: 60ch;
+    color: var(--ink-2);
+    font-size: 16.5px;
+    line-height: 1.6;
+  }
+  .legal-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 36px;
+  }
+  .legal-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+  }
+  .legal-act {
+    color: var(--moss);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .legal-text {
+    color: var(--ink-2);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .faqsec {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 56px;
+    align-items: start;
+    padding-top: 8px;
+  }
+  .faqsec h2 {
+    max-width: 10ch;
+    font-size: 34px;
+  }
+  .faq {
+    border-top: 1px solid var(--line);
+  }
+  .faq details {
+    border-bottom: 1px solid var(--line);
+  }
+  .faq summary {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 0;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+  }
+  .faq summary::-webkit-details-marker {
+    display: none;
+  }
+  .faq summary::after {
+    content: '+';
+    color: var(--ink-2);
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1;
+  }
+  .faq details[open] summary::after {
+    content: '−';
+  }
+  .faq details p {
+    max-width: 68ch;
+    padding: 0 0 20px;
+    color: var(--ink-2);
+    font-size: 15.5px;
+    line-height: 1.6;
+  }
+
+  .bottom-wrap {
+    padding: 72px 0 92px;
+  }
+  .bottom-cta {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) auto;
+    gap: 28px;
+    align-items: center;
+    padding: 40px 44px;
+    border-radius: 22px;
+    background: var(--ink);
+    color: #eef6f2;
+  }
+  .bottom-cta h2 {
+    max-width: 24ch;
+    color: #fff;
+    font-size: 30px;
+    line-height: 1.14;
+  }
+  .bottom-cta .copy {
+    margin-top: 10px;
+    color: #c3d1ca;
+    font-size: 15.5px;
+  }
+  .bottom-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .button.lime {
+    background: var(--lime);
+    color: var(--ink);
+  }
+  .button.lime:hover {
+    background: #a7cc5c;
+    color: var(--ink);
+  }
+  .button.ghost-dark {
+    border-color: rgba(238, 246, 242, 0.28);
+    background: transparent;
+    color: #eef6f2;
+  }
+  .button.ghost-dark:hover {
+    border-color: #eef6f2;
+    color: #fff;
+  }
+
+  @media (max-width: 980px) {
+    .workbench {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .preview-col {
+      position: static;
+      order: -1;
+    }
+    .sec-head,
+    .legal-grid,
+    .faqsec,
+    .bottom-cta {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .bottom-actions {
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .hero-band {
+      padding: 36px 0 48px;
+    }
+    .ss h1 {
+      font-size: 34px;
+    }
+    .ss h2 {
+      font-size: 28px;
+    }
+    .lede {
+      font-size: 16px;
+    }
+    .panel,
+    .preview-card {
+      padding: 16px;
+    }
+    .signs-grid,
+    .layout-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .sheet-stage {
+      padding: 12px;
+    }
+    .export-bar .button {
+      width: 100%;
+    }
+    .bottom-cta {
+      padding: 28px 22px;
+    }
+    .bottom-actions .button {
+      width: 100%;
+    }
+  }
+
+  @media print {
+    :global(header.top),
+    :global(footer.foot),
+    .hero,
+    .presets-bar,
+    .controls,
+    .preview-meta,
+    .export-bar,
+    .export-status,
+    .export-note,
+    .escape-callout,
+    .sec,
+    .faqsec,
+    .bottom-wrap {
+      display: none !important;
+    }
+    .hero-band,
+    .workbench,
+    .preview-col,
+    .preview-card,
+    .sheet-stage,
+    .sheet-frame {
+      margin: 0 !important;
+      padding: 0 !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      background: #fff !important;
+      max-width: none !important;
+      width: 100% !important;
+    }
+  }
+</style>

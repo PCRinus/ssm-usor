@@ -1,4 +1,5 @@
 import { evacuationFaq, evacuationPlanPage, evacuationPlanPath } from '../evacuation-plan/copy';
+import { safetySignsFaq, safetySignsPage, safetySignsPath } from '../safety-signs/copy';
 import { type Faq, faq, links, page } from './copy';
 import type { FeaturePageData } from './features';
 import { legalEntity } from './legal';
@@ -188,6 +189,45 @@ export function evacuationPlanStructuredData(site: URL) {
         },
       },
       faqPage(`${url}#intrebari`, url, evacuationFaq.items),
+    ],
+  };
+}
+
+export function safetySignsStructuredData(site: URL) {
+  const url = new URL(safetySignsPath, site).href;
+  const appId = `${url}#software`;
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        '@id': url,
+        url,
+        name: safetySignsPage.seoTitle,
+        description: safetySignsPage.seoDescription,
+        inLanguage: 'ro',
+        about: { '@id': appId },
+      },
+      {
+        '@type': 'SoftwareApplication',
+        '@id': appId,
+        name: safetySignsPage.appName,
+        url,
+        applicationCategory: 'UtilitiesApplication',
+        operatingSystem: 'Web',
+        browserRequirements: 'Requires JavaScript',
+        inLanguage: 'ro',
+        isAccessibleForFree: true,
+        description: safetySignsPage.seoDescription,
+        publisher: { '@id': organizationId(site) },
+        offers: {
+          '@type': 'Offer',
+          price: 0,
+          priceCurrency: 'EUR',
+        },
+      },
+      faqPage(`${url}#intrebari`, url, safetySignsFaq.items),
     ],
   };
 }
