@@ -31,6 +31,8 @@ export type RiskSheetsFacts = {
 };
 
 type RiskSheetsInput = Pick<DocumentFacts, 'jobPositions' | 'workplaces' | 'riskSheets'>;
+type ClientInput = { client: Pick<DocumentFacts['client'], ClientHeaderField> };
+type ClientHeaderField = 'countyCode' | 'locality' | 'addressLine' | 'contactPhone';
 type Workplace = DocumentFacts['workplaces'][number];
 
 const unansweredWorkplace: WorkplaceRiskSheetAnswers = {
@@ -139,13 +141,27 @@ export function unansweredRiskSheets(input: RiskSheetsInput) {
   };
 }
 
+const filled = (value: string | null) => Boolean(value?.trim());
+
+// Art. 8 (5) wants every rubric of the model filled in, the unit's address and phone among them,
+// and a county alone does not say where the unit is.
+export function clientHeaderGaps({ client }: ClientInput): MissingDocumentData[] {
+  return [
+    ...(filled(client.countyCode) && filled(client.locality) && filled(client.addressLine)
+      ? []
+      : (['client.address'] as const)),
+    ...(filled(client.contactPhone) ? [] : (['client.phone'] as const)),
+  ];
+}
+
 /** What document 14 waits for (ADR 048); nothing else in the set does. */
-export function riskFactorSheetGaps(input: RiskSheetsInput): MissingDocumentData[] {
+export function riskFactorSheetGaps(input: RiskSheetsInput & ClientInput): MissingDocumentData[] {
   const { positions, workplaces } = unansweredRiskSheets(input);
   const nowhere = input.jobPositions.some(
     (position) => workplacesOfPosition(input, position.id).length === 0
   );
   return [
+    ...clientHeaderGaps(input),
     ...(positions.length > 0 ? (['risk_factor_sheets.positions'] as const) : []),
     ...(workplaces.length > 0 || nowhere ? (['risk_factor_sheets.workplaces'] as const) : []),
   ];
@@ -158,8 +174,8 @@ export function riskFactorSheets(
   if (riskFactorSheetGaps(input).length > 0) return null;
   return {
     unit: {
-      address: printedAddress(input.client) || '—',
-      phone: input.client.contactPhone?.trim() || '—',
+      address: printedAddress(input.client),
+      phone: input.client.contactPhone!.trim(),
     },
     sheets: input.jobPositions.map((position) =>
       buildRiskFactorSheet({

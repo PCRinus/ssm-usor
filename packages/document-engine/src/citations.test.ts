@@ -316,6 +316,20 @@ describe('a reference', () => {
   });
 
   it.each([
+    ['art. 8 din Legea 319/2006, anexele 1, 2 din H.G. 971/2006', ['Anexa 1', 'Anexa 2']],
+    ['art. 8 din Legea 319/2006, anexa nr. 6 lit. A din H.G. 1425/2006', ['Anexa 6']],
+    [
+      'art. 8 din Legea 319/2006, anexele nr. 1 – 3 la H.G. 1048/2006',
+      ['Anexa 1', 'Anexa 2', 'Anexa 3'],
+    ],
+  ])("gives the previous act none of the next act's annexes: %s", (text, locators) => {
+    expect(references(text).map(({ act, article, locator }) => [act, article ?? locator])).toEqual([
+      ['lege-319-2006', '8'],
+      ...locators.map((locator) => [expect.any(String), locator]),
+    ]);
+  });
+
+  it.each([
     'prezenta anexă, potrivit H.G. 1425/2006',
     'pct. I din anexa la H.G. 600/2007',
     'anexele la aceasta se aplică H.G. 1048/2006',

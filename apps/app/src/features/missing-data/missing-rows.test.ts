@@ -64,6 +64,8 @@ const documentTargets: Record<MissingDocumentData, string> = {
   'risk_zones.measures': `/clienti/${clientId}/posturi#risk-zones`,
   'risk_factor_sheets.positions': `/clienti/${clientId}/posturi`,
   'risk_factor_sheets.workplaces': `${details}workplace-risk-sheet`,
+  'client.address': `${details}company-address`,
+  'client.phone': `${details}contact-phone`,
   'responsible.fire_safety_coordinator': `${training}fire-safety-coordinator`,
   'responsible.fire_intervention_leader': `${training}fire-intervention-leader`,
   'fire.trainingSchedule': `${training}fire-training-schedule`,

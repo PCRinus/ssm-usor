@@ -36,12 +36,6 @@ describe('the sheets of document 14', () => {
     });
   });
 
-  it('print a dash for a phone the client does not have', () => {
-    expect(sheetsOf({ ...facts, client: { ...facts.client, contactPhone: null } }).unit.phone).toBe(
-      '—'
-    );
-  });
-
   it("take the post's equipment from document 6", () => {
     expect(sheetsOf(facts).sheets.map((sheet) => sheet.individualProtection)).toEqual([
       'nu este cazul',
@@ -117,6 +111,22 @@ describe('what document 14 waits for', () => {
         },
       }).workplaces
     ).toEqual([]);
+  });
+
+  it("is the client's phone or a registered office short of its street, which the header prints", () => {
+    const noPhone = { ...facts, client: { ...facts.client, contactPhone: ' ' } };
+    expect(riskFactorSheetGaps(noPhone)).toEqual(['client.phone']);
+    expect(missingDocumentData(noPhone)).toEqual([]);
+    expect(missingDocumentData(noPhone, 'risk_factor_sheets')).toEqual(['client.phone']);
+    expect(buildDocumentContext(noPhone)).not.toHaveProperty('riskFactorSheets');
+    const countyOnly = {
+      ...facts,
+      client: { ...facts.client, locality: null, addressLine: null },
+    };
+    expect(riskFactorSheetGaps(countyOnly)).toEqual(['client.address']);
+    expect(waitingDocuments(countyOnly)).toEqual([
+      { typeKey: 'risk_factor_sheets', missing: ['client.address'] },
+    ]);
   });
 
   it('is a workplace to describe, while the client has none', () => {

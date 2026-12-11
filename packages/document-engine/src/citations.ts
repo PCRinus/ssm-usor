@@ -264,7 +264,7 @@ const annexesBefore = new RegExp(
 );
 // " – Art. 2, 3, Anexele 1, 2", ", anexa 6". One followed by "la" or "din" belongs to the next act.
 const annexesAfter = new RegExp(
-  String.raw`^(?:, | – | )(?:[Aa]rt\. \d+(?:(?:, | – )\d+)*, )?${annexes}(?! (?:din|la|ale)\s)`,
+  String.raw`^(?:, | – | )(?:[Aa]rt\. \d+(?:(?:, | – )\d+)*, )?${annexes}(?!(?:(?:, | și | – |–|-)\d+)*(?: lit\. [A-Z])? (?:din|la|ale)\s)`,
   'u'
 );
 

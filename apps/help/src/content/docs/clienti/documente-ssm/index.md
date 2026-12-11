@@ -119,6 +119,8 @@ O fișă se completează din:
 - dotările sanitare, iluminatul și dimensiunile încăperii de la locurile de muncă ale angajaților postului. Un angajat fără loc de muncă și un post fără angajați se socotesc la sediul social, iar dacă la sediu nu se desfășoară activitate, la celelalte locuri de muncă;
 - echipamentul individual de protecție al postului, din documentul 6.
 
+Antetul fiecărei fișe tipărește adresa sediului clientului, cu județul, localitatea și strada, și telefonul persoanei de contact, din fila **Firmă și puncte de lucru**. Fișa se completează la toate rubricile, așa că documentul 14 nu se generează fără ele.
+
 Numele, CNP-ul și naveta lucrătorului rămân de completat la trimiterea lui la examenul medical. La un post cu expunere la radiații ionizante, partea specială a modelului se completează din evidența dozimetrică a lucrătorului.
 
 Documentul 14 nu se modifică de mână, la fel ca documentul 13: schimbi răspunsurile, apoi alegi **Generează din nou**.
@@ -165,7 +167,7 @@ Fereastra de generare îți cere data documentelor, de obicei data de început a
 
 Evidența zonelor cu risc ridicat și specific, documentul 9.2, nu oprește restul documentației. Cât timp clientul nu are zone adăugate și nici declarația că nu are, fereastra o arată deoparte, cu ce așteaptă, iar celelalte documente se generează fără ea. O generezi apoi cu **Generează documentele lipsă**. Ce cere este în [Evaluări de risc](/evaluari-de-risc/#ce-cer-documentele-91-92-și-10).
 
-La fel așteaptă și documentul 14, cât timp un post sau un loc de muncă are întrebări fără răspuns: fereastra numește posturile și locurile de muncă, iar restul documentației se generează.
+La fel așteaptă și documentul 14, cât timp un post sau un loc de muncă are întrebări fără răspuns ori clientului îi lipsește adresa completă a sediului sau telefonul persoanei de contact: fereastra numește posturile, locurile de muncă și datele firmei, iar restul documentației se generează.
 
 După prima generare, butonul devine **Generează documentele lipsă** cât timp lipsește vreun document, apoi dispare.
 

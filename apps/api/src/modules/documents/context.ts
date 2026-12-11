@@ -489,7 +489,7 @@ export function missingDocumentData(facts: SsmSetFacts, typeKey?: string): Missi
 export function waitingDocuments(
   facts: Pick<
     SsmSetFacts,
-    'riskZones' | 'riskEvaluations' | 'jobPositions' | 'workplaces' | 'riskSheets'
+    'riskZones' | 'riskEvaluations' | 'jobPositions' | 'workplaces' | 'riskSheets' | 'client'
   >
 ): { typeKey: BuiltInDocumentTypeKey; missing: MissingDocumentData[] }[] {
   return [
@@ -585,6 +585,8 @@ const printedAs = {
   'risk_zones.measures': ['riskZones'],
   'risk_factor_sheets.positions': ['riskFactorSheets'],
   'risk_factor_sheets.workplaces': ['riskFactorSheets'],
+  'client.address': ['riskFactorSheets'],
+  'client.phone': ['riskFactorSheets'],
   'responsible.fire_safety_coordinator': [],
   'responsible.fire_intervention_leader': [],
   'fire.trainingSchedule': [],

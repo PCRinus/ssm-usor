@@ -29,7 +29,7 @@ The document is 14, "Lista locurilor de muncă cu riscuri profesionale și fișe
 
 - **First page: the art. 38 list.** Every current position with the occupational risks its sheet records, and the hand-over signatures: the provider's "Am întocmit și predat un exemplar" and the employer's "Am primit și aprobat", as documents 9.2, 10 and 13 carry them.
 - **Then one sheet per position**, in the order of the positions table, each on a new page, following annex 3 field by field. The worker's name and CNP lines read "se completează la trimiterea lucrătorului la examenul medical": the binder holds the post's sheet, and the copy for one person is the worker's download below.
-- **In the app:** the documentation list shows the sheets under the document, as it shows the annexes of 13.
+- **In the app:** the documentation list shows document 14 as one row, with no sheet listed under it; a post's sheet is answered and read on the post's page.
 - **Outside the binder was rejected.** The signed sheet travels to the clinic, which argued for a plain download. But the employer must produce and sign it, the provider is the one who prepares it, and the art. 38 list belongs in the employer's files. As a document of the set it gets the set's gaps, its "data changed" mark, its issued revisions and the whole-set download.
 - **One sheet per worker in the binder was rejected.** Everything on it but the name, the CNP and the commute belongs to the post, and the six cashiers of a shop share one sheet. Providers publish sheets per post: one sells them per post, an employer publishes them for vacant posts.
 
@@ -115,7 +115,7 @@ Every act the document rests on is already in the legislation index: H.G. 355/20
 
 ### Readiness
 
-The document needs every current position's section answered and the sanitary facilities, the lighting and the room size of each workplace its workers use. Each missing answer is a gap that blocks only document 14, as 9.2's gaps block only 9.2: the rest of the set generates without it.
+The document needs every current position's section answered, the sanitary facilities, the lighting and the room size of each workplace its workers use, and the client's registered office in full (county, locality and street) and contact phone, which the header of every sheet prints: art. 8 (5) wants every rubric filled in, so no sheet prints a dash for them. Each missing answer is a gap that blocks only document 14, as 9.2's gaps block only 9.2: the rest of the set generates without it.
 
 ## Left out
 

@@ -118,6 +118,8 @@ export const ApiErrorResponseMissingItem = {
   risk_zonesmeasures: 'risk_zones.measures',
   risk_factor_sheetspositions: 'risk_factor_sheets.positions',
   risk_factor_sheetsworkplaces: 'risk_factor_sheets.workplaces',
+  clientaddress: 'client.address',
+  clientphone: 'client.phone',
   firetrainingSchedule: 'fire.trainingSchedule',
   firesmokingPolicy: 'fire.smokingPolicy',
   firewaste: 'fire.waste',

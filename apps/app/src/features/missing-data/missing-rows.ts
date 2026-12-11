@@ -283,6 +283,19 @@ export const documentMissingData: Record<
     label: 'Funcția reprezentantului legal',
     target: ({ clientId }) => to.clientDetails(clientId, 'legal-representative-role'),
   },
+  'client.address': {
+    place: 'clientDetails',
+    label: 'Adresa sediului',
+    detail:
+      'Județul, localitatea și strada, pe care le tipărește antetul fișelor din documentul 14.',
+    target: ({ clientId }) => to.clientDetails(clientId, 'company-address'),
+  },
+  'client.phone': {
+    place: 'clientDetails',
+    label: 'Telefonul persoanei de contact',
+    detail: 'Antetul fișelor din documentul 14 îl tipărește.',
+    target: ({ clientId }) => to.clientDetails(clientId, 'contact-phone'),
+  },
   'client.trainingSchedule': {
     place: 'training',
     label: 'Programul instruirii periodice',

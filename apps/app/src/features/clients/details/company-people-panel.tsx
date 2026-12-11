@@ -20,6 +20,7 @@ import {
 } from '@/features/clients/document-details/use-document-details-form';
 import {
   type CompanyFocus,
+  type ContactFocus,
   type LegalRepresentativeFocus,
   useFocusRequest,
 } from '@/features/missing-data/focus';
@@ -52,11 +53,13 @@ export function CompanyPeoplePanel({
   readOnly,
   companyFocus,
   representativeFocus,
+  contactFocus,
 }: {
   client: Client;
   readOnly: boolean;
   companyFocus?: CompanyFocus;
   representativeFocus?: LegalRepresentativeFocus;
+  contactFocus?: ContactFocus;
 }) {
   const {
     editing: companyEditing,
@@ -98,6 +101,12 @@ export function CompanyPeoplePanel({
         : representativeFocus === 'legal-representative-role'
           ? 'details-representative-role'
           : 'details-representative-name',
+  });
+
+  useFocusRequest(contactFocus !== undefined, {
+    anchor: () => contactRef.current,
+    open: readOnly ? undefined : openContact,
+    field: readOnly ? undefined : 'contactPhone',
   });
 
   const editingCompany = companyEditing && !readOnly;

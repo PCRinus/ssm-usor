@@ -587,9 +587,30 @@ export async function evaluateRisks(organizationId: string, clientId: string) {
   }
 }
 
-/** The answers document 14 waits for, at a registered office made for a client without workplaces. */
+/**
+ * The answers document 14 waits for, at a registered office made for a client without workplaces,
+ * and the address and phone its header prints where the client has none.
+ */
 export async function answerRiskSheets(organizationId: string, clientId: string) {
   const owner = { organization_id: organizationId, client_id: clientId };
+  const client = await admin
+    .from('clients')
+    .select('county_code, locality, address_line, contact_phone')
+    .eq('id', clientId)
+    .single();
+  if (client.error) throw client.error;
+  const header = {
+    ...(!(client.data.county_code && client.data.locality && client.data.address_line) && {
+      county_code: 'TM',
+      locality: 'Timișoara',
+      address_line: 'Str. Lungă 5',
+    }),
+    ...(!client.data.contact_phone && { contact_phone: '0722 111 222' }),
+  };
+  if (Object.keys(header).length > 0) {
+    const filled = await admin.from('clients').update(header).eq('id', clientId);
+    if (filled.error) throw filled.error;
+  }
   const positions = await admin
     .from('job_positions')
     .select('id')

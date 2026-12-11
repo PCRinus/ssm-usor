@@ -460,6 +460,10 @@ export const missingDocumentData = [
   'risk_factor_sheets.positions',
   // Only for document 14: a workplace its sheets describe with a question unanswered, or none.
   'risk_factor_sheets.workplaces',
+  // Only for document 14, whose header prints them: a registered office without its county,
+  // locality or street, and the contact's phone.
+  'client.address',
+  'client.phone',
   'fire.trainingSchedule',
   'fire.smokingPolicy',
   'fire.waste',

@@ -57,6 +57,8 @@ export const missingDocumentDataPlaces: Record<MissingDocumentData, MissingDataP
   'risk_zones.measures': 'riskEvaluations',
   'risk_factor_sheets.positions': 'jobPositions',
   'risk_factor_sheets.workplaces': 'workplaces',
+  'client.address': 'company',
+  'client.phone': 'company',
   'documents.own_instructions': 'documents',
   'fire.trainingSchedule': 'training',
   'fire.smokingPolicy': 'training',
