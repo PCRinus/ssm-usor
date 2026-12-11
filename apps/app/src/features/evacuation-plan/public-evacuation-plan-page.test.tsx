@@ -44,6 +44,14 @@ describe('public evacuation plan route and page', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('renders /plan-de-evacuare immediately even when auth is unconfigured', async () => {
+    mountApp(null, '/plan-de-evacuare');
+
+    expect(await screen.findByTestId('public-evacuation-plan-page')).toBeTruthy();
+    expect(screen.queryByTestId('auth-unavailable')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('loads a valid saved draft from localStorage on mount', () => {
     const saved = createStarterPlan('birou_parter');
     saved.meta.companyName = 'S.C. ATELIER NORD S.R.L.';

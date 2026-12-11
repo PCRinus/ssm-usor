@@ -16,6 +16,11 @@ export default function App({ runtime }: { runtime: AppRuntime }) {
   const { auth, queryClient, router, identity } = runtime;
   const { status } = useSyncExternalStore(auth.subscribe, auth.getSnapshot);
   const leaving = useSyncExternalStore(identity.subscribe, identity.leaving);
+  const pathname = useSyncExternalStore(
+    (listener) => router.history.subscribe(listener),
+    () => router.history.location.pathname
+  );
+  const isAuthFreeRoute = pathname === '/plan-de-evacuare' || pathname === '/plan-de-evacuare/';
   const toasterOffset = useToasterOffset();
   const reloadPage = useMemo(
     () => ({
@@ -26,12 +31,12 @@ export default function App({ runtime }: { runtime: AppRuntime }) {
   );
 
   useEffect(() => {
-    if (status === 'unconfigured' || status === 'error') {
+    if (!isAuthFreeRoute && (status === 'unconfigured' || status === 'error')) {
       document.title = 'Autentificarea nu este disponibilă — SSM Ușor';
     }
-  }, [status]);
+  }, [isAuthFreeRoute, status]);
 
-  if (status === 'loading') {
+  if (!isAuthFreeRoute && status === 'loading') {
     return (
       // Plain on purpose: it shows for a moment before every page, the dashboard included.
       <main data-testid="auth-loading" className="grid min-h-svh place-items-center p-5">
@@ -39,7 +44,7 @@ export default function App({ runtime }: { runtime: AppRuntime }) {
       </main>
     );
   }
-  if (status === 'unconfigured' || status === 'error') {
+  if (!isAuthFreeRoute && (status === 'unconfigured' || status === 'error')) {
     return (
       <PublicFrame
         testId="auth-unavailable"
