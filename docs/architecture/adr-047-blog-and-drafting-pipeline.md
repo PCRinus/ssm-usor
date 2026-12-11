@@ -48,7 +48,7 @@ The voice was tested before anything was built (1–2 December 2026). Every mode
   - the blog's home at `/blog/`;
   - each topic at `/blog/<topic>/`.
 - **Front matter:** the title (at most 65 characters), the description (at most 155), the lede (at most 160: the sentence under the title, written for the reader, where the description is written for the search result), the topic, the published date and the updated date. It also lists the sources: each act by its legislation id, with the articles the post relies on. The photo and its credit are optional in the schema; the pipeline always tries to supply one.
-- **Byline:** "Echipa SSM Ușor" is the author. Under it reads "Revizuit de Mircea Casapu, co-fondator SSM Ușor". The line links to his LinkedIn profile once the profile shows his SSM Ușor role. There is no author page and no line saying the post was written with AI.
+- **Byline:** "Echipa SSM Ușor" is the author. Under it reads "Revizuit de Mircea Casapu, fondator SSM Ușor", linked to his LinkedIn profile. There is no author page and no line saying the post was written with AI.
 - **Markup:**
   - BlogPosting markup, with the organisation as author and the true dates;
   - BreadcrumbList markup;

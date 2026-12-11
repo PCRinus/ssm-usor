@@ -1,0 +1,61 @@
+name: SEO & AI visibility
+
+on:
+  schedule:
+    - cron: '0 7 1 * *'
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Runs per query per engine (1–5; 2 keeps monthly cost around $0.75)
+        type: string
+        default: '2'
+      dry_run:
+        description: Print the digest without posting to Discord (model calls are still paid)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seo-visibility
+  cancel-in-progress: false
+
+jobs:
+  visibility:
+    name: Check AI & search visibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: non-prod
+    steps:
+      - name: Check the branch
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::The visibility check runs from main only, not from $GITHUB_REF."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Build workspace dependencies
+        run: pnpm --filter "@ssm-usor/blog^..." build
+
+      - name: Run visibility check
+        env:
+          LEFTHOOK: '0'
+          AI_GATEWAY_URL: ${{ vars.AI_GATEWAY_URL }}
+          AI_GATEWAY_TOKEN: ${{ secrets.AI_GATEWAY_TOKEN }}
+          DISCORD_BLOG_WEBHOOK: ${{ secrets.DISCORD_BLOG_WEBHOOK }}
+          PERPLEXITY_API_KEY: ${{ secrets.PERPLEXITY_API_KEY }}
+          RUNS: ${{ inputs.runs || '2' }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        shell: bash
+        run: |
+          args=(--runs "$RUNS")
+          if [[ "$DRY_RUN" == true ]]; then args+=(--dry-run); fi
+          pnpm --filter @ssm-usor/blog visibility "${args[@]}"

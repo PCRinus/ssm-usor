@@ -1,5 +1,4 @@
-// Null until his LinkedIn profile shows his SSM Ușor role (ADR 047); the line then becomes a link.
-export const reviewerLinkedIn: string | null = null;
+export const reviewerLinkedIn = 'https://www.linkedin.com/in/mircea-casapu/';
 
 export const blogCopy = {
   name: 'Blog',
@@ -14,7 +13,7 @@ export const blogCopy = {
   author: 'Echipa SSM Ușor',
   reviewedBy: 'revizuit de',
   reviewer: 'Mircea Casapu',
-  reviewerRole: 'co-fondator SSM Ușor',
+  reviewerRole: 'fondator SSM Ușor',
   updatedOn: 'actualizat pe',
   moreToRead: 'Mai citește',
   signup: {

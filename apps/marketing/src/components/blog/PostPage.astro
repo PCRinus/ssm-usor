@@ -93,13 +93,9 @@ const hasContents = sections.length >= 3;
 
     <p class="byline">
       <span class="strong">{blogCopy.author}</span>, {blogCopy.reviewedBy}{' '}
-      {reviewerLinkedIn ? (
-        <a href={reviewerLinkedIn} rel="author">
-          {blogCopy.reviewer}
-        </a>
-      ) : (
-        blogCopy.reviewer
-      )}
+      <a href={reviewerLinkedIn} rel="author">
+        {blogCopy.reviewer}
+      </a>
       , <span class="keep">{blogCopy.reviewerRole}</span>
     </p>
 

@@ -9,6 +9,7 @@ import {
   decide,
   type Deployment,
   describeDecision,
+  fetchSitemapUrls,
   type FileChange,
   frontMatterTitle,
   indexNowBody,
@@ -16,6 +17,7 @@ import {
   liveMessage,
   marketingPatterns,
   parseNameStatus,
+  parseSitemapXml,
   planPublish,
   planRelease,
   type PostSource,
@@ -188,7 +190,7 @@ describe('planPublish', () => {
 });
 
 describe('planRelease', () => {
-  it('plans blog changes even alongside other marketing and workspace changes', () => {
+  it('plans blog changes alongside other marketing page changes and marks siteChanged', () => {
     expect(
       planRelease({
         changes: [
@@ -203,19 +205,56 @@ describe('planRelease', () => {
     ).toEqual({
       kind: 'deploy',
       blog: [added(post('abilitarea')), modified('apps/marketing/src/assets/blog/posts/birou.jpg')],
+      siteChanged: true,
     });
   });
 
-  it('does nothing when no blog file changed in the release', () => {
+  it('plans non-blog marketing page changes for IndexNow without blog posts', () => {
     expect(
       planRelease({
         changes: [
-          modified('apps/marketing/src/components/site/Hero.astro'),
+          added('apps/marketing/src/pages/plan-de-evacuare/index.astro'),
           modified('apps/api/src/index.ts'),
         ],
         ahead: true,
       })
-    ).toEqual({ kind: 'nothing', reason: 'No blog post differs from what production runs.' });
+    ).toEqual({
+      kind: 'deploy',
+      blog: [],
+      siteChanged: true,
+    });
+  });
+
+  it('keeps siteChanged unset when only blog or shared workspace files changed', () => {
+    expect(
+      planRelease({
+        changes: [
+          added(post('abilitarea')),
+          modified('pnpm-lock.yaml'),
+          modified('.github/workflows/pull-request.yml'),
+          modified('packages/ui/src/button.tsx'),
+          modified('apps/api/src/index.ts'),
+        ],
+        ahead: true,
+      })
+    ).toEqual({
+      kind: 'deploy',
+      blog: [added(post('abilitarea'))],
+    });
+  });
+
+  it('does nothing when only non-marketing or shared workspace files changed', () => {
+    expect(
+      planRelease({
+        changes: [
+          modified('pnpm-lock.yaml'),
+          modified('.github/workflows/pull-request.yml'),
+          modified('apps/api/src/index.ts'),
+          modified('README.md'),
+        ],
+        ahead: true,
+      })
+    ).toEqual({ kind: 'nothing', reason: 'No marketing page differs from what production runs.' });
   });
 
   it('does nothing when the released commit is not ahead of what production runs', () => {
@@ -409,14 +448,39 @@ describe('decide', () => {
       `Release 2026.12.09 deployed commit ${newSha.slice(0, 7)} to production.`
     );
     const nothing = decide(
-      planRelease({ changes: [modified('apps/marketing/src/pages/index.astro')], ahead: true }),
+      planRelease({ changes: [modified('apps/api/src/index.ts')], ahead: true }),
       newSha,
       blogPublish,
       source(files)
     );
     expect(describeDecision(nothing, { release: '2026.12.09' })).toContain(
-      'Nothing to announce. No blog post differs from what production runs.'
+      'Nothing to announce. No marketing page differs from what production runs.'
     );
+  });
+
+  it('merges live sitemap URLs with removed posts when non-blog pages changed', () => {
+    const decision = decide(
+      planRelease({
+        changes: [
+          added('apps/marketing/src/pages/plan-de-evacuare/index.astro'),
+          deleted(post('vechi')),
+        ],
+        ahead: true,
+      }),
+      newSha,
+      release,
+      source(files, { [post('vechi')]: postText('Vechi') }),
+      ['https://ssmusor.ro/', 'https://ssmusor.ro/plan-de-evacuare/', 'https://ssmusor.ro/blog/']
+    );
+    expect(decision).toMatchObject({
+      kind: 'deploy',
+      urls: [
+        'https://ssmusor.ro/',
+        'https://ssmusor.ro/plan-de-evacuare/',
+        'https://ssmusor.ro/blog/',
+        'https://ssmusor.ro/blog/vechi/',
+      ],
+    });
   });
 });
 
@@ -495,7 +559,7 @@ describe('announce', () => {
 
     expect(sentMessages).toHaveLength(1);
     expect(logs).toEqual([
-      '::warning::The post addresses were not sent to IndexNow: IndexNow answered 503.',
+      '::warning::The addresses were not sent to IndexNow: IndexNow answered 503.',
     ]);
   });
 
@@ -538,9 +602,42 @@ describe('announce', () => {
     expect(logs[2]).toContain('2 blog posts live');
   });
 
-  it('sends nothing for a release with no blog changes', async () => {
+  it('sends sitemap URLs to IndexNow without posting to Discord for non-blog marketing releases', async () => {
+    const siteOnly = decide(
+      planRelease({
+        changes: [added('apps/marketing/src/pages/plan-de-evacuare/index.astro')],
+        ahead: true,
+      }),
+      newSha,
+      release,
+      source(files),
+      ['https://ssmusor.ro/', 'https://ssmusor.ro/plan-de-evacuare/']
+    );
+    const sentUrls: string[][] = [];
+    let discordCalled = false;
+
+    await announce(siteOnly, {
+      indexNow: async (urls) => {
+        sentUrls.push(urls);
+        return `IndexNow received ${urls.length} addresses (200).`;
+      },
+      webhook: {
+        enabled: true,
+        send: async () => {
+          discordCalled = true;
+          return true;
+        },
+      },
+      log: () => {},
+    });
+
+    expect(sentUrls).toEqual([['https://ssmusor.ro/', 'https://ssmusor.ro/plan-de-evacuare/']]);
+    expect(discordCalled).toBe(false);
+  });
+
+  it('sends nothing for a release with no marketing changes', async () => {
     const nothing = decide(
-      planRelease({ changes: [modified('apps/marketing/src/pages/index.astro')], ahead: true }),
+      planRelease({ changes: [modified('apps/api/src/index.ts')], ahead: true }),
       newSha,
       release,
       source(files)
@@ -617,5 +714,29 @@ describe('IndexNow', () => {
       /received 1/
     );
     await expect(submitIndexNow(['https://ssmusor.ro/blog/'], answer(403))).rejects.toThrow(/403/);
+  });
+
+  it('parses sitemap index and child urlsets while ignoring foreign origins', async () => {
+    const indexXml = `<?xml version="1.0" encoding="UTF-8"?><sitemapindex><sitemap><loc>https://ssmusor.ro/sitemap-0.xml</loc></sitemap><sitemap><loc>https://other.example/sitemap-0.xml</loc></sitemap></sitemapindex>`;
+    const childXml = `<?xml version="1.0" encoding="UTF-8"?><urlset><url><loc>https://ssmusor.ro/</loc></url><url><loc>https://ssmusor.ro/plan-de-evacuare/</loc></url><url><loc>https://other.example/spam/</loc></url></urlset>`;
+
+    expect(parseSitemapXml(indexXml)).toEqual({
+      sitemaps: ['https://ssmusor.ro/sitemap-0.xml', 'https://other.example/sitemap-0.xml'],
+      urls: [],
+    });
+
+    const fetched: string[] = [];
+    const urls = await fetchSitemapUrls('https://ssmusor.ro', async (url) => {
+      fetched.push(url);
+      if (url === 'https://ssmusor.ro/sitemap-index.xml') return new Response(indexXml);
+      if (url === 'https://ssmusor.ro/sitemap-0.xml') return new Response(childXml);
+      return new Response(null, { status: 404 });
+    });
+
+    expect(fetched).toEqual([
+      'https://ssmusor.ro/sitemap-index.xml',
+      'https://ssmusor.ro/sitemap-0.xml',
+    ]);
+    expect(urls).toEqual(['https://ssmusor.ro/', 'https://ssmusor.ro/plan-de-evacuare/']);
   });
 });

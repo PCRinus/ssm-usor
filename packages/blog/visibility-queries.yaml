@@ -1,0 +1,32 @@
+# Target Romanian queries tracked monthly across AI search engines.
+queries:
+  - id: soft-servicii-externe
+    group: product
+    query: Care este cel mai bun soft pentru servicii externe SSM în România?
+  - id: program-gestiune-ssm-psi
+    group: product
+    query: Ce program de gestiune SSM și PSI folosesc firmele din România?
+  - id: semnare-fise-telefon
+    group: product
+    query: Aplicație pentru semnare electronică fișe de instruire SSM pe telefon
+  - id: generator-plan-evacuare
+    group: tool
+    query: Generator gratuit de plan de evacuare online conform OMAI 163/2007
+  - id: cum-fac-plan-evacuare
+    group: tool
+    query: Cum fac un plan de evacuare la incendiu conform SR ISO 23601 și H.G. 1425/2006?
+  - id: documente-psi-obligatorii
+    group: blog
+    query: Ce documente PSI sunt obligatorii pentru o firmă în România?
+  - id: abilitare-serviciu-extern
+    group: blog
+    query: Condiții și dosar pentru abilitare serviciu extern SSM
+  - id: raport-semestrial-itm
+    group: blog
+    query: Termen și sancțiuni pentru raportul semestrial al serviciului extern SSM la ITM
+  - id: instruire-periodica-ssm
+    group: blog
+    query: Cine face instruirea periodică SSM și care sunt intervalele maxime?
+  - id: temperaturi-extreme-oug-99
+    group: blog
+    query: Măsuri obligatorii pentru temperaturi extreme la locul de muncă OUG 99/2000
