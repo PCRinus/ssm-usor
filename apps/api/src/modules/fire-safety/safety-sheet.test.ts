@@ -6,6 +6,7 @@ import {
 import type { SafetySheetAnswer } from '@ssm-usor/import';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { createApp } from '../../app';
 import { apiRequest, type ApiRequestInit } from '../../test/request';
 import {
   callsTo,
@@ -20,6 +21,9 @@ import {
 
 const clientId = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
 const gateway = 'https://gateway.example/v1/account/ssm-usor';
+const telemetryPath = '/rest/v1/rpc/record_ai_reading_run';
+const alertWebhook = 'https://discord.example/api/webhooks/1/alerts';
+const alertWebhookPath = '/api/webhooks/1/alerts';
 
 const env = testEnv({
   SUPABASE_SECRET_KEY: testSecretKey,
@@ -97,6 +101,8 @@ function mockUpstream(
           options.charge ?? { charged: 3, refused: false, balance: null, gift_left: 0 }
         ),
       '/rest/v1/rpc/refund_safety_sheet_credits': () => Response.json(3),
+      [telemetryPath]: () => Response.json({ run_id: 'run-1', fallback_alert_claimed: false }),
+      [alertWebhookPath]: () => new Response(null, { status: 204 }),
       '/pdf-text': () => {
         const pages = options.pages ?? [page(sheetPage)];
         return Response.json({ pageCount: pages.length, pages });
@@ -407,5 +413,168 @@ describe('POST /clients/{clientId}/fire-substances/read-safety-sheet', () => {
 
     expect((await refusal(response)).reason).toBe('safety_sheet_too_large');
     expect(charges()).toHaveLength(0);
+  });
+
+  describe('alerts and telemetry', () => {
+    const alertEnv = {
+      ...env,
+      DISCORD_ALERTS_WEBHOOK: alertWebhook,
+      ENVIRONMENT: 'production',
+    };
+
+    async function readAndSettle(
+      body: BodyInit = pdfBytes,
+      headers: Record<string, string> = {},
+      bindings = alertEnv
+    ) {
+      const app = createApp();
+      const pending: Promise<unknown>[] = [];
+      const response = await read(
+        body,
+        headers,
+        {
+          app: {
+            request: (path, reqInit, reqBindings) =>
+              app.request(path, reqInit, reqBindings, {
+                waitUntil: (work) => {
+                  pending.push(work);
+                },
+                passThroughOnException() {},
+                props: {},
+              }),
+          },
+        },
+        bindings
+      );
+      await Promise.all(pending);
+      return response;
+    }
+
+    const discordMessages = () =>
+      callsTo(alertWebhookPath).map((call) => (call.body as { content: string }).content);
+
+    it('records succeeded reading cost without sending an alert', async () => {
+      mockUpstream();
+      expect((await readAndSettle()).status).toBe(200);
+      expect(discordMessages()).toEqual([]);
+      expect(callsTo(telemetryPath)).toHaveLength(1);
+      expect(callsTo(telemetryPath)[0]?.body).toMatchObject({
+        p_kind: 'safety_sheet',
+        p_outcome: 'succeeded',
+        p_organization_id: organizationId,
+        p_model: 'gpt-6.1-terra',
+      });
+      expect(
+        (callsTo(telemetryPath)[0]?.body as { p_cost_usd: number }).p_cost_usd
+      ).toBeGreaterThan(0);
+    });
+
+    it('alerts now when gateway refuses (401/403/500) or model gives unusable answer, with no sheet content', async () => {
+      mockUpstream({ model: () => new Response('Lac Lucios secret token error', { status: 401 }) });
+      expect((await readAndSettle()).status).toBe(503);
+      const authAlert = discordMessages()[0]!;
+      expect(authAlert).toContain('🔴 **Safety data sheet reading failed** · production');
+      expect(authAlert).toContain(`Organization: ${organizationId}`);
+      expect(authAlert).toContain('Model: gpt-6.1-terra');
+      expect(authAlert).toContain('Reason: gateway_refused (HTTP 401)');
+      expect(authAlert).not.toContain('Lac Lucios');
+      expect(authAlert).not.toContain('secret');
+
+      mockUpstream({
+        model: () =>
+          Response.json({
+            choices: [{ finish_reason: 'stop', message: { refusal: 'Lac Lucios refused' } }],
+            usage: { prompt_tokens: 4000, completion_tokens: 10 },
+          }),
+      });
+      expect((await readAndSettle()).status).toBe(503);
+      const refusalAlert = discordMessages().at(-1)!;
+      expect(refusalAlert).toContain('Reason: model_refused');
+      expect(refusalAlert).not.toContain('Lac Lucios');
+    });
+
+    it('alerts now when extractor fails or gateway is not configured', async () => {
+      mockUpstream({
+        custom: (call) =>
+          call.url.pathname === '/pdf-text' ? new Response('timeout', { status: 504 }) : undefined,
+      });
+      expect((await readAndSettle()).status).toBe(503);
+      expect(discordMessages().at(-1)).toContain('Reason: extractor_failed');
+
+      mockUpstream();
+      expect(
+        (await readAndSettle(pdfBytes, {}, { ...alertEnv, AI_GATEWAY_TOKEN: undefined })).status
+      ).toBe(503);
+      expect(discordMessages().at(-1)).toContain('Reason: not_configured');
+    });
+
+    it('alerts now when credit refund fails after a failed reading or member refusal', async () => {
+      mockUpstream({
+        model: () => new Response(null, { status: 403 }),
+        custom: (call) =>
+          call.url.pathname === '/rest/v1/rpc/refund_safety_sheet_credits'
+            ? Response.json({ code: 'XX000', message: 'Lac Lucios down' }, { status: 500 })
+            : undefined,
+      });
+      expect((await readAndSettle()).status).toBe(503);
+      const both = discordMessages();
+      expect(both).toHaveLength(2);
+      expect(both[0]).toContain('🔴 **Safety data sheet reading failed** · production');
+      expect(both[1]).toContain(
+        '🔴 **Safety data sheet reading credit refund failed** · production'
+      );
+      expect(both[1]).not.toContain('Lac Lucios');
+
+      const beforeRefusal = discordMessages().length;
+      const beforeTelemetry = callsTo(telemetryPath).length;
+      mockUpstream({
+        pages: [page('', 1), page('', 2)],
+        custom: (call) =>
+          call.url.pathname === '/rest/v1/rpc/refund_safety_sheet_credits'
+            ? Response.json({ code: 'XX000', message: 'down' }, { status: 500 })
+            : undefined,
+      });
+      expect((await readAndSettle()).status).toBe(422);
+      const afterRefusal = discordMessages().slice(beforeRefusal);
+      expect(afterRefusal).toHaveLength(1);
+      expect(afterRefusal[0]).toContain(
+        '🔴 **Safety data sheet reading credit refund failed** · production'
+      );
+      expect(afterRefusal[0]).toContain('Reading outcome: refused (safety_sheet_scanned)');
+      expect(callsTo(telemetryPath)).toHaveLength(beforeTelemetry);
+    });
+
+    it('never alerts on member errors (not a PDF, scanned, too many pages, not a sheet, no credits)', async () => {
+      mockUpstream();
+      expect((await readAndSettle(new TextEncoder().encode('not pdf'))).status).toBe(422);
+      mockUpstream({ pages: [page('', 1), page('', 2)] });
+      expect((await readAndSettle()).status).toBe(422);
+      mockUpstream({
+        pages: Array.from({ length: 41 }, (_, index) => page(sheetPage, index + 1)),
+      });
+      expect((await readAndSettle()).status).toBe(422);
+      mockUpstream({ charge: { charged: 0, refused: true, balance: 2, gift_left: 0 } });
+      expect((await readAndSettle()).status).toBe(409);
+      mockUpstream({
+        model: () =>
+          Response.json({
+            choices: [
+              {
+                finish_reason: 'stop',
+                message: { content: JSON.stringify(answer({ isSafetyDataSheet: false })) },
+              },
+            ],
+            usage: { prompt_tokens: 4000, completion_tokens: 50 },
+          }),
+      });
+      expect((await readAndSettle()).status).toBe(422);
+      expect(discordMessages()).toEqual([]);
+      expect(callsTo(telemetryPath)).toHaveLength(1);
+      expect(callsTo(telemetryPath)[0]?.body).toMatchObject({
+        p_kind: 'safety_sheet',
+        p_outcome: 'refused',
+        p_reason: 'safety_sheet_not_a_sheet',
+      });
+    });
   });
 });

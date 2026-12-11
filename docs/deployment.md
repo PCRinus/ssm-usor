@@ -167,7 +167,8 @@ or every member sees the line.
 
 ### Discord alerts for imports
 
-The API posts the imports' alerts and their day summary to a Discord channel through a webhook
+The API posts alerts and the daily summary for document imports and other AI readings (work-accident
+statement ID reads, safety data sheet readings) to a Discord channel through a webhook
 ([ADR 037](architecture/adr-037-import-quality-and-alerts.md)), one channel per environment, so
 that non-prod's test noise stays out of production's. The deploy workflow uploads the GitHub
 environment secret `DISCORD_ALERTS_WEBHOOK` to the API Worker when it is set, and warns without
@@ -180,9 +181,9 @@ it; alerts are then skipped and the rest works. Once, by hand, for each environm
 3. Merge to `main` or run **Deploy production**, which uploads it. The next daily clean-up posts
    the first summary.
 
-A message names the rule, the environment, the import's kind and id, the organization's id, the
-counts that tripped the rule and the cost, never a name, a value or a file name, so Discord is
-not a sub-processor. Whoever holds the URL can post to the channel: rotate it from the same
+A message names the rule, the environment, the import's or reading's kind and id/key, the
+organization's id, the counts, codes or model names that tripped the rule and the cost, never a
+name, a value or a file name, so Discord is not a sub-processor. Whoever holds the URL can post to the channel: rotate it from the same
 Discord page when it leaks. A Worker secret outlives the GitHub secret: to stop the alerts,
 delete both, the Worker's with
 `pnpm --filter @ssm-usor/api exec wrangler secret delete DISCORD_ALERTS_WEBHOOK`, adding

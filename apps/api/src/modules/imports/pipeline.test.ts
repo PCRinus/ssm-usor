@@ -18,7 +18,7 @@ import type { AlertMessage } from '../../lib/alerts';
 import type { ImportMessage } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { sha256 } from '../../lib/hash';
-import { cleanUpImports, cleanUpLine } from './cleanup';
+import { cleanUpImports, cleanUpLine, postDaySummary } from './cleanup';
 import { libraryFailureReason, libraryReasons, riskFailureReason, riskReasons } from './library';
 import {
   fileReasons,
@@ -678,6 +678,7 @@ function deps(overrides: Partial<PipelineDeps> = {}): PipelineDeps {
       },
     },
     records: world.records(),
+    readings: { between: async () => [] },
     alerts: {
       enabled: true,
       send: async (message) => {
@@ -2949,6 +2950,50 @@ describe('what a reading leaves (ADR 037)', () => {
       'Stuck',
       'Abandoned after a reading',
     ]);
+  });
+
+  it('posts the daily summary with other AI readings and tolerates a readings read failure', async () => {
+    const now = new Date('2026-11-04T03:00:00Z');
+    await postDaySummary(
+      deps({
+        readings: {
+          between: async (from, to) => {
+            expect([from, to]).toEqual(['2026-11-03T00:00:00.000Z', '2026-11-04T00:00:00.000Z']);
+            return [
+              {
+                kind: 'statement_id',
+                outcome: 'succeeded',
+                fallback_from: 'gemini-3.1-flash-lite',
+                cost_usd: 0.005,
+              },
+            ];
+          },
+        },
+      }),
+      'nothing to do.',
+      now
+    );
+    expect(world.alerts[0]?.lines).toContain(
+      'Other AI readings: 1 ran (ID read 1) · 0 failed · 1 fell back · $0.0050'
+    );
+
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await postDaySummary(
+        deps({
+          readings: {
+            between: async () => {
+              throw new Error('readings unavailable');
+            },
+          },
+        }),
+        'nothing to do.',
+        now
+      );
+      expect(world.alerts[1]?.lines).toContain('Other AI readings: could not be read');
+    } finally {
+      err.mockRestore();
+    }
   });
 });
 

@@ -2,6 +2,7 @@ import { importLibraryParts, instructionsParts } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
 import { adminClient } from '../../lib/admin-db';
+import { aiReadingStore } from '../../lib/ai-reading-alerts';
 import { alertSender } from '../../lib/alerts';
 import { timedFetch } from '../../lib/db';
 import type { ApiEnv, ImportMessage } from '../../lib/env';
@@ -119,6 +120,7 @@ export function pipelineDeps(env: ApiEnv['Bindings']): PipelineDeps {
     registry: { lookup: (cui) => lookupCompany(cui, timedFetch(8_000)) },
     queue: env.IMPORT_QUEUE ?? null,
     records: importRecords(admin),
+    readings: aiReadingStore(admin),
     alerts: alertSender(env),
   };
 }
