@@ -44,10 +44,9 @@ export type RiskSheetCopiesFacts = {
     representativeRole: string;
     address: string;
     phone: string;
-    caenCode: string;
   };
-  /** Null leaves the exam request out. */
-  request: MedicalExam | null;
+  /** Null leaves the exam request out; only the request prints the client's activity. */
+  request: { exam: MedicalExam; caenCode: string } | null;
   workers: readonly RiskSheetWorker[];
 };
 
@@ -127,9 +126,9 @@ export function buildRiskSheetCopies({ issued, client, request, workers }: RiskS
       workerCnp: worker.cnp,
       commute: commuteLine(worker.commuteMinutes),
       request: request && {
-        underHiringRules: examRequestRequired(request),
-        activity: activityLine(client.caenCode),
-        examLines: examLines(request),
+        underHiringRules: examRequestRequired(request.exam),
+        activity: activityLine(request.caenCode),
+        examLines: examLines(request.exam),
         born: birthLine(worker),
         occupation: filled(worker.qualification),
         contractTitle: filled(worker.contractTitle),

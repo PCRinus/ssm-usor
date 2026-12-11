@@ -7679,7 +7679,6 @@ export const EmployeeRiskSheetCopyResponseReasonsItem = {
   risk_sheets_form_changed: 'risk_sheets_form_changed',
   client_address_missing: 'client_address_missing',
   client_phone_missing: 'client_phone_missing',
-  client_caen_missing: 'client_caen_missing',
   client_representative_missing: 'client_representative_missing',
   employee_terminated: 'employee_terminated',
   risk_sheet_post_not_issued: 'risk_sheet_post_not_issued',
@@ -7688,9 +7687,17 @@ export const EmployeeRiskSheetCopyResponseReasonsItem = {
   employee_cnp_missing: 'employee_cnp_missing',
 } as const;
 
+export type EmployeeRiskSheetCopyResponseRequestReasonsItem =
+  (typeof EmployeeRiskSheetCopyResponseRequestReasonsItem)[keyof typeof EmployeeRiskSheetCopyResponseRequestReasonsItem];
+
+export const EmployeeRiskSheetCopyResponseRequestReasonsItem = {
+  client_caen_missing: 'client_caen_missing',
+} as const;
+
 export interface EmployeeRiskSheetCopyResponse {
   ready: boolean;
   reasons: EmployeeRiskSheetCopyResponseReasonsItem[];
+  requestReasons: EmployeeRiskSheetCopyResponseRequestReasonsItem[];
   /** @nullable */
   issueDate: string | null;
 }
@@ -7704,8 +7711,14 @@ export const ClientRiskSheetCopiesResponseReasonsItem = {
   risk_sheets_form_changed: 'risk_sheets_form_changed',
   client_address_missing: 'client_address_missing',
   client_phone_missing: 'client_phone_missing',
-  client_caen_missing: 'client_caen_missing',
   client_representative_missing: 'client_representative_missing',
+} as const;
+
+export type ClientRiskSheetCopiesResponseRequestReasonsItem =
+  (typeof ClientRiskSheetCopiesResponseRequestReasonsItem)[keyof typeof ClientRiskSheetCopiesResponseRequestReasonsItem];
+
+export const ClientRiskSheetCopiesResponseRequestReasonsItem = {
+  client_caen_missing: 'client_caen_missing',
 } as const;
 
 export type ClientRiskSheetCopiesResponseLeftOutItemEmployee = {
@@ -7738,6 +7751,7 @@ export type ClientRiskSheetCopiesResponseLeftOutItem = {
 
 export interface ClientRiskSheetCopiesResponse {
   reasons: ClientRiskSheetCopiesResponseReasonsItem[];
+  requestReasons: ClientRiskSheetCopiesResponseRequestReasonsItem[];
   /** @nullable */
   issueDate: string | null;
   /** @minimum 0 */
@@ -35925,7 +35939,7 @@ export const getGetEmployeeRiskSheetCopyUrl = (clientId: string, employeeId: str
 };
 
 /**
- * Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, and `issueDate` the date the issued document carries.
+ * Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, `requestReasons` those that stand only when the download adds the exam request, and `issueDate` the date the issued document carries.
  * @summary Whether an employee's copy of their post's risk-factor sheet can be drawn up
  */
 export const getEmployeeRiskSheetCopy = async (
@@ -35988,7 +36002,7 @@ export type GetEmployeeRiskSheetCopyQueryResult = NonNullable<
 export type GetEmployeeRiskSheetCopyQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, and `issueDate` the date the issued document carries.
+ * Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, `requestReasons` those that stand only when the download adds the exam request, and `issueDate` the date the issued document carries.
  * @summary Whether an employee's copy of their post's risk-factor sheet can be drawn up
  */
 export function useGetEmployeeRiskSheetCopy<
@@ -36014,7 +36028,7 @@ export function useGetEmployeeRiskSheetCopy<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, and `issueDate` the date the issued document carries.
+ * Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, `requestReasons` those that stand only when the download adds the exam request, and `issueDate` the date the issued document carries.
  * @summary Whether an employee's copy of their post's risk-factor sheet can be drawn up
  */
 export function useGetEmployeeRiskSheetCopy<
@@ -36040,7 +36054,7 @@ export function useGetEmployeeRiskSheetCopy<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, and `issueDate` the date the issued document carries.
+ * Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, `requestReasons` those that stand only when the download adds the exam request, and `issueDate` the date the issued document carries.
  * @summary Whether an employee's copy of their post's risk-factor sheet can be drawn up
  */
 export function useGetEmployeeRiskSheetCopy<
@@ -36058,7 +36072,7 @@ export function useGetEmployeeRiskSheetCopy<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, and `issueDate` the date the issued document carries.
+ * Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, `requestReasons` those that stand only when the download adds the exam request, and `issueDate` the date the issued document carries.
  * @summary Whether an employee's copy of their post's risk-factor sheet can be drawn up
  */
 export function useGetEmployeeRiskSheetCopy<
@@ -36479,7 +36493,7 @@ export const getGetClientRiskSheetCopiesUrl = (clientId: string) => {
 };
 
 /**
- * What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty.
+ * What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty. `requestReasons` stand only when the file adds the exam requests.
  * @summary Which current employees' copies of their posts' risk-factor sheets can be drawn up
  */
 export const getClientRiskSheetCopies = async (
@@ -36532,7 +36546,7 @@ export type GetClientRiskSheetCopiesQueryResult = NonNullable<
 export type GetClientRiskSheetCopiesQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty.
+ * What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty. `requestReasons` stand only when the file adds the exam requests.
  * @summary Which current employees' copies of their posts' risk-factor sheets can be drawn up
  */
 export function useGetClientRiskSheetCopies<
@@ -36557,7 +36571,7 @@ export function useGetClientRiskSheetCopies<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty.
+ * What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty. `requestReasons` stand only when the file adds the exam requests.
  * @summary Which current employees' copies of their posts' risk-factor sheets can be drawn up
  */
 export function useGetClientRiskSheetCopies<
@@ -36582,7 +36596,7 @@ export function useGetClientRiskSheetCopies<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty.
+ * What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty. `requestReasons` stand only when the file adds the exam requests.
  * @summary Which current employees' copies of their posts' risk-factor sheets can be drawn up
  */
 export function useGetClientRiskSheetCopies<
@@ -36599,7 +36613,7 @@ export function useGetClientRiskSheetCopies<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty.
+ * What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty. `requestReasons` stand only when the file adds the exam requests.
  * @summary Which current employees' copies of their posts' risk-factor sheets can be drawn up
  */
 export function useGetClientRiskSheetCopies<

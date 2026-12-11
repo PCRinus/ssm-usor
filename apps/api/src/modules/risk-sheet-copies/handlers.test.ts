@@ -135,7 +135,12 @@ describe('GET …/risk-factor-sheet', () => {
   };
 
   it('is ready for a current worker whose post the issued document 14 has', async () => {
-    expect(await copyOf()).toEqual({ ready: true, reasons: [], issueDate: '2026-11-24' });
+    expect(await copyOf()).toEqual({
+      ready: true,
+      reasons: [],
+      requestReasons: [],
+      issueDate: '2026-11-24',
+    });
     const [documents] = callsTo('/rest/v1/client_documents');
     expect(documents!.url.searchParams.get('client_id')).toBe(`eq.${clientId}`);
     expect(documents!.url.searchParams.get('type_key')).toBe('eq.risk_factor_sheets');
@@ -149,6 +154,7 @@ describe('GET …/risk-factor-sheet', () => {
     expect(await copyOf({ '/rest/v1/client_documents': () => documents })).toEqual({
       ready: false,
       reasons: ['risk_sheets_not_issued'],
+      requestReasons: [],
       issueDate: null,
     });
   });
@@ -193,7 +199,6 @@ describe('GET …/risk-factor-sheet', () => {
           ...clientRow,
           locality: null,
           contact_phone: ' ',
-          caen_code: null,
           legal_representative_role: null,
         },
       ],
@@ -201,9 +206,17 @@ describe('GET …/risk-factor-sheet', () => {
     expect(copy.reasons).toEqual([
       'client_address_missing',
       'client_phone_missing',
-      'client_caen_missing',
       'client_representative_missing',
     ]);
+  });
+
+  it('keeps the CAEN code apart, which only the exam request prints', async () => {
+    const copy = await copyOf({ '/rest/v1/clients': () => [{ ...clientRow, caen_code: null }] });
+    expect(copy).toMatchObject({
+      ready: true,
+      reasons: [],
+      requestReasons: ['client_caen_missing'],
+    });
   });
 
   it('asks for document 14 again once the form has a field its sheets do not answer', async () => {
@@ -280,6 +293,18 @@ describe('GET …/risk-factor-sheet/word and /pdf', () => {
     expect(text.includes('solicit examen medical')).toBe(requested);
   });
 
+  it.each([
+    ['exam=periodic', 200],
+    ['exam=periodic&withRequest=true', 409],
+    ['exam=hiring', 409],
+    ['exam=workplace_change&withRequest=false', 409],
+  ])('without a CAEN code, for %s, answers %s', async (query, status) => {
+    mockUpstream(upstream({ '/rest/v1/clients': () => [{ ...clientRow, caen_code: null }] }));
+    const response = await apiRequest(`${copyPath}/word?${query}`, {});
+    expect(response.status).toBe(status);
+    if (status === 409) expect(await reasonOf(response)).toBe('client_caen_missing');
+  });
+
   it('refuses without an exam, and with the first reason that stands', async () => {
     mockUpstream(upstream({ '/rest/v1/employees': () => [{ ...employeeRow, cnp: null }] }));
     expect((await apiRequest(`${copyPath}/word`, {})).status).toBe(400);
@@ -300,6 +325,7 @@ describe('GET …/risk-factor-sheet-copies', () => {
     const left = { id: ana.id, lastName: 'Popescu', firstName: 'Ana' };
     expect(clientRiskSheetCopiesResponseSchema.parse(await response.json())).toEqual({
       reasons: [],
+      requestReasons: [],
       issueDate: '2026-11-24',
       readyCount: 1,
       leftOut: [
@@ -324,6 +350,7 @@ describe('GET …/risk-factor-sheet-copies', () => {
     const response = await apiRequest(copiesPath, {});
     expect(await response.json()).toEqual({
       reasons: ['risk_sheets_not_issued'],
+      requestReasons: [],
       issueDate: null,
       readyCount: 0,
       leftOut: [],
@@ -374,6 +401,19 @@ describe('GET …/risk-factor-sheet-copies', () => {
     expect(first).not.toContain(otherSheet!.operations);
     expect(second).toContain(otherSheet!.operations);
     expect(second).not.toContain(sheet!.operations);
+  });
+
+  it('prints the periodic copies without a CAEN code, and refuses them with the requests', async () => {
+    mockUpstream(upstream({ '/rest/v1/clients': () => [{ ...clientRow, caen_code: null }] }));
+    expect(await (await apiRequest(copiesPath, {})).json()).toMatchObject({
+      reasons: [],
+      requestReasons: ['client_caen_missing'],
+      readyCount: 1,
+    });
+    expect((await apiRequest(`${copiesPath}/pdf`, {}, withConverter)).status).toBe(200);
+    expect(
+      await reasonOf(await apiRequest(`${copiesPath}/pdf?withRequest=true`, {}, withConverter))
+    ).toBe('client_caen_missing');
   });
 
   it('refuses a file with nobody in it', async () => {

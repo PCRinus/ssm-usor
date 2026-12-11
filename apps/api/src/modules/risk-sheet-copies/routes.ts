@@ -23,7 +23,7 @@ const noSuchEmployee = {
 };
 
 const refusedReasons =
-  "the client is archived (`client_archived`), has no issued document 14 (`risk_sheets_not_issued`) or one issued on an earlier form of the sheet, to be regenerated and issued (`risk_sheets_form_changed`), or lacks what the copy prints of it: the registered office with its county, locality and street (`client_address_missing`), the contact phone (`client_phone_missing`), the CAEN code (`client_caen_missing`) or the legal representative's name and role (`client_representative_missing`)";
+  "the client is archived (`client_archived`), has no issued document 14 (`risk_sheets_not_issued`) or one issued on an earlier form of the sheet, to be regenerated and issued (`risk_sheets_form_changed`), or lacks what the copy prints of it: the registered office with its county, locality and street (`client_address_missing`), the contact phone (`client_phone_missing`) or the legal representative's name and role (`client_representative_missing`); or the download adds the exam request and the client has no CAEN code (`client_caen_missing`)";
 
 const employeeRefused = {
   description: `There is no copy, \`reason\` being the first that stands: ${refusedReasons}; the employee has left (\`employee_terminated\`), holds a post the issued document has no sheet of (\`risk_sheet_post_not_issued\`), works at an archived workplace (\`employee_workplace_archived\`) or at one the sheet of their post does not describe (\`risk_sheet_workplace_not_issued\`), or has no CNP (\`employee_cnp_missing\`)`,
@@ -49,7 +49,7 @@ export const getEmployeeRiskSheetCopyRoute = createRoute({
   operationId: 'getEmployeeRiskSheetCopy',
   summary: "Whether an employee's copy of their post's risk-factor sheet can be drawn up",
   description:
-    'Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, and `issueDate` the date the issued document carries.',
+    'Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, `requestReasons` those that stand only when the download adds the exam request, and `issueDate` the date the issued document carries.',
   security: bearerSecurity,
   middleware: [requireAuth, requireMembership] as const,
   request: { params: employeeParams },
@@ -120,7 +120,7 @@ export const getClientRiskSheetCopiesRoute = createRoute({
   operationId: 'getClientRiskSheetCopies',
   summary: "Which current employees' copies of their posts' risk-factor sheets can be drawn up",
   description:
-    'What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty.',
+    'What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty. `requestReasons` stand only when the file adds the exam requests.',
   security: bearerSecurity,
   middleware: [requireAuth, requireMembership] as const,
   request: { params: clientParams },

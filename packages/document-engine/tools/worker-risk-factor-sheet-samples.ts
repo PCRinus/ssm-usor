@@ -21,7 +21,6 @@ export const client: RiskSheetCopiesFacts['client'] = {
   representativeName: 'Alexandra-Ioana CONSTANTINESCU-MUNTEANU',
   representativeRole: 'Administrator',
   ...severalSheets.unit,
-  caenCode: '4322',
 };
 
 export const ana: RiskSheetWorker = {
@@ -51,8 +50,13 @@ export const longNamed: RiskSheetWorker = {
   },
 };
 
-export const copiesOf = (request: MedicalExam | null, ...workers: RiskSheetWorker[]) =>
-  buildRiskSheetCopies({ issued, client, request, workers });
+export const copiesOf = (exam: MedicalExam | null, ...workers: RiskSheetWorker[]) =>
+  buildRiskSheetCopies({
+    issued,
+    client,
+    request: exam && { exam, caenCode: '4322' },
+    workers,
+  });
 
 export function workerRiskFactorSheetSamples() {
   return [

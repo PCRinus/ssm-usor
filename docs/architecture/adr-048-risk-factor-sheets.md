@@ -42,6 +42,8 @@ On a worker's page, a download "Fișa pentru medicina muncii":
 - **A batch download** on the Posturi tab gives the copies for every current worker at once, for the periodic exam.
 - **Not stored, not signed in the app.** It is drawn up on demand, like the individual training sheets ([ADR 021](adr-021-training-records-and-individual-sheets.md)), and the employer signs the paper that goes to the clinic.
 - **Needs the CNP.** A worker without one gets the download only after it is filled in; the dialog says so.
+- **Needs what it prints of the client today.** The registered office's full address and the contact's phone, which head the sheet, and the legal representative's name and role, who signs it; the CAEN code only when the download includes the exam request, the one place it is printed. Without them no copy is drawn up, and the app sends the specialist to the client's details.
+- **Needs a current workplace.** A worker whose workplace is archived is moved to a current one first, since no sheet describes an archived workplace.
 
 ### Where the answers are kept
 

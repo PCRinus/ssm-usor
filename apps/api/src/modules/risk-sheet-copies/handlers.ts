@@ -2,9 +2,11 @@ import type { RouteHandler } from '@hono/zod-openapi';
 import {
   type ClientRiskSheetCopiesResponse,
   type EmployeeRiskSheetCopyResponse,
+  includesExamRequest,
   type MedicalExam,
   noRiskSheetCopiesReason,
   type RiskSheetCopyReason,
+  type RiskSheetCopyRequestReason,
 } from '@ssm-usor/contracts';
 import { workerRiskFactorSheetTypeKey } from '@ssm-usor/document-engine/worker-risk-factor-sheets';
 import type { Context } from 'hono';
@@ -25,6 +27,7 @@ import {
   loadCurrentWorkers,
   loadIssuedSheets,
   loadWorker,
+  requestReasons,
   workerReasons,
   type WorkerRow,
 } from './copies';
@@ -41,8 +44,15 @@ type Exam = { exam: MedicalExam; withRequest?: boolean };
 // A Worker has 128 MB: about 200 copies merged into one Word file take it all.
 const copiesPerFile = 50;
 
-const refused = (reason: RiskSheetCopyReason) =>
+const refused = (reason: RiskSheetCopyReason | RiskSheetCopyRequestReason) =>
   ApiError.conflict(reason, 'The copy of the risk-factor sheet cannot be drawn up.');
+
+const refusedFor = (
+  reasons: readonly RiskSheetCopyReason[],
+  sheets: IssuedSheets,
+  exam: Exam
+): RiskSheetCopyReason | RiskSheetCopyRequestReason | undefined =>
+  reasons[0] ?? (includesExamRequest(exam) ? requestReasons(sheets)[0] : undefined);
 
 async function mergeCopies(
   c: Context<ApiEnv>,
@@ -79,6 +89,7 @@ export const getEmployeeRiskSheetCopy: RouteHandler<
     {
       ready: reasons.length === 0,
       reasons,
+      requestReasons: requestReasons(sheets),
       issueDate: sheets.issued?.issueDate ?? null,
     } satisfies EmployeeRiskSheetCopyResponse,
     200
@@ -92,7 +103,8 @@ async function employeeCopy(
 ) {
   const db = createDataClient(c);
   const { sheets, worker, reasons } = await employeeSheets(db, ids);
-  if (reasons[0]) throw refused(reasons[0]);
+  const reason = refusedFor(reasons, sheets, exam);
+  if (reason) throw refused(reason);
   return {
     docx: await mergeCopies(c, db, sheets, [worker], exam),
     baseName: `Fisa-medicina-muncii-${fileNameWords(`${worker.last_name} ${worker.first_name}`).join('-')}`,
@@ -146,6 +158,7 @@ export const getClientRiskSheetCopies: RouteHandler<
   return c.json(
     {
       reasons,
+      requestReasons: requestReasons(sheets),
       issueDate: sheets.issued?.issueDate ?? null,
       readyCount: ready.length,
       leftOut: leftOut.map(({ worker, reasons }) => ({
@@ -165,7 +178,8 @@ export const getClientRiskSheetCopiesPdf: RouteHandler<
   const pdf = requirePdfConverter(c);
   const db = createDataClient(c);
   const { sheets, reasons, ready } = await clientSheets(db, c.req.valid('param').clientId);
-  if (reasons[0]) throw refused(reasons[0]);
+  const reason = refusedFor(reasons, sheets, c.req.valid('query'));
+  if (reason) throw refused(reason);
   if (ready.length === 0) {
     throw ApiError.conflict(
       noRiskSheetCopiesReason,

@@ -9744,7 +9744,6 @@
                 "risk_sheets_form_changed",
                 "client_address_missing",
                 "client_phone_missing",
-                "client_caen_missing",
                 "client_representative_missing",
                 "employee_terminated",
                 "risk_sheet_post_not_issued",
@@ -9754,13 +9753,20 @@
               ]
             }
           },
+          "requestReasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["client_caen_missing"]
+            }
+          },
           "issueDate": {
             "type": "string",
             "nullable": true,
             "format": "date"
           }
         },
-        "required": ["ready", "reasons", "issueDate"]
+        "required": ["ready", "reasons", "requestReasons", "issueDate"]
       },
       "ClientRiskSheetCopiesResponse": {
         "type": "object",
@@ -9775,9 +9781,15 @@
                 "risk_sheets_form_changed",
                 "client_address_missing",
                 "client_phone_missing",
-                "client_caen_missing",
                 "client_representative_missing"
               ]
+            }
+          },
+          "requestReasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["client_caen_missing"]
             }
           },
           "issueDate": {
@@ -9841,7 +9853,7 @@
             }
           }
         },
-        "required": ["reasons", "issueDate", "readyCount", "leftOut"]
+        "required": ["reasons", "requestReasons", "issueDate", "readyCount", "leftOut"]
       },
       "RiskZonesResponse": {
         "type": "object",
@@ -47915,7 +47927,7 @@
       "get": {
         "operationId": "getEmployeeRiskSheetCopy",
         "summary": "Whether an employee's copy of their post's risk-factor sheet can be drawn up",
-        "description": "Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, and `issueDate` the date the issued document carries.",
+        "description": "Against the latest issued document 14 (ADR 048); a draft does not count. `reasons` holds every reason that stands in the way, `requestReasons` those that stand only when the download adds the exam request, and `issueDate` the date the issued document carries.",
         "security": [
           {
             "bearerAuth": []
@@ -48136,7 +48148,7 @@
             }
           },
           "409": {
-            "description": "There is no copy, `reason` being the first that stands: the client is archived (`client_archived`), has no issued document 14 (`risk_sheets_not_issued`) or one issued on an earlier form of the sheet, to be regenerated and issued (`risk_sheets_form_changed`), or lacks what the copy prints of it: the registered office with its county, locality and street (`client_address_missing`), the contact phone (`client_phone_missing`), the CAEN code (`client_caen_missing`) or the legal representative's name and role (`client_representative_missing`); the employee has left (`employee_terminated`), holds a post the issued document has no sheet of (`risk_sheet_post_not_issued`), works at an archived workplace (`employee_workplace_archived`) or at one the sheet of their post does not describe (`risk_sheet_workplace_not_issued`), or has no CNP (`employee_cnp_missing`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "description": "There is no copy, `reason` being the first that stands: the client is archived (`client_archived`), has no issued document 14 (`risk_sheets_not_issued`) or one issued on an earlier form of the sheet, to be regenerated and issued (`risk_sheets_form_changed`), or lacks what the copy prints of it: the registered office with its county, locality and street (`client_address_missing`), the contact phone (`client_phone_missing`) or the legal representative's name and role (`client_representative_missing`); or the download adds the exam request and the client has no CAEN code (`client_caen_missing`); the employee has left (`employee_terminated`), holds a post the issued document has no sheet of (`risk_sheet_post_not_issued`), works at an archived workplace (`employee_workplace_archived`) or at one the sheet of their post does not describe (`risk_sheet_workplace_not_issued`), or has no CNP (`employee_cnp_missing`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -48279,7 +48291,7 @@
             }
           },
           "409": {
-            "description": "There is no copy, `reason` being the first that stands: the client is archived (`client_archived`), has no issued document 14 (`risk_sheets_not_issued`) or one issued on an earlier form of the sheet, to be regenerated and issued (`risk_sheets_form_changed`), or lacks what the copy prints of it: the registered office with its county, locality and street (`client_address_missing`), the contact phone (`client_phone_missing`), the CAEN code (`client_caen_missing`) or the legal representative's name and role (`client_representative_missing`); the employee has left (`employee_terminated`), holds a post the issued document has no sheet of (`risk_sheet_post_not_issued`), works at an archived workplace (`employee_workplace_archived`) or at one the sheet of their post does not describe (`risk_sheet_workplace_not_issued`), or has no CNP (`employee_cnp_missing`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "description": "There is no copy, `reason` being the first that stands: the client is archived (`client_archived`), has no issued document 14 (`risk_sheets_not_issued`) or one issued on an earlier form of the sheet, to be regenerated and issued (`risk_sheets_form_changed`), or lacks what the copy prints of it: the registered office with its county, locality and street (`client_address_missing`), the contact phone (`client_phone_missing`) or the legal representative's name and role (`client_representative_missing`); or the download adds the exam request and the client has no CAEN code (`client_caen_missing`); the employee has left (`employee_terminated`), holds a post the issued document has no sheet of (`risk_sheet_post_not_issued`), works at an archived workplace (`employee_workplace_archived`) or at one the sheet of their post does not describe (`risk_sheet_workplace_not_issued`), or has no CNP (`employee_cnp_missing`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -48315,7 +48327,7 @@
       "get": {
         "operationId": "getClientRiskSheetCopies",
         "summary": "Which current employees' copies of their posts' risk-factor sheets can be drawn up",
-        "description": "What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty.",
+        "description": "What the file of `GET …/risk-factor-sheet-copies/pdf` holds: `readyCount` copies, and in `leftOut` the current employees without one, each with every reason. While `reasons` is not empty, nobody has a copy and `leftOut` stays empty. `requestReasons` stand only when the file adds the exam requests.",
         "security": [
           {
             "bearerAuth": []
@@ -48519,7 +48531,7 @@
             }
           },
           "409": {
-            "description": "There is no copy to print: the client is archived (`client_archived`), has no issued document 14 (`risk_sheets_not_issued`) or one issued on an earlier form of the sheet, to be regenerated and issued (`risk_sheets_form_changed`), or lacks what the copy prints of it: the registered office with its county, locality and street (`client_address_missing`), the contact phone (`client_phone_missing`), the CAEN code (`client_caen_missing`) or the legal representative's name and role (`client_representative_missing`), or every current employee is left out (`no_risk_sheet_copies`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "description": "There is no copy to print: the client is archived (`client_archived`), has no issued document 14 (`risk_sheets_not_issued`) or one issued on an earlier form of the sheet, to be regenerated and issued (`risk_sheets_form_changed`), or lacks what the copy prints of it: the registered office with its county, locality and street (`client_address_missing`), the contact phone (`client_phone_missing`) or the legal representative's name and role (`client_representative_missing`); or the download adds the exam request and the client has no CAEN code (`client_caen_missing`), or every current employee is left out (`no_risk_sheet_copies`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {

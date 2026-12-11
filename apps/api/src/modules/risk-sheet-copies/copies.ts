@@ -1,7 +1,8 @@
 import {
-  examRequestRequired,
+  includesExamRequest,
   type MedicalExam,
   type RiskSheetCopyClientReason,
+  type RiskSheetCopyRequestReason,
   type RiskSheetCopyWorkerReason,
 } from '@ssm-usor/contracts';
 import type { PrintedRiskFactorSheets } from '@ssm-usor/document-engine/risk-factor-sheets';
@@ -160,12 +161,14 @@ export function clientReasons(sheets: IssuedSheets): RiskSheetCopyClientReason[]
     ...(sheets.issued ? [] : (['risk_sheets_not_issued'] as const)),
     ...(sheetsOf(sheets).every(onCurrentForm) ? [] : (['risk_sheets_form_changed'] as const)),
     ...clientHeaderGaps({ client: header }).map((gap) => headerReasons[gap]),
-    ...(filled(client.caen_code) ? [] : (['client_caen_missing'] as const)),
     ...(filled(client.legal_representative_name) && filled(client.legal_representative_role)
       ? []
       : (['client_representative_missing'] as const)),
   ];
 }
+
+export const requestReasons = ({ client }: IssuedSheets): RiskSheetCopyRequestReason[] =>
+  filled(client.caen_code) ? [] : ['client_caen_missing'];
 
 export function workerReasons(
   sheets: IssuedSheets,
@@ -200,9 +203,10 @@ export function copiesData(
       representativeRole: client.legal_representative_role!,
       address: printedAddress(officeOf(client)),
       phone: client.contact_phone!,
-      caenCode: client.caen_code!,
     },
-    request: withRequest || examRequestRequired(exam) ? exam : null,
+    request: includesExamRequest({ exam, withRequest })
+      ? { exam, caenCode: client.caen_code! }
+      : null,
     workers: workers.map((worker) => ({
       lastName: worker.last_name,
       firstName: worker.first_name,
