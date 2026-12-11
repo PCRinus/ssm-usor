@@ -54,8 +54,11 @@ apps/mail/src/
 5. Cover it in a test that renders it through `sendEmail` with a stub provider.
 
 Images must be PNG or JPEG at an absolute URL. The logo is
-`apps/marketing/public/brand/logo-email.png`, a 450 px wide copy of the brand logo served from
-`https://ssmusor.ro/brand/logo-email.png`. Its wordmark is dark, so keep it on the white card.
+`apps/marketing/public/brand/logo-email-dark.png`, a 450 px wide light-wordmark copy of the brand
+logo served from `https://ssmusor.ro/brand/logo-email-dark.png`. It sits on a `#18342e` forest-green
+header band (backed by a CSS `linear-gradient` so Gmail mobile's forced dark mode keeps it dark),
+while clients that honor `prefers-color-scheme: dark` receive the matching dark palette and lime
+button from `theme.ts`.
 
 ## Local development
 

@@ -37,4 +37,15 @@ describe('sendEmail', () => {
     expect(email.html).toContain('Confirmă abonarea');
     expect(email.text).toContain(confirmUrl);
   });
+
+  it('uses the dark-mode-safe forest header with the light logo and keeps CSS out of plain text', async () => {
+    const { email } = await sendWaitlistConfirmation();
+
+    expect(email.html).toContain('https://ssmusor.ro/brand/logo-email-dark.png');
+    expect(email.html).toContain('linear-gradient(#18342e, #18342e)');
+    expect(email.html).toContain('name="color-scheme" content="light dark"');
+    expect(email.html).toContain('prefers-color-scheme: dark');
+    expect(email.text).not.toContain('prefers-color-scheme');
+    expect(email.text).not.toContain('color-scheme');
+  });
 });
