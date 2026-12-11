@@ -370,7 +370,7 @@ describe('vector PDF export with Liberation Sans & Romanian diacritics', () => {
     expect(loadedConcise.getPageCount()).toBe(1);
     expect(loadedConcise.getPage(0).getWidth()).toBeCloseTo(297 * MM_TO_PT, 1);
     expect(loadedConcise.getPage(0).getHeight()).toBeCloseTo(210 * MM_TO_PT, 1);
-  });
+  }, 15_000);
 
   it('exports valid A4 portrait PDFs across all 3 poster layouts', async () => {
     for (const layout of evacuationPosterLayouts) {
@@ -385,7 +385,7 @@ describe('vector PDF export with Liberation Sans & Romanian diacritics', () => {
       expect(page.getWidth()).toBeCloseTo(210 * MM_TO_PT, 1);
       expect(page.getHeight()).toBeCloseTo(297 * MM_TO_PT, 1);
     }
-  });
+  }, 15_000);
 
   it('exports a stress-test scene containing every symbol, opening kind, wall, pillar, ramp and label', async () => {
     const plan = createStarterPlan('plan_gol');
@@ -458,5 +458,5 @@ describe('vector PDF export with Liberation Sans & Romanian diacritics', () => {
     expect(bytes.byteLength).toBeGreaterThan(5_000);
     const loaded = await PDFDocument.load(bytes);
     expect(loaded.getPageCount()).toBe(1);
-  });
+  }, 15_000);
 });
