@@ -80,7 +80,7 @@ export const legalSection = {
   id: 'cerinte-legale',
   title: 'Ce cere legea pentru planul de evacuare',
   intro:
-    'Două acte normative distincte cer planul de evacuare, fără legătură cu pragul de 10 lucrători. În practică, un singur afiș întocmit corect și montat vizibil răspunde atât la controlul ISU, cât și la cel ITM.',
+    'Două acte normative distincte cer planul de evacuare, fără legătură cu pragul de 10 lucrători. În practică, același afiș grafic montat vizibil acoperă partea desenată cerută atât de OMAI 163/2007, cât și de H.G. 1425/2006 (alături de partea scrisă și de instruirea lucrătorilor).',
   tracks: [
     {
       badge: 'Controlat de ISU',
@@ -92,7 +92,7 @@ export const legalSection = {
         'Pe încăperi, dacă se pot afla simultan cel puțin 50 de persoane.',
         'Pentru fiecare cameră de cazare (hoteluri, pensiuni, cămine), indiferent de capacitate.',
       ],
-      note: 'Schița trebuie să arate traseele de evacuare cu verde, ieșirile și scările, mijloacele de apărare împotriva incendiilor, zonele de refugiu și interdicția folosirii liftului, afișată vizibil pe căile de acces sau pe interiorul ușilor.',
+      note: 'Schița trebuie să arate traseele de evacuare cu verde, ieșirile și scările, mijloacele de apărare împotriva incendiilor, zonele de refugiu și interdicția folosirii liftului. Planul se afișează pe fiecare nivel, pe căile de acces și în locurile vizibile, iar în încăperi, pe partea interioară a ușilor (art. 29 alin. (2)–(4)).',
     },
     {
       badge: 'Controlat de ITM',
@@ -101,10 +101,10 @@ export const legalSection = {
       lead: 'Obligație generală în securitatea și sănătatea în muncă, fără prag de persoane:',
       points: [
         'Angajatorul întocmește planul de evacuare a lucrătorilor în caz de pericol grav și iminent (art. 102 lit. b) și art. 103 alin. (2)).',
-        'Planul se afișează la loc vizibil, iar lucrătorii sunt instruiți asupra modului de aplicare.',
-        'Măsurile se stabilesc proporțional cu mărimea și activitatea unității (art. 104).',
+        'Planul se afișează la loc vizibil, iar lucrătorii sunt instruiți și verificați asupra modului de aplicare (art. 103 alin. (2) lit. b)–c)).',
+        'Măsurile se stabilesc în funcție de natura activităților, numărul de lucrători, organizarea teritorială și prezența altor persoane (art. 104).',
       ],
-      note: 'Chiar și pentru un spațiu fix cu mai puțin de 30 de persoane simultan, un plan de evacuare afișat la intrare acoperă direct cerința verificată de ITM.',
+      note: 'Chiar și pentru un spațiu fix cu mai puțin de 30 de persoane simultan, afișarea planului de evacuare acoperă obligația de întocmire și afișare (lit. a)–b)), alături de instruirea lucrătorilor verificată de ITM (lit. c)).',
     },
     {
       badge: 'Standard grafic',
@@ -120,8 +120,8 @@ export const legalSection = {
     },
   ] satisfies LegalTrack[],
   takeaway: {
-    title: 'Un singur afiș bine întocmit satisface atât ISU, cât și ITM',
-    text: 'Planul grafic afișat pe perete acoperă cerințele de vizualizare din OMAI 163/2007 art. 29 alin. (2)–(4) și H.G. 1425/2006 art. 103 alin. (2). Partea scrisă a planului de evacuare (Anexa nr. 2 la OMAI 163/2007) se păstrează în Documentație SU.',
+    title: 'Un singur afiș acoperă partea grafică pentru ISU și ITM',
+    text: 'Planul grafic afișat pe perete acoperă schița și afișarea din OMAI 163/2007 art. 29 alin. (2)–(4) și H.G. 1425/2006 art. 103 alin. (2) lit. a)–b). Alături de afiș rămân necesare secțiunile scrise din Anexa nr. 2 la OMAI 163/2007 (unde se aplică) și instruirea lucrătorilor privind evacuarea (lit. c)).',
   },
 };
 
@@ -129,9 +129,9 @@ export const comparisonSection = {
   id: 'comparatie',
   title: 'Instrument gratuit vs. În SSM Ușor',
   intro:
-    'Editorul public rămâne gratuit pentru orice plan rapid, direct în browser. Dacă administrezi Documentație SU pentru mai mulți clienți, în SSM Ușor planurile de evacuare se leagă direct de fiecare punct de lucru.',
+    'Editorul public rămâne gratuit pentru orice plan rapid, direct în browser. Integrarea planurilor de evacuare în Documentație SU, legată de fiecare client și punct de lucru, este pregătită pentru etapa următoare a aplicației SSM Ușor.',
   free: {
-    badge: 'Fără cont',
+    badge: 'Disponibil acum · fără cont',
     title: 'Instrument gratuit',
     subtitle: 'Direct în browser, gata de tipărit în câteva minute.',
     items: [
@@ -144,15 +144,16 @@ export const comparisonSection = {
     cta: 'Deschide editorul gratuit',
   },
   app: {
-    badge: 'Servicii externe și specialiști',
+    badge: 'În curând · servicii externe',
     title: 'În SSM Ușor',
-    subtitle: 'Planurile de evacuare ale fiecărui client, alături de Documentație SU.',
+    subtitle:
+      'Integrarea planurilor de evacuare pe client și punct de lucru, în pregătire pentru SSM Ușor.',
     items: [
       'Salvare organizată pe client, punct de lucru și nivel',
       'Export PDF curat, fără marcaj în subsol',
       'Sincronizare cu lista de Mijloace de apărare (stingătoare, hidranți, instalații)',
       'Export grupat pentru mai multe puncte „Vă aflați aici”, rotite automat după fiecare perete',
-      'Parte din Documentație SU, inclus automat în arhiva PDF a clientului',
+      'Integrare în Documentație SU și în arhiva PDF a clientului',
     ],
     primaryCta: 'Anunță-mă când se deschid conturile',
     secondaryCta: 'Vezi prețurile',
@@ -165,11 +166,11 @@ export const evacuationFaq = {
   items: [
     {
       q: 'Când este obligatoriu planul de evacuare dacă firma are sub 30 de lucrători?',
-      a: 'OMAI 163/2007 art. 29 alin. (1) numără persoanele care pot fi prezente simultan — lucrători, clienți și vizitatori la un loc (peste 30 pe nivel, cel puțin 50 într-o încăpere sau orice cameră de cazare, indiferent de capacitate). Separat, H.G. 1425/2006 art. 103 alin. (2) cere angajatorilor să întocmească și să afișeze planul de evacuare a lucrătorilor în caz de pericol grav și iminent, fără prag de persoane, proporțional cu unitatea (art. 104).',
+      a: 'OMAI 163/2007 art. 29 alin. (1) numără persoanele care pot fi prezente simultan — lucrători, clienți și vizitatori la un loc (peste 30 pe nivel, cel puțin 50 într-o încăpere sau orice cameră de cazare, indiferent de capacitate). Separat, H.G. 1425/2006 art. 103 alin. (2) cere angajatorilor să întocmească și să afișeze planul de evacuare a lucrătorilor în caz de pericol grav și iminent și să îi instruiască, fără prag de persoane, adaptat naturii activităților, numărului de lucrători, organizării teritoriale și prezenței altor persoane (art. 104).',
     },
     {
       q: 'Ce format trebuie tipărit: A3 sau A4?',
-      a: 'Standardul SR ISO 23601 recomandă formatul A3 peisaj (420 × 297 mm) ca dimensiune minimă pentru holuri, coridoare și intrările pe nivel, astfel încât traseele verzi și pictogramele să fie ușor de citit. Formatul A4 portret (210 × 297 mm) se folosește pentru încăperi individuale, pe interiorul ușilor camerelor de cazare sau pentru panouri PVC cu buzunar A4.',
+      a: 'Standardul SR ISO 23601 prevede formatul A3 (420 × 297 mm) ca dimensiune minimă pentru holuri, coridoare și niveluri, și formatul A4 (210 × 297 mm) pentru încăperi individuale și uși de camere. În editor, A3 pornește implicit peisaj (pentru planuri de nivel), iar A4 portret (pentru uși și panouri PVC cu buzunar A4).',
     },
     {
       q: 'Ce înseamnă punctul „Vă aflați aici” rotit după perete?',
@@ -177,7 +178,7 @@ export const evacuationFaq = {
     },
     {
       q: 'Ce trebuie să conțină planul de evacuare conform OMAI 163/2007?',
-      a: 'Conform OMAI 163/2007 art. 29 alin. (2)–(4), schița trebuie să marcheze traseele de evacuare cu verde, ieșirile și scările interioare sau exterioare, mijloacele de apărare împotriva incendiilor (stingătoare, hidranți interiori, butoane de alarmă), zonele de refugiu sau terasele și interdicția folosirii liftului în caz de incendiu, împreună cu legenda pictogramelor folosite și punctul de adunare.',
+      a: 'OMAI 163/2007 art. 29 alin. (2)–(4) cere ca schița nivelului sau a încăperii să marcheze traseele de evacuare cu verde, ieșirile și scările interioare sau exterioare, mijloacele de apărare împotriva incendiilor (stingătoare, hidranți interiori, butoane de alarmă), zonele de refugiu sau terasele și interdicția folosirii liftului. Modelul-cadru din Anexa nr. 2 (art. 29 alin. (5)) completează schițele cu secțiunile scrise (mijloace de alarmare, ordine de evacuare, punct de adunare, bunuri și substanțe periculoase, responsabili), iar SR ISO 23601 adaugă legenda pictogramelor și orientarea „Vă aflați aici”.',
     },
     {
       q: 'Pot folosi generatorul dacă am deja panou PVC cu buzunar A4?',
