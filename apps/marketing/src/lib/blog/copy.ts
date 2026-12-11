@@ -13,7 +13,7 @@ export const blogCopy = {
   author: 'Echipa SSM Ușor',
   reviewedBy: 'revizuit de',
   reviewer: 'Mircea Casapu',
-  reviewerRole: 'co-fondator SSM Ușor',
+  reviewerRole: 'fondator SSM Ușor',
   updatedOn: 'actualizat pe',
   moreToRead: 'Mai citește',
   signup: {
