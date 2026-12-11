@@ -1,3 +1,4 @@
+import { evacuationFaq, evacuationPlanPage, evacuationPlanPath } from '../evacuation-plan/copy';
 import { type Faq, faq, links, page } from './copy';
 import type { FeaturePageData } from './features';
 import { legalEntity } from './legal';
@@ -148,6 +149,45 @@ export function featureStructuredData(site: URL, feature: FeaturePageData) {
       },
       software(site),
       faqPage(`${url}#intrebari`, url, feature.faq),
+    ],
+  };
+}
+
+export function evacuationPlanStructuredData(site: URL) {
+  const url = new URL(evacuationPlanPath, site).href;
+  const appId = `${url}#app`;
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        '@id': url,
+        url,
+        name: evacuationPlanPage.seoTitle,
+        description: evacuationPlanPage.seoDescription,
+        inLanguage: 'ro',
+        about: { '@id': appId },
+      },
+      {
+        '@type': 'WebApplication',
+        '@id': appId,
+        name: evacuationPlanPage.appName,
+        url: links.evacuationPlanEditor,
+        applicationCategory: 'UtilitiesApplication',
+        operatingSystem: 'Web',
+        browserRequirements: 'Requires JavaScript',
+        inLanguage: 'ro',
+        isAccessibleForFree: true,
+        description: evacuationPlanPage.seoDescription,
+        publisher: { '@id': organizationId(site) },
+        offers: {
+          '@type': 'Offer',
+          price: 0,
+          priceCurrency: 'EUR',
+        },
+      },
+      faqPage(`${url}#intrebari`, url, evacuationFaq.items),
     ],
   };
 }
