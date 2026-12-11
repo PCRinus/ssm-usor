@@ -1,0 +1,4680 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prototip — Editor Plan de Evacuare (SSM Ușor)</title>
+    <style>
+      :root {
+        --brand-forest: #18342e;
+        --brand-forest-soft: #244a42;
+        --brand-lime: #b6d86f;
+        --brand-cream: #f8f7f1;
+        --card: #ffffff;
+        --secondary: #edf0eb;
+        --border: #d4ddd5;
+        --input: #ccd6ce;
+        --muted: #65736d;
+        --success-bg: #eff6dc;
+        --success-border: #bfd98a;
+        --success-fg: #2e4712;
+        --warning-bg: #fdf2d3;
+        --warning-border: #e9c46a;
+        --warning-fg: #66470a;
+        --danger-bg: #fdecea;
+        --danger-border: #efb3ad;
+        --danger-fg: #8c1c13;
+        --iso-green: #007a3d;
+        --iso-green-light: #e6f4ec;
+        --iso-red: #c81e1e;
+        --iso-blue: #005eb8;
+        --font: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        --radius: 10px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: var(--font);
+        background: var(--brand-cream);
+        color: var(--brand-forest);
+        font-size: 13px;
+        line-height: 1.4;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .app-shell {
+        display: flex;
+        flex-direction: column;
+        min-height: 780px;
+      }
+
+      /* Prototype notice strip */
+      .proto-banner {
+        background: var(--brand-forest);
+        color: #eef6f2;
+        padding: 6px 14px;
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+      .proto-banner .left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .proto-pill {
+        background: var(--brand-lime);
+        color: var(--brand-forest);
+        font-weight: 700;
+        font-size: 10.5px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        letter-spacing: 0.02em;
+        flex-shrink: 0;
+      }
+      .proto-question {
+        opacity: 0.9;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .mode-switch {
+        display: inline-flex;
+        background: rgba(255, 255, 255, 0.12);
+        border-radius: 7px;
+        padding: 2px;
+        gap: 2px;
+        flex-shrink: 0;
+      }
+      .mode-switch button {
+        border: none;
+        background: transparent;
+        color: rgba(238, 246, 242, 0.82);
+        font-size: 11.5px;
+        font-weight: 500;
+        padding: 4px 9px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .mode-switch button.active {
+        background: var(--card);
+        color: var(--brand-forest);
+        font-weight: 600;
+      }
+
+      /* Top toolbar */
+      .topbar {
+        background: var(--card);
+        border-bottom: 1px solid var(--border);
+        padding: 8px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-shrink: 0;
+        flex-wrap: wrap;
+      }
+      .topbar-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .seg {
+        display: inline-flex;
+        background: var(--secondary);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 2px;
+        gap: 2px;
+      }
+      .seg button {
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 500;
+        padding: 5px 11px;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .seg button.active {
+        background: var(--card);
+        color: var(--brand-forest);
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(24, 52, 46, 0.08);
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--brand-forest);
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 500;
+        padding: 6px 10px;
+        border-radius: 7px;
+        cursor: pointer;
+        transition:
+          background 0.1s,
+          border-color 0.1s;
+      }
+      .btn:hover:not(:disabled) {
+        background: var(--secondary);
+        border-color: #b8c5ba;
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .btn-primary {
+        background: var(--brand-forest);
+        border-color: var(--brand-forest);
+        color: #eef6f2;
+        font-weight: 600;
+      }
+      .btn-primary:hover:not(:disabled) {
+        background: var(--brand-forest-soft);
+        border-color: var(--brand-forest-soft);
+      }
+      .btn-danger {
+        color: var(--danger-fg);
+        border-color: var(--danger-border);
+        background: var(--danger-bg);
+      }
+      .btn-danger:hover:not(:disabled) {
+        background: #fad8d4;
+      }
+      .btn-sm {
+        padding: 4px 8px;
+        font-size: 11.5px;
+      }
+
+      select,
+      input[type='text'],
+      input[type='number'],
+      textarea {
+        font-family: inherit;
+        font-size: 12.5px;
+        color: var(--brand-forest);
+        background: var(--card);
+        border: 1px solid var(--input);
+        border-radius: 7px;
+        padding: 5px 8px;
+        outline: none;
+      }
+      .panel-right select,
+      .panel-right input[type='text'],
+      .panel-right input[type='number'],
+      .panel-right textarea {
+        width: 100%;
+        min-width: 0;
+      }
+
+      details.palette-group {
+        border: none;
+      }
+      details.palette-group > summary {
+        list-style: none;
+        cursor: pointer;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--muted);
+        margin: 0 0 6px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        user-select: none;
+      }
+      details.palette-group > summary::-webkit-details-marker {
+        display: none;
+      }
+      details.palette-group > summary::after {
+        content: '▾';
+        font-size: 10px;
+        opacity: 0.7;
+      }
+      details.palette-group:not([open]) > summary::after {
+        content: '▸';
+      }
+
+      /* 3-zone workspace */
+      .workspace {
+        display: grid;
+        grid-template-columns: 248px 1fr 296px;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .workspace.preview-mode {
+        grid-template-columns: 1fr 310px;
+      }
+      .workspace.json-mode {
+        grid-template-columns: 1fr 310px;
+      }
+
+      .panel-left,
+      .panel-right {
+        background: var(--card);
+        overflow-y: auto;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .panel-left {
+        border-right: 1px solid var(--border);
+      }
+      .panel-right {
+        border-left: 1px solid var(--border);
+      }
+
+      .section-title {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--muted);
+        margin: 0 0 6px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .tool-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .tool-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        padding: 8px 6px;
+        border: 1px solid var(--border);
+        background: var(--brand-cream);
+        border-radius: 8px;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: var(--brand-forest);
+        text-align: center;
+        min-height: 58px;
+      }
+      .tool-btn:hover {
+        background: var(--secondary);
+        border-color: #aebdb2;
+      }
+      .tool-btn.active {
+        background: var(--brand-forest);
+        border-color: var(--brand-forest);
+        color: #eef6f2;
+      }
+      .tool-btn svg {
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+      }
+      .tool-btn.wide {
+        grid-column: span 2;
+        flex-direction: row;
+        min-height: 36px;
+        justify-content: flex-start;
+        padding: 7px 10px;
+        gap: 8px;
+      }
+
+      /* Canvas stage */
+      .stage {
+        position: relative;
+        background: #eaeee9;
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 18px;
+        min-width: 0;
+      }
+      .stage-hint {
+        width: 100%;
+        max-width: 900px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 7px 12px;
+        margin-bottom: 12px;
+        font-size: 12px;
+        color: var(--brand-forest);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .stage-hint strong {
+        font-weight: 600;
+      }
+
+      .canvas-frame {
+        background: #ffffff;
+        border: 1px solid #c5d0c7;
+        border-radius: 6px;
+        box-shadow: 0 8px 26px rgba(24, 52, 46, 0.08);
+        overflow: hidden;
+        position: relative;
+        flex-shrink: 0;
+      }
+
+      #editorSvg {
+        display: block;
+        user-select: none;
+        touch-action: none;
+      }
+
+      /* Inspector forms */
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-bottom: 8px;
+        min-width: 0;
+      }
+      .field label {
+        font-size: 11.5px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .field-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .card-box {
+        background: var(--brand-cream);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px;
+      }
+
+      /* Checklist */
+      .check-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .check-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 7px;
+        padding: 6px 8px;
+        border-radius: 7px;
+        font-size: 12px;
+        border: 1px solid transparent;
+      }
+      .check-item.ok {
+        background: var(--success-bg);
+        border-color: var(--success-border);
+        color: var(--success-fg);
+      }
+      .check-item.warn {
+        background: var(--warning-bg);
+        border-color: var(--warning-border);
+        color: var(--warning-fg);
+      }
+      .check-item.err {
+        background: var(--danger-bg);
+        border-color: var(--danger-border);
+        color: var(--danger-fg);
+      }
+
+      /* Inventory items (in-app mode) */
+      .inv-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 8px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: var(--card);
+        font-size: 12px;
+        margin-bottom: 5px;
+      }
+      .inv-item.placed {
+        background: var(--success-bg);
+        border-color: var(--success-border);
+      }
+      .inv-badge {
+        font-size: 10.5px;
+        font-weight: 600;
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: var(--secondary);
+        color: var(--muted);
+      }
+      .inv-item.placed .inv-badge {
+        background: var(--brand-forest);
+        color: #fff;
+      }
+
+      /* Pin cards */
+      .pin-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 6px 8px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: var(--card);
+        margin-bottom: 6px;
+        cursor: pointer;
+      }
+      .pin-row.active {
+        border-color: var(--iso-blue);
+        background: #eef5fc;
+      }
+      .pin-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--iso-blue);
+        flex-shrink: 0;
+      }
+
+      /* Print Preview Poster */
+      .preview-controls {
+        width: 100%;
+        max-width: 960px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+        flex-wrap: wrap;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 8px 12px;
+      }
+      .pin-tabs {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .pin-tab {
+        border: 1px solid var(--border);
+        background: var(--brand-cream);
+        color: var(--brand-forest);
+        border-radius: 7px;
+        padding: 5px 10px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        font-family: inherit;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .pin-tab.active {
+        background: var(--iso-blue);
+        border-color: var(--iso-blue);
+        color: #fff;
+        font-weight: 600;
+      }
+      .pin-tab.locked {
+        opacity: 0.72;
+        border-style: dashed;
+      }
+
+      .poster-sheet {
+        background: #ffffff;
+        box-shadow: 0 12px 36px rgba(24, 52, 46, 0.16);
+        border: 1px solid #b9c5bc;
+        position: relative;
+        color: #111827;
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+      .poster-sheet.format-A3 {
+        width: 960px;
+        height: 678px; /* 420:297 exact A3 landscape ratio */
+      }
+      .poster-sheet.format-A4 {
+        width: 660px;
+        height: 933px; /* 210:297 A4 portrait ratio */
+      }
+
+      /* Layout 1: ISO 23601 Landscape / Portrait */
+      .poster-iso {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        padding: 16px;
+        gap: 10px;
+      }
+      .poster-iso-header {
+        background: var(--iso-green);
+        color: #ffffff;
+        padding: 10px 16px;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .poster-iso-header h1 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+      }
+      .poster-iso-header .sub {
+        font-size: 12px;
+        opacity: 0.94;
+        text-align: right;
+      }
+      .poster-iso-body {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 1fr 252px;
+        gap: 12px;
+      }
+      .poster-sheet.format-A4 .poster-iso-body {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr auto;
+      }
+      .poster-map-box {
+        border: 2px solid #1f2937;
+        border-radius: 3px;
+        background: #ffffff;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        padding: 8px;
+      }
+      .poster-map-box svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .poster-pin-caption {
+        position: absolute;
+        bottom: 6px;
+        left: 8px;
+        background: rgba(255, 255, 255, 0.94);
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+        padding: 3px 7px;
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--iso-blue);
+      }
+      .poster-side {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-height: 0;
+      }
+      .poster-sheet.format-A4 .poster-side {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .poster-block {
+        border: 1.5px solid #cbd5e1;
+        border-radius: 4px;
+        padding: 8px 10px;
+        background: #fff;
+      }
+      .poster-block-title {
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        color: #fff;
+        background: #1f2937;
+        margin: -8px -10px 7px -10px;
+        padding: 4px 10px;
+        border-radius: 2px 2px 0 0;
+      }
+      .poster-block-title.green {
+        background: var(--iso-green);
+      }
+      .poster-block-title.red {
+        background: var(--iso-red);
+      }
+
+      .legend-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 5px;
+      }
+      .legend-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 10.5px;
+        line-height: 1.25;
+      }
+      .legend-row svg {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+      }
+
+      .instr-list {
+        margin: 0;
+        padding-left: 15px;
+        font-size: 10px;
+        line-height: 1.38;
+      }
+      .instr-list li {
+        margin-bottom: 3px;
+      }
+
+      .no-lift-banner {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 2px solid var(--iso-red);
+        background: #fef2f2;
+        border-radius: 4px;
+        padding: 6px 8px;
+        color: #991b1b;
+        font-size: 10.5px;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .no-lift-banner svg {
+        width: 26px;
+        height: 26px;
+        flex-shrink: 0;
+      }
+
+      .poster-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border-top: 1.5px solid #cbd5e1;
+        padding-top: 6px;
+        font-size: 10px;
+        color: #374151;
+      }
+      .emergency-112 {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--iso-red);
+        color: #fff;
+        font-weight: 800;
+        font-size: 12px;
+        padding: 3px 9px;
+        border-radius: 4px;
+      }
+      .public-colophon {
+        font-size: 9.5px;
+        color: #6b7280;
+        font-style: italic;
+      }
+
+      /* Layout 2: Classic Romanian Institutional Frame */
+      .poster-classic {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        padding: 16px;
+        gap: 8px;
+      }
+      .classic-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        font-size: 10.5px;
+        border-bottom: 1.5px solid #1f2937;
+        padding-bottom: 6px;
+      }
+      .classic-title {
+        text-align: center;
+        margin: 2px 0;
+      }
+      .classic-title h1 {
+        margin: 0;
+        font-size: 19px;
+        font-weight: 800;
+        color: var(--iso-red);
+        letter-spacing: 0.02em;
+      }
+      .classic-title .level {
+        font-size: 12px;
+        font-weight: 700;
+        color: #1f2937;
+      }
+      .classic-bottom {
+        display: grid;
+        grid-template-columns: 1.05fr 1.25fr 0.7fr;
+        gap: 8px;
+      }
+      .classic-bottom .legend-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 4px 8px;
+      }
+
+      /* Layout 3 (Default): Romanian 3-Column Standard Wall Poster (Incendiu + Cutremur) */
+      .poster-roframe {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        padding: 11px 13px 10px 13px;
+        gap: 7px;
+        background: #ffffff;
+      }
+      .roframe-title {
+        text-align: center;
+        font-size: 16.5px;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        color: #111827;
+        border-bottom: 2.5px solid #b91c1c;
+        padding-bottom: 4px;
+        line-height: 1.15;
+      }
+      .roframe-title .en {
+        color: #b91c1c;
+      }
+      .roframe-grid {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 184px 1fr 184px;
+        gap: 8px;
+      }
+      .poster-sheet.format-A4 .roframe-grid {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto 1fr auto;
+      }
+      .poster-sheet.format-A4 .roframe-center {
+        grid-column: 1 / -1;
+        order: -1;
+      }
+      .roframe-col {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-height: 0;
+      }
+      .roframe-hdr {
+        color: #fff;
+        font-weight: 800;
+        font-size: 9.2px;
+        text-align: center;
+        padding: 4px 5px;
+        border-radius: 5px;
+        line-height: 1.18;
+        letter-spacing: 0.02em;
+      }
+      .roframe-hdr .en {
+        display: block;
+        font-weight: 600;
+        font-size: 8px;
+        opacity: 0.92;
+      }
+      .roframe-hdr.red {
+        background: #b91c1c;
+      }
+      .roframe-hdr.green {
+        background: #166534;
+      }
+      .roframe-hdr.navy {
+        background: #1e293b;
+      }
+      .roframe-hdr.blue {
+        background: #2b82c9;
+        font-size: 10px;
+        padding: 4px 8px;
+      }
+
+      .roframe-pill {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid #9ca3af;
+        border-radius: 6px;
+        padding: 3.5px 5px;
+        background: #ffffff;
+        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
+        flex: 1;
+        min-height: 0;
+      }
+      .roframe-pill svg {
+        width: 26px;
+        height: 26px;
+        flex-shrink: 0;
+      }
+      .roframe-pill-txt {
+        font-size: 7.3px;
+        line-height: 1.18;
+        font-weight: 700;
+        color: #111827;
+      }
+      .roframe-pill-txt .en {
+        display: block;
+        font-weight: 500;
+        color: #4b5563;
+        font-size: 6.8px;
+        margin-top: 1px;
+      }
+
+      .roframe-center {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-height: 0;
+      }
+      .roframe-emergency-bar {
+        border: 1.2px solid #2b82c9;
+        border-radius: 6px;
+        padding: 4px 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        background: #f8fbfe;
+      }
+      .roframe-112-block {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .roframe-112-num {
+        font-size: 24px;
+        font-weight: 900;
+        color: #b91c1c;
+        line-height: 1;
+        letter-spacing: -0.02em;
+      }
+      .roframe-112-services {
+        font-size: 7.5px;
+        font-weight: 700;
+        color: #1e293b;
+        line-height: 1.25;
+      }
+      .roframe-site-badge {
+        text-align: right;
+        border-left: 1px solid #cbd5e1;
+        padding-left: 8px;
+        min-width: 0;
+      }
+      .roframe-site-badge .co {
+        font-size: 9.5px;
+        font-weight: 800;
+        color: #111827;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 220px;
+      }
+      .roframe-site-badge .lvl {
+        font-size: 8.5px;
+        font-weight: 700;
+        color: #166534;
+      }
+      .roframe-site-badge .addr {
+        font-size: 7.5px;
+        color: #4b5563;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 220px;
+      }
+
+      .roframe-map-box {
+        flex: 1;
+        min-height: 0;
+        border: 1.5px solid #374151;
+        border-radius: 6px;
+        background: #ffffff;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        padding: 6px;
+      }
+      .roframe-map-box svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .roframe-legend {
+        border: 1.2px solid #4b5563;
+        border-radius: 6px;
+        padding: 5px 8px;
+        background: #ffffff;
+      }
+      .roframe-legend-title {
+        font-size: 8.5px;
+        font-weight: 800;
+        color: #111827;
+        margin-bottom: 4px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .roframe-legend-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 3px 8px;
+      }
+      .roframe-legend-item {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 7.6px;
+        font-weight: 600;
+        color: #1f2937;
+        line-height: 1.15;
+      }
+      .roframe-legend-item svg {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+      }
+      .roframe-meta-strip {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        border-top: 1px solid #d1d5db;
+        margin-top: 4px;
+        padding-top: 3px;
+        font-size: 7.5px;
+        color: #374151;
+      }
+
+      /* JSON view */
+      .json-pre {
+        width: 100%;
+        max-width: 900px;
+        background: #132521;
+        color: #dcebe4;
+        padding: 16px;
+        border-radius: 8px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11.5px;
+        line-height: 1.5;
+        overflow: auto;
+        margin: 0;
+      }
+
+      /* AI teaser card */
+      .ai-teaser {
+        background: linear-gradient(135deg, #f3f7ec 0%, #eaf2ee 100%);
+        border: 1px solid #c3d6be;
+        border-radius: 8px;
+        padding: 10px;
+      }
+      .ai-teaser h4 {
+        margin: 0 0 4px 0;
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .ai-teaser p {
+        margin: 0 0 8px 0;
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+
+      .divider {
+        height: 1px;
+        background: var(--border);
+        margin: 4px 0;
+      }
+
+      .kbd {
+        display: inline-block;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 10px;
+        font-weight: 600;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: var(--secondary);
+        border: 1px solid var(--border);
+        color: var(--muted);
+        line-height: 1.4;
+      }
+
+      .ctx-menu {
+        position: fixed;
+        z-index: 200;
+        min-width: 190px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        box-shadow: 0 10px 30px rgba(24, 52, 46, 0.16);
+        padding: 4px;
+        display: none;
+      }
+      .ctx-menu.open {
+        display: block;
+      }
+      .ctx-item {
+        width: 100%;
+        border: none;
+        background: transparent;
+        color: var(--brand-forest);
+        font-family: inherit;
+        font-size: 12.5px;
+        padding: 6px 9px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        cursor: pointer;
+        text-align: left;
+      }
+      .ctx-item:hover:not(:disabled) {
+        background: var(--secondary);
+      }
+      .ctx-item:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .ctx-item.danger {
+        color: var(--danger-fg);
+      }
+      .ctx-item.danger:hover:not(:disabled) {
+        background: var(--danger-bg);
+      }
+      .ctx-sep {
+        height: 1px;
+        background: var(--border);
+        margin: 4px 2px;
+      }
+
+      .shortcuts-popover {
+        position: fixed;
+        top: 86px;
+        right: 16px;
+        z-index: 180;
+        width: 280px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        box-shadow: 0 12px 32px rgba(24, 52, 46, 0.16);
+        padding: 12px;
+        display: none;
+      }
+      .shortcuts-popover.open {
+        display: block;
+      }
+      .shortcut-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 0;
+        font-size: 12px;
+        border-bottom: 1px dashed #e6ece7;
+      }
+      .shortcut-row:last-child {
+        border-bottom: none;
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--brand-forest);
+        color: #eef6f2;
+        font-size: 12px;
+        font-weight: 500;
+        padding: 7px 13px;
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(24, 52, 46, 0.22);
+        z-index: 250;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.16s;
+      }
+      .toast.show {
+        opacity: 1;
+      }
+
+      /* Print rules so "Tipărește / PDF" prints ONLY the clean A3/A4 poster */
+      @media print {
+        @page {
+          size: A3 landscape;
+          margin: 6mm;
+        }
+        body,
+        html,
+        .app-shell,
+        .workspace,
+        .stage {
+          height: auto !important;
+          overflow: visible !important;
+          background: #fff !important;
+          padding: 0 !important;
+          margin: 0 !important;
+          display: block !important;
+        }
+        .proto-banner,
+        .topbar,
+        .panel-left,
+        .panel-right,
+        .preview-controls,
+        .stage-hint {
+          display: none !important;
+        }
+        .poster-sheet {
+          box-shadow: none !important;
+          border: none !important;
+          width: 100% !important;
+          height: auto !important;
+          aspect-ratio: 420 / 297;
+        }
+        .poster-sheet.format-A4 {
+          aspect-ratio: 210 / 297;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Prototype header -->
+      <div class="proto-banner">
+        <div class="left">
+          <span class="proto-pill">PROTOTIP</span>
+          <span class="proto-question"
+            >Întrebare testată: se simte rapid și clar editorul schematic + afișele rotite per punct
+            „Vă aflați aici” + layout-ul A3/A4 românesc?</span
+          >
+        </div>
+        <div
+          class="mode-switch"
+          id="appModeSwitch"
+          title="Comută între experiența publică (ssmusor.ro) și cea din aplicație (Documentație SU)"
+        >
+          <button type="button" data-mode="app" class="active">În aplicație (Client SU)</button>
+          <button type="button" data-mode="public">Instrument public (ssmusor.ro)</button>
+        </div>
+      </div>
+
+      <!-- Main topbar -->
+      <div class="topbar">
+        <div class="topbar-group">
+          <div class="seg" id="viewSwitch">
+            <button type="button" data-view="edit" class="active">Editare schiță</button>
+            <button type="button" data-view="preview">Previzualizare tipar (A3 / A4)</button>
+            <button type="button" data-view="json">Schema JSON</button>
+          </div>
+          <select id="templateSelect" title="Încarcă un șablon de pornire">
+            <option value="office_parter">Șablon: Birou Parter (2 puncte de afișare)</option>
+            <option value="cafe_shop">Șablon: Cafenea / Spațiu comercial mic</option>
+            <option value="hotel_room">Șablon: Cameră hotel / pensiune (A4)</option>
+            <option value="blank">Plan gol (începe de la zero)</option>
+          </select>
+        </div>
+
+        <div class="topbar-group">
+          <button type="button" class="btn" id="undoBtn" disabled>
+            ↩ Anulează <span class="kbd" data-mod="Z"></span>
+          </button>
+          <button type="button" class="btn" id="redoBtn" disabled>
+            ↪ Refă <span class="kbd" data-mod="⇧Z"></span>
+          </button>
+          <button
+            type="button"
+            class="btn"
+            id="shortcutsBtn"
+            title="Vezi toate scurtăturile de tastatură"
+          >
+            ⌨ Scurtături
+          </button>
+          <button type="button" class="btn" id="exportJsonBtn">Exportă JSON</button>
+          <button type="button" class="btn btn-primary" id="printBtn">
+            Tipărește / Salvează PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- 3-zone workspace -->
+      <div class="workspace" id="workspace">
+        <!-- Left palette -->
+        <aside class="panel-left" id="panelLeft">
+          <div>
+            <div class="section-title">Selecție și trasee</div>
+            <div class="tool-grid">
+              <button type="button" class="tool-btn active" data-tool="select">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M5 3l14 9-7 1.5L9 20z" />
+                </svg>
+                Selectează
+              </button>
+              <button type="button" class="tool-btn" data-tool="route">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#007a3d" stroke-width="2.4">
+                  <path d="M4 18h8V6h8" />
+                  <path d="M16 3l4 3-4 3" />
+                </svg>
+                Traseu verde
+              </button>
+            </div>
+          </div>
+
+          <details class="palette-group" open>
+            <summary>Spații și circulații</summary>
+            <div class="tool-grid">
+              <button type="button" class="tool-btn" data-tool="room:office">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="5" width="18" height="14" rx="1" />
+                </svg>
+                Cameră / Birou
+              </button>
+              <button type="button" class="tool-btn" data-tool="room:hallway">
+                <svg viewBox="0 0 24 24" fill="#edf0eb" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="8" width="18" height="8" rx="1" />
+                </svg>
+                Hol / Coridor
+              </button>
+              <button type="button" class="tool-btn" data-tool="room:stairs">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 19h4v-4h4v-4h4V7h4" />
+                  <rect x="3" y="4" width="18" height="16" rx="1" stroke-opacity="0.35" />
+                </svg>
+                Scări drepte
+              </button>
+              <button type="button" class="tool-btn" data-tool="room:spiral_stairs">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <circle cx="12" cy="12" r="8" />
+                  <circle cx="12" cy="12" r="2" />
+                  <path
+                    d="M12 4v6M18 7l-4.5 3.5M20 12h-6M18 17l-4.5-3.5M12 20v-6M6 17l4.5-3.5M4 12h6"
+                  />
+                </svg>
+                Scară spirală
+              </button>
+              <button type="button" class="tool-btn" data-tool="room:lift">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#c81e1e" stroke-width="2">
+                  <rect x="4" y="4" width="16" height="16" rx="1" />
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+                Lift
+              </button>
+              <button type="button" class="tool-btn" data-tool="room:storage">
+                <svg viewBox="0 0 24 24" fill="#faf7f0" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="5" width="18" height="14" rx="1" />
+                  <path d="M7 9h10M7 13h6" stroke-opacity="0.5" />
+                </svg>
+                Depozit / Tehnic
+              </button>
+            </div>
+          </details>
+
+          <details class="palette-group" open>
+            <summary>Uși, porți și ferestre</summary>
+            <div class="tool-grid">
+              <button type="button" class="tool-btn" data-tool="door:single">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 18h4M16 18h4M8 18V8a10 10 0 0 1 8 10" />
+                </svg>
+                Ușă simplă
+              </button>
+              <button type="button" class="tool-btn" data-tool="door:double">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M2 18h3M19 18h3M5 18V11a7 7 0 0 1 7 7M19 18V11a7 7 0 0 0-7 7" />
+                </svg>
+                Ușă dublă
+              </button>
+              <button type="button" class="tool-btn" data-tool="door:sliding">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 12h4M17 12h4" />
+                  <rect x="6" y="9" width="7" height="2.5" fill="currentColor" />
+                  <rect x="11" y="12.5" width="7" height="2.5" fill="none" />
+                </svg>
+                Ușă glisantă
+              </button>
+              <button type="button" class="tool-btn" data-tool="door:exit">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#007a3d" stroke-width="2.2">
+                  <path d="M4 18h4M16 18h4M8 18V8a10 10 0 0 1 8 10" />
+                  <path d="M12 4v4" />
+                </svg>
+                Ieșire urgență
+              </button>
+              <button type="button" class="tool-btn" data-tool="door:garage">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="8" width="18" height="8" rx="1" />
+                  <path d="M3 12h18M7 8v8M12 8v8M17 8v8" stroke-width="1.3" />
+                </svg>
+                Poartă garaj
+              </button>
+              <button type="button" class="tool-btn" data-tool="door:window">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2">
+                  <line x1="3" y1="12" x2="21" y2="12" />
+                  <rect
+                    x="6"
+                    y="9.5"
+                    width="12"
+                    height="5"
+                    fill="#e0f2fe"
+                    stroke="#0284c7"
+                    stroke-width="1.6"
+                  />
+                </svg>
+                Fereastră
+              </button>
+            </div>
+          </details>
+
+          <div>
+            <div class="section-title">Poziție privitor (afișaj perete)</div>
+            <div class="tool-grid">
+              <button type="button" class="tool-btn wide" data-tool="pin">
+                <svg viewBox="0 0 24 24">
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="8"
+                    fill="#005eb8"
+                    fill-opacity="0.18"
+                    stroke="#005eb8"
+                    stroke-width="2"
+                  />
+                  <circle cx="12" cy="12" r="3.5" fill="#005eb8" />
+                </svg>
+                Punct „Vă aflați aici”
+              </button>
+            </div>
+          </div>
+
+          <details class="palette-group" open>
+            <summary>Simboluri ISO 7010 (PSI, SSM, Utilități)</summary>
+            <div class="tool-grid" id="symbolPalette"></div>
+          </details>
+
+          <!-- In-App Only: Synced Mijloace de apărare -->
+          <div id="inventorySection">
+            <div class="section-title">
+              <span>Mijloace din dosar</span>
+              <span id="inventoryProgress" style="color: var(--brand-forest)">0/0</span>
+            </div>
+            <div id="inventoryList"></div>
+          </div>
+
+          <!-- Background Trace Layer -->
+          <div class="card-box">
+            <div class="section-title" style="margin-bottom: 6px">Schiță de fundal (copiere)</div>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px">
+              <label class="btn btn-sm" style="cursor: pointer">
+                Încarcă poză
+                <input type="file" id="traceFileInput" accept="image/*" style="display: none" />
+              </label>
+              <button type="button" class="btn btn-sm" id="loadSampleTraceBtn">Schiță demo</button>
+              <button type="button" class="btn btn-sm" id="clearTraceBtn" style="display: none">
+                Elimină
+              </button>
+            </div>
+            <div id="traceControls" style="display: none; font-size: 11.5px">
+              <label
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  color: var(--muted);
+                  margin-bottom: 2px;
+                "
+              >
+                <span>Opacitate fundal</span><span id="traceOpacityVal">30%</span>
+              </label>
+              <input
+                type="range"
+                id="traceOpacity"
+                min="5"
+                max="80"
+                value="30"
+                style="width: 100%"
+              />
+              <label
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                  margin-top: 4px;
+                  cursor: pointer;
+                "
+              >
+                <input type="checkbox" id="traceVisible" checked /> Afișează pe canvas (ascuns
+                automat la tipar)
+              </label>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Center Stage -->
+        <main class="stage" id="stage"></main>
+
+        <!-- Right Inspector -->
+        <aside class="panel-right" id="panelRight"></aside>
+      </div>
+    </div>
+
+    <div class="ctx-menu" id="ctxMenu"></div>
+    <div class="shortcuts-popover" id="shortcutsPopover"></div>
+    <div class="toast" id="toast"></div>
+
+    <!-- ======================================================================= -->
+    <!-- PORTABLE PURE LOGIC MODULE (liftable into packages/evacuation-plan)     -->
+    <!-- ======================================================================= -->
+    <script>
+      const EvacuationPlanEngine = (() => {
+        const GRID = 20;
+        const CANVAS_W = 860;
+        const CANVAS_H = 560;
+
+        const SYMBOL_CATALOG = {
+          extinguisher: {
+            code: 'F001',
+            label: 'Stingător portabil',
+            short: 'Stingător (F001)',
+            color: '#c81e1e',
+            group: 'fire',
+          },
+          wheeled_ext: {
+            code: 'F009',
+            label: 'Stingător transportabil',
+            short: 'Sting. roți (F009)',
+            color: '#c81e1e',
+            group: 'fire',
+          },
+          hydrant: {
+            code: 'F002',
+            label: 'Hidrant interior',
+            short: 'Hidrant (F002)',
+            color: '#c81e1e',
+            group: 'fire',
+          },
+          alarm: {
+            code: 'F005',
+            label: 'Buton manual de alarmare',
+            short: 'Alarmă (F005)',
+            color: '#c81e1e',
+            group: 'fire',
+          },
+          blanket: {
+            code: 'F016',
+            label: 'Pătură antifoc',
+            short: 'Pătură (F016)',
+            color: '#c81e1e',
+            group: 'fire',
+          },
+          first_aid: {
+            code: 'E003',
+            label: 'Trusă de prim ajutor',
+            short: 'Prim ajutor (E003)',
+            color: '#007a3d',
+            group: 'safety',
+          },
+          aed: {
+            code: 'E010',
+            label: 'Defibrilator (AED)',
+            short: 'Defibrilator (E010)',
+            color: '#007a3d',
+            group: 'safety',
+          },
+          exit_sign: {
+            code: 'E001',
+            label: 'Ieșire de urgență',
+            short: 'Ieșire (E001)',
+            color: '#007a3d',
+            group: 'safety',
+          },
+          assembly: {
+            code: 'E007',
+            label: 'Punct de adunare',
+            short: 'Adunare (E007)',
+            color: '#007a3d',
+            group: 'safety',
+          },
+          electric: {
+            code: 'W012',
+            label: 'Tablou electric general',
+            short: 'Electric (W012)',
+            color: '#d97706',
+            group: 'utility',
+          },
+          flammable: {
+            code: 'W021',
+            label: 'Materiale inflamabile',
+            short: 'Inflamabil (W021)',
+            color: '#d97706',
+            group: 'utility',
+          },
+          gas: {
+            code: 'V-GAZ',
+            label: 'Robinet general gaze',
+            short: 'Robinet gaze',
+            color: '#334155',
+            group: 'utility',
+          },
+        };
+
+        const ROOM_STYLES = {
+          office: { fill: '#ffffff', stroke: '#1f2937', label: 'Cameră / Birou' },
+          hallway: { fill: '#f3f5f2', stroke: '#1f2937', label: 'Hol / Coridor' },
+          stairs: { fill: '#eef2f6', stroke: '#1f2937', label: 'Casă de scări' },
+          spiral_stairs: { fill: '#eef2f6', stroke: '#1f2937', label: 'Scară spirală' },
+          lift: { fill: '#fef2f2', stroke: '#991b1b', label: 'Lift' },
+          wc: { fill: '#f8fafc', stroke: '#475569', label: 'Grup sanitar' },
+          storage: { fill: '#faf7f0', stroke: '#1f2937', label: 'Depozit / Tehnic' },
+          exterior: { fill: '#ecfdf3', stroke: '#007a3d', label: 'Exterior / Curte' },
+        };
+
+        const snap = (v) => Math.round(v / GRID) * GRID;
+        const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+        const uid = (prefix) => `${prefix}_${Math.random().toString(36).slice(2, 7)}`;
+
+        function clone(obj) {
+          return JSON.parse(JSON.stringify(obj));
+        }
+
+        function hasLift(plan) {
+          return plan.rooms.some((r) => r.kind === 'lift');
+        }
+
+        function shouldShowNoLift(plan) {
+          if (plan.meta.showNoLift === 'always') return true;
+          if (plan.meta.showNoLift === 'never') return false;
+          return hasLift(plan);
+        }
+
+        function deriveLegend(plan) {
+          const items = [];
+          if (plan.pins.length > 0) {
+            items.push({ kind: 'pin', label: 'Vă aflați aici' });
+          }
+          if (plan.routes.some((r) => r.primary)) {
+            items.push({ kind: 'route_primary', label: 'Traseu principal de evacuare' });
+          }
+          if (plan.routes.some((r) => !r.primary)) {
+            items.push({ kind: 'route_secondary', label: 'Traseu secundar de evacuare' });
+          }
+          if (plan.doors.some((d) => d.isExit)) {
+            items.push({ kind: 'door_exit', label: 'Ieșire de evacuare' });
+          }
+          const seen = new Set();
+          for (const sym of plan.symbols) {
+            if (!seen.has(sym.kind) && SYMBOL_CATALOG[sym.kind]) {
+              seen.add(sym.kind);
+              items.push({ kind: sym.kind, label: SYMBOL_CATALOG[sym.kind].label });
+            }
+          }
+          if (plan.rooms.some((r) => r.kind === 'stairs')) {
+            items.push({ kind: 'stairs', label: 'Casă de scări' });
+          }
+          if (shouldShowNoLift(plan)) {
+            items.push({ kind: 'no_lift', label: 'Nu folosiți liftul în caz de incendiu' });
+          }
+          return items;
+        }
+
+        function validatePlan(plan, appMode) {
+          const checks = [];
+          const exits =
+            plan.doors.filter((d) => d.isExit).length +
+            plan.symbols.filter((s) => s.kind === 'exit_sign').length;
+          checks.push(
+            exits > 0
+              ? {
+                  level: 'ok',
+                  text: `${exits} ${exits === 1 ? 'ieșire marcată' : 'ieșiri marcate'} pe plan.`,
+                }
+              : { level: 'err', text: 'Marchează cel puțin o ieșire de urgență.' }
+          );
+
+          checks.push(
+            plan.routes.length > 0
+              ? {
+                  level: 'ok',
+                  text: `${plan.routes.length} ${plan.routes.length === 1 ? 'traseu verde' : 'trasee verzi'} de evacuare (OMAI 163/2007 art. 29).`,
+                }
+              : { level: 'err', text: 'Desenează cel puțin un traseu verde de evacuare.' }
+          );
+
+          checks.push(
+            plan.pins.length > 0
+              ? {
+                  level: 'ok',
+                  text: `${plan.pins.length} ${plan.pins.length === 1 ? 'punct „Vă aflați aici”' : 'puncte „Vă aflați aici” (afișe distincte)'}.`,
+                }
+              : { level: 'err', text: 'Plasează cel puțin un punct „Vă aflați aici”.' }
+          );
+
+          const fireTools = plan.symbols.filter((s) =>
+            ['extinguisher', 'hydrant', 'alarm'].includes(s.kind)
+          ).length;
+          checks.push(
+            fireTools > 0
+              ? { level: 'ok', text: `${fireTools} mijloace PSI amplasate pe schiță.` }
+              : {
+                  level: 'warn',
+                  text: 'Nu ai plasat încă stingătoare, hidranți sau butoane de alarmare.',
+                }
+          );
+
+          if (hasLift(plan)) {
+            checks.push(
+              shouldShowNoLift(plan)
+                ? {
+                    level: 'ok',
+                    text: 'Lift detectat — interdicția „Nu folosiți liftul” este activă automat.',
+                  }
+                : {
+                    level: 'err',
+                    text: 'Ai un lift pe plan, dar interdicția de folosire a liftului este dezactivată.',
+                  }
+            );
+          }
+
+          if (appMode === 'app' && plan.clientInventory && plan.clientInventory.length > 0) {
+            const placedIds = new Set(plan.symbols.map((s) => s.inventoryId).filter(Boolean));
+            const missing = plan.clientInventory.filter((item) => !placedIds.has(item.id));
+            if (missing.length === 0) {
+              checks.push({
+                level: 'ok',
+                text: 'Toate mijloacele din dosarul punctului de lucru sunt plasate.',
+              });
+            } else {
+              checks.push({
+                level: 'warn',
+                text: `Mai ai ${missing.length} mijloace din dosar neplasate pe schiță.`,
+              });
+            }
+          }
+
+          if (!plan.meta.assemblyPoint.trim()) {
+            checks.push({ level: 'warn', text: 'Completează locul de adunare exterior.' });
+          }
+
+          return checks;
+        }
+
+        // Rotation to align the plan with the viewer standing in front of that wall.
+        // facing = where the viewer is looking when facing the wall (0=North/up, 90=East/right, 180=South/down, 270=West/left).
+        // To put "in front of viewer" at the TOP of the poster, rotate the map by -facing (mod 360).
+        function posterRotationForPin(pin) {
+          if (!pin) return 0;
+          return (360 - (pin.facing % 360)) % 360;
+        }
+
+        function facingLabel(deg) {
+          const map = {
+            0: 'Privește spre Nord (0° — nerotit)',
+            90: 'Privește spre Est (rotit -90°)',
+            180: 'Privește spre Sud (rotit 180°)',
+            270: 'Privește spre Vest (rotit +90°)',
+          };
+          return map[deg] || `${deg}°`;
+        }
+
+        function createStarterTemplates() {
+          return {
+            office_parter: {
+              meta: {
+                companyName: 'S.C. NORDIC DESIGN S.R.L.',
+                workplaceName: 'Sediu administrativ — Str. Avram Iancu nr. 14, Cluj-Napoca',
+                levelName: 'PARTER',
+                assemblyPoint: 'Parcarea din fața clădirii (Str. Avram Iancu)',
+                draftedBy: 'Ing. Andrei Popescu (Cadru tehnic PSI)',
+                approvedBy: 'Elena Ionescu (Administrator)',
+                date: '11.12.2026',
+                paperFormat: 'A3',
+                posterLayout: 'ro_frame',
+                bilingual: true,
+                showNoLift: 'auto',
+              },
+              clientInventory: [
+                { id: 'inv_1', kind: 'extinguisher', label: 'P6 #1' },
+                { id: 'inv_2', kind: 'extinguisher', label: 'P6 #2' },
+                { id: 'inv_3', kind: 'extinguisher', label: 'G2' },
+                { id: 'inv_4', kind: 'hydrant', label: 'H1' },
+                { id: 'inv_5', kind: 'alarm', label: 'B1' },
+              ],
+              rooms: [
+                {
+                  id: 'r1',
+                  x: 100,
+                  y: 60,
+                  w: 220,
+                  h: 160,
+                  label: 'Birou 1 (Proiectare)',
+                  kind: 'office',
+                },
+                {
+                  id: 'r2',
+                  x: 320,
+                  y: 60,
+                  w: 220,
+                  h: 160,
+                  label: 'Birou 2 (Contabilitate)',
+                  kind: 'office',
+                },
+                { id: 'r3', x: 540, y: 60, w: 200, h: 160, label: 'Sală ședințe', kind: 'office' },
+                { id: 'r4', x: 100, y: 220, w: 640, h: 100, label: 'Hol central', kind: 'hallway' },
+                { id: 'r5', x: 100, y: 320, w: 220, h: 160, label: 'Recepție', kind: 'office' },
+                { id: 'r6', x: 320, y: 320, w: 140, h: 160, label: 'Grup sanitar', kind: 'wc' },
+                { id: 'r7', x: 460, y: 320, w: 100, h: 160, label: 'Lift', kind: 'lift' },
+                {
+                  id: 'r8',
+                  x: 560,
+                  y: 320,
+                  w: 180,
+                  h: 160,
+                  label: 'Casă de scări',
+                  kind: 'stairs',
+                },
+              ],
+              doors: [
+                { id: 'd1', x: 200, y: 220, orientation: 'h', width: 44, swing: -1, isExit: false },
+                { id: 'd2', x: 420, y: 220, orientation: 'h', width: 44, swing: -1, isExit: false },
+                { id: 'd3', x: 640, y: 220, orientation: 'h', width: 44, swing: -1, isExit: false },
+                { id: 'd4', x: 200, y: 320, orientation: 'h', width: 48, swing: 1, isExit: false },
+                { id: 'd5', x: 380, y: 320, orientation: 'h', width: 38, swing: 1, isExit: false },
+                {
+                  id: 'd6',
+                  x: 640,
+                  y: 320,
+                  orientation: 'h',
+                  width: 48,
+                  swing: 1,
+                  isExit: true,
+                  label: 'Ieșire scară',
+                },
+                {
+                  id: 'd7',
+                  x: 200,
+                  y: 480,
+                  orientation: 'h',
+                  width: 64,
+                  swing: 1,
+                  isExit: true,
+                  label: 'Ieșire principală',
+                },
+              ],
+              routes: [
+                {
+                  id: 'rt1',
+                  primary: true,
+                  points: [
+                    { x: 200, y: 160 },
+                    { x: 200, y: 270 },
+                    { x: 200, y: 400 },
+                    { x: 200, y: 505 },
+                  ],
+                },
+                {
+                  id: 'rt2',
+                  primary: true,
+                  points: [
+                    { x: 420, y: 160 },
+                    { x: 420, y: 270 },
+                    { x: 200, y: 270 },
+                  ],
+                },
+                {
+                  id: 'rt3',
+                  primary: false,
+                  points: [
+                    { x: 640, y: 160 },
+                    { x: 640, y: 270 },
+                    { x: 640, y: 380 },
+                  ],
+                },
+                {
+                  id: 'rt4',
+                  primary: false,
+                  points: [
+                    { x: 420, y: 270 },
+                    { x: 640, y: 270 },
+                  ],
+                },
+              ],
+              symbols: [
+                {
+                  id: 's1',
+                  kind: 'extinguisher',
+                  x: 130,
+                  y: 350,
+                  label: 'P6 #1',
+                  inventoryId: 'inv_1',
+                },
+                {
+                  id: 's2',
+                  kind: 'extinguisher',
+                  x: 560,
+                  y: 245,
+                  label: 'P6 #2',
+                  inventoryId: 'inv_2',
+                },
+                { id: 's3', kind: 'hydrant', x: 130, y: 250, label: 'H1', inventoryId: 'inv_4' },
+                { id: 's4', kind: 'alarm', x: 260, y: 452, label: 'B1', inventoryId: 'inv_5' },
+                { id: 's5', kind: 'first_aid', x: 290, y: 350, label: '' },
+                { id: 's6', kind: 'electric', x: 125, y: 90, label: 'TEG' },
+                { id: 's7', kind: 'exit_sign', x: 200, y: 525, label: '' },
+                { id: 's8', kind: 'assembly', x: 340, y: 525, label: 'Parcare' },
+              ],
+              pins: [
+                { id: 'p1', name: 'Afiș 1 — Perete Recepție', x: 265, y: 395, facing: 0 },
+                { id: 'p2', name: 'Afiș 2 — Hol Nord (spre Săli)', x: 475, y: 295, facing: 180 },
+              ],
+            },
+
+            cafe_shop: {
+              meta: {
+                companyName: 'S.C. BOABE PRĂJITE S.R.L.',
+                workplaceName: 'Cafenea — Bd. Eroilor nr. 28, Cluj-Napoca',
+                levelName: 'PARTER — SPAȚIU COMERCIAL',
+                assemblyPoint: 'Piațeta pietonală din fața intrării (Bd. Eroilor)',
+                draftedBy: 'Ing. Andrei Popescu (Cadru tehnic PSI)',
+                approvedBy: 'Radu Munteanu (Administrator)',
+                date: '11.12.2026',
+                paperFormat: 'A3',
+                posterLayout: 'ro_frame',
+                bilingual: true,
+                showNoLift: 'auto',
+              },
+              clientInventory: [
+                { id: 'c_1', kind: 'extinguisher', label: 'P6' },
+                { id: 'c_2', kind: 'extinguisher', label: 'G2' },
+                { id: 'c_3', kind: 'blanket', label: 'PA1' },
+              ],
+              rooms: [
+                {
+                  id: 'r1',
+                  x: 140,
+                  y: 80,
+                  w: 420,
+                  h: 260,
+                  label: 'Sală consumație clienți',
+                  kind: 'office',
+                },
+                {
+                  id: 'r2',
+                  x: 560,
+                  y: 80,
+                  w: 180,
+                  h: 140,
+                  label: 'Bar / Preparare',
+                  kind: 'storage',
+                },
+                {
+                  id: 'r3',
+                  x: 560,
+                  y: 220,
+                  w: 180,
+                  h: 120,
+                  label: 'Depozit marfă',
+                  kind: 'storage',
+                },
+                { id: 'r4', x: 140, y: 340, w: 180, h: 120, label: 'Grup sanitar', kind: 'wc' },
+                { id: 'r5', x: 320, y: 340, w: 240, h: 120, label: 'Hol intrare', kind: 'hallway' },
+              ],
+              doors: [
+                { id: 'd1', x: 560, y: 150, orientation: 'v', width: 44, swing: 1, isExit: false },
+                { id: 'd2', x: 560, y: 280, orientation: 'v', width: 40, swing: 1, isExit: false },
+                { id: 'd3', x: 320, y: 400, orientation: 'v', width: 38, swing: -1, isExit: false },
+                { id: 'd4', x: 440, y: 340, orientation: 'h', width: 60, swing: 1, isExit: false },
+                {
+                  id: 'd5',
+                  x: 440,
+                  y: 460,
+                  orientation: 'h',
+                  width: 64,
+                  swing: 1,
+                  isExit: true,
+                  label: 'Ieșire Bd. Eroilor',
+                },
+                {
+                  id: 'd6',
+                  x: 740,
+                  y: 280,
+                  orientation: 'v',
+                  width: 44,
+                  swing: 1,
+                  isExit: true,
+                  label: 'Ieșire serviciu',
+                },
+              ],
+              routes: [
+                {
+                  id: 'rt1',
+                  primary: true,
+                  points: [
+                    { x: 280, y: 180 },
+                    { x: 440, y: 180 },
+                    { x: 440, y: 400 },
+                    { x: 440, y: 500 },
+                  ],
+                },
+                {
+                  id: 'rt2',
+                  primary: false,
+                  points: [
+                    { x: 640, y: 150 },
+                    { x: 640, y: 280 },
+                    { x: 770, y: 280 },
+                  ],
+                },
+              ],
+              symbols: [
+                { id: 's1', kind: 'extinguisher', x: 350, y: 430, label: 'P6', inventoryId: 'c_1' },
+                { id: 's2', kind: 'extinguisher', x: 590, y: 110, label: 'G2', inventoryId: 'c_2' },
+                { id: 's3', kind: 'blanket', x: 700, y: 110, label: 'PA1', inventoryId: 'c_3' },
+                { id: 's4', kind: 'first_aid', x: 600, y: 190, label: '' },
+                { id: 's5', kind: 'electric', x: 590, y: 310, label: 'TE' },
+                { id: 's6', kind: 'exit_sign', x: 440, y: 510, label: '' },
+                { id: 's7', kind: 'assembly', x: 580, y: 510, label: 'Piațetă' },
+              ],
+              pins: [{ id: 'p1', name: 'Hol intrare', x: 500, y: 400, facing: 0 }],
+            },
+
+            hotel_room: {
+              meta: {
+                companyName: 'PENSIUNEA TRANSILVANIA S.R.L.',
+                workplaceName: 'Corp Cazare — Str. Brașovului nr. 5, Sibiu',
+                levelName: 'ETAJ 1 — CAMERA 104',
+                assemblyPoint: 'Curtea interioară — lângă poarta principală',
+                draftedBy: 'Ing. Andrei Popescu (Cadru tehnic PSI)',
+                approvedBy: 'Maria Stoica (Administrator)',
+                date: '11.12.2026',
+                paperFormat: 'A4',
+                posterLayout: 'iso23601',
+                showNoLift: 'auto',
+              },
+              clientInventory: [
+                { id: 'h_1', kind: 'extinguisher', label: 'P6' },
+                { id: 'h_2', kind: 'alarm', label: 'B-E1' },
+              ],
+              rooms: [
+                { id: 'r1', x: 140, y: 80, w: 180, h: 160, label: 'Camera 103', kind: 'office' },
+                { id: 'r2', x: 320, y: 80, w: 200, h: 160, label: 'CAMERA 104', kind: 'office' },
+                { id: 'r3', x: 520, y: 80, w: 180, h: 160, label: 'Camera 105', kind: 'office' },
+                {
+                  id: 'r4',
+                  x: 140,
+                  y: 240,
+                  w: 560,
+                  h: 100,
+                  label: 'Coridor Etaj 1',
+                  kind: 'hallway',
+                },
+                {
+                  id: 'r5',
+                  x: 140,
+                  y: 340,
+                  w: 180,
+                  h: 140,
+                  label: 'Casă de scări',
+                  kind: 'stairs',
+                },
+                { id: 'r6', x: 320, y: 340, w: 100, h: 140, label: 'Lift', kind: 'lift' },
+              ],
+              doors: [
+                { id: 'd1', x: 420, y: 240, orientation: 'h', width: 44, swing: -1, isExit: false },
+                {
+                  id: 'd2',
+                  x: 220,
+                  y: 340,
+                  orientation: 'h',
+                  width: 48,
+                  swing: 1,
+                  isExit: true,
+                  label: 'Scară evacuare',
+                },
+              ],
+              routes: [
+                {
+                  id: 'rt1',
+                  primary: true,
+                  points: [
+                    { x: 420, y: 210 },
+                    { x: 420, y: 290 },
+                    { x: 220, y: 290 },
+                    { x: 220, y: 390 },
+                  ],
+                },
+              ],
+              symbols: [
+                { id: 's1', kind: 'extinguisher', x: 500, y: 315, label: 'P6', inventoryId: 'h_1' },
+                { id: 's2', kind: 'alarm', x: 280, y: 315, label: 'B-E1', inventoryId: 'h_2' },
+                { id: 's3', kind: 'exit_sign', x: 220, y: 420, label: '' },
+              ],
+              pins: [{ id: 'p1', name: 'Ușa Camerei 104 (interior)', x: 420, y: 215, facing: 180 }],
+            },
+
+            blank: {
+              meta: {
+                companyName: 'S.C. EXEMPLU S.R.L.',
+                workplaceName: 'Punct de lucru — Adresă',
+                levelName: 'PARTER',
+                assemblyPoint: 'Curtea exterioară / Parcare',
+                draftedBy: 'Cadru tehnic PSI',
+                approvedBy: 'Administrator',
+                date: '11.12.2026',
+                paperFormat: 'A3',
+                posterLayout: 'ro_frame',
+                bilingual: true,
+                showNoLift: 'auto',
+              },
+              clientInventory: [
+                { id: 'b_1', kind: 'extinguisher', label: 'P6 #1' },
+                { id: 'b_2', kind: 'extinguisher', label: 'P6 #2' },
+              ],
+              rooms: [],
+              doors: [],
+              routes: [],
+              symbols: [],
+              pins: [],
+            },
+          };
+        }
+
+        return {
+          GRID,
+          CANVAS_W,
+          CANVAS_H,
+          SYMBOL_CATALOG,
+          ROOM_STYLES,
+          snap,
+          clamp,
+          uid,
+          clone,
+          hasLift,
+          shouldShowNoLift,
+          deriveLegend,
+          validatePlan,
+          posterRotationForPin,
+          facingLabel,
+          createStarterTemplates,
+        };
+      })();
+    </script>
+
+    <!-- ======================================================================= -->
+    <!-- THROWAWAY INTERACTIVE PROTOTYPE SHELL                                   -->
+    <!-- ======================================================================= -->
+    <script>
+      (() => {
+        const E = EvacuationPlanEngine;
+        const templates = E.createStarterTemplates();
+
+        const state = {
+          appMode: 'app', // 'app' | 'public'
+          view: 'edit', // 'edit' | 'preview' | 'json'
+          tool: 'select',
+          plan: E.clone(templates.office_parter),
+          selected: null, // { type: 'room'|'door'|'symbol'|'pin'|'route', id }
+          activePinId: 'p1',
+          pendingInventory: null, // { id, kind, label }
+          drawingRoute: null, // array of {x, y}
+          routeDrag: null, // { startPt, currentPt, hasDragged } for 1-gesture drag-to-draw arrows
+          hoverPoint: null,
+          drag: null,
+          clipboard: null, // { type, data, pasteCount }
+          placeOrientation: 'h',
+          placeFacing: 0,
+          trace: { dataUrl: null, opacity: 0.3, visible: true },
+          history: [],
+          future: [],
+        };
+
+        // --- True-to-spec ISO 7010 SVG pictograms (normalized on a 100x100 coordinate grid) ---
+        function isoIconMarkup(kind, size = 24) {
+          const sc = size / 100;
+          const wrap = (inner) =>
+            `<g transform="translate(${-size / 2},${-size / 2}) scale(${sc})">${inner}</g>`;
+          // Authentic ISO 7010 corner flame used on all F-series fire equipment signs (F001, F002, F005, F009, F016)
+          const isoFlame = `<path d="M77 10c-2 8-8 10-8 18 0 6 4 10 9 10s9-4 9-10c0-5-3-9-6-13 0 4-2 6-4 6 1-4 1-7 0-11z" fill="#fff"/>`;
+
+          switch (kind) {
+            case 'extinguisher': // ISO 7010 F001
+              return wrap(`
+          <rect width="100" height="100" rx="10" fill="#c81e1e"/>
+          ${isoFlame}
+          <path d="M36 44c0-7 5-12 12-12s12 5 12 12v40a4 4 0 0 1-4 4H40a4 4 0 0 1-4-4V44z" fill="#fff"/>
+          <rect x="44" y="23" width="8" height="10" fill="#fff"/>
+          <path d="M44 25h17l3-5M44 26H31c-6 0-10 4-10 10v16l-5 10h11l-3-10V37c0-3 2-5 5-5h15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        `);
+            case 'wheeled_ext': // ISO 7010 F009
+              return wrap(`
+          <rect width="100" height="100" rx="10" fill="#c81e1e"/>
+          ${isoFlame}
+          <path d="M35 38c0-6 4-10 10-10s10 4 10 10v30H35V38z" fill="#fff"/>
+          <path d="M22 26h16M38 26l14 48h16M35 68L26 84" stroke="#fff" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="62" cy="78" r="10" fill="none" stroke="#fff" stroke-width="5.5"/>
+        `);
+            case 'hydrant': // ISO 7010 F002 (Fire hose reel)
+              return wrap(`
+          <rect width="100" height="100" rx="10" fill="#c81e1e"/>
+          ${isoFlame}
+          <circle cx="43" cy="52" r="24" fill="none" stroke="#fff" stroke-width="7"/>
+          <circle cx="43" cy="52" r="11" fill="none" stroke="#fff" stroke-width="5"/>
+          <circle cx="43" cy="52" r="4" fill="#fff"/>
+          <path d="M43 76h25v-10l12 4-12 4" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <polygon points="88,70 76,65 76,75" fill="#fff"/>
+        `);
+            case 'alarm': // ISO 7010 F005 (Fire alarm call point)
+              return wrap(`
+          <rect width="100" height="100" rx="10" fill="#c81e1e"/>
+          ${isoFlame}
+          <rect x="18" y="34" width="48" height="48" rx="4" fill="none" stroke="#fff" stroke-width="6.5"/>
+          <circle cx="42" cy="58" r="11" fill="#fff"/>
+          <path d="M42 34v8M42 74v8M18 58h8M58 58h8" stroke="#fff" stroke-width="5"/>
+        `);
+            case 'blanket': // ISO 7010 F016 (Fire blanket)
+              return wrap(`
+          <rect width="100" height="100" rx="10" fill="#c81e1e"/>
+          ${isoFlame}
+          <path d="M18 32h44v46H18z" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+          <path d="M28 45h24M28 57h24" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+          <path d="M26 78c4-10 24-10 28 0" fill="#fff"/>
+        `);
+            case 'first_aid': // ISO 7010 E003
+              return wrap(`
+          <rect width="100" height="100" rx="10" fill="#007a3d"/>
+          <rect x="39" y="18" width="22" height="64" fill="#fff"/>
+          <rect x="18" y="39" width="64" height="22" fill="#fff"/>
+        `);
+            case 'aed': // ISO 7010 E010
+              return wrap(`
+          <rect width="100" height="100" rx="10" fill="#007a3d"/>
+          <path d="M50 82S18 62 18 40c0-11 8-19 18-19 7 0 12 4 14 9 2-5 7-9 14-9 10 0 18 8 18 19 0 22-32 42-32 42z" fill="#fff"/>
+          <path d="M53 33L40 53h10l-4 17 15-22H51z" fill="#007a3d"/>
+          <rect x="75" y="12" width="6" height="16" fill="#fff"/><rect x="70" y="17" width="16" height="6" fill="#fff"/>
+        `);
+            case 'exit_sign': // ISO 7010 E001
+              return wrap(`
+          <rect width="100" height="100" rx="10" fill="#007a3d"/>
+          <rect x="58" y="15" width="26" height="70" fill="#fff"/>
+          <circle cx="37" cy="28" r="8" fill="#fff"/>
+          <path d="M21 52l11-10 15 6 10-7M39 41l-4 21 15 19M35 61l-15 19" stroke="#fff" stroke-width="7.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        `);
+            case 'assembly': // ISO 7010 E007 (3 people + 4 inward corner arrows)
+              return wrap(`
+          <rect width="100" height="100" rx="10" fill="#007a3d"/>
+          <path d="M12 12l16 16M28 16v12H16M88 12L72 28M72 16v12h12M12 88l16-16M16 72h12v12M88 88L72 72M72 84V72h12" stroke="#fff" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="50" cy="39" r="6.5" fill="#fff"/>
+          <path d="M40 65v-11c0-4 4-7 10-7s10 3 10 7v11z" fill="#fff"/>
+          <circle cx="33" cy="45" r="5" fill="#fff"/>
+          <path d="M26 65v-8c0-3 3-5 7-5s7 2 7 5v8z" fill="#fff"/>
+          <circle cx="67" cy="45" r="5" fill="#fff"/>
+          <path d="M60 65v-8c0-3 3-5 7-5s7 2 7 5v8z" fill="#fff"/>
+        `);
+            case 'electric': // ISO 7010 W012
+              return wrap(`
+          <polygon points="50,10 92,86 8,86" fill="#f5b800" stroke="#111827" stroke-width="7" stroke-linejoin="round"/>
+          <path d="M55 32L39 56h12l-6 20 18-26H51z" fill="#111827"/>
+        `);
+            case 'flammable': // ISO 7010 W021
+              return wrap(`
+          <polygon points="50,10 92,86 8,86" fill="#f5b800" stroke="#111827" stroke-width="7" stroke-linejoin="round"/>
+          <path d="M50 34c3 11 14 14 14 27 0 9-6 15-14 15s-14-6-14-15c0-7 4-12 7-17 0 5 3 8 6 8-2-6-1-12 1-18z" fill="#111827"/>
+        `);
+            case 'gas': // Technical shutoff valve (Robinet principal gaze — bowtie valve + handle)
+              return wrap(`
+          <rect width="100" height="100" rx="10" fill="#ffffff" stroke="#1f2937" stroke-width="6"/>
+          <polygon points="18,40 50,58 18,76" fill="#f5b800" stroke="#1f2937" stroke-width="5" stroke-linejoin="round"/>
+          <polygon points="82,40 50,58 82,76" fill="#f5b800" stroke="#1f2937" stroke-width="5" stroke-linejoin="round"/>
+          <line x1="50" y1="58" x2="50" y2="24" stroke="#1f2937" stroke-width="6"/>
+          <line x1="30" y1="24" x2="70" y2="24" stroke="#c81e1e" stroke-width="7" stroke-linecap="round"/>
+        `);
+            case 'no_lift': // ISO 7010 P020
+              return wrap(`
+          <circle cx="50" cy="50" r="44" fill="#fff" stroke="#c81e1e" stroke-width="9"/>
+          <rect x="33" y="29" width="34" height="42" fill="none" stroke="#111827" stroke-width="5"/>
+          <circle cx="44" cy="43" r="3.5" fill="#111827"/><path d="M40 64V50h8v14" fill="#111827"/>
+          <circle cx="56" cy="43" r="3.5" fill="#111827"/><path d="M52 64V50h8v14" fill="#111827"/>
+          <line x1="20" y1="20" x2="80" y2="80" stroke="#c81e1e" stroke-width="9"/>
+        `);
+            case 'pin':
+              return wrap(`
+          <circle cx="50" cy="50" r="42" fill="#005eb8" fill-opacity="0.18" stroke="#005eb8" stroke-width="9"/>
+          <circle cx="50" cy="50" r="19" fill="#005eb8"/>
+        `);
+            case 'route_primary':
+              return wrap(`
+          <line x1="8" y1="50" x2="72" y2="50" stroke="#007a3d" stroke-width="12" stroke-linecap="round"/>
+          <polygon points="94,50 64,30 64,70" fill="#007a3d"/>
+        `);
+            case 'route_secondary':
+              return wrap(`
+          <line x1="8" y1="50" x2="70" y2="50" stroke="#007a3d" stroke-width="10" stroke-dasharray="16 12"/>
+          <polygon points="94,50 64,32 64,68" fill="#007a3d"/>
+        `);
+            case 'door_exit':
+              return wrap(`
+          <line x1="8" y1="76" x2="28" y2="76" stroke="#1f2937" stroke-width="8"/>
+          <line x1="74" y1="76" x2="92" y2="76" stroke="#1f2937" stroke-width="8"/>
+          <path d="M28 76V26A50 50 0 0 1 74 76" fill="#e6f4ec" stroke="#007a3d" stroke-width="8"/>
+        `);
+            case 'stairs':
+              return wrap(`
+          <rect x="8" y="8" width="84" height="84" fill="#eef2f6" stroke="#1f2937" stroke-width="6"/>
+          <path d="M18 78h16V62h16V46h16V30h16" fill="none" stroke="#1f2937" stroke-width="7"/>
+        `);
+            default:
+              return '';
+          }
+        }
+
+        function pushHistory() {
+          state.history.push(E.clone(state.plan));
+          if (state.history.length > 40) state.history.shift();
+          state.future = [];
+          updateUndoButtons();
+        }
+
+        function undo() {
+          if (!state.history.length) return;
+          state.future.push(E.clone(state.plan));
+          state.plan = state.history.pop();
+          state.selected = null;
+          updateUndoButtons();
+          renderAll();
+        }
+
+        function redo() {
+          if (!state.future.length) return;
+          state.history.push(E.clone(state.plan));
+          state.plan = state.future.pop();
+          state.selected = null;
+          updateUndoButtons();
+          renderAll();
+        }
+
+        function updateUndoButtons() {
+          document.getElementById('undoBtn').disabled = state.history.length === 0;
+          document.getElementById('redoBtn').disabled = state.future.length === 0;
+        }
+
+        function setTool(tool) {
+          state.tool = tool;
+          state.drawingRoute = null;
+          if (tool !== 'symbol_inventory') state.pendingInventory = null;
+          document.querySelectorAll('.tool-btn').forEach((b) => {
+            b.classList.toggle('active', b.dataset.tool === tool);
+          });
+          renderStage();
+        }
+
+        function defaultRoomSize(kind) {
+          if (kind === 'hallway') return { w: 280, h: 80 };
+          if (kind === 'lift') return { w: 100, h: 120 };
+          if (kind === 'spiral_stairs') return { w: 120, h: 120 };
+          return { w: 180, h: 140 };
+        }
+
+        function defaultOpeningProps(sub) {
+          switch (sub) {
+            case 'double':
+              return { kind: 'double', width: 76, isExit: false };
+            case 'sliding':
+              return { kind: 'sliding', width: 64, isExit: false };
+            case 'garage':
+              return { kind: 'garage', width: 120, isExit: false };
+            case 'window':
+              return { kind: 'window', width: 64, isExit: false };
+            case 'exit':
+              return { kind: 'single', width: 54, isExit: true };
+            default:
+              return { kind: 'single', width: 44, isExit: false };
+          }
+        }
+
+        function renderOpeningGeometry(d, opts = {}) {
+          const { isSel = false, isGhost = false } = opts;
+          const kind = d.kind || 'single';
+          const len = d.width || 44;
+          const sw = d.swing || 1;
+          const stroke = isGhost
+            ? d.isExit
+              ? '#007a3d'
+              : '#005eb8'
+            : isSel
+              ? '#005eb8'
+              : d.isExit
+                ? '#007a3d'
+                : '#1f2937';
+          const dash = isGhost ? ' stroke-dasharray="5 3"' : '';
+          const swWidth = isSel ? 3 : 2.2;
+          const parts = [];
+
+          // Clear the wall behind the opening
+          parts.push(
+            `<line x1="${-len / 2}" y1="0" x2="${len / 2}" y2="0" stroke="#ffffff" stroke-width="8"/>`
+          );
+
+          if (kind === 'window') {
+            const wStroke = isSel ? '#005eb8' : '#0284c7';
+            parts.push(
+              `<rect x="${-len / 2}" y="-3.5" width="${len}" height="7" fill="#e0f2fe" stroke="${wStroke}" stroke-width="${isSel ? 2.5 : 1.6}"${dash}/>`
+            );
+            parts.push(
+              `<line x1="${-len / 2}" y1="0" x2="${len / 2}" y2="0" stroke="${wStroke}" stroke-width="1"/>`
+            );
+          } else if (kind === 'garage') {
+            parts.push(
+              `<rect x="${-len / 2}" y="-6" width="${len}" height="12" fill="${d.isExit ? '#dcfce7' : '#e2e8f0'}" stroke="${stroke}" stroke-width="${swWidth}"${dash}/>`
+            );
+            const slats = Math.max(3, Math.floor(len / 20));
+            for (let i = 1; i < slats; i++) {
+              const sx = -len / 2 + (len / slats) * i;
+              parts.push(
+                `<line x1="${sx}" y1="-6" x2="${sx}" y2="6" stroke="${stroke}" stroke-width="1.2" opacity="0.65"/>`
+              );
+            }
+            parts.push(
+              `<line x1="${-len / 2}" y1="0" x2="${len / 2}" y2="0" stroke="${stroke}" stroke-width="1.2" stroke-dasharray="4 3"/>`
+            );
+          } else if (kind === 'sliding') {
+            const leaf = len * 0.54;
+            parts.push(
+              `<line x1="${-len / 2}" y1="-4" x2="${len / 2}" y2="-4" stroke="${stroke}" stroke-width="1" opacity="0.5"/>`
+            );
+            parts.push(
+              `<line x1="${-len / 2}" y1="4" x2="${len / 2}" y2="4" stroke="${stroke}" stroke-width="1" opacity="0.5"/>`
+            );
+            parts.push(
+              `<rect x="${-len / 2}" y="-3.5" width="${leaf}" height="3.5" fill="${d.isExit ? '#007a3d' : stroke}" stroke="${stroke}" stroke-width="1"${dash}/>`
+            );
+            parts.push(
+              `<rect x="${len / 2 - leaf}" y="0.5" width="${leaf}" height="3.5" fill="#ffffff" stroke="${stroke}" stroke-width="1.5"${dash}/>`
+            );
+          } else if (kind === 'double') {
+            const half = len / 2;
+            const fill = d.isExit ? 'rgba(0,122,61,0.14)' : 'rgba(255,255,255,0.85)';
+            parts.push(
+              `<path d="M ${-half} 0 L ${-half} ${sw * half * 0.9} A ${half * 0.9} ${half * 0.9} 0 0 ${sw > 0 ? 0 : 1} 0 0" fill="${fill}" stroke="${stroke}" stroke-width="${swWidth}"${dash}/>`
+            );
+            parts.push(
+              `<path d="M ${half} 0 L ${half} ${sw * half * 0.9} A ${half * 0.9} ${half * 0.9} 0 0 ${sw > 0 ? 1 : 0} 0 0" fill="${fill}" stroke="${stroke}" stroke-width="${swWidth}"${dash}/>`
+            );
+            if (d.isExit)
+              parts.push(
+                `<line x1="${-half}" y1="0" x2="${half}" y2="0" stroke="#007a3d" stroke-width="3.5" stroke-dasharray="4 3"/>`
+              );
+          } else {
+            const fill = d.isExit ? 'rgba(0,122,61,0.14)' : 'rgba(255,255,255,0.85)';
+            parts.push(
+              `<path d="M ${-len / 2} 0 L ${-len / 2} ${sw * len * 0.85} A ${len * 0.85} ${len * 0.85} 0 0 ${sw > 0 ? 0 : 1} ${len / 2} 0" fill="${fill}" stroke="${stroke}" stroke-width="${swWidth}"${dash}/>`
+            );
+            if (d.isExit)
+              parts.push(
+                `<line x1="${-len / 2}" y1="0" x2="${len / 2}" y2="0" stroke="#007a3d" stroke-width="3.5" stroke-dasharray="4 3"/>`
+              );
+          }
+          return parts.join('');
+        }
+
+        // Auto-snap a door to the nearest room wall (if within 16px) so placing doors feels effortless.
+        function snapDoorToWalls(pt, fallbackOrientation) {
+          let best = null;
+          let bestDist = 18;
+          for (const r of state.plan.rooms) {
+            // Horizontal walls: top (r.y) and bottom (r.y + r.h)
+            if (pt.x >= r.x + 10 && pt.x <= r.x + r.w - 10) {
+              const dt = Math.abs(pt.y - r.y);
+              if (dt < bestDist) {
+                bestDist = dt;
+                best = { x: pt.x, y: r.y, orientation: 'h' };
+              }
+              const db = Math.abs(pt.y - (r.y + r.h));
+              if (db < bestDist) {
+                bestDist = db;
+                best = { x: pt.x, y: r.y + r.h, orientation: 'h' };
+              }
+            }
+            // Vertical walls: left (r.x) and right (r.x + r.w)
+            if (pt.y >= r.y + 10 && pt.y <= r.y + r.h - 10) {
+              const dl = Math.abs(pt.x - r.x);
+              if (dl < bestDist) {
+                bestDist = dl;
+                best = { x: r.x, y: pt.y, orientation: 'v' };
+              }
+              const dr = Math.abs(pt.x - (r.x + r.w));
+              if (dr < bestDist) {
+                bestDist = dr;
+                best = { x: r.x + r.w, y: pt.y, orientation: 'v' };
+              }
+            }
+          }
+          return best || { x: pt.x, y: pt.y, orientation: fallbackOrientation || 'h' };
+        }
+
+        // Find natural route snap endpoints: emergency exits, exit signs, assembly points, or existing green routes!
+        function findRouteSnapTarget(pt) {
+          const threshold = 24;
+          let best = null;
+          let bestDist = threshold;
+
+          for (const d of state.plan.doors) {
+            if (!d.isExit) continue;
+            const dist = Math.hypot(pt.x - d.x, pt.y - d.y);
+            if (dist < bestDist) {
+              bestDist = dist;
+              best = { x: d.x, y: d.y, kind: 'exit', label: 'Finalizează la ieșire' };
+            }
+          }
+          for (const s of state.plan.symbols) {
+            if (s.kind !== 'exit_sign' && s.kind !== 'assembly') continue;
+            const dist = Math.hypot(pt.x - s.x, pt.y - s.y);
+            if (dist < bestDist) {
+              bestDist = dist;
+              best = {
+                x: s.x,
+                y: s.y,
+                kind: 'exit',
+                label:
+                  s.kind === 'assembly'
+                    ? 'Finalizează la punctul de adunare'
+                    : 'Finalizează la ieșire',
+              };
+            }
+          }
+          for (const rt of state.plan.routes) {
+            if (!rt.points || rt.points.length < 2) continue;
+            for (let i = 0; i < rt.points.length - 1; i++) {
+              const a = rt.points[i];
+              const b = rt.points[i + 1];
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const lenSq = dx * dx + dy * dy;
+              if (lenSq === 0) continue;
+              const t = E.clamp(((pt.x - a.x) * dx + (pt.y - a.y) * dy) / lenSq, 0, 1);
+              const px = E.snap(a.x + t * dx);
+              const py = E.snap(a.y + t * dy);
+              const dist = Math.hypot(pt.x - px, pt.y - py);
+              if (dist < bestDist) {
+                bestDist = dist;
+                best = { x: px, y: py, kind: 'route', label: 'Conectează la traseul existent' };
+              }
+            }
+          }
+          return best;
+        }
+
+        // Build clean straight or 90-degree L-shaped points for 1-gesture drag-to-draw arrow
+        function buildOrthogonalPath(a, b) {
+          if (a.x === b.x && a.y === b.y) return [a];
+          if (a.x === b.x || a.y === b.y) return [a, b];
+          // Bend along the shorter initial axis so arrows leave rooms vertically/horizontally cleanly
+          const bend =
+            Math.abs(b.x - a.x) >= Math.abs(b.y - a.y) ? { x: a.x, y: b.y } : { x: b.x, y: a.y };
+          return [a, bend, b];
+        }
+
+        function renderGhostMarkup() {
+          if (state.view !== 'edit' || state.tool === 'select') return '';
+
+          if (state.tool === 'route') {
+            // 1-gesture drag-to-draw live arrow preview
+            if (state.routeDrag && state.routeDrag.hasDragged) {
+              const snap = findRouteSnapTarget(state.routeDrag.currentPt);
+              const end = snap ? { x: snap.x, y: snap.y } : state.routeDrag.currentPt;
+              const pts = buildOrthogonalPath(state.routeDrag.startPt, end);
+              return `
+          <polyline points="${pts.map((p) => `${p.x},${p.y}`).join(' ')}" fill="none" stroke="#007a3d" stroke-width="4" stroke-dasharray="7 4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowGreen)"/>
+          <circle cx="${state.routeDrag.startPt.x}" cy="${state.routeDrag.startPt.y}" r="5" fill="#007a3d" stroke="#fff" stroke-width="1.5"/>
+          ${
+            snap
+              ? `
+            <circle cx="${snap.x}" cy="${snap.y}" r="13" fill="rgba(0,122,61,0.16)" stroke="#007a3d" stroke-width="2"/>
+            <rect x="${snap.x - 76}" y="${snap.y - 34}" width="152" height="20" rx="5" fill="#007a3d"/>
+            <text x="${snap.x}" y="${snap.y - 21}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${escapeXml(snap.label)}</text>
+          `
+              : `
+            <rect x="${end.x - 56}" y="${end.y - 30}" width="112" height="18" rx="4" fill="#18342e" fill-opacity="0.88"/>
+            <text x="${end.x}" y="${end.y - 18}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#fff">Eliberează = Gata</text>
+          `
+          }
+        `;
+            }
+
+            if (!state.hoverPoint) return '';
+            const pt = state.hoverPoint;
+
+            // Click-to-chain mode live preview with auto-finish snap rings
+            if (state.drawingRoute && state.drawingRoute.length > 0) {
+              const prev = state.drawingRoute[state.drawingRoute.length - 1];
+              const snap = findRouteSnapTarget(pt);
+              const next = snap
+                ? { x: snap.x, y: snap.y }
+                : Math.abs(pt.x - prev.x) >= Math.abs(pt.y - prev.y)
+                  ? { x: pt.x, y: prev.y }
+                  : { x: prev.x, y: pt.y };
+              const clickingSame = next.x === prev.x && next.y === prev.y;
+              const livePts = clickingSame
+                ? [...state.drawingRoute]
+                : [...state.drawingRoute, ...buildOrthogonalPath(prev, next).slice(1)];
+              const pillText = clickingSame
+                ? 'Click din nou = Finalizează'
+                : snap
+                  ? `Click = ${snap.label}`
+                  : 'Click = colț · Click dreapta = Gata';
+              const pillW = Math.max(130, pillText.length * 5.7 + 14);
+              return `
+          <polyline points="${livePts.map((p) => `${p.x},${p.y}`).join(' ')}" fill="none" stroke="#007a3d" stroke-width="3.5" stroke-dasharray="6 4" marker-end="url(#arrowGreen)"/>
+          ${state.drawingRoute.map((p) => `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#007a3d" stroke="#fff" stroke-width="1.5"/>`).join('')}
+          ${snap ? `<circle cx="${snap.x}" cy="${snap.y}" r="13" fill="rgba(0,122,61,0.18)" stroke="#007a3d" stroke-width="2"/>` : `<circle cx="${next.x}" cy="${next.y}" r="5.5" fill="#007a3d" fill-opacity="0.35" stroke="#007a3d" stroke-width="1.5"/>`}
+          <rect x="${E.clamp(next.x - pillW / 2, 8, E.CANVAS_W - pillW - 8)}" y="${Math.max(8, next.y - 34)}" width="${pillW}" height="20" rx="5" fill="${snap || clickingSame ? '#007a3d' : '#18342e'}"/>
+          <text x="${E.clamp(next.x, pillW / 2 + 8, E.CANVAS_W - pillW / 2 - 8)}" y="${Math.max(21, next.y - 21)}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#fff">${escapeXml(pillText)}</text>
+        `;
+            }
+
+            return `
+        <circle cx="${pt.x}" cy="${pt.y}" r="7" fill="#007a3d" fill-opacity="0.2" stroke="#007a3d" stroke-width="2" stroke-dasharray="3 2"/>
+        <circle cx="${pt.x}" cy="${pt.y}" r="3" fill="#007a3d"/>
+      `;
+          }
+
+          if (!state.hoverPoint) return '';
+          const pt = state.hoverPoint;
+
+          if (state.tool.startsWith('room:')) {
+            const kind = state.tool.split(':')[1];
+            const { w, h } = defaultRoomSize(kind);
+            const x = E.clamp(E.snap(pt.x - w / 2), 20, E.CANVAS_W - w - 20);
+            const y = E.clamp(E.snap(pt.y - h / 2), 20, E.CANVAS_H - h - 20);
+            const style = E.ROOM_STYLES[kind] || E.ROOM_STYLES.office;
+            return `
+        <g opacity="0.72">
+          <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${style.fill}" fill-opacity="0.65" stroke="#005eb8" stroke-width="2.5" stroke-dasharray="7 4"/>
+          <text x="${x + w / 2}" y="${y + h / 2 - 6}" text-anchor="middle" dominant-baseline="middle" font-size="12.5" font-weight="600" fill="#005eb8">${escapeXml(style.label)}</text>
+          <text x="${x + w / 2}" y="${y + h / 2 + 12}" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="500" fill="#005eb8">${w} × ${h}</text>
+        </g>
+      `;
+          }
+
+          if (state.tool.startsWith('door:')) {
+            const sub = state.tool.split(':')[1];
+            const props = defaultOpeningProps(sub);
+            const snapped = snapDoorToWalls(pt, state.placeOrientation);
+            const rot = snapped.orientation === 'v' ? 90 : 0;
+            return `
+        <g transform="translate(${snapped.x},${snapped.y}) rotate(${rot})" opacity="0.8">
+          ${renderOpeningGeometry({ ...props, swing: 1 }, { isGhost: true })}
+          <circle cx="0" cy="0" r="3.5" fill="${props.isExit ? '#007a3d' : '#005eb8'}"/>
+        </g>
+      `;
+          }
+
+          if (state.tool === 'pin') {
+            return `
+        <g transform="translate(${pt.x},${pt.y})" opacity="0.72">
+          <path d="M 0 0 L -11 -24 A 24 24 0 0 1 11 -24 Z" fill="rgba(0,94,184,0.22)" stroke="#005eb8" stroke-width="1.2" stroke-dasharray="3 2" transform="rotate(${state.placeFacing})"/>
+          <circle cx="0" cy="0" r="12" fill="#005eb8" fill-opacity="0.2" stroke="#005eb8" stroke-width="2" stroke-dasharray="4 3"/>
+          <circle cx="0" cy="0" r="4.5" fill="#005eb8"/>
+        </g>
+      `;
+          }
+
+          if (
+            state.tool.startsWith('symbol:') ||
+            (state.tool === 'symbol_inventory' && state.pendingInventory)
+          ) {
+            const kind =
+              state.tool === 'symbol_inventory'
+                ? state.pendingInventory.kind
+                : state.tool.split(':')[1];
+            const label =
+              state.tool === 'symbol_inventory'
+                ? state.pendingInventory.label
+                : kind === 'extinguisher'
+                  ? 'P6'
+                  : '';
+            return `
+        <g transform="translate(${pt.x},${pt.y})" opacity="0.72">
+          <rect x="-17" y="-17" width="34" height="34" rx="6" fill="rgba(0,94,184,0.08)" stroke="#005eb8" stroke-width="2" stroke-dasharray="4 3"/>
+          ${isoIconMarkup(kind, 26)}
+          ${label ? `<rect x="-22" y="15" width="44" height="14" rx="3" fill="rgba(255,255,255,0.9)" stroke="#005eb8" stroke-width="0.8"/><text x="0" y="24.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#005eb8">${escapeXml(label)}</text>` : ''}
+        </g>
+      `;
+          }
+
+          return '';
+        }
+
+        function updateGhostLayer() {
+          const ghost = document.getElementById('ghostLayer');
+          if (ghost) ghost.innerHTML = renderGhostMarkup();
+        }
+
+        function updateCanvasCursor() {
+          const svg = document.getElementById('editorSvg');
+          if (!svg) return;
+          if (state.drag) {
+            if (state.drag.kind === 'resize') {
+              svg.style.cursor =
+                state.drag.corner === 'nw' || state.drag.corner === 'se'
+                  ? 'nwse-resize'
+                  : 'nesw-resize';
+            } else {
+              svg.style.cursor = 'grabbing';
+            }
+            return;
+          }
+          svg.style.cursor = state.tool === 'select' ? 'default' : 'crosshair';
+        }
+
+        // --- Render Floor Plan SVG Inner Markup (shared by Edit Canvas AND Print Preview!) ---
+        function renderFloorPlanInner(plan, opts) {
+          const {
+            editable = false,
+            activePinId = null,
+            onlyPinId = null,
+            rotation = 0,
+            showGrid = false,
+            trace = null,
+          } = opts;
+
+          const W = E.CANVAS_W;
+          const H = E.CANVAS_H;
+          const cx = W / 2;
+          const cy = H / 2;
+          const invRot = (360 - rotation) % 360;
+          const isSelect = editable && state.tool === 'select';
+          const elPointerEvents = editable && !isSelect ? 'none' : 'auto';
+          const dragCursor = state.drag ? 'grabbing' : isSelect ? 'grab' : 'default';
+
+          const parts = [];
+          parts.push(`<defs>
+      <pattern id="grid20" width="20" height="20" patternUnits="userSpaceOnUse">
+        <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e4eae5" stroke-width="1"/>
+      </pattern>
+      <pattern id="grid100" width="100" height="100" patternUnits="userSpaceOnUse">
+        <rect width="100" height="100" fill="url(#grid20)"/>
+        <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#cfd9d1" stroke-width="1"/>
+      </pattern>
+      <marker id="arrowGreen" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#007a3d"/>
+      </marker>
+    </defs>`);
+
+          if (showGrid) {
+            parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="url(#grid100)"/>`);
+          } else {
+            parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>`);
+          }
+
+          if (editable && trace && trace.dataUrl && trace.visible) {
+            parts.push(
+              `<image href="${trace.dataUrl}" x="20" y="20" width="${W - 40}" height="${H - 40}" opacity="${trace.opacity}" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>`
+            );
+          }
+
+          parts.push(`<g transform="rotate(${rotation} ${cx} ${cy})">`);
+
+          // 1. Rooms
+          for (const r of plan.rooms) {
+            const style = E.ROOM_STYLES[r.kind] || E.ROOM_STYLES.office;
+            parts.push(
+              `<g class="el-room" data-type="room" data-id="${r.id}" pointer-events="${elPointerEvents}" style="cursor:${dragCursor}">`
+            );
+            parts.push(
+              `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${style.fill}" stroke="${style.stroke}" stroke-width="3" ${r.kind === 'exterior' ? 'stroke-dasharray="8 5"' : ''}/>`
+            );
+
+            if (r.kind === 'stairs') {
+              const steps = Math.max(4, Math.floor((r.h - 24) / 16));
+              for (let i = 1; i <= steps; i++) {
+                const sy = r.y + 12 + i * ((r.h - 24) / (steps + 1));
+                parts.push(
+                  `<line x1="${r.x + 12}" y1="${sy}" x2="${r.x + r.w - 12}" y2="${sy}" stroke="#94a3b8" stroke-width="1.5" pointer-events="none"/>`
+                );
+              }
+            } else if (r.kind === 'spiral_stairs') {
+              const scx = r.x + r.w / 2;
+              const scy = r.y + r.h / 2;
+              const rad = Math.min(r.w, r.h) * 0.4;
+              parts.push(
+                `<circle cx="${scx}" cy="${scy}" r="${rad}" fill="#f8fafc" stroke="#64748b" stroke-width="1.6" pointer-events="none"/>`
+              );
+              for (let a = 0; a < 360; a += 30) {
+                const radA = (a * Math.PI) / 180;
+                parts.push(
+                  `<line x1="${scx + Math.cos(radA) * 7}" y1="${scy + Math.sin(radA) * 7}" x2="${scx + Math.cos(radA) * rad}" y2="${scy + Math.sin(radA) * rad}" stroke="#94a3b8" stroke-width="1.3" pointer-events="none"/>`
+                );
+              }
+              parts.push(
+                `<circle cx="${scx}" cy="${scy}" r="7" fill="#cbd5e1" stroke="#475569" stroke-width="1.5" pointer-events="none"/>`
+              );
+            } else if (r.kind === 'lift') {
+              parts.push(
+                `<line x1="${r.x + 6}" y1="${r.y + 6}" x2="${r.x + r.w - 6}" y2="${r.y + r.h - 6}" stroke="#fca5a5" stroke-width="1.5" pointer-events="none"/>`
+              );
+              parts.push(
+                `<line x1="${r.x + r.w - 6}" y1="${r.y + 6}" x2="${r.x + 6}" y2="${r.y + r.h - 6}" stroke="#fca5a5" stroke-width="1.5" pointer-events="none"/>`
+              );
+            }
+
+            const lx = r.x + r.w / 2;
+            const ly =
+              r.kind === 'hallway'
+                ? r.y + 22
+                : r.kind === 'spiral_stairs'
+                  ? r.y + r.h - 14
+                  : r.y + r.h / 2;
+            parts.push(
+              `<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${invRot} ${lx} ${ly})" font-size="12.5" font-weight="600" fill="${r.kind === 'lift' ? '#991b1b' : '#334155'}" stroke="${style.fill}" stroke-width="4" paint-order="stroke" pointer-events="none">${escapeXml(r.label)}</text>`
+            );
+            parts.push(`</g>`);
+          }
+
+          // 2. Doors, gates, windows & emergency exits
+          for (const d of plan.doors) {
+            const isSel = editable && state.selected?.type === 'door' && state.selected.id === d.id;
+            const rot = d.orientation === 'v' ? 90 : 0;
+            parts.push(
+              `<g class="el-door" data-type="door" data-id="${d.id}" transform="translate(${d.x},${d.y}) rotate(${rot})" pointer-events="${elPointerEvents}" style="cursor:${dragCursor}">`
+            );
+            parts.push(renderOpeningGeometry(d, { isSel }));
+            if (isSel) {
+              parts.push(
+                `<circle cx="0" cy="0" r="4.5" fill="#005eb8" stroke="#fff" stroke-width="1.5"/>`
+              );
+            }
+            parts.push(`</g>`);
+          }
+
+          // 3. Green evacuation routes
+          for (const rt of plan.routes) {
+            if (!rt.points || rt.points.length < 2) continue;
+            const isSel =
+              editable && state.selected?.type === 'route' && state.selected.id === rt.id;
+            const pts = rt.points.map((p) => `${p.x},${p.y}`).join(' ');
+            parts.push(
+              `<g class="el-route" data-type="route" data-id="${rt.id}" pointer-events="${elPointerEvents}" style="cursor:${isSelect ? 'pointer' : 'default'}">`
+            );
+            parts.push(
+              `<polyline points="${pts}" fill="none" stroke="transparent" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>`
+            );
+            if (isSel) {
+              parts.push(
+                `<polyline points="${pts}" fill="none" stroke="rgba(0,94,184,0.28)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>`
+              );
+            }
+            parts.push(
+              `<polyline points="${pts}" fill="none" stroke="#007a3d" stroke-width="${rt.primary ? 4.5 : 3.2}" ${rt.primary ? '' : 'stroke-dasharray="9 6"'} stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowGreen)"/>`
+            );
+
+            for (let i = 0; i < rt.points.length - 1; i++) {
+              const a = rt.points[i];
+              const b = rt.points[i + 1];
+              const dist = Math.hypot(b.x - a.x, b.y - a.y);
+              if (dist >= 90) {
+                const mx = (a.x + b.x) / 2;
+                const my = (a.y + b.y) / 2;
+                const ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+                parts.push(
+                  `<polygon points="6,0 -5,-4.5 -5,4.5" fill="#007a3d" transform="translate(${mx},${my}) rotate(${ang})"/>`
+                );
+              }
+            }
+            if (isSel && isSelect) {
+              // Midpoint '+' handles to bend any segment into a corner
+              for (let i = 0; i < rt.points.length - 1; i++) {
+                const a = rt.points[i];
+                const b = rt.points[i + 1];
+                if (Math.hypot(b.x - a.x, b.y - a.y) >= 60) {
+                  const mx = (a.x + b.x) / 2;
+                  const my = (a.y + b.y) / 2;
+                  parts.push(`<g data-route-mid="${rt.id}:${i}" style="cursor:copy">
+              <circle cx="${mx}" cy="${my}" r="7" fill="#e6f4ec" stroke="#007a3d" stroke-width="1.5"/>
+              <path d="M ${mx - 3} ${my} h 6 M ${mx} ${my - 3} v 6" stroke="#007a3d" stroke-width="1.6" stroke-linecap="round"/>
+            </g>`);
+                }
+              }
+              rt.points.forEach((p, idx) => {
+                parts.push(
+                  `<circle data-route-pt="${rt.id}:${idx}" cx="${p.x}" cy="${p.y}" r="6" fill="#fff" stroke="#005eb8" stroke-width="2.2" style="cursor:grab"/>`
+                );
+              });
+            }
+            parts.push(`</g>`);
+          }
+
+          // 4. ISO 7010 Symbols
+          for (const sym of plan.symbols) {
+            const isSel =
+              editable && state.selected?.type === 'symbol' && state.selected.id === sym.id;
+            parts.push(
+              `<g class="el-symbol" data-type="symbol" data-id="${sym.id}" transform="translate(${sym.x},${sym.y}) rotate(${invRot})" pointer-events="${elPointerEvents}" style="cursor:${dragCursor}">`
+            );
+            if (isSel) {
+              parts.push(
+                `<rect x="-17" y="-17" width="34" height="34" rx="6" fill="none" stroke="#005eb8" stroke-width="2.5"/>`
+              );
+            }
+            parts.push(isoIconMarkup(sym.kind, 26));
+            if (sym.label) {
+              parts.push(
+                `<rect x="-22" y="15" width="44" height="14" rx="3" fill="rgba(255,255,255,0.92)" stroke="#d1d5db" stroke-width="0.8"/>`
+              );
+              parts.push(
+                `<text x="0" y="24.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1f2937" pointer-events="none">${escapeXml(sym.label)}</text>`
+              );
+            }
+            parts.push(`</g>`);
+          }
+
+          // 5. „Vă aflați aici” Pins
+          const pinsToDraw = onlyPinId ? plan.pins.filter((p) => p.id === onlyPinId) : plan.pins;
+          for (let idx = 0; idx < pinsToDraw.length; idx++) {
+            const p = pinsToDraw[idx];
+            const isSel = editable && state.selected?.type === 'pin' && state.selected.id === p.id;
+            parts.push(
+              `<g class="el-pin" data-type="pin" data-id="${p.id}" transform="translate(${p.x},${p.y})" pointer-events="${elPointerEvents}" style="cursor:${dragCursor}">`
+            );
+            if (editable) {
+              parts.push(
+                `<path d="M 0 0 L -11 -24 A 24 24 0 0 1 11 -24 Z" fill="rgba(0,94,184,0.18)" stroke="#005eb8" stroke-width="1" stroke-dasharray="3 2" transform="rotate(${p.facing})"/>`
+              );
+            }
+            parts.push(`<g transform="rotate(${invRot})">`);
+            if (isSel) {
+              parts.push(
+                `<circle cx="0" cy="0" r="18" fill="none" stroke="#005eb8" stroke-width="2" stroke-dasharray="4 3"/>`
+              );
+            }
+            parts.push(
+              `<circle cx="0" cy="0" r="12" fill="#005eb8" fill-opacity="0.2" stroke="#005eb8" stroke-width="2.5"/>`
+            );
+            parts.push(`<circle cx="0" cy="0" r="5" fill="#005eb8"/>`);
+            const badgeText = onlyPinId ? 'VĂ AFLAȚI AICI' : `${p.name.split('—')[0].trim()}`;
+            const bw = Math.max(76, badgeText.length * 6.2 + 12);
+            parts.push(
+              `<rect x="${-bw / 2}" y="14" width="${bw}" height="16" rx="3" fill="#005eb8"/>`
+            );
+            parts.push(
+              `<text x="0" y="25" text-anchor="middle" font-size="9" font-weight="700" fill="#ffffff" pointer-events="none">${escapeXml(badgeText)}</text>`
+            );
+            parts.push(`</g></g>`);
+          }
+
+          // 6. Selected room full 4-sided highlight + 4-corner resize handles (rendered ABOVE all rooms & walls!)
+          if (isSelect && state.selected?.type === 'room') {
+            const r = plan.rooms.find((x) => x.id === state.selected.id);
+            if (r) {
+              parts.push(
+                `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="rgba(0,94,184,0.05)" stroke="#005eb8" stroke-width="3.5" pointer-events="none"/>`
+              );
+              const corners = [
+                { key: 'nw', x: r.x, y: r.y, cur: 'nwse-resize' },
+                { key: 'ne', x: r.x + r.w, y: r.y, cur: 'nesw-resize' },
+                { key: 'sw', x: r.x, y: r.y + r.h, cur: 'nesw-resize' },
+                { key: 'se', x: r.x + r.w, y: r.y + r.h, cur: 'nwse-resize' },
+              ];
+              for (const c of corners) {
+                parts.push(`<g data-resize-room="${r.id}" data-corner="${c.key}" style="cursor:${c.cur}">
+            <rect x="${c.x - 10}" y="${c.y - 10}" width="20" height="20" fill="transparent"/>
+            <rect x="${c.x - 5.5}" y="${c.y - 5.5}" width="11" height="11" rx="2" fill="#ffffff" stroke="#005eb8" stroke-width="2.5"/>
+          </g>`);
+              }
+              if (state.drag?.kind === 'resize') {
+                parts.push(`<g pointer-events="none">
+            <rect x="${r.x + r.w / 2 - 34}" y="${r.y - 24}" width="68" height="18" rx="4" fill="#005eb8"/>
+            <text x="${r.x + r.w / 2}" y="${r.y - 12}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${r.w} × ${r.h}</text>
+          </g>`);
+              }
+            }
+          }
+
+          parts.push(`</g>`);
+
+          if (editable) {
+            parts.push(`<g id="ghostLayer" pointer-events="none">${renderGhostMarkup()}</g>`);
+          }
+
+          return parts.join('');
+        }
+
+        function renderFloorPlanSvg(plan, opts) {
+          const { editable = false, rotation = 0 } = opts;
+          const W = E.CANVAS_W;
+          const H = E.CANVAS_H;
+          let vbX = 0,
+            vbY = 0,
+            vbW = W,
+            vbH = H;
+          if (!editable && (rotation === 90 || rotation === 270)) {
+            vbX = (W - H) / 2;
+            vbY = (H - W) / 2;
+            vbW = H;
+            vbH = W;
+          }
+          const inner = renderFloorPlanInner(plan, opts);
+          return `<svg id="${editable ? 'editorSvg' : 'posterSvg'}" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" ${editable ? `width="${W}" height="${H}"` : ''}>${inner}</svg>`;
+        }
+
+        function escapeXml(str) {
+          return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        // --- Render Left Palette Symbol Buttons & Inventory ---
+        function renderLeftPalette() {
+          const symBox = document.getElementById('symbolPalette');
+          symBox.innerHTML = Object.entries(E.SYMBOL_CATALOG)
+            .map(
+              ([kind, meta]) => `
+      <button type="button" class="tool-btn ${state.tool === 'symbol:' + kind ? 'active' : ''}" data-tool="symbol:${kind}">
+        <svg viewBox="-14 -14 28 28">${isoIconMarkup(kind, 22)}</svg>
+        ${meta.short}
+      </button>
+    `
+            )
+            .join('');
+
+          const invSection = document.getElementById('inventorySection');
+          if (state.appMode === 'app') {
+            invSection.style.display = 'block';
+            const inv = state.plan.clientInventory || [];
+            const placedIds = new Set(state.plan.symbols.map((s) => s.inventoryId).filter(Boolean));
+            const placedCount = inv.filter((i) => placedIds.has(i.id)).length;
+            document.getElementById('inventoryProgress').textContent =
+              `${placedCount}/${inv.length}`;
+            document.getElementById('inventoryList').innerHTML = inv.length
+              ? inv
+                  .map((item) => {
+                    const placed = placedIds.has(item.id);
+                    const active = state.pendingInventory?.id === item.id;
+                    return `<div class="inv-item ${placed ? 'placed' : ''}">
+              <div style="display:flex;align-items:center;gap:6px">
+                <svg width="18" height="18" viewBox="-12 -12 24 24">${isoIconMarkup(item.kind, 20)}</svg>
+                <span><strong>${escapeXml(item.label)}</strong> · ${E.SYMBOL_CATALOG[item.kind].short}</span>
+              </div>
+              ${
+                placed
+                  ? `<span class="inv-badge">Plasat</span>`
+                  : `<button type="button" class="btn btn-sm ${active ? 'btn-primary' : ''}" data-place-inv="${item.id}">${active ? 'Click pe hartă' : 'Plasează'}</button>`
+              }
+            </div>`;
+                  })
+                  .join('')
+              : `<div style="font-size:11.5px;color:var(--muted)">Niciun mijloc înregistrat în acest șablon.</div>`;
+          } else {
+            invSection.style.display = 'none';
+          }
+
+          // Re-bind clicks inside left palette
+          document.querySelectorAll('.tool-btn').forEach((btn) => {
+            btn.onclick = () => setTool(btn.dataset.tool);
+          });
+          document.querySelectorAll('[data-place-inv]').forEach((btn) => {
+            btn.onclick = () => {
+              const item = (state.plan.clientInventory || []).find(
+                (x) => x.id === btn.dataset.placeInv
+              );
+              if (!item) return;
+              state.pendingInventory = item;
+              setTool('symbol_inventory');
+              renderLeftPalette();
+            };
+          });
+        }
+
+        // --- Render Center Stage (Edit | Preview | JSON) ---
+        function renderStage() {
+          const ws = document.getElementById('workspace');
+          const panelLeft = document.getElementById('panelLeft');
+          const stage = document.getElementById('stage');
+
+          ws.className = `workspace ${state.view === 'preview' ? 'preview-mode' : state.view === 'json' ? 'json-mode' : ''}`;
+          panelLeft.style.display = state.view === 'edit' ? 'flex' : 'none';
+
+          if (state.view === 'edit') {
+            const hintMap = {
+              select:
+                '<strong>Mod selecție:</strong> Trage elemente sau colțuri albastre. Click dreapta pe orice element pentru Duplică / Copiază / Șterge. Pe un traseu selectat, trage <code>+</code> ca să adaugi un colț.',
+              route:
+                '<strong>Traseu verde:</strong> <strong>Trage direct</strong> de la start la destinație (un singur gest, cot automat la 90°) — SAU <strong>click</strong> pentru colțuri multiple (se oprește automat pe o ieșire, pe alt traseu verde sau cu <strong>click dreapta</strong>).',
+              pin: '<strong>Adaugă punct „Vă aflați aici”:</strong> Mișcă cursorul pentru previzualizare, apasă <code>R</code> pentru direcția privitorului, apoi click.',
+              symbol_inventory: `<strong>Plasează din dosarul clientului:</strong> Click pe schiță pentru a amplasa <strong>${state.pendingInventory?.label || ''}</strong>.`,
+            };
+            const hint =
+              hintMap[state.tool] ||
+              (state.tool.startsWith('door:')
+                ? '<strong>Plasează ușă:</strong> Apropie-te de un perete (se aliniază automat) sau apasă <code>R</code> pentru rotire, apoi click. <code>Esc</code> anulează.'
+                : '<strong>Plasează element:</strong> Mișcă cursorul pe schiță pentru a vedea conturul exact, apoi click. <code>Esc</code> revine la selecție.');
+
+            // Keep the <svg id="editorSvg"> DOM node alive across re-renders so pointer capture & drags never break!
+            const existingSvg = document.getElementById('editorSvg');
+            if (existingSvg) {
+              const hintEl = document.getElementById('stageHintText');
+              if (hintEl) hintEl.innerHTML = hint;
+              const finishBtn = document.getElementById('finishRouteBtn');
+              if (finishBtn) finishBtn.style.display = state.drawingRoute ? 'inline-flex' : 'none';
+              existingSvg.innerHTML = renderFloorPlanInner(state.plan, {
+                editable: true,
+                activePinId: state.activePinId,
+                rotation: 0,
+                showGrid: true,
+                trace: state.trace,
+              });
+              updateCanvasCursor();
+              return;
+            }
+
+            stage.innerHTML = `
+        <div class="stage-hint">
+          <span id="stageHintText">${hint}</span>
+          <button type="button" class="btn btn-sm btn-primary" id="finishRouteBtn" style="display:${state.drawingRoute ? 'inline-flex' : 'none'}">Finalizează traseul</button>
+        </div>
+        <div class="canvas-frame">
+          ${renderFloorPlanSvg(state.plan, {
+            editable: true,
+            activePinId: state.activePinId,
+            rotation: 0,
+            showGrid: true,
+            trace: state.trace,
+          })}
+        </div>
+      `;
+            bindCanvasEvents();
+            updateCanvasCursor();
+            const finishBtn = document.getElementById('finishRouteBtn');
+            if (finishBtn) finishBtn.onclick = finishActiveRoute;
+            return;
+          }
+
+          if (state.view === 'preview') {
+            renderPrintPreview(stage);
+            return;
+          }
+
+          if (state.view === 'json') {
+            stage.innerHTML = `
+        <div class="stage-hint">
+          <span><strong>Structura JSON compactă</strong> — exact acest obiect este salvat în baza de date și poate fi citit/modificat de AI cu credite (fără XML sau SVG brut).</span>
+        </div>
+        <pre class="json-pre">${escapeXml(JSON.stringify(state.plan, null, 2))}</pre>
+      `;
+          }
+        }
+
+        // --- Render Printable A3 / A4 Poster ---
+        function renderPrintPreview(stage) {
+          const pins = state.plan.pins;
+          if (pins.length && !pins.some((p) => p.id === state.activePinId)) {
+            state.activePinId = pins[0].id;
+          }
+          const activePin = pins.find((p) => p.id === state.activePinId) || null;
+          const activePinIdx = pins.findIndex((p) => p.id === state.activePinId);
+          const rotation = E.posterRotationForPin(activePin);
+          const legend = E.deriveLegend(state.plan);
+          const showNoLift = E.shouldShowNoLift(state.plan);
+          const showPublicFooter = state.appMode === 'public';
+          const layout = state.plan.meta.posterLayout || 'ro_frame';
+          const bilingual = state.plan.meta.bilingual !== false;
+
+          const pillIcon = (kind) => {
+            switch (kind) {
+              case 'no_smoke':
+                return `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="11.5" fill="#fff" stroke="#b91c1c" stroke-width="2.4"/><rect x="7" y="13" width="11" height="3.2" fill="#1f2937"/><rect x="19" y="13" width="2.2" height="3.2" fill="#b91c1c"/><line x1="6.5" y1="6.5" x2="21.5" y2="21.5" stroke="#b91c1c" stroke-width="2.4"/></svg>`;
+              case 'no_fire':
+                return `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="11.5" fill="#fff" stroke="#b91c1c" stroke-width="2.4"/><path d="M14 7c2 3 4 4.5 4 7.5a4 4 0 0 1-8 0c0-2 1-3.5 2-4.8 0 1.4.8 2.2 1.5 2.2-.3-1.8.2-3.5.5-4.9z" fill="#1f2937"/><line x1="6.5" y1="6.5" x2="21.5" y2="21.5" stroke="#b91c1c" stroke-width="2.4"/></svg>`;
+              case 'no_fault_elec':
+                return `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="11.5" fill="#fff" stroke="#b91c1c" stroke-width="2.4"/><path d="M15 7l-4 7h3l-1.5 6 5-7.5h-3.2z" fill="#1f2937"/><line x1="6.5" y1="6.5" x2="21.5" y2="21.5" stroke="#b91c1c" stroke-width="2.4"/></svg>`;
+              case 'smoke_allowed':
+                return `<svg viewBox="0 0 28 28"><rect x="2" y="2" width="24" height="24" rx="3" fill="#1e293b"/><rect x="6" y="15" width="13" height="3.5" fill="#fff"/><rect x="20" y="15" width="2.2" height="3.5" fill="#f59e0b"/><path d="M20 13c0-2 2-2 2-4M17 13c0-1.5 1.5-2 1.5-3.5" stroke="#cbd5e1" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>`;
+              case 'no_block_ext':
+                return `<svg viewBox="0 0 28 28"><rect x="2" y="2" width="24" height="24" rx="3" fill="#b91c1c"/><path d="M11 10h6v11a3 3 0 0 1-6 0z" fill="#fff"/><rect x="12.5" y="7" width="3" height="3" fill="#fff"/><path d="M12.5 8H7.5l1 3" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`;
+              case 'alert_red':
+                return `<svg viewBox="0 0 28 28"><rect x="2" y="2" width="24" height="24" rx="3" fill="#b91c1c"/><circle cx="10" cy="10" r="2.6" fill="#fff"/><path d="M6.5 22v-6a3.5 3.5 0 0 1 7 0v6" fill="#fff"/><path d="M15 11l7-3v8l-7-3z" fill="#fff"/></svg>`;
+              case 'phone_red':
+                return `<svg viewBox="0 0 28 28"><rect x="2" y="2" width="24" height="24" rx="3" fill="#b91c1c"/><path d="M9.5 7.5c1.5-1 3 .8 3.6 2.2.4 1-.6 1.8-1 2.4 1 1.7 2.2 3 3.9 3.9.6-.4 1.4-1.4 2.4-1 1.4.6 3.2 2.1 2.2 3.6-1 1.6-3.4 2.2-6 .8-3.4-1.8-6-4.4-7.8-7.8-1.4-2.6-.8-5 .7-4.1z" fill="#fff"/></svg>`;
+              case 'use_ext':
+                return `<svg viewBox="0 0 28 28"><rect x="2" y="2" width="24" height="24" rx="3" fill="#b91c1c"/><circle cx="11" cy="8.5" r="2.2" fill="#fff"/><path d="M9 12h4l2 4h4M10 12l-1 10M13 12l2 10" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M19 15l4-2M19 16l4 1" stroke="#fde047" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+              case 'crawl_smoke':
+                return `<svg viewBox="0 0 28 28"><rect x="2" y="2" width="24" height="24" rx="3" fill="#b91c1c"/><path d="M5 9c3-1.5 6 1.5 9 0s6 1.5 9 0" stroke="#fca5a5" stroke-width="1.8" fill="none"/><circle cx="18" cy="17" r="2" fill="#fff"/><path d="M7 21h9l3-3" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`;
+              case 'shut_off':
+                return `<svg viewBox="0 0 28 28"><rect x="2" y="2" width="24" height="24" rx="3" fill="#b91c1c"/><rect x="7" y="7" width="14" height="14" rx="2" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M14 10v8M11 14h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`;
+              case 'alert_green':
+                return `<svg viewBox="0 0 28 28"><rect x="2" y="2" width="24" height="24" rx="3" fill="#166534"/><circle cx="10" cy="10" r="2.6" fill="#fff"/><path d="M6.5 22v-6a3.5 3.5 0 0 1 7 0v6" fill="#fff"/><path d="M15 11l7-3v8l-7-3z" fill="#fff"/></svg>`;
+              case 'follow_green':
+                return `<svg viewBox="0 0 28 28"><rect x="2" y="2" width="24" height="24" rx="3" fill="#166534"/><circle cx="10" cy="9" r="2.2" fill="#fff"/><path d="M10 12v9M7 15h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M15 14h7M19 10l3.5 4-3.5 4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+              case 'exit_green':
+                return `<svg viewBox="-14 -14 28 28">${isoIconMarkup('exit_sign', 24)}</svg>`;
+              case 'assembly_green':
+                return `<svg viewBox="-14 -14 28 28">${isoIconMarkup('assembly', 24)}</svg>`;
+              case 'no_lift_pill':
+                return `<svg viewBox="-14 -14 28 28">${isoIconMarkup('no_lift', 24)}</svg>`;
+              case 'no_stairs_eq':
+                return `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="11.5" fill="#fff" stroke="#b91c1c" stroke-width="2.4"/><path d="M7 19h3.5v-3.5H14V12h3.5V8.5H21" fill="none" stroke="#1f2937" stroke-width="2"/><line x1="6.5" y1="6.5" x2="21.5" y2="21.5" stroke="#b91c1c" stroke-width="2.4"/></svg>`;
+              case 'protect_head':
+                return `<svg viewBox="0 0 28 28"><rect x="2" y="2" width="24" height="24" rx="3" fill="#1e293b"/><circle cx="14" cy="11" r="2.4" fill="#fff"/><path d="M9.5 11c0-3 9-3 9 0M10 21v-6h8v6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+              case 'door_frame':
+                return `<svg viewBox="0 0 28 28"><rect x="2" y="2" width="24" height="24" rx="3" fill="#1e293b"/><path d="M8 22V6h12v16" fill="none" stroke="#fff" stroke-width="2.2"/><circle cx="14" cy="12" r="2" fill="#fff"/><path d="M12 22v-7h4v7" fill="#fff"/></svg>`;
+              case 'exit_after_eq':
+                return `<svg viewBox="0 0 28 28"><rect x="2" y="2" width="24" height="24" rx="3" fill="#1e293b"/><rect x="16" y="6" width="6" height="16" fill="#fff"/><circle cx="10" cy="9.5" r="2" fill="#fff"/><path d="M7 15l3-2.5 3.5 2M10 13l-.5 5 3.5 4M9.5 18l-3 4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+              case 'no_near_bldg':
+                return `<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="11.5" fill="#fff" stroke="#b91c1c" stroke-width="2.4"/><rect x="8" y="8" width="6" height="12" fill="#1f2937"/><circle cx="18" cy="12" r="1.8" fill="#1f2937"/><path d="M18 14v6" stroke="#1f2937" stroke-width="2"/><line x1="6.5" y1="6.5" x2="21.5" y2="21.5" stroke="#b91c1c" stroke-width="2.4"/></svg>`;
+              default:
+                return '';
+            }
+          };
+
+          const makePill = (icon, ro, en) => `
+      <div class="roframe-pill">
+        ${pillIcon(icon)}
+        <div class="roframe-pill-txt">${ro}${bilingual ? `<span class="en">${en}</span>` : ''}</div>
+      </div>
+    `;
+
+          const legendHtml = legend
+            .map(
+              (item) => `
+      <div class="legend-row">
+        <svg viewBox="-12 -12 24 24">${isoIconMarkup(item.kind, 20)}</svg>
+        <span>${escapeXml(item.label)}</span>
+      </div>
+    `
+            )
+            .join('');
+
+          const instructionsHtml = `
+      <ol class="instr-list">
+        <li><strong>Păstrați-vă calmul</strong> și alertați imediat persoanele din jur.</li>
+        <li>Acționați cel mai apropiat <strong>buton de alarmare</strong> și sunați la <strong>112</strong>.</li>
+        <li>Părăsiți clădirea pe <strong>traseele marcate cu verde</strong> către cea mai apropiată ieșire.</li>
+        <li><strong>Nu folosiți liftul</strong> și nu vă întoarceți după bunuri personale.</li>
+        <li>În caz de fum dens, deplasați-vă aplecat, aproape de pardoseală.</li>
+        <li>Mergeți la <strong>punctul de adunare</strong>: <em>${escapeXml(state.plan.meta.assemblyPoint || '—')}</em>.</li>
+      </ol>
+    `;
+
+          const noLiftHtml = showNoLift
+            ? `
+      <div class="no-lift-banner">
+        <svg viewBox="-14 -14 28 28">${isoIconMarkup('no_lift', 26)}</svg>
+        <span>NU FOLOSIȚI LIFTUL ÎN CAZ DE INCENDIU! Utilizați scările.</span>
+      </div>
+    `
+            : '';
+
+          const mapSvg = renderFloorPlanSvg(state.plan, {
+            editable: false,
+            onlyPinId: activePin ? activePin.id : null,
+            rotation,
+            showGrid: false,
+          });
+
+          const roFrameLegendHtml = legend
+            .map(
+              (item) => `
+      <div class="roframe-legend-item">
+        <svg viewBox="-12 -12 24 24">${isoIconMarkup(item.kind, 20)}</svg>
+        <span>${escapeXml(item.label)}</span>
+      </div>
+    `
+            )
+            .join('');
+
+          const posterInner =
+            layout === 'ro_frame'
+              ? `
+      <div class="poster-roframe">
+        <div class="roframe-title">
+          PLAN DE EVACUARE ÎN CAZ DE URGENȚĂ${bilingual ? ` <span class="en">• EMERGENCY EVACUATION PLAN</span>` : ''}
+        </div>
+        <div class="roframe-grid">
+          <!-- Left Column: Prevenirea incendiilor + În caz de incendiu -->
+          <div class="roframe-col">
+            <div class="roframe-hdr red">PREVENIREA INCENDIILOR${bilingual ? `<span class="en">FIRE PREVENTION</span>` : ''}</div>
+            ${makePill('no_smoke', 'NU FUMAȚI ÎN SPAȚIILE UNDE ESTE INTERZIS', 'NO SMOKING IN FORBIDDEN AREAS')}
+            ${makePill('no_fire', 'NU UTILIZAȚI FOCUL DESCHIS ÎN LOCURI CU PERICOL', 'NO OPEN FLAME IN FLAMMABLE AREAS')}
+            ${makePill('no_fault_elec', 'NU FOLOSIȚI APARATE ELECTRICE CU DEFECȚIUNI', 'DO NOT USE DEFECTIVE EQUIPMENT')}
+            ${makePill('smoke_allowed', 'FUMAȚI NUMAI ÎN LOCURILE SPECIAL AMENAJATE', 'SMOKE ONLY IN DESIGNATED AREAS')}
+            ${makePill('no_block_ext', 'NU BLOCAȚI ACCESUL LA MIJLOACELE PSI', 'DO NOT BLOCK FIRE EQUIPMENT')}
+
+            <div class="roframe-hdr red" style="margin-top:3px">ÎN CAZ DE INCENDIU${bilingual ? `<span class="en">IN CASE OF FIRE</span>` : ''}</div>
+            ${makePill('alert_red', 'PĂSTRAȚI-VĂ CALMUL, ALERTAȚI PERSONALUL', 'STAY CALM, ALERT PERSONNEL')}
+            ${makePill('phone_red', 'ANUNȚAȚI INCENDIUL LA NUMĂRUL 112', 'CALL EMERGENCY NUMBER 112')}
+            ${makePill('use_ext', 'FOLOSIȚI ECHIPAMENTUL DE STINGERE DIN DOTARE', 'USE AVAILABLE FIRE EQUIPMENT')}
+            ${makePill('crawl_smoke', 'ÎN FUM ȘI CĂLDURĂ RESPIRAȚI APROAPE DE SOL', 'STAY LOW IN SMOKE AND HEAT')}
+            ${makePill('shut_off', 'ÎNTRERUPEȚI ENERGIA ELECTRICĂ ȘI GAZELE', 'SWITCH OFF POWER AND GAS')}
+          </div>
+
+          <!-- Center Column: 112 + Map + Legend -->
+          <div class="roframe-center">
+            <div class="roframe-hdr blue">NUMĂR DE TELEFON ÎN CAZ DE URGENȚĂ${bilingual ? ` / EMERGENCY PHONE NUMBER` : ''}</div>
+            <div class="roframe-emergency-bar">
+              <div class="roframe-112-block">
+                <svg width="26" height="26" viewBox="0 0 28 28"><rect width="28" height="28" rx="5" fill="#2b82c9"/><path d="M9.5 7.5c1.5-1 3 .8 3.6 2.2.4 1-.6 1.8-1 2.4 1 1.7 2.2 3 3.9 3.9.6-.4 1.4-1.4 2.4-1 1.4.6 3.2 2.1 2.2 3.6-1 1.6-3.4 2.2-6 .8-3.4-1.8-6-4.4-7.8-7.8-1.4-2.6-.8-5 .7-4.1z" fill="#fff"/></svg>
+                <div style="font-size:8px;font-weight:800;color:#1e293b;line-height:1.15">APELAȚI NUMĂRUL UNIC:${bilingual ? `<br/><span style="font-weight:600;color:#475569">CALL EMERGENCY NUMBER:</span>` : ''}</div>
+                <div class="roframe-112-num">112</div>
+                <div class="roframe-112-services">POLIȚIE<br/>AMBULANȚĂ<br/>POMPIERI</div>
+              </div>
+              <div class="roframe-site-badge">
+                <div class="co">${escapeXml(state.plan.meta.companyName)}</div>
+                <div class="lvl">${escapeXml(state.plan.meta.levelName)}${activePin ? ` · ${escapeXml(activePin.name)}` : ''}</div>
+                <div class="addr">${escapeXml(state.plan.meta.workplaceName)}</div>
+              </div>
+            </div>
+
+            <div class="roframe-map-box">
+              ${mapSvg}
+              ${activePin ? `<div class="poster-pin-caption">Orientare: ${rotation}° · Loc de adunare: ${escapeXml(state.plan.meta.assemblyPoint || '—')}</div>` : ''}
+            </div>
+
+            <div class="roframe-legend">
+              <div class="roframe-legend-title">
+                <span>LEGENDĂ${bilingual ? ' / CONVENTIONAL SIGNS' : ' — SEMNE CONVENȚIONALE'}</span>
+                <span style="font-weight:600;color:#4b5563">Punct de adunare: ${escapeXml(state.plan.meta.assemblyPoint || '—')}</span>
+              </div>
+              <div class="roframe-legend-grid">${roFrameLegendHtml}</div>
+              <div class="roframe-meta-strip">
+                <span><strong>Întocmit:</strong> ${escapeXml(state.plan.meta.draftedBy)}</span>
+                <span><strong>Aprobat:</strong> ${escapeXml(state.plan.meta.approvedBy)}</span>
+                <span><strong>Data:</strong> ${escapeXml(state.plan.meta.date)}</span>
+                ${showPublicFooter ? `<span class="public-colophon">Realizat cu ssmusor.ro</span>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Evacuare de urgență + În caz de cutremur -->
+          <div class="roframe-col">
+            <div class="roframe-hdr green">EVACUARE DE URGENȚĂ${bilingual ? `<span class="en">EMERGENCY EVACUATION</span>` : ''}</div>
+            ${makePill('alert_green', 'ÎN CAZ DE URGENȚĂ ALERTAȚI PERSONALUL', 'ALERT RESPONSIBLE PERSONNEL')}
+            ${makePill('follow_green', 'URMĂRIȚI INDICATOARELE ȘI RESPONSABILUL', 'FOLLOW SIGNS AND WARDEN')}
+            ${makePill('exit_green', 'FOLOSIȚI TRASEELE DE EVACUARE PRESTABILITE', 'FOLLOW GREEN EVACUATION ROUTES')}
+            ${makePill('assembly_green', 'ÎNDREPTAȚI-VĂ SPRE LOCUL DE ADUNARE', 'GO TO THE ASSEMBLY POINT')}
+            ${makePill('no_lift_pill', 'ÎN CAZ DE URGENȚĂ NU UTILIZAȚI ASCENSORUL', 'DO NOT USE THE ELEVATOR')}
+
+            <div class="roframe-hdr navy" style="margin-top:3px">ÎN CAZ DE CUTREMUR${bilingual ? `<span class="en">IN CASE OF EARTHQUAKE</span>` : ''}</div>
+            ${makePill('no_stairs_eq', 'ÎN TIMPUL CUTREMURULUI NU FUGIȚI PE SCĂRI', 'DO NOT RUN ON STAIRS')}
+            ${makePill('protect_head', 'PĂSTRAȚI-VĂ CALMUL, PROTEJAȚI-VĂ CAPUL', 'STAY CALM, PROTECT YOUR HEAD')}
+            ${makePill('door_frame', 'ADĂPOSTIȚI-VĂ SUB GRINZI SAU CADRUL UȘILOR', 'TAKE COVER UNDER BEAMS/DOORWAYS')}
+            ${makePill('exit_after_eq', 'PĂRĂSIȚI CLĂDIREA DUPĂ ÎNCETAREA CUTREMURULUI', 'EXIT ONLY AFTER SHAKING STOPS')}
+            ${makePill('no_near_bldg', 'NU CIRCULAȚI PE LÂNGĂ CLĂDIRI AVARIATE', 'STAY AWAY FROM BUILDINGS')}
+          </div>
+        </div>
+      </div>
+    `
+              : layout === 'iso23601'
+                ? `
+      <div class="poster-iso">
+        <div class="poster-iso-header">
+          <div>
+            <h1>PLAN DE EVACUARE ÎN CAZ DE INCENDIU</h1>
+          </div>
+          <div class="sub">
+            <div style="font-weight:700">${escapeXml(state.plan.meta.companyName)}</div>
+            <div>${escapeXml(state.plan.meta.levelName)} · ${escapeXml(state.plan.meta.workplaceName)}</div>
+          </div>
+        </div>
+        <div class="poster-iso-body">
+          <div class="poster-map-box">
+            ${mapSvg}
+            ${activePin ? `<div class="poster-pin-caption">Afișaj: ${escapeXml(activePin.name)} · Orientare ${rotation}°</div>` : ''}
+          </div>
+          <div class="poster-side">
+            <div class="poster-block">
+              <div class="poster-block-title green">LEGENDĂ</div>
+              <div class="legend-grid">${legendHtml}</div>
+            </div>
+            <div class="poster-block" style="flex:1">
+              <div class="poster-block-title">ÎN CAZ DE INCENDIU</div>
+              ${instructionsHtml}
+            </div>
+            ${noLiftHtml}
+          </div>
+        </div>
+        <div class="poster-footer">
+          <span class="emergency-112">URGENȚE: 112</span>
+          <span><strong>Întocmit:</strong> ${escapeXml(state.plan.meta.draftedBy)}</span>
+          <span><strong>Aprobat:</strong> ${escapeXml(state.plan.meta.approvedBy)}</span>
+          <span><strong>Data:</strong> ${escapeXml(state.plan.meta.date)}</span>
+          ${showPublicFooter ? `<span class="public-colophon">Realizat cu ssmusor.ro</span>` : ''}
+        </div>
+      </div>
+    `
+                : `
+      <div class="poster-classic">
+        <div class="classic-top">
+          <div>
+            <div style="font-weight:800;font-size:12px">${escapeXml(state.plan.meta.companyName)}</div>
+            <div>${escapeXml(state.plan.meta.workplaceName)}</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-weight:800">APROBAT,</div>
+            <div>${escapeXml(state.plan.meta.approvedBy)}</div>
+            <div style="color:#6b7280">Data: ${escapeXml(state.plan.meta.date)}</div>
+          </div>
+        </div>
+        <div class="classic-title">
+          <h1>PLAN DE EVACUARE ÎN CAZ DE INCENDIU</h1>
+          <div class="level">${escapeXml(state.plan.meta.levelName)}${activePin ? ` — ${escapeXml(activePin.name)}` : ''}</div>
+        </div>
+        <div class="poster-map-box" style="flex:1; min-height:0">
+          ${mapSvg}
+          ${activePin ? `<div class="poster-pin-caption">Orientat pentru privitor: ${rotation}°</div>` : ''}
+        </div>
+        <div class="classic-bottom">
+          <div class="poster-block">
+            <div class="poster-block-title green">LEGENDĂ</div>
+            <div class="legend-grid">${legendHtml}</div>
+          </div>
+          <div class="poster-block">
+            <div class="poster-block-title">REGULI DE COMPORTARE ÎN CAZ DE INCENDIU</div>
+            ${instructionsHtml}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;justify-content:space-between">
+            ${noLiftHtml}
+            <div class="poster-block" style="font-size:10px">
+              <div class="emergency-112" style="width:100%;justify-content:center;margin-bottom:5px">APELAȚI 112</div>
+              <div><strong>Întocmit:</strong><br/>${escapeXml(state.plan.meta.draftedBy)}</div>
+              ${showPublicFooter ? `<div class="public-colophon" style="margin-top:5px">Realizat cu ssmusor.ro</div>` : ''}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+          const pinTabsHtml =
+            pins.length > 0
+              ? pins
+                  .map((p, i) => {
+                    const isLocked = state.appMode === 'public' && i > 0;
+                    return `<button type="button" class="pin-tab ${p.id === state.activePinId ? 'active' : ''} ${isLocked ? 'locked' : ''}" data-select-pin="${p.id}">
+            <span>${escapeXml(p.name)}</span>
+            <span style="opacity:0.8;font-size:10.5px">(${E.posterRotationForPin(p)}°)</span>
+            ${isLocked ? `<span style="font-size:10px;background:#fef2f2;color:#991b1b;padding:1px 5px;border-radius:4px">Export lot în app</span>` : ''}
+          </button>`;
+                  })
+                  .join('')
+              : `<span style="font-size:12px;color:var(--muted)">Niciun punct „Vă aflați aici” plasat încă.</span>`;
+
+          stage.innerHTML = `
+      <div class="preview-controls">
+        <div class="pin-tabs">
+          <span style="font-size:11.5px;font-weight:600;color:var(--muted)">Afiș per perete:</span>
+          ${pinTabsHtml}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <select id="layoutQuickSelect">
+            <option value="ro_frame" ${layout === 'ro_frame' ? 'selected' : ''}>Layout: Cadru românesc (Incendiu + Cutremur)</option>
+            <option value="iso23601" ${layout === 'iso23601' ? 'selected' : ''}>Layout: SR ISO 23601 (minimal, bandă verde)</option>
+            <option value="classic_ro" ${layout === 'classic_ro' ? 'selected' : ''}>Layout: Instituțional simplu (antet APROBAT)</option>
+          </select>
+          ${
+            layout === 'ro_frame'
+              ? `
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer">
+              <input type="checkbox" id="bilingualQuickToggle" ${bilingual ? 'checked' : ''} /> RO + EN
+            </label>
+          `
+              : ''
+          }
+          <select id="formatQuickSelect">
+            <option value="A3" ${state.plan.meta.paperFormat === 'A3' ? 'selected' : ''}>A3 peisaj (holuri / nivel)</option>
+            <option value="A4" ${state.plan.meta.paperFormat === 'A4' ? 'selected' : ''}>A4 portret (încăperi / cazare)</option>
+          </select>
+        </div>
+      </div>
+      ${
+        state.appMode === 'public' && activePinIdx > 0
+          ? `
+        <div class="stage-hint" style="background:var(--warning-bg);border-color:var(--warning-border);color:var(--warning-fg)">
+          <span><strong>Previzualizare afiș #${activePinIdx + 1}:</strong> În instrumentul public gratuit poți exporta gratuit primul afiș. Exportul în lot (PDF multi-pagină pentru fiecare perete, fără subsol) este disponibil în SSM Ușor.</span>
+          <button type="button" class="btn btn-sm btn-primary" id="switchToAppDemoBtn">Vezi modul din aplicație</button>
+        </div>
+      `
+          : ''
+      }
+      <div class="poster-sheet format-${state.plan.meta.paperFormat}">
+        ${posterInner}
+      </div>
+    `;
+
+          stage.querySelectorAll('[data-select-pin]').forEach((btn) => {
+            btn.onclick = () => {
+              state.activePinId = btn.dataset.selectPin;
+              renderPrintPreview(stage);
+            };
+          });
+          document.getElementById('layoutQuickSelect').onchange = (e) => {
+            state.plan.meta.posterLayout = e.target.value;
+            renderAll();
+          };
+          const biToggle = document.getElementById('bilingualQuickToggle');
+          if (biToggle) {
+            biToggle.onchange = (e) => {
+              state.plan.meta.bilingual = e.target.checked;
+              renderAll();
+            };
+          }
+          document.getElementById('formatQuickSelect').onchange = (e) => {
+            state.plan.meta.paperFormat = e.target.value;
+            renderAll();
+          };
+          const swBtn = document.getElementById('switchToAppDemoBtn');
+          if (swBtn) swBtn.onclick = () => setAppMode('app');
+        }
+
+        // --- Render Right Inspector ---
+        function renderRightInspector() {
+          const panel = document.getElementById('panelRight');
+          const sel = state.selected;
+
+          // 1. Selected element inspector
+          if (state.view === 'edit' && sel) {
+            let html = `<div style="display:flex;align-items:center;justify-content:space-between">
+        <div class="section-title" style="margin:0">Element selectat</div>
+        <button type="button" class="btn btn-sm" id="deselectBtn">✕ Închide</button>
+      </div>`;
+
+            if (sel.type === 'room') {
+              const r = state.plan.rooms.find((x) => x.id === sel.id);
+              if (r) {
+                html += `<div class="card-box">
+            <div class="field"><label>Denumire încăpere</label><input type="text" id="elLabel" value="${escapeXml(r.label)}"/></div>
+            <div class="field"><label>Tip spațiu</label>
+              <select id="elKind">
+                ${Object.entries(E.ROOM_STYLES)
+                  .map(
+                    ([k, v]) =>
+                      `<option value="${k}" ${r.kind === k ? 'selected' : ''}>${v.label}</option>`
+                  )
+                  .join('')}
+              </select>
+            </div>
+            <div class="field-row">
+              <div class="field"><label>Lățime (px)</label><input type="number" step="20" min="60" id="elW" value="${r.w}"/></div>
+              <div class="field"><label>Înălțime (px)</label><input type="number" step="20" min="60" id="elH" value="${r.h}"/></div>
+            </div>
+            <button type="button" class="btn btn-danger" id="deleteElBtn" style="width:100%;justify-content:center;margin-top:4px">Șterge încăperea</button>
+          </div>`;
+              }
+            } else if (sel.type === 'door') {
+              const d = state.plan.doors.find((x) => x.id === sel.id);
+              if (d) {
+                const dk = d.kind || 'single';
+                html += `<div class="card-box">
+            <div class="field"><label>Tip deschidere</label>
+              <select id="doorKind">
+                <option value="single" ${dk === 'single' ? 'selected' : ''}>Ușă simplă (batantă)</option>
+                <option value="double" ${dk === 'double' ? 'selected' : ''}>Ușă dublă (2 canate)</option>
+                <option value="sliding" ${dk === 'sliding' ? 'selected' : ''}>Ușă glisantă</option>
+                <option value="garage" ${dk === 'garage' ? 'selected' : ''}>Poartă garaj / industrială</option>
+                <option value="window" ${dk === 'window' ? 'selected' : ''}>Fereastră</option>
+              </select>
+            </div>
+            <div class="field"><label>Lățime (px)</label><input type="number" step="10" min="30" max="200" id="doorWidth" value="${d.width || 44}"/></div>
+            ${
+              dk !== 'window'
+                ? `<div class="field">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--brand-forest)">
+                <input type="checkbox" id="doorIsExit" ${d.isExit ? 'checked' : ''}/> Marchează ca <strong>Ieșire de urgență (verde)</strong>
+              </label>
+            </div>`
+                : ''
+            }
+            <div class="field-row" style="margin-bottom:8px">
+              <button type="button" class="btn" id="doorRotateBtn">↻ Rotește 90°</button>
+              ${dk === 'single' || dk === 'double' ? `<button type="button" class="btn" id="doorFlipBtn">⇄ Sens deschidere</button>` : `<div></div>`}
+            </div>
+            <button type="button" class="btn btn-danger" id="deleteElBtn" style="width:100%;justify-content:center">Șterge elementul</button>
+          </div>`;
+              }
+            } else if (sel.type === 'symbol') {
+              const s = state.plan.symbols.find((x) => x.id === sel.id);
+              if (s) {
+                const meta = E.SYMBOL_CATALOG[s.kind];
+                html += `<div class="card-box">
+            <div style="font-weight:600;margin-bottom:8px">${meta.label} (${meta.code})</div>
+            <div class="field"><label>Etichetă scurtă (ex: P6, G2, H1)</label><input type="text" id="elLabel" value="${escapeXml(s.label || '')}" placeholder="Opțional"/></div>
+            <button type="button" class="btn btn-danger" id="deleteElBtn" style="width:100%;justify-content:center">Șterge simbolul</button>
+          </div>`;
+              }
+            } else if (sel.type === 'pin') {
+              const p = state.plan.pins.find((x) => x.id === sel.id);
+              if (p) {
+                html += `<div class="card-box">
+            <div class="field"><label>Nume loc de afișare</label><input type="text" id="elLabel" value="${escapeXml(p.name)}"/></div>
+            <div class="field"><label>Direcția privitorului (când stă cu fața la perete)</label>
+              <select id="pinFacing">
+                ${[0, 90, 180, 270].map((deg) => `<option value="${deg}" ${p.facing === deg ? 'selected' : ''}>${E.facingLabel(deg)}</option>`).join('')}
+              </select>
+            </div>
+            <p style="font-size:11.5px;color:var(--muted);margin:0 0 8px 0">La tipar, harta acestui afiș se rotește automat cu <strong>${E.posterRotationForPin(p)}°</strong> ca stânga/dreapta de pe foaie să corespundă realității (ISO 23601).</p>
+            <button type="button" class="btn btn-danger" id="deleteElBtn" style="width:100%;justify-content:center">Șterge punctul de afișare</button>
+          </div>`;
+              }
+            } else if (sel.type === 'route') {
+              const rt = state.plan.routes.find((x) => x.id === sel.id);
+              if (rt) {
+                html += `<div class="card-box">
+            <div class="field"><label>Tip traseu</label>
+              <select id="routePrimary">
+                <option value="true" ${rt.primary ? 'selected' : ''}>Principal (linie verde continuă)</option>
+                <option value="false" ${!rt.primary ? 'selected' : ''}>Secundar / alternativ (linie punctată)</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-danger" id="deleteElBtn" style="width:100%;justify-content:center">Șterge traseul</button>
+          </div>`;
+              }
+            }
+
+            panel.innerHTML = html;
+            bindSelectedInspectorEvents();
+            return;
+          }
+
+          // 2. Document / Poster Metadata + Checks + Pins + AI Teaser
+          const checks = E.validatePlan(state.plan, state.appMode);
+          const m = state.plan.meta;
+          panel.innerHTML = `
+      <div>
+        <div class="section-title">Verificare OMAI 163/2007 & ISO 23601</div>
+        <div class="check-list">
+          ${checks
+            .map(
+              (c) => `
+            <div class="check-item ${c.level}">
+              <span>${c.level === 'ok' ? '✓' : c.level === 'warn' ? '!' : '✕'}</span>
+              <span>${escapeXml(c.text)}</span>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">
+          <span>Puncte de afișare („Vă aflați aici”)</span>
+          <span style="color:var(--brand-forest)">${state.plan.pins.length}</span>
+        </div>
+        ${
+          state.plan.pins
+            .map(
+              (p) => `
+          <div class="pin-row ${state.activePinId === p.id ? 'active' : ''}" data-focus-pin="${p.id}">
+            <div style="display:flex;align-items:center;gap:7px;min-width:0">
+              <span class="pin-dot"></span>
+              <div style="min-width:0">
+                <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeXml(p.name)}</div>
+                <div style="font-size:11px;color:var(--muted)">Rotire afiș: ${E.posterRotationForPin(p)}°</div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm" data-rot-pin="${p.id}" title="Rotește cu 90°">↻</button>
+          </div>
+        `
+            )
+            .join('') ||
+          `<div style="font-size:11.5px;color:var(--muted)">Folosește unealta „Punct Vă aflați aici” din stânga.</div>`
+        }
+      </div>
+
+      <div class="divider"></div>
+
+      <div>
+        <div class="section-title">Date afiș ${state.appMode === 'app' ? '<span style="color:var(--success-fg)">(preluate din client)</span>' : '(completare manuală)'}</div>
+        <div class="field-row">
+          <div class="field"><label>Format tipar</label>
+            <select id="metaFormat">
+              <option value="A3" ${m.paperFormat === 'A3' ? 'selected' : ''}>A3 peisaj</option>
+              <option value="A4" ${m.paperFormat === 'A4' ? 'selected' : ''}>A4 portret</option>
+            </select>
+          </div>
+          <div class="field"><label>Layout</label>
+            <select id="metaLayout">
+              <option value="ro_frame" ${(m.posterLayout || 'ro_frame') === 'ro_frame' ? 'selected' : ''}>Cadru RO (3 col.)</option>
+              <option value="iso23601" ${m.posterLayout === 'iso23601' ? 'selected' : ''}>ISO 23601</option>
+              <option value="classic_ro" ${m.posterLayout === 'classic_ro' ? 'selected' : ''}>Clasic simplu</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label>Denumire firmă / obiectiv</label><input type="text" id="metaCompany" value="${escapeXml(m.companyName)}"/></div>
+        <div class="field"><label>Nivel / încăpere</label><input type="text" id="metaLevel" value="${escapeXml(m.levelName)}"/></div>
+        <div class="field"><label>Punct de lucru / adresă</label><input type="text" id="metaWorkplace" value="${escapeXml(m.workplaceName)}"/></div>
+        <div class="field"><label>Punct de adunare exterior</label><input type="text" id="metaAssembly" value="${escapeXml(m.assemblyPoint)}"/></div>
+        <div class="field"><label>Întocmit (Cadru tehnic PSI)</label><input type="text" id="metaDrafted" value="${escapeXml(m.draftedBy)}"/></div>
+        <div class="field"><label>Aprobat (Reprezentant legal)</label><input type="text" id="metaApproved" value="${escapeXml(m.approvedBy)}"/></div>
+        <div class="field"><label>Interdicție folosire lift</label>
+          <select id="metaNoLift">
+            <option value="auto" ${m.showNoLift === 'auto' ? 'selected' : ''}>Automat (dacă există lift pe plan)</option>
+            <option value="always" ${m.showNoLift === 'always' ? 'selected' : ''}>Afișează mereu</option>
+            <option value="never" ${m.showNoLift === 'never' ? 'selected' : ''}>Ascunde</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="ai-teaser">
+        <h4>✨ Asistent AI (Faza 4 — opțional)</h4>
+        ${
+          state.appMode === 'app'
+            ? `<p>Generează schița inițială dintr-o poză de releveu (~5 credite AI) sau cere ajustări în română.</p>
+             <button type="button" class="btn btn-sm" disabled>Disponibil în Faza 4 (credite organizație)</button>`
+            : `<p>În SSM Ușor poți genera schița din poză cu AI, salva planurile per client și sincroniza stingătoarele automat.</p>
+             <button type="button" class="btn btn-sm btn-primary" id="publicToAppBtn">Încearcă gratuit 14 zile</button>`
+        }
+      </div>
+    `;
+
+          // Bind metadata inputs
+          const bind = (id, key) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.oninput = el.onchange = () => {
+              state.plan.meta[key] = el.value;
+              if (state.view !== 'edit') renderStage();
+            };
+          };
+          bind('metaFormat', 'paperFormat');
+          bind('metaLayout', 'posterLayout');
+          bind('metaCompany', 'companyName');
+          bind('metaLevel', 'levelName');
+          bind('metaWorkplace', 'workplaceName');
+          bind('metaAssembly', 'assemblyPoint');
+          bind('metaDrafted', 'draftedBy');
+          bind('metaApproved', 'approvedBy');
+          bind('metaNoLift', 'showNoLift');
+
+          panel.querySelectorAll('[data-focus-pin]').forEach((row) => {
+            row.onclick = (e) => {
+              if (e.target.closest('[data-rot-pin]')) return;
+              const id = row.dataset.focusPin;
+              state.activePinId = id;
+              if (state.view === 'edit') state.selected = { type: 'pin', id };
+              renderAll();
+            };
+          });
+          panel.querySelectorAll('[data-rot-pin]').forEach((btn) => {
+            btn.onclick = () => {
+              const p = state.plan.pins.find((x) => x.id === btn.dataset.rotPin);
+              if (!p) return;
+              pushHistory();
+              p.facing = (p.facing + 90) % 360;
+              renderAll();
+            };
+          });
+          const cta = document.getElementById('publicToAppBtn');
+          if (cta) cta.onclick = () => setAppMode('app');
+        }
+
+        function bindSelectedInspectorEvents() {
+          const sel = state.selected;
+          if (!sel) return;
+          document.getElementById('deselectBtn').onclick = () => {
+            state.selected = null;
+            renderAll();
+          };
+          document.getElementById('deleteElBtn').onclick = () => deleteSelected();
+
+          if (sel.type === 'room') {
+            const r = state.plan.rooms.find((x) => x.id === sel.id);
+            document.getElementById('elLabel').oninput = (e) => {
+              r.label = e.target.value;
+              renderStage();
+            };
+            document.getElementById('elKind').onchange = (e) => {
+              pushHistory();
+              r.kind = e.target.value;
+              renderAll();
+            };
+            document.getElementById('elW').onchange = (e) => {
+              pushHistory();
+              r.w = Math.max(60, E.snap(+e.target.value));
+              renderStage();
+            };
+            document.getElementById('elH').onchange = (e) => {
+              pushHistory();
+              r.h = Math.max(60, E.snap(+e.target.value));
+              renderStage();
+            };
+          } else if (sel.type === 'door') {
+            const d = state.plan.doors.find((x) => x.id === sel.id);
+            document.getElementById('doorKind').onchange = (e) => {
+              pushHistory();
+              d.kind = e.target.value;
+              if (d.kind === 'window') d.isExit = false;
+              if (d.kind === 'garage' && (d.width || 44) < 80) d.width = 120;
+              if (d.kind === 'double' && (d.width || 44) < 64) d.width = 76;
+              renderAll();
+            };
+            document.getElementById('doorWidth').onchange = (e) => {
+              pushHistory();
+              d.width = E.clamp(Number(e.target.value) || 44, 30, 200);
+              renderStage();
+            };
+            const exitCb = document.getElementById('doorIsExit');
+            if (exitCb)
+              exitCb.onchange = (e) => {
+                pushHistory();
+                d.isExit = e.target.checked;
+                renderAll();
+              };
+            document.getElementById('doorRotateBtn').onclick = () => {
+              pushHistory();
+              d.orientation = d.orientation === 'h' ? 'v' : 'h';
+              renderStage();
+            };
+            const flipBtn = document.getElementById('doorFlipBtn');
+            if (flipBtn)
+              flipBtn.onclick = () => {
+                pushHistory();
+                d.swing = -(d.swing || 1);
+                renderStage();
+              };
+          } else if (sel.type === 'symbol') {
+            const s = state.plan.symbols.find((x) => x.id === sel.id);
+            document.getElementById('elLabel').oninput = (e) => {
+              s.label = e.target.value;
+              renderStage();
+            };
+          } else if (sel.type === 'pin') {
+            const p = state.plan.pins.find((x) => x.id === sel.id);
+            document.getElementById('elLabel').oninput = (e) => {
+              p.name = e.target.value;
+              renderStage();
+            };
+            document.getElementById('pinFacing').onchange = (e) => {
+              pushHistory();
+              p.facing = +e.target.value;
+              renderAll();
+            };
+          } else if (sel.type === 'route') {
+            const rt = state.plan.routes.find((x) => x.id === sel.id);
+            document.getElementById('routePrimary').onchange = (e) => {
+              pushHistory();
+              rt.primary = e.target.value === 'true';
+              renderAll();
+            };
+          }
+        }
+
+        const IS_MAC = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+        const MOD_LABEL = IS_MAC ? '⌘' : 'Ctrl+';
+
+        let toastTimer = null;
+        function showToast(msg) {
+          const el = document.getElementById('toast');
+          if (!el) return;
+          el.textContent = msg;
+          el.classList.add('show');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+        }
+
+        function closeContextMenu() {
+          const menu = document.getElementById('ctxMenu');
+          if (menu) menu.classList.remove('open');
+        }
+
+        function getSelectedObject() {
+          const sel = state.selected;
+          if (!sel) return null;
+          const map = {
+            room: 'rooms',
+            door: 'doors',
+            symbol: 'symbols',
+            pin: 'pins',
+            route: 'routes',
+          };
+          return state.plan[map[sel.type]]?.find((x) => x.id === sel.id) || null;
+        }
+
+        function cloneElementWithOffset(type, obj, offset) {
+          const copy = E.clone(obj);
+          const prefix = { room: 'r', door: 'd', symbol: 's', pin: 'p', route: 'rt' }[type];
+          copy.id = E.uid(prefix);
+          if (type === 'symbol') delete copy.inventoryId; // never double-link one inventory item
+          if (type === 'pin') copy.name = `${copy.name} (copie)`;
+          if (type === 'route') {
+            copy.points = copy.points.map((p) => ({
+              x: E.clamp(p.x + offset, 20, E.CANVAS_W - 20),
+              y: E.clamp(p.y + offset, 20, E.CANVAS_H - 20),
+            }));
+          } else {
+            copy.x = E.clamp(copy.x + offset, 20, E.CANVAS_W - (copy.w || 20) - 20);
+            copy.y = E.clamp(copy.y + offset, 20, E.CANVAS_H - (copy.h || 20) - 20);
+          }
+          return copy;
+        }
+
+        function copySelected() {
+          const obj = getSelectedObject();
+          if (!obj || !state.selected) return;
+          state.clipboard = { type: state.selected.type, data: E.clone(obj), pasteCount: 0 };
+          showToast(`Copiat (${MOD_LABEL}V pentru lipire)`);
+        }
+
+        function pasteClipboard() {
+          if (!state.clipboard) return;
+          const { type, data } = state.clipboard;
+          state.clipboard.pasteCount += 1;
+          const offset = 20 * state.clipboard.pasteCount;
+          const copy = cloneElementWithOffset(type, data, offset);
+          const map = {
+            room: 'rooms',
+            door: 'doors',
+            symbol: 'symbols',
+            pin: 'pins',
+            route: 'routes',
+          };
+          pushHistory();
+          state.plan[map[type]].push(copy);
+          state.selected = { type, id: copy.id };
+          if (type === 'pin') state.activePinId = copy.id;
+          renderAll();
+          showToast('Element lipit');
+        }
+
+        function duplicateSelected() {
+          const obj = getSelectedObject();
+          if (!obj || !state.selected) return;
+          const type = state.selected.type;
+          const copy = cloneElementWithOffset(type, obj, 20);
+          const map = {
+            room: 'rooms',
+            door: 'doors',
+            symbol: 'symbols',
+            pin: 'pins',
+            route: 'routes',
+          };
+          pushHistory();
+          state.plan[map[type]].push(copy);
+          state.selected = { type, id: copy.id };
+          if (type === 'pin') state.activePinId = copy.id;
+          renderAll();
+          showToast('Element duplicat');
+        }
+
+        function nudgeSelected(dx, dy) {
+          const obj = getSelectedObject();
+          if (!obj || !state.selected) return;
+          pushHistory();
+          if (state.selected.type === 'route') {
+            obj.points = obj.points.map((p) => ({
+              x: E.clamp(p.x + dx, 20, E.CANVAS_W - 20),
+              y: E.clamp(p.y + dy, 20, E.CANVAS_H - 20),
+            }));
+          } else {
+            obj.x = E.clamp(obj.x + dx, 20, E.CANVAS_W - (obj.w || 20) - 20);
+            obj.y = E.clamp(obj.y + dy, 20, E.CANVAS_H - (obj.h || 20) - 20);
+          }
+          renderStage();
+        }
+
+        function rotateSelected() {
+          if (!state.selected) return;
+          if (state.selected.type === 'door') {
+            const d = state.plan.doors.find((x) => x.id === state.selected.id);
+            if (d) {
+              pushHistory();
+              d.orientation = d.orientation === 'h' ? 'v' : 'h';
+              renderStage();
+            }
+          } else if (state.selected.type === 'pin') {
+            const p = state.plan.pins.find((x) => x.id === state.selected.id);
+            if (p) {
+              pushHistory();
+              p.facing = (p.facing + 90) % 360;
+              renderAll();
+            }
+          }
+        }
+
+        function openContextMenu(clientX, clientY) {
+          const menu = document.getElementById('ctxMenu');
+          if (!menu) return;
+          const hasSel = Boolean(state.selected);
+          const canRotate = state.selected?.type === 'door' || state.selected?.type === 'pin';
+          const hasClip = Boolean(state.clipboard);
+          menu.innerHTML = `
+      <button type="button" class="ctx-item" data-act="duplicate" ${!hasSel ? 'disabled' : ''}><span>Duplică</span><span class="kbd">${MOD_LABEL}D</span></button>
+      <button type="button" class="ctx-item" data-act="copy" ${!hasSel ? 'disabled' : ''}><span>Copiază</span><span class="kbd">${MOD_LABEL}C</span></button>
+      <button type="button" class="ctx-item" data-act="paste" ${!hasClip ? 'disabled' : ''}><span>Lipește</span><span class="kbd">${MOD_LABEL}V</span></button>
+      ${canRotate ? `<button type="button" class="ctx-item" data-act="rotate"><span>Rotește 90°</span><span class="kbd">R</span></button>` : ''}
+      <div class="ctx-sep"></div>
+      <button type="button" class="ctx-item danger" data-act="delete" ${!hasSel ? 'disabled' : ''}><span>Șterge</span><span class="kbd">⌫</span></button>
+    `;
+          menu.style.left = `${Math.min(clientX, window.innerWidth - 210)}px`;
+          menu.style.top = `${Math.min(clientY, window.innerHeight - 190)}px`;
+          menu.classList.add('open');
+
+          menu.querySelectorAll('[data-act]').forEach((btn) => {
+            btn.onclick = () => {
+              const act = btn.dataset.act;
+              closeContextMenu();
+              if (act === 'duplicate') duplicateSelected();
+              else if (act === 'copy') copySelected();
+              else if (act === 'paste') pasteClipboard();
+              else if (act === 'rotate') rotateSelected();
+              else if (act === 'delete') deleteSelected();
+            };
+          });
+        }
+
+        function deleteSelected() {
+          const sel = state.selected;
+          if (!sel) return;
+          pushHistory();
+          const map = {
+            room: 'rooms',
+            door: 'doors',
+            symbol: 'symbols',
+            pin: 'pins',
+            route: 'routes',
+          };
+          state.plan[map[sel.type]] = state.plan[map[sel.type]].filter((x) => x.id !== sel.id);
+          state.selected = null;
+          renderAll();
+        }
+
+        function finishActiveRoute(toastMsg) {
+          if (state.drawingRoute && state.drawingRoute.length >= 2) {
+            pushHistory();
+            const id = E.uid('rt');
+            state.plan.routes.push({ id, primary: true, points: state.drawingRoute });
+            state.selected = { type: 'route', id };
+            if (toastMsg) showToast(toastMsg);
+          }
+          state.drawingRoute = null;
+          state.routeDrag = null;
+          state.hoverPoint = null;
+          setTool('select');
+          renderAll();
+        }
+
+        // --- SVG Canvas Pointer Interaction ---
+        function bindCanvasEvents() {
+          const svg = document.getElementById('editorSvg');
+          if (!svg) return;
+
+          const ptFromEvent = (e) => {
+            const rect = svg.getBoundingClientRect();
+            return {
+              x: E.clamp(
+                E.snap((e.clientX - rect.left) * (E.CANVAS_W / rect.width)),
+                20,
+                E.CANVAS_W - 20
+              ),
+              y: E.clamp(
+                E.snap((e.clientY - rect.top) * (E.CANVAS_H / rect.height)),
+                20,
+                E.CANVAS_H - 20
+              ),
+            };
+          };
+
+          svg.onpointerdown = (e) => {
+            if (e.button !== 0) return;
+            const pt = ptFromEvent(e);
+
+            // 1. Room 4-corner resize handles
+            const resizeEl = e.target.closest('[data-resize-room]');
+            if (resizeEl && state.tool === 'select') {
+              const room = state.plan.rooms.find((r) => r.id === resizeEl.dataset.resizeRoom);
+              if (room) {
+                state.drag = {
+                  kind: 'resize',
+                  room,
+                  corner: resizeEl.dataset.corner || 'se',
+                  orig: { x: room.x, y: room.y, w: room.w, h: room.h },
+                  pushed: false,
+                };
+                svg.setPointerCapture(e.pointerId);
+                updateCanvasCursor();
+                return;
+              }
+            }
+
+            // 2. Selected route vertex dragging & midpoint '+' bend insertion
+            const routePtEl = e.target.closest('[data-route-pt]');
+            if (routePtEl && state.tool === 'select') {
+              const [rtId, idxStr] = routePtEl.dataset.routePt.split(':');
+              const route = state.plan.routes.find((r) => r.id === rtId);
+              const idx = Number(idxStr);
+              if (route && route.points[idx]) {
+                state.drag = { kind: 'route_pt', route, idx, pushed: false };
+                svg.setPointerCapture(e.pointerId);
+                updateCanvasCursor();
+                return;
+              }
+            }
+
+            const routeMidEl = e.target.closest('[data-route-mid]');
+            if (routeMidEl && state.tool === 'select') {
+              const [rtId, segIdxStr] = routeMidEl.dataset.routeMid.split(':');
+              const route = state.plan.routes.find((r) => r.id === rtId);
+              const segIdx = Number(segIdxStr);
+              if (route && route.points[segIdx] && route.points[segIdx + 1]) {
+                pushHistory();
+                route.points.splice(segIdx + 1, 0, { x: pt.x, y: pt.y });
+                state.drag = { kind: 'route_pt', route, idx: segIdx + 1, pushed: true };
+                svg.setPointerCapture(e.pointerId);
+                renderStage();
+                updateCanvasCursor();
+                return;
+              }
+            }
+
+            // 3. Route drawing mode: supports BOTH 1-gesture drag-to-draw AND click-to-chain with auto-finish!
+            if (state.tool === 'route') {
+              if (!state.drawingRoute) {
+                // Begin a drag-or-click gesture; if user drags, mouseup immediately commits the arrow!
+                state.routeDrag = { startPt: pt, currentPt: pt, hasDragged: false };
+                svg.setPointerCapture(e.pointerId);
+                updateGhostLayer();
+                return;
+              } else {
+                // Click-to-chain mode: snap to exits / existing routes and auto-finish cleanly
+                const prev = state.drawingRoute[state.drawingRoute.length - 1];
+                const snap = findRouteSnapTarget(pt);
+                const next = snap
+                  ? { x: snap.x, y: snap.y }
+                  : Math.abs(pt.x - prev.x) >= Math.abs(pt.y - prev.y)
+                    ? { x: pt.x, y: prev.y }
+                    : { x: prev.x, y: pt.y };
+
+                if (next.x === prev.x && next.y === prev.y) {
+                  finishActiveRoute('Traseu finalizat');
+                  return;
+                }
+                const segment = buildOrthogonalPath(prev, next).slice(1);
+                state.drawingRoute.push(...segment);
+                if (snap) {
+                  finishActiveRoute(
+                    snap.kind === 'exit' ? 'Traseu finalizat la ieșire' : 'Traseu conectat'
+                  );
+                  return;
+                }
+                renderStage();
+                return;
+              }
+            }
+
+            // 4. Placement tools
+            if (state.tool.startsWith('room:')) {
+              const kind = state.tool.split(':')[1];
+              pushHistory();
+              const { w, h } = defaultRoomSize(kind);
+              const id = E.uid('r');
+              state.plan.rooms.push({
+                id,
+                x: E.clamp(E.snap(pt.x - w / 2), 20, E.CANVAS_W - w - 20),
+                y: E.clamp(E.snap(pt.y - h / 2), 20, E.CANVAS_H - h - 20),
+                w,
+                h,
+                label: E.ROOM_STYLES[kind].label,
+                kind,
+              });
+              state.selected = { type: 'room', id };
+              setTool('select');
+              renderAll();
+              return;
+            }
+
+            if (state.tool.startsWith('door:')) {
+              const sub = state.tool.split(':')[1];
+              const props = defaultOpeningProps(sub);
+              const snapped = snapDoorToWalls(pt, state.placeOrientation);
+              pushHistory();
+              const id = E.uid('d');
+              state.plan.doors.push({
+                id,
+                x: snapped.x,
+                y: snapped.y,
+                orientation: snapped.orientation,
+                kind: props.kind,
+                width: props.width,
+                swing: 1,
+                isExit: props.isExit,
+              });
+              state.selected = { type: 'door', id };
+              setTool('select');
+              renderAll();
+              return;
+            }
+
+            if (state.tool === 'pin') {
+              pushHistory();
+              const id = E.uid('p');
+              const n = state.plan.pins.length + 1;
+              state.plan.pins.push({
+                id,
+                name: `Afiș ${n}`,
+                x: pt.x,
+                y: pt.y,
+                facing: state.placeFacing,
+              });
+              state.activePinId = id;
+              state.selected = { type: 'pin', id };
+              setTool('select');
+              renderAll();
+              return;
+            }
+
+            if (state.tool.startsWith('symbol:')) {
+              const kind = state.tool.split(':')[1];
+              pushHistory();
+              const id = E.uid('s');
+              state.plan.symbols.push({
+                id,
+                kind,
+                x: pt.x,
+                y: pt.y,
+                label: kind === 'extinguisher' ? 'P6' : '',
+              });
+              state.selected = { type: 'symbol', id };
+              setTool('select');
+              renderAll();
+              return;
+            }
+
+            if (state.tool === 'symbol_inventory' && state.pendingInventory) {
+              const inv = state.pendingInventory;
+              pushHistory();
+              const id = E.uid('s');
+              state.plan.symbols.push({
+                id,
+                kind: inv.kind,
+                x: pt.x,
+                y: pt.y,
+                label: inv.label,
+                inventoryId: inv.id,
+              });
+              state.selected = { type: 'symbol', id };
+              state.pendingInventory = null;
+              setTool('select');
+              renderAll();
+              return;
+            }
+
+            // 5. Select / drag existing elements
+            const hit = e.target.closest('[data-type]');
+            if (hit) {
+              const type = hit.dataset.type;
+              const id = hit.dataset.id;
+              state.selected = { type, id };
+              if (type === 'pin') state.activePinId = id;
+              const collection = {
+                room: 'rooms',
+                door: 'doors',
+                symbol: 'symbols',
+                pin: 'pins',
+                route: 'routes',
+              }[type];
+              const obj = state.plan[collection].find((x) => x.id === id);
+              if (obj && type !== 'route') {
+                state.drag = {
+                  kind: 'move',
+                  type,
+                  obj,
+                  offsetX: pt.x - obj.x,
+                  offsetY: pt.y - obj.y,
+                  pushed: false,
+                };
+                svg.setPointerCapture(e.pointerId);
+              }
+              renderStage();
+              renderRightInspector();
+            } else {
+              state.selected = null;
+              renderStage();
+              renderRightInspector();
+            }
+          };
+
+          svg.onpointermove = (e) => {
+            const pt = ptFromEvent(e);
+
+            // 1-gesture drag-to-draw green arrow
+            if (state.routeDrag) {
+              if (
+                Math.hypot(pt.x - state.routeDrag.startPt.x, pt.y - state.routeDrag.startPt.y) >= 20
+              ) {
+                state.routeDrag.hasDragged = true;
+              }
+              state.routeDrag.currentPt = pt;
+              state.hoverPoint = pt;
+              updateGhostLayer();
+              return;
+            }
+
+            // Live ghost outline whenever any placement / route tool is active
+            if (state.tool !== 'select') {
+              if (!state.hoverPoint || state.hoverPoint.x !== pt.x || state.hoverPoint.y !== pt.y) {
+                state.hoverPoint = pt;
+                updateGhostLayer();
+              }
+              return;
+            }
+
+            const drag = state.drag;
+            if (!drag) return;
+
+            if (drag.kind === 'resize') {
+              const r = drag.room;
+              const o = drag.orig;
+              const right = o.x + o.w;
+              const bottom = o.y + o.h;
+              let nx = r.x,
+                ny = r.y,
+                nw = r.w,
+                nh = r.h;
+
+              if (drag.corner === 'se') {
+                nw = Math.max(60, E.clamp(pt.x, o.x + 60, E.CANVAS_W - 20) - o.x);
+                nh = Math.max(60, E.clamp(pt.y, o.y + 60, E.CANVAS_H - 20) - o.y);
+              } else if (drag.corner === 'sw') {
+                nx = E.clamp(pt.x, 20, right - 60);
+                nw = right - nx;
+                nh = Math.max(60, E.clamp(pt.y, o.y + 60, E.CANVAS_H - 20) - o.y);
+              } else if (drag.corner === 'ne') {
+                ny = E.clamp(pt.y, 20, bottom - 60);
+                nh = bottom - ny;
+                nw = Math.max(60, E.clamp(pt.x, o.x + 60, E.CANVAS_W - 20) - o.x);
+              } else if (drag.corner === 'nw') {
+                nx = E.clamp(pt.x, 20, right - 60);
+                ny = E.clamp(pt.y, 20, bottom - 60);
+                nw = right - nx;
+                nh = bottom - ny;
+              }
+
+              if (nx !== r.x || ny !== r.y || nw !== r.w || nh !== r.h) {
+                if (!drag.pushed) {
+                  pushHistory();
+                  drag.pushed = true;
+                }
+                r.x = nx;
+                r.y = ny;
+                r.w = nw;
+                r.h = nh;
+                renderStage();
+              }
+            } else if (drag.kind === 'route_pt') {
+              const p = drag.route.points[drag.idx];
+              if (p.x !== pt.x || p.y !== pt.y) {
+                if (!drag.pushed) {
+                  pushHistory();
+                  drag.pushed = true;
+                }
+                p.x = pt.x;
+                p.y = pt.y;
+                renderStage();
+              }
+            } else if (drag.kind === 'move') {
+              let nx = E.clamp(
+                E.snap(pt.x - drag.offsetX),
+                20,
+                E.CANVAS_W - (drag.obj.w || 20) - 20
+              );
+              let ny = E.clamp(
+                E.snap(pt.y - drag.offsetY),
+                20,
+                E.CANVAS_H - (drag.obj.h || 20) - 20
+              );
+              if (drag.type === 'door') {
+                const snapped = snapDoorToWalls({ x: nx, y: ny }, drag.obj.orientation);
+                nx = snapped.x;
+                ny = snapped.y;
+                drag.obj.orientation = snapped.orientation;
+              }
+              if (nx !== drag.obj.x || ny !== drag.obj.y) {
+                if (!drag.pushed) {
+                  pushHistory();
+                  drag.pushed = true;
+                }
+                drag.obj.x = nx;
+                drag.obj.y = ny;
+                renderStage();
+              }
+            }
+          };
+
+          const endDrag = () => {
+            if (state.routeDrag) {
+              const rd = state.routeDrag;
+              state.routeDrag = null;
+              if (rd.hasDragged) {
+                const snap = findRouteSnapTarget(rd.currentPt);
+                const end = snap ? { x: snap.x, y: snap.y } : rd.currentPt;
+                const pts = buildOrthogonalPath(rd.startPt, end);
+                if (pts.length >= 2) {
+                  state.drawingRoute = pts;
+                  finishActiveRoute(
+                    snap
+                      ? snap.kind === 'exit'
+                        ? 'Traseu finalizat la ieșire'
+                        : 'Traseu conectat'
+                      : 'Traseu adăugat'
+                  );
+                  return;
+                }
+              } else {
+                // Quick click without drag -> start multi-corner click-to-chain mode
+                state.drawingRoute = [rd.startPt];
+                renderStage();
+                return;
+              }
+            }
+            if (state.drag) {
+              state.drag = null;
+              renderStage();
+              renderRightInspector();
+            }
+          };
+          svg.onpointerup = endDrag;
+          svg.onpointercancel = endDrag;
+          svg.onpointerleave = () => {
+            if (state.hoverPoint && !state.routeDrag) {
+              state.hoverPoint = null;
+              updateGhostLayer();
+            }
+          };
+
+          svg.oncontextmenu = (e) => {
+            e.preventDefault();
+            // Right-click while tracing a multi-point route finishes it immediately!
+            if (state.tool === 'route' && state.drawingRoute) {
+              finishActiveRoute('Traseu finalizat');
+              return;
+            }
+            const hit = e.target.closest('[data-type]');
+            if (hit) {
+              state.selected = { type: hit.dataset.type, id: hit.dataset.id };
+              renderStage();
+              renderRightInspector();
+            }
+            openContextMenu(e.clientX, e.clientY);
+          };
+
+          svg.ondblclick = () => {
+            if (state.tool === 'route' && state.drawingRoute) finishActiveRoute('Traseu finalizat');
+          };
+        }
+
+        // --- Sample hand-drawn sketch underlay generator (inline data URI SVG) ---
+        function makeSampleSketchDataUrl() {
+          const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 520">
+      <rect width="820" height="520" fill="#fff"/>
+      <g fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 0">
+        <path d="M 80 42 L 725 46 L 722 465 L 78 462 Z"/>
+        <path d="M 80 202 L 722 205"/>
+        <path d="M 82 302 L 724 298"/>
+        <path d="M 300 44 L 302 203"/>
+        <path d="M 520 45 L 518 204"/>
+        <path d="M 302 301 L 300 462"/>
+        <path d="M 540 300 L 542 464"/>
+      </g>
+      <text x="160" y="130" font-family="cursive,sans-serif" font-size="22" fill="#334155">Birou A</text>
+      <text x="380" y="130" font-family="cursive,sans-serif" font-size="22" fill="#334155">Birou B</text>
+      <text x="580" y="130" font-family="cursive,sans-serif" font-size="22" fill="#334155">Sedinte</text>
+      <text x="350" y="260" font-family="cursive,sans-serif" font-size="22" fill="#334155">HOL</text>
+      <text x="140" y="390" font-family="cursive,sans-serif" font-size="22" fill="#334155">Receptie</text>
+      <text x="600" y="390" font-family="cursive,sans-serif" font-size="22" fill="#334155">Scari</text>
+    </svg>`;
+          return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+        }
+
+        function setAppMode(mode) {
+          state.appMode = mode;
+          document.querySelectorAll('#appModeSwitch button').forEach((b) => {
+            b.classList.toggle('active', b.dataset.mode === mode);
+          });
+          renderAll();
+        }
+
+        function renderAll() {
+          renderLeftPalette();
+          renderStage();
+          renderRightInspector();
+          updateUndoButtons();
+        }
+
+        // --- Wire top-level controls ---
+        document.querySelectorAll('#appModeSwitch button').forEach((b) => {
+          b.onclick = () => setAppMode(b.dataset.mode);
+        });
+
+        document.querySelectorAll('#viewSwitch button').forEach((b) => {
+          b.onclick = () => {
+            state.view = b.dataset.view;
+            state.drawingRoute = null;
+            document
+              .querySelectorAll('#viewSwitch button')
+              .forEach((x) => x.classList.toggle('active', x === b));
+            renderAll();
+          };
+        });
+
+        document.getElementById('templateSelect').onchange = (e) => {
+          pushHistory();
+          state.plan = E.clone(templates[e.target.value]);
+          state.selected = null;
+          state.activePinId = state.plan.pins[0]?.id || null;
+          renderAll();
+        };
+
+        document.getElementById('undoBtn').onclick = undo;
+        document.getElementById('redoBtn').onclick = redo;
+
+        document.getElementById('printBtn').onclick = () => {
+          if (state.view !== 'preview') {
+            state.view = 'preview';
+            document
+              .querySelectorAll('#viewSwitch button')
+              .forEach((x) => x.classList.toggle('active', x.dataset.view === 'preview'));
+            renderAll();
+            setTimeout(() => window.print(), 80);
+          } else {
+            window.print();
+          }
+        };
+
+        document.getElementById('exportJsonBtn').onclick = () => {
+          const blob = new Blob([JSON.stringify(state.plan, null, 2)], {
+            type: 'application/json',
+          });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `plan-evacuare-${(state.plan.meta.levelName || 'plan').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+          a.click();
+          URL.revokeObjectURL(a.href);
+        };
+
+        // Trace controls
+        const updateTraceUi = () => {
+          const has = Boolean(state.trace.dataUrl);
+          document.getElementById('traceControls').style.display = has ? 'block' : 'none';
+          document.getElementById('clearTraceBtn').style.display = has ? 'inline-flex' : 'none';
+          document.getElementById('traceOpacityVal').textContent =
+            `${Math.round(state.trace.opacity * 100)}%`;
+          renderStage();
+        };
+        document.getElementById('traceFileInput').onchange = (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            state.trace.dataUrl = reader.result;
+            state.trace.visible = true;
+            updateTraceUi();
+          };
+          reader.readAsDataURL(file);
+        };
+        document.getElementById('loadSampleTraceBtn').onclick = () => {
+          state.trace.dataUrl = makeSampleSketchDataUrl();
+          state.trace.visible = true;
+          updateTraceUi();
+        };
+        document.getElementById('clearTraceBtn').onclick = () => {
+          state.trace.dataUrl = null;
+          updateTraceUi();
+        };
+        document.getElementById('traceOpacity').oninput = (e) => {
+          state.trace.opacity = Number(e.target.value) / 100;
+          updateTraceUi();
+        };
+        document.getElementById('traceVisible').onchange = (e) => {
+          state.trace.visible = e.target.checked;
+          renderStage();
+        };
+
+        // Close context menu / shortcuts popover on outside click
+        document.addEventListener('pointerdown', (e) => {
+          if (!e.target.closest('#ctxMenu')) closeContextMenu();
+          if (!e.target.closest('#shortcutsPopover') && !e.target.closest('#shortcutsBtn')) {
+            document.getElementById('shortcutsPopover')?.classList.remove('open');
+          }
+        });
+
+        // Populate OS-aware modifier labels + Shortcuts popover
+        document.querySelectorAll('[data-mod]').forEach((el) => {
+          el.textContent = `${MOD_LABEL}${el.dataset.mod}`;
+        });
+        const scPop = document.getElementById('shortcutsPopover');
+        if (scPop) {
+          scPop.innerHTML = `
+      <div style="font-weight:700;font-size:12.5px;margin-bottom:8px">Scurtături de tastatură</div>
+      <div class="shortcut-row"><span>Copiază element</span><span class="kbd">${MOD_LABEL}C</span></div>
+      <div class="shortcut-row"><span>Lipește element</span><span class="kbd">${MOD_LABEL}V</span></div>
+      <div class="shortcut-row"><span>Duplică rapid</span><span class="kbd">${MOD_LABEL}D</span></div>
+      <div class="shortcut-row"><span>Anulează / Refă</span><span><span class="kbd">${MOD_LABEL}Z</span> <span class="kbd">${MOD_LABEL}⇧Z</span></span></div>
+      <div class="shortcut-row"><span>Rotește ușă / punct afișare</span><span class="kbd">R</span></div>
+      <div class="shortcut-row"><span>Mută fin pe grilă</span><span class="kbd">↑ ↓ ← →</span></div>
+      <div class="shortcut-row"><span>Șterge selecția</span><span class="kbd">Delete / ⌫</span></div>
+      <div class="shortcut-row"><span>Oprește trasarea</span><span class="kbd">Click dreapta / Esc</span></div>
+    `;
+        }
+        document.getElementById('shortcutsBtn').onclick = () => {
+          scPop?.classList.toggle('open');
+        };
+
+        // Keyboard shortcuts (macOS ⌘ + Windows/Linux Ctrl)
+        window.addEventListener('keydown', (e) => {
+          if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+          const mod = IS_MAC ? e.metaKey : e.ctrlKey;
+          const key = e.key.toLowerCase();
+
+          if (mod && key === 'z') {
+            e.preventDefault();
+            if (e.shiftKey) redo();
+            else undo();
+            return;
+          }
+          if (mod && key === 'y') {
+            e.preventDefault();
+            redo();
+            return;
+          }
+          if (mod && key === 'c' && state.view === 'edit' && state.selected) {
+            e.preventDefault();
+            copySelected();
+            return;
+          }
+          if (mod && key === 'v' && state.view === 'edit' && state.clipboard) {
+            e.preventDefault();
+            pasteClipboard();
+            return;
+          }
+          if (mod && key === 'd' && state.view === 'edit' && state.selected) {
+            e.preventDefault();
+            duplicateSelected();
+            return;
+          }
+          if (e.key === 'Escape') {
+            closeContextMenu();
+            scPop?.classList.remove('open');
+            state.drawingRoute = null;
+            state.routeDrag = null;
+            setTool('select');
+            return;
+          }
+          if (e.key === 'Enter' && state.drawingRoute) {
+            e.preventDefault();
+            finishActiveRoute('Traseu finalizat');
+            return;
+          }
+          if (
+            (e.key === 'Delete' || e.key === 'Backspace') &&
+            state.selected &&
+            state.view === 'edit'
+          ) {
+            e.preventDefault();
+            deleteSelected();
+            return;
+          }
+          if (
+            state.selected &&
+            state.view === 'edit' &&
+            ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)
+          ) {
+            e.preventDefault();
+            const step = E.GRID;
+            nudgeSelected(
+              e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0,
+              e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0
+            );
+            return;
+          }
+          if (key === 'r' && state.view === 'edit') {
+            if (state.tool.startsWith('door:')) {
+              state.placeOrientation = state.placeOrientation === 'h' ? 'v' : 'h';
+              updateGhostLayer();
+              return;
+            }
+            if (state.tool === 'pin') {
+              state.placeFacing = (state.placeFacing + 90) % 360;
+              updateGhostLayer();
+              return;
+            }
+            rotateSelected();
+          }
+        });
+
+        const params = new URLSearchParams(window.location.search);
+        if (['edit', 'preview', 'json'].includes(params.get('view'))) {
+          state.view = params.get('view');
+          document
+            .querySelectorAll('#viewSwitch button')
+            .forEach((x) => x.classList.toggle('active', x.dataset.view === state.view));
+        }
+        if (params.get('pin')) state.activePinId = params.get('pin');
+        if (['ro_frame', 'iso23601', 'classic_ro'].includes(params.get('layout')))
+          state.plan.meta.posterLayout = params.get('layout');
+
+        renderAll();
+      })();
+    </script>
+  </body>
+</html>
