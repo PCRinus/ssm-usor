@@ -1516,8 +1516,8 @@ describe('POST /billing/stripe-webhook', () => {
           'Total Stripe: 180,30 EUR · liniile cu TVA: 180,29 EUR',
           'Motiv: liniile cu TVA nu dau totalul plătit.',
           'Detalii în jurnalul Worker-ului, la evenimentul Stripe evt_paid.',
-          'Clientul a plătit și nu are factură; reîncercările lui Stripe, timp de trei zile, vor eșua la fel.',
-          'Ce faci: emite-o manual în Oblio și nu mai retrimite evenimentul, sau corectează cauza și retrimite-l din Stripe.',
+          'Clientul a plătit și nu are factură; reîncercările lui Stripe și ale cronului (din oră în oră, 30 de zile) vor eșua la fel.',
+          'Ce faci: corectează cauza și lasă cronul să reîncerce, sau emite-o manual în Oblio după ce oprești reîncercările (setează `given_up_at` în `stripe_events` pentru evt_paid).',
         ].join('\n'),
       ]);
       expect(marks(fake)).toEqual([
@@ -1567,7 +1567,7 @@ describe('POST /billing/stripe-webhook', () => {
       expect(posted).not.toContain('Email invalid');
       expect(posted).not.toContain(owner.email);
       expect(posted).toContain('dacă o reîncercare reușește, documentul se emite singur');
-      expect(posted).toContain('Nu o emite manual cât timp Stripe reîncearcă');
+      expect(posted).toContain('Nu o emite manual fără să verifici întâi în Oblio');
     });
 
     it('waits for a redelivery before telling the operator of a failure that may pass, and posts a later, different one again', async () => {

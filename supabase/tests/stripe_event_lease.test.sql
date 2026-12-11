@@ -1,5 +1,5 @@
 begin;
-select plan(23);
+select plan(24);
 
 insert into public.organizations (id, name) values
   ('11111111-0000-4000-8000-000000000001', 'Billing Org One'),
@@ -93,6 +93,18 @@ select ok(
       and data_type = 'timestamp with time zone'
   ),
   'stripe_events has a timestamptz alerted_at column'
+);
+
+select ok(
+  exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'stripe_events'
+      and column_name = 'given_up_at'
+      and data_type = 'timestamp with time zone'
+  ),
+  'stripe_events has a timestamptz given_up_at column'
 );
 
 update public.stripe_events

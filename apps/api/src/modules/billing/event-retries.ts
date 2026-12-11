@@ -69,19 +69,36 @@ export function stripeEventErrorCode(error: unknown): string {
   return 'Error';
 }
 
-async function loadCandidates(db: AdminClient, now: Date, includeExpiredUnalerted: boolean) {
+async function loadRetryCandidates(db: AdminClient, now: Date) {
   const retryCutoff = new Date(now.getTime() - retryAfterMs).toISOString();
   const retentionCutoff = new Date(now.getTime() - retentionWindowMs).toISOString();
-  let query = db
+  // Lowest attempts first prevents permanently failing events from starving newly failed ones.
+  const { data, error } = await db
     .from('stripe_events')
     .select('id, type, received_at, attempts, alerted_at')
     .is('processed_at', null)
-    .lte('received_at', retryCutoff);
-  query = includeExpiredUnalerted
-    ? query.or(`received_at.gt.${retentionCutoff},alerted_at.is.null`)
-    : query.gt('received_at', retentionCutoff);
-  const { data, error } = await query.order('received_at', { ascending: true }).limit(batchLimit);
+    .is('given_up_at', null)
+    .lte('received_at', retryCutoff)
+    .gt('received_at', retentionCutoff)
+    .order('attempts', { ascending: true })
+    .order('received_at', { ascending: true })
+    .limit(batchLimit);
   if (error) throw fromDatabaseError(error, 'unprocessed stripe events');
+  return data;
+}
+
+async function loadExpiredUnalerted(db: AdminClient, now: Date) {
+  const retentionCutoff = new Date(now.getTime() - retentionWindowMs).toISOString();
+  const { data, error } = await db
+    .from('stripe_events')
+    .select('id, type, received_at, attempts, alerted_at')
+    .is('processed_at', null)
+    .is('given_up_at', null)
+    .is('alerted_at', null)
+    .lte('received_at', retentionCutoff)
+    .order('received_at', { ascending: true })
+    .limit(batchLimit);
+  if (error) throw fromDatabaseError(error, 'expired stripe events');
   return data;
 }
 
@@ -110,8 +127,11 @@ export async function retryUnprocessedStripeEvents(
   const sender = alertSender(env, options.fetcher, env.DISCORD_BILLING_WEBHOOK);
 
   const startedAt = now();
-  const candidates = await loadCandidates(db, startedAt, sender.enabled);
-  if (candidates.length === 0) return emptyResult();
+  const [candidates, expiredRows] = await Promise.all([
+    loadRetryCandidates(db, startedAt),
+    sender.enabled ? loadExpiredUnalerted(db, startedAt) : Promise.resolve([]),
+  ]);
+  if (candidates.length === 0 && expiredRows.length === 0) return emptyResult();
 
   const pendingAlerts: Promise<unknown>[] = [];
   const alerts = billingAlerts(
@@ -123,7 +143,6 @@ export async function retryUnprocessedStripeEvents(
     options.fetcher
   );
   const result = emptyResult();
-  const retentionCutoffMs = startedAt.getTime() - retentionWindowMs;
 
   async function notifyStuck(
     row: { id: string; type: string; received_at: string; alerted_at: string | null },
@@ -149,16 +168,6 @@ export async function retryUnprocessedStripeEvents(
 
   try {
     for (const row of candidates) {
-      if (Date.parse(row.received_at) <= retentionCutoffMs) {
-        const accountId = await stripeCatalogue(access).then(
-          (catalogue) => catalogue.accountId,
-          () => null
-        );
-        await notifyStuck(row, row.attempts, accountId, { kind: 'expired' });
-        result.expired += 1;
-        continue;
-      }
-
       const claimed = await claimStripeEvent(db, row.id, row.type);
       if (claimed === 'done' || claimed === 'in_progress') {
         result.skipped += 1;
@@ -198,7 +207,12 @@ export async function retryUnprocessedStripeEvents(
         console.error(`Stripe event retry ${row.id} (${row.type}) failed: ${message}`);
         const updated = await db
           .from('stripe_events')
-          .update({ error: message.slice(0, 2000), processed_at: null, attempted_at: null })
+          .update({
+            error: message.slice(0, 2000),
+            processed_at: null,
+            attempted_at: null,
+            ...(missing ? { given_up_at: now().toISOString() } : {}),
+          })
           .eq('id', row.id)
           .is('processed_at', null)
           .select('attempts')
@@ -216,6 +230,17 @@ export async function retryUnprocessedStripeEvents(
           accountId,
           missing ? { kind: 'missing' } : { kind: 'failed', code: stripeEventErrorCode(error) }
         );
+      }
+    }
+
+    if (expiredRows.length > 0) {
+      const accountId = await stripeCatalogue(access).then(
+        (catalogue) => catalogue.accountId,
+        () => null
+      );
+      for (const row of expiredRows) {
+        await notifyStuck(row, row.attempts, accountId, { kind: 'expired' });
+        result.expired += 1;
       }
     }
   } finally {

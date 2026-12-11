@@ -266,10 +266,19 @@ function database(fake: Fake, call: Call, headers: Headers) {
     let found = rows.filter((row) => matches(row, call.url));
     const order = call.url.searchParams.get('order');
     if (order) {
-      const [field, direction] = order.split('.');
-      if (field) {
-        const sign = direction === 'desc' ? -1 : 1;
-        found = [...found].sort((a, b) => compareField(a[field], String(b[field] ?? '')) * sign);
+      const specs = order
+        .split(',')
+        .map((part) => part.split('.'))
+        .filter(([field]) => Boolean(field));
+      if (specs.length > 0) {
+        found = [...found].sort((a, b) => {
+          for (const [field, direction] of specs) {
+            const sign = direction === 'desc' ? -1 : 1;
+            const diff = compareField(a[field!], String(b[field!] ?? '')) * sign;
+            if (diff !== 0) return diff;
+          }
+          return 0;
+        });
       }
     }
     const limit = call.url.searchParams.get('limit');

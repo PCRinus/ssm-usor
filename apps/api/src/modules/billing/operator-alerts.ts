@@ -221,11 +221,11 @@ export function billingAlertMessage(alert: BillingAlert): AlertMessage {
           causeLine(alert.cause),
           `Detalii în jurnalul Worker-ului, la evenimentul Stripe ${alert.eventId}.`,
           linesMismatch
-            ? `Clientul a plătit și nu are ${document}; reîncercările lui Stripe, timp de trei zile, vor eșua la fel.`
-            : `Clientul a plătit și nu are ${document}; Stripe reîncearcă evenimentul timp de trei zile, iar dacă o reîncercare reușește, documentul se emite singur.`,
+            ? `Clientul a plătit și nu are ${document}; reîncercările lui Stripe și ale cronului (din oră în oră, 30 de zile) vor eșua la fel.`
+            : `Clientul a plătit și nu are ${document}; Stripe reîncearcă evenimentul timp de trei zile, iar cronul din oră în oră timp de 30 de zile — dacă o reîncercare reușește, documentul se emite singur.`,
           linesMismatch
-            ? 'Ce faci: emite-o manual în Oblio și nu mai retrimite evenimentul, sau corectează cauza și retrimite-l din Stripe.'
-            : `Ce faci: corectează cauza, dacă nu trece singură, și retrimite evenimentul din Stripe. Nu o emite manual cât timp Stripe reîncearcă, ca să nu iasă două; verifică întâi în Oblio dacă nu există deja.`,
+            ? `Ce faci: corectează cauza și lasă cronul să reîncerce, sau emite-o manual în Oblio după ce oprești reîncercările (setează \`given_up_at\` în \`stripe_events\` pentru ${alert.eventId}).`
+            : `Ce faci: corectează cauza, dacă nu trece singură; cronul va reîncerca singur. Nu o emite manual fără să verifici întâi în Oblio și să oprești reîncercările (\`given_up_at\` în \`stripe_events\` pentru ${alert.eventId}), ca să nu iasă două.`,
         ],
       };
     }

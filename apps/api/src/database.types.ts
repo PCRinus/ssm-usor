@@ -7435,6 +7435,7 @@ export type Database = {
           attempted_at: string | null;
           attempts: number;
           error: string | null;
+          given_up_at: string | null;
           id: string;
           processed_at: string | null;
           received_at: string;
@@ -7446,6 +7447,7 @@ export type Database = {
           attempted_at?: string | null;
           attempts?: number;
           error?: string | null;
+          given_up_at?: string | null;
           id: string;
           processed_at?: string | null;
           received_at?: string;
@@ -7456,6 +7458,7 @@ export type Database = {
           attempted_at?: string | null;
           attempts?: number;
           error?: string | null;
+          given_up_at?: string | null;
           id?: string;
           processed_at?: string | null;
           received_at?: string;

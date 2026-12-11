@@ -326,7 +326,7 @@ describe('retryUnprocessedStripeEvents', () => {
     ]);
   });
 
-  it('alerts once on Stripe 404 resource_missing and keeps processing the rest of the batch', async () => {
+  it('alerts once on Stripe 404 resource_missing, sets given_up_at, stops retrying it, and keeps processing the rest of the batch', async () => {
     const fake = createFake();
     fake.tables.subscriptions!.push(paidRow(pro));
     fake.tables.stripe_events!.push(
@@ -363,6 +363,7 @@ describe('retryUnprocessedStripeEvents', () => {
       processed_at: null,
       attempted_at: null,
       alerted_at: fixedNow.toISOString(),
+      given_up_at: fixedNow.toISOString(),
     });
     expect(rowOf(fake, 'evt_ok')).toMatchObject({
       processed_at: fixedNow.toISOString(),
@@ -373,6 +374,12 @@ describe('retryUnprocessedStripeEvents', () => {
         /Eveniment Stripe neprocesat nu mai există în Stripe[\s\S]*`resource_missing`/
       ),
     ]);
+
+    const second = await retryUnprocessedStripeEvents(alerting, { now: clock });
+    expect(second).toEqual({ processed: 0, failed: 0, skipped: 0, expired: 0, alerted: 0 });
+    expect(
+      fake.calls.filter((call) => call.url.pathname === '/v1/events/evt_missing')
+    ).toHaveLength(1);
   });
 
   it('alerts once on an event past the 30-day retention window without calling events.retrieve, then stops selecting it', async () => {
@@ -445,5 +452,67 @@ describe('retryUnprocessedStripeEvents', () => {
     const second = await retryUnprocessedStripeEvents(alerting, { now: clock });
     expect(second).toEqual({ processed: 5, failed: 0, skipped: 0, expired: 0, alerted: 0 });
     expect(rowOf(fake, 'evt_batch29')?.processed_at).toBe(fixedNow.toISOString());
+  });
+
+  it('orders by attempts before received_at so permanently failing events cannot starve newer ones', async () => {
+    const fake = createFake();
+    fake.tables.subscriptions!.push(paidRow(pro));
+    for (let index = 0; index < 30; index += 1) {
+      const id = `evt_stuck${String(index).padStart(2, '0')}`;
+      fake.tables.stripe_events!.push(
+        stripeEventRow(id, 'customer.subscription.updated', {
+          received_at: new Date(fixedNow.getTime() - (50 - index) * hourMs).toISOString(),
+          attempts: 5,
+          alerted_at: new Date(fixedNow.getTime() - 24 * hourMs).toISOString(),
+        })
+      );
+      fake.stripe[`GET /v1/events/${id}`] = () =>
+        stripeEventPayload(id, 'customer.subscription.updated', {
+          id: 'sub_1Test',
+          object: 'subscription',
+        });
+    }
+    fake.tables.stripe_events!.push(
+      stripeEventRow('evt_fresh', 'invoice.upcoming', {
+        received_at: new Date(fixedNow.getTime() - 2 * hourMs).toISOString(),
+        attempts: 1,
+      })
+    );
+    fake.stripe['GET /v1/events/evt_fresh'] = () =>
+      stripeEventPayload('evt_fresh', 'invoice.upcoming', { id: 'in_fresh', object: 'invoice' });
+    fake.stripe['GET /v1/subscriptions/sub_1Test'] = stripeDown;
+
+    const result = await retryUnprocessedStripeEvents(alerting, { now: clock });
+
+    expect(result.processed).toBe(1);
+    expect(result.failed).toBe(24);
+    expect(rowOf(fake, 'evt_fresh')?.processed_at).toBe(fixedNow.toISOString());
+  });
+
+  it('does not let expired unalerted events starve live retries when Discord refuses posts', async () => {
+    const fake = createFake();
+    fake.discord = () => new Response('unavailable', { status: 503 });
+    for (let index = 0; index < 30; index += 1) {
+      const id = `evt_old${String(index).padStart(2, '0')}`;
+      fake.tables.stripe_events!.push(
+        stripeEventRow(id, 'charge.refunded', {
+          received_at: new Date(fixedNow.getTime() - (35 + index) * dayMs).toISOString(),
+          attempts: 4,
+        })
+      );
+    }
+    fake.tables.stripe_events!.push(
+      stripeEventRow('evt_live_ok', 'invoice.upcoming', {
+        received_at: new Date(fixedNow.getTime() - 2 * hourMs).toISOString(),
+        attempts: 1,
+      })
+    );
+    fake.stripe['GET /v1/events/evt_live_ok'] = () =>
+      stripeEventPayload('evt_live_ok', 'invoice.upcoming', { id: 'in_ok', object: 'invoice' });
+
+    const result = await retryUnprocessedStripeEvents(alerting, { now: clock });
+
+    expect(result).toEqual({ processed: 1, failed: 0, skipped: 0, expired: 25, alerted: 0 });
+    expect(rowOf(fake, 'evt_live_ok')?.processed_at).toBe(fixedNow.toISOString());
   });
 });
