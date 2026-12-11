@@ -128,25 +128,41 @@ describe('the questions', () => {
     expect(settledRiskSheetAnswers({ ...answers, carcinogens: 'gaze' }).carcinogens).toBe('gaze');
   });
 
-  it.each(['Silice cristalină', 'praf de cuarț', 'dioxid de siliciu cristalin', 'azbest'])(
-    'read %s as a carcinogenic dust',
-    (name) => {
-      const dusts = [{ name, exposure: 'not_measured' as const }];
-      expect(
-        settledRiskSheetAnswers(answersOf({ dusts, carcinogens: 'nu este cazul' })).carcinogens
-      ).toBeNull();
-    }
-  );
+  it.each([
+    'Silice cristalină',
+    'silice',
+    'praf de cuarț',
+    'pulberi silicogene',
+    'SiO2 liber cristalin',
+    'siliciu (SiO2) liber cristalin',
+    'dioxid de siliciu liber',
+    'dioxid de siliciu cristalin',
+    'cristobalit',
+    'azbest',
+  ])('read %s as a carcinogenic dust', (name) => {
+    const dusts = [{ name, exposure: 'not_measured' as const }];
+    expect(
+      settledRiskSheetAnswers(answersOf({ dusts, carcinogens: 'nu este cazul' })).carcinogens
+    ).toBeNull();
+  });
 
-  it.each(['silicați', 'siliciu metalic', 'pulbere de silicon', 'silice amorfă'])(
-    'not read %s as a carcinogenic dust',
-    (name) => {
-      const dusts = [{ name, exposure: 'not_measured' as const }];
-      expect(
-        settledRiskSheetAnswers(answersOf({ dusts, carcinogens: 'nu este cazul' })).carcinogens
-      ).toBe('nu este cazul');
-    }
-  );
+  it.each([
+    'silicați',
+    'silicat de calciu',
+    'siliciu metalic',
+    'dioxid de siliciu',
+    'pulbere de silicon',
+    'silice amorfă',
+    'silicea amorfă',
+    'silicei amorfe',
+    'silice sintetică amorfă',
+    'silice coloidală amorfă',
+  ])('not read %s as a carcinogenic dust', (name) => {
+    const dusts = [{ name, exposure: 'not_measured' as const }];
+    expect(
+      settledRiskSheetAnswers(answersOf({ dusts, carcinogens: 'nu este cazul' })).carcinogens
+    ).toBe('nu este cazul');
+  });
 
   it('never ask for remarks', () => {
     expect(unansweredRiskSheetQuestions(emptyRiskSheetAnswers)).not.toContain('remarks');

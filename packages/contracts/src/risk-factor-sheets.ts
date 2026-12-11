@@ -427,13 +427,24 @@ export function isRiskSheetQuestionAsked(question: RiskSheetQuestion, answers: R
   return followUps[question]?.(answers) ?? true;
 }
 
-// Only crystalline silica is a carcinogen: silicates, metallic silicon and amorphous silica are not.
-const carcinogenicDust =
-  /\b(?:azbest|cuart|cristobalit|tridimit|silice(?! amorf)|siliciu(?:lui)? (?:liber )?cristalin)/;
+// Only crystalline silica is a carcinogen: silicates, metallic silicon and amorphous silica are
+// not. Silica named without its form counts, and silicon dioxide only once called free or
+// crystalline, since either may be amorphous.
+const crystallineDust = /\b(?:azbest|cuart|cristobalit|tridimit|silicogen)/;
+const silica = /\bsilice[ai]?\b/;
+const siliconDioxide = /\b(?:sio2|siliciu(?:lui)?)\b/;
+const crystallineForm = /\b(?:cristalin|liber)/;
+
+function isCarcinogenicDust(name: string) {
+  const text = foldText(name);
+  if (crystallineDust.test(text)) return true;
+  if (/\bamorf/.test(text)) return false;
+  return silica.test(text) || (siliconDioxide.test(text) && crystallineForm.test(text));
+}
 
 const namesCarcinogen = ({ chemicalAgents, dusts }: RiskSheetAnswers) =>
   (chemicalAgents ?? []).some((agent) => agent.carcinogenic) ||
-  (dusts ?? []).some((dust) => carcinogenicDust.test(foldText(dust.name)));
+  (dusts ?? []).some((dust) => isCarcinogenicDust(dust.name));
 
 export function settledRiskSheetAnswers(answers: RiskSheetAnswers): RiskSheetAnswers {
   const dropped = riskSheetQuestions.filter(
