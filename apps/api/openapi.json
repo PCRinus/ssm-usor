@@ -14001,7 +14001,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": ["provider.riskEvaluator"]
+              "enum": ["provider.riskEvaluator", "risk_factor_sheets.ionizing_radiation"]
             }
           },
           "currentEmployeeCount": {

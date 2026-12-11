@@ -2255,8 +2255,10 @@ empty. `POST …/documents/generate` takes `issueDate` and `firstDecisionNumber`
 (`pnpm templates:register`). Readiness also returns `hints`, what generating would do better
 with but does not wait for: `provider.riskEvaluator` while the organization has named no risk
 evaluator, in which case decision 1.2 and the risk assessment name the caller as the
-coordinator of the evaluation (ADR 015, amendment of 2026-10-22); the fire-safety set's hints
-are empty.
+coordinator of the evaluation (ADR 015, amendment of 2026-10-22), and
+`risk_factor_sheets.ionizing_radiation` while a current post's risk-factor sheet answers yes to
+ionizing radiation, whose special part document 14 prints blank, to be filled in by hand from the
+worker's dosimetry record before signing (ADR 048); the fire-safety set's hints are empty.
 
 The fire-safety set asks only what its documents print: `provider.legalName`,
 `provider.fireSafetyTechnician` (the organization's fire-safety technician, by name, the same

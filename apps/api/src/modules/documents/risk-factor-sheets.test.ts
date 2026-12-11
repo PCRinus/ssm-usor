@@ -8,7 +8,11 @@ import {
   waitingDocuments,
 } from './context';
 import { facts, officeId, workshopId } from './context.fixture';
-import { riskFactorSheetGaps, unansweredRiskSheets } from './risk-factor-sheets';
+import {
+  exposedToIonizingRadiation,
+  riskFactorSheetGaps,
+  unansweredRiskSheets,
+} from './risk-factor-sheets';
 
 const [accountant, welder] = facts.jobPositions as [
   DocumentFacts['jobPositions'][number],
@@ -25,6 +29,19 @@ const buildingsOf = (variant: DocumentFacts) =>
   sheetsOf(variant).sheets[1]!.buildings.map(({ building }) => building);
 
 describe('the sheets of document 14', () => {
+  it('tell the generate window when a current post is exposed to ionizing radiation', () => {
+    expect(exposedToIonizingRadiation(facts)).toBe(false);
+    const exposed = withSheets({
+      answers: {
+        ...facts.riskSheets.answers,
+        [welder.id]: { ...facts.riskSheets.answers[welder.id]!, ionizingRadiation: true },
+      },
+    });
+    expect(exposedToIonizingRadiation(exposed)).toBe(true);
+    expect(sheetsOf(exposed).sheets[1]!.ionizingExposure).toBe(true);
+    expect(exposedToIonizingRadiation({ ...exposed, jobPositions: [accountant] })).toBe(false);
+  });
+
   it('are one per current post, in the order of the positions table', () => {
     expect(sheetsOf(facts).sheets.map(({ positionId, post }) => [positionId, post])).toEqual([
       [accountant.id, 'Contabil'],

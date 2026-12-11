@@ -109,6 +109,26 @@
       "Microclimat: {{microclimate}}. Temperatură aer: {{temperature}}, variații repetate de temperatură: {{temperatureVariations}}. Presiune aer: {{pressure}}. Umiditate relativă: {{humidity}}",
       "Radiații: {{radiation}}, dacă da: Radiații ionizante: {{ionizingRadiation}}, dacă da, se va completa partea specială.",
       "PARTE SPECIALĂ PENTRU EXPUNEREA PROFESIONALĂ LA RADIAȚII IONIZANTE: {{ionizingPart}}",
+      {
+        "each": "ionizingExposure",
+        "lines": [
+          "Data intrării în mediul cu expunere profesională la radiații ionizante (ZZ.LL.AAAA): ____________",
+          "Clasificare actuală în grupa A ☐ sau B ☐ și condiții de expunere:",
+          "Aparatură folosită: ____________",
+          "Proces tehnologic: ____________",
+          "Operațiuni îndeplinite: ____________",
+          "Surse folosite: închise ☐; deschise ☐",
+          "Tip de expunere: X externă ☐; gamma externă ☐; internă ☐; externă și internă ☐",
+          "Măsuri de protecție individuală: ____________",
+          "Expunere anterioară: perioada ____________, nr. ani: ____________",
+          "Doză cumulată prin expunere externă (mSv): ____________",
+          "Doză cumulată prin expunere internă: ____________",
+          "Doză totală: ____________",
+          "Supraexpuneri anterioare:",
+          "– excepționale: tip de expunere: X externă ☐; gamma externă ☐; internă ☐; externă și internă ☐; data: ____________; doză (mSv): ____________; concluzii: ____________",
+          "– accidentale: tip de expunere: X externă ☐; gamma externă ☐; internă ☐; externă și internă ☐; data: ____________; doză (mSv): ____________; concluzii: ____________"
+        ]
+      },
       "Radiații neionizante, tipul: {{nonIonizingRadiation}}",
       {
         "each": "buildings",

@@ -50,8 +50,8 @@ const rendered = (riskFactorSheets: PrintedRiskFactorSheets) =>
     )
   );
 
-// The model of H.G. 355/2007 annex 3, line by line and in its order. The special part for ionizing
-// radiation is one line: ADR 048 says why.
+// The model of H.G. 355/2007 annex 3, line by line and in its order. Without ionizing radiation the
+// special part is one line, „nu este cazul”.
 const modelFields = [
   'Unitatea',
   'adresa',
@@ -213,7 +213,9 @@ describe('the printed sheet', () => {
                 .filter(([name]) => name !== 'building')
                 .map(([name, each]) => [`${key}.${name}`, each])
             )
-          : [[key, value]]
+          : typeof value === 'boolean'
+            ? []
+            : [[key, value]]
       )
     );
     for (const [key, value] of values) expect(value, key).toMatch(/\S/);
@@ -292,11 +294,54 @@ describe('the answers as the model prints them', () => {
     expect(printed.dusts.map(({ below, above }) => below + above)).toEqual(['☐☐', '☐☒']);
   });
 
-  it('puts the special part of ionizing radiation on the dosimetry records', () => {
-    expect(sheet().ionizingPart).toBe('nu este cazul');
+  it('leaves the special part of ionizing radiation to be filled in from the dosimetry record', () => {
+    expect(sheet()).toMatchObject({ ionizingPart: 'nu este cazul', ionizingExposure: false });
     const printed = sheet({ ionizingRadiation: true });
-    expect(printed.ionizingPart).toContain('evidenței dozimetrice individuale');
+    expect(printed.ionizingPart).toContain('evidența dozimetrică individuală');
+    expect(printed.ionizingExposure).toBe(true);
     expect(plain(printed.radiation)).toBe('da ☒; nu ☐');
+  });
+
+  it('prints every rubric of the special part, in the order of the model, only with ionizing radiation', () => {
+    const rubrics = [
+      'PARTE SPECIALĂ PENTRU EXPUNEREA PROFESIONALĂ LA RADIAȚII IONIZANTE: se completează de mână',
+      'Data intrării în mediul cu expunere profesională la radiații ionizante',
+      'Clasificare actuală în grupa A ☐ sau B ☐ și condiții de expunere',
+      'Aparatură folosită',
+      'Proces tehnologic',
+      'Operațiuni îndeplinite',
+      'Surse folosite: închise ☐; deschise ☐',
+      'Tip de expunere: X externă ☐; gamma externă ☐; internă ☐; externă și internă ☐',
+      'Măsuri de protecție individuală',
+      'Expunere anterioară: perioada',
+      'nr. ani',
+      'Doză cumulată prin expunere externă (mSv)',
+      'Doză cumulată prin expunere internă',
+      'Doză totală',
+      'Supraexpuneri anterioare',
+      '– excepționale: tip de expunere: X externă ☐',
+      'data',
+      'doză (mSv)',
+      'concluzii',
+      '– accidentale: tip de expunere: X externă ☐',
+      'data',
+      'doză (mSv)',
+      'concluzii',
+      'Radiații neionizante',
+    ];
+    const text = rendered({
+      ...officeSheets,
+      sheets: [sheet({ ionizingRadiation: true })],
+    });
+    let at = text.indexOf('Radiații ionizante');
+    for (const rubric of rubrics) {
+      const found = text.indexOf(rubric, at);
+      expect(found, `"${rubric}" after "${text.slice(Math.max(0, at - 30), at)}"`).not.toBe(-1);
+      at = found + rubric.length;
+    }
+    const without = rendered({ ...officeSheets, sheets: [sheet()] });
+    expect(without).toContain('LA RADIAȚII IONIZANTE: nu este cazul');
+    expect(without).not.toContain('Doză totală');
   });
 
   it('names each workplace only when the post has several', () => {

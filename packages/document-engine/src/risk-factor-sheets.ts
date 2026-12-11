@@ -131,6 +131,8 @@ export type PrintedRiskFactorSheet = {
   radiation: string;
   ionizingRadiation: string;
   ionizingPart: string;
+  /** Prints the rubrics of the special part, left blank: they come from the dosimetry record. */
+  ionizingExposure: boolean;
   nonIonizingRadiation: string;
   buildings: PrintedBuilding[];
   collectiveProtection: string;
@@ -428,8 +430,9 @@ export function buildRiskFactorSheet(facts: RiskFactorSheetFacts): PrintedRiskFa
     radiation: yesNo(answers.ionizingRadiation! || answers.nonIonizingRadiation!),
     ionizingRadiation: yesNo(answers.ionizingRadiation!),
     ionizingPart: answers.ionizingRadiation
-      ? 'se completează pe baza evidenței dozimetrice individuale a lucrătorului.'
+      ? 'se completează de mână, din evidența dozimetrică individuală a lucrătorului, înainte de semnare.'
       : notApplicableAnswer,
+    ionizingExposure: answers.ionizingRadiation!,
     nonIonizingRadiation: written(answers.nonIonizingRadiationKind),
     buildings: facts.workplaces.map((workplace) => printedBuilding(workplace, several)),
     collectiveProtection: answers.collectiveProtection!,

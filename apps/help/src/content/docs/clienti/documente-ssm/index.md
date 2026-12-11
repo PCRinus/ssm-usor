@@ -121,7 +121,7 @@ O fișă se completează din:
 
 Antetul fiecărei fișe tipărește adresa sediului clientului, cu județul, localitatea și strada, și telefonul persoanei de contact, din fila **Firmă și puncte de lucru**. Fișa se completează la toate rubricile, așa că documentul 14 nu se generează fără ele.
 
-Numele, CNP-ul și naveta lucrătorului rămân de completat la trimiterea lui la examenul medical. La un post cu expunere la radiații ionizante, partea specială a modelului se completează din evidența dozimetrică a lucrătorului.
+Numele, CNP-ul și naveta lucrătorului rămân de completat la trimiterea lui la examenul medical. La un post cu expunere la radiații ionizante, fișa tipărește toate rubricile părții speciale din model (data intrării în mediul cu expunere, grupa A sau B, sursele, tipul de expunere, dozele cumulate, supraexpunerile anterioare), goale: le completezi de mână, din evidența dozimetrică individuală a lucrătorului, înainte de semnare. Fereastra de generare îți amintește de ele.
 
 Documentul 14 nu se modifică de mână, la fel ca documentul 13: schimbi răspunsurile, apoi alegi **Generează din nou**.
 

@@ -141,6 +141,9 @@ export function unansweredRiskSheets(input: RiskSheetsInput) {
   };
 }
 
+export const exposedToIonizingRadiation = ({ jobPositions, riskSheets }: RiskSheetsInput) =>
+  jobPositions.some((position) => riskSheets.answers[position.id]?.ionizingRadiation === true);
+
 const filled = (value: string | null) => Boolean(value?.trim());
 
 // Art. 8 (5) wants every rubric of the model filled in, the unit's address and phone among them,

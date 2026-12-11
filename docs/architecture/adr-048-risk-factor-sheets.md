@@ -107,7 +107,7 @@ The sheet prints the employer's line as the model does, with the client's legal 
 
 ### Ionizing radiation
 
-The special part for ionizing radiation is mostly the worker's own dose history: the date exposure began, group A or B, cumulative doses, past overexposures. A post that declares ionizing radiation prints, in place of the special part, that it is filled in from the worker's dosimetry records, and the help article says the same. None of our clients is expected to need it; building it waits for one that does.
+The special part for ionizing radiation is mostly the worker's own dose history: the date exposure began, group A or B, cumulative doses, past overexposures. The app holds none of it, so a post that declares ionizing radiation prints every rubric of the special part, in the model's order, with blank lines and empty boxes, under a line saying it is filled in by hand from the worker's individual dosimetry record before signing; a post without it prints the part's heading with "nu este cazul". Printing one line in place of the rubrics was the first choice and was dropped: art. 8 (5) wants every rubric of the model, and the clinic would receive a sheet without the lines it fills in. The worker's copy prints the same rubrics, and the generate window and the copy's window say they are left to fill in.
 
 ### Legislation watch
 
@@ -119,7 +119,7 @@ The document needs every current position's section answered, the sanitary facil
 
 ## Left out
 
-- **The special part for ionizing radiation**, above.
+- **The answers of the special part for ionizing radiation**, above: the rubrics print blank.
 - **The exam results:** the fitness certificate (_fișa de aptitudine_, annex 5) and the dates of the next exam belong to idea #467.
 - **The provider's own presets** in the library: saving a post's answers as a preset to reuse at other clients is a later step, once the shipped presets show what providers change.
 - **Reading old sheets in the client import**, a later step.

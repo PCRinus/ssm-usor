@@ -525,6 +525,9 @@ export const documentDataHints = [
   // Without the organization's risk evaluator, decision 1.2 and the risk assessment name the
   // member who generates as the coordinator of the evaluation (ADR 015, amendment of 2026-10-22).
   'provider.riskEvaluator',
+  // A post exposed to ionizing radiation prints the special part of document 14 blank: it is
+  // filled in by hand from the worker's dosimetry record before signing (ADR 048).
+  'risk_factor_sheets.ionizing_radiation',
 ] as const;
 
 export const documentDataHintSchema = z.enum(documentDataHints);

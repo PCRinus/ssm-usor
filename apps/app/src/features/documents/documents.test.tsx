@@ -377,6 +377,19 @@ describe('client documents', () => {
     expect(hint.textContent).toContain('Îl completează proprietarul organizației.');
   });
 
+  it('says the special part of ionizing radiation is filled in by hand', async () => {
+    mockApi({
+      readiness: { ready: true, missing: [], hints: ['risk_factor_sheets.ionizing_radiation'] },
+    });
+    mount();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('documents-generate'));
+    const hint = await screen.findByTestId('generate-ionizing-hint');
+    expect(hint.textContent).toContain('din evidența dozimetrică individuală a lucrătorului');
+    expect(screen.queryByTestId('generate-evaluator-hint')).toBeNull();
+  });
+
   it('says the record of risk zones waits for them, and generates the rest of the set', async () => {
     const waitingDocuments = [{ typeKey: 'risk_zones_record', missing: ['risk_zones.decided'] }];
     mockApi({ readiness: { ready: true, missing: [], waitingDocuments } });

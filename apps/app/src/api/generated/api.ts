@@ -10449,6 +10449,7 @@ export type DocumentReadinessResponseHintsItem =
 
 export const DocumentReadinessResponseHintsItem = {
   providerriskEvaluator: 'provider.riskEvaluator',
+  risk_factor_sheetsionizing_radiation: 'risk_factor_sheets.ionizing_radiation',
 } as const;
 
 /**

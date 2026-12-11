@@ -10,7 +10,7 @@ import {
 import { loadDocumentFacts, type Preparer } from './facts';
 import { incompleteFireSubstances, workplacesWithoutExtinguisher } from './fire-safety';
 import { incompleteRiskEvaluations } from './risk-assessment';
-import { unansweredRiskSheets } from './risk-factor-sheets';
+import { exposedToIonizingRadiation, unansweredRiskSheets } from './risk-factor-sheets';
 import { rulesOf } from './sets';
 
 export async function loadDocumentReadiness(
@@ -30,8 +30,13 @@ export async function loadDocumentReadiness(
     ready: missing.length === 0,
     missing,
     hints:
-      facts.set === 'occupational_safety' && !hasRiskEvaluator(facts)
-        ? ['provider.riskEvaluator' as const]
+      facts.set === 'occupational_safety'
+        ? [
+            ...(hasRiskEvaluator(facts) ? [] : ['provider.riskEvaluator' as const]),
+            ...(exposedToIonizingRadiation(facts)
+              ? ['risk_factor_sheets.ionizing_radiation' as const]
+              : []),
+          ]
         : [],
     currentEmployeeCount: facts.currentEmployeeCount,
     workersRepresentativeClash: missing.includes(
