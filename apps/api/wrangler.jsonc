@@ -80,6 +80,8 @@
   "observability": {
     "enabled": true,
   },
+  // Both Supabase projects live in AWS eu-central-1; inherited by env.non-prod (ADR 054).
+  "placement": { "region": "aws:eu-central-1" },
   // ADR 025. Wrangler inherits none of the vars, services and queues below into an environment,
   // and an inherited route would move production's custom domain to this Worker.
   "env": {
