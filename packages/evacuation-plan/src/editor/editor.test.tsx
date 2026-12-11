@@ -212,4 +212,45 @@ describe('EvacuationPlanEditor interactions', () => {
     fireEvent.keyDown(window, { key: 'r' });
     expect(latest.plan.postingPoints.find((p) => p.id === 'p1')?.facing).toBe(90);
   });
+
+  it('commits once on Enter, cancels on Escape, and commits before switching panels on canvas click', () => {
+    const initial = createStarterPlan('birou_parter');
+    const startingOccupancy = initial.meta.maxOccupancy;
+    const latest: { plan: EvacuationPlanScene } = { plan: initial };
+    const { container } = render(
+      <ControlledEditor
+        initialPlan={initial}
+        onChangeSpy={(next) => {
+          latest.plan = next;
+        }}
+      />
+    );
+
+    const occupancyInput = screen.getByLabelText('Capacitate max. estimată') as HTMLInputElement;
+    occupancyInput.focus();
+    fireEvent.focus(occupancyInput);
+    fireEvent.change(occupancyInput, { target: { value: '55' } });
+    fireEvent.keyDown(occupancyInput, { key: 'Enter' });
+    expect(latest.plan.meta.maxOccupancy).toBe(55);
+
+    const undoBtn = screen.getByRole('button', { name: /Anulează/i });
+    fireEvent.click(undoBtn);
+    expect(latest.plan.meta.maxOccupancy).toBe(startingOccupancy);
+
+    occupancyInput.focus();
+    fireEvent.focus(occupancyInput);
+    fireEvent.change(occupancyInput, { target: { value: '777' } });
+    fireEvent.keyDown(occupancyInput, { key: 'Escape' });
+    expect(latest.plan.meta.maxOccupancy).toBe(startingOccupancy);
+    expect(occupancyInput.value).toBe(String(startingOccupancy));
+
+    occupancyInput.focus();
+    fireEvent.focus(occupancyInput);
+    fireEvent.change(occupancyInput, { target: { value: '88' } });
+    const roomEl = container.querySelector('[data-el-type="room"][data-el-id="r1"]');
+    expect(roomEl).not.toBeNull();
+    fireEvent.pointerDown(roomEl!, { button: 0, clientX: 150, clientY: 100 });
+    fireEvent.pointerUp(roomEl!, { button: 0, clientX: 150, clientY: 100 });
+    expect(latest.plan.meta.maxOccupancy).toBe(88);
+  });
 });

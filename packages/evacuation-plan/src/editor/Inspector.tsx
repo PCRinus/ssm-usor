@@ -1,5 +1,5 @@
 import { AlertTriangle, Check, RotateCw, Trash2, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { evaluateComplianceChecks, type SyncedFireSafetyItem } from '../checks';
 import { clamp, facingDirectionLabel, posterRotationForFacing, snapToGrid } from '../geometry';
@@ -46,8 +46,11 @@ function NumericDraftInput({
   onCommit,
 }: NumericDraftInputProps) {
   const [draft, setDraft] = useState<string | null>(null);
+  const draftRef = useRef<string | null>(null);
+  const skipCommitOnBlurRef = useRef(false);
 
   const commit = (raw: string) => {
+    draftRef.current = null;
     const trimmed = raw.trim();
     if (trimmed === '') {
       if (allowEmpty && value !== null) {
@@ -69,6 +72,19 @@ function NumericDraftInput({
     setDraft(null);
   };
 
+  const commitRef = useRef(commit);
+  useEffect(() => {
+    commitRef.current = commit;
+  });
+
+  useEffect(() => {
+    return () => {
+      if (!skipCommitOnBlurRef.current && draftRef.current !== null) {
+        commitRef.current(draftRef.current);
+      }
+    };
+  }, []);
+
   return (
     <input
       id={id}
@@ -79,18 +95,33 @@ function NumericDraftInput({
       placeholder={placeholder}
       className="evp-input"
       value={draft ?? (value == null ? '' : String(value))}
-      onFocus={() => setDraft(value == null ? '' : String(value))}
-      onChange={(e) => setDraft(e.target.value)}
+      onFocus={() => {
+        skipCommitOnBlurRef.current = false;
+        const initialText = value == null ? '' : String(value);
+        draftRef.current = initialText;
+        setDraft(initialText);
+      }}
+      onChange={(e) => {
+        draftRef.current = e.target.value;
+        setDraft(e.target.value);
+      }}
       onBlur={() => {
-        if (draft !== null) commit(draft);
+        if (skipCommitOnBlurRef.current) {
+          skipCommitOnBlurRef.current = false;
+          draftRef.current = null;
+          setDraft(null);
+          return;
+        }
+        if (draftRef.current !== null) commit(draftRef.current);
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
-          if (draft !== null) commit(draft);
           e.currentTarget.blur();
         } else if (e.key === 'Escape') {
           e.preventDefault();
+          skipCommitOnBlurRef.current = true;
+          draftRef.current = null;
           setDraft(null);
           e.currentTarget.blur();
         }

@@ -2458,7 +2458,12 @@ function buildIso23601Elements(
             en: 'Do not use the lift and do not return for personal belongings.',
           },
         ]
-      : []),
+      : [
+          {
+            ro: 'Nu vă întoarceți în clădire după bunuri personale.',
+            en: 'Do not return to the building for personal belongings.',
+          },
+        ]),
     {
       ro: 'În caz de fum dens, deplasați-vă aplecat, aproape de pardoseală.',
       en: 'In dense smoke, stay low near the floor.',
@@ -2493,7 +2498,7 @@ function buildIso23601Elements(
 
     const noLiftH = showNoLift ? 18 : 0;
     const legendLayout = computeLegendGridLayout(legend.length, sideW - 5, 108, {
-      minCols: legend.length <= 8 ? 1 : 2,
+      minCols: legend.length <= 16 ? 1 : 2,
       maxCols: 3,
       bilingual,
       idealRowH: bilingual ? 6.6 : 6.0,
@@ -2606,7 +2611,7 @@ function buildIso23601Elements(
   } else {
     const halfW = (innerW - 4) / 2;
     const legendLayout = computeLegendGridLayout(legend.length, halfW - 4, 88, {
-      minCols: legend.length <= 6 ? 1 : 2,
+      minCols: legend.length <= 14 ? 1 : 2,
       maxCols: 3,
       bilingual,
       idealRowH: bilingual ? 6.0 : 5.4,

@@ -420,6 +420,10 @@ export function Canvas({
 
   const handlePointerDown = (e: PointerEvent<SVGSVGElement>) => {
     if (e.button !== 0) return;
+    const active = document.activeElement;
+    if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) {
+      active.blur();
+    }
     const pt = ptFromPointerEvent(e);
     const target = e.target as Element;
 
