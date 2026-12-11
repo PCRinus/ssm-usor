@@ -256,7 +256,7 @@ function articlesAround(
 }
 
 const annexNumbers = String.raw`\d+(?:(?: \([^)]*\))?(?:, | și | – |–|-)\d+)*(?!\d)`;
-const annexes = String.raw`[Aa]nex(?:a|ei|ele|elor) (?:nr\. )?(?<numbers>${annexNumbers})(?: lit\. [A-Z])?`;
+const annexes = String.raw`[Aa]nex(?:a|ei|ele|elor) (?:nr\. )?(?<numbers>${annexNumbers})(?: lit\. [A-Za-z])?`;
 // "anexele nr. 1 și 2 din", "anexa nr. 11 la normele metodologice aprobate prin".
 const annexesBefore = new RegExp(
   String.raw`(?<!\p{L})${annexes}(?:, (?:punctul|pct\.) \d+)? (?:din|la|ale)(?: normele metodologice aprobate prin)? $`,
@@ -264,7 +264,7 @@ const annexesBefore = new RegExp(
 );
 // " – Art. 2, 3, Anexele 1, 2", ", anexa 6". One followed by "la" or "din" belongs to the next act.
 const annexesAfter = new RegExp(
-  String.raw`^(?:, | – | )(?:[Aa]rt\. \d+(?:(?:, | – )\d+)*, )?${annexes}(?!(?:(?:, | și | – |–|-)\d+)*(?: lit\. [A-Z])? (?:din|la|ale)\s)`,
+  String.raw`^(?:, | – | )(?:[Aa]rt\. \d+(?:(?:, | – )\d+)*, )?${annexes}(?!(?: \([^)]*\))?(?:(?:, | și | – |–|-)\d+(?: \([^)]*\))?)*(?: lit\. [A-Za-z])? (?:din|la|ale)\s)`,
   'u'
 );
 
