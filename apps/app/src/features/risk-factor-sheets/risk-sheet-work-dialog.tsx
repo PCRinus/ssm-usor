@@ -34,6 +34,7 @@ import {
 import { useApi } from '@/api/use-api';
 import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
+import { HelpLink } from '@/components/help-link';
 import type { JobPosition } from '@/features/job-positions/job-position-schema';
 
 import { riskSheetGroups, riskSheetQuestionInfo } from './risk-sheet-questions';
@@ -211,6 +212,7 @@ function WorkForm({
     ),
   });
   const loading = sheets.some((sheet) => sheet.isPending);
+  const unloaded = choice.posts.filter((_, index) => sheets[index]?.isError);
   const sources: RiskSheetAnswerSource[] = [
     ...riskSheetWorkSources(choice),
     ...sheets.flatMap((sheet) =>
@@ -254,9 +256,17 @@ function WorkForm({
       data-testid="risk-sheet-work-dialog"
     >
       <DialogHeader>
-        <DialogTitle>Completează fișa</DialogTitle>
+        <DialogTitle>
+          Completează fișa
+          <HelpLink
+            topic="medicina-muncii.felul-muncii"
+            label="Ajutor: Completează fișa"
+            className="ml-1"
+          />
+        </DialogTitle>
         <DialogDescription>
-          Bifează tot ce face lucrătorul pe acest post; răspunsurile se adună.
+          Bifează tot ce face lucrătorul pe acest post; răspunsurile se adună.{' '}
+          <HelpLink topic="medicina-muncii.combinare">Cum se adună</HelpLink>
         </DialogDescription>
       </DialogHeader>
       <div className="mt-5 grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-8">
@@ -282,6 +292,16 @@ function WorkForm({
             </p>
           ) : loading ? (
             <p className="text-sm text-muted-foreground">Se încarcă fișa postului ales…</p>
+          ) : unloaded.length > 0 ? (
+            <Notice variant="destructive" data-testid="risk-sheet-work-post-error">
+              Nu am putut încărca fișa{' '}
+              {joinedWithAnd(
+                unloaded.map(
+                  (postId) => `postului ${posts.find((post) => post.id === postId)?.name ?? ''}`
+                )
+              )}
+              . Debifează-l sau încearcă din nou.
+            </Notice>
           ) : changes.length > 0 ? (
             <ChangeList
               current={current}
@@ -311,7 +331,7 @@ function WorkForm({
         <Button
           type="button"
           data-testid="risk-sheet-work-apply"
-          disabled={saving || loading || nothing}
+          disabled={saving || loading || nothing || unloaded.length > 0}
           onClick={() => void apply()}
         >
           {saving

@@ -15,7 +15,7 @@ import {
   evaluationNeedsAttention,
   factorsNote,
 } from '@/features/risk-evaluations/risk-evaluation-schema';
-import { riskSheetStateLabel } from '@/features/risk-factor-sheets/risk-sheet-state';
+import { riskSheetMissingNote } from '@/features/risk-factor-sheets/risk-sheet-state';
 
 import { DecisionBadge } from './decision-badge';
 import { PositionMenu, StateLink, WorkersCell } from './job-position-cells';
@@ -63,7 +63,7 @@ export function jobPositionColumns({
       header: 'Post',
       enableSorting: true,
       meta: {
-        headerClassName: 'w-full min-w-55',
+        headerClassName: 'w-full min-w-44',
         cellClassName: 'whitespace-normal',
         skeletonClassName: 'w-40',
       },
@@ -180,20 +180,31 @@ export function jobPositionColumns({
     }),
     helper.display({
       id: 'riskSheet',
-      header: 'Medicina muncii',
-      meta: { headerClassName: 'min-w-38', skeletonClassName: 'w-24' },
+      header: headerLines('Medicina', 'muncii'),
+      meta: {
+        headerClassName: 'min-w-32',
+        cellClassName: 'whitespace-normal',
+        skeletonClassName: 'w-24',
+      },
       cell: ({ row }) => {
         const { position } = row.original;
+        const complete = position.riskSheetUnansweredCount === 0;
+        const missing = riskSheetMissingNote(position.riskSheetUnansweredCount);
         return (
-          <StateLink
-            clientId={clientId}
-            position={position}
-            section={positionSections.riskFactorSheet}
-            decision={position.riskSheetUnansweredCount === 0 || null}
-            readOnly={readOnly}
-            label={riskSheetStateLabel(position.riskSheetUnansweredCount)}
-            testId="job-position-risk-sheet"
-          />
+          <>
+            <StateLink
+              clientId={clientId}
+              position={position}
+              section={positionSections.riskFactorSheet}
+              decision={complete || null}
+              readOnly={readOnly}
+              label={complete ? 'Completă' : 'De completat'}
+              testId="job-position-risk-sheet"
+            />
+            {missing && (
+              <CellNote data-testid="job-position-risk-sheet-missing">{missing}</CellNote>
+            )}
+          </>
         );
       },
     }),

@@ -11,13 +11,14 @@ import { useState } from 'react';
 
 import { getListWorkplacesQueryKey, useListWorkplaces } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
+import { HelpLink } from '@/components/help-link';
 import { LoadFailed } from '@/components/load-failed';
 import { SectionCard } from '@/components/section-card';
 import { TodoLine } from '@/components/todo-line';
 import { SheetAction } from '@/features/clients/details/sheet-action';
 import { SummaryList, SummaryNote, SummaryRow } from '@/features/clients/details/summary-list';
 import { WorkplaceDialog } from '@/features/clients/workplace-dialog';
-import type { Workplace } from '@/features/clients/workplace-schema';
+import { firstMissingRiskSheetField, type Workplace } from '@/features/clients/workplace-schema';
 import { DecisionBadge } from '@/features/job-positions/decision-badge';
 import type { JobPosition } from '@/features/job-positions/job-position-schema';
 
@@ -30,9 +31,10 @@ import { useRiskSheet } from './use-risk-sheet';
 
 const mobileOf = (workplace: Workplace) => workplace.kind === 'mobile_site';
 
-function badgeText(data: RiskSheetResponse, missing: number) {
+function badgeText(data: RiskSheetResponse, postGaps: number, workplaceGaps: number) {
   if (data.riskSheet.updatedAt === null) return 'De completat';
-  if (missing > 0) return `${countOf(missing, 'răspuns', 'răspunsuri')} lipsă`;
+  if (postGaps > 0) return `${countOf(postGaps, 'răspuns', 'răspunsuri')} lipsă`;
+  if (workplaceGaps > 0) return 'Lipsește punctul de lucru';
   if (data.suggestions.length > 0) {
     return countOf(data.suggestions.length, 'sugestie', 'sugestii');
   }
@@ -84,6 +86,7 @@ export function RiskFactorSheetCard({
     <SectionCard
       id={id}
       help="medicina-muncii.sectiunea"
+      longTitle
       data-testid="risk-sheet-card"
       title={
         <span>
@@ -95,7 +98,7 @@ export function RiskFactorSheetCard({
               readOnly={readOnly}
               data-testid="risk-sheet-state"
             >
-              {badgeText(data, postGaps + workplaceGaps)}
+              {badgeText(data, postGaps, workplaceGaps)}
             </DecisionBadge>
           )}
         </span>
@@ -138,6 +141,11 @@ export function RiskFactorSheetCard({
           <div className="grid gap-5" data-testid="risk-sheet-empty">
             <p className="text-sm">
               Ce face lucrătorul pe acest post? Bifează tot ce se potrivește.
+              <HelpLink
+                topic="medicina-muncii.felul-muncii"
+                label="Ajutor: Ce face lucrătorul"
+                className="ml-1"
+              />
             </p>
             <WorkChoiceFields
               choice={{ ...choice, posts: [] }}
@@ -178,7 +186,7 @@ export function RiskFactorSheetCard({
         )
       ) : (
         <div className="grid gap-4">
-          {postGaps > 0 && !readOnly && (
+          {postGaps > 0 && !readOnly && data.riskSheet.updatedAt !== null && (
             <TodoLine
               data-testid="risk-sheet-todo"
               action={
@@ -191,9 +199,7 @@ export function RiskFactorSheetCard({
                 </Button>
               }
             >
-              {postGaps === 1
-                ? 'Documentul 14 așteaptă un răspuns pe care îl știe clientul.'
-                : `Documentul 14 așteaptă ${countOf(postGaps, 'răspuns', 'răspunsuri')} pe care le știe clientul.`}
+              {`Documentul 14 așteaptă ${postGaps === 1 ? 'un răspuns' : countOf(postGaps, 'răspuns', 'răspunsuri')}.`}
             </TodoLine>
           )}
           <SummaryList>
@@ -289,6 +295,11 @@ export function RiskFactorSheetCard({
       <WorkplaceDialog
         clientId={clientId}
         editing={editingWorkplace}
+        initialField={
+          editingWorkplace
+            ? (firstMissingRiskSheetField(editingWorkplace) ?? 'workplace-sanitary')
+            : undefined
+        }
         onClose={() => setEditingWorkplace(null)}
       />
     </SectionCard>

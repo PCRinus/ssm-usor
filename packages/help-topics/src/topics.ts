@@ -1543,12 +1543,6 @@ export const helpTopics = {
     title: 'Fișa pentru medicina muncii',
     heading: 'Protecție colectivă',
   },
-  'medicina-muncii.coloana': {
-    path: '/clienti/posturi/fisa-medicina-muncii/',
-    anchor: 'coloana-medicina-muncii',
-    title: 'Fișa pentru medicina muncii',
-    heading: 'Coloana Medicina muncii',
-  },
   'medicina-muncii.combinare': {
     path: '/clienti/posturi/fisa-medicina-muncii/',
     anchor: 'cum-se-combină-răspunsurile',

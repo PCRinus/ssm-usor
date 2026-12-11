@@ -125,6 +125,7 @@ export function WorkplaceDialog({
   initialName,
   onSaved,
   onCloseAutoFocus,
+  initialField,
 }: {
   clientId: string;
   editing: WorkplaceEditing;
@@ -136,6 +137,8 @@ export function WorkplaceDialog({
   onSaved?: (workplace: Workplace) => void;
   /** Where the focus goes on closing, when what opened the dialog is gone by then. */
   onCloseAutoFocus?: (event: Event) => void;
+  /** The field focused on opening, for a caller that opens the dialog for one part of it. */
+  initialField?: string;
 }) {
   return (
     <FormDialog open={editing !== null || Boolean(draft)} onClose={onClose}>
@@ -156,6 +159,7 @@ export function WorkplaceDialog({
           initialName={initialName}
           onSaved={onSaved}
           onCloseAutoFocus={onCloseAutoFocus}
+          initialField={initialField}
           onClose={onClose}
         />
       )}
@@ -170,6 +174,7 @@ function WorkplaceForm({
   initialName = '',
   onSaved,
   onCloseAutoFocus,
+  initialField,
   onClose,
 }: {
   clientId: string;
@@ -178,6 +183,7 @@ function WorkplaceForm({
   initialName?: string;
   onSaved?: (workplace: Workplace) => void;
   onCloseAutoFocus?: (event: Event) => void;
+  initialField?: string;
   onClose: () => void;
 }) {
   const { request, queryClient } = useApi();
@@ -271,6 +277,13 @@ function WorkplaceForm({
       className="sm:max-w-2xl"
       aria-describedby={undefined}
       onCloseAutoFocus={onCloseAutoFocus}
+      onOpenAutoFocus={(event) => {
+        const field = initialField && document.getElementById(initialField);
+        if (!field) return;
+        event.preventDefault();
+        field.focus();
+        field.scrollIntoView({ block: 'center' });
+      }}
     >
       <form
         {...replayShow}

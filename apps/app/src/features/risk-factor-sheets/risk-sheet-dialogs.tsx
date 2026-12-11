@@ -101,8 +101,13 @@ function AnswerForm({
   const merged = mergedAnswers(saved, edits);
   const draft = draftFor(saved, edits);
   const questions = shownQuestions(opened, saved, merged);
-  const info = group ? riskSheetGroups.find(({ key }) => key === group)! : null;
-  const title = info?.title ?? 'Întrebări pentru client';
+  const info = group
+    ? riskSheetGroups.find(({ key }) => key === group)!
+    : {
+        title: 'Răspunsurile lipsă',
+        help: 'medicina-muncii.intrebari-client' as const,
+      };
+  const title = info.title;
 
   const change = (question: RiskSheetQuestion, value: DraftValue) => {
     setEdits((current) => ({ ...current, [question]: value }));
@@ -164,7 +169,7 @@ function AnswerForm({
         <DialogHeader>
           <DialogTitle>
             {title}
-            {info && <HelpLink topic={info.help} label={`Ajutor: ${title}`} className="ml-1" />}
+            <HelpLink topic={info.help} label={`Ajutor: ${title}`} className="ml-1" />
           </DialogTitle>
           {!group && (
             <DialogDescription>
@@ -181,7 +186,16 @@ function AnswerForm({
           )}
           {group === 'load' && (
             <div className="grid gap-2 rounded-md bg-secondary p-3">
-              <Label htmlFor="risk-sheet-load-preset">Completează ca pentru</Label>
+              <div className="text-sm leading-none">
+                <Label htmlFor="risk-sheet-load-preset" className="inline">
+                  Completează ca pentru
+                </Label>
+                <HelpLink
+                  topic="medicina-muncii.ca-pentru"
+                  label="Ajutor: Completează ca pentru"
+                  className="ml-1"
+                />
+              </div>
               <NativeSelect
                 id="risk-sheet-load-preset"
                 data-testid="risk-sheet-load-preset"
@@ -273,6 +287,7 @@ export function SuggestionLine({
     >
       <p className="min-w-0 flex-[1_1_18rem]">
         <span className="font-medium">Sugestie: {suggestionText(suggestion, saved)}</span>
+        <HelpLink topic="medicina-muncii.sugestii" label="Ajutor: Sugestii" className="ml-1" />
         <span className="mt-0.5 block text-[0.8125rem] leading-5 text-section-tab-foreground">
           {suggestionBasisText(suggestion)}
         </span>

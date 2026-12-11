@@ -41,10 +41,11 @@ import { openedHere } from '@/app/opener';
 import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
 import { Field } from '@/components/form-field';
+import { HelpLink } from '@/components/help-link';
 import { LoadFailed } from '@/components/load-failed';
-import { SectionCard } from '@/components/section-card';
 import { refreshWorkforce } from '@/features/employees/employee-cache';
 import {
+  birthDateFromCnp,
   type Employee,
   employeeFormSchema,
   employeeMessages,
@@ -57,8 +58,7 @@ import { formatDate } from '@/lib/dates';
 
 const copyReasonText: Record<RiskSheetCopyReason, string> = {
   client_archived: 'Clientul este arhivat, așa că fișele nu se mai eliberează.',
-  risk_sheets_not_issued:
-    'Fișa se ia din documentul 14 emis, iar clientul nu are încă documentul 14 emis.',
+  risk_sheets_not_issued: 'Fișa se ia din documentul 14, pe care clientul nu îl are încă emis.',
   risk_sheets_form_changed:
     'Documentul 14 a fost emis pe o formă mai veche a fișei. Generează-l din nou și emite-l.',
   employee_terminated: 'Lucrătorul nu mai lucrează la client.',
@@ -115,7 +115,14 @@ function ExamChoice({
 }) {
   return (
     <fieldset className="grid gap-2">
-      <legend className="mb-2 text-sm leading-none">Examenul medical</legend>
+      <legend className="mb-2 text-sm leading-none">
+        Examenul medical
+        <HelpLink
+          topic="medicina-muncii.examenul"
+          label="Ajutor: Examenul medical"
+          className="ml-1"
+        />
+      </legend>
       <div role="radiogroup" className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
         {medicalExams.map((exam) => (
           <label key={exam} className="flex items-center gap-2 text-sm">
@@ -154,6 +161,11 @@ function RequestChoice({
     return (
       <p className="text-sm text-muted-foreground" data-testid="risk-sheet-copy-request-forced">
         Se descarcă împreună cu fișa de solicitare a examenului medical.
+        <HelpLink
+          topic="medicina-muncii.solicitare"
+          label="Ajutor: Fișa de solicitare"
+          className="ml-1"
+        />
       </p>
     );
   }
@@ -171,6 +183,7 @@ function RequestChoice({
           ? 'Adaugă și fișele de solicitare a examenului medical'
           : 'Adaugă și fișa de solicitare a examenului medical'}
       </Label>
+      <HelpLink topic="medicina-muncii.solicitare" label="Ajutor: Fișa de solicitare" />
     </div>
   );
 }
@@ -223,49 +236,65 @@ export function EmployeeRiskSheetCopyCard({
     action = <ToDocuments clientId={clientId} />;
   }
 
+  let status: ReactNode;
+  if (copy.isPending) status = <Skeleton className="h-5 w-56" />;
+  else if (copy.isError || !data) {
+    status = (
+      <LoadFailed error={copy.error} busy={copy.isFetching} onRetry={() => void copy.refetch()}>
+        Nu am putut afla dacă fișa lucrătorului se poate descărca.
+      </LoadFailed>
+    );
+  } else if (downloadable) {
+    status = (
+      <p data-testid="employee-risk-sheet-copy-source">
+        {data.issueDate
+          ? `Din documentul 14, emis la ${formatDate(data.issueDate)}`
+          : 'Din documentul 14 emis'}
+      </p>
+    );
+  } else {
+    status = (
+      <p data-testid="employee-risk-sheet-copy-reason">
+        {(blocking.length > 0 ? blocking : data.reasons)
+          .map((reason) =>
+            reason === 'employee_cnp_missing'
+              ? 'Fișa cere CNP-ul lucrătorului, care lipsește.'
+              : copyReasonText[reason]
+          )
+          .join(' ')}
+      </p>
+    );
+  }
+
   return (
-    <SectionCard
-      title="Fișa pentru medicina muncii"
-      headingLevel={2}
-      help="medicina-muncii.fisa-lucratorului"
+    <section
+      aria-labelledby="employee-risk-sheet-copy-title"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-4 sm:px-5"
       data-testid="employee-risk-sheet-copy"
     >
-      {copy.isPending ? (
-        <Skeleton className="h-9 w-full" />
-      ) : copy.isError || !data ? (
-        <LoadFailed error={copy.error} busy={copy.isFetching} onRetry={() => void copy.refetch()}>
-          Nu am putut afla dacă fișa lucrătorului se poate descărca.
-        </LoadFailed>
-      ) : downloadable ? (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-          <p className="min-w-0 flex-[1_1_16rem]" data-testid="employee-risk-sheet-copy-source">
-            {data.issueDate
-              ? `Din documentul 14, emis la ${formatDate(data.issueDate)}`
-              : 'Din documentul 14 emis'}
-          </p>
-          <Button
-            variant="secondary"
-            size="sm"
-            data-testid="employee-risk-sheet-copy-open"
-            onClick={() => setOpen(true)}
-          >
-            <FileDown aria-hidden="true" />
-            Descarcă fișa…
-          </Button>
-        </div>
+      <div className="grid min-w-0 flex-[1_1_16rem] gap-0.5 text-sm">
+        <h2 id="employee-risk-sheet-copy-title" className="font-semibold">
+          Fișa pentru medicina muncii
+          <HelpLink
+            topic="medicina-muncii.fisa-lucratorului"
+            label="Ajutor: Fișa pentru medicina muncii"
+            className="ml-1"
+          />
+        </h2>
+        <div className="text-muted-foreground">{status}</div>
+      </div>
+      {data && downloadable ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          data-testid="employee-risk-sheet-copy-open"
+          onClick={() => setOpen(true)}
+        >
+          <FileDown aria-hidden="true" />
+          Descarcă fișa…
+        </Button>
       ) : (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-          <p className="min-w-0 flex-[1_1_16rem]" data-testid="employee-risk-sheet-copy-reason">
-            {(blocking.length > 0 ? blocking : data.reasons)
-              .map((reason) =>
-                reason === 'employee_cnp_missing'
-                  ? 'Fișa cere CNP-ul lucrătorului, care lipsește.'
-                  : copyReasonText[reason]
-              )
-              .join(' ')}
-          </p>
-          {!readOnly && action}
-        </div>
+        !readOnly && action
       )}
       <FormDialog open={open} onClose={() => setOpen(false)}>
         {open && data && (
@@ -277,7 +306,7 @@ export function EmployeeRiskSheetCopyCard({
           />
         )}
       </FormDialog>
-    </SectionCard>
+    </section>
   );
 }
 
@@ -302,12 +331,21 @@ function EmployeeCopyForm({
   useHoldOpen(busy);
 
   async function saveCnp() {
-    const parsed = employeeFormSchema.safeParse({ ...toEmployeeForm(employee), cnp });
+    const values = toEmployeeForm(employee);
+    const parsed = employeeFormSchema.safeParse({
+      ...values,
+      cnp,
+      birthDate: values.birthDate || (birthDateFromCnp(cnp) ?? ''),
+    });
     if (!parsed.success) {
       const issue =
         parsed.error.issues.find((item) => item.path[0] === 'cnp') ??
         parsed.error.issues.find((item) => item.path[0] === 'birthDate');
-      setCnpError(issue?.message ?? employeeMessages.cnpInvalid);
+      if (issue) setCnpError(issue.message);
+      else
+        setFailure(
+          'Datele lucrătorului au o greșeală. Corectează-le în pagina lui, apoi descarcă fișa.'
+        );
       return false;
     }
     try {
@@ -481,7 +519,14 @@ function ClientCopiesForm({ clientId, onClose }: { clientId: string; onClose: ()
       data-testid="client-risk-sheet-copies-dialog"
     >
       <DialogHeader>
-        <DialogTitle>Fișele pentru controlul medical periodic</DialogTitle>
+        <DialogTitle>
+          Fișele pentru controlul medical periodic
+          <HelpLink
+            topic="medicina-muncii.control-periodic"
+            label="Ajutor: Fișele pentru controlul medical periodic"
+            className="ml-1"
+          />
+        </DialogTitle>
         <DialogDescription>
           Câte o fișă pentru fiecare lucrător actual, din documentul 14 emis
           {data?.issueDate ? ` la ${formatDate(data.issueDate)}` : ''}.

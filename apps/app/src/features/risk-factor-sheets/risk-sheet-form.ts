@@ -4,7 +4,6 @@ import {
   riskSheetAnswersSchema,
   type RiskSheetQuestion,
   riskSheetQuestions,
-  sameRiskSheetAnswer,
   type UpdateRiskSheetRequest,
 } from '@ssm-usor/contracts';
 
@@ -40,10 +39,12 @@ export function answerOf(question: RiskSheetQuestion, value: DraftValue | undefi
     const text = typeof value === 'string' ? value.trim() : '';
     return text === '' ? null : text;
   }
-  if (control.kind === 'agents' && Array.isArray(value)) {
-    return (value as { name: string }[])
+  if (control.kind === 'agents' && Array.isArray(value) && value.length > 0) {
+    const named = (value as { name: string }[])
       .map((agent) => ({ ...agent, name: agent.name.trim() }))
       .filter((agent) => agent.name !== '');
+    // Rows left without a name are no answer; an empty list would print „nu este cazul”.
+    return named.length > 0 ? named : null;
   }
   return value;
 }
@@ -88,14 +89,18 @@ export function requestOf(
   saved: RiskSheetAnswers,
   edits: RiskSheetDraft
 ): { body: UpdateRiskSheetRequest; errors: Partial<Record<RiskSheetQuestion, string>> } {
+  const merged = mergedAnswers(saved, edits);
   const body: Record<string, unknown> = {};
   const errors: Partial<Record<RiskSheetQuestion, string>> = {};
   for (const [key, value] of Object.entries(edits)) {
     const question = key as RiskSheetQuestion;
+    // A follow-up its first question no longer asks is dropped by the save, whatever it holds.
+    if (!isRiskSheetQuestionAsked(question, merged)) continue;
     const answer = answerOf(question, value);
     if (!riskSheetAnswersSchema.shape[question].safeParse(answer).success) {
       errors[question] = errorFor(question);
-    } else if (!sameRiskSheetAnswer(answer, saved[question])) {
+    } else if (JSON.stringify(answer) !== JSON.stringify(saved[question])) {
+      // Exact, unlike `sameRiskSheetAnswer`: a corrected diacritic is a change worth saving.
       body[question] = answer;
     }
   }

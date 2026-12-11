@@ -21,7 +21,7 @@ export function EmployeeFilesTab() {
   if (!employee) return <EmployeePending />;
   if (!session) return null;
   return (
-    <div data-testid="employee-files-tab" className="grid gap-6">
+    <div data-testid="employee-files-tab">
       <EmployeeRiskSheetCopyCard
         clientId={clientId}
         employee={employee}

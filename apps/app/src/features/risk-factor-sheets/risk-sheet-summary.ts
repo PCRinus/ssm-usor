@@ -428,7 +428,7 @@ export function suggestionBasisText(suggestion: RiskSheetSuggestion): string {
     case 'risk_factors':
       return `Din fișa de evaluare a riscurilor: ${quoted(suggestion.evidence)}.`;
     case 'technical_measures':
-      return `${many ? 'Măsuri tehnice' : 'Măsură tehnică'} din fișa de evaluare: ${quoted(suggestion.evidence)}. ${many ? 'Există deja' : 'Există deja'} la client?`;
+      return `${many ? 'Măsuri tehnice' : 'Măsură tehnică'} din fișa de evaluare: ${quoted(suggestion.evidence)}. Există deja la client?`;
     case 'activities':
       return `Din activitățile postului: ${quoted(suggestion.evidence)}.`;
     case 'fire_substances':

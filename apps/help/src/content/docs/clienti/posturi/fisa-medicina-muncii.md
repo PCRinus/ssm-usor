@@ -130,8 +130,6 @@ topics:
     heading: Observații
   - id: medicina-muncii.punct-de-lucru
     heading: Punctul de lucru
-  - id: medicina-muncii.coloana
-    heading: Coloana Medicina muncii
   - id: medicina-muncii.fisa-lucratorului
     heading: Fișa lucrătorului
   - id: medicina-muncii.examenul
@@ -161,7 +159,8 @@ Aplicația scrie aceste fișe în documentul **14** al documentației SSM, câte
 Pe pagina unui post, secțiunea **Fișa pentru medicina muncii** ține răspunsurile din care se completează fișa postului. Lângă titlu vezi starea ei:
 
 - **De completat**, cât timp postul nu are niciun răspuns;
-- **3 răspunsuri lipsă**, cu câte întrebări mai așteaptă răspuns, ale postului și ale punctului de lucru;
+- **3 răspunsuri lipsă**, cu câte întrebări ale postului mai așteaptă răspuns;
+- **Lipsește punctul de lucru**, când postul are toate răspunsurile, dar punctul lui de lucru nu;
 - **2 sugestii**, când fișa e completă, dar datele postului mai propun ceva;
 - **Completă**.
 
@@ -202,7 +201,7 @@ Categoria permisului, greutatea maximă, felul radiațiilor neionizante, protec�
 
 Unele răspunsuri le știe doar clientul: cât cântărește cea mai grea sarcină, ce protecție colectivă există cu adevărat, ce poartă oamenii la lucru, dacă magazinul vinde alimente. Un răspuns gata făcut ar fi o presupunere pe un formular legal, așa că aceste întrebări rămân deschise.
 
-Cât timp postul are întrebări fără răspuns, secțiunea spune câte și îți dă **Răspunde la cele 4**, care le pune pe toate într-un singur dialog. Ce nu știi încă lași gol și alegi **Completez mai târziu**.
+Cât timp postul are întrebări fără răspuns, secțiunea spune câte și îți dă **Răspunde la cele 4**, care le pune pe toate într-un singur dialog, **Răspunsurile lipsă**. Ce nu știi încă lași gol și alegi **Salvează**; răspunsurile date se păstrează, iar restul rămân de completat.
 
 ## Sugestiile
 
@@ -447,7 +446,7 @@ Anexele igienico-sanitare, iluminatul și dimensiunile încăperii țin de clăd
 
 ## Coloana Medicina muncii
 
-În lista **Posturi de lucru** a clientului, coloana **Medicina muncii** arată starea fișei fiecărui post: **De completat**, câte răspunsuri lipsesc sau **Completă**. Numărul socotește doar întrebările postului; ce lipsește la punctul de lucru vezi pe pagina postului.
+În lista **Posturi și riscuri** a clientului, coloana **Medicina muncii** arată starea fișei fiecărui post: **De completat** sau **Completă**. Sub o fișă începută scrie câte răspunsuri mai lipsesc. Numărul socotește doar întrebările postului; ce lipsește la punctul de lucru vezi pe pagina postului.
 
 ## Fișa lucrătorului
 
@@ -469,4 +468,4 @@ La angajare, angajatorul completează și fișa de solicitare a examenului medic
 
 ## Fișele pentru controlul medical periodic
 
-În lista **Posturi de lucru**, **Fișe pentru medicina muncii…** dă într-un singur fișier fișele tuturor lucrătorilor actuali, pentru controlul medical periodic. Dialogul spune câte fișe conține și numește lucrătorii lăsați deoparte, fiecare cu motivul și cu un buton spre ce trebuie completat: CNP-ul lucrătorului sau postul lui. Poți adăuga și fișele de solicitare.
+În lista **Posturi și riscuri**, **Fișe pentru medicina muncii…** dă într-un singur fișier fișele tuturor lucrătorilor actuali, pentru controlul medical periodic. Dialogul spune câte fișe conține și numește lucrătorii lăsați deoparte, fiecare cu motivul și cu un buton spre ce trebuie completat: CNP-ul lucrătorului sau postul lui. Poți adăuga și fișele de solicitare.
