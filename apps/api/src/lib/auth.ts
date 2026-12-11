@@ -72,7 +72,9 @@ async function signingKey(supabaseUrl: string, kid: string) {
 
 // A valid token may outlive its session: the lookup each member or participant route makes anyway
 // is what refuses an ended one (ADR 053).
-export async function verifiedClaims(supabaseUrl: string, token: string): Promise<TokenClaims> {
+export async function verifiedClaims(projectUrl: string, token: string): Promise<TokenClaims> {
+  // The issuer is written without a trailing slash, which a configured URL may carry.
+  const supabaseUrl = projectUrl.replace(/\/+$/, '');
   let kid: unknown;
   try {
     kid = decode(token).header.kid;

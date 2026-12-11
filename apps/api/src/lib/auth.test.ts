@@ -97,6 +97,16 @@ describe('the token check', () => {
     expect(await response.json()).toMatchObject({ error: 'unauthorized' });
   });
 
+  it('matches the issuer when the project URL is configured with a trailing slash', async () => {
+    const response = await apiRequest(
+      '/probe/auth',
+      { token: signAccessToken(), app: appWithProbes() },
+      testEnv({ SUPABASE_URL: `${testSupabaseUrl}/` })
+    );
+
+    expect(response.status).toBe(200);
+  });
+
   it('accepts a token issued a moment ahead of this clock', async () => {
     const ahead = tokenWith({ iat: Math.floor(Date.now() / 1000) + 30 });
 
