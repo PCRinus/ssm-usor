@@ -403,13 +403,13 @@ describe('which changes only add', () => {
   const office = answersOf(combined(['office']));
 
   it('takes a list or text that keeps all it held, and the yes of an „În plus” item ticked', () => {
-    const answers = {
+    const answers: Partial<RiskSheetAnswers> = {
       drivesCompanyVehicle: true,
       operations: `${office.operations}, deplasări`,
       workSettings: ['in_motion', 'on_ground'],
       physicalEffort: 'medium',
       otherWorkSettings: 'în aer liber',
-    } as const;
+    };
     const { changes, additions } = riskSheetWorkChanges(office, answers, ['company_vehicle']);
     expect(changes).toEqual([
       'drivesCompanyVehicle',
