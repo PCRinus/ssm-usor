@@ -269,7 +269,8 @@ force, also when the member has left their organization and `membership` is null
 member app can still show and end it.
 
 Client routes are scoped to the caller's organization. `src/lib/membership.ts` calls the database
-helper `current_membership()` and answers `403 forbidden` when the user has no membership.
+helper `current_membership()` and answers `403 forbidden` when the user has no membership, and
+`401 unauthorized` when the token's session has ended.
 `POST /clients` validates the body with the Zod schema from `packages/contracts` (CUI checksum,
 county list, CAEN format), stores the CUI as digits, and treats an `RO` prefix as VAT
 registration. `GET /companies/lookup` proxies ANAF's public VAT registry (no CORS, roughly one
@@ -871,12 +872,29 @@ Data access goes through `src/lib/db.ts`: a per-request supabase-js client that 
 user's bearer token to PostgREST, so row-level security runs as that user. Database types in
 `src/database.types.ts` are generated from the schema (`pnpm generate:db`) and checked in CI.
 
-`src/lib/auth.ts` uses [Supabase `getUser(token)`](https://supabase.com/docs/reference/javascript/auth-getuser)
-to validate the supplied token against the configured project and retrieve the current user.
-This makes one Supabase Auth request for each authenticated API request, with a five-second
-timeout. No user session, cookie, or refresh token is stored in the Worker. Login, persistence,
-refresh, and logout stay in the browser SDK. JWT access tokens can remain usable until expiry
-after sign-out; this scaffold does not implement immediate token revocation.
+`src/lib/auth.ts` checks the token in the Worker ([ADR 053](architecture/adr-053-local-token-check.md)):
+its ES256 signature against the project's published keys
+(`<SUPABASE_URL>/auth/v1/.well-known/jwks.json`, kept per isolate, fetched once at a time),
+its expiry and `nbf`, issuer (`<SUPABASE_URL>/auth/v1`), audience (`authenticated`) and role
+(`authenticated`); an anonymous sign-in is refused. The caller (`user`, the admin claim and the
+second factor) comes from the token's claims, so a warm isolate makes no Auth request. A bad
+token gets `401`; keys that cannot be fetched when none are held, `503`. The keys are fetched
+again for an unknown key id at most every 30 seconds, so a token signed by a key rotated in
+within that window gets `401` until the next fetch, and after ten minutes, so a revoked key
+stops being trusted within ten minutes plus however long Supabase's edge caches the key set. A
+failed refresh keeps the keys held, is logged, and is retried at most every five seconds.
+
+A signature cannot tell that the token's session has ended, by sign-out or by deleting the
+account. `current_membership()` and `current_participations()`, which every member and portal
+request calls anyway, raise `SES01` for a token whose session (`session_id`) no longer exists
+or whose account is banned or soft-deleted, and the API answers `401` (an impersonating admin's
+own session is the one checked). The routes without either lookup do only what the token could
+do through PostgREST itself until it expires,
+except `GET /companies/lookup` for a caller without a membership, which asks Supabase Auth
+(`getUser`) whether the email is confirmed. The `Admin` entrypoint (`requireAuthForAdmin`) asks
+Supabase Auth on every request. A new route that uses the secret key without a membership or a
+participation must check the session itself. No user session, cookie, or refresh token is
+stored in the Worker. Login, persistence, refresh, and logout stay in the browser SDK.
 
 Routes acting for a signed-in user need only the publishable key. The waitlist acts for nobody
 signed in, so it uses `createAdminClient(c)` from `src/lib/admin-db.ts`, which holds
@@ -911,8 +929,8 @@ conflict` with `reason: identity_changed` when the header names a member and ano
 impersonated, or names `self` while one is. A request without the header is not checked:
 `GET /me`, which the page is built from, the portal, the admin app, and scripts. Nor is anyone
 who cannot impersonate: the check reads nothing unless the session is a platform admin's past
-the second factor, by Supabase Auth's answer or by the token's own claims, which
-`effective_user_id()` reads; the read is kept for the rest of the request. The `Admin`
+the second factor, by the token's own claims, which `effective_user_id()` reads too; the read is
+kept for the rest of the request. The `Admin`
 entrypoint does not check it (`requireAuthForAdmin`). The OpenAPI document adds the `409` to
 every route with bearer authentication, beside the route's own.
 

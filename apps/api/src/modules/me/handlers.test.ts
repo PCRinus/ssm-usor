@@ -6,6 +6,7 @@ import {
 } from '@ssm-usor/contracts';
 import { describe, expect, it, vi } from 'vitest';
 
+import { accessTokenAt } from '../../lib/access-token.fixture';
 import { apiRequest, testAccessToken } from '../../test/request';
 import {
   fetchMock,
@@ -58,7 +59,6 @@ function mockUpstream({
   overStep = null as Record<string, unknown> | null,
   role = 'owner' as 'owner' | 'specialist',
   extras = false,
-  appMetadata = { provider: 'email' } as Record<string, string>,
   impersonation = null as typeof activeImpersonation | null,
   impersonated = { full_name: 'Ion Ionescu', email: 'ion@example.ro' } as {
     full_name: string | null;
@@ -66,7 +66,6 @@ function mockUpstream({
   } | null,
 } = {}) {
   mockSignedInUpstream({
-    '/auth/v1/user': () => ({ ...testUser, app_metadata: appMetadata }),
     'PATCH /rest/v1/impersonations': () => new Response(null, { status: 204 }),
     '/rest/v1/rpc/current_impersonation': () => Response.json(impersonation),
     '/rest/v1/rpc/organization_member_list': () =>
@@ -130,11 +129,10 @@ function mockUpstream({
 const request = (path: string, init: RequestInit = {}, bindings = env, token = testAccessToken) =>
   apiRequest(path, { ...init, token, headers: { 'Content-Type': 'application/json' } }, bindings);
 
-const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
-const adminToken = (aal: string) =>
-  `${encode({ alg: 'ES256', typ: 'JWT' })}.${encode({ sub: user.id, aal })}.c2ln`;
 const adminMetadata = { provider: 'email', role: 'admin' };
-const asAdmin = (path: string) => request(path, {}, env, adminToken('aal2'));
+const tokenFor = (aal: 'aal1' | 'aal2', appMetadata: object = { provider: 'email' }) =>
+  accessTokenAt(aal, user.id, { app_metadata: appMetadata });
+const asAdmin = (path: string) => request(path, {}, env, tokenFor('aal2', adminMetadata));
 const upstreamPaths = () => fetchMock.mock.calls.map(([input]) => new URL(String(input)).pathname);
 
 const profileWrites = () =>
@@ -384,7 +382,6 @@ describe('GET /me', () => {
     mockUpstream({
       memberUserId: targetMemberId,
       impersonation: activeImpersonation,
-      appMetadata: adminMetadata,
     });
 
     const response = await asAdmin('/me');
@@ -406,7 +403,6 @@ describe('GET /me', () => {
     mockUpstream({
       member: false,
       impersonation: activeImpersonation,
-      appMetadata: adminMetadata,
     });
 
     const response = await asAdmin('/me');
@@ -428,7 +424,6 @@ describe('GET /me', () => {
       memberUserId: targetMemberId,
       impersonation: activeImpersonation,
       impersonated: { full_name: null, email: 'ion@example.ro' },
-      appMetadata: adminMetadata,
     });
     const byEmail = meResponseSchema.parse(await (await asAdmin('/me')).json());
     expect(byEmail.impersonation?.targetName).toBe('ion@example.ro');
@@ -438,7 +433,6 @@ describe('GET /me', () => {
       memberUserId: targetMemberId,
       impersonation: activeImpersonation,
       impersonated: null,
-      appMetadata: adminMetadata,
     });
     const response = await asAdmin('/me');
     expect(response.status).toBe(200);
@@ -446,7 +440,7 @@ describe('GET /me', () => {
   });
 
   it('reports no impersonation when it ended between the two reads', async () => {
-    mockUpstream({ memberUserId: targetMemberId, impersonation: null, appMetadata: adminMetadata });
+    mockUpstream({ memberUserId: targetMemberId, impersonation: null });
 
     const response = await asAdmin('/me');
 
@@ -456,7 +450,7 @@ describe('GET /me', () => {
   it('reads no impersonation for someone who cannot have one', async () => {
     mockUpstream({ impersonation: activeImpersonation });
 
-    const response = await request('/me', {}, env, adminToken('aal2'));
+    const response = await request('/me', {}, env, tokenFor('aal2'));
 
     expect(meResponseSchema.parse(await response.json()).impersonation).toBeNull();
     expect(upstreamPaths()).not.toContain('/rest/v1/rpc/current_impersonation');
@@ -469,8 +463,8 @@ describe('DELETE /me/impersonation', () => {
     fetchMock.mock.calls.filter(([input]) => String(input).includes('/rest/v1/'));
 
   it('ends the platform admin’s active impersonation with his own token', async () => {
-    mockUpstream({ appMetadata: { provider: 'email', role: 'admin' } });
-    const token = adminToken('aal2');
+    mockUpstream();
+    const token = tokenFor('aal2', adminMetadata);
 
     const response = await end(token);
 
@@ -487,10 +481,10 @@ describe('DELETE /me/impersonation', () => {
   it.each([
     ['a member', { provider: 'email' }, 'aal2'],
     ['an admin signed in with the password alone', { provider: 'email', role: 'admin' }, 'aal1'],
-  ])('refuses %s', async (_, appMetadata, aal) => {
-    mockUpstream({ appMetadata });
+  ] as const)('refuses %s', async (_, appMetadata, aal) => {
+    mockUpstream();
 
-    const response = await end(adminToken(aal));
+    const response = await end(tokenFor(aal, appMetadata));
 
     expect(response.status).toBe(403);
     expect(writes()).toEqual([]);

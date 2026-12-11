@@ -1,8 +1,9 @@
 import { apiErrorResponseSchema, companyLookupResponseSchema } from '@ssm-usor/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { apiRequest } from '../../test/request';
+import { apiRequest, testAccessToken } from '../../test/request';
 import {
+  callsTo,
   fetchMock,
   membershipRow,
   mockUpstream as mockSignedInUpstream,
@@ -184,6 +185,37 @@ describe('GET /companies/lookup', () => {
     const response = await lookup('1590082');
     expect(response.status).toBe(200);
     expect(companyLookupResponseSchema.parse(await response.json()).company.cui).toBe('1590082');
+  });
+
+  it('asks Supabase Auth about the email only for a caller without a membership', async () => {
+    mockUpstream(() => Response.json({ found: [anafFound], notFound: [] }));
+    expect((await lookup('1590082')).status).toBe(200);
+    expect(callsTo('/auth/v1/user')).toEqual([]);
+
+    mockUpstream(() => Response.json({ found: [anafFound], notFound: [] }), {
+      account: { ...user, email_confirmed_at: '2026-09-01T00:05:00Z' },
+      member: false,
+    });
+    expect((await lookup('1590082')).status).toBe(200);
+    const [asked] = callsTo('/auth/v1/user');
+    expect(asked!.headers.get('Authorization')).toBe(`Bearer ${testAccessToken}`);
+  });
+
+  it('refuses a caller without a membership whose session has ended', async () => {
+    mockSignedInUpstream({
+      '/auth/v1/user': () =>
+        Response.json(
+          {
+            code: 'session_not_found',
+            message: 'Session from session_id claim in JWT does not exist',
+          },
+          { status: 403 }
+        ),
+      '/rest/v1/rpc/current_membership': () => [],
+    });
+    const response = await lookup('1590082');
+    expect(response.status).toBe(401);
+    expect(anafCalls()).toHaveLength(0);
   });
 
   it('refuses an account with neither a confirmed email nor a membership', async () => {

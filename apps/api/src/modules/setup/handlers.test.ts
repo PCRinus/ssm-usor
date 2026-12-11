@@ -1,6 +1,7 @@
 import { type SetupGuide, setupGuideSchema, setupStepIds } from '@ssm-usor/contracts';
 import { describe, expect, it } from 'vitest';
 
+import { accessTokenAt } from '../../lib/access-token.fixture';
 import { apiRequest } from '../../test/request';
 import {
   membershipRow,
@@ -88,6 +89,8 @@ const colleagueProfile = {
   setup_guide_finished_at: '2026-10-27T09:05:00+00:00',
 };
 
+let caller: { id: string; email: string };
+
 function createFake({
   progress = {},
   role = 'owner',
@@ -103,8 +106,9 @@ function createFake({
   impersonating?: boolean;
   profile?: Fake['profile'];
 } = {}): Fake {
+  caller = impersonating ? admin : user;
   const fake: Fake = {
-    caller: impersonating ? admin : user,
+    caller,
     progress: progress === null ? null : { ...emptyProgress, ...progress },
     profile,
     skips: new Set(skips),
@@ -126,7 +130,6 @@ function createFake({
     };
 
   mockUpstream({
-    '/auth/v1/user': () => ({ ...fake.caller, is_anonymous: false }),
     '/rest/v1/rpc/current_membership': () => [membershipRow({ role, access })],
     '/rest/v1/rpc/setup_progress': () => Response.json(fake.progress ? [fake.progress] : []),
     '/rest/v1/profiles': recorded(({ method, url, body }) => {
@@ -164,7 +167,12 @@ function createFake({
 }
 
 const request = (method: string, path: string, body?: unknown) =>
-  apiRequest(path, { method, body, headers: { 'Content-Type': 'application/json' } });
+  apiRequest(path, {
+    method,
+    body,
+    token: accessTokenAt('aal1', caller.id, { email: caller.email }),
+    headers: { 'Content-Type': 'application/json' },
+  });
 
 async function guideOf(response: Response): Promise<SetupGuide> {
   expect(response.status).toBe(200);

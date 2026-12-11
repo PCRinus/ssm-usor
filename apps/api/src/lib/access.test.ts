@@ -8,15 +8,12 @@ import {
   routeUpstream,
   stubFetch,
   testOrganizationId as organizationId,
-  testUser as user,
 } from '../test/upstream';
 
 const participantId = '5c2a1b3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
 
 function mockUpstream(access: 'full' | 'read_only') {
   routeUpstream({
-    '/auth/v1/user': () =>
-      Response.json({ ...user, is_anonymous: false, email_confirmed_at: '2026-09-01' }),
     '/rest/v1/rpc/current_membership': () =>
       Response.json([membershipRow({ role: 'owner', access })]),
     '/rest/v1/rpc/accept_participant_invitations': () => Response.json(0),
@@ -55,7 +52,7 @@ describe('read-only access', () => {
 
     expect(response.status).toBe(403);
     expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('read_only');
-    expect(upstreamPaths()).toEqual(['/auth/v1/user', '/rest/v1/rpc/current_membership']);
+    expect(upstreamPaths()).toEqual(['/rest/v1/rpc/current_membership']);
   });
 
   it('lets a full-access member through to the handler', async () => {

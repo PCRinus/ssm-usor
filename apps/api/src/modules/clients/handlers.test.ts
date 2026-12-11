@@ -6,7 +6,7 @@ import {
 } from '@ssm-usor/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { accessTokenAt } from '../../lib/access-token.fixture';
+import { adminAccessToken } from '../../lib/access-token.fixture';
 import type { ApiEnv } from '../../lib/env';
 import { apiRequest, testAccessToken } from '../../test/request';
 import {
@@ -84,7 +84,6 @@ type Handler = (call: UpstreamCall) => Response | Promise<Response>;
 function mockUpstream(
   handlers: Partial<
     Record<
-      | 'auth'
       | 'membership'
       | 'clients'
       | 'notes'
@@ -101,7 +100,6 @@ function mockUpstream(
     Response.json([clientRow], { headers: { 'Content-Range': '0-0/1' } });
   const storage = (call: UpstreamCall) => handlers.storage?.(call) ?? [];
   mockSignedInUpstream({
-    '/auth/v1/user': (call) => handlers.auth?.(call) ?? user,
     '/rest/v1/rpc/current_membership': (call) => handlers.membership?.(call) ?? [membership],
     '/rest/v1/clients': clients,
     '/rest/v1/client_list': clients,
@@ -1045,13 +1043,10 @@ describe('DELETE /clients/{clientId}', () => {
   });
 
   it('is open to a platform admin in production, past the second factor', async () => {
-    mockUpstream({
-      auth: () => Response.json({ ...user, app_metadata: { provider: 'email', role: 'admin' } }),
-      clients: () => Response.json([archived]),
-    });
-    expect((await remove(production, accessTokenAt('aal1'))).status).toBe(403);
+    mockUpstream({ clients: () => Response.json([archived]) });
+    expect((await remove(production, adminAccessToken(user.id, 'aal1'))).status).toBe(403);
     expect(callsTo('/rest/v1/rpc/delete_archived_client')).toHaveLength(0);
-    expect((await remove(production, accessTokenAt('aal2'))).status).toBe(204);
+    expect((await remove(production, adminAccessToken(user.id, 'aal2'))).status).toBe(204);
     expect(callsTo('/rest/v1/rpc/delete_archived_client')).toHaveLength(1);
   });
 

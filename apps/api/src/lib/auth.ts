@@ -1,37 +1,205 @@
 import { currentUserSchema } from '@ssm-usor/contracts';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, isAuthSessionMissingError } from '@supabase/supabase-js';
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
-import { decode } from 'hono/jwt';
+import { decode, verify } from 'hono/jwt';
 import { endTime, startTime } from 'hono/timing';
 
-import { requestFetch, supabaseConfig } from './db';
+import { requestFetch, supabaseConfig, timedFetch } from './db';
 import { type ApiEnv, isProduction } from './env';
 import { ApiError } from './errors';
 import { refuseChangedIdentity } from './impersonation';
 
-async function authenticate(c: Context<ApiEnv>) {
-  const authorization = c.req.header('Authorization');
-  const token = authorization?.match(/^Bearer ([^\s]+)$/i)?.[1];
-  if (!token) throw new ApiError('unauthorized');
+type TokenClaims = ReturnType<typeof decode>['payload'];
 
+interface ProjectKeys {
+  keys: Map<string, CryptoKey>;
+  fetchedAt: number;
+  attemptedAt: number;
+  failed: boolean;
+  inFlight?: { startedAt: number; done: Promise<void> };
+}
+
+// Per project, for the isolate's life: a warm isolate checks a token without a network call.
+const keysByProject = new Map<string, ProjectKeys>();
+
+// A key Supabase revokes leaves its key set; this bounds how long an isolate still trusts it.
+const signingKeysMaxAgeMs = 10 * 60_000;
+// Otherwise a token naming a made-up key would cost a fetch of the key set every time.
+const refetchAfterMs = 30_000;
+// While the key set cannot be fetched, a request waits on its timeout at most this often.
+const retryAfterFailureMs = 5_000;
+const fetchTimeoutMs = 3_000;
+// Workers may cancel a fetch along with the request that started it, leaving it unsettled, so no
+// request waits on a shared fetch longer than this and a fetch pending longer is started again.
+const fetchWaitMs = 4_000;
+
+export function forgetSigningKeys() {
+  keysByProject.clear();
+}
+
+async function fetchSigningKeys(supabaseUrl: string) {
+  // Not the request's signal: the key set outlives the request that fetched it.
+  const response = await timedFetch(fetchTimeoutMs)(`${supabaseUrl}/auth/v1/.well-known/jwks.json`);
+  if (!response.ok) throw new Error(`The signing keys answered ${response.status}.`);
+  const { keys } = (await response.json()) as { keys?: unknown };
+  const usable = new Map<string, CryptoKey>();
+  for (const jwk of Array.isArray(keys) ? (keys as Record<string, unknown>[]) : []) {
+    if (jwk.kty !== 'EC' || jwk.crv !== 'P-256' || typeof jwk.kid !== 'string') continue;
+    if (jwk.alg !== undefined && jwk.alg !== 'ES256') continue;
+    const publicKey = await crypto.subtle.importKey(
+      'jwk',
+      { kty: 'EC', crv: 'P-256', x: jwk.x as string, y: jwk.y as string },
+      { name: 'ECDSA', namedCurve: 'P-256' },
+      false,
+      ['verify']
+    );
+    usable.set(jwk.kid, publicKey);
+  }
+  return usable;
+}
+
+// One fetch at a time per project: a cold isolate's first burst of requests waits on the same one.
+async function refresh(supabaseUrl: string, project: ProjectKeys) {
+  const now = Date.now();
+  if (!project.inFlight || now - project.inFlight.startedAt > fetchWaitMs) {
+    const attempt = { startedAt: now, done: Promise.resolve() };
+    project.inFlight = attempt;
+    project.attemptedAt = now;
+    attempt.done = (async () => {
+      try {
+        const keys = await fetchSigningKeys(supabaseUrl);
+        if (project.inFlight !== attempt) return;
+        project.keys = keys;
+        project.fetchedAt = Date.now();
+        project.failed = false;
+      } catch (error) {
+        if (project.inFlight !== attempt) return;
+        project.failed = true;
+        console.error(
+          `Fetching the token signing keys failed: ${error instanceof Error ? error.message : error}`
+        );
+      } finally {
+        if (project.inFlight === attempt) project.inFlight = undefined;
+      }
+    })();
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    project.inFlight.done,
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, fetchWaitMs);
+    }),
+  ]);
+  clearTimeout(timer);
+}
+
+async function signingKey(supabaseUrl: string, kid: string) {
+  let project = keysByProject.get(supabaseUrl);
+  if (!project) {
+    project = { keys: new Map(), fetchedAt: -Infinity, attemptedAt: -Infinity, failed: false };
+    keysByProject.set(supabaseUrl, project);
+  }
+  const now = Date.now();
+  const stale = now - project.fetchedAt > signingKeysMaxAgeMs;
+  // A new kid is how a rotated key first shows.
+  const wanted = stale || !project.keys.has(kid);
+  const due = now - project.attemptedAt > (project.failed ? retryAfterFailureMs : refetchAfterMs);
+  if (wanted && (due || project.inFlight)) await refresh(supabaseUrl, project);
+  const key = project.keys.get(kid);
+  if (key) return key;
+  if (project.fetchedAt === -Infinity) {
+    throw new ApiError('service_unavailable', 'Authentication is temporarily unavailable.');
+  }
+  return undefined;
+}
+
+// A valid token may outlive its session: the lookup each member or participant route makes anyway
+// is what refuses an ended one (ADR 053).
+export async function verifiedClaims(projectUrl: string, token: string): Promise<TokenClaims> {
+  // The issuer is written without a trailing slash, which a configured URL may carry.
+  const supabaseUrl = projectUrl.replace(/\/+$/, '');
+  let kid: unknown;
+  try {
+    kid = decode(token).header.kid;
+  } catch {
+    throw new ApiError('unauthorized');
+  }
+  if (typeof kid !== 'string') throw new ApiError('unauthorized');
+  const key = await signingKey(supabaseUrl, kid);
+  if (!key) throw new ApiError('unauthorized');
+  let claims: TokenClaims;
+  try {
+    claims = await verify(token, key, {
+      alg: 'ES256',
+      iss: `${supabaseUrl}/auth/v1`,
+      aud: 'authenticated',
+      // A token issued a moment ahead of this clock is still good; its expiry is what counts.
+      iat: false,
+    });
+  } catch {
+    throw new ApiError('unauthorized');
+  }
+  if (typeof claims.exp !== 'number' || typeof claims.sub !== 'string') {
+    throw new ApiError('unauthorized');
+  }
+  // The audience alone would let through a token minted with a database role, as getUser did not.
+  if (claims.role !== 'authenticated') throw new ApiError('unauthorized');
+  if (claims.is_anonymous === true) throw new ApiError('unauthorized');
+  return claims;
+}
+
+function bearerToken(c: Context<ApiEnv>) {
+  const token = c.req.header('Authorization')?.match(/^Bearer ([^\s]+)$/i)?.[1];
+  if (!token) throw new ApiError('unauthorized');
+  return token;
+}
+
+function setUser(c: Context<ApiEnv>, id: unknown, email: unknown) {
+  // Whitelist the fields; never expose the full Supabase user or token.
+  const user = currentUserSchema.safeParse({ id, email: email || null });
+  if (!user.success) throw new ApiError('unauthorized');
+  c.set('user', user.data);
+}
+
+const roleOf = (appMetadata: unknown) => (appMetadata as { role?: unknown } | undefined)?.role;
+
+async function authenticate(c: Context<ApiEnv>) {
+  const token = bearerToken(c);
   const config = supabaseConfig(c);
 
-  // No server session is stored. Every request verifies its own access token.
+  startTime(c, 'auth');
+  const claims = await verifiedClaims(config.SUPABASE_URL, token);
+  endTime(c, 'auth');
+
+  setUser(c, claims.sub, claims.email);
+  // Only the secret key writes app_metadata, which the token carries as it was when issued: a
+  // role removed since holds here until the token expires, within the hour (ADR 053). As in
+  // is_platform_admin(), it gives an admin's power only to a session that passed its second
+  // factor (ADR 038).
+  const adminClaim = roleOf(claims.app_metadata) === 'admin';
+  const platformAdmin = adminClaim && claims.aal === 'aal2';
+  c.set('adminClaim', adminClaim);
+  c.set('platformAdmin', platformAdmin);
+  c.set('mayImpersonate', platformAdmin);
+  c.set('accessToken', token);
+}
+
+// Asks Supabase Auth, which also refuses a token whose session has ended.
+export async function authenticatedUser(c: Context<ApiEnv>, token = c.get('accessToken')) {
+  const config = supabaseConfig(c);
   const supabase = createClient(config.SUPABASE_URL, config.SUPABASE_PUBLISHABLE_KEY, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: { fetch: requestFetch(c, 5_000) },
   });
-
-  startTime(c, 'auth');
   const { data, error } = await supabase.auth.getUser(token);
-  endTime(c, 'auth');
   if (error) {
-    if (error.status === 401 || error.status === 403 || error.code === 'bad_jwt') {
+    if (
+      error.status === 401 ||
+      error.status === 403 ||
+      error.code === 'bad_jwt' ||
+      isAuthSessionMissingError(error)
+    ) {
       throw new ApiError('unauthorized');
     }
     console.error(
@@ -39,29 +207,8 @@ async function authenticate(c: Context<ApiEnv>) {
     );
     throw new ApiError('service_unavailable', 'Authentication is temporarily unavailable.');
   }
-
   if (!data.user || data.user.is_anonymous) throw new ApiError('unauthorized');
-
-  // Whitelist the response fields; never expose the full Supabase user object.
-  const user = currentUserSchema.safeParse({
-    id: data.user.id,
-    email: data.user.email ?? null,
-  });
-  if (!user.success) throw new ApiError('service_unavailable');
-
-  c.set('user', user.data);
-  c.set('emailConfirmed', Boolean(data.user.email_confirmed_at));
-  // Only the secret key writes app_metadata, so the role is trusted. As in is_platform_admin(),
-  // it gives an admin's power only to a session that passed its second factor (ADR 038).
-  const adminClaim = data.user.app_metadata?.role === 'admin';
-  c.set('adminClaim', adminClaim);
-  const claims = tokenClaims(token);
-  const platformAdmin = adminClaim && claims?.aal === 'aal2';
-  c.set('platformAdmin', platformAdmin);
-  // is_platform_admin() reads the token's claims, which outlive a role removed since it was
-  // issued, so either one may have an impersonation in force.
-  c.set('mayImpersonate', platformAdmin || isAdminToken(claims));
-  c.set('accessToken', token);
+  return data.user;
 }
 
 // For the public app: the page the request comes from was built for whom it acts as (ADR 038).
@@ -71,16 +218,28 @@ export const requireAuth = createMiddleware<ApiEnv>(async (c, next) => {
   await next();
 });
 
-// No page of the admin app is built for a member.
+// No page of the admin app is built for a member. Its routes act with the secret key and take no
+// membership, so each request asks Supabase Auth, which refuses an ended session at once (ADR 053).
 export const requireAuthForAdmin = createMiddleware<ApiEnv>(async (c, next) => {
-  await authenticate(c);
+  const token = bearerToken(c);
+  startTime(c, 'auth');
+  const user = await authenticatedUser(c, token);
+  endTime(c, 'auth');
+
+  setUser(c, user.id, user.email);
+  const adminClaim = roleOf(user.app_metadata) === 'admin';
+  const claims = tokenClaims(token);
+  const platformAdmin = adminClaim && claims?.aal === 'aal2';
+  c.set('adminClaim', adminClaim);
+  c.set('platformAdmin', platformAdmin);
+  // is_platform_admin() reads the token's claims, which outlive a role removed since it was
+  // issued, so either one may have an impersonation in force.
+  c.set('mayImpersonate', platformAdmin || isAdminToken(claims));
+  c.set('accessToken', token);
   await next();
 });
 
-type TokenClaims = ReturnType<typeof decode>['payload'];
-
-// The token was verified with Supabase Auth, so its claims can be read without checking the
-// signature again.
+// Supabase Auth verified the token, so its claims can be read without checking the signature again.
 function tokenClaims(token: string): TokenClaims | undefined {
   try {
     return decode(token).payload;
@@ -89,10 +248,8 @@ function tokenClaims(token: string): TokenClaims | undefined {
   }
 }
 
-const isAdminToken = (claims: TokenClaims | undefined) => {
-  const appMetadata = claims?.app_metadata as { role?: unknown } | undefined;
-  return appMetadata?.role === 'admin' && claims?.aal === 'aal2';
-};
+const isAdminToken = (claims: TokenClaims | undefined) =>
+  roleOf(claims?.app_metadata) === 'admin' && claims?.aal === 'aal2';
 
 // After requireAuthForAdmin, on the Admin entrypoint (ADR 038).
 export const requireAdmin = createMiddleware<ApiEnv>(async (c, next) => {

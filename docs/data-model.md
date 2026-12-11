@@ -20,7 +20,13 @@ Every business table carries an `organization_id`. Policies compare it with
 `public.current_organization_id()`, which resolves the caller's **effective** user (see
 impersonation) and returns that user's membership. `public.current_membership()` returns the
 same information as one row for the API. Both helpers run as `security definer` so they can
-read memberships regardless of the caller's own policies.
+read memberships regardless of the caller's own policies. `current_membership()` and the
+portal's `current_participations()` also raise `SES01` when the token's session (`session_id`)
+is gone from `auth.sessions`, by sign-out or a deleted account, or when the account is banned
+or soft-deleted, which `public.session_is_active()` checks: the API checks tokens without
+asking Supabase Auth, and answers that with `401`
+([ADR 053](architecture/adr-053-local-token-check.md)). An impersonating admin's own session is
+the one checked.
 
 Roles and organizations are never stored in Supabase user metadata. The only claim the app
 trusts is `app_metadata.role = 'admin'`, which only the Auth Admin API can set, and only on a

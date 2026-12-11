@@ -2,33 +2,35 @@ import { apiErrorResponseSchema, apiHealthSchema, meResponseSchema } from '@ssm-
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from './app';
+import { accessTokenClaims, signAccessToken, type TestClaims } from './lib/access-token.fixture';
+import { forgetSigningKeys } from './lib/auth';
 import { openApiConfig } from './lib/openapi';
 import { apiRequest } from './test/request';
 import { fetchMock, routeUpstream, stubFetch, testEnv } from './test/upstream';
 
 const env = testEnv({ CORS_ORIGINS: 'http://localhost:5173, https://app.ssmusor.ro' });
 
-const user = {
-  id: '0f7c8d96-479c-47b3-b49e-01f4555a0221',
-  email: 'admin@example.com',
-  aud: 'authenticated',
-  role: 'authenticated',
-  created_at: '2026-09-01T00:00:00Z',
-  is_anonymous: false,
-  app_metadata: { provider: 'email' },
-  user_metadata: { role: 'admin', private_note: 'Never return this' },
-};
+const user = { id: '0f7c8d96-479c-47b3-b49e-01f4555a0221', email: 'admin@example.com' };
 
-// Supabase Auth answers with the token's user; the account has no profile or membership.
-function mockAccount(accountFor: (token: string | null) => unknown) {
+// The account has no profile or membership.
+function mockAccount() {
   routeUpstream({
-    '/auth/v1/user': ({ headers }) => Response.json(accountFor(headers.get('Authorization'))),
     '/rest/v1/rpc/current_membership': () => Response.json([]),
     '/rest/v1/*': () => Response.json(null),
   });
 }
 
-const requestMe = (authorization = 'Bearer test-access-token', bindings = env) =>
+const tokenOf = (overrides: TestClaims = {}) =>
+  signAccessToken(
+    accessTokenClaims({
+      sub: user.id,
+      email: user.email,
+      user_metadata: { role: 'admin', private_note: 'Never return this' },
+      ...overrides,
+    })
+  );
+
+const requestMe = (authorization = `Bearer ${tokenOf()}`, bindings = env) =>
   apiRequest('/me', { token: null, headers: { Authorization: authorization } }, bindings);
 
 stubFetch();
@@ -67,9 +69,10 @@ describe('API routes', () => {
     }
   );
 
-  it('verifies with the configured Supabase project and only exposes public identity fields', async () => {
-    mockAccount(() => user);
-    const response = await requestMe('bearer test-access-token');
+  it('checks the token itself and only exposes public identity fields', async () => {
+    mockAccount();
+    const token = tokenOf();
+    const response = await requestMe(`bearer ${token}`);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(
       meResponseSchema.parse({
@@ -86,58 +89,51 @@ describe('API routes', () => {
     );
     expect(response.headers.get('Set-Cookie')).toBeNull();
     expect(response.headers.get('Cache-Control')).toBe('no-store');
-    // The token is verified before anything is read on the user's behalf.
-    const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toBe('https://example.supabase.co/auth/v1/user');
-    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer test-access-token');
-    expect(new Headers(init?.headers).get('apikey')).toBe(env.SUPABASE_PUBLISHABLE_KEY);
-    expect(init?.signal).toBeInstanceOf(AbortSignal);
+    const urls = fetchMock.mock.calls.map(([url]) => new URL(String(url)).pathname);
+    expect(urls).not.toContain('/auth/v1/user');
+    expect(urls).toContain('/rest/v1/rpc/current_membership');
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(new Headers(init?.headers).get('Authorization')).toBe(`Bearer ${token}`);
+    }
   });
 
   it('reports how long the request and its token check took', async () => {
-    mockAccount(() => user);
-    const timings = (await requestMe('bearer test-access-token')).headers.get('Server-Timing');
+    mockAccount();
+    const timings = (await requestMe()).headers.get('Server-Timing');
     expect(timings).toMatch(/\bauth;dur=[\d.]+/);
     expect(timings).toMatch(/\btotal;dur=[\d.]+/);
   });
 
   it('keeps identities isolated across requests', async () => {
-    const secondUser = {
-      ...user,
-      id: '1e8b36cc-d87a-4318-9af2-acb1f6156112',
-      email: 'other@example.com',
-    };
-    mockAccount((token) => (token === 'Bearer first' ? user : secondUser));
+    const second = { sub: '1e8b36cc-d87a-4318-9af2-acb1f6156112', email: 'other@example.com' };
+    mockAccount();
     const app = createApp();
-    const first = await apiRequest('/me', { app, token: 'first' }, env);
-    const second = await apiRequest('/me', { app, token: 'second' }, env);
-    expect(meResponseSchema.parse(await first.json()).user.id).toBe(user.id);
-    expect(meResponseSchema.parse(await second.json()).user.id).toBe(secondUser.id);
-    const tokens = fetchMock.mock.calls.map(([, init]) =>
-      new Headers(init?.headers).get('Authorization')
-    );
-    expect(new Set(tokens)).toEqual(new Set(['Bearer first', 'Bearer second']));
-    expect(tokens.indexOf('Bearer second')).toBeGreaterThan(tokens.lastIndexOf('Bearer first'));
+    const first = await apiRequest('/me', { app, token: tokenOf() }, env);
+    const other = await apiRequest('/me', { app, token: tokenOf(second) }, env);
+    expect(meResponseSchema.parse(await first.json()).user).toEqual(user);
+    expect(meResponseSchema.parse(await other.json()).user).toEqual({
+      id: second.sub,
+      email: second.email,
+    });
   });
 
-  it.each([401, 403])(
-    'rejects tokens rejected by Supabase (%s), without leaking details',
-    async (status) => {
-      fetchMock.mockResolvedValue(
-        Response.json({ message: 'Sensitive upstream details', code: 'bad_jwt' }, { status })
-      );
-      const response = await requestMe();
-      expect(response.status).toBe(401);
-      expect(await response.json()).toEqual({
-        error: 'unauthorized',
-        message: 'A valid access token is required.',
-      });
-    }
-  );
+  it('rejects a token that is not a signed token, without asking anyone', async () => {
+    const response = await requestMe('Bearer test-access-token');
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({
+      error: 'unauthorized',
+      message: 'A valid access token is required.',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
   it('rejects anonymous Supabase users', async () => {
-    fetchMock.mockResolvedValue(Response.json({ ...user, is_anonymous: true }));
-    expect((await requestMe()).status).toBe(401);
+    expect((await requestMe(`Bearer ${tokenOf({ is_anonymous: true })}`)).status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects a token whose subject is not an account id', async () => {
+    expect((await requestMe(`Bearer ${tokenOf({ sub: 'invalid-id' })}`)).status).toBe(401);
   });
 
   it.each([
@@ -152,8 +148,9 @@ describe('API routes', () => {
   });
 
   it.each([429, 500, 503])(
-    'distinguishes an upstream outage (%s) from invalid credentials',
+    'distinguishes an outage of the signing keys (%s) from invalid credentials',
     async (status) => {
+      forgetSigningKeys();
       const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
       fetchMock.mockResolvedValue(
         Response.json({ message: 'Sensitive upstream details' }, { status })
@@ -165,17 +162,18 @@ describe('API routes', () => {
         message: 'Authentication is temporarily unavailable.',
       });
       expect(logged).toHaveBeenCalledWith(
-        expect.stringMatching(new RegExp(`^Authentication check failed: .*status ${status}`))
+        `Fetching the token signing keys failed: The signing keys answered ${status}.`
       );
     }
   );
 
   it('logs every 5xx with its route, status, time and ray id', async () => {
+    forgetSigningKeys();
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     fetchMock.mockResolvedValue(Response.json({}, { status: 503 }));
     const response = await apiRequest(
       '/me',
-      { token: 'token', headers: { 'cf-ray': '8c1f2a3b4c5d6e7f-OTP' } },
+      { token: tokenOf(), headers: { 'cf-ray': '8c1f2a3b4c5d6e7f-OTP' } },
       env
     );
     expect(response.status).toBe(503);
@@ -185,16 +183,12 @@ describe('API routes', () => {
   });
 
   it('handles network failures without exposing their details', async () => {
+    forgetSigningKeys();
     vi.spyOn(console, 'error').mockImplementation(() => {});
     fetchMock.mockRejectedValue(new TypeError('Sensitive connection details'));
     const response = await requestMe();
     expect(response.status).toBe(503);
     expect(await response.text()).not.toContain('Sensitive');
-  });
-
-  it('rejects a malformed upstream identity', async () => {
-    fetchMock.mockResolvedValue(Response.json({ ...user, id: 'invalid-id' }));
-    expect((await requestMe()).status).toBe(503);
   });
 
   it('uses a generic JSON response for unexpected errors', async () => {

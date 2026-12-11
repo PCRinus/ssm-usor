@@ -8,6 +8,10 @@ values
   ('bbbbbbbb-0000-4000-8000-000000000002', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'specialist-b@test', 'x', now(), '{"provider":"email"}', '{}', now(), now()),
   ('cccccccc-0000-4000-8000-000000000003', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'platform-admin@test', 'x', now(), '{"provider":"email","role":"admin"}', '{}', now(), now());
 
+-- One live session per account, whose id is the account's: current_membership() refuses a
+-- token without one (ADR 053).
+insert into auth.sessions (id, user_id) select id, id from auth.users on conflict do nothing;
+
 insert into public.organizations (id, name) values
   ('11111111-0000-4000-8000-000000000001', 'Org A'),
   ('22222222-0000-4000-8000-000000000002', 'Org B');
@@ -23,7 +27,7 @@ insert into public.clients (organization_id, legal_name, cui) values
 create or replace function pg_temp.act_as(user_id text, app_metadata jsonb, aal text default 'aal1')
 returns void language sql as $$
   select set_config('role', 'authenticated', true),
-         set_config('request.jwt.claims', json_build_object('sub', user_id, 'role', 'authenticated', 'aal', aal, 'app_metadata', app_metadata)::text, true);
+         set_config('request.jwt.claims', json_build_object('sub', user_id, 'session_id', user_id, 'role', 'authenticated', 'aal', aal, 'app_metadata', app_metadata)::text, true);
 $$;
 
 -- Owner A -------------------------------------------------------------------------

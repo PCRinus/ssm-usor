@@ -145,7 +145,6 @@ function mockUpstream(
   > = {}
 ) {
   mockSignedInUpstream({
-    '/auth/v1/user': () => testUser,
     '/rest/v1/rpc/current_membership': (call) =>
       handlers.membership?.(call) ?? [membershipRow({ role: 'owner' })],
     '/rest/v1/rpc/current_organization_has_offers': (call) => handlers.offers?.(call) ?? true,

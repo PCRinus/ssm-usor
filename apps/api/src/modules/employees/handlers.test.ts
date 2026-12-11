@@ -6,7 +6,7 @@ import {
 } from '@ssm-usor/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { apiRequest } from '../../test/request';
+import { apiRequest, testAccessToken } from '../../test/request';
 import {
   callsTo,
   fetchMock,
@@ -149,14 +149,10 @@ type Handler = (init?: RequestInit, url?: URL) => Response | Promise<Response>;
 
 function mockUpstream(
   handlers: Partial<
-    Record<
-      'auth' | 'membership' | 'clients' | 'employees' | 'positions' | 'workplaces' | 'list',
-      Handler
-    >
+    Record<'membership' | 'clients' | 'employees' | 'positions' | 'workplaces' | 'list', Handler>
   >
 ) {
   routeUpstream({
-    '/auth/v1/user': ({ init, url }) => handlers.auth?.(init, url) ?? Response.json(user),
     '/rest/v1/rpc/current_membership': ({ init, url }) =>
       handlers.membership?.(init, url) ?? Response.json([membershipRow({ role: 'owner' })]),
     '/rest/v1/clients': ({ init, url }) =>
@@ -253,7 +249,7 @@ describe('GET /clients/{clientId}/employees', () => {
     expect(list!.query.get('order')).toBe('last_name.asc,first_name.asc,id.asc');
     expect(list!.query.get('offset')).toBe('0');
     expect(list!.query.get('limit')).toBe('25');
-    expect(list!.headers.get('Authorization')).toBe('Bearer test-access-token');
+    expect(list!.headers.get('Authorization')).toBe(`Bearer ${testAccessToken}`);
     expect(list!.headers.get('Prefer')).toContain('count=exact');
     expect(countQueries()).toHaveLength(0);
     const { url: trainingUrl } = callsTo('/rest/v1/employee_training_status')[0]!;
@@ -713,7 +709,7 @@ describe('GET /clients/{clientId}/employee-invitees', () => {
     expect(query.get('order')).toBe('last_name.asc,first_name.asc,id.asc');
     expect(query.get('limit')).toBe('1000');
     expect(query.has('offset')).toBe(false);
-    expect(headers.get('Authorization')).toBe('Bearer test-access-token');
+    expect(headers.get('Authorization')).toBe(`Bearer ${testAccessToken}`);
     expect(headers.get('Prefer')).toContain('count=exact');
   });
 

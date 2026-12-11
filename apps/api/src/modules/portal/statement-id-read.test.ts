@@ -583,6 +583,12 @@ describe('readPortalStatementId', () => {
     }
   });
 
+  // The token's signature is checked outside the faked clock, so the read's own timers start only
+  // once the model is called.
+  const modelCalled = async () => {
+    while (callsTo(modelPath).length === 0) await vi.advanceTimersByTimeAsync(0);
+  };
+
   it('falls back to OpenAI when Google does not answer within 8 s', async () => {
     vi.useFakeTimers();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -597,6 +603,7 @@ describe('readPortalStatementId', () => {
         [fallbackModelPath]: () => ok(),
       });
       const pending = read();
+      await modelCalled();
       await vi.advanceTimersByTimeAsync(7_999);
       expect(callsTo(fallbackModelPath)).toHaveLength(0);
       await vi.advanceTimersByTimeAsync(1);
@@ -631,6 +638,7 @@ describe('readPortalStatementId', () => {
         [fallbackModelPath]: hang,
       });
       const pending = read();
+      await modelCalled();
       await vi.advanceTimersByTimeAsync(8_000);
       expect(callsTo(fallbackModelPath)).toHaveLength(1);
       await vi.advanceTimersByTimeAsync(12_000);
