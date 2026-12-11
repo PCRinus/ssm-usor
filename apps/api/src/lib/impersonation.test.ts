@@ -19,12 +19,7 @@ import { requireMembership } from './membership';
 const admin = {
   id: '0f7c8d96-479c-47b3-b49e-01f4555a0221',
   email: 'mircea@example.ro',
-  aud: 'authenticated',
-  role: 'authenticated',
-  created_at: '2026-09-01T00:00:00Z',
-  is_anonymous: false,
   app_metadata: { provider: 'email', role: 'admin' } as Record<string, string>,
-  user_metadata: {},
 };
 const memberId = '9ae7d65f-fac5-4b57-9d9b-3e502febfd31';
 const clientId = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
@@ -53,6 +48,9 @@ let appMetadata: Record<string, string>;
 let effectiveUserId: string;
 let impersonation: typeof activeImpersonation | null;
 
+const adminToken = (aal: 'aal1' | 'aal2' = 'aal2') =>
+  accessTokenAt(aal, admin.id, { email: admin.email, app_metadata: appMetadata });
+
 const upstreamPaths = () => fetchMock.mock.calls.map(([input]) => new URL(String(input)).pathname);
 
 stubFetch();
@@ -64,7 +62,6 @@ beforeEach(() => {
   effectiveUserId = memberId;
   impersonation = activeImpersonation;
   routeUpstream({
-    '/auth/v1/user': () => Response.json({ ...admin, app_metadata: appMetadata }),
     '/rest/v1/rpc/current_membership': () =>
       Response.json([membershipRow({ user_id: effectiveUserId, role: 'owner' })]),
     '/rest/v1/rpc/current_impersonation': () => Response.json(impersonation),
@@ -97,7 +94,7 @@ function appWithUnguardedSenders() {
   return app;
 }
 
-const post = (path: string, token = accessTokenAt('aal2', admin.id)) =>
+const post = (path: string, token = adminToken()) =>
   apiRequest(path, { method: 'POST', token, app: appWithUnguardedSenders() }, env);
 
 describe('messages sent during an impersonation', () => {
@@ -135,7 +132,7 @@ describe('messages sent during an impersonation', () => {
     appMetadata = metadata;
     effectiveUserId = admin.id;
 
-    expect((await post('/unguarded/mail', accessTokenAt(aal, admin.id))).status).toBe(204);
+    expect((await post('/unguarded/mail', adminToken(aal))).status).toBe(204);
     expect(sendSignatureRequest).toHaveBeenCalledOnce();
     expect(upstreamPaths()).not.toContain('/rest/v1/rpc/current_impersonation');
   });
@@ -155,26 +152,22 @@ describe('routes that sign or send in the member’s name', () => {
   ];
 
   it.each(routes)('refuse POST %s during an impersonation, before anything else', async (path) => {
-    const response = await apiRequest(
-      path,
-      { method: 'POST', body: {}, token: accessTokenAt('aal2', admin.id) },
-      env
-    );
+    const response = await apiRequest(path, { method: 'POST', body: {}, token: adminToken() }, env);
 
     expect(response.status).toBe(403);
     expect(await response.json()).toMatchObject({
       error: 'forbidden',
       reason: 'impersonation_refused',
     });
-    expect(upstreamPaths()).toEqual(['/auth/v1/user', '/rest/v1/rpc/current_membership']);
+    expect(upstreamPaths()).toEqual(['/rest/v1/rpc/current_membership']);
   });
 
-  it('refuse an admin whose role was removed after his token was issued, whom the database still lets act as the member', async () => {
+  it('refuse whomever the database lets act as the member, even on a token without the admin role', async () => {
     appMetadata = { provider: 'email' };
 
     const guarded = await apiRequest(
       '/organization/invitations',
-      { method: 'POST', body: {}, token: accessTokenAt('aal2', admin.id) },
+      { method: 'POST', body: {}, token: adminToken() },
       env
     );
     const unguarded = await post('/unguarded/sms');
@@ -187,11 +180,7 @@ describe('routes that sign or send in the member’s name', () => {
   it.each(routes)('let POST %s through for the admin as himself', async (path) => {
     effectiveUserId = admin.id;
 
-    const response = await apiRequest(
-      path,
-      { method: 'POST', body: {}, token: accessTokenAt('aal2', admin.id) },
-      env
-    );
+    const response = await apiRequest(path, { method: 'POST', body: {}, token: adminToken() }, env);
 
     // Past the guard: the empty body is refused, or a resend finds no invitation.
     expect([400, 404]).toContain(response.status);
@@ -201,7 +190,7 @@ describe('routes that sign or send in the member’s name', () => {
 describe('a page built for someone other than whom the request acts as', () => {
   const otherMemberId = '4f0c1e2d-3b4a-4c5d-8e6f-7a8b9c0d1e2f';
 
-  const list = (actingAs?: string, token = accessTokenAt('aal2', admin.id)) =>
+  const list = (actingAs?: string, token = adminToken()) =>
     apiRequest(
       '/clients',
       { token, headers: actingAs === undefined ? {} : { 'X-Acting-As': actingAs } },
@@ -222,7 +211,7 @@ describe('a page built for someone other than whom the request acts as', () => {
       error: 'conflict',
       reason: 'identity_changed',
     });
-    expect(upstreamPaths()).toEqual(['/auth/v1/user', '/rest/v1/rpc/current_impersonation']);
+    expect(upstreamPaths()).toEqual(['/rest/v1/rpc/current_impersonation']);
   });
 
   it.each([
@@ -235,8 +224,7 @@ describe('a page built for someone other than whom the request acts as', () => {
     const response = await list(actingAs);
 
     expect(response.status).not.toBe(409);
-    expect(upstreamPaths().slice(0, 3)).toEqual([
-      '/auth/v1/user',
+    expect(upstreamPaths().slice(0, 2)).toEqual([
       '/rest/v1/rpc/current_impersonation',
       '/rest/v1/rpc/current_membership',
     ]);
@@ -273,7 +261,7 @@ describe('a page built for someone other than whom the request acts as', () => {
       {
         method: 'POST',
         app,
-        token: accessTokenAt('aal2', admin.id),
+        token: adminToken(),
         headers: { 'X-Acting-As': memberId },
       },
       env

@@ -3,7 +3,7 @@ import { toProposal } from '@ssm-usor/import';
 import { emptyReading } from '@ssm-usor/import/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { accessTokenAt } from '../../lib/access-token.fixture';
+import { accessTokenAt, adminAccessToken } from '../../lib/access-token.fixture';
 import type { ApiEnv, ImportMessage } from '../../lib/env';
 import { creditsUpstream } from '../../test/credits';
 import { apiRequest } from '../../test/request';
@@ -123,12 +123,9 @@ function importRow(overrides: Record<string, unknown> = {}) {
 
 type Handler = (call: UpstreamCall) => Response | Promise<Response> | undefined;
 
-let authUser: object = user;
-
 function mockUpstream(handler: Handler = () => undefined) {
   routeUpstream(
     {
-      '/auth/v1/user': () => Response.json(authUser),
       '/rest/v1/profiles': () => Response.json([{ user_id: user.id, full_name: 'Ana Popescu' }]),
     },
     membershipRoutes,
@@ -143,7 +140,6 @@ const request = (path: string, method = 'GET', body?: unknown, bindings = env, t
 stubFetch();
 
 beforeEach(() => {
-  authUser = user;
   sent.length = 0;
   queue.send.mockClear();
   queue.sendBatch.mockClear();
@@ -1265,10 +1261,11 @@ describe('GET /imports/{importId}', () => {
     it('serves them in production to a platform admin only, past the second factor', async () => {
       const production = { ...env, ENVIRONMENT: 'production' };
       expect(await getUsage(production, accessTokenAt('aal2'))).toBeUndefined();
-      authUser = { ...user, app_metadata: { provider: 'email', role: 'admin' } };
-      expect(await getUsage(production, accessTokenAt('aal1'))).toBeUndefined();
+      expect(await getUsage(production, adminAccessToken(user.id, 'aal1'))).toBeUndefined();
       expect(await getUsage(production)).toBeUndefined();
-      expect(await getUsage(production, accessTokenAt('aal2'))).toMatchObject({ costUsd: 0.27 });
+      expect(await getUsage(production, adminAccessToken(user.id, 'aal2'))).toMatchObject({
+        costUsd: 0.27,
+      });
     });
   });
 });

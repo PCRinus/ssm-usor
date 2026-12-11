@@ -1,0 +1,135 @@
+begin;
+select plan(12);
+
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values
+  ('aaaaaaaa-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'owner@test', 'x', now(), '{"provider":"email"}', '{}', now(), now()),
+  ('bbbbbbbb-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'stranger@test', 'x', now(), '{"provider":"email"}', '{}', now(), now()),
+  ('cccccccc-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'admin@test', 'x', now(), '{"provider":"email","role":"admin"}', '{}', now(), now()),
+  ('dddddddd-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'worker@test', 'x', now(), '{"provider":"email"}', '{}', now(), now());
+
+insert into auth.sessions (id, user_id, not_after) values
+  ('5e550000-0000-4000-8000-00000000000a', 'aaaaaaaa-0000-4000-8000-000000000001', null),
+  ('5e550000-0000-4000-8000-00000000000b', 'bbbbbbbb-0000-4000-8000-000000000001', null),
+  ('5e550000-0000-4000-8000-00000000000c', 'cccccccc-0000-4000-8000-000000000001', null),
+  ('5e550000-0000-4000-8000-00000000000d', 'dddddddd-0000-4000-8000-000000000001', null),
+  ('5e550000-0000-4000-8000-0000000000e0', 'aaaaaaaa-0000-4000-8000-000000000001', now() - interval '1 minute');
+
+insert into public.organizations (id, name) values ('11111111-0000-4000-8000-000000000001', 'Org A');
+insert into public.organization_members (user_id, organization_id, role)
+values ('aaaaaaaa-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'owner');
+insert into public.clients (id, organization_id, legal_name, cui)
+values ('c1c1c1c1-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'Client of A', '1590082');
+insert into public.client_participants (organization_id, client_id, user_id, kind, full_name)
+values ('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'dddddddd-0000-4000-8000-000000000001', 'client_administrator', 'Ion Pop');
+insert into public.impersonations (admin_user_id, target_user_id, reason)
+values ('cccccccc-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000001', 'reproduce a bug');
+
+create or replace function pg_temp.act_as(user_id text, session_id text, app_metadata jsonb default '{"provider":"email"}', aal text default 'aal1')
+returns void language sql as $$
+  select set_config('role', 'authenticated', true),
+         set_config('request.jwt.claims', json_build_object('sub', user_id, 'session_id', session_id, 'role', 'authenticated', 'aal', aal, 'app_metadata', app_metadata)::text, true);
+$$;
+
+-- A member ---------------------------------------------------------------------------
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001', '5e550000-0000-4000-8000-00000000000a');
+
+select results_eq(
+  $$ select organization_id::text, role::text from public.current_membership() $$,
+  $$ values ('11111111-0000-4000-8000-000000000001', 'owner') $$,
+  'a member with a live session gets the membership'
+);
+
+select is(public.session_is_active(), true, 'a session that exists is active');
+
+-- Sign-out deletes the session; the token outlives it until it expires.
+reset role;
+delete from auth.sessions where id = '5e550000-0000-4000-8000-00000000000a';
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001', '5e550000-0000-4000-8000-00000000000a');
+
+select throws_ok(
+  $$ select * from public.current_membership() $$,
+  'SES01',
+  'session_ended',
+  'a token whose session was deleted gets no membership, and an error unlike no membership'
+);
+
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001', '5e550000-0000-4000-8000-0000000000e0');
+
+select throws_ok(
+  $$ select * from public.current_membership() $$,
+  'SES01',
+  'session_ended',
+  'a session past its time box counts as ended'
+);
+
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001', '5e550000-0000-4000-8000-00000000000b');
+
+select throws_ok(
+  $$ select * from public.current_membership() $$,
+  'SES01',
+  'session_ended',
+  'a session of another account does not count'
+);
+
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}', true);
+
+select throws_ok(
+  $$ select * from public.current_membership() $$,
+  'SES01',
+  'session_ended',
+  'a token without a session id gets no membership'
+);
+
+-- An account without a membership --------------------------------------------------
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-000000000001', '5e550000-0000-4000-8000-00000000000b');
+
+select is_empty(
+  $$ select * from public.current_membership() $$,
+  'an account without a membership and with a live session gets no rows, not the error'
+);
+
+-- An impersonating admin: the session checked is the admin's own ---------------------
+select pg_temp.act_as('cccccccc-0000-4000-8000-000000000001', '5e550000-0000-4000-8000-00000000000c', '{"provider":"email","role":"admin"}', 'aal2');
+
+select results_eq(
+  $$ select user_id::text, role::text from public.current_membership() $$,
+  $$ values ('aaaaaaaa-0000-4000-8000-000000000001', 'owner') $$,
+  'an impersonating admin with a live session acts as the member, whose own session has ended'
+);
+
+reset role;
+delete from auth.sessions where id = '5e550000-0000-4000-8000-00000000000c';
+select pg_temp.act_as('cccccccc-0000-4000-8000-000000000001', '5e550000-0000-4000-8000-00000000000c', '{"provider":"email","role":"admin"}', 'aal2');
+
+select throws_ok(
+  $$ select * from public.current_membership() $$,
+  'SES01',
+  'session_ended',
+  'an impersonating admin who signed out gets no membership'
+);
+
+-- A participant on the portal ----------------------------------------------------------
+select pg_temp.act_as('dddddddd-0000-4000-8000-000000000001', '5e550000-0000-4000-8000-00000000000d');
+
+select results_eq(
+  $$ select client_name from public.current_participations() $$,
+  $$ values ('Client of A') $$,
+  'a participant with a live session gets the participations'
+);
+
+reset role;
+delete from auth.sessions where id = '5e550000-0000-4000-8000-00000000000d';
+select pg_temp.act_as('dddddddd-0000-4000-8000-000000000001', '5e550000-0000-4000-8000-00000000000d');
+
+select throws_ok(
+  $$ select * from public.current_participations() $$,
+  'SES01',
+  'session_ended',
+  'a participant who signed out gets no participations'
+);
+
+select is(public.session_is_active(), false, 'a deleted session is not active');
+
+select * from finish();
+rollback;

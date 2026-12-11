@@ -8,7 +8,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RegenerationMessage } from '../../lib/env';
-import { apiRequest } from '../../test/request';
+import { apiRequest, testAccessToken } from '../../test/request';
 import {
   callsTo,
   mockUpstream as mockSignedInUpstream,
@@ -369,12 +369,12 @@ describe('GET /documents/behind', () => {
     ]);
     const [read] = callsTo('/rest/v1/documents_behind', 'GET');
     expect(read!.url.searchParams.get('organization_id')).toBe(`eq.${organizationId}`);
-    expect(read!.headers.get('Authorization')).toBe('Bearer test-access-token');
+    expect(read!.headers.get('Authorization')).toBe(`Bearer ${testAccessToken}`);
     const [versions] = callsTo('/rest/v1/document_template_versions', 'GET');
     expect(versions!.url.searchParams.get('id')).toBe(
       `in.(${decisionVersionId},${fireVersionId},${coverVersionId})`
     );
-    expect(versions!.headers.get('Authorization')).toBe('Bearer test-access-token');
+    expect(versions!.headers.get('Authorization')).toBe(`Bearer ${testAccessToken}`);
   });
 
   it('names what moved in the instructions of a client behind on them, leaving out a change it does not know', async () => {
@@ -532,7 +532,7 @@ describe('POST /documents/behind/regenerate', () => {
 
     const [behind] = callsTo('/rest/v1/documents_behind', 'GET');
     expect(behind!.url.searchParams.get('type_key')).toBe('eq.decision_training');
-    expect(behind!.headers.get('Authorization')).toBe('Bearer test-access-token');
+    expect(behind!.headers.get('Authorization')).toBe(`Bearer ${testAccessToken}`);
     const [start] = callsTo('/rest/v1/rpc/start_regeneration_job', 'POST');
     expect(start!.headers.get('Authorization')).toBe(`Bearer ${secretKey}`);
     expect(start!.body).toEqual({
@@ -543,7 +543,7 @@ describe('POST /documents/behind/regenerate', () => {
     });
     expect(sent).toEqual([{ jobId, clientId: zebraId }]);
     const [read] = callsTo('/rest/v1/regeneration_jobs', 'GET');
-    expect(read!.headers.get('Authorization')).toBe('Bearer test-access-token');
+    expect(read!.headers.get('Authorization')).toBe(`Bearer ${testAccessToken}`);
   });
 
   it('refuses a type nobody is behind on', async () => {
@@ -664,7 +664,7 @@ describe('POST /documents/behind/regenerate-all', () => {
     });
     const [behind] = callsTo('/rest/v1/documents_behind', 'GET');
     expect(behind!.url.searchParams.get('type_key')).toBe('not.like.fire\\_%');
-    expect(behind!.headers.get('Authorization')).toBe('Bearer test-access-token');
+    expect(behind!.headers.get('Authorization')).toBe(`Bearer ${testAccessToken}`);
     const starts = callsTo('/rest/v1/rpc/start_regeneration_job', 'POST');
     expect(starts.map(({ body }) => body)).toEqual([
       {

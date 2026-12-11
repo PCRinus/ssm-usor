@@ -1,6 +1,8 @@
 import type { AccessLevel, OrganizationRole } from '@ssm-usor/contracts';
 import { afterEach, beforeEach, vi } from 'vitest';
 
+import { signAccessToken, testJwks, testSupabaseUrl } from '../lib/access-token.fixture';
+import { forgetSigningKeys, verifiedClaims } from '../lib/auth';
 import type { ApiEnv } from '../lib/env';
 
 export type UpstreamCall = {
@@ -19,7 +21,7 @@ export type UpstreamRoutes = Record<string, UpstreamRoute>;
 export const testSecretKey = 'sb_secret_test_key_value';
 
 export const testEnv = (overrides: Partial<ApiEnv['Bindings']> = {}): ApiEnv['Bindings'] => ({
-  SUPABASE_URL: 'https://example.supabase.co',
+  SUPABASE_URL: testSupabaseUrl,
   SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test_key',
   ...overrides,
 });
@@ -54,9 +56,15 @@ export const membershipRow = (
 
 export const fetchMock = vi.fn<typeof fetch>();
 
+// Every test starts as a warm isolate does, with the signing keys already fetched, so only the
+// tests of the token check itself see that fetch.
 export function stubFetch() {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.stubGlobal('fetch', fetchMock);
+    forgetSigningKeys();
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async () => Response.json(testJwks));
+    await verifiedClaims(testSupabaseUrl, signAccessToken());
     fetchMock.mockReset();
   });
   afterEach(() => {
@@ -89,7 +97,14 @@ function toCall(input: Parameters<typeof fetch>[0], init?: RequestInit): Upstrea
   };
 }
 
+export const signingKeyRoutes: UpstreamRoutes = {
+  '/auth/v1/.well-known/jwks.json': () => testJwks,
+};
+
+// The token is checked against the signing keys; Supabase Auth itself is asked only where a
+// route needs it: the admin entrypoint, and onboarding without a membership.
 export const signedInUserRoutes: UpstreamRoutes = {
+  ...signingKeyRoutes,
   '/auth/v1/user': () => ({ ...testUser }),
 };
 

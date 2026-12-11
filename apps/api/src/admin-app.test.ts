@@ -17,7 +17,8 @@ const member = {
   user_metadata: { role: 'admin' },
 };
 
-const token = (aal: 'aal1' | 'aal2') => accessTokenAt(aal, user.id);
+const tokens = { aal1: accessTokenAt('aal1', user.id), aal2: accessTokenAt('aal2', user.id) };
+const token = (aal: 'aal1' | 'aal2') => tokens[aal];
 
 function mockAuth(answer: () => Response) {
   routeUpstream({ '/auth/v1/user': answer });
@@ -42,6 +43,21 @@ describe('the admin API guard', () => {
 
   it('refuses a token Supabase Auth does not accept', async () => {
     mockAuth(() => Response.json({ code: 'bad_jwt', message: 'invalid JWT' }, { status: 401 }));
+    const response = await requestAdmin(token('aal2'));
+    expect(response.status).toBe(401);
+    expect(apiErrorResponseSchema.parse(await response.json()).error).toBe('unauthorized');
+  });
+
+  it('refuses a token whose session has ended, which only Supabase Auth knows', async () => {
+    mockAuth(() =>
+      Response.json(
+        {
+          code: 'session_not_found',
+          message: 'Session from session_id claim in JWT does not exist',
+        },
+        { status: 403 }
+      )
+    );
     const response = await requestAdmin(token('aal2'));
     expect(response.status).toBe(401);
     expect(apiErrorResponseSchema.parse(await response.json()).error).toBe('unauthorized');

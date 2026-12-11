@@ -1,10 +1,11 @@
 import { clientContract, clientContractHeader, type ContractClient } from '@ssm-usor/contracts';
 
 import { createApp } from '../app';
+import { signAccessToken } from '../lib/access-token.fixture';
 import type { ApiEnv } from '../lib/env';
 import { testEnv } from './upstream';
 
-export const testAccessToken = 'test-access-token';
+export const testAccessToken = signAccessToken();
 
 export type ApiRequestInit = Omit<RequestInit, 'body'> & {
   body?: unknown;

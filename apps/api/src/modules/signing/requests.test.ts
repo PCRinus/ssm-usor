@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { accessTokenAt } from '../../lib/access-token.fixture';
+import { adminAccessToken } from '../../lib/access-token.fixture';
 import { apiRequest, testAccessToken } from '../../test/request';
 import {
   callsTo,
@@ -419,13 +419,12 @@ describe('requests issued when a training is saved', () => {
 
   it('issues the requests of a save by an admin impersonating a member, and tells no signer', async () => {
     upstream({
-      '/auth/v1/user': () => ({ ...user, app_metadata: { provider: 'email', role: 'admin' } }),
       '/rest/v1/rpc/current_membership': () => [
         { user_id: trainerAccount, organization_id: organizationId, role: 'specialist' },
       ],
     });
 
-    const response = await save(body, undefined, undefined, accessTokenAt('aal2', user.id));
+    const response = await save(body, undefined, undefined, adminAccessToken(user.id));
 
     expect(response.status).toBe(201);
     expect(issued()).toHaveLength(6);

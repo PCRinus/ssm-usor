@@ -28,7 +28,7 @@ const streamOf = (size: number) =>
     },
   });
 
-const signInOnly = ['/auth/v1/user', '/rest/v1/rpc/current_membership'];
+const signInOnly = ['/rest/v1/rpc/current_membership'];
 
 const refusedAsTooLarge = async (response: Response) => {
   expect(response.status).toBe(400);

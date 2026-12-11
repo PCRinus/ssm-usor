@@ -224,7 +224,6 @@ type Handler = (call: UpstreamCall) => Response | Promise<Response> | undefined;
 function mockUpstream(handler: Handler = () => undefined) {
   routeUpstream(
     {
-      '/auth/v1/user': () => Response.json(user),
       '/rest/v1/profiles': () => Response.json([{ user_id: user.id, full_name: 'Ana Popescu' }]),
     },
     membershipRoutes,

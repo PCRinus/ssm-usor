@@ -1,8 +1,10 @@
+import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { endTime, startTime } from 'hono/timing';
 
 import type { Database } from '../database.types';
 import { assertWritable } from './access';
+import { authenticatedUser } from './auth';
 import { createDataClient, fromDatabaseError } from './db';
 import type { ApiEnv } from './env';
 import { ApiError } from './errors';
@@ -16,17 +18,16 @@ export interface Membership {
 }
 
 // Resolves the caller's effective organization through the database helper, so the
-// API and the row-level security policies always agree on who the caller acts for.
-export const requireMembership = createMiddleware<ApiEnv>(async (c, next) => {
+// API and the row-level security policies always agree on who the caller acts for. The helper
+// also refuses a token whose session has ended, which the token check alone cannot see (ADR 053).
+async function currentMembership(c: Context<ApiEnv>) {
   const db = createDataClient(c);
   startTime(c, 'membership');
   const { data, error } = await db.rpc('current_membership');
   endTime(c, 'membership');
   if (error) throw fromDatabaseError(error, 'current_membership');
-  const membership = data?.[0];
-  if (!membership) {
-    throw new ApiError('forbidden', 'This account is not a member of an organization.');
-  }
+  const membership = data[0];
+  if (!membership) return undefined;
   c.set('membership', {
     userId: membership.user_id,
     organizationId: membership.organization_id,
@@ -34,18 +35,25 @@ export const requireMembership = createMiddleware<ApiEnv>(async (c, next) => {
     access: membership.access,
   });
   assertWritable(c, membership.access);
+  return membership;
+}
+
+export const requireMembership = createMiddleware<ApiEnv>(async (c, next) => {
+  if (!(await currentMembership(c))) {
+    throw new ApiError('forbidden', 'This account is not a member of an organization.');
+  }
   await next();
 });
 
 // For what onboarding needs before the organization exists. It lets through whoever
 // create_organization accepts, an account with a confirmed email, without a membership.
-// Unlike requireMembership it sets no `membership`.
+// The token does not say whether the email is confirmed, so only a caller without a membership
+// asks Supabase Auth.
 export const requireConfirmedEmailOrMembership = createMiddleware<ApiEnv>(async (c, next) => {
-  if (c.get('emailConfirmed')) {
-    await next();
-    return;
+  if (!(await currentMembership(c)) && !(await authenticatedUser(c)).email_confirmed_at) {
+    throw new ApiError('forbidden', 'This account is not a member of an organization.');
   }
-  return requireMembership(c, next);
+  await next();
 });
 
 // Runs after requireMembership. The database checks the role again; this gives the

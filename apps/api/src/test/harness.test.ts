@@ -237,8 +237,9 @@ describe('apiRequest', () => {
     const response = await apiRequest('/dashboard/summary');
 
     expect(response.status).toBe(200);
-    const [auth] = callsTo('/auth/v1/user');
-    expect(auth!.headers.get('Authorization')).toBe(`Bearer ${testAccessToken}`);
+    expect(callsTo('/auth/v1/user')).toEqual([]);
+    const [membership] = callsTo('/rest/v1/rpc/current_membership');
+    expect(membership!.headers.get('Authorization')).toBe(`Bearer ${testAccessToken}`);
   });
 
   it('lets a test send its own contract header', async () => {

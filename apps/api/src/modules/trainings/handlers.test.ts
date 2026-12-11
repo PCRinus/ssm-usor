@@ -7,7 +7,7 @@ import {
 } from '@ssm-usor/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { accessTokenAt } from '../../lib/access-token.fixture';
+import { adminAccessToken } from '../../lib/access-token.fixture';
 import { apiRequest, type ApiRequestInit } from '../../test/request';
 import {
   callsTo,
@@ -98,7 +98,6 @@ const recordRows = [
 
 type Handler = (init?: RequestInit, url?: URL) => Response | Promise<Response>;
 type Upstream =
-  | 'auth'
   | 'membership'
   | 'clients'
   | 'trainings'
@@ -116,7 +115,6 @@ type Upstream =
 
 function mockUpstream(handlers: Partial<Record<Upstream, Handler>>) {
   const defaults: Record<Upstream, Handler> = {
-    auth: () => Response.json(user),
     membership: () => Response.json([membership]),
     clients: () => Response.json([client]),
     trainings: () => Response.json([{ ...trainingRow, training_records: recordRows }]),
@@ -138,7 +136,6 @@ function mockUpstream(handlers: Partial<Record<Upstream, Handler>>) {
     list: () => Response.json([], { headers: { 'Content-Range': '*/0' } }),
   };
   const paths: Record<string, Upstream> = {
-    '/auth/v1/user': 'auth',
     '/rest/v1/rpc/current_membership': 'membership',
     '/rest/v1/clients': 'clients',
     '/rest/v1/trainings': 'trainings',
@@ -1009,12 +1006,11 @@ describe('GET /clients/{clientId}/trainings/proposal', () => {
   it('names the impersonated member as the specialist, not the platform admin', async () => {
     const memberId = '9ae7d65f-fac5-4b57-9d9b-3e502febfd31';
     mockUpstream({
-      auth: () => Response.json({ ...user, app_metadata: { provider: 'email', role: 'admin' } }),
       membership: () => Response.json([{ ...membership, user_id: memberId }]),
     });
     const response = await request(
       `${proposalPath}?domain=ssm&phase=periodic&heldOn=2026-10-01&jobPositionId=${positionId}`,
-      { token: accessTokenAt('aal2', user.id) }
+      { token: adminAccessToken(user.id) }
     );
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({

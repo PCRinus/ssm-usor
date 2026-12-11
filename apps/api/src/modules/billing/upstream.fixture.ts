@@ -403,7 +403,6 @@ export function createFake(overrides: Partial<Fake> = {}): Fake {
       return result instanceof Response ? result : json(result);
     }
 
-    if (url.pathname === '/auth/v1/user') return json({ ...owner, is_anonymous: false });
     if (url.pathname.startsWith('/auth/v1/admin/users/')) {
       return json({ id: url.pathname.split('/').pop(), email: owner.email });
     }
