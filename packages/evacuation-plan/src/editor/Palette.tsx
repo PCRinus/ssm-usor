@@ -47,7 +47,7 @@ interface PaletteProps {
   inventory?: readonly SyncedFireSafetyItem[];
   trace: TraceUnderlayState;
   onTraceChange: (next: TraceUnderlayState) => void;
-  onRequestTraceCrop?: (
+  onRequestTraceCrop: (
     sourceDataUrl: string,
     initialCrop?: TraceCropRect,
     initialRotation?: TraceRotation
@@ -476,16 +476,7 @@ export function Palette({
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        if (onRequestTraceCrop) {
-          onRequestTraceCrop(reader.result);
-        } else {
-          onTraceChange({
-            dataUrl: reader.result,
-            sourceDataUrl: reader.result,
-            opacity: trace.opacity,
-            visible: true,
-          });
-        }
+        onRequestTraceCrop(reader.result);
       }
     };
     reader.readAsDataURL(file);
@@ -937,7 +928,7 @@ export function Palette({
               <Upload className="size-3" aria-hidden="true" />
               Încarcă poză
             </Button>
-            {trace.dataUrl && onRequestTraceCrop && (
+            {trace.dataUrl && (
               <Button
                 type="button"
                 variant="secondary"

@@ -1,3 +1,4 @@
+import { Alert, AlertDescription } from '@ssm-usor/ui/components/alert';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   Dialog,
@@ -8,8 +9,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@ssm-usor/ui/components/dialog';
-import { Maximize2, RotateCcw, RotateCw } from 'lucide-react';
-import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from 'react';
+import { AlertCircle, Maximize2, RotateCcw, RotateCw } from 'lucide-react';
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import {
   type CropHandle,
@@ -41,50 +48,67 @@ interface TraceCropWorkspaceProps {
   onConfirm: (result: TraceCropResult) => void;
 }
 
-const CORNER_HANDLES: { handle: Exclude<CropHandle, 'move'>; cursor: string; className: string }[] =
-  [
-    {
-      handle: 'nw',
-      cursor: 'nwse-resize',
-      className: '-top-2 -left-2',
-    },
-    {
-      handle: 'ne',
-      cursor: 'nesw-resize',
-      className: '-top-2 -right-2',
-    },
-    {
-      handle: 'sw',
-      cursor: 'nesw-resize',
-      className: '-bottom-2 -left-2',
-    },
-    {
-      handle: 'se',
-      cursor: 'nwse-resize',
-      className: '-right-2 -bottom-2',
-    },
-  ];
+const CORNER_HANDLES: {
+  handle: Exclude<CropHandle, 'move'>;
+  cursor: string;
+  label: string;
+  className: string;
+}[] = [
+  {
+    handle: 'nw',
+    cursor: 'nwse-resize',
+    label: 'Colțul din stânga sus al cadrului de decupare',
+    className: '-top-4 -left-4',
+  },
+  {
+    handle: 'ne',
+    cursor: 'nesw-resize',
+    label: 'Colțul din dreapta sus al cadrului de decupare',
+    className: '-top-4 -right-4',
+  },
+  {
+    handle: 'sw',
+    cursor: 'nesw-resize',
+    label: 'Colțul din stânga jos al cadrului de decupare',
+    className: '-bottom-4 -left-4',
+  },
+  {
+    handle: 'se',
+    cursor: 'nwse-resize',
+    label: 'Colțul din dreapta jos al cadrului de decupare',
+    className: '-right-4 -bottom-4',
+  },
+];
 
-const EDGE_HANDLES: { handle: Exclude<CropHandle, 'move'>; cursor: string; className: string }[] = [
+const EDGE_HANDLES: {
+  handle: Exclude<CropHandle, 'move'>;
+  cursor: string;
+  label: string;
+  className: string;
+}[] = [
   {
     handle: 'n',
     cursor: 'ns-resize',
-    className: '-top-1.5 left-1/2 h-3 w-8 -translate-x-1/2',
+    label: 'Marginea de sus a cadrului de decupare',
+    className: '-top-4 left-1/2 h-8 w-12 -translate-x-1/2',
   },
   {
     handle: 's',
     cursor: 'ns-resize',
-    className: '-bottom-1.5 left-1/2 h-3 w-8 -translate-x-1/2',
+    label: 'Marginea de jos a cadrului de decupare',
+    className: '-bottom-4 left-1/2 h-8 w-12 -translate-x-1/2',
   },
   {
     handle: 'w',
     cursor: 'ew-resize',
-    className: 'top-1/2 -left-1.5 h-8 w-3 -translate-y-1/2',
+    label: 'Marginea din stânga a cadrului de decupare',
+    className: 'top-1/2 -left-4 h-12 w-8 -translate-y-1/2',
   },
   {
     handle: 'e',
     cursor: 'ew-resize',
-    className: 'top-1/2 -right-1.5 h-8 w-3 -translate-y-1/2',
+    label: 'Marginea din dreapta a cadrului de decupare',
+    className: 'top-1/2 -right-4 h-12 w-8 -translate-y-1/2',
   },
 ];
 
@@ -99,10 +123,19 @@ export function TraceCropWorkspace({
 }: TraceCropWorkspaceProps) {
   const [crop, setCrop] = useState<TraceCropRect>(initialCrop ?? DEFAULT_TRACE_CROP);
   const [rotation, setRotation] = useState<TraceRotation>(initialRotation);
-  const [previewUrl, setPreviewUrl] = useState<string>(sourceDataUrl);
+  const [previewState, setPreviewState] = useState<{
+    rotation: TraceRotation;
+    url: string | null;
+  }>(() => ({
+    rotation: initialRotation,
+    url: initialRotation === 0 ? sourceDataUrl : null,
+  }));
   const [isApplying, setIsApplying] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const mountedRef = useRef(true);
+  const cancelledRef = useRef(false);
   const dragRef = useRef<{
     handle: CropHandle;
     startClientX: number;
@@ -111,19 +144,35 @@ export function TraceCropWorkspace({
   } | null>(null);
 
   useEffect(() => {
+    mountedRef.current = true;
+    cancelledRef.current = false;
+    return () => {
+      mountedRef.current = false;
+      cancelledRef.current = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (rotation === 0) return;
     let active = true;
-    void renderRotatedPreviewDataUrl(sourceDataUrl, rotation).then((url) => {
-      if (active) setPreviewUrl(url);
-    });
+    void renderRotatedPreviewDataUrl(sourceDataUrl, rotation)
+      .then((url) => {
+        if (active) {
+          setPreviewState({ rotation, url });
+          setErrorMessage(null);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setErrorMessage('Nu am putut roti imaginea pentru previzualizare.');
+        }
+      });
     return () => {
       active = false;
     };
   }, [sourceDataUrl, rotation]);
 
-  const handlePointerDown = (
-    handle: CropHandle,
-    e: ReactPointerEvent<HTMLDivElement | HTMLButtonElement>
-  ) => {
+  const handlePointerDown = (handle: CropHandle, e: ReactPointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -135,7 +184,7 @@ export function TraceCropWorkspace({
     };
   };
 
-  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement | HTMLButtonElement>) => {
+  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     const stage = stageRef.current;
     if (!drag || !stage) return;
@@ -156,32 +205,77 @@ export function TraceCropWorkspace({
     dragRef.current = null;
   };
 
+  const handleKeyAdjust = (handle: CropHandle, e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget) return;
+    const step = e.shiftKey ? 0.05 : 0.02;
+    let dx = 0;
+    let dy = 0;
+    if (e.key === 'ArrowLeft') dx = -step;
+    else if (e.key === 'ArrowRight') dx = step;
+    else if (e.key === 'ArrowUp') dy = -step;
+    else if (e.key === 'ArrowDown') dy = step;
+    else return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    setCrop((prev) =>
+      handle === 'move' ? moveTraceCrop(prev, dx, dy) : resizeTraceCrop(prev, handle, dx, dy)
+    );
+  };
+
   const handleRotate = (direction: 'cw' | 'ccw') => {
+    setErrorMessage(null);
     setRotation((prev) => stepTraceRotation(prev, direction));
     setCrop((prev) => rotateTraceCrop(prev, direction));
   };
 
+  const handleCancel = () => {
+    cancelledRef.current = true;
+    onCancel();
+  };
+
   const handleConfirm = async () => {
     setIsApplying(true);
+    setErrorMessage(null);
     try {
       const croppedUrl = await cropTraceImageDataUrl(sourceDataUrl, crop, rotation);
+      if (!mountedRef.current || cancelledRef.current) return;
       onConfirm({
         dataUrl: croppedUrl,
         sourceDataUrl,
         crop,
         rotation,
       });
+    } catch (error) {
+      if (!mountedRef.current || cancelledRef.current) return;
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : 'Imaginea nu a putut fi decupată. Încearcă alt fișier.'
+      );
     } finally {
-      setIsApplying(false);
+      if (mountedRef.current) {
+        setIsApplying(false);
+      }
     }
   };
 
+  const readyPreviewUrl =
+    rotation === 0 ? sourceDataUrl : previewState.rotation === rotation ? previewState.url : null;
+
   return (
     <div data-testid="evacuation-trace-crop-workspace" className="space-y-3">
+      {errorMessage && (
+        <Alert variant="destructive" data-testid="evacuation-crop-error">
+          <AlertCircle className="size-4" aria-hidden="true" />
+          <AlertDescription>{errorMessage}</AlertDescription>
+        </Alert>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
-          Trage colțurile sau marginile cadrului albastru ca să păstrezi doar schița spațiului, fără
-          tabelele și ștampilele documentului.
+          Trage colțurile sau marginile cadrului de decupare ca să păstrezi doar schița spațiului,
+          fără tabelele și ștampilele documentului.
         </p>
         <div className="flex items-center gap-1.5">
           <Button
@@ -217,123 +311,141 @@ export function TraceCropWorkspace({
         </div>
       </div>
 
-      <div className="flex justify-center overflow-hidden rounded-lg border border-border bg-secondary/70 p-3">
-        <div
-          ref={stageRef}
-          data-testid="evacuation-crop-stage"
-          className="relative inline-block max-w-full touch-none select-none"
-        >
-          <img
-            src={previewUrl}
-            alt="Previzualizare releveu pentru decupare"
-            draggable={false}
-            className="block max-h-[48vh] max-w-full rounded-sm bg-card object-contain"
-          />
-
+      <div className="flex min-h-48 items-center justify-center overflow-hidden rounded-lg border border-border bg-secondary/70 p-3">
+        {readyPreviewUrl ? (
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 bg-slate-950/50"
-            style={{ height: `${crop.y * 100}%` }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 bg-slate-950/50"
-            style={{ height: `${(1 - crop.y - crop.h) * 100}%` }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-0 bg-slate-950/50"
-            style={{
-              top: `${crop.y * 100}%`,
-              height: `${crop.h * 100}%`,
-              width: `${crop.x * 100}%`,
-            }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute right-0 bg-slate-950/50"
-            style={{
-              top: `${crop.y * 100}%`,
-              height: `${crop.h * 100}%`,
-              width: `${(1 - crop.x - crop.w) * 100}%`,
-            }}
-          />
-
-          <div
-            data-testid="evacuation-crop-box"
-            onPointerDown={(e) => handlePointerDown('move', e)}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            onPointerCancel={handlePointerUp}
-            className="absolute cursor-move border-2 border-sky-600 shadow-sm"
-            style={{
-              left: `${crop.x * 100}%`,
-              top: `${crop.y * 100}%`,
-              width: `${crop.w * 100}%`,
-              height: `${crop.h * 100}%`,
-            }}
+            ref={stageRef}
+            data-testid="evacuation-crop-stage"
+            className="relative inline-block max-w-full touch-none select-none"
           >
+            <img
+              src={readyPreviewUrl}
+              alt="Previzualizare releveu pentru decupare"
+              draggable={false}
+              className="block max-h-[48vh] max-w-full rounded-sm bg-card object-contain"
+            />
+
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3"
+              className="pointer-events-none absolute inset-x-0 top-0 bg-foreground/45"
+              style={{ height: `${crop.y * 100}%` }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 bg-foreground/45"
+              style={{ height: `${(1 - crop.y - crop.h) * 100}%` }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 bg-foreground/45"
+              style={{
+                top: `${crop.y * 100}%`,
+                height: `${crop.h * 100}%`,
+                width: `${crop.x * 100}%`,
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute right-0 bg-foreground/45"
+              style={{
+                top: `${crop.y * 100}%`,
+                height: `${crop.h * 100}%`,
+                width: `${(1 - crop.x - crop.w) * 100}%`,
+              }}
+            />
+
+            <div
+              data-testid="evacuation-crop-box"
+              role="group"
+              tabIndex={0}
+              aria-label="Zona de decupare a releveului. Folosește săgețile pentru a muta cadrul."
+              onPointerDown={(e) => handlePointerDown('move', e)}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
+              onKeyDown={(e) => handleKeyAdjust('move', e)}
+              className="absolute cursor-move border-2 border-primary shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              style={{
+                left: `${crop.x * 100}%`,
+                top: `${crop.y * 100}%`,
+                width: `${crop.w * 100}%`,
+                height: `${crop.h * 100}%`,
+              }}
             >
-              <span className="border-r border-b border-sky-500/35" />
-              <span className="border-r border-b border-sky-500/35" />
-              <span className="border-b border-sky-500/35" />
-              <span className="border-r border-b border-sky-500/35" />
-              <span className="border-r border-b border-sky-500/35" />
-              <span className="border-b border-sky-500/35" />
-              <span className="border-r border-sky-500/35" />
-              <span className="border-r border-sky-500/35" />
-              <span />
-            </div>
-
-            {EDGE_HANDLES.map(({ handle, cursor, className }) => (
               <div
-                key={handle}
-                data-crop-handle={handle}
-                onPointerDown={(e) => handlePointerDown(handle, e)}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                onPointerCancel={handlePointerUp}
-                style={{ cursor }}
-                className={`absolute flex items-center justify-center ${className}`}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3"
               >
-                <span
-                  className={
-                    handle === 'n' || handle === 's'
-                      ? 'h-1.5 w-6 rounded-full border border-sky-700 bg-white shadow-xs'
-                      : 'h-6 w-1.5 rounded-full border border-sky-700 bg-white shadow-xs'
-                  }
-                />
+                <span className="border-r border-b border-primary/35" />
+                <span className="border-r border-b border-primary/35" />
+                <span className="border-b border-primary/35" />
+                <span className="border-r border-b border-primary/35" />
+                <span className="border-r border-b border-primary/35" />
+                <span className="border-b border-primary/35" />
+                <span className="border-r border-primary/35" />
+                <span className="border-r border-primary/35" />
+                <span />
               </div>
-            ))}
 
-            {CORNER_HANDLES.map(({ handle, cursor, className }) => (
-              <div
-                key={handle}
-                data-crop-handle={handle}
-                onPointerDown={(e) => handlePointerDown(handle, e)}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                onPointerCancel={handlePointerUp}
-                style={{ cursor }}
-                className={`absolute size-4 rounded-full border-2 border-sky-700 bg-white shadow-xs ${className}`}
-              />
-            ))}
+              {EDGE_HANDLES.map(({ handle, cursor, label, className }) => (
+                <div
+                  key={handle}
+                  data-crop-handle={handle}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={label}
+                  onPointerDown={(e) => handlePointerDown(handle, e)}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={handlePointerUp}
+                  onKeyDown={(e) => handleKeyAdjust(handle, e)}
+                  style={{ cursor }}
+                  className={`absolute flex items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring ${className}`}
+                >
+                  <span
+                    className={
+                      handle === 'n' || handle === 's'
+                        ? 'h-1.5 w-6 rounded-full border border-primary bg-card shadow-xs'
+                        : 'h-6 w-1.5 rounded-full border border-primary bg-card shadow-xs'
+                    }
+                  />
+                </div>
+              ))}
+
+              {CORNER_HANDLES.map(({ handle, cursor, label, className }) => (
+                <div
+                  key={handle}
+                  data-crop-handle={handle}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={label}
+                  onPointerDown={(e) => handlePointerDown(handle, e)}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={handlePointerUp}
+                  onKeyDown={(e) => handleKeyAdjust(handle, e)}
+                  style={{ cursor }}
+                  className={`absolute flex size-9 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring ${className}`}
+                >
+                  <span className="size-4 rounded-full border-2 border-primary bg-card shadow-xs" />
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        ) : (
+          <span className="text-xs text-muted-foreground">Se pregătește imaginea…</span>
+        )}
       </div>
 
       <DialogFooter>
-        <Button type="button" variant="bordered" onClick={onCancel} disabled={isApplying}>
+        <Button type="button" variant="bordered" onClick={handleCancel} disabled={isApplying}>
           {cancelLabel}
         </Button>
         <Button
           type="button"
           data-testid="evacuation-crop-confirm"
           onClick={() => void handleConfirm()}
-          disabled={isApplying}
+          disabled={isApplying || !readyPreviewUrl}
         >
           {isApplying ? 'Se decupează…' : confirmLabel}
         </Button>
@@ -344,6 +456,7 @@ export function TraceCropWorkspace({
 
 interface TraceCropDialogProps {
   open: boolean;
+  sessionId: number;
   sourceDataUrl: string | null;
   initialCrop?: TraceCropRect;
   initialRotation?: TraceRotation;
@@ -353,6 +466,7 @@ interface TraceCropDialogProps {
 
 export function TraceCropDialog({
   open,
+  sessionId,
   sourceDataUrl,
   initialCrop,
   initialRotation,
@@ -371,7 +485,7 @@ export function TraceCropDialog({
         <DialogBody>
           {sourceDataUrl && (
             <TraceCropWorkspace
-              key={`${sourceDataUrl.slice(0, 48)}:${initialRotation ?? 0}`}
+              key={sessionId}
               sourceDataUrl={sourceDataUrl}
               initialCrop={initialCrop}
               initialRotation={initialRotation}

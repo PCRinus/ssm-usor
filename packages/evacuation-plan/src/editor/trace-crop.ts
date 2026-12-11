@@ -8,6 +8,19 @@ export const FULL_TRACE_CROP: TraceCropRect = { x: 0, y: 0, w: 1, h: 1 };
 
 export const DEFAULT_TRACE_CROP: TraceCropRect = { x: 0.05, y: 0.05, w: 0.9, h: 0.9 };
 
+export interface RotatedCropDrawPlan {
+  rotW: number;
+  rotH: number;
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+  outW: number;
+  outH: number;
+  scale: number;
+  rotation: TraceRotation;
+}
+
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
@@ -92,6 +105,28 @@ export function rotateTraceCrop(crop: TraceCropRect, direction: 'cw' | 'ccw'): T
   });
 }
 
+export function computeRotatedCropDrawPlan(
+  natW: number,
+  natH: number,
+  rotation: TraceRotation,
+  crop: TraceCropRect,
+  maxDimension: number
+): RotatedCropDrawPlan {
+  const swap = rotation === 90 || rotation === 270;
+  const rotW = swap ? natH : natW;
+  const rotH = swap ? natW : natH;
+  const safeCrop = clampTraceCrop(crop);
+  const sx = Math.round(safeCrop.x * rotW);
+  const sy = Math.round(safeCrop.y * rotH);
+  const sw = Math.max(1, Math.round(safeCrop.w * rotW));
+  const sh = Math.max(1, Math.round(safeCrop.h * rotH));
+  const scale = Math.min(1, maxDimension / Math.max(sw, sh));
+  const outW = Math.max(1, Math.round(sw * scale));
+  const outH = Math.max(1, Math.round(sh * scale));
+
+  return { rotW, rotH, sx, sy, sw, sh, outW, outH, scale, rotation };
+}
+
 function loadHtmlImage(dataUrl: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -101,7 +136,7 @@ function loadHtmlImage(dataUrl: string): Promise<HTMLImageElement> {
   });
 }
 
-function drawRotatedToCanvas(
+function drawCroppedToSingleCanvas(
   img: HTMLImageElement,
   rotation: TraceRotation,
   crop: TraceCropRect,
@@ -109,54 +144,39 @@ function drawRotatedToCanvas(
 ): string {
   const natW = img.naturalWidth || img.width;
   const natH = img.naturalHeight || img.height;
-  if (natW <= 0 || natH <= 0) return img.src;
-
-  const swap = rotation === 90 || rotation === 270;
-  const rotW = swap ? natH : natW;
-  const rotH = swap ? natW : natH;
-
-  const fullCanvas = document.createElement('canvas');
-  fullCanvas.width = rotW;
-  fullCanvas.height = rotH;
-  const fullCtx = fullCanvas.getContext('2d');
-  if (!fullCtx) return img.src;
-
-  fullCtx.fillStyle = '#ffffff';
-  fullCtx.fillRect(0, 0, rotW, rotH);
-  fullCtx.save();
-  if (rotation === 90) {
-    fullCtx.translate(rotW, 0);
-    fullCtx.rotate(Math.PI / 2);
-  } else if (rotation === 180) {
-    fullCtx.translate(rotW, rotH);
-    fullCtx.rotate(Math.PI);
-  } else if (rotation === 270) {
-    fullCtx.translate(0, rotH);
-    fullCtx.rotate((3 * Math.PI) / 2);
+  if (natW <= 0 || natH <= 0) {
+    throw new Error('Imaginea are dimensiuni invalide și nu poate fi decupată.');
   }
-  fullCtx.drawImage(img, 0, 0, natW, natH);
-  fullCtx.restore();
 
-  const safeCrop = clampTraceCrop(crop);
-  const sx = Math.round(safeCrop.x * rotW);
-  const sy = Math.round(safeCrop.y * rotH);
-  const sw = Math.max(1, Math.round(safeCrop.w * rotW));
-  const sh = Math.max(1, Math.round(safeCrop.h * rotH));
-
-  const scale = Math.min(1, maxDimension / Math.max(sw, sh));
-  const outW = Math.max(1, Math.round(sw * scale));
-  const outH = Math.max(1, Math.round(sh * scale));
-
+  // Draw straight into one bounded canvas so 48MP mobile photos never hit iOS Safari's ~16.7M px canvas cap.
+  const plan = computeRotatedCropDrawPlan(natW, natH, rotation, crop, maxDimension);
   const outCanvas = document.createElement('canvas');
-  outCanvas.width = outW;
-  outCanvas.height = outH;
-  const outCtx = outCanvas.getContext('2d');
-  if (!outCtx) return img.src;
+  outCanvas.width = plan.outW;
+  outCanvas.height = plan.outH;
+  const ctx = outCanvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Browserul nu a putut inițializa zona de decupare.');
+  }
 
-  outCtx.fillStyle = '#ffffff';
-  outCtx.fillRect(0, 0, outW, outH);
-  outCtx.drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, outW, outH);
-  return outCanvas.toDataURL('image/png');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, plan.outW, plan.outH);
+  ctx.save();
+  ctx.translate(-plan.sx * plan.scale, -plan.sy * plan.scale);
+  ctx.scale(plan.scale, plan.scale);
+  if (rotation === 90) {
+    ctx.translate(plan.rotW, 0);
+    ctx.rotate(Math.PI / 2);
+  } else if (rotation === 180) {
+    ctx.translate(plan.rotW, plan.rotH);
+    ctx.rotate(Math.PI);
+  } else if (rotation === 270) {
+    ctx.translate(0, plan.rotH);
+    ctx.rotate((3 * Math.PI) / 2);
+  }
+  ctx.drawImage(img, 0, 0, natW, natH);
+  ctx.restore();
+
+  return outCanvas.toDataURL('image/jpeg', 0.92);
 }
 
 export async function renderRotatedPreviewDataUrl(
@@ -164,12 +184,8 @@ export async function renderRotatedPreviewDataUrl(
   rotation: TraceRotation
 ): Promise<string> {
   if (rotation === 0 || typeof document === 'undefined') return sourceDataUrl;
-  try {
-    const img = await loadHtmlImage(sourceDataUrl);
-    return drawRotatedToCanvas(img, rotation, FULL_TRACE_CROP, 1600);
-  } catch {
-    return sourceDataUrl;
-  }
+  const img = await loadHtmlImage(sourceDataUrl);
+  return drawCroppedToSingleCanvas(img, rotation, FULL_TRACE_CROP, 1600);
 }
 
 export async function cropTraceImageDataUrl(
@@ -179,10 +195,6 @@ export async function cropTraceImageDataUrl(
 ): Promise<string> {
   if (typeof document === 'undefined') return sourceDataUrl;
   if (rotation === 0 && isFullTraceCrop(crop)) return sourceDataUrl;
-  try {
-    const img = await loadHtmlImage(sourceDataUrl);
-    return drawRotatedToCanvas(img, rotation, crop, 2400);
-  } catch {
-    return sourceDataUrl;
-  }
+  const img = await loadHtmlImage(sourceDataUrl);
+  return drawCroppedToSingleCanvas(img, rotation, crop, 2400);
 }

@@ -485,6 +485,10 @@ describe('EvacuationPlanEditor interactions', () => {
       fireEvent.change(fileInput, { target: { files: [file] } });
 
       expect(screen.getByTestId('evacuation-trace-crop-workspace')).toBeTruthy();
+      const nwHandle = screen.getByRole('button', {
+        name: /Colțul din stânga sus al cadrului de decupare/i,
+      });
+      fireEvent.keyDown(nwHandle, { key: 'ArrowRight' });
       fireEvent.click(screen.getByTestId('evacuation-crop-reset'));
       fireEvent.click(screen.getByTestId('evacuation-crop-confirm'));
 

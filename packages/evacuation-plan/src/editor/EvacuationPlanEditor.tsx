@@ -117,7 +117,9 @@ export function EvacuationPlanEditor({
     opacity: 0.35,
     visible: true,
   });
+  const cropSessionRef = useRef(0);
   const [traceCropModal, setTraceCropModal] = useState<{
+    sessionId: number;
     sourceDataUrl: string;
     initialCrop?: TraceCropRect;
     initialRotation?: TraceRotation;
@@ -288,10 +290,10 @@ export function EvacuationPlanEditor({
             sourceDataUrl: traceResult.sourceDataUrl,
             crop: traceResult.crop,
             rotation: traceResult.rotation,
-            opacity: 0.4,
+            opacity: traceRef.current.opacity,
             visible: true,
           }
-        : { dataUrl: null, opacity: 0.35, visible: true };
+        : { dataUrl: null, opacity: traceRef.current.opacity, visible: true };
       valueRef.current = starter;
       traceRef.current = nextTrace;
       setTrace(nextTrace);
@@ -313,7 +315,13 @@ export function EvacuationPlanEditor({
   const openTraceCropDialog = useCallback(
     (sourceDataUrl: string, initialCrop?: TraceCropRect, initialRotation?: TraceRotation) => {
       setMobileSheet(null);
-      setTraceCropModal({ sourceDataUrl, initialCrop, initialRotation });
+      cropSessionRef.current += 1;
+      setTraceCropModal({
+        sessionId: cropSessionRef.current,
+        sourceDataUrl,
+        initialCrop,
+        initialRotation,
+      });
     },
     []
   );
@@ -1099,6 +1107,7 @@ export function EvacuationPlanEditor({
 
       <TraceCropDialog
         open={traceCropModal !== null}
+        sessionId={traceCropModal?.sessionId ?? 0}
         sourceDataUrl={traceCropModal?.sourceDataUrl ?? null}
         initialCrop={traceCropModal?.initialCrop}
         initialRotation={traceCropModal?.initialRotation}
@@ -1111,7 +1120,7 @@ export function EvacuationPlanEditor({
             sourceDataUrl: result.sourceDataUrl,
             crop: result.crop,
             rotation: result.rotation,
-            opacity: traceRef.current.dataUrl ? traceRef.current.opacity : 0.4,
+            opacity: traceRef.current.opacity,
             visible: true,
           };
           traceRef.current = nextTrace;

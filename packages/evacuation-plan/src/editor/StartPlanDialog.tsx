@@ -113,6 +113,7 @@ interface PendingTraceState extends TraceCropResult {
 }
 
 interface CropDraftState {
+  sessionId: number;
   name: string;
   sourceDataUrl: string;
   crop?: TraceCropRect;
@@ -123,6 +124,7 @@ export function StartPlanDialog({ open, mode, onOpenChange, onConfirm }: StartPl
   const [selectedId, setSelectedId] = useState<StarterTemplateId>('birou_parter');
   const [pendingTrace, setPendingTrace] = useState<PendingTraceState | null>(null);
   const [cropDraft, setCropDraft] = useState<CropDraftState | null>(null);
+  const cropSessionRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const isReplace = mode === 'replace';
@@ -142,7 +144,9 @@ export function StartPlanDialog({ open, mode, onOpenChange, onConfirm }: StartPl
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result !== 'string') return;
+      cropSessionRef.current += 1;
       setCropDraft({
+        sessionId: cropSessionRef.current,
         name: file.name,
         sourceDataUrl: reader.result,
       });
@@ -218,7 +222,7 @@ export function StartPlanDialog({ open, mode, onOpenChange, onConfirm }: StartPl
 
           {cropDraft ? (
             <TraceCropWorkspace
-              key={`${cropDraft.sourceDataUrl.slice(0, 48)}:${cropDraft.rotation ?? 0}`}
+              key={cropDraft.sessionId}
               sourceDataUrl={cropDraft.sourceDataUrl}
               initialCrop={cropDraft.crop}
               initialRotation={cropDraft.rotation}
@@ -248,7 +252,7 @@ export function StartPlanDialog({ open, mode, onOpenChange, onConfirm }: StartPl
                     <img
                       src={pendingTrace.dataUrl}
                       alt={`Previzualizare ${pendingTrace.name}`}
-                      className="size-12 shrink-0 rounded-md border border-border bg-white object-contain p-0.5"
+                      className="size-12 shrink-0 rounded-md border border-border bg-card object-contain p-0.5"
                     />
                   ) : (
                     <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
@@ -295,14 +299,16 @@ export function StartPlanDialog({ open, mode, onOpenChange, onConfirm }: StartPl
                       variant="bordered"
                       size="sm"
                       data-testid="evacuation-recrop-trace-button"
-                      onClick={() =>
+                      onClick={() => {
+                        cropSessionRef.current += 1;
                         setCropDraft({
+                          sessionId: cropSessionRef.current,
                           name: pendingTrace.name,
                           sourceDataUrl: pendingTrace.sourceDataUrl,
                           crop: pendingTrace.crop,
                           rotation: pendingTrace.rotation,
-                        })
-                      }
+                        });
+                      }}
                     >
                       <Crop className="size-4" aria-hidden="true" />
                       Decupează
