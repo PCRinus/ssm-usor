@@ -34,7 +34,7 @@ export type Usage = { input: number; output: number };
 export const costOf = (model: ModelId, usage: Usage) =>
   (usage.input * modelRates[model].input + usage.output * modelRates[model].output) / 1_000_000;
 
-export type Gateway = { url: string; token: string };
+export type Gateway = { url: string; token: string; anthropicApiKey?: string };
 
 export type Message = { role: 'user' | 'assistant'; content: string };
 
@@ -154,11 +154,15 @@ export function gatewayModels(
     }
   }
 
+  const anthropicKey = gateway.anthropicApiKey?.trim();
   const anthropic = new Anthropic({
     baseURL: `${base}/anthropic`,
-    apiKey: 'unified-billing',
-    defaultHeaders: { 'cf-aig-authorization': `Bearer ${gateway.token}` },
-    fetch: withoutProviderKey(fetcher),
+    apiKey: anthropicKey || 'unified-billing',
+    defaultHeaders: {
+      'cf-aig-authorization': `Bearer ${gateway.token}`,
+      ...(anthropicKey ? { 'x-api-key': anthropicKey } : {}),
+    },
+    fetch: anthropicKey ? withoutBearerAuth(fetcher) : withoutProviderKey(fetcher),
     timeout: 600_000,
   });
 
@@ -236,12 +240,23 @@ export function gatewayModels(
   };
 }
 
+// AI Gateway's /anthropic endpoint checks `x-api-key` for BYOK passthrough and ignores
+// `Authorization: Bearer`, which @anthropic-ai/sdk v1.15+ sends by default.
+export function withoutBearerAuth(inner: typeof fetch): typeof fetch {
+  return (input, init) => {
+    const headers = new Headers(init?.headers);
+    headers.delete('authorization');
+    return inner(input, { ...init, headers });
+  };
+}
+
 // AI Gateway forwards any provider credential it finds on the request and only then falls back
 // to Unified Billing, so the SDK's placeholder key must not reach it.
 export function withoutProviderKey(inner: typeof fetch): typeof fetch {
   return (input, init) => {
     const headers = new Headers(init?.headers);
     headers.delete('x-api-key');
+    headers.delete('authorization');
     return inner(input, { ...init, headers });
   };
 }

@@ -129,6 +129,7 @@ const env = z
   .object({
     AI_GATEWAY_URL: z.url().optional(),
     AI_GATEWAY_TOKEN: z.string().min(1).optional(),
+    ANTHROPIC_API_KEY: z.string().min(1).optional(),
     LEGISLATION_RELAY_ORIGIN: z.string().optional(),
     LEGISLATION_RELAY_CLIENT_ID: z.string().optional(),
     LEGISLATION_RELAY_CLIENT_SECRET: z.string().optional(),
@@ -233,7 +234,11 @@ function gateway() {
   if (!env.AI_GATEWAY_URL || !env.AI_GATEWAY_TOKEN) {
     throw new Error('Set AI_GATEWAY_URL and AI_GATEWAY_TOKEN.');
   }
-  return gatewayModels({ url: env.AI_GATEWAY_URL, token: env.AI_GATEWAY_TOKEN });
+  return gatewayModels({
+    url: env.AI_GATEWAY_URL,
+    token: env.AI_GATEWAY_TOKEN,
+    anthropicApiKey: env.ANTHROPIC_API_KEY,
+  });
 }
 
 // photo --pick and --file with --alt ask no model, so they run without the gateway.
@@ -830,7 +835,11 @@ async function visibility(args: string[]) {
   const allQueries = readVisibilityQueries(new URL('visibility-queries.yaml', packageRoot));
   const queries = limit ? allQueries.slice(0, limit) : allQueries;
   const client = createSearchClient({
-    gateway: { url: env.AI_GATEWAY_URL, token: env.AI_GATEWAY_TOKEN },
+    gateway: {
+      url: env.AI_GATEWAY_URL,
+      token: env.AI_GATEWAY_TOKEN,
+      anthropicApiKey: env.ANTHROPIC_API_KEY,
+    },
     perplexityApiKey: env.PERPLEXITY_API_KEY,
     engines,
   });
