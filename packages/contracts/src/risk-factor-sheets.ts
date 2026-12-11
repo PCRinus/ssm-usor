@@ -428,32 +428,41 @@ export function isRiskSheetQuestionAsked(question: RiskSheetQuestion, answers: R
 }
 
 // Only crystalline silica is a carcinogen: silicates, silicon carbide, metallic silicon, silica
-// fume and amorphous silica are not. A crystalline marker wins over „amorf” in the same name, which
-// may list both forms. Silica named without its form counts, and silicon dioxide only once called
-// free or crystalline, since either may be amorphous.
+// fume and amorphous silica are not. A name may list several dusts, so each comma- or
+// semicolon-separated item is read alone. In an item a crystalline or free form wins over „amorf”,
+// since one item may name both forms; silica named without its form counts, and silicon dioxide
+// only once called free or crystalline, since either may be amorphous. A „fără” or „non” before
+// the dust negates it.
 const notCarcinogenic = [
-  /\bfum(?:ul)? de silice\w*/g,
-  /\bcarbur\w* de siliciu(?: cristalin\w*)?/g,
-  /\bsiliciu(?:l|lui)? metalic\w*(?: cristalin\w*)?/g,
-  /\bfara (?:silice\w*|siliciu\w*|sio2|cuart\w*|cvart\w*)(?: liber\w*)?(?: cristalin\w*| l c\b)?/g,
+  /\bfum\w* de silic\w*/g,
+  /\bcarbur\w* de siliciu\w*(?: cristalin\w*)?/g,
+  /\bsiliciu\w*(?: cristalin\w*)? metalic\w*(?: cristalin\w*)?/g,
 ];
-const alwaysCarcinogenic = /\b(?:azbest|cristobalit|tridimit|cuart|cvart|silicogen)/;
-const silica = /\bsilice[ai]?\b/;
+const alwaysCarcinogenic = /\b(?:azbest|azbocim|amiant|cristobalit|tridimit|cuart|cvart|silicogen)/;
+const silica = /\bsilic(?:e[ai]?|a)\b/;
 const siliconDioxide = /\b(?:sio2|siliciu(?:l|lui)?)\b/;
-const crystallineForm = /\bcristalin|\bl c\b/;
+const crystallineForm = /\b(?:cristalin|liber)|\bl ?c\b/;
+const negation = /\b(?:fara|non)\b/;
 
-function isCarcinogenicDust(name: string) {
-  // NFKC first, so the subscript of „SiO₂” reads as a 2.
-  const text = notCarcinogenic.reduce(
-    (rest, phrase) => rest.replace(phrase, ' '),
-    foldText(name.normalize('NFKC'))
-  );
+function isCarcinogenicItem(item: string) {
+  const text = notCarcinogenic
+    .reduce((rest, phrase) => rest.replace(phrase, ' '), foldText(item))
+    .replace(/\bsio 2\b/g, 'sio2');
+  const named = [alwaysCarcinogenic, silica, siliconDioxide]
+    .map((term) => text.search(term))
+    .filter((at) => at >= 0);
+  if (named.length === 0) return false;
+  const negated = text.search(negation);
+  if (negated >= 0 && negated < Math.min(...named)) return false;
   if (alwaysCarcinogenic.test(text)) return true;
-  const namesSilica = silica.test(text) || siliconDioxide.test(text);
-  if (namesSilica && crystallineForm.test(text)) return true;
+  if (crystallineForm.test(text)) return true;
   if (/\bamorf/.test(text)) return false;
-  return silica.test(text) || (siliconDioxide.test(text) && /\bliber/.test(text));
+  return silica.test(text);
 }
+
+// NFKC first, so the subscript of „SiO₂” reads as a 2.
+const isCarcinogenicDust = (name: string) =>
+  name.normalize('NFKC').split(/[,;]/).some(isCarcinogenicItem);
 
 const namesCarcinogen = ({ chemicalAgents, dusts }: RiskSheetAnswers) =>
   (chemicalAgents ?? []).some((agent) => agent.carcinogenic) ||
