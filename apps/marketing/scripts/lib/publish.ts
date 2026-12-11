@@ -100,6 +100,10 @@ export function parseNameStatus(output: string): FileChange[] {
 export const isBlogFile = (path: string) =>
   path.startsWith(blogDirectory) || path.startsWith(blogImageDirectory);
 
+export const isMarketingContentFile = (path: string) =>
+  (path.startsWith('apps/marketing/src/') || path.startsWith('apps/marketing/public/')) &&
+  !isBlogFile(path);
+
 const postPattern = /^apps\/marketing\/src\/content\/blog\/([^/]+)\.md$/;
 
 export function postSlug(path: string): string | null {
@@ -161,18 +165,15 @@ export function planPublish({
 
 export interface ReleasePlanInput {
   changes: FileChange[];
-  patterns: string[];
   ahead: boolean;
 }
 
-export function planRelease({ changes, patterns, ahead }: ReleasePlanInput): PathPlan {
+export function planRelease({ changes, ahead }: ReleasePlanInput): PathPlan {
   if (!ahead) {
     return { kind: 'nothing', reason: 'The commit is not ahead of what production runs.' };
   }
-  const isMarketing = picomatch(patterns, { dot: true });
-  const marketing = changes.filter((change) => isMarketing(change.path));
-  const blog = marketing.filter((change) => isBlogFile(change.path));
-  const siteChanged = marketing.some((change) => !isBlogFile(change.path));
+  const blog = changes.filter((change) => isBlogFile(change.path));
+  const siteChanged = changes.some((change) => isMarketingContentFile(change.path));
   if (blog.length === 0 && !siteChanged) {
     return { kind: 'nothing', reason: 'No marketing page differs from what production runs.' };
   }

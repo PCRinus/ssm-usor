@@ -642,13 +642,16 @@ Two workflows do it:
   `/blog/` to IndexNow, and posts their titles and links to Discord. A failure of either is a
   warning; the posts are live by then.
 
-When posts go out inside a **Deploy production** release instead, its **Announce the blog posts**
-job runs after the release succeeds if the release deployed the marketing site. It uses the same
-script and compares the released commit with the same previous marketing deployment (the later of
-the last successful release and the last **Blog deploy** that deployed it), so posts already live
-are not announced again and a release with no blog changes sends nothing. Otherwise it sends the
-new, changed and removed posts' addresses and `/blog/` to IndexNow and posts the same live notice
-to Discord; as in **Blog deploy**, a failure of either warns and never fails the release.
+When posts or marketing pages go out inside a **Deploy production** release instead, its
+**Announce the blog posts** job runs after the release succeeds if the release deployed the
+marketing site. It uses the same script and compares the released commit with the same previous
+marketing deployment (the later of the last successful release and the last **Blog deploy** that
+deployed it), so posts already live are not announced again. When non-blog marketing pages
+changed, it reads the live sitemap and sends all marketing addresses (plus any removed blog
+addresses) to IndexNow; when only blog posts changed, it sends the changed posts and `/blog/`.
+Discord receives the live notice only when blog posts changed; as in **Blog deploy**, a failure
+of either warns and never fails the release. To ping IndexNow with the full live sitemap by hand,
+run `node --import tsx scripts/blog-publish.ts indexnow` from `apps/marketing`.
 
 By hand, **Actions → Blog publish → Run workflow** on `main` checks the latest commit non-prod
 has run. With `dry_run` it prints the decision, the commit it compared with and the addresses,

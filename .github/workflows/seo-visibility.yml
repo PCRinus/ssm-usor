@@ -1,7 +1,5 @@
 name: SEO & AI visibility
 
-# Monthly on the 1st, and by hand: runs target Romanian queries through web-search-enabled
-# models over Cloudflare AI Gateway Unified Billing and posts the citation digest to Discord.
 on:
   schedule:
     - cron: '0 7 1 * *'

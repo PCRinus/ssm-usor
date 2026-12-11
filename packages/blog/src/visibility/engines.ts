@@ -32,11 +32,12 @@ const claudeModel = 'claude-haiku-5-5';
 const geminiModel = 'gemini-3.1-flash-lite';
 const perplexityModel = 'sonar';
 
-// List-price token rates (USD per 1M tokens) plus per-search tool fees.
-const openAiSearchFee = 0.01;
-const claudeSearchFee = 0.01;
-const googleGroundingFee = 0.014;
-const perplexityRequestFee = 0.005;
+const rates = {
+  openai: { inputPerMillion: 0.1, outputPerMillion: 0.5, perSearch: 0.01 },
+  claude: { inputPerMillion: 0.1, outputPerMillion: 0.5, perSearch: 0.01 },
+  google: { inputPerMillion: 0.25, outputPerMillion: 1.5, perSearch: 0.014 },
+  perplexity: { inputPerMillion: 1, outputPerMillion: 1, perRequest: 0.005 },
+} as const;
 
 const retries = 2;
 const patient = new Agent({ headersTimeout: 180_000, bodyTimeout: 180_000 });
@@ -202,7 +203,9 @@ export function createSearchClient({
     const inputTokens = body.usage?.input_tokens ?? 0;
     const outputTokens = body.usage?.output_tokens ?? 0;
     const costUsd =
-      (inputTokens * 0.1 + outputTokens * 0.5) / 1_000_000 + searchCalls * openAiSearchFee;
+      (inputTokens * rates.openai.inputPerMillion + outputTokens * rates.openai.outputPerMillion) /
+        1_000_000 +
+      searchCalls * rates.openai.perSearch;
 
     return {
       engine: 'openai',
@@ -257,8 +260,10 @@ export function createSearchClient({
     const searchCalls = serverUsage?.web_search_requests ?? 0;
     const citedUrls = [...urls];
     const costUsd =
-      (message.usage.input_tokens * 0.1 + message.usage.output_tokens * 0.5) / 1_000_000 +
-      searchCalls * claudeSearchFee;
+      (message.usage.input_tokens * rates.claude.inputPerMillion +
+        message.usage.output_tokens * rates.claude.outputPerMillion) /
+        1_000_000 +
+      searchCalls * rates.claude.perSearch;
 
     return {
       engine: 'claude',
@@ -309,7 +314,9 @@ export function createSearchClient({
     const inputTokens = body.usageMetadata?.promptTokenCount ?? 0;
     const outputTokens = body.usageMetadata?.candidatesTokenCount ?? 0;
     const costUsd =
-      (inputTokens * 0.25 + outputTokens * 1.5) / 1_000_000 + searchQueries * googleGroundingFee;
+      (inputTokens * rates.google.inputPerMillion + outputTokens * rates.google.outputPerMillion) /
+        1_000_000 +
+      searchQueries * rates.google.perSearch;
 
     return {
       engine: 'google',
@@ -348,7 +355,11 @@ export function createSearchClient({
     const citedUrls = [...new Set(body.citations ?? [])];
     const inputTokens = body.usage?.prompt_tokens ?? 0;
     const outputTokens = body.usage?.completion_tokens ?? 0;
-    const costUsd = (inputTokens + outputTokens) / 1_000_000 + perplexityRequestFee;
+    const costUsd =
+      (inputTokens * rates.perplexity.inputPerMillion +
+        outputTokens * rates.perplexity.outputPerMillion) /
+        1_000_000 +
+      rates.perplexity.perRequest;
 
     return {
       engine: 'perplexity',

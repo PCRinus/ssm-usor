@@ -844,12 +844,16 @@ async function visibility(args: string[]) {
   const rendered = visibilityText(message);
   log(`\n${rendered}`);
 
-  if (values['dry-run']) return;
-  const discord = discordWebhook(env.DISCORD_BLOG_WEBHOOK, { what: 'The visibility digest' });
-  if (!discord.enabled) {
-    log('DISCORD_BLOG_WEBHOOK is not set; no Discord message.');
-  } else {
-    await discord.send(message);
+  if (!values['dry-run']) {
+    const discord = discordWebhook(env.DISCORD_BLOG_WEBHOOK, { what: 'The visibility digest' });
+    if (!discord.enabled) {
+      log('DISCORD_BLOG_WEBHOOK is not set; no Discord message.');
+    } else {
+      await discord.send(message);
+    }
+  }
+  if (report.succeededCalls === 0) {
+    throw new Error(`All ${report.totalCalls} visibility calls failed.`);
   }
 }
 

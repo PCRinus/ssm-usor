@@ -196,7 +196,6 @@ async function releaseCommand(args: string[]) {
   const ahead = baseline.sha !== sha && isAncestor(baseline.sha, sha);
   const plan = planRelease({
     changes: ahead ? diff(baseline.sha, sha) : [],
-    patterns: marketingPatterns(git('show', `${sha}:.github/filters.yml`)),
     ahead,
   });
   let siteUrls: string[] = [];

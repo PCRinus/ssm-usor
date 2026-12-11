@@ -190,7 +190,7 @@ describe('planPublish', () => {
 });
 
 describe('planRelease', () => {
-  it('plans blog changes alongside other marketing changes and marks siteChanged', () => {
+  it('plans blog changes alongside other marketing page changes and marks siteChanged', () => {
     expect(
       planRelease({
         changes: [
@@ -200,7 +200,6 @@ describe('planRelease', () => {
           modified('pnpm-lock.yaml'),
           modified('apps/api/src/index.ts'),
         ],
-        patterns,
         ahead: true,
       })
     ).toEqual({
@@ -217,7 +216,6 @@ describe('planRelease', () => {
           added('apps/marketing/src/pages/plan-de-evacuare/index.astro'),
           modified('apps/api/src/index.ts'),
         ],
-        patterns,
         ahead: true,
       })
     ).toEqual({
@@ -227,11 +225,16 @@ describe('planRelease', () => {
     });
   });
 
-  it('keeps siteChanged unset when only blog files changed', () => {
+  it('keeps siteChanged unset when only blog or shared workspace files changed', () => {
     expect(
       planRelease({
-        changes: [added(post('abilitarea')), modified('apps/api/src/index.ts')],
-        patterns,
+        changes: [
+          added(post('abilitarea')),
+          modified('pnpm-lock.yaml'),
+          modified('.github/workflows/pull-request.yml'),
+          modified('packages/ui/src/button.tsx'),
+          modified('apps/api/src/index.ts'),
+        ],
         ahead: true,
       })
     ).toEqual({
@@ -240,11 +243,15 @@ describe('planRelease', () => {
     });
   });
 
-  it('does nothing when no marketing file changed in the release', () => {
+  it('does nothing when only non-marketing or shared workspace files changed', () => {
     expect(
       planRelease({
-        changes: [modified('apps/api/src/index.ts'), modified('README.md')],
-        patterns,
+        changes: [
+          modified('pnpm-lock.yaml'),
+          modified('.github/workflows/pull-request.yml'),
+          modified('apps/api/src/index.ts'),
+          modified('README.md'),
+        ],
         ahead: true,
       })
     ).toEqual({ kind: 'nothing', reason: 'No marketing page differs from what production runs.' });
@@ -254,7 +261,6 @@ describe('planRelease', () => {
     expect(
       planRelease({
         changes: [added(post('abilitarea'))],
-        patterns,
         ahead: false,
       })
     ).toEqual({ kind: 'nothing', reason: 'The commit is not ahead of what production runs.' });
@@ -433,7 +439,7 @@ describe('decide', () => {
 
   it('describes release decisions distinctly from blog-only deploys', () => {
     const deployed = decide(
-      planRelease({ changes: [added(post('abilitarea'))], patterns, ahead: true }),
+      planRelease({ changes: [added(post('abilitarea'))], ahead: true }),
       newSha,
       blogPublish,
       source(files)
@@ -442,7 +448,7 @@ describe('decide', () => {
       `Release 2026.12.09 deployed commit ${newSha.slice(0, 7)} to production.`
     );
     const nothing = decide(
-      planRelease({ changes: [modified('apps/api/src/index.ts')], patterns, ahead: true }),
+      planRelease({ changes: [modified('apps/api/src/index.ts')], ahead: true }),
       newSha,
       blogPublish,
       source(files)
@@ -459,7 +465,6 @@ describe('decide', () => {
           added('apps/marketing/src/pages/plan-de-evacuare/index.astro'),
           deleted(post('vechi')),
         ],
-        patterns,
         ahead: true,
       }),
       newSha,
@@ -488,7 +493,6 @@ describe('announce', () => {
   const deployDecision = decide(
     planRelease({
       changes: [added(post('abilitarea')), modified(post('instruirea'))],
-      patterns,
       ahead: true,
     }),
     newSha,
@@ -602,7 +606,6 @@ describe('announce', () => {
     const siteOnly = decide(
       planRelease({
         changes: [added('apps/marketing/src/pages/plan-de-evacuare/index.astro')],
-        patterns,
         ahead: true,
       }),
       newSha,
@@ -634,7 +637,7 @@ describe('announce', () => {
 
   it('sends nothing for a release with no marketing changes', async () => {
     const nothing = decide(
-      planRelease({ changes: [modified('apps/api/src/index.ts')], patterns, ahead: true }),
+      planRelease({ changes: [modified('apps/api/src/index.ts')], ahead: true }),
       newSha,
       release,
       source(files)
@@ -663,7 +666,7 @@ describe('announce', () => {
 
   it('sends removed post URLs to IndexNow without posting a live notice to Discord', async () => {
     const removed = decide(
-      planRelease({ changes: [deleted(post('vechi'))], patterns, ahead: true }),
+      planRelease({ changes: [deleted(post('vechi'))], ahead: true }),
       newSha,
       release,
       source(files, { [post('vechi')]: postText('Vechi') })
