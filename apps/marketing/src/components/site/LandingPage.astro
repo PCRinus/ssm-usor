@@ -4,7 +4,7 @@ import { evacuationPlanPath } from '../evacuation-plan/copy';
 import PosterPreviews from '../evacuation-plan/PosterPreviews.astro';
 import AccessSection from './AccessSection.astro';
 import BrowserFrame from './BrowserFrame.astro';
-import { beyond, cta, evacuationHome, faq, hero, links, page, portal } from './copy';
+import { beyond, cta, evacuationHome, faq, freeTools, hero, links, page, portal } from './copy';
 import FaqAnswer from './FaqAnswer.astro';
 import ImportSection from './ImportSection.astro';
 import IPhone from './IPhone.astro';
@@ -12,6 +12,7 @@ import { screens } from './screens';
 import SiteMark from './SiteMark.astro';
 import StepsCarousel from './StepsCarousel.astro';
 import { homeStructuredData, jsonForScript } from './structuredData';
+import ToolPreviews from './ToolPreviews.astro';
 import TrustFacts from './TrustFacts.astro';
 
 const address = 'app.ssmusor.ro';
@@ -170,6 +171,35 @@ const structuredData = jsonForScript(homeStructuredData(Astro.site ?? Astro.url)
       <figure class="evac-preview">
         <PosterPreviews variant="hero" ariaLabel={evacuationHome.previewAlt} />
       </figure>
+    </div>
+
+    <div class="wrap evac-more">
+      <p class="evac-more-head">{evacuationHome.companionsHeading}</p>
+      <div class="evac-companions">
+        {freeTools.companions.map((tool) => (
+          <article class="evac-comp">
+            <a class="evac-comp-preview" href={tool.href} tabindex="-1" aria-hidden="true">
+              <ToolPreviews variant={tool.id} />
+            </a>
+            <div class="evac-comp-body">
+              <span class="pill">{tool.badge}</span>
+              <h3>{tool.title}</h3>
+              <p class="evac-comp-copy">{tool.homeCopy}</p>
+              <div class="evac-comp-actions">
+                <a
+                  class="button primary"
+                  href={tool.href}
+                  data-track="cta_clicked"
+                  data-track-prop-target={tool.id}
+                  data-track-prop-placement="home_tools"
+                >
+                  {tool.cta}
+                </a>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
     </div>
   </section>
 
@@ -484,6 +514,64 @@ const structuredData = jsonForScript(homeStructuredData(Astro.site ?? Astro.url)
     background: var(--cream);
   }
 
+  .evac-more {
+    margin-top: 64px;
+    padding-top: 44px;
+    border-top: 1px solid var(--line);
+  }
+  .evac-more-head {
+    color: var(--ink-2);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+  .evac-companions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 44px;
+    margin-top: 24px;
+  }
+  .evac-comp {
+    display: flex;
+    flex-direction: column;
+  }
+  .evac-comp-preview {
+    display: block;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--cream);
+    transition: border-color 0.16s ease;
+  }
+  .evac-comp-preview:hover {
+    border-color: #9fb5a8;
+  }
+  .evac-comp-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: 20px;
+  }
+  .evac-comp-body .pill {
+    margin-bottom: 12px;
+  }
+  .evac-comp-body h3 {
+    font-size: 22px;
+    line-height: 1.25;
+  }
+  .evac-comp-copy {
+    max-width: 48ch;
+    margin-top: 8px;
+    color: var(--ink-2);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .evac-comp-actions {
+    margin-top: auto;
+    padding-top: 20px;
+  }
+
   .faq {
     max-width: 860px;
     margin-top: 36px;
@@ -623,6 +711,24 @@ const structuredData = jsonForScript(homeStructuredData(Astro.site ?? Astro.url)
     .evac-preview {
       padding: 14px;
       border-radius: 18px;
+    }
+    .evac-more {
+      margin-top: 44px;
+      padding-top: 32px;
+    }
+    .evac-companions {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 36px;
+    }
+    .evac-comp-preview {
+      padding: 14px;
+      border-radius: 14px;
+    }
+    .evac-comp-actions {
+      width: 100%;
+    }
+    .evac-comp-actions .button {
+      width: 100%;
     }
   }
 </style>

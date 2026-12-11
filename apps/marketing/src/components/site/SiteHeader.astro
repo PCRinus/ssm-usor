@@ -5,9 +5,10 @@ import logo from '../../assets/brand/logo.png';
 import { blogCopy } from '../../lib/blog/copy';
 import { hasPosts } from '../../lib/blog/posts';
 import { blogPath } from '../../lib/blog/routes';
-import { cta, header, links, nav } from './copy';
+import { cta, freeTools, header, links, nav } from './copy';
 import { featureGroups } from './features';
 import SiteMark from './SiteMark.astro';
+import ToolPreviews from './ToolPreviews.astro';
 
 interface Props {
   home?: string;
@@ -17,6 +18,8 @@ interface Props {
 const { home = '/', current } = Astro.props;
 const blog = await hasPosts();
 const onFeature = current?.startsWith('/functionalitati/') ?? false;
+const onTools =
+  current === freeTools.flagship.href || freeTools.companions.some((item) => item.href === current);
 const topLinks = [...nav, ...(blog ? [{ href: blogPath, label: blogCopy.name }] : [])];
 const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
 ---
@@ -33,7 +36,7 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
         class:list={['navbtn', { current: onFeature }]}
         aria-expanded="false"
         aria-controls="site-mega"
-        data-mega-trigger
+        data-nav-trigger="features"
       >
         {header.featuresLabel}
         <svg
@@ -49,7 +52,7 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
-      <div class="mega" id="site-mega" hidden data-mega-panel>
+      <div class="mega" id="site-mega" hidden data-nav-panel="features">
         <div class="mega-cols">
           {featureGroups.map((group) => (
             <div class="mega-col">
@@ -75,6 +78,103 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
           <a class="textlink" href="/preturi/">
             {header.megaStripLink}
           </a>
+        </div>
+      </div>
+
+      <div class="navpop">
+        <button
+          type="button"
+          class:list={['navbtn', { current: onTools }]}
+          aria-expanded="false"
+          aria-controls="site-tools"
+          data-nav-trigger="tools"
+        >
+          {header.toolsLabel}
+          <svg
+            class="chev"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+
+        <div class="tools-pop" id="site-tools" hidden data-nav-panel="tools">
+          <div class="tools-flagship">
+            <a class="tools-thumb" href={freeTools.flagship.href} tabindex="-1" aria-hidden="true">
+              <ToolPreviews variant="evacuation_thumb" />
+            </a>
+            <div class="tools-flagship-body">
+              <a
+                class="tools-flagship-title"
+                href={freeTools.flagship.href}
+                aria-current={freeTools.flagship.href === current ? 'page' : undefined}
+              >
+                {freeTools.flagship.title}
+              </a>
+              <p>{freeTools.flagship.navCopy}</p>
+              <div class="tools-flagship-actions">
+                <a
+                  class="tools-editor-link"
+                  href={freeTools.flagship.editorHref}
+                  target="_blank"
+                  rel="noopener"
+                  data-track="cta_clicked"
+                  data-track-prop-target="evacuation_editor"
+                  data-track-prop-placement="header_tools"
+                >
+                  {freeTools.flagship.editorCta}
+                  <svg
+                    class="ext"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M7 17 17 7" />
+                    <path d="M9 7h8v8" />
+                  </svg>
+                </a>
+                <a
+                  class="tools-details-link"
+                  href={freeTools.flagship.href}
+                  data-track="cta_clicked"
+                  data-track-prop-target="evacuation_details"
+                  data-track-prop-placement="header_tools"
+                >
+                  {freeTools.flagship.detailsCta}
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="tools-list">
+            {freeTools.companions.map((item) => (
+              <a
+                class="mega-item"
+                href={item.href}
+                aria-current={item.href === current ? 'page' : undefined}
+              >
+                <SiteMark class="mk" mark={item.mark} />
+                <div>
+                  <b>{item.title}</b>
+                  <span>{item.navCopy}</span>
+                </div>
+              </a>
+            ))}
+          </div>
+
+          <div class="mega-strip tools-strip">
+            <span>{header.toolsStripText}</span>
+          </div>
         </div>
       </div>
       {topLinks.map((item) => (
@@ -160,13 +260,13 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
 
     <nav class="drawer-nav" aria-label="Pagini">
       <ul class="drawer-list">
-        <li>
+        <li data-drawer-fold-item>
           <button
             type="button"
             class:list={['drawer-row', { current: onFeature }]}
             aria-expanded="false"
             aria-controls="site-drawer-features"
-            data-drawer-feat
+            data-drawer-fold-trigger
           >
             {header.featuresLabel}
             <svg
@@ -200,6 +300,102 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
                     ))}
                   </div>
                 ))}
+              </div>
+            </div>
+          </div>
+        </li>
+        <li data-drawer-fold-item>
+          <button
+            type="button"
+            class:list={['drawer-row', { current: onTools }]}
+            aria-expanded="false"
+            aria-controls="site-drawer-tools"
+            data-drawer-fold-trigger
+          >
+            {header.toolsLabel}
+            <svg
+              class="drawer-chev"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <div class="drawer-fold" id="site-drawer-tools">
+            <div class="drawer-fold-in" inert data-drawer-fold-in>
+              <div class="drawer-card drawer-tools-card">
+                <div class="drawer-tools-flagship">
+                  <a
+                    class="drawer-tools-thumb"
+                    href={freeTools.flagship.href}
+                    tabindex="-1"
+                    aria-hidden="true"
+                  >
+                    <ToolPreviews variant="evacuation_thumb" />
+                  </a>
+                  <div class="drawer-tools-meta">
+                    <a
+                      class="drawer-tools-title"
+                      href={freeTools.flagship.href}
+                      aria-current={freeTools.flagship.href === current ? 'page' : undefined}
+                    >
+                      {freeTools.flagship.title}
+                    </a>
+                    <p>{freeTools.flagship.navCopy}</p>
+                    <div class="drawer-tools-links">
+                      <a
+                        class="tools-editor-link"
+                        href={freeTools.flagship.editorHref}
+                        target="_blank"
+                        rel="noopener"
+                        data-track="cta_clicked"
+                        data-track-prop-target="evacuation_editor"
+                        data-track-prop-placement="header_drawer_tools"
+                      >
+                        {freeTools.flagship.editorCta}
+                        <svg
+                          class="ext"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M7 17 17 7" />
+                          <path d="M9 7h8v8" />
+                        </svg>
+                      </a>
+                      <a
+                        class="tools-details-link"
+                        href={freeTools.flagship.href}
+                        data-track="cta_clicked"
+                        data-track-prop-target="evacuation_details"
+                        data-track-prop-placement="header_drawer_tools"
+                      >
+                        {freeTools.flagship.detailsCta}
+                      </a>
+                    </div>
+                  </div>
+                </div>
+                <div class="drawer-group">
+                  {freeTools.companions.map((item) => (
+                    <a
+                      class="drawer-feat-link"
+                      href={item.href}
+                      aria-current={item.href === current ? 'page' : undefined}
+                    >
+                      <SiteMark class="mk" mark={item.mark} />
+                      <span>{item.title}</span>
+                    </a>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
@@ -248,13 +444,17 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   for (const root of document.querySelectorAll<HTMLElement>('[data-site-header]')) {
-    const megaTrigger = root.querySelector<HTMLButtonElement>('[data-mega-trigger]');
-    const megaPanel = root.querySelector<HTMLElement>('[data-mega-panel]');
+    const navMenus = [...root.querySelectorAll<HTMLButtonElement>('[data-nav-trigger]')].map(
+      (trigger) => {
+        const key = trigger.dataset.navTrigger!;
+        const panel = root.querySelector<HTMLElement>(`[data-nav-panel="${key}"]`);
+        return { key, trigger, panel };
+      }
+    );
     const drawerTrigger = root.querySelector<HTMLButtonElement>('[data-drawer-trigger]');
     const drawerPanel = root.querySelector<HTMLDialogElement>('[data-drawer-panel]');
     const drawerClose = root.querySelector<HTMLButtonElement>('[data-drawer-close]');
-    const drawerFeat = root.querySelector<HTMLButtonElement>('[data-drawer-feat]');
-    const drawerFoldIn = root.querySelector<HTMLElement>('[data-drawer-fold-in]');
+    const drawerFoldItems = [...root.querySelectorAll<HTMLElement>('[data-drawer-fold-item]')];
 
     let closeTimer: number | undefined;
     let onCloseEnd: ((event: TransitionEvent) => void) | undefined;
@@ -270,13 +470,19 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
       }
     };
 
-    const setMega = (open: boolean, { focus = false } = {}) => {
-      if (!megaTrigger || !megaPanel) return;
-      megaTrigger.setAttribute('aria-expanded', String(open));
-      megaTrigger.classList.toggle('open', open);
-      megaPanel.hidden = !open;
-      if (!open && focus) megaTrigger.focus({ preventScroll: true });
+    const setMenu = (activeKey: string | null, { focusKey }: { focusKey?: string } = {}) => {
+      for (const menu of navMenus) {
+        if (!menu.panel) continue;
+        const open = menu.key === activeKey;
+        menu.trigger.setAttribute('aria-expanded', String(open));
+        menu.trigger.classList.toggle('open', open);
+        menu.panel.hidden = !open;
+        if (!open && focusKey === menu.key) menu.trigger.focus({ preventScroll: true });
+      }
     };
+
+    const getOpenMenuKey = () =>
+      navMenus.find((menu) => menu.panel && !menu.panel.hidden)?.key ?? null;
 
     const setDrawer = (open: boolean, { focus = false, instant = false } = {}) => {
       if (!drawerTrigger || !drawerPanel) return;
@@ -311,10 +517,16 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
     };
 
     // Click-only disclosure: hover triggers flicker when moving across the header.
-    megaTrigger?.addEventListener('click', () => {
-      const open = megaTrigger.getAttribute('aria-expanded') === 'true';
-      setMega(!open);
-    });
+    for (const menu of navMenus) {
+      menu.trigger.addEventListener('click', () => {
+        const isOpen = menu.trigger.getAttribute('aria-expanded') === 'true';
+        setMenu(isOpen ? null : menu.key);
+      });
+
+      menu.panel?.addEventListener('click', (event) => {
+        if ((event.target as HTMLElement).closest('a')) setMenu(null);
+      });
+    }
 
     drawerTrigger?.addEventListener('click', () => {
       setDrawer(true);
@@ -329,17 +541,22 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
       setDrawer(false, { focus: true });
     });
 
-    drawerFeat?.addEventListener('click', () => {
-      if (!drawerPanel || !drawerFoldIn) return;
-      const open = drawerFeat.getAttribute('aria-expanded') === 'true';
-      drawerFeat.setAttribute('aria-expanded', String(!open));
-      drawerPanel.classList.toggle('is-feat', !open);
-      drawerFoldIn.inert = open;
-    });
-
-    megaPanel?.addEventListener('click', (event) => {
-      if ((event.target as HTMLElement).closest('a')) setMega(false);
-    });
+    for (const foldItem of drawerFoldItems) {
+      const trigger = foldItem.querySelector<HTMLButtonElement>('[data-drawer-fold-trigger]');
+      const foldIn = foldItem.querySelector<HTMLElement>('[data-drawer-fold-in]');
+      trigger?.addEventListener('click', () => {
+        if (!foldIn) return;
+        const willOpen = trigger.getAttribute('aria-expanded') !== 'true';
+        for (const item of drawerFoldItems) {
+          const itemTrigger = item.querySelector<HTMLButtonElement>('[data-drawer-fold-trigger]');
+          const itemFoldIn = item.querySelector<HTMLElement>('[data-drawer-fold-in]');
+          const open = willOpen && item === foldItem;
+          itemTrigger?.setAttribute('aria-expanded', String(open));
+          item.classList.toggle('is-fold-open', open);
+          if (itemFoldIn) itemFoldIn.inert = !open;
+        }
+      });
+    }
 
     drawerPanel?.addEventListener('click', (event) => {
       if ((event.target as HTMLElement).closest('a')) setDrawer(false, { instant: true });
@@ -347,19 +564,20 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
 
     document.addEventListener('click', (event) => {
       const target = event.target as Node;
-      if (megaPanel && !megaPanel.hidden && !root.contains(target)) {
-        setMega(false);
+      if (getOpenMenuKey() && !root.contains(target)) {
+        setMenu(null);
       }
     });
 
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
-      if (megaPanel && !megaPanel.hidden) setMega(false, { focus: true });
+      const openKey = getOpenMenuKey();
+      if (openKey) setMenu(null, { focusKey: openKey });
     });
 
     window.matchMedia('(min-width: 901px)').addEventListener('change', (event) => {
       if (event.matches) setDrawer(false, { instant: true });
-      else setMega(false);
+      else setMenu(null);
     });
   }
 </script>
@@ -515,6 +733,101 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
     background: var(--cream);
     color: var(--ink-2);
     font-size: 15px;
+  }
+  .navpop {
+    position: relative;
+  }
+  .tools-pop {
+    position: absolute;
+    top: calc(100% + 28px);
+    left: 0;
+    z-index: 30;
+    width: 440px;
+    max-width: calc(100vw - 32px);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: #fff;
+    box-shadow:
+      0 32px 64px -28px rgba(24, 52, 46, 0.42),
+      0 2px 6px rgba(24, 52, 46, 0.06);
+    overflow: hidden;
+  }
+  .tools-flagship {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--line);
+    background: var(--cream);
+  }
+  .tools-thumb {
+    display: block;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+  }
+  .tools-flagship-title {
+    display: block;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-decoration: none;
+  }
+  .tools-flagship-title:hover {
+    text-decoration: underline;
+    text-decoration-color: #b9c6bf;
+    text-underline-offset: 4px;
+  }
+  .tools-flagship-body p {
+    margin-top: 4px;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .tools-flagship-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-top: 10px;
+  }
+  .tools-editor-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: #b9c6bf;
+    text-underline-offset: 4px;
+  }
+  .tools-editor-link .ext {
+    width: 14px;
+    height: 14px;
+    flex: none;
+  }
+  .tools-details-link {
+    color: var(--ink-2);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .tools-details-link:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .tools-list {
+    padding: 10px;
+  }
+  .tools-strip {
+    padding: 14px 20px;
+    font-size: 14px;
+    line-height: 1.45;
   }
   .textlink {
     font-weight: 600;
@@ -697,11 +1010,11 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
       opacity 140ms linear,
       visibility 0s linear 240ms;
   }
-  .drawer.is-feat .drawer-fold {
+  [data-drawer-fold-item].is-fold-open .drawer-fold {
     grid-template-rows: 1fr;
     transition: grid-template-rows 320ms var(--drawer-out);
   }
-  .drawer.is-feat .drawer-fold-in {
+  [data-drawer-fold-item].is-fold-open .drawer-fold-in {
     opacity: 1;
     visibility: visible;
     transition:
@@ -719,9 +1032,58 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
     transform: translateY(-6px);
     transition: transform 240ms var(--drawer-in);
   }
-  .drawer.is-feat .drawer-card {
+  [data-drawer-fold-item].is-fold-open .drawer-card {
     transform: none;
     transition: transform 320ms var(--drawer-out);
+  }
+  .drawer-tools-card {
+    padding: 0;
+    overflow: hidden;
+  }
+  .drawer-tools-flagship {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--drawer-line);
+    background: var(--cream);
+  }
+  .drawer-tools-thumb {
+    display: block;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+  }
+  .drawer-tools-title {
+    display: block;
+    color: var(--ink);
+    font-size: 15.5px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-decoration: none;
+  }
+  .drawer-tools-meta p {
+    margin-top: 3px;
+    color: var(--ink-2);
+    font-size: 13.5px;
+    line-height: 1.35;
+  }
+  .drawer-tools-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 12px;
+    margin-top: 6px;
+  }
+  .drawer-tools-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+  }
+  .drawer-tools-card .drawer-group {
+    padding: 4px 16px 8px;
   }
   .drawer-group + .drawer-group {
     border-top: 1px solid var(--drawer-line);
@@ -815,7 +1177,7 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
     }
   }
 
-  @media (max-width: 1140px) {
+  @media (max-width: 1200px) {
     .auth .soon {
       display: none;
     }
@@ -830,7 +1192,8 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
     }
     .mainnav,
     .auth,
-    .mega {
+    .mega,
+    .tools-pop {
       display: none;
     }
     .mactions {

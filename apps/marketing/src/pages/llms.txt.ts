@@ -34,9 +34,7 @@ function llmsTxt(site: URL, posts: Post[]): string {
   const pageLinks = [
     `- [${page.siteName}](${url('/')}): ${hero.title}`,
     ...featureLines,
-    ...nav
-      .filter((item) => item.href !== evacuationPlanPath)
-      .map((item) => `- [${item.label}](${url(navHref(item.href))})`),
+    ...nav.map((item) => `- [${item.label}](${url(navHref(item.href))})`),
     `- [${calculator.heading}](${url(pricingLinks.calculator)})`,
     `- [${evacuationPlanPage.llmsLabel}](${url(evacuationPlanPath)}): ${evacuationPlanPage.seoDescription}`,
     `- [${riskCalculatorPage.llmsLabel}](${url(riskCalculatorPath)}): ${riskCalculatorPage.seoDescription}`,

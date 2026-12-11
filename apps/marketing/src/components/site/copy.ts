@@ -68,6 +68,8 @@ export const page = {
 
 export const header = {
   featuresLabel: 'Funcționalități',
+  toolsLabel: 'Instrumente gratuite',
+  toolsStripText: 'Toate funcționează gratuit în browser, fără cont.',
   menuLabel: 'Meniu',
   closeLabel: 'Închide',
   megaStripText: 'Oferte, contracte cu clienții și un singur abonament pentru tot portofoliul.',
@@ -75,10 +77,53 @@ export const header = {
   drawerSoonNote: 'Crearea contului se deschide în curând.',
 };
 
-export const nav = [
-  { href: evacuationPlanPath, label: 'Plan de evacuare' },
-  { href: '/preturi/', label: 'Prețuri' },
-];
+export const nav = [{ href: '/preturi/', label: 'Prețuri' }];
+
+export interface FreeToolCompanion {
+  id: 'risk_calculator' | 'safety_signs';
+  href: string;
+  mark: SiteMarkName;
+  badge: string;
+  title: string;
+  navCopy: string;
+  homeCopy: string;
+  cta: string;
+}
+
+export const freeTools = {
+  flagship: {
+    href: evacuationPlanPath,
+    editorHref: links.evacuationPlanEditor,
+    title: 'Plan de evacuare',
+    navCopy: 'Afișul gata de pus pe perete, din browser.',
+    editorCta: 'Deschide editorul',
+    detailsCta: 'Vezi detalii',
+  },
+  companions: [
+    {
+      id: 'risk_calculator',
+      href: riskCalculatorPath,
+      mark: 'riskCalc',
+      badge: 'Instrument gratuit',
+      title: 'Calculator nivel de risc global',
+      navCopy: 'Nivelul de risc global și graficele pentru raport.',
+      homeCopy:
+        'Calculezi nivelul de risc global pentru un post și scoți graficele gata de pus în raport.',
+      cta: 'Deschide calculatorul',
+    },
+    {
+      id: 'safety_signs',
+      href: safetySignsPath,
+      mark: 'safetySigns',
+      badge: 'Instrument gratuit',
+      title: 'Indicatoare de securitate',
+      navCopy: 'Indicatoare cu textul tău, în română sau bilingv.',
+      homeCopy:
+        'Pregătești indicatoare de securitate cu textul tău, în română sau bilingv, gata de tipărit.',
+      cta: 'Deschide generatorul',
+    },
+  ] satisfies FreeToolCompanion[],
+};
 
 export function navHref(href: string, home = '/'): string {
   return href.startsWith('#') ? `${home}${href}` : href;
@@ -398,6 +443,7 @@ export const evacuationHome = {
   ],
   primaryCta: 'Deschide editorul gratuit',
   secondaryCta: 'Vezi detalii',
+  companionsHeading: 'Alte instrumente din browser',
   previewAlt:
     'Exemplu de plan de evacuare gata de tipărit, cu schița nivelului, traseele verzi, semnele de siguranță și regulile de urgență',
 };
