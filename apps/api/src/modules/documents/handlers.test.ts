@@ -3398,110 +3398,6 @@ describe('POST /documents/{documentId}/print', () => {
   });
 });
 
-describe('POST /clients/{clientId}/documents/{typeKey}/upload', () => {
-  const docx = new Uint8Array([
-    0x50,
-    0x4b,
-    0x03,
-    0x04,
-    ...new TextEncoder().encode('…word/document.xml…'),
-  ]);
-  const upload = (typeKey: string, body: Uint8Array = docx) =>
-    apiRequest(
-      `/clients/${clientId}/documents/${typeKey}/upload`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        },
-        body: new Uint8Array(body),
-      },
-      env
-    );
-  // The list of a client's documents is an array; one document, read again, is an object.
-  const documents =
-    (rows: unknown[]): Handler =>
-    (init, url) =>
-      init?.method === 'POST'
-        ? Response.json({ id: documentId })
-        : url?.searchParams.has('id')
-          ? Response.json(rows[0] ?? documentRow)
-          : Response.json(rows);
-
-  it('refuses a Word file for document 13, before reading anything', async () => {
-    mockUpstream({ documents: documents([{ ...documentRow, type_key: 'ssm_duties' }]) });
-    const response = await upload('ssm_duties');
-    expect(response.status).toBe(409);
-    expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe(
-      'document_not_editable'
-    );
-    expect(calls('/rest/v1/client_documents')).toHaveLength(0);
-    expect(calls('/storage/v1/object/documents/', 'POST')).toHaveLength(0);
-  });
-
-  it("replaces the draft's file of a document that has one", async () => {
-    mockUpstream({ documents: documents([documentRow]) });
-    expect((await upload('decision_first_aid')).status).toBe(200);
-    expect(calls('/rest/v1/document_revisions', 'POST')).toHaveLength(0);
-    expect(sentBody('/rest/v1/document_revisions', 0, 'PATCH').edited_by).toBe(user.id);
-    const [file] = calls('/storage/v1/object/documents/', 'POST');
-    expect(file!.headers.get('x-upsert')).toBe('true');
-  });
-
-  it('starts the next draft beside an issued revision, keeping its date', async () => {
-    const issued = { ...issuedRevision, generation_id: generationId };
-    mockUpstream({ documents: documents([{ ...documentRow, document_revisions: [issued] }]) });
-    expect((await upload('decision_first_aid')).status).toBe(200);
-    expect(calls('/rest/v1/client_documents', 'POST')).toHaveLength(0);
-    const revision = sentBody('/rest/v1/document_revisions');
-    expect(revision).toMatchObject({
-      revision: 2,
-      generation_id: generationId,
-      docx_path: `${organizationId}/${clientId}/${documentId}/2.docx`,
-      edited_by: user.id,
-    });
-    expect(revision.template_version_id).toBeUndefined();
-    expect(calls('/storage/v1/object/documents/', 'POST')).toHaveLength(1);
-  });
-
-  it('removes the revision again when the file cannot be stored', async () => {
-    mockUpstream({
-      documents: documents([{ ...documentRow, document_revisions: [issuedRevision] }]),
-      upload: () => Response.json({ message: 'down' }, { status: 500 }),
-    });
-    expect((await upload('decision_first_aid')).status).toBeGreaterThanOrEqual(500);
-    expect(calls('/rest/v1/document_revisions', 'DELETE')).toHaveLength(1);
-  });
-
-  it('refuses a generated type that does not exist yet, other files, and unknown types', async () => {
-    mockUpstream({ documents: documents([]) });
-    for (const typeKey of ['decision_first_aid', 'risk_assessment', 'prevention_plan']) {
-      const early = await upload(typeKey);
-      expect(early.status).toBe(409);
-      expect(apiErrorResponseSchema.parse(await early.json()).reason).toBe('not_generated_yet');
-    }
-    expect((await upload('prevention_plan', new Uint8Array([1, 2, 3]))).status).toBe(400);
-    expect((await upload('anything_else')).status).toBe(400);
-    expect(calls('/storage/v1/object/documents/', 'POST')).toHaveLength(0);
-  });
-
-  it('refuses an archived client', async () => {
-    mockUpstream({
-      documents: documents([documentRow]),
-      clients: () => Response.json({ ...clientRow, archived_at: '2026-09-01T00:00:00+00:00' }),
-    });
-    const response = await upload('decision_first_aid');
-    expect(response.status).toBe(409);
-    expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('client_archived');
-    expect(calls('/storage/v1/object/documents/', 'POST')).toHaveLength(0);
-  });
-
-  it('answers 404 for a client of another organization', async () => {
-    mockUpstream({ documents: documents([]), clients: () => Response.json(null) });
-    expect((await upload('prevention_plan')).status).toBe(404);
-  });
-});
-
 describe('the fire-safety set', () => {
   const fireTemplateRows = [
     {
@@ -4413,37 +4309,6 @@ describe('the fire-safety set', () => {
     });
   });
 
-  it('takes an uploaded file as the draft of a fire-safety document', async () => {
-    mockUpstream({
-      documents: (init, url) =>
-        init?.method === 'POST'
-          ? Response.json({ id: fireDocumentId })
-          : url?.searchParams.has('id')
-            ? Response.json(fireDocumentRow)
-            : Response.json([fireDocumentRow]),
-    });
-    const response = await apiRequest(
-      `/clients/${clientId}/documents/fire_cover_registers/upload`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        },
-        body: new Uint8Array([
-          0x50,
-          0x4b,
-          0x03,
-          0x04,
-          ...new TextEncoder().encode('…word/document.xml…'),
-        ]),
-      },
-      env
-    );
-    expect(response.status).toBe(200);
-    expect(searchParam('/rest/v1/client_documents', 'document_group')).toBe('eq.fire_safety_set');
-    expect(sentBody('/rest/v1/document_revisions', 0, 'PATCH').edited_by).toBe(user.id);
-  });
-
   describe('the training themes', () => {
     const hotWork = {
       module_id: 'a0a0a0a0-0000-4000-8000-000000000007',
@@ -4888,41 +4753,6 @@ describe('the fire-safety set', () => {
         '7.2 Raportul de evaluare a capacității de apărare împotriva incendiilor - semestrul I 2025 - rev. 1.docx'
       );
     });
-
-    it("takes an uploaded file as the draft of the half-year's document named", async () => {
-      const [earlier, newer] = [reportRow(20252), reportRow(20261)];
-      const uploaded = async (query: string) => {
-        fetchMock.mockClear();
-        mockUpstream({
-          documents: (_, url) =>
-            url?.searchParams.has('id')
-              ? Response.json(url.searchParams.get('id') === `eq.${earlier.id}` ? earlier : newer)
-              : Response.json([earlier, newer]),
-        });
-        const response = await apiRequest(
-          `/clients/${clientId}/documents/fire_annual_report/upload${query}`,
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type':
-                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            },
-            body: new Uint8Array([
-              0x50,
-              0x4b,
-              0x03,
-              0x04,
-              ...new TextEncoder().encode('…word/document.xml…'),
-            ]),
-          },
-          env
-        );
-        expect(response.status).toBe(200);
-        return clientDocumentResponseSchema.parse(await response.json()).document.period;
-      };
-      expect(await uploaded('?period=20252')).toBe(20252);
-      expect(await uploaded('')).toBe(20261);
-    });
   });
 });
 
@@ -4993,48 +4823,23 @@ describe('the document a change answers with', () => {
     expect(subrequests()).toBeLessThanOrEqual(8);
   });
 
-  it('loads no facts for a file uploaded beside the issued revision, which has no snapshot', async () => {
-    let written = false;
+  it('loads no facts for an existing uploaded draft without a snapshot', async () => {
     mockUpstream({
-      documents: changing({ ...documentRow, document_revisions: [issued] }, () =>
-        written
-          ? {
-              ...documentRow,
-              document_revisions: [
-                issued,
-                { ...nextDraft, data_snapshot: null, edited_at: '2026-09-20T10:00:00+00:00' },
-              ],
-            }
-          : null
+      documents: changing(
+        {
+          ...documentRow,
+          document_revisions: [
+            issued,
+            { ...nextDraft, data_snapshot: null, edited_at: '2026-09-20T10:00:00+00:00' },
+          ],
+        },
+        () => null
       ),
-      upload: () => {
-        written = true;
-        return Response.json({ Key: 'documents/x' });
-      },
     });
-    const response = await send(
-      `/clients/${clientId}/documents/decision_first_aid/upload`,
-      'POST',
-      docx,
-      wordType
-    );
+    const response = await send(`/documents/${documentId}/draft/file`, 'PUT', docx, wordType);
     expect(response.status).toBe(200);
     expect(factLoads()).toBe(0);
     expect(subrequests()).toBeLessThanOrEqual(7);
-  });
-
-  it('loads the facts once for a file uploaded over a generated draft, to compare it', async () => {
-    mockUpstream({
-      documents: changing({ ...documentRow, document_revisions: [revisionRow] }, () => null),
-    });
-    const response = await send(
-      `/clients/${clientId}/documents/decision_first_aid/upload`,
-      'POST',
-      docx,
-      wordType
-    );
-    expect(response.status).toBe(200);
-    expect(factLoads()).toBe(1);
   });
 
   it('loads the facts for a saved draft, which is compared with them', async () => {

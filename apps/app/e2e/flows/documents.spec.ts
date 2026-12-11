@@ -412,50 +412,6 @@ test('the issued training themes fall behind when a cited instruction gets a new
   await expect(themes.getByTestId('document-instructions-behind')).toHaveCount(0);
 });
 
-test('a Word file uploaded over a draft replaces it, and after issuing starts the next draft', async ({
-  page,
-}) => {
-  const rows = await generateDocumentation(page, 'documents-upload', 'ÎNCĂRCARE DOCUMENTE E2E');
-
-  // Any Word file will do here.
-  await openDocumentSection(page, '1');
-  const download = page.waitForEvent('download');
-  await act(
-    page,
-    rows.filter({ hasText: 'Decizia privind responsabilii cu primul ajutor' }),
-    'document-download-draft'
-  );
-  const wordFile = await (await download).path();
-
-  await openDocumentSection(page, '10');
-  const plan = rows.filter({ hasText: 'Planul de prevenire' });
-  await expect(plan.getByTestId('document-draft')).toHaveText('Ciornă · rev. 1');
-  let chooser = page.waitForEvent('filechooser');
-  await act(page, plan, 'document-upload');
-  await expect(page.getByTestId('document-dialog')).toContainText('ia locul ciornei');
-  await page.getByTestId('document-confirm').click();
-  await (await chooser).setFiles(wordFile);
-  await expect(plan.getByTestId('document-edited')).toHaveText('Modificat');
-  await expect(plan.getByTestId('document-draft')).toHaveText('Ciornă · rev. 1');
-
-  await act(page, plan, 'document-issue');
-  await page.getByTestId('document-confirm').click();
-  await expect(plan.getByTestId('document-issued')).toHaveText('Emis · rev. 1');
-  chooser = page.waitForEvent('filechooser');
-  await act(page, plan, 'document-upload');
-  await (await chooser).setFiles(wordFile);
-  await expect(plan.getByTestId('document-draft')).toHaveText('Ciornă · rev. 2');
-  await expect(plan.getByTestId('document-issued')).toHaveText('Emis · rev. 1');
-
-  chooser = page.waitForEvent('filechooser');
-  await act(page, plan, 'document-upload');
-  await expect(page.getByTestId('document-dialog')).toContainText('ia locul ciornei');
-  await page.getByTestId('document-confirm').click();
-  await (await chooser).setFiles(wordFile);
-  await expect(page.getByText(/a fost încărcat ca ciornă/).last()).toBeVisible();
-  await expect(plan.getByTestId('document-draft')).toHaveText('Ciornă · rev. 2');
-});
-
 test('a draft is corrected in the in-app editor, and the correction is still there afterwards', async ({
   page,
 }) => {

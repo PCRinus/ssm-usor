@@ -21,7 +21,6 @@ import {
   startDocumentDraft,
   startDocumentRegeneration,
   startSetRegeneration,
-  uploadClientDocument,
 } from './handlers';
 import {
   attachDocumentSignedCopyRoute,
@@ -45,7 +44,6 @@ import {
   startDocumentDraftRoute,
   startDocumentRegenerationRoute,
   startSetRegenerationRoute,
-  uploadClientDocumentRoute,
 } from './routes';
 
 export const documentsRouter = createRouter()
@@ -71,5 +69,4 @@ export const documentsRouter = createRouter()
   .openapi(printDocumentRoute, printDocument)
   .openapi(attachDocumentSignedCopyRoute, attachDocumentSignedCopy)
   .openapi(confirmDocumentSignedCopyRoute, confirmDocumentSignedCopy)
-  .openapi(removeDocumentSignedCopyRoute, removeDocumentSignedCopy)
-  .openapi(uploadClientDocumentRoute, uploadClientDocument);
+  .openapi(removeDocumentSignedCopyRoute, removeDocumentSignedCopy);

@@ -102,7 +102,7 @@ Rândul despre zone apare în anexa unui post după ce ai adăugat zonele client
 
 O regulă care ține doar de un post, de exemplu „nu folosește feliatorul de carne fără a fi instruit”, nu se scrie în documentul 13. O pui într-o instrucțiune proprie din biblioteca ta, pe care o aplici postului: anexa o numește singură, iar instrucțiunea o folosești la orice client cu același post.
 
-Documentul 13 nu se modifică de mână: nu se schimbă în editor, unde îl deschizi doar pentru citit, nu se înlocuiește cu un fișier Word și nu are **Modifică documentul emis**. Anexele se scriu numai din datele clientului, iar fișele lucrătorilor le repetă întocmai, așa că îl schimbi prin date și **Generează din nou**. Așa, fișa de luare la cunoștință a fiecărui lucrător spune exact ce scrie în documentul 13 emis și știe când anexa postului s-a schimbat (vezi [Fișa de luare la cunoștință a atribuțiilor SSM](/clienti/angajati/instruire-si-teste/#fișa-de-luare-la-cunoștință-a-atribuțiilor-ssm)).
+Documentul 13 nu se modifică de mână: nu se schimbă în editor, unde îl deschizi doar pentru citit, și nu are **Modifică documentul emis**. Anexele se scriu numai din datele clientului, iar fișele lucrătorilor le repetă întocmai, așa că îl schimbi prin date și **Generează din nou**. Așa, fișa de luare la cunoștință a fiecărui lucrător spune exact ce scrie în documentul 13 emis și știe când anexa postului s-a schimbat (vezi [Fișa de luare la cunoștință a atribuțiilor SSM](/clienti/angajati/instruire-si-teste/#fișa-de-luare-la-cunoștință-a-atribuțiilor-ssm)).
 
 ## Stările unui document
 
@@ -114,7 +114,7 @@ Coloana **Stare** spune unde este documentul și ce mai ai de făcut. Un documen
 
 ### Ciornă
 
-„Ciornă · rev. 2” este o versiune pe care o mai poți schimba: o deschizi și o modifici în editor, o generezi din nou, o înlocuiești cu un fișier Word sau o ștergi. Ciorna documentului 13 doar o generezi din nou sau o ștergi. Când este gata, alege **Emite**. Dacă în ciornă a rămas text „DE COMPLETAT”, acolo unde aplicația nu a avut ce scrie, ți se spune înainte de emitere; butonul pentru locurile de completat din editor te duce la fiecare.
+„Ciornă · rev. 2” este o versiune pe care o mai poți schimba: o deschizi și o modifici în editor, o generezi din nou sau o ștergi. Ciorna documentului 13 doar o generezi din nou sau o ștergi. Când este gata, alege **Emite**. Dacă în ciornă a rămas text „DE COMPLETAT”, acolo unde aplicația nu a avut ce scrie, ți se spune înainte de emitere; butonul pentru locurile de completat din editor te duce la fiecare.
 
 ### Modificat
 
@@ -157,10 +157,9 @@ Meniul cu trei puncte de la capătul rândului are, după starea documentului:
 - **Descarcă Word** și **Tipărește**, separat pentru ciornă și pentru documentul emis, iar **Deschide PDF** pentru documentul emis;
 - **Modifică documentul emis**, când documentul este emis și nu are ciornă;
 - **Generează din nou**, care completează documentul cu datele de acum ale clientului;
-- **Încarcă un fișier Word**, care face dintr-un fișier al tău ciorna documentului, în locul celei de acum;
 - **Șterge ciorna**.
 
-Documentul 13 nu are **Deschide și modifică**, **Modifică documentul emis** și **Încarcă un fișier Word**, iar ciorna lui nu se modifică în editor: se scrie numai din datele clientului, cum spune și rândul de sub titlul lui.
+Documentul 13 nu are **Deschide și modifică** și **Modifică documentul emis**, iar ciorna lui nu se modifică în editor: se scrie numai din datele clientului, cum spune și rândul de sub titlul lui.
 
 O anexă a instrucțiunilor proprii are meniul ei, cu **Deschide** și **Descarcă Word**.
 

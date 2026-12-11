@@ -1005,13 +1005,10 @@ their tab bars read.
   document says that the hand edits of the issued file are not carried over, and names that
   action as the way to keep them. When issuing is refused with the reason
   `unfilled_text`, the same dialog asks a second question, "Documentul mai are text de
-  completat", and "Emite oricum" sends `acceptUnfilled`. Every row's menu has "Încarcă un
-  fișier Word", which asks first when it would replace a draft. One hidden file input
-  serves the card and posts the chosen `.docx` to `POST …/documents/{typeKey}/upload`. An issued
+  completat", and "Emite oricum" sends `acceptUnfilled`. An issued
   revision with `hasPdf` also offers "Deschide PDF" in its group; the issuing dialog
   says that making the PDF can take a few seconds, and a `503` with `pdf_unavailable` says
   that nothing was issued.
-  A `400` says the file is not a `.docx` or is over 15 MB, and how to get one from a `.doc`. The
   Stored Word files and the PDF are real anchors (`FileMenuItem`, `src/components/file-menu-item.tsx`)
   to `GET /files/download`, which names the file with its diacritics; the link behind each is
   signed through `GET …/revisions/{revisionId}/download` when the menu opens and renewed on a

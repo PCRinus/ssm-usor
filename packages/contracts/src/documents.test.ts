@@ -8,7 +8,6 @@ import {
   documentSetQuerySchema,
   documentSets,
   documentSetTypeKeys,
-  documentUploadQuerySchema,
   fireDecisionNumber,
   fireDecisionOrdinals,
   fireDecisionTypeKeys,
@@ -179,7 +178,7 @@ describe('the dated document types', () => {
     expect(fromTen).not.toContain('fire_annual_report');
   });
 
-  it('take a half-year of a year from 2000 to 2100 as their period, at generation and at upload', () => {
+  it('take a half-year of a year from 2000 to 2100 as their period, at generation', () => {
     expect(
       generateDocumentsRequestSchema.parse({ issueDate: '2026-10-06', period: 20252 })
     ).toEqual({ issueDate: '2026-10-06', period: 20252 });
@@ -189,9 +188,6 @@ describe('the dated document types', () => {
         String(period)
       ).toBe(false);
     }
-    expect(documentUploadQuerySchema.parse({ period: '20251' })).toEqual({ period: 20251 });
-    expect(documentUploadQuerySchema.parse({})).toEqual({});
-    expect(documentUploadQuerySchema.safeParse({ period: '2025' }).success).toBe(false);
   });
 });
 

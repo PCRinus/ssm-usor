@@ -1,6 +1,5 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
-  builtInDocumentTypeKeySchema,
   clientDocumentListResponseSchema,
   clientDocumentResponseSchema,
   documentArchiveQuerySchema,
@@ -10,7 +9,6 @@ import {
   documentsBehindResponseSchema,
   documentsBehindSummarySchema,
   documentSetQuerySchema,
-  documentUploadQuerySchema,
   generateDocumentsRequestSchema,
   generateDocumentsResponseSchema,
   issueDocumentRequestSchema,
@@ -36,7 +34,6 @@ import {
 } from '../../lib/openapi';
 
 const documentParams = z.object({ documentId: z.uuid() });
-const uploadParams = clientParams.extend({ typeKey: builtInDocumentTypeKeySchema });
 const revisionParams = z.object({ documentId: z.uuid(), revisionId: z.uuid() });
 const jobParams = z.object({ jobId: z.uuid() });
 
@@ -79,7 +76,7 @@ export const listClientDocumentsRoute = createRoute({
   summary:
     "List the documents of one of a client's documentation sets, with their current draft and issued revisions",
   description:
-    'The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no uploaded file, no edit in the app and no draft started from its issued revision.',
+    'The documents of the set named by `set`, the occupational safety one when left out, in its order. `dataChanged` on a draft says that the stored facts would now print differently from what it was generated from. `editable` is false for document 13, which is only regenerated: it takes no edit in the app and no draft started from its issued revision.',
   security: bearerSecurity,
   middleware: [requireAuth, requireMembership] as const,
   request: { params: clientParams, query: documentSetQuerySchema },
@@ -370,7 +367,7 @@ export const saveDocumentDraftFileRoute = createRoute({
   operationId: 'saveDocumentDraftFile',
   summary: "Replace the Word file of a document's draft",
   description:
-    'Takes the bytes of a `.docx`, as the in-app editor saves them or as edited elsewhere, up to 15 MB. The draft is marked as edited. An issued revision has no file that can be written.',
+    'Takes the bytes of a `.docx`, as the in-app editor saves them, up to 15 MB. The draft is marked as edited. An issued revision has no file that can be written.',
   security: bearerSecurity,
   middleware: [requireAuth, requireMembership, documentWithinLimit] as const,
   request: {
@@ -510,40 +507,6 @@ export const removeDocumentSignedCopyRoute = createRoute({
     404: noSuchDocument,
     409: {
       description: 'There is no signed copy, or the client is archived (reason `client_archived`)',
-      content: errorContent,
-    },
-    ...membershipErrors,
-  },
-});
-
-export const uploadClientDocumentRoute = createRoute({
-  method: 'post',
-  path: '/clients/{clientId}/documents/{typeKey}/upload',
-  operationId: 'uploadClientDocument',
-  summary: "Take a Word file written elsewhere as a document's draft",
-  description:
-    "Takes the bytes of a `.docx`, up to 15 MB. The file replaces the draft, or starts the next draft beside the issued revision. A document that was not generated yet is refused with the reason `not_generated_yet`. For a dated type (ADR 020), `period` names the half-year's document (20262 for the second half of 2026); left out, the newest half-year's.",
-  security: bearerSecurity,
-  middleware: [requireAuth, requireMembership, documentWithinLimit] as const,
-  request: {
-    params: uploadParams,
-    query: documentUploadQuerySchema,
-    body: {
-      required: true,
-      content: {
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document': {
-          schema: z.string().openapi({ type: 'string', format: 'binary' }),
-        },
-      },
-    },
-  },
-  responses: {
-    200: { description: 'The document with the uploaded draft', content: documentContent },
-    400: { description: 'Invalid path, or not a Word document', content: errorContent },
-    404: clientNotFoundResponse,
-    409: {
-      description:
-        'The client is archived (reason `client_archived`), the document has to be generated first, or it is built from the data alone and only regenerated (reason `document_not_editable`, document 13)',
       content: errorContent,
     },
     ...membershipErrors,

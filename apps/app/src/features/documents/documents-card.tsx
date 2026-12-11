@@ -72,7 +72,7 @@ export function DocumentsCard<Set extends DocumentSet>({
     query: { queryKey: userKey(getListDocumentsBehindQueryKey()), enabled: !readOnly },
   });
   const actions = useDocumentActions({ set, clientId });
-  const { busy, archiving, confirming, setConfirming, error, fileInput, run } = actions;
+  const { busy, archiving, confirming, setConfirming, error, run } = actions;
   const [generating, setGenerating] = useState(false);
   const [unfoldedTypes, setUnfoldedTypes] = useState<ReadonlySet<string>>(new Set());
 
@@ -312,19 +312,6 @@ export function DocumentsCard<Set extends DocumentSet>({
           )}
         </div>
       )}
-      <input
-        ref={fileInput}
-        type="file"
-        data-testid="document-file-input"
-        className="hidden"
-        accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          // Emptied, so that choosing the same file again is still a change.
-          event.target.value = '';
-          void actions.uploadFile(file);
-        }}
-      />
       <GenerateDocumentsDialog
         set={set}
         clientId={clientId}

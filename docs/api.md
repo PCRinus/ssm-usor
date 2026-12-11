@@ -183,7 +183,6 @@ access token in the Authorization header; the publishable API key is not a user 
 | `POST /contract-returns/download`                                      | Public, by emailed token              | A short-lived link to the PDF that was sent                                                                                                                                                                                              |
 | `POST /contract-returns/upload`                                        | Public, by emailed token              | The same as lookup, `received`, after keeping the uploaded PDF as the received copy                                                                                                                                                      |
 | `PUT /documents/{documentId}/draft/file`                               | Verified user with a membership       | `{ "document": { … } }` after replacing the draft's Word file                                                                                                                                                                            |
-| `POST /clients/{clientId}/documents/{typeKey}/upload`                  | Verified user with a membership       | `{ "document": { … } }` with the uploaded file as its draft                                                                                                                                                                              |
 | `GET /companies/lookup`                                                | Member, or confirmed email            | `{ "company": { … } }` from ANAF, by `?cui=`                                                                                                                                                                                             |
 | `GET /clients/{clientId}/employees`                                    | Verified user with a membership       | `{ "items": [ … ], "page", "pageSize", "total", "unfilteredTotal" }`, each with its `portal` standing; `?page=&pageSize=&sort=&order=&status=&q=&jobPosition=&workplace=&portal=`                                                        |
 | `GET /clients/{clientId}/employee-invitees`                            | Verified user with a membership       | `{ "items": [ … ], "total" }`: the current employees the same `q` and filters match, as invitees, at most 1000                                                                                                                           |
@@ -2389,19 +2388,10 @@ new draft, from the template and the facts of today. `409` with the reason `draf
 when the document has a draft, and `409` when nothing was issued or the client is archived.
 
 `PUT /documents/{documentId}/draft/file` takes the bytes of a `.docx` as the request body, as
-the in-app editor saves them or as edited elsewhere, up to 15 MB. It checks that the bytes
+the in-app editor saves them, up to 15 MB. It checks that the bytes
 are a zip naming `word/document.xml`, writes them over the draft's file, and sets `edited_at`
 and `edited_by`, which the list shows and "Generează din nou" warns about. `409` when the
 document has no draft; an issued file cannot be written by anyone.
-
-`POST /clients/{clientId}/documents/{typeKey}/upload` takes a `.docx` written elsewhere, with
-the same checks. `typeKey` is a built-in type of either set, `documentTypeKeys` or
-`fireSafetyDocumentTypeKeys`, and the document is looked for in that type's set. The file replaces the draft, or starts the next draft beside the issued revision,
-keeping the generation and so the date. An uploaded revision has no template and no data
-snapshot, so it never reports `dataChanged`. For a dated type, `?period=` names the half's
-document, the newest when left out. A document that does not exist yet answers `409`
-with the reason `not_generated_yet`: its number and date come from a generation. Issuing, deleting the draft,
-downloading and the editor work on an uploaded document as on any other.
 
 The whole set, 18 documents, merges and uploads in under a second against the local stack,
 inside `workerd` as well as in Node.

@@ -397,11 +397,6 @@ export function periodLabel(period: number) {
   return `semestrul ${periodHalf(period) === 1 ? 'I' : 'II'} ${periodYear(period)}`;
 }
 
-/** Uploading a dated type names the period's document; left out, the newest period's. */
-export const documentUploadQuerySchema = z.object({
-  period: z.coerce.number().pipe(documentPeriodSchema).optional(),
-});
-
 // The binder holds nine fire-safety decisions, and the ninth's number must fit in four digits.
 export const maxFirstFireDecisionNumber = 9991;
 

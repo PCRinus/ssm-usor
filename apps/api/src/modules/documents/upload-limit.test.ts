@@ -7,14 +7,12 @@ import { fetchMock, mockUpstream, stubFetch } from '../../test/upstream';
 stubFetch();
 
 const documentId = '7a3b0c0e-6d1f-4d55-9a8e-3f0f2b9c1d11';
-const clientId = '2c9d8e1f-4b3a-4f6e-8d7c-1a2b3c4d5e6f';
 const limit = 15 * 1024 * 1024;
 
 const routes = [
   ['PUT', `/documents/${documentId}/draft/file`],
   ['POST', `/documents/${documentId}/print`],
   ['PUT', `/documents/${documentId}/signed-copy`],
-  ['POST', `/clients/${clientId}/documents/decision_first_aid/upload`],
 ];
 
 const streamOf = (size: number) =>
