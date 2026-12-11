@@ -12,16 +12,16 @@ A canvas must look like the app, because Mircea judges joins, widths and colours
 
 Read these in the session; every size, colour and label on a board traces to a class or token.
 
-| Surface | Files |
-| --- | --- |
-| App shell | `apps/app/src/app/app-shell.tsx` (header 64 px, 256 px sidebar, main `max-w-7xl` with 40 px padding on desktop, 20 px gutter on phones, footer), `packages/ui/src/components/sidebar.tsx` |
-| Tokens | `packages/design-tokens/src/tokens.css`, `apps/app/src/styles.css` (section title-line buttons, flat blocks in a tab, dashboard tokens) |
-| Page header | `features/clients/clients-page.tsx` (list page), `features/clients/record-header.tsx` (record) |
-| Tabs and blocks | `components/section-nav.tsx`, `components/tab-content.tsx`, `components/section-card.tsx`, `components/page-spacing.ts` |
-| Pieces | `packages/ui/src/components/button.tsx`, `badge.tsx`, `table.tsx`, `components/section-card.tsx`, `components/empty-state.tsx`, `components/list-filters/`, `features/clients/details/summary-list.tsx`, `components/back-link.tsx` |
-| Portal | `apps/portal/src/app/portal-shell.tsx`, `portal-header.tsx`, `portal-footer.tsx` |
-| Marketing | `apps/marketing/src/layouts/FluxLayout.astro`, `apps/marketing/src/components/site/` |
-| Logo | `apps/app/public/brand/logo.png`, uploaded as an asset |
+| Surface         | Files                                                                                                                                                                                                                               |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App shell       | `apps/app/src/app/app-shell.tsx` (header 64 px, 256 px sidebar, main `max-w-7xl` with 40 px padding on desktop, 20 px gutter on phones, footer), `packages/ui/src/components/sidebar.tsx`                                           |
+| Tokens          | `packages/design-tokens/src/tokens.css`, `apps/app/src/styles.css` (section title-line buttons, flat blocks in a tab, dashboard tokens)                                                                                             |
+| Page header     | `features/clients/clients-page.tsx` (list page), `features/clients/record-header.tsx` (record)                                                                                                                                      |
+| Tabs and blocks | `components/section-nav.tsx`, `components/tab-content.tsx`, `components/section-card.tsx`, `components/page-spacing.ts`                                                                                                             |
+| Pieces          | `packages/ui/src/components/button.tsx`, `badge.tsx`, `table.tsx`, `components/section-card.tsx`, `components/empty-state.tsx`, `components/list-filters/`, `features/clients/details/summary-list.tsx`, `components/back-link.tsx` |
+| Portal          | `apps/portal/src/app/portal-shell.tsx`, `portal-header.tsx`, `portal-footer.tsx`                                                                                                                                                    |
+| Marketing       | `apps/marketing/src/layouts/FluxLayout.astro`, `apps/marketing/src/components/site/`                                                                                                                                                |
+| Logo            | `apps/app/public/brand/logo.png`, uploaded as an asset                                                                                                                                                                              |
 
 Also look at the running page for the screen being redesigned, and read its route and feature files for the real tab names, columns, buttons and states.
 
