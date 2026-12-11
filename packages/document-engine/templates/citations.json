@@ -470,6 +470,19 @@
     },
     {
       "manifest": "ssm",
+      "file": "1.5_decision_workers_representative.docx",
+      "typeKey": "decision_workers_representative",
+      "paragraph": 11,
+      "lastParagraph": 11,
+      "block": null,
+      "form": "reference",
+      "act": "hg-1425-2006",
+      "article": "60",
+      "locator": null,
+      "text": null
+    },
+    {
+      "manifest": "ssm",
       "file": "2.1_general_training_material.docx",
       "typeKey": "general_training_material",
       "paragraph": 3,

@@ -448,7 +448,7 @@ export function missingDocumentData(facts: SsmSetFacts, typeKey?: string): Missi
       representativesNeeded === 0 || representatives.length > 0,
     ],
     [
-      'responsible.workers_representatives_two',
+      'responsible.workers_representatives_count',
       representatives.length === 0 || representatives.length >= representativesNeeded,
     ],
     [
@@ -536,7 +536,7 @@ const printedAs = {
     'dutyAnnexes',
   ],
   'responsible.workers_representative': workersRepresentativeNames,
-  'responsible.workers_representatives_two': workersRepresentativeNames,
+  'responsible.workers_representatives_count': workersRepresentativeNames,
   'responsible.workers_representative_is_legal_representative': workersRepresentativeNames,
   'positions.any': [
     'training',

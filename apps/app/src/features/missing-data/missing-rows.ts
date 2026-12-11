@@ -10,6 +10,7 @@ import {
   type ResponsiblePersonRole,
   type RiskEvaluationGap,
   type RiskEvaluationKind,
+  workersRepresentativesCount,
 } from '@ssm-usor/contracts';
 import { linkOptions } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
@@ -294,10 +295,13 @@ export const documentMissingData: Record<
         : 'Ales dintre lucrători. Clientul are cel puțin 10 lucrători.',
     target: ({ clientId }) => to.training(clientId, 'workers-representative'),
   },
-  'responsible.workers_representatives_two': {
+  'responsible.workers_representatives_count': {
     place: 'training',
-    label: 'Al doilea reprezentant al lucrătorilor',
-    detail: 'Clientul are cel puțin 50 de lucrători.',
+    label: 'Mai mulți reprezentanți ai lucrătorilor',
+    detail: ({ currentEmployeeCount }) =>
+      currentEmployeeCount === undefined
+        ? 'Clientul are cel puțin 50 de lucrători.'
+        : `Cu ${countOf(currentEmployeeCount, 'lucrător', 'lucrători')}, clientul are nevoie de cel puțin ${workersRepresentativesCount(requiredWorkersRepresentatives(currentEmployeeCount))}.`,
     target: ({ clientId }) => to.training(clientId, 'workers-representative'),
   },
   'responsible.workers_representative_is_legal_representative': {

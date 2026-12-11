@@ -512,6 +512,15 @@ describe('client fire-safety documents', () => {
     );
   });
 
+  it('does not warn about what the SSM set leaves out from 50 employees', async () => {
+    mockApi({ fireItems: [registers], currentEmployeeCount: 60 });
+    mount();
+    await showFolders();
+    await userEvent.setup().click(await screen.findByTestId('documents-generate'));
+    await screen.findByTestId('generate-headcount');
+    expect(screen.queryByTestId('generate-from-fifty-workers')).toBeNull();
+  });
+
   it('opens the section named in the address', async () => {
     mockApi({ fireItems: [registers] });
     mount(`${firePath}?section=tests`);

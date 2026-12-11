@@ -9,6 +9,7 @@ import {
   occupationalSafetyDocumentTitles,
   periodLabel,
   requiredWorkersRepresentatives,
+  workersRepresentativesCount,
 } from '@ssm-usor/contracts';
 
 import type { ClientDocumentListResponse } from '@/api/generated/api';
@@ -70,12 +71,11 @@ export function workersRepresentativesRule(currentEmployeeCount: number, generat
       ? `${count}. Decizia privind reprezentanții lucrătorilor este deja generată și rămâne în documentație, deși este necesară doar de la 10 lucrători.`
       : `${count}, așa că decizia privind reprezentanții lucrătorilor nu se generează. Este necesară de la 10 lucrători.`;
   }
+  const representatives = workersRepresentativesCount(needed);
   if (generated) {
-    const representatives =
-      needed === 1 ? 'un reprezentant al lucrătorilor' : 'doi reprezentanți ai lucrătorilor';
-    return `${count}, așa că este nevoie de cel puțin ${representatives}. Decizia privind reprezentanții lucrătorilor este deja generată.`;
+    return `${count}, așa că este nevoie de cel puțin ${representatives} ${needed === 1 ? 'al' : 'ai'} lucrătorilor. Decizia privind reprezentanții lucrătorilor este deja generată.`;
   }
-  return `${count}, așa că se generează și decizia privind reprezentanții lucrătorilor, cu cel puțin ${needed === 1 ? 'un reprezentant' : 'doi reprezentanți'}.`;
+  return `${count}, așa că se generează și decizia privind reprezentanții lucrătorilor, cu cel puțin ${representatives}.`;
 }
 
 const fromTenEmployeesNames: Record<FireSafetyTypeKeyFromTenEmployees, string> = {
@@ -130,4 +130,10 @@ export function fireSafetyHeadcountRule(
   return lacking.length > 0
     ? `${count}, așa că ${named(lacking)} nu se generează. ${one(lacking, 'Se cere', 'Se cer')} de la 10 lucrători.${kept}${register}`
     : `${count}.${kept}${register}`;
+}
+
+/** What the set does not cover from 50 workers; issue #1426 holds the work. */
+export function fromFiftyWorkersGap(currentEmployeeCount: number) {
+  if (currentEmployeeCount < 50) return null;
+  return 'De la 50 de lucrători, legea cere în plus un lucrător desemnat sau un serviciu intern de prevenire și protecție și un comitet de securitate și sănătate în muncă (H.G. 1425/2006, art. 18 și 57). Aplicația nu generează încă aceste documente.';
 }

@@ -42,7 +42,7 @@ export const missingDocumentDataPlaces: Record<MissingDocumentData, MissingDataP
   'responsible.risk_evaluation_team': 'training',
   'responsible.imminent_danger': 'training',
   'responsible.workers_representative': 'training',
-  'responsible.workers_representatives_two': 'training',
+  'responsible.workers_representatives_count': 'training',
   'responsible.workers_representative_is_legal_representative': 'training',
   'responsible.fire_safety_coordinator': 'training',
   'responsible.fire_intervention_leader': 'training',

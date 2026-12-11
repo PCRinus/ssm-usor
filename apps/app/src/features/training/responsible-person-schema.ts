@@ -1,8 +1,11 @@
 import {
+  capitalized,
   requiredWorkersRepresentatives,
   type ResponsiblePersonRole,
   responsiblePersonRoleLabels,
   responsiblePersonRoles,
+  workersRepresentativeOrdinal,
+  workersRepresentativesCount,
 } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
@@ -33,7 +36,7 @@ export const responsibleRoleLabels: Record<
   workers_representative: {
     label: responsiblePersonRoleLabels.workers_representative,
     description:
-      'Ales de lucrători dintre ei. Necesar de la 10 lucrători, doi de la 50. Nu poate fi reprezentantul legal.',
+      'Ales de lucrători dintre ei. Necesar de la 10 lucrători, doi de la 50, trei de la 101 și mai mulți peste 500. Nu poate fi reprezentantul legal.',
   },
   fire_safety_coordinator: {
     label: responsiblePersonRoleLabels.fire_safety_coordinator,
@@ -70,8 +73,21 @@ export function missingRoles(
   return responsibleRoleOrder.flatMap((role): MissingRole[] => {
     const label = responsibleRoleLabels[role].label;
     if (role !== 'workers_representative') return held.has(role) ? [] : [{ role, label }];
-    if (representatives >= needed) return [];
-    return [{ role, label: representatives === 0 ? label : `${label} (al doilea)` }];
+    const short = needed - representatives;
+    if (short <= 0) return [];
+    if (short === 1) {
+      return [
+        {
+          role,
+          label:
+            representatives === 0
+              ? label
+              : `${label} (${workersRepresentativeOrdinal(representatives + 1)})`,
+        },
+      ];
+    }
+    const count = `${workersRepresentativesCount(short)} ai lucrătorilor`;
+    return [{ role, label: capitalized(representatives === 0 ? count : `încă ${count}`) }];
   });
 }
 

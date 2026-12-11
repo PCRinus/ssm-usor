@@ -1280,8 +1280,10 @@ The API builds the data once per generation and merges every template with it
   fills it in: `provider.*` (the organization's company details), `specialist.*` (the profile of
   the member who generates), `client.representativeName`, `client.representativeRole`,
   `client.trainingSchedule`, and `responsible.<role>` for every role nobody holds. The
-  workers' representative is required only from 10 current employees, two from 50
-  (`responsible.workers_representative`, `responsible.workers_representatives_two`), counts
+  workers' representative is required only from 10 current employees, more from 50 by the
+  scale of H.G. 1425/2006 art. 53 alin. (2) and art. 60 alin. (3)
+  (`responsible.workers_representative` for none, `responsible.workers_representatives_count`
+  for too few; `requiredWorkersRepresentatives` in the contracts), counts
   only while their employee has not left, and must not have the client's legal
   representative's name (`responsible.workers_representative_is_legal_representative`;
   readiness also returns the two names as `workersRepresentativeClash`).
