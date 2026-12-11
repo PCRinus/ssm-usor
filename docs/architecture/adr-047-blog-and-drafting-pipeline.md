@@ -68,7 +68,7 @@ The voice was tested before anything was built (1–2 December 2026). Every mode
 
 ### The pipeline: a fixed chain of calls, not an agent
 
-A package `packages/blog` holds the prompts as Markdown files, versioned like `packages/release-notes/prompts`. It also holds the code that chains the calls. It calls models through the Cloudflare AI Gateway with Unified Billing, as the release notes and the legislation fix do: no provider key, spend in one place.
+A package `packages/blog` holds the prompts as Markdown files, versioned like `packages/release-notes/prompts`. It also holds the code that chains the calls. It calls models through the Cloudflare AI Gateway (with Unified Billing by default, or optional `ANTHROPIC_API_KEY` passthrough via `x-api-key` for Claude steps so they can draw from monthly Claude Ultra API credits while keeping gateway logs).
 
 Running a coding agent headless, or scheduled jobs on personal ChatGPT or Claude accounts, was rejected:
 
