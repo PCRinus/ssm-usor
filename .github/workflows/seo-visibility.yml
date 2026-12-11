@@ -26,7 +26,7 @@ jobs:
     name: Check AI & search visibility
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: non-prod
+    environment: production
     steps:
       - name: Check the branch
         shell: bash
@@ -51,7 +51,7 @@ jobs:
           AI_GATEWAY_URL: ${{ vars.AI_GATEWAY_URL }}
           AI_GATEWAY_TOKEN: ${{ secrets.AI_GATEWAY_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          DISCORD_BLOG_WEBHOOK: ${{ secrets.DISCORD_BLOG_WEBHOOK }}
+          DISCORD_SEO_WEBHOOK: ${{ secrets.DISCORD_SEO_WEBHOOK }}
           PERPLEXITY_API_KEY: ${{ secrets.PERPLEXITY_API_KEY }}
           RUNS: ${{ inputs.runs || '2' }}
           DRY_RUN: ${{ inputs.dry_run }}

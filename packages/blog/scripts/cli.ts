@@ -137,6 +137,7 @@ const env = z
     GITHUB_TOKEN: z.string().min(1).optional(),
     LEGISLATION_APP_TOKEN: z.string().min(1).optional(),
     DISCORD_BLOG_WEBHOOK: z.string().optional(),
+    DISCORD_SEO_WEBHOOK: z.string().optional(),
     SUPABASE_URL: z.url().optional(),
     SUPABASE_SECRET_KEY: z.string().min(1).optional(),
     NEWS_RELAY_MMUNCII_ORIGIN: z.url().optional(),
@@ -854,9 +855,9 @@ async function visibility(args: string[]) {
   log(`\n${rendered}`);
 
   if (!values['dry-run']) {
-    const discord = discordWebhook(env.DISCORD_BLOG_WEBHOOK, { what: 'The visibility digest' });
+    const discord = discordWebhook(env.DISCORD_SEO_WEBHOOK, { what: 'The visibility digest' });
     if (!discord.enabled) {
-      log('DISCORD_BLOG_WEBHOOK is not set; no Discord message.');
+      log('DISCORD_SEO_WEBHOOK is not set; no Discord message.');
     } else {
       await discord.send(message);
     }

@@ -228,10 +228,11 @@ export function createSearchClient({
         system: systemPrompt,
         tools: [
           {
+            // Anthropic's web_search_20250305 rejects country code `RO` with HTTP 400; the
+            // Romanian query and system prompt already localize results.
             type: 'web_search_20250305',
             name: 'web_search',
             max_uses: 2,
-            user_location: { type: 'approximate', country: 'RO' },
           },
         ],
         messages: [{ role: 'user', content: query }],

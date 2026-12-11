@@ -136,7 +136,7 @@ export async function runVisibilityCheck(
       }
 
       onProgress?.(
-        `${entry.id} · ${engine}: cited ${cited}/${succeeded}, mentioned ${mentioned}/${succeeded}${errors.length ? ` (${errors.length} failed)` : ''}`
+        `${entry.id} · ${engine}: cited ${cited}/${succeeded}, mentioned ${mentioned}/${succeeded}${errors.length ? ` (${errors.length} failed: ${errors[0]})` : ''}`
       );
       byEngine.push({ engine, runs, succeeded, cited, mentioned, errors });
     }
