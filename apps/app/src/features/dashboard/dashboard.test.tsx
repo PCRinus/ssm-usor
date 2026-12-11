@@ -125,6 +125,7 @@ describe('the dashboard', () => {
     expect(within(waiting).getByTestId('dashboard-waiting-signatures').textContent).toBe(
       '27 de semnături Cea mai veche așteaptă de 12 zile'
     );
+    expect(hrefOf('dashboard-waiting-signatures')).toBe('/angajati?attention=signaturesPending');
     expect(hrefOf('dashboard-waiting-tests')).toBe('/angajati?test=pending');
 
     const portfolio = screen.getByTestId('dashboard-portfolio');

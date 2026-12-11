@@ -164,7 +164,7 @@ function DashboardSections({ data, now }: { data: DashboardSummary; now: Date })
       detail: todo.employeeSignatures.oldestIssuedAt
         ? waitingSince(todo.employeeSignatures.oldestIssuedAt, now)
         : undefined,
-      target: dashboardLinks.clients(),
+      target: dashboardLinks.employeeSignaturesPending(),
       testId: 'dashboard-waiting-signatures',
     },
     {

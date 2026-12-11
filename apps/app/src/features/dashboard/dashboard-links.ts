@@ -19,6 +19,8 @@ export const dashboardLinks = {
       params: { clientId, caseId },
     }),
   employees: () => linkOptions({ to: '/angajati' }),
+  employeeSignaturesPending: () =>
+    linkOptions({ to: '/angajati', search: { attention: ['signaturesPending' as const] } }),
   testsPending: () => linkOptions({ to: '/angajati', search: { test: ['pending' as const] } }),
   trainingState: (trainingState: TrainingStateFilter, domain: TrainingDomain) =>
     linkOptions({
