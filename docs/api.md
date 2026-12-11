@@ -1231,6 +1231,16 @@ the kind of failure, never a name or an error's text. Each alert is claimed once
 `operator_alerted` row in `subscription_changes`, unique on `details.alert_key`, which is removed
 when Discord does not take the post.
 
+An hourly cron (`modules/billing/event-retries.ts`, at `:17` in production and `:47` in non-prod)
+picks up up to 25 rows of `stripe_events` still unprocessed at least an hour after `received_at`,
+claims each lease through `claim_stripe_event`, reads the event back from Stripe with
+`events.retrieve` (verifying its mode and that it carries no Connect account), and runs the same
+`handleEvent` handler as the webhook. Events past Stripe's 30-day retention window are not fetched
+again; if a retry fails, Stripe answers `404 resource_missing`, or the event has expired, and
+`alerted_at` is still null, the job posts a value-free 🔴 alert to `DISCORD_BILLING_WEBHOOK`
+(event id and type, attempt count, received day and age, safe error code, and Stripe dashboard
+event link) and stamps `alerted_at` only when Discord accepts the post.
+
 ## SMS
 
 [ADR 029](architecture/adr-029-billing-plans-and-trials.md), "Limits and usage". Every SMS the API

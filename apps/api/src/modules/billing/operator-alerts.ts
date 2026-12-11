@@ -62,6 +62,22 @@ export type BillingAlert = { organizationId: string } & (
   | { kind: 'canceled_unpaid'; subscription: StripeObjectRef; accessUntil: string | null }
 );
 
+export type StripeEventAlertCause =
+  { kind: 'expired' } | { kind: 'missing' } | { kind: 'failed'; code: string };
+
+export type StripeEventStuckAlert = {
+  event: {
+    id: string;
+    type: string;
+    accountId: string | null;
+    livemode: boolean;
+  };
+  attempts: number;
+  receivedAt: string;
+  ageHours: number;
+  cause: StripeEventAlertCause;
+};
+
 export interface BillingAlerts {
   // Returns at once: the post, and the reads an alert is made from, run after the response and
   // never fail billing. An alert made as null is not posted.
@@ -109,6 +125,64 @@ function stripeLink(ref: StripeObjectRef, path: string) {
   return noPreview(
     `https://dashboard.stripe.com/${ref.accountId}${ref.livemode ? '' : '/test'}/${path}/${ref.id}`
   );
+}
+
+function stripeEventLink(event: StripeEventStuckAlert['event']) {
+  const account = event.accountId ? `/${event.accountId}` : '';
+  return noPreview(
+    `https://dashboard.stripe.com${account}${event.livemode ? '' : '/test'}/events/${event.id}`
+  );
+}
+
+function formatAge(ageHours: number) {
+  const hours = Math.max(1, Math.floor(ageHours));
+  if (hours < 24) {
+    if (hours === 1) return '1 oră';
+    return hours >= 20 ? `${hours} de ore` : `${hours} ore`;
+  }
+  const days = Math.floor(hours / 24);
+  if (days === 1) return '1 zi';
+  return days >= 20 ? `${days} de zile` : `${days} zile`;
+}
+
+function stuckEventTitle(cause: StripeEventAlertCause) {
+  switch (cause.kind) {
+    case 'expired':
+      return 'Eveniment Stripe neprocesat a expirat în Stripe';
+    case 'missing':
+      return 'Eveniment Stripe neprocesat nu mai există în Stripe';
+    case 'failed':
+      return 'Eveniment Stripe neprocesat după reîncercare';
+  }
+}
+
+function stuckEventCauseLine(cause: StripeEventAlertCause) {
+  switch (cause.kind) {
+    case 'expired':
+      return 'Motiv: evenimentul are peste 30 de zile și nu mai poate fi citit din Stripe (`stripe_event_expired`).';
+    case 'missing':
+      return 'Motiv: Stripe nu mai găsește evenimentul (`resource_missing`).';
+    case 'failed':
+      return `Motiv: eroare la procesare (\`${ownCode(cause.code)}\`).`;
+  }
+}
+
+export function stripeEventStuckAlertMessage(alert: StripeEventStuckAlert): AlertMessage {
+  const unrecoverable = alert.cause.kind === 'expired' || alert.cause.kind === 'missing';
+  return {
+    severity: 'now',
+    title: stuckEventTitle(alert.cause),
+    lines: [
+      `Eveniment Stripe: ${ownCode(alert.event.type)} · ${alert.event.id}`,
+      stripeEventLink(alert.event),
+      `Primit la ${day(alert.receivedAt)} (acum ${formatAge(alert.ageHours)}) · încercări: ${alert.attempts}`,
+      stuckEventCauseLine(alert.cause),
+      `Detalii în jurnalul Worker-ului, la evenimentul Stripe ${alert.event.id}.`,
+      unrecoverable
+        ? 'Ce faci: verifică starea abonamentului și a facturii în Stripe și în Oblio; cronul nu mai poate relua evenimentul.'
+        : 'Ce faci: verifică jurnalul Worker-ului și corectează cauza; cronul reîncearcă evenimentul din oră în oră timp de 30 de zile.',
+    ],
+  };
 }
 
 const amount = ({ cents, currency }: Money) =>

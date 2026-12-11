@@ -167,11 +167,13 @@ uploading. `grant_credits` adds credits to a month and logs `credits_granted`;
 and every function are the secret key's alone.
 
 `stripe_events` records every webhook event by its Stripe id (`type`, `received_at`,
-`attempted_at`, `attempts`, `processed_at`, and the `error` of a failed attempt), so an event
-delivered twice is handled once. `claim_stripe_event(id, type, lease_seconds)` atomically claims a
-new event (`new`), reclaims a failed or expired-lease event (`retry`), or reports an already
-handled (`done`) or active in-flight (`in_progress`) delivery; a failure clears `attempted_at` so
-Stripe's retry proceeds at once. Nobody reads, writes or executes them but the secret key.
+`attempted_at`, `attempts`, `processed_at`, `alerted_at`, and the `error` of a failed attempt), so
+an event delivered twice is handled once. `claim_stripe_event(id, type, lease_seconds)` atomically
+claims a new event (`new`), reclaims a failed or expired-lease event (`retry`), or reports an
+already handled (`done`) or active in-flight (`in_progress`) delivery; a failure clears
+`attempted_at` so Stripe's retry proceeds at once. `alerted_at` is stamped once Discord accepts the
+stuck-event alert from the hourly retry job, keeping the alert from repeating every hour. Nobody
+reads, writes or executes them but the secret key.
 
 `billing_invoices` holds one row per document Oblio issued for a Stripe payment, keyed by the
 Stripe invoice (for a storno, by the Stripe refund it reverses, with `storno_of` pointing at the

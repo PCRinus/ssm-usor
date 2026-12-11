@@ -205,12 +205,16 @@ export async function handleEvent(handling: Handling) {
   }
 }
 
-type ClaimResult = 'new' | 'retry' | 'done' | 'in_progress';
+export type ClaimResult = 'new' | 'retry' | 'done' | 'in_progress';
 
-async function claim(db: AdminClient, event: Stripe.Event): Promise<ClaimResult> {
+export async function claimStripeEvent(
+  db: AdminClient,
+  id: string,
+  type: string
+): Promise<ClaimResult> {
   const { data, error } = await db.rpc('claim_stripe_event', {
-    p_id: event.id,
-    p_type: event.type,
+    p_id: id,
+    p_type: type,
   });
   if (error) throw fromDatabaseError(error, 'stripe event');
   if (data === 'new' || data === 'retry' || data === 'done' || data === 'in_progress') {
@@ -232,7 +236,7 @@ export async function stripeWebhook(c: Context<ApiEnv>) {
   const { event, access } = verified;
   const db = adminClient(c.env);
 
-  const claimed = await claim(db, event);
+  const claimed = await claimStripeEvent(db, event.id, event.type);
   if (claimed === 'done') return c.json({ received: true }, 200);
   if (claimed === 'in_progress') {
     return c.json(
