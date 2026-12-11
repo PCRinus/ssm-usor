@@ -1,3 +1,4 @@
+import { aiReadingsSummaryLine } from '../../lib/ai-reading-alerts';
 import type { ApiEnv } from '../../lib/env';
 import { type CopyBudget, inlineCopyObjects, keepMissingCopies, withCopiesKept } from './copies';
 import { alertImport, daySummary } from './import-alerts';
@@ -146,15 +147,20 @@ export async function postDaySummary(deps: PipelineDeps, line: string, now = new
   if (!deps.alerts.enabled) return;
   const to = new Date(`${now.toISOString().slice(0, 10)}T00:00:00.000Z`);
   const from = new Date(to.getTime() - dayMilliseconds);
+  const [fromIso, toIso] = [from.toISOString(), to.toISOString()];
+  const readings = await deps.readings.between(fromIso, toIso).catch((error: unknown) => {
+    console.error(`The AI readings' day summary was not read: ${describe(error)}`);
+    return null;
+  });
   try {
-    const records = await deps.records.between(from.toISOString(), to.toISOString());
-    await deps.alerts.send(daySummary(records, from, to, line));
+    const records = await deps.records.between(fromIso, toIso);
+    await deps.alerts.send(daySummary(records, from, to, line, readings));
   } catch (error) {
     console.error(`The imports' day summary was not posted: ${describe(error)}`);
     await deps.alerts.send({
       severity: 'summary',
       title: `Imports on ${from.toISOString().slice(0, 10)}`,
-      lines: ['The day could not be read.', `Clean-up: ${line}`],
+      lines: ['The day could not be read.', aiReadingsSummaryLine(readings), `Clean-up: ${line}`],
     });
   }
 }

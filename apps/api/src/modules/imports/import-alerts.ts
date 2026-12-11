@@ -1,5 +1,6 @@
 import type { ImportKind, ImportLibraryPart } from '@ssm-usor/contracts';
 
+import { type AiReadingDayRow, aiReadingsSummaryLine } from '../../lib/ai-reading-alerts';
 import type { AlertMessage, AlertSender, AlertSeverity } from '../../lib/alerts';
 import type { ImportQueue } from '../../lib/env';
 import { libraryReasons, riskReasons } from './library';
@@ -400,7 +401,8 @@ export function daySummary(
   records: ImportDay[],
   from: Date,
   to: Date,
-  cleanUpLine: string
+  cleanUpLine: string,
+  readings: readonly AiReadingDayRow[] | null = []
 ): AlertMessage {
   const [start, end] = [from.getTime(), to.getTime()];
   const rows = records.map((record) => record.row);
@@ -469,6 +471,7 @@ export function daySummary(
       `Cost of the imports started: ${usd(cost)}`,
       `Alerts: ${alerts}`,
       `Imports with a risk zones record: ${withRiskZones}`,
+      aiReadingsSummaryLine(readings),
       `Clean-up: ${cleanUpLine}`,
     ],
   };

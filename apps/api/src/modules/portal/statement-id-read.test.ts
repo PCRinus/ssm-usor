@@ -28,6 +28,10 @@ const statementId = 'e972a167-b091-4337-97ed-bc59c5ee5571';
 const statementPath = '/rest/v1/work_accident_statements';
 const chargePath = '/rest/v1/rpc/charge_statement_id_read';
 const refundPath = '/rest/v1/rpc/refund_id_read_credits';
+const telemetryPath = '/rest/v1/rpc/record_ai_reading_run';
+const runsPath = '/rest/v1/ai_reading_runs';
+const alertWebhook = 'https://discord.example/api/webhooks/1/alerts';
+const alertWebhookPath = '/api/webhooks/1/alerts';
 const storagePrefix = `${organizationId}/${clientId}/work-accidents/case/statements/${statementId}`;
 const photoPath = `${storagePrefix}/id-photo`;
 const storagePath = `/storage/v1/object/work-accident-statements/${photoPath}`;
@@ -81,6 +85,9 @@ function mockUpstream(routes: UpstreamRoutes = {}) {
     '/rest/v1/credit_entries': () => [],
     [chargePath]: () => 'charged',
     [refundPath]: () => 1,
+    [telemetryPath]: () => ({ run_id: 'run-1', fallback_alert_claimed: false }),
+    [runsPath]: () => [],
+    [alertWebhookPath]: () => new Response(null, { status: 204 }),
     [modelPath]: () => ok(),
   });
 }
@@ -833,5 +840,243 @@ describe('readPortalStatementId', () => {
     } finally {
       log.mockRestore();
     }
+  });
+
+  describe('alerts and telemetry', () => {
+    const alertEnv = {
+      ...env,
+      DISCORD_ALERTS_WEBHOOK: alertWebhook,
+      ENVIRONMENT: 'production',
+    };
+
+    async function readAndSettle(init: ApiRequestInit = {}, bindings = alertEnv) {
+      const app = createApp();
+      const pending: Promise<unknown>[] = [];
+      const response = await read(
+        {
+          ...init,
+          app: {
+            request: (path, reqInit, reqBindings) =>
+              app.request(path, reqInit, reqBindings, {
+                waitUntil: (work) => {
+                  pending.push(work);
+                },
+                passThroughOnException() {},
+                props: {},
+              }),
+          },
+        },
+        bindings
+      );
+      await Promise.all(pending);
+      return response;
+    }
+
+    const discordMessages = () =>
+      callsTo(alertWebhookPath).map((call) => (call.body as { content: string }).content);
+
+    it('records cost on success without sending any alert', async () => {
+      mockUpstream({
+        [modelPath]: () =>
+          Response.json({
+            choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(oldCard) } }],
+            usage: { prompt_tokens: 2_000, completion_tokens: 200 },
+          }),
+      });
+      expect((await readAndSettle()).status).toBe(200);
+      expect(discordMessages()).toEqual([]);
+      expect(callsTo(telemetryPath)).toHaveLength(1);
+      expect(callsTo(telemetryPath)[0]?.body).toMatchObject({
+        p_kind: 'statement_id',
+        p_outcome: 'succeeded',
+        p_organization_id: organizationId,
+        p_model: 'gemini-3.1-flash-lite',
+        p_claim_fallback_alert: false,
+      });
+      expect(
+        (callsTo(telemetryPath)[0]?.body as { p_cost_usd: number }).p_cost_usd
+      ).toBeGreaterThan(0);
+    });
+
+    it('alerts now on 403 gateway refusal without leaking payloads or falling back', async () => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        mockUpstream({
+          [modelPath]: () => new Response('Popescu Ion revoked key secret', { status: 403 }),
+        });
+        expect((await readAndSettle()).status).toBe(503);
+        expect(callsTo(fallbackModelPath)).toHaveLength(0);
+        const messages = discordMessages();
+        expect(messages).toHaveLength(1);
+        expect(messages[0]).toContain('🔴 **Statement ID read failed** · production');
+        expect(messages[0]).toContain(`Organization: ${organizationId}`);
+        expect(messages[0]).toContain('Model: gemini-3.1-flash-lite');
+        expect(messages[0]).toContain('Reason: gateway_refused (HTTP 403)');
+        expect(messages[0]).not.toContain('Popescu');
+        expect(messages[0]).not.toContain('secret');
+        expect(callsTo(telemetryPath)[0]?.body).toMatchObject({
+          p_kind: 'statement_id',
+          p_outcome: 'failed',
+          p_reason: 'gateway_refused',
+          p_http_status: 403,
+          p_model: 'gemini-3.1-flash-lite',
+        });
+      } finally {
+        log.mockRestore();
+      }
+    });
+
+    it('alerts week once per day per reason when fallback answers, and stays quiet when already claimed', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+      try {
+        let claimed = false;
+        mockUpstream({
+          [modelPath]: () => new Response('rate limited Popescu', { status: 429 }),
+          [fallbackModelPath]: () =>
+            Response.json({
+              choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(oldCard) } }],
+              usage: { prompt_tokens: 1_000, completion_tokens: 100 },
+            }),
+          [telemetryPath]: () => {
+            const first = !claimed;
+            claimed = true;
+            return { run_id: first ? 'run-1' : 'run-2', fallback_alert_claimed: first };
+          },
+        });
+        expect((await readAndSettle()).status).toBe(200);
+        expect((await readAndSettle()).status).toBe(200);
+        const messages = discordMessages();
+        expect(messages).toHaveLength(1);
+        expect(messages[0]).toContain('🟡 **Statement ID read fell back** · production');
+        expect(messages[0]).toContain('Models: gemini-3.1-flash-lite → gpt-6.1-terra');
+        expect(messages[0]).toContain('Reason: http_429');
+        expect(messages[0]).not.toContain('Popescu');
+        expect(callsTo(telemetryPath)).toHaveLength(2);
+        expect(callsTo(telemetryPath)[0]?.body).toMatchObject({
+          p_outcome: 'succeeded',
+          p_model: 'gpt-6.1-terra',
+          p_fallback_from: 'gemini-3.1-flash-lite',
+          p_fallback_reason: 'http_429',
+          p_claim_fallback_alert: true,
+        });
+      } finally {
+        warn.mockRestore();
+        log.mockRestore();
+      }
+    });
+
+    it('alerts now (not week) when both primary and fallback fail', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        mockUpstream({
+          [modelPath]: () => new Response(null, { status: 429 }),
+          [fallbackModelPath]: () => new Response(null, { status: 503 }),
+        });
+        expect((await readAndSettle()).status).toBe(503);
+        const messages = discordMessages();
+        expect(messages).toHaveLength(1);
+        expect(messages[0]).toContain('🔴 **Statement ID read failed** · production');
+        expect(messages[0]).toContain('Models: gemini-3.1-flash-lite → gpt-6.1-terra');
+        expect(messages[0]).toContain('Reason: gateway_refused (HTTP 503)');
+        expect(messages[0]).toContain('Primary failure: http_429');
+      } finally {
+        warn.mockRestore();
+        err.mockRestore();
+      }
+    });
+
+    it('alerts now when a scan cannot be rendered because the extractor failed or timed out', async () => {
+      const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        mockUpstream();
+        const { bindings } = scanBindings(2, 'timeout');
+        expect((await readAndSettle({ body: pdfScan }, { ...bindings, ...alertEnv })).status).toBe(
+          503
+        );
+        const messages = discordMessages();
+        expect(messages).toHaveLength(1);
+        expect(messages[0]).toContain('🔴 **Statement ID read failed** · production');
+        expect(messages[0]).toContain('Reason: scan_timeout');
+      } finally {
+        err.mockRestore();
+      }
+    });
+
+    it('alerts now when gateway is not configured or photo storage rejects', async () => {
+      const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        mockUpstream();
+        expect((await readAndSettle({}, { ...alertEnv, AI_GATEWAY_TOKEN: undefined })).status).toBe(
+          503
+        );
+        expect(discordMessages()[0]).toContain('Reason: not_configured');
+
+        mockUpstream({
+          [storagePath]: () => Response.json({ message: 'Popescu storage error' }, { status: 500 }),
+        });
+        expect((await readAndSettle()).status).toBe(503);
+        const storageAlert = discordMessages().at(-1)!;
+        expect(storageAlert).toContain('🔴 **Statement ID read failed** · production');
+        expect(storageAlert).toContain('Reason: storage_failed (HTTP 500)');
+        expect(storageAlert).not.toContain('Popescu');
+      } finally {
+        err.mockRestore();
+      }
+    });
+
+    it('alerts now when credit refund fails after a failed read', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        mockUpstream({
+          [modelPath]: () => new Response(null, { status: 401 }),
+          [refundPath]: () => databaseError('XX000', 'Popescu refund failure', 500),
+        });
+        expect((await readAndSettle()).status).toBe(503);
+        const messages = discordMessages();
+        expect(messages).toHaveLength(2);
+        expect(messages[0]).toContain('🔴 **Statement ID read failed** · production');
+        expect(messages[1]).toContain('🔴 **Statement ID read credit refund failed** · production');
+        expect(messages[1]).toContain('Error: PostgrestError · XX000 (HTTP 500)');
+        expect(messages[1]).not.toContain('Popescu');
+      } finally {
+        warn.mockRestore();
+        err.mockRestore();
+      }
+    });
+
+    it('never alerts on member errors (not an ID card, invalid photo, oversized, no credits, limit reached, closed statement)', async () => {
+      const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        mockUpstream({
+          [modelPath]: () =>
+            ok({ format: '', series: '', number: '', issuer: '', issuedOn: '', expiresOn: '' }),
+        });
+        expect((await readAndSettle()).status).toBe(422);
+        expect(discordMessages()).toEqual([]);
+        expect(callsTo(telemetryPath)).toHaveLength(1);
+        expect(callsTo(telemetryPath)[0]?.body).toMatchObject({ p_outcome: 'refused' });
+
+        mockUpstream();
+        expect((await readAndSettle({ body: 'not an image' })).status).toBe(422);
+        expect(
+          (await readAndSettle({ body: new Uint8Array(statementIdReadLimits.maxBytes + 1) })).status
+        ).toBe(422);
+        mockUpstream({ [chargePath]: () => 'insufficient_credits' });
+        expect((await readAndSettle()).status).toBe(409);
+        mockUpstream({ [chargePath]: () => 'limit_reached' });
+        expect((await readAndSettle()).status).toBe(409);
+        mockUpstream({ [chargePath]: () => 'statement_not_awaiting' });
+        expect((await readAndSettle()).status).toBe(409);
+        let lookups = 0;
+        mockUpstream({ [statementPath]: () => (lookups++ === 0 ? [statement] : []) });
+        expect((await readAndSettle()).status).toBe(503);
+        expect(discordMessages()).toEqual([]);
+      } finally {
+        err.mockRestore();
+      }
+    });
   });
 });

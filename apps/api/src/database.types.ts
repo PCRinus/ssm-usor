@@ -182,6 +182,70 @@ export type Database = {
           },
         ];
       };
+      ai_reading_runs: {
+        Row: {
+          cost_usd: number;
+          created_at: string;
+          fallback_alerted_day: string | null;
+          fallback_from: string | null;
+          fallback_reason: string | null;
+          http_status: number | null;
+          id: string;
+          kind: string;
+          model: string | null;
+          organization_id: string | null;
+          outcome: string;
+          reading_key: string | null;
+          reason: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cost_usd?: number;
+          created_at?: string;
+          fallback_alerted_day?: string | null;
+          fallback_from?: string | null;
+          fallback_reason?: string | null;
+          http_status?: number | null;
+          id?: string;
+          kind: string;
+          model?: string | null;
+          organization_id?: string | null;
+          outcome: string;
+          reading_key?: string | null;
+          reason?: string | null;
+        };
+        Update: {
+          cost_usd?: number;
+          created_at?: string;
+          fallback_alerted_day?: string | null;
+          fallback_from?: string | null;
+          fallback_reason?: string | null;
+          http_status?: number | null;
+          id?: string;
+          kind?: string;
+          model?: string | null;
+          organization_id?: string | null;
+          outcome?: string;
+          reading_key?: string | null;
+          reason?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'ai_reading_runs_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'dashboard_summary';
+            referencedColumns: ['organization_id'];
+          },
+          {
+            foreignKeyName: 'ai_reading_runs_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       billing_invoices: {
         Row: {
           amount_cents: number;
@@ -11930,6 +11994,26 @@ export type Database = {
           p_table_name: string;
         };
         Returns: number;
+      };
+      record_ai_reading_run: {
+        Args: {
+          p_claim_fallback_alert?: boolean;
+          p_cost_usd?: number;
+          p_fallback_day?: string;
+          p_fallback_from?: string;
+          p_fallback_reason?: string;
+          p_http_status?: number;
+          p_kind: string;
+          p_model?: string;
+          p_organization_id?: string;
+          p_outcome: string;
+          p_reading_key?: string;
+          p_reason?: string;
+        };
+        Returns: {
+          fallback_alert_claimed: boolean;
+          run_id: string;
+        }[];
       };
       record_import_copy: {
         Args: { p_import_id: string; p_part?: Database['public']['Enums']['import_library_part'] };

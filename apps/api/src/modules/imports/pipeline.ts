@@ -19,6 +19,7 @@ import {
   type ProviderIdentity,
 } from '@ssm-usor/import';
 
+import type { AiReadingDayReader } from '../../lib/ai-reading-alerts';
 import type { AlertSender } from '../../lib/alerts';
 import type { ImportMessage, ImportQueue } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
@@ -65,6 +66,7 @@ export interface PipelineDeps {
   registry: { lookup(cui: string): Promise<CompanyLookup | null> };
   queue: ImportQueue | null;
   records: ImportRecords;
+  readings: AiReadingDayReader;
   alerts: AlertSender;
 }
 

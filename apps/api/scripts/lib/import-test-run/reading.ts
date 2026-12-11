@@ -402,6 +402,7 @@ export async function readAgain(input: ReadAgainInput): Promise<CaseReading> {
       activity: unused('read records'),
       between: unused('read records'),
     },
+    readings: { between: unused('read AI readings') },
     alerts: { enabled: false, send: async () => false },
   };
 

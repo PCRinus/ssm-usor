@@ -579,6 +579,7 @@ describe('daySummary', () => {
         'Cost of the imports started: $1.75',
         'Alerts: 4',
         'Imports with a risk zones record: 0',
+        'Other AI readings: 0 ran · 0 failed · 0 fell back · $0.00',
         'Clean-up: 2 folders copied, 0 not.',
       ].join('\n')
     );
@@ -611,5 +612,28 @@ describe('daySummary', () => {
     );
     expect(summary.lines).toContain('Alerts: 0');
     expect(summary.lines).toContain('Proposed values changed or unticked: nothing confirmed');
+    expect(summary.lines).toContain('Other AI readings: 0 ran · 0 failed · 0 fell back · $0.00');
+  });
+
+  it('includes the other AI readings counts, fallbacks, failures, and cost', () => {
+    const summary = daySummary(
+      [],
+      new Date('2026-11-03T00:00:00Z'),
+      new Date('2026-11-04T00:00:00Z'),
+      'nothing to do.',
+      [
+        {
+          kind: 'statement_id',
+          outcome: 'succeeded',
+          fallback_from: 'gemini-3.1-flash-lite',
+          cost_usd: 0.004,
+        },
+        { kind: 'statement_id', outcome: 'failed', fallback_from: null, cost_usd: 0.001 },
+        { kind: 'safety_sheet', outcome: 'succeeded', fallback_from: null, cost_usd: 0.035 },
+      ]
+    );
+    expect(summary.lines).toContain(
+      'Other AI readings: 3 ran (safety sheet 1, ID read 2) · 1 failed · 1 fell back · $0.04'
+    );
   });
 });
