@@ -3,7 +3,7 @@ import {
   bodyZones,
   exposureLevelLabels,
   handlingOperationLabels,
-  isNotApplicableAnswer,
+  isNoAnswerText,
   lightingKindLabels,
   microclimateLabels,
   notApplicableAnswer,
@@ -58,7 +58,7 @@ const shiftWords = ['un schimb', 'două schimburi', 'trei schimburi', 'patru sch
 const riskLabel = (risk: SheetRisk) =>
   risk === 'low_medium_voltage' ? 'joasă sau medie tensiune' : sheetRiskLabels[risk];
 
-const realText = (text: string | null) => (text && !isNotApplicableAnswer(text) ? text : null);
+const realText = (text: string | null) => (text && !isNoAnswerText(text) ? text : null);
 
 type Lines = { said: (string | null | false | undefined)[]; no: (string | false)[] };
 

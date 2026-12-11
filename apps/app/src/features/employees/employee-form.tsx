@@ -1,4 +1,9 @@
-import { bloodGroups, formatEmployeeName, minutesRange, rhFactors } from '@ssm-usor/contracts';
+import {
+  bloodGroups,
+  commuteMinutesRange,
+  formatEmployeeName,
+  rhFactors,
+} from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Card } from '@ssm-usor/ui/components/card';
 import { Input } from '@ssm-usor/ui/components/input';
@@ -631,8 +636,8 @@ export function EmployeeForm({
                 data-testid="employee-commute-minutes"
                 type="number"
                 inputMode="numeric"
-                min={0}
-                max={minutesRange.max}
+                min={commuteMinutesRange.min}
+                max={commuteMinutesRange.max}
                 step={1}
                 className="h-11"
                 {...register('commuteMinutes')}

@@ -1199,7 +1199,15 @@ describe("a worker's copy of their post's sheet", () => {
         expect(within(dialog).getByTestId('risk-sheet-copy-commute-error').textContent).toBe(
           'Scrie cât durează drumul, în minute, într-un singur sens.'
         );
-        await user.type(within(dialog).getByTestId('risk-sheet-copy-commute-minutes'), minutes);
+        const typed = within(dialog).getByTestId('risk-sheet-copy-commute-minutes');
+        await user.type(typed, '0');
+        await user.click(download);
+        expect(within(dialog).getByTestId('risk-sheet-copy-commute-error').textContent).toBe(
+          'Scrie între 1 și 600 de minute. Dacă lucrătorul nu face navetă, alege „Nu face navetă”.'
+        );
+        expect(bodiesOf(employeePath, 'PUT')).toEqual([]);
+        await user.clear(typed);
+        await user.type(typed, minutes);
       }
       await user.click(download);
 

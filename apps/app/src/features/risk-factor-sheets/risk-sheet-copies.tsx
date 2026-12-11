@@ -1,4 +1,5 @@
 import {
+  commuteMinutesRange,
   employeeConflictReasons,
   examRequestRequired,
   formatEmployeeName,
@@ -75,7 +76,7 @@ const copyReasonText: Record<RiskSheetCopyReason, string> = {
   employee_workplace_archived:
     'Punctul de lucru al lucrătorului este arhivat. Mută-l la un punct de lucru actual.',
   risk_sheet_workplace_not_issued:
-    'Lucrătorul s-a mutat la alt punct de lucru decât cel din documentul 14 emis. Emite-l din nou.',
+    'Fișa postului din documentul 14 emis nu descrie locul unde lucrează lucrătorul. Emite documentul din nou.',
   employee_cnp_missing: 'Fără CNP',
   employee_commute_missing: 'Nu se știe dacă face navetă',
 };
@@ -298,6 +299,10 @@ const fileName = (text: string) =>
     .replace(/[^A-Za-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
+// 0 minutes is how „Nu face navetă” is saved, so „Face navetă” needs at least one.
+const commutingMinutes = (text: string) =>
+  /^\d{1,3}$/.test(text) && Number(text) >= 1 && Number(text) <= commuteMinutesRange.max;
+
 export function EmployeeRiskSheetCopyCard({
   clientId,
   employee,
@@ -499,14 +504,17 @@ function EmployeeCopyForm({
     if (requestBlocked) return;
     const noCnp = asksCnp && cnp.trim() === '';
     if (noCnp) setCnpError('Scrie CNP-ul lucrătorului: fișa nu se eliberează fără el.');
-    const noCommute = asksCommute && (commutes === null || (commutes && minutes.trim() === ''));
-    if (noCommute) {
-      setCommuteError(
-        commutes
+    const commuteProblem = !asksCommute
+      ? null
+      : commutes === null
+        ? 'Alege dacă lucrătorul face navetă: fișa are rubrica „NAVETĂ”.'
+        : commutes && minutes.trim() === ''
           ? 'Scrie cât durează drumul, în minute, într-un singur sens.'
-          : 'Alege dacă lucrătorul face navetă: fișa are rubrica „NAVETĂ”.'
-      );
-    }
+          : commutes && !commutingMinutes(minutes.trim())
+            ? `Scrie între 1 și ${commuteMinutesRange.max} de minute. Dacă lucrătorul nu face navetă, alege „Nu face navetă”.`
+            : null;
+    const noCommute = commuteProblem !== null;
+    if (commuteProblem) setCommuteError(commuteProblem);
     if (noCnp || noCommute) return;
     setBusy(true);
     try {

@@ -112,6 +112,15 @@ describe("a post's sheet in lines", () => {
     );
   });
 
+  it('reads a no-answer typed by hand as a no', () => {
+    const typed = { ...sellerAnswers, carcinogens: 'nu', otherRisks: '-' };
+    expect(riskSheetGroupSummary('exposures', typed).no).toContain('noxe cancerigene');
+    expect(riskSheetGroupSummary('risks', typed)).toMatchObject({
+      said: 'Electrocutare, joasă sau medie tensiune, lovire, tăiere',
+      no: expect.arrayContaining(['alte riscuri']),
+    });
+  });
+
   it('names what is still for the client after „De completat”', () => {
     const answers = {
       ...sellerAnswers,

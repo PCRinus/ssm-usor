@@ -612,6 +612,12 @@ describe('riskSheetAnswerWithSuggestion', () => {
   const petrol = agent('benzină', true);
   const glue = agent('adezivi');
 
+  it.each(['nu', '-', 'n/a', 'nu este cazul'])('replaces a text typed as „%s”', (typed) => {
+    expect(
+      riskSheetAnswerWithSuggestion('otherRisks', typed, 'cădere de la înălțime', typed)
+    ).toEqual({ kind: 'added', value: 'cădere de la înălțime' });
+  });
+
   it('adds only its own entry to an edited list, which keeps every edit', () => {
     const edited = [{ ...petrol, exposure: 'below_limit' as const, carcinogenic: false }];
     expect(
