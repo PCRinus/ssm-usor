@@ -193,6 +193,31 @@ describe('callContainer', () => {
     expect(hanging.mock.calls[0]![0].signal.aborted).toBe(true);
   });
 
+  it('keeps timeoutMs per attempt so a slow failed start leaves the retry its full timeout', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const fetcher = vi
+        .fn<Fetcher>()
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) =>
+              setTimeout(() => resolve(new Response('cold start failed', { status: 500 })), 4000)
+            )
+        )
+        .mockImplementationOnce(
+          () => new Promise((resolve) => setTimeout(() => resolve(new Response('ok')), 4500))
+        );
+
+      const pending = callContainer(fetcher, call({ pausesMs: [1000], timeoutMs: 5000 }));
+      await vi.advanceTimersByTimeAsync(9500);
+      await expect(pending).resolves.toBe('ok');
+      expect(fetcher).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('skips a retry when the remaining budget cannot cover its pause', async () => {
     vi.useFakeTimers();
     try {
@@ -213,7 +238,10 @@ describe('callContainer', () => {
         )
         .mockResolvedValueOnce(new Response('too late'));
 
-      const pending = callContainer(fetcher, call({ pausesMs: [2000, 10_000], timeoutMs: 12_000 }));
+      const pending = callContainer(
+        fetcher,
+        call({ pausesMs: [2000, 10_000], totalBudgetMs: 12_000 })
+      );
       const outcome = pending.catch((caught: unknown) => caught);
       await vi.advanceTimersByTimeAsync(6000);
       await expect(outcome).resolves.toEqual(new Error(failed));
@@ -240,7 +268,7 @@ describe('callContainer', () => {
 
       const pending = callContainer(
         fetcher,
-        call({ pausesMs: [2000, 10_000], timeoutMs: 15_000, abortOnTimeout: true })
+        call({ pausesMs: [2000, 10_000], totalBudgetMs: 15_000, abortOnTimeout: true })
       );
       const outcome = pending.catch((caught: unknown) => caught);
       await vi.advanceTimersByTimeAsync(14_999);

@@ -10,16 +10,16 @@ const xlsxType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sh
 
 // A cold start usually recovers within 2 s; a LibreOffice crash needs longer to restart.
 const defaultPausesMs = [2000, 10_000];
-// Keeps retries inside the API's 120 s budget even if an earlier attempt was slow.
-const defaultTimeoutMs = 115_000;
+// Keeps retries under Gotenberg's 120 s timeout and the API's HTTP conversion budget.
+const defaultTotalBudgetMs = 115_000;
 
 export function convertDocx(
   fetcher: Fetcher,
   docx: ArrayBuffer,
   pausesMs: readonly number[] = defaultPausesMs,
-  timeoutMs = defaultTimeoutMs
+  totalBudgetMs = defaultTotalBudgetMs
 ): Promise<ArrayBuffer> {
-  return convertDocuments(fetcher, [docx], pausesMs, timeoutMs);
+  return convertDocuments(fetcher, [docx], pausesMs, totalBudgetMs);
 }
 
 /** One PDF of several Word files, in the order given: a document and its annexes. */
@@ -27,10 +27,16 @@ export async function convertDocuments(
   fetcher: Fetcher,
   files: ArrayBuffer[],
   pausesMs: readonly number[] = defaultPausesMs,
-  timeoutMs = defaultTimeoutMs
+  totalBudgetMs = defaultTotalBudgetMs
 ): Promise<ArrayBuffer> {
   if (files.length === 0) throw new Error(pdfConversionFailed);
-  return post(fetcher, '/forms/libreoffice/convert', converting(files, true), pausesMs, timeoutMs);
+  return post(
+    fetcher,
+    '/forms/libreoffice/convert',
+    converting(files, true),
+    pausesMs,
+    totalBudgetMs
+  );
 }
 
 /**
@@ -42,14 +48,14 @@ export async function convertForm(
   fetcher: Fetcher,
   docx: ArrayBuffer,
   pausesMs: readonly number[] = defaultPausesMs,
-  timeoutMs = defaultTimeoutMs
+  totalBudgetMs = defaultTotalBudgetMs
 ): Promise<ArrayBuffer> {
   return post(
     fetcher,
     '/forms/libreoffice/convert',
     converting([docx], false),
     pausesMs,
-    timeoutMs
+    totalBudgetMs
   );
 }
 
@@ -57,12 +63,12 @@ export async function convertXlsx(
   fetcher: Fetcher,
   xlsx: ArrayBuffer,
   pausesMs: readonly number[] = defaultPausesMs,
-  timeoutMs = defaultTimeoutMs
+  totalBudgetMs = defaultTotalBudgetMs
 ): Promise<ArrayBuffer> {
   const form = new FormData();
   form.append('files', new Blob([xlsx], { type: xlsxType }), `${numbered(0)}.xlsx`);
   form.append('pdfa', 'PDF/A-2b');
-  return post(fetcher, '/forms/libreoffice/convert', form, pausesMs, timeoutMs);
+  return post(fetcher, '/forms/libreoffice/convert', form, pausesMs, totalBudgetMs);
 }
 
 /** One PDF of several, in the order given, its fields flattened into the pages. */
@@ -70,7 +76,7 @@ export async function mergePdfs(
   fetcher: Fetcher,
   files: ArrayBuffer[],
   pausesMs: readonly number[] = defaultPausesMs,
-  timeoutMs = defaultTimeoutMs
+  totalBudgetMs = defaultTotalBudgetMs
 ): Promise<ArrayBuffer> {
   if (files.length === 0) throw new Error(pdfConversionFailed);
   const form = new FormData();
@@ -78,7 +84,7 @@ export async function mergePdfs(
     form.append('files', new Blob([file], { type: 'application/pdf' }), `${numbered(index)}.pdf`);
   });
   form.append('flatten', 'true');
-  return post(fetcher, '/forms/pdfengines/merge', form, pausesMs, timeoutMs);
+  return post(fetcher, '/forms/pdfengines/merge', form, pausesMs, totalBudgetMs);
 }
 
 // Gotenberg picks the converter by the file's extension and merges in the alphanumeric order of
@@ -108,9 +114,8 @@ function post(
   route: string,
   form: FormData,
   pausesMs: readonly number[],
-  timeoutMs: number
+  totalBudgetMs: number
 ): Promise<ArrayBuffer> {
-  // Aborted on timeout so Gotenberg stops a stuck conversion rather than hold its one instance.
   return callContainer(fetcher, {
     // The host is ignored: the request goes to the container's port.
     request: (signal) =>
@@ -119,7 +124,7 @@ function post(
     event: 'pdf_conversion',
     failed: pdfConversionFailed,
     pausesMs,
-    timeoutMs,
+    totalBudgetMs,
     abortOnTimeout: true,
     collapseSecondFailure: true,
   });
