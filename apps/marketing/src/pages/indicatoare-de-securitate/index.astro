@@ -4,6 +4,7 @@ import {
   SAFETY_CATEGORIES,
   SAFETY_SIGNS,
   SIGN_PRESETS,
+  signCountLabel,
 } from '../../components/safety-signs/catalogue';
 import {
   escapeRouteCallout,
@@ -84,7 +85,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
             <div class="panel-head">
               <h2>1. Alege indicatorul</h2>
               <span class="count-meta" data-sign-count>
-                {SAFETY_SIGNS.length} indicatoare
+                {signCountLabel(SAFETY_SIGNS.length)}
               </span>
             </div>
 
@@ -122,9 +123,10 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
               aria-label="Catalogul de indicatoare"
               data-signs-grid
             >
-              {SAFETY_SIGNS.map((sign) => {
+              {SAFETY_SIGNS.map((sign, index) => {
                 const cat = CATEGORY_BY_ID[sign.category];
                 const isSelected = sign.code === initialConfig.code;
+                const eagerThumb = index < 12;
                 return (
                   <button
                     type="button"
@@ -132,9 +134,13 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
                     data-sign-code={sign.code}
                     data-sign-cat={sign.category}
                     aria-pressed={isSelected ? 'true' : 'false'}
-                    title={`${sign.code} — ${sign.titleRo} (${sign.titleEn})`}
+                    title={`${sign.code}: ${sign.titleRo} (${sign.titleEn})`}
                   >
-                    <span class="sign-thumb" set:html={renderPictogramThumbSvg(sign.code)} />
+                    {eagerThumb ? (
+                      <span class="sign-thumb" set:html={renderPictogramThumbSvg(sign.code)} />
+                    ) : (
+                      <span class="sign-thumb" data-lazy-thumb />
+                    )}
                     <span class="sign-meta">
                       <span class="sign-code">
                         <span
@@ -221,8 +227,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
                 />
               </div>
               <p class="overflow-warning" data-overflow-warning role="status" hidden>
-                Textul este prea lung pentru formatul ales — scurtează-l sau alege formatul A4
-                pentru a nu fi trunchiat.
+                Textul nu încape în formatul ales. Scurtează-l sau treci pe A4.
               </p>
             </div>
           </div>
@@ -314,7 +319,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
 
             <div class="export-bar">
               <button type="button" class="button primary export-main" data-download-pdf>
-                Descarcă PDF (vectorial)
+                Descarcă PDF
               </button>
               <button type="button" class="button quiet" data-download-svg>
                 Descarcă SVG
@@ -326,8 +331,8 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
 
             <p class="export-status" role="status" aria-live="polite" data-export-status></p>
             <p class="export-note">
-              Totul se generează local în browser, cu diacritice românești. Pentru durabilitate la
-              interior, recomandăm tipărirea color și plastifierea.
+              Se generează local, direct în browser. Pentru interior, tipărește color și plastifiază
+              foaia.
             </p>
           </div>
         </div>
@@ -422,11 +427,13 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
     SIGN_BY_CODE,
     SIGN_PRESETS,
     type SignCategoryId,
+    signCountLabel,
   } from '../../components/safety-signs/catalogue';
   import {
     buildExportFileName,
     buildSheetDoc,
     LAYOUT_BY_ID,
+    renderPictogramThumbSvg,
     renderSheetSvg,
     type SignConfig,
   } from '../../components/safety-signs/layout';
@@ -531,18 +538,51 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
       sheetSvgHost.innerHTML = renderSheetSvg(doc);
     };
 
+    const hydrateThumb = (tile: HTMLButtonElement) => {
+      const thumb = tile.querySelector<HTMLElement>('[data-lazy-thumb]');
+      if (!thumb) return;
+      const code = tile.dataset.signCode as SignCode;
+      thumb.innerHTML = renderPictogramThumbSvg(code);
+      thumb.removeAttribute('data-lazy-thumb');
+    };
+
+    const gridEl = root.querySelector<HTMLElement>('[data-signs-grid]');
+    if ('IntersectionObserver' in window && gridEl) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            hydrateThumb(entry.target as HTMLButtonElement);
+            observer.unobserve(entry.target);
+          }
+        },
+        { root: gridEl, rootMargin: '160px 0px' }
+      );
+      for (const tile of signTiles) {
+        if (tile.querySelector('[data-lazy-thumb]')) observer.observe(tile);
+      }
+    } else {
+      for (const tile of signTiles) hydrateThumb(tile);
+    }
+
     const applyFilter = () => {
       const visible = new Set(
         filterSigns(searchInput.value, activeCategory).map((sign) => sign.code)
       );
+      let hydratedVisible = 0;
       for (const tile of signTiles) {
         const code = tile.dataset.signCode as SignCode;
-        tile.hidden = !visible.has(code);
+        const show = visible.has(code);
+        tile.hidden = !show;
+        if (show && hydratedVisible < 16) {
+          hydrateThumb(tile);
+          hydratedVisible++;
+        }
       }
       emptyResultsEl.hidden = visible.size > 0;
       signCountEl.textContent =
         visible.size === signTiles.length
-          ? `${visible.size} indicatoare`
+          ? signCountLabel(visible.size)
           : `${visible.size} din ${signTiles.length}`;
 
       for (const tab of categoryTabs) {

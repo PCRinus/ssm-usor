@@ -49,6 +49,20 @@
     "verifiedTag": "PD-self"
   },
   {
+    "code": "P008",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P008.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "P009",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P009.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
     "code": "P010",
     "source": "wikimedia-commons",
     "wikimediaTitle": "File:ISO 7010 P010.svg",
@@ -63,11 +77,60 @@
     "verifiedTag": "PD-self"
   },
   {
+    "code": "P012",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P012.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
     "code": "P013",
     "source": "wikimedia-commons",
     "wikimediaTitle": "File:ISO 7010 P013.svg",
     "license": "Public domain",
     "verifiedTag": "PD-self"
+  },
+  {
+    "code": "P014",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P014.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "P015",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P015.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "P016",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P016.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "P017",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P017.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "P018",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P018.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "P019",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P019.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
   },
   {
     "code": "P020",
@@ -77,6 +140,13 @@
     "verifiedTag": "PD-self"
   },
   {
+    "code": "P021",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P021.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
     "code": "P022",
     "source": "wikimedia-commons",
     "wikimediaTitle": "File:ISO 7010 P022.svg",
@@ -84,11 +154,130 @@
     "verifiedTag": "PD-self"
   },
   {
+    "code": "P023",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P023.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "P024",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P024.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "P025",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P025.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "P027",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P027.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "P028",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P028.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
     "code": "P029",
     "source": "wikimedia-commons",
     "wikimediaTitle": "File:ISO 7010 P029.svg",
     "license": "CC0",
     "verifiedTag": "self|cc-zero"
+  },
+  {
+    "code": "P031",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P031.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "P036",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P036.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "P039",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P039.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "P041",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P041.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "P043",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P043.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "P048",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P048.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "P060",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P060.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "P069",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P069.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "P071",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P071.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "P075",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P075.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "P080",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P080.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "P081",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 P081.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
   },
   {
     "code": "W001",
@@ -175,6 +364,13 @@
     "verifiedTag": "PD-self"
   },
   {
+    "code": "W013",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W013.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
     "code": "W014",
     "source": "wikimedia-commons",
     "wikimediaTitle": "File:ISO 7010 W014.svg",
@@ -203,11 +399,39 @@
     "verifiedTag": "PD-self"
   },
   {
+    "code": "W018",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W018.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "W019",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W019.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "W020",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W020.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
     "code": "W021",
     "source": "wikimedia-commons",
     "wikimediaTitle": "File:ISO 7010 W021.svg",
     "license": "Public domain",
     "verifiedTag": "PD-self"
+  },
+  {
+    "code": "W022",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W022.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
   },
   {
     "code": "W023",
@@ -217,11 +441,165 @@
     "verifiedTag": "PD-self"
   },
   {
+    "code": "W024",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W024.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "W025",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W025.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "W026",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W026.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "W027",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W027.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
     "code": "W028",
     "source": "wikimedia-commons",
     "wikimediaTitle": "File:ISO 7010 W028.svg",
     "license": "Public domain",
     "verifiedTag": "PD-self"
+  },
+  {
+    "code": "W029",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W029.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "W030",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W030 PD.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "W035",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W035 PD.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "W036",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W036 warning; fragile roof.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "W037",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W037 warning; injury from automated or remote-controlled vehicles.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "W038",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W038 warning; sudden loud noises.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "W039",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W039 PD.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "W041",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W041 warning; breathing hazard.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "W042",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W042 warning; arc flash hazard.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "W051",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W051 warning; no guard rail and unprotected edges.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "W070",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W070.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "W071",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W071.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "W072",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W072.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "W079",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W079.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "W080",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W080.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "W087",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W087.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "W088",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W088.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "W089",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 W089.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
   },
   {
     "code": "M001",
@@ -253,6 +631,27 @@
     "verifiedTag": "PD-self"
   },
   {
+    "code": "M005",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M005.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "M006",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M006.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "M007",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M007.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
     "code": "M008",
     "source": "wikimedia-commons",
     "wikimediaTitle": "File:ISO 7010 M008.svg",
@@ -279,6 +678,13 @@
     "wikimediaTitle": "File:ISO 7010 M011.svg",
     "license": "Public domain",
     "verifiedTag": "PD-self"
+  },
+  {
+    "code": "M012",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M012.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
   },
   {
     "code": "M013",
@@ -323,11 +729,158 @@
     "verifiedTag": "PD-self"
   },
   {
+    "code": "M019",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M019.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "M020",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M020.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "M021",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M021.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "M022",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M022.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "M023",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M023.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
     "code": "M024",
     "source": "wikimedia-commons",
     "wikimediaTitle": "File:ISO 7010 M024.svg",
     "license": "Public domain",
     "verifiedTag": "PD-self"
+  },
+  {
+    "code": "M026",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M026.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "M027",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M027; mandatory; install or check guard.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "M028",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M028; mandatory; install locks and keep locked.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "M029",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M029; mandatory; sound your horn.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "M030",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M030; mandatory; place trash in the bin.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "M031",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M031; mandatory; use guard to protect from injury from the table saw.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "M032",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M032; mandatory; use footwear with anti-static or anti-spark features.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "M046",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M046; mandatory; secure gas cylinders.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "M047",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M047; mandatory; use breathing equipment (SCBA).svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "M048",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M048; mandatory; use gas detector.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "M056",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M056.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "M057",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M057.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "M058",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M058.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "M059",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M059.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "M061",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M061.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "M062",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 M062.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
   },
   {
     "code": "E003",
@@ -351,6 +904,27 @@
     "verifiedTag": "PD-self"
   },
   {
+    "code": "E008",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 E008.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "E009",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 E009.svg",
+    "license": "Public domain",
+    "verifiedTag": "pd"
+  },
+  {
+    "code": "E010",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 E010.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
     "code": "E011",
     "source": "wikimedia-commons",
     "wikimediaTitle": "File:ISO 7010 E011.svg",
@@ -370,6 +944,90 @@
     "wikimediaTitle": "File:ISO 7010 E013.svg",
     "license": "Public domain",
     "verifiedTag": "PD-self"
+  },
+  {
+    "code": "E015",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 E015.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "E020",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 E020.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "E022",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 E022.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "E023",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 E023.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "E024",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 E024.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "E025",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 E025.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "E027",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 E027.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "E028",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 E028.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "E029",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 E029.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "E060",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 E060.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "E064",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 E064.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "E072",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 E072.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
   },
   {
     "code": "F001",
@@ -414,10 +1072,59 @@
     "verifiedTag": "PD-self"
   },
   {
+    "code": "F007",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 F007.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "F009",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 F009.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "F012",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 F012.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "F014",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 F014.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
     "code": "F016",
     "source": "wikimedia-commons",
     "wikimediaTitle": "File:ISO 7010 F016.svg",
     "license": "CC0",
     "verifiedTag": "self|cc-zero"
+  },
+  {
+    "code": "F017",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 F017.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "F018",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 F018.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
+  },
+  {
+    "code": "F019",
+    "source": "wikimedia-commons",
+    "wikimediaTitle": "File:ISO 7010 F019.svg",
+    "license": "CC0",
+    "verifiedTag": "cc0"
   }
 ]

@@ -86,7 +86,7 @@ export const LAYOUT_BY_ID: Record<SheetLayoutId, SheetLayoutOption> = Object.fro
   SHEET_LAYOUTS.map((layout) => [layout.id, layout])
 ) as Record<SheetLayoutId, SheetLayoutOption>;
 
-export const SHEET_FOOTER_TEXT = 'Uz interior (recomandat plastifiat) · Realizat cu ssmusor.ro';
+export const SHEET_FOOTER_TEXT = 'Realizat cu ssmusor.ro';
 
 export interface TextLineSpec {
   readonly text: string;
@@ -135,7 +135,6 @@ export interface TileDoc {
   };
   readonly shapes: readonly PictogramShape[];
   readonly texts: readonly TextLineSpec[];
-  readonly codeLabel?: TextLineSpec;
   readonly hasOverflow: boolean;
 }
 
@@ -300,8 +299,6 @@ function buildTile(
   const hasHeadline = Boolean(headlineRo || headlineEn);
   const hasAnyText = config.showTextPanel && Boolean(hasHeadline || detailRo);
 
-  const codeFontSize = Math.max(2.2, Math.min(3.4, minDim * 0.018));
-
   if (!hasAnyText) {
     const pad = minDim * 0.08;
     const size = Math.min(w - pad * 2, h - pad * 2);
@@ -318,15 +315,6 @@ function buildTile(
       },
       shapes,
       texts: [],
-      codeLabel: {
-        text: sign.code,
-        x: x + w - pad * 0.45,
-        y: y + h - pad * 0.35,
-        fontSizeMm: codeFontSize,
-        weight: 'regular',
-        fill: '#7b8782',
-        anchor: 'middle',
-      },
       hasOverflow: false,
     };
   }
@@ -741,7 +729,7 @@ export function buildSheetDoc(config: SignConfig): SheetDoc {
     cutGuides,
     hasOverflow: tiles.some((tile) => tile.hasOverflow),
     footer: {
-      text: `${sign.code} · ${SHEET_FOOTER_TEXT}`,
+      text: `ISO 7010 ${sign.code} · ${SHEET_FOOTER_TEXT}`,
       x: widthMm / 2,
       y: heightMm - 5.2,
       fontSizeMm: 2.8,
@@ -836,7 +824,6 @@ function renderTileSvg(tile: TileDoc): string {
     )
   );
   for (const text of tile.texts) parts.push(renderTextSvg(text));
-  if (tile.codeLabel) parts.push(renderTextSvg(tile.codeLabel));
   return parts.join('');
 }
 
@@ -847,7 +834,7 @@ export function renderSheetSvg(doc: SheetDoc): string {
     ...doc.tiles.map(renderTileSvg),
   ];
   if (doc.footer) parts.push(renderTextSvg(doc.footer));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${doc.widthMm} ${doc.heightMm}" width="${doc.widthMm}mm" height="${doc.heightMm}mm" role="img" aria-label="${escapeXml(`${doc.sign.code} — ${doc.sign.titleRo}`)}">${parts.join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${doc.widthMm} ${doc.heightMm}" width="${doc.widthMm}mm" height="${doc.heightMm}mm" role="img" aria-label="${escapeXml(`${doc.sign.code}: ${doc.sign.titleRo}`)}">${parts.join('')}</svg>`;
 }
 
 export function renderSingleSignSvg(config: SignConfig): string {

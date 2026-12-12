@@ -274,9 +274,6 @@ function renderTileToPdf(
   for (const line of tile.texts) {
     drawText(page, pageHeightPt, line, fonts, textMaxW);
   }
-  if (tile.codeLabel) {
-    drawText(page, pageHeightPt, tile.codeLabel, fonts);
-  }
 }
 
 export async function renderSheetDocToPdf(
@@ -286,8 +283,8 @@ export async function renderSheetDocToPdf(
   const fontBytes = options.fonts ?? (await loadLiberationSansFonts());
   const pdfDoc = await PDFDocument.create();
   pdfDoc.registerFontkit(fontkit);
-  pdfDoc.setTitle(`${doc.sign.code} — ${doc.sign.titleRo}`);
-  pdfDoc.setCreator('SSM Ușor — Generator indicatoare de securitate');
+  pdfDoc.setTitle(`${doc.sign.code}: ${doc.sign.titleRo}`);
+  pdfDoc.setCreator('SSM Ușor · Generator indicatoare de securitate');
 
   const regular = await pdfDoc.embedFont(fontBytes.regular, { subset: true });
   const bold = await pdfDoc.embedFont(fontBytes.bold, { subset: true });
