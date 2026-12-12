@@ -1,3 +1,4 @@
+import { actUrl } from '../../lib/blog/acts';
 import { evacuationPlanPath } from '../evacuation-plan/copy';
 import type { Faq } from '../site/copy';
 
@@ -38,18 +39,21 @@ export const safetySignsLegal = {
     {
       badge: 'Forme și culori',
       act: 'H.G. 971/2006, Anexa 2 pct. 3',
+      actHref: actUrl(74127),
       title: 'Cinci categorii standardizate',
       text: 'Interzicerea folosește cerc roșu tăiat (minimum 35% roșu), avertizarea triunghi galben cu contur negru, iar obligativitatea cerc albastru. Salvarea și prim ajutorul folosesc pătrat verde, iar mijloacele de apărare împotriva incendiilor pătrat roșu (minimum 50% culoare de securitate).',
     },
     {
       badge: 'Actualizare 2015',
       act: 'H.G. 359/2015 (aliniere CLP)',
+      actHref: actUrl(168392),
       title: 'Fără semne abrogate',
       text: 'Indicatorul vechi cu „X” galben („Materiale nocive sau iritante”) a fost eliminat în 2015 și nu apare în catalog. W028 folosește formularea actuală („Materiale comburante sau oxidante”), iar W001 (Pericol general) poartă nota că nu înlocuiește etichetarea CLP pentru substanțe chimice.',
     },
     {
       badge: 'Panou suplimentar și suport',
       act: 'H.G. 971/2006, art. 5 lit. h) și Anexa 2 pct. 2.1',
+      actHref: actUrl(74127),
       title: 'Text clar și utilizare corectă pe hârtie',
       text: 'Panoul suplimentar transmite informații specifice locului de muncă: tensiune, EIP obligatoriu, telefon de urgență sau traducere în engleză pentru lucrători străini. Indicatoarele tipărite și plastifiate sunt potrivite pentru spații interioare uscate; pentru exterior sau căi de evacuare alege panouri rigide rezistente, respectiv fotoluminescente ori iluminate.',
     },
