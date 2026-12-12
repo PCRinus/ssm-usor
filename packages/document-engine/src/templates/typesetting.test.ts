@@ -134,8 +134,8 @@ describe('typesetting', () => {
             ''
           )
         : xml;
-    // Of the runs that carry text, here and below: a paragraph's end mark may keep a font, a
-    // size or a language of its own, which nothing shows and LibreOffice does not let go of.
+    // Of the runs that carry text, here and below: a paragraph's end mark may keep a font or a
+    // size of its own, which nothing shows and LibreOffice does not let go of.
     const fonts = new Set(
       [
         ...xml.matchAll(
@@ -159,8 +159,6 @@ describe('typesetting', () => {
         })
         .map((match) => Number(match[1]) / 2)
     );
-    // Of the runs that carry text: that is what spell-check and hyphenation read. A paragraph's
-    // end mark may keep a language of its own, which nothing shows.
     const languages = new Set(
       [
         ...xml.matchAll(
@@ -593,6 +591,45 @@ describe('fonts of both documentation sets', () => {
       /<w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"\/>/
     );
   });
+});
+
+describe('language of every template', () => {
+  const languageFiles: [string, Uint8Array][] = [
+    ...entries.map((entry): [string, Uint8Array] => [entry.path, read(entry.path)]),
+    ['the annex template', annexTemplate('ssm')],
+    ['the fire-safety annex template', annexTemplate('su')],
+  ];
+
+  // The in-app editor copies a paragraph mark's run properties onto text typed there, so a
+  // leftover locale on an end mark, style or document default tags new text in that language.
+  it.each(languageFiles)(
+    '%s marks only Romanian in every part and in its document default',
+    (_, bytes) => {
+      const zip = new PizZip(bytes);
+      const otherLangs = new Set<string>();
+      const otherThemeLangs = new Set<string>();
+      for (const part of zip.file(/^word\/.*\.xml$/)) {
+        const xml = part.asText();
+        for (const [tag] of xml.matchAll(/<w:lang\b[^>]*>/g)) {
+          if (tag !== '<w:lang w:val="ro-RO"/>') otherLangs.add(tag);
+        }
+        for (const [tag] of xml.matchAll(/<w:themeFontLang\b[^>]*>/g)) {
+          if (tag !== '<w:themeFontLang w:val="ro-RO"/>') otherThemeLangs.add(tag);
+        }
+      }
+      expect([...otherLangs]).toEqual([]);
+      expect([...otherThemeLangs]).toEqual([]);
+      const styles = zip.file('word/styles.xml')!.asText();
+      const defaultRun = /<w:rPrDefault>\s*<w:rPr>([\s\S]*?)<\/w:rPr>\s*<\/w:rPrDefault>/.exec(
+        styles
+      )?.[1];
+      expect(defaultRun).toContain('<w:lang w:val="ro-RO"/>');
+      const fileLanguage = /<dc:language>([^<]*)<\/dc:language>/.exec(
+        zip.file('docProps/core.xml')?.asText() ?? ''
+      )?.[1];
+      expect(fileLanguage ?? 'ro-RO').toBe('ro-RO');
+    }
+  );
 });
 
 const ssmLayoutFiles = entries

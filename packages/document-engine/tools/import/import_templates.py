@@ -49,6 +49,7 @@ from decision_pages import decision_pages
 from fire_tables import TRAINING_SHEET, fire_tables_part
 from fire_typography import fire_instructions_preface, fire_typography, typed_lists
 from fonts import arial_part, in_arial_alone
+from languages import romanian_part
 from signatures import fire_signing_space, signing_space
 from landscape_binding import landscape_bound_on_top
 from risk_assessment import NAME as RISK_ASSESSMENT, risk_assessment, sized_breaks
@@ -2151,7 +2152,8 @@ def sweep(path, *, word_2013=None, ssm_style=None, house_tables=None, arial=None
     and the house table style (`table_style`), signing spaces (`signatures`), and decisions'
     running headers and page numbers (`decision_pages`). The occupational safety set also uses
     "Conform …:" notes styled as quotations (`citation_notes`).
-    Both sets use Arial as the only font (`fonts`). Safe to run again."""
+    Both sets use Arial as the only font (`fonts`), and every template marks its text as
+    Romanian alone (`languages`). Safe to run again."""
     if word_2013 is None:
         word_2013 = lays_out_as_word_2013(path)
     file_name = os.path.basename(path)
@@ -2248,7 +2250,7 @@ def sweep(path, *, word_2013=None, ssm_style=None, house_tables=None, arial=None
                 data = xml.encode('utf8')
             elif item.filename == 'word/styles.xml':
                 data = OFFICE_DEFAULT_FONTS.sub(f'"{FONT}"', data.decode('utf8')).encode('utf8')
-            if item.filename.endswith('.xml') and (word_2013 or ssm_style or house_tables or fire_signing or arial):
+            if item.filename.endswith('.xml'):
                 xml = data.decode('utf8')
                 if word_2013:
                     xml = word_2013_part(item.filename, xml)
@@ -2258,6 +2260,7 @@ def sweep(path, *, word_2013=None, ssm_style=None, house_tables=None, arial=None
                     xml = fire_signing_space(xml)
                 if arial:
                     xml = arial_part(item.filename, xml)
+                xml = romanian_part(item.filename, xml)
                 if ssm_style and re.fullmatch(r'word/(document|styles|numbering|header\d*|footer\d*)\.xml', item.filename):
                     xml = in_schema_order(in_schema_values(xml))
                 data = xml.encode('utf8')
