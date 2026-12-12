@@ -16,7 +16,7 @@ export const calculatorHero = {
   lede: 'Introduci factorii de risc cu gravitatea și probabilitatea lor. Primești imediat nivelul global, lista factorilor peste nivelul 3 și cele două grafice pentru raport. Direct în browser, fără cont.',
   facts: [
     'Grila 7×6 și formula I.N.C.D.P.M.',
-    'Grafice PNG pentru Word și SVG',
+    'Export grafice PNG și SVG',
     'Copiere directă în Word sau Excel',
   ],
 };
@@ -43,7 +43,7 @@ export const calculatorUi = {
   summaryEmptyPill: 'Fără factori',
   summaryTotalLabel: 'Factori de risc',
   summaryUnacceptableLabel: 'Factori peste nivelul 3',
-  summaryThresholdFootnote: 'În practică, limita de acceptabilitate este 3,50.',
+  summaryThresholdFootnote: 'În practică, pragul de acceptabilitate este 3,50.',
   unacceptableTitle: 'Factori cu nivel parțial peste 3',
   unacceptableEmpty: 'Niciun factor nu depășește nivelul parțial 3.',
   tableHeaders: {

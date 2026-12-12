@@ -254,7 +254,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
       const level = riskLevel(inspectedPair.g, inspectedPair.p);
       const freq = probabilityFrequency(inspectedPair.p);
       const verdict = isUnacceptableRiskLevel(level) ? 'Inacceptabil (> 3)' : 'Acceptabil (≤ 3)';
-      gridInspectText.textContent = `Gravitate ${inspectedPair.g} (${gravityConsequence(inspectedPair.g)}) × Probabilitate ${inspectedPair.p} (${freq.label}, ${freq.period}): nivel parțial ${level} (${verdict})`;
+      gridInspectText.textContent = `Gravitate ${inspectedPair.g} (${gravityConsequence(inspectedPair.g)}) × Probabilitate ${inspectedPair.p} (${freq.label}, ${freq.period}): nivel parțial ${level}, ${verdict.toLowerCase()}`;
       gridAddPairBtn.textContent = `Adaugă factor cu G${inspectedPair.g} × P${inspectedPair.p}`;
       gridInspect.hidden = false;
     } else {
