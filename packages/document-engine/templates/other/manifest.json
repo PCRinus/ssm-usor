@@ -6,8 +6,8 @@
       "title": "Contract de prestări servicii",
       "file": "service_contract.docx",
       "change": {
-        "kind": "correction",
-        "note": "Contractul cuprinde întotdeauna ambele servicii, securitatea și sănătatea în muncă și apărarea împotriva incendiilor."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -15,8 +15,8 @@
       "title": "Raportul semestrial de activitate",
       "file": "itm_semiannual_report.docx",
       "change": {
-        "kind": "legal",
-        "note": "Document nou: raportul semestrial de activitate al serviciului extern de prevenire și protecție, după modelul din anexa nr. 10 la normele metodologice aprobate prin H.G. nr. 1425/2006."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -24,8 +24,8 @@
       "title": "Raportul semestrial de activitate, modelul ITM Caraș-Severin",
       "file": "itm_semiannual_report_caras_severin.docx",
       "change": {
-        "kind": "legal",
-        "note": "Document nou: raportul semestrial de activitate al serviciului extern de prevenire și protecție, pe formularul publicat de ITM Caraș-Severin."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -33,8 +33,8 @@
       "title": "Raportul semestrial de activitate, modelul ITM Brașov",
       "file": "itm_semiannual_report_brasov.docx",
       "change": {
-        "kind": "legal",
-        "note": "Document nou: raportul semestrial de activitate al serviciului extern de prevenire și protecție, pe formularul publicat de ITM Brașov și ITM Covasna."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     }
   ]

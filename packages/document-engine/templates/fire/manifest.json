@@ -9,7 +9,7 @@
       "file": "1.0_fire_cover_decisions.docx",
       "change": {
         "kind": "layout",
-        "note": "Coperta folosește titlul cu domeniul situațiilor de urgență, o listă compactă când lipsesc decizii opționale și spații de semnare aliniate, la aceeași înălțime ca pe celelalte coperte."
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -20,8 +20,8 @@
       "title": "Decizia privind organizarea apărării împotriva incendiilor",
       "file": "1.1_fire_decision_organization.docx",
       "change": {
-        "kind": "legal",
-        "note": "Se citează OMAI 163/2007 art. 17 lit. a) de la 10 salariați și art. 20 alin. (2) sub 10, cu art. 5 lit. b) la elaborarea actelor de autoritate. Cu detectare și alarmare sau sprinklere, inspectoratul e anunțat în 24 de ore când instalația nu funcționează și se analizează întreruperea (Legea 307/2006 art. 19 alin. (1) lit. r¹) și r⁹)). Șeful echipei de primă intervenție întrerupe curentul și gazele. Listele, tabelele, semnăturile și paginarea au stilul comun."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -32,8 +32,8 @@
       "title": "Decizia privind instruirea în domeniul situațiilor de urgență",
       "file": "1.2_fire_decision_training.docx",
       "change": {
-        "kind": "legal",
-        "note": "Se citează OMAI 163/2007 art. 17 lit. d) de la 10 salariați și art. 20 alin. (2) lit. c) sub 10. Absența peste 30 de zile, noile tehnologii și reluarea după incendiu cer instructaj specific (OMAI 712/2005 art. 17¹). Personalul din afară se instruiește pe categoriile din art. 40, la locurile numite (art. 41). Vizitatorii au cel mult 15 minute (art. 43 lit. c)), instructajul pe schimb cel mult 10–15 minute (art. 32 alin. (2)). Art. 3 ține ultimele două puncte din fiecare listă pe aceeași pagină."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -44,8 +44,8 @@
       "title": "Decizia privind lucrul cu foc deschis",
       "file": "1.3_fire_decision_open_fire.docx",
       "change": {
-        "kind": "legal",
-        "note": "Se citează OMAI 163/2007 art. 17 lit. c) de la 10 salariați și art. 20 alin. (2) lit. b) sub 10. Coordonatorul emite permisul de lucru cu foc și îl primește înapoi la terminare (art. 100 alin. (3)). Se interzic lucrul cu foc în programul cu publicul (art. 99), pirotehnicele și flacăra de decor în spații cu public (Legea 307/2006 art. 19 alin. (1) lit. r¹⁶)). Se elimină contractele cu echipajele ISU. Citarea legii de la art. 16 rămâne pe un singur rând."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -56,8 +56,8 @@
       "title": "Decizia privind fumatul",
       "file": "1.4_fire_decision_smoking.docx",
       "change": {
-        "kind": "legal",
-        "note": "Se citează OMAI 163/2007 art. 17 lit. c) de la 10 salariați și art. 20 alin. (2) lit. b) sub 10. Fumatul se interzice la schele, cofraje și eșafodaje din materiale combustibile, în lanurile de cereale și în zonele împădurite (art. 106 alin. (3) lit. a)). Listele, paginarea și semnăturile au stilul comun, iar tabelul de luare la cunoștință repetă antetul și păstrează rânduri întregi de cel puțin 15 mm."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -68,8 +68,8 @@
       "title": "Decizia privind cadrul tehnic PSI",
       "file": "1.5_fire_decision_technician.docx",
       "change": {
-        "kind": "legal",
-        "note": "Sub 10 salariați rămâne ca temei Legea 307/2006, iar OMAI 163/2007 art. 17 lit. i) se citează de la 10 salariați. Coordonatorul urmărește activitatea cadrului tehnic și asigură participarea acestuia la controalele inspectoratului (Legea 307/2006 art. 19 alin. (1) lit. r¹³) și r¹⁴)). Tabelul de luare la cunoștință repetă antetul și păstrează rânduri întregi de cel puțin 15 mm. Ultimul nume rămâne pe aceeași pagină cu rândurile de completat."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -82,8 +82,8 @@
       "title": "Decizia privind instrucțiunile de apărare împotriva incendiilor",
       "file": "1.6_fire_decision_instructions.docx",
       "change": {
-        "kind": "legal",
-        "note": "Se citează OMAI 163/2007 art. 17 lit. b) de la 10 salariați și art. 20 alin. (2) lit. a) sub 10. Cadrul tehnic e autorizat (Legea 307/2006 art. 12 alin. (2)–(3)). Fișa obiectivului, registrul și instalațiile apar unde există. Instrucțiunile se afișează integral sau în sinteză (OMAI 163/2007 art. 33 alin. (4)). Dispar regulile rutiere nerelevante și locul de fumat al sediului la șantiere. Semnăturile stau cu finalul anexei. Fără conducător, numele e liber. Ultimul nume stă cu rândurile libere."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -94,8 +94,8 @@
       "title": "Decizia privind colectarea deșeurilor",
       "file": "1.7_fire_decision_waste.docx",
       "change": {
-        "kind": "legal",
-        "note": "Deșeurile combustibile se colectează obligatoriu și la terminarea fiecărui schimb, în recipiente metalice cu capac, marcate (OMAI 163/2007 art. 87). Articolele, listele, paginarea și semnăturile au stilul comun, iar tabelul de luare la cunoștință repetă antetul și păstrează rânduri întregi de cel puțin 15 mm."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -106,8 +106,8 @@
       "title": "Decizia privind perioadele caniculare și sezonul rece",
       "file": "1.8_fire_decision_seasons.docx",
       "change": {
-        "kind": "legal",
-        "note": "Se feresc de îngheț stingătoarele cu apă sau spumă, cu excluderea spumei chimice (OMAI 135/2023 art. 20 lit. b)). Gurile hidranților exteriori se protejează, iar rezerva de apă se verifică, doar unde există. Se controlează încălzirea și coșurile înainte de sezonul rece și se comunică decizia tuturor salariaților (OMAI 163/2007 art. 96 lit. a) și art. 95 alin. (3)). Se elimină apa de răcire recirculată și buteliile de hidrogen. Listele, tabelele, semnăturile și paginarea au stilul comun."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -118,8 +118,8 @@
       "title": "Decizia privind controlul propriu",
       "file": "1.9_fire_decision_control.docx",
       "change": {
-        "kind": "legal",
-        "note": "Lista păstrează doar actele rezultate din control și analiză, fără „sinteza lunară”. Analiza se face semestrial sau anual și după incendii (OMAI 163/2007 art. 151), iar deciziile ei se aprobă prin hotărâre (art. 152 alin. (2)). Reprezentantul care e și coordonator apare o dată, în ambele calități. Sub 10 salariați se elimină trimiterea la art. 18 lit. r). Articolele, listele, tabelele, semnăturile și paginarea au stilul comun."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -131,7 +131,7 @@
       "file": "2.0_fire_cover_own_instructions.docx",
       "change": {
         "kind": "layout",
-        "note": "Titlul începe la aceeași înălțime ca pe copertele SSM și păstrează domeniul pe un rând, iar tabelul și spațiile de semnare urmează așezarea comună a copertelor SU. Mențiunea de deasupra titlului se citește pe două rânduri, cu „și se aplică” la începutul celui de-al doilea."
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -142,8 +142,8 @@
       "title": "Instrucțiuni proprii în domeniul situațiilor de urgență",
       "file": "2.1_fire_own_instructions.docx",
       "change": {
-        "kind": "correction",
-        "note": "Nota și art. 14 citează OMAI 163/2007, art. 17 de la 10 salariați, art. 20 sub 10. Cine vede un incendiu sună imediat la 112. Se trece prin fum doar fără altă ieșire. Se interzic deschiderea ferestrelor și a dozelor, stingătoarele pe persoane care ard și apa pe instalații sub tensiune ori carburant aprins. La mașini se intervine doar la foc mic, fără pericol. O persoană atestată reîncarcă stingătoarele folosite. Regulile din magazine devin generale. Cuprinsul, titlurile și listele au stil comun."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -154,8 +154,8 @@
       "title": "Copertă – Tematica de instruire în domeniul situațiilor de urgență",
       "file": "3.0_fire_cover_training_themes.docx",
       "change": {
-        "kind": "correction",
-        "note": "Structura tematicii reia OMAI 712/2005 art. 23, la fel ca instrucțiunile proprii. Coperta anunță și noul grafic anual de instruire. Titlul și denumirile lungi ale firmelor se împart pe rânduri, cu lista, tabelul și spațiile de semnare în stilul comun al copertelor. Nota despre grafic este mai aproape de lista pe care o urmează."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -166,8 +166,8 @@
       "title": "Tematica de instruire în domeniul situațiilor de urgență",
       "file": "3.1_fire_training_themes.docx",
       "change": {
-        "kind": "correction",
-        "note": "Instructajul introductiv-general include intervenția, evacuarea, primul ajutor și stingătoarele (OMAI 712/2005 art. 10), iar planurile de 8 ore se reîmpart. La locul de muncă, conducătorii instruiesc personalul administrativ, iar cadrul tehnic îi instruiește pe conducători (art. 16 și decizia de instruire). Se citează instrucțiunile specifice posturilor și se scot trimiterile la OMAI 106/2007 și 187/2010. Stilul comun se păstrează, cu planul echilibrat și temele periodice aliniate la stânga."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -178,8 +178,8 @@
       "title": "Graficul anual de instruire în domeniul situațiilor de urgență",
       "file": "3.2_fire_training_schedule.docx",
       "change": {
-        "kind": "legal",
-        "note": "Noul grafic, cerut de OMAI 712/2005 art. 22 și 25, arată periodicitatea instructajului periodic, zilele și cine instruiește fiecare categorie de salariați, cu aprobarea conducătorului clientului. Graficul are tabel în stilul comun cu antet repetat, intervale de zile pe un singur rând, semnături aliniate și pagină pe orizontală, de îndosariat sus."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -191,7 +191,7 @@
       "file": "4.0_fire_cover_tests.docx",
       "change": {
         "kind": "layout",
-        "note": "Titlul păstrează domeniul pe un rând și introduce denumirea firmei prin „pentru”, iar tabelul și spațiile de semnare urmează așezarea comună a copertelor SU."
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -203,7 +203,7 @@
       "file": "4.1_fire_test_hiring.docx",
       "change": {
         "kind": "layout",
-        "note": "Cheia examinatorului folosește literele din test. Tabelul de răspunsuri repetă antetul, iar rubricile de identificare și spațiile de semnare rămân împreună. Instrucțiunile precizează că fiecare întrebare are una sau mai multe variante corecte. Fiecare pagină a exemplarului examinatorului este marcată în antet."
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -215,7 +215,7 @@
       "file": "4.2_fire_test_annual.docx",
       "change": {
         "kind": "layout",
-        "note": "Cheia examinatorului folosește literele din test. Tabelul de răspunsuri repetă antetul, iar rubricile de identificare și spațiile de semnare rămân împreună. Instrucțiunile precizează că fiecare întrebare are una sau mai multe variante corecte. Fiecare pagină a exemplarului examinatorului este marcată în antet."
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -226,8 +226,8 @@
       "title": "Lista mijloacelor de apărare împotriva incendiilor",
       "file": "5.1_fire_means_list.docx",
       "change": {
-        "kind": "correction",
-        "note": "Lista include instalațiile de apărare împotriva incendiilor pe locuri de muncă și repetă denumirea locului pe paginile de continuare. Rubrica ariei utile precizează că minimul orientativ din anexa 6 se raportează la suprafața desfășurată. Tabelul anexei 6 rămâne întreg, cu nota lui, la sfârșit. Tabelul accesoriilor este pentru întreaga unitate, cu numărul hidranților de completat. Se folosește stilul comun. Valorile rămân lângă unități. Paginile pe orizontală se îndosariază sus."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -238,8 +238,8 @@
       "title": "Organizarea apărării împotriva incendiilor la locul de muncă",
       "file": "5.2_fire_workplace_organization.docx",
       "change": {
-        "kind": "correction",
-        "note": "II.2 arată stingătoarele repartizate prin decizia privind instrucțiunile și elimină „Nu este cazul” și paratrăsnetul. II.3 rămâne de completat când clientul folosește substanțe periculoase. II.5 arată cine intervine în afara programului (OMAI 163/2007 art. 26 alin. (2)). Șantierul nu preia locul de fumat sau persoana de intervenție de la sediu. Deșeurile combustibile se colectează în timpul activității și obligatoriu la sfârșitul fiecărui schimb. Titlurile, listele și tabelele au stilul comun."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -250,8 +250,8 @@
       "title": "Lista substanțelor periculoase",
       "file": "5.3_fire_substances_list.docx",
       "change": {
-        "kind": "correction",
-        "note": "Se citează OMAI 163/2007 art. 18 lit. p) de la 10 salariați și art. 20 alin. (3) lit. g) sub 10. Lista se actualizează permanent și se transmite inspectoratului pentru situații de urgență (Legea 307/2006 art. 19 alin. (1) lit. f)). Titlurile, tabelele și semnăturile au stilul comun. Rubricile rămân întregi, cu indicațiile de completare scrise mărunt. Denumirea substanței se repetă pe paginile de continuare, iar data și semnăturile rămân lângă ultima rubrică."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -262,8 +262,8 @@
       "title": "Graficele de întreținere și verificare",
       "file": "5.4_fire_maintenance_schedules.docx",
       "change": {
-        "kind": "correction",
-        "note": "Temeiul este OMAI 163/2007 art. 18 lit. q) de la 10 salariați și Legea 307/2006 art. 27 alin. (1) lit. e) sub 10. Firma atestată verifică la 12 luni după expirarea garanției, la deficiențe și la testarea hidraulică (OMAI 135/2023 art. 9 lit. a)–c)). Reîncărcarea citează art. 12 lit. a)–d), iar scoaterea din uz se face la 20 de ani de la fabricare (art. 19), cu anul limită unde se știe anul fabricației. Graficele au stilul comun, repetă locul de muncă și țin ultimul rând cu data și semnăturile."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -274,8 +274,8 @@
       "title": "Copertă – Registrele de evidență în domeniul situațiilor de urgență",
       "file": "6.0_fire_cover_registers.docx",
       "change": {
-        "kind": "correction",
-        "note": "Coperta listează și documentele noi: graficul și raportul exercițiilor de intervenție și evacuare, raportul de control propriu și procesul-verbal de instructaj pentru personalul din afara operatorului economic. Lista rămâne compactă și se renumerotează când lipsește registrul opțional, iar tabelul și semnăturile urmează așezarea comună a copertelor."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -290,8 +290,8 @@
       "title": "Evidența exercițiilor de intervenție, a controalelor și a permiselor de lucru cu foc",
       "file": "6.1_fire_registers.docx",
       "change": {
-        "kind": "correction",
-        "note": "Evidența include exercițiile de evacuare și precizează că se anexează concluziile fiecărui exercițiu. În registrul controalelor, „Observații” devine „Deficiențe constatate și măsuri propuse”. Registrele au tabele cu antete repetate, rânduri de semnare de cel puțin 15 mm și pagini pe orizontală, de îndosariat sus."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -303,7 +303,7 @@
       "file": "6.2_fire_work_permit.docx",
       "change": {
         "kind": "layout",
-        "note": "Rubricile și lista semnăturilor folosesc tabelele în stilul comun, cu cel puțin 15 mm pentru semnătura fiecărei persoane. Fiecare măsură rămâne cu rândurile ei de completat. A doua pagină arată unitatea emitentă și are loc pentru numărul permisului."
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -314,8 +314,8 @@
       "title": "Registru de control pentru instalațiile de apărare împotriva incendiilor",
       "file": "6.3_fire_installation_register.docx",
       "change": {
-        "kind": "correction",
-        "note": "Fișele se fac doar pentru instalațiile de detectare, semnalizare, alarmare, alertare, limitare și stingere. În lipsa lor, registrul spune că unitatea nu are nicio astfel de instalație și lasă o fișă goală. Fișa încape pe o pagină, cu rubrica „Data” lângă celelalte, iar tabelele și notele numerotate au stilul comun, cu antet repetat la evenimente și cel puțin 15 mm pentru fiecare semnătură. Antetul de evenimente identifică fișa, instalația și locul ei."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -326,8 +326,8 @@
       "title": "Registru de evidență a controlului stingătoarelor de incendiu",
       "file": "6.4_fire_extinguisher_register.docx",
       "change": {
-        "kind": "correction",
-        "note": "La litera h) se înscrie masa cântărită a stingătoarelor cu CO₂ sau agent curat, în loc de DA/NU (OMAI 135/2023, anexa 2). Registrul are tabel în stilul comun, cu rânduri întregi mai joase și legenda compactă lângă ele, pe pagini pe orizontală, de îndosariat sus. Coloanele pentru model și loc sunt mai largi."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -338,8 +338,8 @@
       "title": "Graficul și raportul exercițiilor de intervenție și evacuare",
       "file": "6.5_fire_drills.docx",
       "change": {
-        "kind": "legal",
-        "note": "OMAI 163/2007 art. 145 lit. a) și art. 147 cer noul grafic, cu un exercițiu pe semestru la fiecare loc de muncă, și raportul fiecărui exercițiu, cu rubricile din art. 147. Graficul și raportul au tabele în stilul comun, cu loc pentru completare și semnături aliniate. Textul pe un singur rând e centrat pe înălțimea celulei în grafic."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -350,8 +350,8 @@
       "title": "Raport de control propriu",
       "file": "6.6_fire_control_report.docx",
       "change": {
-        "kind": "legal",
-        "note": "Noul formular cerut de OMAI 163/2007 art. 149 alin. (2) consemnează construcțiile și instalațiile cuprinse în control, constatările și propunerile de măsuri, cu locurile de muncă ale clientului deja trecute. Titlurile și tabelele au stilul comun, cu tabelele mici ținute întregi când încap și cel puțin 15 mm pe rând în lista de semnături. Constatările pot continua pe pagina următoare, iar lista de semnături are antet propriu."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -362,8 +362,8 @@
       "title": "Proces-verbal de instructaj pentru personalul din afara operatorului economic",
       "file": "6.7_fire_outside_staff_training.docx",
       "change": {
-        "kind": "legal",
-        "note": "Noul proces-verbal cerut de OMAI 712/2005 art. 44 arată categoriile de persoane din afara clientului (art. 40), problematica (art. 43) și lista cu numele și semnăturile celor instruiți. Locurile de muncă, cadrul tehnic și conducătorii care instruiesc (art. 42) sunt trecuți pentru a fi marcați cu X, cu rânduri libere pentru alte locuri și alți instructori. Rubricile, tabelele și spațiile de semnare au stilul comun. Lista repetă unitatea și denumirea pe paginile următoare."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -374,8 +374,8 @@
       "title": "Fișa obiectivului",
       "file": "7.1_fire_site_sheet.docx",
       "change": {
-        "kind": "correction",
-        "note": "Rubrica registrului comerțului nu mai arată CUI-ul. Instalațiile neintroduse rămân de completat. Coordonatorul care conduce și echipa de primă intervenție apare o dată. Un exemplar se trimite inspectoratului pentru situații de urgență (OMAI 163/2007 art. 18 lit. b)). Titlurile, tabelele, listele și semnăturile au stilul comun, cu titlul clădirii repetat dacă tabelul continuă pe altă pagină. Inventarul documentelor continuă în rânduri cu denumirea rubricii."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -386,8 +386,8 @@
       "title": "Raportul de evaluare a capacității de apărare împotriva incendiilor",
       "file": "7.2_fire_annual_report.docx",
       "change": {
-        "kind": "legal",
-        "note": "Raportul e semestrial la fiecare client (Legea 307/2006 art. 27 alin. (1) lit. j) și OMAI 163/2007 art. 151 și 152). De la 10 salariați, cel pe semestrul II ține loc și de cel anual (art. 18 lit. c)). Deciziile și planurile sunt cele în vigoare în perioada analizată, cu cele ulterioare separat. Instruirile și controalele se planifică doar pentru acea perioadă. Personalul, dotarea și starea documentelor sunt la data raportului. Titlurile, tabelele și semnăturile au stil comun, cu rubrici legate."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     },
     {
@@ -396,8 +396,8 @@
       "title": "Fișa individuală de instructaj SU",
       "file": "fisa_instructaj_su.docx",
       "change": {
-        "kind": "correction",
-        "note": "Fișa arată ca un formular: fiecare rubrică e o casetă, cu eticheta mică sus și loc de scris dedesubt, iar semnăturile au casete pe aceeași grilă. Un instructaj la angajare nu se mai rupe între pagini. Pe spatele copertei, avertismentul „ATENȚIE!” apare singur, mare, fără chenar. După copertă, sus scrie „Fișa SU” cu numele angajatului și numărul paginii. Tabelul instructajului periodic arată ca pe fișa SSM."
+        "kind": "layout",
+        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română; aspectul rămâne același."
       }
     }
   ]
