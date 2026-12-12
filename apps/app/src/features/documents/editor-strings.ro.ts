@@ -48,7 +48,8 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
       'Tabelul folosește un tip mai vechi de celule unite, care nu poate fi modificat aici',
     tableGridUnplaceable: 'Tabelul are o celulă care nu se încadrează în grila lui de coloane',
     imageSuggesting: 'Imaginile nu pot fi modificate în modul de sugestii',
-    pictureSelected: 'Este selectată o imagine. Puneți cursorul în text pentru a insera o imagine.',
+    pictureSelected:
+      'În modul de sugestii, nu se poate insera o imagine cât timp este selectat un desen. Puneți cursorul în text pentru a insera o imagine.',
     invalidValue: 'Valoarea nu este validă pentru această comandă',
     unavailable: 'Comanda nu este disponibilă',
     bodyOnlySectionBreak: 'Sfârșiturile de secțiune se pun în corpul documentului.',
@@ -69,6 +70,171 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     outermostLevel: 'Selecția este deja la primul nivel',
     cannotIndentFurther: 'Indentul selecției nu mai poate fi mărit',
     noBookmarkDialog: 'Aici nu se pot adăuga marcaje',
+    selectedCellsChanged: 'Un colaborator a schimbat celulele selectate. Selectați-le din nou.',
+    textDragOtherStory: 'Lăsați textul în aceeași parte a documentului din care l-ați luat.',
+    textDragStale: 'Textul tras s-a schimbat înainte de a fi lăsat. Trageți-l din nou.',
+    textDragBodyOnly: 'Textul se poate trage doar în corpul documentului.',
+    textDragTooLarge: 'Selecția este prea mare pentru a fi trasă. Decupați-o și lipiți-o.',
+    textDragUnsupported: 'Această selecție nu poate fi trasă. Decupați-o și lipiți-o.',
+    collaborationWaiting:
+      'Se așteaptă ultimele modificări ale colaboratorilor. Încercați din nou peste câteva momente.',
+    turnedShapeResize: 'O formă rotită nu poate fi redimensionată',
+    tableLockedControl:
+      'În această parte a tabelului este un control de conținut blocat, așa că aici nu se poate schimba nimic.',
+    rowsAtTop: 'Deasupra tabelului nu este nimic peste care să treacă rândurile',
+    headerRowsAtTop:
+      'Rândurile de antet încep cu primul rând. Marcați întâi rândurile de deasupra ca rânduri de antet.',
+    headerRowsMerged:
+      'O celulă unită dintr-un rând de antet ține aceste rânduri printre rândurile de antet',
+    headerRowSuggesting:
+      'Rândurile de antet nu se pot schimba în modul de sugestii. Opriți modul de sugestii pentru a le schimba.',
+    rowsAtBottom: 'Sub tabel nu este nimic peste care să treacă rândurile',
+    bodyRowsAboveHeader: 'Rândurile obișnuite nu pot trece deasupra rândurilor de antet',
+    rowsIntoHeaderMerge:
+      'O celulă unită traversează rândurile de antet ale tabelului următor, așa că rândurile nu pot ajunge sub ele',
+    suggestingBelowHeader:
+      'În modul de sugestii, aceste rânduri nu pot fi mutate sub rândurile de antet ale tabelului următor. Opriți modul de sugestii pentru a le muta',
+    headerRowsStayOnTop:
+      'Rândurile de antet rămân în capul tabelului. Dezactivați „Repetă ca rând de antet” pentru a le muta',
+    columnsAtLeft: 'Coloanele sunt deja la marginea din stânga a tabelului',
+    columnsAtRight: 'Coloanele sunt deja la marginea din dreapta a tabelului',
+    columnsMergedToEdge:
+      'O celulă unită leagă aceste coloane de marginea tabelului, așa că nu pot fi mutate în această direcție',
+    tableAtTop: 'Tabelul este deja la început',
+    tableAtBottom: 'Tabelul este deja la sfârșit. După el trebuie să rămână un paragraf.',
+    rowsWrapped:
+      'Tabelul are rânduri într-un control de conținut, așa că rândurile lui nu pot fi mutate',
+    columnsIrregular:
+      'Tabelul are rânduri care nu umplu grila lui de coloane, așa că coloanele nu pot fi mutate',
+    columnMoveSuggesting:
+      'Opriți modul de sugestii pentru a muta o coloană. Mutarea unei coloane nu poate fi o sugestie.',
+    rowMoveSuggesting:
+      'Opriți modul de sugestii pentru a muta aceste rânduri. Rândurile cu marcaje, comentarii, note, câmpuri, imagini, controale de conținut, tabele incluse sau revizii urmărite nu pot fi mutate ca sugestie.',
+    rowDropInMerge: 'Un rând nu poate fi lăsat între celule unite',
+    columnDropInMerge: 'O coloană nu poate fi lăsată între celule unite',
+    rowsSplitMerge:
+      'Aceste rânduri au celule unite cu rânduri din afara selecției. Selectați toate rândurile unite pentru a le muta',
+    imageTrackedReplace: 'Această imagine nu poate fi înlocuită ca sugestie',
+    equationMatrix:
+      'Această matrice nu poate fi editată în formatul liniar al ecuației, pentru că alinierea, spațierea sau substituenții ei nu au formă liniară.',
+    equationMatrixDelimiter:
+      'În formatul liniar al ecuației, un delimitator se poate edita doar ca o singură pereche de paranteze în jurul unei matrice, fără alte setări de delimitator.',
+    equationMatrixFence:
+      'Aceste caractere de delimitare nu pot fi editate în formatul liniar al ecuației. În jurul unei matrice folosiți (), [], || sau ‖‖.',
+    equationMatrixCell:
+      'Această matrice nu poate fi editată în formatul liniar al ecuației, pentru că o celulă conține un text precum & sau @ ori o paranteză fără pereche.',
+    equationMatrixNotationText:
+      'Această ecuație nu poate fi editată în formatul liniar, pentru că textul ei conține ■( sau \\matrix(, care încep o matrice.',
+    equationMatrixRagged: 'Dați fiecărui rând al matricei același număr de celule.',
+    equationTooLarge:
+      'Ecuația este prea mare. Folosiți mai puține părți incluse una în alta sau repetate.',
+    equationTextTooLong: 'Ecuația este prea lungă. Folosiți cel mult 512 caractere.',
+    equationMatrixTooLarge: 'O matrice poate avea cel mult 64 de rânduri și 64 de coloane.',
+    equationTooLargeToEdit: 'Ecuația este prea mare pentru a fi editată în formatul liniar.',
+    pictureInsertForeign:
+      'Aici o imagine nu poate intra în sugestia altui autor. Scoateți cursorul din link sau din controlul de conținut.',
+    pictureInsertRefused: 'Aici nu se poate insera o imagine. Mutați cursorul.',
+    pictureInvalid: 'Imaginea nu este un fișier PNG, JPEG, GIF, BMP sau WebP valid.',
+    previewInvalid: 'Previzualizarea nu este un fișier PNG, JPEG, GIF, BMP sau WebP valid.',
+    trackedAuthor:
+      'Modul de sugestii are nevoie de numele unui autor. Setați un autor pentru a sugera modificări.',
+    tocReadOnly: 'Cuprinsul este generat și nu poate fi editat.',
+    tocBlock: 'Ar ajunge în interiorul cuprinsului. Adăugați întâi un paragraf după acest rând.',
+    staleCaret: 'Cursorul nu mai este în document. Faceți clic unde vreți să scrieți.',
+    pictureInsertPosition:
+      'Aici nu poate fi pusă o imagine. Mutați cursorul de lângă câmp sau de lângă trimiterea la notă.',
+    pictureInsertFieldResult:
+      'O imagine nu poate fi inserată în rezultatul unui câmp. Puneți cursorul în afara câmpului.',
+    pictureInsertTableCell:
+      'O imagine nu poate fi inserată în mijlocul textului dintr-o celulă. Mutați cursorul la începutul sau la sfârșitul textului celulei.',
+    editingModeChanged: 'Modul de editare s-a schimbat. Dați comanda din nou.',
+    replaceFieldResult: 'Modul de sugestii nu poate propune o înlocuire în rezultatul unui câmp.',
+    replacePosition: 'Modul de sugestii nu poate propune înlocuirea în acest loc.',
+    replaceCrowded:
+      'Modul de sugestii nu poate propune o înlocuire într-un paragraf atât de mare, cu peste 128 de imagini și obiecte sau cu prea mult conținut. Înlocuiți-l în modul de editare.',
+    objectLinked: 'Un obiect legat își păstrează ținta externă și nu poate fi înlocuit.',
+    replaceNoPosition:
+      'Acest obiect nu are un loc propriu în text, așa că modul de sugestii nu îi poate propune înlocuirea.',
+    replacePictureControl:
+      'Un control de conținut pentru imagine ține o singură imagine, așa că modul de sugestii nu poate propune o înlocuire.',
+    objectOwner: 'Un obiect din această parte nu poate primi o nouă parte de date.',
+    objectTooLarge:
+      'Marcajul acestui obiect este prea mare sau prea adânc imbricat pentru a fi rescris.',
+    replaceUnresolved:
+      'Acest obiect trimite la o parte externă sau lipsă, așa că modul de sugestii nu poate propune o copie a lui.',
+    objectNoPartName: 'Pachetul nu mai are un nume liber pentru o nouă parte de date.',
+    objectRelationships: 'Relațiile părții care conține acest obiect nu pot fi scrise.',
+    objectNoParts: 'Acest obiect nu are o previzualizare și date de înlocuit.',
+    objectTrackedDeletion: 'Acest obiect este o ștergere urmărită și nu poate fi înlocuit.',
+    textComposing: 'Textul este în curs de compunere. Încercați din nou după ce se încheie.',
+    objectMoveSource: 'Acest obiect este sursa unei mutări urmărite și nu poate fi înlocuit.',
+    replaceMoveDestination:
+      'Modul de sugestii nu poate propune o înlocuire în interiorul unei mutări urmărite. Înlocuiți-l în modul de editare.',
+    drawingClipboardStory:
+      'Desenele se pot copia, decupa sau lipi doar în corpul documentului, nu în antet, subsol, notă sau casetă text.',
+    groupMemberClipboard:
+      'O formă dintr-un grup se copiază sau se decupează împreună cu grupul. Apăsați Escape pentru a selecta grupul.',
+    drawingClipboardParts:
+      'Acest desen este legat de date care nu pot fi copiate, cum ar fi o diagramă sau un obiect încorporat.',
+    linkedTextBoxClipboard: 'O casetă text legată nu poate fi copiată.',
+    drawingClipboardSize: 'Acest desen este prea mare pentru a fi copiat.',
+    drawingPasteCells: 'Puneți cursorul în text pentru a lipi un desen.',
+    shapePasteText:
+      'Această formă nu are text în care să lipiți. Puneți cursorul în text pentru a lipi.',
+    textBoxPaste:
+      'Textul din această casetă nu poate fi editat. Puneți cursorul în text pentru a lipi.',
+    groupMemberPaste:
+      'Textul nu poate fi lipit într-o formă dintr-un grup. Apăsați Escape pentru a selecta grupul.',
+    linkedTextBoxPaste:
+      'Textul nu poate fi lipit într-o casetă text legată. Puneți cursorul în text pentru a lipi.',
+    textBoxPicturePaste:
+      'O casetă text primește doar text. Lipiți fără formatare pentru a lipi doar textul.',
+    bodyOnlyPageBreak: 'Sfârșiturile de pagină se pun în corpul documentului.',
+    suggestingTablePageBreak:
+      'Opriți modul de sugestii pentru a insera acest sfârșit de pagină. El împarte tabelul, iar asta nu poate fi o sugestie.',
+    pageNumberStart: 'Primul număr de pagină trebuie să fie un număr întreg de la 0 la 9999',
+    pageNumberFormat: 'Acest format de număr de pagină nu este acceptat',
+    sectionUnaddressable: 'Secțiunea nu are niciun paragraf prin care editorul să o poată schimba',
+    dataBound: 'Acest conținut este legat la date.',
+    noSectionBreak: 'Selecția nu este la un sfârșit de secțiune',
+    lockedSectionBreakDelete:
+      'Acest sfârșit de secțiune este într-un conținut blocat sau legat, așa că nu poate fi eliminat',
+    sectionBreakBeforeTable:
+      'După acest sfârșit de secțiune nu urmează niciun paragraf, așa că nu poate fi eliminat',
+    suggestingSectionBreakType:
+      'Opriți modul de sugestii pentru a schimba acest sfârșit de secțiune. Tipul lui nu poate fi o sugestie.',
+    suggestingTableJoin:
+      'Opriți modul de sugestii pentru a alipi acest paragraf de tabel. Alipirea nu poate fi o sugestie.',
+    bodyOnlySectionBreakEdit: 'Sfârșiturile de secțiune se pot schimba doar în corpul documentului',
+    cellsCannotShift:
+      'Aceste celule nu pot fi mutate, pentru că o celulă unită sau un rând inegal stă în cale.',
+    suggestingCellShift:
+      'Modul de sugestii nu poate muta celule. Opriți modul de sugestii pentru a le muta sau ștergeți rânduri ori coloane întregi.',
+    sharedUndoRefused:
+      'Alt participant a editat acest conținut, așa că modificarea nu poate fi anulată.',
+    noFieldAtSelection: 'La selecție nu este niciun câmp de actualizat.',
+    noFieldInDocument: 'Documentul nu are niciun câmp de actualizat.',
+    fieldNotComputable: 'Editorul nu poate calcula rezultatul acestui câmp.',
+    fieldProtected: 'Câmpul este într-un conținut protejat.',
+    fieldLocked: 'Câmpul este blocat la actualizare.',
+    fieldUpdateSuggesting:
+      'Câmpurile nu pot fi actualizate în modul de sugestii. Opriți modul de sugestii pentru a le actualiza.',
+    tocExists: 'Documentul are deja un cuprins. Actualizați-l pe acela.',
+    noRefreshableToc: 'Puneți cursorul în cuprinsul pe care vreți să-l actualizați.',
+    noTocInDocument: 'Documentul nu are cuprins.',
+    tocNotRefreshable: 'Editorul nu poate actualiza acest cuprins.',
+    listNotNumbered: 'Cursorul nu este într-un element de listă numerotată',
+    listOneItem: 'Selectați un singur element de listă pentru a-i schimba numerotarea',
+    listItemLocked: 'Un element de mai jos al listei este blocat',
+    listRestartNoOp: 'Lista începe deja aici de la acest număr',
+    listRestartHeading: 'Numerotarea titlurilor nu poate reporni de la un singur titlu',
+    listRestartValue: 'Valoarea de început trebuie să fie un număr întreg de la 0 la 9999',
+    listContinueNone: 'Nu există o listă numerotată anterioară de continuat',
+    listContinueFirstItem: 'Doar primul element al unei liste poate continua o listă anterioară',
+    listContinueValue: 'Numărul nu poate fi mai mic decât următorul număr al listei anterioare',
+    listContinueUnknown: 'Următorul număr al listei anterioare nu se cunoaște aici',
+    listContinueNextOnly:
+      'Peste 9999, lista continuă doar de la următorul număr al listei anterioare',
   },
   toolbar: {
     ariaLabel: 'Bara de formatare',
@@ -121,11 +287,28 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     watermark: 'Inscripționare',
     help: 'Ajutor',
     reportIssue: 'Raportează o problemă',
+    writeLock: {
+      refresh: 'Se actualizează',
+      preview: 'Previzualizare deschisă',
+      readOnly: 'Doar citire',
+      viewing: 'Fără modificări la vizualizare',
+      protected: 'Protejat',
+      tableOfContents: 'Cursorul este în cuprins',
+      contentLocked: 'Conținut blocat',
+      dataBound: 'Conținut legat la date',
+    },
+    insertHeader: 'Antet',
+    insertFooter: 'Subsol',
+    pageNumbers: 'Numere de pagină…',
+    refreshToc: 'Actualizează cuprinsul',
   },
   toc: {
     refresh: 'Actualizează cuprinsul',
     refreshPageNumbers: 'Actualizează numerele de pagină',
     remove: 'Elimină cuprinsul',
+    tabLabel: 'Cuprins',
+    tabRefresh: 'Actualizează',
+    emptyHint: 'Cuprinsul este gol.',
   },
   formattingBar: {
     label: 'Comenzi de formatare',
@@ -231,6 +414,8 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     increase: 'Mărește fontul',
     label: 'Dimensiunea fontului',
     listLabel: 'Dimensiuni de font',
+    decreaseShortcut: 'Micșorează fontul (Ctrl+Shift+<)',
+    increaseShortcut: 'Mărește fontul (Ctrl+Shift+>)',
   },
   zoom: {
     ariaLabel: 'Mărire: {label}',
@@ -334,6 +519,16 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
         b5: 'B5 (176 × 250 mm)',
         executive: 'Executive (184,2 × 266,7 mm)',
       },
+      pageSizeNames: {
+        letter: 'Letter',
+        a4: 'A4',
+        legal: 'Legal',
+        a3: 'A3',
+        a5: 'A5',
+        b5: 'B5',
+        executive: 'Executive',
+      },
+      pageSizeOption: '{name} ({width} × {height} {unit})',
     },
     footnoteProperties: {
       title: 'Proprietățile notelor de subsol și de final',
@@ -415,6 +610,9 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
       tabMixed: 'Paragrafele selectate au tabulatori diferiți.',
       mixed: 'Diferite',
       notShown: 'Nu se afișează aici',
+      menuRow: 'Paragraf…',
+      tabPositionLabelCm: '{position} cm',
+      tabRemoveAtCm: 'Șterge tabulatorul de la {position} centimetri',
     },
     bookmark: {
       title: 'Marcaj',
@@ -444,6 +642,42 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
       range: 'Introduceți un număr întreg de la 1 la {max}',
       oneCell: 'Scindați în cel puțin două celule',
       submit: 'Scindează',
+    },
+    pageNumbers: {
+      title: 'Numere de pagină',
+      format: 'Formatul numerelor',
+      formatDecimal: '1, 2, 3',
+      formatLowerRoman: 'i, ii, iii',
+      formatUpperRoman: 'I, II, III',
+      formatLowerLetter: 'a, b, c',
+      formatUpperLetter: 'A, B, C',
+      formatOther: 'Altul (păstrează formatul actual)',
+      numbering: 'Numerotarea paginilor',
+      continue: 'Continuă din secțiunea anterioară',
+      startAt: 'Începe de la',
+      range: 'Introduceți un număr întreg de la 0 la {max}',
+      scope: 'Se aplică pentru',
+      scopeSection: 'Această secțiune',
+      scopeDocument: 'Tot documentul',
+    },
+    deleteCells: {
+      shiftLeft: 'Mută celulele la stânga',
+      shiftUp: 'Mută celulele în sus',
+      title: 'Șterge celulele',
+      deleteRows: 'Șterge tot rândul',
+      deleteColumns: 'Șterge toată coloana',
+      ok: 'OK',
+    },
+    numberingValue: {
+      title: 'Setează valoarea numerotării',
+      mode: 'Cum se numerotează elementul',
+      startNewList: 'Începe o listă nouă',
+      continueList: 'Continuă lista anterioară',
+      value: 'Setează valoarea la',
+      preview: 'Previzualizare: {value}',
+      range: 'Introduceți un număr întreg de la {min} la {max}',
+      failed: 'Numărul nu a putut fi setat',
+      submit: 'OK',
     },
   },
   comments: {
@@ -514,6 +748,17 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     selectAll: 'Selectează tot',
     editCustomNode: 'Editează {label}',
     removeCustomNode: 'Elimină {label}',
+    insertPageBreak: 'Inserează un sfârșit de pagină',
+    insertPageBreakShortcut: 'Ctrl+Enter',
+    removeSectionBreak: 'Șterge sfârșitul de secțiune',
+    sectionBreakToContinuous: 'Schimbă în sfârșit de secțiune (continuu)',
+    sectionBreakToNextPage: 'Schimbă în sfârșit de secțiune (pagina următoare)',
+    updateField: 'Actualizează câmpul',
+    updateFieldShortcut: 'F9',
+    updateAllFields: 'Actualizează toate câmpurile',
+    restartNumbering: 'Repornește de la 1',
+    continueNumbering: 'Continuă numerotarea',
+    setNumberingValue: 'Setează valoarea numerotării…',
   },
   documentOutline: {
     ariaLabel: 'Schița documentului',
@@ -554,6 +799,20 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
       counterTruncated: 'Rezultatul {current} din {total}+',
       total: '{total, plural, one {# rezultat} few {# rezultate} other {# de rezultate}}',
       totalTruncated: '{total, plural, few {#+ rezultate} other {#+ de rezultate}}',
+      replace: {
+        toggle: 'Înlocuire',
+        toggleTitle: 'Înlocuire ({shortcut})',
+        placeholder: 'Înlocuiește cu',
+        inputAriaLabel: 'Înlocuiește cu',
+        replace: 'Înlocuiește',
+        replaceAll: 'Înlocuiește tot',
+        replaced:
+          '{count, plural, =0 {Nu s-a înlocuit niciun rezultat.} one {S-a înlocuit # rezultat.} few {S-au înlocuit # rezultate.} other {S-au înlocuit # de rezultate.}}',
+        skipped:
+          '{count, plural, one {# rezultat nu poate fi schimbat.} few {# rezultate nu pot fi schimbate.} other {# de rezultate nu pot fi schimbate.}}',
+        refused: 'Acest rezultat nu poate fi înlocuit.',
+        refusedAll: 'Rezultatele nu pot fi înlocuite.',
+      },
     },
     goTo: {
       tabTitle: 'Salt la un marcaj ({shortcut})',
@@ -649,6 +908,28 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
       tooltip: 'Borduri',
     },
     moreOptions: 'Mai multe opțiuni pentru tabel',
+    deleteRows: 'Șterge rândurile',
+    deleteColumns: 'Șterge coloanele',
+    moveRowUp: 'Mută rândul în sus',
+    moveRowDown: 'Mută rândul în jos',
+    moveColumnLeft: 'Mută coloana la stânga',
+    moveColumnRight: 'Mută coloana la dreapta',
+    dragRow: 'Trageți pentru a muta rândul',
+    dragColumn: 'Trageți pentru a muta coloana',
+    dragTable: 'Trageți pentru a muta tabelul',
+    rowOptions: 'Opțiuni pentru rând',
+    columnOptions: 'Opțiuni pentru coloană',
+    rowGrip: 'Trageți pentru a muta rândul. Faceți clic pentru opțiunile rândului.',
+    columnGrip: 'Trageți pentru a muta coloana. Faceți clic pentru opțiunile coloanei.',
+    tableOptions: 'Opțiuni pentru tabel',
+    select: 'Selectează',
+    rows: 'Rânduri',
+    columns: 'Coloane',
+    cells: 'Celule',
+    selectCell: 'Selectează celula',
+    selectColumn: 'Selectează coloana',
+    selectRow: 'Selectează rândul',
+    repeatHeaderRow: 'Repetă ca rând de antet',
   },
   tableAdvanced: {
     verticalAlignment: 'Aliniere verticală',
@@ -706,6 +987,8 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
       readOnly: 'Documentul este deschis doar pentru citire.',
       noTarget: 'Plasați elementul pe un text care se poate edita.',
       unsupported: 'Plasați o imagine PNG, JPEG sau GIF ori un text.',
+      locked: 'Textul nu poate fi lăsat într-un conținut blocat.',
+      otherStory: 'Lăsați textul în corpul documentului.',
     },
   },
   imageInsert: {
@@ -716,7 +999,8 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
       unsupportedFormat: 'Acest format de imagine nu poate fi inserat.',
       oversize: 'Imaginea depășește dimensiunea maximă permisă.',
       refused: 'Imaginea nu a putut fi inserată.',
-      staleTarget: 'Documentul sau locul de plasare s-a schimbat. Plasați din nou imaginea.',
+      staleTarget:
+        'Documentul s-a schimbat înainte ca imaginea să fie inserată. Inserați imaginea din nou.',
     },
   },
   imageProperties: {
@@ -755,6 +1039,9 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     linkCopied: 'Linkul a fost copiat',
     fontSubstitutionNotice:
       'Unele fonturi din acest document nu sunt disponibile, așa că se afișează înlocuitori: {fonts}',
+    fontAccessAllow: 'Permite accesul la fonturi',
+    fontAccessNotice:
+      'Permiteți accesul la fonturile de pe acest dispozitiv pentru ca documentul să-și păstreze sfârșiturile de rând și de pagină.',
   },
   hyperlinkPopup: {
     displayTextPlaceholder: 'Textul afișat',
@@ -770,11 +1057,16 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     inertTarget: 'Linkul duce undeva unde editorul nu îl deschide',
     bookmarkTarget: 'Duce la un loc din acest document',
     refused: 'Linkul nu a putut fi aplicat. Verificați adresa și încercați din nou.',
+    refusedMissing: 'Introduceți o adresă sau numele unui marcaj.',
+    refusedBookmarkName:
+      'Acest nume de marcaj nu poate fi folosit. Scrieți numele marcajului după semnul #.',
+    refusedAddress:
+      'Această adresă nu poate fi folosită. Folosiți o adresă web, de e-mail, de telefon sau FTP.',
   },
   equationPopup: {
     title: 'Editează ecuația',
     inputLabel: 'Format liniar',
-    placeholder: 'Introduceți o ecuație',
+    placeholder: 'Introduceți o ecuație, de exemplu \\matrix(a&b@c&d)',
     apply: 'Aplică',
     delete: 'Șterge',
     refused: 'Ecuația nu a putut fi aplicată. Verificați sintaxa și încercați din nou.',
@@ -854,6 +1146,10 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     insertTotalPages: 'Inserează numărul total de pagini',
     insertSectionPages: 'Inserează numărul de pagini al secțiunii',
     insertPageXofY: 'Inserează „pagina X din Y”',
+    linkConfirmHeader: 'Ștergeți acest antet și folosiți antetul secțiunii anterioare?',
+    linkConfirmFooter: 'Ștergeți acest subsol și folosiți subsolul secțiunii anterioare?',
+    linkConfirmYes: 'Da',
+    linkConfirmNo: 'Nu',
   },
   formattingMarks: {
     pageBreak: 'Sfârșit de pagină',
@@ -863,6 +1159,9 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     sectionBreakEvenPage: 'Sfârșit de secțiune (pagină pară)',
     sectionBreakOddPage: 'Sfârșit de secțiune (pagină impară)',
     sectionBreakNextColumn: 'Sfârșit de secțiune (coloană nouă)',
+    pageBreakBefore: 'Sfârșit de pagină înainte',
+    keepWithNext: 'Păstrează cu următorul',
+    keepLinesTogether: 'Păstrează rândurile împreună',
   },
   image: {
     unsupportedFormat: 'Format de imagine neacceptat ({format})',
@@ -908,6 +1207,7 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     rightIndent: 'Indent la dreapta',
     topMargin: 'Marginea de sus',
     bottomMargin: 'Marginea de jos',
+    tabStop: 'Tabulator: {alignment}, {position}',
   },
   loading: {
     label: 'Se încarcă',
@@ -925,6 +1225,10 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
         'Fișierul conține elemente pe care editorul nu le deschide, din motive de securitate. Salvați-l din nou ca .docx în Word și încercați din nou.',
       unknown:
         'Editorul din aplicație nu poate afișa acest fișier. Descărcați-l și deschideți-l în Word; conținutul lui nu este afectat.',
+      legacyFormat:
+        'Fișierul folosește vechiul format .doc, pe care editorul nu îl acceptă. Transformați fișierul în .docx înainte de a-l deschide.',
+      passwordProtected:
+        'Documentul este protejat cu parolă. Eliminați parola și salvați-l din nou înainte de a-l deschide.',
     },
     code: 'Cod de eroare: {code}',
   },
@@ -943,6 +1247,7 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     convertAllFootnotes: 'Transformă toate notele de subsol în note de final',
     convertAllEndnotes: 'Transformă toate notele de final în note de subsol',
     inheritedValue: '(moștenit)',
+    openHint: 'Faceți dublu clic pentru a deschide',
   },
   reviewers: {
     label: 'Revizori',
@@ -993,6 +1298,8 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     replaced: 'Înlocuit',
     replacedWith: 'cu',
     commentRefused: 'Comentariul nu a putut fi adăugat',
+    emptyInBalloons:
+      'În acest panou nu apare nimic. Reviziile urmărite vizibile se deschid în baloane.',
   },
   textFormField: {
     title: 'Opțiunile câmpului de formular text',
@@ -1022,5 +1329,35 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     lowercase: 'Minuscule',
     firstCapital: 'Prima literă mare',
     titleCase: 'Fiecare cuvânt cu majusculă',
+  },
+  units: {
+    inch: 'in',
+    cm: 'cm',
+  },
+  clipboard: {
+    errors: {
+      copyTitle: 'Nu se poate copia',
+      cutTitle: 'Nu se poate decupa',
+      pasteTitle: 'Nu se poate lipi',
+    },
+  },
+  writeLock: {
+    refresh: 'Editarea este oprită cât timp documentul se actualizează.',
+    preview:
+      'Editarea este oprită cât timp o previzualizare este deschisă. Acceptați sau renunțați la previzualizare pentru a continua.',
+    readOnly: 'Documentul este doar pentru citire.',
+    viewing:
+      'Vizualizați acest document. Treceți la Editare sau Sugestii pentru a face modificări.',
+    protected: 'Documentul este protejat. Sunt permise doar unele modificări.',
+    tableOfContents:
+      'Cuprinsul este generat. Actualizați-l sau scoateți cursorul din el pentru a edita.',
+    contentLocked: 'Acest conținut este blocat.',
+    dataBound: 'Acest conținut este legat la date și nu poate fi editat aici.',
+  },
+  fieldUpdate: {
+    message: 'Documentul cere să-i fie actualizate câmpurile. Rezultatele salvate pot fi depășite.',
+    update: 'Actualizează câmpurile',
+    dismiss: 'Ascunde',
+    ariaLabel: 'Anunț de actualizare a câmpurilor',
   },
 };
