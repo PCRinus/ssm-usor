@@ -10,6 +10,7 @@ import {
   SIGN_PRESETS,
   signCountLabel,
 } from './catalogue';
+import { safetySignsHero } from './copy';
 import {
   buildExportFileName,
   buildSheetDoc,
@@ -30,6 +31,7 @@ describe('safety signs catalogue & provenance', () => {
   it('covers all 5 categories with unique valid ISO 7010 codes', () => {
     expect(SAFETY_CATEGORIES.map((c) => c.id)).toEqual(['P', 'W', 'M', 'E', 'F']);
     expect(SAFETY_SIGNS).toHaveLength(161);
+    expect(safetySignsHero.facts[0]).toContain(signCountLabel(SAFETY_SIGNS.length));
 
     const codes = new Set<string>();
     for (const sign of SAFETY_SIGNS) {

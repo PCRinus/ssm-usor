@@ -1,3 +1,4 @@
+import { actUrl } from '../../lib/blog/acts';
 import { evacuationPlanPath } from '../evacuation-plan/copy';
 import type { Faq } from '../site/copy';
 
@@ -16,7 +17,7 @@ export const safetySignsHero = {
   h1: 'Indicatoare de securitate gata de tipărit',
   lede: 'Alegi indicatorul, adaugi textul tău în română sau bilingv și descarci un PDF gata de tipărit pe A4, A5 sau A6. Gratuit, direct în browser, fără cont.',
   facts: [
-    'Catalog actualizat după H.G. 359/2015 și ISO 7010',
+    '161 de indicatoare, fără semne abrogate',
     'Text personalizat în română și engleză',
     'Gata de tipărit pe A4, A5 sau A6',
   ],
@@ -24,8 +25,8 @@ export const safetySignsHero = {
 
 export const escapeRouteCallout = {
   title: 'De ce lipsesc indicatoarele de evacuare (E001, E002) din acest generator?',
-  text: 'Pentru căile de evacuare, H.G. 971/2006 (Anexa 2 pct. 2.1) și normele de securitate la incendiu cer panouri fotoluminescente, reflectorizante sau iluminate acolo unde lumina normală poate ceda. O foaie tipărită pe hârtie obișnuită nu se vede pe întuneric. Pentru schița afișată pe perete, folosește ',
-  linkText: 'generatorul gratuit de plan de evacuare',
+  text: 'Pentru căile de evacuare, H.G. 971/2006 (Anexa 2 pct. 2.1) și normele de securitate la incendiu cer panouri fotoluminescente, reflectorizante sau iluminate acolo unde lumina normală poate ceda. O foaie tipărită pe hârtie obișnuită nu se vede pe întuneric. Pentru schița afișată pe perete, folosește instrumentul dedicat.',
+  linkText: 'Deschide planul de evacuare',
   linkHref: evacuationPlanPath,
 };
 
@@ -38,18 +39,21 @@ export const safetySignsLegal = {
     {
       badge: 'Forme și culori',
       act: 'H.G. 971/2006, Anexa 2 pct. 3',
+      actHref: actUrl(74127),
       title: 'Cinci categorii standardizate',
       text: 'Interzicerea folosește cerc roșu tăiat (minimum 35% roșu), avertizarea triunghi galben cu contur negru, iar obligativitatea cerc albastru. Salvarea și prim ajutorul folosesc pătrat verde, iar mijloacele de apărare împotriva incendiilor pătrat roșu (minimum 50% culoare de securitate).',
     },
     {
       badge: 'Actualizare 2015',
       act: 'H.G. 359/2015 (aliniere CLP)',
+      actHref: actUrl(168392),
       title: 'Fără semne abrogate',
       text: 'Indicatorul vechi cu „X” galben („Materiale nocive sau iritante”) a fost eliminat în 2015 și nu apare în catalog. W028 folosește formularea actuală („Materiale comburante sau oxidante”), iar W001 (Pericol general) poartă nota că nu înlocuiește etichetarea CLP pentru substanțe chimice.',
     },
     {
       badge: 'Panou suplimentar și suport',
       act: 'H.G. 971/2006, art. 5 lit. h) și Anexa 2 pct. 2.1',
+      actHref: actUrl(74127),
       title: 'Text clar și utilizare corectă pe hârtie',
       text: 'Panoul suplimentar transmite informații specifice locului de muncă: tensiune, EIP obligatoriu, telefon de urgență sau traducere în engleză pentru lucrători străini. Indicatoarele tipărite și plastifiate sunt potrivite pentru spații interioare uscate; pentru exterior sau căi de evacuare alege panouri rigide rezistente, respectiv fotoluminescente ori iluminate.',
     },
