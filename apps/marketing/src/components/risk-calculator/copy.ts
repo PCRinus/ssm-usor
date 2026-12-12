@@ -13,11 +13,11 @@ export const riskCalculatorPage = {
 export const calculatorHero = {
   eyebrow: 'Instrument gratuit · Metoda I.N.C.D.P.M. București',
   h1: 'Calculator nivel de risc global',
-  lede: 'Introduci factorii de risc cu gravitatea și probabilitatea lor. Primești imediat nivelul global, lista factorilor peste limită și cele două grafice gata de pus în Word. Direct în browser, fără cont.',
+  lede: 'Introduci factorii de risc cu gravitatea și probabilitatea lor. Primești imediat nivelul global, lista factorilor peste nivelul 3 și cele două grafice pentru raport. Direct în browser, fără cont.',
   facts: [
     'Grila 7×6 și formula I.N.C.D.P.M.',
-    'Grafice PNG și SVG gata de pus în Word',
-    'Tabel copiabil în Word sau Excel, salvat local',
+    'Grafice PNG pentru Word și SVG',
+    'Copiere directă în Word sau Excel',
   ],
 };
 
@@ -30,7 +30,7 @@ export const calculatorUi = {
   undoReset: 'Anulează resetarea',
   resetDoneNote: 'Lista de factori a fost golită.',
   savedLocally: 'Salvat local',
-  demoBanner: 'Exemplu încărcat. Editează direct rândurile sau golește tabelul.',
+  demoBanner: 'Exemplu de pornire. Editează direct rândurile sau golește exemplul.',
   clearDemo: 'Golește exemplul',
   addFactor: 'Adaugă factor de risc',
   copyTable: 'Copiază pentru Word / Excel',
@@ -43,8 +43,8 @@ export const calculatorUi = {
   summaryEmptyPill: 'Fără factori',
   summaryTotalLabel: 'Factori de risc',
   summaryUnacceptableLabel: 'Factori peste nivelul 3',
-  summaryThresholdFootnote: 'Prag de acceptabilitate în practică: 3,50.',
-  unacceptableTitle: 'Factori peste pragul parțial 3',
+  summaryThresholdFootnote: 'În practică, limita de acceptabilitate este 3,50.',
+  unacceptableTitle: 'Factori cu nivel parțial peste 3',
   unacceptableEmpty: 'Niciun factor nu depășește nivelul parțial 3.',
   tableHeaders: {
     code: 'Cod',
@@ -62,7 +62,8 @@ export const calculatorUi = {
   emptyTableText:
     'Adaugă primul factor de risc sau încarcă exemplul ca să vezi calculul și graficele.',
   gridSummaryTitle: 'Grila 7×6 (Gravitate × Probabilitate)',
-  gridIntro: 'Apasă pe orice celulă ca să vezi nivelul de risc și să adaugi combinația în tabel.',
+  gridIntro:
+    'Apasă pe orice celulă ca să vezi descrierea gravității și probabilității și să adaugi combinația în tabel.',
   gridApplyHint: 'Punctele marchează combinațiile folosite acum.',
   chartsTitle: 'Grafice pentru raport',
   chartsIntro: 'Descarcă PNG pe fundal alb pentru Word sau SVG pentru editare.',
@@ -72,7 +73,7 @@ export const calculatorUi = {
   downloadPng: 'Descarcă PNG',
   downloadPngFailed: 'Exportul PNG a eșuat',
   disclaimer:
-    'Metoda I.N.C.D.P.M. București este cea mai folosită metodă de evaluare a riscurilor în România, fără a fi singura prevăzută de lege. SSM Ușor nu este afiliat cu I.N.C.D.P.M. „Alexandru Darabont”.',
+    'Metoda I.N.C.D.P.M. București este cea mai folosită în România pentru evaluarea riscurilor, dar legea nu impune o anumită metodă. SSM Ușor nu este afiliat cu I.N.C.D.P.M. „Alexandru Darabont”.',
   printMetaPrefix: 'Evaluare nivel de risc global · Metoda I.N.C.D.P.M. București',
 };
 
@@ -80,7 +81,7 @@ export const calculatorComparison = {
   id: 'comparatie',
   title: 'Când ajunge calculatorul și când te ajută aplicația',
   intro:
-    'Pentru un post evaluat izolat, calculatorul de mai sus îți dă scorul și graficele în câteva minute. Când gestionezi zeci de clienți și actualizezi dosare periodic, SSM Ușor le ține pe toate legate între ele.',
+    'Pentru un post evaluat izolat, calculatorul de mai sus îți dă nivelul de risc global și graficele în câteva minute. Când gestionezi zeci de clienți și actualizezi dosare periodic, SSM Ușor le ține pe toate legate între ele.',
   free: {
     badge: 'Disponibil acum · fără cont',
     title: 'Calculator gratuit',
@@ -102,7 +103,7 @@ export const calculatorComparison = {
       'Bibliotecă proprie de evaluări: evaluezi un post o dată și îl adaptezi la orice client',
       'Fișa de evaluare și planul de prevenire și protecție, generate din aceleași date',
       'Zonele cu risc ridicat și specific propuse automat din factorii peste nivelul 3',
-      'Import cu AI din evaluările pe care le ai deja în Word sau PDF',
+      'Import AI din evaluările pe care le ai deja în Word sau PDF',
       'Dosarul complet SSM și SU pe fiecare client, cu export în Word sau PDF',
     ],
     primaryCta: 'Anunță-mă când se deschid conturile',
@@ -125,11 +126,11 @@ export const calculatorFaq = {
     },
     {
       q: 'De unde vine pragul de 3,50 pentru nivelul de risc global?',
-      a: 'Pragul de 3,50 este valoarea de acceptabilitate folosită în practică în metoda I.N.C.D.P.M. București, la jumătatea scării de 7 niveluri. Un rezultat de până la 3,50 indică un risc global acceptabil, iar peste 3,50 indică un risc global ridicat. Indiferent de valoarea globală, orice factor individual cu nivel parțial de la 4 la 7 are nevoie de măsuri de prevenire.',
+      a: 'Pragul de 3,50 este limita de acceptabilitate folosită în practică pentru metoda I.N.C.D.P.M. București, la jumătatea scării de 7 niveluri. Un rezultat de până la 3,50 indică un risc global acceptabil, iar unul peste 3,50 indică un risc global ridicat. Indiferent de valoarea globală, orice factor individual cu nivel parțial de la 4 la 7 are nevoie de măsuri de prevenire.',
     },
     {
       q: 'Este obligatorie metoda I.N.C.D.P.M. prin lege?',
-      a: 'Legea 319/2006 (art. 12 alin. (1) lit. a)) și H.G. 1425/2006 (art. 15 alin. (1) pct. 1) obligă angajatorul să evalueze riscurile pentru securitatea și sănătatea lucrătorilor, fără să impună o singură metodă. Metoda I.N.C.D.P.M. București este însă cea mai folosită în România de evaluatori și de serviciile externe SSM.',
+      a: 'Legea 319/2006 (art. 12 alin. (1) lit. a)) și H.G. 1425/2006 (art. 15 alin. (1) pct. 1) prevăd obligația evaluării riscurilor pentru securitatea și sănătatea lucrătorilor, fără să impună o singură metodă. Metoda I.N.C.D.P.M. București este însă cea mai folosită în România de evaluatori și de serviciile externe SSM.',
     },
     {
       q: 'Rămân datele mele confidențiale?',
@@ -137,7 +138,7 @@ export const calculatorFaq = {
     },
     {
       q: 'Pot pune graficele și tabelul direct în raportul Word?',
-      a: 'Da. Fiecare grafic se descarcă ca PNG pe fundal alb (gata de inserat în Word sau Google Docs) sau ca SVG. Butonul „Copiază pentru Word / Excel” copiază tabelul formatat, cu toate coloanele și nivelul de risc global, ca să îl lipești direct cu Ctrl+V sau Cmd+V.',
+      a: 'Da. Fiecare grafic se descarcă în format PNG pe fundal alb (gata de inserat în Word sau Google Docs) sau în format SVG. Butonul „Copiază pentru Word / Excel” copiază tabelul formatat, cu toate coloanele și nivelul de risc global, ca să îl lipești direct cu Ctrl+V sau Cmd+V.',
     },
   ] satisfies Faq[],
 };
@@ -145,7 +146,7 @@ export const calculatorFaq = {
 export const calculatorBottomCta = {
   id: 'aplicatie',
   title: 'Lucrezi evaluări de risc pentru mai mulți clienți?',
-  text: 'În SSM Ușor îți păstrezi propria bibliotecă de evaluări și generezi din aceleași date fișa de evaluare a riscurilor și planul de prevenire și protecție.',
+  text: 'În SSM Ușor îți păstrezi propria bibliotecă de evaluări și generezi pentru fiecare post fișa de evaluare a riscurilor și planul de prevenire și protecție.',
   primaryCta: 'Anunță-mă când se deschid conturile',
   primaryHref: '/#cont',
   secondaryCta: 'Vezi și planul de evacuare gratuit',
