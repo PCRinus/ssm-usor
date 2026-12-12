@@ -47,7 +47,7 @@ describe('buildClipboardTableHtml', () => {
     expect(html).toContain('Mediul de muncă');
     expect(html).toContain('7 (Deces)');
     expect(html).toContain('2 (Foarte rare)');
-    expect(html).toContain('>—<');
+    expect(html).toContain('>-<');
     expect(html).toContain('>3,33<');
     expect(html).toContain('Nivel de risc global (N<sub>r</sub>)');
     expect(html).toContain('Acceptabil (≤ 3,50)');

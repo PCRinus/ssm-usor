@@ -129,7 +129,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
               <div class="summary-score-row" aria-live="polite">
                 <span class="summary-score" data-global-value>
                   {initialSummary.globalLevel === null
-                    ? '—'
+                    ? '-'
                     : formatRomanianDecimal(initialSummary.globalLevel)}
                 </span>
                 <span
@@ -295,7 +295,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
                           data-field="description"
                         />
                         <span class="rc-print-only" data-print-description>
-                          {factor.description || '—'}
+                          {factor.description || '-'}
                         </span>
                       </td>
                       <td class="rc-col-gravity" data-label={calculatorUi.tableHeaders.gravity}>
@@ -306,12 +306,12 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
                         >
                           {gravityClasses.map((g) => (
                             <option value={String(g)} selected={g === factor.gravityClass}>
-                              {g} – {gravityConsequence(g)}
+                              {g}: {gravityConsequence(g)}
                             </option>
                           ))}
                         </select>
                         <span class="rc-print-only" data-print-gravity>
-                          {factor.gravityClass} – {gravityConsequence(factor.gravityClass)}
+                          {factor.gravityClass}: {gravityConsequence(factor.gravityClass)}
                         </span>
                       </td>
                       <td
@@ -327,13 +327,13 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
                             const f = probabilityFrequency(p);
                             return (
                               <option value={String(p)} selected={p === factor.probabilityClass}>
-                                {p} – {f.label} ({f.period})
+                                {p}: {f.label} ({f.period})
                               </option>
                             );
                           })}
                         </select>
                         <span class="rc-print-only" data-print-probability>
-                          {factor.probabilityClass} – {freq.label}
+                          {factor.probabilityClass}: {freq.label}
                         </span>
                       </td>
                       <td class="rc-col-level" data-label={calculatorUi.tableHeaders.level}>
@@ -389,8 +389,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
               + {calculatorUi.addFactor}
             </button>
             <span class="table-foot-hint">
-              Apasă Enter în câmpul de descriere al ultimului rând pentru a adăuga rapid următorul
-              factor.
+              Apasă Enter în descrierea ultimului rând pentru un factor nou.
             </span>
           </div>
         </div>

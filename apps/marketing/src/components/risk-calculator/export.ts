@@ -40,7 +40,7 @@ export function slugifyFilenamePart(text: string): string {
 export function buildClipboardTableHtml({ jobPosition, factors }: TableExportInput): string {
   const summary = computeSummary(factors);
   const titleText = jobPosition.trim()
-    ? `Calcul nivel de risc global — ${jobPosition.trim()}`
+    ? `Calcul nivel de risc global: ${jobPosition.trim()}`
     : 'Calcul nivel de risc global (Metoda I.N.C.D.P.M.)';
 
   const cellStyle = 'border:1px solid #cbd5ce;padding:6px 8px;vertical-align:top;';
@@ -49,7 +49,7 @@ export function buildClipboardTableHtml({ jobPosition, factors }: TableExportInp
   const bodyRows = factors.map((factor, index) => {
     const code = factorCode(index);
     const component = workSystemComponentLabels[factor.component];
-    const description = factor.description.trim() || '—';
+    const description = factor.description.trim() || '-';
     const gravity = `${factor.gravityClass} (${gravityConsequence(factor.gravityClass)})`;
     const freq = probabilityFrequency(factor.probabilityClass);
     const probability = `${factor.probabilityClass} (${freq.label})`;
@@ -71,7 +71,7 @@ export function buildClipboardTableHtml({ jobPosition, factors }: TableExportInp
   });
 
   const globalDisplay =
-    summary.globalLevel === null ? '—' : formatRomanianDecimal(summary.globalLevel);
+    summary.globalLevel === null ? '-' : formatRomanianDecimal(summary.globalLevel);
   const statusDisplay =
     summary.globalLevel === null
       ? 'Fără factori'
@@ -96,7 +96,7 @@ export function buildClipboardTableHtml({ jobPosition, factors }: TableExportInp
     `</tr></thead>`,
     `<tbody>${bodyRows.join('')}</tbody>`,
     `<tfoot><tr>`,
-    `<td colspan="5" style="${cellStyle}font-weight:700;background:#f8f7f1;">Nivel de risc global (N<sub>r</sub>) — ${escapeHtml(statusDisplay)}</td>`,
+    `<td colspan="5" style="${cellStyle}font-weight:700;background:#f8f7f1;">Nivel de risc global (N<sub>r</sub>): ${escapeHtml(statusDisplay)}</td>`,
     `<td style="${summaryRowStyle}">${escapeHtml(globalDisplay)}</td>`,
     `</tr></tfoot>`,
     `</table>`,
@@ -128,7 +128,7 @@ export function buildClipboardTableTsv({ jobPosition, factors }: TableExportInpu
       [
         factorCode(index),
         workSystemComponentLabels[factor.component],
-        sanitizeTsvCell(factor.description) || '—',
+        sanitizeTsvCell(factor.description) || '-',
         `${factor.gravityClass} (${gravityConsequence(factor.gravityClass)})`,
         `${factor.probabilityClass} (${freq.label})`,
         String(summary.levels[index]!),
@@ -137,7 +137,7 @@ export function buildClipboardTableTsv({ jobPosition, factors }: TableExportInpu
   });
 
   const globalDisplay =
-    summary.globalLevel === null ? '—' : formatRomanianDecimal(summary.globalLevel);
+    summary.globalLevel === null ? '-' : formatRomanianDecimal(summary.globalLevel);
   const statusDisplay =
     summary.globalLevel === null
       ? 'Fără factori'

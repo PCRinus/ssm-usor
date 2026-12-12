@@ -127,7 +127,7 @@ export function renderFactorLevelsChartSvg({ jobPosition, factors }: ChartRender
   const bars: string[] = [];
   if (count === 0) {
     bars.push(
-      `<text x="${padLeft + plotWidth / 2}" y="${padTop + plotHeight / 2}" text-anchor="middle" font-size="14" fill="${COLORS.muted}">Adaugă cel puțin un factor de risc pentru a genera graficul.</text>`
+      `<text x="${padLeft + plotWidth / 2}" y="${padTop + plotHeight / 2}" text-anchor="middle" font-size="14" fill="${COLORS.muted}">Adaugă cel puțin un factor de risc ca să vezi graficul.</text>`
     );
   } else {
     const slotWidth = plotWidth / count;
@@ -179,9 +179,9 @@ export function renderFactorLevelsChartSvg({ jobPosition, factors }: ChartRender
   const legendY = height - 18;
   const legendMarkup = [
     `<rect x="${padLeft}" y="${legendY - 10}" width="11" height="11" rx="2.5" fill="${COLORS.acceptableBar}" />`,
-    `<text x="${padLeft + 17}" y="${legendY}" font-size="11.5" fill="${COLORS.muted}">Nivel acceptabil (1–3)</text>`,
+    `<text x="${padLeft + 17}" y="${legendY}" font-size="11.5" fill="${COLORS.muted}">Nivel acceptabil (1-3)</text>`,
     `<rect x="${padLeft + 168}" y="${legendY - 10}" width="11" height="11" rx="2.5" fill="${COLORS.unacceptableBar}" />`,
-    `<text x="${padLeft + 185}" y="${legendY}" font-size="11.5" fill="${COLORS.muted}">Nivel inacceptabil (4–7)</text>`,
+    `<text x="${padLeft + 185}" y="${legendY}" font-size="11.5" fill="${COLORS.muted}">Nivel inacceptabil (4-7)</text>`,
     `<line x1="${padLeft + 348}" y1="${legendY - 4.5}" x2="${padLeft + 368}" y2="${legendY - 4.5}" stroke="${COLORS.thresholdLine}" stroke-width="1.6" stroke-dasharray="5 3" />`,
     `<text x="${padLeft + 375}" y="${legendY}" font-size="11.5" fill="${COLORS.muted}">Prag de acceptabilitate (3,50)</text>`,
   ].join('');
@@ -255,7 +255,7 @@ export function renderComponentSharesChartSvg({ jobPosition, factors }: ChartRen
 
   const footerNote =
     summary.totalCount === 0
-      ? `<text x="${padLeft}" y="${height - 14}" font-size="11.5" fill="${COLORS.muted}">Adaugă factori de risc pentru a vedea ponderea pe componente.</text>`
+      ? `<text x="${padLeft}" y="${height - 14}" font-size="11.5" fill="${COLORS.muted}">Adaugă factori de risc ca să vezi ponderea pe componente.</text>`
       : '';
 
   return [

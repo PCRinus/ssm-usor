@@ -59,7 +59,7 @@ function buildGravitySelect(selected: GravityClass, rowCode: string): HTMLSelect
   for (const g of gravityClasses) {
     const option = document.createElement('option');
     option.value = String(g);
-    option.textContent = `${g} – ${gravityConsequence(g)}`;
+    option.textContent = `${g}: ${gravityConsequence(g)}`;
     option.selected = g === selected;
     select.append(option);
   }
@@ -76,7 +76,7 @@ function buildProbabilitySelect(selected: ProbabilityClass, rowCode: string): HT
     const freq = probabilityFrequency(p);
     const option = document.createElement('option');
     option.value = String(p);
-    option.textContent = `${p} – ${freq.label} (${freq.period})`;
+    option.textContent = `${p}: ${freq.label} (${freq.period})`;
     option.selected = p === selected;
     select.append(option);
   }
@@ -125,7 +125,7 @@ function createFactorRowElement(factor: CalculatorFactor, index: number): HTMLTa
   const descPrint = document.createElement('span');
   descPrint.className = 'rc-print-only';
   descPrint.dataset.printDescription = '';
-  descPrint.textContent = factor.description.trim() || '—';
+  descPrint.textContent = factor.description.trim() || '-';
   tdDescription.append(descInput, descPrint);
 
   const tdGravity = document.createElement('td');
@@ -135,7 +135,7 @@ function createFactorRowElement(factor: CalculatorFactor, index: number): HTMLTa
   const gravityPrint = document.createElement('span');
   gravityPrint.className = 'rc-print-only';
   gravityPrint.dataset.printGravity = '';
-  gravityPrint.textContent = `${factor.gravityClass} – ${gravityConsequence(factor.gravityClass)}`;
+  gravityPrint.textContent = `${factor.gravityClass}: ${gravityConsequence(factor.gravityClass)}`;
   tdGravity.append(gravitySelect, gravityPrint);
 
   const tdProbability = document.createElement('td');
@@ -146,7 +146,7 @@ function createFactorRowElement(factor: CalculatorFactor, index: number): HTMLTa
   probabilityPrint.className = 'rc-print-only';
   probabilityPrint.dataset.printProbability = '';
   const freq = probabilityFrequency(factor.probabilityClass);
-  probabilityPrint.textContent = `${factor.probabilityClass} – ${freq.label}`;
+  probabilityPrint.textContent = `${factor.probabilityClass}: ${freq.label}`;
   tdProbability.append(probabilitySelect, probabilityPrint);
 
   const tdLevel = document.createElement('td');
@@ -273,7 +273,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
     undoBanner.hidden = previousBeforeReset === null;
 
     if (summary.globalLevel === null) {
-      globalValueEl.textContent = '—';
+      globalValueEl.textContent = '-';
       globalPillEl.textContent = calculatorUi.summaryEmptyPill;
       globalPillEl.className = 'rc-status-pill is-empty';
     } else {
@@ -374,17 +374,17 @@ export function mountRiskCalculator(root: HTMLElement): void {
     if (printComponent) printComponent.textContent = workSystemComponentLabels[factor.component];
 
     const printDescription = tr.querySelector<HTMLElement>('[data-print-description]');
-    if (printDescription) printDescription.textContent = factor.description.trim() || '—';
+    if (printDescription) printDescription.textContent = factor.description.trim() || '-';
 
     const printGravity = tr.querySelector<HTMLElement>('[data-print-gravity]');
     if (printGravity) {
-      printGravity.textContent = `${factor.gravityClass} – ${gravityConsequence(factor.gravityClass)}`;
+      printGravity.textContent = `${factor.gravityClass}: ${gravityConsequence(factor.gravityClass)}`;
     }
 
     const printProbability = tr.querySelector<HTMLElement>('[data-print-probability]');
     if (printProbability) {
       const freq = probabilityFrequency(factor.probabilityClass);
-      printProbability.textContent = `${factor.probabilityClass} – ${freq.label}`;
+      printProbability.textContent = `${factor.probabilityClass}: ${freq.label}`;
     }
   };
 
