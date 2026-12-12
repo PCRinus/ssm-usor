@@ -71,8 +71,8 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     cannotIndentFurther: 'Indentul selecției nu mai poate fi mărit',
     noBookmarkDialog: 'Aici nu se pot adăuga marcaje',
     selectedCellsChanged: 'Un colaborator a schimbat celulele selectate. Selectați-le din nou.',
-    textDragOtherStory: 'Lăsați textul în aceeași parte a documentului din care l-ați luat.',
-    textDragStale: 'Textul tras s-a schimbat înainte de a fi lăsat. Trageți-l din nou.',
+    textDragOtherStory: 'Plasați textul în aceeași parte a documentului din care l-ați luat.',
+    textDragStale: 'Textul tras s-a schimbat înainte de a fi plasat. Trageți-l din nou.',
     textDragBodyOnly: 'Textul se poate trage doar în corpul documentului.',
     textDragTooLarge: 'Selecția este prea mare pentru a fi trasă. Decupați-o și lipiți-o.',
     textDragUnsupported: 'Această selecție nu poate fi trasă. Decupați-o și lipiți-o.',
@@ -109,9 +109,9 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
     columnMoveSuggesting:
       'Opriți modul de sugestii pentru a muta o coloană. Mutarea unei coloane nu poate fi o sugestie.',
     rowMoveSuggesting:
-      'Opriți modul de sugestii pentru a muta aceste rânduri. Rândurile cu marcaje, comentarii, note, câmpuri, imagini, controale de conținut, tabele incluse sau revizii urmărite nu pot fi mutate ca sugestie.',
-    rowDropInMerge: 'Un rând nu poate fi lăsat între celule unite',
-    columnDropInMerge: 'O coloană nu poate fi lăsată între celule unite',
+      'Opriți modul de sugestii pentru a muta aceste rânduri. Rândurile cu marcaje, comentarii, note, câmpuri, imagini, controale de conținut, tabele imbricate sau revizii urmărite nu pot fi mutate ca sugestie.',
+    rowDropInMerge: 'Un rând nu poate fi plasat între celule unite',
+    columnDropInMerge: 'O coloană nu poate fi plasată între celule unite',
     rowsSplitMerge:
       'Aceste rânduri au celule unite cu rânduri din afara selecției. Selectați toate rândurile unite pentru a le muta',
     imageTrackedReplace: 'Această imagine nu poate fi înlocuită ca sugestie',
@@ -159,7 +159,7 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
       'Un control de conținut pentru imagine ține o singură imagine, așa că modul de sugestii nu poate propune o înlocuire.',
     objectOwner: 'Un obiect din această parte nu poate primi o nouă parte de date.',
     objectTooLarge:
-      'Marcajul acestui obiect este prea mare sau prea adânc imbricat pentru a fi rescris.',
+      'Codul acestui obiect este prea mare sau prea adânc imbricat pentru a fi rescris.',
     replaceUnresolved:
       'Acest obiect trimite la o parte externă sau lipsă, așa că modul de sugestii nu poate propune o copie a lui.',
     objectNoPartName: 'Pachetul nu mai are un nume liber pentru o nouă parte de date.',
@@ -987,8 +987,8 @@ export const editorStrings: NonNullable<DocxEditorProps['i18n']> = {
       readOnly: 'Documentul este deschis doar pentru citire.',
       noTarget: 'Plasați elementul pe un text care se poate edita.',
       unsupported: 'Plasați o imagine PNG, JPEG sau GIF ori un text.',
-      locked: 'Textul nu poate fi lăsat într-un conținut blocat.',
-      otherStory: 'Lăsați textul în corpul documentului.',
+      locked: 'Textul nu poate fi plasat într-un conținut blocat.',
+      otherStory: 'Plasați textul în corpul documentului.',
     },
   },
   imageInsert: {
