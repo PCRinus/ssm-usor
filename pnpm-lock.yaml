@@ -7,14 +7,14 @@ settings:
 catalogs:
   default:
     '@docx-editor.dev/core':
-      specifier: 2.38.0
-      version: 2.38.0
+      specifier: 2.44.0
+      version: 2.44.0
     '@docx-editor.dev/fonts':
-      specifier: 2.38.0
-      version: 2.38.0
+      specifier: 2.44.0
+      version: 2.44.0
     '@docx-editor.dev/react':
-      specifier: 2.38.0
-      version: 2.38.0
+      specifier: 2.44.0
+      version: 2.44.0
     '@lingui/cli':
       specifier: 6.12.0
       version: 6.12.0
@@ -42,7 +42,7 @@ overrides:
   typedoc>minimatch: ^11.0.8
 
 patchedDependencies:
-  '@docx-editor.dev/core@2.38.0': 4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e
+  '@docx-editor.dev/core@2.44.0': 584f1d0228f36c270c664117450514cc0c2c650deb1f5152cf1f81da661e4725
 
 importers:
 
@@ -268,13 +268,13 @@ importers:
     dependencies:
       '@docx-editor.dev/core':
         specifier: 'catalog:'
-        version: 2.38.0(patch_hash=4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)
+        version: 2.44.0(patch_hash=584f1d0228f36c270c664117450514cc0c2c650deb1f5152cf1f81da661e4725)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)
       '@docx-editor.dev/fonts':
         specifier: 'catalog:'
-        version: 2.38.0
+        version: 2.44.0
       '@docx-editor.dev/react':
         specifier: 'catalog:'
-        version: 2.38.0(@docx-editor.dev/core@2.38.0(patch_hash=4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 2.44.0(@docx-editor.dev/core@2.44.0(patch_hash=584f1d0228f36c270c664117450514cc0c2c650deb1f5152cf1f81da661e4725)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@hookform/resolvers':
         specifier: ^7.0.9
         version: 7.0.10(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.90.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
@@ -545,7 +545,7 @@ importers:
         version: 3.7.6
       '@docx-editor.dev/fonts':
         specifier: 'catalog:'
-        version: 2.38.0
+        version: 2.44.0
       '@fontsource/inter':
         specifier: ^5.3.0
         version: 5.3.0
@@ -876,10 +876,10 @@ importers:
     devDependencies:
       '@docx-editor.dev/core':
         specifier: 'catalog:'
-        version: 2.38.0(patch_hash=4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)
+        version: 2.44.0(patch_hash=584f1d0228f36c270c664117450514cc0c2c650deb1f5152cf1f81da661e4725)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)
       '@docx-editor.dev/fonts':
         specifier: 'catalog:'
-        version: 2.38.0
+        version: 2.44.0
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.2
@@ -900,7 +900,7 @@ importers:
     dependencies:
       '@docx-editor.dev/fonts':
         specifier: 'catalog:'
-        version: 2.38.0
+        version: 2.44.0
       '@pdf-lib/fontkit':
         specifier: ^1.1.1
         version: 1.1.1
@@ -1782,8 +1782,8 @@ packages:
   '@date-fns/tz@1.5.0':
     resolution: {integrity: sha512-lwYN/vDPeNRULcepoE/LO2Pgx+7/RV+S9ARfbc9lr2DtGkOD7pAiruHvbR1RX3Qyf6ja47EWJDMsNK5vK08DJg==}
 
-  '@docx-editor.dev/core@2.38.0':
-    resolution: {integrity: sha512-EI4PjRMf7+0KKXMjXk8IuCu7RShYUMhXLJjagMzHsXefXMchi6paZAPVeY45UeKov4TyxLNoEOmV2PBAFF+FWA==}
+  '@docx-editor.dev/core@2.44.0':
+    resolution: {integrity: sha512-30icqU6Yw8oxnhz8zuKi8q3p44BBbEYdAPW5DmljBfC5Fh9/xgvgNkOMzJBUnbNV1V47OLupSWTGVtuCLyi/TA==}
     engines: {node: ^20.16.0 || >=22.3.0}
     peerDependencies:
       pdf-lib: ^1.17.1
@@ -1794,16 +1794,17 @@ packages:
       yjs:
         optional: true
 
-  '@docx-editor.dev/fonts@2.38.0':
-    resolution: {integrity: sha512-5GARHM72ednV8XLPsRLMAt9GTP/sZ1uMwaMYm9RxKQvfaj/uAUf1CMGLQ+Sp5xobPnZNNi2nXHejehC/sBVlhw==}
+  '@docx-editor.dev/fonts@2.44.0':
+    resolution: {integrity: sha512-nBM7u9ZmAgZ0XH7/yGrA0uR6xnyYOBPOerHVICEETJlUHxt4GFVrB+ZLXdd2LdnxKdZykbHYf3CRnNmTWV6G3A==}
+    hasBin: true
 
-  '@docx-editor.dev/i18n@2.39.0':
-    resolution: {integrity: sha512-8P8UryXXAY9upicqooWhUYiB8XqF9GtXJyac+gQ7lpGhJsnFn6knHVBsg5R79XsI251oRoA7aT8ZY68+4+XgsQ==}
+  '@docx-editor.dev/i18n@2.44.0':
+    resolution: {integrity: sha512-cs8ccIGr7W8XhyL1kgRdnFdr3UgjJltF8GwSRE6z2a4vvVQ6oqiyq5MLk3QxKKV/9WWGDLrfPtUGnRxpQtrOLQ==}
 
-  '@docx-editor.dev/react@2.38.0':
-    resolution: {integrity: sha512-r9w8fABxAeOxVKPPUykN/v/48csp+EFx33oD1s7+9r1aDJSj22e6R5OSQkirRkvKrnrSR7qjyT0/v6RPfBj6mg==}
+  '@docx-editor.dev/react@2.44.0':
+    resolution: {integrity: sha512-zdGn7ZE14LvLowgccphO3oWlni8Er1AlefQI37DYDwcvDygt78KL3OabZgvYEA3nKV8jwg6zDqYXnrv8GMNSUQ==}
     peerDependencies:
-      '@docx-editor.dev/core': ~2.38.0
+      '@docx-editor.dev/core': ~2.44.0
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
     peerDependenciesMeta:
@@ -6279,8 +6280,8 @@ packages:
   electron-to-chromium@1.5.463:
     resolution: {integrity: sha512-nVWNU6ltFjopvOdD44J4zoBkgO0M+WZiFKKFV7EjebOH9z0KNphk6bCEjplXtJofL21ARIuuwWOCsFkBVklm6w==}
 
-  emf-converter@4.28.0:
-    resolution: {integrity: sha512-Y2EApPpPirdaA5JVUAVxFZx8XWG5zJpBJgQFOd76Ty+LYufp7yOZofmz8Lg3KCuOgDTcO6PA6PubPBNf3dEFog==}
+  emf-converter@5.0.4:
+    resolution: {integrity: sha512-rVUpTNQU94SPp5oIwy9guKD51vYse1oM0aUl3fCpiAq60FVk9Hrdnbp/6Qk0u3enhkjLHeuaeeY1BPwqNYpi9g==}
     hasBin: true
     peerDependencies:
       '@napi-rs/canvas': ^1.0.9
@@ -7975,6 +7976,9 @@ packages:
 
   prosemirror-view@1.43.0:
     resolution: {integrity: sha512-MZOUuhD+Gv7Cp7UlgvyhptUfb920NkLBgymhyhaM8xp+JXQyLhkssS2EXZvMI3ZU3vRoz5z7mRC32udVgNYHqg==}
+
+  prosemirror-view@1.44.3:
+    resolution: {integrity: sha512-LwbCCaUUVoIPMIcux3uan/52h4OK02wRzFBEBw4odpgcMgKDfnF/UZKdx56FztMCEfiN+gzLTYvYoacCutQrhw==}
 
   protocol-buffers-schema@3.6.1:
     resolution: {integrity: sha512-VG2K63Igkiv9p76tk1lilczEK1cT+kCjKtkdhw1dQZV3k3IXJbd3o6Ho8b9zJZaHSnT2hKe4I+ObmX9w6m5SmQ==}
@@ -9943,11 +9947,11 @@ snapshots:
 
   '@date-fns/tz@1.5.0': {}
 
-  '@docx-editor.dev/core@2.38.0(patch_hash=4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)':
+  '@docx-editor.dev/core@2.44.0(patch_hash=584f1d0228f36c270c664117450514cc0c2c650deb1f5152cf1f81da661e4725)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)':
     dependencies:
-      '@docx-editor.dev/i18n': 2.39.0
+      '@docx-editor.dev/i18n': 2.44.0
       bidi-js: 1.1.0
-      emf-converter: 4.28.0(@napi-rs/canvas@1.0.13)
+      emf-converter: 5.0.4(@napi-rs/canvas@1.0.13)
       fast-xml-parser: 5.12.1
       fflate: 0.8.3
       harfbuzzjs: 1.6.4
@@ -9955,21 +9959,21 @@ snapshots:
       prosemirror-keymap: 1.2.3
       prosemirror-model: 1.25.13
       prosemirror-state: 1.4.4
-      prosemirror-view: 1.43.0
+      prosemirror-view: 1.44.3
       utif2: 4.1.0
     optionalDependencies:
       pdf-lib: 1.17.1
     transitivePeerDependencies:
       - '@napi-rs/canvas'
 
-  '@docx-editor.dev/fonts@2.38.0': {}
+  '@docx-editor.dev/fonts@2.44.0': {}
 
-  '@docx-editor.dev/i18n@2.39.0': {}
+  '@docx-editor.dev/i18n@2.44.0': {}
 
-  '@docx-editor.dev/react@2.38.0(@docx-editor.dev/core@2.38.0(patch_hash=4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@docx-editor.dev/react@2.44.0(@docx-editor.dev/core@2.44.0(patch_hash=584f1d0228f36c270c664117450514cc0c2c650deb1f5152cf1f81da661e4725)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@docx-editor.dev/core': 2.38.0(patch_hash=4c45d61cc84047e77b88a095420d7c8b0ba8a4fbe162fb5f3b65c8707c73069e)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)
-      '@docx-editor.dev/i18n': 2.39.0
+      '@docx-editor.dev/core': 2.44.0(patch_hash=584f1d0228f36c270c664117450514cc0c2c650deb1f5152cf1f81da661e4725)(@napi-rs/canvas@1.0.13)(pdf-lib@1.17.1)
+      '@docx-editor.dev/i18n': 2.44.0
       '@radix-ui/react-select': 2.4.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority: 0.7.1
       clsx: 2.1.1
@@ -14039,7 +14043,7 @@ snapshots:
 
   electron-to-chromium@1.5.463: {}
 
-  emf-converter@4.28.0(@napi-rs/canvas@1.0.13):
+  emf-converter@5.0.4(@napi-rs/canvas@1.0.13):
     optionalDependencies:
       '@napi-rs/canvas': 1.0.13
 
@@ -15936,6 +15940,12 @@ snapshots:
       prosemirror-model: 1.25.13
 
   prosemirror-view@1.43.0:
+    dependencies:
+      prosemirror-model: 1.25.13
+      prosemirror-state: 1.4.4
+      prosemirror-transform: 1.12.4
+
+  prosemirror-view@1.44.3:
     dependencies:
       prosemirror-model: 1.25.13
       prosemirror-state: 1.4.4

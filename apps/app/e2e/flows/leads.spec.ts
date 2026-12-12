@@ -177,7 +177,8 @@ test('an owner generates the contract of a lead, writes the price, and issues it
   await expect(
     frame.getByText('S.C. VIITOR CONTRACT E2E S.R.L.').filter({ visible: true }).last()
   ).toBeVisible();
-  await expect(frame.getByText('Art. 1.')).toBeVisible();
+  // The editor paints a list label from this attribute, with no text a locator can read.
+  await expect(frame.locator('[data-docx-marker-text="Art. 1."]').first()).toBeVisible();
   await expect(frame.getByText('Legii 307/2006').filter({ visible: true }).first()).toBeVisible();
 
   // The button selects the next mark, so what is typed takes its place.

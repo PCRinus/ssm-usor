@@ -129,11 +129,12 @@ export function describeEditorLayout(part: number) {
     );
 
     // The editor packages Arial only, and warns on a device without a font the text or its
-    // styles name. The contracts are not reviewed yet.
+    // styles name. The Caraș-Severin ITM report copies that inspectorate's form in Times New
+    // Roman and is only downloaded, never opened in the editor.
     it.each(
-      files
+      [...files, ...docxIn('case/')]
         .filter((_, index) => index % editorLayoutParts === part)
-        .filter((name) => !name.startsWith('other/'))
+        .filter((name) => name !== 'other/itm_semiannual_report_caras_severin.docx')
     )(
       '%s asks the editor for no font but Arial',
       (name) => {
