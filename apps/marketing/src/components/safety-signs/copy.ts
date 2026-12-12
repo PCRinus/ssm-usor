@@ -6,7 +6,7 @@ export const safetySignsPath = '/indicatoare-de-securitate/';
 export const safetySignsPage = {
   seoTitle: 'Generator indicatoare de securitate (H.G. 971/2006 / ISO 7010) | SSM Ușor',
   seoDescription:
-    'Alegi indicatorul din catalogul actualizat după H.G. 971/2006 și ISO 7010, adaugi textul tău în română sau bilingv și descarci PDF gata de tipărit pe A4, A5 sau A6. Gratuit, fără cont.',
+    'Alegi indicatorul din catalogul actualizat după H.G. 971/2006 (H.G. 359/2015) și ISO 7010, adaugi textul tău în română sau bilingv și descarci PDF gata de tipărit pe A4, A5 sau A6. Gratuit, fără cont.',
   appName: 'Generator de indicatoare de securitate SSM Ușor',
   llmsLabel: 'Generator gratuit de indicatoare de securitate (H.G. 971/2006 / ISO 7010)',
 };
@@ -16,7 +16,7 @@ export const safetySignsHero = {
   h1: 'Indicatoare de securitate gata de tipărit',
   lede: 'Alegi indicatorul, adaugi textul tău în română sau bilingv și descarci un PDF gata de tipărit pe A4, A5 sau A6. Gratuit, direct în browser, fără cont.',
   facts: [
-    'Actualizat după H.G. 971/2006 și ISO 7010',
+    'Catalog actualizat după H.G. 359/2015 și ISO 7010',
     'Text personalizat în română și engleză',
     'Gata de tipărit pe A4, A5 sau A6',
   ],
@@ -66,7 +66,7 @@ export const safetySignsFaq = {
     },
     {
       q: 'Ce tip de panouri trebuie să cumpăr pentru căile de evacuare?',
-      a: 'Pentru ieșirile de urgență și săgețile de evacuare (E001, E002), alege panouri din PVC fotoluminescent cu marcaj de luminanță sau corpuri de iluminat de siguranță alimentate cu acumulator, conform H.G. 971/2006 Anexa 2 pct. 2.1 și normelor PSI. Acestea rămân vizibile la căderea curentului, motiv pentru care nu le generăm pe hârtie.',
+      a: 'Pentru ieșirile de urgență și săgețile de evacuare (E001, E002), alege panouri fotoluminescente, reflectorizante sau iluminate, conform H.G. 971/2006 Anexa 2 pct. 2.1 și normelor PSI. Hârtia obișnuită nu asigură vizibilitate când lipsește lumina normală, motiv pentru care nu le generăm aici.',
     },
     {
       q: 'Ce s-a schimbat prin H.G. 359/2015 în catalogul de indicatoare?',

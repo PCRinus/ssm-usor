@@ -58,7 +58,7 @@ describe('safety signs catalogue & provenance', () => {
     const allText = SAFETY_SIGNS.map((s) => `${s.code} ${s.titleRo} ${s.titleEn}`).join('\n');
     expect(allText.toLowerCase()).not.toContain('nocive sau iritante');
 
-    const excludedEscapeCodes = ['E001', 'E002', 'E005', 'E006', 'E017'];
+    const excludedEscapeCodes = ['E001', 'E002', 'E005', 'E006', 'E016', 'E017', 'E026', 'E030'];
     for (const code of excludedEscapeCodes) {
       expect(SAFETY_SIGNS.some((s) => s.code === code)).toBe(false);
     }
@@ -128,7 +128,7 @@ describe('safety sign sheet layout & SVG rendering', () => {
     showTextPanel: true,
     bilingual: false,
     headlineRo: 'PERICOL ELECTRIC',
-    headlineEn: 'WARNING: ELECTRICITY',
+    headlineEn: 'ELECTRICITY',
     detailRo: '400V · Acces doar electricienilor autorizați',
   };
 
@@ -160,7 +160,7 @@ describe('safety sign sheet layout & SVG rendering', () => {
     const renderedText = bilingualDoc.tiles[0].texts.map((t) => t.text).join(' ');
     expect(bilingualSvg).toContain('<svg');
     expect(renderedText).toContain('PERICOL ELECTRIC');
-    expect(renderedText).toContain('WARNING: ELECTRICITY');
+    expect(renderedText).toContain('ELECTRICITY');
     expect(bilingualSvg).toContain(`ISO 7010 M014 · ${SHEET_FOOTER_TEXT}`);
     expect(bilingualSvg).not.toContain('plastifiat');
 

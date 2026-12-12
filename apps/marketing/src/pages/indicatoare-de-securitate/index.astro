@@ -123,9 +123,10 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
               aria-label="Catalogul de indicatoare"
               data-signs-grid
             >
-              {SAFETY_SIGNS.map((sign) => {
+              {SAFETY_SIGNS.map((sign, index) => {
                 const cat = CATEGORY_BY_ID[sign.category];
                 const isSelected = sign.code === initialConfig.code;
+                const eagerThumb = index < 12;
                 return (
                   <button
                     type="button"
@@ -135,7 +136,11 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
                     aria-pressed={isSelected ? 'true' : 'false'}
                     title={`${sign.code}: ${sign.titleRo} (${sign.titleEn})`}
                   >
-                    <span class="sign-thumb" set:html={renderPictogramThumbSvg(sign.code)} />
+                    {eagerThumb ? (
+                      <span class="sign-thumb" set:html={renderPictogramThumbSvg(sign.code)} />
+                    ) : (
+                      <span class="sign-thumb" data-lazy-thumb />
+                    )}
                     <span class="sign-meta">
                       <span class="sign-code">
                         <span
@@ -428,6 +433,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
     buildExportFileName,
     buildSheetDoc,
     LAYOUT_BY_ID,
+    renderPictogramThumbSvg,
     renderSheetSvg,
     type SignConfig,
   } from '../../components/safety-signs/layout';
@@ -532,13 +538,46 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
       sheetSvgHost.innerHTML = renderSheetSvg(doc);
     };
 
+    const hydrateThumb = (tile: HTMLButtonElement) => {
+      const thumb = tile.querySelector<HTMLElement>('[data-lazy-thumb]');
+      if (!thumb) return;
+      const code = tile.dataset.signCode as SignCode;
+      thumb.innerHTML = renderPictogramThumbSvg(code);
+      thumb.removeAttribute('data-lazy-thumb');
+    };
+
+    const gridEl = root.querySelector<HTMLElement>('[data-signs-grid]');
+    if ('IntersectionObserver' in window && gridEl) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            hydrateThumb(entry.target as HTMLButtonElement);
+            observer.unobserve(entry.target);
+          }
+        },
+        { root: gridEl, rootMargin: '160px 0px' }
+      );
+      for (const tile of signTiles) {
+        if (tile.querySelector('[data-lazy-thumb]')) observer.observe(tile);
+      }
+    } else {
+      for (const tile of signTiles) hydrateThumb(tile);
+    }
+
     const applyFilter = () => {
       const visible = new Set(
         filterSigns(searchInput.value, activeCategory).map((sign) => sign.code)
       );
+      let hydratedVisible = 0;
       for (const tile of signTiles) {
         const code = tile.dataset.signCode as SignCode;
-        tile.hidden = !visible.has(code);
+        const show = visible.has(code);
+        tile.hidden = !show;
+        if (show && hydratedVisible < 16) {
+          hydrateThumb(tile);
+          hydratedVisible++;
+        }
       }
       emptyResultsEl.hidden = visible.size > 0;
       signCountEl.textContent =
