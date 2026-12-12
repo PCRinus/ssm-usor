@@ -432,7 +432,8 @@ test('a draft is corrected in the in-app editor, and the correction is still the
   await expect(page.getByTestId('editor-state')).toHaveText('Ciornă · rev. 1');
   // The document as generated, numbering included.
   await expect(frame.getByText('DECIDE:')).toBeVisible();
-  await expect(frame.getByText('Art. 1.')).toBeVisible();
+  // The editor paints a list label from this attribute, with no text a locator can read.
+  await expect(frame.locator('[data-docx-marker-text="Art. 1."]').first()).toBeVisible();
   await expect(page.getByTestId('editor-save')).toBeDisabled();
   // The editor's own interface is in Romanian too.
   await expect(frame.getByRole('button', { name: /^Aldin/ })).toBeVisible();
