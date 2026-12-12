@@ -368,7 +368,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
             <article class="legal-card">
               <span class="pill">{card.badge}</span>
               <p class="legal-act">
-                <a href={card.actHref} target="_blank" rel="noopener noreferrer">
+                <a href={card.actHref} target="_blank" rel="noopener">
                   <span>{card.act}</span>
                   <svg
                     class="ext"
@@ -1331,13 +1331,11 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
     font-size: 15px;
     line-height: 1.55;
   }
-  .escape-cta {
-    flex: none;
+  .escape-callout .button.quiet.escape-cta {
     border-color: #9cb870;
-    background: #fff;
     white-space: nowrap;
   }
-  .escape-cta:hover {
+  .escape-callout .button.quiet.escape-cta:hover {
     border-color: var(--ink);
   }
 

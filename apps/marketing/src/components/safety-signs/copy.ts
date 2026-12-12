@@ -25,7 +25,7 @@ export const safetySignsHero = {
 
 export const escapeRouteCallout = {
   title: 'De ce lipsesc indicatoarele de evacuare (E001, E002) din acest generator?',
-  text: 'Pentru căile de evacuare, H.G. 971/2006 (Anexa 2 pct. 2.1) și normele de securitate la incendiu cer panouri fotoluminescente, reflectorizante sau iluminate acolo unde lumina normală poate ceda. O foaie tipărită pe hârtie obișnuită nu se vede pe întuneric. Pentru schița afișată pe perete, folosește editorul dedicat.',
+  text: 'Pentru căile de evacuare, H.G. 971/2006 (Anexa 2 pct. 2.1) și normele de securitate la incendiu cer panouri fotoluminescente, reflectorizante sau iluminate acolo unde lumina normală poate ceda. O foaie tipărită pe hârtie obișnuită nu se vede pe întuneric. Pentru schița afișată pe perete, folosește instrumentul dedicat.',
   linkText: 'Deschide planul de evacuare',
   linkHref: evacuationPlanPath,
 };
