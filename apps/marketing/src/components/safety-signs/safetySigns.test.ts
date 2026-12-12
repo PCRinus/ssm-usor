@@ -8,6 +8,7 @@ import {
   SAFETY_SIGNS,
   SIGN_BY_CODE,
   SIGN_PRESETS,
+  signCountLabel,
 } from './catalogue';
 import {
   buildExportFileName,
@@ -28,7 +29,7 @@ const ALLOWED_COLORS = new Set<string>(Object.values(SAFETY_COLORS));
 describe('safety signs catalogue & provenance', () => {
   it('covers all 5 categories with unique valid ISO 7010 codes', () => {
     expect(SAFETY_CATEGORIES.map((c) => c.id)).toEqual(['P', 'W', 'M', 'E', 'F']);
-    expect(SAFETY_SIGNS).toHaveLength(60);
+    expect(SAFETY_SIGNS).toHaveLength(161);
 
     const codes = new Set<string>();
     for (const sign of SAFETY_SIGNS) {
@@ -41,6 +42,15 @@ describe('safety signs catalogue & provenance', () => {
       expect(sign.titleEn.trim().length).toBeGreaterThan(2);
       expect(sign.headlineRo.trim().length).toBeGreaterThan(2);
       expect(sign.headlineEn.trim().length).toBeGreaterThan(2);
+      expect(sign.headlineRo).not.toContain('—');
+      expect(sign.headlineEn).not.toContain('—');
+      expect(sign.detailPlaceholderRo).not.toContain('—');
+    }
+    for (const preset of SIGN_PRESETS) {
+      expect(preset.label).not.toContain('—');
+      expect(preset.headlineRo).not.toContain('—');
+      expect(preset.headlineEn).not.toContain('—');
+      expect(preset.detailRo).not.toContain('—');
     }
   });
 
@@ -102,6 +112,12 @@ describe('safety signs catalogue & provenance', () => {
     expect(filterSigns('', 'F').every((s) => s.category === 'F')).toBe(true);
     expect(filterSigns('curent', 'W').map((s) => s.code)).toContain('W012');
     expect(filterSigns('curent', 'P')).toHaveLength(0);
+    expect(signCountLabel(1)).toBe('1 indicator');
+    expect(signCountLabel(14)).toBe('14 indicatoare');
+    expect(signCountLabel(20)).toBe('20 de indicatoare');
+    expect(signCountLabel(100)).toBe('100 de indicatoare');
+    expect(signCountLabel(119)).toBe('119 indicatoare');
+    expect(signCountLabel(161)).toBe('161 de indicatoare');
   });
 });
 
@@ -112,8 +128,8 @@ describe('safety sign sheet layout & SVG rendering', () => {
     showTextPanel: true,
     bilingual: false,
     headlineRo: 'PERICOL ELECTRIC',
-    headlineEn: 'WARNING — ELECTRICITY',
-    detailRo: '400V — Acces doar electricienilor autorizați',
+    headlineEn: 'WARNING: ELECTRICITY',
+    detailRo: '400V · Acces doar electricienilor autorizați',
   };
 
   it('builds A4 portrait, landscape, 2-up (A5), and 4-up (A6) layouts with cut guides', () => {
@@ -144,12 +160,14 @@ describe('safety sign sheet layout & SVG rendering', () => {
     const renderedText = bilingualDoc.tiles[0].texts.map((t) => t.text).join(' ');
     expect(bilingualSvg).toContain('<svg');
     expect(renderedText).toContain('PERICOL ELECTRIC');
-    expect(renderedText).toContain('WARNING — ELECTRICITY');
-    expect(bilingualSvg).toContain(SHEET_FOOTER_TEXT);
+    expect(renderedText).toContain('WARNING: ELECTRICITY');
+    expect(bilingualSvg).toContain(`ISO 7010 M014 · ${SHEET_FOOTER_TEXT}`);
+    expect(bilingualSvg).not.toContain('plastifiat');
 
     const noPanelDoc = buildSheetDoc({ ...baseConfig, showTextPanel: false });
     expect(noPanelDoc.tiles[0].panelRect).toBeUndefined();
     expect(noPanelDoc.tiles[0].texts).toHaveLength(0);
+    expect(noPanelDoc.footer?.text).toBe(`ISO 7010 W012 · ${SHEET_FOOTER_TEXT}`);
 
     const singleSvg = renderSingleSignSvg(baseConfig);
     expect(singleSvg).toContain('<svg');
@@ -246,7 +264,7 @@ describe('safety sign vector PDF export', () => {
       bilingual: true,
       headlineRo: 'PURTAȚI CASCĂ ȘI ÎNCĂLȚĂMINTE',
       headlineEn: 'WEAR HEAD & FOOT PROTECTION',
-      detailRo: 'Zonă de șantier — obligatoriu pentru toți lucrătorii (ăâîșț ĂÂÎȘȚ)',
+      detailRo: 'Zonă de șantier · obligatoriu pentru toți lucrătorii (ăâîșț ĂÂÎȘȚ)',
     });
 
     expect(portraitBytes.byteLength).toBeGreaterThan(2000);

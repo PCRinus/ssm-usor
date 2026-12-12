@@ -4,6 +4,7 @@ import {
   SAFETY_CATEGORIES,
   SAFETY_SIGNS,
   SIGN_PRESETS,
+  signCountLabel,
 } from '../../components/safety-signs/catalogue';
 import {
   escapeRouteCallout,
@@ -84,7 +85,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
             <div class="panel-head">
               <h2>1. Alege indicatorul</h2>
               <span class="count-meta" data-sign-count>
-                {SAFETY_SIGNS.length} indicatoare
+                {signCountLabel(SAFETY_SIGNS.length)}
               </span>
             </div>
 
@@ -132,7 +133,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
                     data-sign-code={sign.code}
                     data-sign-cat={sign.category}
                     aria-pressed={isSelected ? 'true' : 'false'}
-                    title={`${sign.code} — ${sign.titleRo} (${sign.titleEn})`}
+                    title={`${sign.code}: ${sign.titleRo} (${sign.titleEn})`}
                   >
                     <span class="sign-thumb" set:html={renderPictogramThumbSvg(sign.code)} />
                     <span class="sign-meta">
@@ -221,8 +222,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
                 />
               </div>
               <p class="overflow-warning" data-overflow-warning role="status" hidden>
-                Textul este prea lung pentru formatul ales — scurtează-l sau alege formatul A4
-                pentru a nu fi trunchiat.
+                Textul nu încape în formatul ales. Scurtează-l sau treci pe A4.
               </p>
             </div>
           </div>
@@ -314,7 +314,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
 
             <div class="export-bar">
               <button type="button" class="button primary export-main" data-download-pdf>
-                Descarcă PDF (vectorial)
+                Descarcă PDF
               </button>
               <button type="button" class="button quiet" data-download-svg>
                 Descarcă SVG
@@ -326,8 +326,8 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
 
             <p class="export-status" role="status" aria-live="polite" data-export-status></p>
             <p class="export-note">
-              Totul se generează local în browser, cu diacritice românești. Pentru durabilitate la
-              interior, recomandăm tipărirea color și plastifierea.
+              Se generează local, direct în browser. Pentru interior, tipărește color și plastifiază
+              foaia.
             </p>
           </div>
         </div>
@@ -422,6 +422,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
     SIGN_BY_CODE,
     SIGN_PRESETS,
     type SignCategoryId,
+    signCountLabel,
   } from '../../components/safety-signs/catalogue';
   import {
     buildExportFileName,
@@ -542,7 +543,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
       emptyResultsEl.hidden = visible.size > 0;
       signCountEl.textContent =
         visible.size === signTiles.length
-          ? `${visible.size} indicatoare`
+          ? signCountLabel(visible.size)
           : `${visible.size} din ${signTiles.length}`;
 
       for (const tab of categoryTabs) {
