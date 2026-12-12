@@ -44,7 +44,7 @@ def default_language_romanian(styles):
         if '<w:docDefaults>' in styles:
             styles = styles.replace('<w:docDefaults>', f'<w:docDefaults>{defaults}', 1)
         else:
-            styles = re.sub(r'(<w:styles\b[^>]*>)', rf'\1<w:docDefaults>{defaults}</w:docDefaults>', styles, 1)
+            styles = re.sub(r'(<w:styles\b[^>]*>)', rf'\1<w:docDefaults>{defaults}</w:docDefaults>', styles, count=1)
     return DEFAULT_RUN.sub(fill, styles, 1)
 
 
