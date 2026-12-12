@@ -67,6 +67,7 @@ describe('renderFactorLevelsChartSvg', () => {
     expect(svg).toContain('fill="#2a6f5c"');
     expect(svg).toContain('fill="#c84b31"');
     expect(svg).not.toContain('rotate(-45');
+    expect(svg).not.toMatch(/[—–]/);
   });
 
   it('expands width and rotates code labels cleanly for 40 factors', () => {
