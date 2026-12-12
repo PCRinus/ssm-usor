@@ -330,26 +330,28 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
             </div>
 
             <p class="export-status" role="status" aria-live="polite" data-export-status></p>
-            <p class="export-note">
-              Se generează local, direct în browser. Pentru interior, tipărește color și plastifiază
-              foaia.
-            </p>
           </div>
         </div>
       </div>
 
       <div class="wrap">
         <aside class="escape-callout" aria-labelledby="escape-callout-title">
-          <div class="escape-badge" aria-hidden="true">
-            H.G. 971/2006 · Anexa 2 pct. 2.1
-          </div>
-          <div>
+          <div class="escape-body">
+            <div class="escape-badge" aria-hidden="true">
+              H.G. 971/2006 · Anexa 2 pct. 2.1
+            </div>
             <h2 id="escape-callout-title">{escapeRouteCallout.title}</h2>
-            <p>
-              {escapeRouteCallout.text}
-              <a href={escapeRouteCallout.linkHref}>{escapeRouteCallout.linkText}</a>.
-            </p>
+            <p>{escapeRouteCallout.text}</p>
           </div>
+          <a
+            class="button quiet escape-cta"
+            href={escapeRouteCallout.linkHref}
+            data-track="cta_clicked"
+            data-track-prop-target="evacuation_plan"
+            data-track-prop-placement="safety_signs_escape_callout"
+          >
+            {escapeRouteCallout.linkText}
+          </a>
         </aside>
       </div>
     </section>
@@ -1276,21 +1278,22 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
   .export-status:empty {
     display: none;
   }
-  .export-note {
-    color: var(--ink-2);
-    font-size: 13.5px;
-    line-height: 1.5;
-  }
 
   .escape-callout {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 18px 36px;
     margin-top: 28px;
-    padding: 20px 24px;
+    padding: 24px 28px;
     border: 1px solid #bfd98a;
     border-radius: 16px;
     background: #eff6dc;
+  }
+  .escape-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
   .escape-badge {
     align-self: flex-start;
@@ -1307,15 +1310,18 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
     line-height: 1.25;
   }
   .escape-callout p {
-    max-width: 82ch;
     color: var(--ink);
     font-size: 15px;
     line-height: 1.55;
   }
-  .escape-callout a {
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  .escape-cta {
+    flex: none;
+    border-color: #9cb870;
+    background: #fff;
+    white-space: nowrap;
+  }
+  .escape-cta:hover {
+    border-color: var(--ink);
   }
 
   .sec {
@@ -1462,11 +1468,15 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
       position: static;
       order: -1;
     }
+    .escape-callout,
     .sec-head,
     .legal-grid,
     .faqsec,
     .bottom-cta {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .escape-cta {
+      justify-self: start;
     }
     .bottom-actions {
       flex-direction: row;
@@ -1501,6 +1511,16 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
     .export-bar .button {
       width: 100%;
     }
+    .escape-callout {
+      padding: 18px 20px;
+    }
+    .escape-callout h2 {
+      font-size: 19px;
+    }
+    .escape-cta {
+      justify-self: stretch;
+      width: 100%;
+    }
     .bottom-cta {
       padding: 28px 22px;
     }
@@ -1529,7 +1549,6 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
     .preview-meta,
     .export-bar,
     .export-status,
-    .export-note,
     .escape-callout,
     .sec,
     .faqsec,

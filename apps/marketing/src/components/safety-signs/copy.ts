@@ -16,7 +16,7 @@ export const safetySignsHero = {
   h1: 'Indicatoare de securitate gata de tipărit',
   lede: 'Alegi indicatorul, adaugi textul tău în română sau bilingv și descarci un PDF gata de tipărit pe A4, A5 sau A6. Gratuit, direct în browser, fără cont.',
   facts: [
-    'Catalog actualizat după H.G. 359/2015 și ISO 7010',
+    '161 de indicatoare, fără semne abrogate',
     'Text personalizat în română și engleză',
     'Gata de tipărit pe A4, A5 sau A6',
   ],
@@ -24,8 +24,8 @@ export const safetySignsHero = {
 
 export const escapeRouteCallout = {
   title: 'De ce lipsesc indicatoarele de evacuare (E001, E002) din acest generator?',
-  text: 'Pentru căile de evacuare, H.G. 971/2006 (Anexa 2 pct. 2.1) și normele de securitate la incendiu cer panouri fotoluminescente, reflectorizante sau iluminate acolo unde lumina normală poate ceda. O foaie tipărită pe hârtie obișnuită nu se vede pe întuneric. Pentru schița afișată pe perete, folosește ',
-  linkText: 'generatorul gratuit de plan de evacuare',
+  text: 'Pentru căile de evacuare, H.G. 971/2006 (Anexa 2 pct. 2.1) și normele de securitate la incendiu cer panouri fotoluminescente, reflectorizante sau iluminate acolo unde lumina normală poate ceda. O foaie tipărită pe hârtie obișnuită nu se vede pe întuneric. Pentru schița afișată pe perete, folosește editorul dedicat.',
+  linkText: 'Deschide planul de evacuare',
   linkHref: evacuationPlanPath,
 };
 

@@ -38,7 +38,7 @@ export interface SheetLayoutOption {
 export const SHEET_LAYOUTS: readonly SheetLayoutOption[] = [
   {
     id: 'a4-portrait',
-    label: 'A4 portret (1 indicator)',
+    label: '1 indicator pe coală',
     shortLabel: 'A4 portret',
     widthMm: 210,
     heightMm: 297,
@@ -49,7 +49,7 @@ export const SHEET_LAYOUTS: readonly SheetLayoutOption[] = [
   },
   {
     id: 'a4-landscape',
-    label: 'A4 peisaj (1 indicator)',
+    label: '1 indicator pe coală',
     shortLabel: 'A4 peisaj',
     widthMm: 297,
     heightMm: 210,
@@ -60,7 +60,7 @@ export const SHEET_LAYOUTS: readonly SheetLayoutOption[] = [
   },
   {
     id: 'a4-2up',
-    label: '2 pe A4 (format A5)',
+    label: '2 indicatoare pe A4',
     shortLabel: '2 × A5',
     widthMm: 210,
     heightMm: 297,
@@ -71,7 +71,7 @@ export const SHEET_LAYOUTS: readonly SheetLayoutOption[] = [
   },
   {
     id: 'a4-4up',
-    label: '4 pe A4 (format A6)',
+    label: '4 indicatoare pe A4',
     shortLabel: '4 × A6',
     widthMm: 210,
     heightMm: 297,
