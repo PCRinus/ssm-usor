@@ -277,7 +277,7 @@ function createFactorRowElement(
   moveUpBtn.dataset.action = 'move-up';
   moveUpBtn.disabled = index === 0;
   moveUpBtn.title = calculatorUi.moveRowUp;
-  moveUpBtn.setAttribute('aria-label', `${calculatorUi.moveRowUp} ${code}`);
+  moveUpBtn.setAttribute('aria-label', `Mută ${code} mai sus`);
   moveUpBtn.append(createActionIconSvg('move-up'));
 
   const moveDownBtn = document.createElement('button');
@@ -286,7 +286,7 @@ function createFactorRowElement(
   moveDownBtn.dataset.action = 'move-down';
   moveDownBtn.disabled = index === totalCount - 1;
   moveDownBtn.title = calculatorUi.moveRowDown;
-  moveDownBtn.setAttribute('aria-label', `${calculatorUi.moveRowDown} ${code}`);
+  moveDownBtn.setAttribute('aria-label', `Mută ${code} mai jos`);
   moveDownBtn.append(createActionIconSvg('move-down'));
 
   const duplicateBtn = document.createElement('button');
@@ -588,7 +588,114 @@ export function mountRiskCalculator(root: HTMLElement): void {
     renderGridState();
   };
 
+  let activeDrag: {
+    pointerId: number;
+    handle: HTMLButtonElement;
+    sourceRow: HTMLTableRowElement;
+    fromIndex: number;
+    startY: number;
+    started: boolean;
+    targetIndex: number;
+    indicatorRow: HTMLTableRowElement | null;
+    indicatorClass: 'is-drop-before' | 'is-drop-after' | null;
+  } | null = null;
+
+  const clearDragIndicator = () => {
+    if (activeDrag?.indicatorRow && activeDrag.indicatorClass) {
+      activeDrag.indicatorRow.classList.remove(activeDrag.indicatorClass);
+      activeDrag.indicatorRow = null;
+      activeDrag.indicatorClass = null;
+    }
+  };
+
+  const updateDragTarget = (clientY: number) => {
+    if (!activeDrag) return;
+    const rows = [...tbody.querySelectorAll<HTMLTableRowElement>('tr[data-row-id]')];
+    let slot = rows.length;
+    for (let i = 0; i < rows.length; i += 1) {
+      const rect = rows[i]!.getBoundingClientRect();
+      if (clientY < rect.top + rect.height / 2) {
+        slot = i;
+        break;
+      }
+    }
+
+    clearDragIndicator();
+    if (slot === activeDrag.fromIndex || slot === activeDrag.fromIndex + 1) {
+      activeDrag.targetIndex = activeDrag.fromIndex;
+      return;
+    }
+
+    if (slot < activeDrag.fromIndex) {
+      activeDrag.targetIndex = slot;
+      const targetRow = rows[slot] ?? null;
+      if (targetRow) {
+        targetRow.classList.add('is-drop-before');
+        activeDrag.indicatorRow = targetRow;
+        activeDrag.indicatorClass = 'is-drop-before';
+      }
+    } else {
+      activeDrag.targetIndex = slot - 1;
+      const targetRow = rows[slot - 1] ?? null;
+      if (targetRow) {
+        targetRow.classList.add('is-drop-after');
+        activeDrag.indicatorRow = targetRow;
+        activeDrag.indicatorClass = 'is-drop-after';
+      }
+    }
+  };
+
+  function cleanupDrag(): void {
+    if (!activeDrag) return;
+    clearDragIndicator();
+    activeDrag.sourceRow.classList.remove('is-dragging');
+    tbody.classList.remove('is-dragging-rows');
+    if (activeDrag.handle.hasPointerCapture?.(activeDrag.pointerId)) {
+      activeDrag.handle.releasePointerCapture(activeDrag.pointerId);
+    }
+    window.removeEventListener('pointermove', onDragPointerMove);
+    window.removeEventListener('pointerup', onDragPointerUp);
+    window.removeEventListener('pointercancel', onDragCancel);
+    window.removeEventListener('keydown', onDragKeyDown);
+    window.removeEventListener('blur', onDragCancel);
+    activeDrag = null;
+  }
+
+  function onDragPointerMove(event: PointerEvent): void {
+    if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
+    if (event.buttons === 0) {
+      cleanupDrag();
+      return;
+    }
+    if (!activeDrag.started) {
+      if (Math.abs(event.clientY - activeDrag.startY) < 4) return;
+      activeDrag.started = true;
+      tbody.classList.add('is-dragging-rows');
+      activeDrag.sourceRow.classList.add('is-dragging');
+    }
+    updateDragTarget(event.clientY);
+  }
+
+  function onDragPointerUp(event: PointerEvent): void {
+    if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
+    const { started, fromIndex, targetIndex } = activeDrag;
+    cleanupDrag();
+    if (started && targetIndex !== fromIndex) {
+      reorderFactor(fromIndex, targetIndex, 'handle', true);
+    }
+  }
+
+  function onDragCancel(): void {
+    cleanupDrag();
+  }
+
+  function onDragKeyDown(event: KeyboardEvent): void {
+    if (event.key !== 'Escape') return;
+    cleanupDrag();
+  }
+
   const renderTable = () => {
+    cleanupDrag();
     const isEmpty = state.factors.length === 0;
     tableWrap.hidden = isEmpty;
     emptyState.hidden = !isEmpty;
@@ -655,7 +762,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
       }
     }
 
-    reorderLive.textContent = `Factor mutat la poziția ${factorCode(toIndex)}.`;
+    reorderLive.textContent = `${calculatorUi.reorderAnnouncementPrefix} ${factorCode(toIndex)}.`;
     markUsed('reorder_row');
   };
 
@@ -767,126 +874,22 @@ export function mountRiskCalculator(root: HTMLElement): void {
 
   tbody.addEventListener('keydown', (event) => {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     const handle = (event.target as Element).closest<HTMLButtonElement>('[data-drag-handle]');
     if (!handle || handle.disabled) return;
+    event.preventDefault();
+    if (activeDrag) return;
     const tr = handle.closest<HTMLTableRowElement>('tr[data-row-id]');
     if (!tr) return;
     const index = state.factors.findIndex((item) => item.id === tr.dataset.rowId);
     if (index < 0) return;
     const targetIndex = event.key === 'ArrowUp' ? index - 1 : index + 1;
     if (targetIndex < 0 || targetIndex >= state.factors.length) return;
-    event.preventDefault();
     reorderFactor(index, targetIndex, 'handle');
   });
 
-  let activeDrag: {
-    pointerId: number;
-    handle: HTMLButtonElement;
-    sourceRow: HTMLTableRowElement;
-    fromIndex: number;
-    startY: number;
-    started: boolean;
-    targetIndex: number;
-    indicatorRow: HTMLTableRowElement | null;
-    indicatorClass: 'is-drop-before' | 'is-drop-after' | null;
-  } | null = null;
-
-  const clearDragIndicator = () => {
-    if (activeDrag?.indicatorRow && activeDrag.indicatorClass) {
-      activeDrag.indicatorRow.classList.remove(activeDrag.indicatorClass);
-      activeDrag.indicatorRow = null;
-      activeDrag.indicatorClass = null;
-    }
-  };
-
-  const updateDragTarget = (clientY: number) => {
-    if (!activeDrag) return;
-    const rows = [...tbody.querySelectorAll<HTMLTableRowElement>('tr[data-row-id]')];
-    let slot = rows.length;
-    for (let i = 0; i < rows.length; i += 1) {
-      const rect = rows[i]!.getBoundingClientRect();
-      if (clientY < rect.top + rect.height / 2) {
-        slot = i;
-        break;
-      }
-    }
-
-    clearDragIndicator();
-    if (slot === activeDrag.fromIndex || slot === activeDrag.fromIndex + 1) {
-      activeDrag.targetIndex = activeDrag.fromIndex;
-      return;
-    }
-
-    if (slot < activeDrag.fromIndex) {
-      activeDrag.targetIndex = slot;
-      const targetRow = rows[slot] ?? null;
-      if (targetRow) {
-        targetRow.classList.add('is-drop-before');
-        activeDrag.indicatorRow = targetRow;
-        activeDrag.indicatorClass = 'is-drop-before';
-      }
-    } else {
-      activeDrag.targetIndex = slot - 1;
-      const targetRow = rows[slot - 1] ?? null;
-      if (targetRow) {
-        targetRow.classList.add('is-drop-after');
-        activeDrag.indicatorRow = targetRow;
-        activeDrag.indicatorClass = 'is-drop-after';
-      }
-    }
-  };
-
-  const cleanupDrag = () => {
-    if (!activeDrag) return;
-    clearDragIndicator();
-    activeDrag.sourceRow.classList.remove('is-dragging');
-    tbody.classList.remove('is-dragging-rows');
-    try {
-      if (activeDrag.handle.hasPointerCapture?.(activeDrag.pointerId)) {
-        activeDrag.handle.releasePointerCapture(activeDrag.pointerId);
-      }
-    } catch {
-      // ignore if capture was already released
-    }
-    window.removeEventListener('pointermove', onDragPointerMove);
-    window.removeEventListener('pointerup', onDragPointerUp);
-    window.removeEventListener('pointercancel', onDragCancel);
-    window.removeEventListener('keydown', onDragKeyDown);
-    window.removeEventListener('blur', onDragCancel);
-    activeDrag = null;
-  };
-
-  const onDragPointerMove = (event: PointerEvent) => {
-    if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
-    if (!activeDrag.started) {
-      if (Math.abs(event.clientY - activeDrag.startY) < 4) return;
-      activeDrag.started = true;
-      tbody.classList.add('is-dragging-rows');
-      activeDrag.sourceRow.classList.add('is-dragging');
-    }
-    updateDragTarget(event.clientY);
-  };
-
-  const onDragPointerUp = (event: PointerEvent) => {
-    if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
-    const { started, fromIndex, targetIndex } = activeDrag;
-    cleanupDrag();
-    if (started && targetIndex !== fromIndex) {
-      reorderFactor(fromIndex, targetIndex, 'handle', true);
-    }
-  };
-
-  const onDragCancel = () => {
-    cleanupDrag();
-  };
-
-  const onDragKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') return;
-    cleanupDrag();
-  };
-
   tbody.addEventListener('pointerdown', (event) => {
-    if (!event.isPrimary || event.button !== 0 || state.factors.length < 2) return;
+    if (!event.isPrimary || event.button !== 0 || activeDrag || state.factors.length < 2) return;
     const handle = (event.target as Element).closest<HTMLButtonElement>('[data-drag-handle]');
     if (!handle || handle.disabled) return;
     const sourceRow = handle.closest<HTMLTableRowElement>('tr[data-row-id]');
@@ -899,7 +902,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
     try {
       handle.setPointerCapture?.(event.pointerId);
     } catch {
-      // synthetic events may not have an active pointer to capture
+      // Synthetic pointer events have no active pointer to capture.
     }
 
     activeDrag = {

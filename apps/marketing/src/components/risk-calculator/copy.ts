@@ -68,6 +68,7 @@ export const calculatorUi = {
   dragRowAriaHint: 'trage sau folosește săgețile sus și jos',
   moveRowUp: 'Mută mai sus',
   moveRowDown: 'Mută mai jos',
+  reorderAnnouncementPrefix: 'Factor mutat la poziția',
   duplicateRow: 'Duplică',
   deleteRow: 'Șterge',
   emptyTableTitle: 'Nu ai încă niciun factor de risc în tabel.',

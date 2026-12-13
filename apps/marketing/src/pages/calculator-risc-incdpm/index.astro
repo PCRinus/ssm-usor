@@ -465,7 +465,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
                             data-action="move-up"
                             disabled={index === 0}
                             title={calculatorUi.moveRowUp}
-                            aria-label={`${calculatorUi.moveRowUp} ${code}`}
+                            aria-label={`Mută ${code} mai sus`}
                           >
                             <svg
                               width="15"
@@ -488,7 +488,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
                             data-action="move-down"
                             disabled={index === totalCount - 1}
                             title={calculatorUi.moveRowDown}
-                            aria-label={`${calculatorUi.moveRowDown} ${code}`}
+                            aria-label={`Mută ${code} mai jos`}
                           >
                             <svg
                               width="15"
@@ -1347,9 +1347,6 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     .copy-btn.is-copied .copy-ring-progress {
       animation: none;
       stroke-dashoffset: 0;
-    }
-    .factor-table :global(tbody tr) {
-      transition: none;
     }
   }
   .copy-info-btn {
@@ -2320,6 +2317,9 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     .factor-table :global(.rc-select),
     .factor-table :global(.rc-input) {
       display: none !important;
+    }
+    .factor-table :global(.rc-code-cell) {
+      min-height: 0 !important;
     }
     .factor-table :global(.rc-print-only) {
       display: inline !important;
