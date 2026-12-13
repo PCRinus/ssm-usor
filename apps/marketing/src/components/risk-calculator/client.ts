@@ -12,6 +12,7 @@ import {
 } from '@ssm-usor/contracts/risk-levels';
 
 import { track } from '../../lib/analytics';
+import { findFeedbackDialog, mountFreeToolFeedback } from '../../lib/free-tool-feedback';
 import { renderComponentSharesChartSvg, renderFactorLevelsChartSvg } from './charts';
 import { calculatorUi } from './copy';
 import {
@@ -357,6 +358,16 @@ export function mountRiskCalculator(root: HTMLElement): void {
   const factorPngBtn = root.querySelector<HTMLButtonElement>('[data-download-factor-png]')!;
   const componentSvgBtn = root.querySelector<HTMLButtonElement>('[data-download-component-svg]')!;
   const componentPngBtn = root.querySelector<HTMLButtonElement>('[data-download-component-png]')!;
+  const feedbackBtn = root.querySelector<HTMLButtonElement>('[data-open-feedback]');
+  const feedbackDialog = findFeedbackDialog('risk_calculator');
+  const feedback = feedbackDialog ? mountFreeToolFeedback(feedbackDialog) : null;
+  const feedbackContext = () => ({
+    factorsCount: state.factors.length,
+    hasJobPosition: Boolean(state.jobPosition.trim()),
+  });
+  feedbackBtn?.addEventListener('click', () => {
+    feedback?.openManual(feedbackContext());
+  });
 
   const gridCells = [...root.querySelectorAll<HTMLButtonElement>('[data-grid-g][data-grid-p]')];
   const gridInspect = root.querySelector<HTMLElement>('[data-grid-inspect]')!;
@@ -1108,6 +1119,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
       void copyBtn.offsetWidth;
       copyBtn.classList.add('is-copied');
       track('risk_calculator_exported', { format: 'clipboard_table' });
+      feedback?.schedulePostExport('copy_table', feedbackContext());
     } catch {
       copyStatus.textContent = calculatorUi.copyFailed;
       copyLive.textContent = calculatorUi.copyFailed;
@@ -1145,6 +1157,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
         `evaluare-risc-incdpm${fileSuffix()}.pdf`
       );
       track('risk_calculator_exported', { format: 'pdf' });
+      feedback?.schedulePostExport('download_pdf', feedbackContext());
       pdfLabel.textContent = calculatorUi.downloadPdf;
     } catch {
       pdfLabel.textContent = calculatorUi.downloadPdfFailed;
@@ -1167,6 +1180,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
     if (state.factors.length === 0) return;
     downloadSvg(currentFactorSvg, `niveluri-risc-incdpm${fileSuffix()}.svg`);
     track('risk_calculator_exported', { format: 'factor_svg' });
+    feedback?.schedulePostExport('download_factor_svg', feedbackContext());
   });
 
   const bindPngDownload = (
@@ -1181,6 +1195,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
       try {
         await downloadPngFromSvg(getSvg(), `${prefix}${fileSuffix()}.png`);
         track('risk_calculator_exported', { format });
+        feedback?.schedulePostExport(`download_${format}`, feedbackContext());
       } catch {
         button.textContent = calculatorUi.downloadPngFailed;
         if (errorTimer !== undefined) window.clearTimeout(errorTimer);
@@ -1197,6 +1212,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
     if (state.factors.length === 0) return;
     downloadSvg(currentComponentSvg, `pondere-componente-incdpm${fileSuffix()}.svg`);
     track('risk_calculator_exported', { format: 'component_svg' });
+    feedback?.schedulePostExport('download_component_svg', feedbackContext());
   });
 
   bindPngDownload(
