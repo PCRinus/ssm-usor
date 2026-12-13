@@ -6,6 +6,7 @@ import {
   type EvacuationPlanScene,
   type EvacuationPoint,
   type EvacuationRoom,
+  type EvacuationRoomKind,
   type EvacuationWall,
 } from './schema';
 
@@ -64,7 +65,7 @@ export function computeSceneBounds(plan: EvacuationPlanScene): SceneBounds {
   };
 
   for (const r of plan.rooms) {
-    for (const c of getRotatedRectCorners(r)) {
+    for (const c of getRoomVertices(r)) {
       include(c.x, c.y);
     }
   }
@@ -324,14 +325,287 @@ export function computeRotatedBoxResize(
   };
 }
 
+export type RoomShapePreset = 'rect' | 'trapezoid' | 'l_shape' | 'chamfer';
+
+export function isPolygonCapableRoomKind(kind: EvacuationRoomKind): boolean {
+  return (
+    kind !== 'stairs' && kind !== 'spiral_stairs' && kind !== 'lift' && kind !== 'exterior_stairs'
+  );
+}
+
+export function isPolygonRoom(room: Pick<EvacuationRoom, 'points' | 'kind'>): boolean {
+  return Boolean(room.points && room.points.length >= 3 && isPolygonCapableRoomKind(room.kind));
+}
+
+export function getRoomVertices(
+  room: Pick<EvacuationRoom, 'x' | 'y' | 'w' | 'h' | 'rotation' | 'points' | 'kind'>
+): EvacuationPoint[] {
+  if (isPolygonRoom(room) && room.points) {
+    return room.points.map((p) => ({ x: p.x, y: p.y }));
+  }
+  return getRotatedRectCorners(room);
+}
+
+export function computePolygonBounds(points: readonly EvacuationPoint[]): {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+} {
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (const p of points) {
+    if (p.x < minX) minX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y > maxY) maxY = p.y;
+  }
+  if (!Number.isFinite(minX)) {
+    return { x: 20, y: 20, w: 60, h: 60 };
+  }
+  return {
+    x: roundCoord(minX),
+    y: roundCoord(minY),
+    w: Math.max(20, roundCoord(maxX - minX)),
+    h: Math.max(20, roundCoord(maxY - minY)),
+  };
+}
+
+export function pointInPolygon(pt: EvacuationPoint, polygon: readonly EvacuationPoint[]): boolean {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
+    const a = polygon[i]!;
+    const b = polygon[j]!;
+    const intersects =
+      a.y > pt.y !== b.y > pt.y && pt.x < ((b.x - a.x) * (pt.y - a.y)) / (b.y - a.y) + a.x;
+    if (intersects) inside = !inside;
+  }
+  return inside;
+}
+
+function minDistanceToPolygonEdges(
+  pt: EvacuationPoint,
+  polygon: readonly EvacuationPoint[]
+): number {
+  let best = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < polygon.length; i += 1) {
+    const a = polygon[i]!;
+    const b = polygon[(i + 1) % polygon.length]!;
+    const proj = projectPointToSegment(pt, a, b);
+    if (proj && proj.dist < best) {
+      best = proj.dist;
+    }
+  }
+  return Number.isFinite(best) ? best : 0;
+}
+
+export function findPolygonLabelPoint(points: readonly EvacuationPoint[]): EvacuationPoint {
+  if (points.length === 0) return { x: 20, y: 20 };
+
+  let area2 = 0;
+  let cxSum = 0;
+  let cySum = 0;
+  for (let i = 0; i < points.length; i += 1) {
+    const a = points[i]!;
+    const b = points[(i + 1) % points.length]!;
+    const cross = a.x * b.y - b.x * a.y;
+    area2 += cross;
+    cxSum += (a.x + b.x) * cross;
+    cySum += (a.y + b.y) * cross;
+  }
+
+  const centroid =
+    Math.abs(area2) > 1e-3
+      ? { x: cxSum / (3 * area2), y: cySum / (3 * area2) }
+      : {
+          x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
+          y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
+        };
+
+  const bounds = computePolygonBounds(points);
+  let bestGridPt: EvacuationPoint | null = null;
+  let bestGridDist = -1;
+  const steps = 9;
+  for (let gx = 1; gx <= steps; gx += 1) {
+    for (let gy = 1; gy <= steps; gy += 1) {
+      const candidate = {
+        x: bounds.x + (bounds.w * gx) / (steps + 1),
+        y: bounds.y + (bounds.h * gy) / (steps + 1),
+      };
+      if (!pointInPolygon(candidate, points)) continue;
+      const dist = minDistanceToPolygonEdges(candidate, points);
+      if (dist > bestGridDist) {
+        bestGridDist = dist;
+        bestGridPt = candidate;
+      }
+    }
+  }
+
+  if (pointInPolygon(centroid, points)) {
+    const centroidDist = minDistanceToPolygonEdges(centroid, points);
+    if (!bestGridPt || centroidDist >= bestGridDist * 0.75) {
+      return { x: roundCoord(centroid.x), y: roundCoord(centroid.y) };
+    }
+  }
+
+  if (bestGridPt) {
+    return { x: roundCoord(bestGridPt.x), y: roundCoord(bestGridPt.y) };
+  }
+
+  return { x: roundCoord(centroid.x), y: roundCoord(centroid.y) };
+}
+
+export function convertRoomToPolygon(
+  room: Pick<EvacuationRoom, 'x' | 'y' | 'w' | 'h' | 'rotation' | 'points' | 'kind'>
+): { x: number; y: number; w: number; h: number; rotation: undefined; points: EvacuationPoint[] } {
+  const pts = getRoomVertices(room).map((p) => ({
+    x: roundCoord(clamp(p.x, 20, CANVAS_WIDTH - 20)),
+    y: roundCoord(clamp(p.y, 20, CANVAS_HEIGHT - 20)),
+  }));
+  return {
+    ...computePolygonBounds(pts),
+    rotation: undefined,
+    points: pts,
+  };
+}
+
+export function createRoomShapePreset(
+  room: Pick<EvacuationRoom, 'x' | 'y' | 'w' | 'h' | 'rotation' | 'points'>,
+  preset: RoomShapePreset
+): {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  rotation: undefined;
+  points?: EvacuationPoint[];
+} {
+  const base =
+    room.points && room.points.length >= 3
+      ? computePolygonBounds(room.points)
+      : { x: room.x, y: room.y, w: room.w, h: room.h };
+
+  if (preset === 'rect') {
+    const w = clamp(Math.max(60, snapToGrid(base.w)), 60, CANVAS_WIDTH - 40);
+    const h = clamp(Math.max(60, snapToGrid(base.h)), 60, CANVAS_HEIGHT - 40);
+    const x = clamp(snapToGrid(base.x), 20, CANVAS_WIDTH - 20 - w);
+    const y = clamp(snapToGrid(base.y), 20, CANVAS_HEIGHT - 20 - h);
+    return { x, y, w, h, rotation: undefined, points: undefined };
+  }
+
+  const x0 = clamp(roundCoord(base.x), 20, CANVAS_WIDTH - 80);
+  const y0 = clamp(roundCoord(base.y), 20, CANVAS_HEIGHT - 80);
+  const w = clamp(Math.max(60, roundCoord(base.w)), 60, CANVAS_WIDTH - 20 - x0);
+  const h = clamp(Math.max(60, roundCoord(base.h)), 60, CANVAS_HEIGHT - 20 - y0);
+  const x1 = roundCoord(x0 + w);
+  const y1 = roundCoord(y0 + h);
+
+  let rawPts: EvacuationPoint[];
+  if (preset === 'trapezoid') {
+    const inset = Math.max(10, Math.min(Math.round((w * 0.2) / 10) * 10, Math.floor(w / 3)));
+    rawPts = [
+      { x: roundCoord(x0 + inset), y: y0 },
+      { x: roundCoord(x1 - inset), y: y0 },
+      { x: x1, y: y1 },
+      { x: x0, y: y1 },
+    ];
+  } else if (preset === 'l_shape') {
+    const cutW = Math.max(20, Math.min(Math.round((w * 0.45) / 10) * 10, w - 20));
+    const cutH = Math.max(20, Math.min(Math.round((h * 0.45) / 10) * 10, h - 20));
+    rawPts = [
+      { x: x0, y: y0 },
+      { x: roundCoord(x1 - cutW), y: y0 },
+      { x: roundCoord(x1 - cutW), y: roundCoord(y0 + cutH) },
+      { x: x1, y: roundCoord(y0 + cutH) },
+      { x: x1, y: y1 },
+      { x: x0, y: y1 },
+    ];
+  } else {
+    const cut = Math.max(
+      15,
+      Math.min(Math.round((Math.min(w, h) * 0.35) / 10) * 10, Math.min(w, h) - 20)
+    );
+    rawPts = [
+      { x: x0, y: y0 },
+      { x: roundCoord(x1 - cut), y: y0 },
+      { x: x1, y: roundCoord(y0 + cut) },
+      { x: x1, y: y1 },
+      { x: x0, y: y1 },
+    ];
+  }
+
+  return {
+    ...computePolygonBounds(rawPts),
+    rotation: undefined,
+    points: rawPts,
+  };
+}
+
+export function translatePolygonPoints(
+  points: readonly EvacuationPoint[],
+  dx: number,
+  dy: number
+): { x: number; y: number; w: number; h: number; points: EvacuationPoint[] } {
+  const bounds = computePolygonBounds(points);
+  const maxX = bounds.x + bounds.w;
+  const maxY = bounds.y + bounds.h;
+  const clampedDx = clamp(dx, 20 - bounds.x, CANVAS_WIDTH - 20 - maxX);
+  const clampedDy = clamp(dy, 20 - bounds.y, CANVAS_HEIGHT - 20 - maxY);
+  const nextPts = points.map((p) => ({
+    x: roundCoord(clamp(p.x + clampedDx, 20, CANVAS_WIDTH - 20)),
+    y: roundCoord(clamp(p.y + clampedDy, 20, CANVAS_HEIGHT - 20)),
+  }));
+  return {
+    ...computePolygonBounds(nextPts),
+    points: nextPts,
+  };
+}
+
+export function rotatePolygonRoom(
+  points: readonly EvacuationPoint[],
+  deltaDeg: number
+): { x: number; y: number; w: number; h: number; points: EvacuationPoint[] } {
+  const bounds = computePolygonBounds(points);
+  const center = { x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2 };
+  const rotated = points.map((p) => rotatePointAround(p, center, deltaDeg));
+  const rotBounds = computePolygonBounds(rotated);
+  let shiftX = 0;
+  let shiftY = 0;
+  if (rotBounds.x < 20) shiftX = 20 - rotBounds.x;
+  else if (rotBounds.x + rotBounds.w > CANVAS_WIDTH - 20) {
+    shiftX = CANVAS_WIDTH - 20 - (rotBounds.x + rotBounds.w);
+  }
+  if (rotBounds.y < 20) shiftY = 20 - rotBounds.y;
+  else if (rotBounds.y + rotBounds.h > CANVAS_HEIGHT - 20) {
+    shiftY = CANVAS_HEIGHT - 20 - (rotBounds.y + rotBounds.h);
+  }
+  const shifted = rotated.map((p) => ({
+    x: roundCoord(clamp(p.x + shiftX, 20, CANVAS_WIDTH - 20)),
+    y: roundCoord(clamp(p.y + shiftY, 20, CANVAS_HEIGHT - 20)),
+  }));
+  return {
+    ...computePolygonBounds(shifted),
+    points: shifted,
+  };
+}
+
 export function collectWallSnapVertices(
   rooms: readonly EvacuationRoom[],
   walls: readonly EvacuationWall[],
-  excludeWallId?: string
+  excludeWallId?: string,
+  excludeRoomVertex?: { roomId: string; idx: number }
 ): EvacuationPoint[] {
   const points: EvacuationPoint[] = [];
   for (const r of rooms) {
-    points.push(...getRotatedRectCorners(r));
+    const verts = getRoomVertices(r);
+    for (let i = 0; i < verts.length; i += 1) {
+      if (excludeRoomVertex && r.id === excludeRoomVertex.roomId && i === excludeRoomVertex.idx) {
+        continue;
+      }
+      points.push(verts[i]!);
+    }
   }
   for (const w of walls) {
     if (excludeWallId && w.id === excludeWallId) continue;
@@ -429,11 +703,10 @@ export function snapOpeningToNearestWall(
   };
 
   for (const r of rooms) {
-    const [tl, tr, br, bl] = getRotatedRectCorners(r);
-    trySegment(tl, tr);
-    trySegment(tr, br);
-    trySegment(br, bl);
-    trySegment(bl, tl);
+    const verts = getRoomVertices(r);
+    for (let i = 0; i < verts.length; i += 1) {
+      trySegment(verts[i]!, verts[(i + 1) % verts.length]!);
+    }
   }
 
   for (const w of walls) {

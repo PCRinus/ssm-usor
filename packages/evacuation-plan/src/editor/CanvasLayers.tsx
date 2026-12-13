@@ -27,6 +27,7 @@ import {
   type EvacuationOpening,
   type EvacuationPlanScene,
   type EvacuationPoint,
+  type EvacuationRoom,
   type EvacuationWall,
 } from '../schema';
 import { ISO_COLORS, OPENING_STYLES, ROOM_STYLES, SYMBOL_BY_KIND } from '../symbols';
@@ -470,6 +471,7 @@ export function CanvasSceneElements({
 
 export interface CanvasSelectionOverlayProps {
   selectedBox: SelectedBoxState | null;
+  selectedPolygonRoom: EvacuationRoom | null;
   selectedOpening: EvacuationOpening | null;
   selectedWall: EvacuationWall | null;
   isDragging: boolean;
@@ -479,6 +481,7 @@ export interface CanvasSelectionOverlayProps {
 
 export function CanvasSelectionOverlay({
   selectedBox,
+  selectedPolygonRoom,
   selectedOpening,
   selectedWall,
   isDragging,
@@ -487,6 +490,72 @@ export function CanvasSelectionOverlay({
 }: CanvasSelectionOverlayProps) {
   return (
     <>
+      {selectedPolygonRoom &&
+        selectedPolygonRoom.points &&
+        selectedPolygonRoom.points.length >= 3 &&
+        (() => {
+          const pts = selectedPolygonRoom.points;
+          const hitRadius = 11 / Math.min(1, zoom);
+          return (
+            <g>
+              <polygon
+                points={pts.map((p) => `${p.x},${p.y}`).join(' ')}
+                fill="rgba(0,94,184,0.06)"
+                stroke={ISO_COLORS.blue}
+                strokeWidth={3.5}
+                pointerEvents="none"
+              />
+              {pts.map((a, i) => {
+                const b = pts[(i + 1) % pts.length];
+                if (!b || Math.hypot(b.x - a.x, b.y - a.y) < 44) return null;
+                const mx = roundCoord((a.x + b.x) / 2);
+                const my = roundCoord((a.y + b.y) / 2);
+                return (
+                  <g
+                    key={`room-mid-${i}`}
+                    data-room-mid={`${selectedPolygonRoom.id}:${i}`}
+                    style={{ cursor: 'copy' }}
+                  >
+                    <circle cx={mx} cy={my} r={hitRadius} fill="transparent" />
+                    <circle
+                      cx={mx}
+                      cy={my}
+                      r={7}
+                      fill="#e0f2fe"
+                      stroke={ISO_COLORS.blue}
+                      strokeWidth={1.5}
+                    />
+                    <path
+                      d={`M ${mx - 3} ${my} h 6 M ${mx} ${my - 3} v 6`}
+                      stroke={ISO_COLORS.blue}
+                      strokeWidth={1.6}
+                      strokeLinecap="round"
+                      pointerEvents="none"
+                    />
+                  </g>
+                );
+              })}
+              {pts.map((p, idx) => (
+                <g
+                  key={`room-pt-${idx}`}
+                  data-room-pt={`${selectedPolygonRoom.id}:${idx}`}
+                  style={{ cursor: 'grab' }}
+                >
+                  <circle cx={p.x} cy={p.y} r={hitRadius} fill="transparent" />
+                  <circle
+                    cx={p.x}
+                    cy={p.y}
+                    r={6}
+                    fill="#ffffff"
+                    stroke={ISO_COLORS.blue}
+                    strokeWidth={2.4}
+                  />
+                </g>
+              ))}
+            </g>
+          );
+        })()}
+
       {selectedBox &&
         (() => {
           const cx = selectedBox.x + selectedBox.w / 2;

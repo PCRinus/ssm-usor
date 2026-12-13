@@ -79,6 +79,7 @@ function renderPosterElementsReact(
             stroke={el.stroke}
             strokeWidth={el.strokeWidth}
             strokeLinejoin={el.strokeLinejoin}
+            strokeDasharray={el.strokeDash?.join(' ')}
           />
         );
       case 'circle':

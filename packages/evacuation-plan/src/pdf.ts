@@ -311,6 +311,7 @@ function renderElementsToPdfPage(
           fillOpacity: el.fillOpacity,
           stroke: el.stroke,
           strokeWidth: el.strokeWidth,
+          strokeDash: el.strokeDash,
         });
         break;
       }

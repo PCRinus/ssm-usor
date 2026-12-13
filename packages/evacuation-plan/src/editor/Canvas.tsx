@@ -17,17 +17,20 @@ import {
   collectWallSnapVertices,
   computeBoxRotationFromPointer,
   computeOpeningEndpointResize,
+  computePolygonBounds,
   computeRotatedBoxResize,
   computeWallEndpointResize,
   DEFAULT_CANVAS_VIEWPORT,
   findRouteSnapTarget,
   getViewportViewBox,
+  isPolygonRoom,
   MAX_CANVAS_ZOOM,
   MIN_CANVAS_ZOOM,
   panViewportBy,
   roundCoord,
   snapOpeningToNearestWall,
   snapToGrid,
+  translatePolygonPoints,
   WALL_CORNER_SNAP_THRESHOLD,
   WALL_MIN_LENGTH,
   zoomViewportAtPoint,
@@ -124,8 +127,18 @@ type ActiveDrag =
       origX: number;
       origY: number;
       origAngle?: number;
+      origPoints?: EvacuationPoint[];
       w: number;
       h: number;
+      startClientX: number;
+      startClientY: number;
+      moved: boolean;
+      pushed: boolean;
+    }
+  | {
+      kind: 'room_pt';
+      roomId: string;
+      idx: number;
       startClientX: number;
       startClientY: number;
       moved: boolean;
@@ -566,6 +579,65 @@ export function Canvas({
         }
       }
 
+      const roomPtEl = target.closest<SVGElement>('[data-room-pt]');
+      if (roomPtEl) {
+        const [roomId, idxStr] = (roomPtEl.dataset.roomPt ?? '').split(':');
+        const idx = Number(idxStr);
+        if (roomId && Number.isInteger(idx)) {
+          dragRef.current = {
+            kind: 'room_pt',
+            roomId,
+            idx,
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            moved: false,
+            pushed: false,
+          };
+          setIsDragging(true);
+          svgRef.current?.setPointerCapture?.(e.pointerId);
+          return;
+        }
+      }
+
+      const roomMidEl = target.closest<SVGElement>('[data-room-mid]');
+      if (roomMidEl) {
+        const [roomId, segStr] = (roomMidEl.dataset.roomMid ?? '').split(':');
+        const segIdx = Number(segStr);
+        const room = roomId ? plan.rooms.find((r) => r.id === roomId) : undefined;
+        if (room && isPolygonRoom(room) && room.points && Number.isInteger(segIdx)) {
+          const a = room.points[segIdx];
+          const b = room.points[(segIdx + 1) % room.points.length];
+          if (a && b) {
+            const midPt = {
+              x: roundCoord((a.x + b.x) / 2),
+              y: roundCoord((a.y + b.y) / 2),
+            };
+            onUpdatePlan((draft) => {
+              const targetRoom = draft.rooms.find((r) => r.id === room.id);
+              if (!targetRoom?.points) return;
+              targetRoom.points.splice(segIdx + 1, 0, midPt);
+              const bounds = computePolygonBounds(targetRoom.points);
+              targetRoom.x = bounds.x;
+              targetRoom.y = bounds.y;
+              targetRoom.w = bounds.w;
+              targetRoom.h = bounds.h;
+            }, true);
+            dragRef.current = {
+              kind: 'room_pt',
+              roomId: room.id,
+              idx: segIdx + 1,
+              startClientX: e.clientX,
+              startClientY: e.clientY,
+              moved: true,
+              pushed: true,
+            };
+            setIsDragging(true);
+            svgRef.current?.setPointerCapture?.(e.pointerId);
+            return;
+          }
+        }
+      }
+
       const routePtEl = target.closest<SVGElement>('[data-route-pt]');
       if (routePtEl) {
         const [routeId, idxStr] = (routePtEl.dataset.routePt ?? '').split(':');
@@ -654,6 +726,11 @@ export function Canvas({
               const raw = rawPtFromPointerEvent(e);
               const w = 'w' in item ? item.w : 20;
               const h = 'h' in item ? item.h : 20;
+              const roomItem = type === 'room' ? plan.rooms.find((x) => x.id === id) : undefined;
+              const origPoints =
+                roomItem && isPolygonRoom(roomItem) && roomItem.points
+                  ? roomItem.points.map((p) => ({ x: p.x, y: p.y }))
+                  : undefined;
               dragRef.current = {
                 kind: 'move',
                 selType: type,
@@ -663,6 +740,7 @@ export function Canvas({
                 origX: item.x,
                 origY: item.y,
                 origAngle: 'angle' in item ? item.angle : undefined,
+                origPoints,
                 w,
                 h,
                 startClientX: e.clientX,
@@ -1160,6 +1238,51 @@ export function Canvas({
       return;
     }
 
+    if (drag.kind === 'room_pt') {
+      const raw = rawPtFromPointerEvent(e);
+      let nextPt: EvacuationPoint;
+      if (e.altKey) {
+        nextPt = {
+          x: clamp(roundCoord(raw.x), 20, CANVAS_WIDTH - 20),
+          y: clamp(roundCoord(raw.y), 20, CANVAS_HEIGHT - 20),
+        };
+      } else {
+        nextPt = pt;
+        const targets = collectWallSnapVertices(plan.rooms, plan.walls, undefined, {
+          roomId: drag.roomId,
+          idx: drag.idx,
+        });
+        let bestDist = WALL_CORNER_SNAP_THRESHOLD;
+        for (const candidate of targets) {
+          const d = Math.hypot(raw.x - candidate.x, raw.y - candidate.y);
+          if (d < bestDist) {
+            bestDist = d;
+            nextPt = {
+              x: clamp(roundCoord(candidate.x), 20, CANVAS_WIDTH - 20),
+              y: clamp(roundCoord(candidate.y), 20, CANVAS_HEIGHT - 20),
+            };
+          }
+        }
+      }
+      const currentPt = plan.rooms.find((r) => r.id === drag.roomId)?.points?.[drag.idx];
+      if (!currentPt || (currentPt.x === nextPt.x && currentPt.y === nextPt.y)) return;
+      if (!drag.pushed) {
+        onPushHistory();
+        drag.pushed = true;
+      }
+      onUpdatePlan((draft) => {
+        const room = draft.rooms.find((r) => r.id === drag.roomId);
+        if (!room?.points?.[drag.idx]) return;
+        room.points[drag.idx] = nextPt;
+        const bounds = computePolygonBounds(room.points);
+        room.x = bounds.x;
+        room.y = bounds.y;
+        room.w = bounds.w;
+        room.h = bounds.h;
+      });
+      return;
+    }
+
     if (drag.kind === 'route_pt') {
       const nextPt = e.altKey
         ? {
@@ -1186,6 +1309,40 @@ export function Canvas({
 
     if (drag.kind === 'move') {
       const raw = rawPtFromPointerEvent(e);
+      if (drag.selType === 'room' && drag.origPoints) {
+        const rawDx = raw.x - drag.origX - drag.offsetX;
+        const rawDy = raw.y - drag.origY - drag.offsetY;
+        const dx = e.altKey ? roundCoord(rawDx) : snapToGrid(rawDx);
+        const dy = e.altKey ? roundCoord(rawDy) : snapToGrid(rawDy);
+        const moved = translatePolygonPoints(drag.origPoints, dx, dy);
+        const currentRoom = plan.rooms.find((x) => x.id === drag.id);
+        if (
+          !currentRoom ||
+          (currentRoom.x === moved.x &&
+            currentRoom.y === moved.y &&
+            currentRoom.points?.length === moved.points.length &&
+            currentRoom.points.every(
+              (p, i) => p.x === moved.points[i]?.x && p.y === moved.points[i]?.y
+            ))
+        ) {
+          return;
+        }
+        if (!drag.pushed) {
+          onPushHistory();
+          drag.pushed = true;
+        }
+        onUpdatePlan((draft) => {
+          const item = draft.rooms.find((x) => x.id === drag.id);
+          if (item) {
+            item.x = moved.x;
+            item.y = moved.y;
+            item.w = moved.w;
+            item.h = moved.h;
+            item.points = moved.points;
+          }
+        });
+        return;
+      }
       let nx = clamp(snapToGrid(raw.x - drag.offsetX), 20, CANVAS_WIDTH - drag.w - 20);
       let ny = clamp(snapToGrid(raw.y - drag.offsetY), 20, CANVAS_HEIGHT - drag.h - 20);
       let nextAngle: number | null = null;
@@ -1368,9 +1525,36 @@ export function Canvas({
     onOpenContextMenu(e.clientX, e.clientY);
   };
 
-  const handleDoubleClick = () => {
+  const handleDoubleClick = (e: MouseEvent<SVGSVGElement>) => {
     if (tool.kind === 'route' && activeDrawingRoute) {
       commitRoute(activeDrawingRoute, 'Traseu finalizat');
+      return;
+    }
+    if (isSelect) {
+      const target = e.target as Element;
+      const roomPtEl = target.closest<SVGElement>('[data-room-pt]');
+      if (roomPtEl) {
+        const [roomId, idxStr] = (roomPtEl.dataset.roomPt ?? '').split(':');
+        const idx = Number(idxStr);
+        const room = roomId ? plan.rooms.find((r) => r.id === roomId) : undefined;
+        if (room && isPolygonRoom(room) && room.points && Number.isInteger(idx)) {
+          if (room.points.length <= 3) {
+            onToast('O încăpere necesită cel puțin 3 colțuri');
+            return;
+          }
+          onUpdatePlan((draft) => {
+            const targetRoom = draft.rooms.find((r) => r.id === room.id);
+            if (!targetRoom?.points || targetRoom.points.length <= 3) return;
+            targetRoom.points.splice(idx, 1);
+            const bounds = computePolygonBounds(targetRoom.points);
+            targetRoom.x = bounds.x;
+            targetRoom.y = bounds.y;
+            targetRoom.w = bounds.w;
+            targetRoom.h = bounds.h;
+          }, true);
+          onToast('Colț șters');
+        }
+      }
     }
   };
 
@@ -1407,11 +1591,19 @@ export function Canvas({
           ? 'grab'
           : 'crosshair';
 
+  const selectedPolygonRoom =
+    isSelect && selected?.type === 'room'
+      ? (() => {
+          const r = plan.rooms.find((x) => x.id === selected.id);
+          return r && isPolygonRoom(r) ? r : null;
+        })()
+      : null;
+
   const selectedBox = (() => {
     if (!isSelect || !selected) return null;
     if (selected.type === 'room') {
       const r = plan.rooms.find((x) => x.id === selected.id);
-      return r
+      return r && !isPolygonRoom(r)
         ? {
             boxType: 'room' as const,
             id: r.id,
@@ -1591,6 +1783,7 @@ export function Canvas({
 
             <CanvasSelectionOverlay
               selectedBox={selectedBox}
+              selectedPolygonRoom={selectedPolygonRoom}
               selectedOpening={selectedOpening}
               selectedWall={selectedWall}
               isDragging={isDragging}

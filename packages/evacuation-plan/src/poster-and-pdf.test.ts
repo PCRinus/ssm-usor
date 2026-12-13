@@ -542,4 +542,33 @@ describe('vector PDF export with Liberation Sans & Romanian diacritics', () => {
     expect(svg).toContain('Str. Exemplu');
     expect(svg).toContain('translate(300 250) rotate(195)');
   });
+
+  it('renders dashed polygon rooms in poster SVG and exports to valid PDF', async () => {
+    const plan = createStarterPlan('birou_parter');
+    plan.rooms.push({
+      id: 'r-trap',
+      x: 100,
+      y: 360,
+      w: 180,
+      h: 100,
+      points: [
+        { x: 130, y: 360 },
+        { x: 250, y: 360 },
+        { x: 280, y: 460 },
+        { x: 100, y: 460 },
+      ],
+      label: 'Terasă trapez',
+      kind: 'terrace_refuge',
+    });
+    const [page] = buildPosterPages(plan);
+    expect(page).toBeDefined();
+    const svg = renderPosterPageToSvgString(page!);
+    expect(svg).toContain('130,360 250,360 280,460 100,460');
+    expect(svg).toContain('stroke-dasharray="8 5"');
+    expect(svg).toContain('Terasă trapez');
+
+    const pdfBytes = await exportEvacuationPlanPdf(plan);
+    expect(pdfBytes.byteLength).toBeGreaterThan(2000);
+    expect(String.fromCharCode(...pdfBytes.slice(0, 5))).toBe('%PDF-');
+  });
 });

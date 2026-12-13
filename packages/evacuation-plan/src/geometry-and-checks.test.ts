@@ -15,10 +15,14 @@ import {
   computeRotatedBoxResize,
   computeSceneBounds,
   computeWallEndpointResize,
+  convertRoomToPolygon,
   counterRotationForPoster,
+  createRoomShapePreset,
   DEFAULT_CANVAS_VIEWPORT,
+  findPolygonLabelPoint,
   findRouteSnapTarget,
   getOpeningEndpoints,
+  getRoomVertices,
   getRotatedRectCorners,
   getViewportViewBox,
   getWallMetrics,
@@ -27,9 +31,12 @@ import {
   OPENING_MAX_WIDTH,
   OPENING_MIN_WIDTH,
   panViewportBy,
+  pointInPolygon,
   posterRotationForFacing,
+  rotatePolygonRoom,
   setWallAngleAndLength,
   snapOpeningToNearestWall,
+  translatePolygonPoints,
   WALL_MIN_LENGTH,
   zoomViewportAtPoint,
 } from './geometry';
@@ -231,6 +238,64 @@ describe('geometry helpers', () => {
     const afterCorners = getRotatedRectCorners({ ...resized, rotation: 45 });
     expect(afterCorners[0].x).toBeCloseTo(corners[0].x, 0);
     expect(afterCorners[0].y).toBeCloseTo(corners[0].y, 0);
+  });
+
+  it('creates polygon room presets, keeps L-shape labels inside, and snaps doors to angled polygon edges', () => {
+    const baseRoom = {
+      id: 'r1',
+      x: 100,
+      y: 100,
+      w: 200,
+      h: 160,
+      label: 'Birou',
+      kind: 'office' as const,
+    };
+
+    const trap = createRoomShapePreset(baseRoom, 'trapezoid');
+    expect(trap.points).toHaveLength(4);
+    expect(trap.points![0]!.x).toBeGreaterThan(baseRoom.x);
+    expect(trap.points![1]!.x).toBeLessThan(baseRoom.x + baseRoom.w);
+
+    const trapRoom = { ...baseRoom, ...trap };
+    const leftEdgeMid = {
+      x: (trap.points![3]!.x + trap.points![0]!.x) / 2,
+      y: (trap.points![3]!.y + trap.points![0]!.y) / 2,
+    };
+    const snapped = snapOpeningToNearestWall(
+      { x: leftEdgeMid.x + 4, y: leftEdgeMid.y },
+      [trapRoom],
+      []
+    );
+    expect(snapped.snapped).toBe(true);
+    expect(snapped.angle).not.toBe(0);
+    expect(snapped.angle).not.toBe(90);
+
+    const lShape = createRoomShapePreset(baseRoom, 'l_shape');
+    expect(lShape.points).toHaveLength(6);
+    const labelPt = findPolygonLabelPoint(lShape.points!);
+    expect(pointInPolygon(labelPt, lShape.points!)).toBe(true);
+
+    const rotatedBox = { ...baseRoom, rotation: 30 };
+    const poly = convertRoomToPolygon(rotatedBox);
+    expect(poly.rotation).toBeUndefined();
+    expect(poly.points).toHaveLength(4);
+    expect(getRoomVertices({ ...baseRoom, ...poly })).toHaveLength(4);
+
+    const shifted = translatePolygonPoints(poly.points, -500, -500);
+    for (const p of shifted.points) {
+      expect(p.x).toBeGreaterThanOrEqual(20);
+      expect(p.y).toBeGreaterThanOrEqual(20);
+    }
+
+    const rotatedPoly = rotatePolygonRoom(trap.points!, 90);
+    expect(rotatedPoly.points).toHaveLength(4);
+    expect(rotatedPoly.w).toBeCloseTo(baseRoom.h, 0);
+    expect(rotatedPoly.h).toBeCloseTo(baseRoom.w, 0);
+
+    const reverted = createRoomShapePreset({ ...baseRoom, ...lShape }, 'rect');
+    expect(reverted.points).toBeUndefined();
+    expect(reverted.w).toBe(200);
+    expect(reverted.h).toBe(160);
   });
 });
 

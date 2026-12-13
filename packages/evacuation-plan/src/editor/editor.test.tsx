@@ -606,4 +606,53 @@ describe('EvacuationPlanEditor interactions', () => {
       { x: 240, y: 200 },
     ]);
   });
+
+  it('converts a room to a trapezoid, adds/removes vertices, nudges, and reverts to rectangle', () => {
+    const initial = createStarterPlan('plan_gol');
+    initial.rooms.push({
+      id: 'r1',
+      x: 160,
+      y: 140,
+      w: 200,
+      h: 120,
+      label: 'Birou',
+      kind: 'office',
+    });
+    const latest: { plan: EvacuationPlanScene } = { plan: initial };
+    const { container } = render(
+      <ControlledEditor
+        initialPlan={initial}
+        onChangeSpy={(next) => {
+          latest.plan = next;
+        }}
+      />
+    );
+    const svg = container.querySelector('svg.evp-canvas-svg')!;
+    mockSvgRect(svg);
+
+    const roomEl = container.querySelector('[data-el-type="room"][data-el-id="r1"]')!;
+    fireEvent.pointerDown(roomEl, { button: 0, clientX: 240, clientY: 200 });
+    fireEvent.pointerUp(roomEl, { button: 0, clientX: 240, clientY: 200 });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Trapez' }));
+    expect(latest.plan.rooms[0]!.points).toHaveLength(4);
+    expect(container.querySelectorAll('[data-room-pt]')).toHaveLength(4);
+
+    const midHandle = container.querySelector('[data-room-mid="r1:0"]')!;
+    expect(midHandle).not.toBeNull();
+    fireEvent.pointerDown(midHandle, { button: 0, clientX: 260, clientY: 140 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 260, clientY: 140 });
+    expect(latest.plan.rooms[0]!.points).toHaveLength(5);
+
+    const ptHandle = container.querySelector('[data-room-pt="r1:1"]')!;
+    fireEvent.doubleClick(ptHandle);
+    expect(latest.plan.rooms[0]!.points).toHaveLength(4);
+
+    const beforeX = latest.plan.rooms[0]!.points![0]!.x;
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(latest.plan.rooms[0]!.points![0]!.x).toBe(beforeX + 20);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Revino la dreptunghi' }));
+    expect(latest.plan.rooms[0]!.points).toBeUndefined();
+  });
 });

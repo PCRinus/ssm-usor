@@ -6,12 +6,18 @@ import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native
 import { RotateCw, Trash2 } from 'lucide-react';
 
 import {
+  convertRoomToPolygon,
+  createRoomShapePreset,
   facingDirectionLabel,
   getWallMetrics,
+  isPolygonCapableRoomKind,
+  isPolygonRoom,
   normalizeAngleDeg,
   OPENING_MAX_WIDTH,
   OPENING_MIN_WIDTH,
   posterRotationForFacing,
+  type RoomShapePreset,
+  rotatePolygonRoom,
   setWallAngleAndLength,
   snapToGrid,
   WALL_MIN_LENGTH,
@@ -112,6 +118,34 @@ export function InspectorElementPanel({
     case 'room': {
       const room = plan.rooms.find((r) => r.id === selected.id);
       if (!room) return null;
+      const canUsePolygon = isPolygonCapableRoomKind(room.kind);
+      const isPoly = isPolygonRoom(room);
+      const applyShapePreset = (preset: RoomShapePreset) => {
+        onUpdatePlan((d) => {
+          const target = d.rooms.find((x) => x.id === room.id);
+          if (!target) return;
+          const next = createRoomShapePreset(target, preset);
+          target.x = next.x;
+          target.y = next.y;
+          target.w = next.w;
+          target.h = next.h;
+          target.rotation = next.rotation;
+          target.points = next.points;
+        }, true);
+      };
+      const applyPolygonRotation = (deltaDeg: number) => {
+        onUpdatePlan((d) => {
+          const target = d.rooms.find((x) => x.id === room.id);
+          if (!target?.points) return;
+          const rotated = rotatePolygonRoom(target.points, deltaDeg);
+          target.x = rotated.x;
+          target.y = rotated.y;
+          target.w = rotated.w;
+          target.h = rotated.h;
+          target.points = rotated.points;
+          target.rotation = undefined;
+        }, true);
+      };
       return (
         <div className="space-y-3">
           <div className="space-y-1.5">
@@ -140,12 +174,17 @@ export function InspectorElementPanel({
               size="sm"
               className="h-9"
               value={room.kind}
-              onChange={(e) =>
+              onChange={(e) => {
+                const nextKind = e.target.value as EvacuationRoomKind;
                 onUpdatePlan((d) => {
                   const target = d.rooms.find((x) => x.id === room.id);
-                  if (target) target.kind = e.target.value as EvacuationRoomKind;
-                }, true)
-              }
+                  if (!target) return;
+                  target.kind = nextKind;
+                  if (!isPolygonCapableRoomKind(nextKind)) {
+                    target.points = undefined;
+                  }
+                }, true);
+              }}
             >
               {Object.values(ROOM_STYLES).map((st) => (
                 <NativeSelectOption key={st.kind} value={st.kind}>
@@ -154,60 +193,168 @@ export function InspectorElementPanel({
               ))}
             </NativeSelect>
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="space-y-1.5">
-              <Label htmlFor="evp-room-w" className={fieldLabelClass}>
-                Lățime (px)
-              </Label>
-              <NumericDraftInput
-                key={`${room.id}-w`}
-                id="evp-room-w"
-                value={room.w}
-                min={60}
-                max={CANVAS_WIDTH - 40}
-                step={20}
-                snap={snapToGrid}
-                onCommit={(next) => {
-                  if (next == null) return;
+          {!isPoly ? (
+            <>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1.5">
+                  <Label htmlFor="evp-room-w" className={fieldLabelClass}>
+                    Lățime (px)
+                  </Label>
+                  <NumericDraftInput
+                    key={`${room.id}-w`}
+                    id="evp-room-w"
+                    value={room.w}
+                    min={60}
+                    max={CANVAS_WIDTH - 40}
+                    step={20}
+                    snap={snapToGrid}
+                    onCommit={(next) => {
+                      if (next == null) return;
+                      onUpdatePlan((d) => {
+                        const target = d.rooms.find((x) => x.id === room.id);
+                        if (target) target.w = next;
+                      }, true);
+                    }}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="evp-room-h" className={fieldLabelClass}>
+                    Înălțime (px)
+                  </Label>
+                  <NumericDraftInput
+                    key={`${room.id}-h`}
+                    id="evp-room-h"
+                    value={room.h}
+                    min={60}
+                    max={CANVAS_HEIGHT - 40}
+                    step={20}
+                    snap={snapToGrid}
+                    onCommit={(next) => {
+                      if (next == null) return;
+                      onUpdatePlan((d) => {
+                        const target = d.rooms.find((x) => x.id === room.id);
+                        if (target) target.h = next;
+                      }, true);
+                    }}
+                  />
+                </div>
+              </div>
+              <RotationControl
+                id="evp-room-rotation"
+                value={room.rotation ?? 0}
+                onChange={(nextDeg) =>
                   onUpdatePlan((d) => {
                     const target = d.rooms.find((x) => x.id === room.id);
-                    if (target) target.w = next;
-                  }, true);
-                }}
+                    if (target) target.rotation = nextDeg === 0 ? undefined : nextDeg;
+                  }, true)
+                }
               />
+            </>
+          ) : (
+            <div className="space-y-2 rounded-lg border border-border bg-muted/40 p-2.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-foreground">Formă personalizată</span>
+                <span className="text-muted-foreground tabular-nums">
+                  {room.points?.length ?? 0} colțuri
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => applyPolygonRotation(-15)}
+                >
+                  -15°
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => applyPolygonRotation(15)}
+                >
+                  +15°
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => applyPolygonRotation(90)}
+                >
+                  <RotateCw className="size-3.5" aria-hidden="true" />
+                  90°
+                </Button>
+              </div>
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                Trage colțurile pe schiță, apasă + pe o latură pentru un colț nou sau dublu-click pe
+                un colț pentru ștergere.
+              </p>
             </div>
+          )}
+          {canUsePolygon && (
             <div className="space-y-1.5">
-              <Label htmlFor="evp-room-h" className={fieldLabelClass}>
-                Înălțime (px)
-              </Label>
-              <NumericDraftInput
-                key={`${room.id}-h`}
-                id="evp-room-h"
-                value={room.h}
-                min={60}
-                max={CANVAS_HEIGHT - 40}
-                step={20}
-                snap={snapToGrid}
-                onCommit={(next) => {
-                  if (next == null) return;
-                  onUpdatePlan((d) => {
-                    const target = d.rooms.find((x) => x.id === room.id);
-                    if (target) target.h = next;
-                  }, true);
-                }}
-              />
+              <span className={fieldLabelClass}>Formă încăpere</span>
+              {!isPoly ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="w-full"
+                  onClick={() =>
+                    onUpdatePlan((d) => {
+                      const target = d.rooms.find((x) => x.id === room.id);
+                      if (!target) return;
+                      const poly = convertRoomToPolygon(target);
+                      target.x = poly.x;
+                      target.y = poly.y;
+                      target.w = poly.w;
+                      target.h = poly.h;
+                      target.rotation = undefined;
+                      target.points = poly.points;
+                    }, true)
+                  }
+                >
+                  Editează colțuri
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => applyShapePreset('rect')}
+                >
+                  Revino la dreptunghi
+                </Button>
+              )}
+              <div className="grid grid-cols-3 gap-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => applyShapePreset('trapezoid')}
+                >
+                  Trapez
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => applyShapePreset('l_shape')}
+                >
+                  Formă L
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => applyShapePreset('chamfer')}
+                >
+                  Colț teșit
+                </Button>
+              </div>
             </div>
-          </div>
-          <RotationControl
-            id="evp-room-rotation"
-            value={room.rotation ?? 0}
-            onChange={(nextDeg) =>
-              onUpdatePlan((d) => {
-                const target = d.rooms.find((x) => x.id === room.id);
-                if (target) target.rotation = nextDeg === 0 ? undefined : nextDeg;
-              }, true)
-            }
-          />
+          )}
           <Button
             type="button"
             variant="destructive-soft"

@@ -13,7 +13,7 @@ import { cn } from '@ssm-usor/ui/lib/utils';
 import { AlertTriangle, Check, Crop, FilePlus2, ImagePlus } from 'lucide-react';
 import { type ChangeEvent, useMemo, useRef, useState } from 'react';
 
-import { computeSceneBounds, getOpeningEndpoints } from '../geometry';
+import { computeSceneBounds, getOpeningEndpoints, isPolygonRoom } from '../geometry';
 import { ISO_COLORS, ROOM_STYLES } from '../symbols';
 import { createStarterPlan, STARTER_TEMPLATE_LIST, type StarterTemplateId } from '../templates';
 import { type TraceCropResult, TraceCropWorkspace } from './TraceCropDialog';
@@ -49,6 +49,17 @@ function MiniPlanPreview({ templateId }: { templateId: Exclude<StarterTemplateId
     >
       {scene.rooms.map((r) => {
         const style = ROOM_STYLES[r.kind];
+        if (isPolygonRoom(r) && r.points) {
+          return (
+            <polygon
+              key={r.id}
+              points={r.points.map((p) => `${p.x},${p.y}`).join(' ')}
+              fill={style.fill}
+              stroke={style.stroke}
+              strokeWidth={6}
+            />
+          );
+        }
         return (
           <rect
             key={r.id}

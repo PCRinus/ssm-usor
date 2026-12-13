@@ -22,7 +22,15 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { clamp, getWallMetrics, normalizeAngleDeg, setWallAngleAndLength } from '../geometry';
+import {
+  clamp,
+  getWallMetrics,
+  isPolygonRoom,
+  normalizeAngleDeg,
+  rotatePolygonRoom,
+  setWallAngleAndLength,
+  translatePolygonPoints,
+} from '../geometry';
 import { exportEvacuationPlanPdf } from '../pdf';
 import {
   CANVAS_GRID,
@@ -382,6 +390,17 @@ export function EvacuationPlanEditor({
           x: clamp(p.x + offset, 20, CANVAS_WIDTH - 20),
           y: clamp(p.y + offset, 20, CANVAS_HEIGHT - 20),
         }));
+      } else if (type === 'room' && Array.isArray(copy.points) && copy.points.length >= 3) {
+        const moved = translatePolygonPoints(
+          copy.points as { x: number; y: number }[],
+          offset,
+          offset
+        );
+        copy.points = moved.points;
+        copy.x = moved.x;
+        copy.y = moved.y;
+        copy.w = moved.w;
+        copy.h = moved.h;
       } else if (type === 'wall') {
         copy.x1 = clamp(Number(copy.x1) + offset, 20, CANVAS_WIDTH - 20);
         copy.y1 = clamp(Number(copy.y1) + offset, 20, CANVAS_HEIGHT - 20);
@@ -497,6 +516,16 @@ export function EvacuationPlanEditor({
         updatePlan((draft) => {
           const room = draft.rooms.find((r) => r.id === selected.id);
           if (!room) return;
+          if (isPolygonRoom(room) && room.points) {
+            const rotated = rotatePolygonRoom(room.points, stepDeg);
+            room.points = rotated.points;
+            room.x = rotated.x;
+            room.y = rotated.y;
+            room.w = rotated.w;
+            room.h = rotated.h;
+            room.rotation = undefined;
+            return;
+          }
           const next = normalizeAngleDeg((room.rotation ?? 0) + stepDeg);
           room.rotation = next === 0 ? undefined : next;
         }, true);
@@ -568,21 +597,34 @@ export function EvacuationPlanEditor({
             w.x2 = clamp(w.x2 + dx, 20, CANVAS_WIDTH - 20);
             w.y2 = clamp(w.y2 + dy, 20, CANVAS_HEIGHT - 20);
           }
+        } else if (sel.type === 'room') {
+          const room = draft.rooms.find((x) => x.id === sel.id);
+          if (room) {
+            if (isPolygonRoom(room) && room.points) {
+              const moved = translatePolygonPoints(room.points, dx, dy);
+              room.points = moved.points;
+              room.x = moved.x;
+              room.y = moved.y;
+              room.w = moved.w;
+              room.h = moved.h;
+            } else {
+              room.x = clamp(room.x + dx, 20, CANVAS_WIDTH - room.w - 20);
+              room.y = clamp(room.y + dy, 20, CANVAS_HEIGHT - room.h - 20);
+            }
+          }
         } else {
           const item =
-            sel.type === 'room'
-              ? draft.rooms.find((x) => x.id === sel.id)
-              : sel.type === 'pillar'
-                ? draft.pillars.find((x) => x.id === sel.id)
-                : sel.type === 'ramp'
-                  ? draft.ramps.find((x) => x.id === sel.id)
-                  : sel.type === 'opening'
-                    ? draft.openings.find((x) => x.id === sel.id)
-                    : sel.type === 'symbol'
-                      ? draft.symbols.find((x) => x.id === sel.id)
-                      : sel.type === 'label'
-                        ? draft.labels.find((x) => x.id === sel.id)
-                        : draft.postingPoints.find((x) => x.id === sel.id);
+            sel.type === 'pillar'
+              ? draft.pillars.find((x) => x.id === sel.id)
+              : sel.type === 'ramp'
+                ? draft.ramps.find((x) => x.id === sel.id)
+                : sel.type === 'opening'
+                  ? draft.openings.find((x) => x.id === sel.id)
+                  : sel.type === 'symbol'
+                    ? draft.symbols.find((x) => x.id === sel.id)
+                    : sel.type === 'label'
+                      ? draft.labels.find((x) => x.id === sel.id)
+                      : draft.postingPoints.find((x) => x.id === sel.id);
           if (item) {
             const w = 'w' in item ? item.w : 20;
             const h = 'h' in item ? item.h : 20;

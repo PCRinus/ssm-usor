@@ -155,6 +155,7 @@ export const evacuationRoomSchema = z.object({
   w: dimensionSchema,
   h: dimensionSchema,
   rotation: angleSchema.optional(),
+  points: z.array(evacuationPointSchema).min(3).optional(),
   label: z.string(),
   kind: evacuationRoomKindSchema,
 });

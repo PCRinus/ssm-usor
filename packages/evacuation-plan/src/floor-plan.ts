@@ -1,6 +1,8 @@
 import {
   computeSceneBounds,
   counterRotationForPoster,
+  findPolygonLabelPoint,
+  isPolygonRoom,
   normalizeAngleDeg,
   rotatePointAround,
   roundCoord,
@@ -27,6 +29,9 @@ import type {
 import { ISO_COLORS, ROOM_STYLES, SYMBOL_BY_KIND } from './symbols';
 
 export function getRoomLabelAnchor(room: EvacuationRoom): EvacuationPoint {
+  if (isPolygonRoom(room) && room.points) {
+    return findPolygonLabelPoint(room.points);
+  }
   const base = {
     x: room.x + room.w / 2,
     y:
@@ -44,6 +49,19 @@ export function getRoomLabelAnchor(room: EvacuationRoom): EvacuationPoint {
 
 export function buildRoomShapeElements(room: EvacuationRoom): PosterElement[] {
   const style = ROOM_STYLES[room.kind];
+  if (isPolygonRoom(room) && room.points) {
+    return [
+      {
+        type: 'polygon',
+        points: room.points.map((p) => [p.x, p.y] as const),
+        fill: style.fill,
+        stroke: style.stroke,
+        strokeWidth: 3,
+        strokeLinejoin: 'miter',
+        strokeDash: room.kind === 'exterior' || room.kind === 'terrace_refuge' ? [8, 5] : undefined,
+      },
+    ];
+  }
   const rot = room.rotation ?? 0;
   const cx = room.x + room.w / 2;
   const cy = room.y + room.h / 2;

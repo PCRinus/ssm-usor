@@ -58,6 +58,7 @@ export type PosterElement =
       stroke?: string;
       strokeWidth?: number;
       strokeLinejoin?: 'round' | 'miter' | 'bevel';
+      strokeDash?: readonly number[];
     }
   | {
       type: 'circle';
@@ -393,7 +394,10 @@ function renderElementsToSvg(
         const stroke = el.stroke ? ` stroke="${el.stroke}"` : '';
         const sw = el.strokeWidth != null ? ` stroke-width="${el.strokeWidth}"` : '';
         const join = el.strokeLinejoin ? ` stroke-linejoin="${el.strokeLinejoin}"` : '';
-        parts.push(`<polygon points="${pts}" fill="${fill}"${fillOp}${stroke}${sw}${join}/>`);
+        const dash = el.strokeDash ? ` stroke-dasharray="${el.strokeDash.join(' ')}"` : '';
+        parts.push(
+          `<polygon points="${pts}" fill="${fill}"${fillOp}${stroke}${sw}${join}${dash}/>`
+        );
         break;
       }
       case 'circle': {
