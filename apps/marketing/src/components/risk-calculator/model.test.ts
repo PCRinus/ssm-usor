@@ -6,6 +6,7 @@ import {
   factorCountLabel,
   formatRomanianDecimal,
   gridCellFactorCodes,
+  isStarterExampleState,
   normalizeStoredState,
   shortGravityLabel,
   shortProbabilityLabel,
@@ -162,5 +163,28 @@ describe('gridCellFactorCodes & compact labels', () => {
     for (const p of [1, 2, 3, 4, 5, 6] as const) {
       expect(shortProbabilityLabel(p)).not.toMatch(/[—–]/);
     }
+  });
+
+  it('recognizes the starter example by content regardless of isDemo flag or row ids', () => {
+    const demo = createDemoState();
+    expect(isStarterExampleState(demo)).toBe(true);
+    expect(
+      isStarterExampleState({
+        jobPosition: `  ${demo.jobPosition}  `,
+        factors: demo.factors.map((factor, index) => ({ ...factor, id: `saved-${index}` })),
+      })
+    ).toBe(true);
+    expect(
+      isStarterExampleState({
+        ...demo,
+        jobPosition: 'Sudor',
+      })
+    ).toBe(false);
+    expect(
+      isStarterExampleState({
+        ...demo,
+        factors: demo.factors.slice(0, -1),
+      })
+    ).toBe(false);
   });
 });

@@ -32,6 +32,7 @@ import {
   formatRomanianDecimal,
   formatRomanianPercent,
   gridCellFactorCodes,
+  isStarterExampleState,
   orderedComponents,
   shortGravityLabel,
   shortProbabilityLabel,
@@ -266,9 +267,18 @@ export function mountRiskCalculator(root: HTMLElement): void {
   const factorChartSlot = root.querySelector<HTMLElement>('[data-factor-chart]')!;
   const componentChartSlot = root.querySelector<HTMLElement>('[data-component-chart]')!;
   const copyBtn = root.querySelector<HTMLButtonElement>('[data-copy-table]')!;
-  const copyLabel = root.querySelector<HTMLElement>('[data-copy-label]')!;
+  const copyStatus = root.querySelector<HTMLElement>('[data-copy-status]')!;
+  const copyLive = root.querySelector<HTMLElement>('[data-copy-live]')!;
+  const copyGroup = root.querySelector<HTMLElement>('[data-copy-group]')!;
+  const copyInfoBtn = root.querySelector<HTMLButtonElement>('[data-copy-info]')!;
+  const copyPopover = root.querySelector<HTMLElement>('[data-copy-popover]')!;
   const pdfBtn = root.querySelector<HTMLButtonElement>('[data-download-pdf]')!;
   const pdfLabel = root.querySelector<HTMLElement>('[data-pdf-label]')!;
+  const printBtn = root.querySelector<HTMLButtonElement>('[data-print-report]')!;
+  const factorSvgBtn = root.querySelector<HTMLButtonElement>('[data-download-factor-svg]')!;
+  const factorPngBtn = root.querySelector<HTMLButtonElement>('[data-download-factor-png]')!;
+  const componentSvgBtn = root.querySelector<HTMLButtonElement>('[data-download-component-svg]')!;
+  const componentPngBtn = root.querySelector<HTMLButtonElement>('[data-download-component-png]')!;
 
   const gridCells = [...root.querySelectorAll<HTMLButtonElement>('[data-grid-g][data-grid-p]')];
   const gridInspect = root.querySelector<HTMLElement>('[data-grid-inspect]')!;
@@ -277,13 +287,16 @@ export function mountRiskCalculator(root: HTMLElement): void {
   const gridAddPairBtn = root.querySelector<HTMLButtonElement>('[data-grid-add-pair]')!;
 
   const saved = loadSavedState();
-  let state: CalculatorState = saved ?? createDemoState();
+  const savedIsStarter = saved !== null && isStarterExampleState(saved);
+  let state: CalculatorState =
+    saved === null ? createDemoState() : savedIsStarter ? { ...saved, isDemo: true } : saved;
   let undoSnapshot: { state: CalculatorState; note: string } | null = null;
   let inspectedPair: { g: GravityClass; p: ProbabilityClass } | null = null;
   let copyTimer: number | undefined;
   let pdfErrorTimer: number | undefined;
+  let isGeneratingPdf = false;
   let trackedUsage = false;
-  let hasSavedThisSession = saved !== null;
+  let hasSavedThisSession = saved !== null && !savedIsStarter;
 
   let currentFactorSvg = '';
   let currentComponentSvg = '';
@@ -295,7 +308,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
   });
 
   const hasRealWork = (s: CalculatorState): boolean =>
-    !s.isDemo && (s.factors.length > 0 || s.jobPosition.trim().length > 0);
+    !isStarterExampleState(s) && (s.factors.length > 0 || s.jobPosition.trim().length > 0);
 
   const restoreFocusIfHidden = (preferTable = false) => {
     const active = document.activeElement as HTMLElement | null;
@@ -324,14 +337,25 @@ export function mountRiskCalculator(root: HTMLElement): void {
   };
 
   const syncTopbarControls = () => {
-    const demoActive = state.isDemo && state.factors.length > 0;
-    const demoBannerVisible = demoActive && undoSnapshot === null;
+    const matchesDemo = isStarterExampleState(state);
+    const demoBannerVisible = matchesDemo && undoSnapshot === null;
     const isBlank = state.factors.length === 0 && state.jobPosition.trim().length === 0;
-    topbarLoadExampleBtn.hidden = demoActive;
+    topbarLoadExampleBtn.hidden = matchesDemo;
     topbarResetBtn.hidden = demoBannerVisible || isBlank;
-    saveIndicator.hidden = !hasSavedThisSession || demoActive;
+    saveIndicator.hidden = !hasSavedThisSession || matchesDemo;
     topbarActions.hidden =
       topbarLoadExampleBtn.hidden && topbarResetBtn.hidden && saveIndicator.hidden;
+  };
+
+  const syncExportButtons = () => {
+    const hasFactors = state.factors.length > 0;
+    copyBtn.disabled = !hasFactors;
+    pdfBtn.disabled = !hasFactors || isGeneratingPdf;
+    printBtn.disabled = !hasFactors;
+    factorSvgBtn.disabled = !hasFactors;
+    factorPngBtn.disabled = !hasFactors;
+    componentSvgBtn.disabled = !hasFactors;
+    componentPngBtn.disabled = !hasFactors;
   };
 
   const persist = () => {
@@ -400,7 +424,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
       ? `Post de lucru: ${state.jobPosition.trim()}`
       : 'Post de lucru nespecificat';
 
-    demoBanner.hidden = !state.isDemo || state.factors.length === 0 || undoSnapshot !== null;
+    demoBanner.hidden = !isStarterExampleState(state) || undoSnapshot !== null;
     if (undoSnapshot) {
       undoNote.textContent = undoSnapshot.note;
       undoBanner.hidden = false;
@@ -408,6 +432,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
       undoBanner.hidden = true;
     }
     syncTopbarControls();
+    syncExportButtons();
 
     if (summary.globalLevel === null) {
       globalValueEl.textContent = '-';
@@ -448,6 +473,10 @@ export function mountRiskCalculator(root: HTMLElement): void {
         ...summary.unacceptable.map((item) => {
           const li = document.createElement('li');
           li.className = 'rc-unacc-item';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'rc-unacc-btn';
+          btn.dataset.jumpRow = item.factor.id;
           const badge = document.createElement('span');
           badge.className = 'rc-unacc-badge';
           badge.textContent = `${item.code} · Nivel ${item.level}`;
@@ -457,7 +486,8 @@ export function mountRiskCalculator(root: HTMLElement): void {
           text.textContent = desc
             ? `${desc} (${workSystemComponentLabels[item.factor.component]})`
             : workSystemComponentLabels[item.factor.component];
-          li.append(badge, text);
+          btn.append(badge, text);
+          li.append(btn);
           return li;
         })
       );
@@ -739,23 +769,70 @@ export function mountRiskCalculator(root: HTMLElement): void {
     addFactor({ gravityClass: inspectedPair.g, probabilityClass: inspectedPair.p }, true);
   });
 
+  unacceptableList.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>('button[data-jump-row]');
+    if (!button) return;
+    const rowId = button.dataset.jumpRow;
+    if (!rowId) return;
+    const row = tbody.querySelector<HTMLTableRowElement>(`tr[data-row-id="${rowId}"]`);
+    if (!row) return;
+    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    row.classList.remove('is-highlighted');
+    void row.offsetWidth;
+    row.classList.add('is-highlighted');
+    row.querySelector<HTMLTextAreaElement>('textarea[data-field="description"]')?.focus({
+      preventScroll: true,
+    });
+  });
+
+  const setCopyPopoverOpen = (open: boolean) => {
+    copyPopover.hidden = !open;
+    copyInfoBtn.setAttribute('aria-expanded', String(open));
+  };
+
+  copyInfoBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    setCopyPopoverOpen(Boolean(copyPopover.hidden));
+  });
+
+  document.addEventListener('click', (event) => {
+    if (copyPopover.hidden) return;
+    if (!copyGroup.contains(event.target as Node)) {
+      setCopyPopoverOpen(false);
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || copyPopover.hidden) return;
+    const focusInside = copyGroup.contains(document.activeElement);
+    setCopyPopoverOpen(false);
+    if (focusInside) copyInfoBtn.focus();
+  });
+
   copyBtn.addEventListener('click', async () => {
+    if (state.factors.length === 0) return;
     try {
       await copyTableToClipboard({
         jobPosition: state.jobPosition,
         factors: state.factors,
       });
-      copyLabel.textContent = calculatorUi.copiedTable;
+      copyStatus.textContent = calculatorUi.copiedTable;
+      copyLive.textContent = calculatorUi.copiedTable;
+      copyBtn.classList.remove('is-copy-error', 'is-copied');
+      void copyBtn.offsetWidth;
       copyBtn.classList.add('is-copied');
       track('risk_calculator_exported', { format: 'clipboard_table' });
     } catch {
-      copyLabel.textContent = calculatorUi.copyFailed;
+      copyStatus.textContent = calculatorUi.copyFailed;
+      copyLive.textContent = calculatorUi.copyFailed;
+      copyBtn.classList.remove('is-copied');
+      copyBtn.classList.add('is-copy-error');
     }
 
     if (copyTimer !== undefined) window.clearTimeout(copyTimer);
     copyTimer = window.setTimeout(() => {
-      copyLabel.textContent = calculatorUi.copyTable;
-      copyBtn.classList.remove('is-copied');
+      copyBtn.classList.remove('is-copied', 'is-copy-error');
+      copyLive.textContent = '';
     }, 2400);
   });
 
@@ -765,8 +842,9 @@ export function mountRiskCalculator(root: HTMLElement): void {
   };
 
   pdfBtn.addEventListener('click', async () => {
-    if (pdfBtn.disabled) return;
-    pdfBtn.disabled = true;
+    if (isGeneratingPdf || state.factors.length === 0) return;
+    isGeneratingPdf = true;
+    syncExportButtons();
     pdfLabel.textContent = calculatorUi.downloadingPdf;
     if (pdfErrorTimer !== undefined) window.clearTimeout(pdfErrorTimer);
 
@@ -787,32 +865,32 @@ export function mountRiskCalculator(root: HTMLElement): void {
         pdfLabel.textContent = calculatorUi.downloadPdf;
       }, 2600);
     } finally {
-      pdfBtn.disabled = false;
+      isGeneratingPdf = false;
+      syncExportButtons();
     }
   });
 
-  root.querySelector<HTMLButtonElement>('[data-print-report]')?.addEventListener('click', () => {
+  printBtn.addEventListener('click', () => {
+    if (state.factors.length === 0) return;
     track('risk_calculator_exported', { format: 'print' });
     window.print();
   });
 
-  root
-    .querySelector<HTMLButtonElement>('[data-download-factor-svg]')
-    ?.addEventListener('click', () => {
-      downloadSvg(currentFactorSvg, `niveluri-risc-incdpm${fileSuffix()}.svg`);
-      track('risk_calculator_exported', { format: 'factor_svg' });
-    });
+  factorSvgBtn.addEventListener('click', () => {
+    if (state.factors.length === 0) return;
+    downloadSvg(currentFactorSvg, `niveluri-risc-incdpm${fileSuffix()}.svg`);
+    track('risk_calculator_exported', { format: 'factor_svg' });
+  });
 
   const bindPngDownload = (
-    selector: string,
+    button: HTMLButtonElement,
     getSvg: () => string,
     prefix: string,
     format: 'factor_png' | 'component_png'
   ) => {
-    const button = root.querySelector<HTMLButtonElement>(selector);
-    if (!button) return;
     let errorTimer: number | undefined;
     button.addEventListener('click', async () => {
+      if (state.factors.length === 0) return;
       try {
         await downloadPngFromSvg(getSvg(), `${prefix}${fileSuffix()}.png`);
         track('risk_calculator_exported', { format });
@@ -826,22 +904,16 @@ export function mountRiskCalculator(root: HTMLElement): void {
     });
   };
 
-  bindPngDownload(
-    '[data-download-factor-png]',
-    () => currentFactorSvg,
-    'niveluri-risc-incdpm',
-    'factor_png'
-  );
+  bindPngDownload(factorPngBtn, () => currentFactorSvg, 'niveluri-risc-incdpm', 'factor_png');
 
-  root
-    .querySelector<HTMLButtonElement>('[data-download-component-svg]')
-    ?.addEventListener('click', () => {
-      downloadSvg(currentComponentSvg, `pondere-componente-incdpm${fileSuffix()}.svg`);
-      track('risk_calculator_exported', { format: 'component_svg' });
-    });
+  componentSvgBtn.addEventListener('click', () => {
+    if (state.factors.length === 0) return;
+    downloadSvg(currentComponentSvg, `pondere-componente-incdpm${fileSuffix()}.svg`);
+    track('risk_calculator_exported', { format: 'component_svg' });
+  });
 
   bindPngDownload(
-    '[data-download-component-png]',
+    componentPngBtn,
     () => currentComponentSvg,
     'pondere-componente-incdpm',
     'component_png'
