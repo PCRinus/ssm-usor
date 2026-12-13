@@ -1,7 +1,16 @@
+import {
+  FREE_TOOL_FEEDBACK_PROMPT_DELAY_MS,
+  type FreeToolFeedbackContext,
+  type FreeToolFeedbackTrigger,
+  shouldPromptFreeToolFeedback,
+} from '@ssm-usor/contracts/free-tool-feedback';
 import { EvacuationPlanEditor, type EvacuationPlanScene } from '@ssm-usor/evacuation-plan';
-import { useEffect, useRef, useState } from 'react';
+import { Button } from '@ssm-usor/ui/components/button';
+import { MessageSquare } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { loadStoredEvacuationPlanDraft, saveStoredEvacuationPlanDraft } from './draft-storage';
+import { FreeToolFeedbackDialog } from './free-tool-feedback-dialog';
 
 const AUTO_SAVE_DEBOUNCE_MS = 300;
 const PUBLIC_COLOPHON_TEXT = 'Realizat cu ssmusor.ro';
@@ -14,8 +23,12 @@ export function PublicEvacuationPlanPage() {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(
     initial.storageAvailable ? 'saved' : 'unavailable'
   );
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackTrigger, setFeedbackTrigger] = useState<FreeToolFeedbackTrigger>('button');
+  const [feedbackAction, setFeedbackAction] = useState<string | undefined>(undefined);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingDraftRef = useRef<EvacuationPlanScene | null>(null);
+  const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const flushPendingSave = () => {
@@ -34,6 +47,10 @@ export function PublicEvacuationPlanPage() {
     return () => {
       window.removeEventListener('pagehide', flushPendingSave);
       flushPendingSave();
+      if (feedbackTimerRef.current !== null) {
+        clearTimeout(feedbackTimerRef.current);
+        feedbackTimerRef.current = null;
+      }
     };
   }, []);
 
@@ -52,6 +69,61 @@ export function PublicEvacuationPlanPage() {
       setSaveStatus(saveStoredEvacuationPlanDraft(next) ? 'saved' : 'unavailable');
     }, AUTO_SAVE_DEBOUNCE_MS);
   }
+
+  const handleOpenManualFeedback = useCallback(() => {
+    if (feedbackTimerRef.current !== null) {
+      clearTimeout(feedbackTimerRef.current);
+      feedbackTimerRef.current = null;
+    }
+    setFeedbackTrigger('button');
+    setFeedbackAction(undefined);
+    setFeedbackOpen(true);
+  }, []);
+
+  const handleExportPdf = useCallback((pdfBytes: Uint8Array, filename: string) => {
+    const blob = new Blob([new Uint8Array(pdfBytes)], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
+
+    if (shouldPromptFreeToolFeedback('evacuation_plan')) {
+      if (feedbackTimerRef.current !== null) {
+        clearTimeout(feedbackTimerRef.current);
+      }
+      feedbackTimerRef.current = setTimeout(() => {
+        feedbackTimerRef.current = null;
+        setFeedbackTrigger('post_export');
+        setFeedbackAction('download_pdf');
+        setFeedbackOpen(true);
+      }, FREE_TOOL_FEEDBACK_PROMPT_DELAY_MS);
+    }
+  }, []);
+
+  const feedbackContext = useMemo<FreeToolFeedbackContext>(
+    () => ({
+      layout: plan.meta.layout,
+      paperFormat: plan.meta.paperFormat,
+      roomsCount: plan.rooms.length,
+      wallsCount: plan.walls.length,
+      openingsCount: plan.openings.length,
+      routesCount: plan.routes.length,
+      symbolsCount: plan.symbols.length,
+      postingPointsCount: plan.postingPoints.length,
+    }),
+    [
+      plan.meta.layout,
+      plan.meta.paperFormat,
+      plan.openings.length,
+      plan.postingPoints.length,
+      plan.rooms.length,
+      plan.routes.length,
+      plan.symbols.length,
+      plan.walls.length,
+    ]
+  );
 
   const statusText =
     saveStatus === 'unavailable' ? null : saveStatus === 'saving' ? 'Se salvează…' : 'Salvat local';
@@ -85,7 +157,32 @@ export function PublicEvacuationPlanPage() {
       >
         Ce este SSM Ușor?
       </a>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        className="md:hidden"
+        aria-label="Trimite feedback"
+        data-testid="evacuation-mobile-feedback-button"
+        onClick={handleOpenManualFeedback}
+      >
+        <MessageSquare className="size-3.5" aria-hidden="true" />
+      </Button>
     </div>
+  );
+
+  const headerExtra = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      aria-label="Trimite feedback"
+      data-testid="evacuation-feedback-button"
+      onClick={handleOpenManualFeedback}
+    >
+      <MessageSquare className="size-3.5" aria-hidden="true" />
+      <span className="hidden lg:inline">Feedback</span>
+    </Button>
   );
 
   return (
@@ -96,12 +193,23 @@ export function PublicEvacuationPlanPage() {
       <EvacuationPlanEditor
         value={plan}
         onChange={handlePlanChange}
+        onExportPdf={handleExportPdf}
         maxPostingPointsForExport={1}
         colophonText={PUBLIC_COLOPHON_TEXT}
         statusText={statusText}
         headerLeft={headerLeft}
+        headerExtra={headerExtra}
         showStartDialogOnMount={!initial.hasSavedDraft}
         className="min-h-0 flex-1"
+      />
+      <FreeToolFeedbackDialog
+        open={feedbackOpen}
+        onOpenChange={setFeedbackOpen}
+        tool="evacuation_plan"
+        toolNameRo="generatorul de plan de evacuare"
+        trigger={feedbackTrigger}
+        action={feedbackAction}
+        context={feedbackContext}
       />
     </div>
   );

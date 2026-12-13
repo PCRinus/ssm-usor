@@ -1,5 +1,11 @@
+import {
+  FREE_TOOL_FEEDBACK_ENDPOINT,
+  FREE_TOOL_FEEDBACK_EVENT,
+  FREE_TOOL_FEEDBACK_PROMPT_DELAY_MS,
+  FREE_TOOL_FEEDBACK_STORAGE_KEY,
+} from '@ssm-usor/contracts/free-tool-feedback';
 import { createStarterPlan, parseEvacuationPlan } from '@ssm-usor/evacuation-plan';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -14,11 +20,14 @@ installFetchMock();
 
 beforeEach(() => {
   window.localStorage.removeItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY);
+  window.localStorage.removeItem(FREE_TOOL_FEEDBACK_STORAGE_KEY);
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   window.localStorage.removeItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY);
+  window.localStorage.removeItem(FREE_TOOL_FEEDBACK_STORAGE_KEY);
 });
 
 describe('public evacuation plan route and page', () => {
@@ -231,5 +240,112 @@ describe('public evacuation plan route and page', () => {
       URL.revokeObjectURL = origRevokeObjectUrl;
       HTMLAnchorElement.prototype.click = origAnchorClick;
     }
+  });
+
+  it('opens the feedback dialog from the manual button and submits a personless PostHog event without plan PII', async () => {
+    vi.stubEnv('VITE_POSTHOG_PROJECT_TOKEN', 'phc_test_evac');
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 200 }));
+
+    const saved = createStarterPlan('birou_parter');
+    saved.meta.companyName = 'S.C. CONFIDENȚIAL S.R.L.';
+    window.localStorage.setItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY, JSON.stringify(saved));
+
+    render(<PublicEvacuationPlanPage />);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByTestId('evacuation-feedback-button'));
+    expect(screen.getByTestId('free-tool-feedback-dialog')).toBeTruthy();
+
+    const submitBtn = screen.getByTestId('free-tool-feedback-submit') as HTMLButtonElement;
+    expect(submitBtn.disabled).toBe(true);
+
+    await user.click(screen.getByTestId('free-tool-feedback-rating-useful'));
+    await user.type(screen.getByTestId('free-tool-feedback-message'), 'Foarte bun pentru birouri.');
+    await user.type(screen.getByTestId('free-tool-feedback-email'), 'specialist@exemplu.ro');
+    await user.click(submitBtn);
+
+    expect(await screen.findByTestId('free-tool-feedback-success')).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe(FREE_TOOL_FEEDBACK_ENDPOINT);
+    const body = JSON.parse(String(init?.body)) as {
+      api_key: string;
+      event: string;
+      properties: Record<string, unknown>;
+    };
+    expect(body.api_key).toBe('phc_test_evac');
+    expect(body.event).toBe(FREE_TOOL_FEEDBACK_EVENT);
+    expect(body.properties.$process_person_profile).toBe(false);
+    expect(body.properties.tool).toBe('evacuation_plan');
+    expect(body.properties.rating).toBe('useful');
+    expect(body.properties.trigger).toBe('button');
+    expect(body.properties.message).toBe('Foarte bun pentru birouri.');
+    expect(body.properties.email).toBe('specialist@exemplu.ro');
+    expect(JSON.stringify(body)).not.toContain('CONFIDENȚIAL');
+    expect(window.localStorage.getItem(FREE_TOOL_FEEDBACK_STORAGE_KEY)).toContain('submitted');
+  });
+
+  it('prompts for feedback once after PDF download and suppresses further prompts after dismiss', async () => {
+    const saved = createStarterPlan('birou_parter');
+    window.localStorage.setItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY, JSON.stringify(saved));
+
+    const origCreateObjectUrl = URL.createObjectURL;
+    const origRevokeObjectUrl = URL.revokeObjectURL;
+    const origAnchorClick = HTMLAnchorElement.prototype.click;
+    URL.createObjectURL = vi.fn(() => 'blob:mock-pdf');
+    URL.revokeObjectURL = vi.fn();
+    HTMLAnchorElement.prototype.click = vi.fn();
+
+    try {
+      render(<PublicEvacuationPlanPage />);
+      const user = userEvent.setup();
+
+      await user.click(screen.getByTestId('evacuation-download-pdf'));
+      await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(1));
+
+      expect(
+        await screen.findByTestId(
+          'free-tool-feedback-dialog',
+          {},
+          { timeout: FREE_TOOL_FEEDBACK_PROMPT_DELAY_MS + 1500 }
+        )
+      ).toBeTruthy();
+
+      await user.click(screen.getByRole('button', { name: 'Nu acum' }));
+      await waitFor(() => expect(screen.queryByTestId('free-tool-feedback-dialog')).toBeNull());
+      expect(window.localStorage.getItem(FREE_TOOL_FEEDBACK_STORAGE_KEY)).toContain('dismissed');
+
+      await user.click(screen.getByTestId('evacuation-download-pdf'));
+      await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(2));
+      await act(async () => {
+        await new Promise((resolve) =>
+          setTimeout(resolve, FREE_TOOL_FEEDBACK_PROMPT_DELAY_MS + 150)
+        );
+      });
+      expect(screen.queryByTestId('free-tool-feedback-dialog')).toBeNull();
+    } finally {
+      URL.createObjectURL = origCreateObjectUrl;
+      URL.revokeObjectURL = origRevokeObjectUrl;
+      HTMLAnchorElement.prototype.click = origAnchorClick;
+    }
+  });
+
+  it('shows the email fallback error when sending feedback fails', async () => {
+    vi.stubEnv('VITE_POSTHOG_PROJECT_TOKEN', 'phc_test_evac');
+    fetchMock.mockRejectedValueOnce(new TypeError('offline'));
+
+    const saved = createStarterPlan('birou_parter');
+    window.localStorage.setItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY, JSON.stringify(saved));
+
+    render(<PublicEvacuationPlanPage />);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByTestId('evacuation-feedback-button'));
+    await user.click(screen.getByTestId('free-tool-feedback-rating-issue'));
+    await user.click(screen.getByTestId('free-tool-feedback-submit'));
+
+    const alert = await screen.findByTestId('free-tool-feedback-error');
+    expect(alert.textContent).toContain('contact@ssmusor.ro');
+    expect(window.localStorage.getItem(FREE_TOOL_FEEDBACK_STORAGE_KEY)).toBeNull();
   });
 });
