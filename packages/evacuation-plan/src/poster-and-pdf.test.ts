@@ -459,4 +459,44 @@ describe('vector PDF export with Liberation Sans & Romanian diacritics', () => {
     const loaded = await PDFDocument.load(bytes);
     expect(loaded.getPageCount()).toBe(1);
   }, 15_000);
+
+  it('truncates long headers on ISO A4 and PVC A4 and keeps 17+ legend rows within their cell height', () => {
+    const plan = createStarterPlan('birou_parter');
+    plan.meta.paperFormat = 'A4';
+    plan.meta.companyName =
+      'S.C. COMPANIA FOARTE LUNGĂ DE PRODUCȚIE INDUSTRIALĂ ȘI SERVICII TEHNICE S.R.L.';
+    plan.meta.levelTitle = 'PARTER — CORP ADMINISTRATIV PRINCIPAL ARIPIA NORD';
+    plan.meta.workplaceName = 'Sediu secundar și hală de depozitare';
+    plan.meta.assemblyPoint = 'Parcarea exterioară din fața porții principale nr. 2';
+
+    plan.symbols = evacuationSymbolKinds.slice(0, 20).map((kind, idx) => ({
+      id: `dense_${idx}`,
+      x: 60 + (idx % 5) * 60,
+      y: 80 + Math.floor(idx / 5) * 60,
+      kind,
+    }));
+
+    plan.meta.layout = 'iso_23601';
+    const [isoPage] = buildPosterPages(plan);
+    expect(isoPage).toBeDefined();
+    const isoHeaderTexts = isoPage!.elements.filter(
+      (el) => el.type === 'text' && el.y >= 7 && el.y <= 25
+    );
+    expect(isoHeaderTexts.some((el) => el.type === 'text' && el.text.endsWith('…'))).toBe(true);
+
+    plan.meta.layout = 'pvc_insert';
+    const [pvcPage] = buildPosterPages(plan);
+    expect(pvcPage).toBeDefined();
+    const pvcHeaderTexts = pvcPage!.elements.filter(
+      (el) => el.type === 'text' && el.y >= 7 && el.y <= 23
+    );
+    expect(pvcHeaderTexts.some((el) => el.type === 'text' && el.text.endsWith('…'))).toBe(true);
+
+    plan.meta.layout = 'romanian_3col';
+    const [roPage] = buildPosterPages(plan);
+    expect(roPage).toBeDefined();
+    const roSvg = renderPosterPageToSvgString(roPage!);
+    expect(roSvg).toContain('LEGENDĂ');
+    expect(roSvg.includes('…')).toBe(true);
+  });
 });

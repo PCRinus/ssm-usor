@@ -1,0 +1,659 @@
+import { Button } from '@ssm-usor/ui/components/button';
+import { Checkbox } from '@ssm-usor/ui/components/checkbox';
+import { Input } from '@ssm-usor/ui/components/input';
+import { Label } from '@ssm-usor/ui/components/label';
+import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
+import { RotateCw, Trash2 } from 'lucide-react';
+
+import {
+  facingDirectionLabel,
+  OPENING_MAX_WIDTH,
+  OPENING_MIN_WIDTH,
+  posterRotationForFacing,
+  snapToGrid,
+} from '../geometry';
+import {
+  CANVAS_HEIGHT,
+  CANVAS_WIDTH,
+  type EvacuationDirection,
+  evacuationDirections,
+  type EvacuationLabelSize,
+  type EvacuationOpeningKind,
+  type EvacuationPlanScene,
+  type EvacuationRoomKind,
+} from '../schema';
+import { OPENING_STYLES, ROOM_STYLES, SYMBOL_BY_KIND } from '../symbols';
+import { NumericDraftInput } from './NumericDraftInput';
+import type { PlanHistoryMode, SelectionRef } from './types';
+
+const fieldLabelClass = 'text-xs font-medium text-section-tab-foreground';
+
+interface InspectorElementPanelProps {
+  plan: EvacuationPlanScene;
+  selected: SelectionRef;
+  onDeleteSelected: () => void;
+  onUpdatePlan: (
+    updater: (draft: EvacuationPlanScene) => void,
+    recordHistory?: PlanHistoryMode
+  ) => void;
+}
+
+export function InspectorElementPanel({
+  plan,
+  selected,
+  onDeleteSelected,
+  onUpdatePlan,
+}: InspectorElementPanelProps) {
+  switch (selected.type) {
+    case 'room': {
+      const room = plan.rooms.find((r) => r.id === selected.id);
+      if (!room) return null;
+      return (
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="evp-room-label" className={fieldLabelClass}>
+              Denumire încăpere
+            </Label>
+            <Input
+              id="evp-room-label"
+              type="text"
+              className="h-9"
+              value={room.label}
+              onChange={(e) =>
+                onUpdatePlan((d) => {
+                  const target = d.rooms.find((x) => x.id === room.id);
+                  if (target) target.label = e.target.value;
+                }, `room:${room.id}:label`)
+              }
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="evp-room-kind" className={fieldLabelClass}>
+              Tip spațiu
+            </Label>
+            <NativeSelect
+              id="evp-room-kind"
+              size="sm"
+              className="h-9"
+              value={room.kind}
+              onChange={(e) =>
+                onUpdatePlan((d) => {
+                  const target = d.rooms.find((x) => x.id === room.id);
+                  if (target) target.kind = e.target.value as EvacuationRoomKind;
+                }, true)
+              }
+            >
+              {Object.values(ROOM_STYLES).map((st) => (
+                <NativeSelectOption key={st.kind} value={st.kind}>
+                  {st.labelRo}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="space-y-1.5">
+              <Label htmlFor="evp-room-w" className={fieldLabelClass}>
+                Lățime (px)
+              </Label>
+              <NumericDraftInput
+                key={`${room.id}-w`}
+                id="evp-room-w"
+                value={room.w}
+                min={60}
+                max={CANVAS_WIDTH - 40}
+                step={20}
+                snap={snapToGrid}
+                onCommit={(next) => {
+                  if (next == null) return;
+                  onUpdatePlan((d) => {
+                    const target = d.rooms.find((x) => x.id === room.id);
+                    if (target) target.w = next;
+                  }, true);
+                }}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="evp-room-h" className={fieldLabelClass}>
+                Înălțime (px)
+              </Label>
+              <NumericDraftInput
+                key={`${room.id}-h`}
+                id="evp-room-h"
+                value={room.h}
+                min={60}
+                max={CANVAS_HEIGHT - 40}
+                step={20}
+                snap={snapToGrid}
+                onCommit={(next) => {
+                  if (next == null) return;
+                  onUpdatePlan((d) => {
+                    const target = d.rooms.find((x) => x.id === room.id);
+                    if (target) target.h = next;
+                  }, true);
+                }}
+              />
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="destructive-soft"
+            size="sm"
+            className="w-full"
+            onClick={onDeleteSelected}
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            Șterge încăperea
+          </Button>
+        </div>
+      );
+    }
+
+    case 'wall': {
+      const wall = plan.walls.find((w) => w.id === selected.id);
+      if (!wall) return null;
+      return (
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="evp-wall-thickness" className={fieldLabelClass}>
+              Grosime perete (px)
+            </Label>
+            <NumericDraftInput
+              key={`${wall.id}-thickness`}
+              id="evp-wall-thickness"
+              value={wall.thickness ?? 4}
+              min={2}
+              max={14}
+              step={1}
+              onCommit={(next) => {
+                if (next == null) return;
+                onUpdatePlan((d) => {
+                  const target = d.walls.find((x) => x.id === wall.id);
+                  if (target) target.thickness = next;
+                }, true);
+              }}
+            />
+          </div>
+          <Button
+            type="button"
+            variant="destructive-soft"
+            size="sm"
+            className="w-full"
+            onClick={onDeleteSelected}
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            Șterge peretele
+          </Button>
+        </div>
+      );
+    }
+
+    case 'pillar': {
+      const pillar = plan.pillars.find((p) => p.id === selected.id);
+      if (!pillar) return null;
+      return (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="space-y-1.5">
+              <Label htmlFor="evp-pillar-w" className={fieldLabelClass}>
+                Lățime (px)
+              </Label>
+              <NumericDraftInput
+                key={`${pillar.id}-w`}
+                id="evp-pillar-w"
+                value={pillar.w}
+                min={20}
+                max={CANVAS_WIDTH - 40}
+                step={20}
+                snap={snapToGrid}
+                onCommit={(next) => {
+                  if (next == null) return;
+                  onUpdatePlan((d) => {
+                    const target = d.pillars.find((x) => x.id === pillar.id);
+                    if (target) target.w = next;
+                  }, true);
+                }}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="evp-pillar-h" className={fieldLabelClass}>
+                Înălțime (px)
+              </Label>
+              <NumericDraftInput
+                key={`${pillar.id}-h`}
+                id="evp-pillar-h"
+                value={pillar.h}
+                min={20}
+                max={CANVAS_HEIGHT - 40}
+                step={20}
+                snap={snapToGrid}
+                onCommit={(next) => {
+                  if (next == null) return;
+                  onUpdatePlan((d) => {
+                    const target = d.pillars.find((x) => x.id === pillar.id);
+                    if (target) target.h = next;
+                  }, true);
+                }}
+              />
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="destructive-soft"
+            size="sm"
+            className="w-full"
+            onClick={onDeleteSelected}
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            Șterge stâlpul
+          </Button>
+        </div>
+      );
+    }
+
+    case 'ramp': {
+      const ramp = plan.ramps.find((r) => r.id === selected.id);
+      if (!ramp) return null;
+      return (
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="evp-ramp-label" className={fieldLabelClass}>
+              Etichetă
+            </Label>
+            <Input
+              id="evp-ramp-label"
+              type="text"
+              className="h-9"
+              value={ramp.label ?? ''}
+              placeholder="Ex: Rampă acces"
+              onChange={(e) =>
+                onUpdatePlan((d) => {
+                  const target = d.ramps.find((x) => x.id === ramp.id);
+                  if (target) target.label = e.target.value;
+                }, `ramp:${ramp.id}:label`)
+              }
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="evp-ramp-dir" className={fieldLabelClass}>
+              Direcție coborâre / urcare
+            </Label>
+            <NativeSelect
+              id="evp-ramp-dir"
+              size="sm"
+              className="h-9"
+              value={ramp.direction}
+              onChange={(e) =>
+                onUpdatePlan((d) => {
+                  const target = d.ramps.find((x) => x.id === ramp.id);
+                  if (target) target.direction = Number(e.target.value) as EvacuationDirection;
+                }, true)
+              }
+            >
+              <NativeSelectOption value={0}>Sus (0°)</NativeSelectOption>
+              <NativeSelectOption value={90}>Dreapta (90°)</NativeSelectOption>
+              <NativeSelectOption value={180}>Jos (180°)</NativeSelectOption>
+              <NativeSelectOption value={270}>Stânga (270°)</NativeSelectOption>
+            </NativeSelect>
+          </div>
+          <Button
+            type="button"
+            variant="destructive-soft"
+            size="sm"
+            className="w-full"
+            onClick={onDeleteSelected}
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            Șterge rampa
+          </Button>
+        </div>
+      );
+    }
+
+    case 'label': {
+      const lbl = plan.labels.find((l) => l.id === selected.id);
+      if (!lbl) return null;
+      return (
+        <div className="space-y-3">
+          {lbl.kind === 'north_arrow' ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="evp-north-rot" className={fieldLabelClass}>
+                Orientare Nord
+              </Label>
+              <NativeSelect
+                id="evp-north-rot"
+                size="sm"
+                className="h-9"
+                value={lbl.rotation ?? 0}
+                onChange={(e) =>
+                  onUpdatePlan((d) => {
+                    const target = d.labels.find((x) => x.id === lbl.id);
+                    if (target) target.rotation = Number(e.target.value) as EvacuationDirection;
+                  }, true)
+                }
+              >
+                <NativeSelectOption value={0}>Nord sus (0°)</NativeSelectOption>
+                <NativeSelectOption value={90}>Nord dreapta (90°)</NativeSelectOption>
+                <NativeSelectOption value={180}>Nord jos (180°)</NativeSelectOption>
+                <NativeSelectOption value={270}>Nord stânga (270°)</NativeSelectOption>
+              </NativeSelect>
+            </div>
+          ) : (
+            <>
+              <div className="space-y-1.5">
+                <Label htmlFor="evp-lbl-text" className={fieldLabelClass}>
+                  Text etichetă
+                </Label>
+                <Input
+                  id="evp-lbl-text"
+                  type="text"
+                  className="h-9"
+                  value={lbl.text}
+                  onChange={(e) =>
+                    onUpdatePlan((d) => {
+                      const target = d.labels.find((x) => x.id === lbl.id);
+                      if (target) target.text = e.target.value;
+                    }, `label:${lbl.id}:text`)
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="evp-lbl-size" className={fieldLabelClass}>
+                  Dimensiune text
+                </Label>
+                <NativeSelect
+                  id="evp-lbl-size"
+                  size="sm"
+                  className="h-9"
+                  value={lbl.size ?? 'md'}
+                  onChange={(e) =>
+                    onUpdatePlan((d) => {
+                      const target = d.labels.find((x) => x.id === lbl.id);
+                      if (target) target.size = e.target.value as EvacuationLabelSize;
+                    }, true)
+                  }
+                >
+                  <NativeSelectOption value="sm">Mic</NativeSelectOption>
+                  <NativeSelectOption value="md">Mediu</NativeSelectOption>
+                  <NativeSelectOption value="lg">Mare</NativeSelectOption>
+                </NativeSelect>
+              </div>
+            </>
+          )}
+          <Button
+            type="button"
+            variant="destructive-soft"
+            size="sm"
+            className="w-full"
+            onClick={onDeleteSelected}
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            Șterge eticheta
+          </Button>
+        </div>
+      );
+    }
+
+    case 'opening': {
+      const op = plan.openings.find((o) => o.id === selected.id);
+      if (!op) return null;
+      return (
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="evp-opening-kind" className={fieldLabelClass}>
+              Tip deschidere
+            </Label>
+            <NativeSelect
+              id="evp-opening-kind"
+              size="sm"
+              className="h-9"
+              value={op.kind}
+              onChange={(e) =>
+                onUpdatePlan((d) => {
+                  const target = d.openings.find((x) => x.id === op.id);
+                  if (!target) return;
+                  const nextKind = e.target.value as EvacuationOpeningKind;
+                  target.kind = nextKind;
+                  if (nextKind === 'window') target.isExit = false;
+                  target.width = OPENING_STYLES[nextKind].defaultWidth;
+                }, true)
+              }
+            >
+              {Object.values(OPENING_STYLES).map((st) => (
+                <NativeSelectOption key={st.kind} value={st.kind}>
+                  {st.labelRo}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="evp-opening-width" className={fieldLabelClass}>
+              Lățime (px)
+            </Label>
+            <NumericDraftInput
+              key={`${op.id}-width`}
+              id="evp-opening-width"
+              value={op.width}
+              min={OPENING_MIN_WIDTH}
+              max={OPENING_MAX_WIDTH}
+              step={4}
+              onCommit={(next) => {
+                if (next == null) return;
+                onUpdatePlan((d) => {
+                  const target = d.openings.find((x) => x.id === op.id);
+                  if (target) target.width = next;
+                }, true);
+              }}
+            />
+          </div>
+          {op.kind !== 'window' && (
+            <Label htmlFor="evp-opening-exit" className="cursor-pointer text-xs font-normal">
+              <Checkbox
+                id="evp-opening-exit"
+                checked={op.isExit}
+                onCheckedChange={(checked) =>
+                  onUpdatePlan((d) => {
+                    const target = d.openings.find((x) => x.id === op.id);
+                    if (target) target.isExit = checked === true;
+                  }, true)
+                }
+              />
+              <span>
+                Marchează ca <strong>Ieșire de urgență (verde)</strong>
+              </span>
+            </Label>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                onUpdatePlan((d) => {
+                  const target = d.openings.find((x) => x.id === op.id);
+                  if (target) target.orientation = target.orientation === 'h' ? 'v' : 'h';
+                }, true)
+              }
+            >
+              <RotateCw className="size-3.5" aria-hidden="true" />
+              Rotește 90°
+            </Button>
+            {(op.kind === 'single' || op.kind === 'double' || op.kind === 'fire_rated') && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  onUpdatePlan((d) => {
+                    const target = d.openings.find((x) => x.id === op.id);
+                    if (target) target.flipSwing = !target.flipSwing;
+                  }, true)
+                }
+              >
+                Sens deschidere
+              </Button>
+            )}
+          </div>
+          <Button
+            type="button"
+            variant="destructive-soft"
+            size="sm"
+            className="w-full"
+            onClick={onDeleteSelected}
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            Șterge deschiderea
+          </Button>
+        </div>
+      );
+    }
+
+    case 'route': {
+      const rt = plan.routes.find((r) => r.id === selected.id);
+      if (!rt) return null;
+      return (
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="evp-route-kind" className={fieldLabelClass}>
+              Tip traseu
+            </Label>
+            <NativeSelect
+              id="evp-route-kind"
+              size="sm"
+              className="h-9"
+              value={rt.kind}
+              onChange={(e) =>
+                onUpdatePlan((d) => {
+                  const target = d.routes.find((x) => x.id === rt.id);
+                  if (target) target.kind = e.target.value as 'primary' | 'secondary';
+                }, true)
+              }
+            >
+              <NativeSelectOption value="primary">
+                Principal (linie verde continuă)
+              </NativeSelectOption>
+              <NativeSelectOption value="secondary">
+                Secundar / alternativ (linie punctată)
+              </NativeSelectOption>
+            </NativeSelect>
+          </div>
+          <Button
+            type="button"
+            variant="destructive-soft"
+            size="sm"
+            className="w-full"
+            onClick={onDeleteSelected}
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            Șterge traseul
+          </Button>
+        </div>
+      );
+    }
+
+    case 'symbol': {
+      const sym = plan.symbols.find((s) => s.id === selected.id);
+      if (!sym) return null;
+      const def = SYMBOL_BY_KIND[sym.kind];
+      return (
+        <div className="space-y-3">
+          <div className="text-sm font-semibold text-foreground">
+            {def.labelRo}
+            {def.isoCode ? ` (${def.isoCode})` : ''}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="evp-sym-label" className={fieldLabelClass}>
+              Etichetă scurtă (ex: P6, H1, TEG)
+            </Label>
+            <Input
+              id="evp-sym-label"
+              type="text"
+              className="h-9"
+              value={sym.label ?? ''}
+              placeholder="Opțional"
+              onChange={(e) =>
+                onUpdatePlan((d) => {
+                  const target = d.symbols.find((x) => x.id === sym.id);
+                  if (target) target.label = e.target.value;
+                }, `symbol:${sym.id}:label`)
+              }
+            />
+          </div>
+          <Button
+            type="button"
+            variant="destructive-soft"
+            size="sm"
+            className="w-full"
+            onClick={onDeleteSelected}
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            Șterge simbolul
+          </Button>
+        </div>
+      );
+    }
+
+    case 'pin': {
+      const pin = plan.postingPoints.find((p) => p.id === selected.id);
+      if (!pin) return null;
+      return (
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="evp-pin-label" className={fieldLabelClass}>
+              Nume loc de afișare
+            </Label>
+            <Input
+              id="evp-pin-label"
+              type="text"
+              className="h-9"
+              value={pin.label}
+              onChange={(e) =>
+                onUpdatePlan((d) => {
+                  const target = d.postingPoints.find((x) => x.id === pin.id);
+                  if (target) target.label = e.target.value;
+                }, `pin:${pin.id}:label`)
+              }
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="evp-pin-facing" className={fieldLabelClass}>
+              Direcția privitorului (cu fața la perete)
+            </Label>
+            <NativeSelect
+              id="evp-pin-facing"
+              size="sm"
+              className="h-9"
+              value={pin.facing}
+              onChange={(e) =>
+                onUpdatePlan((d) => {
+                  const target = d.postingPoints.find((x) => x.id === pin.id);
+                  if (target) target.facing = Number(e.target.value) as EvacuationDirection;
+                }, true)
+              }
+            >
+              {evacuationDirections.map((deg) => (
+                <NativeSelectOption key={deg} value={deg}>
+                  {facingDirectionLabel(deg)}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            La tipar, harta se rotește automat cu{' '}
+            <strong className="text-foreground">{posterRotationForFacing(pin.facing)}°</strong> ca
+            stânga și dreapta de pe foaie să corespundă clădirii (SR ISO 23601).
+          </p>
+          <Button
+            type="button"
+            variant="destructive-soft"
+            size="sm"
+            className="w-full"
+            onClick={onDeleteSelected}
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            Șterge punctul de afișare
+          </Button>
+        </div>
+      );
+    }
+  }
+}

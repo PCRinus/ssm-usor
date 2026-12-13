@@ -1,6 +1,6 @@
 import { Fragment, useId } from 'react';
 
-import type { PosterElement, PosterPageDoc, PosterTransform } from './poster';
+import type { PosterElement, PosterPageDoc, PosterTransform } from './poster-primitives';
 
 function formatTransform(t?: PosterTransform): string | undefined {
   if (!t) return undefined;
@@ -17,10 +17,10 @@ function formatTransform(t?: PosterTransform): string | undefined {
   return ops.length > 0 ? ops.join(' ') : undefined;
 }
 
-function renderPosterElements(
+function renderPosterElementsReact(
   elements: readonly PosterElement[],
   prefix: string,
-  clipDefs: { id: string; x: number; y: number; w: number; h: number }[]
+  clipDefs?: { id: string; x: number; y: number; w: number; h: number }[]
 ): React.ReactNode {
   return elements.map((el, index) => {
     const key = `${prefix}-${index}`;
@@ -53,6 +53,7 @@ function renderPosterElements(
             strokeWidth={el.strokeWidth}
             strokeLinecap={el.strokeLinecap}
             strokeDasharray={el.strokeDash?.join(' ')}
+            opacity={el.opacity}
           />
         );
       case 'polyline':
@@ -125,19 +126,29 @@ function renderPosterElements(
         );
       case 'group': {
         let clipPath: string | undefined;
-        if (el.clipRect) {
+        if (el.clipRect && clipDefs) {
           const clipId = `${prefix}-clip-${clipDefs.length}`;
           clipDefs.push({ id: clipId, ...el.clipRect });
           clipPath = `url(#${clipId})`;
         }
         return (
           <g key={key} transform={formatTransform(el.transform)} clipPath={clipPath}>
-            {renderPosterElements(el.children, key, clipDefs)}
+            {renderPosterElementsReact(el.children, key, clipDefs)}
           </g>
         );
       }
     }
   });
+}
+
+export function PosterElementsSvg({
+  elements,
+  prefix = 'el',
+}: {
+  elements: readonly PosterElement[];
+  prefix?: string;
+}) {
+  return <Fragment>{renderPosterElementsReact(elements, prefix)}</Fragment>;
 }
 
 export interface PosterPreviewSvgProps {
@@ -148,7 +159,7 @@ export interface PosterPreviewSvgProps {
 export function PosterPreviewSvg({ page, className }: PosterPreviewSvgProps) {
   const uid = useId().replaceAll(':', '');
   const clipDefs: { id: string; x: number; y: number; w: number; h: number }[] = [];
-  const rendered = renderPosterElements(page.elements, uid, clipDefs);
+  const rendered = renderPosterElementsReact(page.elements, uid, clipDefs);
 
   return (
     <svg

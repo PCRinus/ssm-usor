@@ -1,0 +1,555 @@
+import { computeSceneBounds, counterRotationForPoster, rotatePointAround } from './geometry';
+import {
+  estimateTextWidthMm,
+  groupEl,
+  lineEl,
+  placedIconGroup,
+  type PosterClipRect,
+  type PosterElement,
+  rectEl,
+  textEl,
+} from './poster-primitives';
+import type {
+  EvacuationOpening,
+  EvacuationPlanScene,
+  EvacuationPoint,
+  EvacuationPostingPoint,
+  EvacuationRamp,
+  EvacuationRoom,
+} from './schema';
+import { ISO_COLORS, ROOM_STYLES, SYMBOL_BY_KIND } from './symbols';
+
+export function getRoomLabelAnchor(room: EvacuationRoom): EvacuationPoint {
+  return {
+    x: room.x + room.w / 2,
+    y:
+      room.kind === 'hallway'
+        ? room.y + 22
+        : room.kind === 'spiral_stairs'
+          ? room.y + room.h - 14
+          : room.y + room.h / 2,
+  };
+}
+
+export function buildRoomShapeElements(room: EvacuationRoom): PosterElement[] {
+  const style = ROOM_STYLES[room.kind];
+  const elements: PosterElement[] = [
+    rectEl(room.x, room.y, room.w, room.h, {
+      fill: style.fill,
+      stroke: style.stroke,
+      strokeWidth: 3,
+      strokeDash: room.kind === 'exterior' || room.kind === 'terrace_refuge' ? [8, 5] : undefined,
+    }),
+  ];
+
+  if (room.kind === 'stairs' || room.kind === 'exterior_stairs') {
+    const steps = Math.max(4, Math.floor((room.h - 24) / 16));
+    const stepStroke = room.kind === 'exterior_stairs' ? '#16a34a' : '#94a3b8';
+    for (let i = 1; i <= steps; i += 1) {
+      const sy = room.y + 12 + i * ((room.h - 24) / (steps + 1));
+      elements.push(lineEl(room.x + 12, sy, room.x + room.w - 12, sy, stepStroke, 1.5));
+    }
+  } else if (room.kind === 'spiral_stairs') {
+    const scx = room.x + room.w / 2;
+    const scy = room.y + room.h / 2;
+    const rad = Math.min(room.w, room.h) * 0.4;
+    elements.push({
+      type: 'circle',
+      cx: scx,
+      cy: scy,
+      r: rad,
+      fill: '#f8fafc',
+      stroke: '#64748b',
+      strokeWidth: 1.6,
+    });
+    for (let a = 0; a < 360; a += 30) {
+      const radA = (a * Math.PI) / 180;
+      elements.push(
+        lineEl(
+          scx + Math.cos(radA) * 7,
+          scy + Math.sin(radA) * 7,
+          scx + Math.cos(radA) * rad,
+          scy + Math.sin(radA) * rad,
+          '#94a3b8',
+          1.3
+        )
+      );
+    }
+    elements.push({
+      type: 'circle',
+      cx: scx,
+      cy: scy,
+      r: 7,
+      fill: '#cbd5e1',
+      stroke: '#475569',
+      strokeWidth: 1.5,
+    });
+  } else if (room.kind === 'lift') {
+    elements.push(
+      lineEl(room.x + 6, room.y + 6, room.x + room.w - 6, room.y + room.h - 6, '#fca5a5', 1.5),
+      lineEl(room.x + room.w - 6, room.y + 6, room.x + 6, room.y + room.h - 6, '#fca5a5', 1.5)
+    );
+  }
+
+  return elements;
+}
+
+export function buildRampElements(ramp: EvacuationRamp): PosterElement[] {
+  const rcx = ramp.x + ramp.w / 2;
+  const rcy = ramp.y + ramp.h / 2;
+  return [
+    rectEl(ramp.x, ramp.y, ramp.w, ramp.h, {
+      fill: '#f1f5f9',
+      stroke: '#475569',
+      strokeWidth: 2,
+    }),
+    groupEl(
+      [
+        lineEl(0, 14, 0, -10, '#475569', 2.2),
+        {
+          type: 'polygon',
+          points: [
+            [0, -16],
+            [-6, -6],
+            [6, -6],
+          ],
+          fill: '#475569',
+        },
+      ],
+      { transform: { translateX: rcx, translateY: rcy, rotateDeg: ramp.direction } }
+    ),
+  ];
+}
+
+export function buildNorthArrowElements(
+  options: { stroke?: string; fill?: string; includeLetter?: boolean } = {}
+): PosterElement[] {
+  const stroke = options.stroke ?? '#334155';
+  const fill = options.fill ?? '#111827';
+  const elements: PosterElement[] = [
+    {
+      type: 'circle',
+      cx: 0,
+      cy: 0,
+      r: 14,
+      fill: '#ffffff',
+      stroke,
+      strokeWidth: 1.6,
+    },
+    {
+      type: 'polygon',
+      points: [
+        [0, -11],
+        [-5, 6],
+        [0, 2],
+        [5, 6],
+      ],
+      fill,
+    },
+  ];
+  if (options.includeLetter !== false) {
+    elements.push(
+      textEl(0, -17, 'N', 10, fill, {
+        fontWeight: 'bold',
+        anchor: 'middle',
+      })
+    );
+  }
+  return elements;
+}
+
+export interface OpeningRenderOptions {
+  isSelected?: boolean;
+  isGhost?: boolean;
+}
+
+export function buildOpeningElements(
+  o: Pick<EvacuationOpening, 'kind' | 'width' | 'isExit' | 'flipSwing'>,
+  options: OpeningRenderOptions = {}
+): PosterElement[] {
+  const isSelected = options.isSelected ?? false;
+  const isGhost = options.isGhost ?? false;
+  const len = o.width;
+  const sw = o.flipSwing ? -1 : 1;
+  const stroke = isGhost
+    ? o.isExit
+      ? ISO_COLORS.green
+      : ISO_COLORS.blue
+    : isSelected
+      ? ISO_COLORS.blue
+      : o.isExit
+        ? ISO_COLORS.green
+        : o.kind === 'fire_rated'
+          ? ISO_COLORS.red
+          : o.kind === 'window'
+            ? '#0284c7'
+            : '#1f2937';
+  const strokeDash = isGhost ? [5, 3] : undefined;
+  const swWidth = isSelected ? 3 : 2.2;
+
+  const elements: PosterElement[] = [lineEl(-len / 2, 0, len / 2, 0, '#ffffff', 7.5)];
+
+  if (o.kind === 'window') {
+    const winStroke = isSelected ? ISO_COLORS.blue : '#0284c7';
+    elements.push(
+      rectEl(-len / 2, -3.5, len, 7, {
+        fill: '#e0f2fe',
+        stroke: winStroke,
+        strokeWidth: isSelected ? 2.5 : 1.6,
+        strokeDash,
+      }),
+      lineEl(-len / 2, 0, len / 2, 0, winStroke, 1)
+    );
+  } else if (o.kind === 'garage') {
+    elements.push(
+      rectEl(-len / 2, -5.5, len, 11, {
+        fill: o.isExit ? '#dcfce7' : '#e2e8f0',
+        stroke,
+        strokeWidth: swWidth,
+        strokeDash,
+      })
+    );
+    const slats = Math.max(3, Math.floor(len / 20));
+    for (let i = 1; i < slats; i += 1) {
+      const sx = -len / 2 + (len / slats) * i;
+      elements.push(lineEl(sx, -5.5, sx, 5.5, stroke, 1.1, { opacity: 0.65 }));
+    }
+  } else if (o.kind === 'sliding') {
+    const leaf = len * 0.54;
+    elements.push(
+      lineEl(-len / 2, -4, len / 2, -4, stroke, 1, { opacity: 0.5 }),
+      lineEl(-len / 2, 4, len / 2, 4, stroke, 1, { opacity: 0.5 }),
+      rectEl(-len / 2, -3.5, leaf, 3.5, {
+        fill: o.isExit ? ISO_COLORS.green : stroke,
+        stroke,
+        strokeWidth: 1,
+        strokeDash,
+      }),
+      rectEl(len / 2 - leaf, 0.5, leaf, 3.5, {
+        fill: '#ffffff',
+        stroke,
+        strokeWidth: 1.5,
+        strokeDash,
+      })
+    );
+  } else if (o.kind === 'revolving') {
+    const r = Math.min(24, len * 0.42);
+    elements.push(
+      {
+        type: 'circle',
+        cx: 0,
+        cy: 0,
+        r,
+        fill: '#ffffff',
+        fillOpacity: 0.9,
+        stroke,
+        strokeWidth: swWidth,
+        strokeDash,
+      },
+      lineEl(-r * 0.85, 0, r * 0.85, 0, stroke, 1.8),
+      lineEl(0, -r * 0.85, 0, r * 0.85, stroke, 1.8)
+    );
+  } else if (o.kind === 'double') {
+    const half = len / 2;
+    const rad = half * 0.9;
+    const fill = o.isExit ? '#dcfce7' : '#ffffff';
+    const fillOpacity = o.isExit ? 0.45 : 0.85;
+    elements.push(
+      {
+        type: 'path',
+        d: `M ${-half} 0 L ${-half} ${sw * rad} A ${rad} ${rad} 0 0 ${sw > 0 ? 0 : 1} 0 0`,
+        fill,
+        fillOpacity,
+        stroke,
+        strokeWidth: swWidth,
+        strokeDash,
+      },
+      {
+        type: 'path',
+        d: `M ${half} 0 L ${half} ${sw * rad} A ${rad} ${rad} 0 0 ${sw > 0 ? 1 : 0} 0 0`,
+        fill,
+        fillOpacity,
+        stroke,
+        strokeWidth: swWidth,
+        strokeDash,
+      }
+    );
+    if (o.isExit) {
+      elements.push(lineEl(-half, 0, half, 0, ISO_COLORS.green, 3.5, { strokeDash: [4, 3] }));
+    }
+  } else {
+    const rad = len * 0.85;
+    const fill = o.isExit ? '#dcfce7' : o.kind === 'fire_rated' ? '#fee2e2' : '#ffffff';
+    const fillOpacity = o.isExit || o.kind === 'fire_rated' ? 0.45 : 0.85;
+    elements.push({
+      type: 'path',
+      d: `M ${-len / 2} 0 L ${-len / 2} ${sw * rad} A ${rad} ${rad} 0 0 ${sw > 0 ? 0 : 1} ${len / 2} 0`,
+      fill,
+      fillOpacity,
+      stroke,
+      strokeWidth: swWidth,
+      strokeDash,
+    });
+    if (o.kind === 'fire_rated') {
+      elements.push(lineEl(-len / 2, 0, len / 2, 0, ISO_COLORS.red, 2.4));
+    }
+    if (o.isExit) {
+      elements.push(lineEl(-len / 2, 0, len / 2, 0, ISO_COLORS.green, 3.5, { strokeDash: [4, 3] }));
+    }
+  }
+
+  return elements;
+}
+
+export function arrowheadPolygon(
+  tipX: number,
+  tipY: number,
+  angleRad: number,
+  len: number,
+  halfW: number
+): PosterElement {
+  const cos = Math.cos(angleRad);
+  const sin = Math.sin(angleRad);
+  const bx = tipX - cos * len;
+  const by = tipY - sin * len;
+  const px = -sin * halfW;
+  const py = cos * halfW;
+  return {
+    type: 'polygon',
+    points: [
+      [tipX, tipY],
+      [bx + px, by + py],
+      [bx - px, by - py],
+    ],
+    fill: ISO_COLORS.green,
+  };
+}
+
+export function buildFloorSchematicElements(
+  plan: EvacuationPlanScene,
+  box: PosterClipRect,
+  activePin: EvacuationPostingPoint | null,
+  rotationDeg: number
+): PosterElement {
+  const bounds = computeSceneBounds(plan);
+  const center = { x: bounds.cx, y: bounds.cy };
+
+  const corners = [
+    { x: bounds.minX, y: bounds.minY },
+    { x: bounds.maxX, y: bounds.minY },
+    { x: bounds.maxX, y: bounds.maxY },
+    { x: bounds.minX, y: bounds.maxY },
+  ].map((pt) => rotatePointAround(pt, center, rotationDeg));
+
+  const rotMinX = Math.min(...corners.map((c) => c.x));
+  const rotMaxX = Math.max(...corners.map((c) => c.x));
+  const rotMinY = Math.min(...corners.map((c) => c.y));
+  const rotMaxY = Math.max(...corners.map((c) => c.y));
+  const rotW = Math.max(40, rotMaxX - rotMinX);
+  const rotH = Math.max(40, rotMaxY - rotMinY);
+
+  const padMm = 4;
+  const availW = Math.max(10, box.w - padMm * 2);
+  const availH = Math.max(10, box.h - padMm * 2);
+  const scale = Math.min(availW / rotW, availH / rotH);
+  const invRot = counterRotationForPoster(rotationDeg);
+
+  const sceneChildren: PosterElement[] = [];
+  const roomLabels: PosterElement[] = [];
+
+  for (const r of plan.rooms) {
+    sceneChildren.push(...buildRoomShapeElements(r));
+
+    if (r.label.trim()) {
+      const anchor = getRoomLabelAnchor(r);
+      const labelText = r.label.trim();
+      const pillW = Math.max(28, estimateTextWidthMm(labelText, 12.5, true) + 12);
+      const pillH = 18;
+      roomLabels.push(
+        groupEl(
+          [
+            rectEl(-pillW / 2, -pillH / 2, pillW, pillH, {
+              rx: 4,
+              fill: '#ffffff',
+              fillOpacity: 0.86,
+            }),
+            textEl(0, 4, labelText, 12.5, r.kind === 'lift' ? '#991b1b' : '#334155', {
+              fontWeight: 'bold',
+              anchor: 'middle',
+            }),
+          ],
+          { transform: { translateX: anchor.x, translateY: anchor.y, rotateDeg: invRot } }
+        )
+      );
+    }
+  }
+
+  for (const w of plan.walls) {
+    sceneChildren.push(
+      lineEl(w.x1, w.y1, w.x2, w.y2, '#1f2937', w.thickness ?? 4, { strokeLinecap: 'square' })
+    );
+  }
+
+  for (const pillar of plan.pillars) {
+    sceneChildren.push(
+      rectEl(pillar.x, pillar.y, pillar.w, pillar.h, {
+        fill: '#334155',
+        stroke: '#0f172a',
+        strokeWidth: 1.5,
+      })
+    );
+  }
+
+  for (const ramp of plan.ramps) {
+    sceneChildren.push(...buildRampElements(ramp));
+    if (ramp.label?.trim()) {
+      sceneChildren.push(
+        groupEl(
+          [textEl(0, 3, ramp.label, 10, '#334155', { fontWeight: 'bold', anchor: 'middle' })],
+          {
+            transform: {
+              translateX: ramp.x + ramp.w / 2,
+              translateY: ramp.y + ramp.h - 10,
+              rotateDeg: invRot,
+            },
+          }
+        )
+      );
+    }
+  }
+
+  for (const o of plan.openings) {
+    sceneChildren.push(
+      groupEl(buildOpeningElements(o), {
+        transform: {
+          translateX: o.x,
+          translateY: o.y,
+          rotateDeg: o.orientation === 'v' ? 90 : 0,
+        },
+      })
+    );
+  }
+
+  for (const rt of plan.routes) {
+    if (rt.points.length < 2) continue;
+    const pts: [number, number][] = rt.points.map((p) => [p.x, p.y]);
+    sceneChildren.push({
+      type: 'polyline',
+      points: pts,
+      stroke: ISO_COLORS.green,
+      strokeWidth: rt.kind === 'primary' ? 4.5 : 3.2,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      strokeDash: rt.kind === 'secondary' ? [9, 6] : undefined,
+    });
+
+    for (let i = 0; i < rt.points.length - 1; i += 1) {
+      const a = rt.points[i];
+      const b = rt.points[i + 1];
+      if (!a || !b) continue;
+      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      const ang = Math.atan2(b.y - a.y, b.x - a.x);
+      if (dist >= 90) {
+        sceneChildren.push(arrowheadPolygon((a.x + b.x) / 2, (a.y + b.y) / 2, ang, 11, 5));
+      }
+      if (i === rt.points.length - 2 && dist > 4) {
+        sceneChildren.push(arrowheadPolygon(b.x, b.y, ang, 13, 6));
+      }
+    }
+  }
+
+  sceneChildren.push(...roomLabels);
+
+  for (const lbl of plan.labels) {
+    if (lbl.kind === 'north_arrow') {
+      sceneChildren.push(
+        groupEl(buildNorthArrowElements(), {
+          transform: { translateX: lbl.x, translateY: lbl.y, rotateDeg: lbl.rotation ?? 0 },
+        })
+      );
+    } else if (lbl.text.trim()) {
+      const size = lbl.size === 'lg' ? 15 : lbl.size === 'sm' ? 10.5 : 12.5;
+      sceneChildren.push(
+        groupEl(
+          [
+            textEl(0, size * 0.35, lbl.text, size, '#475569', {
+              fontWeight: 'bold',
+              anchor: 'middle',
+            }),
+          ],
+          { transform: { translateX: lbl.x, translateY: lbl.y, rotateDeg: invRot } }
+        )
+      );
+    }
+  }
+
+  for (const sym of plan.symbols) {
+    const def = SYMBOL_BY_KIND[sym.kind];
+    const children: PosterElement[] = [placedIconGroup(def.svgPrimitives, -13, -13, 26)];
+    if (sym.label?.trim()) {
+      const badgeW = Math.max(36, sym.label.trim().length * 6.2 + 10);
+      children.push(
+        rectEl(-badgeW / 2, 14.5, badgeW, 13.5, {
+          rx: 3,
+          fill: '#ffffff',
+          fillOpacity: 0.94,
+          stroke: '#cbd5e1',
+          strokeWidth: 0.9,
+        }),
+        textEl(0, 24, sym.label.trim(), 9.2, '#1f2937', { fontWeight: 'bold', anchor: 'middle' })
+      );
+    }
+    sceneChildren.push(
+      groupEl(children, { transform: { translateX: sym.x, translateY: sym.y, rotateDeg: invRot } })
+    );
+  }
+
+  const pinsToDraw = activePin ? [activePin] : plan.postingPoints;
+  for (const pin of pinsToDraw) {
+    const bw = 82;
+    sceneChildren.push(
+      groupEl(
+        [
+          {
+            type: 'circle',
+            cx: 0,
+            cy: 0,
+            r: 12,
+            fill: ISO_COLORS.blue,
+            fillOpacity: 0.22,
+            stroke: ISO_COLORS.blue,
+            strokeWidth: 2.5,
+          },
+          { type: 'circle', cx: 0, cy: 0, r: 5, fill: ISO_COLORS.blue },
+          rectEl(-bw / 2, 14, bw, 15.5, { rx: 3, fill: ISO_COLORS.blue }),
+          textEl(0, 24.5, 'VĂ AFLAȚI AICI', 8.6, '#ffffff', {
+            fontWeight: 'bold',
+            anchor: 'middle',
+          }),
+        ],
+        { transform: { translateX: pin.x, translateY: pin.y, rotateDeg: invRot } }
+      )
+    );
+  }
+
+  return groupEl(
+    [
+      groupEl(
+        [
+          groupEl(sceneChildren, {
+            transform: { translateX: -bounds.cx, translateY: -bounds.cy },
+          }),
+        ],
+        {
+          transform: {
+            translateX: box.x + box.w / 2,
+            translateY: box.y + box.h / 2,
+            rotateDeg: rotationDeg,
+            scale,
+          },
+        }
+      ),
+    ],
+    { clipRect: box }
+  );
+}

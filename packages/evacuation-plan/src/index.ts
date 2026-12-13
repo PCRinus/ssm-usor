@@ -10,7 +10,6 @@ export {
   hasLiftOnPlan,
   isLiftProhibitionActive,
   isSyncedInventoryItemSatisfied,
-  syncedItemAcceptedSymbolKinds,
   syncedItemToSymbolKind,
 } from './checks';
 export { EvacuationPlanEditor } from './editor/EvacuationPlanEditor';
