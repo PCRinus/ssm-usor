@@ -134,6 +134,7 @@ describe('submitFreeToolFeedback', () => {
     expect(body.distinct_id).toMatch(/^free-tool-/);
     expect(body.properties).toEqual({
       $process_person_profile: false,
+      $geoip_disable: true,
       $lib: 'ssm-usor-free-tool-feedback',
       tool: 'evacuation_plan',
       rating: 'needs_work',

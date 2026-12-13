@@ -159,6 +159,7 @@ export async function submitFreeToolFeedback(
   const properties: Record<string, string | number | boolean> = {
     ...safeContext,
     $process_person_profile: false,
+    $geoip_disable: true,
     $lib: 'ssm-usor-free-tool-feedback',
     tool: input.tool,
     rating: input.rating,

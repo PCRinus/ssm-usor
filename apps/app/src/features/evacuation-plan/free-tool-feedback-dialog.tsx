@@ -24,7 +24,7 @@ import { Label } from '@ssm-usor/ui/components/label';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { CheckCircle2 } from 'lucide-react';
-import { type FormEvent, useId, useState } from 'react';
+import { type FormEvent, useId, useRef, useState } from 'react';
 
 export interface FreeToolFeedbackDialogProps {
   open: boolean;
@@ -51,10 +51,13 @@ export function FreeToolFeedbackDialog({
   const [message, setMessage] = useState('');
   const [email, setEmail] = useState('');
   const [submitState, setSubmitState] = useState<SubmitState>('idle');
+  const sessionIdRef = useRef(0);
+  const ratingLabelId = useId();
   const messageId = useId();
   const emailId = useId();
 
   function resetForm() {
+    sessionIdRef.current += 1;
     setRating(null);
     setMessage('');
     setEmail('');
@@ -75,6 +78,7 @@ export function FreeToolFeedbackDialog({
     event.preventDefault();
     if (!rating || submitState === 'submitting') return;
 
+    const activeSession = sessionIdRef.current;
     setSubmitState('submitting');
     const result = await submitFreeToolFeedback(
       {
@@ -90,6 +94,7 @@ export function FreeToolFeedbackDialog({
       { token: import.meta.env.VITE_POSTHOG_PROJECT_TOKEN }
     );
 
+    if (activeSession !== sessionIdRef.current) return;
     if (result.ok) {
       recordFreeToolFeedbackCooldown(tool, 'submitted');
       setSubmitState('submitted');
@@ -127,7 +132,7 @@ export function FreeToolFeedbackDialog({
               </div>
             </DialogBody>
             <DialogFooter>
-              <Button type="button" onClick={() => handleOpenChange(false)}>
+              <Button type="button" autoFocus onClick={() => handleOpenChange(false)}>
                 Închide
               </Button>
             </DialogFooter>
@@ -136,20 +141,17 @@ export function FreeToolFeedbackDialog({
           <form onSubmit={handleSubmit}>
             <DialogBody className="space-y-4">
               <div className="space-y-2">
-                <span className="text-xs font-medium text-foreground">Evaluare rapidă</span>
-                <div
-                  role="radiogroup"
-                  aria-label="Cum ți s-a părut instrumentul?"
-                  className="grid gap-2"
-                >
+                <span id={ratingLabelId} className="text-xs font-medium text-foreground">
+                  Evaluare rapidă
+                </span>
+                <div role="group" aria-labelledby={ratingLabelId} className="grid gap-2">
                   {FREE_TOOL_FEEDBACK_OPTIONS.map((option) => {
                     const selected = rating === option.value;
                     return (
                       <button
                         key={option.value}
                         type="button"
-                        role="radio"
-                        aria-checked={selected}
+                        aria-pressed={selected}
                         data-testid={`free-tool-feedback-rating-${option.value}`}
                         onClick={() => {
                           setRating(option.value);
