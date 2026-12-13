@@ -177,6 +177,10 @@ export const evacuationWallSchema = z.object({
 });
 export type EvacuationWall = z.infer<typeof evacuationWallSchema>;
 
+export const evacuationPillarShapes = ['rect', 'round'] as const;
+export const evacuationPillarShapeSchema = z.enum(evacuationPillarShapes);
+export type EvacuationPillarShape = z.infer<typeof evacuationPillarShapeSchema>;
+
 export const evacuationPillarSchema = z.object({
   id: z.string().min(1),
   x: coordSchema,
@@ -184,6 +188,7 @@ export const evacuationPillarSchema = z.object({
   w: dimensionSchema,
   h: dimensionSchema,
   rotation: angleSchema.optional(),
+  shape: evacuationPillarShapeSchema.optional(),
 });
 export type EvacuationPillar = z.infer<typeof evacuationPillarSchema>;
 

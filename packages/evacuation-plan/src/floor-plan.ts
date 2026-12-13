@@ -620,9 +620,22 @@ export function buildRoomShapeElements(room: EvacuationRoom): PosterElement[] {
       ...buildSpiralStairsElements(rx, ry, room.w, room.h, { flip: Boolean(room.stairFlip) })
     );
   } else if (room.kind === 'lift') {
+    const inset = clamp(Math.min(room.w, room.h) * 0.09, 6, 10);
     elements.push(
-      lineEl(rx + 6, ry + 6, rx + room.w - 6, ry + room.h - 6, '#fca5a5', 1.5),
-      lineEl(rx + room.w - 6, ry + 6, rx + 6, ry + room.h - 6, '#fca5a5', 1.5)
+      rectEl(
+        roundCoord(rx + inset),
+        roundCoord(ry + inset),
+        roundCoord(Math.max(4, room.w - inset * 2)),
+        roundCoord(Math.max(4, room.h - inset * 2)),
+        {
+          fill: '#ffffff',
+          fillOpacity: 0.55,
+          stroke: '#dc2626',
+          strokeWidth: 1.1,
+        }
+      ),
+      lineEl(rx + 2, ry + 2, rx + room.w - 2, ry + room.h - 2, '#dc2626', 1.4, { opacity: 0.7 }),
+      lineEl(rx + room.w - 2, ry + 2, rx + 2, ry + room.h - 2, '#dc2626', 1.4, { opacity: 0.7 })
     );
   }
 
@@ -633,10 +646,23 @@ export function buildRoomShapeElements(room: EvacuationRoom): PosterElement[] {
 }
 
 export function buildPillarElements(pillar: EvacuationPillar): PosterElement[] {
+  const cx = pillar.x + pillar.w / 2;
+  const cy = pillar.y + pillar.h / 2;
+  if (pillar.shape === 'round') {
+    return [
+      {
+        type: 'circle',
+        cx: roundCoord(cx),
+        cy: roundCoord(cy),
+        r: roundCoord(Math.min(pillar.w, pillar.h) / 2),
+        fill: '#334155',
+        stroke: '#0f172a',
+        strokeWidth: 1.5,
+      },
+    ];
+  }
   const rot = pillar.rotation ?? 0;
   if (rot) {
-    const cx = pillar.x + pillar.w / 2;
-    const cy = pillar.y + pillar.h / 2;
     return [
       groupEl(
         [
@@ -665,36 +691,100 @@ export function buildRampElements(ramp: EvacuationRamp): PosterElement[] {
   const rcy = ramp.y + ramp.h / 2;
   const rx = rot ? -ramp.w / 2 : ramp.x;
   const ry = rot ? -ramp.h / 2 : ramp.y;
-  const arrowCenterX = rot ? 0 : rcx;
-  const arrowCenterY = rot ? 0 : rcy;
+  const midX = rx + ramp.w / 2;
+  const midY = ry + ramp.h / 2;
+  const horizontal = ramp.direction === 90 || ramp.direction === 270;
+  const curbInset = clamp(Math.min(ramp.w, ramp.h) * 0.08, 3.5, 6);
+
   const children: PosterElement[] = [
     rectEl(rx, ry, ramp.w, ramp.h, {
       fill: '#f1f5f9',
-      stroke: '#475569',
-      strokeWidth: 2,
+      stroke: '#334155',
+      strokeWidth: 2.2,
     }),
-    groupEl(
-      [
-        lineEl(0, 14, 0, -10, '#475569', 2.2),
-        {
-          type: 'polygon',
-          points: [
-            [0, -16],
-            [-6, -6],
-            [6, -6],
-          ],
-          fill: '#475569',
-        },
-      ],
-      {
-        transform: {
-          translateX: arrowCenterX,
-          translateY: arrowCenterY,
-          rotateDeg: ramp.direction,
-        },
-      }
-    ),
   ];
+
+  if (horizontal) {
+    const dir = ramp.direction === 90 ? 1 : -1;
+    const padX = clamp(ramp.w * 0.12, 10, 18);
+    const startX = dir > 0 ? rx + padX : rx + ramp.w - padX;
+    const tipX = dir > 0 ? rx + ramp.w - padX * 0.7 : rx + padX * 0.7;
+    const arrowLen = clamp(Math.min(ramp.w, ramp.h) * 0.18, 7, 12);
+    const arrowHalfW = clamp(ramp.h * 0.12, 4.5, 7.5);
+    children.push(
+      lineEl(rx + 2, ry + curbInset, rx + ramp.w - 2, ry + curbInset, '#64748b', 1.1),
+      lineEl(
+        rx + 2,
+        ry + ramp.h - curbInset,
+        rx + ramp.w - 2,
+        ry + ramp.h - curbInset,
+        '#64748b',
+        1.1
+      ),
+      lineEl(
+        roundCoord(startX),
+        roundCoord(midY),
+        roundCoord(tipX - dir * arrowLen * 0.65),
+        roundCoord(midY),
+        '#334155',
+        1.6
+      ),
+      {
+        type: 'circle',
+        cx: roundCoord(startX),
+        cy: roundCoord(midY),
+        r: 2.8,
+        fill: '#ffffff',
+        stroke: '#334155',
+        strokeWidth: 1.5,
+      },
+      buildArrowHeadPolygon(tipX, midY, dir > 0 ? 0 : Math.PI, arrowLen, arrowHalfW, '#334155')
+    );
+  } else {
+    const dir = ramp.direction === 180 ? 1 : -1;
+    const padY = clamp(ramp.h * 0.12, 10, 18);
+    const startY = dir > 0 ? ry + padY : ry + ramp.h - padY;
+    const tipY = dir > 0 ? ry + ramp.h - padY * 0.7 : ry + padY * 0.7;
+    const arrowLen = clamp(Math.min(ramp.w, ramp.h) * 0.18, 7, 12);
+    const arrowHalfW = clamp(ramp.w * 0.12, 4.5, 7.5);
+    children.push(
+      lineEl(rx + curbInset, ry + 2, rx + curbInset, ry + ramp.h - 2, '#64748b', 1.1),
+      lineEl(
+        rx + ramp.w - curbInset,
+        ry + 2,
+        rx + ramp.w - curbInset,
+        ry + ramp.h - 2,
+        '#64748b',
+        1.1
+      ),
+      lineEl(
+        roundCoord(midX),
+        roundCoord(startY),
+        roundCoord(midX),
+        roundCoord(tipY - dir * arrowLen * 0.65),
+        '#334155',
+        1.6
+      ),
+      {
+        type: 'circle',
+        cx: roundCoord(midX),
+        cy: roundCoord(startY),
+        r: 2.8,
+        fill: '#ffffff',
+        stroke: '#334155',
+        strokeWidth: 1.5,
+      },
+      buildArrowHeadPolygon(
+        midX,
+        tipY,
+        dir > 0 ? Math.PI / 2 : -Math.PI / 2,
+        arrowLen,
+        arrowHalfW,
+        '#334155'
+      )
+    );
+  }
+
   if (rot) {
     return [groupEl(children, { transform: { translateX: rcx, translateY: rcy, rotateDeg: rot } })];
   }
@@ -762,58 +852,84 @@ export function buildOpeningElements(
         : o.kind === 'fire_rated'
           ? ISO_COLORS.red
           : o.kind === 'window'
-            ? '#0284c7'
+            ? '#334155'
             : '#1f2937';
   const strokeDash = isGhost ? [5, 3] : undefined;
-  const swWidth = isSelected ? 3 : 2.2;
+  const swWidth = isSelected ? 2.6 : 2.0;
 
-  const elements: PosterElement[] = [lineEl(-len / 2, 0, len / 2, 0, '#ffffff', 7.5)];
+  const elements: PosterElement[] = [lineEl(-len / 2, 0, len / 2, 0, '#ffffff', 8)];
 
   if (o.kind === 'window') {
-    const winStroke = isSelected ? ISO_COLORS.blue : '#0284c7';
+    const frameStroke = isSelected || isGhost ? stroke : '#334155';
+    const glassStroke = isSelected || isGhost ? stroke : '#64748b';
+    const jambStroke = isSelected || isGhost ? stroke : '#1f2937';
     elements.push(
-      rectEl(-len / 2, -3.5, len, 7, {
-        fill: '#e0f2fe',
-        stroke: winStroke,
-        strokeWidth: isSelected ? 2.5 : 1.6,
+      rectEl(-len / 2, -4, len, 8, {
+        fill: '#f8fafc',
+        stroke: frameStroke,
+        strokeWidth: isSelected ? 2.2 : 1.3,
         strokeDash,
       }),
-      lineEl(-len / 2, 0, len / 2, 0, winStroke, 1)
+      lineEl(-len / 2, -1.3, len / 2, -1.3, glassStroke, 0.95),
+      lineEl(-len / 2, 1.3, len / 2, 1.3, glassStroke, 0.95),
+      lineEl(-len / 2, -4.8, -len / 2, 4.8, jambStroke, 1.8),
+      lineEl(len / 2, -4.8, len / 2, 4.8, jambStroke, 1.8)
     );
   } else if (o.kind === 'garage') {
     elements.push(
-      rectEl(-len / 2, -5.5, len, 11, {
+      rectEl(-len / 2, -4, len, 8, {
         fill: o.isExit ? '#dcfce7' : '#e2e8f0',
         stroke,
-        strokeWidth: swWidth,
+        strokeWidth: isSelected ? 2.4 : 1.6,
         strokeDash,
-      })
+      }),
+      lineEl(-len / 2, 0, len / 2, 0, o.isExit ? ISO_COLORS.green : '#475569', 1, {
+        strokeDash: [8, 4],
+      }),
+      lineEl(-len / 2, -6.5, -len / 2, 6.5, stroke, 2.2),
+      lineEl(len / 2, -6.5, len / 2, 6.5, stroke, 2.2)
     );
-    const slats = Math.max(3, Math.floor(len / 20));
+    const slats = Math.max(3, Math.floor(len / 28));
     for (let i = 1; i < slats; i += 1) {
       const sx = -len / 2 + (len / slats) * i;
-      elements.push(lineEl(sx, -5.5, sx, 5.5, stroke, 1.1, { opacity: 0.65 }));
+      elements.push(lineEl(sx, -4, sx, 4, o.isExit ? ISO_COLORS.green : '#475569', 1.1));
     }
   } else if (o.kind === 'sliding') {
     const leaf = len * 0.54;
+    const trackStroke = isSelected || isGhost ? stroke : '#64748b';
+    const arrowStroke = isSelected || isGhost ? stroke : o.isExit ? ISO_COLORS.green : '#475569';
     elements.push(
-      lineEl(-len / 2, -4, len / 2, -4, stroke, 1, { opacity: 0.5 }),
-      lineEl(-len / 2, 4, len / 2, 4, stroke, 1, { opacity: 0.5 }),
-      rectEl(-len / 2, -3.5, leaf, 3.5, {
+      lineEl(-len / 2, -4.5, len / 2, -4.5, trackStroke, 1),
+      lineEl(-len / 2, 4.5, len / 2, 4.5, trackStroke, 1),
+      rectEl(-len / 2, -3.8, leaf, 3.4, {
         fill: o.isExit ? ISO_COLORS.green : stroke,
         stroke,
-        strokeWidth: 1,
+        strokeWidth: 0.8,
         strokeDash,
       }),
-      rectEl(len / 2 - leaf, 0.5, leaf, 3.5, {
+      rectEl(len / 2 - leaf, 0.6, leaf, 3.4, {
         fill: '#ffffff',
         stroke,
-        strokeWidth: 1.5,
+        strokeWidth: 1.4,
         strokeDash,
-      })
+      }),
+      lineEl(-len / 2, -5.5, -len / 2, 5.5, stroke, 1.8),
+      lineEl(len / 2, -5.5, len / 2, 5.5, stroke, 1.8)
     );
+    if (len >= 44) {
+      const span = Math.min(20, len * 0.24);
+      elements.push(
+        lineEl(-4, -10.5, -4 - span, -10.5, arrowStroke, 1.2),
+        buildArrowHeadPolygon(-4 - span - 4, -10.5, Math.PI, 5.5, 2.8, arrowStroke),
+        lineEl(4, 10.5, 4 + span, 10.5, arrowStroke, 1.2),
+        buildArrowHeadPolygon(4 + span + 4, 10.5, 0, 5.5, 2.8, arrowStroke)
+      );
+    }
   } else if (o.kind === 'revolving') {
-    const r = Math.min(24, len * 0.42);
+    const r = Math.min(22, len * 0.42);
+    const diag = roundCoord(r * Math.SQRT1_2);
+    const blade = roundCoord(diag * 0.94);
+    const guideStroke = isSelected || isGhost ? stroke : '#94a3b8';
     elements.push(
       {
         type: 'circle',
@@ -821,60 +937,132 @@ export function buildOpeningElements(
         cy: 0,
         r,
         fill: '#ffffff',
-        fillOpacity: 0.9,
+        fillOpacity: 0.88,
+      },
+      {
+        type: 'path',
+        d: `M ${-diag} ${-diag} A ${r} ${r} 0 0 0 ${-diag} ${diag}`,
         stroke,
         strokeWidth: swWidth,
         strokeDash,
       },
-      lineEl(-r * 0.85, 0, r * 0.85, 0, stroke, 1.8),
-      lineEl(0, -r * 0.85, 0, r * 0.85, stroke, 1.8)
+      {
+        type: 'path',
+        d: `M ${diag} ${-diag} A ${r} ${r} 0 0 1 ${diag} ${diag}`,
+        stroke,
+        strokeWidth: swWidth,
+        strokeDash,
+      },
+      {
+        type: 'path',
+        d: `M ${-diag} ${-diag} A ${r} ${r} 0 0 1 ${diag} ${-diag}`,
+        stroke: guideStroke,
+        strokeWidth: 1,
+        strokeDash: [3, 2],
+      },
+      {
+        type: 'path',
+        d: `M ${-diag} ${diag} A ${r} ${r} 0 0 0 ${diag} ${diag}`,
+        stroke: guideStroke,
+        strokeWidth: 1,
+        strokeDash: [3, 2],
+      },
+      lineEl(-blade, -blade, blade, blade, stroke, 1.8),
+      lineEl(blade, -blade, -blade, blade, stroke, 1.8),
+      {
+        type: 'circle',
+        cx: 0,
+        cy: 0,
+        r: 3,
+        fill: stroke,
+      }
     );
   } else if (o.kind === 'double') {
     const half = len / 2;
-    const rad = half * 0.9;
+    const rad = half;
     const fill = o.isExit ? '#dcfce7' : '#ffffff';
-    const fillOpacity = o.isExit ? 0.45 : 0.85;
+    const fillOpacity = o.isExit ? 0.48 : 0.55;
+    const arcStroke = isSelected || isGhost || o.isExit ? stroke : '#64748b';
+    const leafW = isSelected ? 3.4 : 3.0;
+    const leafY = sw > 0 ? 0 : -rad;
     elements.push(
       {
         type: 'path',
-        d: `M ${-half} 0 L ${-half} ${sw * rad} A ${rad} ${rad} 0 0 ${sw > 0 ? 0 : 1} 0 0`,
+        d: `M ${-half} 0 L ${-half} ${sw * rad} A ${rad} ${rad} 0 0 ${sw > 0 ? 0 : 1} 0 0 Z`,
         fill,
         fillOpacity,
-        stroke,
-        strokeWidth: swWidth,
+      },
+      {
+        type: 'path',
+        d: `M ${half} 0 L ${half} ${sw * rad} A ${rad} ${rad} 0 0 ${sw > 0 ? 1 : 0} 0 0 Z`,
+        fill,
+        fillOpacity,
+      },
+      {
+        type: 'path',
+        d: `M ${-half} ${sw * rad} A ${rad} ${rad} 0 0 ${sw > 0 ? 0 : 1} 0 0`,
+        stroke: arcStroke,
+        strokeWidth: isSelected ? 1.7 : 1.05,
         strokeDash,
       },
       {
         type: 'path',
-        d: `M ${half} 0 L ${half} ${sw * rad} A ${rad} ${rad} 0 0 ${sw > 0 ? 1 : 0} 0 0`,
-        fill,
-        fillOpacity,
-        stroke,
-        strokeWidth: swWidth,
+        d: `M ${half} ${sw * rad} A ${rad} ${rad} 0 0 ${sw > 0 ? 1 : 0} 0 0`,
+        stroke: arcStroke,
+        strokeWidth: isSelected ? 1.7 : 1.05,
         strokeDash,
-      }
+      },
+      rectEl(-half, leafY, leafW, rad, { fill: stroke }),
+      rectEl(half - leafW, leafY, leafW, rad, { fill: stroke }),
+      lineEl(-half, -3.5, -half, 3.5, stroke, 1.7),
+      lineEl(half, -3.5, half, 3.5, stroke, 1.7)
     );
     if (o.isExit) {
-      elements.push(lineEl(-half, 0, half, 0, ISO_COLORS.green, 3.5, { strokeDash: [4, 3] }));
+      elements.push(lineEl(-half, 0, half, 0, ISO_COLORS.green, 2.4, { strokeDash: [4, 3] }));
     }
   } else {
-    const rad = len * 0.85;
+    const rad = len;
     const fill = o.isExit ? '#dcfce7' : o.kind === 'fire_rated' ? '#fee2e2' : '#ffffff';
-    const fillOpacity = o.isExit || o.kind === 'fire_rated' ? 0.45 : 0.85;
-    elements.push({
-      type: 'path',
-      d: `M ${-len / 2} 0 L ${-len / 2} ${sw * rad} A ${rad} ${rad} 0 0 ${sw > 0 ? 0 : 1} ${len / 2} 0`,
-      fill,
-      fillOpacity,
-      stroke,
-      strokeWidth: swWidth,
-      strokeDash,
-    });
+    const fillOpacity = o.isExit ? 0.5 : o.kind === 'fire_rated' ? 0.45 : 0.55;
+    const arcStroke =
+      isSelected || isGhost || o.isExit || o.kind === 'fire_rated' ? stroke : '#64748b';
+    const leafW = isSelected ? 3.8 : o.kind === 'fire_rated' ? 3.6 : o.isExit ? 3.4 : 3.2;
+    const leafY = sw > 0 ? 0 : -rad;
+    elements.push(
+      {
+        type: 'path',
+        d: `M ${-len / 2} 0 L ${-len / 2} ${sw * rad} A ${rad} ${rad} 0 0 ${sw > 0 ? 0 : 1} ${len / 2} 0 Z`,
+        fill,
+        fillOpacity,
+      },
+      {
+        type: 'path',
+        d: `M ${-len / 2} ${sw * rad} A ${rad} ${rad} 0 0 ${sw > 0 ? 0 : 1} ${len / 2} 0`,
+        stroke: arcStroke,
+        strokeWidth: isSelected ? 1.7 : 1.05,
+        strokeDash,
+      },
+      rectEl(-len / 2, leafY, leafW, rad, { fill: stroke }),
+      lineEl(-len / 2, -3.5, -len / 2, 3.5, stroke, 1.7),
+      lineEl(len / 2, -3.5, len / 2, 3.5, stroke, 1.7)
+    );
     if (o.kind === 'fire_rated') {
-      elements.push(lineEl(-len / 2, 0, len / 2, 0, ISO_COLORS.red, 2.4));
+      elements.push(lineEl(-len / 2, 0, len / 2, 0, ISO_COLORS.red, 2.2));
+      if (len >= 44 && !isGhost) {
+        elements.push(
+          textEl(
+            roundCoord(-len * 0.08),
+            roundCoord(sw > 0 ? rad * 0.48 : -rad * 0.34),
+            'EI',
+            8.5,
+            '#991b1b',
+            { fontWeight: 'bold', anchor: 'middle' }
+          )
+        );
+      }
     }
     if (o.isExit) {
-      elements.push(lineEl(-len / 2, 0, len / 2, 0, ISO_COLORS.green, 3.5, { strokeDash: [4, 3] }));
+      elements.push(lineEl(-len / 2, 0, len / 2, 0, ISO_COLORS.green, 2.4, { strokeDash: [4, 3] }));
     }
   }
 
@@ -977,7 +1165,12 @@ export function buildFloorSchematicElements(
   for (const ramp of plan.ramps) {
     sceneChildren.push(...buildRampElements(ramp));
     if (ramp.label?.trim()) {
-      const labelBase = { x: ramp.x + ramp.w / 2, y: ramp.y + ramp.h - 10 };
+      const labelText = ramp.label.trim();
+      const isVerticalRamp = ramp.direction === 0 || ramp.direction === 180;
+      const labelBase = {
+        x: ramp.x + ramp.w / 2,
+        y: isVerticalRamp ? ramp.y + ramp.h / 2 : ramp.y + ramp.h - 10,
+      };
       const labelPos = ramp.rotation
         ? rotatePointAround(
             labelBase,
@@ -985,9 +1178,17 @@ export function buildFloorSchematicElements(
             ramp.rotation
           )
         : labelBase;
+      const pillW = Math.max(24, estimateTextWidthMm(labelText, 10, true) + 10);
       sceneChildren.push(
         groupEl(
-          [textEl(0, 3, ramp.label, 10, '#334155', { fontWeight: 'bold', anchor: 'middle' })],
+          [
+            rectEl(-pillW / 2, -7.5, pillW, 14, {
+              rx: 3,
+              fill: '#f1f5f9',
+              fillOpacity: 0.88,
+            }),
+            textEl(0, 3, labelText, 10, '#334155', { fontWeight: 'bold', anchor: 'middle' }),
+          ],
           {
             transform: {
               translateX: roundCoord(labelPos.x),
@@ -1015,15 +1216,25 @@ export function buildFloorSchematicElements(
   for (const rt of plan.routes) {
     if (rt.points.length < 2) continue;
     const pts: [number, number][] = rt.points.map((p) => [p.x, p.y]);
-    sceneChildren.push({
-      type: 'polyline',
-      points: pts,
-      stroke: ISO_COLORS.green,
-      strokeWidth: rt.kind === 'primary' ? 4.5 : 3.2,
-      strokeLinecap: 'round',
-      strokeLinejoin: 'round',
-      strokeDash: rt.kind === 'secondary' ? [9, 6] : undefined,
-    });
+    sceneChildren.push(
+      {
+        type: 'polyline',
+        points: pts,
+        stroke: '#ffffff',
+        strokeWidth: rt.kind === 'primary' ? 7.5 : 5.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+      },
+      {
+        type: 'polyline',
+        points: pts,
+        stroke: ISO_COLORS.green,
+        strokeWidth: rt.kind === 'primary' ? 4.5 : 3.2,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        strokeDash: rt.kind === 'secondary' ? [9, 6] : undefined,
+      }
+    );
 
     for (let i = 0; i < rt.points.length - 1; i += 1) {
       const a = rt.points[i];
@@ -1099,7 +1310,7 @@ export function buildFloorSchematicElements(
 
   const pinsToDraw = activePin ? [activePin] : plan.postingPoints;
   for (const pin of pinsToDraw) {
-    const bw = 82;
+    const bw = 84;
     sceneChildren.push(
       groupEl(
         [
@@ -1107,15 +1318,24 @@ export function buildFloorSchematicElements(
             type: 'circle',
             cx: 0,
             cy: 0,
-            r: 12,
-            fill: ISO_COLORS.blue,
-            fillOpacity: 0.22,
-            stroke: ISO_COLORS.blue,
-            strokeWidth: 2.5,
+            r: 13.5,
+            fill: '#ffffff',
           },
-          { type: 'circle', cx: 0, cy: 0, r: 5, fill: ISO_COLORS.blue },
-          rectEl(-bw / 2, 14, bw, 15.5, { rx: 3, fill: ISO_COLORS.blue }),
-          textEl(0, 24.5, 'VĂ AFLAȚI AICI', 8.6, '#ffffff', {
+          {
+            type: 'circle',
+            cx: 0,
+            cy: 0,
+            r: 11,
+            fill: ISO_COLORS.blue,
+          },
+          { type: 'circle', cx: 0, cy: 0, r: 4, fill: '#ffffff' },
+          rectEl(-bw / 2, 15, bw, 16, {
+            rx: 3.5,
+            fill: ISO_COLORS.blue,
+            stroke: '#ffffff',
+            strokeWidth: 1.5,
+          }),
+          textEl(0, 26, 'VĂ AFLAȚI AICI', 8.6, '#ffffff', {
             fontWeight: 'bold',
             anchor: 'middle',
           }),

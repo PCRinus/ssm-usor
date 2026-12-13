@@ -983,4 +983,39 @@ describe('EvacuationPlanEditor interactions', () => {
     expect(latest.plan.rooms[1]!.w).toBe(100);
     expect(latest.plan.rooms[1]!.h).toBe(160);
   });
+
+  it('toggles a pillar between square and round in Inspector, clears rotation, and renders a circle', () => {
+    const initial = createStarterPlan('plan_gol');
+    initial.pillars.push({ id: 'pil1', x: 200, y: 200, w: 40, h: 20, rotation: 30 });
+    const latest: { plan: EvacuationPlanScene } = { plan: initial };
+    const { container } = render(
+      <ControlledEditor
+        initialPlan={initial}
+        onChangeSpy={(next) => {
+          latest.plan = next;
+        }}
+      />
+    );
+    const svg = container.querySelector('svg.evp-canvas-svg')!;
+    mockSvgRect(svg);
+
+    const pillarEl = container.querySelector('[data-el-type="pillar"][data-el-id="pil1"]')!;
+    fireEvent.pointerDown(pillarEl, { button: 0, clientX: 220, clientY: 210 });
+    fireEvent.pointerUp(pillarEl, { button: 0, clientX: 220, clientY: 210 });
+    expect(container.querySelector('[data-rotate-box="pillar:pil1"]')).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId('evp-pillar-shape-round'));
+    expect(latest.plan.pillars[0]!.shape).toBe('round');
+    expect(latest.plan.pillars[0]!.rotation).toBeUndefined();
+    expect(latest.plan.pillars[0]!.w).toBe(40);
+    expect(latest.plan.pillars[0]!.h).toBe(40);
+    expect(container.querySelector('[data-rotate-box="pillar:pil1"]')).toBeNull();
+    expect(pillarEl.querySelector('circle')).not.toBeNull();
+    expect(screen.getByLabelText('Diametru (px)')).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('evp-pillar-shape-rect'));
+    expect(latest.plan.pillars[0]!.shape).toBeUndefined();
+    expect(pillarEl.querySelector('rect')).not.toBeNull();
+    expect(screen.getByLabelText('Lățime (px)')).toBeTruthy();
+  });
 });
