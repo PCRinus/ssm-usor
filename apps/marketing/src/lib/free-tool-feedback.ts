@@ -4,6 +4,8 @@ import {
   type FreeToolFeedbackRating,
   type FreeToolFeedbackTrigger,
   type FreeToolId,
+  getFreeToolFeedbackMessagePrompt,
+  getFreeToolFeedbackRatingLabel,
   recordFreeToolFeedbackCooldown,
   shouldPromptFreeToolFeedback,
   submitFreeToolFeedback,
@@ -22,6 +24,12 @@ export interface FreeToolFeedbackController {
   dispose: () => void;
 }
 
+function parseStarRating(raw: string | undefined): FreeToolFeedbackRating | null {
+  const num = Number(raw);
+  if (num === 1 || num === 2 || num === 3 || num === 4 || num === 5) return num;
+  return null;
+}
+
 export function findFeedbackDialog(tool: FreeToolId): HTMLDialogElement | null {
   return document.querySelector<HTMLDialogElement>(`dialog[data-free-tool-feedback="${tool}"]`);
 }
@@ -33,13 +41,17 @@ export function mountFreeToolFeedback(
   const tool = dialog.dataset.freeToolFeedback as FreeToolId;
   const titleEl = dialog.querySelector<HTMLElement>('[data-ftf-title]');
   const formEl = dialog.querySelector<HTMLFormElement>('[data-ftf-form]');
+  const starsGroupEl = dialog.querySelector<HTMLElement>('[data-ftf-stars]');
+  const ratingLabelEl = dialog.querySelector<HTMLElement>('[data-ftf-rating-label]');
+  const detailsEl = dialog.querySelector<HTMLElement>('[data-ftf-details]');
+  const messageLabelEl = dialog.querySelector<HTMLElement>('[data-ftf-message-label]');
   const successEl = dialog.querySelector<HTMLElement>('[data-ftf-success]');
   const errorEl = dialog.querySelector<HTMLElement>('[data-ftf-error]');
   const messageEl = dialog.querySelector<HTMLTextAreaElement>('[data-ftf-message]');
   const emailEl = dialog.querySelector<HTMLInputElement>('[data-ftf-email]');
   const submitBtn = dialog.querySelector<HTMLButtonElement>('[data-ftf-submit]');
   const successCloseBtn = dialog.querySelector<HTMLButtonElement>('[data-ftf-success-close]');
-  const ratingButtons = [...dialog.querySelectorAll<HTMLButtonElement>('[data-ftf-rating]')];
+  const starButtons = [...dialog.querySelectorAll<HTMLButtonElement>('[data-ftf-rating]')];
   const closeButtons = [...dialog.querySelectorAll<HTMLButtonElement>('[data-ftf-close]')];
 
   const delayMs = options.delayMs ?? FREE_TOOL_FEEDBACK_PROMPT_DELAY_MS;
@@ -49,6 +61,7 @@ export function mountFreeToolFeedback(
   let currentAction: string | undefined;
   let currentContext: FreeToolFeedbackContext | undefined;
   let selectedRating: FreeToolFeedbackRating | null = null;
+  let hoveredRating: FreeToolFeedbackRating | null = null;
   let submitted = false;
   let submitting = false;
   let sessionId = 0;
@@ -63,21 +76,38 @@ export function mountFreeToolFeedback(
   };
 
   const syncRatingUi = () => {
-    for (const button of ratingButtons) {
-      const value = button.dataset.ftfRating as FreeToolFeedbackRating | undefined;
-      const selected = value !== undefined && value === selectedRating;
+    const activeStar = hoveredRating ?? selectedRating;
+    for (const button of starButtons) {
+      const value = parseStarRating(button.dataset.ftfRating);
+      const filled = value !== null && activeStar !== null && value <= activeStar;
+      const selected = value !== null && value === selectedRating;
       button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      button.classList.toggle('is-filled', filled);
       button.classList.toggle('is-selected', selected);
     }
+    if (ratingLabelEl) {
+      ratingLabelEl.textContent = activeStar
+        ? getFreeToolFeedbackRatingLabel(activeStar)
+        : 'Alege de la 1 la 5 stele';
+      ratingLabelEl.classList.toggle('is-active', activeStar !== null);
+    }
+    if (detailsEl) {
+      detailsEl.hidden = selectedRating === null;
+    }
+    if (messageLabelEl && selectedRating !== null) {
+      messageLabelEl.textContent = getFreeToolFeedbackMessagePrompt(selectedRating);
+    }
     if (submitBtn) {
-      submitBtn.disabled = !selectedRating || submitting;
-      submitBtn.textContent = submitting ? 'Se trimite…' : 'Trimite feedback';
+      submitBtn.hidden = selectedRating === null;
+      submitBtn.disabled = selectedRating === null || submitting;
+      submitBtn.textContent = submitting ? 'Se trimite…' : 'Trimite';
     }
   };
 
   const resetForm = () => {
     sessionId += 1;
     selectedRating = null;
+    hoveredRating = null;
     submitted = false;
     submitting = false;
     if (messageEl) messageEl.value = '';
@@ -139,18 +169,31 @@ export function mountFreeToolFeedback(
     }
   };
 
-  const handleRadioClick = (event: Event) => {
+  const handleStarClick = (event: Event) => {
     const button = event.currentTarget as HTMLButtonElement;
-    const rating = button.dataset.ftfRating as FreeToolFeedbackRating | undefined;
-    if (!rating) return;
+    const rating = parseStarRating(button.dataset.ftfRating);
+    if (rating === null) return;
     selectedRating = rating;
     if (errorEl) errorEl.hidden = true;
     syncRatingUi();
   };
 
+  const handleStarMouseEnter = (event: Event) => {
+    const button = event.currentTarget as HTMLButtonElement;
+    const rating = parseStarRating(button.dataset.ftfRating);
+    if (rating === null) return;
+    hoveredRating = rating;
+    syncRatingUi();
+  };
+
+  const handleStarsMouseLeave = () => {
+    hoveredRating = null;
+    syncRatingUi();
+  };
+
   const handleSubmit = async (event: SubmitEvent) => {
     event.preventDefault();
-    if (!selectedRating || submitting) return;
+    if (selectedRating === null || submitting) return;
     const activeSession = sessionId;
     submitting = true;
     if (errorEl) errorEl.hidden = true;
@@ -190,8 +233,10 @@ export function mountFreeToolFeedback(
   dialog.addEventListener('pointerdown', handlePointerDown);
   dialog.addEventListener('click', handleBackdropClick);
   formEl?.addEventListener('submit', handleSubmit);
-  for (const button of ratingButtons) {
-    button.addEventListener('click', handleRadioClick);
+  starsGroupEl?.addEventListener('mouseleave', handleStarsMouseLeave);
+  for (const button of starButtons) {
+    button.addEventListener('click', handleStarClick);
+    button.addEventListener('mouseenter', handleStarMouseEnter);
   }
   for (const button of closeButtons) {
     button.addEventListener('click', closeDialog);
@@ -217,8 +262,10 @@ export function mountFreeToolFeedback(
       dialog.removeEventListener('pointerdown', handlePointerDown);
       dialog.removeEventListener('click', handleBackdropClick);
       formEl?.removeEventListener('submit', handleSubmit);
-      for (const button of ratingButtons) {
-        button.removeEventListener('click', handleRadioClick);
+      starsGroupEl?.removeEventListener('mouseleave', handleStarsMouseLeave);
+      for (const button of starButtons) {
+        button.removeEventListener('click', handleStarClick);
+        button.removeEventListener('mouseenter', handleStarMouseEnter);
       }
       for (const button of closeButtons) {
         button.removeEventListener('click', closeDialog);

@@ -69,6 +69,11 @@ class FakeElement extends EventTarget {
 function createFakeFeedbackDialog(tool: string) {
   const titleEl = new FakeElement();
   const formEl = new FakeElement();
+  const starsGroupEl = new FakeElement();
+  const ratingLabelEl = new FakeElement();
+  const detailsEl = new FakeElement();
+  detailsEl.hidden = true;
+  const messageLabelEl = new FakeElement();
   const successEl = new FakeElement();
   successEl.hidden = true;
   const errorEl = new FakeElement();
@@ -76,13 +81,15 @@ function createFakeFeedbackDialog(tool: string) {
   const messageEl = new FakeElement();
   const emailEl = new FakeElement();
   const submitBtn = new FakeElement();
+  submitBtn.hidden = true;
   submitBtn.disabled = true;
   const successCloseBtn = new FakeElement();
   const cancelBtn = new FakeElement();
-  const ratingUseful = new FakeElement();
-  ratingUseful.dataset.ftfRating = 'useful';
-  const ratingIssue = new FakeElement();
-  ratingIssue.dataset.ftfRating = 'issue';
+  const starButtons = [1, 2, 3, 4, 5].map((value) => {
+    const el = new FakeElement();
+    el.dataset.ftfRating = String(value);
+    return el;
+  });
 
   const dialog = new FakeElement() as FakeElement & {
     open: boolean;
@@ -106,6 +113,14 @@ function createFakeFeedbackDialog(tool: string) {
         return titleEl;
       case '[data-ftf-form]':
         return formEl;
+      case '[data-ftf-stars]':
+        return starsGroupEl;
+      case '[data-ftf-rating-label]':
+        return ratingLabelEl;
+      case '[data-ftf-details]':
+        return detailsEl;
+      case '[data-ftf-message-label]':
+        return messageLabelEl;
       case '[data-ftf-success]':
         return successEl;
       case '[data-ftf-error]':
@@ -123,7 +138,7 @@ function createFakeFeedbackDialog(tool: string) {
     }
   };
   dialog.querySelectorAll = (selector: string) => {
-    if (selector === '[data-ftf-rating]') return [ratingUseful, ratingIssue];
+    if (selector === '[data-ftf-rating]') return starButtons;
     if (selector === '[data-ftf-close]') return [cancelBtn, successCloseBtn];
     return [];
   };
@@ -133,6 +148,10 @@ function createFakeFeedbackDialog(tool: string) {
     dialogState: dialog,
     titleEl,
     formEl,
+    starsGroupEl,
+    ratingLabelEl,
+    detailsEl,
+    messageLabelEl,
     successEl,
     errorEl,
     messageEl,
@@ -140,8 +159,7 @@ function createFakeFeedbackDialog(tool: string) {
     submitBtn,
     successCloseBtn,
     cancelBtn,
-    ratingUseful,
-    ratingIssue,
+    starButtons,
   };
 }
 
@@ -166,6 +184,8 @@ describe('mountFreeToolFeedback', () => {
     vi.advanceTimersByTime(500);
     expect(fixture.dialogState.open).toBe(true);
     expect(fixture.titleEl.textContent).toBe('Cum ți s-a părut instrumentul?');
+    expect(fixture.detailsEl.hidden).toBe(true);
+    expect(fixture.submitBtn.hidden).toBe(true);
 
     fixture.cancelBtn.dispatchEvent(new Event('click'));
     expect(fixture.dialogState.open).toBe(false);
@@ -177,7 +197,7 @@ describe('mountFreeToolFeedback', () => {
     controller.dispose();
   });
 
-  it('submits selected rating and optional fields to PostHog and focuses Închide on success', async () => {
+  it('progressively reveals optional fields on star click, submits numeric rating, and focuses Închide', async () => {
     const storage = createMemoryStorage();
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 200 }));
     const fixture = createFakeFeedbackDialog('safety_signs');
@@ -189,10 +209,14 @@ describe('mountFreeToolFeedback', () => {
 
     controller.openManual({ code: 'E001', layout: 'a4-landscape', bilingual: true });
     expect(fixture.dialogState.open).toBe(true);
-    expect(fixture.submitBtn.disabled).toBe(true);
+    expect(fixture.detailsEl.hidden).toBe(true);
+    expect(fixture.submitBtn.hidden).toBe(true);
 
-    fixture.ratingUseful.dispatchEvent(new Event('click'));
-    expect(fixture.ratingUseful.getAttribute('aria-pressed')).toBe('true');
+    fixture.starButtons[4]!.dispatchEvent(new Event('click'));
+    expect(fixture.starButtons[4]!.getAttribute('aria-pressed')).toBe('true');
+    expect(fixture.starButtons.every((b) => b.classes.has('is-filled'))).toBe(true);
+    expect(fixture.detailsEl.hidden).toBe(false);
+    expect(fixture.submitBtn.hidden).toBe(false);
     expect(fixture.submitBtn.disabled).toBe(false);
 
     fixture.messageEl.value = 'Excelent pentru print A4.';
@@ -211,7 +235,7 @@ describe('mountFreeToolFeedback', () => {
     };
     expect(body.event).toBe(FREE_TOOL_FEEDBACK_EVENT);
     expect(body.properties.tool).toBe('safety_signs');
-    expect(body.properties.rating).toBe('useful');
+    expect(body.properties.rating).toBe(5);
     expect(body.properties.trigger).toBe('button');
     expect(body.properties.message).toBe('Excelent pentru print A4.');
     expect(body.properties.email).toBe('user@exemplu.ro');
@@ -237,7 +261,7 @@ describe('mountFreeToolFeedback', () => {
     });
 
     controller.openManual();
-    fixture.ratingIssue.dispatchEvent(new Event('click'));
+    fixture.starButtons[1]!.dispatchEvent(new Event('click'));
     fixture.formEl.dispatchEvent(new Event('submit', { cancelable: true }));
     expect(fixture.submitBtn.disabled).toBe(true);
 
@@ -277,7 +301,8 @@ describe('mountFreeToolFeedback', () => {
     });
 
     controller.openManual();
-    fixture.ratingIssue.dispatchEvent(new Event('click'));
+    fixture.starButtons[2]!.dispatchEvent(new Event('click'));
+    expect(fixture.messageLabelEl.textContent).toContain('Ce nu a mers bine');
     fixture.formEl.dispatchEvent(new Event('submit', { cancelable: true }));
 
     await vi.waitFor(() => expect(fixture.errorEl.hidden).toBe(false));

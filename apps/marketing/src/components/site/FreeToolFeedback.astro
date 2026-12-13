@@ -2,7 +2,7 @@
 import {
   FREE_TOOL_FEEDBACK_EMAIL_MAX_LENGTH,
   FREE_TOOL_FEEDBACK_MESSAGE_MAX_LENGTH,
-  FREE_TOOL_FEEDBACK_OPTIONS,
+  FREE_TOOL_FEEDBACK_RATINGS,
   type FreeToolId,
 } from '@ssm-usor/contracts/free-tool-feedback';
 
@@ -38,7 +38,7 @@ const emailId = `ftf-email-${tool}`;
           Trimite feedback
         </h2>
         <p id={descId} class="ftf-desc">
-          Spune-ne pe scurt cum a mers {toolNameRo}. Trimitem doar răspunsul tău, fără datele
+          Acordă o notă pentru {toolNameRo}. Trimitem doar nota și răspunsul tău, fără datele
           introduse în document.
         </p>
       </div>
@@ -59,8 +59,8 @@ const emailId = `ftf-email-${tool}`;
           stroke-linejoin="round"
           aria-hidden="true"
         >
-          <path d="M18 6 6 18" />
-          <path d="m6 6 12 12" />
+          <path d="M18 6 6 18"></path>
+          <path d="m6 6 12 12"></path>
         </svg>
       </button>
     </div>
@@ -78,8 +78,8 @@ const emailId = `ftf-email-${tool}`;
           stroke-linejoin="round"
           aria-hidden="true"
         >
-          <circle cx="12" cy="12" r="10" />
-          <path d="m9 12 2 2 4-4" />
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="m9 12 2 2 4-4"></path>
         </svg>
         <p>Mulțumim! Feedbackul tău ne ajută să îmbunătățim instrumentul.</p>
       </div>
@@ -92,64 +92,82 @@ const emailId = `ftf-email-${tool}`;
 
     <form class="ftf-form" data-ftf-form>
       <div class="ftf-field">
-        <span id={ratingLabelId} class="ftf-label">
-          Evaluare rapidă
+        <span id={ratingLabelId} class="sr-only">
+          Notă de la 1 la 5 stele
         </span>
-        <div class="ftf-radios" role="group" aria-labelledby={ratingLabelId}>
-          {FREE_TOOL_FEEDBACK_OPTIONS.map((option) => (
+        <div class="ftf-stars" role="group" aria-labelledby={ratingLabelId} data-ftf-stars>
+          {FREE_TOOL_FEEDBACK_RATINGS.map((option) => (
             <button
               type="button"
+              aria-label={option.label}
               aria-pressed="false"
-              class="ftf-radio"
-              data-ftf-rating={option.value}
+              class="ftf-star-btn"
+              data-ftf-rating={String(option.value)}
             >
-              <span>{option.label}</span>
-              <span class="ftf-radio-dot" aria-hidden="true" />
+              <svg
+                class="ftf-star-icon"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
             </button>
           ))}
         </div>
+        <p class="ftf-rating-caption" aria-live="polite" data-ftf-rating-label>
+          Alege de la 1 la 5 stele
+        </p>
       </div>
 
-      <div class="ftf-field">
-        <label for={messageId} class="ftf-label">
-          Ce ar putea fi mai bun? (opțional)
-        </label>
-        <textarea
-          id={messageId}
-          class="ftf-textarea"
-          rows="3"
-          maxlength={FREE_TOOL_FEEDBACK_MESSAGE_MAX_LENGTH}
-          placeholder={messagePlaceholder}
-          data-ftf-message
-        ></textarea>
-      </div>
+      <div class="ftf-details" data-ftf-details hidden>
+        <div class="ftf-field">
+          <label for={messageId} class="ftf-label" data-ftf-message-label>
+            Ce ar putea fi și mai bun? (opțional)
+          </label>
+          <textarea
+            id={messageId}
+            class="ftf-textarea"
+            rows="3"
+            maxlength={FREE_TOOL_FEEDBACK_MESSAGE_MAX_LENGTH}
+            placeholder={messagePlaceholder}
+            data-ftf-message
+          ></textarea>
+        </div>
 
-      <div class="ftf-field">
-        <label for={emailId} class="ftf-label">
-          Email, dacă vrei un răspuns (opțional)
-        </label>
-        <input
-          id={emailId}
-          class="ftf-input"
-          type="email"
-          autocomplete="email"
-          maxlength={FREE_TOOL_FEEDBACK_EMAIL_MAX_LENGTH}
-          placeholder="nume@exemplu.ro"
-          data-ftf-email
-        />
-      </div>
+        <div class="ftf-field">
+          <label for={emailId} class="ftf-label">
+            Email, dacă vrei un răspuns (opțional)
+          </label>
+          <input
+            id={emailId}
+            class="ftf-input"
+            type="email"
+            autocomplete="email"
+            maxlength={FREE_TOOL_FEEDBACK_EMAIL_MAX_LENGTH}
+            placeholder="nume@exemplu.ro"
+            data-ftf-email
+          />
+        </div>
 
-      <p class="ftf-error" role="alert" data-ftf-error hidden>
-        Nu am putut trimite feedbackul acum. Ne poți scrie direct la{' '}
-        <a href="mailto:contact@ssmusor.ro">contact@ssmusor.ro</a>.
-      </p>
+        <p class="ftf-error" role="alert" data-ftf-error hidden>
+          Nu am putut trimite feedbackul acum. Ne poți scrie direct la{' '}
+          <a href="mailto:contact@ssmusor.ro">contact@ssmusor.ro</a>.
+        </p>
+      </div>
 
       <div class="ftf-actions">
         <button type="button" class="button quiet ftf-btn" data-ftf-close>
-          Nu acum
+          Renunță
         </button>
-        <button type="submit" class="button primary ftf-btn" data-ftf-submit disabled>
-          Trimite feedback
+        <button type="submit" class="button primary ftf-btn" data-ftf-submit hidden>
+          Trimite
         </button>
       </div>
     </form>
@@ -158,17 +176,17 @@ const emailId = `ftf-email-${tool}`;
 
 <style>
   .ftf-dialog {
-    width: min(460px, calc(100vw - 24px));
+    width: min(400px, calc(100vw - 24px));
     margin: auto;
     padding: 0;
-    border: 1px solid var(--line);
+    border: 1px solid var(--border);
     border-radius: 16px;
-    background: #fff;
+    background: var(--card);
     color: var(--ink);
-    box-shadow: 0 24px 60px rgba(17, 37, 30, 0.18);
+    box-shadow: 0 24px 60px rgba(24, 52, 46, 0.18);
   }
   .ftf-dialog::backdrop {
-    background: rgba(17, 37, 30, 0.45);
+    background: rgba(24, 52, 46, 0.45);
     backdrop-filter: blur(2px);
   }
   .ftf-panel {
@@ -179,14 +197,14 @@ const emailId = `ftf-email-${tool}`;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 16px;
+    margin-bottom: 18px;
   }
   .ftf-title {
     margin: 0;
     font-family: var(--display);
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 600;
-    line-height: 1.2;
+    line-height: 1.25;
     letter-spacing: -0.02em;
     color: var(--ink);
   }
@@ -209,16 +227,18 @@ const emailId = `ftf-email-${tool}`;
     cursor: pointer;
   }
   .ftf-close-icon:hover {
-    background: var(--cream);
+    background: var(--secondary);
     color: var(--ink);
   }
   .ftf-form {
     display: grid;
-    gap: 14px;
+    gap: 16px;
   }
   .ftf-form[hidden],
+  .ftf-details[hidden],
   .ftf-success[hidden],
-  .ftf-error[hidden] {
+  .ftf-error[hidden],
+  .ftf-btn[hidden] {
     display: none;
   }
   .ftf-field {
@@ -230,58 +250,65 @@ const emailId = `ftf-email-${tool}`;
     font-weight: 600;
     color: var(--ink);
   }
-  .ftf-radios {
-    display: grid;
-    gap: 8px;
-  }
-  .ftf-radio {
+  .ftf-stars {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--line);
+    gap: 6px;
+  }
+  .ftf-star-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    border: 1px solid var(--border);
     border-radius: 10px;
-    background: #fff;
-    color: var(--ink);
-    font-size: 14px;
-    font-weight: 500;
-    text-align: left;
+    background: var(--card);
+    color: var(--muted-ink);
     cursor: pointer;
     transition:
       border-color 120ms ease,
-      background-color 120ms ease;
+      background-color 120ms ease,
+      color 120ms ease;
   }
-  .ftf-radio:hover {
-    border-color: var(--ink-2);
-    background: var(--cream);
+  .ftf-star-btn:hover {
+    border-color: var(--input);
+    background: var(--secondary);
   }
-  .ftf-radio.is-selected {
-    border-color: var(--ink);
-    background: var(--lime-soft);
+  .ftf-star-btn.is-filled {
+    border-color: var(--warning-border);
+    background: rgba(253, 242, 211, 0.58);
+    color: var(--warning-foreground);
+  }
+  .ftf-star-btn.is-filled .ftf-star-icon {
+    fill: var(--warning-border);
+    stroke: var(--warning-foreground);
+  }
+  .ftf-star-btn.is-selected .ftf-star-icon {
+    transform: scale(1.05);
+  }
+  .ftf-rating-caption {
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+  .ftf-rating-caption.is-active {
     font-weight: 600;
+    color: var(--ink);
   }
-  .ftf-radio-dot {
-    flex: none;
-    width: 16px;
-    height: 16px;
-    border: 2px solid var(--muted-ink);
-    border-radius: 999px;
-    background: #fff;
-  }
-  .ftf-radio.is-selected .ftf-radio-dot {
-    border-color: var(--ink);
-    background: var(--ink);
-    box-shadow: inset 0 0 0 3px #fff;
+  .ftf-details {
+    display: grid;
+    gap: 14px;
+    padding-top: 16px;
+    border-top: 1px solid var(--row-rule);
   }
   .ftf-textarea,
   .ftf-input {
     width: 100%;
     padding: 9px 12px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--input);
     border-radius: 10px;
-    background: #fff;
+    background: var(--card);
     color: var(--ink);
     font-size: 14px;
     line-height: 1.45;
@@ -294,14 +321,14 @@ const emailId = `ftf-email-${tool}`;
   .ftf-input:focus {
     outline: none;
     border-color: var(--ink);
-    box-shadow: 0 0 0 2px rgba(21, 52, 43, 0.14);
+    box-shadow: 0 0 0 2px rgba(24, 52, 46, 0.14);
   }
   .ftf-error {
     padding: 10px 12px;
-    border: 1px solid #f2c6c2;
+    border: 1px solid var(--destructive-border);
     border-radius: 10px;
-    background: #fdecea;
-    color: #8c1c13;
+    background: var(--destructive-soft);
+    color: var(--destructive-foreground);
     font-size: 13px;
     line-height: 1.45;
   }
@@ -315,10 +342,10 @@ const emailId = `ftf-email-${tool}`;
     align-items: flex-start;
     gap: 10px;
     padding: 14px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--success-border);
     border-radius: 10px;
-    background: var(--lime-soft);
-    color: var(--ink);
+    background: var(--success);
+    color: var(--success-foreground);
     font-size: 14px;
     line-height: 1.45;
     margin-bottom: 16px;
@@ -331,7 +358,6 @@ const emailId = `ftf-email-${tool}`;
     display: flex;
     justify-content: flex-end;
     gap: 8px;
-    margin-top: 4px;
   }
   .ftf-btn {
     min-height: 38px;
@@ -341,6 +367,14 @@ const emailId = `ftf-email-${tool}`;
   .ftf-btn:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+  @media (max-width: 520px) {
+    .ftf-actions {
+      flex-direction: column-reverse;
+    }
+    .ftf-btn {
+      width: 100%;
+    }
   }
   @media print {
     .ftf-dialog {
