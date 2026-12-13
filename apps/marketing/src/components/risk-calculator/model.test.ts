@@ -162,7 +162,7 @@ describe('gridCellFactorCodes & compact labels', () => {
     }
   });
 
-  it('recognizes the starter example by content regardless of isDemo flag or row ids', () => {
+  it('recognizes the starter example by content regardless of row ids', () => {
     const demo = createDemoState();
     expect(isStarterExampleState(demo)).toBe(true);
     expect(

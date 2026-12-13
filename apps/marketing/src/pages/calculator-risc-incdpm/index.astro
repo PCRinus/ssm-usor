@@ -2006,6 +2006,14 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     }
   }
 
+  @media screen and (max-width: 820px) {
+    .copy-popover {
+      right: 16px;
+      left: 16px;
+      width: auto;
+    }
+  }
+
   @media screen and (max-width: 760px) {
     .hero {
       padding: 40px 0 28px;
@@ -2032,11 +2040,6 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     }
     .bar-divider {
       display: none;
-    }
-    .copy-popover {
-      right: 16px;
-      left: 16px;
-      width: auto;
     }
     .chart-frame {
       padding: 12px;
