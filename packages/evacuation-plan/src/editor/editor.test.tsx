@@ -295,7 +295,7 @@ describe('EvacuationPlanEditor interactions', () => {
         id: `op_${kind}`,
         x: 200,
         y: 120 + idx * 50,
-        orientation: 'h',
+        angle: 0,
         width: 60,
         kind,
         isExit: false,
@@ -382,7 +382,7 @@ describe('EvacuationPlanEditor interactions', () => {
       id: 'op_window',
       x: 200,
       y: 200,
-      orientation: 'h',
+      angle: 0,
       width: 60,
       kind: 'window',
       isExit: false,
@@ -507,5 +507,50 @@ describe('EvacuationPlanEditor interactions', () => {
     } finally {
       vi.stubGlobal('FileReader', originalFileReader);
     }
+  });
+
+  it('draws an angled free wall, snaps a door to its exact angle, and adjusts angles from Inspector and Shift+R', () => {
+    const initial = createStarterPlan('plan_gol');
+    const latest: { plan: EvacuationPlanScene } = { plan: initial };
+    const { container } = render(
+      <ControlledEditor
+        initialPlan={initial}
+        onChangeSpy={(next) => {
+          latest.plan = next;
+        }}
+      />
+    );
+    const svg = container.querySelector('svg.evp-canvas-svg')!;
+    mockSvgRect(svg);
+
+    fireEvent.click(screen.getByRole('button', { name: /Perete liber/i }));
+    fireEvent.pointerDown(svg, { button: 0, clientX: 200, clientY: 200 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 300, clientY: 300 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 300, clientY: 300 });
+
+    expect(latest.plan.walls).toHaveLength(1);
+    const wall = latest.plan.walls[0]!;
+    expect(Math.round((Math.atan2(wall.y2 - wall.y1, wall.x2 - wall.x1) * 180) / Math.PI)).toBe(45);
+
+    fireEvent.click(screen.getByRole('button', { name: '+15°' }));
+    const rotatedWall = latest.plan.walls[0]!;
+    expect(
+      Math.round(
+        (Math.atan2(rotatedWall.y2 - rotatedWall.y1, rotatedWall.x2 - rotatedWall.x1) * 180) /
+          Math.PI
+      )
+    ).toBe(60);
+
+    fireEvent.click(screen.getByRole('button', { name: /Ușă simplă/i }));
+    const midX = (rotatedWall.x1 + rotatedWall.x2) / 2;
+    const midY = (rotatedWall.y1 + rotatedWall.y2) / 2;
+    fireEvent.pointerDown(svg, { button: 0, clientX: midX + 2, clientY: midY - 2 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: midX + 2, clientY: midY - 2 });
+
+    expect(latest.plan.openings).toHaveLength(1);
+    expect(latest.plan.openings[0]!.angle).toBeCloseTo(60, 0);
+
+    fireEvent.keyDown(window, { key: 'r', shiftKey: true });
+    expect(latest.plan.openings[0]!.angle).toBeCloseTo(75, 0);
   });
 });

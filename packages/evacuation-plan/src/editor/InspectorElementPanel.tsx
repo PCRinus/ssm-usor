@@ -7,10 +7,14 @@ import { RotateCw, Trash2 } from 'lucide-react';
 
 import {
   facingDirectionLabel,
+  getWallMetrics,
+  normalizeAngleDeg,
   OPENING_MAX_WIDTH,
   OPENING_MIN_WIDTH,
   posterRotationForFacing,
+  setWallAngleAndLength,
   snapToGrid,
+  WALL_MIN_LENGTH,
 } from '../geometry';
 import {
   CANVAS_HEIGHT,
@@ -151,8 +155,83 @@ export function InspectorElementPanel({
     case 'wall': {
       const wall = plan.walls.find((w) => w.id === selected.id);
       if (!wall) return null;
+      const metrics = getWallMetrics(wall);
+      const applyWallGeometry = (nextAngle: number, nextLength: number) => {
+        onUpdatePlan((d) => {
+          const target = d.walls.find((x) => x.id === wall.id);
+          if (!target) return;
+          const updated = setWallAngleAndLength(target, nextAngle, nextLength);
+          target.x1 = updated.x1;
+          target.y1 = updated.y1;
+          target.x2 = updated.x2;
+          target.y2 = updated.y2;
+        }, true);
+      };
       return (
         <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="space-y-1.5">
+              <Label htmlFor="evp-wall-length" className={fieldLabelClass}>
+                Lungime (px)
+              </Label>
+              <NumericDraftInput
+                key={`${wall.id}-len-${metrics.length}`}
+                id="evp-wall-length"
+                value={metrics.length}
+                min={WALL_MIN_LENGTH}
+                max={CANVAS_WIDTH - 40}
+                step={10}
+                onCommit={(next) => {
+                  if (next == null) return;
+                  applyWallGeometry(metrics.angleDeg, next);
+                }}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="evp-wall-angle" className={fieldLabelClass}>
+                Unghi (°)
+              </Label>
+              <NumericDraftInput
+                key={`${wall.id}-angle-${metrics.angleDeg}`}
+                id="evp-wall-angle"
+                value={Math.round(metrics.angleDeg)}
+                min={0}
+                max={359}
+                step={1}
+                onCommit={(next) => {
+                  if (next == null) return;
+                  applyWallGeometry(next, metrics.length);
+                }}
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => applyWallGeometry(metrics.angleDeg - 15, metrics.length)}
+            >
+              -15°
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => applyWallGeometry(metrics.angleDeg + 15, metrics.length)}
+            >
+              +15°
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => applyWallGeometry(metrics.angleDeg + 90, metrics.length)}
+            >
+              <RotateCw className="size-3.5" aria-hidden="true" />
+              90°
+            </Button>
+          </div>
           <div className="space-y-1.5">
             <Label htmlFor="evp-wall-thickness" className={fieldLabelClass}>
               Grosime perete (px)
@@ -425,25 +504,47 @@ export function InspectorElementPanel({
               ))}
             </NativeSelect>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="evp-opening-width" className={fieldLabelClass}>
-              Lățime (px)
-            </Label>
-            <NumericDraftInput
-              key={`${op.id}-width`}
-              id="evp-opening-width"
-              value={op.width}
-              min={OPENING_MIN_WIDTH}
-              max={OPENING_MAX_WIDTH}
-              step={4}
-              onCommit={(next) => {
-                if (next == null) return;
-                onUpdatePlan((d) => {
-                  const target = d.openings.find((x) => x.id === op.id);
-                  if (target) target.width = next;
-                }, true);
-              }}
-            />
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="space-y-1.5">
+              <Label htmlFor="evp-opening-width" className={fieldLabelClass}>
+                Lățime (px)
+              </Label>
+              <NumericDraftInput
+                key={`${op.id}-width`}
+                id="evp-opening-width"
+                value={op.width}
+                min={OPENING_MIN_WIDTH}
+                max={OPENING_MAX_WIDTH}
+                step={4}
+                onCommit={(next) => {
+                  if (next == null) return;
+                  onUpdatePlan((d) => {
+                    const target = d.openings.find((x) => x.id === op.id);
+                    if (target) target.width = next;
+                  }, true);
+                }}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="evp-opening-angle" className={fieldLabelClass}>
+                Unghi (°)
+              </Label>
+              <NumericDraftInput
+                key={`${op.id}-angle-${op.angle}`}
+                id="evp-opening-angle"
+                value={Math.round(normalizeAngleDeg(op.angle))}
+                min={0}
+                max={359}
+                step={1}
+                onCommit={(next) => {
+                  if (next == null) return;
+                  onUpdatePlan((d) => {
+                    const target = d.openings.find((x) => x.id === op.id);
+                    if (target) target.angle = normalizeAngleDeg(next);
+                  }, true);
+                }}
+              />
+            </div>
           </div>
           {op.kind !== 'window' && (
             <Label htmlFor="evp-opening-exit" className="cursor-pointer text-xs font-normal">
@@ -462,7 +563,7 @@ export function InspectorElementPanel({
               </span>
             </Label>
           )}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-1.5">
             <Button
               type="button"
               variant="secondary"
@@ -470,29 +571,56 @@ export function InspectorElementPanel({
               onClick={() =>
                 onUpdatePlan((d) => {
                   const target = d.openings.find((x) => x.id === op.id);
-                  if (target) target.orientation = target.orientation === 'h' ? 'v' : 'h';
+                  if (target) target.angle = normalizeAngleDeg(target.angle - 15);
+                }, true)
+              }
+            >
+              -15°
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                onUpdatePlan((d) => {
+                  const target = d.openings.find((x) => x.id === op.id);
+                  if (target) target.angle = normalizeAngleDeg(target.angle + 15);
+                }, true)
+              }
+            >
+              +15°
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                onUpdatePlan((d) => {
+                  const target = d.openings.find((x) => x.id === op.id);
+                  if (target) target.angle = normalizeAngleDeg(target.angle + 90);
                 }, true)
               }
             >
               <RotateCw className="size-3.5" aria-hidden="true" />
-              Rotește 90°
+              90°
             </Button>
-            {(op.kind === 'single' || op.kind === 'double' || op.kind === 'fire_rated') && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() =>
-                  onUpdatePlan((d) => {
-                    const target = d.openings.find((x) => x.id === op.id);
-                    if (target) target.flipSwing = !target.flipSwing;
-                  }, true)
-                }
-              >
-                Sens deschidere
-              </Button>
-            )}
           </div>
+          {(op.kind === 'single' || op.kind === 'double' || op.kind === 'fire_rated') && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="w-full"
+              onClick={() =>
+                onUpdatePlan((d) => {
+                  const target = d.openings.find((x) => x.id === op.id);
+                  if (target) target.flipSwing = !target.flipSwing;
+                }, true)
+              }
+            >
+              Sens deschidere
+            </Button>
+          )}
           <Button
             type="button"
             variant="destructive-soft"

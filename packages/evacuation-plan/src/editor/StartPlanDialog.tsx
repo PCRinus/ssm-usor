@@ -14,6 +14,7 @@ import { AlertTriangle, Check, Crop, FilePlus2, ImagePlus } from 'lucide-react';
 import { type ChangeEvent, useMemo, useRef, useState } from 'react';
 
 import { computeSceneBounds } from '../geometry';
+import { getOpeningEndpoints } from '../geometry';
 import { ISO_COLORS, ROOM_STYLES } from '../symbols';
 import { createStarterPlan, STARTER_TEMPLATE_LIST, type StarterTemplateId } from '../templates';
 import { type TraceCropResult, TraceCropWorkspace } from './TraceCropDialog';
@@ -62,18 +63,21 @@ function MiniPlanPreview({ templateId }: { templateId: Exclude<StarterTemplateId
           />
         );
       })}
-      {scene.openings.map((o) => (
-        <line
-          key={o.id}
-          x1={o.orientation === 'h' ? o.x - o.width / 2 : o.x}
-          y1={o.orientation === 'v' ? o.y - o.width / 2 : o.y}
-          x2={o.orientation === 'h' ? o.x + o.width / 2 : o.x}
-          y2={o.orientation === 'v' ? o.y + o.width / 2 : o.y}
-          stroke={o.isExit ? ISO_COLORS.green : '#475569'}
-          strokeWidth={10}
-          strokeLinecap="round"
-        />
-      ))}
+      {scene.openings.map((o) => {
+        const { start, end } = getOpeningEndpoints(o);
+        return (
+          <line
+            key={o.id}
+            x1={start.x}
+            y1={start.y}
+            x2={end.x}
+            y2={end.y}
+            stroke={o.isExit ? ISO_COLORS.green : '#475569'}
+            strokeWidth={10}
+            strokeLinecap="round"
+          />
+        );
+      })}
       {scene.routes.map((rt) => (
         <polyline
           key={rt.id}

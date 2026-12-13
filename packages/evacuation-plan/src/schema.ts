@@ -203,7 +203,7 @@ export const evacuationOpeningSchema = z.object({
   id: z.string().min(1),
   x: coordSchema,
   y: coordSchema,
-  orientation: z.enum(['h', 'v']),
+  angle: z.number().finite().min(-360).max(360).default(0),
   width: dimensionSchema,
   kind: evacuationOpeningKindSchema,
   isExit: z.boolean(),

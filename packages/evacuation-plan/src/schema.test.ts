@@ -72,7 +72,7 @@ describe('EvacuationPlanScene schema & starter templates', () => {
             id: 'd1',
             x: 100,
             y: 100,
-            orientation: 'h',
+            angle: 0,
             width: 20_000,
             kind: 'single',
             isExit: false,

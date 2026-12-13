@@ -14,6 +14,7 @@ import {
   buildOrthogonalRoute,
   type CanvasViewport,
   clamp,
+  collectWallSnapVertices,
   computeOpeningEndpointResize,
   computeWallEndpointResize,
   DEFAULT_CANVAS_VIEWPORT,
@@ -24,6 +25,7 @@ import {
   panViewportBy,
   snapOpeningToNearestWall,
   snapToGrid,
+  WALL_CORNER_SNAP_THRESHOLD,
   zoomViewportAtPoint,
 } from '../geometry';
 import {
@@ -50,7 +52,7 @@ interface CanvasProps {
   plan: EvacuationPlanScene;
   tool: EditorTool;
   selected: SelectionRef | null;
-  placeOrientation: 'h' | 'v';
+  placeAngle: number;
   placeFacing: EvacuationDirection;
   trace: TraceUnderlayState;
   isTouchDevice?: boolean;
@@ -93,7 +95,7 @@ type ActiveDrag =
       kind: 'opening_end';
       id: string;
       handle: 'start' | 'end';
-      orig: { x: number; y: number; orientation: 'h' | 'v'; width: number };
+      orig: { x: number; y: number; angle: number; width: number };
       startClientX: number;
       startClientY: number;
       moved: boolean;
@@ -107,7 +109,7 @@ type ActiveDrag =
       offsetY: number;
       origX: number;
       origY: number;
-      origOrientation?: 'h' | 'v';
+      origAngle?: number;
       w: number;
       h: number;
       startClientX: number;
@@ -149,7 +151,7 @@ export function Canvas({
   plan,
   tool,
   selected,
-  placeOrientation,
+  placeAngle,
   placeFacing,
   trace,
   isTouchDevice = false,
@@ -443,7 +445,7 @@ export function Canvas({
             orig: {
               x: opening.x,
               y: opening.y,
-              orientation: opening.orientation,
+              angle: opening.angle,
               width: opening.width,
             },
             startClientX: e.clientX,
@@ -606,7 +608,7 @@ export function Canvas({
                 offsetY: raw.y - item.y,
                 origX: item.x,
                 origY: item.y,
-                origOrientation: 'orientation' in item ? item.orientation : undefined,
+                origAngle: 'angle' in item ? item.angle : undefined,
                 w,
                 h,
                 startClientX: e.clientX,
@@ -659,7 +661,21 @@ export function Canvas({
     }
 
     if (tool.kind === 'wall') {
-      setWallDrag({ startPt: pt, currentPt: pt });
+      const raw = rawPtFromPointerEvent(e);
+      const targets = collectWallSnapVertices(plan.rooms, plan.walls);
+      let startPt = pt;
+      let bestDist = WALL_CORNER_SNAP_THRESHOLD;
+      for (const candidate of targets) {
+        const d = Math.hypot(raw.x - candidate.x, raw.y - candidate.y);
+        if (d < bestDist) {
+          bestDist = d;
+          startPt = {
+            x: clamp(candidate.x, 20, CANVAS_WIDTH - 20),
+            y: clamp(candidate.y, 20, CANVAS_HEIGHT - 20),
+          };
+        }
+      }
+      setWallDrag({ startPt, currentPt: startPt });
       svgRef.current?.setPointerCapture?.(e.pointerId);
       return;
     }
@@ -742,15 +758,17 @@ export function Canvas({
     }
 
     if (tool.kind === 'opening') {
-      const snapped = snapOpeningToNearestWall(pt, plan.rooms, plan.walls, placeOrientation);
+      const raw = rawPtFromPointerEvent(e);
+      const snapped = snapOpeningToNearestWall(raw, plan.rooms, plan.walls, placeAngle);
+      const finalPt = snapped.snapped ? { x: snapped.x, y: snapped.y } : pt;
       const style = OPENING_STYLES[tool.openingKind];
       const id = createElementId('d');
       onUpdatePlan((draft) => {
         draft.openings.push({
           id,
-          x: snapped.x,
-          y: snapped.y,
-          orientation: snapped.orientation,
+          x: finalPt.x,
+          y: finalPt.y,
+          angle: snapped.angle,
           width: style.defaultWidth,
           kind: tool.openingKind,
           isExit: Boolean(tool.isExit) && tool.openingKind !== 'window',
@@ -875,17 +893,32 @@ export function Canvas({
     }
 
     if (activeWallDrag) {
-      const ortho: EvacuationPoint =
-        Math.abs(pt.x - activeWallDrag.startPt.x) >= Math.abs(pt.y - activeWallDrag.startPt.y)
-          ? { x: pt.x, y: activeWallDrag.startPt.y }
-          : { x: activeWallDrag.startPt.x, y: pt.y };
-      setWallDrag({ startPt: activeWallDrag.startPt, currentPt: ortho });
-      setHoverPoint(ortho);
+      const raw = rawPtFromPointerEvent(e);
+      const next = computeWallEndpointResize(
+        {
+          x1: activeWallDrag.startPt.x,
+          y1: activeWallDrag.startPt.y,
+          x2: activeWallDrag.currentPt.x,
+          y2: activeWallDrag.currentPt.y,
+        },
+        2,
+        raw,
+        {
+          freeAngle: e.altKey,
+          snapTargets: collectWallSnapVertices(plan.rooms, plan.walls),
+        }
+      );
+      const nextPt = { x: next.x2, y: next.y2 };
+      setWallDrag({ startPt: activeWallDrag.startPt, currentPt: nextPt });
+      setHoverPoint(nextPt);
       return;
     }
 
     if (!isSelect) {
-      setHoverPoint((prev) => (prev && prev.x === pt.x && prev.y === pt.y ? prev : pt));
+      const nextHover = tool.kind === 'opening' ? rawPtFromPointerEvent(e) : pt;
+      setHoverPoint((prev) =>
+        prev && prev.x === nextHover.x && prev.y === nextHover.y ? prev : nextHover
+      );
       return;
     }
 
@@ -987,7 +1020,11 @@ export function Canvas({
     if (drag.kind === 'wall_end') {
       const currentWall = plan.walls.find((w) => w.id === drag.id);
       if (!currentWall) return;
-      const next = computeWallEndpointResize(drag.orig, drag.end, pt);
+      const raw = rawPtFromPointerEvent(e);
+      const next = computeWallEndpointResize(drag.orig, drag.end, raw, {
+        freeAngle: e.altKey,
+        snapTargets: collectWallSnapVertices(plan.rooms, plan.walls, drag.id),
+      });
       if (
         currentWall.x1 === next.x1 &&
         currentWall.y1 === next.y1 &&
@@ -1066,19 +1103,25 @@ export function Canvas({
       const raw = rawPtFromPointerEvent(e);
       let nx = clamp(snapToGrid(raw.x - drag.offsetX), 20, CANVAS_WIDTH - drag.w - 20);
       let ny = clamp(snapToGrid(raw.y - drag.offsetY), 20, CANVAS_HEIGHT - drag.h - 20);
-      let nextOrientation: 'h' | 'v' | null = null;
+      let nextAngle: number | null = null;
 
       if (drag.selType === 'opening') {
         const existing = plan.openings.find((o) => o.id === drag.id);
+        const rawCenter = {
+          x: clamp(raw.x - drag.offsetX, 20, CANVAS_WIDTH - 20),
+          y: clamp(raw.y - drag.offsetY, 20, CANVAS_HEIGHT - 20),
+        };
         const snapped = snapOpeningToNearestWall(
-          { x: nx, y: ny },
+          rawCenter,
           plan.rooms,
           plan.walls,
-          existing?.orientation ?? 'h'
+          existing?.angle ?? 0
         );
-        nx = snapped.x;
-        ny = snapped.y;
-        nextOrientation = snapped.orientation;
+        if (snapped.snapped) {
+          nx = snapped.x;
+          ny = snapped.y;
+        }
+        nextAngle = snapped.angle;
       }
 
       const currentItem =
@@ -1099,9 +1142,7 @@ export function Canvas({
         !currentItem ||
         (currentItem.x === nx &&
           currentItem.y === ny &&
-          (!nextOrientation ||
-            !('orientation' in currentItem) ||
-            currentItem.orientation === nextOrientation))
+          (nextAngle == null || !('angle' in currentItem) || currentItem.angle === nextAngle))
       ) {
         return;
       }
@@ -1134,7 +1175,7 @@ export function Canvas({
           if (item) {
             item.x = nx;
             item.y = ny;
-            if (nextOrientation) item.orientation = nextOrientation;
+            if (nextAngle != null) item.angle = nextAngle;
           }
         } else if (drag.selType === 'symbol') {
           const item = draft.symbols.find((x) => x.id === drag.id);
@@ -1254,10 +1295,10 @@ export function Canvas({
       return 'Traseu verde: trage direct de la start la destinație (cot automat la 90°) — sau click pentru colțuri multiple (click dreapta finalizează).';
     }
     if (tool.kind === 'wall') {
-      return 'Perete liber: trage pe schiță (orizontal sau vertical) sau fă click pentru un perete standard. Apasă Esc pentru anulare.';
+      return 'Perete liber: trage la orice unghi (pași de 15°; ține Alt pentru unghi liber) sau click pentru un perete standard.';
     }
     if (tool.kind === 'opening') {
-      return 'Plasează deschidere: apropie cursorul de un perete (se aliniază automat) sau apasă R pentru rotire, apoi click.';
+      return 'Plasează deschidere: apropie cursorul de un perete (se aliniază automat la unghi) sau apasă R / Shift+R, apoi click.';
     }
     if (tool.kind === 'pin') {
       return 'Punct „Vă aflați aici”: apasă R pentru direcția privitorului, apoi click pe peretele unde va fi montat afișul.';
@@ -1443,7 +1484,7 @@ export function Canvas({
               <CanvasPlacementGhosts
                 plan={plan}
                 tool={tool}
-                placeOrientation={placeOrientation}
+                placeAngle={placeAngle}
                 placeFacing={placeFacing}
                 hoverPoint={hoverPoint}
                 activeRouteDrag={activeRouteDrag}

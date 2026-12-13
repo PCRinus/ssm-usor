@@ -424,7 +424,7 @@ export function buildFloorSchematicElements(
         transform: {
           translateX: o.x,
           translateY: o.y,
-          rotateDeg: o.orientation === 'v' ? 90 : 0,
+          rotateDeg: o.angle,
         },
       })
     );

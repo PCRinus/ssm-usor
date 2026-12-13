@@ -11,6 +11,8 @@ import {
   clamp,
   findRouteSnapTarget,
   getOpeningEndpoints,
+  getWallMetrics,
+  normalizeWallAngleDeg,
   snapOpeningToNearestWall,
   snapToGrid,
 } from '../geometry';
@@ -170,13 +172,12 @@ export function CanvasSceneElements({
 
       {plan.openings.map((o) => {
         const isSel = isSelect && selected?.type === 'opening' && selected.id === o.id;
-        const rot = o.orientation === 'v' ? 90 : 0;
         return (
           <g
             key={o.id}
             data-el-type="opening"
             data-el-id={o.id}
-            transform={`translate(${o.x},${o.y}) rotate(${rot})`}
+            transform={`translate(${o.x},${o.y}) rotate(${o.angle})`}
             pointerEvents={elPointerEvents}
             style={{ cursor: dragCursor }}
           >
@@ -567,7 +568,15 @@ export function CanvasSelectionOverlay({
       {selectedOpening &&
         (() => {
           const { start, end } = getOpeningEndpoints(selectedOpening);
-          const resizeCursor = selectedOpening.orientation === 'v' ? 'ns-resize' : 'ew-resize';
+          const normAngle = normalizeWallAngleDeg(selectedOpening.angle);
+          const resizeCursor =
+            normAngle >= 67.5 && normAngle < 112.5
+              ? 'ns-resize'
+              : normAngle >= 22.5 && normAngle < 67.5
+                ? 'nwse-resize'
+                : normAngle >= 112.5 && normAngle < 157.5
+                  ? 'nesw-resize'
+                  : 'ew-resize';
           return (
             <g>
               <line
@@ -628,32 +637,58 @@ export function CanvasSelectionOverlay({
           );
         })()}
 
-      {selectedWall && (
-        <g>
-          {(
-            [
-              { end: 1 as const, x: selectedWall.x1, y: selectedWall.y1 },
-              { end: 2 as const, x: selectedWall.x2, y: selectedWall.y2 },
-            ] as const
-          ).map((pt) => (
-            <g
-              key={pt.end}
-              data-wall-end={`${selectedWall.id}:${pt.end}`}
-              style={{ cursor: 'grab' }}
-            >
-              <circle cx={pt.x} cy={pt.y} r={11} fill="transparent" />
-              <circle
-                cx={pt.x}
-                cy={pt.y}
-                r={6}
-                fill="#ffffff"
-                stroke={ISO_COLORS.blue}
-                strokeWidth={2.4}
-              />
+      {selectedWall &&
+        (() => {
+          const metrics = getWallMetrics(selectedWall);
+          return (
+            <g>
+              {(
+                [
+                  { end: 1 as const, x: selectedWall.x1, y: selectedWall.y1 },
+                  { end: 2 as const, x: selectedWall.x2, y: selectedWall.y2 },
+                ] as const
+              ).map((pt) => (
+                <g
+                  key={pt.end}
+                  data-wall-end={`${selectedWall.id}:${pt.end}`}
+                  style={{ cursor: 'grab' }}
+                >
+                  <circle cx={pt.x} cy={pt.y} r={11} fill="transparent" />
+                  <circle
+                    cx={pt.x}
+                    cy={pt.y}
+                    r={6}
+                    fill="#ffffff"
+                    stroke={ISO_COLORS.blue}
+                    strokeWidth={2.4}
+                  />
+                </g>
+              ))}
+              {isDragging && (
+                <g pointerEvents="none">
+                  <rect
+                    x={clamp(metrics.cx - 42, 8, CANVAS_WIDTH - 92)}
+                    y={Math.max(8, metrics.cy - 28)}
+                    width={84}
+                    height={18}
+                    rx={4}
+                    fill={ISO_COLORS.blue}
+                  />
+                  <text
+                    x={clamp(metrics.cx, 50, CANVAS_WIDTH - 50)}
+                    y={Math.max(20, metrics.cy - 16)}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fontWeight={700}
+                    fill="#ffffff"
+                  >
+                    {metrics.length} px · {Math.round(metrics.angleDeg)}°
+                  </text>
+                </g>
+              )}
             </g>
-          ))}
-        </g>
-      )}
+          );
+        })()}
     </>
   );
 }
@@ -661,7 +696,7 @@ export function CanvasSelectionOverlay({
 export interface CanvasPlacementGhostsProps {
   plan: EvacuationPlanScene;
   tool: EditorTool;
-  placeOrientation: 'h' | 'v';
+  placeAngle: number;
   placeFacing: EvacuationDirection;
   hoverPoint: EvacuationPoint | null;
   activeRouteDrag: {
@@ -676,7 +711,7 @@ export interface CanvasPlacementGhostsProps {
 export function CanvasPlacementGhosts({
   plan,
   tool,
-  placeOrientation,
+  placeAngle,
   placeFacing,
   hoverPoint,
   activeRouteDrag,
@@ -872,17 +907,51 @@ export function CanvasPlacementGhosts({
           </>
         )}
 
-      {tool.kind === 'wall' && activeWallDrag && (
-        <line
-          x1={activeWallDrag.startPt.x}
-          y1={activeWallDrag.startPt.y}
-          x2={activeWallDrag.currentPt.x}
-          y2={activeWallDrag.currentPt.y}
-          stroke={ISO_COLORS.blue}
-          strokeWidth={4}
-          strokeDasharray="6 4"
-        />
-      )}
+      {tool.kind === 'wall' &&
+        activeWallDrag &&
+        (() => {
+          const metrics = getWallMetrics({
+            x1: activeWallDrag.startPt.x,
+            y1: activeWallDrag.startPt.y,
+            x2: activeWallDrag.currentPt.x,
+            y2: activeWallDrag.currentPt.y,
+          });
+          return (
+            <>
+              <line
+                x1={activeWallDrag.startPt.x}
+                y1={activeWallDrag.startPt.y}
+                x2={activeWallDrag.currentPt.x}
+                y2={activeWallDrag.currentPt.y}
+                stroke={ISO_COLORS.blue}
+                strokeWidth={4}
+                strokeDasharray="6 4"
+              />
+              {metrics.length >= 20 && (
+                <>
+                  <rect
+                    x={clamp(metrics.cx - 42, 8, CANVAS_WIDTH - 92)}
+                    y={Math.max(8, metrics.cy - 28)}
+                    width={84}
+                    height={18}
+                    rx={4}
+                    fill={ISO_COLORS.blue}
+                  />
+                  <text
+                    x={clamp(metrics.cx, 50, CANVAS_WIDTH - 50)}
+                    y={Math.max(20, metrics.cy - 16)}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fontWeight={700}
+                    fill="#ffffff"
+                  >
+                    {metrics.length} px · {Math.round(metrics.angleDeg)}°
+                  </text>
+                </>
+              )}
+            </>
+          );
+        })()}
 
       {tool.kind === 'wall' && !activeWallDrag && hoverPoint && (
         <line
@@ -978,16 +1047,13 @@ export function CanvasPlacementGhosts({
       {tool.kind === 'opening' &&
         hoverPoint &&
         (() => {
-          const snapped = snapOpeningToNearestWall(
-            hoverPoint,
-            plan.rooms,
-            plan.walls,
-            placeOrientation
-          );
+          const snapped = snapOpeningToNearestWall(hoverPoint, plan.rooms, plan.walls, placeAngle);
           const style = OPENING_STYLES[tool.openingKind];
-          const rot = snapped.orientation === 'v' ? 90 : 0;
           return (
-            <g transform={`translate(${snapped.x},${snapped.y}) rotate(${rot})`} opacity={0.82}>
+            <g
+              transform={`translate(${snapped.x},${snapped.y}) rotate(${snapped.angle})`}
+              opacity={0.82}
+            >
               <PosterElementsSvg
                 elements={buildOpeningElements(
                   {

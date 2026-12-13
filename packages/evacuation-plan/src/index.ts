@@ -23,12 +23,21 @@ export type {
   TraceUnderlayState,
 } from './editor/types';
 export { buildPdfFilename, detectIsMac, formatShortcutTokens } from './editor/types';
-export type { CanvasViewport, RouteSnapTarget, SceneBounds, WallSnapResult } from './geometry';
+export type {
+  CanvasViewport,
+  RouteSnapTarget,
+  SceneBounds,
+  SegmentProjection,
+  WallEndpointResizeOptions,
+  WallSnapResult,
+} from './geometry';
 export {
+  ANGLE_SNAP_STEP,
   buildOrthogonalRoute,
   clamp,
   clampCanvasViewport,
   clampCanvasZoom,
+  collectWallSnapVertices,
   computeOpeningEndpointResize,
   computeSceneBounds,
   computeWallEndpointResize,
@@ -38,15 +47,23 @@ export {
   findRouteSnapTarget,
   getOpeningEndpoints,
   getViewportViewBox,
+  getWallMetrics,
   MAX_CANVAS_ZOOM,
   MIN_CANVAS_ZOOM,
+  normalizeAngleDeg,
+  normalizeWallAngleDeg,
   OPENING_MAX_WIDTH,
   OPENING_MIN_WIDTH,
   panViewportBy,
   posterRotationForFacing,
+  projectPointToSegment,
   rotatePointAround,
+  roundCoord,
+  setWallAngleAndLength,
+  snapAngleDeg,
   snapOpeningToNearestWall,
   snapToGrid,
+  WALL_CORNER_SNAP_THRESHOLD,
   WALL_MIN_LENGTH,
   zoomViewportAtPoint,
 } from './geometry';

@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { clamp } from '../geometry';
+import { clamp, getWallMetrics, normalizeAngleDeg, setWallAngleAndLength } from '../geometry';
 import { exportEvacuationPlanPdf } from '../pdf';
 import {
   CANVAS_GRID,
@@ -110,7 +110,7 @@ export function EvacuationPlanEditor({
   const [tool, setTool] = useState<EditorTool>({ kind: 'select' });
   const [selected, setSelected] = useState<SelectionRef | null>(null);
   const [activePinId, setActivePinId] = useState<string | null>(value.postingPoints[0]?.id ?? null);
-  const [placeOrientation, setPlaceOrientation] = useState<'h' | 'v'>('h');
+  const [placeAngle, setPlaceAngle] = useState<number>(0);
   const [placeFacing, setPlaceFacing] = useState<EvacuationDirection>(0);
   const [trace, setTrace] = useState<TraceUnderlayState>({
     dataUrl: null,
@@ -490,32 +490,46 @@ export function EvacuationPlanEditor({
     insertClonedObject(selected.type, obj, CANVAS_GRID, 'Element duplicat');
   }, [getSelectedObject, insertClonedObject, selected]);
 
-  const rotateSelected = useCallback(() => {
-    if (!selected) return;
-    if (selected.type === 'opening') {
-      updatePlan((draft) => {
-        const op = draft.openings.find((o) => o.id === selected.id);
-        if (op) op.orientation = op.orientation === 'h' ? 'v' : 'h';
-      }, true);
-    } else if (selected.type === 'pin') {
-      updatePlan((draft) => {
-        const pin = draft.postingPoints.find((p) => p.id === selected.id);
-        if (pin) pin.facing = ((pin.facing + 90) % 360) as EvacuationDirection;
-      }, true);
-    } else if (selected.type === 'ramp') {
-      updatePlan((draft) => {
-        const ramp = draft.ramps.find((r) => r.id === selected.id);
-        if (ramp) ramp.direction = ((ramp.direction + 90) % 360) as EvacuationDirection;
-      }, true);
-    } else if (selected.type === 'label') {
-      updatePlan((draft) => {
-        const lbl = draft.labels.find((l) => l.id === selected.id);
-        if (lbl && lbl.kind === 'north_arrow') {
-          lbl.rotation = (((lbl.rotation ?? 0) + 90) % 360) as EvacuationDirection;
-        }
-      }, true);
-    }
-  }, [selected, updatePlan]);
+  const rotateSelected = useCallback(
+    (stepDeg: number = 90) => {
+      if (!selected) return;
+      if (selected.type === 'opening') {
+        updatePlan((draft) => {
+          const op = draft.openings.find((o) => o.id === selected.id);
+          if (op) op.angle = normalizeAngleDeg(op.angle + stepDeg);
+        }, true);
+      } else if (selected.type === 'wall') {
+        updatePlan((draft) => {
+          const wall = draft.walls.find((w) => w.id === selected.id);
+          if (!wall) return;
+          const metrics = getWallMetrics(wall);
+          const next = setWallAngleAndLength(wall, metrics.angleDeg + stepDeg, metrics.length);
+          wall.x1 = next.x1;
+          wall.y1 = next.y1;
+          wall.x2 = next.x2;
+          wall.y2 = next.y2;
+        }, true);
+      } else if (selected.type === 'pin') {
+        updatePlan((draft) => {
+          const pin = draft.postingPoints.find((p) => p.id === selected.id);
+          if (pin) pin.facing = ((pin.facing + 90) % 360) as EvacuationDirection;
+        }, true);
+      } else if (selected.type === 'ramp') {
+        updatePlan((draft) => {
+          const ramp = draft.ramps.find((r) => r.id === selected.id);
+          if (ramp) ramp.direction = ((ramp.direction + 90) % 360) as EvacuationDirection;
+        }, true);
+      } else if (selected.type === 'label') {
+        updatePlan((draft) => {
+          const lbl = draft.labels.find((l) => l.id === selected.id);
+          if (lbl && lbl.kind === 'north_arrow') {
+            lbl.rotation = (((lbl.rotation ?? 0) + 90) % 360) as EvacuationDirection;
+          }
+        }, true);
+      }
+    },
+    [selected, updatePlan]
+  );
 
   const nudgeSelected = useCallback(
     (dx: number, dy: number) => {
@@ -678,8 +692,9 @@ export function EvacuationPlanEditor({
         return;
       }
       if (key === 'r' && !e.metaKey && !e.ctrlKey && !e.altKey && view === 'edit') {
+        const step = e.shiftKey ? 15 : 90;
         if (tool.kind === 'opening') {
-          setPlaceOrientation((o) => (o === 'h' ? 'v' : 'h'));
+          setPlaceAngle((a) => normalizeAngleDeg(a + step));
           return;
         }
         if (
@@ -690,7 +705,7 @@ export function EvacuationPlanEditor({
           setPlaceFacing((f) => ((f + 90) % 360) as EvacuationDirection);
           return;
         }
-        rotateSelected();
+        rotateSelected(step);
       }
     };
 
@@ -716,6 +731,7 @@ export function EvacuationPlanEditor({
 
   const canRotateSelected =
     selected?.type === 'opening' ||
+    selected?.type === 'wall' ||
     selected?.type === 'pin' ||
     selected?.type === 'ramp' ||
     (selected?.type === 'label' &&
@@ -921,7 +937,7 @@ export function EvacuationPlanEditor({
             plan={value}
             tool={tool}
             selected={selected}
-            placeOrientation={placeOrientation}
+            placeAngle={placeAngle}
             placeFacing={placeFacing}
             trace={trace}
             isTouchDevice={isTouchDevice}

@@ -399,7 +399,10 @@ describe('vector PDF export with Liberation Sans & Romanian diacritics', () => {
       { id: 'r3', x: 500, y: 60, w: 140, h: 180, label: 'Terasă', kind: 'terrace_refuge' },
       { id: 'r4', x: 640, y: 60, w: 120, h: 180, label: 'Lift', kind: 'lift' }
     );
-    plan.walls.push({ id: 'w1', x1: 180, y1: 60, x2: 180, y2: 240, thickness: 5 });
+    plan.walls.push(
+      { id: 'w1', x1: 180, y1: 60, x2: 180, y2: 240, thickness: 5 },
+      { id: 'w2', x1: 200, y1: 260, x2: 340, y2: 340, thickness: 4 }
+    );
     plan.pillars.push({ id: 'pl1', x: 260, y: 120, w: 20, h: 20 });
     plan.ramps.push({ id: 'rm1', x: 60, y: 260, w: 120, h: 60, direction: 90, label: 'Rampă' });
     plan.labels.push(
@@ -411,7 +414,7 @@ describe('vector PDF export with Liberation Sans & Romanian diacritics', () => {
         id: `op_${idx}`,
         x: 100 + idx * 90,
         y: 240,
-        orientation: idx % 2 === 0 ? 'h' : 'v',
+        angle: idx === 0 ? 30 : idx % 2 === 0 ? 0 : 90,
         width: 50,
         kind,
         isExit: kind !== 'window' && idx % 2 === 0,
