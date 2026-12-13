@@ -220,7 +220,7 @@ describe('mountFreeToolFeedback', () => {
     controller.dispose();
   });
 
-  it('ignores stale responses if the dialog is closed while submitting', async () => {
+  it('ignores stale UI updates if the dialog is closed mid-submit while still recording submitted cooldown', async () => {
     const storage = createMemoryStorage();
     let resolveFetch!: (response: Response) => void;
     const fetchMock = vi.fn<typeof fetch>(
@@ -247,7 +247,63 @@ describe('mountFreeToolFeedback', () => {
     await Promise.resolve();
 
     expect(fixture.successEl.hidden).toBe(true);
+    expect(storage.getItem(FREE_TOOL_FEEDBACK_STORAGE_KEY)).toContain('submitted');
+    controller.dispose();
+  });
+
+  it('writes no cooldown when a manually opened dialog is dismissed without submitting', () => {
+    const storage = createMemoryStorage();
+    const fixture = createFakeFeedbackDialog('safety_signs');
+    const controller = mountFreeToolFeedback(fixture.dialog, {
+      token: 'phc_marketing',
+      storage,
+    });
+
+    controller.openManual();
+    fixture.cancelBtn.dispatchEvent(new Event('click'));
+    expect(fixture.dialogState.open).toBe(false);
     expect(storage.getItem(FREE_TOOL_FEEDBACK_STORAGE_KEY)).toBeNull();
+    controller.dispose();
+  });
+
+  it('shows the error alert and records no cooldown when submission fails', async () => {
+    const storage = createMemoryStorage();
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 500 }));
+    const fixture = createFakeFeedbackDialog('risk_calculator');
+    const controller = mountFreeToolFeedback(fixture.dialog, {
+      token: 'phc_marketing',
+      fetchImpl: fetchMock,
+      storage,
+    });
+
+    controller.openManual();
+    fixture.ratingIssue.dispatchEvent(new Event('click'));
+    fixture.formEl.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    await vi.waitFor(() => expect(fixture.errorEl.hidden).toBe(false));
+    expect(fixture.formEl.hidden).toBe(false);
+    expect(fixture.successEl.hidden).toBe(true);
+    expect(storage.getItem(FREE_TOOL_FEEDBACK_STORAGE_KEY)).toBeNull();
+    controller.dispose();
+  });
+
+  it('does not schedule post-export prompts after a submitted cooldown is active', () => {
+    vi.useFakeTimers();
+    const storage = createMemoryStorage();
+    storage.setItem(
+      FREE_TOOL_FEEDBACK_STORAGE_KEY,
+      JSON.stringify({ risk_calculator: { until: Date.now() + 60_000, outcome: 'submitted' } })
+    );
+    const fixture = createFakeFeedbackDialog('risk_calculator');
+    const controller = mountFreeToolFeedback(fixture.dialog, {
+      token: 'phc_marketing',
+      storage,
+      delayMs: 300,
+    });
+
+    controller.schedulePostExport('download_pdf');
+    vi.advanceTimersByTime(1000);
+    expect(fixture.dialogState.open).toBe(false);
     controller.dispose();
   });
 });

@@ -52,6 +52,7 @@ export function mountFreeToolFeedback(
   let submitted = false;
   let submitting = false;
   let sessionId = 0;
+  let backdropPointerDown = false;
   let promptTimer: ReturnType<typeof setTimeout> | null = null;
 
   const clearPromptTimer = () => {
@@ -126,8 +127,14 @@ export function mountFreeToolFeedback(
     resetForm();
   };
 
+  const handlePointerDown = (event: Event) => {
+    backdropPointerDown = event.target === dialog;
+  };
+
   const handleBackdropClick = (event: MouseEvent) => {
-    if (event.target === dialog) {
+    const startedOnBackdrop = backdropPointerDown;
+    backdropPointerDown = false;
+    if (startedOnBackdrop && event.target === dialog) {
       closeDialog();
     }
   };
@@ -163,11 +170,13 @@ export function mountFreeToolFeedback(
       { token, fetchImpl: options.fetchImpl }
     );
 
+    if (result.ok) {
+      recordFreeToolFeedbackCooldown(tool, 'submitted', Date.now(), options.storage);
+    }
     if (activeSession !== sessionId) return;
     submitting = false;
     if (result.ok) {
       submitted = true;
-      recordFreeToolFeedbackCooldown(tool, 'submitted', Date.now(), options.storage);
       if (formEl) formEl.hidden = true;
       if (successEl) successEl.hidden = false;
       successCloseBtn?.focus();
@@ -178,6 +187,7 @@ export function mountFreeToolFeedback(
   };
 
   dialog.addEventListener('close', handleClose);
+  dialog.addEventListener('pointerdown', handlePointerDown);
   dialog.addEventListener('click', handleBackdropClick);
   formEl?.addEventListener('submit', handleSubmit);
   for (const button of ratingButtons) {
@@ -204,6 +214,7 @@ export function mountFreeToolFeedback(
     dispose() {
       clearPromptTimer();
       dialog.removeEventListener('close', handleClose);
+      dialog.removeEventListener('pointerdown', handlePointerDown);
       dialog.removeEventListener('click', handleBackdropClick);
       formEl?.removeEventListener('submit', handleSubmit);
       for (const button of ratingButtons) {
