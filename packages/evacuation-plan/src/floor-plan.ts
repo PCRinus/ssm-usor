@@ -1,6 +1,7 @@
 import {
   computeSceneBounds,
   counterRotationForPoster,
+  normalizeAngleDeg,
   rotatePointAround,
   roundCoord,
 } from './geometry';
@@ -532,6 +533,11 @@ export function buildFloorSchematicElements(
       );
     } else if (lbl.text.trim()) {
       const size = lbl.size === 'lg' ? 15 : lbl.size === 'sm' ? 10.5 : 12.5;
+      const baseRot = lbl.rotation ?? 0;
+      const worldAngle = normalizeAngleDeg(rotationDeg + baseRot);
+      const effectiveRot = normalizeAngleDeg(
+        baseRot + (worldAngle > 90 && worldAngle < 270 ? 180 : 0)
+      );
       sceneChildren.push(
         groupEl(
           [
@@ -544,7 +550,7 @@ export function buildFloorSchematicElements(
             transform: {
               translateX: lbl.x,
               translateY: lbl.y,
-              rotateDeg: lbl.rotation ? lbl.rotation : invRot,
+              rotateDeg: effectiveRot,
             },
           }
         )

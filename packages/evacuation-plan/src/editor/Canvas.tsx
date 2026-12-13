@@ -413,6 +413,7 @@ export function Canvas({
       if (touchPointersRef.current.size === 2) {
         dragRef.current = null;
         setIsDragging(false);
+        setIsRotating(false);
         setRouteDrag(null);
         setWallDrag(null);
         const pts = [...touchPointersRef.current.values()];

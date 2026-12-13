@@ -528,4 +528,18 @@ describe('vector PDF export with Liberation Sans & Romanian diacritics', () => {
       expect(txt.y).toBeLessThanOrEqual(gridY + gridLayout.contentH);
     }
   });
+
+  it('keeps rotated text labels readable on 180-degree rotated posters', () => {
+    const plan = createStarterPlan('birou_parter');
+    plan.postingPoints = [{ id: 'p-south', x: 200, y: 200, label: 'Afiș Sud', facing: 180 }];
+    plan.labels = [
+      { id: 'lb-angled', x: 300, y: 250, text: 'Str. Exemplu', kind: 'text', rotation: 15 },
+    ];
+    const [page] = buildPosterPages(plan);
+    expect(page).toBeDefined();
+    expect(page!.rotationDeg).toBe(180);
+    const svg = renderPosterPageToSvgString(page!);
+    expect(svg).toContain('Str. Exemplu');
+    expect(svg).toContain('translate(300 250) rotate(195)');
+  });
 });

@@ -43,7 +43,7 @@ function RotationControl({
   value: number;
   onChange: (nextDeg: number) => void;
 }) {
-  const normalized = Math.round(normalizeAngleDeg(value));
+  const normalized = Math.round(normalizeAngleDeg(value)) % 360;
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id} className={fieldLabelClass}>
