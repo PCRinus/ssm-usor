@@ -23,6 +23,7 @@ import {
   type SignConfig,
 } from '../../components/safety-signs/layout';
 import FaqAnswer from '../../components/site/FaqAnswer.astro';
+import FreeToolFeedback from '../../components/site/FreeToolFeedback.astro';
 import { jsonForScript, safetySignsStructuredData } from '../../components/site/structuredData';
 import FluxLayout from '../../layouts/FluxLayout.astro';
 
@@ -327,6 +328,9 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
               <button type="button" class="button quiet" data-print-sheet>
                 Tipărește
               </button>
+              <button type="button" class="button quiet" data-open-feedback>
+                Feedback
+              </button>
             </div>
 
             <p class="export-status" role="status" aria-live="polite" data-export-status></p>
@@ -436,6 +440,11 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
       </div>
     </section>
   </div>
+  <FreeToolFeedback
+    tool="safety_signs"
+    toolNameRo="generatorul de indicatoare de securitate"
+    messagePlaceholder="De exemplu: alte indicatoare ISO, formate de tipar sau export PDF/SVG…"
+  />
 </FluxLayout>
 
 <script>
@@ -458,6 +467,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
   } from '../../components/safety-signs/layout';
   import type { SignCode } from '../../components/safety-signs/pictograms';
   import { track } from '../../lib/analytics';
+  import { findFeedbackDialog, mountFreeToolFeedback } from '../../lib/free-tool-feedback';
 
   const root = document.querySelector<HTMLElement>('[data-safety-signs]');
   if (root) {
@@ -491,7 +501,19 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
     const downloadPdfBtn = root.querySelector<HTMLButtonElement>('[data-download-pdf]')!;
     const downloadSvgBtn = root.querySelector<HTMLButtonElement>('[data-download-svg]')!;
     const printBtn = root.querySelector<HTMLButtonElement>('[data-print-sheet]')!;
+    const feedbackBtn = root.querySelector<HTMLButtonElement>('[data-open-feedback]');
     const statusEl = root.querySelector<HTMLElement>('[data-export-status]')!;
+    const feedbackDialog = findFeedbackDialog('safety_signs');
+    const feedback = feedbackDialog ? mountFreeToolFeedback(feedbackDialog) : null;
+    const feedbackContext = () => ({
+      code: state.code,
+      layout: state.layout,
+      bilingual: state.bilingual,
+      showTextPanel: state.showTextPanel,
+    });
+    feedbackBtn?.addEventListener('click', () => {
+      feedback?.openManual(feedbackContext());
+    });
 
     const initialPreset = SIGN_PRESETS[0];
     let activeCategory: SignCategoryId | 'ALL' = 'ALL';
@@ -729,6 +751,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
           layout: state.layout,
           bilingual: state.bilingual,
         });
+        feedback?.schedulePostExport('download_pdf', feedbackContext());
       } catch (err) {
         console.error(err);
         statusEl.textContent =
@@ -752,6 +775,7 @@ const structuredData = jsonForScript(safetySignsStructuredData(Astro.site ?? Ast
         layout: state.layout,
         bilingual: state.bilingual,
       });
+      feedback?.schedulePostExport('download_svg', feedbackContext());
     });
 
     printBtn.addEventListener('click', () => {

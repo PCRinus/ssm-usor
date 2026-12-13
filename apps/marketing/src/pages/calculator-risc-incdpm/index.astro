@@ -35,6 +35,7 @@ import {
   shortProbabilityLabel,
 } from '../../components/risk-calculator/model';
 import FaqAnswer from '../../components/site/FaqAnswer.astro';
+import FreeToolFeedback from '../../components/site/FreeToolFeedback.astro';
 import { jsonForScript, riskCalculatorStructuredData } from '../../components/site/structuredData';
 import FluxLayout from '../../layouts/FluxLayout.astro';
 
@@ -302,6 +303,9 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
                 </button>
                 <span class="sr-only" role="status" aria-live="polite" data-copy-live></span>
               </div>
+              <button type="button" class="button quiet sm" data-open-feedback>
+                Feedback
+              </button>
             </div>
             <div
               id="rc-copy-help"
@@ -840,6 +844,11 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
       </div>
     </section>
   </div>
+  <FreeToolFeedback
+    tool="risk_calculator"
+    toolNameRo="calculatorul de risc INCDPM"
+    messagePlaceholder="De exemplu: export PDF, copiere tabel, grafice sau factori de risc…"
+  />
 </FluxLayout>
 
 <script>

@@ -1,0 +1,350 @@
+---
+import {
+  FREE_TOOL_FEEDBACK_EMAIL_MAX_LENGTH,
+  FREE_TOOL_FEEDBACK_MESSAGE_MAX_LENGTH,
+  FREE_TOOL_FEEDBACK_OPTIONS,
+  type FreeToolId,
+} from '@ssm-usor/contracts/free-tool-feedback';
+
+interface Props {
+  tool: FreeToolId;
+  toolNameRo: string;
+  messagePlaceholder?: string;
+}
+
+const {
+  tool,
+  toolNameRo,
+  messagePlaceholder = 'Spune-ne ce ai vrea să îmbunătățim sau ce lipsește…',
+} = Astro.props;
+
+const titleId = `ftf-title-${tool}`;
+const descId = `ftf-desc-${tool}`;
+const ratingLabelId = `ftf-rating-label-${tool}`;
+const messageId = `ftf-message-${tool}`;
+const emailId = `ftf-email-${tool}`;
+---
+
+<dialog
+  class="ftf-dialog"
+  data-free-tool-feedback={tool}
+  aria-labelledby={titleId}
+  aria-describedby={descId}
+>
+  <div class="ftf-panel">
+    <div class="ftf-head">
+      <div>
+        <h2 id={titleId} class="ftf-title" data-ftf-title>
+          Trimite feedback
+        </h2>
+        <p id={descId} class="ftf-desc">
+          Spune-ne pe scurt cum a mers {toolNameRo}. Trimitem doar răspunsul tău, fără datele
+          introduse în document.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="ftf-close-icon"
+        data-ftf-close
+        aria-label="Închide fereastra de feedback"
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="ftf-success" data-ftf-success hidden>
+      <div class="ftf-success-box" role="status">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+        <p>Mulțumim! Feedbackul tău ne ajută să îmbunătățim instrumentul.</p>
+      </div>
+      <div class="ftf-actions">
+        <button type="button" class="button primary ftf-btn" data-ftf-close data-ftf-success-close>
+          Închide
+        </button>
+      </div>
+    </div>
+
+    <form class="ftf-form" data-ftf-form>
+      <div class="ftf-field">
+        <span id={ratingLabelId} class="ftf-label">
+          Evaluare rapidă
+        </span>
+        <div class="ftf-radios" role="group" aria-labelledby={ratingLabelId}>
+          {FREE_TOOL_FEEDBACK_OPTIONS.map((option) => (
+            <button
+              type="button"
+              aria-pressed="false"
+              class="ftf-radio"
+              data-ftf-rating={option.value}
+            >
+              <span>{option.label}</span>
+              <span class="ftf-radio-dot" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="ftf-field">
+        <label for={messageId} class="ftf-label">
+          Ce ar putea fi mai bun? (opțional)
+        </label>
+        <textarea
+          id={messageId}
+          class="ftf-textarea"
+          rows="3"
+          maxlength={FREE_TOOL_FEEDBACK_MESSAGE_MAX_LENGTH}
+          placeholder={messagePlaceholder}
+          data-ftf-message
+        ></textarea>
+      </div>
+
+      <div class="ftf-field">
+        <label for={emailId} class="ftf-label">
+          Email, dacă vrei un răspuns (opțional)
+        </label>
+        <input
+          id={emailId}
+          class="ftf-input"
+          type="email"
+          autocomplete="email"
+          maxlength={FREE_TOOL_FEEDBACK_EMAIL_MAX_LENGTH}
+          placeholder="nume@exemplu.ro"
+          data-ftf-email
+        />
+      </div>
+
+      <p class="ftf-error" role="alert" data-ftf-error hidden>
+        Nu am putut trimite feedbackul acum. Ne poți scrie direct la{' '}
+        <a href="mailto:contact@ssmusor.ro">contact@ssmusor.ro</a>.
+      </p>
+
+      <div class="ftf-actions">
+        <button type="button" class="button quiet ftf-btn" data-ftf-close>
+          Nu acum
+        </button>
+        <button type="submit" class="button primary ftf-btn" data-ftf-submit disabled>
+          Trimite feedback
+        </button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<style>
+  .ftf-dialog {
+    width: min(460px, calc(100vw - 24px));
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 24px 60px rgba(17, 37, 30, 0.18);
+  }
+  .ftf-dialog::backdrop {
+    background: rgba(17, 37, 30, 0.45);
+    backdrop-filter: blur(2px);
+  }
+  .ftf-panel {
+    padding: 22px;
+  }
+  .ftf-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .ftf-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .ftf-desc {
+    margin-top: 6px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .ftf-close-icon {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .ftf-close-icon:hover {
+    background: var(--cream);
+    color: var(--ink);
+  }
+  .ftf-form {
+    display: grid;
+    gap: 14px;
+  }
+  .ftf-form[hidden],
+  .ftf-success[hidden],
+  .ftf-error[hidden] {
+    display: none;
+  }
+  .ftf-field {
+    display: grid;
+    gap: 6px;
+  }
+  .ftf-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .ftf-radios {
+    display: grid;
+    gap: 8px;
+  }
+  .ftf-radio {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color 120ms ease,
+      background-color 120ms ease;
+  }
+  .ftf-radio:hover {
+    border-color: var(--ink-2);
+    background: var(--cream);
+  }
+  .ftf-radio.is-selected {
+    border-color: var(--ink);
+    background: var(--lime-soft);
+    font-weight: 600;
+  }
+  .ftf-radio-dot {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--muted-ink);
+    border-radius: 999px;
+    background: #fff;
+  }
+  .ftf-radio.is-selected .ftf-radio-dot {
+    border-color: var(--ink);
+    background: var(--ink);
+    box-shadow: inset 0 0 0 3px #fff;
+  }
+  .ftf-textarea,
+  .ftf-input {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .ftf-textarea {
+    resize: vertical;
+    min-height: 76px;
+  }
+  .ftf-textarea:focus,
+  .ftf-input:focus {
+    outline: none;
+    border-color: var(--ink);
+    box-shadow: 0 0 0 2px rgba(21, 52, 43, 0.14);
+  }
+  .ftf-error {
+    padding: 10px 12px;
+    border: 1px solid #f2c6c2;
+    border-radius: 10px;
+    background: #fdecea;
+    color: #8c1c13;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .ftf-error a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+  }
+  .ftf-success-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--lime-soft);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.45;
+    margin-bottom: 16px;
+  }
+  .ftf-success-box svg {
+    flex: none;
+    margin-top: 2px;
+  }
+  .ftf-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .ftf-btn {
+    min-height: 38px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+  .ftf-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  @media print {
+    .ftf-dialog {
+      display: none !important;
+    }
+  }
+</style>
