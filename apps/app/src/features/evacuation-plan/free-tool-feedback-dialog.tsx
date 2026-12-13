@@ -136,7 +136,7 @@ export function FreeToolFeedbackDialog({
                 <p>Mulțumim! Feedbackul tău ne ajută să îmbunătățim instrumentul.</p>
               </div>
             </DialogBody>
-            <DialogFooter>
+            <DialogFooter className="mt-4">
               <Button type="button" autoFocus onClick={() => handleOpenChange(false)}>
                 Închide
               </Button>
@@ -253,7 +253,7 @@ export function FreeToolFeedbackDialog({
               )}
             </DialogBody>
 
-            <DialogFooter>
+            <DialogFooter className="mt-6 gap-2.5">
               <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)}>
                 Renunță
               </Button>
