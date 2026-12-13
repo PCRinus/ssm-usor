@@ -1063,25 +1063,20 @@ export function Canvas({
     if (tool.kind === 'room') {
       const style = ROOM_STYLES[tool.roomKind];
       const id = createElementId('r');
-      const x = clamp(
-        snapToGrid(pt.x - style.defaultW / 2),
-        20,
-        CANVAS_WIDTH - style.defaultW - 20
-      );
-      const y = clamp(
-        snapToGrid(pt.y - style.defaultH / 2),
-        20,
-        CANVAS_HEIGHT - style.defaultH - 20
-      );
+      const w = tool.roomKind === 'stairs' && tool.stairLayout === 'single' ? 100 : style.defaultW;
+      const h = tool.roomKind === 'stairs' && tool.stairLayout === 'single' ? 160 : style.defaultH;
+      const x = clamp(snapToGrid(pt.x - w / 2), 20, CANVAS_WIDTH - w - 20);
+      const y = clamp(snapToGrid(pt.y - h / 2), 20, CANVAS_HEIGHT - h - 20);
       onUpdatePlan((draft) => {
         draft.rooms.push({
           id,
           x,
           y,
-          w: style.defaultW,
-          h: style.defaultH,
+          w,
+          h,
           label: style.labelRo,
           kind: tool.roomKind,
+          stairLayout: tool.stairLayout,
         });
       }, true);
       onSelectItems([{ type: 'room', id }]);

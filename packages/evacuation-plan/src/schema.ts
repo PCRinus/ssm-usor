@@ -148,6 +148,10 @@ export const evacuationPlanMetaSchema = z.object({
 });
 export type EvacuationPlanMeta = z.infer<typeof evacuationPlanMetaSchema>;
 
+export const evacuationStairLayouts = ['u_turn', 'single'] as const;
+export const evacuationStairLayoutSchema = z.enum(evacuationStairLayouts);
+export type EvacuationStairLayout = z.infer<typeof evacuationStairLayoutSchema>;
+
 export const evacuationRoomSchema = z.object({
   id: z.string().min(1),
   x: coordSchema,
@@ -156,6 +160,8 @@ export const evacuationRoomSchema = z.object({
   h: dimensionSchema,
   rotation: angleSchema.optional(),
   points: z.array(evacuationPointSchema).min(3).optional(),
+  stairLayout: evacuationStairLayoutSchema.optional(),
+  stairFlip: z.boolean().optional(),
   label: z.string(),
   kind: evacuationRoomKindSchema,
 });

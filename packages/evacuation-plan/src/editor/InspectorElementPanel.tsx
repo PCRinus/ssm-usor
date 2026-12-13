@@ -5,6 +5,7 @@ import { Label } from '@ssm-usor/ui/components/label';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { FlipHorizontal2, FlipVertical2, RotateCw, Trash2 } from 'lucide-react';
 
+import { resolveStairLayout } from '../floor-plan';
 import {
   ANGLE_SNAP_STEP,
   convertRoomToPolygon,
@@ -34,6 +35,7 @@ import {
   type EvacuationOpeningKind,
   type EvacuationPlanScene,
   type EvacuationRoomKind,
+  type EvacuationStairLayout,
 } from '../schema';
 import { OPENING_STYLES, ROOM_STYLES, SYMBOL_BY_KIND } from '../symbols';
 import { NumericDraftInput } from './NumericDraftInput';
@@ -198,6 +200,16 @@ export function InspectorElementPanel({
                   target.kind = nextKind;
                   if (!isPolygonCapableRoomKind(nextKind)) {
                     target.points = undefined;
+                  }
+                  if (
+                    nextKind !== 'stairs' &&
+                    nextKind !== 'exterior_stairs' &&
+                    nextKind !== 'spiral_stairs'
+                  ) {
+                    target.stairLayout = undefined;
+                    target.stairFlip = undefined;
+                  } else if (nextKind === 'spiral_stairs') {
+                    target.stairLayout = undefined;
                   }
                 }, true);
               }}
@@ -397,6 +409,60 @@ export function InspectorElementPanel({
               </div>
             </div>
           )}
+          {(room.kind === 'stairs' ||
+            room.kind === 'exterior_stairs' ||
+            room.kind === 'spiral_stairs') &&
+            (() => {
+              const currentLayout: EvacuationStairLayout = resolveStairLayout(room);
+              const setLayout = (nextLayout: EvacuationStairLayout) =>
+                onUpdatePlan((d) => {
+                  const target = d.rooms.find((x) => x.id === room.id);
+                  if (target) target.stairLayout = nextLayout;
+                }, true);
+              return (
+                <div className="space-y-2 rounded-lg border border-border bg-muted/40 p-2.5">
+                  <span className={fieldLabelClass}>Configurație scară</span>
+                  {room.kind !== 'spiral_stairs' && (
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <Button
+                        type="button"
+                        variant={currentLayout === 'u_turn' ? 'default' : 'secondary'}
+                        size="sm"
+                        data-testid="evp-stair-layout-u"
+                        onClick={() => setLayout('u_turn')}
+                      >
+                        2 rampe (U)
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={currentLayout === 'single' ? 'default' : 'secondary'}
+                        size="sm"
+                        data-testid="evp-stair-layout-single"
+                        onClick={() => setLayout('single')}
+                      >
+                        1 rampă
+                      </Button>
+                    </div>
+                  )}
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="w-full"
+                    data-testid="evp-stair-flip"
+                    onClick={() =>
+                      onUpdatePlan((d) => {
+                        const target = d.rooms.find((x) => x.id === room.id);
+                        if (target) target.stairFlip = !target.stairFlip;
+                      }, true)
+                    }
+                  >
+                    <FlipVertical2 className="size-3.5" aria-hidden="true" />
+                    Oglindește sensul scării
+                  </Button>
+                </div>
+              );
+            })()}
           <Button
             type="button"
             variant="destructive-soft"

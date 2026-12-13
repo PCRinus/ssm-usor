@@ -942,4 +942,45 @@ describe('EvacuationPlanEditor interactions', () => {
     expect(container.querySelector('[data-rotate-el]')).toBeNull();
     expect(container.querySelector('[data-rotate-box]')).toBeNull();
   });
+
+  it('places U-turn and straight stairs from Palette, toggles layout/flip in Inspector, and clears stair fields on kind change', () => {
+    const initial = createStarterPlan('plan_gol');
+    const latest: { plan: EvacuationPlanScene } = { plan: initial };
+    const { container } = render(
+      <ControlledEditor
+        initialPlan={initial}
+        onChangeSpy={(next) => {
+          latest.plan = next;
+        }}
+      />
+    );
+    const svg = container.querySelector('svg.evp-canvas-svg')!;
+    mockSvgRect(svg);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Scări în U' }));
+    fireEvent.pointerDown(svg, { button: 0, clientX: 200, clientY: 200 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 200, clientY: 200 });
+    expect(latest.plan.rooms).toHaveLength(1);
+    expect(latest.plan.rooms[0]!.kind).toBe('stairs');
+    expect(latest.plan.rooms[0]!.stairLayout).toBe('u_turn');
+
+    fireEvent.click(screen.getByTestId('evp-stair-layout-single'));
+    expect(latest.plan.rooms[0]!.stairLayout).toBe('single');
+
+    fireEvent.click(screen.getByTestId('evp-stair-flip'));
+    expect(latest.plan.rooms[0]!.stairFlip).toBe(true);
+
+    fireEvent.change(screen.getByLabelText('Tip spațiu'), { target: { value: 'office' } });
+    expect(latest.plan.rooms[0]!.kind).toBe('office');
+    expect(latest.plan.rooms[0]!.stairLayout).toBeUndefined();
+    expect(latest.plan.rooms[0]!.stairFlip).toBeUndefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Scări drepte' }));
+    fireEvent.pointerDown(svg, { button: 0, clientX: 420, clientY: 200 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 420, clientY: 200 });
+    expect(latest.plan.rooms).toHaveLength(2);
+    expect(latest.plan.rooms[1]!.stairLayout).toBe('single');
+    expect(latest.plan.rooms[1]!.w).toBe(100);
+    expect(latest.plan.rooms[1]!.h).toBe(160);
+  });
 });
