@@ -563,6 +563,8 @@ export function drawLegendGrid(
         };
       };
 
+      // Shrink English first, then Romanian, and cap line counts as a last resort so dense
+      // bilingual legends never overflow into the next row.
       let metrics = measureBlock();
       for (let step = 0; step < 8 && (metrics.total > maxBlockH || enLines.length > 2); step += 1) {
         if (enSize > 1.85) {

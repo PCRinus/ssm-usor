@@ -148,7 +148,23 @@ export function PosterElementsSvg({
   elements: readonly PosterElement[];
   prefix?: string;
 }) {
-  return <Fragment>{renderPosterElementsReact(elements, prefix)}</Fragment>;
+  const uid = useId().replaceAll(':', '');
+  const clipDefs: { id: string; x: number; y: number; w: number; h: number }[] = [];
+  const rendered = renderPosterElementsReact(elements, `${prefix}-${uid}`, clipDefs);
+  return (
+    <Fragment>
+      {clipDefs.length > 0 && (
+        <defs>
+          {clipDefs.map((clip) => (
+            <clipPath key={clip.id} id={clip.id}>
+              <rect x={clip.x} y={clip.y} width={clip.w} height={clip.h} />
+            </clipPath>
+          ))}
+        </defs>
+      )}
+      {rendered}
+    </Fragment>
+  );
 }
 
 export interface PosterPreviewSvgProps {

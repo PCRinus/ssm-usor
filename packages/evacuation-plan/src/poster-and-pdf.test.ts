@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { computeAutoLegend } from './checks';
 import { exportEvacuationPlanPdf } from './pdf';
 import { buildPosterPages, type PosterElement, renderPosterPageToSvgString } from './poster';
+import { computeLegendGridLayout, drawLegendGrid } from './poster-shared';
 import {
   evacuationInstructionStyles,
   evacuationOpeningKinds,
@@ -492,11 +493,27 @@ describe('vector PDF export with Liberation Sans & Romanian diacritics', () => {
     );
     expect(pvcHeaderTexts.some((el) => el.type === 'text' && el.text.endsWith('…'))).toBe(true);
 
-    plan.meta.layout = 'romanian_3col';
-    const [roPage] = buildPosterPages(plan);
-    expect(roPage).toBeDefined();
-    const roSvg = renderPosterPageToSvgString(roPage!);
-    expect(roSvg).toContain('LEGENDĂ');
-    expect(roSvg.includes('…')).toBe(true);
+    const entries = computeAutoLegend(plan);
+    expect(entries.length).toBeGreaterThanOrEqual(17);
+    const gridY = 100;
+    const gridLayout = computeLegendGridLayout(entries.length, 190, 52, {
+      minCols: 3,
+      maxCols: 4,
+      bilingual: true,
+      scale: 0.78,
+      baseRoSizeMm: 3.4,
+      minRoSizeMm: 2.7,
+      minEnSizeMm: 2.5,
+      expandAfterCount: 12,
+    });
+    const gridElements = drawLegendGrid(entries, 10, gridY, 190, gridLayout, true, false);
+    const gridTexts = gridElements.filter(
+      (el): el is Extract<(typeof gridElements)[number], { type: 'text' }> => el.type === 'text'
+    );
+    expect(gridTexts.length).toBeGreaterThan(entries.length);
+    for (const txt of gridTexts) {
+      expect(txt.y).toBeGreaterThanOrEqual(gridY);
+      expect(txt.y).toBeLessThanOrEqual(gridY + gridLayout.contentH);
+    }
   });
 });
