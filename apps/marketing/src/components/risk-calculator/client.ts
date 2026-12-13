@@ -297,15 +297,23 @@ export function mountRiskCalculator(root: HTMLElement): void {
   const hasRealWork = (s: CalculatorState): boolean =>
     !s.isDemo && (s.factors.length > 0 || s.jobPosition.trim().length > 0);
 
-  const restoreFocusIfHidden = () => {
+  const restoreFocusIfHidden = (preferTable = false) => {
     const active = document.activeElement as HTMLElement | null;
     if (active && active !== document.body && !active.closest('[hidden]')) return;
-    if (!undoBanner.hidden) {
-      root.querySelector<HTMLButtonElement>('[data-undo-reset]')?.focus();
+    if (preferTable && !tableWrap.hidden) {
+      root
+        .querySelector<HTMLButtonElement>('.editor-card [data-add-factor]')
+        ?.focus({ preventScroll: true });
+    } else if (!undoBanner.hidden) {
+      root.querySelector<HTMLButtonElement>('[data-undo-reset]')?.focus({ preventScroll: true });
     } else if (!emptyState.hidden) {
-      emptyState.querySelector<HTMLButtonElement>('[data-add-factor]')?.focus();
+      emptyState
+        .querySelector<HTMLButtonElement>('[data-add-factor]')
+        ?.focus({ preventScroll: true });
     } else {
-      jobInput.focus();
+      root
+        .querySelector<HTMLButtonElement>('.editor-card [data-add-factor]')
+        ?.focus({ preventScroll: true });
     }
   };
 
@@ -317,9 +325,10 @@ export function mountRiskCalculator(root: HTMLElement): void {
 
   const syncTopbarControls = () => {
     const demoActive = state.isDemo && state.factors.length > 0;
+    const demoBannerVisible = demoActive && undoSnapshot === null;
     const isBlank = state.factors.length === 0 && state.jobPosition.trim().length === 0;
     topbarLoadExampleBtn.hidden = demoActive;
-    topbarResetBtn.hidden = demoActive || isBlank;
+    topbarResetBtn.hidden = demoBannerVisible || isBlank;
     saveIndicator.hidden = !hasSavedThisSession || demoActive;
     topbarActions.hidden =
       topbarLoadExampleBtn.hidden && topbarResetBtn.hidden && saveIndicator.hidden;
@@ -652,6 +661,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
 
   for (const button of root.querySelectorAll<HTMLButtonElement>('[data-load-example]')) {
     button.addEventListener('click', () => {
+      const fromEmptyState = Boolean(button.closest('.empty-table'));
       if (hasRealWork(state)) {
         undoSnapshot = {
           state: cloneState(state),
@@ -668,7 +678,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
       state = createDemoState();
       persist();
       renderAll();
-      restoreFocusIfHidden();
+      restoreFocusIfHidden(fromEmptyState);
       markUsed('load_example');
     });
   }
