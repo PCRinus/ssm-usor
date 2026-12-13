@@ -547,9 +547,11 @@ export function EvacuationPlanEditor({
           room.rotation = next === 0 ? undefined : next;
         }, true);
       } else if (selected.type === 'pillar') {
+        const currentPillar = valueRef.current.pillars.find((p) => p.id === selected.id);
+        if (!currentPillar || currentPillar.shape === 'round') return;
         updatePlan((draft) => {
           const pillar = draft.pillars.find((p) => p.id === selected.id);
-          if (!pillar) return;
+          if (!pillar || pillar.shape === 'round') return;
           const next = normalizeAngleDeg((pillar.rotation ?? 0) + stepDeg);
           pillar.rotation = next === 0 ? undefined : next;
         }, true);
@@ -772,7 +774,8 @@ export function EvacuationPlanEditor({
 
   const canRotateSelected =
     selected?.type === 'room' ||
-    selected?.type === 'pillar' ||
+    (selected?.type === 'pillar' &&
+      value.pillars.find((p) => p.id === selected.id)?.shape !== 'round') ||
     selected?.type === 'opening' ||
     selected?.type === 'wall' ||
     selected?.type === 'pin' ||

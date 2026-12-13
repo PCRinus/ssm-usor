@@ -831,6 +831,7 @@ export function buildNorthArrowElements(
 export interface OpeningRenderOptions {
   isSelected?: boolean;
   isGhost?: boolean;
+  counterRotateDeg?: number;
 }
 
 export function buildOpeningElements(
@@ -876,6 +877,7 @@ export function buildOpeningElements(
       lineEl(len / 2, -4.8, len / 2, 4.8, jambStroke, 1.8)
     );
   } else if (o.kind === 'garage') {
+    const detailStroke = isSelected || isGhost ? stroke : o.isExit ? ISO_COLORS.green : '#475569';
     elements.push(
       rectEl(-len / 2, -4, len, 8, {
         fill: o.isExit ? '#dcfce7' : '#e2e8f0',
@@ -883,7 +885,7 @@ export function buildOpeningElements(
         strokeWidth: isSelected ? 2.4 : 1.6,
         strokeDash,
       }),
-      lineEl(-len / 2, 0, len / 2, 0, o.isExit ? ISO_COLORS.green : '#475569', 1, {
+      lineEl(-len / 2, 0, len / 2, 0, detailStroke, 1, {
         strokeDash: [8, 4],
       }),
       lineEl(-len / 2, -6.5, -len / 2, 6.5, stroke, 2.2),
@@ -892,7 +894,7 @@ export function buildOpeningElements(
     const slats = Math.max(3, Math.floor(len / 28));
     for (let i = 1; i < slats; i += 1) {
       const sx = -len / 2 + (len / slats) * i;
-      elements.push(lineEl(sx, -4, sx, 4, o.isExit ? ISO_COLORS.green : '#475569', 1.1));
+      elements.push(lineEl(sx, -4, sx, 4, detailStroke, 1.1));
     }
   } else if (o.kind === 'sliding') {
     const leaf = len * 0.54;
@@ -1049,15 +1051,15 @@ export function buildOpeningElements(
     if (o.kind === 'fire_rated') {
       elements.push(lineEl(-len / 2, 0, len / 2, 0, ISO_COLORS.red, 2.2));
       if (len >= 44 && !isGhost) {
+        const eiRot = options.counterRotateDeg ? normalizeAngleDeg(options.counterRotateDeg) : 0;
         elements.push(
-          textEl(
-            roundCoord(-len * 0.08),
-            roundCoord(sw > 0 ? rad * 0.48 : -rad * 0.34),
-            'EI',
-            8.5,
-            '#991b1b',
-            { fontWeight: 'bold', anchor: 'middle' }
-          )
+          groupEl([textEl(0, 3, 'EI', 8.5, '#991b1b', { fontWeight: 'bold', anchor: 'middle' })], {
+            transform: {
+              translateX: roundCoord(-len * 0.08),
+              translateY: roundCoord(sw * rad * 0.42),
+              rotateDeg: eiRot || undefined,
+            },
+          })
         );
       }
     }
@@ -1203,7 +1205,7 @@ export function buildFloorSchematicElements(
 
   for (const o of plan.openings) {
     sceneChildren.push(
-      groupEl(buildOpeningElements(o), {
+      groupEl(buildOpeningElements(o, { counterRotateDeg: -(rotationDeg + o.angle) }), {
         transform: {
           translateX: o.x,
           translateY: o.y,
@@ -1216,25 +1218,28 @@ export function buildFloorSchematicElements(
   for (const rt of plan.routes) {
     if (rt.points.length < 2) continue;
     const pts: [number, number][] = rt.points.map((p) => [p.x, p.y]);
-    sceneChildren.push(
-      {
-        type: 'polyline',
-        points: pts,
-        stroke: '#ffffff',
-        strokeWidth: rt.kind === 'primary' ? 7.5 : 5.8,
-        strokeLinecap: 'round',
-        strokeLinejoin: 'round',
-      },
-      {
-        type: 'polyline',
-        points: pts,
-        stroke: ISO_COLORS.green,
-        strokeWidth: rt.kind === 'primary' ? 4.5 : 3.2,
-        strokeLinecap: 'round',
-        strokeLinejoin: 'round',
-        strokeDash: rt.kind === 'secondary' ? [9, 6] : undefined,
-      }
-    );
+    sceneChildren.push({
+      type: 'polyline',
+      points: pts,
+      stroke: '#ffffff',
+      strokeWidth: rt.kind === 'primary' ? 7.5 : 5.8,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+    });
+  }
+
+  for (const rt of plan.routes) {
+    if (rt.points.length < 2) continue;
+    const pts: [number, number][] = rt.points.map((p) => [p.x, p.y]);
+    sceneChildren.push({
+      type: 'polyline',
+      points: pts,
+      stroke: ISO_COLORS.green,
+      strokeWidth: rt.kind === 'primary' ? 4.5 : 3.2,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      strokeDash: rt.kind === 'secondary' ? [9, 6] : undefined,
+    });
 
     for (let i = 0; i < rt.points.length - 1; i += 1) {
       const a = rt.points[i];

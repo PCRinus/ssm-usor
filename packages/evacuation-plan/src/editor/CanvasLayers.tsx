@@ -195,12 +195,30 @@ export function CanvasSceneElements({
             style={{ cursor: dragCursor }}
           >
             <PosterElementsSvg
-              elements={buildOpeningElements(o, { isSelected: isSel })}
+              elements={buildOpeningElements(o, { isSelected: isSel, counterRotateDeg: -o.angle })}
               prefix={`opening-${o.id}`}
             />
           </g>
         );
       })}
+
+      <g pointerEvents="none">
+        {plan.routes.map((rt) => {
+          if (rt.points.length < 2) return null;
+          const ptsStr = rt.points.map((p) => `${p.x},${p.y}`).join(' ');
+          return (
+            <polyline
+              key={`route-halo-${rt.id}`}
+              points={ptsStr}
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth={rt.kind === 'primary' ? 7.5 : 5.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          );
+        })}
+      </g>
 
       {plan.routes.map((rt) => {
         if (rt.points.length < 2) return null;
@@ -235,15 +253,6 @@ export function CanvasSceneElements({
                 strokeLinejoin="round"
               />
             )}
-            <polyline
-              points={ptsStr}
-              fill="none"
-              stroke="#ffffff"
-              strokeWidth={rt.kind === 'primary' ? 7.5 : 5.8}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              pointerEvents="none"
-            />
             <polyline
               points={ptsStr}
               fill="none"

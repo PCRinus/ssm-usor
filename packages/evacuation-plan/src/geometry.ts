@@ -89,8 +89,35 @@ export function computeSceneBounds(plan: EvacuationPlanScene): SceneBounds {
   }
   for (const o of plan.openings) {
     const half = o.width / 2;
-    include(o.x - half, o.y - half);
-    include(o.x + half, o.y + half);
+    const sw = o.flipSwing ? -1 : 1;
+    const revR = Math.min(22, o.width * 0.42);
+    const localMinY =
+      o.kind === 'single' || o.kind === 'fire_rated'
+        ? Math.min(0, sw * o.width)
+        : o.kind === 'double'
+          ? Math.min(0, sw * half)
+          : o.kind === 'revolving'
+            ? -revR
+            : -8;
+    const localMaxY =
+      o.kind === 'single' || o.kind === 'fire_rated'
+        ? Math.max(0, sw * o.width)
+        : o.kind === 'double'
+          ? Math.max(0, sw * half)
+          : o.kind === 'revolving'
+            ? revR
+            : 8;
+    const rad = (o.angle * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    for (const [lx, ly] of [
+      [-half, localMinY],
+      [half, localMinY],
+      [half, localMaxY],
+      [-half, localMaxY],
+    ] as const) {
+      include(o.x + lx * cos - ly * sin, o.y + lx * sin + ly * cos);
+    }
   }
   for (const rt of plan.routes) {
     for (const pt of rt.points) {

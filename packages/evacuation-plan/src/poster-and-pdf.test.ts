@@ -647,7 +647,7 @@ describe('vector PDF export with Liberation Sans & Romanian diacritics', () => {
 
   it('renders ISO 23601 redesigned openings, ramps, lift, WC, round pillar, route halo, and solid posting point to SVG and PDF', async () => {
     const plan = createStarterPlan('plan_gol');
-    plan.postingPoints.push({ id: 'p1', x: 100, y: 100, label: 'Afiș Intrare', facing: 0 });
+    plan.postingPoints.push({ id: 'p1', x: 100, y: 100, label: 'Afiș Intrare', facing: 180 });
     plan.rooms.push(
       { id: 'r_lift', x: 60, y: 140, w: 80, h: 80, label: 'Ascensor', kind: 'lift' },
       { id: 'r_wc', x: 160, y: 140, w: 80, h: 80, label: 'WC', kind: 'wc' }
@@ -657,38 +657,66 @@ describe('vector PDF export with Liberation Sans & Romanian diacritics', () => {
       { id: 'pil_rd', x: 340, y: 140, w: 30, h: 30, shape: 'round' }
     );
     plan.ramps.push(
-      { id: 'rm_h', x: 420, y: 140, w: 120, h: 60, direction: 90, label: 'Rampă E' },
-      { id: 'rm_v', x: 560, y: 140, w: 60, h: 120, direction: 180, label: 'Rampă S' }
+      { id: 'rm_e', x: 420, y: 140, w: 120, h: 60, direction: 90, label: 'Rampă E' },
+      { id: 'rm_s', x: 560, y: 140, w: 60, h: 120, direction: 180, label: 'Rampă S' },
+      { id: 'rm_n', x: 640, y: 140, w: 60, h: 120, direction: 0, label: 'Rampă N' },
+      { id: 'rm_w', x: 420, y: 210, w: 120, h: 60, direction: 270, label: 'Rampă V' }
     );
     plan.openings.push(
       { id: 'op_s', x: 100, y: 280, angle: 0, width: 52, kind: 'single', isExit: false },
-      { id: 'op_d', x: 200, y: 280, angle: 0, width: 76, kind: 'double', isExit: false },
+      {
+        id: 'op_d',
+        x: 200,
+        y: 280,
+        angle: 0,
+        width: 76,
+        kind: 'double',
+        isExit: false,
+        flipSwing: true,
+      },
       { id: 'op_e', x: 300, y: 280, angle: 0, width: 56, kind: 'single', isExit: true },
-      { id: 'op_f', x: 400, y: 280, angle: 0, width: 56, kind: 'fire_rated', isExit: false },
+      { id: 'op_f', x: 400, y: 280, angle: 90, width: 56, kind: 'fire_rated', isExit: false },
       { id: 'op_w', x: 500, y: 280, angle: 0, width: 70, kind: 'window', isExit: false },
       { id: 'op_sl', x: 600, y: 280, angle: 0, width: 70, kind: 'sliding', isExit: false },
       { id: 'op_g', x: 140, y: 360, angle: 0, width: 100, kind: 'garage', isExit: false },
       { id: 'op_r', x: 300, y: 360, angle: 0, width: 64, kind: 'revolving', isExit: false }
     );
-    plan.routes.push({
-      id: 'rt_1',
-      kind: 'primary',
-      points: [
-        { x: 100, y: 100 },
-        { x: 300, y: 100 },
-        { x: 300, y: 280 },
-      ],
-    });
+    plan.routes.push(
+      {
+        id: 'rt_1',
+        kind: 'primary',
+        points: [
+          { x: 100, y: 100 },
+          { x: 300, y: 100 },
+          { x: 300, y: 280 },
+        ],
+      },
+      {
+        id: 'rt_2',
+        kind: 'secondary',
+        points: [
+          { x: 200, y: 200 },
+          { x: 300, y: 200 },
+        ],
+      }
+    );
 
     const [page] = buildPosterPages(plan);
     expect(page).toBeDefined();
+    expect(page!.rotationDeg).toBe(180);
     const svg = renderPosterPageToSvgString(page!);
-    expect(svg).toContain('>EI<');
+    expect(svg).toMatch(/rotate\(90\)"><text x="0" y="3"[^>]*>EI<\/text>/);
     expect(svg).not.toContain('#0284c7');
-    expect(svg).toContain('stroke="#ffffff" stroke-width="7.5"');
     expect(svg).toContain('cx="355" cy="155" r="15"');
     expect(svg).toContain('Rampă E');
     expect(svg).toContain('Rampă S');
+    expect(svg).toContain('Rampă N');
+    expect(svg).toContain('Rampă V');
+
+    const lastWhiteHaloIdx = svg.lastIndexOf('stroke="#ffffff" stroke-width="5.8"');
+    const firstGreenRouteIdx = svg.indexOf('stroke="#007a45" stroke-width="4.5"');
+    expect(lastWhiteHaloIdx).toBeGreaterThan(-1);
+    expect(firstGreenRouteIdx).toBeGreaterThan(lastWhiteHaloIdx);
 
     const pdfBytes = await exportEvacuationPlanPdf(plan);
     expect(pdfBytes.byteLength).toBeGreaterThan(3000);

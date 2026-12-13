@@ -604,13 +604,15 @@ export function InspectorElementPanel({
                 type="button"
                 variant={!isRound ? 'default' : 'outline'}
                 size="sm"
+                aria-pressed={!isRound}
                 data-testid="evp-pillar-shape-rect"
-                onClick={() =>
+                onClick={() => {
+                  if (!isRound) return;
                   onUpdatePlan((d) => {
                     const target = d.pillars.find((x) => x.id === pillar.id);
                     if (target) target.shape = undefined;
-                  }, true)
-                }
+                  }, true);
+                }}
               >
                 Pătrat
               </Button>
@@ -618,8 +620,10 @@ export function InspectorElementPanel({
                 type="button"
                 variant={isRound ? 'default' : 'outline'}
                 size="sm"
+                aria-pressed={isRound}
                 data-testid="evp-pillar-shape-round"
-                onClick={() =>
+                onClick={() => {
+                  if (isRound) return;
                   onUpdatePlan((d) => {
                     const target = d.pillars.find((x) => x.id === pillar.id);
                     if (!target) return;
@@ -636,8 +640,8 @@ export function InspectorElementPanel({
                       target.x = Math.min(target.x, CANVAS_WIDTH - 20 - size);
                       target.y = Math.min(target.y, CANVAS_HEIGHT - 20 - size);
                     }
-                  }, true)
-                }
+                  }, true);
+                }}
               >
                 Rotund
               </Button>

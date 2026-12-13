@@ -330,6 +330,24 @@ describe('geometry helpers', () => {
     expect(flippedV.points.some((p) => p.x === 100 && p.y === 260)).toBe(true);
     expect(flippedV.points.some((p) => p.x === 300 && p.y === 260)).toBe(false);
   });
+
+  it('includes full outward swing arc in computeSceneBounds for single and fire-rated doors', () => {
+    const plan = createStarterPlan('plan_gol');
+    plan.openings.push({
+      id: 'op_exit',
+      x: 200,
+      y: 300,
+      angle: 0,
+      width: 64,
+      kind: 'single',
+      isExit: true,
+    });
+    const bounds = computeSceneBounds(plan);
+    expect(bounds.minX).toBeCloseTo(168, 5);
+    expect(bounds.maxX).toBeCloseTo(232, 5);
+    expect(bounds.minY).toBeCloseTo(300, 5);
+    expect(bounds.maxY).toBeCloseTo(364, 5);
+  });
 });
 
 describe('auto-legend and compliance checks', () => {
