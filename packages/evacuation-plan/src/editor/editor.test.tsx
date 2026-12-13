@@ -725,4 +725,114 @@ describe('EvacuationPlanEditor interactions', () => {
     expect(latest.plan.routes[0]!.points).toHaveLength(2);
     expect(screen.getByText('Un traseu necesită cel puțin 2 puncte')).toBeTruthy();
   });
+
+  it('supports marquee selection, Shift+click multi-select, group drag, nudge, duplicate, select-all, and undo', () => {
+    const initial = createStarterPlan('plan_gol');
+    initial.rooms.push({
+      id: 'r1',
+      x: 100,
+      y: 100,
+      w: 140,
+      h: 100,
+      label: 'Birou 1',
+      kind: 'office',
+    });
+    initial.openings.push({
+      id: 'd1',
+      x: 240,
+      y: 140,
+      angle: 90,
+      width: 48,
+      kind: 'single',
+      isExit: false,
+    });
+    initial.symbols.push({
+      id: 's1',
+      x: 160,
+      y: 140,
+      kind: 'extinguisher',
+      label: 'P6',
+    });
+    initial.symbols.push({
+      id: 's_far',
+      x: 700,
+      y: 420,
+      kind: 'first_aid',
+      label: 'Trusă',
+    });
+    const latest: { plan: EvacuationPlanScene } = { plan: initial };
+    const { container } = render(
+      <ControlledEditor
+        initialPlan={initial}
+        onChangeSpy={(next) => {
+          latest.plan = next;
+        }}
+      />
+    );
+    const svg = container.querySelector('svg.evp-canvas-svg')!;
+    mockSvgRect(svg);
+
+    fireEvent.pointerDown(svg, { button: 0, clientX: 60, clientY: 60 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 280, clientY: 230 });
+    expect(screen.getByTestId('evacuation-marquee-rect')).toBeTruthy();
+    fireEvent.pointerUp(svg, { button: 0, clientX: 280, clientY: 230 });
+
+    expect(screen.queryByTestId('evacuation-marquee-rect')).toBeNull();
+    expect(screen.getByTestId('evacuation-multi-select-bounds')).toBeTruthy();
+    expect(screen.getByTestId('evacuation-multi-select-panel')).toBeTruthy();
+    expect(screen.getByText('3 elemente selectate')).toBeTruthy();
+
+    const roomEl = container.querySelector('[data-el-type="room"][data-el-id="r1"]')!;
+    fireEvent.pointerDown(roomEl, { button: 0, clientX: 140, clientY: 140 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 180, clientY: 160 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 180, clientY: 160 });
+
+    expect(latest.plan.rooms[0]!.x).toBe(140);
+    expect(latest.plan.rooms[0]!.y).toBe(120);
+    expect(latest.plan.openings[0]!.x).toBe(280);
+    expect(latest.plan.openings[0]!.y).toBe(160);
+    expect(latest.plan.symbols[0]!.x).toBe(200);
+    expect(latest.plan.symbols[0]!.y).toBe(160);
+    expect(latest.plan.symbols[1]!.x).toBe(700);
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(latest.plan.rooms[0]!.x).toBe(160);
+    expect(latest.plan.openings[0]!.x).toBe(300);
+
+    fireEvent.click(screen.getByTestId('evp-multi-duplicate'));
+    expect(latest.plan.rooms).toHaveLength(2);
+    expect(latest.plan.openings).toHaveLength(2);
+    expect(latest.plan.symbols).toHaveLength(3);
+
+    fireEvent.click(screen.getByTestId('evp-multi-delete'));
+    expect(latest.plan.rooms).toHaveLength(1);
+    expect(latest.plan.openings).toHaveLength(1);
+    expect(latest.plan.symbols).toHaveLength(2);
+
+    const farEl = container.querySelector('[data-el-type="symbol"][data-el-id="s_far"]')!;
+    const roomElAfter = container.querySelector('[data-el-type="room"][data-el-id="r1"]')!;
+    fireEvent.pointerDown(roomElAfter, { button: 0, clientX: 200, clientY: 150 });
+    fireEvent.pointerUp(roomElAfter, { button: 0, clientX: 200, clientY: 150 });
+    fireEvent.pointerDown(farEl, { button: 0, clientX: 700, clientY: 420, shiftKey: true });
+    fireEvent.pointerUp(farEl, { button: 0, clientX: 700, clientY: 420, shiftKey: true });
+    expect(screen.getByText('2 elemente selectate')).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('evacuation-multi-select-panel')).toBeNull();
+
+    fireEvent.keyDown(window, { key: 'a', ctrlKey: true, metaKey: true });
+    expect(screen.getByTestId('evacuation-inspector-panel').textContent).toContain(
+      '4 elemente selectate'
+    );
+
+    fireEvent.keyDown(window, { key: 'Delete' });
+    expect(latest.plan.rooms).toHaveLength(0);
+    expect(latest.plan.openings).toHaveLength(0);
+    expect(latest.plan.symbols).toHaveLength(0);
+
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true, metaKey: true });
+    expect(latest.plan.rooms).toHaveLength(1);
+    expect(latest.plan.openings).toHaveLength(1);
+    expect(latest.plan.symbols).toHaveLength(2);
+  });
 });

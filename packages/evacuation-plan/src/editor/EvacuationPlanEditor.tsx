@@ -24,19 +24,15 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
-  clamp,
   getWallMetrics,
   isPolygonRoom,
   normalizeAngleDeg,
   rotatePolygonRoom,
   setWallAngleAndLength,
-  translatePolygonPoints,
 } from '../geometry';
 import { exportEvacuationPlanPdf } from '../pdf';
 import {
   CANVAS_GRID,
-  CANVAS_HEIGHT,
-  CANVAS_WIDTH,
   cloneEvacuationPlan,
   type EvacuationDirection,
   type EvacuationPlanScene,
@@ -46,6 +42,7 @@ import { Canvas } from './Canvas';
 import { Inspector } from './Inspector';
 import { Palette } from './Palette';
 import { PrintPreview } from './PrintPreview';
+import { listAllSelectableItems, translateElementsFromBaseline } from './selection';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { StartPlanDialog } from './StartPlanDialog';
 import { TraceCropDialog, type TraceCropResult } from './TraceCropDialog';
@@ -64,9 +61,13 @@ import {
   type TraceUnderlayState,
 } from './types';
 
-interface ClipboardState {
+interface ClipboardEntry {
   type: SelectionRef['type'];
   data: unknown;
+}
+
+interface ClipboardState {
+  items: ClipboardEntry[];
   pasteCount: number;
 }
 
@@ -118,7 +119,12 @@ export function EvacuationPlanEditor({
 }: EvacuationPlanEditorProps) {
   const [view, setView] = useState<EditorView>('edit');
   const [tool, setTool] = useState<EditorTool>({ kind: 'select' });
-  const [selected, setSelected] = useState<SelectionRef | null>(null);
+  const [selectedItems, setSelectedItems] = useState<SelectionRef[]>([]);
+  const selected = selectedItems.length === 1 ? selectedItems[0]! : null;
+  const hasSelection = selectedItems.length > 0;
+  const selectSingle = useCallback((sel: SelectionRef | null) => {
+    setSelectedItems(sel ? [sel] : []);
+  }, []);
   const [activePinId, setActivePinId] = useState<string | null>(value.postingPoints[0]?.id ?? null);
   const [placeAngle, setPlaceAngle] = useState<number>(0);
   const [placeFacing, setPlaceFacing] = useState<EvacuationDirection>(0);
@@ -261,7 +267,7 @@ export function EvacuationPlanEditor({
     setTrace(previous.trace);
     onChange(previous.plan);
     setActivePinId(previous.plan.postingPoints[0]?.id ?? null);
-    setSelected(null);
+    setSelectedItems([]);
   }, [captureSnapshot, onChange, resetTextBurst]);
 
   const redo = useCallback(() => {
@@ -281,7 +287,7 @@ export function EvacuationPlanEditor({
     setTrace(next.trace);
     onChange(next.plan);
     setActivePinId(next.plan.postingPoints[0]?.id ?? null);
-    setSelected(null);
+    setSelectedItems([]);
   }, [captureSnapshot, onChange, resetTextBurst]);
 
   const applyStarterPlan = useCallback(
@@ -308,7 +314,7 @@ export function EvacuationPlanEditor({
       traceRef.current = nextTrace;
       setTrace(nextTrace);
       onChange(starter);
-      setSelected(null);
+      setSelectedItems([]);
       setTool({ kind: 'select' });
       setActivePinId(starter.postingPoints[0]?.id ?? null);
       if (recordUndo) {
@@ -363,9 +369,9 @@ export function EvacuationPlanEditor({
     []
   );
 
-  const insertClonedObject = useCallback(
-    (type: SelectionRef['type'], rawObj: unknown, offset: number, toastMsg: string) => {
-      const copy = structuredClone(rawObj) as Record<string, unknown>;
+  const insertClonedObjects = useCallback(
+    (entries: readonly ClipboardEntry[], offset: number, toastMsg: string) => {
+      if (entries.length === 0) return;
       const prefixMap: Record<SelectionRef['type'], string> = {
         room: 'r',
         wall: 'w',
@@ -377,139 +383,147 @@ export function EvacuationPlanEditor({
         symbol: 's',
         pin: 'p',
       };
-      const newId = createElementId(prefixMap[type]);
-      copy.id = newId;
 
-      if (type === 'symbol') {
-        delete copy.linkedInventoryId;
-        delete copy.linkedInventoryKind;
-      } else if (type === 'pin' && typeof copy.label === 'string') {
-        copy.label = `${copy.label} (copie)`;
-      }
-
-      if (type === 'route' && Array.isArray(copy.points)) {
-        copy.points = (copy.points as { x: number; y: number }[]).map((p) => ({
-          x: clamp(p.x + offset, 20, CANVAS_WIDTH - 20),
-          y: clamp(p.y + offset, 20, CANVAS_HEIGHT - 20),
-        }));
-      } else if (type === 'room' && Array.isArray(copy.points) && copy.points.length >= 3) {
-        const moved = translatePolygonPoints(
-          copy.points as { x: number; y: number }[],
-          offset,
-          offset
-        );
-        copy.points = moved.points;
-        copy.x = moved.x;
-        copy.y = moved.y;
-        copy.w = moved.w;
-        copy.h = moved.h;
-      } else if (type === 'wall') {
-        copy.x1 = clamp(Number(copy.x1) + offset, 20, CANVAS_WIDTH - 20);
-        copy.y1 = clamp(Number(copy.y1) + offset, 20, CANVAS_HEIGHT - 20);
-        copy.x2 = clamp(Number(copy.x2) + offset, 20, CANVAS_WIDTH - 20);
-        copy.y2 = clamp(Number(copy.y2) + offset, 20, CANVAS_HEIGHT - 20);
-      } else {
-        const w = typeof copy.w === 'number' ? copy.w : 20;
-        const h = typeof copy.h === 'number' ? copy.h : 20;
-        copy.x = clamp(Number(copy.x) + offset, 20, CANVAS_WIDTH - w - 20);
-        copy.y = clamp(Number(copy.y) + offset, 20, CANVAS_HEIGHT - h - 20);
-      }
+      const nextSelection: SelectionRef[] = [];
+      let lastPinId: string | null = null;
 
       updatePlan((draft) => {
-        switch (type) {
-          case 'room':
-            draft.rooms.push(copy as EvacuationPlanScene['rooms'][number]);
-            break;
-          case 'wall':
-            draft.walls.push(copy as EvacuationPlanScene['walls'][number]);
-            break;
-          case 'pillar':
-            draft.pillars.push(copy as EvacuationPlanScene['pillars'][number]);
-            break;
-          case 'ramp':
-            draft.ramps.push(copy as EvacuationPlanScene['ramps'][number]);
-            break;
-          case 'label':
-            draft.labels.push(copy as EvacuationPlanScene['labels'][number]);
-            break;
-          case 'opening':
-            draft.openings.push(copy as EvacuationPlanScene['openings'][number]);
-            break;
-          case 'route':
-            draft.routes.push(copy as EvacuationPlanScene['routes'][number]);
-            break;
-          case 'symbol':
-            draft.symbols.push(copy as EvacuationPlanScene['symbols'][number]);
-            break;
-          case 'pin':
-            draft.postingPoints.push(copy as EvacuationPlanScene['postingPoints'][number]);
-            break;
+        const tempPlan = cloneEvacuationPlan(draft);
+        const clonedRefs: SelectionRef[] = [];
+
+        for (const entry of entries) {
+          const copy = structuredClone(entry.data) as Record<string, unknown>;
+          const newId = createElementId(prefixMap[entry.type]);
+          copy.id = newId;
+
+          if (entry.type === 'symbol') {
+            delete copy.linkedInventoryId;
+            delete copy.linkedInventoryKind;
+          } else if (entry.type === 'pin' && typeof copy.label === 'string') {
+            copy.label = `${copy.label} (copie)`;
+          }
+
+          const ref: SelectionRef = { type: entry.type, id: newId };
+          nextSelection.push(ref);
+          clonedRefs.push(ref);
+          if (entry.type === 'pin') lastPinId = newId;
+
+          const pushTo = (scene: EvacuationPlanScene, obj: Record<string, unknown>) => {
+            switch (entry.type) {
+              case 'room':
+                scene.rooms.push(obj as EvacuationPlanScene['rooms'][number]);
+                break;
+              case 'wall':
+                scene.walls.push(obj as EvacuationPlanScene['walls'][number]);
+                break;
+              case 'pillar':
+                scene.pillars.push(obj as EvacuationPlanScene['pillars'][number]);
+                break;
+              case 'ramp':
+                scene.ramps.push(obj as EvacuationPlanScene['ramps'][number]);
+                break;
+              case 'label':
+                scene.labels.push(obj as EvacuationPlanScene['labels'][number]);
+                break;
+              case 'opening':
+                scene.openings.push(obj as EvacuationPlanScene['openings'][number]);
+                break;
+              case 'route':
+                scene.routes.push(obj as EvacuationPlanScene['routes'][number]);
+                break;
+              case 'symbol':
+                scene.symbols.push(obj as EvacuationPlanScene['symbols'][number]);
+                break;
+              case 'pin':
+                scene.postingPoints.push(obj as EvacuationPlanScene['postingPoints'][number]);
+                break;
+            }
+          };
+
+          pushTo(tempPlan, structuredClone(copy));
+          pushTo(draft, copy);
         }
+
+        translateElementsFromBaseline(draft, tempPlan, clonedRefs, offset, offset);
       }, true);
 
-      setSelected({ type, id: newId });
-      if (type === 'pin') setActivePinId(newId);
+      setSelectedItems(nextSelection);
+      if (lastPinId) setActivePinId(lastPinId);
       showToast(toastMsg);
     },
     [showToast, updatePlan]
   );
 
   const deleteSelected = useCallback(() => {
-    if (!selected) return;
-    const sel = selected;
+    if (selectedItems.length === 0) return;
+    const toDelete = selectedItems;
     updatePlan((draft) => {
-      switch (sel.type) {
-        case 'room':
-          draft.rooms = draft.rooms.filter((x) => x.id !== sel.id);
-          break;
-        case 'wall':
-          draft.walls = draft.walls.filter((x) => x.id !== sel.id);
-          break;
-        case 'pillar':
-          draft.pillars = draft.pillars.filter((x) => x.id !== sel.id);
-          break;
-        case 'ramp':
-          draft.ramps = draft.ramps.filter((x) => x.id !== sel.id);
-          break;
-        case 'label':
-          draft.labels = draft.labels.filter((x) => x.id !== sel.id);
-          break;
-        case 'opening':
-          draft.openings = draft.openings.filter((x) => x.id !== sel.id);
-          break;
-        case 'route':
-          draft.routes = draft.routes.filter((x) => x.id !== sel.id);
-          break;
-        case 'symbol':
-          draft.symbols = draft.symbols.filter((x) => x.id !== sel.id);
-          break;
-        case 'pin':
-          draft.postingPoints = draft.postingPoints.filter((x) => x.id !== sel.id);
-          break;
+      const roomIds = new Set(toDelete.filter((s) => s.type === 'room').map((s) => s.id));
+      const wallIds = new Set(toDelete.filter((s) => s.type === 'wall').map((s) => s.id));
+      const pillarIds = new Set(toDelete.filter((s) => s.type === 'pillar').map((s) => s.id));
+      const rampIds = new Set(toDelete.filter((s) => s.type === 'ramp').map((s) => s.id));
+      const labelIds = new Set(toDelete.filter((s) => s.type === 'label').map((s) => s.id));
+      const openingIds = new Set(toDelete.filter((s) => s.type === 'opening').map((s) => s.id));
+      const routeIds = new Set(toDelete.filter((s) => s.type === 'route').map((s) => s.id));
+      const symbolIds = new Set(toDelete.filter((s) => s.type === 'symbol').map((s) => s.id));
+      const pinIds = new Set(toDelete.filter((s) => s.type === 'pin').map((s) => s.id));
+
+      if (roomIds.size > 0) draft.rooms = draft.rooms.filter((x) => !roomIds.has(x.id));
+      if (wallIds.size > 0) draft.walls = draft.walls.filter((x) => !wallIds.has(x.id));
+      if (pillarIds.size > 0) draft.pillars = draft.pillars.filter((x) => !pillarIds.has(x.id));
+      if (rampIds.size > 0) draft.ramps = draft.ramps.filter((x) => !rampIds.has(x.id));
+      if (labelIds.size > 0) draft.labels = draft.labels.filter((x) => !labelIds.has(x.id));
+      if (openingIds.size > 0) draft.openings = draft.openings.filter((x) => !openingIds.has(x.id));
+      if (routeIds.size > 0) draft.routes = draft.routes.filter((x) => !routeIds.has(x.id));
+      if (symbolIds.size > 0) draft.symbols = draft.symbols.filter((x) => !symbolIds.has(x.id));
+      if (pinIds.size > 0) {
+        draft.postingPoints = draft.postingPoints.filter((x) => !pinIds.has(x.id));
       }
     }, true);
-    setSelected(null);
-  }, [selected, updatePlan]);
+    setSelectedItems([]);
+  }, [selectedItems, updatePlan]);
 
   const copySelected = useCallback(() => {
-    const obj = getSelectedObject(valueRef.current, selected);
-    if (!obj || !selected) return;
-    setClipboard({ type: selected.type, data: structuredClone(obj), pasteCount: 0 });
-    showToast(`Copiat (${shortcuts.paste} pentru lipire)`);
-  }, [getSelectedObject, selected, shortcuts.paste, showToast]);
+    if (selectedItems.length === 0) return;
+    const entries: ClipboardEntry[] = [];
+    for (const sel of selectedItems) {
+      const obj = getSelectedObject(valueRef.current, sel);
+      if (obj) entries.push({ type: sel.type, data: structuredClone(obj) });
+    }
+    if (entries.length === 0) return;
+    setClipboard({ items: entries, pasteCount: 0 });
+    showToast(
+      entries.length === 1
+        ? `Copiat (${shortcuts.paste} pentru lipire)`
+        : `${entries.length} elemente copiate (${shortcuts.paste} pentru lipire)`
+    );
+  }, [getSelectedObject, selectedItems, shortcuts.paste, showToast]);
 
   const pasteClipboard = useCallback(() => {
-    if (!clipboard) return;
+    if (!clipboard || clipboard.items.length === 0) return;
     const nextCount = clipboard.pasteCount + 1;
     setClipboard({ ...clipboard, pasteCount: nextCount });
-    insertClonedObject(clipboard.type, clipboard.data, nextCount * CANVAS_GRID, 'Element lipit');
-  }, [clipboard, insertClonedObject]);
+    insertClonedObjects(
+      clipboard.items,
+      nextCount * CANVAS_GRID,
+      clipboard.items.length === 1 ? 'Element lipit' : `${clipboard.items.length} elemente lipite`
+    );
+  }, [clipboard, insertClonedObjects]);
 
   const duplicateSelected = useCallback(() => {
-    const obj = getSelectedObject(valueRef.current, selected);
-    if (!obj || !selected) return;
-    insertClonedObject(selected.type, obj, CANVAS_GRID, 'Element duplicat');
-  }, [getSelectedObject, insertClonedObject, selected]);
+    if (selectedItems.length === 0) return;
+    const entries: ClipboardEntry[] = [];
+    for (const sel of selectedItems) {
+      const obj = getSelectedObject(valueRef.current, sel);
+      if (obj) entries.push({ type: sel.type, data: obj });
+    }
+    if (entries.length === 0) return;
+    insertClonedObjects(
+      entries,
+      CANVAS_GRID,
+      entries.length === 1 ? 'Element duplicat' : `${entries.length} elemente duplicate`
+    );
+  }, [getSelectedObject, insertClonedObjects, selectedItems]);
 
   const rotateSelected = useCallback(
     (stepDeg: number = 90) => {
@@ -580,63 +594,14 @@ export function EvacuationPlanEditor({
 
   const nudgeSelected = useCallback(
     (dx: number, dy: number) => {
-      if (!selected) return;
-      const sel = selected;
+      if (selectedItems.length === 0) return;
+      const items = selectedItems;
+      const baseline = cloneEvacuationPlan(valueRef.current);
       updatePlan((draft) => {
-        if (sel.type === 'route') {
-          const rt = draft.routes.find((r) => r.id === sel.id);
-          if (rt) {
-            rt.points = rt.points.map((p) => ({
-              x: clamp(p.x + dx, 20, CANVAS_WIDTH - 20),
-              y: clamp(p.y + dy, 20, CANVAS_HEIGHT - 20),
-            }));
-          }
-        } else if (sel.type === 'wall') {
-          const w = draft.walls.find((x) => x.id === sel.id);
-          if (w) {
-            w.x1 = clamp(w.x1 + dx, 20, CANVAS_WIDTH - 20);
-            w.y1 = clamp(w.y1 + dy, 20, CANVAS_HEIGHT - 20);
-            w.x2 = clamp(w.x2 + dx, 20, CANVAS_WIDTH - 20);
-            w.y2 = clamp(w.y2 + dy, 20, CANVAS_HEIGHT - 20);
-          }
-        } else if (sel.type === 'room') {
-          const room = draft.rooms.find((x) => x.id === sel.id);
-          if (room) {
-            if (isPolygonRoom(room) && room.points) {
-              const moved = translatePolygonPoints(room.points, dx, dy);
-              room.points = moved.points;
-              room.x = moved.x;
-              room.y = moved.y;
-              room.w = moved.w;
-              room.h = moved.h;
-            } else {
-              room.x = clamp(room.x + dx, 20, CANVAS_WIDTH - room.w - 20);
-              room.y = clamp(room.y + dy, 20, CANVAS_HEIGHT - room.h - 20);
-            }
-          }
-        } else {
-          const item =
-            sel.type === 'pillar'
-              ? draft.pillars.find((x) => x.id === sel.id)
-              : sel.type === 'ramp'
-                ? draft.ramps.find((x) => x.id === sel.id)
-                : sel.type === 'opening'
-                  ? draft.openings.find((x) => x.id === sel.id)
-                  : sel.type === 'symbol'
-                    ? draft.symbols.find((x) => x.id === sel.id)
-                    : sel.type === 'label'
-                      ? draft.labels.find((x) => x.id === sel.id)
-                      : draft.postingPoints.find((x) => x.id === sel.id);
-          if (item) {
-            const w = 'w' in item ? item.w : 20;
-            const h = 'h' in item ? item.h : 20;
-            item.x = clamp(item.x + dx, 20, CANVAS_WIDTH - w - 20);
-            item.y = clamp(item.y + dy, 20, CANVAS_HEIGHT - h - 20);
-          }
-        }
+        translateElementsFromBaseline(draft, baseline, items, dx, dy);
       }, true);
     },
-    [selected, updatePlan]
+    [selectedItems, updatePlan]
   );
 
   const effectivePinId =
@@ -708,7 +673,17 @@ export function EvacuationPlanEditor({
         redo();
         return;
       }
-      if (mod && key === 'c' && view === 'edit' && selected) {
+      if (mod && key === 'a' && view === 'edit') {
+        e.preventDefault();
+        const all = listAllSelectableItems(valueRef.current);
+        setTool({ kind: 'select' });
+        setSelectedItems(all);
+        if (all.length > 0) {
+          showToast(all.length === 1 ? '1 element selectat' : `${all.length} elemente selectate`);
+        }
+        return;
+      }
+      if (mod && key === 'c' && view === 'edit' && hasSelection) {
         e.preventDefault();
         copySelected();
         return;
@@ -718,17 +693,21 @@ export function EvacuationPlanEditor({
         pasteClipboard();
         return;
       }
-      if (mod && key === 'd' && view === 'edit' && selected) {
+      if (mod && key === 'd' && view === 'edit' && hasSelection) {
         e.preventDefault();
         duplicateSelected();
         return;
       }
       if (e.key === 'Escape') {
         setCtxMenu(null);
-        setTool({ kind: 'select' });
+        if (tool.kind !== 'select') {
+          setTool({ kind: 'select' });
+        } else if (hasSelection) {
+          setSelectedItems([]);
+        }
         return;
       }
-      if ((e.key === 'Delete' || e.key === 'Backspace') && view === 'edit' && selected) {
+      if ((e.key === 'Delete' || e.key === 'Backspace') && view === 'edit' && hasSelection) {
         e.preventDefault();
         deleteSelected();
         return;
@@ -738,7 +717,7 @@ export function EvacuationPlanEditor({
         !e.ctrlKey &&
         !e.altKey &&
         view === 'edit' &&
-        selected &&
+        hasSelection &&
         (e.key === 'ArrowUp' ||
           e.key === 'ArrowDown' ||
           e.key === 'ArrowLeft' ||
@@ -776,14 +755,15 @@ export function EvacuationPlanEditor({
     copySelected,
     deleteSelected,
     duplicateSelected,
+    hasSelection,
     isMac,
     nudgeSelected,
     pasteClipboard,
     planDialogMode,
     redo,
     rotateSelected,
-    selected,
     shortcutsOpen,
+    showToast,
     tool,
     undo,
     view,
@@ -1005,12 +985,12 @@ export function EvacuationPlanEditor({
           <Canvas
             plan={value}
             tool={tool}
-            selected={selected}
+            selectedItems={selectedItems}
             placeAngle={placeAngle}
             placeFacing={placeFacing}
             trace={trace}
             isTouchDevice={isTouchDevice}
-            onSelect={setSelected}
+            onSelectItems={setSelectedItems}
             onFocusPin={setActivePinId}
             onSelectTool={setTool}
             onPushHistory={pushHistory}
@@ -1051,14 +1031,16 @@ export function EvacuationPlanEditor({
         <Inspector
           plan={value}
           view={view}
-          selected={selected}
+          selectedItems={selectedItems}
           activePinId={effectivePinId}
           inventory={inventory}
           collapsed={inspectorCollapsed}
           onToggleCollapse={() => setInspectorCollapsed((c) => !c)}
-          onDeselect={() => setSelected(null)}
-          onSelect={setSelected}
+          onDeselect={() => setSelectedItems([])}
+          onSelect={selectSingle}
           onFocusPin={setActivePinId}
+          onDuplicateSelected={duplicateSelected}
+          onCopySelected={copySelected}
           onDeleteSelected={deleteSelected}
           onUpdatePlan={updatePlan}
         />
@@ -1155,13 +1137,15 @@ export function EvacuationPlanEditor({
             <Inspector
               plan={value}
               view={view}
-              selected={selected}
+              selectedItems={selectedItems}
               activePinId={effectivePinId}
               inventory={inventory}
               inSheet
-              onDeselect={() => setSelected(null)}
-              onSelect={setSelected}
+              onDeselect={() => setSelectedItems([])}
+              onSelect={selectSingle}
               onFocusPin={setActivePinId}
+              onDuplicateSelected={duplicateSelected}
+              onCopySelected={copySelected}
               onDeleteSelected={deleteSelected}
               onUpdatePlan={updatePlan}
             />
@@ -1237,13 +1221,15 @@ export function EvacuationPlanEditor({
           <button
             type="button"
             className="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-xs text-foreground hover:bg-secondary disabled:opacity-40"
-            disabled={!selected}
+            disabled={!hasSelection}
             onClick={() => {
               setCtxMenu(null);
               duplicateSelected();
             }}
           >
-            <span>Duplică</span>
+            <span>
+              {selectedItems.length > 1 ? `Duplică (${selectedItems.length})` : 'Duplică'}
+            </span>
             <kbd className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
               {shortcuts.duplicate}
             </kbd>
@@ -1251,13 +1237,15 @@ export function EvacuationPlanEditor({
           <button
             type="button"
             className="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-xs text-foreground hover:bg-secondary disabled:opacity-40"
-            disabled={!selected}
+            disabled={!hasSelection}
             onClick={() => {
               setCtxMenu(null);
               copySelected();
             }}
           >
-            <span>Copiază</span>
+            <span>
+              {selectedItems.length > 1 ? `Copiază (${selectedItems.length})` : 'Copiază'}
+            </span>
             <kbd className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
               {shortcuts.copy}
             </kbd>
@@ -1295,13 +1283,13 @@ export function EvacuationPlanEditor({
           <button
             type="button"
             className="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-xs text-destructive-foreground hover:bg-destructive-soft disabled:opacity-40"
-            disabled={!selected}
+            disabled={!hasSelection}
             onClick={() => {
               setCtxMenu(null);
               deleteSelected();
             }}
           >
-            <span>Șterge</span>
+            <span>{selectedItems.length > 1 ? `Șterge (${selectedItems.length})` : 'Șterge'}</span>
             <kbd className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
               {shortcuts.deleteKey}
             </kbd>

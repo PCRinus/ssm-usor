@@ -3,9 +3,12 @@ import { cn } from '@ssm-usor/ui/lib/utils';
 import {
   AlertTriangle,
   CheckCircle2,
+  Copy,
+  CopyPlus,
   PanelRightClose,
   PanelRightOpen,
   SlidersHorizontal,
+  Trash2,
   X,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -16,10 +19,22 @@ import { InspectorElementPanel } from './InspectorElementPanel';
 import { InspectorPlanPanel } from './InspectorPlanPanel';
 import type { EditorView, PlanHistoryMode, SelectionRef } from './types';
 
+const SELECTION_TYPE_LABELS: Record<SelectionRef['type'], { singular: string; plural: string }> = {
+  room: { singular: 'încăpere', plural: 'încăperi' },
+  wall: { singular: 'perete', plural: 'pereți' },
+  pillar: { singular: 'stâlp', plural: 'stâlpi' },
+  ramp: { singular: 'rampă', plural: 'rampe' },
+  opening: { singular: 'deschidere', plural: 'deschideri' },
+  route: { singular: 'traseu', plural: 'trasee' },
+  label: { singular: 'etichetă', plural: 'etichete' },
+  symbol: { singular: 'simbol', plural: 'simboluri' },
+  pin: { singular: 'punct de afișare', plural: 'puncte de afișare' },
+};
+
 interface InspectorProps {
   plan: EvacuationPlanScene;
   view: EditorView;
-  selected: SelectionRef | null;
+  selectedItems: readonly SelectionRef[];
   activePinId: string | null;
   inventory?: readonly SyncedFireSafetyItem[];
   collapsed?: boolean;
@@ -28,6 +43,8 @@ interface InspectorProps {
   onDeselect: () => void;
   onSelect: (sel: SelectionRef | null) => void;
   onFocusPin: (pinId: string) => void;
+  onDuplicateSelected: () => void;
+  onCopySelected: () => void;
   onDeleteSelected: () => void;
   onUpdatePlan: (
     updater: (draft: EvacuationPlanScene) => void,
@@ -38,7 +55,7 @@ interface InspectorProps {
 export function Inspector({
   plan,
   view,
-  selected,
+  selectedItems,
   activePinId,
   inventory,
   collapsed = false,
@@ -47,6 +64,8 @@ export function Inspector({
   onDeselect,
   onSelect,
   onFocusPin,
+  onDuplicateSelected,
+  onCopySelected,
   onDeleteSelected,
   onUpdatePlan,
 }: InspectorProps) {
@@ -112,15 +131,28 @@ export function Inspector({
     );
   }
 
-  const showingElement = view === 'edit' && selected != null;
+  const singleSelected = selectedItems.length === 1 ? selectedItems[0]! : null;
+  const showingSelection = view === 'edit' && selectedItems.length > 0;
+  const selectionTitle =
+    selectedItems.length > 1 ? `${selectedItems.length} elemente selectate` : 'Element selectat';
+
+  const typeCounts =
+    selectedItems.length > 1
+      ? (Object.keys(SELECTION_TYPE_LABELS) as SelectionRef['type'][])
+          .map((type) => ({
+            type,
+            count: selectedItems.filter((item) => item.type === type).length,
+          }))
+          .filter((entry) => entry.count > 0)
+      : [];
 
   const panelHeader = !inSheet && (
     <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3.5 py-2.5">
       <span className="truncate text-sm font-semibold text-foreground">
-        {showingElement ? 'Element selectat' : 'Detaliile planului'}
+        {showingSelection ? selectionTitle : 'Detaliile planului'}
       </span>
       <div className="flex items-center gap-1">
-        {showingElement && (
+        {showingSelection && (
           <Button type="button" variant="secondary" size="xs" onClick={onDeselect}>
             <X className="size-3" aria-hidden="true" />
             Închide
@@ -145,30 +177,86 @@ export function Inspector({
   return (
     <aside
       data-testid="evacuation-inspector-panel"
-      aria-label={showingElement ? 'Proprietăți element selectat' : 'Detaliile planului'}
+      aria-label={showingSelection ? selectionTitle : 'Detaliile planului'}
       className={cn(
         'flex min-h-0 flex-col bg-card',
         inSheet ? 'w-full' : 'hidden w-[316px] shrink-0 border-l border-border md:flex'
       )}
     >
       {panelHeader}
-      {showingElement ? (
+      {showingSelection ? (
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3.5">
           {inSheet && (
             <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-foreground">Element selectat</span>
+              <span className="text-sm font-semibold text-foreground">{selectionTitle}</span>
               <Button type="button" variant="secondary" size="xs" onClick={onDeselect}>
                 <X className="size-3" aria-hidden="true" />
                 Închide
               </Button>
             </div>
           )}
-          <InspectorElementPanel
-            plan={plan}
-            selected={selected}
-            onDeleteSelected={onDeleteSelected}
-            onUpdatePlan={onUpdatePlan}
-          />
+          {singleSelected ? (
+            <InspectorElementPanel
+              plan={plan}
+              selected={singleSelected}
+              onDeleteSelected={onDeleteSelected}
+              onUpdatePlan={onUpdatePlan}
+            />
+          ) : (
+            <div data-testid="evacuation-multi-select-panel" className="space-y-3">
+              <div className="flex flex-wrap gap-1.5">
+                {typeCounts.map(({ type, count }) => {
+                  const labels = SELECTION_TYPE_LABELS[type];
+                  return (
+                    <span
+                      key={type}
+                      className="inline-flex items-center rounded-md border border-border bg-secondary px-2 py-0.5 text-xs font-medium text-foreground tabular-nums"
+                    >
+                      {count} {count === 1 ? labels.singular : labels.plural}
+                    </span>
+                  );
+                })}
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Trage orice element selectat sau folosește săgețile pentru a muta grupul.{' '}
+                <strong className="font-medium text-foreground">Shift+click</strong> adaugă sau
+                elimină elemente.
+              </p>
+              <div className="grid grid-cols-2 gap-1.5">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  data-testid="evp-multi-duplicate"
+                  onClick={onDuplicateSelected}
+                >
+                  <CopyPlus className="size-3.5" aria-hidden="true" />
+                  Duplică
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  data-testid="evp-multi-copy"
+                  onClick={onCopySelected}
+                >
+                  <Copy className="size-3.5" aria-hidden="true" />
+                  Copiază
+                </Button>
+              </div>
+              <Button
+                type="button"
+                variant="destructive-soft"
+                size="sm"
+                className="w-full"
+                data-testid="evp-multi-delete"
+                onClick={onDeleteSelected}
+              >
+                <Trash2 className="size-3.5" aria-hidden="true" />
+                Șterge selecția ({selectedItems.length})
+              </Button>
+            </div>
+          )}
         </div>
       ) : (
         <InspectorPlanPanel

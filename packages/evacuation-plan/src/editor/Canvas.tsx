@@ -38,12 +38,23 @@ import {
 import {
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
+  cloneEvacuationPlan,
   type EvacuationDirection,
   type EvacuationPlanScene,
   type EvacuationPoint,
 } from '../schema';
 import { ISO_COLORS, OPENING_STYLES, ROOM_STYLES, SYMBOL_BY_KIND } from '../symbols';
 import { CanvasPlacementGhosts, CanvasSceneElements, CanvasSelectionOverlay } from './CanvasLayers';
+import {
+  clampGroupDelta,
+  findElementsInMarquee,
+  isSelectedItem,
+  type MarqueeRect,
+  mergeSelectionItems,
+  normalizeMarqueeRect,
+  toggleSelectionItem,
+  translateElementsFromBaseline,
+} from './selection';
 import {
   createElementId,
   type EditorTool,
@@ -58,12 +69,12 @@ const ZOOM_BUTTON_STEP = 0.2;
 interface CanvasProps {
   plan: EvacuationPlanScene;
   tool: EditorTool;
-  selected: SelectionRef | null;
+  selectedItems: readonly SelectionRef[];
   placeAngle: number;
   placeFacing: EvacuationDirection;
   trace: TraceUnderlayState;
   isTouchDevice?: boolean;
-  onSelect: (sel: SelectionRef | null) => void;
+  onSelectItems: (items: SelectionRef[]) => void;
   onFocusPin: (pinId: string) => void;
   onSelectTool: (tool: EditorTool) => void;
   onPushHistory: () => void;
@@ -172,17 +183,40 @@ type ActiveDrag =
       startClientY: number;
       moved: boolean;
       pushed: boolean;
+    }
+  | {
+      kind: 'group_move';
+      items: SelectionRef[];
+      clickedItem: SelectionRef;
+      startRaw: EvacuationPoint;
+      baselinePlan: EvacuationPlanScene;
+      lastDx: number;
+      lastDy: number;
+      startClientX: number;
+      startClientY: number;
+      moved: boolean;
+      pushed: boolean;
+    }
+  | {
+      kind: 'marquee';
+      startRaw: EvacuationPoint;
+      additive: boolean;
+      baseSelection: SelectionRef[];
+      startClientX: number;
+      startClientY: number;
+      moved: boolean;
+      pushed: boolean;
     };
 
 export function Canvas({
   plan,
   tool,
-  selected,
+  selectedItems,
   placeAngle,
   placeFacing,
   trace,
   isTouchDevice = false,
-  onSelect,
+  onSelectItems,
   onFocusPin,
   onSelectTool,
   onPushHistory,
@@ -232,6 +266,7 @@ export function Canvas({
     startPt: EvacuationPoint;
     currentPt: EvacuationPoint;
   } | null>(null);
+  const [marqueeRect, setMarqueeRect] = useState<MarqueeRect | null>(null);
   const [prevToolKind, setPrevToolKind] = useState(tool.kind);
 
   if (prevToolKind !== tool.kind) {
@@ -242,6 +277,9 @@ export function Canvas({
     }
     if (tool.kind !== 'wall' && wallDrag !== null) {
       setWallDrag(null);
+    }
+    if (tool.kind !== 'select' && marqueeRect !== null) {
+      setMarqueeRect(null);
     }
   }
 
@@ -412,7 +450,7 @@ export function Canvas({
       onUpdatePlan((draft) => {
         draft.routes.push({ id, kind: 'primary', points });
       }, true);
-      onSelect({ type: 'route', id });
+      onSelectItems([{ type: 'route', id }]);
       if (toastMsg) onToast(toastMsg);
     }
     setDrawingRoute(null);
@@ -429,6 +467,7 @@ export function Canvas({
         setIsRotating(false);
         setRouteDrag(null);
         setWallDrag(null);
+        setMarqueeRect(null);
         const pts = [...touchPointersRef.current.values()];
         const a = pts[0]!;
         const b = pts[1]!;
@@ -689,7 +728,33 @@ export function Canvas({
         const type = hit.dataset.elType as SelectionRef['type'];
         const id = hit.dataset.elId;
         if (type && id) {
-          onSelect({ type, id });
+          if (e.shiftKey) {
+            const next = toggleSelectionItem(selectedItems, { type, id });
+            onSelectItems(next);
+            if (type === 'pin' && isSelectedItem(next, 'pin', id)) onFocusPin(id);
+            return;
+          }
+
+          if (selectedItems.length > 1 && isSelectedItem(selectedItems, type, id)) {
+            dragRef.current = {
+              kind: 'group_move',
+              items: [...selectedItems],
+              clickedItem: { type, id },
+              startRaw: rawPtFromPointerEvent(e),
+              baselinePlan: cloneEvacuationPlan(plan),
+              lastDx: 0,
+              lastDy: 0,
+              startClientX: e.clientX,
+              startClientY: e.clientY,
+              moved: false,
+              pushed: false,
+            };
+            setIsDragging(true);
+            svgRef.current?.setPointerCapture?.(e.pointerId);
+            return;
+          }
+
+          onSelectItems([{ type, id }]);
           if (type === 'pin') onFocusPin(id);
           if (type === 'wall') {
             const wall = plan.walls.find((w) => w.id === id);
@@ -756,7 +821,18 @@ export function Canvas({
         }
       }
 
-      onSelect(null);
+      const startRaw = rawPtFromPointerEvent(e);
+      dragRef.current = {
+        kind: 'marquee',
+        startRaw,
+        additive: e.shiftKey,
+        baseSelection: [...selectedItems],
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        moved: false,
+        pushed: false,
+      };
+      svgRef.current?.setPointerCapture?.(e.pointerId);
       return;
     }
 
@@ -843,7 +919,7 @@ export function Canvas({
           kind: tool.roomKind,
         });
       }, true);
-      onSelect({ type: 'room', id });
+      onSelectItems([{ type: 'room', id }]);
       onSelectTool({ kind: 'select' });
       return;
     }
@@ -859,7 +935,7 @@ export function Canvas({
           h: 20,
         });
       }, true);
-      onSelect({ type: 'pillar', id });
+      onSelectItems([{ type: 'pillar', id }]);
       onSelectTool({ kind: 'select' });
       return;
     }
@@ -877,7 +953,7 @@ export function Canvas({
           label: 'Rampă',
         });
       }, true);
-      onSelect({ type: 'ramp', id });
+      onSelectItems([{ type: 'ramp', id }]);
       onSelectTool({ kind: 'select' });
       return;
     }
@@ -891,7 +967,7 @@ export function Canvas({
             : { id, x: pt.x, y: pt.y, text: 'Stradă / Zonă', size: 'md', kind: 'text' }
         );
       }, true);
-      onSelect({ type: 'label', id });
+      onSelectItems([{ type: 'label', id }]);
       onSelectTool({ kind: 'select' });
       return;
     }
@@ -913,7 +989,7 @@ export function Canvas({
           isExit: Boolean(tool.isExit) && tool.openingKind !== 'window',
         });
       }, true);
-      onSelect({ type: 'opening', id });
+      onSelectItems([{ type: 'opening', id }]);
       onSelectTool({ kind: 'select' });
       return;
     }
@@ -931,7 +1007,7 @@ export function Canvas({
         });
       }, true);
       onFocusPin(id);
-      onSelect({ type: 'pin', id });
+      onSelectItems([{ type: 'pin', id }]);
       onSelectTool({ kind: 'select' });
       return;
     }
@@ -948,7 +1024,7 @@ export function Canvas({
           label: def.defaultLabel,
         });
       }, true);
-      onSelect({ type: 'symbol', id });
+      onSelectItems([{ type: 'symbol', id }]);
       onSelectTool({ kind: 'select' });
       return;
     }
@@ -967,7 +1043,7 @@ export function Canvas({
           linkedInventoryKind: tool.item.source,
         });
       }, true);
-      onSelect({ type: 'symbol', id });
+      onSelectItems([{ type: 'symbol', id }]);
       onSelectTool({ kind: 'select' });
     }
   };
@@ -1076,6 +1152,35 @@ export function Canvas({
       const pointerDelta = Math.hypot(e.clientX - drag.startClientX, e.clientY - drag.startClientY);
       if (pointerDelta < DRAG_THRESHOLD_PX) return;
       drag.moved = true;
+    }
+
+    if (drag.kind === 'marquee') {
+      const raw = rawPtFromPointerEvent(e);
+      const rect = normalizeMarqueeRect(drag.startRaw, raw);
+      setMarqueeRect(rect);
+      const hits = findElementsInMarquee(plan, rect);
+      onSelectItems(drag.additive ? mergeSelectionItems(drag.baseSelection, hits) : hits);
+      return;
+    }
+
+    if (drag.kind === 'group_move') {
+      const raw = rawPtFromPointerEvent(e);
+      const rawDx = raw.x - drag.startRaw.x;
+      const rawDy = raw.y - drag.startRaw.y;
+      const snappedDx = e.altKey ? roundCoord(rawDx) : snapToGrid(rawDx);
+      const snappedDy = e.altKey ? roundCoord(rawDy) : snapToGrid(rawDy);
+      const clamped = clampGroupDelta(drag.baselinePlan, drag.items, snappedDx, snappedDy);
+      if (clamped.dx === drag.lastDx && clamped.dy === drag.lastDy) return;
+      if (!drag.pushed) {
+        onPushHistory();
+        drag.pushed = true;
+      }
+      drag.lastDx = clamped.dx;
+      drag.lastDy = clamped.dy;
+      onUpdatePlan((draft) => {
+        translateElementsFromBaseline(draft, drag.baselinePlan, drag.items, clamped.dx, clamped.dy);
+      });
+      return;
     }
 
     if (drag.kind === 'opening_end') {
@@ -1494,16 +1599,28 @@ export function Canvas({
           thickness: 4,
         });
       }, true);
-      onSelect({ type: 'wall', id });
+      onSelectItems([{ type: 'wall', id }]);
       onSelectTool({ kind: 'select' });
       return;
     }
 
     if (dragRef.current) {
+      const finished = dragRef.current;
       dragRef.current = null;
       setIsDragging(false);
       setIsRotating(false);
       setIsPanning(false);
+      if (finished.kind === 'marquee') {
+        setMarqueeRect(null);
+        if (!finished.moved && !finished.additive) {
+          onSelectItems([]);
+        }
+      } else if (finished.kind === 'group_move' && !finished.moved) {
+        onSelectItems([finished.clickedItem]);
+        if (finished.clickedItem.type === 'pin') {
+          onFocusPin(finished.clickedItem.id);
+        }
+      }
     }
   };
 
@@ -1518,8 +1635,8 @@ export function Canvas({
     if (hit) {
       const type = hit.dataset.elType as SelectionRef['type'];
       const id = hit.dataset.elId;
-      if (type && id) {
-        onSelect({ type, id });
+      if (type && id && !isSelectedItem(selectedItems, type, id)) {
+        onSelectItems([{ type, id }]);
       }
     }
     onOpenContextMenu(e.clientX, e.clientY);
@@ -1580,7 +1697,7 @@ export function Canvas({
 
   const hintText = (() => {
     if (tool.kind === 'select') {
-      return 'Trage elemente sau capetele albastre pentru redimensionare. Click dreapta pe un element pentru Duplică, Copiază sau Șterge.';
+      return 'Trage pe fundal pentru a selecta mai multe elemente (sau Shift+click). Trage capetele albastre pentru redimensionare. Click dreapta pentru Duplică, Copiază sau Șterge.';
     }
     if (tool.kind === 'route') {
       return 'Traseu verde: trage direct (cot la 90°, ține Shift pentru diagonală) sau click pentru colțuri multiple (click dreapta finalizează).';
@@ -1610,6 +1727,8 @@ export function Canvas({
         : isSelect
           ? 'grab'
           : 'crosshair';
+
+  const selected = selectedItems.length === 1 ? selectedItems[0]! : null;
 
   const selectedPolygonRoom =
     isSelect && selected?.type === 'room'
@@ -1796,16 +1915,19 @@ export function Canvas({
             <CanvasSceneElements
               plan={plan}
               isSelect={isSelect}
-              selected={selected}
+              selectedItems={selectedItems}
               elPointerEvents={elPointerEvents}
               dragCursor={dragCursor}
             />
 
             <CanvasSelectionOverlay
+              plan={plan}
+              selectedItems={selectedItems}
               selectedBox={selectedBox}
               selectedPolygonRoom={selectedPolygonRoom}
               selectedOpening={selectedOpening}
               selectedWall={selectedWall}
+              marqueeRect={marqueeRect}
               isDragging={isDragging}
               isRotating={isRotating}
               zoom={viewport.zoom}

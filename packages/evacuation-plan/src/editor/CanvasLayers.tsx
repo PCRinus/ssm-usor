@@ -13,6 +13,7 @@ import {
   findRouteSnapTarget,
   getOpeningEndpoints,
   getWallMetrics,
+  isPolygonRoom,
   normalizeWallAngleDeg,
   rotatePointAround,
   roundCoord,
@@ -31,6 +32,7 @@ import {
   type EvacuationWall,
 } from '../schema';
 import { ISO_COLORS, OPENING_STYLES, ROOM_STYLES, SYMBOL_BY_KIND } from '../symbols';
+import { computeSelectionBounds, isSelectedItem, type MarqueeRect } from './selection';
 import { VectorPrimitivesGroup } from './SymbolSvg';
 import type { EditorTool, SelectionRef } from './types';
 
@@ -47,7 +49,7 @@ export interface SelectedBoxState {
 export interface CanvasSceneElementsProps {
   plan: EvacuationPlanScene;
   isSelect: boolean;
-  selected: SelectionRef | null;
+  selectedItems: readonly SelectionRef[];
   elPointerEvents: 'auto' | 'none';
   dragCursor: string;
 }
@@ -55,10 +57,11 @@ export interface CanvasSceneElementsProps {
 export function CanvasSceneElements({
   plan,
   isSelect,
-  selected,
+  selectedItems,
   elPointerEvents,
   dragCursor,
 }: CanvasSceneElementsProps) {
+  const isSingleSelected = selectedItems.length === 1;
   return (
     <>
       {plan.rooms.map((r) => {
@@ -93,7 +96,7 @@ export function CanvasSceneElements({
       })}
 
       {plan.walls.map((w) => {
-        const isSel = isSelect && selected?.type === 'wall' && selected.id === w.id;
+        const isSel = isSelect && isSelectedItem(selectedItems, 'wall', w.id);
         return (
           <g
             key={w.id}
@@ -171,7 +174,7 @@ export function CanvasSceneElements({
       })}
 
       {plan.openings.map((o) => {
-        const isSel = isSelect && selected?.type === 'opening' && selected.id === o.id;
+        const isSel = isSelect && isSelectedItem(selectedItems, 'opening', o.id);
         return (
           <g
             key={o.id}
@@ -191,7 +194,8 @@ export function CanvasSceneElements({
 
       {plan.routes.map((rt) => {
         if (rt.points.length < 2) return null;
-        const isSel = isSelect && selected?.type === 'route' && selected.id === rt.id;
+        const isSel = isSelect && isSelectedItem(selectedItems, 'route', rt.id);
+        const showRouteHandles = isSel && isSingleSelected;
         const ptsStr = rt.points.map((p) => `${p.x},${p.y}`).join(' ');
         return (
           <g
@@ -199,7 +203,9 @@ export function CanvasSceneElements({
             data-el-type="route"
             data-el-id={rt.id}
             pointerEvents={elPointerEvents}
-            style={{ cursor: isSelect ? 'pointer' : 'default' }}
+            style={{
+              cursor: isSel && !isSingleSelected ? dragCursor : isSelect ? 'pointer' : 'default',
+            }}
           >
             <polyline
               points={ptsStr}
@@ -247,7 +253,7 @@ export function CanvasSceneElements({
                 />
               );
             })}
-            {isSel && (
+            {showRouteHandles && (
               <>
                 {rt.points.slice(0, -1).map((a, i) => {
                   const b = rt.points[i + 1];
@@ -293,7 +299,7 @@ export function CanvasSceneElements({
       })}
 
       {plan.labels.map((lbl) => {
-        const isSel = isSelect && selected?.type === 'label' && selected.id === lbl.id;
+        const isSel = isSelect && isSelectedItem(selectedItems, 'label', lbl.id);
         const fontSize = lbl.size === 'lg' ? 15 : lbl.size === 'sm' ? 11 : 12.5;
         return (
           <g
@@ -353,7 +359,7 @@ export function CanvasSceneElements({
       })}
 
       {plan.symbols.map((sym) => {
-        const isSel = isSelect && selected?.type === 'symbol' && selected.id === sym.id;
+        const isSel = isSelect && isSelectedItem(selectedItems, 'symbol', sym.id);
         const def = SYMBOL_BY_KIND[sym.kind];
         const label = sym.label?.trim() ?? '';
         const badgeW = Math.max(40, label.length * 6.2 + 10);
@@ -409,7 +415,7 @@ export function CanvasSceneElements({
       })}
 
       {plan.postingPoints.map((pin) => {
-        const isSel = isSelect && selected?.type === 'pin' && selected.id === pin.id;
+        const isSel = isSelect && isSelectedItem(selectedItems, 'pin', pin.id);
         const shortBadge = pin.label.split('—')[0]?.trim() || pin.label;
         const bw = Math.max(76, shortBadge.length * 6.2 + 12);
         return (
@@ -470,26 +476,148 @@ export function CanvasSceneElements({
 }
 
 export interface CanvasSelectionOverlayProps {
+  plan: EvacuationPlanScene;
+  selectedItems: readonly SelectionRef[];
   selectedBox: SelectedBoxState | null;
   selectedPolygonRoom: EvacuationRoom | null;
   selectedOpening: EvacuationOpening | null;
   selectedWall: EvacuationWall | null;
+  marqueeRect: MarqueeRect | null;
   isDragging: boolean;
   isRotating?: boolean;
   zoom: number;
 }
 
 export function CanvasSelectionOverlay({
+  plan,
+  selectedItems,
   selectedBox,
   selectedPolygonRoom,
   selectedOpening,
   selectedWall,
+  marqueeRect,
   isDragging,
   isRotating = false,
   zoom,
 }: CanvasSelectionOverlayProps) {
+  const isMulti = selectedItems.length > 1;
+  const multiBounds = isMulti ? computeSelectionBounds(plan, selectedItems) : null;
+
   return (
     <>
+      {isMulti && (
+        <g pointerEvents="none">
+          {selectedItems.map((sel) => {
+            if (sel.type === 'room') {
+              const r = plan.rooms.find((x) => x.id === sel.id);
+              if (!r) return null;
+              if (isPolygonRoom(r) && r.points) {
+                return (
+                  <polygon
+                    key={`ms-room-${r.id}`}
+                    points={r.points.map((p) => `${p.x},${p.y}`).join(' ')}
+                    fill="rgba(0,94,184,0.06)"
+                    stroke={ISO_COLORS.blue}
+                    strokeWidth={2.5}
+                  />
+                );
+              }
+              const cx = r.x + r.w / 2;
+              const cy = r.y + r.h / 2;
+              return (
+                <rect
+                  key={`ms-room-${r.id}`}
+                  x={r.x}
+                  y={r.y}
+                  width={r.w}
+                  height={r.h}
+                  transform={r.rotation ? `rotate(${r.rotation} ${cx} ${cy})` : undefined}
+                  fill="rgba(0,94,184,0.06)"
+                  stroke={ISO_COLORS.blue}
+                  strokeWidth={2.5}
+                />
+              );
+            }
+            if (sel.type === 'pillar' || sel.type === 'ramp') {
+              const box =
+                sel.type === 'pillar'
+                  ? plan.pillars.find((x) => x.id === sel.id)
+                  : plan.ramps.find((x) => x.id === sel.id);
+              if (!box) return null;
+              const cx = box.x + box.w / 2;
+              const cy = box.y + box.h / 2;
+              return (
+                <rect
+                  key={`ms-${sel.type}-${box.id}`}
+                  x={box.x}
+                  y={box.y}
+                  width={box.w}
+                  height={box.h}
+                  transform={box.rotation ? `rotate(${box.rotation} ${cx} ${cy})` : undefined}
+                  fill="rgba(0,94,184,0.08)"
+                  stroke={ISO_COLORS.blue}
+                  strokeWidth={2.5}
+                />
+              );
+            }
+            return null;
+          })}
+          {multiBounds && (
+            <>
+              <rect
+                data-testid="evacuation-multi-select-bounds"
+                x={multiBounds.x - 4}
+                y={multiBounds.y - 4}
+                width={multiBounds.w + 8}
+                height={multiBounds.h + 8}
+                rx={4}
+                fill="rgba(0,94,184,0.03)"
+                stroke={ISO_COLORS.blue}
+                strokeWidth={1.5}
+                strokeDasharray="6 4"
+              />
+              {isDragging && (
+                <g>
+                  <rect
+                    x={clamp(multiBounds.x + multiBounds.w / 2 - 44, 8, CANVAS_WIDTH - 96)}
+                    y={Math.max(8, multiBounds.y - 26)}
+                    width={88}
+                    height={18}
+                    rx={4}
+                    fill={ISO_COLORS.blue}
+                  />
+                  <text
+                    x={clamp(multiBounds.x + multiBounds.w / 2, 52, CANVAS_WIDTH - 52)}
+                    y={Math.max(20, multiBounds.y - 14)}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fontWeight={700}
+                    fill="#ffffff"
+                  >
+                    {selectedItems.length} selectate
+                  </text>
+                </g>
+              )}
+            </>
+          )}
+        </g>
+      )}
+
+      {marqueeRect && marqueeRect.w > 0 && marqueeRect.h > 0 && (
+        <rect
+          data-testid="evacuation-marquee-rect"
+          x={marqueeRect.x}
+          y={marqueeRect.y}
+          width={marqueeRect.w}
+          height={marqueeRect.h}
+          rx={2}
+          fill="rgba(0,94,184,0.10)"
+          stroke={ISO_COLORS.blue}
+          strokeWidth={1.5}
+          strokeDasharray="5 3"
+          pointerEvents="none"
+        />
+      )}
       {selectedPolygonRoom &&
         selectedPolygonRoom.points &&
         selectedPolygonRoom.points.length >= 3 &&
