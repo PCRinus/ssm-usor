@@ -6,6 +6,7 @@ import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native
 import { FlipHorizontal2, FlipVertical2, RotateCw, Trash2 } from 'lucide-react';
 
 import {
+  ANGLE_SNAP_STEP,
   convertRoomToPolygon,
   createRoomShapePreset,
   facingDirectionLabel,
@@ -74,17 +75,17 @@ function RotationControl({
           type="button"
           variant="secondary"
           size="sm"
-          onClick={() => onChange(normalizeAngleDeg(normalized - 15))}
+          onClick={() => onChange(normalizeAngleDeg(normalized - ANGLE_SNAP_STEP))}
         >
-          -15°
+          -{ANGLE_SNAP_STEP}°
         </Button>
         <Button
           type="button"
           variant="secondary"
           size="sm"
-          onClick={() => onChange(normalizeAngleDeg(normalized + 15))}
+          onClick={() => onChange(normalizeAngleDeg(normalized + ANGLE_SNAP_STEP))}
         >
-          +15°
+          +{ANGLE_SNAP_STEP}°
         </Button>
         <Button
           type="button"
@@ -278,17 +279,17 @@ export function InspectorElementPanel({
                   type="button"
                   variant="secondary"
                   size="sm"
-                  onClick={() => applyPolygonRotation(-15)}
+                  onClick={() => applyPolygonRotation(-ANGLE_SNAP_STEP)}
                 >
-                  -15°
+                  -{ANGLE_SNAP_STEP}°
                 </Button>
                 <Button
                   type="button"
                   variant="secondary"
                   size="sm"
-                  onClick={() => applyPolygonRotation(15)}
+                  onClick={() => applyPolygonRotation(ANGLE_SNAP_STEP)}
                 >
-                  +15°
+                  +{ANGLE_SNAP_STEP}°
                 </Button>
                 <Button
                   type="button"
@@ -468,17 +469,17 @@ export function InspectorElementPanel({
               type="button"
               variant="secondary"
               size="sm"
-              onClick={() => applyWallGeometry(metrics.angleDeg - 15, metrics.length)}
+              onClick={() => applyWallGeometry(metrics.angleDeg - ANGLE_SNAP_STEP, metrics.length)}
             >
-              -15°
+              -{ANGLE_SNAP_STEP}°
             </Button>
             <Button
               type="button"
               variant="secondary"
               size="sm"
-              onClick={() => applyWallGeometry(metrics.angleDeg + 15, metrics.length)}
+              onClick={() => applyWallGeometry(metrics.angleDeg + ANGLE_SNAP_STEP, metrics.length)}
             >
-              +15°
+              +{ANGLE_SNAP_STEP}°
             </Button>
             <Button
               type="button"
@@ -848,11 +849,11 @@ export function InspectorElementPanel({
               onClick={() =>
                 onUpdatePlan((d) => {
                   const target = d.openings.find((x) => x.id === op.id);
-                  if (target) target.angle = normalizeAngleDeg(target.angle - 15);
+                  if (target) target.angle = normalizeAngleDeg(target.angle - ANGLE_SNAP_STEP);
                 }, true)
               }
             >
-              -15°
+              -{ANGLE_SNAP_STEP}°
             </Button>
             <Button
               type="button"
@@ -861,11 +862,11 @@ export function InspectorElementPanel({
               onClick={() =>
                 onUpdatePlan((d) => {
                   const target = d.openings.find((x) => x.id === op.id);
-                  if (target) target.angle = normalizeAngleDeg(target.angle + 15);
+                  if (target) target.angle = normalizeAngleDeg(target.angle + ANGLE_SNAP_STEP);
                 }, true)
               }
             >
-              +15°
+              +{ANGLE_SNAP_STEP}°
             </Button>
             <Button
               type="button"

@@ -171,13 +171,16 @@ describe('geometry helpers', () => {
     expect(clampedMax.width).toBe(OPENING_MAX_WIDTH);
   });
 
-  it('resizes free walls at 15-degree snaps, free angles, and corner snap targets', () => {
+  it('resizes free walls at 5-degree snaps, free angles, and corner snap targets', () => {
     const wall = { x1: 100, y1: 100, x2: 220, y2: 100 };
     const extended = computeWallEndpointResize(wall, 2, { x: 300, y: 105 });
     expect(extended).toEqual({ x1: 100, y1: 100, x2: 300, y2: 100 });
 
     const diag45 = computeWallEndpointResize(wall, 2, { x: 202, y: 198 });
     expect(getWallMetrics(diag45).angleDeg).toBeCloseTo(45, 0);
+
+    const fine10 = computeWallEndpointResize(wall, 2, { x: 297, y: 136 });
+    expect(getWallMetrics(fine10).angleDeg).toBeCloseTo(10, 0);
 
     const freeAngled = computeWallEndpointResize(wall, 2, { x: 215, y: 143 }, { freeAngle: true });
     expect(freeAngled.x2).toBe(215);
@@ -229,6 +232,7 @@ describe('geometry helpers', () => {
     expect(snapped.angle).toBeCloseTo(45, 0);
 
     expect(computeBoxRotationFromPointer({ x: 200, y: 200 }, { x: 250, y: 150 })).toBe(45);
+    expect(computeBoxRotationFromPointer({ x: 200, y: 200 }, { x: 218, y: 100 })).toBe(10);
     expect(
       computeBoxRotationFromPointer({ x: 200, y: 200 }, { x: 220, y: 140 }, { freeAngle: true })
     ).toBe(18);

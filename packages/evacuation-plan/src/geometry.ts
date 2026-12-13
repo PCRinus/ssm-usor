@@ -152,7 +152,7 @@ export function rotatePointAround(
   };
 }
 
-export const ANGLE_SNAP_STEP = 15;
+export const ANGLE_SNAP_STEP = 5;
 export const WALL_CORNER_SNAP_THRESHOLD = 12;
 
 export function roundCoord(value: number): number {

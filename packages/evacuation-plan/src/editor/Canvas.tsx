@@ -1703,7 +1703,7 @@ export function Canvas({
       return 'Traseu verde: trage direct (cot la 90°, ține Shift pentru diagonală) sau click pentru colțuri multiple (click dreapta finalizează).';
     }
     if (tool.kind === 'wall') {
-      return 'Perete liber: trage la orice unghi (pași de 15°; ține Alt pentru unghi liber) sau click pentru un perete standard.';
+      return 'Perete liber: trage la orice unghi (pași de 5°; ține Alt pentru unghi liber) sau click pentru un perete standard.';
     }
     if (tool.kind === 'opening') {
       return 'Plasează deschidere: apropie cursorul de un perete (se aliniază automat la unghi) sau apasă R / Shift+R, apoi click.';

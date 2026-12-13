@@ -24,6 +24,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
+  ANGLE_SNAP_STEP,
   getWallMetrics,
   isPolygonRoom,
   normalizeAngleDeg,
@@ -731,7 +732,7 @@ export function EvacuationPlanEditor({
         return;
       }
       if (key === 'r' && !e.metaKey && !e.ctrlKey && !e.altKey && view === 'edit') {
-        const step = e.shiftKey ? 15 : 90;
+        const step = e.shiftKey ? ANGLE_SNAP_STEP : 90;
         if (tool.kind === 'opening') {
           setPlaceAngle((a) => normalizeAngleDeg(a + step));
           return;

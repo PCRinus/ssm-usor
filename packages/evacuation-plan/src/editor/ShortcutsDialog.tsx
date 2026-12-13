@@ -32,7 +32,7 @@ export function ShortcutsDialog({ open, isMac, onOpenChange }: ShortcutsDialogPr
         { label: 'Selectează mai multe elemente', keys: ['Trage pe fundal', 'Shift + click'] },
         { label: 'Selectează toate elementele', keys: [keys.selectAll] },
         { label: 'Mută selecția pe grilă', keys: ['↑', '↓', '←', '→'] },
-        { label: 'Rotește elementul selectat cu 90° / 15°', keys: ['R', 'Shift + R'] },
+        { label: 'Rotește elementul selectat cu 90° / 5°', keys: ['R', 'Shift + R'] },
         { label: 'Unghi liber la rotire sau perete (1°)', keys: ['Alt + trage'] },
         { label: 'Traseu de evacuare în diagonală', keys: ['Shift + trage / click'] },
         { label: 'Meniu rapid pe element', keys: ['Click dreapta'] },

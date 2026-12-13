@@ -532,14 +532,14 @@ describe('EvacuationPlanEditor interactions', () => {
     const wall = latest.plan.walls[0]!;
     expect(Math.round((Math.atan2(wall.y2 - wall.y1, wall.x2 - wall.x1) * 180) / Math.PI)).toBe(45);
 
-    fireEvent.click(screen.getByRole('button', { name: '+15°' }));
+    fireEvent.click(screen.getByRole('button', { name: '+5°' }));
     const rotatedWall = latest.plan.walls[0]!;
     expect(
       Math.round(
         (Math.atan2(rotatedWall.y2 - rotatedWall.y1, rotatedWall.x2 - rotatedWall.x1) * 180) /
           Math.PI
       )
-    ).toBe(60);
+    ).toBe(50);
 
     fireEvent.click(screen.getByRole('button', { name: /Ușă simplă/i }));
     const midX = (rotatedWall.x1 + rotatedWall.x2) / 2;
@@ -548,10 +548,10 @@ describe('EvacuationPlanEditor interactions', () => {
     fireEvent.pointerUp(svg, { button: 0, clientX: midX + 2, clientY: midY - 2 });
 
     expect(latest.plan.openings).toHaveLength(1);
-    expect(latest.plan.openings[0]!.angle).toBeCloseTo(60, 0);
+    expect(latest.plan.openings[0]!.angle).toBeCloseTo(50, 0);
 
     fireEvent.keyDown(window, { key: 'r', shiftKey: true });
-    expect(latest.plan.openings[0]!.angle).toBeCloseTo(75, 0);
+    expect(latest.plan.openings[0]!.angle).toBeCloseTo(55, 0);
 
     fireEvent.click(screen.getByRole('button', { name: /Perete liber/i }));
     fireEvent.pointerDown(svg, { button: 0, clientX: 400, clientY: 200 });
