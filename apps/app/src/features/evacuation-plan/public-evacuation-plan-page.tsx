@@ -31,7 +31,7 @@ export function PublicEvacuationPlanPage() {
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const flushPendingSave = () => {
+    const flushPendingSave = (updateStatus: boolean) => {
       if (saveTimerRef.current !== null) {
         clearTimeout(saveTimerRef.current);
         saveTimerRef.current = null;
@@ -39,14 +39,18 @@ export function PublicEvacuationPlanPage() {
       if (pendingDraftRef.current !== null) {
         const draft = pendingDraftRef.current;
         pendingDraftRef.current = null;
-        saveStoredEvacuationPlanDraft(draft);
+        const saved = saveStoredEvacuationPlanDraft(draft);
+        if (updateStatus) {
+          setSaveStatus(saved ? 'saved' : 'unavailable');
+        }
       }
     };
 
-    window.addEventListener('pagehide', flushPendingSave);
+    const handlePageHide = () => flushPendingSave(true);
+    window.addEventListener('pagehide', handlePageHide);
     return () => {
-      window.removeEventListener('pagehide', flushPendingSave);
-      flushPendingSave();
+      window.removeEventListener('pagehide', handlePageHide);
+      flushPendingSave(false);
       if (feedbackTimerRef.current !== null) {
         clearTimeout(feedbackTimerRef.current);
         feedbackTimerRef.current = null;

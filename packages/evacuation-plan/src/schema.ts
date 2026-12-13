@@ -11,6 +11,7 @@ const DIMENSION_MAX = 10_000;
 
 const coordSchema = z.number().finite().min(COORD_MIN).max(COORD_MAX);
 const dimensionSchema = z.number().finite().min(DIMENSION_MIN).max(DIMENSION_MAX);
+const angleSchema = z.number().finite().min(-360).max(360);
 
 export const evacuationPaperFormats = ['A3', 'A4', 'A4_landscape'] as const;
 export const evacuationPaperFormatSchema = z.enum(evacuationPaperFormats);
@@ -153,6 +154,8 @@ export const evacuationRoomSchema = z.object({
   y: coordSchema,
   w: dimensionSchema,
   h: dimensionSchema,
+  rotation: angleSchema.optional(),
+  points: z.array(evacuationPointSchema).min(3).optional(),
   label: z.string(),
   kind: evacuationRoomKindSchema,
 });
@@ -174,6 +177,7 @@ export const evacuationPillarSchema = z.object({
   y: coordSchema,
   w: dimensionSchema,
   h: dimensionSchema,
+  rotation: angleSchema.optional(),
 });
 export type EvacuationPillar = z.infer<typeof evacuationPillarSchema>;
 
@@ -184,6 +188,7 @@ export const evacuationRampSchema = z.object({
   w: dimensionSchema,
   h: dimensionSchema,
   direction: evacuationDirectionSchema,
+  rotation: angleSchema.optional(),
   label: z.string().optional(),
 });
 export type EvacuationRamp = z.infer<typeof evacuationRampSchema>;
@@ -195,7 +200,7 @@ export const evacuationLabelSchema = z.object({
   text: z.string(),
   size: evacuationLabelSizeSchema.optional(),
   kind: evacuationLabelKindSchema.optional(),
-  rotation: evacuationDirectionSchema.optional(),
+  rotation: angleSchema.optional(),
 });
 export type EvacuationLabel = z.infer<typeof evacuationLabelSchema>;
 
@@ -203,7 +208,7 @@ export const evacuationOpeningSchema = z.object({
   id: z.string().min(1),
   x: coordSchema,
   y: coordSchema,
-  orientation: z.enum(['h', 'v']),
+  angle: angleSchema,
   width: dimensionSchema,
   kind: evacuationOpeningKindSchema,
   isExit: z.boolean(),

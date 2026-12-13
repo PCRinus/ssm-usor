@@ -9,20 +9,34 @@ import {
 import {
   buildOrthogonalRoute,
   clampCanvasZoom,
+  collectWallSnapVertices,
+  computeBoxRotationFromPointer,
   computeOpeningEndpointResize,
+  computeRotatedBoxResize,
+  computeSceneBounds,
   computeWallEndpointResize,
+  convertRoomToPolygon,
   counterRotationForPoster,
+  createRoomShapePreset,
   DEFAULT_CANVAS_VIEWPORT,
+  findPolygonLabelPoint,
   findRouteSnapTarget,
   getOpeningEndpoints,
+  getRoomVertices,
+  getRotatedRectCorners,
   getViewportViewBox,
+  getWallMetrics,
   MAX_CANVAS_ZOOM,
   MIN_CANVAS_ZOOM,
   OPENING_MAX_WIDTH,
   OPENING_MIN_WIDTH,
   panViewportBy,
+  pointInPolygon,
   posterRotationForFacing,
+  rotatePolygonRoom,
+  setWallAngleAndLength,
   snapOpeningToNearestWall,
+  translatePolygonPoints,
   WALL_MIN_LENGTH,
   zoomViewportAtPoint,
 } from './geometry';
@@ -42,14 +56,28 @@ describe('geometry helpers', () => {
     }
   });
 
-  it('snaps openings to nearest room wall or free interior wall', () => {
+  it('snaps openings to nearest room wall, vertical wall, or angled free wall', () => {
     const plan = createStarterPlan('birou_parter');
     const nearRoomWall = snapOpeningToNearestWall({ x: 200, y: 226 }, plan.rooms, plan.walls);
-    expect(nearRoomWall).toEqual({ x: 200, y: 220, orientation: 'h', snapped: true });
+    expect(nearRoomWall).toEqual({ x: 200, y: 220, angle: 0, snapped: true });
 
-    const freeWalls = [{ id: 'w1', x1: 400, y1: 100, x2: 400, y2: 300 }];
+    const freeWalls = [
+      { id: 'w1', x1: 400, y1: 100, x2: 400, y2: 300 },
+      { id: 'w2', x1: 100, y1: 100, x2: 200, y2: 200 },
+    ];
     const nearFreeWall = snapOpeningToNearestWall({ x: 407, y: 180 }, [], freeWalls);
-    expect(nearFreeWall).toEqual({ x: 400, y: 180, orientation: 'v', snapped: true });
+    expect(nearFreeWall).toEqual({ x: 400, y: 180, angle: 90, snapped: true });
+
+    const nearAngledWall = snapOpeningToNearestWall({ x: 154, y: 146 }, [], freeWalls);
+    expect(nearAngledWall.snapped).toBe(true);
+    expect(nearAngledWall.angle).toBe(45);
+    expect(nearAngledWall.x).toBeCloseTo(150, 1);
+    expect(nearAngledWall.y).toBeCloseTo(150, 1);
+
+    const flippedDoor = snapOpeningToNearestWall({ x: 200, y: 226 }, plan.rooms, plan.walls, 180);
+    expect(flippedDoor).toEqual({ x: 200, y: 220, angle: 180, snapped: true });
+    const flippedVertDoor = snapOpeningToNearestWall({ x: 407, y: 180 }, [], freeWalls, 270);
+    expect(flippedVertDoor).toEqual({ x: 400, y: 180, angle: 270, snapped: true });
   });
 
   it('builds orthogonal L-routes and snaps route endpoints to exits and existing routes', () => {
@@ -99,8 +127,8 @@ describe('geometry helpers', () => {
     expect(panned.panY).toBeCloseTo(zoomed.panY - 30, 4);
   });
 
-  it('resizes openings from either endpoint while keeping the opposite endpoint anchored', () => {
-    const hOrig = { x: 200, y: 220, orientation: 'h' as const, width: 60 };
+  it('resizes openings from either endpoint at horizontal, vertical, and arbitrary angles', () => {
+    const hOrig = { x: 200, y: 220, angle: 0, width: 60 };
     const hEndpoints = getOpeningEndpoints(hOrig);
     expect(hEndpoints.start).toEqual({ x: 170, y: 220 });
     expect(hEndpoints.end).toEqual({ x: 230, y: 220 });
@@ -114,32 +142,160 @@ describe('geometry helpers', () => {
     expect(resizedStart.width).toBe(100);
     expect(resizedStart.x + resizedStart.width / 2).toBe(hEndpoints.end.x);
 
-    const vOrig = { x: 400, y: 260, orientation: 'v' as const, width: 80 };
+    const vOrig = { x: 400, y: 260, angle: 90, width: 80 };
     const vEndpoints = getOpeningEndpoints(vOrig);
     const vResized = computeOpeningEndpointResize(vOrig, 'end', { x: 400, y: 380 });
     expect(vResized.width).toBe(160);
     expect(vResized.y - vResized.width / 2).toBe(vEndpoints.start.y);
     expect(vResized.x).toBe(400);
 
+    const diagOrig = { x: 300, y: 240, angle: 45, width: 60 };
+    const diagEndpoints = getOpeningEndpoints(diagOrig);
+    const diagResized = computeOpeningEndpointResize(diagOrig, 'end', {
+      x: diagEndpoints.start.x + Math.SQRT1_2 * 100,
+      y: diagEndpoints.start.y + Math.SQRT1_2 * 100,
+    });
+    expect(diagResized.width).toBe(100);
+    const afterDiagEndpoints = getOpeningEndpoints({ ...diagResized, angle: 45 });
+    expect(afterDiagEndpoints.start.x).toBeCloseTo(diagEndpoints.start.x, 0);
+    expect(afterDiagEndpoints.start.y).toBeCloseTo(diagEndpoints.start.y, 0);
+
     const clampedMin = computeOpeningEndpointResize(hOrig, 'end', { x: 172, y: 220 });
     expect(clampedMin.width).toBe(OPENING_MIN_WIDTH);
     const clampedMax = computeOpeningEndpointResize(
-      { x: 240, y: 220, orientation: 'h', width: 60 },
+      { x: 240, y: 220, angle: 0, width: 60 },
       'end',
       { x: 800, y: 220 }
     );
     expect(clampedMax.width).toBe(OPENING_MAX_WIDTH);
   });
 
-  it('resizes free wall endpoints snapped orthogonally with a 20px minimum length', () => {
+  it('resizes free walls at 15-degree snaps, free angles, and corner snap targets', () => {
     const wall = { x1: 100, y1: 100, x2: 220, y2: 100 };
     const extended = computeWallEndpointResize(wall, 2, { x: 300, y: 105 });
     expect(extended).toEqual({ x1: 100, y1: 100, x2: 300, y2: 100 });
+
+    const diag45 = computeWallEndpointResize(wall, 2, { x: 202, y: 198 });
+    expect(getWallMetrics(diag45).angleDeg).toBeCloseTo(45, 0);
+
+    const freeAngled = computeWallEndpointResize(wall, 2, { x: 215, y: 143 }, { freeAngle: true });
+    expect(freeAngled.x2).toBe(215);
+    expect(freeAngled.y2).toBe(143);
+
+    const snapTargets = collectWallSnapVertices(
+      [{ id: 'r1', x: 260, y: 160, w: 120, h: 100, label: 'Birou', kind: 'office' }],
+      []
+    );
+    const cornerSnapped = computeWallEndpointResize(wall, 2, { x: 264, y: 157 }, { snapTargets });
+    expect(cornerSnapped).toEqual({ x1: 100, y1: 100, x2: 260, y2: 160 });
+
+    const rotated = setWallAngleAndLength(wall, 30, 120);
+    const rotatedMetrics = getWallMetrics(rotated);
+    expect(rotatedMetrics.angleDeg).toBeCloseTo(30, 0);
+    expect(rotatedMetrics.length).toBe(120);
 
     const collapsed = computeWallEndpointResize(wall, 2, { x: 100, y: 100 });
     expect(
       Math.hypot(collapsed.x2 - collapsed.x1, collapsed.y2 - collapsed.y1)
     ).toBeGreaterThanOrEqual(WALL_MIN_LENGTH);
+  });
+
+  it('computes rotated room corners, bounds, door snapping, handle rotation, and rotated resize', () => {
+    const room = {
+      id: 'r_rot',
+      x: 200,
+      y: 160,
+      w: 160,
+      h: 100,
+      rotation: 45,
+      label: 'Birou',
+      kind: 'office' as const,
+    };
+    const corners = getRotatedRectCorners(room);
+    const plan = createStarterPlan('plan_gol');
+    plan.rooms.push(room);
+    const bounds = computeSceneBounds(plan);
+    for (const c of corners) {
+      expect(bounds.minX).toBeLessThanOrEqual(c.x);
+      expect(bounds.maxX).toBeGreaterThanOrEqual(c.x);
+      expect(bounds.minY).toBeLessThanOrEqual(c.y);
+      expect(bounds.maxY).toBeGreaterThanOrEqual(c.y);
+    }
+
+    const topMid = { x: (corners[0].x + corners[1].x) / 2, y: (corners[0].y + corners[1].y) / 2 };
+    const snapped = snapOpeningToNearestWall({ x: topMid.x + 2, y: topMid.y - 2 }, [room], []);
+    expect(snapped.snapped).toBe(true);
+    expect(snapped.angle).toBeCloseTo(45, 0);
+
+    expect(computeBoxRotationFromPointer({ x: 200, y: 200 }, { x: 250, y: 150 })).toBe(45);
+    expect(
+      computeBoxRotationFromPointer({ x: 200, y: 200 }, { x: 220, y: 140 }, { freeAngle: true })
+    ).toBe(18);
+
+    const resized = computeRotatedBoxResize(room, 'se', { x: 350, y: 310 }, 60);
+    expect(resized.w).toBeGreaterThanOrEqual(60);
+    expect(resized.h).toBeGreaterThanOrEqual(60);
+    const afterCorners = getRotatedRectCorners({ ...resized, rotation: 45 });
+    expect(afterCorners[0].x).toBeCloseTo(corners[0].x, 0);
+    expect(afterCorners[0].y).toBeCloseTo(corners[0].y, 0);
+  });
+
+  it('creates polygon room presets, keeps L-shape labels inside, and snaps doors to angled polygon edges', () => {
+    const baseRoom = {
+      id: 'r1',
+      x: 100,
+      y: 100,
+      w: 200,
+      h: 160,
+      label: 'Birou',
+      kind: 'office' as const,
+    };
+
+    const trap = createRoomShapePreset(baseRoom, 'trapezoid');
+    expect(trap.points).toHaveLength(4);
+    expect(trap.points![0]!.x).toBeGreaterThan(baseRoom.x);
+    expect(trap.points![1]!.x).toBeLessThan(baseRoom.x + baseRoom.w);
+
+    const trapRoom = { ...baseRoom, ...trap };
+    const leftEdgeMid = {
+      x: (trap.points![3]!.x + trap.points![0]!.x) / 2,
+      y: (trap.points![3]!.y + trap.points![0]!.y) / 2,
+    };
+    const snapped = snapOpeningToNearestWall(
+      { x: leftEdgeMid.x + 4, y: leftEdgeMid.y },
+      [trapRoom],
+      []
+    );
+    expect(snapped.snapped).toBe(true);
+    expect(snapped.angle).not.toBe(0);
+    expect(snapped.angle).not.toBe(90);
+
+    const lShape = createRoomShapePreset(baseRoom, 'l_shape');
+    expect(lShape.points).toHaveLength(6);
+    const labelPt = findPolygonLabelPoint(lShape.points!);
+    expect(pointInPolygon(labelPt, lShape.points!)).toBe(true);
+
+    const rotatedBox = { ...baseRoom, rotation: 30 };
+    const poly = convertRoomToPolygon(rotatedBox);
+    expect(poly.rotation).toBeUndefined();
+    expect(poly.points).toHaveLength(4);
+    expect(getRoomVertices({ ...baseRoom, ...poly })).toHaveLength(4);
+
+    const shifted = translatePolygonPoints(poly.points, -500, -500);
+    for (const p of shifted.points) {
+      expect(p.x).toBeGreaterThanOrEqual(20);
+      expect(p.y).toBeGreaterThanOrEqual(20);
+    }
+
+    const rotatedPoly = rotatePolygonRoom(trap.points!, 90);
+    expect(rotatedPoly.points).toHaveLength(4);
+    expect(rotatedPoly.w).toBeCloseTo(baseRoom.h, 0);
+    expect(rotatedPoly.h).toBeCloseTo(baseRoom.w, 0);
+
+    const reverted = createRoomShapePreset({ ...baseRoom, ...lShape }, 'rect');
+    expect(reverted.points).toBeUndefined();
+    expect(reverted.w).toBe(200);
+    expect(reverted.h).toBe(160);
   });
 });
 

@@ -30,18 +30,6 @@ export function syncedItemToSymbolKind(item: SyncedFireSafetyItem): EvacuationSy
   return installationKindToSymbolKind(item.kind as FireInstallationKindLike);
 }
 
-export function syncedItemAcceptedSymbolKinds(
-  item: SyncedFireSafetyItem
-): readonly EvacuationSymbolKind[] {
-  if (item.source === 'equipment') {
-    if (item.kind === 'extinguisher') {
-      return item.wheeled ? ['extinguisher_wheeled'] : ['extinguisher', 'extinguisher_wheeled'];
-    }
-    return [equipmentKindToSymbolKind(item.kind as FireEquipmentKindLike)];
-  }
-  return installationKindToSymbolKinds(item.kind as FireInstallationKindLike);
-}
-
 export function isSyncedInventoryItemSatisfied(
   item: SyncedFireSafetyItem,
   symbols: readonly EvacuationSymbol[]

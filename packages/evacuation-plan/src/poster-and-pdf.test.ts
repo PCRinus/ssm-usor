@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { computeAutoLegend } from './checks';
 import { exportEvacuationPlanPdf } from './pdf';
 import { buildPosterPages, type PosterElement, renderPosterPageToSvgString } from './poster';
+import { computeLegendGridLayout, drawLegendGrid } from './poster-shared';
 import {
   evacuationInstructionStyles,
   evacuationOpeningKinds,
@@ -393,24 +394,36 @@ describe('vector PDF export with Liberation Sans & Romanian diacritics', () => {
     plan.meta.levelTitle = 'PARTER — TOATE ELEMENTELE';
     plan.meta.assemblyPoint = 'Piața Unirii nr. 1';
     plan.rooms.push(
-      { id: 'r1', x: 60, y: 60, w: 300, h: 180, label: 'Birou', kind: 'office' },
+      { id: 'r1', x: 60, y: 60, w: 300, h: 180, rotation: 30, label: 'Birou', kind: 'office' },
       { id: 'r2', x: 360, y: 60, w: 140, h: 180, label: 'Scări', kind: 'spiral_stairs' },
       { id: 'r3', x: 500, y: 60, w: 140, h: 180, label: 'Terasă', kind: 'terrace_refuge' },
       { id: 'r4', x: 640, y: 60, w: 120, h: 180, label: 'Lift', kind: 'lift' }
     );
-    plan.walls.push({ id: 'w1', x1: 180, y1: 60, x2: 180, y2: 240, thickness: 5 });
-    plan.pillars.push({ id: 'pl1', x: 260, y: 120, w: 20, h: 20 });
-    plan.ramps.push({ id: 'rm1', x: 60, y: 260, w: 120, h: 60, direction: 90, label: 'Rampă' });
+    plan.walls.push(
+      { id: 'w1', x1: 180, y1: 60, x2: 180, y2: 240, thickness: 5 },
+      { id: 'w2', x1: 200, y1: 260, x2: 340, y2: 340, thickness: 4 }
+    );
+    plan.pillars.push({ id: 'pl1', x: 260, y: 120, w: 20, h: 20, rotation: 45 });
+    plan.ramps.push({
+      id: 'rm1',
+      x: 60,
+      y: 260,
+      w: 120,
+      h: 60,
+      direction: 90,
+      rotation: 15,
+      label: 'Rampă',
+    });
     plan.labels.push(
-      { id: 'lb1', x: 400, y: 30, text: 'Str. Principală', size: 'lg', kind: 'text' },
-      { id: 'lb2', x: 780, y: 40, text: 'N', kind: 'north_arrow', rotation: 90 }
+      { id: 'lb1', x: 400, y: 30, text: 'Str. Principală', size: 'lg', kind: 'text', rotation: 15 },
+      { id: 'lb2', x: 780, y: 40, text: 'N', kind: 'north_arrow', rotation: 35 }
     );
     evacuationOpeningKinds.forEach((kind, idx) => {
       plan.openings.push({
         id: `op_${idx}`,
         x: 100 + idx * 90,
         y: 240,
-        orientation: idx % 2 === 0 ? 'h' : 'v',
+        angle: idx === 0 ? 30 : idx % 2 === 0 ? 0 : 90,
         width: 50,
         kind,
         isExit: kind !== 'window' && idx % 2 === 0,
@@ -459,4 +472,103 @@ describe('vector PDF export with Liberation Sans & Romanian diacritics', () => {
     const loaded = await PDFDocument.load(bytes);
     expect(loaded.getPageCount()).toBe(1);
   }, 15_000);
+
+  it('truncates long headers on ISO A4 and PVC A4 and keeps 17+ legend rows within their cell height', () => {
+    const plan = createStarterPlan('birou_parter');
+    plan.meta.paperFormat = 'A4';
+    plan.meta.companyName =
+      'S.C. COMPANIA FOARTE LUNGĂ DE PRODUCȚIE INDUSTRIALĂ ȘI SERVICII TEHNICE S.R.L.';
+    plan.meta.levelTitle = 'PARTER — CORP ADMINISTRATIV PRINCIPAL ARIPIA NORD';
+    plan.meta.workplaceName = 'Sediu secundar și hală de depozitare';
+    plan.meta.assemblyPoint = 'Parcarea exterioară din fața porții principale nr. 2';
+
+    plan.symbols = evacuationSymbolKinds.slice(0, 20).map((kind, idx) => ({
+      id: `dense_${idx}`,
+      x: 60 + (idx % 5) * 60,
+      y: 80 + Math.floor(idx / 5) * 60,
+      kind,
+    }));
+
+    plan.meta.layout = 'iso_23601';
+    const [isoPage] = buildPosterPages(plan);
+    expect(isoPage).toBeDefined();
+    const isoHeaderTexts = isoPage!.elements.filter(
+      (el) => el.type === 'text' && el.y >= 7 && el.y <= 25
+    );
+    expect(isoHeaderTexts.some((el) => el.type === 'text' && el.text.endsWith('…'))).toBe(true);
+
+    plan.meta.layout = 'pvc_insert';
+    const [pvcPage] = buildPosterPages(plan);
+    expect(pvcPage).toBeDefined();
+    const pvcHeaderTexts = pvcPage!.elements.filter(
+      (el) => el.type === 'text' && el.y >= 7 && el.y <= 23
+    );
+    expect(pvcHeaderTexts.some((el) => el.type === 'text' && el.text.endsWith('…'))).toBe(true);
+
+    const entries = computeAutoLegend(plan);
+    expect(entries.length).toBeGreaterThanOrEqual(17);
+    const gridY = 100;
+    const gridLayout = computeLegendGridLayout(entries.length, 190, 52, {
+      minCols: 3,
+      maxCols: 4,
+      bilingual: true,
+      scale: 0.78,
+      baseRoSizeMm: 3.4,
+      minRoSizeMm: 2.7,
+      minEnSizeMm: 2.5,
+      expandAfterCount: 12,
+    });
+    const gridElements = drawLegendGrid(entries, 10, gridY, 190, gridLayout, true, false);
+    const gridTexts = gridElements.filter(
+      (el): el is Extract<(typeof gridElements)[number], { type: 'text' }> => el.type === 'text'
+    );
+    expect(gridTexts.length).toBeGreaterThan(entries.length);
+    for (const txt of gridTexts) {
+      expect(txt.y).toBeGreaterThanOrEqual(gridY);
+      expect(txt.y).toBeLessThanOrEqual(gridY + gridLayout.contentH);
+    }
+  });
+
+  it('keeps rotated text labels readable on 180-degree rotated posters', () => {
+    const plan = createStarterPlan('birou_parter');
+    plan.postingPoints = [{ id: 'p-south', x: 200, y: 200, label: 'Afiș Sud', facing: 180 }];
+    plan.labels = [
+      { id: 'lb-angled', x: 300, y: 250, text: 'Str. Exemplu', kind: 'text', rotation: 15 },
+    ];
+    const [page] = buildPosterPages(plan);
+    expect(page).toBeDefined();
+    expect(page!.rotationDeg).toBe(180);
+    const svg = renderPosterPageToSvgString(page!);
+    expect(svg).toContain('Str. Exemplu');
+    expect(svg).toContain('translate(300 250) rotate(195)');
+  });
+
+  it('renders dashed polygon rooms in poster SVG and exports to valid PDF', async () => {
+    const plan = createStarterPlan('birou_parter');
+    plan.rooms.push({
+      id: 'r-trap',
+      x: 100,
+      y: 360,
+      w: 180,
+      h: 100,
+      points: [
+        { x: 130, y: 360 },
+        { x: 250, y: 360 },
+        { x: 280, y: 460 },
+        { x: 100, y: 460 },
+      ],
+      label: 'Terasă trapez',
+      kind: 'terrace_refuge',
+    });
+    const [page] = buildPosterPages(plan);
+    expect(page).toBeDefined();
+    const svg = renderPosterPageToSvgString(page!);
+    expect(svg).toContain('130,360 250,360 280,460 100,460');
+    expect(svg).toContain('stroke-dasharray="8 5"');
+    expect(svg).toContain('Terasă trapez');
+
+    const pdfBytes = await exportEvacuationPlanPdf(plan);
+    expect(pdfBytes.byteLength).toBeGreaterThan(2000);
+    expect(String.fromCharCode(...pdfBytes.slice(0, 5))).toBe('%PDF-');
+  });
 });

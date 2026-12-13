@@ -295,7 +295,7 @@ describe('EvacuationPlanEditor interactions', () => {
         id: `op_${kind}`,
         x: 200,
         y: 120 + idx * 50,
-        orientation: 'h',
+        angle: 0,
         width: 60,
         kind,
         isExit: false,
@@ -382,7 +382,7 @@ describe('EvacuationPlanEditor interactions', () => {
       id: 'op_window',
       x: 200,
       y: 200,
-      orientation: 'h',
+      angle: 0,
       width: 60,
       kind: 'window',
       isExit: false,
@@ -507,5 +507,152 @@ describe('EvacuationPlanEditor interactions', () => {
     } finally {
       vi.stubGlobal('FileReader', originalFileReader);
     }
+  });
+
+  it('draws an angled free wall, snaps a door to its exact angle, and adjusts angles from Inspector and Shift+R', () => {
+    const initial = createStarterPlan('plan_gol');
+    const latest: { plan: EvacuationPlanScene } = { plan: initial };
+    const { container } = render(
+      <ControlledEditor
+        initialPlan={initial}
+        onChangeSpy={(next) => {
+          latest.plan = next;
+        }}
+      />
+    );
+    const svg = container.querySelector('svg.evp-canvas-svg')!;
+    mockSvgRect(svg);
+
+    fireEvent.click(screen.getByRole('button', { name: /Perete liber/i }));
+    fireEvent.pointerDown(svg, { button: 0, clientX: 200, clientY: 200 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 300, clientY: 300 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 300, clientY: 300 });
+
+    expect(latest.plan.walls).toHaveLength(1);
+    const wall = latest.plan.walls[0]!;
+    expect(Math.round((Math.atan2(wall.y2 - wall.y1, wall.x2 - wall.x1) * 180) / Math.PI)).toBe(45);
+
+    fireEvent.click(screen.getByRole('button', { name: '+15°' }));
+    const rotatedWall = latest.plan.walls[0]!;
+    expect(
+      Math.round(
+        (Math.atan2(rotatedWall.y2 - rotatedWall.y1, rotatedWall.x2 - rotatedWall.x1) * 180) /
+          Math.PI
+      )
+    ).toBe(60);
+
+    fireEvent.click(screen.getByRole('button', { name: /Ușă simplă/i }));
+    const midX = (rotatedWall.x1 + rotatedWall.x2) / 2;
+    const midY = (rotatedWall.y1 + rotatedWall.y2) / 2;
+    fireEvent.pointerDown(svg, { button: 0, clientX: midX + 2, clientY: midY - 2 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: midX + 2, clientY: midY - 2 });
+
+    expect(latest.plan.openings).toHaveLength(1);
+    expect(latest.plan.openings[0]!.angle).toBeCloseTo(60, 0);
+
+    fireEvent.keyDown(window, { key: 'r', shiftKey: true });
+    expect(latest.plan.openings[0]!.angle).toBeCloseTo(75, 0);
+
+    fireEvent.click(screen.getByRole('button', { name: /Perete liber/i }));
+    fireEvent.pointerDown(svg, { button: 0, clientX: 400, clientY: 200 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 402, clientY: 201 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 402, clientY: 201 });
+    expect(latest.plan.walls).toHaveLength(2);
+    const clickedWall = latest.plan.walls[1]!;
+    expect(Math.hypot(clickedWall.x2 - clickedWall.x1, clickedWall.y2 - clickedWall.y1)).toBe(120);
+  });
+
+  it('rotates a room via the rotate handle, keeps symbols upright, and draws diagonal routes with Shift', () => {
+    const initial = createStarterPlan('plan_gol');
+    initial.rooms.push({
+      id: 'r1',
+      x: 200,
+      y: 160,
+      w: 160,
+      h: 100,
+      label: 'Birou',
+      kind: 'office',
+    });
+    const latest: { plan: EvacuationPlanScene } = { plan: initial };
+    const { container } = render(
+      <ControlledEditor
+        initialPlan={initial}
+        onChangeSpy={(next) => {
+          latest.plan = next;
+        }}
+      />
+    );
+    const svg = container.querySelector('svg.evp-canvas-svg')!;
+    mockSvgRect(svg);
+
+    const roomEl = container.querySelector('[data-el-type="room"][data-el-id="r1"]')!;
+    fireEvent.pointerDown(roomEl, { button: 0, clientX: 280, clientY: 210 });
+    fireEvent.pointerUp(roomEl, { button: 0, clientX: 280, clientY: 210 });
+
+    const rotateHandle = container.querySelector('[data-rotate-box="room:r1"]')!;
+    expect(rotateHandle).not.toBeNull();
+    fireEvent.pointerDown(rotateHandle, { button: 0, clientX: 280, clientY: 138 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 350, clientY: 140 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 350, clientY: 140 });
+    expect(latest.plan.rooms[0]!.rotation).toBe(45);
+
+    fireEvent.click(screen.getByRole('button', { name: /Traseu verde/i }));
+    fireEvent.pointerDown(svg, { button: 0, clientX: 100, clientY: 100, shiftKey: true });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 240, clientY: 200, shiftKey: true });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 240, clientY: 200, shiftKey: true });
+    expect(latest.plan.routes).toHaveLength(1);
+    expect(latest.plan.routes[0]!.points).toEqual([
+      { x: 100, y: 100 },
+      { x: 240, y: 200 },
+    ]);
+  });
+
+  it('converts a room to a trapezoid, adds/removes vertices, nudges, and reverts to rectangle', () => {
+    const initial = createStarterPlan('plan_gol');
+    initial.rooms.push({
+      id: 'r1',
+      x: 160,
+      y: 140,
+      w: 200,
+      h: 120,
+      label: 'Birou',
+      kind: 'office',
+    });
+    const latest: { plan: EvacuationPlanScene } = { plan: initial };
+    const { container } = render(
+      <ControlledEditor
+        initialPlan={initial}
+        onChangeSpy={(next) => {
+          latest.plan = next;
+        }}
+      />
+    );
+    const svg = container.querySelector('svg.evp-canvas-svg')!;
+    mockSvgRect(svg);
+
+    const roomEl = container.querySelector('[data-el-type="room"][data-el-id="r1"]')!;
+    fireEvent.pointerDown(roomEl, { button: 0, clientX: 240, clientY: 200 });
+    fireEvent.pointerUp(roomEl, { button: 0, clientX: 240, clientY: 200 });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Trapez' }));
+    expect(latest.plan.rooms[0]!.points).toHaveLength(4);
+    expect(container.querySelectorAll('[data-room-pt]')).toHaveLength(4);
+
+    const midHandle = container.querySelector('[data-room-mid="r1:0"]')!;
+    expect(midHandle).not.toBeNull();
+    fireEvent.pointerDown(midHandle, { button: 0, clientX: 260, clientY: 140 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 260, clientY: 140 });
+    expect(latest.plan.rooms[0]!.points).toHaveLength(5);
+
+    const ptHandle = container.querySelector('[data-room-pt="r1:1"]')!;
+    fireEvent.doubleClick(ptHandle);
+    expect(latest.plan.rooms[0]!.points).toHaveLength(4);
+
+    const beforeX = latest.plan.rooms[0]!.points![0]!.x;
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(latest.plan.rooms[0]!.points![0]!.x).toBe(beforeX + 20);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Revino la dreptunghi' }));
+    expect(latest.plan.rooms[0]!.points).toBeUndefined();
   });
 });

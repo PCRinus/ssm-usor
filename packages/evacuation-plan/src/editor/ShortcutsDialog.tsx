@@ -30,7 +30,9 @@ export function ShortcutsDialog({ open, isMac, onOpenChange }: ShortcutsDialogPr
       title: 'Selecție și mutare',
       items: [
         { label: 'Mută elementul pe grilă', keys: ['↑', '↓', '←', '→'] },
-        { label: 'Rotește ușa, punctul de afișare sau rampa', keys: ['R'] },
+        { label: 'Rotește elementul selectat cu 90° / 15°', keys: ['R', 'Shift + R'] },
+        { label: 'Unghi liber la rotire sau perete (1°)', keys: ['Alt + trage'] },
+        { label: 'Traseu de evacuare în diagonală', keys: ['Shift + trage / click'] },
         { label: 'Meniu rapid pe element', keys: ['Click dreapta'] },
         { label: 'Revino la selecție / anulează trasarea', keys: ['Esc'] },
       ],

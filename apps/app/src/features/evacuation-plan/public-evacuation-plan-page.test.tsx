@@ -144,9 +144,11 @@ describe('public evacuation plan route and page', () => {
 
     const companyInput = screen.getByLabelText('Denumire firmă / obiectiv');
     fireEvent.change(companyInput, { target: { value: 'S.C. SALVARE RAPIDA S.R.L.' } });
+    expect(screen.getByTestId('evacuation-plan-save-status').textContent).toContain('Se salvează…');
 
-    window.dispatchEvent(new Event('pagehide'));
+    fireEvent(window, new Event('pagehide'));
 
+    expect(screen.getByTestId('evacuation-plan-save-status').textContent).toContain('Salvat local');
     const raw = window.localStorage.getItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY);
     expect(raw).not.toBeNull();
     const parsed = parseEvacuationPlan(raw);

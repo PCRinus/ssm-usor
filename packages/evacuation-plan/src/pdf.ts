@@ -1,20 +1,4 @@
-import { FONT_ASSET_ROOT, loadDefaultFonts } from '@docx-editor.dev/fonts';
-import fontkit from '@pdf-lib/fontkit';
-import {
-  clip,
-  closePath,
-  degrees,
-  endPath,
-  LineCapStyle,
-  lineTo,
-  moveTo,
-  PDFDocument,
-  type PDFFont,
-  type PDFPage,
-  popGraphicsState,
-  pushGraphicsState,
-  rgb,
-} from 'pdf-lib';
+import type { PDFDocument, PDFFont, PDFPage } from 'pdf-lib';
 
 import {
   type BuildPosterOptions,
@@ -36,7 +20,33 @@ export interface ExportPdfOptions extends BuildPosterOptions {
   fonts?: PdfFontBytes;
 }
 
+type PdfLibModule = typeof import('pdf-lib');
+
+type FontkitInstance = Parameters<PDFDocument['registerFontkit']>[0];
+
 let cachedFontsPromise: Promise<PdfFontBytes> | null = null;
+let cachedPdfDepsPromise: Promise<{
+  pdfLib: PdfLibModule;
+  fontkit: FontkitInstance;
+}> | null = null;
+
+function loadPdfDeps() {
+  if (!cachedPdfDepsPromise) {
+    cachedPdfDepsPromise = Promise.all([import('pdf-lib'), import('@pdf-lib/fontkit')])
+      .then(([pdfLib, fontkitMod]) => {
+        const mod = fontkitMod as unknown as { default?: FontkitInstance };
+        return {
+          pdfLib,
+          fontkit: mod.default ?? (fontkitMod as unknown as FontkitInstance),
+        };
+      })
+      .catch((err) => {
+        cachedPdfDepsPromise = null;
+        throw err;
+      });
+  }
+  return cachedPdfDepsPromise;
+}
 
 interface NodeFsPromisesLike {
   readFile(path: string): Promise<ArrayBufferView | ArrayBuffer>;
@@ -70,6 +80,7 @@ async function createNodeFileFetcher(): Promise<typeof fetch> {
 async function loadLiberationSansFonts(): Promise<PdfFontBytes> {
   if (!cachedFontsPromise) {
     cachedFontsPromise = (async () => {
+      const { FONT_ASSET_ROOT, loadDefaultFonts } = await import('@docx-editor.dev/fonts');
       const fetcher =
         FONT_ASSET_ROOT.protocol === 'file:' ? await createNodeFileFetcher() : undefined;
       const fragment = await loadDefaultFonts({
@@ -159,7 +170,7 @@ function decomposeMatrix(m: AffineMatrix): {
   };
 }
 
-function parseHexColor(hex: string) {
+function parseHexColor(pdfLib: PdfLibModule, hex: string) {
   const clean = hex.trim().replace(/^#/, '');
   const full =
     clean.length === 3
@@ -169,17 +180,17 @@ function parseHexColor(hex: string) {
           .join('')
       : clean;
   const num = Number.parseInt(full, 16);
-  if (Number.isNaN(num)) return rgb(0, 0, 0);
+  if (Number.isNaN(num)) return pdfLib.rgb(0, 0, 0);
   const r = ((num >> 16) & 255) / 255;
   const g = ((num >> 8) & 255) / 255;
   const b = (num & 255) / 255;
-  return rgb(r, g, b);
+  return pdfLib.rgb(r, g, b);
 }
 
-function toLineCap(cap?: 'round' | 'butt' | 'square'): LineCapStyle | undefined {
-  if (cap === 'round') return LineCapStyle.Round;
-  if (cap === 'square') return LineCapStyle.Projecting;
-  if (cap === 'butt') return LineCapStyle.Butt;
+function toLineCap(pdfLib: PdfLibModule, cap?: 'round' | 'butt' | 'square') {
+  if (cap === 'round') return pdfLib.LineCapStyle.Round;
+  if (cap === 'square') return pdfLib.LineCapStyle.Projecting;
+  if (cap === 'butt') return pdfLib.LineCapStyle.Butt;
   return undefined;
 }
 
@@ -210,6 +221,7 @@ function pointsToSvgPath(points: readonly (readonly [number, number])[], close: 
 }
 
 function drawSvgPathUnderMatrix(
+  pdfLib: PdfLibModule,
   page: PDFPage,
   pageHeightPt: number,
   matrix: AffineMatrix,
@@ -235,17 +247,18 @@ function drawSvgPathUnderMatrix(
     x: tx * MM_TO_PT,
     y: pageHeightPt - ty * MM_TO_PT,
     scale: scale * MM_TO_PT,
-    rotate: angleDeg ? degrees(-angleDeg) : undefined,
-    color: hasFill && style.fill ? parseHexColor(style.fill) : undefined,
+    rotate: angleDeg ? pdfLib.degrees(-angleDeg) : undefined,
+    color: hasFill && style.fill ? parseHexColor(pdfLib, style.fill) : undefined,
     opacity: style.fillOpacity,
-    borderColor: hasStroke && style.stroke ? parseHexColor(style.stroke) : undefined,
+    borderColor: hasStroke && style.stroke ? parseHexColor(pdfLib, style.stroke) : undefined,
     borderWidth: hasStroke ? style.strokeWidth : undefined,
-    borderLineCap: toLineCap(style.strokeLinecap),
+    borderLineCap: toLineCap(pdfLib, style.strokeLinecap),
     borderDashArray: style.strokeDash ? [...style.strokeDash] : undefined,
   });
 }
 
 function renderElementsToPdfPage(
+  pdfLib: PdfLibModule,
   page: PDFPage,
   pageHeightPt: number,
   elements: readonly PosterElement[],
@@ -258,7 +271,7 @@ function renderElementsToPdfPage(
     switch (el.type) {
       case 'rect': {
         const d = roundedRectSvgPath(el.x, el.y, el.w, el.h, el.rx ?? 0);
-        drawSvgPathUnderMatrix(page, pageHeightPt, matrix, d, {
+        drawSvgPathUnderMatrix(pdfLib, page, pageHeightPt, matrix, d, {
           fill: el.fill,
           fillOpacity: el.fillOpacity,
           stroke: el.stroke,
@@ -273,16 +286,17 @@ function renderElementsToPdfPage(
         page.drawLine({
           start: { x: p1.x * MM_TO_PT, y: pageHeightPt - p1.y * MM_TO_PT },
           end: { x: p2.x * MM_TO_PT, y: pageHeightPt - p2.y * MM_TO_PT },
-          color: parseHexColor(el.stroke),
+          color: parseHexColor(pdfLib, el.stroke),
           thickness: el.strokeWidth * scale * MM_TO_PT,
-          lineCap: toLineCap(el.strokeLinecap),
+          opacity: el.opacity,
+          lineCap: toLineCap(pdfLib, el.strokeLinecap),
           dashArray: el.strokeDash?.map((v) => v * scale * MM_TO_PT),
         });
         break;
       }
       case 'polyline': {
         const d = pointsToSvgPath(el.points, false);
-        drawSvgPathUnderMatrix(page, pageHeightPt, matrix, d, {
+        drawSvgPathUnderMatrix(pdfLib, page, pageHeightPt, matrix, d, {
           stroke: el.stroke,
           strokeWidth: el.strokeWidth,
           strokeLinecap: el.strokeLinecap,
@@ -292,11 +306,12 @@ function renderElementsToPdfPage(
       }
       case 'polygon': {
         const d = pointsToSvgPath(el.points, true);
-        drawSvgPathUnderMatrix(page, pageHeightPt, matrix, d, {
+        drawSvgPathUnderMatrix(pdfLib, page, pageHeightPt, matrix, d, {
           fill: el.fill,
           fillOpacity: el.fillOpacity,
           stroke: el.stroke,
           strokeWidth: el.strokeWidth,
+          strokeDash: el.strokeDash,
         });
         break;
       }
@@ -310,15 +325,15 @@ function renderElementsToPdfPage(
           x: c.x * MM_TO_PT,
           y: pageHeightPt - c.y * MM_TO_PT,
           size: rPt,
-          color: hasFill && el.fill ? parseHexColor(el.fill) : undefined,
+          color: hasFill && el.fill ? parseHexColor(pdfLib, el.fill) : undefined,
           opacity: el.fillOpacity,
-          borderColor: hasStroke && el.stroke ? parseHexColor(el.stroke) : undefined,
+          borderColor: hasStroke && el.stroke ? parseHexColor(pdfLib, el.stroke) : undefined,
           borderWidth: hasStroke && el.strokeWidth ? el.strokeWidth * scale * MM_TO_PT : undefined,
         });
         break;
       }
       case 'path': {
-        drawSvgPathUnderMatrix(page, pageHeightPt, matrix, el.d, {
+        drawSvgPathUnderMatrix(pdfLib, page, pageHeightPt, matrix, el.d, {
           fill: el.fill,
           fillOpacity: el.fillOpacity,
           stroke: el.stroke,
@@ -351,8 +366,8 @@ function renderElementsToPdfPage(
           y: drawY,
           size: sizePt,
           font,
-          color: parseHexColor(el.fill),
-          rotate: angleDeg ? degrees(-angleDeg) : undefined,
+          color: parseHexColor(pdfLib, el.fill),
+          rotate: angleDeg ? pdfLib.degrees(-angleDeg) : undefined,
         });
         break;
       }
@@ -368,19 +383,19 @@ function renderElementsToPdfPage(
           );
           const p4 = applyPoint(matrix, el.clipRect.x, el.clipRect.y + el.clipRect.h);
           page.pushOperators(
-            pushGraphicsState(),
-            moveTo(p1.x * MM_TO_PT, pageHeightPt - p1.y * MM_TO_PT),
-            lineTo(p2.x * MM_TO_PT, pageHeightPt - p2.y * MM_TO_PT),
-            lineTo(p3.x * MM_TO_PT, pageHeightPt - p3.y * MM_TO_PT),
-            lineTo(p4.x * MM_TO_PT, pageHeightPt - p4.y * MM_TO_PT),
-            closePath(),
-            clip(),
-            endPath()
+            pdfLib.pushGraphicsState(),
+            pdfLib.moveTo(p1.x * MM_TO_PT, pageHeightPt - p1.y * MM_TO_PT),
+            pdfLib.lineTo(p2.x * MM_TO_PT, pageHeightPt - p2.y * MM_TO_PT),
+            pdfLib.lineTo(p3.x * MM_TO_PT, pageHeightPt - p3.y * MM_TO_PT),
+            pdfLib.lineTo(p4.x * MM_TO_PT, pageHeightPt - p4.y * MM_TO_PT),
+            pdfLib.closePath(),
+            pdfLib.clip(),
+            pdfLib.endPath()
           );
-          renderElementsToPdfPage(page, pageHeightPt, el.children, nextMatrix, fonts);
-          page.pushOperators(popGraphicsState());
+          renderElementsToPdfPage(pdfLib, page, pageHeightPt, el.children, nextMatrix, fonts);
+          page.pushOperators(pdfLib.popGraphicsState());
         } else {
-          renderElementsToPdfPage(page, pageHeightPt, el.children, nextMatrix, fonts);
+          renderElementsToPdfPage(pdfLib, page, pageHeightPt, el.children, nextMatrix, fonts);
         }
         break;
       }
@@ -392,8 +407,11 @@ export async function renderPosterPagesToPdf(
   pages: readonly PosterPageDoc[],
   options: { fonts?: PdfFontBytes; title?: string } = {}
 ): Promise<Uint8Array> {
-  const fontBytes = options.fonts ?? (await loadLiberationSansFonts());
-  const pdfDoc = await PDFDocument.create();
+  const [{ pdfLib, fontkit }, fontBytes] = await Promise.all([
+    loadPdfDeps(),
+    options.fonts ? Promise.resolve(options.fonts) : loadLiberationSansFonts(),
+  ]);
+  const pdfDoc = await pdfLib.PDFDocument.create();
   pdfDoc.registerFontkit(fontkit);
 
   if (options.title) {
@@ -408,7 +426,7 @@ export async function renderPosterPagesToPdf(
     const widthPt = posterPage.widthMm * MM_TO_PT;
     const heightPt = posterPage.heightMm * MM_TO_PT;
     const pdfPage = pdfDoc.addPage([widthPt, heightPt]);
-    renderElementsToPdfPage(pdfPage, heightPt, posterPage.elements, IDENTITY_MATRIX, {
+    renderElementsToPdfPage(pdfLib, pdfPage, heightPt, posterPage.elements, IDENTITY_MATRIX, {
       regular: regularFont,
       bold: boldFont,
     });

@@ -14,29 +14,36 @@ import {
   buildOrthogonalRoute,
   type CanvasViewport,
   clamp,
+  collectWallSnapVertices,
+  computeBoxRotationFromPointer,
   computeOpeningEndpointResize,
+  computePolygonBounds,
+  computeRotatedBoxResize,
   computeWallEndpointResize,
   DEFAULT_CANVAS_VIEWPORT,
   findRouteSnapTarget,
-  getOpeningEndpoints,
   getViewportViewBox,
+  isPolygonRoom,
   MAX_CANVAS_ZOOM,
   MIN_CANVAS_ZOOM,
   panViewportBy,
+  roundCoord,
   snapOpeningToNearestWall,
   snapToGrid,
+  translatePolygonPoints,
+  WALL_CORNER_SNAP_THRESHOLD,
+  WALL_MIN_LENGTH,
   zoomViewportAtPoint,
 } from '../geometry';
 import {
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
   type EvacuationDirection,
-  type EvacuationOpening,
   type EvacuationPlanScene,
   type EvacuationPoint,
 } from '../schema';
 import { ISO_COLORS, OPENING_STYLES, ROOM_STYLES, SYMBOL_BY_KIND } from '../symbols';
-import { VectorPrimitivesGroup } from './SymbolSvg';
+import { CanvasPlacementGhosts, CanvasSceneElements, CanvasSelectionOverlay } from './CanvasLayers';
 import {
   createElementId,
   type EditorTool,
@@ -52,7 +59,7 @@ interface CanvasProps {
   plan: EvacuationPlanScene;
   tool: EditorTool;
   selected: SelectionRef | null;
-  placeOrientation: 'h' | 'v';
+  placeAngle: number;
   placeFacing: EvacuationDirection;
   trace: TraceUnderlayState;
   isTouchDevice?: boolean;
@@ -84,8 +91,18 @@ type ActiveDrag =
       boxType: 'room' | 'pillar' | 'ramp';
       id: string;
       corner: ResizeCorner;
-      orig: { x: number; y: number; w: number; h: number };
+      orig: { x: number; y: number; w: number; h: number; rotation?: number };
       minSize: number;
+      startClientX: number;
+      startClientY: number;
+      moved: boolean;
+      pushed: boolean;
+    }
+  | {
+      kind: 'rotate_box';
+      boxType: 'room' | 'pillar' | 'ramp';
+      id: string;
+      center: EvacuationPoint;
       startClientX: number;
       startClientY: number;
       moved: boolean;
@@ -95,7 +112,7 @@ type ActiveDrag =
       kind: 'opening_end';
       id: string;
       handle: 'start' | 'end';
-      orig: { x: number; y: number; orientation: 'h' | 'v'; width: number };
+      orig: { x: number; y: number; angle: number; width: number };
       startClientX: number;
       startClientY: number;
       moved: boolean;
@@ -109,9 +126,19 @@ type ActiveDrag =
       offsetY: number;
       origX: number;
       origY: number;
-      origOrientation?: 'h' | 'v';
+      origAngle?: number;
+      origPoints?: EvacuationPoint[];
       w: number;
       h: number;
+      startClientX: number;
+      startClientY: number;
+      moved: boolean;
+      pushed: boolean;
+    }
+  | {
+      kind: 'room_pt';
+      roomId: string;
+      idx: number;
       startClientX: number;
       startClientY: number;
       moved: boolean;
@@ -147,232 +174,11 @@ type ActiveDrag =
       pushed: boolean;
     };
 
-function OpeningGeometrySvg({
-  opening,
-  isSelected = false,
-  isGhost = false,
-}: {
-  opening: Pick<EvacuationOpening, 'kind' | 'width' | 'isExit' | 'flipSwing'>;
-  isSelected?: boolean;
-  isGhost?: boolean;
-}) {
-  const len = opening.width;
-  const sw = opening.flipSwing ? -1 : 1;
-  const stroke = isGhost
-    ? opening.isExit
-      ? ISO_COLORS.green
-      : ISO_COLORS.blue
-    : isSelected
-      ? ISO_COLORS.blue
-      : opening.isExit
-        ? ISO_COLORS.green
-        : opening.kind === 'fire_rated'
-          ? ISO_COLORS.red
-          : '#1f2937';
-  const dash = isGhost ? '5 3' : undefined;
-  const swWidth = isSelected ? 3 : 2.2;
-
-  return (
-    <>
-      <line x1={-len / 2} y1={0} x2={len / 2} y2={0} stroke="#ffffff" strokeWidth={8} />
-      {opening.kind === 'window' && (
-        <>
-          <rect
-            x={-len / 2}
-            y={-3.5}
-            width={len}
-            height={7}
-            fill="#e0f2fe"
-            stroke={isSelected ? ISO_COLORS.blue : '#0284c7'}
-            strokeWidth={isSelected ? 2.5 : 1.6}
-            strokeDasharray={dash}
-          />
-          <line
-            x1={-len / 2}
-            y1={0}
-            x2={len / 2}
-            y2={0}
-            stroke={isSelected ? ISO_COLORS.blue : '#0284c7'}
-            strokeWidth={1}
-          />
-        </>
-      )}
-      {opening.kind === 'garage' && (
-        <>
-          <rect
-            x={-len / 2}
-            y={-6}
-            width={len}
-            height={12}
-            fill={opening.isExit ? '#dcfce7' : '#e2e8f0'}
-            stroke={stroke}
-            strokeWidth={swWidth}
-            strokeDasharray={dash}
-          />
-          {Array.from({ length: Math.max(2, Math.floor(len / 20) - 1) }, (_, idx) => {
-            const slats = Math.max(3, Math.floor(len / 20));
-            const sx = -len / 2 + (len / slats) * (idx + 1);
-            return (
-              <line
-                key={idx}
-                x1={sx}
-                y1={-6}
-                x2={sx}
-                y2={6}
-                stroke={stroke}
-                strokeWidth={1.2}
-                opacity={0.65}
-              />
-            );
-          })}
-        </>
-      )}
-      {opening.kind === 'sliding' && (
-        <>
-          <line
-            x1={-len / 2}
-            y1={-4}
-            x2={len / 2}
-            y2={-4}
-            stroke={stroke}
-            strokeWidth={1}
-            opacity={0.5}
-          />
-          <line
-            x1={-len / 2}
-            y1={4}
-            x2={len / 2}
-            y2={4}
-            stroke={stroke}
-            strokeWidth={1}
-            opacity={0.5}
-          />
-          <rect
-            x={-len / 2}
-            y={-3.5}
-            width={len * 0.54}
-            height={3.5}
-            fill={opening.isExit ? ISO_COLORS.green : stroke}
-            stroke={stroke}
-            strokeWidth={1}
-            strokeDasharray={dash}
-          />
-          <rect
-            x={len / 2 - len * 0.54}
-            y={0.5}
-            width={len * 0.54}
-            height={3.5}
-            fill="#ffffff"
-            stroke={stroke}
-            strokeWidth={1.5}
-            strokeDasharray={dash}
-          />
-        </>
-      )}
-      {opening.kind === 'revolving' &&
-        (() => {
-          const r = Math.min(24, len * 0.42);
-          return (
-            <>
-              <circle
-                cx={0}
-                cy={0}
-                r={r}
-                fill="rgba(255,255,255,0.88)"
-                stroke={stroke}
-                strokeWidth={swWidth}
-                strokeDasharray={dash}
-              />
-              <line x1={-r * 0.85} y1={0} x2={r * 0.85} y2={0} stroke={stroke} strokeWidth={1.8} />
-              <line x1={0} y1={-r * 0.85} x2={0} y2={r * 0.85} stroke={stroke} strokeWidth={1.8} />
-            </>
-          );
-        })()}
-      {opening.kind === 'double' &&
-        (() => {
-          const half = len / 2;
-          const rad = half * 0.9;
-          const fill = opening.isExit ? 'rgba(0,122,69,0.14)' : 'rgba(255,255,255,0.85)';
-          return (
-            <>
-              <path
-                d={`M ${-half} 0 L ${-half} ${sw * rad} A ${rad} ${rad} 0 0 ${sw > 0 ? 0 : 1} 0 0`}
-                fill={fill}
-                stroke={stroke}
-                strokeWidth={swWidth}
-                strokeDasharray={dash}
-              />
-              <path
-                d={`M ${half} 0 L ${half} ${sw * rad} A ${rad} ${rad} 0 0 ${sw > 0 ? 1 : 0} 0 0`}
-                fill={fill}
-                stroke={stroke}
-                strokeWidth={swWidth}
-                strokeDasharray={dash}
-              />
-              {opening.isExit && (
-                <line
-                  x1={-half}
-                  y1={0}
-                  x2={half}
-                  y2={0}
-                  stroke={ISO_COLORS.green}
-                  strokeWidth={3.5}
-                  strokeDasharray="4 3"
-                />
-              )}
-            </>
-          );
-        })()}
-      {(opening.kind === 'single' || opening.kind === 'fire_rated') &&
-        (() => {
-          const rad = len * 0.85;
-          const fill = opening.isExit
-            ? 'rgba(0,122,69,0.14)'
-            : opening.kind === 'fire_rated'
-              ? 'rgba(196,30,36,0.12)'
-              : 'rgba(255,255,255,0.85)';
-          return (
-            <>
-              <path
-                d={`M ${-len / 2} 0 L ${-len / 2} ${sw * rad} A ${rad} ${rad} 0 0 ${sw > 0 ? 0 : 1} ${len / 2} 0`}
-                fill={fill}
-                stroke={stroke}
-                strokeWidth={swWidth}
-                strokeDasharray={dash}
-              />
-              {opening.kind === 'fire_rated' && (
-                <line
-                  x1={-len / 2}
-                  y1={0}
-                  x2={len / 2}
-                  y2={0}
-                  stroke={ISO_COLORS.red}
-                  strokeWidth={2.4}
-                />
-              )}
-              {opening.isExit && (
-                <line
-                  x1={-len / 2}
-                  y1={0}
-                  x2={len / 2}
-                  y2={0}
-                  stroke={ISO_COLORS.green}
-                  strokeWidth={3.5}
-                  strokeDasharray="4 3"
-                />
-              )}
-            </>
-          );
-        })()}
-    </>
-  );
-}
-
 export function Canvas({
   plan,
   tool,
   selected,
-  placeOrientation,
+  placeAngle,
   placeFacing,
   trace,
   isTouchDevice = false,
@@ -410,7 +216,9 @@ export function Canvas({
 
   const [spaceHeld, setSpaceHeld] = useState(false);
   const spaceHeldRef = useRef(false);
+  const [shiftHeld, setShiftHeld] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [isRotating, setIsRotating] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
   const [hoverPoint, setHoverPoint] = useState<EvacuationPoint | null>(null);
   const [drawingRoute, setDrawingRoute] = useState<EvacuationPoint[] | null>(null);
@@ -418,6 +226,7 @@ export function Canvas({
     startPt: EvacuationPoint;
     currentPt: EvacuationPoint;
     hasDragged: boolean;
+    diagonal: boolean;
   } | null>(null);
   const [wallDrag, setWallDrag] = useState<{
     startPt: EvacuationPoint;
@@ -517,6 +326,10 @@ export function Canvas({
         return;
       }
 
+      if (e.key === 'Shift') {
+        setShiftHeld(true);
+      }
+
       if (!e.metaKey && !e.ctrlKey && !e.altKey) {
         if (e.key === '+' || e.key === '=') {
           e.preventDefault();
@@ -536,6 +349,7 @@ export function Canvas({
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === 'Shift') setShiftHeld(false);
       if (e.code === 'Space') {
         spaceHeldRef.current = false;
         setSpaceHeld(false);
@@ -545,6 +359,7 @@ export function Canvas({
     const onWindowBlur = () => {
       spaceHeldRef.current = false;
       setSpaceHeld(false);
+      setShiftHeld(false);
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -611,6 +426,7 @@ export function Canvas({
       if (touchPointersRef.current.size === 2) {
         dragRef.current = null;
         setIsDragging(false);
+        setIsRotating(false);
         setRouteDrag(null);
         setWallDrag(null);
         const pts = [...touchPointersRef.current.values()];
@@ -666,7 +482,7 @@ export function Canvas({
             orig: {
               x: opening.x,
               y: opening.y,
-              orientation: opening.orientation,
+              angle: opening.angle,
               width: opening.width,
             },
             startClientX: e.clientX,
@@ -675,6 +491,36 @@ export function Canvas({
             pushed: false,
           };
           setIsDragging(true);
+          svgRef.current?.setPointerCapture?.(e.pointerId);
+          return;
+        }
+      }
+
+      const rotateEl = target.closest<SVGElement>('[data-rotate-box]');
+      if (rotateEl) {
+        const [boxType, id] = (rotateEl.dataset.rotateBox ?? '').split(':') as [
+          'room' | 'pillar' | 'ramp',
+          string,
+        ];
+        const box =
+          boxType === 'room'
+            ? plan.rooms.find((r) => r.id === id)
+            : boxType === 'pillar'
+              ? plan.pillars.find((p) => p.id === id)
+              : plan.ramps.find((r) => r.id === id);
+        if (box) {
+          dragRef.current = {
+            kind: 'rotate_box',
+            boxType,
+            id,
+            center: { x: box.x + box.w / 2, y: box.y + box.h / 2 },
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            moved: false,
+            pushed: false,
+          };
+          setIsDragging(true);
+          setIsRotating(true);
           svgRef.current?.setPointerCapture?.(e.pointerId);
           return;
         }
@@ -699,7 +545,7 @@ export function Canvas({
             boxType,
             id,
             corner,
-            orig: { x: box.x, y: box.y, w: box.w, h: box.h },
+            orig: { x: box.x, y: box.y, w: box.w, h: box.h, rotation: box.rotation },
             minSize: boxType === 'pillar' ? 20 : 60,
             startClientX: e.clientX,
             startClientY: e.clientY,
@@ -730,6 +576,65 @@ export function Canvas({
           setIsDragging(true);
           svgRef.current?.setPointerCapture?.(e.pointerId);
           return;
+        }
+      }
+
+      const roomPtEl = target.closest<SVGElement>('[data-room-pt]');
+      if (roomPtEl) {
+        const [roomId, idxStr] = (roomPtEl.dataset.roomPt ?? '').split(':');
+        const idx = Number(idxStr);
+        if (roomId && Number.isInteger(idx)) {
+          dragRef.current = {
+            kind: 'room_pt',
+            roomId,
+            idx,
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            moved: false,
+            pushed: false,
+          };
+          setIsDragging(true);
+          svgRef.current?.setPointerCapture?.(e.pointerId);
+          return;
+        }
+      }
+
+      const roomMidEl = target.closest<SVGElement>('[data-room-mid]');
+      if (roomMidEl) {
+        const [roomId, segStr] = (roomMidEl.dataset.roomMid ?? '').split(':');
+        const segIdx = Number(segStr);
+        const room = roomId ? plan.rooms.find((r) => r.id === roomId) : undefined;
+        if (room && isPolygonRoom(room) && room.points && Number.isInteger(segIdx)) {
+          const a = room.points[segIdx];
+          const b = room.points[(segIdx + 1) % room.points.length];
+          if (a && b) {
+            const midPt = {
+              x: roundCoord((a.x + b.x) / 2),
+              y: roundCoord((a.y + b.y) / 2),
+            };
+            onUpdatePlan((draft) => {
+              const targetRoom = draft.rooms.find((r) => r.id === room.id);
+              if (!targetRoom?.points) return;
+              targetRoom.points.splice(segIdx + 1, 0, midPt);
+              const bounds = computePolygonBounds(targetRoom.points);
+              targetRoom.x = bounds.x;
+              targetRoom.y = bounds.y;
+              targetRoom.w = bounds.w;
+              targetRoom.h = bounds.h;
+            }, true);
+            dragRef.current = {
+              kind: 'room_pt',
+              roomId: room.id,
+              idx: segIdx + 1,
+              startClientX: e.clientX,
+              startClientY: e.clientY,
+              moved: true,
+              pushed: true,
+            };
+            setIsDragging(true);
+            svgRef.current?.setPointerCapture?.(e.pointerId);
+            return;
+          }
         }
       }
 
@@ -821,6 +726,11 @@ export function Canvas({
               const raw = rawPtFromPointerEvent(e);
               const w = 'w' in item ? item.w : 20;
               const h = 'h' in item ? item.h : 20;
+              const roomItem = type === 'room' ? plan.rooms.find((x) => x.id === id) : undefined;
+              const origPoints =
+                roomItem && isPolygonRoom(roomItem) && roomItem.points
+                  ? roomItem.points.map((p) => ({ x: p.x, y: p.y }))
+                  : undefined;
               dragRef.current = {
                 kind: 'move',
                 selType: type,
@@ -829,7 +739,8 @@ export function Canvas({
                 offsetY: raw.y - item.y,
                 origX: item.x,
                 origY: item.y,
-                origOrientation: 'orientation' in item ? item.orientation : undefined,
+                origAngle: 'angle' in item ? item.angle : undefined,
+                origPoints,
                 w,
                 h,
                 startClientX: e.clientX,
@@ -851,7 +762,12 @@ export function Canvas({
 
     if (tool.kind === 'route') {
       if (!activeDrawingRoute) {
-        setRouteDrag({ startPt: pt, currentPt: pt, hasDragged: false });
+        setRouteDrag({
+          startPt: pt,
+          currentPt: pt,
+          hasDragged: false,
+          diagonal: e.shiftKey,
+        });
         svgRef.current?.setPointerCapture?.(e.pointerId);
         return;
       }
@@ -860,15 +776,17 @@ export function Canvas({
       const snap = findRouteSnapTarget(pt, plan);
       const next: EvacuationPoint = snap
         ? { x: snap.x, y: snap.y }
-        : Math.abs(pt.x - prev.x) >= Math.abs(pt.y - prev.y)
-          ? { x: pt.x, y: prev.y }
-          : { x: prev.x, y: pt.y };
+        : e.shiftKey
+          ? pt
+          : Math.abs(pt.x - prev.x) >= Math.abs(pt.y - prev.y)
+            ? { x: pt.x, y: prev.y }
+            : { x: prev.x, y: pt.y };
 
       if (next.x === prev.x && next.y === prev.y) {
         commitRoute(activeDrawingRoute, 'Traseu finalizat');
         return;
       }
-      const segment = buildOrthogonalRoute(prev, next).slice(1);
+      const segment = e.shiftKey ? [next] : buildOrthogonalRoute(prev, next).slice(1);
       const updated = [...activeDrawingRoute, ...segment];
       if (snap) {
         commitRoute(
@@ -882,7 +800,21 @@ export function Canvas({
     }
 
     if (tool.kind === 'wall') {
-      setWallDrag({ startPt: pt, currentPt: pt });
+      const raw = rawPtFromPointerEvent(e);
+      const targets = collectWallSnapVertices(plan.rooms, plan.walls);
+      let startPt = pt;
+      let bestDist = WALL_CORNER_SNAP_THRESHOLD;
+      for (const candidate of targets) {
+        const d = Math.hypot(raw.x - candidate.x, raw.y - candidate.y);
+        if (d < bestDist) {
+          bestDist = d;
+          startPt = {
+            x: clamp(candidate.x, 20, CANVAS_WIDTH - 20),
+            y: clamp(candidate.y, 20, CANVAS_HEIGHT - 20),
+          };
+        }
+      }
+      setWallDrag({ startPt, currentPt: startPt });
       svgRef.current?.setPointerCapture?.(e.pointerId);
       return;
     }
@@ -965,15 +897,17 @@ export function Canvas({
     }
 
     if (tool.kind === 'opening') {
-      const snapped = snapOpeningToNearestWall(pt, plan.rooms, plan.walls, placeOrientation);
+      const raw = rawPtFromPointerEvent(e);
+      const snapped = snapOpeningToNearestWall(raw, plan.rooms, plan.walls, placeAngle);
+      const finalPt = snapped.snapped ? { x: snapped.x, y: snapped.y } : pt;
       const style = OPENING_STYLES[tool.openingKind];
       const id = createElementId('d');
       onUpdatePlan((draft) => {
         draft.openings.push({
           id,
-          x: snapped.x,
-          y: snapped.y,
-          orientation: snapped.orientation,
+          x: finalPt.x,
+          y: finalPt.y,
+          angle: snapped.angle,
           width: style.defaultWidth,
           kind: tool.openingKind,
           isExit: Boolean(tool.isExit) && tool.openingKind !== 'window',
@@ -1092,23 +1026,47 @@ export function Canvas({
         startPt: activeRouteDrag.startPt,
         currentPt: pt,
         hasDragged: activeRouteDrag.hasDragged || moved,
+        diagonal: e.shiftKey,
       });
       setHoverPoint(pt);
       return;
     }
 
     if (activeWallDrag) {
-      const ortho: EvacuationPoint =
-        Math.abs(pt.x - activeWallDrag.startPt.x) >= Math.abs(pt.y - activeWallDrag.startPt.y)
-          ? { x: pt.x, y: activeWallDrag.startPt.y }
-          : { x: activeWallDrag.startPt.x, y: pt.y };
-      setWallDrag({ startPt: activeWallDrag.startPt, currentPt: ortho });
-      setHoverPoint(ortho);
+      const raw = rawPtFromPointerEvent(e);
+      if (
+        Math.hypot(raw.x - activeWallDrag.startPt.x, raw.y - activeWallDrag.startPt.y) <
+        WALL_MIN_LENGTH
+      ) {
+        setWallDrag({ startPt: activeWallDrag.startPt, currentPt: activeWallDrag.startPt });
+        setHoverPoint(activeWallDrag.startPt);
+        return;
+      }
+      const next = computeWallEndpointResize(
+        {
+          x1: activeWallDrag.startPt.x,
+          y1: activeWallDrag.startPt.y,
+          x2: activeWallDrag.currentPt.x,
+          y2: activeWallDrag.currentPt.y,
+        },
+        2,
+        raw,
+        {
+          freeAngle: e.altKey,
+          snapTargets: collectWallSnapVertices(plan.rooms, plan.walls),
+        }
+      );
+      const nextPt = { x: next.x2, y: next.y2 };
+      setWallDrag({ startPt: activeWallDrag.startPt, currentPt: nextPt });
+      setHoverPoint(nextPt);
       return;
     }
 
     if (!isSelect) {
-      setHoverPoint((prev) => (prev && prev.x === pt.x && prev.y === pt.y ? prev : pt));
+      const nextHover = tool.kind === 'opening' ? rawPtFromPointerEvent(e) : pt;
+      setHoverPoint((prev) =>
+        prev && prev.x === nextHover.x && prev.y === nextHover.y ? prev : nextHover
+      );
       return;
     }
 
@@ -1147,33 +1105,42 @@ export function Canvas({
       return;
     }
 
-    if (drag.kind === 'resize_box') {
-      const o = drag.orig;
-      const right = o.x + o.w;
-      const bottom = o.y + o.h;
-      const min = drag.minSize;
-      let nx = o.x;
-      let ny = o.y;
-      let nw = o.w;
-      let nh = o.h;
-
-      if (drag.corner === 'se') {
-        nw = Math.max(min, clamp(pt.x, o.x + min, CANVAS_WIDTH - 20) - o.x);
-        nh = Math.max(min, clamp(pt.y, o.y + min, CANVAS_HEIGHT - 20) - o.y);
-      } else if (drag.corner === 'sw') {
-        nx = clamp(pt.x, 20, right - min);
-        nw = right - nx;
-        nh = Math.max(min, clamp(pt.y, o.y + min, CANVAS_HEIGHT - 20) - o.y);
-      } else if (drag.corner === 'ne') {
-        ny = clamp(pt.y, 20, bottom - min);
-        nh = bottom - ny;
-        nw = Math.max(min, clamp(pt.x, o.x + min, CANVAS_WIDTH - 20) - o.x);
-      } else {
-        nx = clamp(pt.x, 20, right - min);
-        ny = clamp(pt.y, 20, bottom - min);
-        nw = right - nx;
-        nh = bottom - ny;
+    if (drag.kind === 'rotate_box') {
+      const raw = rawPtFromPointerEvent(e);
+      const nextRot = computeBoxRotationFromPointer(drag.center, raw, { freeAngle: e.altKey });
+      const currentBox = (
+        drag.boxType === 'room' ? plan.rooms : drag.boxType === 'pillar' ? plan.pillars : plan.ramps
+      ).find((item) => item.id === drag.id);
+      if (!currentBox || (currentBox.rotation ?? 0) === nextRot) {
+        return;
       }
+      if (!drag.pushed) {
+        onPushHistory();
+        drag.pushed = true;
+      }
+      onUpdatePlan((draft) => {
+        const list =
+          drag.boxType === 'room'
+            ? draft.rooms
+            : drag.boxType === 'pillar'
+              ? draft.pillars
+              : draft.ramps;
+        const target = list.find((item) => item.id === drag.id);
+        if (target) {
+          target.rotation = nextRot === 0 ? undefined : nextRot;
+        }
+      });
+      return;
+    }
+
+    if (drag.kind === 'resize_box') {
+      const raw = rawPtFromPointerEvent(e);
+      const {
+        x: nx,
+        y: ny,
+        w: nw,
+        h: nh,
+      } = computeRotatedBoxResize(drag.orig, drag.corner, raw, drag.minSize);
 
       const currentBox = (
         drag.boxType === 'room' ? plan.rooms : drag.boxType === 'pillar' ? plan.pillars : plan.ramps
@@ -1210,7 +1177,11 @@ export function Canvas({
     if (drag.kind === 'wall_end') {
       const currentWall = plan.walls.find((w) => w.id === drag.id);
       if (!currentWall) return;
-      const next = computeWallEndpointResize(drag.orig, drag.end, pt);
+      const raw = rawPtFromPointerEvent(e);
+      const next = computeWallEndpointResize(drag.orig, drag.end, raw, {
+        freeAngle: e.altKey,
+        snapTargets: collectWallSnapVertices(plan.rooms, plan.walls, drag.id),
+      });
       if (
         currentWall.x1 === next.x1 &&
         currentWall.y1 === next.y1 &&
@@ -1267,9 +1238,60 @@ export function Canvas({
       return;
     }
 
+    if (drag.kind === 'room_pt') {
+      const raw = rawPtFromPointerEvent(e);
+      let nextPt: EvacuationPoint;
+      if (e.altKey) {
+        nextPt = {
+          x: clamp(roundCoord(raw.x), 20, CANVAS_WIDTH - 20),
+          y: clamp(roundCoord(raw.y), 20, CANVAS_HEIGHT - 20),
+        };
+      } else {
+        nextPt = pt;
+        const targets = collectWallSnapVertices(plan.rooms, plan.walls, undefined, {
+          roomId: drag.roomId,
+          idx: drag.idx,
+        });
+        let bestDist = WALL_CORNER_SNAP_THRESHOLD;
+        for (const candidate of targets) {
+          const d = Math.hypot(raw.x - candidate.x, raw.y - candidate.y);
+          if (d < bestDist) {
+            bestDist = d;
+            nextPt = {
+              x: clamp(roundCoord(candidate.x), 20, CANVAS_WIDTH - 20),
+              y: clamp(roundCoord(candidate.y), 20, CANVAS_HEIGHT - 20),
+            };
+          }
+        }
+      }
+      const currentPt = plan.rooms.find((r) => r.id === drag.roomId)?.points?.[drag.idx];
+      if (!currentPt || (currentPt.x === nextPt.x && currentPt.y === nextPt.y)) return;
+      if (!drag.pushed) {
+        onPushHistory();
+        drag.pushed = true;
+      }
+      onUpdatePlan((draft) => {
+        const room = draft.rooms.find((r) => r.id === drag.roomId);
+        if (!room?.points?.[drag.idx]) return;
+        room.points[drag.idx] = nextPt;
+        const bounds = computePolygonBounds(room.points);
+        room.x = bounds.x;
+        room.y = bounds.y;
+        room.w = bounds.w;
+        room.h = bounds.h;
+      });
+      return;
+    }
+
     if (drag.kind === 'route_pt') {
+      const nextPt = e.altKey
+        ? {
+            x: clamp(roundCoord(rawPtFromPointerEvent(e).x), 20, CANVAS_WIDTH - 20),
+            y: clamp(roundCoord(rawPtFromPointerEvent(e).y), 20, CANVAS_HEIGHT - 20),
+          }
+        : pt;
       const currentPt = plan.routes.find((r) => r.id === drag.routeId)?.points[drag.idx];
-      if (!currentPt || (currentPt.x === pt.x && currentPt.y === pt.y)) return;
+      if (!currentPt || (currentPt.x === nextPt.x && currentPt.y === nextPt.y)) return;
       if (!drag.pushed) {
         onPushHistory();
         drag.pushed = true;
@@ -1278,8 +1300,8 @@ export function Canvas({
         const rt = draft.routes.find((r) => r.id === drag.routeId);
         const point = rt?.points[drag.idx];
         if (point) {
-          point.x = pt.x;
-          point.y = pt.y;
+          point.x = nextPt.x;
+          point.y = nextPt.y;
         }
       });
       return;
@@ -1287,21 +1309,61 @@ export function Canvas({
 
     if (drag.kind === 'move') {
       const raw = rawPtFromPointerEvent(e);
+      if (drag.selType === 'room' && drag.origPoints) {
+        const rawDx = raw.x - drag.origX - drag.offsetX;
+        const rawDy = raw.y - drag.origY - drag.offsetY;
+        const dx = e.altKey ? roundCoord(rawDx) : snapToGrid(rawDx);
+        const dy = e.altKey ? roundCoord(rawDy) : snapToGrid(rawDy);
+        const moved = translatePolygonPoints(drag.origPoints, dx, dy);
+        const currentRoom = plan.rooms.find((x) => x.id === drag.id);
+        if (
+          !currentRoom ||
+          (currentRoom.x === moved.x &&
+            currentRoom.y === moved.y &&
+            currentRoom.points?.length === moved.points.length &&
+            currentRoom.points.every(
+              (p, i) => p.x === moved.points[i]?.x && p.y === moved.points[i]?.y
+            ))
+        ) {
+          return;
+        }
+        if (!drag.pushed) {
+          onPushHistory();
+          drag.pushed = true;
+        }
+        onUpdatePlan((draft) => {
+          const item = draft.rooms.find((x) => x.id === drag.id);
+          if (item) {
+            item.x = moved.x;
+            item.y = moved.y;
+            item.w = moved.w;
+            item.h = moved.h;
+            item.points = moved.points;
+          }
+        });
+        return;
+      }
       let nx = clamp(snapToGrid(raw.x - drag.offsetX), 20, CANVAS_WIDTH - drag.w - 20);
       let ny = clamp(snapToGrid(raw.y - drag.offsetY), 20, CANVAS_HEIGHT - drag.h - 20);
-      let nextOrientation: 'h' | 'v' | null = null;
+      let nextAngle: number | null = null;
 
       if (drag.selType === 'opening') {
         const existing = plan.openings.find((o) => o.id === drag.id);
+        const rawCenter = {
+          x: clamp(raw.x - drag.offsetX, 20, CANVAS_WIDTH - 20),
+          y: clamp(raw.y - drag.offsetY, 20, CANVAS_HEIGHT - 20),
+        };
         const snapped = snapOpeningToNearestWall(
-          { x: nx, y: ny },
+          rawCenter,
           plan.rooms,
           plan.walls,
-          existing?.orientation ?? 'h'
+          existing?.angle ?? 0
         );
-        nx = snapped.x;
-        ny = snapped.y;
-        nextOrientation = snapped.orientation;
+        if (snapped.snapped) {
+          nx = snapped.x;
+          ny = snapped.y;
+        }
+        nextAngle = snapped.angle;
       }
 
       const currentItem =
@@ -1322,9 +1384,7 @@ export function Canvas({
         !currentItem ||
         (currentItem.x === nx &&
           currentItem.y === ny &&
-          (!nextOrientation ||
-            !('orientation' in currentItem) ||
-            currentItem.orientation === nextOrientation))
+          (nextAngle == null || !('angle' in currentItem) || currentItem.angle === nextAngle))
       ) {
         return;
       }
@@ -1357,7 +1417,7 @@ export function Canvas({
           if (item) {
             item.x = nx;
             item.y = ny;
-            if (nextOrientation) item.orientation = nextOrientation;
+            if (nextAngle != null) item.angle = nextAngle;
           }
         } else if (drag.selType === 'symbol') {
           const item = draft.symbols.find((x) => x.id === drag.id);
@@ -1396,7 +1456,8 @@ export function Canvas({
       if (rd.hasDragged) {
         const snap = findRouteSnapTarget(rd.currentPt, plan);
         const end = snap ? { x: snap.x, y: snap.y } : rd.currentPt;
-        const pts = buildOrthogonalRoute(rd.startPt, end);
+        const pts =
+          rd.diagonal || e?.shiftKey ? [rd.startPt, end] : buildOrthogonalRoute(rd.startPt, end);
         if (pts.length >= 2) {
           commitRoute(
             pts,
@@ -1441,6 +1502,7 @@ export function Canvas({
     if (dragRef.current) {
       dragRef.current = null;
       setIsDragging(false);
+      setIsRotating(false);
       setIsPanning(false);
     }
   };
@@ -1463,9 +1525,36 @@ export function Canvas({
     onOpenContextMenu(e.clientX, e.clientY);
   };
 
-  const handleDoubleClick = () => {
+  const handleDoubleClick = (e: MouseEvent<SVGSVGElement>) => {
     if (tool.kind === 'route' && activeDrawingRoute) {
       commitRoute(activeDrawingRoute, 'Traseu finalizat');
+      return;
+    }
+    if (isSelect) {
+      const target = e.target as Element;
+      const roomPtEl = target.closest<SVGElement>('[data-room-pt]');
+      if (roomPtEl) {
+        const [roomId, idxStr] = (roomPtEl.dataset.roomPt ?? '').split(':');
+        const idx = Number(idxStr);
+        const room = roomId ? plan.rooms.find((r) => r.id === roomId) : undefined;
+        if (room && isPolygonRoom(room) && room.points && Number.isInteger(idx)) {
+          if (room.points.length <= 3) {
+            onToast('O încăpere necesită cel puțin 3 colțuri');
+            return;
+          }
+          onUpdatePlan((draft) => {
+            const targetRoom = draft.rooms.find((r) => r.id === room.id);
+            if (!targetRoom?.points || targetRoom.points.length <= 3) return;
+            targetRoom.points.splice(idx, 1);
+            const bounds = computePolygonBounds(targetRoom.points);
+            targetRoom.x = bounds.x;
+            targetRoom.y = bounds.y;
+            targetRoom.w = bounds.w;
+            targetRoom.h = bounds.h;
+          }, true);
+          onToast('Colț șters');
+        }
+      }
     }
   };
 
@@ -1474,13 +1563,13 @@ export function Canvas({
       return 'Trage elemente sau capetele albastre pentru redimensionare. Click dreapta pe un element pentru Duplică, Copiază sau Șterge.';
     }
     if (tool.kind === 'route') {
-      return 'Traseu verde: trage direct de la start la destinație (cot automat la 90°) — sau click pentru colțuri multiple (click dreapta finalizează).';
+      return 'Traseu verde: trage direct (cot la 90°, ține Shift pentru diagonală) sau click pentru colțuri multiple (click dreapta finalizează).';
     }
     if (tool.kind === 'wall') {
-      return 'Perete liber: trage pe schiță (orizontal sau vertical) sau fă click pentru un perete standard. Apasă Esc pentru anulare.';
+      return 'Perete liber: trage la orice unghi (pași de 15°; ține Alt pentru unghi liber) sau click pentru un perete standard.';
     }
     if (tool.kind === 'opening') {
-      return 'Plasează deschidere: apropie cursorul de un perete (se aliniază automat) sau apasă R pentru rotire, apoi click.';
+      return 'Plasează deschidere: apropie cursorul de un perete (se aliniază automat la unghi) sau apasă R / Shift+R, apoi click.';
     }
     if (tool.kind === 'pin') {
       return 'Punct „Vă aflați aici”: apasă R pentru direcția privitorului, apoi click pe peretele unde va fi montat afișul.';
@@ -1502,19 +1591,57 @@ export function Canvas({
           ? 'grab'
           : 'crosshair';
 
+  const selectedPolygonRoom =
+    isSelect && selected?.type === 'room'
+      ? (() => {
+          const r = plan.rooms.find((x) => x.id === selected.id);
+          return r && isPolygonRoom(r) ? r : null;
+        })()
+      : null;
+
   const selectedBox = (() => {
     if (!isSelect || !selected) return null;
     if (selected.type === 'room') {
       const r = plan.rooms.find((x) => x.id === selected.id);
-      return r ? { boxType: 'room' as const, id: r.id, x: r.x, y: r.y, w: r.w, h: r.h } : null;
+      return r && !isPolygonRoom(r)
+        ? {
+            boxType: 'room' as const,
+            id: r.id,
+            x: r.x,
+            y: r.y,
+            w: r.w,
+            h: r.h,
+            rotation: r.rotation ?? 0,
+          }
+        : null;
     }
     if (selected.type === 'pillar') {
       const p = plan.pillars.find((x) => x.id === selected.id);
-      return p ? { boxType: 'pillar' as const, id: p.id, x: p.x, y: p.y, w: p.w, h: p.h } : null;
+      return p
+        ? {
+            boxType: 'pillar' as const,
+            id: p.id,
+            x: p.x,
+            y: p.y,
+            w: p.w,
+            h: p.h,
+            rotation: p.rotation ?? 0,
+          }
+        : null;
     }
     if (selected.type === 'ramp') {
       const r = plan.ramps.find((x) => x.id === selected.id);
-      return r ? { boxType: 'ramp' as const, id: r.id, x: r.x, y: r.y, w: r.w, h: r.h } : null;
+      return r
+        ? {
+            boxType: 'ramp' as const,
+            id: r.id,
+            x: r.x,
+            y: r.y,
+            w: r.w,
+            h: r.h,
+            rotation: r.rotation ?? 0,
+          }
+        : null;
     }
     return null;
   })();
@@ -1646,1134 +1773,36 @@ export function Canvas({
               />
             )}
 
-            {plan.rooms.map((r) => {
-              const style = ROOM_STYLES[r.kind];
-              const lx = r.x + r.w / 2;
-              const ly =
-                r.kind === 'hallway'
-                  ? r.y + 22
-                  : r.kind === 'spiral_stairs'
-                    ? r.y + r.h - 14
-                    : r.y + r.h / 2;
-              return (
-                <g
-                  key={r.id}
-                  data-el-type="room"
-                  data-el-id={r.id}
-                  pointerEvents={elPointerEvents}
-                  style={{ cursor: dragCursor }}
-                >
-                  <rect
-                    x={r.x}
-                    y={r.y}
-                    width={r.w}
-                    height={r.h}
-                    fill={style.fill}
-                    stroke={style.stroke}
-                    strokeWidth={3}
-                    strokeDasharray={
-                      r.kind === 'exterior' || r.kind === 'terrace_refuge' ? '8 5' : undefined
-                    }
-                  />
-                  {(r.kind === 'stairs' || r.kind === 'exterior_stairs') &&
-                    (() => {
-                      const steps = Math.max(4, Math.floor((r.h - 24) / 16));
-                      return Array.from({ length: steps }, (_, i) => {
-                        const sy = r.y + 12 + (i + 1) * ((r.h - 24) / (steps + 1));
-                        return (
-                          <line
-                            key={i}
-                            x1={r.x + 12}
-                            y1={sy}
-                            x2={r.x + r.w - 12}
-                            y2={sy}
-                            stroke={r.kind === 'exterior_stairs' ? '#16a34a' : '#94a3b8'}
-                            strokeWidth={1.5}
-                            pointerEvents="none"
-                          />
-                        );
-                      });
-                    })()}
-                  {r.kind === 'spiral_stairs' &&
-                    (() => {
-                      const scx = r.x + r.w / 2;
-                      const scy = r.y + r.h / 2;
-                      const rad = Math.min(r.w, r.h) * 0.4;
-                      return (
-                        <g pointerEvents="none">
-                          <circle
-                            cx={scx}
-                            cy={scy}
-                            r={rad}
-                            fill="#f8fafc"
-                            stroke="#64748b"
-                            strokeWidth={1.6}
-                          />
-                          {Array.from({ length: 12 }, (_, idx) => {
-                            const a = (idx * 30 * Math.PI) / 180;
-                            return (
-                              <line
-                                key={idx}
-                                x1={scx + Math.cos(a) * 7}
-                                y1={scy + Math.sin(a) * 7}
-                                x2={scx + Math.cos(a) * rad}
-                                y2={scy + Math.sin(a) * rad}
-                                stroke="#94a3b8"
-                                strokeWidth={1.3}
-                              />
-                            );
-                          })}
-                          <circle
-                            cx={scx}
-                            cy={scy}
-                            r={7}
-                            fill="#cbd5e1"
-                            stroke="#475569"
-                            strokeWidth={1.5}
-                          />
-                        </g>
-                      );
-                    })()}
-                  {r.kind === 'lift' && (
-                    <g pointerEvents="none">
-                      <line
-                        x1={r.x + 6}
-                        y1={r.y + 6}
-                        x2={r.x + r.w - 6}
-                        y2={r.y + r.h - 6}
-                        stroke="#fca5a5"
-                        strokeWidth={1.5}
-                      />
-                      <line
-                        x1={r.x + r.w - 6}
-                        y1={r.y + 6}
-                        x2={r.x + 6}
-                        y2={r.y + r.h - 6}
-                        stroke="#fca5a5"
-                        strokeWidth={1.5}
-                      />
-                    </g>
-                  )}
-                  <text
-                    x={lx}
-                    y={ly}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    fontSize={12.5}
-                    fontWeight={600}
-                    fill={r.kind === 'lift' ? '#991b1b' : '#334155'}
-                    stroke={style.fill}
-                    strokeWidth={4}
-                    paintOrder="stroke"
-                    pointerEvents="none"
-                  >
-                    {r.label}
-                  </text>
-                </g>
-              );
-            })}
+            <CanvasSceneElements
+              plan={plan}
+              isSelect={isSelect}
+              selected={selected}
+              elPointerEvents={elPointerEvents}
+              dragCursor={dragCursor}
+            />
 
-            {plan.walls.map((w) => {
-              const isSel = isSelect && selected?.type === 'wall' && selected.id === w.id;
-              return (
-                <g
-                  key={w.id}
-                  data-el-type="wall"
-                  data-el-id={w.id}
-                  pointerEvents={elPointerEvents}
-                  style={{ cursor: dragCursor }}
-                >
-                  <line
-                    x1={w.x1}
-                    y1={w.y1}
-                    x2={w.x2}
-                    y2={w.y2}
-                    stroke="transparent"
-                    strokeWidth={16}
-                  />
-                  {isSel && (
-                    <line
-                      x1={w.x1}
-                      y1={w.y1}
-                      x2={w.x2}
-                      y2={w.y2}
-                      stroke="rgba(0,94,184,0.28)"
-                      strokeWidth={11}
-                      strokeLinecap="round"
-                    />
-                  )}
-                  <line
-                    x1={w.x1}
-                    y1={w.y1}
-                    x2={w.x2}
-                    y2={w.y2}
-                    stroke={isSel ? ISO_COLORS.blue : '#1f2937'}
-                    strokeWidth={w.thickness ?? 4}
-                    strokeLinecap="square"
-                  />
-                </g>
-              );
-            })}
-
-            {plan.pillars.map((p) => (
-              <g
-                key={p.id}
-                data-el-type="pillar"
-                data-el-id={p.id}
-                pointerEvents={elPointerEvents}
-                style={{ cursor: dragCursor }}
-              >
-                <rect
-                  x={p.x}
-                  y={p.y}
-                  width={p.w}
-                  height={p.h}
-                  fill="#334155"
-                  stroke="#0f172a"
-                  strokeWidth={1.5}
-                />
-              </g>
-            ))}
-
-            {plan.ramps.map((rm) => {
-              const cx = rm.x + rm.w / 2;
-              const cy = rm.y + rm.h / 2;
-              return (
-                <g
-                  key={rm.id}
-                  data-el-type="ramp"
-                  data-el-id={rm.id}
-                  pointerEvents={elPointerEvents}
-                  style={{ cursor: dragCursor }}
-                >
-                  <rect
-                    x={rm.x}
-                    y={rm.y}
-                    width={rm.w}
-                    height={rm.h}
-                    fill="#f1f5f9"
-                    stroke="#475569"
-                    strokeWidth={2}
-                  />
-                  <g
-                    transform={`translate(${cx},${cy}) rotate(${rm.direction})`}
-                    pointerEvents="none"
-                  >
-                    <line x1={0} y1={14} x2={0} y2={-10} stroke="#475569" strokeWidth={2.2} />
-                    <polygon points="0,-16 -6,-6 6,-6" fill="#475569" />
-                  </g>
-                  {rm.label && (
-                    <text
-                      x={cx}
-                      y={rm.y + rm.h - 9}
-                      textAnchor="middle"
-                      fontSize={10}
-                      fontWeight={600}
-                      fill="#334155"
-                      pointerEvents="none"
-                    >
-                      {rm.label}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
-
-            {plan.openings.map((o) => {
-              const isSel = isSelect && selected?.type === 'opening' && selected.id === o.id;
-              const rot = o.orientation === 'v' ? 90 : 0;
-              return (
-                <g
-                  key={o.id}
-                  data-el-type="opening"
-                  data-el-id={o.id}
-                  transform={`translate(${o.x},${o.y}) rotate(${rot})`}
-                  pointerEvents={elPointerEvents}
-                  style={{ cursor: dragCursor }}
-                >
-                  <OpeningGeometrySvg opening={o} isSelected={isSel} />
-                </g>
-              );
-            })}
-
-            {plan.routes.map((rt) => {
-              if (rt.points.length < 2) return null;
-              const isSel = isSelect && selected?.type === 'route' && selected.id === rt.id;
-              const ptsStr = rt.points.map((p) => `${p.x},${p.y}`).join(' ');
-              return (
-                <g
-                  key={rt.id}
-                  data-el-type="route"
-                  data-el-id={rt.id}
-                  pointerEvents={elPointerEvents}
-                  style={{ cursor: isSelect ? 'pointer' : 'default' }}
-                >
-                  <polyline
-                    points={ptsStr}
-                    fill="none"
-                    stroke="transparent"
-                    strokeWidth={16}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  {isSel && (
-                    <polyline
-                      points={ptsStr}
-                      fill="none"
-                      stroke="rgba(0,94,184,0.28)"
-                      strokeWidth={12}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  )}
-                  <polyline
-                    points={ptsStr}
-                    fill="none"
-                    stroke={ISO_COLORS.green}
-                    strokeWidth={rt.kind === 'primary' ? 4.5 : 3.2}
-                    strokeDasharray={rt.kind === 'secondary' ? '9 6' : undefined}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    markerEnd="url(#evp-arrow-green)"
-                  />
-                  {rt.points.slice(0, -1).map((a, i) => {
-                    const b = rt.points[i + 1];
-                    if (!b) return null;
-                    const dist = Math.hypot(b.x - a.x, b.y - a.y);
-                    if (dist < 90) return null;
-                    const mx = (a.x + b.x) / 2;
-                    const my = (a.y + b.y) / 2;
-                    const ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-                    return (
-                      <polygon
-                        key={i}
-                        points="6,0 -5,-4.5 -5,4.5"
-                        fill={ISO_COLORS.green}
-                        transform={`translate(${mx},${my}) rotate(${ang})`}
-                        pointerEvents="none"
-                      />
-                    );
-                  })}
-                  {isSel && (
-                    <>
-                      {rt.points.slice(0, -1).map((a, i) => {
-                        const b = rt.points[i + 1];
-                        if (!b || Math.hypot(b.x - a.x, b.y - a.y) < 60) return null;
-                        const mx = (a.x + b.x) / 2;
-                        const my = (a.y + b.y) / 2;
-                        return (
-                          <g
-                            key={`mid-${i}`}
-                            data-route-mid={`${rt.id}:${i}`}
-                            style={{ cursor: 'copy' }}
-                          >
-                            <circle
-                              cx={mx}
-                              cy={my}
-                              r={7}
-                              fill="#e6f4ec"
-                              stroke={ISO_COLORS.green}
-                              strokeWidth={1.5}
-                            />
-                            <path
-                              d={`M ${mx - 3} ${my} h 6 M ${mx} ${my - 3} v 6`}
-                              stroke={ISO_COLORS.green}
-                              strokeWidth={1.6}
-                              strokeLinecap="round"
-                            />
-                          </g>
-                        );
-                      })}
-                      {rt.points.map((p, idx) => (
-                        <circle
-                          key={`pt-${idx}`}
-                          data-route-pt={`${rt.id}:${idx}`}
-                          cx={p.x}
-                          cy={p.y}
-                          r={6}
-                          fill="#ffffff"
-                          stroke={ISO_COLORS.blue}
-                          strokeWidth={2.2}
-                          style={{ cursor: 'grab' }}
-                        />
-                      ))}
-                    </>
-                  )}
-                </g>
-              );
-            })}
-
-            {plan.labels.map((lbl) => {
-              const isSel = isSelect && selected?.type === 'label' && selected.id === lbl.id;
-              const fontSize = lbl.size === 'lg' ? 15 : lbl.size === 'sm' ? 11 : 12.5;
-              return (
-                <g
-                  key={lbl.id}
-                  data-el-type="label"
-                  data-el-id={lbl.id}
-                  transform={`translate(${lbl.x},${lbl.y})`}
-                  pointerEvents={elPointerEvents}
-                  style={{ cursor: dragCursor }}
-                >
-                  {lbl.kind === 'north_arrow' ? (
-                    <g transform={`rotate(${lbl.rotation ?? 0})`}>
-                      {isSel && (
-                        <circle
-                          cx={0}
-                          cy={0}
-                          r={19}
-                          fill="none"
-                          stroke={ISO_COLORS.blue}
-                          strokeWidth={2}
-                          strokeDasharray="4 3"
-                        />
-                      )}
-                      <circle
-                        cx={0}
-                        cy={0}
-                        r={14}
-                        fill="#ffffff"
-                        stroke="#334155"
-                        strokeWidth={1.6}
-                      />
-                      <polygon points="0,-11 -5,6 0,2 5,6" fill="#111827" />
-                      <text
-                        x={0}
-                        y={-17}
-                        textAnchor="middle"
-                        fontSize={10}
-                        fontWeight={700}
-                        fill="#111827"
-                      >
-                        N
-                      </text>
-                    </g>
-                  ) : (
-                    <>
-                      {isSel && (
-                        <rect
-                          x={-Math.max(36, lbl.text.length * 4)}
-                          y={-12}
-                          width={Math.max(72, lbl.text.length * 8)}
-                          height={24}
-                          rx={4}
-                          fill="rgba(0,94,184,0.08)"
-                          stroke={ISO_COLORS.blue}
-                          strokeWidth={1.6}
-                        />
-                      )}
-                      <text
-                        x={0}
-                        y={4}
-                        textAnchor="middle"
-                        fontSize={fontSize}
-                        fontWeight={600}
-                        fill="#475569"
-                      >
-                        {lbl.text}
-                      </text>
-                    </>
-                  )}
-                </g>
-              );
-            })}
-
-            {plan.symbols.map((sym) => {
-              const isSel = isSelect && selected?.type === 'symbol' && selected.id === sym.id;
-              const def = SYMBOL_BY_KIND[sym.kind];
-              const label = sym.label?.trim() ?? '';
-              const badgeW = Math.max(40, label.length * 6.2 + 10);
-              return (
-                <g
-                  key={sym.id}
-                  data-el-type="symbol"
-                  data-el-id={sym.id}
-                  transform={`translate(${sym.x},${sym.y})`}
-                  pointerEvents={elPointerEvents}
-                  style={{ cursor: dragCursor }}
-                >
-                  {isSel && (
-                    <rect
-                      x={-17}
-                      y={-17}
-                      width={34}
-                      height={34}
-                      rx={6}
-                      fill="none"
-                      stroke={ISO_COLORS.blue}
-                      strokeWidth={2.5}
-                    />
-                  )}
-                  <VectorPrimitivesGroup primitives={def.svgPrimitives} size={26} centered />
-                  {label && (
-                    <>
-                      <rect
-                        x={-badgeW / 2}
-                        y={15}
-                        width={badgeW}
-                        height={14}
-                        rx={3}
-                        fill="rgba(255,255,255,0.92)"
-                        stroke="#d1d5db"
-                        strokeWidth={0.8}
-                      />
-                      <text
-                        x={0}
-                        y={24.5}
-                        textAnchor="middle"
-                        fontSize={9.5}
-                        fontWeight={700}
-                        fill="#1f2937"
-                        pointerEvents="none"
-                      >
-                        {label}
-                      </text>
-                    </>
-                  )}
-                </g>
-              );
-            })}
-
-            {plan.postingPoints.map((pin) => {
-              const isSel = isSelect && selected?.type === 'pin' && selected.id === pin.id;
-              const shortBadge = pin.label.split('—')[0]?.trim() || pin.label;
-              const bw = Math.max(76, shortBadge.length * 6.2 + 12);
-              return (
-                <g
-                  key={pin.id}
-                  data-el-type="pin"
-                  data-el-id={pin.id}
-                  transform={`translate(${pin.x},${pin.y})`}
-                  pointerEvents={elPointerEvents}
-                  style={{ cursor: dragCursor }}
-                >
-                  <path
-                    d="M 0 0 L -11 -24 A 24 24 0 0 1 11 -24 Z"
-                    fill="rgba(0,94,184,0.18)"
-                    stroke={ISO_COLORS.blue}
-                    strokeWidth={1}
-                    strokeDasharray="3 2"
-                    transform={`rotate(${pin.facing})`}
-                  />
-                  {isSel && (
-                    <circle
-                      cx={0}
-                      cy={0}
-                      r={18}
-                      fill="none"
-                      stroke={ISO_COLORS.blue}
-                      strokeWidth={2}
-                      strokeDasharray="4 3"
-                    />
-                  )}
-                  <circle
-                    cx={0}
-                    cy={0}
-                    r={12}
-                    fill={ISO_COLORS.blue}
-                    fillOpacity={0.2}
-                    stroke={ISO_COLORS.blue}
-                    strokeWidth={2.5}
-                  />
-                  <circle cx={0} cy={0} r={5} fill={ISO_COLORS.blue} />
-                  <rect x={-bw / 2} y={14} width={bw} height={16} rx={3} fill={ISO_COLORS.blue} />
-                  <text
-                    x={0}
-                    y={25}
-                    textAnchor="middle"
-                    fontSize={9}
-                    fontWeight={700}
-                    fill="#ffffff"
-                    pointerEvents="none"
-                  >
-                    {shortBadge}
-                  </text>
-                </g>
-              );
-            })}
-
-            {/* Top overlay layer so adjacent room borders never occlude selection handles. */}
-            {selectedBox && (
-              <g>
-                <rect
-                  x={selectedBox.x}
-                  y={selectedBox.y}
-                  width={selectedBox.w}
-                  height={selectedBox.h}
-                  fill="rgba(0,94,184,0.05)"
-                  stroke={ISO_COLORS.blue}
-                  strokeWidth={3.5}
-                  pointerEvents="none"
-                />
-                {(
-                  [
-                    { key: 'nw', x: selectedBox.x, y: selectedBox.y, cur: 'nwse-resize' },
-                    {
-                      key: 'ne',
-                      x: selectedBox.x + selectedBox.w,
-                      y: selectedBox.y,
-                      cur: 'nesw-resize',
-                    },
-                    {
-                      key: 'sw',
-                      x: selectedBox.x,
-                      y: selectedBox.y + selectedBox.h,
-                      cur: 'nesw-resize',
-                    },
-                    {
-                      key: 'se',
-                      x: selectedBox.x + selectedBox.w,
-                      y: selectedBox.y + selectedBox.h,
-                      cur: 'nwse-resize',
-                    },
-                  ] as const
-                ).map((c) => (
-                  <g
-                    key={c.key}
-                    data-resize-box={`${selectedBox.boxType}:${selectedBox.id}`}
-                    data-corner={c.key}
-                    style={{ cursor: c.cur }}
-                  >
-                    <rect x={c.x - 10} y={c.y - 10} width={20} height={20} fill="transparent" />
-                    <rect
-                      x={c.x - 5.5}
-                      y={c.y - 5.5}
-                      width={11}
-                      height={11}
-                      rx={2}
-                      fill="#ffffff"
-                      stroke={ISO_COLORS.blue}
-                      strokeWidth={2.5}
-                    />
-                  </g>
-                ))}
-                {isDragging && (
-                  <g pointerEvents="none">
-                    <rect
-                      x={selectedBox.x + selectedBox.w / 2 - 34}
-                      y={selectedBox.y - 24}
-                      width={68}
-                      height={18}
-                      rx={4}
-                      fill={ISO_COLORS.blue}
-                    />
-                    <text
-                      x={selectedBox.x + selectedBox.w / 2}
-                      y={selectedBox.y - 12}
-                      textAnchor="middle"
-                      fontSize={10}
-                      fontWeight={700}
-                      fill="#ffffff"
-                    >
-                      {selectedBox.w} × {selectedBox.h}
-                    </text>
-                  </g>
-                )}
-              </g>
-            )}
-
-            {selectedOpening &&
-              (() => {
-                const { start, end } = getOpeningEndpoints(selectedOpening);
-                const resizeCursor =
-                  selectedOpening.orientation === 'v' ? 'ns-resize' : 'ew-resize';
-                return (
-                  <g>
-                    <line
-                      x1={start.x}
-                      y1={start.y}
-                      x2={end.x}
-                      y2={end.y}
-                      stroke={ISO_COLORS.blue}
-                      strokeWidth={1.8}
-                      strokeDasharray="4 3"
-                      pointerEvents="none"
-                    />
-                    {(
-                      [
-                        { key: 'start', pt: start },
-                        { key: 'end', pt: end },
-                      ] as const
-                    ).map(({ key, pt }) => (
-                      <g
-                        key={key}
-                        data-opening-end={`${selectedOpening.id}:${key}`}
-                        style={{ cursor: resizeCursor }}
-                      >
-                        <circle
-                          cx={pt.x}
-                          cy={pt.y}
-                          r={11 / Math.min(1, viewport.zoom)}
-                          fill="transparent"
-                        />
-                        <circle
-                          cx={pt.x}
-                          cy={pt.y}
-                          r={5.5}
-                          fill="#ffffff"
-                          stroke={ISO_COLORS.blue}
-                          strokeWidth={2.4}
-                        />
-                      </g>
-                    ))}
-                    {isDragging && (
-                      <g pointerEvents="none">
-                        <rect
-                          x={selectedOpening.x - 24}
-                          y={selectedOpening.y - 28}
-                          width={48}
-                          height={18}
-                          rx={4}
-                          fill={ISO_COLORS.blue}
-                        />
-                        <text
-                          x={selectedOpening.x}
-                          y={selectedOpening.y - 16}
-                          textAnchor="middle"
-                          fontSize={10}
-                          fontWeight={700}
-                          fill="#ffffff"
-                        >
-                          {selectedOpening.width} px
-                        </text>
-                      </g>
-                    )}
-                  </g>
-                );
-              })()}
-
-            {selectedWall && (
-              <g>
-                {(
-                  [
-                    { end: 1 as const, x: selectedWall.x1, y: selectedWall.y1 },
-                    { end: 2 as const, x: selectedWall.x2, y: selectedWall.y2 },
-                  ] as const
-                ).map((pt) => (
-                  <g
-                    key={pt.end}
-                    data-wall-end={`${selectedWall.id}:${pt.end}`}
-                    style={{ cursor: 'grab' }}
-                  >
-                    <circle cx={pt.x} cy={pt.y} r={11} fill="transparent" />
-                    <circle
-                      cx={pt.x}
-                      cy={pt.y}
-                      r={6}
-                      fill="#ffffff"
-                      stroke={ISO_COLORS.blue}
-                      strokeWidth={2.4}
-                    />
-                  </g>
-                ))}
-              </g>
-            )}
+            <CanvasSelectionOverlay
+              selectedBox={selectedBox}
+              selectedPolygonRoom={selectedPolygonRoom}
+              selectedOpening={selectedOpening}
+              selectedWall={selectedWall}
+              isDragging={isDragging}
+              isRotating={isRotating}
+              zoom={viewport.zoom}
+            />
 
             {!isSelect && (
-              <g pointerEvents="none">
-                {tool.kind === 'route' &&
-                  activeRouteDrag?.hasDragged &&
-                  (() => {
-                    const snap = findRouteSnapTarget(activeRouteDrag.currentPt, plan);
-                    const end = snap ? { x: snap.x, y: snap.y } : activeRouteDrag.currentPt;
-                    const pts = buildOrthogonalRoute(activeRouteDrag.startPt, end);
-                    return (
-                      <>
-                        <polyline
-                          points={pts.map((p) => `${p.x},${p.y}`).join(' ')}
-                          fill="none"
-                          stroke={ISO_COLORS.green}
-                          strokeWidth={4}
-                          strokeDasharray="7 4"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          markerEnd="url(#evp-arrow-green)"
-                        />
-                        <circle
-                          cx={activeRouteDrag.startPt.x}
-                          cy={activeRouteDrag.startPt.y}
-                          r={5}
-                          fill={ISO_COLORS.green}
-                          stroke="#ffffff"
-                          strokeWidth={1.5}
-                        />
-                        {snap ? (
-                          <>
-                            <circle
-                              cx={snap.x}
-                              cy={snap.y}
-                              r={13}
-                              fill="rgba(0,122,69,0.16)"
-                              stroke={ISO_COLORS.green}
-                              strokeWidth={2}
-                            />
-                            <rect
-                              x={clamp(snap.x - 82, 8, CANVAS_WIDTH - 172)}
-                              y={Math.max(8, snap.y - 34)}
-                              width={164}
-                              height={20}
-                              rx={5}
-                              fill={ISO_COLORS.green}
-                            />
-                            <text
-                              x={clamp(snap.x, 90, CANVAS_WIDTH - 90)}
-                              y={Math.max(21, snap.y - 21)}
-                              textAnchor="middle"
-                              fontSize={10}
-                              fontWeight={700}
-                              fill="#ffffff"
-                            >
-                              {snap.label}
-                            </text>
-                          </>
-                        ) : (
-                          <>
-                            <rect
-                              x={clamp(end.x - 56, 8, CANVAS_WIDTH - 120)}
-                              y={Math.max(8, end.y - 30)}
-                              width={112}
-                              height={18}
-                              rx={4}
-                              fill="#18342e"
-                              fillOpacity={0.9}
-                            />
-                            <text
-                              x={clamp(end.x, 64, CANVAS_WIDTH - 64)}
-                              y={Math.max(20, end.y - 18)}
-                              textAnchor="middle"
-                              fontSize={9.5}
-                              fontWeight={600}
-                              fill="#ffffff"
-                            >
-                              Eliberează = Gata
-                            </text>
-                          </>
-                        )}
-                      </>
-                    );
-                  })()}
-
-                {tool.kind === 'route' &&
-                  !activeRouteDrag?.hasDragged &&
-                  activeDrawingRoute &&
-                  hoverPoint &&
-                  (() => {
-                    const prev = activeDrawingRoute[activeDrawingRoute.length - 1];
-                    if (!prev) return null;
-                    const snap = findRouteSnapTarget(hoverPoint, plan);
-                    const next = snap
-                      ? { x: snap.x, y: snap.y }
-                      : Math.abs(hoverPoint.x - prev.x) >= Math.abs(hoverPoint.y - prev.y)
-                        ? { x: hoverPoint.x, y: prev.y }
-                        : { x: prev.x, y: hoverPoint.y };
-                    const same = next.x === prev.x && next.y === prev.y;
-                    const livePts = same
-                      ? activeDrawingRoute
-                      : [...activeDrawingRoute, ...buildOrthogonalRoute(prev, next).slice(1)];
-                    const pillText = same
-                      ? 'Click din nou = Finalizează'
-                      : snap
-                        ? `Click = ${snap.label}`
-                        : 'Click = colț · Click dreapta = Gata';
-                    const pillW = Math.max(140, pillText.length * 5.7 + 16);
-                    return (
-                      <>
-                        <polyline
-                          points={livePts.map((p) => `${p.x},${p.y}`).join(' ')}
-                          fill="none"
-                          stroke={ISO_COLORS.green}
-                          strokeWidth={3.5}
-                          strokeDasharray="6 4"
-                          markerEnd="url(#evp-arrow-green)"
-                        />
-                        {activeDrawingRoute.map((p, idx) => (
-                          <circle
-                            key={idx}
-                            cx={p.x}
-                            cy={p.y}
-                            r={4.5}
-                            fill={ISO_COLORS.green}
-                            stroke="#ffffff"
-                            strokeWidth={1.5}
-                          />
-                        ))}
-                        {snap ? (
-                          <circle
-                            cx={snap.x}
-                            cy={snap.y}
-                            r={13}
-                            fill="rgba(0,122,69,0.18)"
-                            stroke={ISO_COLORS.green}
-                            strokeWidth={2}
-                          />
-                        ) : (
-                          <circle
-                            cx={next.x}
-                            cy={next.y}
-                            r={5.5}
-                            fill={ISO_COLORS.green}
-                            fillOpacity={0.35}
-                            stroke={ISO_COLORS.green}
-                            strokeWidth={1.5}
-                          />
-                        )}
-                        <rect
-                          x={clamp(next.x - pillW / 2, 8, CANVAS_WIDTH - pillW - 8)}
-                          y={Math.max(8, next.y - 34)}
-                          width={pillW}
-                          height={20}
-                          rx={5}
-                          fill={snap || same ? ISO_COLORS.green : '#18342e'}
-                        />
-                        <text
-                          x={clamp(next.x, pillW / 2 + 8, CANVAS_WIDTH - pillW / 2 - 8)}
-                          y={Math.max(21, next.y - 21)}
-                          textAnchor="middle"
-                          fontSize={9.5}
-                          fontWeight={600}
-                          fill="#ffffff"
-                        >
-                          {pillText}
-                        </text>
-                      </>
-                    );
-                  })()}
-
-                {tool.kind === 'route' &&
-                  !activeRouteDrag?.hasDragged &&
-                  !activeDrawingRoute &&
-                  hoverPoint && (
-                    <>
-                      <circle
-                        cx={hoverPoint.x}
-                        cy={hoverPoint.y}
-                        r={7}
-                        fill={ISO_COLORS.green}
-                        fillOpacity={0.2}
-                        stroke={ISO_COLORS.green}
-                        strokeWidth={2}
-                        strokeDasharray="3 2"
-                      />
-                      <circle cx={hoverPoint.x} cy={hoverPoint.y} r={3} fill={ISO_COLORS.green} />
-                    </>
-                  )}
-
-                {tool.kind === 'wall' && activeWallDrag && (
-                  <line
-                    x1={activeWallDrag.startPt.x}
-                    y1={activeWallDrag.startPt.y}
-                    x2={activeWallDrag.currentPt.x}
-                    y2={activeWallDrag.currentPt.y}
-                    stroke={ISO_COLORS.blue}
-                    strokeWidth={4}
-                    strokeDasharray="6 4"
-                  />
-                )}
-
-                {tool.kind === 'wall' && !activeWallDrag && hoverPoint && (
-                  <line
-                    x1={hoverPoint.x}
-                    y1={hoverPoint.y}
-                    x2={clamp(hoverPoint.x + 120, 20, CANVAS_WIDTH - 20)}
-                    y2={hoverPoint.y}
-                    stroke={ISO_COLORS.blue}
-                    strokeWidth={4}
-                    strokeDasharray="6 4"
-                    opacity={0.7}
-                  />
-                )}
-
-                {tool.kind === 'room' &&
-                  hoverPoint &&
-                  (() => {
-                    const st = ROOM_STYLES[tool.roomKind];
-                    const x = clamp(
-                      snapToGrid(hoverPoint.x - st.defaultW / 2),
-                      20,
-                      CANVAS_WIDTH - st.defaultW - 20
-                    );
-                    const y = clamp(
-                      snapToGrid(hoverPoint.y - st.defaultH / 2),
-                      20,
-                      CANVAS_HEIGHT - st.defaultH - 20
-                    );
-                    return (
-                      <g opacity={0.72}>
-                        <rect
-                          x={x}
-                          y={y}
-                          width={st.defaultW}
-                          height={st.defaultH}
-                          fill={st.fill}
-                          fillOpacity={0.65}
-                          stroke={ISO_COLORS.blue}
-                          strokeWidth={2.5}
-                          strokeDasharray="7 4"
-                        />
-                        <text
-                          x={x + st.defaultW / 2}
-                          y={y + st.defaultH / 2 - 6}
-                          textAnchor="middle"
-                          fontSize={12.5}
-                          fontWeight={600}
-                          fill={ISO_COLORS.blue}
-                        >
-                          {st.labelRo}
-                        </text>
-                        <text
-                          x={x + st.defaultW / 2}
-                          y={y + st.defaultH / 2 + 12}
-                          textAnchor="middle"
-                          fontSize={10.5}
-                          fill={ISO_COLORS.blue}
-                        >
-                          {st.defaultW} × {st.defaultH}
-                        </text>
-                      </g>
-                    );
-                  })()}
-
-                {tool.kind === 'pillar' && hoverPoint && (
-                  <rect
-                    x={clamp(snapToGrid(hoverPoint.x - 10), 20, CANVAS_WIDTH - 40)}
-                    y={clamp(snapToGrid(hoverPoint.y - 10), 20, CANVAS_HEIGHT - 40)}
-                    width={20}
-                    height={20}
-                    fill="#334155"
-                    fillOpacity={0.6}
-                    stroke={ISO_COLORS.blue}
-                    strokeWidth={2}
-                    strokeDasharray="4 2"
-                  />
-                )}
-
-                {tool.kind === 'ramp' && hoverPoint && (
-                  <rect
-                    x={clamp(snapToGrid(hoverPoint.x - 50), 20, CANVAS_WIDTH - 120)}
-                    y={clamp(snapToGrid(hoverPoint.y - 30), 20, CANVAS_HEIGHT - 80)}
-                    width={100}
-                    height={60}
-                    fill="#f1f5f9"
-                    fillOpacity={0.7}
-                    stroke={ISO_COLORS.blue}
-                    strokeWidth={2}
-                    strokeDasharray="6 4"
-                  />
-                )}
-
-                {tool.kind === 'opening' &&
-                  hoverPoint &&
-                  (() => {
-                    const snapped = snapOpeningToNearestWall(
-                      hoverPoint,
-                      plan.rooms,
-                      plan.walls,
-                      placeOrientation
-                    );
-                    const style = OPENING_STYLES[tool.openingKind];
-                    const rot = snapped.orientation === 'v' ? 90 : 0;
-                    return (
-                      <g
-                        transform={`translate(${snapped.x},${snapped.y}) rotate(${rot})`}
-                        opacity={0.82}
-                      >
-                        <OpeningGeometrySvg
-                          opening={{
-                            kind: tool.openingKind,
-                            width: style.defaultWidth,
-                            isExit: Boolean(tool.isExit) && tool.openingKind !== 'window',
-                          }}
-                          isGhost
-                        />
-                        <circle
-                          cx={0}
-                          cy={0}
-                          r={3.5}
-                          fill={tool.isExit ? ISO_COLORS.green : ISO_COLORS.blue}
-                        />
-                      </g>
-                    );
-                  })()}
-
-                {tool.kind === 'pin' && hoverPoint && (
-                  <g transform={`translate(${hoverPoint.x},${hoverPoint.y})`} opacity={0.75}>
-                    <path
-                      d="M 0 0 L -11 -24 A 24 24 0 0 1 11 -24 Z"
-                      fill="rgba(0,94,184,0.22)"
-                      stroke={ISO_COLORS.blue}
-                      strokeWidth={1.2}
-                      strokeDasharray="3 2"
-                      transform={`rotate(${placeFacing})`}
-                    />
-                    <circle
-                      cx={0}
-                      cy={0}
-                      r={12}
-                      fill={ISO_COLORS.blue}
-                      fillOpacity={0.2}
-                      stroke={ISO_COLORS.blue}
-                      strokeWidth={2}
-                      strokeDasharray="4 3"
-                    />
-                    <circle cx={0} cy={0} r={4.5} fill={ISO_COLORS.blue} />
-                  </g>
-                )}
-
-                {(tool.kind === 'symbol' || tool.kind === 'inventory_symbol') &&
-                  hoverPoint &&
-                  (() => {
-                    const kind =
-                      tool.kind === 'inventory_symbol'
-                        ? syncedItemToSymbolKind(tool.item)
-                        : tool.symbolKind;
-                    const def = SYMBOL_BY_KIND[kind];
-                    return (
-                      <g transform={`translate(${hoverPoint.x},${hoverPoint.y})`} opacity={0.76}>
-                        <rect
-                          x={-17}
-                          y={-17}
-                          width={34}
-                          height={34}
-                          rx={6}
-                          fill="rgba(0,94,184,0.08)"
-                          stroke={ISO_COLORS.blue}
-                          strokeWidth={2}
-                          strokeDasharray="4 3"
-                        />
-                        <VectorPrimitivesGroup primitives={def.svgPrimitives} size={26} centered />
-                      </g>
-                    );
-                  })()}
-
-                {tool.kind === 'label' && hoverPoint && (
-                  <g transform={`translate(${hoverPoint.x},${hoverPoint.y})`} opacity={0.75}>
-                    {tool.labelKind === 'north_arrow' ? (
-                      <g transform={`rotate(${placeFacing})`}>
-                        <circle
-                          cx={0}
-                          cy={0}
-                          r={14}
-                          fill="#ffffff"
-                          stroke={ISO_COLORS.blue}
-                          strokeWidth={1.6}
-                        />
-                        <polygon points="0,-11 -5,6 0,2 5,6" fill={ISO_COLORS.blue} />
-                      </g>
-                    ) : (
-                      <text
-                        x={0}
-                        y={4}
-                        textAnchor="middle"
-                        fontSize={12.5}
-                        fontWeight={600}
-                        fill={ISO_COLORS.blue}
-                      >
-                        Stradă / Zonă
-                      </text>
-                    )}
-                  </g>
-                )}
-              </g>
+              <CanvasPlacementGhosts
+                plan={plan}
+                tool={tool}
+                placeAngle={placeAngle}
+                placeFacing={placeFacing}
+                hoverPoint={hoverPoint}
+                shiftHeld={shiftHeld}
+                activeRouteDrag={activeRouteDrag}
+                activeDrawingRoute={activeDrawingRoute}
+                activeWallDrag={activeWallDrag}
+              />
             )}
           </svg>
         </div>

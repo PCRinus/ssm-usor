@@ -22,7 +22,15 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { clamp } from '../geometry';
+import {
+  clamp,
+  getWallMetrics,
+  isPolygonRoom,
+  normalizeAngleDeg,
+  rotatePolygonRoom,
+  setWallAngleAndLength,
+  translatePolygonPoints,
+} from '../geometry';
 import { exportEvacuationPlanPdf } from '../pdf';
 import {
   CANVAS_GRID,
@@ -110,7 +118,7 @@ export function EvacuationPlanEditor({
   const [tool, setTool] = useState<EditorTool>({ kind: 'select' });
   const [selected, setSelected] = useState<SelectionRef | null>(null);
   const [activePinId, setActivePinId] = useState<string | null>(value.postingPoints[0]?.id ?? null);
-  const [placeOrientation, setPlaceOrientation] = useState<'h' | 'v'>('h');
+  const [placeAngle, setPlaceAngle] = useState<number>(0);
   const [placeFacing, setPlaceFacing] = useState<EvacuationDirection>(0);
   const [trace, setTrace] = useState<TraceUnderlayState>({
     dataUrl: null,
@@ -382,6 +390,17 @@ export function EvacuationPlanEditor({
           x: clamp(p.x + offset, 20, CANVAS_WIDTH - 20),
           y: clamp(p.y + offset, 20, CANVAS_HEIGHT - 20),
         }));
+      } else if (type === 'room' && Array.isArray(copy.points) && copy.points.length >= 3) {
+        const moved = translatePolygonPoints(
+          copy.points as { x: number; y: number }[],
+          offset,
+          offset
+        );
+        copy.points = moved.points;
+        copy.x = moved.x;
+        copy.y = moved.y;
+        copy.w = moved.w;
+        copy.h = moved.h;
       } else if (type === 'wall') {
         copy.x1 = clamp(Number(copy.x1) + offset, 20, CANVAS_WIDTH - 20);
         copy.y1 = clamp(Number(copy.y1) + offset, 20, CANVAS_HEIGHT - 20);
@@ -490,32 +509,72 @@ export function EvacuationPlanEditor({
     insertClonedObject(selected.type, obj, CANVAS_GRID, 'Element duplicat');
   }, [getSelectedObject, insertClonedObject, selected]);
 
-  const rotateSelected = useCallback(() => {
-    if (!selected) return;
-    if (selected.type === 'opening') {
-      updatePlan((draft) => {
-        const op = draft.openings.find((o) => o.id === selected.id);
-        if (op) op.orientation = op.orientation === 'h' ? 'v' : 'h';
-      }, true);
-    } else if (selected.type === 'pin') {
-      updatePlan((draft) => {
-        const pin = draft.postingPoints.find((p) => p.id === selected.id);
-        if (pin) pin.facing = ((pin.facing + 90) % 360) as EvacuationDirection;
-      }, true);
-    } else if (selected.type === 'ramp') {
-      updatePlan((draft) => {
-        const ramp = draft.ramps.find((r) => r.id === selected.id);
-        if (ramp) ramp.direction = ((ramp.direction + 90) % 360) as EvacuationDirection;
-      }, true);
-    } else if (selected.type === 'label') {
-      updatePlan((draft) => {
-        const lbl = draft.labels.find((l) => l.id === selected.id);
-        if (lbl && lbl.kind === 'north_arrow') {
-          lbl.rotation = (((lbl.rotation ?? 0) + 90) % 360) as EvacuationDirection;
-        }
-      }, true);
-    }
-  }, [selected, updatePlan]);
+  const rotateSelected = useCallback(
+    (stepDeg: number = 90) => {
+      if (!selected) return;
+      if (selected.type === 'room') {
+        updatePlan((draft) => {
+          const room = draft.rooms.find((r) => r.id === selected.id);
+          if (!room) return;
+          if (isPolygonRoom(room) && room.points) {
+            const rotated = rotatePolygonRoom(room.points, stepDeg);
+            room.points = rotated.points;
+            room.x = rotated.x;
+            room.y = rotated.y;
+            room.w = rotated.w;
+            room.h = rotated.h;
+            room.rotation = undefined;
+            return;
+          }
+          const next = normalizeAngleDeg((room.rotation ?? 0) + stepDeg);
+          room.rotation = next === 0 ? undefined : next;
+        }, true);
+      } else if (selected.type === 'pillar') {
+        updatePlan((draft) => {
+          const pillar = draft.pillars.find((p) => p.id === selected.id);
+          if (!pillar) return;
+          const next = normalizeAngleDeg((pillar.rotation ?? 0) + stepDeg);
+          pillar.rotation = next === 0 ? undefined : next;
+        }, true);
+      } else if (selected.type === 'opening') {
+        updatePlan((draft) => {
+          const op = draft.openings.find((o) => o.id === selected.id);
+          if (op) op.angle = normalizeAngleDeg(op.angle + stepDeg);
+        }, true);
+      } else if (selected.type === 'wall') {
+        updatePlan((draft) => {
+          const wall = draft.walls.find((w) => w.id === selected.id);
+          if (!wall) return;
+          const metrics = getWallMetrics(wall);
+          const next = setWallAngleAndLength(wall, metrics.angleDeg + stepDeg, metrics.length);
+          wall.x1 = next.x1;
+          wall.y1 = next.y1;
+          wall.x2 = next.x2;
+          wall.y2 = next.y2;
+        }, true);
+      } else if (selected.type === 'pin') {
+        updatePlan((draft) => {
+          const pin = draft.postingPoints.find((p) => p.id === selected.id);
+          if (pin) pin.facing = ((pin.facing + 90) % 360) as EvacuationDirection;
+        }, true);
+      } else if (selected.type === 'ramp') {
+        updatePlan((draft) => {
+          const ramp = draft.ramps.find((r) => r.id === selected.id);
+          if (!ramp) return;
+          const next = normalizeAngleDeg((ramp.rotation ?? 0) + stepDeg);
+          ramp.rotation = next === 0 ? undefined : next;
+        }, true);
+      } else if (selected.type === 'label') {
+        updatePlan((draft) => {
+          const lbl = draft.labels.find((l) => l.id === selected.id);
+          if (!lbl) return;
+          const next = normalizeAngleDeg((lbl.rotation ?? 0) + stepDeg);
+          lbl.rotation = lbl.kind === 'north_arrow' ? next : next === 0 ? undefined : next;
+        }, true);
+      }
+    },
+    [selected, updatePlan]
+  );
 
   const nudgeSelected = useCallback(
     (dx: number, dy: number) => {
@@ -538,21 +597,34 @@ export function EvacuationPlanEditor({
             w.x2 = clamp(w.x2 + dx, 20, CANVAS_WIDTH - 20);
             w.y2 = clamp(w.y2 + dy, 20, CANVAS_HEIGHT - 20);
           }
+        } else if (sel.type === 'room') {
+          const room = draft.rooms.find((x) => x.id === sel.id);
+          if (room) {
+            if (isPolygonRoom(room) && room.points) {
+              const moved = translatePolygonPoints(room.points, dx, dy);
+              room.points = moved.points;
+              room.x = moved.x;
+              room.y = moved.y;
+              room.w = moved.w;
+              room.h = moved.h;
+            } else {
+              room.x = clamp(room.x + dx, 20, CANVAS_WIDTH - room.w - 20);
+              room.y = clamp(room.y + dy, 20, CANVAS_HEIGHT - room.h - 20);
+            }
+          }
         } else {
           const item =
-            sel.type === 'room'
-              ? draft.rooms.find((x) => x.id === sel.id)
-              : sel.type === 'pillar'
-                ? draft.pillars.find((x) => x.id === sel.id)
-                : sel.type === 'ramp'
-                  ? draft.ramps.find((x) => x.id === sel.id)
-                  : sel.type === 'opening'
-                    ? draft.openings.find((x) => x.id === sel.id)
-                    : sel.type === 'symbol'
-                      ? draft.symbols.find((x) => x.id === sel.id)
-                      : sel.type === 'label'
-                        ? draft.labels.find((x) => x.id === sel.id)
-                        : draft.postingPoints.find((x) => x.id === sel.id);
+            sel.type === 'pillar'
+              ? draft.pillars.find((x) => x.id === sel.id)
+              : sel.type === 'ramp'
+                ? draft.ramps.find((x) => x.id === sel.id)
+                : sel.type === 'opening'
+                  ? draft.openings.find((x) => x.id === sel.id)
+                  : sel.type === 'symbol'
+                    ? draft.symbols.find((x) => x.id === sel.id)
+                    : sel.type === 'label'
+                      ? draft.labels.find((x) => x.id === sel.id)
+                      : draft.postingPoints.find((x) => x.id === sel.id);
           if (item) {
             const w = 'w' in item ? item.w : 20;
             const h = 'h' in item ? item.h : 20;
@@ -678,8 +750,9 @@ export function EvacuationPlanEditor({
         return;
       }
       if (key === 'r' && !e.metaKey && !e.ctrlKey && !e.altKey && view === 'edit') {
+        const step = e.shiftKey ? 15 : 90;
         if (tool.kind === 'opening') {
-          setPlaceOrientation((o) => (o === 'h' ? 'v' : 'h'));
+          setPlaceAngle((a) => normalizeAngleDeg(a + step));
           return;
         }
         if (
@@ -690,7 +763,7 @@ export function EvacuationPlanEditor({
           setPlaceFacing((f) => ((f + 90) % 360) as EvacuationDirection);
           return;
         }
-        rotateSelected();
+        rotateSelected(step);
       }
     };
 
@@ -715,11 +788,13 @@ export function EvacuationPlanEditor({
   ]);
 
   const canRotateSelected =
+    selected?.type === 'room' ||
+    selected?.type === 'pillar' ||
     selected?.type === 'opening' ||
+    selected?.type === 'wall' ||
     selected?.type === 'pin' ||
     selected?.type === 'ramp' ||
-    (selected?.type === 'label' &&
-      value.labels.find((l) => l.id === selected.id)?.kind === 'north_arrow');
+    selected?.type === 'label';
 
   return (
     <div
@@ -921,7 +996,7 @@ export function EvacuationPlanEditor({
             plan={value}
             tool={tool}
             selected={selected}
-            placeOrientation={placeOrientation}
+            placeAngle={placeAngle}
             placeFacing={placeFacing}
             trace={trace}
             isTouchDevice={isTouchDevice}

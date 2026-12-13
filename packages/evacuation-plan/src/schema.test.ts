@@ -72,7 +72,24 @@ describe('EvacuationPlanScene schema & starter templates', () => {
             id: 'd1',
             x: 100,
             y: 100,
-            orientation: 'h',
+            orientation: 'v',
+            width: 50,
+            kind: 'single',
+            isExit: false,
+          },
+        ],
+      }).ok
+    ).toBe(false);
+    expect(
+      parseEvacuationPlan({
+        version: 1,
+        meta: {},
+        openings: [
+          {
+            id: 'd1',
+            x: 100,
+            y: 100,
+            angle: 0,
             width: 20_000,
             kind: 'single',
             isExit: false,
