@@ -24,10 +24,11 @@ export const calculatorHero = {
 export const calculatorUi = {
   jobPositionLabel: 'Denumire post de lucru (opțional)',
   jobPositionPlaceholder: 'ex. Electrician întreținere',
-  jobPositionHint: 'Apare în titlul graficelor, în tabelul copiat și la tipărire.',
+  jobPositionHint: 'Apare în titlul graficelor, în PDF, în tabelul copiat și la tipărire.',
   loadExample: 'Încarcă exemplu',
+  loadExampleDoneNote: 'Exemplul de pornire a fost încărcat.',
   reset: 'Resetează',
-  undoReset: 'Anulează resetarea',
+  undoReset: 'Anulează',
   resetDoneNote: 'Lista de factori a fost golită.',
   savedLocally: 'Salvat local',
   demoBanner: 'Exemplu de pornire. Editează direct rândurile sau golește exemplul.',
@@ -36,7 +37,10 @@ export const calculatorUi = {
   copyTable: 'Copiază pentru Word / Excel',
   copiedTable: 'Copiat',
   copyFailed: 'Nu am putut copia automat',
-  printReport: 'Tipărește / PDF',
+  downloadPdf: 'Descarcă PDF',
+  downloadingPdf: 'Se generează PDF...',
+  downloadPdfFailed: 'Exportul PDF a eșuat',
+  printReport: 'Tipărește',
   summaryGlobalLabel: 'Nivel de risc global (Nr)',
   summaryAcceptablePill: 'Acceptabil ≤ 3,50',
   summaryOverLimitPill: 'Peste pragul de 3,50',
@@ -64,7 +68,7 @@ export const calculatorUi = {
   gridSummaryTitle: 'Grila 7×6 (Gravitate × Probabilitate)',
   gridIntro:
     'Apasă pe orice celulă ca să vezi descrierea gravității și probabilității și să adaugi combinația în tabel.',
-  gridApplyHint: 'Punctele marchează combinațiile folosite acum.',
+  gridApplyHint: 'Numărul din colț arată câți factori din tabel au acea combinație.',
   chartsTitle: 'Grafice pentru raport',
   chartsIntro: 'Descarcă PNG pe fundal alb pentru Word sau SVG pentru editare.',
   factorChartTitle: 'Nivelurile parțiale de risc pe factori de risc',
@@ -89,7 +93,7 @@ export const calculatorComparison = {
     items: [
       'Calcul imediat pentru nivelul parțial (grila 7×6) și nivelul de risc global (Nr)',
       'Cele două grafice ale raportului, gata de descărcat în PNG și SVG',
-      'Tabel copiabil direct în Word sau Excel și tipărire curată pe A4',
+      'Export în PDF A4 cu tabel și grafice, copiere în Word sau Excel și tipărire curată',
       'Salvare automată în browser, fără să trimitem date pe server',
     ],
     cta: 'Începe calculul de mai sus',
@@ -138,7 +142,7 @@ export const calculatorFaq = {
     },
     {
       q: 'Pot pune graficele și tabelul direct în raportul Word?',
-      a: 'Da. Fiecare grafic se descarcă în format PNG pe fundal alb (gata de inserat în Word sau Google Docs) sau în format SVG. Butonul „Copiază pentru Word / Excel” copiază tabelul formatat, cu toate coloanele și nivelul de risc global, ca să îl lipești direct cu Ctrl+V sau Cmd+V.',
+      a: 'Da. Fiecare grafic se descarcă în format PNG pe fundal alb (gata de inserat în Word sau Google Docs) sau în format SVG. Poți descărca și raportul complet cu butonul „Descarcă PDF”, iar butonul „Copiază pentru Word / Excel” copiază tabelul formatat, cu toate coloanele și nivelul de risc global, ca să îl lipești direct cu Ctrl+V sau Cmd+V.',
     },
   ] satisfies Faq[],
 };

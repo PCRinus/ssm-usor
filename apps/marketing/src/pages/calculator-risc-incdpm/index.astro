@@ -26,9 +26,13 @@ import {
   computeSummary,
   createDemoState,
   factorCode,
+  factorCountLabel,
   formatRomanianDecimal,
   formatRomanianPercent,
+  gridCellFactorCodes,
   orderedComponents,
+  shortGravityLabel,
+  shortProbabilityLabel,
 } from '../../components/risk-calculator/model';
 import FaqAnswer from '../../components/site/FaqAnswer.astro';
 import { jsonForScript, riskCalculatorStructuredData } from '../../components/site/structuredData';
@@ -36,6 +40,8 @@ import FluxLayout from '../../layouts/FluxLayout.astro';
 
 const initialState = createDemoState();
 const initialSummary = computeSummary(initialState.factors);
+const initialGridCounts = gridCellFactorCodes(initialState.factors);
+const initialIsDemoActive = initialState.isDemo && initialState.factors.length > 0;
 const initialFactorChartSvg = renderFactorLevelsChartSvg({
   jobPosition: initialState.jobPosition,
   factors: initialState.factors,
@@ -77,6 +83,20 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
           </p>
         </div>
 
+        <div class="notice-bar is-demo" data-demo-banner hidden={!initialIsDemoActive}>
+          <span>{calculatorUi.demoBanner}</span>
+          <button type="button" class="inline-link-btn" data-reset>
+            {calculatorUi.clearDemo}
+          </button>
+        </div>
+
+        <div class="notice-bar is-undo" data-undo-banner hidden>
+          <span data-undo-note>{calculatorUi.resetDoneNote}</span>
+          <button type="button" class="inline-link-btn" data-undo-reset>
+            {calculatorUi.undoReset}
+          </button>
+        </div>
+
         <div class="topbar">
           <div class="job-field">
             <label for="rc-job-position">{calculatorUi.jobPositionLabel}</label>
@@ -92,32 +112,30 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
             <span class="field-hint">{calculatorUi.jobPositionHint}</span>
           </div>
 
-          <div class="topbar-actions">
+          <div class="topbar-actions" data-topbar-actions hidden={initialIsDemoActive}>
             <span class="save-cue" data-save-indicator hidden>
               <span class="save-dot" aria-hidden="true"></span>
               {calculatorUi.savedLocally}
             </span>
-            <button type="button" class="button quiet sm" data-load-example>
+            <button
+              type="button"
+              class="button quiet sm"
+              data-load-example
+              data-topbar-load-example
+              hidden={initialIsDemoActive}
+            >
               {calculatorUi.loadExample}
             </button>
-            <button type="button" class="button quiet sm" data-reset>
+            <button
+              type="button"
+              class="button quiet sm"
+              data-reset
+              data-topbar-reset
+              hidden={initialIsDemoActive}
+            >
               {calculatorUi.reset}
             </button>
           </div>
-        </div>
-
-        <div class="notice-bar is-demo" data-demo-banner>
-          <span>{calculatorUi.demoBanner}</span>
-          <button type="button" class="inline-link-btn" data-reset>
-            {calculatorUi.clearDemo}
-          </button>
-        </div>
-
-        <div class="notice-bar is-undo" data-undo-banner hidden>
-          <span>{calculatorUi.resetDoneNote}</span>
-          <button type="button" class="inline-link-btn" data-undo-reset>
-            {calculatorUi.undoReset}
-          </button>
         </div>
 
         <div class="card summary-card">
@@ -219,6 +237,9 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
               <button type="button" class="button quiet sm" data-copy-table>
                 <span data-copy-label>{calculatorUi.copyTable}</span>
               </button>
+              <button type="button" class="button quiet sm" data-download-pdf>
+                <span data-pdf-label>{calculatorUi.downloadPdf}</span>
+              </button>
               <button type="button" class="button quiet sm" data-print-report>
                 {calculatorUi.printReport}
               </button>
@@ -257,7 +278,6 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
                   const code = factorCode(index);
                   const level = riskLevel(factor.gravityClass, factor.probabilityClass);
                   const high = isUnacceptableRiskLevel(level);
-                  const freq = probabilityFrequency(factor.probabilityClass);
                   return (
                     <tr
                       data-row-id={factor.id}
@@ -285,15 +305,14 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
                         </span>
                       </td>
                       <td class="rc-col-desc" data-label={calculatorUi.tableHeaders.description}>
-                        <input
-                          type="text"
-                          class="rc-input"
+                        <textarea
+                          rows={factor.description.length > 52 ? 2 : 1}
+                          class="rc-input rc-textarea"
                           maxlength="500"
-                          value={factor.description}
                           placeholder={calculatorUi.descriptionPlaceholder}
                           aria-label={`${calculatorUi.tableHeaders.description} pentru ${code}`}
                           data-field="description"
-                        />
+                        >{factor.description}</textarea>
                         <span class="rc-print-only" data-print-description>
                           {factor.description || '-'}
                         </span>
@@ -306,12 +325,12 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
                         >
                           {gravityClasses.map((g) => (
                             <option value={String(g)} selected={g === factor.gravityClass}>
-                              {g}: {gravityConsequence(g)}
+                              {g}: {shortGravityLabel(g)}
                             </option>
                           ))}
                         </select>
                         <span class="rc-print-only" data-print-gravity>
-                          {factor.gravityClass}: {gravityConsequence(factor.gravityClass)}
+                          {factor.gravityClass}: {shortGravityLabel(factor.gravityClass)}
                         </span>
                       </td>
                       <td
@@ -323,17 +342,15 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
                           aria-label={`${calculatorUi.tableHeaders.probability} pentru ${code}`}
                           data-field="probability"
                         >
-                          {probabilityClasses.map((p) => {
-                            const f = probabilityFrequency(p);
-                            return (
-                              <option value={String(p)} selected={p === factor.probabilityClass}>
-                                {p}: {f.label} ({f.period})
-                              </option>
-                            );
-                          })}
+                          {probabilityClasses.map((p) => (
+                            <option value={String(p)} selected={p === factor.probabilityClass}>
+                              {p}: {shortProbabilityLabel(p)}
+                            </option>
+                          ))}
                         </select>
                         <span class="rc-print-only" data-print-probability>
-                          {factor.probabilityClass}: {freq.label}
+                          {factor.probabilityClass}:{' '}
+                          {shortProbabilityLabel(factor.probabilityClass)}
                         </span>
                       </td>
                       <td class="rc-col-level" data-label={calculatorUi.tableHeaders.level}>
@@ -348,19 +365,50 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
                         <div class="rc-row-actions">
                           <button
                             type="button"
-                            class="rc-row-btn"
+                            class="rc-row-btn rc-icon-btn"
                             data-action="duplicate"
+                            title={calculatorUi.duplicateRow}
                             aria-label={`${calculatorUi.duplicateRow} ${code}`}
                           >
-                            {calculatorUi.duplicateRow}
+                            <svg
+                              width="15"
+                              height="15"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              aria-hidden="true"
+                            >
+                              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                            </svg>
+                            <span class="rc-action-label">{calculatorUi.duplicateRow}</span>
                           </button>
                           <button
                             type="button"
-                            class="rc-row-btn is-danger"
+                            class="rc-row-btn rc-icon-btn is-danger"
                             data-action="delete"
+                            title={calculatorUi.deleteRow}
                             aria-label={`${calculatorUi.deleteRow} ${code}`}
                           >
-                            {calculatorUi.deleteRow}
+                            <svg
+                              width="15"
+                              height="15"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              aria-hidden="true"
+                            >
+                              <path d="M3 6h18" />
+                              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                              <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                            </svg>
+                            <span class="rc-action-label">{calculatorUi.deleteRow}</span>
                           </button>
                         </div>
                       </td>
@@ -394,15 +442,14 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
           </div>
         </div>
 
-        <details class="card grid-ref">
-          <summary class="grid-ref-summary">
-            <span>{calculatorUi.gridSummaryTitle}</span>
-            <span class="grid-ref-toggle" aria-hidden="true"></span>
-          </summary>
-          <div class="grid-ref-body">
+        <section class="card grid-ref" aria-labelledby="rc-grid-title">
+          <div class="grid-ref-head">
+            <h2 id="rc-grid-title">{calculatorUi.gridSummaryTitle}</h2>
             <p class="grid-ref-intro">
               {calculatorUi.gridIntro} {calculatorUi.gridApplyHint}
             </p>
+          </div>
+          <div class="grid-ref-body">
             <div class="grid-scroll">
               <table class="matrix-table">
                 <thead>
@@ -431,17 +478,30 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
                       {probabilityClasses.map((p) => {
                         const lvl = riskLevel(g, p);
                         const high = isUnacceptableRiskLevel(lvl);
+                        const usedCodes = initialGridCounts.get(`${g}-${p}`) ?? [];
+                        const count = usedCodes.length;
                         return (
                           <td>
                             <button
                               type="button"
-                              class:list={['mx-cell', high ? 'is-high' : 'is-ok']}
+                              class:list={[
+                                'mx-cell',
+                                high ? 'is-high' : 'is-ok',
+                                { 'is-used': count > 0 },
+                              ]}
                               data-grid-g={g}
                               data-grid-p={p}
                               aria-pressed="false"
-                              aria-label={`Gravitate ${g}, Probabilitate ${p}, nivel de risc ${lvl}`}
+                              aria-label={
+                                count > 0
+                                  ? `Gravitate ${g}, Probabilitate ${p}, nivel de risc ${lvl}, ${factorCountLabel(count)} (${usedCodes.join(', ')})`
+                                  : `Gravitate ${g}, Probabilitate ${p}, nivel de risc ${lvl}`
+                              }
                             >
-                              {lvl}
+                              <span class="mx-level">{lvl}</span>
+                              <span class="mx-count" data-grid-count hidden={count === 0}>
+                                ×{count}
+                              </span>
                             </button>
                           </td>
                         );
@@ -453,13 +513,16 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
             </div>
 
             <div class="grid-inspect" data-grid-inspect hidden>
-              <p data-grid-inspect-text></p>
+              <div class="grid-inspect-copy">
+                <p data-grid-inspect-text></p>
+                <p class="grid-inspect-used" data-grid-inspect-used hidden></p>
+              </div>
               <button type="button" class="button quiet sm" data-grid-add-pair>
                 Adaugă factor
               </button>
             </div>
           </div>
-        </details>
+        </section>
 
         <div class="charts-section">
           <div class="charts-head">
@@ -767,6 +830,10 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     align-items: center;
     gap: 10px;
   }
+  .topbar-actions[hidden],
+  .topbar-actions [hidden] {
+    display: none;
+  }
   .save-cue {
     display: inline-flex;
     align-items: center;
@@ -1049,26 +1116,26 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     text-align: right;
   }
   .col-code {
-    width: 60px;
+    width: 48px;
   }
   .col-comp {
-    width: 196px;
+    width: 204px;
   }
   .col-desc {
     min-width: 220px;
   }
   .col-grav {
-    width: 186px;
+    width: 196px;
   }
   .col-prob {
-    width: 210px;
+    width: 186px;
   }
   .col-lvl {
-    width: 96px;
+    width: 82px;
     text-align: center;
   }
   .col-act {
-    width: 128px;
+    width: 82px;
   }
 
   .factor-table :global(tbody tr) {
@@ -1081,14 +1148,21 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     background: #fff9f8;
   }
   .factor-table :global(tbody td) {
-    padding: 10px;
-    vertical-align: middle;
+    padding: 8px 8px;
+    vertical-align: top;
   }
   .factor-table :global(tbody td:first-child) {
-    padding-left: 18px;
+    padding-left: 16px;
+    padding-top: 15px;
   }
   .factor-table :global(tbody td:last-child) {
-    padding-right: 18px;
+    padding-right: 16px;
+  }
+  .factor-table :global(.rc-col-level) {
+    padding-top: 11px;
+  }
+  .factor-table :global(.rc-col-actions) {
+    padding-top: 11px;
   }
 
   .rc-input,
@@ -1101,8 +1175,20 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     border-radius: 8px;
     background: #ffffff;
     color: var(--ink);
+    font-family: inherit;
     font-size: 14px;
-    line-height: 1.35;
+    line-height: 1.4;
+  }
+  .factor-table :global(.rc-select) {
+    padding: 6px 8px;
+    font-size: 13.5px;
+  }
+  .factor-table :global(.rc-textarea) {
+    display: block;
+    min-height: 38px;
+    padding: 8px 10px;
+    resize: none;
+    overflow: hidden;
   }
   .rc-input:focus-visible,
   .factor-table :global(.rc-input:focus-visible),
@@ -1150,8 +1236,13 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     gap: 6px;
   }
   .factor-table :global(.rc-row-btn) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 32px;
     min-height: 32px;
-    padding: 0 9px;
+    padding: 0 7px;
     border: 1px solid var(--border);
     border-radius: 7px;
     background: var(--secondary);
@@ -1160,6 +1251,9 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
+  }
+  .factor-table :global(.rc-action-label) {
+    display: none;
   }
   .factor-table :global(.rc-row-btn:hover) {
     border-color: var(--ink);
@@ -1217,42 +1311,25 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     font-size: 13px;
   }
 
-  .grid-ref-summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 22px;
-    font-size: 15.5px;
-    font-weight: 600;
-    color: var(--ink);
-    list-style: none;
-    cursor: pointer;
+  .grid-ref-head {
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--row-rule);
   }
-  .grid-ref-summary::-webkit-details-marker {
-    display: none;
-  }
-  .grid-ref-toggle::before {
-    content: '+';
+  .grid-ref-head h2 {
     font-size: 20px;
-    font-weight: 400;
-    color: var(--ink-2);
-  }
-  .grid-ref[open] .grid-ref-toggle::before {
-    content: '−';
-  }
-  .grid-ref-body {
-    padding: 0 22px 22px;
-    border-top: 1px solid var(--row-rule);
+    line-height: 1.25;
   }
   .grid-ref-intro {
-    max-width: 72ch;
-    padding-top: 14px;
+    max-width: 78ch;
+    margin-top: 4px;
     color: var(--ink-2);
     font-size: 14px;
+    line-height: 1.45;
+  }
+  .grid-ref-body {
+    padding: 16px 22px 22px;
   }
   .grid-scroll {
-    margin-top: 14px;
     overflow-x: auto;
   }
   .matrix-table {
@@ -1301,8 +1378,11 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
   }
   .mx-cell {
     position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 100%;
-    min-height: 36px;
+    min-height: 40px;
     border: 1px solid transparent;
     border-radius: 6px;
     font-size: 14px;
@@ -1318,19 +1398,31 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     background: var(--destructive-soft);
     color: var(--destructive-foreground);
   }
-  .mx-cell.is-used::after {
-    content: '';
+  .mx-cell.is-used {
+    box-shadow: inset 0 0 0 1px rgba(24, 52, 46, 0.22);
+  }
+  .mx-count {
     position: absolute;
-    top: 4px;
-    right: 4px;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentColor;
+    top: 3px;
+    right: 3px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: var(--ink);
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 15px;
+    letter-spacing: -0.01em;
+  }
+  .mx-cell.is-high .mx-count {
+    background: var(--destructive);
+  }
+  .mx-count[hidden] {
+    display: none;
   }
   .mx-cell.is-selected {
     border-color: var(--ink);
-    box-shadow: inset 0 0 0 1px var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .grid-inspect {
     display: flex;
@@ -1345,6 +1437,19 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     background: var(--cream);
     font-size: 14px;
     color: var(--ink);
+  }
+  .grid-inspect-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .grid-inspect-used {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .grid-inspect-used[hidden] {
+    display: none;
   }
   .grid-inspect[hidden] {
     display: none;
@@ -1581,7 +1686,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     gap: 10px;
   }
 
-  @media (max-width: 1024px) {
+  @media screen and (max-width: 1024px) {
     .summary-grid {
       grid-template-columns: minmax(0, 1fr);
       gap: 20px;
@@ -1602,7 +1707,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     }
   }
 
-  @media (max-width: 920px) {
+  @media screen and (max-width: 1080px) {
     .factor-table thead {
       display: none;
     }
@@ -1654,9 +1759,15 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
       justify-content: flex-start;
       padding-top: 4px;
     }
+    .factor-table :global(.rc-row-btn) {
+      padding: 0 10px;
+    }
+    .factor-table :global(.rc-action-label) {
+      display: inline;
+    }
   }
 
-  @media (max-width: 760px) {
+  @media screen and (max-width: 760px) {
     .hero {
       padding: 40px 0 28px;
     }
@@ -1691,6 +1802,11 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     }
   }
 
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
   @media print {
     :global(header.top),
     :global(footer.foot),
@@ -1700,6 +1816,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     .bar-actions,
     .table-foot,
     .grid-ref,
+    .charts-head p,
     .chart-actions,
     .col-act,
     .factor-table :global(.rc-col-actions),
@@ -1709,11 +1826,28 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
       display: none !important;
     }
 
-    :global(body),
+    :global(body) {
+      background: #ffffff !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+
     .workspace-band {
       background: #ffffff !important;
       border: 0 !important;
       padding: 0 !important;
+    }
+
+    .summary-grid {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr) minmax(0, 1.2fr) !important;
+      gap: 16px !important;
+    }
+    .summary-kpis,
+    .summary-shares {
+      padding-left: 16px !important;
+      padding-top: 0 !important;
+      border-left: 1px solid #cbd5ce !important;
+      border-top: 0 !important;
     }
 
     .wrap {
@@ -1724,7 +1858,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
 
     .print-head {
       display: block;
-      padding-bottom: 12px;
+      padding-bottom: 10px;
       border-bottom: 2px solid #18342e;
     }
     .print-kicker {
@@ -1747,19 +1881,53 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     .editor-card {
       break-inside: auto;
     }
+    .table-wrap {
+      overflow: visible !important;
+    }
+    .factor-table {
+      width: 100% !important;
+      table-layout: fixed !important;
+    }
+    .factor-table thead {
+      display: table-header-group;
+    }
+    .factor-table :global(tbody tr) {
+      break-inside: avoid;
+    }
+    .col-code {
+      width: 7% !important;
+    }
+    .col-comp {
+      width: 17% !important;
+    }
+    .col-desc {
+      width: 38% !important;
+      min-width: 0 !important;
+    }
+    .col-grav {
+      width: 16% !important;
+    }
+    .col-prob {
+      width: 14% !important;
+    }
+    .col-lvl {
+      width: 8% !important;
+    }
     .factor-table :global(.rc-select),
     .factor-table :global(.rc-input) {
       display: none !important;
     }
     .factor-table :global(.rc-print-only) {
       display: inline !important;
-      font-size: 12px;
+      font-size: 11px;
       color: #18342e;
+      word-break: break-word;
     }
     .factor-table thead th,
     .factor-table :global(tbody td) {
-      padding: 6px 8px !important;
-      font-size: 12px !important;
+      padding: 5px 6px !important;
+      font-size: 11px !important;
+      white-space: normal !important;
     }
     .chart-frame {
       overflow: visible !important;
@@ -1768,10 +1936,10 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     .chart-frame :global(svg) {
       width: 100% !important;
       min-width: 0 !important;
-      max-height: 360px;
+      max-height: 320px;
     }
     .disclaimer {
-      font-size: 11px;
+      font-size: 10.5px;
       color: #56645e;
     }
   }
