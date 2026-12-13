@@ -36,8 +36,9 @@ describe('risk calculator copy', () => {
     }
   });
 
-  it('keeps the FAQ copy button reference aligned with the UI label', () => {
+  it('keeps the FAQ export button references aligned with UI labels', () => {
     const wordFaq = calculatorFaq.items.find((item) => item.q.includes('Word'));
     expect(wordFaq?.a).toContain(`„${calculatorUi.copyTable}”`);
+    expect(wordFaq?.a).toContain(`„${calculatorUi.downloadPdf}”`);
   });
 });

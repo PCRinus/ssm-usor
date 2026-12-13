@@ -30,9 +30,58 @@ import {
   factorCode,
   formatRomanianDecimal,
   formatRomanianPercent,
+  gridCellFactorCodes,
   orderedComponents,
+  shortGravityLabel,
+  shortProbabilityLabel,
 } from './model';
 import { loadSavedState, saveState } from './storage';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function resizeTextarea(textarea: HTMLTextAreaElement): void {
+  textarea.style.height = 'auto';
+  if (textarea.scrollHeight > 0) {
+    textarea.style.height = `${textarea.scrollHeight}px`;
+  }
+}
+
+function createActionIconSvg(kind: 'duplicate' | 'delete'): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('width', '15');
+  svg.setAttribute('height', '15');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+
+  if (kind === 'duplicate') {
+    const rect = document.createElementNS(SVG_NS, 'rect');
+    rect.setAttribute('x', '9');
+    rect.setAttribute('y', '9');
+    rect.setAttribute('width', '13');
+    rect.setAttribute('height', '13');
+    rect.setAttribute('rx', '2');
+    rect.setAttribute('ry', '2');
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1');
+    svg.append(rect, path);
+  } else {
+    for (const d of [
+      'M3 6h18',
+      'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6',
+      'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',
+    ]) {
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', d);
+      svg.append(path);
+    }
+  }
+  return svg;
+}
 
 function buildComponentSelect(selected: WorkSystemComponent, rowCode: string): HTMLSelectElement {
   const select = document.createElement('select');
@@ -59,7 +108,7 @@ function buildGravitySelect(selected: GravityClass, rowCode: string): HTMLSelect
   for (const g of gravityClasses) {
     const option = document.createElement('option');
     option.value = String(g);
-    option.textContent = `${g}: ${gravityConsequence(g)}`;
+    option.textContent = `${g}: ${shortGravityLabel(g)}`;
     option.selected = g === selected;
     select.append(option);
   }
@@ -73,10 +122,9 @@ function buildProbabilitySelect(selected: ProbabilityClass, rowCode: string): HT
   select.dataset.field = 'probability';
 
   for (const p of probabilityClasses) {
-    const freq = probabilityFrequency(p);
     const option = document.createElement('option');
     option.value = String(p);
-    option.textContent = `${p}: ${freq.label} (${freq.period})`;
+    option.textContent = `${p}: ${shortProbabilityLabel(p)}`;
     option.selected = p === selected;
     select.append(option);
   }
@@ -114,9 +162,9 @@ function createFactorRowElement(factor: CalculatorFactor, index: number): HTMLTa
   const tdDescription = document.createElement('td');
   tdDescription.className = 'rc-col-desc';
   tdDescription.dataset.label = calculatorUi.tableHeaders.description;
-  const descInput = document.createElement('input');
-  descInput.type = 'text';
-  descInput.className = 'rc-input';
+  const descInput = document.createElement('textarea');
+  descInput.rows = 1;
+  descInput.className = 'rc-input rc-textarea';
   descInput.maxLength = 500;
   descInput.value = factor.description;
   descInput.placeholder = calculatorUi.descriptionPlaceholder;
@@ -135,7 +183,7 @@ function createFactorRowElement(factor: CalculatorFactor, index: number): HTMLTa
   const gravityPrint = document.createElement('span');
   gravityPrint.className = 'rc-print-only';
   gravityPrint.dataset.printGravity = '';
-  gravityPrint.textContent = `${factor.gravityClass}: ${gravityConsequence(factor.gravityClass)}`;
+  gravityPrint.textContent = `${factor.gravityClass}: ${shortGravityLabel(factor.gravityClass)}`;
   tdGravity.append(gravitySelect, gravityPrint);
 
   const tdProbability = document.createElement('td');
@@ -145,8 +193,7 @@ function createFactorRowElement(factor: CalculatorFactor, index: number): HTMLTa
   const probabilityPrint = document.createElement('span');
   probabilityPrint.className = 'rc-print-only';
   probabilityPrint.dataset.printProbability = '';
-  const freq = probabilityFrequency(factor.probabilityClass);
-  probabilityPrint.textContent = `${factor.probabilityClass}: ${freq.label}`;
+  probabilityPrint.textContent = `${factor.probabilityClass}: ${shortProbabilityLabel(factor.probabilityClass)}`;
   tdProbability.append(probabilitySelect, probabilityPrint);
 
   const tdLevel = document.createElement('td');
@@ -165,17 +212,25 @@ function createFactorRowElement(factor: CalculatorFactor, index: number): HTMLTa
 
   const duplicateBtn = document.createElement('button');
   duplicateBtn.type = 'button';
-  duplicateBtn.className = 'rc-row-btn';
+  duplicateBtn.className = 'rc-row-btn rc-icon-btn';
   duplicateBtn.dataset.action = 'duplicate';
-  duplicateBtn.textContent = calculatorUi.duplicateRow;
+  duplicateBtn.title = calculatorUi.duplicateRow;
   duplicateBtn.setAttribute('aria-label', `${calculatorUi.duplicateRow} ${code}`);
+  const dupLabel = document.createElement('span');
+  dupLabel.className = 'rc-action-label';
+  dupLabel.textContent = calculatorUi.duplicateRow;
+  duplicateBtn.append(createActionIconSvg('duplicate'), dupLabel);
 
   const deleteBtn = document.createElement('button');
   deleteBtn.type = 'button';
-  deleteBtn.className = 'rc-row-btn is-danger';
+  deleteBtn.className = 'rc-row-btn rc-icon-btn is-danger';
   deleteBtn.dataset.action = 'delete';
-  deleteBtn.textContent = calculatorUi.deleteRow;
+  deleteBtn.title = calculatorUi.deleteRow;
   deleteBtn.setAttribute('aria-label', `${calculatorUi.deleteRow} ${code}`);
+  const delLabel = document.createElement('span');
+  delLabel.className = 'rc-action-label';
+  delLabel.textContent = calculatorUi.deleteRow;
+  deleteBtn.append(createActionIconSvg('delete'), delLabel);
 
   actionsWrap.append(duplicateBtn, deleteBtn);
   tdActions.append(actionsWrap);
@@ -187,9 +242,13 @@ function createFactorRowElement(factor: CalculatorFactor, index: number): HTMLTa
 export function mountRiskCalculator(root: HTMLElement): void {
   const jobInput = root.querySelector<HTMLInputElement>('[data-job-position]')!;
   const printJobTitle = root.querySelector<HTMLElement>('[data-print-job]')!;
+  const topbarActions = root.querySelector<HTMLElement>('[data-topbar-actions]')!;
+  const topbarLoadExampleBtn = root.querySelector<HTMLButtonElement>('[data-topbar-load-example]')!;
+  const topbarResetBtn = root.querySelector<HTMLButtonElement>('[data-topbar-reset]')!;
   const saveIndicator = root.querySelector<HTMLElement>('[data-save-indicator]')!;
   const demoBanner = root.querySelector<HTMLElement>('[data-demo-banner]')!;
   const undoBanner = root.querySelector<HTMLElement>('[data-undo-banner]')!;
+  const undoNote = root.querySelector<HTMLElement>('[data-undo-note]')!;
   const tbody = root.querySelector<HTMLTableSectionElement>('[data-factor-rows]')!;
   const tableWrap = root.querySelector<HTMLElement>('[data-table-wrap]')!;
   const emptyState = root.querySelector<HTMLElement>('[data-empty-state]')!;
@@ -206,21 +265,32 @@ export function mountRiskCalculator(root: HTMLElement): void {
   const componentChartSlot = root.querySelector<HTMLElement>('[data-component-chart]')!;
   const copyBtn = root.querySelector<HTMLButtonElement>('[data-copy-table]')!;
   const copyLabel = root.querySelector<HTMLElement>('[data-copy-label]')!;
+  const pdfBtn = root.querySelector<HTMLButtonElement>('[data-download-pdf]')!;
+  const pdfLabel = root.querySelector<HTMLElement>('[data-pdf-label]')!;
 
   const gridCells = [...root.querySelectorAll<HTMLButtonElement>('[data-grid-g][data-grid-p]')];
   const gridInspect = root.querySelector<HTMLElement>('[data-grid-inspect]')!;
   const gridInspectText = root.querySelector<HTMLElement>('[data-grid-inspect-text]')!;
+  const gridInspectUsed = root.querySelector<HTMLElement>('[data-grid-inspect-used]')!;
   const gridAddPairBtn = root.querySelector<HTMLButtonElement>('[data-grid-add-pair]')!;
 
   const saved = loadSavedState();
   let state: CalculatorState = saved ?? createDemoState();
-  let previousBeforeReset: CalculatorState | null = null;
+  let undoSnapshot: { state: CalculatorState; note: string } | null = null;
   let inspectedPair: { g: GravityClass; p: ProbabilityClass } | null = null;
   let copyTimer: number | undefined;
+  let pdfErrorTimer: number | undefined;
   let trackedUsage = false;
+  let hasSavedThisSession = saved !== null;
 
   let currentFactorSvg = '';
   let currentComponentSvg = '';
+
+  const cloneState = (s: CalculatorState): CalculatorState => ({
+    jobPosition: s.jobPosition,
+    isDemo: s.isDemo,
+    factors: s.factors.map((factor) => ({ ...factor })),
+  });
 
   const markUsed = (action: string) => {
     if (trackedUsage) return;
@@ -228,23 +298,51 @@ export function mountRiskCalculator(root: HTMLElement): void {
     track('risk_calculator_used', { action });
   };
 
+  const syncTopbarControls = () => {
+    const demoActive = state.isDemo && state.factors.length > 0;
+    const isBlank = state.factors.length === 0 && state.jobPosition.trim().length === 0;
+    topbarLoadExampleBtn.hidden = demoActive;
+    topbarResetBtn.hidden = demoActive || isBlank;
+    saveIndicator.hidden = !hasSavedThisSession || demoActive;
+    topbarActions.hidden =
+      topbarLoadExampleBtn.hidden && topbarResetBtn.hidden && saveIndicator.hidden;
+  };
+
   const persist = () => {
     const ok = saveState(state);
-    saveIndicator.hidden = !ok;
+    if (ok) hasSavedThisSession = true;
+    syncTopbarControls();
+  };
+
+  const resizeAllTextareas = () => {
+    for (const ta of tbody.querySelectorAll<HTMLTextAreaElement>(
+      'textarea[data-field="description"]'
+    )) {
+      resizeTextarea(ta);
+    }
   };
 
   const renderGridState = () => {
-    const activePairs = new Map<string, number>();
-    for (const factor of state.factors) {
-      const key = `${factor.gravityClass}-${factor.probabilityClass}`;
-      activePairs.set(key, (activePairs.get(key) ?? 0) + 1);
-    }
+    const codesByPair = gridCellFactorCodes(state.factors);
 
     for (const cell of gridCells) {
-      const g = Number(cell.dataset.gridG);
-      const p = Number(cell.dataset.gridP);
-      const count = activePairs.get(`${g}-${p}`) ?? 0;
+      const g = Number(cell.dataset.gridG) as GravityClass;
+      const p = Number(cell.dataset.gridP) as ProbabilityClass;
+      const lvl = riskLevel(g, p);
+      const usedCodes = codesByPair.get(`${g}-${p}`) ?? [];
+      const count = usedCodes.length;
       cell.classList.toggle('is-used', count > 0);
+      const countBadge = cell.querySelector<HTMLElement>('[data-grid-count]');
+      if (countBadge) {
+        countBadge.hidden = count === 0;
+        if (count > 0) countBadge.textContent = `×${count}`;
+      }
+      cell.setAttribute(
+        'aria-label',
+        count > 0
+          ? `Gravitate ${g}, Probabilitate ${p}, nivel de risc ${lvl}, ${count} factori (${usedCodes.join(', ')})`
+          : `Gravitate ${g}, Probabilitate ${p}, nivel de risc ${lvl}`
+      );
       const selected = inspectedPair?.g === g && inspectedPair?.p === p;
       cell.classList.toggle('is-selected', selected);
       cell.setAttribute('aria-pressed', String(selected));
@@ -255,6 +353,13 @@ export function mountRiskCalculator(root: HTMLElement): void {
       const freq = probabilityFrequency(inspectedPair.p);
       const verdict = isUnacceptableRiskLevel(level) ? 'Inacceptabil (> 3)' : 'Acceptabil (≤ 3)';
       gridInspectText.textContent = `Gravitate ${inspectedPair.g} (${gravityConsequence(inspectedPair.g)}) × Probabilitate ${inspectedPair.p} (${freq.label}, ${freq.period}): nivel parțial ${level}, ${verdict.toLowerCase()}`;
+      const usedCodes = codesByPair.get(`${inspectedPair.g}-${inspectedPair.p}`) ?? [];
+      if (usedCodes.length > 0) {
+        gridInspectUsed.textContent = `Folosit de: ${usedCodes.join(', ')}`;
+        gridInspectUsed.hidden = false;
+      } else {
+        gridInspectUsed.hidden = true;
+      }
       gridAddPairBtn.textContent = `Adaugă factor cu G${inspectedPair.g} × P${inspectedPair.p}`;
       gridInspect.hidden = false;
     } else {
@@ -270,7 +375,13 @@ export function mountRiskCalculator(root: HTMLElement): void {
       : 'Post de lucru nespecificat';
 
     demoBanner.hidden = !state.isDemo || state.factors.length === 0;
-    undoBanner.hidden = previousBeforeReset === null;
+    if (undoSnapshot) {
+      undoNote.textContent = undoSnapshot.note;
+      undoBanner.hidden = false;
+    } else {
+      undoBanner.hidden = true;
+    }
+    syncTopbarControls();
 
     if (summary.globalLevel === null) {
       globalValueEl.textContent = '-';
@@ -351,6 +462,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
     tbody.replaceChildren(
       ...state.factors.map((factor, index) => createFactorRowElement(factor, index))
     );
+    resizeAllTextareas();
   };
 
   const renderAll = () => {
@@ -378,13 +490,12 @@ export function mountRiskCalculator(root: HTMLElement): void {
 
     const printGravity = tr.querySelector<HTMLElement>('[data-print-gravity]');
     if (printGravity) {
-      printGravity.textContent = `${factor.gravityClass}: ${gravityConsequence(factor.gravityClass)}`;
+      printGravity.textContent = `${factor.gravityClass}: ${shortGravityLabel(factor.gravityClass)}`;
     }
 
     const printProbability = tr.querySelector<HTMLElement>('[data-print-probability]');
     if (printProbability) {
-      const freq = probabilityFrequency(factor.probabilityClass);
-      printProbability.textContent = `${factor.probabilityClass}: ${freq.label}`;
+      printProbability.textContent = `${factor.probabilityClass}: ${shortProbabilityLabel(factor.probabilityClass)}`;
     }
   };
 
@@ -400,7 +511,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
       isDemo: false,
       factors: [...state.factors, nextFactor],
     };
-    previousBeforeReset = null;
+    undoSnapshot = null;
     persist();
     renderTable();
     renderComputedViews();
@@ -408,13 +519,13 @@ export function mountRiskCalculator(root: HTMLElement): void {
 
     if (focusDescription) {
       const row = tbody.querySelector<HTMLTableRowElement>(`[data-row-id="${nextFactor.id}"]`);
-      row?.querySelector<HTMLInputElement>('[data-field="description"]')?.focus();
+      row?.querySelector<HTMLTextAreaElement>('[data-field="description"]')?.focus();
     }
   };
 
   jobInput.addEventListener('input', () => {
     state = { ...state, jobPosition: jobInput.value, isDemo: false };
-    previousBeforeReset = null;
+    undoSnapshot = null;
     persist();
     renderComputedViews();
     markUsed('job_position');
@@ -423,13 +534,18 @@ export function mountRiskCalculator(root: HTMLElement): void {
   tbody.addEventListener('input', (event) => {
     const target = event.target as HTMLElement;
     if (target.dataset.field !== 'description') return;
-    const tr = target.closest<HTMLTableRowElement>('tr[data-row-id]');
+    const textarea = target as HTMLTextAreaElement;
+    if (/[\r\n]/.test(textarea.value)) {
+      textarea.value = textarea.value.replace(/[\r\n]+/g, ' ');
+    }
+    resizeTextarea(textarea);
+    const tr = textarea.closest<HTMLTableRowElement>('tr[data-row-id]');
     if (!tr) return;
     const factor = state.factors.find((item) => item.id === tr.dataset.rowId);
     if (!factor) return;
-    factor.description = (target as HTMLInputElement).value;
+    factor.description = textarea.value;
     state.isDemo = false;
-    previousBeforeReset = null;
+    undoSnapshot = null;
     updateRowBadgesOnly(tr, factor);
     persist();
     renderComputedViews();
@@ -454,7 +570,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
     }
 
     state.isDemo = false;
-    previousBeforeReset = null;
+    undoSnapshot = null;
     updateRowBadgesOnly(tr, factor);
     persist();
     renderComputedViews();
@@ -465,9 +581,9 @@ export function mountRiskCalculator(root: HTMLElement): void {
     if (event.key !== 'Enter') return;
     const target = event.target as HTMLElement;
     if (target.dataset.field !== 'description') return;
+    event.preventDefault();
     const tr = target.closest<HTMLTableRowElement>('tr[data-row-id]');
     if (!tr || tr !== tbody.lastElementChild) return;
-    event.preventDefault();
     addFactor(undefined, true);
   });
 
@@ -484,26 +600,26 @@ export function mountRiskCalculator(root: HTMLElement): void {
       const next = [...state.factors];
       next.splice(index + 1, 0, copy);
       state = { ...state, isDemo: false, factors: next };
-      previousBeforeReset = null;
+      undoSnapshot = null;
       persist();
       renderTable();
       renderComputedViews();
-      const inserted = tbody.querySelector<HTMLInputElement>(
-        `tr[data-row-id="${copy.id}"] input[data-field="description"]`
+      const inserted = tbody.querySelector<HTMLTextAreaElement>(
+        `tr[data-row-id="${copy.id}"] textarea[data-field="description"]`
       );
       inserted?.focus();
       markUsed('duplicate_row');
     } else if (button.dataset.action === 'delete') {
       const next = state.factors.filter((_, i) => i !== index);
       state = { ...state, isDemo: false, factors: next };
-      previousBeforeReset = null;
+      undoSnapshot = null;
       persist();
       renderTable();
       renderComputedViews();
       if (next.length > 0) {
         const targetFactor = next[Math.min(index, next.length - 1)]!;
-        const targetInput = tbody.querySelector<HTMLInputElement>(
-          `tr[data-row-id="${targetFactor.id}"] input[data-field="description"]`
+        const targetInput = tbody.querySelector<HTMLTextAreaElement>(
+          `tr[data-row-id="${targetFactor.id}"] textarea[data-field="description"]`
         );
         targetInput?.focus();
       } else {
@@ -519,8 +635,15 @@ export function mountRiskCalculator(root: HTMLElement): void {
 
   for (const button of root.querySelectorAll<HTMLButtonElement>('[data-load-example]')) {
     button.addEventListener('click', () => {
+      if (!state.isDemo && (state.factors.length > 0 || state.jobPosition.trim().length > 0)) {
+        undoSnapshot = {
+          state: cloneState(state),
+          note: calculatorUi.loadExampleDoneNote,
+        };
+      } else {
+        undoSnapshot = null;
+      }
       state = createDemoState();
-      previousBeforeReset = null;
       persist();
       renderAll();
       markUsed('load_example');
@@ -529,10 +652,9 @@ export function mountRiskCalculator(root: HTMLElement): void {
 
   const clearAll = () => {
     if (state.factors.length > 0 || state.jobPosition.trim().length > 0) {
-      previousBeforeReset = {
-        jobPosition: state.jobPosition,
-        isDemo: state.isDemo,
-        factors: state.factors.map((factor) => ({ ...factor })),
+      undoSnapshot = {
+        state: cloneState(state),
+        note: calculatorUi.resetDoneNote,
       };
     }
     state = { jobPosition: '', factors: [], isDemo: false };
@@ -546,9 +668,9 @@ export function mountRiskCalculator(root: HTMLElement): void {
   }
 
   root.querySelector<HTMLButtonElement>('[data-undo-reset]')?.addEventListener('click', () => {
-    if (!previousBeforeReset) return;
-    state = previousBeforeReset;
-    previousBeforeReset = null;
+    if (!undoSnapshot) return;
+    state = undoSnapshot.state;
+    undoSnapshot = null;
     persist();
     renderAll();
   });
@@ -592,15 +714,42 @@ export function mountRiskCalculator(root: HTMLElement): void {
     }, 2400);
   });
 
-  root.querySelector<HTMLButtonElement>('[data-print-report]')?.addEventListener('click', () => {
-    track('risk_calculator_exported', { format: 'print' });
-    window.print();
-  });
-
   const fileSuffix = () => {
     const slug = slugifyFilenamePart(state.jobPosition);
     return slug ? `-${slug}` : '';
   };
+
+  pdfBtn.addEventListener('click', async () => {
+    if (pdfBtn.disabled) return;
+    pdfBtn.disabled = true;
+    pdfLabel.textContent = calculatorUi.downloadingPdf;
+    if (pdfErrorTimer !== undefined) window.clearTimeout(pdfErrorTimer);
+
+    try {
+      const { downloadRiskReportPdf } = await import('./pdf');
+      await downloadRiskReportPdf(
+        {
+          jobPosition: state.jobPosition,
+          factors: state.factors,
+        },
+        `evaluare-risc-incdpm${fileSuffix()}.pdf`
+      );
+      track('risk_calculator_exported', { format: 'pdf' });
+      pdfLabel.textContent = calculatorUi.downloadPdf;
+    } catch {
+      pdfLabel.textContent = calculatorUi.downloadPdfFailed;
+      pdfErrorTimer = window.setTimeout(() => {
+        pdfLabel.textContent = calculatorUi.downloadPdf;
+      }, 2600);
+    } finally {
+      pdfBtn.disabled = false;
+    }
+  });
+
+  root.querySelector<HTMLButtonElement>('[data-print-report]')?.addEventListener('click', () => {
+    track('risk_calculator_exported', { format: 'print' });
+    window.print();
+  });
 
   root
     .querySelector<HTMLButtonElement>('[data-download-factor-svg]')
@@ -653,5 +802,12 @@ export function mountRiskCalculator(root: HTMLElement): void {
     'component_png'
   );
 
+  let resizeRaf: number | undefined;
+  window.addEventListener('resize', () => {
+    if (resizeRaf !== undefined) window.cancelAnimationFrame(resizeRaf);
+    resizeRaf = window.requestAnimationFrame(resizeAllTextareas);
+  });
+
   renderAll();
+  window.requestAnimationFrame(resizeAllTextareas);
 }

@@ -5,6 +5,7 @@ import {
   isOverAcceptableLimit,
   isUnacceptableRiskLevel,
   type ProbabilityClass,
+  probabilityFrequency,
   type RiskLevel,
   riskLevel,
   sheetComponents,
@@ -51,6 +52,36 @@ export interface RiskSummary {
 }
 
 export const orderedComponents = sheetComponents;
+
+export const shortGravityLabels = {
+  1: 'Minore reversibile',
+  2: 'ITM 3-45 zile',
+  3: 'ITM 45-180 zile',
+  4: 'Invaliditate gr. III',
+  5: 'Invaliditate gr. II',
+  6: 'Invaliditate gr. I',
+  7: 'Deces',
+} as const satisfies Record<GravityClass, string>;
+
+export function shortGravityLabel(gravityClass: GravityClass): string {
+  return shortGravityLabels[gravityClass];
+}
+
+export function shortProbabilityLabel(probabilityClass: ProbabilityClass): string {
+  return probabilityFrequency(probabilityClass).label;
+}
+
+export function gridCellFactorCodes(factors: readonly CalculatorFactor[]): Map<string, string[]> {
+  const map = new Map<string, string[]>();
+  factors.forEach((factor, index) => {
+    const key = `${factor.gravityClass}-${factor.probabilityClass}`;
+    const list = map.get(key);
+    const code = factorCode(index);
+    if (list) list.push(code);
+    else map.set(key, [code]);
+  });
+  return map;
+}
 
 export const defaultDemoJobPosition = 'Electrician întreținere';
 

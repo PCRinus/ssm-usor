@@ -5,7 +5,10 @@ import {
   createDemoState,
   factorCountLabel,
   formatRomanianDecimal,
+  gridCellFactorCodes,
   normalizeStoredState,
+  shortGravityLabel,
+  shortProbabilityLabel,
 } from './model';
 
 describe('createDemoState & computeSummary', () => {
@@ -139,5 +142,25 @@ describe('factorCountLabel', () => {
     expect(factorCountLabel(101)).toBe('101 factori');
     expect(factorCountLabel(119)).toBe('119 factori');
     expect(factorCountLabel(120)).toBe('120 de factori');
+  });
+});
+
+describe('gridCellFactorCodes & compact labels', () => {
+  it('groups duplicate gravity/probability pairs with their factor codes', () => {
+    const demo = createDemoState();
+    const map = gridCellFactorCodes(demo.factors);
+
+    expect(map.get('7-2')).toEqual(['F1', 'F8']);
+    expect(map.get('5-2')).toEqual(['F2']);
+    expect(map.get('1-1')).toBeUndefined();
+  });
+
+  it('uses compact dash-free select labels for gravity and probability', () => {
+    for (const g of [1, 2, 3, 4, 5, 6, 7] as const) {
+      expect(shortGravityLabel(g)).not.toMatch(/[—–]/);
+    }
+    for (const p of [1, 2, 3, 4, 5, 6] as const) {
+      expect(shortProbabilityLabel(p)).not.toMatch(/[—–]/);
+    }
   });
 });
