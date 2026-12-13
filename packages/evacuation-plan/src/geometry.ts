@@ -401,9 +401,8 @@ function minDistanceToPolygonEdges(
   return Number.isFinite(best) ? best : 0;
 }
 
-export function findPolygonLabelPoint(points: readonly EvacuationPoint[]): EvacuationPoint {
+function computePolygonCentroid(points: readonly EvacuationPoint[]): EvacuationPoint {
   if (points.length === 0) return { x: 20, y: 20 };
-
   let area2 = 0;
   let cxSum = 0;
   let cySum = 0;
@@ -415,14 +414,37 @@ export function findPolygonLabelPoint(points: readonly EvacuationPoint[]): Evacu
     cxSum += (a.x + b.x) * cross;
     cySum += (a.y + b.y) * cross;
   }
+  if (Math.abs(area2) > 1e-3) {
+    return { x: cxSum / (3 * area2), y: cySum / (3 * area2) };
+  }
+  return {
+    x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
+    y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
+  };
+}
 
-  const centroid =
-    Math.abs(area2) > 1e-3
-      ? { x: cxSum / (3 * area2), y: cySum / (3 * area2) }
-      : {
-          x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
-          y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
-        };
+function fitPolygonIntoCanvas(points: readonly EvacuationPoint[]): EvacuationPoint[] {
+  const bounds = computePolygonBounds(points);
+  let shiftX = 0;
+  let shiftY = 0;
+  if (bounds.x < 20) shiftX = 20 - bounds.x;
+  else if (bounds.x + bounds.w > CANVAS_WIDTH - 20) {
+    shiftX = CANVAS_WIDTH - 20 - (bounds.x + bounds.w);
+  }
+  if (bounds.y < 20) shiftY = 20 - bounds.y;
+  else if (bounds.y + bounds.h > CANVAS_HEIGHT - 20) {
+    shiftY = CANVAS_HEIGHT - 20 - (bounds.y + bounds.h);
+  }
+  return points.map((p) => ({
+    x: roundCoord(clamp(p.x + shiftX, 20, CANVAS_WIDTH - 20)),
+    y: roundCoord(clamp(p.y + shiftY, 20, CANVAS_HEIGHT - 20)),
+  }));
+}
+
+export function findPolygonLabelPoint(points: readonly EvacuationPoint[]): EvacuationPoint {
+  if (points.length === 0) return { x: 20, y: 20 };
+
+  const centroid = computePolygonCentroid(points);
 
   const bounds = computePolygonBounds(points);
   let bestGridPt: EvacuationPoint | null = null;
@@ -460,10 +482,7 @@ export function findPolygonLabelPoint(points: readonly EvacuationPoint[]): Evacu
 export function convertRoomToPolygon(
   room: Pick<EvacuationRoom, 'x' | 'y' | 'w' | 'h' | 'rotation' | 'points' | 'kind'>
 ): { x: number; y: number; w: number; h: number; rotation: undefined; points: EvacuationPoint[] } {
-  const pts = getRoomVertices(room).map((p) => ({
-    x: roundCoord(clamp(p.x, 20, CANVAS_WIDTH - 20)),
-    y: roundCoord(clamp(p.y, 20, CANVAS_HEIGHT - 20)),
-  }));
+  const pts = fitPolygonIntoCanvas(getRoomVertices(room));
   return {
     ...computePolygonBounds(pts),
     rotation: undefined,
@@ -567,24 +586,9 @@ export function rotatePolygonRoom(
   points: readonly EvacuationPoint[],
   deltaDeg: number
 ): { x: number; y: number; w: number; h: number; points: EvacuationPoint[] } {
-  const bounds = computePolygonBounds(points);
-  const center = { x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2 };
+  const center = computePolygonCentroid(points);
   const rotated = points.map((p) => rotatePointAround(p, center, deltaDeg));
-  const rotBounds = computePolygonBounds(rotated);
-  let shiftX = 0;
-  let shiftY = 0;
-  if (rotBounds.x < 20) shiftX = 20 - rotBounds.x;
-  else if (rotBounds.x + rotBounds.w > CANVAS_WIDTH - 20) {
-    shiftX = CANVAS_WIDTH - 20 - (rotBounds.x + rotBounds.w);
-  }
-  if (rotBounds.y < 20) shiftY = 20 - rotBounds.y;
-  else if (rotBounds.y + rotBounds.h > CANVAS_HEIGHT - 20) {
-    shiftY = CANVAS_HEIGHT - 20 - (rotBounds.y + rotBounds.h);
-  }
-  const shifted = rotated.map((p) => ({
-    x: roundCoord(clamp(p.x + shiftX, 20, CANVAS_WIDTH - 20)),
-    y: roundCoord(clamp(p.y + shiftY, 20, CANVAS_HEIGHT - 20)),
-  }));
+  const shifted = fitPolygonIntoCanvas(rotated);
   return {
     ...computePolygonBounds(shifted),
     points: shifted,
@@ -600,9 +604,14 @@ export function collectWallSnapVertices(
   const points: EvacuationPoint[] = [];
   for (const r of rooms) {
     const verts = getRoomVertices(r);
-    for (let i = 0; i < verts.length; i += 1) {
-      if (excludeRoomVertex && r.id === excludeRoomVertex.roomId && i === excludeRoomVertex.idx) {
-        continue;
+    const n = verts.length;
+    for (let i = 0; i < n; i += 1) {
+      if (excludeRoomVertex && r.id === excludeRoomVertex.roomId) {
+        const prevIdx = (excludeRoomVertex.idx - 1 + n) % n;
+        const nextIdx = (excludeRoomVertex.idx + 1) % n;
+        if (i === excludeRoomVertex.idx || i === prevIdx || i === nextIdx) {
+          continue;
+        }
       }
       points.push(verts[i]!);
     }
