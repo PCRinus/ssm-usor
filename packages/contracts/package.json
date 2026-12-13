@@ -31,6 +31,10 @@
     "./risk-levels": {
       "types": "./dist/risk-levels.d.ts",
       "import": "./dist/risk-levels.js"
+    },
+    "./free-tool-feedback": {
+      "types": "./dist/free-tool-feedback.d.ts",
+      "import": "./dist/free-tool-feedback.js"
     }
   },
   "scripts": {

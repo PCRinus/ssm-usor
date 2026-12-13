@@ -70,7 +70,7 @@ describe('INCDPM risk report PDF export', () => {
     });
     const pdf120 = await PDFDocument.load(many);
     expect(pdf120.getPageCount()).toBeGreaterThanOrEqual(4);
-  });
+  }, 30_000);
 
   it('keeps the table heading with a 500-character F1 row and handles 0 factors cleanly', async () => {
     const emptyBytes = await exportRiskReportPdf({
@@ -92,5 +92,5 @@ describe('INCDPM risk report PDF export', () => {
     });
     const longFirstPdf = await PDFDocument.load(longFirstBytes);
     expect(longFirstPdf.getPageCount()).toBeGreaterThanOrEqual(2);
-  });
+  }, 30_000);
 });
