@@ -758,7 +758,11 @@ export function CanvasSelectionOverlay({
                     fontWeight={700}
                     fill="#ffffff"
                   >
-                    {Math.round(polygonRotateDeg)}°
+                    {(() => {
+                      const deg = Math.round(polygonRotateDeg);
+                      const signed = deg > 180 ? deg - 360 : deg;
+                      return `${signed > 0 ? '+' : ''}${signed}°`;
+                    })()}
                   </text>
                 </g>
               )}
@@ -926,7 +930,7 @@ export function CanvasSelectionOverlay({
                 <g pointerEvents="none">
                   <rect
                     x={clamp(selectedOpening.x - 24, 8, CANVAS_WIDTH - 56)}
-                    y={Math.max(8, selectedOpening.y - 36)}
+                    y={Math.max(8, selectedOpening.y - 54)}
                     width={48}
                     height={18}
                     rx={4}
@@ -934,7 +938,7 @@ export function CanvasSelectionOverlay({
                   />
                   <text
                     x={clamp(selectedOpening.x, 32, CANVAS_WIDTH - 32)}
-                    y={Math.max(20, selectedOpening.y - 24)}
+                    y={Math.max(20, selectedOpening.y - 42)}
                     textAnchor="middle"
                     fontSize={10}
                     fontWeight={700}
@@ -990,7 +994,7 @@ export function CanvasSelectionOverlay({
                 <g pointerEvents="none">
                   <rect
                     x={clamp(metrics.cx - 42, 8, CANVAS_WIDTH - 92)}
-                    y={Math.max(8, metrics.cy - 28)}
+                    y={Math.max(8, metrics.cy - 54)}
                     width={84}
                     height={18}
                     rx={4}
@@ -998,7 +1002,7 @@ export function CanvasSelectionOverlay({
                   />
                   <text
                     x={clamp(metrics.cx, 50, CANVAS_WIDTH - 50)}
-                    y={Math.max(20, metrics.cy - 16)}
+                    y={Math.max(20, metrics.cy - 42)}
                     textAnchor="middle"
                     fontSize={10}
                     fontWeight={700}
@@ -1033,7 +1037,7 @@ export function CanvasSelectionOverlay({
                 <g pointerEvents="none">
                   <rect
                     x={clamp(selectedLabel.x - 24, 8, CANVAS_WIDTH - 56)}
-                    y={Math.max(8, selectedLabel.y - 46)}
+                    y={Math.max(8, selectedLabel.y - 60)}
                     width={48}
                     height={18}
                     rx={4}
@@ -1041,7 +1045,7 @@ export function CanvasSelectionOverlay({
                   />
                   <text
                     x={clamp(selectedLabel.x, 32, CANVAS_WIDTH - 32)}
-                    y={Math.max(20, selectedLabel.y - 34)}
+                    y={Math.max(20, selectedLabel.y - 48)}
                     textAnchor="middle"
                     fontSize={10}
                     fontWeight={700}
@@ -1072,7 +1076,7 @@ export function CanvasSelectionOverlay({
             <g pointerEvents="none">
               <rect
                 x={clamp(selectedPin.x - 24, 8, CANVAS_WIDTH - 56)}
-                y={Math.max(8, selectedPin.y - 48)}
+                y={Math.max(8, selectedPin.y - 62)}
                 width={48}
                 height={18}
                 rx={4}
@@ -1080,7 +1084,7 @@ export function CanvasSelectionOverlay({
               />
               <text
                 x={clamp(selectedPin.x, 32, CANVAS_WIDTH - 32)}
-                y={Math.max(20, selectedPin.y - 36)}
+                y={Math.max(20, selectedPin.y - 50)}
                 textAnchor="middle"
                 fontSize={10}
                 fontWeight={700}
