@@ -10,12 +10,16 @@ import {
   buildOrthogonalRoute,
   clampCanvasZoom,
   collectWallSnapVertices,
+  computeBoxRotationFromPointer,
   computeOpeningEndpointResize,
+  computeRotatedBoxResize,
+  computeSceneBounds,
   computeWallEndpointResize,
   counterRotationForPoster,
   DEFAULT_CANVAS_VIEWPORT,
   findRouteSnapTarget,
   getOpeningEndpoints,
+  getRotatedRectCorners,
   getViewportViewBox,
   getWallMetrics,
   MAX_CANVAS_ZOOM,
@@ -187,6 +191,46 @@ describe('geometry helpers', () => {
     expect(
       Math.hypot(collapsed.x2 - collapsed.x1, collapsed.y2 - collapsed.y1)
     ).toBeGreaterThanOrEqual(WALL_MIN_LENGTH);
+  });
+
+  it('computes rotated room corners, bounds, door snapping, handle rotation, and rotated resize', () => {
+    const room = {
+      id: 'r_rot',
+      x: 200,
+      y: 160,
+      w: 160,
+      h: 100,
+      rotation: 45,
+      label: 'Birou',
+      kind: 'office' as const,
+    };
+    const corners = getRotatedRectCorners(room);
+    const plan = createStarterPlan('plan_gol');
+    plan.rooms.push(room);
+    const bounds = computeSceneBounds(plan);
+    for (const c of corners) {
+      expect(bounds.minX).toBeLessThanOrEqual(c.x);
+      expect(bounds.maxX).toBeGreaterThanOrEqual(c.x);
+      expect(bounds.minY).toBeLessThanOrEqual(c.y);
+      expect(bounds.maxY).toBeGreaterThanOrEqual(c.y);
+    }
+
+    const topMid = { x: (corners[0].x + corners[1].x) / 2, y: (corners[0].y + corners[1].y) / 2 };
+    const snapped = snapOpeningToNearestWall({ x: topMid.x + 2, y: topMid.y - 2 }, [room], []);
+    expect(snapped.snapped).toBe(true);
+    expect(snapped.angle).toBeCloseTo(45, 0);
+
+    expect(computeBoxRotationFromPointer({ x: 200, y: 200 }, { x: 250, y: 150 })).toBe(45);
+    expect(
+      computeBoxRotationFromPointer({ x: 200, y: 200 }, { x: 220, y: 140 }, { freeAngle: true })
+    ).toBe(18);
+
+    const resized = computeRotatedBoxResize(room, 'se', { x: 350, y: 310 }, 60);
+    expect(resized.w).toBeGreaterThanOrEqual(60);
+    expect(resized.h).toBeGreaterThanOrEqual(60);
+    const afterCorners = getRotatedRectCorners({ ...resized, rotation: 45 });
+    expect(afterCorners[0].x).toBeCloseTo(corners[0].x, 0);
+    expect(afterCorners[0].y).toBeCloseTo(corners[0].y, 0);
   });
 });
 

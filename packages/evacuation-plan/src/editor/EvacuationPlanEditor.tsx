@@ -493,7 +493,21 @@ export function EvacuationPlanEditor({
   const rotateSelected = useCallback(
     (stepDeg: number = 90) => {
       if (!selected) return;
-      if (selected.type === 'opening') {
+      if (selected.type === 'room') {
+        updatePlan((draft) => {
+          const room = draft.rooms.find((r) => r.id === selected.id);
+          if (!room) return;
+          const next = normalizeAngleDeg((room.rotation ?? 0) + stepDeg);
+          room.rotation = next === 0 ? undefined : next;
+        }, true);
+      } else if (selected.type === 'pillar') {
+        updatePlan((draft) => {
+          const pillar = draft.pillars.find((p) => p.id === selected.id);
+          if (!pillar) return;
+          const next = normalizeAngleDeg((pillar.rotation ?? 0) + stepDeg);
+          pillar.rotation = next === 0 ? undefined : next;
+        }, true);
+      } else if (selected.type === 'opening') {
         updatePlan((draft) => {
           const op = draft.openings.find((o) => o.id === selected.id);
           if (op) op.angle = normalizeAngleDeg(op.angle + stepDeg);
@@ -517,14 +531,16 @@ export function EvacuationPlanEditor({
       } else if (selected.type === 'ramp') {
         updatePlan((draft) => {
           const ramp = draft.ramps.find((r) => r.id === selected.id);
-          if (ramp) ramp.direction = ((ramp.direction + 90) % 360) as EvacuationDirection;
+          if (!ramp) return;
+          const next = normalizeAngleDeg((ramp.rotation ?? 0) + stepDeg);
+          ramp.rotation = next === 0 ? undefined : next;
         }, true);
       } else if (selected.type === 'label') {
         updatePlan((draft) => {
           const lbl = draft.labels.find((l) => l.id === selected.id);
-          if (lbl && lbl.kind === 'north_arrow') {
-            lbl.rotation = (((lbl.rotation ?? 0) + 90) % 360) as EvacuationDirection;
-          }
+          if (!lbl) return;
+          const next = normalizeAngleDeg((lbl.rotation ?? 0) + stepDeg);
+          lbl.rotation = lbl.kind === 'north_arrow' ? next : next === 0 ? undefined : next;
         }, true);
       }
     },
@@ -730,12 +746,13 @@ export function EvacuationPlanEditor({
   ]);
 
   const canRotateSelected =
+    selected?.type === 'room' ||
+    selected?.type === 'pillar' ||
     selected?.type === 'opening' ||
     selected?.type === 'wall' ||
     selected?.type === 'pin' ||
     selected?.type === 'ramp' ||
-    (selected?.type === 'label' &&
-      value.labels.find((l) => l.id === selected.id)?.kind === 'north_arrow');
+    selected?.type === 'label';
 
   return (
     <div

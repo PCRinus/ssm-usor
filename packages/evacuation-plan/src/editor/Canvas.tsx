@@ -15,7 +15,9 @@ import {
   type CanvasViewport,
   clamp,
   collectWallSnapVertices,
+  computeBoxRotationFromPointer,
   computeOpeningEndpointResize,
+  computeRotatedBoxResize,
   computeWallEndpointResize,
   DEFAULT_CANVAS_VIEWPORT,
   findRouteSnapTarget,
@@ -23,6 +25,7 @@ import {
   MAX_CANVAS_ZOOM,
   MIN_CANVAS_ZOOM,
   panViewportBy,
+  roundCoord,
   snapOpeningToNearestWall,
   snapToGrid,
   WALL_CORNER_SNAP_THRESHOLD,
@@ -85,8 +88,18 @@ type ActiveDrag =
       boxType: 'room' | 'pillar' | 'ramp';
       id: string;
       corner: ResizeCorner;
-      orig: { x: number; y: number; w: number; h: number };
+      orig: { x: number; y: number; w: number; h: number; rotation?: number };
       minSize: number;
+      startClientX: number;
+      startClientY: number;
+      moved: boolean;
+      pushed: boolean;
+    }
+  | {
+      kind: 'rotate_box';
+      boxType: 'room' | 'pillar' | 'ramp';
+      id: string;
+      center: EvacuationPoint;
       startClientX: number;
       startClientY: number;
       moved: boolean;
@@ -190,7 +203,9 @@ export function Canvas({
 
   const [spaceHeld, setSpaceHeld] = useState(false);
   const spaceHeldRef = useRef(false);
+  const [shiftHeld, setShiftHeld] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [isRotating, setIsRotating] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
   const [hoverPoint, setHoverPoint] = useState<EvacuationPoint | null>(null);
   const [drawingRoute, setDrawingRoute] = useState<EvacuationPoint[] | null>(null);
@@ -198,6 +213,7 @@ export function Canvas({
     startPt: EvacuationPoint;
     currentPt: EvacuationPoint;
     hasDragged: boolean;
+    diagonal: boolean;
   } | null>(null);
   const [wallDrag, setWallDrag] = useState<{
     startPt: EvacuationPoint;
@@ -297,6 +313,10 @@ export function Canvas({
         return;
       }
 
+      if (e.key === 'Shift') {
+        setShiftHeld(true);
+      }
+
       if (!e.metaKey && !e.ctrlKey && !e.altKey) {
         if (e.key === '+' || e.key === '=') {
           e.preventDefault();
@@ -316,6 +336,7 @@ export function Canvas({
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === 'Shift') setShiftHeld(false);
       if (e.code === 'Space') {
         spaceHeldRef.current = false;
         setSpaceHeld(false);
@@ -325,6 +346,7 @@ export function Canvas({
     const onWindowBlur = () => {
       spaceHeldRef.current = false;
       setSpaceHeld(false);
+      setShiftHeld(false);
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -460,6 +482,36 @@ export function Canvas({
         }
       }
 
+      const rotateEl = target.closest<SVGElement>('[data-rotate-box]');
+      if (rotateEl) {
+        const [boxType, id] = (rotateEl.dataset.rotateBox ?? '').split(':') as [
+          'room' | 'pillar' | 'ramp',
+          string,
+        ];
+        const box =
+          boxType === 'room'
+            ? plan.rooms.find((r) => r.id === id)
+            : boxType === 'pillar'
+              ? plan.pillars.find((p) => p.id === id)
+              : plan.ramps.find((r) => r.id === id);
+        if (box) {
+          dragRef.current = {
+            kind: 'rotate_box',
+            boxType,
+            id,
+            center: { x: box.x + box.w / 2, y: box.y + box.h / 2 },
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            moved: false,
+            pushed: false,
+          };
+          setIsDragging(true);
+          setIsRotating(true);
+          svgRef.current?.setPointerCapture?.(e.pointerId);
+          return;
+        }
+      }
+
       const resizeEl = target.closest<SVGElement>('[data-resize-box]');
       if (resizeEl) {
         const [boxType, id] = (resizeEl.dataset.resizeBox ?? '').split(':') as [
@@ -479,7 +531,7 @@ export function Canvas({
             boxType,
             id,
             corner,
-            orig: { x: box.x, y: box.y, w: box.w, h: box.h },
+            orig: { x: box.x, y: box.y, w: box.w, h: box.h, rotation: box.rotation },
             minSize: boxType === 'pillar' ? 20 : 60,
             startClientX: e.clientX,
             startClientY: e.clientY,
@@ -631,7 +683,12 @@ export function Canvas({
 
     if (tool.kind === 'route') {
       if (!activeDrawingRoute) {
-        setRouteDrag({ startPt: pt, currentPt: pt, hasDragged: false });
+        setRouteDrag({
+          startPt: pt,
+          currentPt: pt,
+          hasDragged: false,
+          diagonal: e.shiftKey,
+        });
         svgRef.current?.setPointerCapture?.(e.pointerId);
         return;
       }
@@ -640,15 +697,17 @@ export function Canvas({
       const snap = findRouteSnapTarget(pt, plan);
       const next: EvacuationPoint = snap
         ? { x: snap.x, y: snap.y }
-        : Math.abs(pt.x - prev.x) >= Math.abs(pt.y - prev.y)
-          ? { x: pt.x, y: prev.y }
-          : { x: prev.x, y: pt.y };
+        : e.shiftKey
+          ? pt
+          : Math.abs(pt.x - prev.x) >= Math.abs(pt.y - prev.y)
+            ? { x: pt.x, y: prev.y }
+            : { x: prev.x, y: pt.y };
 
       if (next.x === prev.x && next.y === prev.y) {
         commitRoute(activeDrawingRoute, 'Traseu finalizat');
         return;
       }
-      const segment = buildOrthogonalRoute(prev, next).slice(1);
+      const segment = e.shiftKey ? [next] : buildOrthogonalRoute(prev, next).slice(1);
       const updated = [...activeDrawingRoute, ...segment];
       if (snap) {
         commitRoute(
@@ -888,6 +947,7 @@ export function Canvas({
         startPt: activeRouteDrag.startPt,
         currentPt: pt,
         hasDragged: activeRouteDrag.hasDragged || moved,
+        diagonal: e.shiftKey,
       });
       setHoverPoint(pt);
       return;
@@ -966,33 +1026,42 @@ export function Canvas({
       return;
     }
 
-    if (drag.kind === 'resize_box') {
-      const o = drag.orig;
-      const right = o.x + o.w;
-      const bottom = o.y + o.h;
-      const min = drag.minSize;
-      let nx = o.x;
-      let ny = o.y;
-      let nw = o.w;
-      let nh = o.h;
-
-      if (drag.corner === 'se') {
-        nw = Math.max(min, clamp(pt.x, o.x + min, CANVAS_WIDTH - 20) - o.x);
-        nh = Math.max(min, clamp(pt.y, o.y + min, CANVAS_HEIGHT - 20) - o.y);
-      } else if (drag.corner === 'sw') {
-        nx = clamp(pt.x, 20, right - min);
-        nw = right - nx;
-        nh = Math.max(min, clamp(pt.y, o.y + min, CANVAS_HEIGHT - 20) - o.y);
-      } else if (drag.corner === 'ne') {
-        ny = clamp(pt.y, 20, bottom - min);
-        nh = bottom - ny;
-        nw = Math.max(min, clamp(pt.x, o.x + min, CANVAS_WIDTH - 20) - o.x);
-      } else {
-        nx = clamp(pt.x, 20, right - min);
-        ny = clamp(pt.y, 20, bottom - min);
-        nw = right - nx;
-        nh = bottom - ny;
+    if (drag.kind === 'rotate_box') {
+      const raw = rawPtFromPointerEvent(e);
+      const nextRot = computeBoxRotationFromPointer(drag.center, raw, { freeAngle: e.altKey });
+      const currentBox = (
+        drag.boxType === 'room' ? plan.rooms : drag.boxType === 'pillar' ? plan.pillars : plan.ramps
+      ).find((item) => item.id === drag.id);
+      if (!currentBox || (currentBox.rotation ?? 0) === nextRot) {
+        return;
       }
+      if (!drag.pushed) {
+        onPushHistory();
+        drag.pushed = true;
+      }
+      onUpdatePlan((draft) => {
+        const list =
+          drag.boxType === 'room'
+            ? draft.rooms
+            : drag.boxType === 'pillar'
+              ? draft.pillars
+              : draft.ramps;
+        const target = list.find((item) => item.id === drag.id);
+        if (target) {
+          target.rotation = nextRot === 0 ? undefined : nextRot;
+        }
+      });
+      return;
+    }
+
+    if (drag.kind === 'resize_box') {
+      const raw = rawPtFromPointerEvent(e);
+      const {
+        x: nx,
+        y: ny,
+        w: nw,
+        h: nh,
+      } = computeRotatedBoxResize(drag.orig, drag.corner, raw, drag.minSize);
 
       const currentBox = (
         drag.boxType === 'room' ? plan.rooms : drag.boxType === 'pillar' ? plan.pillars : plan.ramps
@@ -1091,8 +1160,14 @@ export function Canvas({
     }
 
     if (drag.kind === 'route_pt') {
+      const nextPt = e.altKey
+        ? {
+            x: clamp(roundCoord(rawPtFromPointerEvent(e).x), 20, CANVAS_WIDTH - 20),
+            y: clamp(roundCoord(rawPtFromPointerEvent(e).y), 20, CANVAS_HEIGHT - 20),
+          }
+        : pt;
       const currentPt = plan.routes.find((r) => r.id === drag.routeId)?.points[drag.idx];
-      if (!currentPt || (currentPt.x === pt.x && currentPt.y === pt.y)) return;
+      if (!currentPt || (currentPt.x === nextPt.x && currentPt.y === nextPt.y)) return;
       if (!drag.pushed) {
         onPushHistory();
         drag.pushed = true;
@@ -1101,8 +1176,8 @@ export function Canvas({
         const rt = draft.routes.find((r) => r.id === drag.routeId);
         const point = rt?.points[drag.idx];
         if (point) {
-          point.x = pt.x;
-          point.y = pt.y;
+          point.x = nextPt.x;
+          point.y = nextPt.y;
         }
       });
       return;
@@ -1223,7 +1298,8 @@ export function Canvas({
       if (rd.hasDragged) {
         const snap = findRouteSnapTarget(rd.currentPt, plan);
         const end = snap ? { x: snap.x, y: snap.y } : rd.currentPt;
-        const pts = buildOrthogonalRoute(rd.startPt, end);
+        const pts =
+          rd.diagonal || e?.shiftKey ? [rd.startPt, end] : buildOrthogonalRoute(rd.startPt, end);
         if (pts.length >= 2) {
           commitRoute(
             pts,
@@ -1268,6 +1344,7 @@ export function Canvas({
     if (dragRef.current) {
       dragRef.current = null;
       setIsDragging(false);
+      setIsRotating(false);
       setIsPanning(false);
     }
   };
@@ -1301,7 +1378,7 @@ export function Canvas({
       return 'Trage elemente sau capetele albastre pentru redimensionare. Click dreapta pe un element pentru Duplică, Copiază sau Șterge.';
     }
     if (tool.kind === 'route') {
-      return 'Traseu verde: trage direct de la start la destinație (cot automat la 90°) — sau click pentru colțuri multiple (click dreapta finalizează).';
+      return 'Traseu verde: trage direct (cot la 90°, ține Shift pentru diagonală) sau click pentru colțuri multiple (click dreapta finalizează).';
     }
     if (tool.kind === 'wall') {
       return 'Perete liber: trage la orice unghi (pași de 15°; ține Alt pentru unghi liber) sau click pentru un perete standard.';
@@ -1333,15 +1410,45 @@ export function Canvas({
     if (!isSelect || !selected) return null;
     if (selected.type === 'room') {
       const r = plan.rooms.find((x) => x.id === selected.id);
-      return r ? { boxType: 'room' as const, id: r.id, x: r.x, y: r.y, w: r.w, h: r.h } : null;
+      return r
+        ? {
+            boxType: 'room' as const,
+            id: r.id,
+            x: r.x,
+            y: r.y,
+            w: r.w,
+            h: r.h,
+            rotation: r.rotation ?? 0,
+          }
+        : null;
     }
     if (selected.type === 'pillar') {
       const p = plan.pillars.find((x) => x.id === selected.id);
-      return p ? { boxType: 'pillar' as const, id: p.id, x: p.x, y: p.y, w: p.w, h: p.h } : null;
+      return p
+        ? {
+            boxType: 'pillar' as const,
+            id: p.id,
+            x: p.x,
+            y: p.y,
+            w: p.w,
+            h: p.h,
+            rotation: p.rotation ?? 0,
+          }
+        : null;
     }
     if (selected.type === 'ramp') {
       const r = plan.ramps.find((x) => x.id === selected.id);
-      return r ? { boxType: 'ramp' as const, id: r.id, x: r.x, y: r.y, w: r.w, h: r.h } : null;
+      return r
+        ? {
+            boxType: 'ramp' as const,
+            id: r.id,
+            x: r.x,
+            y: r.y,
+            w: r.w,
+            h: r.h,
+            rotation: r.rotation ?? 0,
+          }
+        : null;
     }
     return null;
   })();
@@ -1486,6 +1593,7 @@ export function Canvas({
               selectedOpening={selectedOpening}
               selectedWall={selectedWall}
               isDragging={isDragging}
+              isRotating={isRotating}
               zoom={viewport.zoom}
             />
 
@@ -1496,6 +1604,7 @@ export function Canvas({
                 placeAngle={placeAngle}
                 placeFacing={placeFacing}
                 hoverPoint={hoverPoint}
+                shiftHeld={shiftHeld}
                 activeRouteDrag={activeRouteDrag}
                 activeDrawingRoute={activeDrawingRoute}
                 activeWallDrag={activeWallDrag}

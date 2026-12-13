@@ -1,4 +1,9 @@
-import { computeSceneBounds, counterRotationForPoster, rotatePointAround } from './geometry';
+import {
+  computeSceneBounds,
+  counterRotationForPoster,
+  rotatePointAround,
+  roundCoord,
+} from './geometry';
 import {
   estimateTextWidthMm,
   groupEl,
@@ -11,6 +16,7 @@ import {
 } from './poster-primitives';
 import type {
   EvacuationOpening,
+  EvacuationPillar,
   EvacuationPlanScene,
   EvacuationPoint,
   EvacuationPostingPoint,
@@ -20,7 +26,7 @@ import type {
 import { ISO_COLORS, ROOM_STYLES, SYMBOL_BY_KIND } from './symbols';
 
 export function getRoomLabelAnchor(room: EvacuationRoom): EvacuationPoint {
-  return {
+  const base = {
     x: room.x + room.w / 2,
     y:
       room.kind === 'hallway'
@@ -29,12 +35,22 @@ export function getRoomLabelAnchor(room: EvacuationRoom): EvacuationPoint {
           ? room.y + room.h - 14
           : room.y + room.h / 2,
   };
+  const rot = room.rotation ?? 0;
+  if (!rot) return base;
+  const rotated = rotatePointAround(base, { x: room.x + room.w / 2, y: room.y + room.h / 2 }, rot);
+  return { x: roundCoord(rotated.x), y: roundCoord(rotated.y) };
 }
 
 export function buildRoomShapeElements(room: EvacuationRoom): PosterElement[] {
   const style = ROOM_STYLES[room.kind];
+  const rot = room.rotation ?? 0;
+  const cx = room.x + room.w / 2;
+  const cy = room.y + room.h / 2;
+  const rx = rot ? -room.w / 2 : room.x;
+  const ry = rot ? -room.h / 2 : room.y;
+
   const elements: PosterElement[] = [
-    rectEl(room.x, room.y, room.w, room.h, {
+    rectEl(rx, ry, room.w, room.h, {
       fill: style.fill,
       stroke: style.stroke,
       strokeWidth: 3,
@@ -46,12 +62,12 @@ export function buildRoomShapeElements(room: EvacuationRoom): PosterElement[] {
     const steps = Math.max(4, Math.floor((room.h - 24) / 16));
     const stepStroke = room.kind === 'exterior_stairs' ? '#16a34a' : '#94a3b8';
     for (let i = 1; i <= steps; i += 1) {
-      const sy = room.y + 12 + i * ((room.h - 24) / (steps + 1));
-      elements.push(lineEl(room.x + 12, sy, room.x + room.w - 12, sy, stepStroke, 1.5));
+      const sy = ry + 12 + i * ((room.h - 24) / (steps + 1));
+      elements.push(lineEl(rx + 12, sy, rx + room.w - 12, sy, stepStroke, 1.5));
     }
   } else if (room.kind === 'spiral_stairs') {
-    const scx = room.x + room.w / 2;
-    const scy = room.y + room.h / 2;
+    const scx = rx + room.w / 2;
+    const scy = ry + room.h / 2;
     const rad = Math.min(room.w, room.h) * 0.4;
     elements.push({
       type: 'circle',
@@ -86,19 +102,54 @@ export function buildRoomShapeElements(room: EvacuationRoom): PosterElement[] {
     });
   } else if (room.kind === 'lift') {
     elements.push(
-      lineEl(room.x + 6, room.y + 6, room.x + room.w - 6, room.y + room.h - 6, '#fca5a5', 1.5),
-      lineEl(room.x + room.w - 6, room.y + 6, room.x + 6, room.y + room.h - 6, '#fca5a5', 1.5)
+      lineEl(rx + 6, ry + 6, rx + room.w - 6, ry + room.h - 6, '#fca5a5', 1.5),
+      lineEl(rx + room.w - 6, ry + 6, rx + 6, ry + room.h - 6, '#fca5a5', 1.5)
     );
   }
 
+  if (rot) {
+    return [groupEl(elements, { transform: { translateX: cx, translateY: cy, rotateDeg: rot } })];
+  }
   return elements;
 }
 
+export function buildPillarElements(pillar: EvacuationPillar): PosterElement[] {
+  const rot = pillar.rotation ?? 0;
+  if (rot) {
+    const cx = pillar.x + pillar.w / 2;
+    const cy = pillar.y + pillar.h / 2;
+    return [
+      groupEl(
+        [
+          rectEl(-pillar.w / 2, -pillar.h / 2, pillar.w, pillar.h, {
+            fill: '#334155',
+            stroke: '#0f172a',
+            strokeWidth: 1.5,
+          }),
+        ],
+        { transform: { translateX: cx, translateY: cy, rotateDeg: rot } }
+      ),
+    ];
+  }
+  return [
+    rectEl(pillar.x, pillar.y, pillar.w, pillar.h, {
+      fill: '#334155',
+      stroke: '#0f172a',
+      strokeWidth: 1.5,
+    }),
+  ];
+}
+
 export function buildRampElements(ramp: EvacuationRamp): PosterElement[] {
+  const rot = ramp.rotation ?? 0;
   const rcx = ramp.x + ramp.w / 2;
   const rcy = ramp.y + ramp.h / 2;
-  return [
-    rectEl(ramp.x, ramp.y, ramp.w, ramp.h, {
+  const rx = rot ? -ramp.w / 2 : ramp.x;
+  const ry = rot ? -ramp.h / 2 : ramp.y;
+  const arrowCenterX = rot ? 0 : rcx;
+  const arrowCenterY = rot ? 0 : rcy;
+  const children: PosterElement[] = [
+    rectEl(rx, ry, ramp.w, ramp.h, {
       fill: '#f1f5f9',
       stroke: '#475569',
       strokeWidth: 2,
@@ -116,9 +167,19 @@ export function buildRampElements(ramp: EvacuationRamp): PosterElement[] {
           fill: '#475569',
         },
       ],
-      { transform: { translateX: rcx, translateY: rcy, rotateDeg: ramp.direction } }
+      {
+        transform: {
+          translateX: arrowCenterX,
+          translateY: arrowCenterY,
+          rotateDeg: ramp.direction,
+        },
+      }
     ),
   ];
+  if (rot) {
+    return [groupEl(children, { transform: { translateX: rcx, translateY: rcy, rotateDeg: rot } })];
+  }
+  return children;
 }
 
 export function buildNorthArrowElements(
@@ -391,25 +452,27 @@ export function buildFloorSchematicElements(
   }
 
   for (const pillar of plan.pillars) {
-    sceneChildren.push(
-      rectEl(pillar.x, pillar.y, pillar.w, pillar.h, {
-        fill: '#334155',
-        stroke: '#0f172a',
-        strokeWidth: 1.5,
-      })
-    );
+    sceneChildren.push(...buildPillarElements(pillar));
   }
 
   for (const ramp of plan.ramps) {
     sceneChildren.push(...buildRampElements(ramp));
     if (ramp.label?.trim()) {
+      const labelBase = { x: ramp.x + ramp.w / 2, y: ramp.y + ramp.h - 10 };
+      const labelPos = ramp.rotation
+        ? rotatePointAround(
+            labelBase,
+            { x: ramp.x + ramp.w / 2, y: ramp.y + ramp.h / 2 },
+            ramp.rotation
+          )
+        : labelBase;
       sceneChildren.push(
         groupEl(
           [textEl(0, 3, ramp.label, 10, '#334155', { fontWeight: 'bold', anchor: 'middle' })],
           {
             transform: {
-              translateX: ramp.x + ramp.w / 2,
-              translateY: ramp.y + ramp.h - 10,
+              translateX: roundCoord(labelPos.x),
+              translateY: roundCoord(labelPos.y),
               rotateDeg: invRot,
             },
           }
@@ -477,7 +540,13 @@ export function buildFloorSchematicElements(
               anchor: 'middle',
             }),
           ],
-          { transform: { translateX: lbl.x, translateY: lbl.y, rotateDeg: invRot } }
+          {
+            transform: {
+              translateX: lbl.x,
+              translateY: lbl.y,
+              rotateDeg: lbl.rotation ? lbl.rotation : invRot,
+            },
+          }
         )
       );
     }

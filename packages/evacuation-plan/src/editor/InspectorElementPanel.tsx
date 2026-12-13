@@ -32,6 +32,66 @@ import type { PlanHistoryMode, SelectionRef } from './types';
 
 const fieldLabelClass = 'text-xs font-medium text-section-tab-foreground';
 
+function RotationControl({
+  id,
+  label = 'Rotație (°)',
+  value,
+  onChange,
+}: {
+  id: string;
+  label?: string;
+  value: number;
+  onChange: (nextDeg: number) => void;
+}) {
+  const normalized = Math.round(normalizeAngleDeg(value));
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id} className={fieldLabelClass}>
+        {label}
+      </Label>
+      <div className="grid grid-cols-4 gap-1.5">
+        <NumericDraftInput
+          key={`${id}-${normalized}`}
+          id={id}
+          value={normalized}
+          min={0}
+          max={359}
+          step={1}
+          onCommit={(next) => {
+            if (next == null) return;
+            onChange(normalizeAngleDeg(next));
+          }}
+        />
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => onChange(normalizeAngleDeg(normalized - 15))}
+        >
+          -15°
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => onChange(normalizeAngleDeg(normalized + 15))}
+        >
+          +15°
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => onChange(normalizeAngleDeg(normalized + 90))}
+        >
+          <RotateCw className="size-3.5" aria-hidden="true" />
+          90°
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 interface InspectorElementPanelProps {
   plan: EvacuationPlanScene;
   selected: SelectionRef;
@@ -138,6 +198,16 @@ export function InspectorElementPanel({
               />
             </div>
           </div>
+          <RotationControl
+            id="evp-room-rotation"
+            value={room.rotation ?? 0}
+            onChange={(nextDeg) =>
+              onUpdatePlan((d) => {
+                const target = d.rooms.find((x) => x.id === room.id);
+                if (target) target.rotation = nextDeg === 0 ? undefined : nextDeg;
+              }, true)
+            }
+          />
           <Button
             type="button"
             variant="destructive-soft"
@@ -315,6 +385,16 @@ export function InspectorElementPanel({
               />
             </div>
           </div>
+          <RotationControl
+            id="evp-pillar-rotation"
+            value={pillar.rotation ?? 0}
+            onChange={(nextDeg) =>
+              onUpdatePlan((d) => {
+                const target = d.pillars.find((x) => x.id === pillar.id);
+                if (target) target.rotation = nextDeg === 0 ? undefined : nextDeg;
+              }, true)
+            }
+          />
           <Button
             type="button"
             variant="destructive-soft"
@@ -374,6 +454,16 @@ export function InspectorElementPanel({
               <NativeSelectOption value={270}>Stânga (270°)</NativeSelectOption>
             </NativeSelect>
           </div>
+          <RotationControl
+            id="evp-ramp-rotation"
+            value={ramp.rotation ?? 0}
+            onChange={(nextDeg) =>
+              onUpdatePlan((d) => {
+                const target = d.ramps.find((x) => x.id === ramp.id);
+                if (target) target.rotation = nextDeg === 0 ? undefined : nextDeg;
+              }, true)
+            }
+          />
           <Button
             type="button"
             variant="destructive-soft"
@@ -394,28 +484,17 @@ export function InspectorElementPanel({
       return (
         <div className="space-y-3">
           {lbl.kind === 'north_arrow' ? (
-            <div className="space-y-1.5">
-              <Label htmlFor="evp-north-rot" className={fieldLabelClass}>
-                Orientare Nord
-              </Label>
-              <NativeSelect
-                id="evp-north-rot"
-                size="sm"
-                className="h-9"
-                value={lbl.rotation ?? 0}
-                onChange={(e) =>
-                  onUpdatePlan((d) => {
-                    const target = d.labels.find((x) => x.id === lbl.id);
-                    if (target) target.rotation = Number(e.target.value) as EvacuationDirection;
-                  }, true)
-                }
-              >
-                <NativeSelectOption value={0}>Nord sus (0°)</NativeSelectOption>
-                <NativeSelectOption value={90}>Nord dreapta (90°)</NativeSelectOption>
-                <NativeSelectOption value={180}>Nord jos (180°)</NativeSelectOption>
-                <NativeSelectOption value={270}>Nord stânga (270°)</NativeSelectOption>
-              </NativeSelect>
-            </div>
+            <RotationControl
+              id="evp-north-rot"
+              label="Orientare Nord (°)"
+              value={lbl.rotation ?? 0}
+              onChange={(nextDeg) =>
+                onUpdatePlan((d) => {
+                  const target = d.labels.find((x) => x.id === lbl.id);
+                  if (target) target.rotation = nextDeg;
+                }, true)
+              }
+            />
           ) : (
             <>
               <div className="space-y-1.5">
@@ -456,6 +535,16 @@ export function InspectorElementPanel({
                   <NativeSelectOption value="lg">Mare</NativeSelectOption>
                 </NativeSelect>
               </div>
+              <RotationControl
+                id="evp-lbl-rotation"
+                value={lbl.rotation ?? 0}
+                onChange={(nextDeg) =>
+                  onUpdatePlan((d) => {
+                    const target = d.labels.find((x) => x.id === lbl.id);
+                    if (target) target.rotation = nextDeg === 0 ? undefined : nextDeg;
+                  }, true)
+                }
+              />
             </>
           )}
           <Button

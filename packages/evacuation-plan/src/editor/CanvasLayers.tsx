@@ -2,6 +2,7 @@ import { syncedItemToSymbolKind } from '../checks';
 import {
   buildNorthArrowElements,
   buildOpeningElements,
+  buildPillarElements,
   buildRampElements,
   buildRoomShapeElements,
   getRoomLabelAnchor,
@@ -13,6 +14,8 @@ import {
   getOpeningEndpoints,
   getWallMetrics,
   normalizeWallAngleDeg,
+  rotatePointAround,
+  roundCoord,
   snapOpeningToNearestWall,
   snapToGrid,
 } from '../geometry';
@@ -37,6 +40,7 @@ export interface SelectedBoxState {
   y: number;
   w: number;
   h: number;
+  rotation: number;
 }
 
 export interface CanvasSceneElementsProps {
@@ -130,20 +134,15 @@ export function CanvasSceneElements({
           pointerEvents={elPointerEvents}
           style={{ cursor: dragCursor }}
         >
-          <rect
-            x={p.x}
-            y={p.y}
-            width={p.w}
-            height={p.h}
-            fill="#334155"
-            stroke="#0f172a"
-            strokeWidth={1.5}
-          />
+          <PosterElementsSvg elements={buildPillarElements(p)} prefix={`pillar-${p.id}`} />
         </g>
       ))}
 
       {plan.ramps.map((rm) => {
-        const cx = rm.x + rm.w / 2;
+        const labelBase = { x: rm.x + rm.w / 2, y: rm.y + rm.h - 9 };
+        const labelPos = rm.rotation
+          ? rotatePointAround(labelBase, { x: rm.x + rm.w / 2, y: rm.y + rm.h / 2 }, rm.rotation)
+          : labelBase;
         return (
           <g
             key={rm.id}
@@ -155,8 +154,8 @@ export function CanvasSceneElements({
             <PosterElementsSvg elements={buildRampElements(rm)} prefix={`ramp-${rm.id}`} />
             {rm.label && (
               <text
-                x={cx}
-                y={rm.y + rm.h - 9}
+                x={roundCoord(labelPos.x)}
+                y={roundCoord(labelPos.y)}
                 textAnchor="middle"
                 fontSize={10}
                 fontWeight={600}
@@ -323,7 +322,7 @@ export function CanvasSceneElements({
                 />
               </g>
             ) : (
-              <>
+              <g transform={lbl.rotation ? `rotate(${lbl.rotation})` : undefined}>
                 {isSel && (
                   <rect
                     x={-Math.max(36, lbl.text.length * 4)}
@@ -346,7 +345,7 @@ export function CanvasSceneElements({
                 >
                   {lbl.text}
                 </text>
-              </>
+              </g>
             )}
           </g>
         );
@@ -474,6 +473,7 @@ export interface CanvasSelectionOverlayProps {
   selectedOpening: EvacuationOpening | null;
   selectedWall: EvacuationWall | null;
   isDragging: boolean;
+  isRotating?: boolean;
   zoom: number;
 }
 
@@ -482,88 +482,131 @@ export function CanvasSelectionOverlay({
   selectedOpening,
   selectedWall,
   isDragging,
+  isRotating = false,
   zoom,
 }: CanvasSelectionOverlayProps) {
   return (
     <>
-      {selectedBox && (
-        <g>
-          <rect
-            x={selectedBox.x}
-            y={selectedBox.y}
-            width={selectedBox.w}
-            height={selectedBox.h}
-            fill="rgba(0,94,184,0.05)"
-            stroke={ISO_COLORS.blue}
-            strokeWidth={3.5}
-            pointerEvents="none"
-          />
-          {(
-            [
-              { key: 'nw', x: selectedBox.x, y: selectedBox.y, cur: 'nwse-resize' },
-              {
-                key: 'ne',
-                x: selectedBox.x + selectedBox.w,
-                y: selectedBox.y,
-                cur: 'nesw-resize',
-              },
-              {
-                key: 'sw',
-                x: selectedBox.x,
-                y: selectedBox.y + selectedBox.h,
-                cur: 'nesw-resize',
-              },
-              {
-                key: 'se',
-                x: selectedBox.x + selectedBox.w,
-                y: selectedBox.y + selectedBox.h,
-                cur: 'nwse-resize',
-              },
-            ] as const
-          ).map((c) => (
-            <g
-              key={c.key}
-              data-resize-box={`${selectedBox.boxType}:${selectedBox.id}`}
-              data-corner={c.key}
-              style={{ cursor: c.cur }}
-            >
-              <rect x={c.x - 10} y={c.y - 10} width={20} height={20} fill="transparent" />
-              <rect
-                x={c.x - 5.5}
-                y={c.y - 5.5}
-                width={11}
-                height={11}
-                rx={2}
-                fill="#ffffff"
-                stroke={ISO_COLORS.blue}
-                strokeWidth={2.5}
-              />
+      {selectedBox &&
+        (() => {
+          const cx = selectedBox.x + selectedBox.w / 2;
+          const cy = selectedBox.y + selectedBox.h / 2;
+          const rotTransform = selectedBox.rotation
+            ? `rotate(${selectedBox.rotation} ${cx} ${cy})`
+            : undefined;
+          const rotateHandleY = selectedBox.y - 22;
+          return (
+            <g>
+              <g transform={rotTransform}>
+                <rect
+                  x={selectedBox.x}
+                  y={selectedBox.y}
+                  width={selectedBox.w}
+                  height={selectedBox.h}
+                  fill="rgba(0,94,184,0.05)"
+                  stroke={ISO_COLORS.blue}
+                  strokeWidth={3.5}
+                  pointerEvents="none"
+                />
+                <line
+                  x1={cx}
+                  y1={selectedBox.y}
+                  x2={cx}
+                  y2={rotateHandleY}
+                  stroke={ISO_COLORS.blue}
+                  strokeWidth={1.8}
+                  pointerEvents="none"
+                />
+                <g
+                  data-rotate-box={`${selectedBox.boxType}:${selectedBox.id}`}
+                  style={{ cursor: 'grab' }}
+                >
+                  <circle
+                    cx={cx}
+                    cy={rotateHandleY}
+                    r={12 / Math.min(1, zoom)}
+                    fill="transparent"
+                  />
+                  <circle
+                    cx={cx}
+                    cy={rotateHandleY}
+                    r={6}
+                    fill="#ffffff"
+                    stroke={ISO_COLORS.blue}
+                    strokeWidth={2.2}
+                  />
+                  <circle cx={cx} cy={rotateHandleY} r={2} fill={ISO_COLORS.blue} />
+                </g>
+                {(
+                  [
+                    { key: 'nw', x: selectedBox.x, y: selectedBox.y, cur: 'nwse-resize' },
+                    {
+                      key: 'ne',
+                      x: selectedBox.x + selectedBox.w,
+                      y: selectedBox.y,
+                      cur: 'nesw-resize',
+                    },
+                    {
+                      key: 'sw',
+                      x: selectedBox.x,
+                      y: selectedBox.y + selectedBox.h,
+                      cur: 'nesw-resize',
+                    },
+                    {
+                      key: 'se',
+                      x: selectedBox.x + selectedBox.w,
+                      y: selectedBox.y + selectedBox.h,
+                      cur: 'nwse-resize',
+                    },
+                  ] as const
+                ).map((c) => (
+                  <g
+                    key={c.key}
+                    data-resize-box={`${selectedBox.boxType}:${selectedBox.id}`}
+                    data-corner={c.key}
+                    style={{ cursor: c.cur }}
+                  >
+                    <rect x={c.x - 10} y={c.y - 10} width={20} height={20} fill="transparent" />
+                    <rect
+                      x={c.x - 5.5}
+                      y={c.y - 5.5}
+                      width={11}
+                      height={11}
+                      rx={2}
+                      fill="#ffffff"
+                      stroke={ISO_COLORS.blue}
+                      strokeWidth={2.5}
+                    />
+                  </g>
+                ))}
+              </g>
+              {isDragging && (
+                <g pointerEvents="none">
+                  <rect
+                    x={clamp(cx - 38, 8, CANVAS_WIDTH - 84)}
+                    y={Math.max(8, selectedBox.y - 46)}
+                    width={76}
+                    height={18}
+                    rx={4}
+                    fill={ISO_COLORS.blue}
+                  />
+                  <text
+                    x={clamp(cx, 46, CANVAS_WIDTH - 46)}
+                    y={Math.max(20, selectedBox.y - 34)}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fontWeight={700}
+                    fill="#ffffff"
+                  >
+                    {isRotating
+                      ? `${Math.round(selectedBox.rotation)}°`
+                      : `${selectedBox.w} × ${selectedBox.h}`}
+                  </text>
+                </g>
+              )}
             </g>
-          ))}
-          {isDragging && (
-            <g pointerEvents="none">
-              <rect
-                x={selectedBox.x + selectedBox.w / 2 - 34}
-                y={selectedBox.y - 24}
-                width={68}
-                height={18}
-                rx={4}
-                fill={ISO_COLORS.blue}
-              />
-              <text
-                x={selectedBox.x + selectedBox.w / 2}
-                y={selectedBox.y - 12}
-                textAnchor="middle"
-                fontSize={10}
-                fontWeight={700}
-                fill="#ffffff"
-              >
-                {selectedBox.w} × {selectedBox.h}
-              </text>
-            </g>
-          )}
-        </g>
-      )}
+          );
+        })()}
 
       {selectedOpening &&
         (() => {
@@ -699,10 +742,12 @@ export interface CanvasPlacementGhostsProps {
   placeAngle: number;
   placeFacing: EvacuationDirection;
   hoverPoint: EvacuationPoint | null;
+  shiftHeld?: boolean;
   activeRouteDrag: {
     startPt: EvacuationPoint;
     currentPt: EvacuationPoint;
     hasDragged: boolean;
+    diagonal: boolean;
   } | null;
   activeDrawingRoute: EvacuationPoint[] | null;
   activeWallDrag: { startPt: EvacuationPoint; currentPt: EvacuationPoint } | null;
@@ -714,6 +759,7 @@ export function CanvasPlacementGhosts({
   placeAngle,
   placeFacing,
   hoverPoint,
+  shiftHeld = false,
   activeRouteDrag,
   activeDrawingRoute,
   activeWallDrag,
@@ -725,7 +771,10 @@ export function CanvasPlacementGhosts({
         (() => {
           const snap = findRouteSnapTarget(activeRouteDrag.currentPt, plan);
           const end = snap ? { x: snap.x, y: snap.y } : activeRouteDrag.currentPt;
-          const pts = buildOrthogonalRoute(activeRouteDrag.startPt, end);
+          const pts =
+            activeRouteDrag.diagonal || shiftHeld
+              ? [activeRouteDrag.startPt, end]
+              : buildOrthogonalRoute(activeRouteDrag.startPt, end);
           return (
             <>
               <polyline
@@ -812,13 +861,17 @@ export function CanvasPlacementGhosts({
           const snap = findRouteSnapTarget(hoverPoint, plan);
           const next = snap
             ? { x: snap.x, y: snap.y }
-            : Math.abs(hoverPoint.x - prev.x) >= Math.abs(hoverPoint.y - prev.y)
-              ? { x: hoverPoint.x, y: prev.y }
-              : { x: prev.x, y: hoverPoint.y };
+            : shiftHeld
+              ? hoverPoint
+              : Math.abs(hoverPoint.x - prev.x) >= Math.abs(hoverPoint.y - prev.y)
+                ? { x: hoverPoint.x, y: prev.y }
+                : { x: prev.x, y: hoverPoint.y };
           const same = next.x === prev.x && next.y === prev.y;
           const livePts = same
             ? activeDrawingRoute
-            : [...activeDrawingRoute, ...buildOrthogonalRoute(prev, next).slice(1)];
+            : shiftHeld
+              ? [...activeDrawingRoute, next]
+              : [...activeDrawingRoute, ...buildOrthogonalRoute(prev, next).slice(1)];
           const pillText = same
             ? 'Click din nou = Finalizează'
             : snap

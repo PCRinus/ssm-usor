@@ -561,4 +561,49 @@ describe('EvacuationPlanEditor interactions', () => {
     const clickedWall = latest.plan.walls[1]!;
     expect(Math.hypot(clickedWall.x2 - clickedWall.x1, clickedWall.y2 - clickedWall.y1)).toBe(120);
   });
+
+  it('rotates a room via the rotate handle, keeps symbols upright, and draws diagonal routes with Shift', () => {
+    const initial = createStarterPlan('plan_gol');
+    initial.rooms.push({
+      id: 'r1',
+      x: 200,
+      y: 160,
+      w: 160,
+      h: 100,
+      label: 'Birou',
+      kind: 'office',
+    });
+    const latest: { plan: EvacuationPlanScene } = { plan: initial };
+    const { container } = render(
+      <ControlledEditor
+        initialPlan={initial}
+        onChangeSpy={(next) => {
+          latest.plan = next;
+        }}
+      />
+    );
+    const svg = container.querySelector('svg.evp-canvas-svg')!;
+    mockSvgRect(svg);
+
+    const roomEl = container.querySelector('[data-el-type="room"][data-el-id="r1"]')!;
+    fireEvent.pointerDown(roomEl, { button: 0, clientX: 280, clientY: 210 });
+    fireEvent.pointerUp(roomEl, { button: 0, clientX: 280, clientY: 210 });
+
+    const rotateHandle = container.querySelector('[data-rotate-box="room:r1"]')!;
+    expect(rotateHandle).not.toBeNull();
+    fireEvent.pointerDown(rotateHandle, { button: 0, clientX: 280, clientY: 138 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 350, clientY: 140 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 350, clientY: 140 });
+    expect(latest.plan.rooms[0]!.rotation).toBe(45);
+
+    fireEvent.click(screen.getByRole('button', { name: /Traseu verde/i }));
+    fireEvent.pointerDown(svg, { button: 0, clientX: 100, clientY: 100, shiftKey: true });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 240, clientY: 200, shiftKey: true });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 240, clientY: 200, shiftKey: true });
+    expect(latest.plan.routes).toHaveLength(1);
+    expect(latest.plan.routes[0]!.points).toEqual([
+      { x: 100, y: 100 },
+      { x: 240, y: 200 },
+    ]);
+  });
 });

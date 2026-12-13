@@ -64,20 +64,23 @@ export function computeSceneBounds(plan: EvacuationPlanScene): SceneBounds {
   };
 
   for (const r of plan.rooms) {
-    include(r.x, r.y);
-    include(r.x + r.w, r.y + r.h);
+    for (const c of getRotatedRectCorners(r)) {
+      include(c.x, c.y);
+    }
   }
   for (const w of plan.walls) {
     include(w.x1, w.y1);
     include(w.x2, w.y2);
   }
   for (const p of plan.pillars) {
-    include(p.x, p.y);
-    include(p.x + p.w, p.y + p.h);
+    for (const c of getRotatedRectCorners(p)) {
+      include(c.x, c.y);
+    }
   }
   for (const rm of plan.ramps) {
-    include(rm.x, rm.y);
-    include(rm.x + rm.w, rm.y + rm.h);
+    for (const c of getRotatedRectCorners(rm)) {
+      include(c.x, c.y);
+    }
   }
   for (const l of plan.labels) {
     include(l.x - 24, l.y - 16);
@@ -212,6 +215,115 @@ export function setWallAngleAndLength(
   };
 }
 
+export function getRotatedRectCorners(box: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  rotation?: number;
+}): [EvacuationPoint, EvacuationPoint, EvacuationPoint, EvacuationPoint] {
+  const tl = { x: box.x, y: box.y };
+  const tr = { x: box.x + box.w, y: box.y };
+  const br = { x: box.x + box.w, y: box.y + box.h };
+  const bl = { x: box.x, y: box.y + box.h };
+  const rot = box.rotation ?? 0;
+  if (!rot) return [tl, tr, br, bl];
+  const center = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+  const rotateCorner = (pt: EvacuationPoint) => {
+    const r = rotatePointAround(pt, center, rot);
+    return { x: roundCoord(r.x), y: roundCoord(r.y) };
+  };
+  return [rotateCorner(tl), rotateCorner(tr), rotateCorner(br), rotateCorner(bl)];
+}
+
+export function computeBoxRotationFromPointer(
+  center: EvacuationPoint,
+  pointer: EvacuationPoint,
+  options: { freeAngle?: boolean; angleStep?: number } = {}
+): number {
+  const rawDeg = (Math.atan2(pointer.y - center.y, pointer.x - center.x) * 180) / Math.PI + 90;
+  if (options.freeAngle) {
+    return normalizeAngleDeg(Math.round(rawDeg));
+  }
+  return snapAngleDeg(rawDeg, options.angleStep ?? ANGLE_SNAP_STEP);
+}
+
+export function computeRotatedBoxResize(
+  orig: { x: number; y: number; w: number; h: number; rotation?: number },
+  corner: 'nw' | 'ne' | 'sw' | 'se',
+  pointerRaw: EvacuationPoint,
+  minSize: number
+): { x: number; y: number; w: number; h: number } {
+  const rot = orig.rotation ?? 0;
+  if (!rot) {
+    const pt = {
+      x: clamp(snapToGrid(pointerRaw.x), 20, CANVAS_WIDTH - 20),
+      y: clamp(snapToGrid(pointerRaw.y), 20, CANVAS_HEIGHT - 20),
+    };
+    const right = orig.x + orig.w;
+    const bottom = orig.y + orig.h;
+    if (corner === 'se') {
+      return {
+        x: orig.x,
+        y: orig.y,
+        w: Math.max(minSize, clamp(pt.x, orig.x + minSize, CANVAS_WIDTH - 20) - orig.x),
+        h: Math.max(minSize, clamp(pt.y, orig.y + minSize, CANVAS_HEIGHT - 20) - orig.y),
+      };
+    }
+    if (corner === 'sw') {
+      const nx = clamp(pt.x, 20, right - minSize);
+      return {
+        x: nx,
+        y: orig.y,
+        w: right - nx,
+        h: Math.max(minSize, clamp(pt.y, orig.y + minSize, CANVAS_HEIGHT - 20) - orig.y),
+      };
+    }
+    if (corner === 'ne') {
+      const ny = clamp(pt.y, 20, bottom - minSize);
+      return {
+        x: orig.x,
+        y: ny,
+        w: Math.max(minSize, clamp(pt.x, orig.x + minSize, CANVAS_WIDTH - 20) - orig.x),
+        h: bottom - ny,
+      };
+    }
+    const nx = clamp(pt.x, 20, right - minSize);
+    const ny = clamp(pt.y, 20, bottom - minSize);
+    return { x: nx, y: ny, w: right - nx, h: bottom - ny };
+  }
+
+  const origCenter = { x: orig.x + orig.w / 2, y: orig.y + orig.h / 2 };
+  const localPtr = rotatePointAround(pointerRaw, origCenter, -rot);
+  const signX = corner === 'ne' || corner === 'se' ? 1 : -1;
+  const signY = corner === 'sw' || corner === 'se' ? 1 : -1;
+  const anchorLocal = {
+    x: origCenter.x - (signX * orig.w) / 2,
+    y: origCenter.y - (signY * orig.h) / 2,
+  };
+  const anchorWorld = rotatePointAround(anchorLocal, origCenter, rot);
+
+  const rawW = (localPtr.x - anchorLocal.x) * signX;
+  const rawH = (localPtr.y - anchorLocal.y) * signY;
+  const nw = clamp(Math.round(rawW / 10) * 10, minSize, CANVAS_WIDTH - 40);
+  const nh = clamp(Math.round(rawH / 10) * 10, minSize, CANVAS_HEIGHT - 40);
+
+  const rad = (rot * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const halfX = (signX * nw) / 2;
+  const halfY = (signY * nh) / 2;
+  const nextCenterX = anchorWorld.x + halfX * cos - halfY * sin;
+  const nextCenterY = anchorWorld.y + halfX * sin + halfY * cos;
+
+  return {
+    x: roundCoord(nextCenterX - nw / 2),
+    y: roundCoord(nextCenterY - nh / 2),
+    w: nw,
+    h: nh,
+  };
+}
+
 export function collectWallSnapVertices(
   rooms: readonly EvacuationRoom[],
   walls: readonly EvacuationWall[],
@@ -219,12 +331,7 @@ export function collectWallSnapVertices(
 ): EvacuationPoint[] {
   const points: EvacuationPoint[] = [];
   for (const r of rooms) {
-    points.push(
-      { x: r.x, y: r.y },
-      { x: r.x + r.w, y: r.y },
-      { x: r.x + r.w, y: r.y + r.h },
-      { x: r.x, y: r.y + r.h }
-    );
+    points.push(...getRotatedRectCorners(r));
   }
   for (const w of walls) {
     if (excludeWallId && w.id === excludeWallId) continue;
@@ -322,10 +429,7 @@ export function snapOpeningToNearestWall(
   };
 
   for (const r of rooms) {
-    const tl = { x: r.x, y: r.y };
-    const tr = { x: r.x + r.w, y: r.y };
-    const br = { x: r.x + r.w, y: r.y + r.h };
-    const bl = { x: r.x, y: r.y + r.h };
+    const [tl, tr, br, bl] = getRotatedRectCorners(r);
     trySegment(tl, tr);
     trySegment(tr, br);
     trySegment(br, bl);
