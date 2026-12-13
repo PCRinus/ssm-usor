@@ -60,6 +60,7 @@ export interface EvacuationPlanEditorProps {
   maxPostingPointsForExport?: number;
   colophonText?: string | null;
   statusText?: string | null;
+  statusPending?: boolean;
   banner?: ReactNode;
   headerLeft?: ReactNode;
   headerExtra?: ReactNode;

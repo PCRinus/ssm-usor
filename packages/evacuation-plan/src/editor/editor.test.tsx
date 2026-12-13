@@ -655,4 +655,74 @@ describe('EvacuationPlanEditor interactions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Revino la dreptunghi' }));
     expect(latest.plan.rooms[0]!.points).toBeUndefined();
   });
+
+  it('flips a polygon room horizontally and vertically and deletes route vertices on double-click', () => {
+    const initial = createStarterPlan('plan_gol');
+    initial.rooms.push({
+      id: 'r1',
+      x: 160,
+      y: 140,
+      w: 200,
+      h: 120,
+      label: 'Hol L',
+      kind: 'hallway',
+    });
+    initial.routes.push({
+      id: 'rt1',
+      kind: 'primary',
+      points: [
+        { x: 100, y: 100 },
+        { x: 200, y: 100 },
+        { x: 200, y: 200 },
+      ],
+    });
+    const latest: { plan: EvacuationPlanScene } = { plan: initial };
+    const { container } = render(
+      <ControlledEditor
+        initialPlan={initial}
+        onChangeSpy={(next) => {
+          latest.plan = next;
+        }}
+      />
+    );
+    const svg = container.querySelector('svg.evp-canvas-svg')!;
+    mockSvgRect(svg);
+
+    const roomEl = container.querySelector('[data-el-type="room"][data-el-id="r1"]')!;
+    fireEvent.pointerDown(roomEl, { button: 0, clientX: 200, clientY: 220 });
+    fireEvent.pointerUp(roomEl, { button: 0, clientX: 200, clientY: 220 });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Formă L' }));
+    const originalPts = latest.plan.rooms[0]!.points!.map((p) => ({ ...p }));
+    expect(originalPts).toHaveLength(6);
+    expect(originalPts.some((p) => p.x === 160 && p.y === 140)).toBe(true);
+    expect(originalPts.some((p) => p.x === 360 && p.y === 140)).toBe(false);
+
+    fireEvent.click(screen.getByTestId('evp-room-flip-h'));
+    const flippedH = latest.plan.rooms[0]!.points!;
+    expect(flippedH.some((p) => p.x === 360 && p.y === 140)).toBe(true);
+    expect(flippedH.some((p) => p.x === 160 && p.y === 140)).toBe(false);
+
+    fireEvent.click(screen.getByTestId('evp-room-flip-v'));
+    const flippedHV = latest.plan.rooms[0]!.points!;
+    expect(flippedHV.some((p) => p.x === 360 && p.y === 260)).toBe(true);
+    expect(flippedHV.some((p) => p.x === 160 && p.y === 260)).toBe(false);
+
+    const routeEl = container.querySelector('[data-el-type="route"][data-el-id="rt1"]')!;
+    fireEvent.pointerDown(routeEl, { button: 0, clientX: 150, clientY: 100 });
+    fireEvent.pointerUp(routeEl, { button: 0, clientX: 150, clientY: 100 });
+
+    const routePt1 = container.querySelector('[data-route-pt="rt1:1"]')!;
+    expect(routePt1).not.toBeNull();
+    fireEvent.doubleClick(routePt1);
+    expect(latest.plan.routes[0]!.points).toEqual([
+      { x: 100, y: 100 },
+      { x: 200, y: 200 },
+    ]);
+
+    const routePt0 = container.querySelector('[data-route-pt="rt1:0"]')!;
+    fireEvent.doubleClick(routePt0);
+    expect(latest.plan.routes[0]!.points).toHaveLength(2);
+    expect(screen.getByText('Un traseu necesită cel puțin 2 puncte')).toBeTruthy();
+  });
 });

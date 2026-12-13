@@ -1554,6 +1554,26 @@ export function Canvas({
           }, true);
           onToast('Colț șters');
         }
+        return;
+      }
+
+      const routePtEl = target.closest<SVGElement>('[data-route-pt]');
+      if (routePtEl) {
+        const [routeId, idxStr] = (routePtEl.dataset.routePt ?? '').split(':');
+        const idx = Number(idxStr);
+        const route = routeId ? plan.routes.find((r) => r.id === routeId) : undefined;
+        if (route && Number.isInteger(idx) && idx >= 0 && idx < route.points.length) {
+          if (route.points.length <= 2) {
+            onToast('Un traseu necesită cel puțin 2 puncte');
+            return;
+          }
+          onUpdatePlan((draft) => {
+            const targetRoute = draft.routes.find((r) => r.id === route.id);
+            if (!targetRoute || targetRoute.points.length <= 2) return;
+            targetRoute.points.splice(idx, 1);
+          }, true);
+          onToast('Punct șters');
+        }
       }
     }
   };

@@ -3,18 +3,20 @@ import { Checkbox } from '@ssm-usor/ui/components/checkbox';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Label } from '@ssm-usor/ui/components/label';
 import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
-import { RotateCw, Trash2 } from 'lucide-react';
+import { FlipHorizontal2, FlipVertical2, RotateCw, Trash2 } from 'lucide-react';
 
 import {
   convertRoomToPolygon,
   createRoomShapePreset,
   facingDirectionLabel,
+  flipPolygonRoom,
   getWallMetrics,
   isPolygonCapableRoomKind,
   isPolygonRoom,
   normalizeAngleDeg,
   OPENING_MAX_WIDTH,
   OPENING_MIN_WIDTH,
+  type PolygonFlipAxis,
   posterRotationForFacing,
   type RoomShapePreset,
   rotatePolygonRoom,
@@ -143,6 +145,19 @@ export function InspectorElementPanel({
           target.w = rotated.w;
           target.h = rotated.h;
           target.points = rotated.points;
+          target.rotation = undefined;
+        }, true);
+      };
+      const applyPolygonFlip = (axis: PolygonFlipAxis) => {
+        onUpdatePlan((d) => {
+          const target = d.rooms.find((x) => x.id === room.id);
+          if (!target?.points) return;
+          const flipped = flipPolygonRoom(target.points, axis);
+          target.x = flipped.x;
+          target.y = flipped.y;
+          target.w = flipped.w;
+          target.h = flipped.h;
+          target.points = flipped.points;
           target.rotation = undefined;
         }, true);
       };
@@ -283,6 +298,32 @@ export function InspectorElementPanel({
                 >
                   <RotateCw className="size-3.5" aria-hidden="true" />
                   90°
+                </Button>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  data-testid="evp-room-flip-h"
+                  aria-label="Oglindește orizontal"
+                  title="Oglindește orizontal"
+                  onClick={() => applyPolygonFlip('horizontal')}
+                >
+                  <FlipVertical2 className="size-3.5" aria-hidden="true" />
+                  Oglindă H
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  data-testid="evp-room-flip-v"
+                  aria-label="Oglindește vertical"
+                  title="Oglindește vertical"
+                  onClick={() => applyPolygonFlip('vertical')}
+                >
+                  <FlipHorizontal2 className="size-3.5" aria-hidden="true" />
+                  Oglindă V
                 </Button>
               </div>
               <p className="text-[11px] leading-snug text-muted-foreground">
@@ -900,6 +941,10 @@ export function InspectorElementPanel({
               </NativeSelectOption>
             </NativeSelect>
           </div>
+          <p className="text-[11px] leading-snug text-muted-foreground">
+            Trage punctele pe schiță (Alt pentru poziție liberă), apasă + pe un segment pentru un
+            punct nou sau dublu-click pe un punct pentru ștergere.
+          </p>
           <Button
             type="button"
             variant="destructive-soft"

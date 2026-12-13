@@ -595,6 +595,39 @@ export function rotatePolygonRoom(
   };
 }
 
+export type PolygonFlipAxis = 'horizontal' | 'vertical';
+
+export function flipPolygonRoom(
+  points: readonly EvacuationPoint[],
+  axis: PolygonFlipAxis
+): { x: number; y: number; w: number; h: number; points: EvacuationPoint[] } {
+  if (points.length === 0) {
+    return { x: 20, y: 20, w: 20, h: 20, points: [] };
+  }
+  let minX = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (const p of points) {
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+  const flipped = points
+    .map((p) =>
+      axis === 'horizontal'
+        ? { x: roundCoord(minX + maxX - p.x), y: p.y }
+        : { x: p.x, y: roundCoord(minY + maxY - p.y) }
+    )
+    .reverse();
+  const fitted = fitPolygonIntoCanvas(flipped);
+  return {
+    ...computePolygonBounds(fitted),
+    points: fitted,
+  };
+}
+
 export function collectWallSnapVertices(
   rooms: readonly EvacuationRoom[],
   walls: readonly EvacuationWall[],

@@ -144,11 +144,14 @@ describe('public evacuation plan route and page', () => {
 
     const companyInput = screen.getByLabelText('Denumire firmă / obiectiv');
     fireEvent.change(companyInput, { target: { value: 'S.C. SALVARE RAPIDA S.R.L.' } });
-    expect(screen.getByTestId('evacuation-plan-save-status').textContent).toContain('Se salvează…');
+    const statusEl = screen.getByTestId('evacuation-plan-save-status');
+    expect(statusEl.textContent).toContain('Se salvează…');
+    expect(statusEl.getAttribute('data-pending')).toBe('true');
 
     fireEvent(window, new Event('pagehide'));
 
-    expect(screen.getByTestId('evacuation-plan-save-status').textContent).toContain('Salvat local');
+    expect(statusEl.textContent).toContain('Salvat local');
+    expect(statusEl.getAttribute('data-pending')).toBe('false');
     const raw = window.localStorage.getItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY);
     expect(raw).not.toBeNull();
     const parsed = parseEvacuationPlan(raw);
@@ -169,17 +172,22 @@ describe('public evacuation plan route and page', () => {
 
     expect(screen.getByTestId('evacuation-plan-save-status').textContent).toContain('Se salvează…');
 
-    await waitFor(() => {
-      const raw = window.localStorage.getItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY);
-      expect(raw).not.toBeNull();
-      const parsed = parseEvacuationPlan(raw);
-      expect(parsed.ok).toBe(true);
-      if (parsed.ok) {
-        expect(parsed.data.meta.companyName).toBe('S.C. BETA CONSTRUCT S.R.L.');
-      }
-    });
+    await waitFor(
+      () => {
+        const raw = window.localStorage.getItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY);
+        expect(raw).not.toBeNull();
+        const parsed = parseEvacuationPlan(raw);
+        expect(parsed.ok).toBe(true);
+        if (parsed.ok) {
+          expect(parsed.data.meta.companyName).toBe('S.C. BETA CONSTRUCT S.R.L.');
+        }
+      },
+      { timeout: 2500 }
+    );
 
-    expect(screen.getByTestId('evacuation-plan-save-status').textContent).toContain('Salvat local');
+    const statusEl = screen.getByTestId('evacuation-plan-save-status');
+    expect(statusEl.textContent).toContain('Salvat local');
+    expect(statusEl.getAttribute('data-pending')).toBe('false');
   });
 
   it('handles storage write errors without crashing', async () => {
@@ -195,9 +203,12 @@ describe('public evacuation plan route and page', () => {
     const companyInput = screen.getByLabelText('Denumire firmă / obiectiv');
     fireEvent.change(companyInput, { target: { value: 'S.C. FARA STOCARE S.R.L.' } });
 
-    await waitFor(() => {
-      expect(screen.queryByTestId('evacuation-plan-save-status')).toBeNull();
-    });
+    await waitFor(
+      () => {
+        expect(screen.queryByTestId('evacuation-plan-save-status')).toBeNull();
+      },
+      { timeout: 2500 }
+    );
   });
 
   it('previews and exports whichever posting point is currently selected in print preview', async () => {

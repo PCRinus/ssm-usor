@@ -15,6 +15,7 @@ import {
   FilePlus2,
   Keyboard,
   Layers,
+  Loader2,
   Monitor,
   Redo2,
   SlidersHorizontal,
@@ -106,6 +107,7 @@ export function EvacuationPlanEditor({
   maxPostingPointsForExport,
   colophonText,
   statusText,
+  statusPending = false,
   banner,
   headerLeft,
   headerExtra,
@@ -908,9 +910,17 @@ export function EvacuationPlanEditor({
               role="status"
               aria-live="polite"
               data-testid="evacuation-plan-save-status"
-              className="hidden items-center gap-1 px-1.5 text-xs whitespace-nowrap text-muted-foreground lg:inline-flex"
+              data-pending={statusPending ? 'true' : 'false'}
+              className="hidden w-[7.25rem] shrink-0 items-center justify-end gap-1 px-1.5 text-xs whitespace-nowrap text-muted-foreground lg:inline-flex"
             >
-              <Check className="size-3 text-success-foreground" aria-hidden="true" />
+              {statusPending ? (
+                <Loader2
+                  className="size-3 shrink-0 animate-spin text-muted-foreground"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Check className="size-3 shrink-0 text-success-foreground" aria-hidden="true" />
+              )}
               {statusText}
             </span>
           )}
