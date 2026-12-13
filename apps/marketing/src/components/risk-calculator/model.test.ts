@@ -6,6 +6,7 @@ import {
   factorCountLabel,
   formatRomanianDecimal,
   gridCellFactorCodes,
+  isStarterExampleState,
   normalizeStoredState,
   shortGravityLabel,
   shortProbabilityLabel,
@@ -69,7 +70,6 @@ describe('normalizeStoredState', () => {
   it('clamps out-of-range values and falls back for invalid components', () => {
     const normalized = normalizeStoredState({
       jobPosition: 'Operator CNC',
-      isDemo: false,
       factors: [
         {
           id: 'row-1',
@@ -83,7 +83,6 @@ describe('normalizeStoredState', () => {
 
     expect(normalized).toEqual({
       jobPosition: 'Operator CNC',
-      isDemo: false,
       factors: [
         {
           id: 'row-1',
@@ -104,7 +103,6 @@ describe('normalizeStoredState', () => {
   it('uses defaults for null classes and deduplicates repeated row ids', () => {
     const normalized = normalizeStoredState({
       jobPosition: 'Sudor',
-      isDemo: false,
       factors: [
         {
           id: 'dup',
@@ -162,5 +160,28 @@ describe('gridCellFactorCodes & compact labels', () => {
     for (const p of [1, 2, 3, 4, 5, 6] as const) {
       expect(shortProbabilityLabel(p)).not.toMatch(/[—–]/);
     }
+  });
+
+  it('recognizes the starter example by content regardless of row ids', () => {
+    const demo = createDemoState();
+    expect(isStarterExampleState(demo)).toBe(true);
+    expect(
+      isStarterExampleState({
+        jobPosition: `  ${demo.jobPosition}  `,
+        factors: demo.factors.map((factor, index) => ({ ...factor, id: `saved-${index}` })),
+      })
+    ).toBe(true);
+    expect(
+      isStarterExampleState({
+        ...demo,
+        jobPosition: 'Sudor',
+      })
+    ).toBe(false);
+    expect(
+      isStarterExampleState({
+        ...demo,
+        factors: demo.factors.slice(0, -1),
+      })
+    ).toBe(false);
   });
 });

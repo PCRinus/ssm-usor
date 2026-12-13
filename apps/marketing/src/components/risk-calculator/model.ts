@@ -25,7 +25,6 @@ export interface CalculatorFactor {
 export interface CalculatorState {
   jobPosition: string;
   factors: CalculatorFactor[];
-  isDemo: boolean;
 }
 
 export interface UnacceptableFactorItem {
@@ -149,12 +148,27 @@ export function createFactorId(): string {
 export function createDemoState(): CalculatorState {
   return {
     jobPosition: defaultDemoJobPosition,
-    isDemo: true,
     factors: demoFactorSeeds.map((seed, index) => ({
       ...seed,
       id: `demo-${index + 1}`,
     })),
   };
+}
+
+export function isStarterExampleState(
+  state: Pick<CalculatorState, 'jobPosition' | 'factors'>
+): boolean {
+  if (state.jobPosition.trim() !== defaultDemoJobPosition) return false;
+  if (state.factors.length !== demoFactorSeeds.length) return false;
+  return state.factors.every((factor, index) => {
+    const seed = demoFactorSeeds[index]!;
+    return (
+      factor.component === seed.component &&
+      factor.description.trim() === seed.description &&
+      factor.gravityClass === seed.gravityClass &&
+      factor.probabilityClass === seed.probabilityClass
+    );
+  });
 }
 
 export function createEmptyFactor(
@@ -275,6 +289,5 @@ export function normalizeStoredState(raw: unknown): CalculatorState | null {
     jobPosition:
       typeof candidate.jobPosition === 'string' ? candidate.jobPosition.slice(0, 160) : '',
     factors,
-    isDemo: candidate.isDemo === true,
   };
 }
