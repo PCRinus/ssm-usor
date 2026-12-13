@@ -1,4 +1,3 @@
-import { FONT_ASSET_ROOT, loadDefaultFonts } from '@docx-editor.dev/fonts';
 import fontkit from '@pdf-lib/fontkit';
 import {
   isUnacceptableRiskLevel,
@@ -8,6 +7,7 @@ import {
 } from '@ssm-usor/contracts/risk-levels';
 import { PDFDocument, type PDFFont, type PDFPage, rgb } from 'pdf-lib';
 
+import { loadLiberationSansFonts, type PdfFontBytes } from '../../lib/pdfFonts';
 import { calculatorUi } from './copy';
 import {
   type CalculatorFactor,
@@ -58,80 +58,15 @@ const COMPONENT_COLORS: Record<WorkSystemComponent, ReturnType<typeof rgb>> = {
   executant: rgb(0x4a / 255, 0x6b / 255, 0x8a / 255),
 };
 
+export type { PdfFontBytes };
+
 export interface RiskReportPdfInput {
   readonly jobPosition: string;
   readonly factors: readonly CalculatorFactor[];
 }
 
-export interface PdfFontBytes {
-  readonly regular: Uint8Array;
-  readonly bold: Uint8Array;
-}
-
 export interface ExportRiskReportPdfOptions {
   readonly fonts?: PdfFontBytes;
-}
-
-let cachedFontsPromise: Promise<PdfFontBytes> | null = null;
-
-interface NodeFsPromisesLike {
-  readFile(path: string): Promise<ArrayBufferView | ArrayBuffer>;
-}
-
-interface NodeUrlLike {
-  fileURLToPath(url: string): string;
-}
-
-async function createNodeFileFetcher(): Promise<typeof fetch> {
-  const fsModuleName = 'node:' + 'fs/promises';
-  const urlModuleName = 'node:' + 'url';
-  const fs = (await import(/* @vite-ignore */ fsModuleName)) as unknown as NodeFsPromisesLike;
-  const url = (await import(/* @vite-ignore */ urlModuleName)) as unknown as NodeUrlLike;
-
-  const nodeFetch = async (input: string | URL | Request): Promise<Response> => {
-    const target =
-      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-    const data = await fs.readFile(url.fileURLToPath(target));
-    const view =
-      data instanceof ArrayBuffer
-        ? new Uint8Array(data)
-        : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
-    const bytes = new Uint8Array(view.byteLength);
-    bytes.set(view);
-    return new Response(bytes, { status: 200 });
-  };
-  return nodeFetch as typeof fetch;
-}
-
-async function loadLiberationSansFonts(): Promise<PdfFontBytes> {
-  if (!cachedFontsPromise) {
-    cachedFontsPromise = (async () => {
-      const fetcher =
-        FONT_ASSET_ROOT.protocol === 'file:' ? await createNodeFileFetcher() : undefined;
-      const fragment = await loadDefaultFonts({
-        families: ['Arial'],
-        faces: [
-          { weight: 400, style: 'normal' },
-          { weight: 700, style: 'normal' },
-        ],
-        fetcher,
-      });
-
-      const regular = fragment.sources.find((s) => s.request.weight === 400)?.bytes;
-      const bold = fragment.sources.find((s) => s.request.weight === 700)?.bytes;
-      if (!regular || !bold) {
-        const reason = fragment.failures.map((f) => `${f.file}: ${f.diagnostic}`).join('; ');
-        throw new Error(
-          `Nu s-au putut încărca fonturile PDF Liberation Sans (${reason || 'lipsă'}).`
-        );
-      }
-      return { regular, bold };
-    })().catch((err) => {
-      cachedFontsPromise = null;
-      throw err;
-    });
-  }
-  return cachedFontsPromise;
 }
 
 function sanitizePdfText(text: string): string {
@@ -145,6 +80,50 @@ function sanitizePdfText(text: string): string {
     }
   }
   return out.replace(/\s+/g, ' ').trim();
+}
+
+export function truncateToWidth(
+  text: string,
+  measure: (candidate: string) => number,
+  maxWidth: number
+): string {
+  const clean = sanitizePdfText(text);
+  if (!clean) return '';
+  if (measure(clean) <= maxWidth) return clean;
+  const ellipsis = '…';
+  if (measure(ellipsis) > maxWidth) return '';
+
+  const chars = Array.from(clean);
+  let low = 0;
+  let high = chars.length;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    const candidate = chars.slice(0, mid).join('').trimEnd() + ellipsis;
+    if (measure(candidate) <= maxWidth) low = mid;
+    else high = mid - 1;
+  }
+  return low > 0 ? chars.slice(0, low).join('').trimEnd() + ellipsis : ellipsis;
+}
+
+export function selectChartCodeIndices(
+  count: number,
+  slotW: number,
+  maxCodeW: number,
+  minGap = 3
+): number[] {
+  if (count <= 0) return [];
+  const required = maxCodeW + minGap;
+  const step = Math.max(1, Math.ceil(required / slotW));
+  const indices: number[] = [];
+  for (let i = 0; i < count; i += step) {
+    indices.push(i);
+  }
+  const lastIndex = count - 1;
+  const prev = indices.at(-1);
+  if (prev !== undefined && prev !== lastIndex && (lastIndex - prev) * slotW >= required) {
+    indices.push(lastIndex);
+  }
+  return indices;
 }
 
 function wrapText(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
@@ -271,30 +250,12 @@ function drawFactorChart(
   const plotBottom = boxBottom + 40;
   const plotH = plotTop - plotBottom;
 
-  cursor.page.drawText(calculatorUi.factorChartTitle, {
-    x: MARGIN_X + 14,
-    y: boxTop - 20,
-    size: 11,
-    font: cursor.bold,
-    color: C.ink,
-  });
-
-  const subtitle = jobPosition.trim()
-    ? `Post de lucru: ${sanitizePdfText(jobPosition)}`
-    : 'Niveluri parțiale calculate prin grila 7×6 (Metoda I.N.C.D.P.M.)';
-  cursor.page.drawText(subtitle.slice(0, 74), {
-    x: MARGIN_X + 14,
-    y: boxTop - 33,
-    size: 8.5,
-    font: cursor.regular,
-    color: C.muted,
-  });
-
+  let pillX = MARGIN_X + CONTENT_W - 14;
   if (summary.globalLevel !== null) {
     const pillText = `Nivel global Nr = ${formatRomanianDecimal(summary.globalLevel)}`;
     const pillW = cursor.bold.widthOfTextAtSize(pillText, 8.5) + 16;
     const pillH = 18;
-    const pillX = MARGIN_X + CONTENT_W - 14 - pillW;
+    pillX = MARGIN_X + CONTENT_W - 14 - pillW;
     const pillY = boxTop - 26;
     cursor.page.drawRectangle({
       x: pillX,
@@ -313,6 +274,32 @@ function drawFactorChart(
       color: summary.isOverLimit ? C.highText : C.okText,
     });
   }
+
+  cursor.page.drawText(calculatorUi.factorChartTitle, {
+    x: MARGIN_X + 14,
+    y: boxTop - 20,
+    size: 11,
+    font: cursor.bold,
+    color: C.ink,
+  });
+
+  const subtitleMaxW =
+    summary.globalLevel !== null ? Math.max(120, pillX - 10 - (MARGIN_X + 14)) : CONTENT_W - 28;
+  const rawSubtitle = jobPosition.trim()
+    ? `Post de lucru: ${sanitizePdfText(jobPosition)}`
+    : 'Niveluri parțiale calculate prin grila 7×6 (Metoda I.N.C.D.P.M.)';
+  const subtitle = truncateToWidth(
+    rawSubtitle,
+    (candidate) => cursor.regular.widthOfTextAtSize(candidate, 8.5),
+    subtitleMaxW
+  );
+  cursor.page.drawText(subtitle, {
+    x: MARGIN_X + 14,
+    y: boxTop - 33,
+    size: 8.5,
+    font: cursor.regular,
+    color: C.muted,
+  });
 
   const yForValue = (value: number) => plotBottom + (value / 7) * plotH;
 
@@ -342,17 +329,20 @@ function drawFactorChart(
     const tw = cursor.regular.widthOfTextAtSize(emptyMsg, 9.5);
     cursor.page.drawText(emptyMsg, {
       x: plotLeft + (plotW - tw) / 2,
-      y: plotBottom + plotH / 2 - 4,
+      y: yForValue(5.2),
       size: 9.5,
       font: cursor.regular,
       color: C.muted,
     });
   } else {
     const slotW = plotW / count;
-    const barW = Math.max(4, Math.min(26, slotW * 0.62));
-    const codeFont = count > 36 ? 5.5 : count > 24 ? 6.5 : count > 16 ? 7 : 8;
-    const valFont = count > 36 ? 6 : count > 24 ? 7 : 8;
-    const codeStep = count > 45 ? 2 : 1;
+    const barW = Math.max(2, Math.min(26, slotW * 0.62));
+    const codeFont = count > 36 ? 6.5 : count > 18 ? 7 : 8;
+    const valFont = count > 45 ? 5.5 : count > 24 ? 7 : 8;
+    const widestCodeW = cursor.regular.widthOfTextAtSize(factorCode(count - 1), codeFont);
+    const visibleCodeIndices = new Set(selectChartCodeIndices(count, slotW, widestCodeW, 3));
+    const widestValW = cursor.bold.widthOfTextAtSize('7', valFont);
+    const drawValues = slotW >= widestValW + 2;
 
     for (let i = 0; i < count; i += 1) {
       const level = summary.levels[i]!;
@@ -367,17 +357,19 @@ function drawFactorChart(
         color: unacceptable ? C.highBar : C.okBar,
       });
 
-      const valStr = String(level);
-      const vw = cursor.bold.widthOfTextAtSize(valStr, valFont);
-      cursor.page.drawText(valStr, {
-        x: centerX - vw / 2,
-        y: plotBottom + barH + 3,
-        size: valFont,
-        font: cursor.bold,
-        color: unacceptable ? C.highText : C.ink,
-      });
+      if (drawValues) {
+        const valStr = String(level);
+        const vw = cursor.bold.widthOfTextAtSize(valStr, valFont);
+        cursor.page.drawText(valStr, {
+          x: centerX - vw / 2,
+          y: plotBottom + barH + 3,
+          size: valFont,
+          font: cursor.bold,
+          color: unacceptable ? C.highText : C.ink,
+        });
+      }
 
-      if (i % codeStep === 0 || i === count - 1) {
+      if (visibleCodeIndices.has(i)) {
         const code = factorCode(i);
         const cw = cursor.regular.widthOfTextAtSize(code, codeFont);
         cursor.page.drawText(code, {
@@ -391,9 +383,10 @@ function drawFactorChart(
     }
   }
 
+  const thresholdDecimal = formatRomanianDecimal(maxAcceptableGlobalRiskLevel);
   const thresholdY = yForValue(maxAcceptableGlobalRiskLevel);
   drawDashedHorizontalLine(cursor.page, plotLeft, plotRight, thresholdY, C.thresholdLine, 1.1);
-  const tagText = `Prag ${formatRomanianDecimal(maxAcceptableGlobalRiskLevel)}`;
+  const tagText = `Prag ${thresholdDecimal}`;
   const tagW = cursor.bold.widthOfTextAtSize(tagText, 7.5) + 10;
   const tagX = plotRight + 6;
   const tagY = thresholdY - 7;
@@ -453,7 +446,7 @@ function drawFactorChart(
     4,
     2
   );
-  cursor.page.drawText('Prag de acceptabilitate (3,50)', {
+  cursor.page.drawText(`Prag de acceptabilitate (${thresholdDecimal})`, {
     x: plotLeft + 257,
     y: legendY + 1,
     size: 8,
@@ -490,9 +483,18 @@ function drawComponentChart(cursor: ReportCursor, jobPosition: string, summary: 
     color: C.ink,
   });
 
-  const subtitle = jobPosition.trim()
-    ? `Post de lucru: ${sanitizePdfText(jobPosition).slice(0, 52)} · Total: ${factorCountLabel(summary.totalCount)}`
-    : `Total: ${factorCountLabel(summary.totalCount)}`;
+  const totalSuffix = `Total: ${factorCountLabel(summary.totalCount)}`;
+  let subtitle = totalSuffix;
+  if (jobPosition.trim()) {
+    const suffixWithDot = ` · ${totalSuffix}`;
+    const maxJobW = CONTENT_W - 28 - cursor.regular.widthOfTextAtSize(suffixWithDot, 8.5);
+    const jobPart = truncateToWidth(
+      `Post de lucru: ${sanitizePdfText(jobPosition)}`,
+      (candidate) => cursor.regular.widthOfTextAtSize(candidate, 8.5),
+      Math.max(80, maxJobW)
+    );
+    subtitle = `${jobPart}${suffixWithDot}`;
+  }
   cursor.page.drawText(subtitle, {
     x: MARGIN_X + 14,
     y: boxTop - 33,
@@ -765,8 +767,7 @@ export async function exportRiskReportPdf(
       const comp = workSystemComponentLabels[item.factor.component];
       const text = desc ? `${desc} (${comp})` : comp;
       const prefix = `${item.code} (Nivel ${item.level}): `;
-      const lines = wrapText(prefix + text, regular, 8.5, CONTENT_W - 24);
-      return lines;
+      return wrapText(prefix + text, regular, 8.5, CONTENT_W - 24);
     });
 
     const totalLines = itemEntries.reduce((sum, lines) => sum + lines.length, 0);
@@ -807,7 +808,8 @@ export async function exportRiskReportPdf(
       }
       cursor.y = bottom - 14;
     } else {
-      cursor.ensureSpace(40);
+      const firstEntryH = (itemEntries[0]?.length ?? 1) * 11.5 + 4;
+      cursor.ensureSpace(14 + firstEntryH + 6);
       cursor.page.drawText(calculatorUi.unacceptableTitle, {
         x: MARGIN_X,
         y: cursor.y,
@@ -834,16 +836,6 @@ export async function exportRiskReportPdf(
     }
   }
 
-  cursor.ensureSpace(64);
-  cursor.page.drawText('Factori de risc identificați', {
-    x: MARGIN_X,
-    y: cursor.y,
-    size: 11.5,
-    font: bold,
-    color: C.ink,
-  });
-  cursor.y -= 14;
-
   const cols = [
     { label: 'Cod', w: 32, align: 'center' as const },
     { label: 'Componentă', w: 96, align: 'left' as const },
@@ -860,8 +852,62 @@ export async function exportRiskReportPdf(
     runningX += col.w;
   }
 
+  const cellFont = 8;
+  const lineH = 10.5;
+  const padY = 5.5;
+  const headH = 22;
+
+  const preparedRows = input.factors.map((factor, index) => {
+    const code = factorCode(index);
+    const level = summary.levels[index]!;
+    const high = isUnacceptableRiskLevel(level);
+    const compLines = wrapText(
+      workSystemComponentLabels[factor.component],
+      regular,
+      cellFont,
+      cols[1]!.w - 10
+    );
+    const descLines = wrapText(
+      factor.description.trim() || '-',
+      regular,
+      cellFont,
+      cols[2]!.w - 10
+    );
+    const gravLines = wrapText(
+      `${factor.gravityClass}: ${shortGravityLabel(factor.gravityClass)}`,
+      regular,
+      cellFont,
+      cols[3]!.w - 10
+    );
+    const probLines = wrapText(
+      `${factor.probabilityClass}: ${shortProbabilityLabel(factor.probabilityClass)}`,
+      regular,
+      cellFont,
+      cols[4]!.w - 10
+    );
+    const maxLines = Math.max(
+      1,
+      compLines.length,
+      descLines.length,
+      gravLines.length,
+      probLines.length
+    );
+    const rowH = Math.max(20, maxLines * lineH + padY * 2);
+    return { code, level, high, compLines, descLines, gravLines, probLines, rowH };
+  });
+
+  const firstRowH = preparedRows[0]?.rowH ?? 24;
+  cursor.ensureSpace(14 + headH + firstRowH + 4);
+  cursor.page.drawText('Factori de risc identificați', {
+    x: MARGIN_X,
+    y: cursor.y,
+    size: 11.5,
+    font: bold,
+    color: C.ink,
+  });
+  cursor.y -= 14;
+
   const drawTableHeader = () => {
-    const headH = 22;
     const top = cursor.y;
     const bottom = top - headH;
     cursor.page.drawRectangle({
@@ -897,7 +943,7 @@ export async function exportRiskReportPdf(
 
   drawTableHeader();
 
-  if (input.factors.length === 0) {
+  if (preparedRows.length === 0) {
     const rowH = 24;
     cursor.page.drawRectangle({
       x: MARGIN_X,
@@ -917,71 +963,30 @@ export async function exportRiskReportPdf(
     });
     cursor.y -= rowH;
   } else {
-    const cellFont = 8;
-    const lineH = 10.5;
-    const padY = 5.5;
-
-    input.factors.forEach((factor, index) => {
-      const code = factorCode(index);
-      const level = summary.levels[index]!;
-      const high = isUnacceptableRiskLevel(level);
-      const compLines = wrapText(
-        workSystemComponentLabels[factor.component],
-        regular,
-        cellFont,
-        cols[1]!.w - 10
-      );
-      const descLines = wrapText(
-        factor.description.trim() || '-',
-        regular,
-        cellFont,
-        cols[2]!.w - 10
-      );
-      const gravLines = wrapText(
-        `${factor.gravityClass}: ${shortGravityLabel(factor.gravityClass)}`,
-        regular,
-        cellFont,
-        cols[3]!.w - 10
-      );
-      const probLines = wrapText(
-        `${factor.probabilityClass}: ${shortProbabilityLabel(factor.probabilityClass)}`,
-        regular,
-        cellFont,
-        cols[4]!.w - 10
-      );
-
-      const maxLines = Math.max(
-        1,
-        compLines.length,
-        descLines.length,
-        gravLines.length,
-        probLines.length
-      );
-      const rowH = Math.max(20, maxLines * lineH + padY * 2);
-
-      if (cursor.ensureSpace(rowH + 2)) {
+    for (const row of preparedRows) {
+      if (cursor.ensureSpace(row.rowH + 2)) {
         drawTableHeader();
       }
 
       const top = cursor.y;
-      const bottom = top - rowH;
+      const bottom = top - row.rowH;
 
       cursor.page.drawRectangle({
         x: MARGIN_X,
         y: bottom,
         width: CONTENT_W,
-        height: rowH,
-        color: high ? C.highRowBg : C.white,
+        height: row.rowH,
+        color: row.high ? C.highRowBg : C.white,
         borderColor: C.border,
         borderWidth: 0.6,
       });
 
-      if (high) {
+      if (row.high) {
         cursor.page.drawRectangle({
           x: colX[5]!,
           y: bottom + 0.5,
           width: cols[5]!.w - 0.5,
-          height: rowH - 1,
+          height: row.rowH - 1,
           color: C.highBg,
         });
       }
@@ -995,8 +1000,8 @@ export async function exportRiskReportPdf(
         });
       }
 
-      const codeW = bold.widthOfTextAtSize(code, cellFont);
-      cursor.page.drawText(code, {
+      const codeW = bold.widthOfTextAtSize(row.code, cellFont);
+      cursor.page.drawText(row.code, {
         x: colX[0]! + (cols[0]!.w - codeW) / 2,
         y: top - padY - 7.5,
         size: cellFont,
@@ -1016,23 +1021,23 @@ export async function exportRiskReportPdf(
         });
       };
 
-      drawCellLines(compLines, 1);
-      drawCellLines(descLines, 2);
-      drawCellLines(gravLines, 3);
-      drawCellLines(probLines, 4);
+      drawCellLines(row.compLines, 1);
+      drawCellLines(row.descLines, 2);
+      drawCellLines(row.gravLines, 3);
+      drawCellLines(row.probLines, 4);
 
-      const lvlStr = String(level);
+      const lvlStr = String(row.level);
       const lvlW = bold.widthOfTextAtSize(lvlStr, 9);
       cursor.page.drawText(lvlStr, {
         x: colX[5]! + (cols[5]!.w - lvlW) / 2,
         y: top - padY - 8,
         size: 9,
         font: bold,
-        color: high ? C.highText : C.ink,
+        color: row.high ? C.highText : C.ink,
       });
 
       cursor.y = bottom;
-    });
+    }
   }
 
   const footH = 22;

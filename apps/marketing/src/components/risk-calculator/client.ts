@@ -28,6 +28,7 @@ import {
   createEmptyFactor,
   createFactorId,
   factorCode,
+  factorCountLabel,
   formatRomanianDecimal,
   formatRomanianPercent,
   gridCellFactorCodes,
@@ -42,7 +43,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 function resizeTextarea(textarea: HTMLTextAreaElement): void {
   textarea.style.height = 'auto';
   if (textarea.scrollHeight > 0) {
-    textarea.style.height = `${textarea.scrollHeight}px`;
+    const borderY = Math.max(0, textarea.offsetHeight - textarea.clientHeight);
+    textarea.style.height = `${textarea.scrollHeight + borderY}px`;
   }
 }
 
@@ -292,6 +294,21 @@ export function mountRiskCalculator(root: HTMLElement): void {
     factors: s.factors.map((factor) => ({ ...factor })),
   });
 
+  const hasRealWork = (s: CalculatorState): boolean =>
+    !s.isDemo && (s.factors.length > 0 || s.jobPosition.trim().length > 0);
+
+  const restoreFocusIfHidden = () => {
+    const active = document.activeElement as HTMLElement | null;
+    if (active && active !== document.body && !active.closest('[hidden]')) return;
+    if (!undoBanner.hidden) {
+      root.querySelector<HTMLButtonElement>('[data-undo-reset]')?.focus();
+    } else if (!emptyState.hidden) {
+      emptyState.querySelector<HTMLButtonElement>('[data-add-factor]')?.focus();
+    } else {
+      jobInput.focus();
+    }
+  };
+
   const markUsed = (action: string) => {
     if (trackedUsage) return;
     trackedUsage = true;
@@ -340,7 +357,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
       cell.setAttribute(
         'aria-label',
         count > 0
-          ? `Gravitate ${g}, Probabilitate ${p}, nivel de risc ${lvl}, ${count} factori (${usedCodes.join(', ')})`
+          ? `Gravitate ${g}, Probabilitate ${p}, nivel de risc ${lvl}, ${factorCountLabel(count)} (${usedCodes.join(', ')})`
           : `Gravitate ${g}, Probabilitate ${p}, nivel de risc ${lvl}`
       );
       const selected = inspectedPair?.g === g && inspectedPair?.p === p;
@@ -374,7 +391,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
       ? `Post de lucru: ${state.jobPosition.trim()}`
       : 'Post de lucru nespecificat';
 
-    demoBanner.hidden = !state.isDemo || state.factors.length === 0;
+    demoBanner.hidden = !state.isDemo || state.factors.length === 0 || undoSnapshot !== null;
     if (undoSnapshot) {
       undoNote.textContent = undoSnapshot.note;
       undoBanner.hidden = false;
@@ -635,9 +652,14 @@ export function mountRiskCalculator(root: HTMLElement): void {
 
   for (const button of root.querySelectorAll<HTMLButtonElement>('[data-load-example]')) {
     button.addEventListener('click', () => {
-      if (!state.isDemo && (state.factors.length > 0 || state.jobPosition.trim().length > 0)) {
+      if (hasRealWork(state)) {
         undoSnapshot = {
           state: cloneState(state),
+          note: calculatorUi.loadExampleDoneNote,
+        };
+      } else if (undoSnapshot && hasRealWork(undoSnapshot.state)) {
+        undoSnapshot = {
+          state: undoSnapshot.state,
           note: calculatorUi.loadExampleDoneNote,
         };
       } else {
@@ -646,12 +668,23 @@ export function mountRiskCalculator(root: HTMLElement): void {
       state = createDemoState();
       persist();
       renderAll();
+      restoreFocusIfHidden();
       markUsed('load_example');
     });
   }
 
   const clearAll = () => {
-    if (state.factors.length > 0 || state.jobPosition.trim().length > 0) {
+    if (hasRealWork(state)) {
+      undoSnapshot = {
+        state: cloneState(state),
+        note: calculatorUi.resetDoneNote,
+      };
+    } else if (undoSnapshot && hasRealWork(undoSnapshot.state)) {
+      undoSnapshot = {
+        state: undoSnapshot.state,
+        note: calculatorUi.resetDoneNote,
+      };
+    } else if (state.factors.length > 0 || state.jobPosition.trim().length > 0) {
       undoSnapshot = {
         state: cloneState(state),
         note: calculatorUi.resetDoneNote,
@@ -660,6 +693,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
     state = { jobPosition: '', factors: [], isDemo: false };
     persist();
     renderAll();
+    restoreFocusIfHidden();
     markUsed('reset');
   };
 
@@ -673,6 +707,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
     undoSnapshot = null;
     persist();
     renderAll();
+    restoreFocusIfHidden();
   });
 
   for (const cell of gridCells) {

@@ -26,6 +26,7 @@ import {
   computeSummary,
   createDemoState,
   factorCode,
+  factorCountLabel,
   formatRomanianDecimal,
   formatRomanianPercent,
   gridCellFactorCodes,
@@ -305,7 +306,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
                       </td>
                       <td class="rc-col-desc" data-label={calculatorUi.tableHeaders.description}>
                         <textarea
-                          rows="1"
+                          rows={factor.description.length > 52 ? 2 : 1}
                           class="rc-input rc-textarea"
                           maxlength="500"
                           placeholder={calculatorUi.descriptionPlaceholder}
@@ -493,7 +494,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
                               aria-pressed="false"
                               aria-label={
                                 count > 0
-                                  ? `Gravitate ${g}, Probabilitate ${p}, nivel de risc ${lvl}, ${count} factori (${usedCodes.join(', ')})`
+                                  ? `Gravitate ${g}, Probabilitate ${p}, nivel de risc ${lvl}, ${factorCountLabel(count)} (${usedCodes.join(', ')})`
                                   : `Gravitate ${g}, Probabilitate ${p}, nivel de risc ${lvl}`
                               }
                             >
@@ -1685,7 +1686,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     gap: 10px;
   }
 
-  @media (max-width: 1024px) {
+  @media screen and (max-width: 1024px) {
     .summary-grid {
       grid-template-columns: minmax(0, 1fr);
       gap: 20px;
@@ -1706,7 +1707,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     }
   }
 
-  @media (max-width: 920px) {
+  @media screen and (max-width: 1080px) {
     .factor-table thead {
       display: none;
     }
@@ -1766,7 +1767,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     }
   }
 
-  @media (max-width: 760px) {
+  @media screen and (max-width: 760px) {
     .hero {
       padding: 40px 0 28px;
     }
@@ -1803,7 +1804,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
 
   @page {
     size: A4 portrait;
-    margin: 0;
+    margin: 12mm;
   }
 
   @media print {
@@ -1827,7 +1828,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
 
     :global(body) {
       background: #ffffff !important;
-      padding: 12mm 14mm !important;
+      padding: 0 !important;
       margin: 0 !important;
     }
 
@@ -1880,19 +1881,53 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     .editor-card {
       break-inside: auto;
     }
+    .table-wrap {
+      overflow: visible !important;
+    }
+    .factor-table {
+      width: 100% !important;
+      table-layout: fixed !important;
+    }
+    .factor-table thead {
+      display: table-header-group;
+    }
+    .factor-table :global(tbody tr) {
+      break-inside: avoid;
+    }
+    .col-code {
+      width: 7% !important;
+    }
+    .col-comp {
+      width: 17% !important;
+    }
+    .col-desc {
+      width: 38% !important;
+      min-width: 0 !important;
+    }
+    .col-grav {
+      width: 16% !important;
+    }
+    .col-prob {
+      width: 14% !important;
+    }
+    .col-lvl {
+      width: 8% !important;
+    }
     .factor-table :global(.rc-select),
     .factor-table :global(.rc-input) {
       display: none !important;
     }
     .factor-table :global(.rc-print-only) {
       display: inline !important;
-      font-size: 11.5px;
+      font-size: 11px;
       color: #18342e;
+      word-break: break-word;
     }
     .factor-table thead th,
     .factor-table :global(tbody td) {
-      padding: 5px 7px !important;
-      font-size: 11.5px !important;
+      padding: 5px 6px !important;
+      font-size: 11px !important;
+      white-space: normal !important;
     }
     .chart-frame {
       overflow: visible !important;
