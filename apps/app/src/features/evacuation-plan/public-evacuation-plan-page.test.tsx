@@ -256,13 +256,15 @@ describe('public evacuation plan route and page', () => {
     await user.click(screen.getByTestId('evacuation-feedback-button'));
     expect(screen.getByTestId('free-tool-feedback-dialog')).toBeTruthy();
 
-    const submitBtn = screen.getByTestId('free-tool-feedback-submit') as HTMLButtonElement;
-    expect(submitBtn.disabled).toBe(true);
+    expect(screen.queryByTestId('free-tool-feedback-details')).toBeNull();
+    expect(screen.queryByTestId('free-tool-feedback-submit')).toBeNull();
 
-    await user.click(screen.getByTestId('free-tool-feedback-rating-useful'));
+    await user.click(screen.getByTestId('free-tool-feedback-rating-5'));
+    expect(screen.getByTestId('free-tool-feedback-details')).toBeTruthy();
+
     await user.type(screen.getByTestId('free-tool-feedback-message'), 'Foarte bun pentru birouri.');
     await user.type(screen.getByTestId('free-tool-feedback-email'), 'specialist@exemplu.ro');
-    await user.click(submitBtn);
+    await user.click(screen.getByTestId('free-tool-feedback-submit'));
 
     expect(await screen.findByTestId('free-tool-feedback-success')).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -276,8 +278,9 @@ describe('public evacuation plan route and page', () => {
     expect(body.api_key).toBe('phc_test_evac');
     expect(body.event).toBe(FREE_TOOL_FEEDBACK_EVENT);
     expect(body.properties.$process_person_profile).toBe(false);
+    expect(body.properties.$geoip_disable).toBe(true);
     expect(body.properties.tool).toBe('evacuation_plan');
-    expect(body.properties.rating).toBe('useful');
+    expect(body.properties.rating).toBe(5);
     expect(body.properties.trigger).toBe('button');
     expect(body.properties.message).toBe('Foarte bun pentru birouri.');
     expect(body.properties.email).toBe('specialist@exemplu.ro');
@@ -311,7 +314,7 @@ describe('public evacuation plan route and page', () => {
         )
       ).toBeTruthy();
 
-      await user.click(screen.getByRole('button', { name: 'Nu acum' }));
+      await user.click(screen.getByRole('button', { name: 'Renunță' }));
       await waitFor(() => expect(screen.queryByTestId('free-tool-feedback-dialog')).toBeNull());
       expect(window.localStorage.getItem(FREE_TOOL_FEEDBACK_STORAGE_KEY)).toContain('dismissed');
 
@@ -341,7 +344,7 @@ describe('public evacuation plan route and page', () => {
     const user = userEvent.setup();
 
     await user.click(screen.getByTestId('evacuation-feedback-button'));
-    await user.click(screen.getByTestId('free-tool-feedback-rating-issue'));
+    await user.click(screen.getByTestId('free-tool-feedback-rating-2'));
     await user.click(screen.getByTestId('free-tool-feedback-submit'));
 
     const alert = await screen.findByTestId('free-tool-feedback-error');

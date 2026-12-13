@@ -1,6 +1,6 @@
 export type FreeToolId = 'evacuation_plan' | 'risk_calculator' | 'safety_signs';
 
-export type FreeToolFeedbackRating = 'useful' | 'needs_work' | 'issue';
+export type FreeToolFeedbackRating = 1 | 2 | 3 | 4 | 5;
 
 export type FreeToolFeedbackTrigger = 'button' | 'post_export';
 
@@ -8,7 +8,7 @@ export type FreeToolFeedbackOutcome = 'dismissed' | 'submitted';
 
 export type FreeToolFeedbackContext = Record<string, string | number | boolean>;
 
-export interface FreeToolFeedbackOption {
+export interface FreeToolFeedbackRatingOption {
   value: FreeToolFeedbackRating;
   label: string;
 }
@@ -22,11 +22,23 @@ export const FREE_TOOL_FEEDBACK_PROMPT_DELAY_MS = 700;
 export const FREE_TOOL_FEEDBACK_MESSAGE_MAX_LENGTH = 2000;
 export const FREE_TOOL_FEEDBACK_EMAIL_MAX_LENGTH = 200;
 
-export const FREE_TOOL_FEEDBACK_OPTIONS: readonly FreeToolFeedbackOption[] = [
-  { value: 'useful', label: 'Foarte util' },
-  { value: 'needs_work', label: 'Merge, dar lipsește ceva' },
-  { value: 'issue', label: 'Am avut o problemă' },
+export const FREE_TOOL_FEEDBACK_RATINGS: readonly FreeToolFeedbackRatingOption[] = [
+  { value: 1, label: '1 din 5 — Foarte greu de folosit' },
+  { value: 2, label: '2 din 5 — Mai are lipsuri' },
+  { value: 3, label: '3 din 5 — Acceptabil' },
+  { value: 4, label: '4 din 5 — Util' },
+  { value: 5, label: '5 din 5 — Foarte util' },
 ];
+
+export function getFreeToolFeedbackRatingLabel(rating: FreeToolFeedbackRating): string {
+  return FREE_TOOL_FEEDBACK_RATINGS[rating - 1]!.label;
+}
+
+export function getFreeToolFeedbackMessagePrompt(rating: FreeToolFeedbackRating): string {
+  return rating <= 3
+    ? 'Ce nu a mers bine sau ce lipsește? (opțional)'
+    : 'Ce ar putea fi și mai bun? (opțional)';
+}
 
 interface CooldownEntry {
   until: number;

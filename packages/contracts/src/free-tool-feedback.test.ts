@@ -106,7 +106,7 @@ describe('submitFreeToolFeedback', () => {
     const result = await submitFreeToolFeedback(
       {
         tool: 'evacuation_plan',
-        rating: 'needs_work',
+        rating: 4,
         trigger: 'post_export',
         action: 'download_pdf',
         message: '  Ar fi utile camerele rotite.  ',
@@ -137,7 +137,7 @@ describe('submitFreeToolFeedback', () => {
       $geoip_disable: true,
       $lib: 'ssm-usor-free-tool-feedback',
       tool: 'evacuation_plan',
-      rating: 'needs_work',
+      rating: 4,
       trigger: 'post_export',
       action: 'download_pdf',
       message: 'Ar fi utile camerele rotite.',
@@ -152,7 +152,7 @@ describe('submitFreeToolFeedback', () => {
   it('omits empty optional fields and returns structured errors on missing token, HTTP error, or network error', async () => {
     expect(
       await submitFreeToolFeedback(
-        { tool: 'safety_signs', rating: 'useful', trigger: 'button' },
+        { tool: 'safety_signs', rating: 5, trigger: 'button' },
         { token: '' }
       )
     ).toEqual({ ok: false, reason: 'unconfigured' });
@@ -160,7 +160,7 @@ describe('submitFreeToolFeedback', () => {
     const httpFail = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 503 }));
     expect(
       await submitFreeToolFeedback(
-        { tool: 'safety_signs', rating: 'useful', trigger: 'button', message: '   ', email: '' },
+        { tool: 'safety_signs', rating: 5, trigger: 'button', message: '   ', email: '' },
         { token: 'phc_x', fetchImpl: httpFail }
       )
     ).toEqual({ ok: false, reason: 'http', status: 503 });
@@ -173,7 +173,7 @@ describe('submitFreeToolFeedback', () => {
     const netFail = vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch'));
     expect(
       await submitFreeToolFeedback(
-        { tool: 'risk_calculator', rating: 'issue', trigger: 'post_export' },
+        { tool: 'risk_calculator', rating: 2, trigger: 'post_export' },
         { token: 'phc_x', fetchImpl: netFail }
       )
     ).toEqual({ ok: false, reason: 'network' });
