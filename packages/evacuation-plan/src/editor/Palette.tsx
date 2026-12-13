@@ -303,11 +303,45 @@ function RoomIcon({
           viewBox="0 0 24 24"
           fill="none"
           stroke="#c41e24"
-          strokeWidth="2"
           aria-hidden="true"
         >
-          <rect x="4" y="4" width="16" height="16" rx="1" />
-          <path d="M6 6l12 12M18 6L6 18" />
+          <rect x="3" y="3" width="18" height="18" rx="1" strokeWidth="1.9" />
+          <rect x="6.5" y="6.5" width="11" height="11" strokeWidth="1.1" strokeOpacity="0.65" />
+          <path d="M4 4l16 16M20 4L4 20" strokeWidth="1.35" strokeOpacity="0.8" />
+        </svg>
+      );
+    case 'wc':
+      return (
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden="true"
+        >
+          <rect x="3" y="4" width="18" height="16" rx="1" strokeWidth="1.7" />
+          <rect x="5.5" y="7" width="3" height="6" rx="0.5" strokeWidth="1.2" />
+          <ellipse cx="11" cy="10" rx="2.6" ry="2.2" strokeWidth="1.2" />
+          <rect x="16" y="7" width="3" height="4.5" rx="1.2" strokeWidth="1.2" />
+          <circle cx="17.5" cy="9.25" r="0.6" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'storage':
+      return (
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden="true"
+        >
+          <rect x="3" y="4" width="18" height="16" rx="1" strokeWidth="1.7" />
+          <rect x="6" y="7" width="5" height="10" strokeWidth="1.2" />
+          <path d="M6 7l5 10M11 7l-5 10" strokeWidth="0.95" strokeOpacity="0.6" />
+          <rect x="13" y="7" width="5" height="5" strokeWidth="1.2" />
+          <path d="M13 7l5 5M18 7l-5 5" strokeWidth="0.95" strokeOpacity="0.6" />
         </svg>
       );
     case 'terrace_refuge':
@@ -334,10 +368,11 @@ function RoomIcon({
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2"
           aria-hidden="true"
         >
-          <rect x="3" y="5" width="18" height="14" rx="1" />
+          <path d="M7 19H3V5h18v14h-6" strokeWidth="1.8" strokeLinejoin="round" />
+          <line x1="7" y1="19" x2="7" y2="11.5" strokeWidth="2.1" strokeLinecap="round" />
+          <path d="M7 11.5a7.5 7.5 0 0 1 7.5 7.5" strokeWidth="1.15" strokeOpacity="0.7" />
         </svg>
       );
   }
@@ -353,10 +388,11 @@ function OpeningIcon({ id }: { id: string }) {
           viewBox="0 0 24 24"
           fill="none"
           stroke="#007a45"
-          strokeWidth="2.2"
           aria-hidden="true"
         >
-          <path d="M4 18h4M16 18h4M8 18V8a10 10 0 0 1 8 10" />
+          <path d="M3 19h4M17 19h4" strokeWidth="2.2" />
+          <line x1="7" y1="19" x2="7" y2="8.5" strokeWidth="2.6" strokeLinecap="square" />
+          <path d="M7 8.5A10.5 10.5 0 0 1 17.5 19" strokeWidth="1.2" />
         </svg>
       );
     case 'fire_rated':
@@ -367,10 +403,11 @@ function OpeningIcon({ id }: { id: string }) {
           viewBox="0 0 24 24"
           fill="none"
           stroke="#c41e24"
-          strokeWidth="2.2"
           aria-hidden="true"
         >
-          <path d="M4 18h4M16 18h4M8 18V8a10 10 0 0 1 8 10" />
+          <path d="M3 19h4M17 19h4" strokeWidth="2.2" />
+          <line x1="7" y1="19" x2="7" y2="8.5" strokeWidth="2.6" strokeLinecap="square" />
+          <path d="M7 8.5A10.5 10.5 0 0 1 17.5 19" strokeWidth="1.2" />
         </svg>
       );
     case 'double':
@@ -381,10 +418,16 @@ function OpeningIcon({ id }: { id: string }) {
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.8"
           aria-hidden="true"
         >
-          <path d="M2 18h3M19 18h3M5 18V11a7 7 0 0 1 7 7M19 18V11a7 7 0 0 0-7 7" />
+          <path d="M2 19h3M19 19h3" strokeWidth="2" />
+          <line x1="5" y1="19" x2="5" y2="11.5" strokeWidth="2.2" strokeLinecap="square" />
+          <line x1="19" y1="19" x2="19" y2="11.5" strokeWidth="2.2" strokeLinecap="square" />
+          <path
+            d="M5 11.5A7 7 0 0 1 12 18.5M19 11.5A7 7 0 0 0 12 18.5"
+            strokeWidth="1.15"
+            strokeOpacity="0.7"
+          />
         </svg>
       );
     case 'sliding':
@@ -395,12 +438,13 @@ function OpeningIcon({ id }: { id: string }) {
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2"
           aria-hidden="true"
         >
-          <path d="M3 12h4M17 12h4" />
-          <rect x="6" y="9" width="7" height="2.5" fill="currentColor" />
-          <rect x="11" y="12.5" width="7" height="2.5" fill="none" />
+          <path d="M3 12h2M19 12h2M5 9.5v5M19 9.5v5" strokeWidth="1.7" />
+          <rect x="6" y="9" width="7" height="2.4" fill="currentColor" stroke="none" />
+          <rect x="11" y="12.6" width="7" height="2.4" strokeWidth="1.4" />
+          <path d="M7 6.5h4.5M10 5l1.5 1.5L10 8" strokeWidth="1.1" strokeOpacity="0.7" />
+          <path d="M17 17.5h-4.5M14 16l-1.5 1.5L14 19" strokeWidth="1.1" strokeOpacity="0.7" />
         </svg>
       );
     case 'garage':
@@ -411,11 +455,12 @@ function OpeningIcon({ id }: { id: string }) {
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2"
           aria-hidden="true"
         >
-          <rect x="3" y="8" width="18" height="8" rx="1" />
-          <path d="M3 12h18M8 8v8M16 8v8" strokeWidth="1.3" />
+          <rect x="3" y="9" width="18" height="6" rx="0.8" strokeWidth="1.7" />
+          <line x1="3" y1="12" x2="21" y2="12" strokeWidth="1" strokeDasharray="3 2" />
+          <path d="M7.5 9v6M12 9v6M16.5 9v6" strokeWidth="1" strokeOpacity="0.65" />
+          <path d="M3 7.5v9M21 7.5v9" strokeWidth="2.2" />
         </svg>
       );
     case 'revolving':
@@ -426,11 +471,17 @@ function OpeningIcon({ id }: { id: string }) {
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2"
           aria-hidden="true"
         >
-          <circle cx="12" cy="12" r="8" />
-          <path d="M6 12h12M12 6v12" />
+          <path d="M6.4 6.4A8 8 0 0 0 6.4 17.6M17.6 6.4A8 8 0 0 1 17.6 17.6" strokeWidth="2" />
+          <path
+            d="M6.4 6.4A8 8 0 0 1 17.6 6.4M6.4 17.6A8 8 0 0 0 17.6 17.6"
+            strokeWidth="1"
+            strokeDasharray="2.5 2"
+            strokeOpacity="0.6"
+          />
+          <path d="M7.5 7.5l9 9M16.5 7.5l-9 9" strokeWidth="1.6" />
+          <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
         </svg>
       );
     case 'window':
@@ -440,20 +491,13 @@ function OpeningIcon({ id }: { id: string }) {
           height="20"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#0284c7"
-          strokeWidth="2"
+          stroke="currentColor"
           aria-hidden="true"
         >
-          <line x1="3" y1="12" x2="21" y2="12" />
-          <rect
-            x="6"
-            y="9.5"
-            width="12"
-            height="5"
-            fill="#e0f2fe"
-            stroke="#0284c7"
-            strokeWidth="1.6"
-          />
+          <rect x="3" y="9" width="18" height="6" fill="#e2e8f0" strokeWidth="1.6" />
+          <line x1="3" y1="11.2" x2="21" y2="11.2" strokeWidth="0.95" strokeOpacity="0.65" />
+          <line x1="3" y1="12.8" x2="21" y2="12.8" strokeWidth="0.95" strokeOpacity="0.65" />
+          <path d="M3 7.5v9M21 7.5v9" strokeWidth="2" />
         </svg>
       );
     default:
@@ -464,10 +508,11 @@ function OpeningIcon({ id }: { id: string }) {
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2"
           aria-hidden="true"
         >
-          <path d="M4 18h4M16 18h4M8 18V8a10 10 0 0 1 8 10" />
+          <path d="M3 19h4M17 19h4" strokeWidth="2.2" />
+          <line x1="7" y1="19" x2="7" y2="8.5" strokeWidth="2.5" strokeLinecap="square" />
+          <path d="M7 8.5A10.5 10.5 0 0 1 17.5 19" strokeWidth="1.15" strokeOpacity="0.7" />
         </svg>
       );
   }
@@ -698,18 +743,10 @@ export function Palette({
                 <circle
                   cx="12"
                   cy="12"
-                  r="8"
-                  fill={tool.kind === 'pin' ? '#ffffff' : '#005eb8'}
-                  fillOpacity="0.2"
-                  stroke={tool.kind === 'pin' ? '#ffffff' : '#005eb8'}
-                  strokeWidth="2"
-                />
-                <circle
-                  cx="12"
-                  cy="12"
-                  r="3.5"
+                  r="8.5"
                   fill={tool.kind === 'pin' ? '#ffffff' : '#005eb8'}
                 />
+                <circle cx="12" cy="12" r="3" fill={tool.kind === 'pin' ? '#005eb8' : '#ffffff'} />
               </svg>
               Punct „Vă aflați aici”
             </button>
@@ -795,8 +832,30 @@ export function Palette({
                     )}
                     {extra.id === 'ramp' && (
                       <>
-                        <rect x="4" y="6" width="16" height="12" />
-                        <path d="M12 15V9M9 12l3-3 3 3" />
+                        <rect x="3" y="6" width="18" height="12" rx="1" strokeWidth="1.7" />
+                        <line
+                          x1="3"
+                          y1="8.5"
+                          x2="21"
+                          y2="8.5"
+                          strokeWidth="0.9"
+                          strokeOpacity="0.5"
+                        />
+                        <line
+                          x1="3"
+                          y1="15.5"
+                          x2="21"
+                          y2="15.5"
+                          strokeWidth="0.9"
+                          strokeOpacity="0.5"
+                        />
+                        <circle cx="6.5" cy="12" r="1.4" fill="currentColor" stroke="none" />
+                        <line x1="6.5" y1="12" x2="15.5" y2="12" strokeWidth="1.5" />
+                        <polygon
+                          points="18.5,12 14.5,9.6 14.5,14.4"
+                          fill="currentColor"
+                          stroke="none"
+                        />
                       </>
                     )}
                     {extra.id === 'label_text' && (

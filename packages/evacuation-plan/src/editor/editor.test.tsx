@@ -983,4 +983,51 @@ describe('EvacuationPlanEditor interactions', () => {
     expect(latest.plan.rooms[1]!.w).toBe(100);
     expect(latest.plan.rooms[1]!.h).toBe(160);
   });
+
+  it('toggles a pillar between square and round in Inspector, blocks rotation when round, and locks corner resize square', () => {
+    const initial = createStarterPlan('plan_gol');
+    initial.pillars.push({ id: 'pil1', x: 800, y: 200, w: 60, h: 20, rotation: 30 });
+    const latest: { plan: EvacuationPlanScene } = { plan: initial };
+    const { container } = render(
+      <ControlledEditor
+        initialPlan={initial}
+        onChangeSpy={(next) => {
+          latest.plan = next;
+        }}
+      />
+    );
+    const svg = container.querySelector('svg.evp-canvas-svg')!;
+    mockSvgRect(svg);
+
+    const pillarEl = container.querySelector('[data-el-type="pillar"][data-el-id="pil1"]')!;
+    fireEvent.pointerDown(pillarEl, { button: 0, clientX: 820, clientY: 210 });
+    fireEvent.pointerUp(pillarEl, { button: 0, clientX: 820, clientY: 210 });
+    expect(container.querySelector('[data-rotate-box="pillar:pil1"]')).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId('evp-pillar-shape-round'));
+    expect(latest.plan.pillars[0]!.shape).toBe('round');
+    expect(latest.plan.pillars[0]!.rotation).toBeUndefined();
+    expect(latest.plan.pillars[0]!.w).toBe(60);
+    expect(latest.plan.pillars[0]!.h).toBe(60);
+    expect(latest.plan.pillars[0]!.x).toBe(780);
+    expect(container.querySelector('[data-rotate-box="pillar:pil1"]')).toBeNull();
+    expect(pillarEl.querySelector('circle')).not.toBeNull();
+    expect(screen.getByLabelText('Diametru (px)')).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: 'r' });
+    fireEvent.keyDown(window, { key: 'R', shiftKey: true });
+    expect(latest.plan.pillars[0]!.rotation).toBeUndefined();
+
+    const nwHandle = container.querySelector('[data-resize-box="pillar:pil1"][data-corner="nw"]')!;
+    fireEvent.pointerDown(nwHandle, { button: 0, clientX: 780, clientY: 200 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 740, clientY: 180 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 740, clientY: 180 });
+    expect(latest.plan.pillars[0]!.w).toBe(latest.plan.pillars[0]!.h);
+    expect(latest.plan.pillars[0]!.w).toBeGreaterThan(60);
+
+    fireEvent.click(screen.getByTestId('evp-pillar-shape-rect'));
+    expect(latest.plan.pillars[0]!.shape).toBeUndefined();
+    expect(pillarEl.querySelector('rect')).not.toBeNull();
+    expect(screen.getByLabelText('Lățime (px)')).toBeTruthy();
+  });
 });

@@ -46,6 +46,7 @@ export interface SelectedBoxState {
   w: number;
   h: number;
   rotation: number;
+  round?: boolean;
 }
 
 export interface CanvasSceneElementsProps {
@@ -145,7 +146,11 @@ export function CanvasSceneElements({
       ))}
 
       {plan.ramps.map((rm) => {
-        const labelBase = { x: rm.x + rm.w / 2, y: rm.y + rm.h - 9 };
+        const isVerticalRamp = rm.direction === 0 || rm.direction === 180;
+        const labelBase = {
+          x: rm.x + rm.w / 2,
+          y: isVerticalRamp ? rm.y + rm.h / 2 + 3 : rm.y + rm.h - 9,
+        };
         const labelPos = rm.rotation
           ? rotatePointAround(labelBase, { x: rm.x + rm.w / 2, y: rm.y + rm.h / 2 }, rm.rotation)
           : labelBase;
@@ -166,6 +171,9 @@ export function CanvasSceneElements({
                 fontSize={10}
                 fontWeight={600}
                 fill="#334155"
+                stroke="#f1f5f9"
+                strokeWidth={3.5}
+                paintOrder="stroke"
                 pointerEvents="none"
               >
                 {rm.label}
@@ -187,12 +195,30 @@ export function CanvasSceneElements({
             style={{ cursor: dragCursor }}
           >
             <PosterElementsSvg
-              elements={buildOpeningElements(o, { isSelected: isSel })}
+              elements={buildOpeningElements(o, { isSelected: isSel, counterRotateDeg: -o.angle })}
               prefix={`opening-${o.id}`}
             />
           </g>
         );
       })}
+
+      <g pointerEvents="none">
+        {plan.routes.map((rt) => {
+          if (rt.points.length < 2) return null;
+          const ptsStr = rt.points.map((p) => `${p.x},${p.y}`).join(' ');
+          return (
+            <polyline
+              key={`route-halo-${rt.id}`}
+              points={ptsStr}
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth={rt.kind === 'primary' ? 7.5 : 5.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          );
+        })}
+      </g>
 
       {plan.routes.map((rt) => {
         if (rt.points.length < 2) return null;
@@ -441,27 +467,29 @@ export function CanvasSceneElements({
               <circle
                 cx={0}
                 cy={0}
-                r={18}
+                r={19}
                 fill="none"
                 stroke={ISO_COLORS.blue}
                 strokeWidth={2}
                 strokeDasharray="4 3"
               />
             )}
-            <circle
-              cx={0}
-              cy={0}
-              r={12}
+            <circle cx={0} cy={0} r={13.5} fill="#ffffff" />
+            <circle cx={0} cy={0} r={11} fill={ISO_COLORS.blue} />
+            <circle cx={0} cy={0} r={4} fill="#ffffff" />
+            <rect
+              x={-bw / 2}
+              y={16}
+              width={bw}
+              height={16}
+              rx={3}
               fill={ISO_COLORS.blue}
-              fillOpacity={0.2}
-              stroke={ISO_COLORS.blue}
-              strokeWidth={2.5}
+              stroke="#ffffff"
+              strokeWidth={1.6}
             />
-            <circle cx={0} cy={0} r={5} fill={ISO_COLORS.blue} />
-            <rect x={-bw / 2} y={14} width={bw} height={16} rx={3} fill={ISO_COLORS.blue} />
             <text
               x={0}
-              y={25}
+              y={27}
               textAnchor="middle"
               fontSize={9}
               fontWeight={700}
@@ -596,6 +624,19 @@ export function CanvasSelectionOverlay({
               if (!box) return null;
               const cx = box.x + box.w / 2;
               const cy = box.y + box.h / 2;
+              if (sel.type === 'pillar' && 'shape' in box && box.shape === 'round') {
+                return (
+                  <circle
+                    key={`ms-pillar-${box.id}`}
+                    cx={cx}
+                    cy={cy}
+                    r={Math.min(box.w, box.h) / 2 + 2}
+                    fill="rgba(0,94,184,0.08)"
+                    stroke={ISO_COLORS.blue}
+                    strokeWidth={2.5}
+                  />
+                );
+              }
               return (
                 <rect
                   key={`ms-${sel.type}-${box.id}`}
@@ -781,23 +822,37 @@ export function CanvasSelectionOverlay({
           return (
             <g>
               <g transform={rotTransform}>
-                <rect
-                  x={selectedBox.x}
-                  y={selectedBox.y}
-                  width={selectedBox.w}
-                  height={selectedBox.h}
-                  fill="rgba(0,94,184,0.05)"
-                  stroke={ISO_COLORS.blue}
-                  strokeWidth={3.5}
-                  pointerEvents="none"
-                />
-                <RotationLollipop
-                  x={cx}
-                  stemY={selectedBox.y}
-                  handleY={rotateHandleY}
-                  zoom={zoom}
-                  rotateBoxAttr={`${selectedBox.boxType}:${selectedBox.id}`}
-                />
+                {selectedBox.round ? (
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={Math.min(selectedBox.w, selectedBox.h) / 2 + 2}
+                    fill="rgba(0,94,184,0.05)"
+                    stroke={ISO_COLORS.blue}
+                    strokeWidth={3}
+                    pointerEvents="none"
+                  />
+                ) : (
+                  <>
+                    <rect
+                      x={selectedBox.x}
+                      y={selectedBox.y}
+                      width={selectedBox.w}
+                      height={selectedBox.h}
+                      fill="rgba(0,94,184,0.05)"
+                      stroke={ISO_COLORS.blue}
+                      strokeWidth={3.5}
+                      pointerEvents="none"
+                    />
+                    <RotationLollipop
+                      x={cx}
+                      stemY={selectedBox.y}
+                      handleY={rotateHandleY}
+                      zoom={zoom}
+                      rotateBoxAttr={`${selectedBox.boxType}:${selectedBox.id}`}
+                    />
+                  </>
+                )}
                 {(
                   [
                     { key: 'nw', x: selectedBox.x, y: selectedBox.y, cur: 'nwse-resize' },
@@ -1531,7 +1586,7 @@ export function CanvasPlacementGhosts({
         })()}
 
       {tool.kind === 'pin' && hoverPoint && (
-        <g transform={`translate(${hoverPoint.x},${hoverPoint.y})`} opacity={0.75}>
+        <g transform={`translate(${hoverPoint.x},${hoverPoint.y})`} opacity={0.8}>
           <path
             d="M 0 0 L -11 -24 A 24 24 0 0 1 11 -24 Z"
             fill="rgba(0,94,184,0.22)"
@@ -1540,17 +1595,9 @@ export function CanvasPlacementGhosts({
             strokeDasharray="3 2"
             transform={`rotate(${placeFacing})`}
           />
-          <circle
-            cx={0}
-            cy={0}
-            r={12}
-            fill={ISO_COLORS.blue}
-            fillOpacity={0.2}
-            stroke={ISO_COLORS.blue}
-            strokeWidth={2}
-            strokeDasharray="4 3"
-          />
-          <circle cx={0} cy={0} r={4.5} fill={ISO_COLORS.blue} />
+          <circle cx={0} cy={0} r={13.5} fill="#ffffff" />
+          <circle cx={0} cy={0} r={11} fill={ISO_COLORS.blue} />
+          <circle cx={0} cy={0} r={4} fill="#ffffff" />
         </g>
       )}
 

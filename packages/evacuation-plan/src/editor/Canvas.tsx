@@ -1500,7 +1500,7 @@ export function Canvas({
 
     if (drag.kind === 'resize_box') {
       const raw = rawPtFromPointerEvent(e);
-      const {
+      let {
         x: nx,
         y: ny,
         w: nw,
@@ -1510,9 +1510,29 @@ export function Canvas({
       const currentBox = (
         drag.boxType === 'room' ? plan.rooms : drag.boxType === 'pillar' ? plan.pillars : plan.ramps
       ).find((item) => item.id === drag.id);
+      if (!currentBox) return;
+
+      if (drag.boxType === 'pillar' && 'shape' in currentBox && currentBox.shape === 'round') {
+        const fromWest = drag.corner.includes('w');
+        const fromNorth = drag.corner.includes('n');
+        const maxW = fromWest ? drag.orig.x + drag.orig.w - 20 : CANVAS_WIDTH - 20 - drag.orig.x;
+        const maxH = fromNorth ? drag.orig.y + drag.orig.h - 20 : CANVAS_HEIGHT - 20 - drag.orig.y;
+        const size = clamp(
+          Math.max(nw, nh),
+          drag.minSize,
+          Math.max(drag.minSize, Math.min(maxW, maxH))
+        );
+        nx = fromWest ? drag.orig.x + drag.orig.w - size : drag.orig.x;
+        ny = fromNorth ? drag.orig.y + drag.orig.h - size : drag.orig.y;
+        nw = size;
+        nh = size;
+      }
+
       if (
-        !currentBox ||
-        (currentBox.x === nx && currentBox.y === ny && currentBox.w === nw && currentBox.h === nh)
+        currentBox.x === nx &&
+        currentBox.y === ny &&
+        currentBox.w === nw &&
+        currentBox.h === nh
       ) {
         return;
       }
@@ -2026,6 +2046,7 @@ export function Canvas({
             w: p.w,
             h: p.h,
             rotation: p.rotation ?? 0,
+            round: p.shape === 'round',
           }
         : null;
     }

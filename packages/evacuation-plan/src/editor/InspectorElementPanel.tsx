@@ -594,62 +594,142 @@ export function InspectorElementPanel({
     case 'pillar': {
       const pillar = plan.pillars.find((p) => p.id === selected.id);
       if (!pillar) return null;
+      const isRound = pillar.shape === 'round';
       return (
         <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="space-y-1.5">
-              <Label htmlFor="evp-pillar-w" className={fieldLabelClass}>
-                Lățime (px)
-              </Label>
-              <NumericDraftInput
-                key={`${pillar.id}-w`}
-                id="evp-pillar-w"
-                value={pillar.w}
-                min={20}
-                max={CANVAS_WIDTH - 40}
-                step={20}
-                snap={snapToGrid}
-                onCommit={(next) => {
-                  if (next == null) return;
+          <div className="space-y-1.5">
+            <span className={fieldLabelClass}>Formă stâlp</span>
+            <div className="grid grid-cols-2 gap-1.5">
+              <Button
+                type="button"
+                variant={!isRound ? 'default' : 'outline'}
+                size="sm"
+                aria-pressed={!isRound}
+                data-testid="evp-pillar-shape-rect"
+                onClick={() => {
+                  if (!isRound) return;
                   onUpdatePlan((d) => {
                     const target = d.pillars.find((x) => x.id === pillar.id);
-                    if (target) target.w = next;
+                    if (target) target.shape = undefined;
                   }, true);
                 }}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="evp-pillar-h" className={fieldLabelClass}>
-                Înălțime (px)
-              </Label>
-              <NumericDraftInput
-                key={`${pillar.id}-h`}
-                id="evp-pillar-h"
-                value={pillar.h}
-                min={20}
-                max={CANVAS_HEIGHT - 40}
-                step={20}
-                snap={snapToGrid}
-                onCommit={(next) => {
-                  if (next == null) return;
+              >
+                Pătrat
+              </Button>
+              <Button
+                type="button"
+                variant={isRound ? 'default' : 'outline'}
+                size="sm"
+                aria-pressed={isRound}
+                data-testid="evp-pillar-shape-round"
+                onClick={() => {
+                  if (isRound) return;
                   onUpdatePlan((d) => {
                     const target = d.pillars.find((x) => x.id === pillar.id);
-                    if (target) target.h = next;
+                    if (!target) return;
+                    target.shape = 'round';
+                    target.rotation = undefined;
+                    if (target.w !== target.h) {
+                      const size = Math.min(
+                        Math.max(target.w, target.h),
+                        CANVAS_WIDTH - 40,
+                        CANVAS_HEIGHT - 40
+                      );
+                      target.w = size;
+                      target.h = size;
+                      target.x = Math.min(target.x, CANVAS_WIDTH - 20 - size);
+                      target.y = Math.min(target.y, CANVAS_HEIGHT - 20 - size);
+                    }
                   }, true);
                 }}
-              />
+              >
+                Rotund
+              </Button>
             </div>
           </div>
-          <RotationControl
-            id="evp-pillar-rotation"
-            value={pillar.rotation ?? 0}
-            onChange={(nextDeg) =>
-              onUpdatePlan((d) => {
-                const target = d.pillars.find((x) => x.id === pillar.id);
-                if (target) target.rotation = nextDeg === 0 ? undefined : nextDeg;
-              }, true)
-            }
-          />
+          {isRound ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="evp-pillar-d" className={fieldLabelClass}>
+                Diametru (px)
+              </Label>
+              <NumericDraftInput
+                key={`${pillar.id}-d`}
+                id="evp-pillar-d"
+                value={Math.min(pillar.w, pillar.h)}
+                min={20}
+                max={Math.min(CANVAS_WIDTH, CANVAS_HEIGHT) - 40}
+                step={10}
+                snap={(v) => Math.round(v / 10) * 10}
+                onCommit={(next) => {
+                  if (next == null) return;
+                  onUpdatePlan((d) => {
+                    const target = d.pillars.find((x) => x.id === pillar.id);
+                    if (target) {
+                      target.w = next;
+                      target.h = next;
+                    }
+                  }, true);
+                }}
+              />
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1.5">
+                  <Label htmlFor="evp-pillar-w" className={fieldLabelClass}>
+                    Lățime (px)
+                  </Label>
+                  <NumericDraftInput
+                    key={`${pillar.id}-w`}
+                    id="evp-pillar-w"
+                    value={pillar.w}
+                    min={20}
+                    max={CANVAS_WIDTH - 40}
+                    step={20}
+                    snap={snapToGrid}
+                    onCommit={(next) => {
+                      if (next == null) return;
+                      onUpdatePlan((d) => {
+                        const target = d.pillars.find((x) => x.id === pillar.id);
+                        if (target) target.w = next;
+                      }, true);
+                    }}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="evp-pillar-h" className={fieldLabelClass}>
+                    Înălțime (px)
+                  </Label>
+                  <NumericDraftInput
+                    key={`${pillar.id}-h`}
+                    id="evp-pillar-h"
+                    value={pillar.h}
+                    min={20}
+                    max={CANVAS_HEIGHT - 40}
+                    step={20}
+                    snap={snapToGrid}
+                    onCommit={(next) => {
+                      if (next == null) return;
+                      onUpdatePlan((d) => {
+                        const target = d.pillars.find((x) => x.id === pillar.id);
+                        if (target) target.h = next;
+                      }, true);
+                    }}
+                  />
+                </div>
+              </div>
+              <RotationControl
+                id="evp-pillar-rotation"
+                value={pillar.rotation ?? 0}
+                onChange={(nextDeg) =>
+                  onUpdatePlan((d) => {
+                    const target = d.pillars.find((x) => x.id === pillar.id);
+                    if (target) target.rotation = nextDeg === 0 ? undefined : nextDeg;
+                  }, true)
+                }
+              />
+            </>
+          )}
           <Button
             type="button"
             variant="destructive-soft"
