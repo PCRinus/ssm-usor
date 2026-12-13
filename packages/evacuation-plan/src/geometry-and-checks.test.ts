@@ -21,6 +21,7 @@ import {
   DEFAULT_CANVAS_VIEWPORT,
   findPolygonLabelPoint,
   findRouteSnapTarget,
+  flipPolygonRoom,
   getOpeningEndpoints,
   getRoomVertices,
   getRotatedRectCorners,
@@ -170,13 +171,16 @@ describe('geometry helpers', () => {
     expect(clampedMax.width).toBe(OPENING_MAX_WIDTH);
   });
 
-  it('resizes free walls at 15-degree snaps, free angles, and corner snap targets', () => {
+  it('resizes free walls at 5-degree snaps, free angles, and corner snap targets', () => {
     const wall = { x1: 100, y1: 100, x2: 220, y2: 100 };
     const extended = computeWallEndpointResize(wall, 2, { x: 300, y: 105 });
     expect(extended).toEqual({ x1: 100, y1: 100, x2: 300, y2: 100 });
 
     const diag45 = computeWallEndpointResize(wall, 2, { x: 202, y: 198 });
     expect(getWallMetrics(diag45).angleDeg).toBeCloseTo(45, 0);
+
+    const fine10 = computeWallEndpointResize(wall, 2, { x: 297, y: 136 });
+    expect(getWallMetrics(fine10).angleDeg).toBeCloseTo(10, 0);
 
     const freeAngled = computeWallEndpointResize(wall, 2, { x: 215, y: 143 }, { freeAngle: true });
     expect(freeAngled.x2).toBe(215);
@@ -228,6 +232,7 @@ describe('geometry helpers', () => {
     expect(snapped.angle).toBeCloseTo(45, 0);
 
     expect(computeBoxRotationFromPointer({ x: 200, y: 200 }, { x: 250, y: 150 })).toBe(45);
+    expect(computeBoxRotationFromPointer({ x: 200, y: 200 }, { x: 218, y: 100 })).toBe(10);
     expect(
       computeBoxRotationFromPointer({ x: 200, y: 200 }, { x: 220, y: 140 }, { freeAngle: true })
     ).toBe(18);
@@ -296,6 +301,34 @@ describe('geometry helpers', () => {
     expect(reverted.points).toBeUndefined();
     expect(reverted.w).toBe(200);
     expect(reverted.h).toBe(160);
+  });
+
+  it('flips polygon rooms horizontally and vertically while preserving bounds', () => {
+    const baseRoom = {
+      x: 100,
+      y: 120,
+      w: 200,
+      h: 140,
+    };
+    const lShape = createRoomShapePreset(baseRoom, 'l_shape');
+    const pts = lShape.points!;
+
+    const flippedH = flipPolygonRoom(pts, 'horizontal');
+    expect(flippedH.x).toBe(lShape.x);
+    expect(flippedH.y).toBe(lShape.y);
+    expect(flippedH.w).toBe(lShape.w);
+    expect(flippedH.h).toBe(lShape.h);
+    expect(flippedH.points.some((p) => p.x === 300 && p.y === 120)).toBe(true);
+    expect(flippedH.points.some((p) => p.x === 100 && p.y === 120)).toBe(false);
+
+    const flippedTwiceH = flipPolygonRoom(flippedH.points, 'horizontal');
+    expect(flippedTwiceH.points).toEqual(pts);
+
+    const flippedV = flipPolygonRoom(pts, 'vertical');
+    expect(flippedV.x).toBe(lShape.x);
+    expect(flippedV.y).toBe(lShape.y);
+    expect(flippedV.points.some((p) => p.x === 100 && p.y === 260)).toBe(true);
+    expect(flippedV.points.some((p) => p.x === 300 && p.y === 260)).toBe(false);
   });
 });
 

@@ -532,14 +532,14 @@ describe('EvacuationPlanEditor interactions', () => {
     const wall = latest.plan.walls[0]!;
     expect(Math.round((Math.atan2(wall.y2 - wall.y1, wall.x2 - wall.x1) * 180) / Math.PI)).toBe(45);
 
-    fireEvent.click(screen.getByRole('button', { name: '+15°' }));
+    fireEvent.click(screen.getByRole('button', { name: '+5°' }));
     const rotatedWall = latest.plan.walls[0]!;
     expect(
       Math.round(
         (Math.atan2(rotatedWall.y2 - rotatedWall.y1, rotatedWall.x2 - rotatedWall.x1) * 180) /
           Math.PI
       )
-    ).toBe(60);
+    ).toBe(50);
 
     fireEvent.click(screen.getByRole('button', { name: /Ușă simplă/i }));
     const midX = (rotatedWall.x1 + rotatedWall.x2) / 2;
@@ -548,10 +548,10 @@ describe('EvacuationPlanEditor interactions', () => {
     fireEvent.pointerUp(svg, { button: 0, clientX: midX + 2, clientY: midY - 2 });
 
     expect(latest.plan.openings).toHaveLength(1);
-    expect(latest.plan.openings[0]!.angle).toBeCloseTo(60, 0);
+    expect(latest.plan.openings[0]!.angle).toBeCloseTo(50, 0);
 
     fireEvent.keyDown(window, { key: 'r', shiftKey: true });
-    expect(latest.plan.openings[0]!.angle).toBeCloseTo(75, 0);
+    expect(latest.plan.openings[0]!.angle).toBeCloseTo(55, 0);
 
     fireEvent.click(screen.getByRole('button', { name: /Perete liber/i }));
     fireEvent.pointerDown(svg, { button: 0, clientX: 400, clientY: 200 });
@@ -654,5 +654,292 @@ describe('EvacuationPlanEditor interactions', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Revino la dreptunghi' }));
     expect(latest.plan.rooms[0]!.points).toBeUndefined();
+  });
+
+  it('flips a polygon room horizontally and vertically and deletes route vertices on double-click', () => {
+    const initial = createStarterPlan('plan_gol');
+    initial.rooms.push({
+      id: 'r1',
+      x: 160,
+      y: 140,
+      w: 200,
+      h: 120,
+      label: 'Hol L',
+      kind: 'hallway',
+    });
+    initial.routes.push({
+      id: 'rt1',
+      kind: 'primary',
+      points: [
+        { x: 100, y: 100 },
+        { x: 200, y: 100 },
+        { x: 200, y: 200 },
+      ],
+    });
+    const latest: { plan: EvacuationPlanScene } = { plan: initial };
+    const { container } = render(
+      <ControlledEditor
+        initialPlan={initial}
+        onChangeSpy={(next) => {
+          latest.plan = next;
+        }}
+      />
+    );
+    const svg = container.querySelector('svg.evp-canvas-svg')!;
+    mockSvgRect(svg);
+
+    const roomEl = container.querySelector('[data-el-type="room"][data-el-id="r1"]')!;
+    fireEvent.pointerDown(roomEl, { button: 0, clientX: 200, clientY: 220 });
+    fireEvent.pointerUp(roomEl, { button: 0, clientX: 200, clientY: 220 });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Formă L' }));
+    const originalPts = latest.plan.rooms[0]!.points!.map((p) => ({ ...p }));
+    expect(originalPts).toHaveLength(6);
+    expect(originalPts.some((p) => p.x === 160 && p.y === 140)).toBe(true);
+    expect(originalPts.some((p) => p.x === 360 && p.y === 140)).toBe(false);
+
+    fireEvent.click(screen.getByTestId('evp-room-flip-h'));
+    const flippedH = latest.plan.rooms[0]!.points!;
+    expect(flippedH.some((p) => p.x === 360 && p.y === 140)).toBe(true);
+    expect(flippedH.some((p) => p.x === 160 && p.y === 140)).toBe(false);
+
+    fireEvent.click(screen.getByTestId('evp-room-flip-v'));
+    const flippedHV = latest.plan.rooms[0]!.points!;
+    expect(flippedHV.some((p) => p.x === 360 && p.y === 260)).toBe(true);
+    expect(flippedHV.some((p) => p.x === 160 && p.y === 260)).toBe(false);
+
+    const routeEl = container.querySelector('[data-el-type="route"][data-el-id="rt1"]')!;
+    fireEvent.pointerDown(routeEl, { button: 0, clientX: 150, clientY: 100 });
+    fireEvent.pointerUp(routeEl, { button: 0, clientX: 150, clientY: 100 });
+
+    const routePt1 = container.querySelector('[data-route-pt="rt1:1"]')!;
+    expect(routePt1).not.toBeNull();
+    fireEvent.doubleClick(routePt1);
+    expect(latest.plan.routes[0]!.points).toEqual([
+      { x: 100, y: 100 },
+      { x: 200, y: 200 },
+    ]);
+
+    const routePt0 = container.querySelector('[data-route-pt="rt1:0"]')!;
+    fireEvent.doubleClick(routePt0);
+    expect(latest.plan.routes[0]!.points).toHaveLength(2);
+    expect(screen.getByText('Un traseu necesită cel puțin 2 puncte')).toBeTruthy();
+  });
+
+  it('supports marquee selection, Shift+click multi-select, group drag, nudge, duplicate, select-all, and undo', () => {
+    const initial = createStarterPlan('plan_gol');
+    initial.rooms.push({
+      id: 'r1',
+      x: 100,
+      y: 100,
+      w: 140,
+      h: 100,
+      label: 'Birou 1',
+      kind: 'office',
+    });
+    initial.openings.push({
+      id: 'd1',
+      x: 240,
+      y: 140,
+      angle: 90,
+      width: 48,
+      kind: 'single',
+      isExit: false,
+    });
+    initial.symbols.push({
+      id: 's1',
+      x: 160,
+      y: 140,
+      kind: 'extinguisher',
+      label: 'P6',
+    });
+    initial.symbols.push({
+      id: 's_far',
+      x: 700,
+      y: 420,
+      kind: 'first_aid',
+      label: 'Trusă',
+    });
+    const latest: { plan: EvacuationPlanScene } = { plan: initial };
+    const { container } = render(
+      <ControlledEditor
+        initialPlan={initial}
+        onChangeSpy={(next) => {
+          latest.plan = next;
+        }}
+      />
+    );
+    const svg = container.querySelector('svg.evp-canvas-svg')!;
+    mockSvgRect(svg);
+
+    fireEvent.pointerDown(svg, { button: 0, clientX: 60, clientY: 60 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 280, clientY: 230 });
+    expect(screen.getByTestId('evacuation-marquee-rect')).toBeTruthy();
+    fireEvent.pointerUp(svg, { button: 0, clientX: 280, clientY: 230 });
+
+    expect(screen.queryByTestId('evacuation-marquee-rect')).toBeNull();
+    expect(screen.getByTestId('evacuation-multi-select-bounds')).toBeTruthy();
+    expect(screen.getByTestId('evacuation-multi-select-panel')).toBeTruthy();
+    expect(screen.getByText('3 elemente selectate')).toBeTruthy();
+
+    const roomEl = container.querySelector('[data-el-type="room"][data-el-id="r1"]')!;
+    fireEvent.pointerDown(roomEl, { button: 0, clientX: 140, clientY: 140 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 180, clientY: 160 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 180, clientY: 160 });
+
+    expect(latest.plan.rooms[0]!.x).toBe(140);
+    expect(latest.plan.rooms[0]!.y).toBe(120);
+    expect(latest.plan.openings[0]!.x).toBe(280);
+    expect(latest.plan.openings[0]!.y).toBe(160);
+    expect(latest.plan.symbols[0]!.x).toBe(200);
+    expect(latest.plan.symbols[0]!.y).toBe(160);
+    expect(latest.plan.symbols[1]!.x).toBe(700);
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(latest.plan.rooms[0]!.x).toBe(160);
+    expect(latest.plan.openings[0]!.x).toBe(300);
+
+    fireEvent.click(screen.getByTestId('evp-multi-duplicate'));
+    expect(latest.plan.rooms).toHaveLength(2);
+    expect(latest.plan.openings).toHaveLength(2);
+    expect(latest.plan.symbols).toHaveLength(3);
+
+    fireEvent.click(screen.getByTestId('evp-multi-delete'));
+    expect(latest.plan.rooms).toHaveLength(1);
+    expect(latest.plan.openings).toHaveLength(1);
+    expect(latest.plan.symbols).toHaveLength(2);
+
+    const farEl = container.querySelector('[data-el-type="symbol"][data-el-id="s_far"]')!;
+    const roomElAfter = container.querySelector('[data-el-type="room"][data-el-id="r1"]')!;
+    fireEvent.pointerDown(roomElAfter, { button: 0, clientX: 200, clientY: 150 });
+    fireEvent.pointerUp(roomElAfter, { button: 0, clientX: 200, clientY: 150 });
+    fireEvent.pointerDown(farEl, { button: 0, clientX: 700, clientY: 420, shiftKey: true });
+    fireEvent.pointerUp(farEl, { button: 0, clientX: 700, clientY: 420, shiftKey: true });
+    expect(screen.getByText('2 elemente selectate')).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('evacuation-multi-select-panel')).toBeNull();
+
+    fireEvent.keyDown(window, { key: 'a', ctrlKey: true, metaKey: true });
+    expect(screen.getByTestId('evacuation-inspector-panel').textContent).toContain(
+      '4 elemente selectate'
+    );
+
+    fireEvent.keyDown(window, { key: 'Delete' });
+    expect(latest.plan.rooms).toHaveLength(0);
+    expect(latest.plan.openings).toHaveLength(0);
+    expect(latest.plan.symbols).toHaveLength(0);
+
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true, metaKey: true });
+    expect(latest.plan.rooms).toHaveLength(1);
+    expect(latest.plan.openings).toHaveLength(1);
+    expect(latest.plan.symbols).toHaveLength(2);
+  });
+
+  it('rotates walls, openings/windows, polygon rooms, labels, and posting points via rotation lollipops while keeping symbols upright', () => {
+    const initial = createStarterPlan('plan_gol');
+    initial.walls.push({ id: 'w1', x1: 200, y1: 200, x2: 320, y2: 200, thickness: 4 });
+    initial.openings.push({
+      id: 'd1',
+      x: 400,
+      y: 220,
+      angle: 0,
+      width: 60,
+      kind: 'window',
+      isExit: false,
+    });
+    initial.rooms.push({
+      id: 'r_poly',
+      x: 100,
+      y: 300,
+      w: 160,
+      h: 100,
+      points: [
+        { x: 120, y: 300 },
+        { x: 240, y: 300 },
+        { x: 260, y: 400 },
+        { x: 100, y: 400 },
+      ],
+      label: 'Trapez',
+      kind: 'office',
+    });
+    initial.labels.push({ id: 'lb1', x: 520, y: 220, text: 'Stradă', size: 'md', kind: 'text' });
+    initial.postingPoints.push({ id: 'p1', x: 640, y: 220, label: 'Afiș 1', facing: 0 });
+    initial.symbols.push({ id: 's1', x: 720, y: 220, kind: 'extinguisher', label: 'P6' });
+
+    const latest: { plan: EvacuationPlanScene } = { plan: initial };
+    const { container } = render(
+      <ControlledEditor
+        initialPlan={initial}
+        onChangeSpy={(next) => {
+          latest.plan = next;
+        }}
+      />
+    );
+    const svg = container.querySelector('svg.evp-canvas-svg')!;
+    mockSvgRect(svg);
+
+    const wallEl = container.querySelector('[data-el-type="wall"][data-el-id="w1"]')!;
+    fireEvent.pointerDown(wallEl, { button: 0, clientX: 260, clientY: 200 });
+    fireEvent.pointerUp(wallEl, { button: 0, clientX: 260, clientY: 200 });
+    const wallLollipop = container.querySelector('[data-rotate-el="wall:w1"]')!;
+    expect(wallLollipop).not.toBeNull();
+    fireEvent.pointerDown(wallLollipop, { button: 0, clientX: 260, clientY: 174 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 300, clientY: 200 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 300, clientY: 200 });
+    const wAfter = latest.plan.walls[0]!;
+    expect(Math.round(Math.hypot(wAfter.x2 - wAfter.x1, wAfter.y2 - wAfter.y1))).toBe(120);
+    expect(
+      Math.round(
+        ((Math.atan2(wAfter.y2 - wAfter.y1, wAfter.x2 - wAfter.x1) * 180) / Math.PI + 360) % 360
+      )
+    ).toBe(90);
+
+    const winEl = container.querySelector('[data-el-type="opening"][data-el-id="d1"]')!;
+    fireEvent.pointerDown(winEl, { button: 0, clientX: 400, clientY: 220 });
+    fireEvent.pointerUp(winEl, { button: 0, clientX: 400, clientY: 220 });
+    const winLollipop = container.querySelector('[data-rotate-el="opening:d1"]')!;
+    expect(winLollipop).not.toBeNull();
+    fireEvent.pointerDown(winLollipop, { button: 0, clientX: 400, clientY: 192 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 440, clientY: 180 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 440, clientY: 180 });
+    expect(latest.plan.openings[0]!.angle).toBe(45);
+
+    const polyEl = container.querySelector('[data-el-type="room"][data-el-id="r_poly"]')!;
+    fireEvent.pointerDown(polyEl, { button: 0, clientX: 180, clientY: 350 });
+    fireEvent.pointerUp(polyEl, { button: 0, clientX: 180, clientY: 350 });
+    const polyLollipop = container.querySelector('[data-rotate-el="polygon_room:r_poly"]')!;
+    expect(polyLollipop).not.toBeNull();
+    const beforePts = latest.plan.rooms[0]!.points!.map((p) => ({ ...p }));
+    fireEvent.pointerDown(polyLollipop, { button: 0, clientX: 180, clientY: 276 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 254, clientY: 350 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 254, clientY: 350 });
+    expect(latest.plan.rooms[0]!.points).not.toEqual(beforePts);
+
+    const lblEl = container.querySelector('[data-el-type="label"][data-el-id="lb1"]')!;
+    fireEvent.pointerDown(lblEl, { button: 0, clientX: 520, clientY: 220 });
+    fireEvent.pointerUp(lblEl, { button: 0, clientX: 520, clientY: 220 });
+    const lblLollipop = container.querySelector('[data-rotate-el="label:lb1"]')!;
+    expect(lblLollipop).not.toBeNull();
+    fireEvent.pointerDown(lblLollipop, { button: 0, clientX: 520, clientY: 192 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 560, clientY: 220 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 560, clientY: 220 });
+    expect(latest.plan.labels[0]!.rotation).toBe(90);
+
+    const pinEl = container.querySelector('[data-el-type="pin"][data-el-id="p1"]')!;
+    fireEvent.pointerDown(pinEl, { button: 0, clientX: 640, clientY: 220 });
+    fireEvent.pointerUp(pinEl, { button: 0, clientX: 640, clientY: 220 });
+    const pinLollipop = container.querySelector('[data-rotate-el="pin:p1"]')!;
+    expect(pinLollipop).not.toBeNull();
+    fireEvent.pointerDown(pinLollipop, { button: 0, clientX: 640, clientY: 184 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 640, clientY: 260 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 640, clientY: 260 });
+    expect(latest.plan.postingPoints[0]!.facing).toBe(180);
+
+    const symEl = container.querySelector('[data-el-type="symbol"][data-el-id="s1"]')!;
+    fireEvent.pointerDown(symEl, { button: 0, clientX: 720, clientY: 220 });
+    fireEvent.pointerUp(symEl, { button: 0, clientX: 720, clientY: 220 });
+    expect(container.querySelector('[data-rotate-el]')).toBeNull();
+    expect(container.querySelector('[data-rotate-box]')).toBeNull();
   });
 });

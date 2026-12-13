@@ -11,6 +11,7 @@ import {
 
 import { syncedItemToSymbolKind } from '../checks';
 import {
+  ANGLE_SNAP_STEP,
   buildOrthogonalRoute,
   type CanvasViewport,
   clamp,
@@ -18,16 +19,22 @@ import {
   computeBoxRotationFromPointer,
   computeOpeningEndpointResize,
   computePolygonBounds,
+  computePolygonCentroid,
   computeRotatedBoxResize,
   computeWallEndpointResize,
   DEFAULT_CANVAS_VIEWPORT,
   findRouteSnapTarget,
   getViewportViewBox,
+  getWallMetrics,
   isPolygonRoom,
   MAX_CANVAS_ZOOM,
   MIN_CANVAS_ZOOM,
+  normalizeAngleDeg,
   panViewportBy,
+  rotatePolygonRoom,
   roundCoord,
+  setWallAngleAndLength,
+  snapAngleDeg,
   snapOpeningToNearestWall,
   snapToGrid,
   translatePolygonPoints,
@@ -38,12 +45,23 @@ import {
 import {
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
+  cloneEvacuationPlan,
   type EvacuationDirection,
   type EvacuationPlanScene,
   type EvacuationPoint,
 } from '../schema';
 import { ISO_COLORS, OPENING_STYLES, ROOM_STYLES, SYMBOL_BY_KIND } from '../symbols';
 import { CanvasPlacementGhosts, CanvasSceneElements, CanvasSelectionOverlay } from './CanvasLayers';
+import {
+  clampGroupDelta,
+  findElementsInMarquee,
+  isSelectedItem,
+  type MarqueeRect,
+  mergeSelectionItems,
+  normalizeMarqueeRect,
+  toggleSelectionItem,
+  translateElementsFromBaseline,
+} from './selection';
 import {
   createElementId,
   type EditorTool,
@@ -58,12 +76,12 @@ const ZOOM_BUTTON_STEP = 0.2;
 interface CanvasProps {
   plan: EvacuationPlanScene;
   tool: EditorTool;
-  selected: SelectionRef | null;
+  selectedItems: readonly SelectionRef[];
   placeAngle: number;
   placeFacing: EvacuationDirection;
   trace: TraceUnderlayState;
   isTouchDevice?: boolean;
-  onSelect: (sel: SelectionRef | null) => void;
+  onSelectItems: (items: SelectionRef[]) => void;
   onFocusPin: (pinId: string) => void;
   onSelectTool: (tool: EditorTool) => void;
   onPushHistory: () => void;
@@ -101,6 +119,58 @@ type ActiveDrag =
   | {
       kind: 'rotate_box';
       boxType: 'room' | 'pillar' | 'ramp';
+      id: string;
+      center: EvacuationPoint;
+      startClientX: number;
+      startClientY: number;
+      moved: boolean;
+      pushed: boolean;
+    }
+  | {
+      kind: 'rotate_polygon';
+      id: string;
+      center: EvacuationPoint;
+      origPoints: EvacuationPoint[];
+      startPointerDeg: number;
+      lastDeltaDeg: number;
+      startClientX: number;
+      startClientY: number;
+      moved: boolean;
+      pushed: boolean;
+    }
+  | {
+      kind: 'rotate_wall';
+      id: string;
+      center: EvacuationPoint;
+      orig: { x1: number; y1: number; x2: number; y2: number };
+      length: number;
+      lastDeg: number;
+      startClientX: number;
+      startClientY: number;
+      moved: boolean;
+      pushed: boolean;
+    }
+  | {
+      kind: 'rotate_opening';
+      id: string;
+      center: EvacuationPoint;
+      startClientX: number;
+      startClientY: number;
+      moved: boolean;
+      pushed: boolean;
+    }
+  | {
+      kind: 'rotate_label';
+      id: string;
+      center: EvacuationPoint;
+      isNorthArrow: boolean;
+      startClientX: number;
+      startClientY: number;
+      moved: boolean;
+      pushed: boolean;
+    }
+  | {
+      kind: 'rotate_pin';
       id: string;
       center: EvacuationPoint;
       startClientX: number;
@@ -172,17 +242,40 @@ type ActiveDrag =
       startClientY: number;
       moved: boolean;
       pushed: boolean;
+    }
+  | {
+      kind: 'group_move';
+      items: SelectionRef[];
+      clickedItem: SelectionRef;
+      startRaw: EvacuationPoint;
+      baselinePlan: EvacuationPlanScene;
+      lastDx: number;
+      lastDy: number;
+      startClientX: number;
+      startClientY: number;
+      moved: boolean;
+      pushed: boolean;
+    }
+  | {
+      kind: 'marquee';
+      startRaw: EvacuationPoint;
+      additive: boolean;
+      baseSelection: SelectionRef[];
+      startClientX: number;
+      startClientY: number;
+      moved: boolean;
+      pushed: boolean;
     };
 
 export function Canvas({
   plan,
   tool,
-  selected,
+  selectedItems,
   placeAngle,
   placeFacing,
   trace,
   isTouchDevice = false,
-  onSelect,
+  onSelectItems,
   onFocusPin,
   onSelectTool,
   onPushHistory,
@@ -219,6 +312,7 @@ export function Canvas({
   const [shiftHeld, setShiftHeld] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isRotating, setIsRotating] = useState(false);
+  const [polygonRotateDeg, setPolygonRotateDeg] = useState<number | null>(null);
   const [isPanning, setIsPanning] = useState(false);
   const [hoverPoint, setHoverPoint] = useState<EvacuationPoint | null>(null);
   const [drawingRoute, setDrawingRoute] = useState<EvacuationPoint[] | null>(null);
@@ -232,6 +326,7 @@ export function Canvas({
     startPt: EvacuationPoint;
     currentPt: EvacuationPoint;
   } | null>(null);
+  const [marqueeRect, setMarqueeRect] = useState<MarqueeRect | null>(null);
   const [prevToolKind, setPrevToolKind] = useState(tool.kind);
 
   if (prevToolKind !== tool.kind) {
@@ -242,6 +337,9 @@ export function Canvas({
     }
     if (tool.kind !== 'wall' && wallDrag !== null) {
       setWallDrag(null);
+    }
+    if (tool.kind !== 'select' && marqueeRect !== null) {
+      setMarqueeRect(null);
     }
   }
 
@@ -412,7 +510,7 @@ export function Canvas({
       onUpdatePlan((draft) => {
         draft.routes.push({ id, kind: 'primary', points });
       }, true);
-      onSelect({ type: 'route', id });
+      onSelectItems([{ type: 'route', id }]);
       if (toastMsg) onToast(toastMsg);
     }
     setDrawingRoute(null);
@@ -427,8 +525,10 @@ export function Canvas({
         dragRef.current = null;
         setIsDragging(false);
         setIsRotating(false);
+        setPolygonRotateDeg(null);
         setRouteDrag(null);
         setWallDrag(null);
+        setMarqueeRect(null);
         const pts = [...touchPointersRef.current.values()];
         const a = pts[0]!;
         const b = pts[1]!;
@@ -523,6 +623,110 @@ export function Canvas({
           setIsRotating(true);
           svgRef.current?.setPointerCapture?.(e.pointerId);
           return;
+        }
+      }
+
+      const rotateAnyEl = target.closest<SVGElement>('[data-rotate-el]');
+      if (rotateAnyEl) {
+        const [elKind, id] = (rotateAnyEl.dataset.rotateEl ?? '').split(':');
+        if (elKind === 'polygon_room' && id) {
+          const room = plan.rooms.find((r) => r.id === id);
+          if (room && isPolygonRoom(room) && room.points) {
+            const center = computePolygonCentroid(room.points);
+            const raw = rawPtFromPointerEvent(e);
+            const startPointerDeg =
+              (Math.atan2(raw.y - center.y, raw.x - center.x) * 180) / Math.PI;
+            dragRef.current = {
+              kind: 'rotate_polygon',
+              id,
+              center,
+              origPoints: room.points.map((p) => ({ x: p.x, y: p.y })),
+              startPointerDeg,
+              lastDeltaDeg: 0,
+              startClientX: e.clientX,
+              startClientY: e.clientY,
+              moved: false,
+              pushed: false,
+            };
+            setIsDragging(true);
+            setIsRotating(true);
+            setPolygonRotateDeg(0);
+            svgRef.current?.setPointerCapture?.(e.pointerId);
+            return;
+          }
+        } else if (elKind === 'wall' && id) {
+          const wall = plan.walls.find((w) => w.id === id);
+          if (wall) {
+            const metrics = getWallMetrics(wall);
+            dragRef.current = {
+              kind: 'rotate_wall',
+              id,
+              center: { x: metrics.cx, y: metrics.cy },
+              orig: { x1: wall.x1, y1: wall.y1, x2: wall.x2, y2: wall.y2 },
+              length: metrics.length,
+              lastDeg: metrics.angleDeg,
+              startClientX: e.clientX,
+              startClientY: e.clientY,
+              moved: false,
+              pushed: false,
+            };
+            setIsDragging(true);
+            setIsRotating(true);
+            svgRef.current?.setPointerCapture?.(e.pointerId);
+            return;
+          }
+        } else if (elKind === 'opening' && id) {
+          const opening = plan.openings.find((o) => o.id === id);
+          if (opening) {
+            dragRef.current = {
+              kind: 'rotate_opening',
+              id,
+              center: { x: opening.x, y: opening.y },
+              startClientX: e.clientX,
+              startClientY: e.clientY,
+              moved: false,
+              pushed: false,
+            };
+            setIsDragging(true);
+            setIsRotating(true);
+            svgRef.current?.setPointerCapture?.(e.pointerId);
+            return;
+          }
+        } else if (elKind === 'label' && id) {
+          const lbl = plan.labels.find((l) => l.id === id);
+          if (lbl) {
+            dragRef.current = {
+              kind: 'rotate_label',
+              id,
+              center: { x: lbl.x, y: lbl.y },
+              isNorthArrow: lbl.kind === 'north_arrow',
+              startClientX: e.clientX,
+              startClientY: e.clientY,
+              moved: false,
+              pushed: false,
+            };
+            setIsDragging(true);
+            setIsRotating(true);
+            svgRef.current?.setPointerCapture?.(e.pointerId);
+            return;
+          }
+        } else if (elKind === 'pin' && id) {
+          const pin = plan.postingPoints.find((p) => p.id === id);
+          if (pin) {
+            dragRef.current = {
+              kind: 'rotate_pin',
+              id,
+              center: { x: pin.x, y: pin.y },
+              startClientX: e.clientX,
+              startClientY: e.clientY,
+              moved: false,
+              pushed: false,
+            };
+            setIsDragging(true);
+            setIsRotating(true);
+            svgRef.current?.setPointerCapture?.(e.pointerId);
+            return;
+          }
         }
       }
 
@@ -689,7 +893,33 @@ export function Canvas({
         const type = hit.dataset.elType as SelectionRef['type'];
         const id = hit.dataset.elId;
         if (type && id) {
-          onSelect({ type, id });
+          if (e.shiftKey) {
+            const next = toggleSelectionItem(selectedItems, { type, id });
+            onSelectItems(next);
+            if (type === 'pin' && isSelectedItem(next, 'pin', id)) onFocusPin(id);
+            return;
+          }
+
+          if (selectedItems.length > 1 && isSelectedItem(selectedItems, type, id)) {
+            dragRef.current = {
+              kind: 'group_move',
+              items: [...selectedItems],
+              clickedItem: { type, id },
+              startRaw: rawPtFromPointerEvent(e),
+              baselinePlan: cloneEvacuationPlan(plan),
+              lastDx: 0,
+              lastDy: 0,
+              startClientX: e.clientX,
+              startClientY: e.clientY,
+              moved: false,
+              pushed: false,
+            };
+            setIsDragging(true);
+            svgRef.current?.setPointerCapture?.(e.pointerId);
+            return;
+          }
+
+          onSelectItems([{ type, id }]);
           if (type === 'pin') onFocusPin(id);
           if (type === 'wall') {
             const wall = plan.walls.find((w) => w.id === id);
@@ -756,7 +986,18 @@ export function Canvas({
         }
       }
 
-      onSelect(null);
+      const startRaw = rawPtFromPointerEvent(e);
+      dragRef.current = {
+        kind: 'marquee',
+        startRaw,
+        additive: e.shiftKey,
+        baseSelection: [...selectedItems],
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        moved: false,
+        pushed: false,
+      };
+      svgRef.current?.setPointerCapture?.(e.pointerId);
       return;
     }
 
@@ -843,7 +1084,7 @@ export function Canvas({
           kind: tool.roomKind,
         });
       }, true);
-      onSelect({ type: 'room', id });
+      onSelectItems([{ type: 'room', id }]);
       onSelectTool({ kind: 'select' });
       return;
     }
@@ -859,7 +1100,7 @@ export function Canvas({
           h: 20,
         });
       }, true);
-      onSelect({ type: 'pillar', id });
+      onSelectItems([{ type: 'pillar', id }]);
       onSelectTool({ kind: 'select' });
       return;
     }
@@ -877,7 +1118,7 @@ export function Canvas({
           label: 'Rampă',
         });
       }, true);
-      onSelect({ type: 'ramp', id });
+      onSelectItems([{ type: 'ramp', id }]);
       onSelectTool({ kind: 'select' });
       return;
     }
@@ -891,7 +1132,7 @@ export function Canvas({
             : { id, x: pt.x, y: pt.y, text: 'Stradă / Zonă', size: 'md', kind: 'text' }
         );
       }, true);
-      onSelect({ type: 'label', id });
+      onSelectItems([{ type: 'label', id }]);
       onSelectTool({ kind: 'select' });
       return;
     }
@@ -913,7 +1154,7 @@ export function Canvas({
           isExit: Boolean(tool.isExit) && tool.openingKind !== 'window',
         });
       }, true);
-      onSelect({ type: 'opening', id });
+      onSelectItems([{ type: 'opening', id }]);
       onSelectTool({ kind: 'select' });
       return;
     }
@@ -931,7 +1172,7 @@ export function Canvas({
         });
       }, true);
       onFocusPin(id);
-      onSelect({ type: 'pin', id });
+      onSelectItems([{ type: 'pin', id }]);
       onSelectTool({ kind: 'select' });
       return;
     }
@@ -948,7 +1189,7 @@ export function Canvas({
           label: def.defaultLabel,
         });
       }, true);
-      onSelect({ type: 'symbol', id });
+      onSelectItems([{ type: 'symbol', id }]);
       onSelectTool({ kind: 'select' });
       return;
     }
@@ -967,7 +1208,7 @@ export function Canvas({
           linkedInventoryKind: tool.item.source,
         });
       }, true);
-      onSelect({ type: 'symbol', id });
+      onSelectItems([{ type: 'symbol', id }]);
       onSelectTool({ kind: 'select' });
     }
   };
@@ -1078,6 +1319,35 @@ export function Canvas({
       drag.moved = true;
     }
 
+    if (drag.kind === 'marquee') {
+      const raw = rawPtFromPointerEvent(e);
+      const rect = normalizeMarqueeRect(drag.startRaw, raw);
+      setMarqueeRect(rect);
+      const hits = findElementsInMarquee(plan, rect);
+      onSelectItems(drag.additive ? mergeSelectionItems(drag.baseSelection, hits) : hits);
+      return;
+    }
+
+    if (drag.kind === 'group_move') {
+      const raw = rawPtFromPointerEvent(e);
+      const rawDx = raw.x - drag.startRaw.x;
+      const rawDy = raw.y - drag.startRaw.y;
+      const snappedDx = e.altKey ? roundCoord(rawDx) : snapToGrid(rawDx);
+      const snappedDy = e.altKey ? roundCoord(rawDy) : snapToGrid(rawDy);
+      const clamped = clampGroupDelta(drag.baselinePlan, drag.items, snappedDx, snappedDy);
+      if (clamped.dx === drag.lastDx && clamped.dy === drag.lastDy) return;
+      if (!drag.pushed) {
+        onPushHistory();
+        drag.pushed = true;
+      }
+      drag.lastDx = clamped.dx;
+      drag.lastDy = clamped.dy;
+      onUpdatePlan((draft) => {
+        translateElementsFromBaseline(draft, drag.baselinePlan, drag.items, clamped.dx, clamped.dy);
+      });
+      return;
+    }
+
     if (drag.kind === 'opening_end') {
       const raw = rawPtFromPointerEvent(e);
       const resized = computeOpeningEndpointResize(drag.orig, drag.handle, raw);
@@ -1129,6 +1399,106 @@ export function Canvas({
         if (target) {
           target.rotation = nextRot === 0 ? undefined : nextRot;
         }
+      });
+      return;
+    }
+
+    if (drag.kind === 'rotate_polygon') {
+      const raw = rawPtFromPointerEvent(e);
+      const curDeg = (Math.atan2(raw.y - drag.center.y, raw.x - drag.center.x) * 180) / Math.PI;
+      const rawDelta = normalizeAngleDeg(curDeg - drag.startPointerDeg);
+      const deltaDeg = e.altKey
+        ? Math.round(rawDelta) % 360
+        : snapAngleDeg(rawDelta, ANGLE_SNAP_STEP);
+      if (deltaDeg === drag.lastDeltaDeg) return;
+      if (!drag.pushed) {
+        onPushHistory();
+        drag.pushed = true;
+      }
+      drag.lastDeltaDeg = deltaDeg;
+      setPolygonRotateDeg(deltaDeg);
+      const rotated = rotatePolygonRoom(drag.origPoints, deltaDeg);
+      onUpdatePlan((draft) => {
+        const target = draft.rooms.find((r) => r.id === drag.id);
+        if (!target) return;
+        target.x = rotated.x;
+        target.y = rotated.y;
+        target.w = rotated.w;
+        target.h = rotated.h;
+        target.points = rotated.points;
+        target.rotation = undefined;
+      });
+      return;
+    }
+
+    if (drag.kind === 'rotate_wall') {
+      const raw = rawPtFromPointerEvent(e);
+      const nextDeg = computeBoxRotationFromPointer(drag.center, raw, { freeAngle: e.altKey });
+      if (nextDeg === drag.lastDeg) return;
+      if (!drag.pushed) {
+        onPushHistory();
+        drag.pushed = true;
+      }
+      drag.lastDeg = nextDeg;
+      const next = setWallAngleAndLength(drag.orig, nextDeg, drag.length);
+      onUpdatePlan((draft) => {
+        const target = draft.walls.find((w) => w.id === drag.id);
+        if (!target) return;
+        target.x1 = next.x1;
+        target.y1 = next.y1;
+        target.x2 = next.x2;
+        target.y2 = next.y2;
+      });
+      return;
+    }
+
+    if (drag.kind === 'rotate_opening') {
+      const raw = rawPtFromPointerEvent(e);
+      const nextDeg = computeBoxRotationFromPointer(drag.center, raw, { freeAngle: e.altKey });
+      const currentOp = plan.openings.find((o) => o.id === drag.id);
+      if (!currentOp || currentOp.angle === nextDeg) return;
+      if (!drag.pushed) {
+        onPushHistory();
+        drag.pushed = true;
+      }
+      onUpdatePlan((draft) => {
+        const target = draft.openings.find((o) => o.id === drag.id);
+        if (target) target.angle = nextDeg;
+      });
+      return;
+    }
+
+    if (drag.kind === 'rotate_label') {
+      const raw = rawPtFromPointerEvent(e);
+      const nextDeg = computeBoxRotationFromPointer(drag.center, raw, { freeAngle: e.altKey });
+      const currentLbl = plan.labels.find((l) => l.id === drag.id);
+      if (!currentLbl || (currentLbl.rotation ?? 0) === nextDeg) return;
+      if (!drag.pushed) {
+        onPushHistory();
+        drag.pushed = true;
+      }
+      onUpdatePlan((draft) => {
+        const target = draft.labels.find((l) => l.id === drag.id);
+        if (target) {
+          target.rotation = drag.isNorthArrow ? nextDeg : nextDeg === 0 ? undefined : nextDeg;
+        }
+      });
+      return;
+    }
+
+    if (drag.kind === 'rotate_pin') {
+      const raw = rawPtFromPointerEvent(e);
+      const nextFacing = (computeBoxRotationFromPointer(drag.center, raw, { angleStep: 90 }) %
+        360) as EvacuationDirection;
+      const currentPin = plan.postingPoints.find((p) => p.id === drag.id);
+      if (!currentPin || currentPin.facing === nextFacing) return;
+      if (!drag.pushed) {
+        onPushHistory();
+        drag.pushed = true;
+      }
+      onUpdatePlan((draft) => {
+        const target = draft.postingPoints.find((p) => p.id === drag.id);
+        if (target) target.facing = nextFacing;
       });
       return;
     }
@@ -1494,16 +1864,29 @@ export function Canvas({
           thickness: 4,
         });
       }, true);
-      onSelect({ type: 'wall', id });
+      onSelectItems([{ type: 'wall', id }]);
       onSelectTool({ kind: 'select' });
       return;
     }
 
     if (dragRef.current) {
+      const finished = dragRef.current;
       dragRef.current = null;
       setIsDragging(false);
       setIsRotating(false);
+      setPolygonRotateDeg(null);
       setIsPanning(false);
+      if (finished.kind === 'marquee') {
+        setMarqueeRect(null);
+        if (!finished.moved && !finished.additive) {
+          onSelectItems([]);
+        }
+      } else if (finished.kind === 'group_move' && !finished.moved) {
+        onSelectItems([finished.clickedItem]);
+        if (finished.clickedItem.type === 'pin') {
+          onFocusPin(finished.clickedItem.id);
+        }
+      }
     }
   };
 
@@ -1518,8 +1901,8 @@ export function Canvas({
     if (hit) {
       const type = hit.dataset.elType as SelectionRef['type'];
       const id = hit.dataset.elId;
-      if (type && id) {
-        onSelect({ type, id });
+      if (type && id && !isSelectedItem(selectedItems, type, id)) {
+        onSelectItems([{ type, id }]);
       }
     }
     onOpenContextMenu(e.clientX, e.clientY);
@@ -1554,19 +1937,39 @@ export function Canvas({
           }, true);
           onToast('Colț șters');
         }
+        return;
+      }
+
+      const routePtEl = target.closest<SVGElement>('[data-route-pt]');
+      if (routePtEl) {
+        const [routeId, idxStr] = (routePtEl.dataset.routePt ?? '').split(':');
+        const idx = Number(idxStr);
+        const route = routeId ? plan.routes.find((r) => r.id === routeId) : undefined;
+        if (route && Number.isInteger(idx) && idx >= 0 && idx < route.points.length) {
+          if (route.points.length <= 2) {
+            onToast('Un traseu necesită cel puțin 2 puncte');
+            return;
+          }
+          onUpdatePlan((draft) => {
+            const targetRoute = draft.routes.find((r) => r.id === route.id);
+            if (!targetRoute || targetRoute.points.length <= 2) return;
+            targetRoute.points.splice(idx, 1);
+          }, true);
+          onToast('Punct șters');
+        }
       }
     }
   };
 
   const hintText = (() => {
     if (tool.kind === 'select') {
-      return 'Trage elemente sau capetele albastre pentru redimensionare. Click dreapta pe un element pentru Duplică, Copiază sau Șterge.';
+      return 'Trage pe fundal pentru a selecta mai multe elemente (sau Shift+click). Trage capetele albastre pentru redimensionare. Click dreapta pentru Duplică, Copiază sau Șterge.';
     }
     if (tool.kind === 'route') {
       return 'Traseu verde: trage direct (cot la 90°, ține Shift pentru diagonală) sau click pentru colțuri multiple (click dreapta finalizează).';
     }
     if (tool.kind === 'wall') {
-      return 'Perete liber: trage la orice unghi (pași de 15°; ține Alt pentru unghi liber) sau click pentru un perete standard.';
+      return 'Perete liber: trage la orice unghi (pași de 5°; ține Alt pentru unghi liber) sau click pentru un perete standard.';
     }
     if (tool.kind === 'opening') {
       return 'Plasează deschidere: apropie cursorul de un perete (se aliniază automat la unghi) sau apasă R / Shift+R, apoi click.';
@@ -1590,6 +1993,8 @@ export function Canvas({
         : isSelect
           ? 'grab'
           : 'crosshair';
+
+  const selected = selectedItems.length === 1 ? selectedItems[0]! : null;
 
   const selectedPolygonRoom =
     isSelect && selected?.type === 'room'
@@ -1654,6 +2059,16 @@ export function Canvas({
   const selectedWall =
     isSelect && selected?.type === 'wall'
       ? (plan.walls.find((w) => w.id === selected.id) ?? null)
+      : null;
+
+  const selectedLabel =
+    isSelect && selected?.type === 'label'
+      ? (plan.labels.find((l) => l.id === selected.id) ?? null)
+      : null;
+
+  const selectedPin =
+    isSelect && selected?.type === 'pin'
+      ? (plan.postingPoints.find((p) => p.id === selected.id) ?? null)
       : null;
 
   const viewBox = getViewportViewBox(viewport);
@@ -1776,16 +2191,22 @@ export function Canvas({
             <CanvasSceneElements
               plan={plan}
               isSelect={isSelect}
-              selected={selected}
+              selectedItems={selectedItems}
               elPointerEvents={elPointerEvents}
               dragCursor={dragCursor}
             />
 
             <CanvasSelectionOverlay
+              plan={plan}
+              selectedItems={selectedItems}
               selectedBox={selectedBox}
               selectedPolygonRoom={selectedPolygonRoom}
               selectedOpening={selectedOpening}
               selectedWall={selectedWall}
+              selectedLabel={selectedLabel}
+              selectedPin={selectedPin}
+              polygonRotateDeg={polygonRotateDeg}
+              marqueeRect={marqueeRect}
               isDragging={isDragging}
               isRotating={isRotating}
               zoom={viewport.zoom}

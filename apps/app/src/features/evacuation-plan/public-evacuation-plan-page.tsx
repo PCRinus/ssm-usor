@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadStoredEvacuationPlanDraft, saveStoredEvacuationPlanDraft } from './draft-storage';
 import { FreeToolFeedbackDialog } from './free-tool-feedback-dialog';
 
-const AUTO_SAVE_DEBOUNCE_MS = 300;
+const AUTO_SAVE_DEBOUNCE_MS = 800;
 const PUBLIC_COLOPHON_TEXT = 'Realizat cu ssmusor.ro';
 
 type SaveStatus = 'saved' | 'saving' | 'unavailable';
@@ -201,6 +201,7 @@ export function PublicEvacuationPlanPage() {
         maxPostingPointsForExport={1}
         colophonText={PUBLIC_COLOPHON_TEXT}
         statusText={statusText}
+        statusPending={saveStatus === 'saving'}
         headerLeft={headerLeft}
         headerExtra={headerExtra}
         showStartDialogOnMount={!initial.hasSavedDraft}

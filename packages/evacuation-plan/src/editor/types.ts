@@ -60,6 +60,7 @@ export interface EvacuationPlanEditorProps {
   maxPostingPointsForExport?: number;
   colophonText?: string | null;
   statusText?: string | null;
+  statusPending?: boolean;
   banner?: ReactNode;
   headerLeft?: ReactNode;
   headerExtra?: ReactNode;
@@ -113,6 +114,7 @@ export function detectIsMac(nav?: NavigatorWithUserAgentData): boolean {
 export interface ShortcutTokens {
   undo: string;
   redo: string;
+  selectAll: string;
   duplicate: string;
   copy: string;
   paste: string;
@@ -125,6 +127,7 @@ export function formatShortcutTokens(isMac: boolean): ShortcutTokens {
     return {
       undo: '⌘Z',
       redo: '⇧⌘Z',
+      selectAll: '⌘A',
       duplicate: '⌘D',
       copy: '⌘C',
       paste: '⌘V',
@@ -135,6 +138,7 @@ export function formatShortcutTokens(isMac: boolean): ShortcutTokens {
   return {
     undo: 'Ctrl+Z',
     redo: 'Ctrl+Shift+Z',
+    selectAll: 'Ctrl+A',
     duplicate: 'Ctrl+D',
     copy: 'Ctrl+C',
     paste: 'Ctrl+V',

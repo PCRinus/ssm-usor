@@ -25,6 +25,7 @@ export type {
 export { buildPdfFilename, detectIsMac, formatShortcutTokens } from './editor/types';
 export type {
   CanvasViewport,
+  PolygonFlipAxis,
   RoomShapePreset,
   RouteSnapTarget,
   SceneBounds,
@@ -42,6 +43,7 @@ export {
   computeBoxRotationFromPointer,
   computeOpeningEndpointResize,
   computePolygonBounds,
+  computePolygonCentroid,
   computeRotatedBoxResize,
   computeSceneBounds,
   computeWallEndpointResize,
@@ -52,6 +54,7 @@ export {
   facingDirectionLabel,
   findPolygonLabelPoint,
   findRouteSnapTarget,
+  flipPolygonRoom,
   getOpeningEndpoints,
   getRoomVertices,
   getRotatedRectCorners,
