@@ -187,6 +187,28 @@ export function factorCode(index: number): string {
   return `F${index + 1}`;
 }
 
+export function moveFactor(
+  factors: readonly CalculatorFactor[],
+  fromIndex: number,
+  toIndex: number
+): CalculatorFactor[] {
+  if (
+    !Number.isInteger(fromIndex) ||
+    !Number.isInteger(toIndex) ||
+    fromIndex < 0 ||
+    fromIndex >= factors.length ||
+    toIndex < 0 ||
+    toIndex >= factors.length ||
+    fromIndex === toIndex
+  ) {
+    return [...factors];
+  }
+  const next = [...factors];
+  const [moved] = next.splice(fromIndex, 1);
+  next.splice(toIndex, 0, moved!);
+  return next;
+}
+
 export function formatRomanianDecimal(value: number): string {
   return value.toFixed(2).replace('.', ',');
 }

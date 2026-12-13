@@ -7,6 +7,7 @@ import {
   formatRomanianDecimal,
   gridCellFactorCodes,
   isStarterExampleState,
+  moveFactor,
   normalizeStoredState,
   shortGravityLabel,
   shortProbabilityLabel,
@@ -183,5 +184,38 @@ describe('gridCellFactorCodes & compact labels', () => {
         factors: demo.factors.slice(0, -1),
       })
     ).toBe(false);
+  });
+});
+
+describe('moveFactor', () => {
+  const sample = () => createDemoState().factors.slice(0, 4);
+
+  it('moves a factor earlier or later without mutating the input array', () => {
+    const initial = sample();
+    const movedUp = moveFactor(initial, 3, 0);
+    expect(movedUp.map((factor) => factor.id)).toEqual(['demo-4', 'demo-1', 'demo-2', 'demo-3']);
+    expect(initial.map((factor) => factor.id)).toEqual(['demo-1', 'demo-2', 'demo-3', 'demo-4']);
+
+    const movedDown = moveFactor(initial, 0, 2);
+    expect(movedDown.map((factor) => factor.id)).toEqual(['demo-2', 'demo-3', 'demo-1', 'demo-4']);
+
+    const adjacentSwap = moveFactor(initial, 1, 2);
+    expect(adjacentSwap.map((factor) => factor.id)).toEqual([
+      'demo-1',
+      'demo-3',
+      'demo-2',
+      'demo-4',
+    ]);
+  });
+
+  it('returns a shallow copy unchanged for same or out-of-range indices', () => {
+    const initial = sample();
+    const expectedIds = ['demo-1', 'demo-2', 'demo-3', 'demo-4'];
+
+    expect(moveFactor(initial, 1, 1).map((factor) => factor.id)).toEqual(expectedIds);
+    expect(moveFactor(initial, -1, 2).map((factor) => factor.id)).toEqual(expectedIds);
+    expect(moveFactor(initial, 1, 4).map((factor) => factor.id)).toEqual(expectedIds);
+    expect(moveFactor(initial, 1.5, 2).map((factor) => factor.id)).toEqual(expectedIds);
+    expect(moveFactor(initial, 1, 1)).not.toBe(initial);
   });
 });

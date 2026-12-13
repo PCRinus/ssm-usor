@@ -33,6 +33,7 @@ import {
   formatRomanianPercent,
   gridCellFactorCodes,
   isStarterExampleState,
+  moveFactor,
   orderedComponents,
   shortGravityLabel,
   shortProbabilityLabel,
@@ -49,7 +50,34 @@ function resizeTextarea(textarea: HTMLTextAreaElement): void {
   }
 }
 
-function createActionIconSvg(kind: 'duplicate' | 'delete'): SVGSVGElement {
+function createDragGripIconSvg(): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('width', '14');
+  svg.setAttribute('height', '14');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'currentColor');
+  svg.setAttribute('aria-hidden', 'true');
+
+  for (const [cx, cy] of [
+    ['9', '6'],
+    ['15', '6'],
+    ['9', '12'],
+    ['15', '12'],
+    ['9', '18'],
+    ['15', '18'],
+  ] as const) {
+    const circle = document.createElementNS(SVG_NS, 'circle');
+    circle.setAttribute('cx', cx);
+    circle.setAttribute('cy', cy);
+    circle.setAttribute('r', '1.75');
+    svg.append(circle);
+  }
+  return svg;
+}
+
+function createActionIconSvg(
+  kind: 'move-up' | 'move-down' | 'duplicate' | 'delete'
+): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('width', '15');
   svg.setAttribute('height', '15');
@@ -61,7 +89,19 @@ function createActionIconSvg(kind: 'duplicate' | 'delete'): SVGSVGElement {
   svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');
 
-  if (kind === 'duplicate') {
+  if (kind === 'move-up') {
+    for (const d of ['M12 19V5', 'm5 12 7-7 7 7']) {
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', d);
+      svg.append(path);
+    }
+  } else if (kind === 'move-down') {
+    for (const d of ['M12 5v14', 'm19 12-7 7-7-7']) {
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', d);
+      svg.append(path);
+    }
+  } else if (kind === 'duplicate') {
     const rect = document.createElementNS(SVG_NS, 'rect');
     rect.setAttribute('x', '9');
     rect.setAttribute('y', '9');
@@ -134,7 +174,11 @@ function buildProbabilitySelect(selected: ProbabilityClass, rowCode: string): HT
   return select;
 }
 
-function createFactorRowElement(factor: CalculatorFactor, index: number): HTMLTableRowElement {
+function createFactorRowElement(
+  factor: CalculatorFactor,
+  index: number,
+  totalCount: number
+): HTMLTableRowElement {
   const code = factorCode(index);
   const level = riskLevel(factor.gravityClass, factor.probabilityClass);
   const unacceptable = isUnacceptableRiskLevel(level);
@@ -146,11 +190,25 @@ function createFactorRowElement(factor: CalculatorFactor, index: number): HTMLTa
   const tdCode = document.createElement('td');
   tdCode.className = 'rc-col-code';
   tdCode.dataset.label = calculatorUi.tableHeaders.code;
+  const codeCell = document.createElement('div');
+  codeCell.className = 'rc-code-cell';
+  const dragHandle = document.createElement('button');
+  dragHandle.type = 'button';
+  dragHandle.className = 'rc-drag-handle';
+  dragHandle.dataset.dragHandle = '';
+  dragHandle.disabled = totalCount < 2;
+  dragHandle.title = calculatorUi.dragRowHandle;
+  dragHandle.setAttribute(
+    'aria-label',
+    `${calculatorUi.dragRowHandle} ${code} (${calculatorUi.dragRowAriaHint})`
+  );
+  dragHandle.append(createDragGripIconSvg());
   const codeTag = document.createElement('span');
   codeTag.className = 'rc-code-tag';
   codeTag.dataset.codeCell = '';
   codeTag.textContent = code;
-  tdCode.append(codeTag);
+  codeCell.append(dragHandle, codeTag);
+  tdCode.append(codeCell);
 
   const tdComponent = document.createElement('td');
   tdComponent.className = 'rc-col-component';
@@ -213,6 +271,24 @@ function createFactorRowElement(factor: CalculatorFactor, index: number): HTMLTa
   const actionsWrap = document.createElement('div');
   actionsWrap.className = 'rc-row-actions';
 
+  const moveUpBtn = document.createElement('button');
+  moveUpBtn.type = 'button';
+  moveUpBtn.className = 'rc-row-btn rc-icon-btn rc-move-btn';
+  moveUpBtn.dataset.action = 'move-up';
+  moveUpBtn.disabled = index === 0;
+  moveUpBtn.title = calculatorUi.moveRowUp;
+  moveUpBtn.setAttribute('aria-label', `Mută ${code} mai sus`);
+  moveUpBtn.append(createActionIconSvg('move-up'));
+
+  const moveDownBtn = document.createElement('button');
+  moveDownBtn.type = 'button';
+  moveDownBtn.className = 'rc-row-btn rc-icon-btn rc-move-btn';
+  moveDownBtn.dataset.action = 'move-down';
+  moveDownBtn.disabled = index === totalCount - 1;
+  moveDownBtn.title = calculatorUi.moveRowDown;
+  moveDownBtn.setAttribute('aria-label', `Mută ${code} mai jos`);
+  moveDownBtn.append(createActionIconSvg('move-down'));
+
   const duplicateBtn = document.createElement('button');
   duplicateBtn.type = 'button';
   duplicateBtn.className = 'rc-row-btn rc-icon-btn';
@@ -235,7 +311,7 @@ function createFactorRowElement(factor: CalculatorFactor, index: number): HTMLTa
   delLabel.textContent = calculatorUi.deleteRow;
   deleteBtn.append(createActionIconSvg('delete'), delLabel);
 
-  actionsWrap.append(duplicateBtn, deleteBtn);
+  actionsWrap.append(moveUpBtn, moveDownBtn, duplicateBtn, deleteBtn);
   tdActions.append(actionsWrap);
 
   tr.append(tdCode, tdComponent, tdDescription, tdGravity, tdProbability, tdLevel, tdActions);
@@ -255,6 +331,8 @@ export function mountRiskCalculator(root: HTMLElement): void {
   const tbody = root.querySelector<HTMLTableSectionElement>('[data-factor-rows]')!;
   const tableWrap = root.querySelector<HTMLElement>('[data-table-wrap]')!;
   const emptyState = root.querySelector<HTMLElement>('[data-empty-state]')!;
+  const tableFoot = root.querySelector<HTMLElement>('[data-table-foot]')!;
+  const reorderLive = root.querySelector<HTMLElement>('[data-reorder-live]')!;
 
   const globalValueEl = root.querySelector<HTMLElement>('[data-global-value]')!;
   const globalPillEl = root.querySelector<HTMLElement>('[data-global-pill]')!;
@@ -510,15 +588,182 @@ export function mountRiskCalculator(root: HTMLElement): void {
     renderGridState();
   };
 
+  let activeDrag: {
+    pointerId: number;
+    handle: HTMLButtonElement;
+    sourceRow: HTMLTableRowElement;
+    fromIndex: number;
+    startY: number;
+    started: boolean;
+    targetIndex: number;
+    indicatorRow: HTMLTableRowElement | null;
+    indicatorClass: 'is-drop-before' | 'is-drop-after' | null;
+  } | null = null;
+
+  const clearDragIndicator = () => {
+    if (activeDrag?.indicatorRow && activeDrag.indicatorClass) {
+      activeDrag.indicatorRow.classList.remove(activeDrag.indicatorClass);
+      activeDrag.indicatorRow = null;
+      activeDrag.indicatorClass = null;
+    }
+  };
+
+  const updateDragTarget = (clientY: number) => {
+    if (!activeDrag) return;
+    const rows = [...tbody.querySelectorAll<HTMLTableRowElement>('tr[data-row-id]')];
+    let slot = rows.length;
+    for (let i = 0; i < rows.length; i += 1) {
+      const rect = rows[i]!.getBoundingClientRect();
+      if (clientY < rect.top + rect.height / 2) {
+        slot = i;
+        break;
+      }
+    }
+
+    clearDragIndicator();
+    if (slot === activeDrag.fromIndex || slot === activeDrag.fromIndex + 1) {
+      activeDrag.targetIndex = activeDrag.fromIndex;
+      return;
+    }
+
+    if (slot < activeDrag.fromIndex) {
+      activeDrag.targetIndex = slot;
+      const targetRow = rows[slot] ?? null;
+      if (targetRow) {
+        targetRow.classList.add('is-drop-before');
+        activeDrag.indicatorRow = targetRow;
+        activeDrag.indicatorClass = 'is-drop-before';
+      }
+    } else {
+      activeDrag.targetIndex = slot - 1;
+      const targetRow = rows[slot - 1] ?? null;
+      if (targetRow) {
+        targetRow.classList.add('is-drop-after');
+        activeDrag.indicatorRow = targetRow;
+        activeDrag.indicatorClass = 'is-drop-after';
+      }
+    }
+  };
+
+  function cleanupDrag(): void {
+    if (!activeDrag) return;
+    clearDragIndicator();
+    activeDrag.sourceRow.classList.remove('is-dragging');
+    tbody.classList.remove('is-dragging-rows');
+    if (activeDrag.handle.hasPointerCapture?.(activeDrag.pointerId)) {
+      activeDrag.handle.releasePointerCapture(activeDrag.pointerId);
+    }
+    window.removeEventListener('pointermove', onDragPointerMove);
+    window.removeEventListener('pointerup', onDragPointerUp);
+    window.removeEventListener('pointercancel', onDragCancel);
+    window.removeEventListener('keydown', onDragKeyDown);
+    window.removeEventListener('blur', onDragCancel);
+    activeDrag = null;
+  }
+
+  function onDragPointerMove(event: PointerEvent): void {
+    if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
+    if (event.buttons === 0) {
+      cleanupDrag();
+      return;
+    }
+    if (!activeDrag.started) {
+      if (Math.abs(event.clientY - activeDrag.startY) < 4) return;
+      activeDrag.started = true;
+      tbody.classList.add('is-dragging-rows');
+      activeDrag.sourceRow.classList.add('is-dragging');
+    }
+    updateDragTarget(event.clientY);
+  }
+
+  function onDragPointerUp(event: PointerEvent): void {
+    if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
+    const { started, fromIndex, targetIndex } = activeDrag;
+    cleanupDrag();
+    if (started && targetIndex !== fromIndex) {
+      reorderFactor(fromIndex, targetIndex, 'handle', true);
+    }
+  }
+
+  function onDragCancel(): void {
+    cleanupDrag();
+  }
+
+  function onDragKeyDown(event: KeyboardEvent): void {
+    if (event.key !== 'Escape') return;
+    cleanupDrag();
+  }
+
   const renderTable = () => {
+    cleanupDrag();
     const isEmpty = state.factors.length === 0;
     tableWrap.hidden = isEmpty;
     emptyState.hidden = !isEmpty;
+    tableFoot.hidden = isEmpty;
 
+    const totalCount = state.factors.length;
     tbody.replaceChildren(
-      ...state.factors.map((factor, index) => createFactorRowElement(factor, index))
+      ...state.factors.map((factor, index) => createFactorRowElement(factor, index, totalCount))
     );
     resizeAllTextareas();
+  };
+
+  const flashRowHighlight = (row: HTMLTableRowElement, durationMs = 1500) => {
+    if (highlightedRow && highlightedRow !== row) {
+      highlightedRow.classList.remove('is-highlighted');
+    }
+    highlightedRow = row;
+    row.classList.add('is-highlighted');
+    if (highlightTimer !== undefined) window.clearTimeout(highlightTimer);
+    highlightTimer = window.setTimeout(() => {
+      row.classList.remove('is-highlighted');
+      if (highlightedRow === row) highlightedRow = null;
+    }, durationMs);
+  };
+
+  const reorderFactor = (
+    fromIndex: number,
+    toIndex: number,
+    focusTarget: 'handle' | 'move-up' | 'move-down',
+    preventScroll = false
+  ) => {
+    if (
+      fromIndex === toIndex ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= state.factors.length ||
+      toIndex >= state.factors.length
+    ) {
+      return;
+    }
+
+    const movedId = state.factors[fromIndex]!.id;
+    state = { ...state, factors: moveFactor(state.factors, fromIndex, toIndex) };
+    undoSnapshot = null;
+    persist();
+    renderTable();
+    renderComputedViews();
+
+    const movedRow = tbody.querySelector<HTMLTableRowElement>(`tr[data-row-id="${movedId}"]`);
+    if (movedRow) {
+      flashRowHighlight(movedRow, 900);
+      if (focusTarget === 'handle') {
+        movedRow.querySelector<HTMLButtonElement>('[data-drag-handle]')?.focus({ preventScroll });
+      } else if (focusTarget === 'move-up') {
+        const selector =
+          toIndex === 0 ? 'button[data-action="move-down"]' : 'button[data-action="move-up"]';
+        movedRow.querySelector<HTMLButtonElement>(selector)?.focus({ preventScroll });
+      } else {
+        const selector =
+          toIndex === state.factors.length - 1
+            ? 'button[data-action="move-up"]'
+            : 'button[data-action="move-down"]';
+        movedRow.querySelector<HTMLButtonElement>(selector)?.focus({ preventScroll });
+      }
+    }
+
+    reorderLive.textContent = `${calculatorUi.reorderAnnouncementPrefix} ${factorCode(toIndex)}.`;
+    markUsed('reorder_row');
   };
 
   const renderAll = () => {
@@ -590,9 +835,6 @@ export function mountRiskCalculator(root: HTMLElement): void {
     const target = event.target as HTMLElement;
     if (target.dataset.field !== 'description') return;
     const textarea = target as HTMLTextAreaElement;
-    if (/[\r\n]/.test(textarea.value)) {
-      textarea.value = textarea.value.replace(/[\r\n]+/g, ' ');
-    }
     resizeTextarea(textarea);
     const tr = textarea.closest<HTMLTableRowElement>('tr[data-row-id]');
     if (!tr) return;
@@ -631,24 +873,70 @@ export function mountRiskCalculator(root: HTMLElement): void {
   });
 
   tbody.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter') return;
-    const target = event.target as HTMLElement;
-    if (target.dataset.field !== 'description') return;
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const handle = (event.target as Element).closest<HTMLButtonElement>('[data-drag-handle]');
+    if (!handle || handle.disabled) return;
     event.preventDefault();
-    const tr = target.closest<HTMLTableRowElement>('tr[data-row-id]');
-    if (!tr || tr !== tbody.lastElementChild) return;
-    addFactor(undefined, true);
+    if (activeDrag) return;
+    const tr = handle.closest<HTMLTableRowElement>('tr[data-row-id]');
+    if (!tr) return;
+    const index = state.factors.findIndex((item) => item.id === tr.dataset.rowId);
+    if (index < 0) return;
+    const targetIndex = event.key === 'ArrowUp' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= state.factors.length) return;
+    reorderFactor(index, targetIndex, 'handle');
+  });
+
+  tbody.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0 || activeDrag || state.factors.length < 2) return;
+    const handle = (event.target as Element).closest<HTMLButtonElement>('[data-drag-handle]');
+    if (!handle || handle.disabled) return;
+    const sourceRow = handle.closest<HTMLTableRowElement>('tr[data-row-id]');
+    if (!sourceRow) return;
+    const fromIndex = state.factors.findIndex((item) => item.id === sourceRow.dataset.rowId);
+    if (fromIndex < 0) return;
+
+    event.preventDefault();
+    handle.focus({ preventScroll: true });
+    try {
+      handle.setPointerCapture?.(event.pointerId);
+    } catch {
+      // Synthetic pointer events have no active pointer to capture.
+    }
+
+    activeDrag = {
+      pointerId: event.pointerId,
+      handle,
+      sourceRow,
+      fromIndex,
+      startY: event.clientY,
+      started: false,
+      targetIndex: fromIndex,
+      indicatorRow: null,
+      indicatorClass: null,
+    };
+
+    window.addEventListener('pointermove', onDragPointerMove);
+    window.addEventListener('pointerup', onDragPointerUp);
+    window.addEventListener('pointercancel', onDragCancel);
+    window.addEventListener('keydown', onDragKeyDown);
+    window.addEventListener('blur', onDragCancel);
   });
 
   tbody.addEventListener('click', (event) => {
     const button = (event.target as Element).closest<HTMLButtonElement>('button[data-action]');
-    if (!button) return;
+    if (!button || button.disabled) return;
     const tr = button.closest<HTMLTableRowElement>('tr[data-row-id]');
     if (!tr) return;
     const index = state.factors.findIndex((item) => item.id === tr.dataset.rowId);
     if (index < 0) return;
 
-    if (button.dataset.action === 'duplicate') {
+    if (button.dataset.action === 'move-up') {
+      reorderFactor(index, index - 1, 'move-up');
+    } else if (button.dataset.action === 'move-down') {
+      reorderFactor(index, index + 1, 'move-down');
+    } else if (button.dataset.action === 'duplicate') {
       const copy: CalculatorFactor = { ...state.factors[index]!, id: createFactorId() };
       const next = [...state.factors];
       next.splice(index + 1, 0, copy);
@@ -775,16 +1063,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
     if (!row) return;
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     row.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
-    if (highlightedRow && highlightedRow !== row) {
-      highlightedRow.classList.remove('is-highlighted');
-    }
-    highlightedRow = row;
-    row.classList.add('is-highlighted');
-    if (highlightTimer !== undefined) window.clearTimeout(highlightTimer);
-    highlightTimer = window.setTimeout(() => {
-      row.classList.remove('is-highlighted');
-      if (highlightedRow === row) highlightedRow = null;
-    }, 1500);
+    flashRowHighlight(row, 1500);
     row.querySelector<HTMLTextAreaElement>('textarea[data-field="description"]')?.focus({
       preventScroll: true,
     });
