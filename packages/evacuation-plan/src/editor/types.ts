@@ -5,6 +5,7 @@ import type {
   EvacuationOpeningKind,
   EvacuationPlanScene,
   EvacuationRoomKind,
+  EvacuationStairLayout,
   EvacuationSymbolKind,
 } from '../schema';
 
@@ -19,7 +20,7 @@ export type EditorTool =
   | { kind: 'pillar' }
   | { kind: 'ramp' }
   | { kind: 'label'; labelKind: 'text' | 'north_arrow' }
-  | { kind: 'room'; roomKind: EvacuationRoomKind }
+  | { kind: 'room'; roomKind: EvacuationRoomKind; stairLayout?: EvacuationStairLayout }
   | { kind: 'opening'; openingKind: EvacuationOpeningKind; isExit?: boolean }
   | { kind: 'symbol'; symbolKind: EvacuationSymbolKind }
   | { kind: 'inventory_symbol'; item: SyncedFireSafetyItem };
@@ -74,7 +75,7 @@ export function isSameTool(a: EditorTool, b: EditorTool): boolean {
   if (a.kind !== b.kind) return false;
   switch (a.kind) {
     case 'room':
-      return b.kind === 'room' && a.roomKind === b.roomKind;
+      return b.kind === 'room' && a.roomKind === b.roomKind && a.stairLayout === b.stairLayout;
     case 'opening':
       return (
         b.kind === 'opening' &&

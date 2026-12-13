@@ -23,7 +23,7 @@ import {
   type SyncedFireSafetyItem,
   syncedItemToSymbolKind,
 } from '../checks';
-import type { EvacuationPlanScene, EvacuationRoomKind } from '../schema';
+import type { EvacuationPlanScene, EvacuationRoomKind, EvacuationStairLayout } from '../schema';
 import {
   matchesSearchQuery,
   OPENING_STYLES,
@@ -57,17 +57,38 @@ interface PaletteProps {
   inSheet?: boolean;
 }
 
-const ROOM_ORDER: readonly EvacuationRoomKind[] = [
-  'office',
-  'hallway',
-  'stairs',
-  'spiral_stairs',
-  'lift',
-  'wc',
-  'storage',
-  'terrace_refuge',
-  'exterior_stairs',
-  'exterior',
+interface RoomPaletteItem {
+  id: string;
+  roomKind: EvacuationRoomKind;
+  stairLayout?: EvacuationStairLayout;
+  label?: string;
+  extraSearchTerms?: readonly string[];
+}
+
+const ROOM_PALETTE_ITEMS: readonly RoomPaletteItem[] = [
+  { id: 'office', roomKind: 'office' },
+  { id: 'hallway', roomKind: 'hallway' },
+  {
+    id: 'stairs_u',
+    roomKind: 'stairs',
+    stairLayout: 'u_turn',
+    label: 'Scări în U',
+    extraSearchTerms: ['2 rampe', 'doua rampe', 'podest', 'casa de scari', 'u'],
+  },
+  {
+    id: 'stairs_single',
+    roomKind: 'stairs',
+    stairLayout: 'single',
+    label: 'Scări drepte',
+    extraSearchTerms: ['1 rampa', 'dreapta', 'drepte'],
+  },
+  { id: 'spiral_stairs', roomKind: 'spiral_stairs' },
+  { id: 'lift', roomKind: 'lift' },
+  { id: 'wc', roomKind: 'wc' },
+  { id: 'storage', roomKind: 'storage' },
+  { id: 'terrace_refuge', roomKind: 'terrace_refuge' },
+  { id: 'exterior_stairs', roomKind: 'exterior_stairs' },
+  { id: 'exterior', roomKind: 'exterior' },
 ];
 
 interface SpaceExtraItem {
@@ -168,7 +189,13 @@ const OPENING_ITEMS: readonly OpeningPaletteItem[] = [
   },
 ];
 
-function RoomIcon({ kind }: { kind: EvacuationRoomKind }) {
+function RoomIcon({
+  kind,
+  stairLayout,
+}: {
+  kind: EvacuationRoomKind;
+  stairLayout?: EvacuationStairLayout;
+}) {
   switch (kind) {
     case 'hallway':
       return (
@@ -185,6 +212,45 @@ function RoomIcon({ kind }: { kind: EvacuationRoomKind }) {
         </svg>
       );
     case 'stairs':
+      if (stairLayout !== 'single') {
+        return (
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="1" strokeWidth="1.6" />
+            <line x1="12" y1="8.5" x2="12" y2="21" strokeWidth="1.8" />
+            <path
+              d="M3 9.5h8M3 12.5h8M3 15.5h8M3 18.5h8M13 9.5h8M13 12.5h8M13 15.5h5"
+              strokeWidth="1.1"
+              strokeOpacity="0.65"
+            />
+            <line x1="13" y1="19" x2="21" y2="14.5" strokeWidth="1.4" />
+            <path d="M7 18.5V6h10v9" strokeWidth="1.4" strokeLinejoin="miter" />
+            <polygon points="17,17.2 14.8,14 19.2,14" fill="currentColor" stroke="none" />
+          </svg>
+        );
+      }
+      return (
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden="true"
+        >
+          <rect x="5" y="3" width="14" height="18" rx="1" strokeWidth="1.6" />
+          <path d="M5 17.5h14M5 14h14M5 10.5h14M11 7h8" strokeWidth="1.1" strokeOpacity="0.65" />
+          <line x1="5" y1="8.5" x2="19" y2="4.5" strokeWidth="1.4" />
+          <line x1="12" y1="19" x2="12" y2="8.5" strokeWidth="1.4" />
+          <polygon points="12,5.8 9.6,9.4 14.4,9.4" fill="currentColor" stroke="none" />
+        </svg>
+      );
     case 'exterior_stairs':
       return (
         <svg
@@ -192,12 +258,20 @@ function RoomIcon({ kind }: { kind: EvacuationRoomKind }) {
           height="20"
           viewBox="0 0 24 24"
           fill="none"
-          stroke={kind === 'exterior_stairs' ? '#007a45' : 'currentColor'}
-          strokeWidth="2"
+          stroke="#007a45"
           aria-hidden="true"
         >
-          <path d="M4 19h4v-4h4v-4h4V7h4" />
-          <rect x="3" y="4" width="18" height="16" rx="1" strokeOpacity="0.35" />
+          <rect x="5" y="3" width="14" height="18" rx="1" strokeWidth="1.6" />
+          <line x1="7.5" y1="3" x2="7.5" y2="21" strokeWidth="1" strokeOpacity="0.7" />
+          <line x1="16.5" y1="3" x2="16.5" y2="21" strokeWidth="1" strokeOpacity="0.7" />
+          <path
+            d="M7.5 17.5h9M7.5 14h9M7.5 10.5h9M11.5 7h5"
+            strokeWidth="1.1"
+            strokeOpacity="0.7"
+          />
+          <line x1="7.5" y1="8.5" x2="16.5" y2="5" strokeWidth="1.4" />
+          <line x1="12" y1="19" x2="12" y2="8.5" strokeWidth="1.4" />
+          <polygon points="12,5.8 9.8,9.2 14.2,9.2" fill="#007a45" stroke="none" />
         </svg>
       );
     case 'spiral_stairs':
@@ -208,12 +282,17 @@ function RoomIcon({ kind }: { kind: EvacuationRoomKind }) {
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.8"
           aria-hidden="true"
         >
-          <circle cx="12" cy="12" r="8" />
-          <circle cx="12" cy="12" r="2" />
-          <path d="M12 4v6M20 12h-6M12 20v-6M4 12h6" />
+          <circle cx="12" cy="12" r="8.5" strokeWidth="1.6" />
+          <path
+            d="M12 14.2V20.5M10.1 13.1L4.6 16.2M9.8 11.4L3.6 10.5M10.8 10L6.6 5.4M12.6 9.8L14 3.7M14.1 11.2L20.1 9.5"
+            strokeWidth="1.05"
+            strokeOpacity="0.6"
+          />
+          <path d="M10.5 16.5 A5 5 0 1 1 16.3 9.4" strokeWidth="1.4" strokeLinecap="round" />
+          <polygon points="17.2,11.6 14.3,9.5 17.8,8.1" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
         </svg>
       );
     case 'lift':
@@ -492,9 +571,15 @@ export function Palette({
     handleTraceFile(e.dataTransfer.files?.[0]);
   };
 
-  const matchingRooms = ROOM_ORDER.filter((rk) => {
-    const style = ROOM_STYLES[rk];
-    return matchesSearchQuery(search, [style.labelRo, style.shortRo, ...style.searchTerms]);
+  const matchingRooms = ROOM_PALETTE_ITEMS.filter((item) => {
+    const style = ROOM_STYLES[item.roomKind];
+    return matchesSearchQuery(search, [
+      item.label ?? style.shortRo,
+      style.labelRo,
+      style.shortRo,
+      ...style.searchTerms,
+      ...(item.extraSearchTerms ?? []),
+    ]);
   });
 
   const matchingSpaceExtras = SPACE_EXTRAS.filter((extra) =>
@@ -668,17 +753,21 @@ export function Palette({
               />
             </summary>
             <div className="grid grid-cols-2 gap-1.5">
-              {matchingRooms.map((rk) => {
-                const t: EditorTool = { kind: 'room', roomKind: rk };
+              {matchingRooms.map((item) => {
+                const t: EditorTool = {
+                  kind: 'room',
+                  roomKind: item.roomKind,
+                  stairLayout: item.stairLayout,
+                };
                 return (
                   <button
-                    key={rk}
+                    key={item.id}
                     type="button"
                     className={toolTileClass(isSameTool(tool, t))}
                     onClick={() => onSelectTool(t)}
                   >
-                    <RoomIcon kind={rk} />
-                    {ROOM_STYLES[rk].shortRo}
+                    <RoomIcon kind={item.roomKind} stairLayout={item.stairLayout} />
+                    {item.label ?? ROOM_STYLES[item.roomKind].shortRo}
                   </button>
                 );
               })}

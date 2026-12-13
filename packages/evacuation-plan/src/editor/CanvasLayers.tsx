@@ -1387,47 +1387,79 @@ export function CanvasPlacementGhosts({
         hoverPoint &&
         (() => {
           const st = ROOM_STYLES[tool.roomKind];
-          const x = clamp(
-            snapToGrid(hoverPoint.x - st.defaultW / 2),
-            20,
-            CANVAS_WIDTH - st.defaultW - 20
-          );
-          const y = clamp(
-            snapToGrid(hoverPoint.y - st.defaultH / 2),
-            20,
-            CANVAS_HEIGHT - st.defaultH - 20
-          );
+          const w = tool.roomKind === 'stairs' && tool.stairLayout === 'single' ? 100 : st.defaultW;
+          const h = tool.roomKind === 'stairs' && tool.stairLayout === 'single' ? 160 : st.defaultH;
+          const x = clamp(snapToGrid(hoverPoint.x - w / 2), 20, CANVAS_WIDTH - w - 20);
+          const y = clamp(snapToGrid(hoverPoint.y - h / 2), 20, CANVAS_HEIGHT - h - 20);
+          const isStairGhost =
+            tool.roomKind === 'stairs' ||
+            tool.roomKind === 'spiral_stairs' ||
+            tool.roomKind === 'exterior_stairs';
           return (
-            <g opacity={0.72}>
-              <rect
-                x={x}
-                y={y}
-                width={st.defaultW}
-                height={st.defaultH}
-                fill={st.fill}
-                fillOpacity={0.65}
-                stroke={ISO_COLORS.blue}
-                strokeWidth={2.5}
-                strokeDasharray="7 4"
-              />
+            <g opacity={0.76}>
+              {isStairGhost ? (
+                <PosterElementsSvg
+                  elements={buildRoomShapeElements({
+                    id: 'ghost',
+                    x,
+                    y,
+                    w,
+                    h,
+                    label: st.labelRo,
+                    kind: tool.roomKind,
+                    stairLayout: tool.stairLayout,
+                  })}
+                  prefix="ghost-room"
+                />
+              ) : (
+                <rect
+                  x={x}
+                  y={y}
+                  width={w}
+                  height={h}
+                  fill={st.fill}
+                  fillOpacity={0.65}
+                  stroke={ISO_COLORS.blue}
+                  strokeWidth={2.5}
+                  strokeDasharray="7 4"
+                />
+              )}
+              {isStairGhost && (
+                <rect
+                  x={x}
+                  y={y}
+                  width={w}
+                  height={h}
+                  fill="none"
+                  stroke={ISO_COLORS.blue}
+                  strokeWidth={2.2}
+                  strokeDasharray="7 4"
+                />
+              )}
               <text
-                x={x + st.defaultW / 2}
-                y={y + st.defaultH / 2 - 6}
+                x={x + w / 2}
+                y={y + h / 2 - 6}
                 textAnchor="middle"
                 fontSize={12.5}
                 fontWeight={600}
                 fill={ISO_COLORS.blue}
+                stroke="#ffffff"
+                strokeWidth={3.5}
+                paintOrder="stroke"
               >
                 {st.labelRo}
               </text>
               <text
-                x={x + st.defaultW / 2}
-                y={y + st.defaultH / 2 + 12}
+                x={x + w / 2}
+                y={y + h / 2 + 12}
                 textAnchor="middle"
                 fontSize={10.5}
                 fill={ISO_COLORS.blue}
+                stroke="#ffffff"
+                strokeWidth={3}
+                paintOrder="stroke"
               >
-                {st.defaultW} × {st.defaultH}
+                {w} × {h}
               </text>
             </g>
           );

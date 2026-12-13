@@ -1,4 +1,5 @@
 import {
+  clamp,
   computeSceneBounds,
   counterRotationForPoster,
   findPolygonLabelPoint,
@@ -25,26 +26,552 @@ import type {
   EvacuationPostingPoint,
   EvacuationRamp,
   EvacuationRoom,
+  EvacuationStairLayout,
 } from './schema';
 import { ISO_COLORS, ROOM_STYLES, SYMBOL_BY_KIND } from './symbols';
+
+export function resolveStairLayout(
+  room: Pick<EvacuationRoom, 'kind' | 'stairLayout'>
+): EvacuationStairLayout {
+  if (room.stairLayout) return room.stairLayout;
+  return room.kind === 'stairs' ? 'u_turn' : 'single';
+}
+
+function getUTurnLandingHeight(h: number): number {
+  const innerH = Math.max(20, h - 3);
+  return clamp(innerH * 0.28, 22, 46);
+}
 
 export function getRoomLabelAnchor(room: EvacuationRoom): EvacuationPoint {
   if (isPolygonRoom(room) && room.points) {
     return findPolygonLabelPoint(room.points);
   }
+  const isUTurnStairs =
+    (room.kind === 'stairs' || room.kind === 'exterior_stairs') &&
+    resolveStairLayout(room) === 'u_turn';
   const base = {
     x: room.x + room.w / 2,
     y:
       room.kind === 'hallway'
         ? room.y + 22
         : room.kind === 'spiral_stairs'
-          ? room.y + room.h - 14
-          : room.y + room.h / 2,
+          ? room.y + room.h - 12
+          : isUTurnStairs
+            ? room.y + 1.5 + getUTurnLandingHeight(room.h) * 0.5
+            : room.y + room.h / 2,
   };
   const rot = room.rotation ?? 0;
   if (!rot) return base;
   const rotated = rotatePointAround(base, { x: room.x + room.w / 2, y: room.y + room.h / 2 }, rot);
   return { x: roundCoord(rotated.x), y: roundCoord(rotated.y) };
+}
+
+function buildArrowHeadPolygon(
+  tipX: number,
+  tipY: number,
+  dirAngleRad: number,
+  length: number,
+  halfWidth: number,
+  fill: string
+): PosterElement {
+  const cos = Math.cos(dirAngleRad);
+  const sin = Math.sin(dirAngleRad);
+  const baseX = tipX - cos * length;
+  const baseY = tipY - sin * length;
+  const px = -sin * halfWidth;
+  const py = cos * halfWidth;
+  return {
+    type: 'polygon',
+    points: [
+      [roundCoord(tipX), roundCoord(tipY)],
+      [roundCoord(baseX + px), roundCoord(baseY + py)],
+      [roundCoord(baseX - px), roundCoord(baseY - py)],
+    ],
+    fill,
+  };
+}
+
+function buildUTurnStairsElements(
+  rx: number,
+  ry: number,
+  w: number,
+  h: number,
+  options: { isExterior: boolean; flip: boolean }
+): PosterElement[] {
+  const pad = 1.5;
+  const left = rx + pad;
+  const right = rx + w - pad;
+  const top = ry + pad;
+  const bottom = ry + h - pad;
+  const innerW = right - left;
+  const innerH = bottom - top;
+  if (innerW < 24 || innerH < 36) return [];
+
+  const treadStroke = options.isExterior ? '#15803d' : '#64748b';
+  const accentStroke = options.isExterior ? '#007a45' : '#334155';
+  const landingH = getUTurnLandingHeight(h);
+  const flightTop = top + landingH;
+  const flightH = bottom - flightTop;
+  const gapW = clamp(innerW * 0.08, 6, 12);
+  const cx = rx + w / 2;
+  const gapLeft = cx - gapW / 2;
+  const gapRight = cx + gapW / 2;
+
+  const leftSpan = { x1: left, x2: gapLeft };
+  const rightSpan = { x1: gapRight, x2: right };
+  const f1 = options.flip ? rightSpan : leftSpan;
+  const f2 = options.flip ? leftSpan : rightSpan;
+  const f2InnerX = options.flip ? gapLeft : gapRight;
+  const f2OuterX = options.flip ? left : right;
+
+  const steps = clamp(Math.round(flightH / 12), 5, 11);
+  const stepH = flightH / steps;
+  const cutYOuter = flightTop + flightH * 0.62;
+  const cutYInner = flightTop + flightH * 0.86;
+
+  const els: PosterElement[] = [];
+
+  for (let i = 0; i < steps; i += 1) {
+    const sy = roundCoord(flightTop + i * stepH);
+    els.push(lineEl(roundCoord(f1.x1), sy, roundCoord(f1.x2), sy, treadStroke, 1.1));
+  }
+
+  for (let i = 0; i < steps; i += 1) {
+    const sy = roundCoord(flightTop + i * stepH);
+    if (sy <= cutYOuter) {
+      els.push(lineEl(roundCoord(f2.x1), sy, roundCoord(f2.x2), sy, treadStroke, 1.1));
+    } else if (sy < cutYInner) {
+      const t = (sy - cutYOuter) / (cutYInner - cutYOuter);
+      const cutX = f2OuterX + (f2InnerX - f2OuterX) * t;
+      els.push(lineEl(roundCoord(f2InnerX), sy, roundCoord(cutX), sy, treadStroke, 1.1));
+    }
+  }
+
+  els.push({
+    type: 'polygon',
+    points: [
+      [roundCoord(f2OuterX), roundCoord(cutYOuter)],
+      [roundCoord(f2InnerX), roundCoord(cutYInner)],
+      [roundCoord(f2InnerX), roundCoord(bottom)],
+      [roundCoord(f2OuterX), roundCoord(bottom)],
+    ],
+    fill: '#ffffff',
+    fillOpacity: 0.78,
+  });
+
+  els.push(
+    lineEl(
+      roundCoord(f2OuterX),
+      roundCoord(cutYOuter),
+      roundCoord(f2InnerX),
+      roundCoord(cutYInner),
+      accentStroke,
+      1.6
+    )
+  );
+
+  els.push(
+    rectEl(roundCoord(gapLeft), roundCoord(flightTop), roundCoord(gapW), roundCoord(flightH), {
+      fill: '#ffffff',
+      stroke: accentStroke,
+      strokeWidth: 1.2,
+    })
+  );
+
+  const f1MidX = (f1.x1 + f1.x2) / 2;
+  const f2MidX = (f2.x1 + f2.x2) / 2;
+  const startY = bottom - stepH * 0.5;
+  const landingMidY = top + landingH * 0.52;
+  const cutAtMidY = (cutYInner + cutYOuter) / 2;
+  const arrowLen = clamp(Math.min(f2.x2 - f2.x1, flightH) * 0.22, 7, 13);
+  const arrowHalfW = clamp((f2.x2 - f2.x1) * 0.28, 5, 11);
+  const tipY = Math.max(flightTop + arrowLen + 2, cutAtMidY - 1);
+
+  els.push({
+    type: 'polyline',
+    points: [
+      [roundCoord(f1MidX), roundCoord(startY)],
+      [roundCoord(f1MidX), roundCoord(landingMidY)],
+      [roundCoord(f2MidX), roundCoord(landingMidY)],
+      [roundCoord(f2MidX), roundCoord(tipY - arrowLen * 0.6)],
+    ],
+    stroke: accentStroke,
+    strokeWidth: 1.5,
+    strokeLinejoin: 'miter',
+  });
+
+  els.push({
+    type: 'circle',
+    cx: roundCoord(f1MidX),
+    cy: roundCoord(startY),
+    r: 2.8,
+    fill: '#ffffff',
+    stroke: accentStroke,
+    strokeWidth: 1.5,
+  });
+
+  els.push(buildArrowHeadPolygon(f2MidX, tipY, Math.PI / 2, arrowLen, arrowHalfW, accentStroke));
+
+  return els;
+}
+
+function buildSingleFlightStairsElements(
+  rx: number,
+  ry: number,
+  w: number,
+  h: number,
+  options: { isExterior: boolean; flip: boolean }
+): PosterElement[] {
+  const pad = 1.5;
+  const left = rx + pad;
+  const right = rx + w - pad;
+  const top = ry + pad;
+  const bottom = ry + h - pad;
+  const innerW = right - left;
+  const innerH = bottom - top;
+  if (innerW < 18 || innerH < 18) return [];
+
+  const treadStroke = options.isExterior ? '#15803d' : '#64748b';
+  const accentStroke = options.isExterior ? '#007a45' : '#334155';
+  const horizontal = w > h * 1.15;
+  const stringerInset = options.isExterior ? 4 : 0;
+
+  const els: PosterElement[] = [];
+
+  if (horizontal) {
+    const tTop = top + stringerInset;
+    const tBottom = bottom - stringerInset;
+    const steps = clamp(Math.round(innerW / 12), 5, 14);
+    const stepW = innerW / steps;
+    const dir = options.flip ? -1 : 1;
+    const cutNearX = options.flip ? left + innerW * 0.24 : right - innerW * 0.24;
+    const cutFarX = options.flip ? left + innerW * 0.08 : right - innerW * 0.08;
+
+    for (let i = 1; i < steps; i += 1) {
+      const sx = left + i * stepW;
+      const inCutZone = options.flip
+        ? sx < cutNearX && sx > cutFarX
+        : sx > cutNearX && sx < cutFarX;
+      const pastCut = options.flip ? sx <= cutFarX : sx >= cutFarX;
+      if (pastCut) continue;
+      if (inCutZone) {
+        const t = Math.abs(sx - cutNearX) / Math.abs(cutFarX - cutNearX);
+        const cutY = tTop + (tBottom - tTop) * t;
+        els.push(
+          lineEl(
+            roundCoord(sx),
+            roundCoord(cutY),
+            roundCoord(sx),
+            roundCoord(tBottom),
+            treadStroke,
+            1.1
+          )
+        );
+      } else {
+        els.push(
+          lineEl(
+            roundCoord(sx),
+            roundCoord(tTop),
+            roundCoord(sx),
+            roundCoord(tBottom),
+            treadStroke,
+            1.1
+          )
+        );
+      }
+    }
+
+    els.push({
+      type: 'polygon',
+      points: [
+        [roundCoord(cutNearX), roundCoord(tTop)],
+        [roundCoord(cutFarX), roundCoord(tBottom)],
+        [roundCoord(options.flip ? left : right), roundCoord(tBottom)],
+        [roundCoord(options.flip ? left : right), roundCoord(tTop)],
+      ],
+      fill: '#ffffff',
+      fillOpacity: 0.72,
+    });
+
+    els.push(
+      lineEl(
+        roundCoord(cutNearX),
+        roundCoord(tTop),
+        roundCoord(cutFarX),
+        roundCoord(tBottom),
+        accentStroke,
+        1.6
+      )
+    );
+
+    if (options.isExterior) {
+      els.push(
+        lineEl(
+          roundCoord(left),
+          roundCoord(tTop),
+          roundCoord(right),
+          roundCoord(tTop),
+          accentStroke,
+          1.2
+        ),
+        lineEl(
+          roundCoord(left),
+          roundCoord(tBottom),
+          roundCoord(right),
+          roundCoord(tBottom),
+          accentStroke,
+          1.2
+        )
+      );
+    }
+
+    const midY = (tTop + tBottom) / 2;
+    const startX = options.flip ? right - stepW * 0.5 : left + stepW * 0.5;
+    const cutMidX = (cutNearX + cutFarX) / 2;
+    const arrowLen = clamp(Math.min(innerW, tBottom - tTop) * 0.16, 7, 12);
+    const arrowHalfW = clamp((tBottom - tTop) * 0.14, 5, 9);
+    const tipX = cutMidX - dir * 1;
+
+    els.push(
+      lineEl(
+        roundCoord(startX),
+        roundCoord(midY),
+        roundCoord(tipX - dir * arrowLen * 0.6),
+        roundCoord(midY),
+        accentStroke,
+        1.5
+      ),
+      {
+        type: 'circle',
+        cx: roundCoord(startX),
+        cy: roundCoord(midY),
+        r: 2.8,
+        fill: '#ffffff',
+        stroke: accentStroke,
+        strokeWidth: 1.5,
+      },
+      buildArrowHeadPolygon(tipX, midY, dir > 0 ? 0 : Math.PI, arrowLen, arrowHalfW, accentStroke)
+    );
+  } else {
+    const tLeft = left + stringerInset;
+    const tRight = right - stringerInset;
+    const steps = clamp(Math.round(innerH / 12), 5, 14);
+    const stepH = innerH / steps;
+    const dir = options.flip ? 1 : -1;
+    const cutNearY = options.flip ? bottom - innerH * 0.24 : top + innerH * 0.24;
+    const cutFarY = options.flip ? bottom - innerH * 0.08 : top + innerH * 0.08;
+
+    for (let i = 1; i < steps; i += 1) {
+      const sy = top + i * stepH;
+      const inCutZone = options.flip
+        ? sy > cutNearY && sy < cutFarY
+        : sy < cutNearY && sy > cutFarY;
+      const pastCut = options.flip ? sy >= cutFarY : sy <= cutFarY;
+      if (pastCut) continue;
+      if (inCutZone) {
+        const t = Math.abs(sy - cutNearY) / Math.abs(cutFarY - cutNearY);
+        const cutX = tLeft + (tRight - tLeft) * t;
+        els.push(
+          lineEl(
+            roundCoord(cutX),
+            roundCoord(sy),
+            roundCoord(tRight),
+            roundCoord(sy),
+            treadStroke,
+            1.1
+          )
+        );
+      } else {
+        els.push(
+          lineEl(
+            roundCoord(tLeft),
+            roundCoord(sy),
+            roundCoord(tRight),
+            roundCoord(sy),
+            treadStroke,
+            1.1
+          )
+        );
+      }
+    }
+
+    els.push({
+      type: 'polygon',
+      points: [
+        [roundCoord(tLeft), roundCoord(cutNearY)],
+        [roundCoord(tRight), roundCoord(cutFarY)],
+        [roundCoord(tRight), roundCoord(options.flip ? bottom : top)],
+        [roundCoord(tLeft), roundCoord(options.flip ? bottom : top)],
+      ],
+      fill: '#ffffff',
+      fillOpacity: 0.72,
+    });
+
+    els.push(
+      lineEl(
+        roundCoord(tLeft),
+        roundCoord(cutNearY),
+        roundCoord(tRight),
+        roundCoord(cutFarY),
+        accentStroke,
+        1.6
+      )
+    );
+
+    if (options.isExterior) {
+      els.push(
+        lineEl(
+          roundCoord(tLeft),
+          roundCoord(top),
+          roundCoord(tLeft),
+          roundCoord(bottom),
+          accentStroke,
+          1.2
+        ),
+        lineEl(
+          roundCoord(tRight),
+          roundCoord(top),
+          roundCoord(tRight),
+          roundCoord(bottom),
+          accentStroke,
+          1.2
+        )
+      );
+    }
+
+    const midX = (tLeft + tRight) / 2;
+    const startY = options.flip ? top + stepH * 0.5 : bottom - stepH * 0.5;
+    const cutMidY = (cutNearY + cutFarY) / 2;
+    const arrowLen = clamp(Math.min(innerH, tRight - tLeft) * 0.16, 7, 12);
+    const arrowHalfW = clamp((tRight - tLeft) * 0.14, 5, 9);
+    const tipY = cutMidY - dir * 1;
+
+    els.push(
+      lineEl(
+        roundCoord(midX),
+        roundCoord(startY),
+        roundCoord(midX),
+        roundCoord(tipY - dir * arrowLen * 0.6),
+        accentStroke,
+        1.5
+      ),
+      {
+        type: 'circle',
+        cx: roundCoord(midX),
+        cy: roundCoord(startY),
+        r: 2.8,
+        fill: '#ffffff',
+        stroke: accentStroke,
+        strokeWidth: 1.5,
+      },
+      buildArrowHeadPolygon(
+        midX,
+        tipY,
+        dir > 0 ? Math.PI / 2 : -Math.PI / 2,
+        arrowLen,
+        arrowHalfW,
+        accentStroke
+      )
+    );
+  }
+
+  return els;
+}
+
+function buildSpiralStairsElements(
+  rx: number,
+  ry: number,
+  w: number,
+  h: number,
+  options: { flip: boolean }
+): PosterElement[] {
+  const scx = rx + w / 2;
+  const scy = ry + (h - 14) / 2;
+  const rad = Math.max(14, Math.min(w - 16, h - 26) * 0.46);
+  const hubR = clamp(rad * 0.19, 5, 9);
+  const dir = options.flip ? -1 : 1;
+  const startDeg = 90;
+  const sweepDeg = 285;
+  const stepCount = 10;
+
+  const els: PosterElement[] = [
+    {
+      type: 'circle',
+      cx: roundCoord(scx),
+      cy: roundCoord(scy),
+      r: roundCoord(rad),
+      fill: '#ffffff',
+      stroke: '#334155',
+      strokeWidth: 1.8,
+    },
+  ];
+
+  for (let i = 0; i <= stepCount; i += 1) {
+    const deg = startDeg + (dir * (sweepDeg * i)) / stepCount;
+    const radA = (deg * Math.PI) / 180;
+    const isEndCut = i === stepCount;
+    els.push(
+      lineEl(
+        roundCoord(scx + Math.cos(radA) * hubR),
+        roundCoord(scy + Math.sin(radA) * hubR),
+        roundCoord(scx + Math.cos(radA) * rad),
+        roundCoord(scy + Math.sin(radA) * rad),
+        isEndCut ? '#334155' : '#64748b',
+        isEndCut ? 1.8 : 1.1
+      )
+    );
+  }
+
+  const walkR = rad * 0.62;
+  const arcStartDeg = startDeg + dir * 14;
+  const arcEndDeg = startDeg + dir * (sweepDeg - 16);
+  const arcSegments = 20;
+  const arcPoints: [number, number][] = [];
+  for (let i = 0; i <= arcSegments; i += 1) {
+    const deg = arcStartDeg + ((arcEndDeg - arcStartDeg) * i) / arcSegments;
+    const radA = (deg * Math.PI) / 180;
+    arcPoints.push([
+      roundCoord(scx + Math.cos(radA) * walkR),
+      roundCoord(scy + Math.sin(radA) * walkR),
+    ]);
+  }
+  els.push({
+    type: 'polyline',
+    points: arcPoints,
+    stroke: '#334155',
+    strokeWidth: 1.5,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+  });
+
+  const firstPt = arcPoints[0]!;
+  els.push({
+    type: 'circle',
+    cx: firstPt[0],
+    cy: firstPt[1],
+    r: 2.6,
+    fill: '#ffffff',
+    stroke: '#334155',
+    strokeWidth: 1.5,
+  });
+
+  const endRad = (arcEndDeg * Math.PI) / 180;
+  const tangentRad = endRad + (dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+  const tipX = scx + Math.cos(endRad) * walkR + Math.cos(tangentRad) * 3;
+  const tipY = scy + Math.sin(endRad) * walkR + Math.sin(tangentRad) * 3;
+  els.push(buildArrowHeadPolygon(tipX, tipY, tangentRad, 8.5, 4.5, '#334155'));
+
+  els.push({
+    type: 'circle',
+    cx: roundCoord(scx),
+    cy: roundCoord(scy),
+    r: roundCoord(hubR),
+    fill: '#cbd5e1',
+    stroke: '#334155',
+    strokeWidth: 1.6,
+  });
+
+  return els;
 }
 
 export function buildRoomShapeElements(room: EvacuationRoom): PosterElement[] {
@@ -78,47 +605,20 @@ export function buildRoomShapeElements(room: EvacuationRoom): PosterElement[] {
   ];
 
   if (room.kind === 'stairs' || room.kind === 'exterior_stairs') {
-    const steps = Math.max(4, Math.floor((room.h - 24) / 16));
-    const stepStroke = room.kind === 'exterior_stairs' ? '#16a34a' : '#94a3b8';
-    for (let i = 1; i <= steps; i += 1) {
-      const sy = ry + 12 + i * ((room.h - 24) / (steps + 1));
-      elements.push(lineEl(rx + 12, sy, rx + room.w - 12, sy, stepStroke, 1.5));
-    }
+    const layout = resolveStairLayout(room);
+    const stairOpts = {
+      isExterior: room.kind === 'exterior_stairs',
+      flip: Boolean(room.stairFlip),
+    };
+    elements.push(
+      ...(layout === 'u_turn'
+        ? buildUTurnStairsElements(rx, ry, room.w, room.h, stairOpts)
+        : buildSingleFlightStairsElements(rx, ry, room.w, room.h, stairOpts))
+    );
   } else if (room.kind === 'spiral_stairs') {
-    const scx = rx + room.w / 2;
-    const scy = ry + room.h / 2;
-    const rad = Math.min(room.w, room.h) * 0.4;
-    elements.push({
-      type: 'circle',
-      cx: scx,
-      cy: scy,
-      r: rad,
-      fill: '#f8fafc',
-      stroke: '#64748b',
-      strokeWidth: 1.6,
-    });
-    for (let a = 0; a < 360; a += 30) {
-      const radA = (a * Math.PI) / 180;
-      elements.push(
-        lineEl(
-          scx + Math.cos(radA) * 7,
-          scy + Math.sin(radA) * 7,
-          scx + Math.cos(radA) * rad,
-          scy + Math.sin(radA) * rad,
-          '#94a3b8',
-          1.3
-        )
-      );
-    }
-    elements.push({
-      type: 'circle',
-      cx: scx,
-      cy: scy,
-      r: 7,
-      fill: '#cbd5e1',
-      stroke: '#475569',
-      strokeWidth: 1.5,
-    });
+    elements.push(
+      ...buildSpiralStairsElements(rx, ry, room.w, room.h, { flip: Boolean(room.stairFlip) })
+    );
   } else if (room.kind === 'lift') {
     elements.push(
       lineEl(rx + 6, ry + 6, rx + room.w - 6, ry + room.h - 6, '#fca5a5', 1.5),

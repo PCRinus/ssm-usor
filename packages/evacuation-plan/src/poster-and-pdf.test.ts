@@ -571,4 +571,77 @@ describe('vector PDF export with Liberation Sans & Romanian diacritics', () => {
     expect(pdfBytes.byteLength).toBeGreaterThan(2000);
     expect(String.fromCharCode(...pdfBytes.slice(0, 5))).toBe('%PDF-');
   });
+
+  it('renders U-turn, single-flight, spiral, and exterior architectural stairs to SVG and PDF', async () => {
+    const plan = createStarterPlan('plan_gol');
+    plan.postingPoints.push({ id: 'p1', x: 80, y: 80, label: 'Afiș 1', facing: 0 });
+    plan.rooms.push(
+      {
+        id: 'st_u',
+        x: 60,
+        y: 120,
+        w: 160,
+        h: 140,
+        label: 'Scară U',
+        kind: 'stairs',
+        stairLayout: 'u_turn',
+      },
+      {
+        id: 'st_u_flip',
+        x: 240,
+        y: 120,
+        w: 160,
+        h: 140,
+        label: 'Scară U oglindită',
+        kind: 'stairs',
+        stairLayout: 'u_turn',
+        stairFlip: true,
+      },
+      {
+        id: 'st_single',
+        x: 420,
+        y: 120,
+        w: 100,
+        h: 160,
+        label: 'Scară dreaptă',
+        kind: 'stairs',
+        stairLayout: 'single',
+      },
+      {
+        id: 'st_spiral',
+        x: 540,
+        y: 120,
+        w: 120,
+        h: 120,
+        label: 'Scară spirală',
+        kind: 'spiral_stairs',
+        stairFlip: true,
+      },
+      {
+        id: 'st_ext',
+        x: 60,
+        y: 300,
+        w: 160,
+        h: 100,
+        label: 'Scară exterioară',
+        kind: 'exterior_stairs',
+        stairLayout: 'single',
+      }
+    );
+
+    const [page] = buildPosterPages(plan);
+    expect(page).toBeDefined();
+    const svg = renderPosterPageToSvgString(page!);
+    expect(svg).toContain('Scară U');
+    expect(svg).toContain('Scară dreaptă');
+    expect(svg).toContain('Scară spirală');
+    expect(svg).toContain('Scară exterioară');
+    expect(svg).toContain('<polyline');
+    expect(svg).toContain('<polygon');
+
+    const pdfBytes = await exportEvacuationPlanPdf(plan);
+    expect(pdfBytes.byteLength).toBeGreaterThan(3000);
+    const loaded = await PDFDocument.load(pdfBytes);
+    expect(loaded.getPageCount()).toBe(1);
+  });
 });
