@@ -401,7 +401,7 @@ function minDistanceToPolygonEdges(
   return Number.isFinite(best) ? best : 0;
 }
 
-function computePolygonCentroid(points: readonly EvacuationPoint[]): EvacuationPoint {
+export function computePolygonCentroid(points: readonly EvacuationPoint[]): EvacuationPoint {
   if (points.length === 0) return { x: 20, y: 20 };
   let area2 = 0;
   let cxSum = 0;

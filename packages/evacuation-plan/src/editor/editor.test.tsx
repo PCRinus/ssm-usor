@@ -835,4 +835,111 @@ describe('EvacuationPlanEditor interactions', () => {
     expect(latest.plan.openings).toHaveLength(1);
     expect(latest.plan.symbols).toHaveLength(2);
   });
+
+  it('rotates walls, openings/windows, polygon rooms, labels, and posting points via rotation lollipops while keeping symbols upright', () => {
+    const initial = createStarterPlan('plan_gol');
+    initial.walls.push({ id: 'w1', x1: 200, y1: 200, x2: 320, y2: 200, thickness: 4 });
+    initial.openings.push({
+      id: 'd1',
+      x: 400,
+      y: 220,
+      angle: 0,
+      width: 60,
+      kind: 'window',
+      isExit: false,
+    });
+    initial.rooms.push({
+      id: 'r_poly',
+      x: 100,
+      y: 300,
+      w: 160,
+      h: 100,
+      points: [
+        { x: 120, y: 300 },
+        { x: 240, y: 300 },
+        { x: 260, y: 400 },
+        { x: 100, y: 400 },
+      ],
+      label: 'Trapez',
+      kind: 'office',
+    });
+    initial.labels.push({ id: 'lb1', x: 520, y: 220, text: 'Stradă', size: 'md', kind: 'text' });
+    initial.postingPoints.push({ id: 'p1', x: 640, y: 220, label: 'Afiș 1', facing: 0 });
+    initial.symbols.push({ id: 's1', x: 720, y: 220, kind: 'extinguisher', label: 'P6' });
+
+    const latest: { plan: EvacuationPlanScene } = { plan: initial };
+    const { container } = render(
+      <ControlledEditor
+        initialPlan={initial}
+        onChangeSpy={(next) => {
+          latest.plan = next;
+        }}
+      />
+    );
+    const svg = container.querySelector('svg.evp-canvas-svg')!;
+    mockSvgRect(svg);
+
+    const wallEl = container.querySelector('[data-el-type="wall"][data-el-id="w1"]')!;
+    fireEvent.pointerDown(wallEl, { button: 0, clientX: 260, clientY: 200 });
+    fireEvent.pointerUp(wallEl, { button: 0, clientX: 260, clientY: 200 });
+    const wallLollipop = container.querySelector('[data-rotate-el="wall:w1"]')!;
+    expect(wallLollipop).not.toBeNull();
+    fireEvent.pointerDown(wallLollipop, { button: 0, clientX: 260, clientY: 174 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 300, clientY: 200 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 300, clientY: 200 });
+    const wAfter = latest.plan.walls[0]!;
+    expect(Math.round(Math.hypot(wAfter.x2 - wAfter.x1, wAfter.y2 - wAfter.y1))).toBe(120);
+    expect(
+      Math.round(
+        ((Math.atan2(wAfter.y2 - wAfter.y1, wAfter.x2 - wAfter.x1) * 180) / Math.PI + 360) % 360
+      )
+    ).toBe(90);
+
+    const winEl = container.querySelector('[data-el-type="opening"][data-el-id="d1"]')!;
+    fireEvent.pointerDown(winEl, { button: 0, clientX: 400, clientY: 220 });
+    fireEvent.pointerUp(winEl, { button: 0, clientX: 400, clientY: 220 });
+    const winLollipop = container.querySelector('[data-rotate-el="opening:d1"]')!;
+    expect(winLollipop).not.toBeNull();
+    fireEvent.pointerDown(winLollipop, { button: 0, clientX: 400, clientY: 192 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 440, clientY: 180 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 440, clientY: 180 });
+    expect(latest.plan.openings[0]!.angle).toBe(45);
+
+    const polyEl = container.querySelector('[data-el-type="room"][data-el-id="r_poly"]')!;
+    fireEvent.pointerDown(polyEl, { button: 0, clientX: 180, clientY: 350 });
+    fireEvent.pointerUp(polyEl, { button: 0, clientX: 180, clientY: 350 });
+    const polyLollipop = container.querySelector('[data-rotate-el="polygon_room:r_poly"]')!;
+    expect(polyLollipop).not.toBeNull();
+    const beforePts = latest.plan.rooms[0]!.points!.map((p) => ({ ...p }));
+    fireEvent.pointerDown(polyLollipop, { button: 0, clientX: 180, clientY: 276 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 254, clientY: 350 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 254, clientY: 350 });
+    expect(latest.plan.rooms[0]!.points).not.toEqual(beforePts);
+
+    const lblEl = container.querySelector('[data-el-type="label"][data-el-id="lb1"]')!;
+    fireEvent.pointerDown(lblEl, { button: 0, clientX: 520, clientY: 220 });
+    fireEvent.pointerUp(lblEl, { button: 0, clientX: 520, clientY: 220 });
+    const lblLollipop = container.querySelector('[data-rotate-el="label:lb1"]')!;
+    expect(lblLollipop).not.toBeNull();
+    fireEvent.pointerDown(lblLollipop, { button: 0, clientX: 520, clientY: 192 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 560, clientY: 220 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 560, clientY: 220 });
+    expect(latest.plan.labels[0]!.rotation).toBe(90);
+
+    const pinEl = container.querySelector('[data-el-type="pin"][data-el-id="p1"]')!;
+    fireEvent.pointerDown(pinEl, { button: 0, clientX: 640, clientY: 220 });
+    fireEvent.pointerUp(pinEl, { button: 0, clientX: 640, clientY: 220 });
+    const pinLollipop = container.querySelector('[data-rotate-el="pin:p1"]')!;
+    expect(pinLollipop).not.toBeNull();
+    fireEvent.pointerDown(pinLollipop, { button: 0, clientX: 640, clientY: 184 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 640, clientY: 260 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 640, clientY: 260 });
+    expect(latest.plan.postingPoints[0]!.facing).toBe(180);
+
+    const symEl = container.querySelector('[data-el-type="symbol"][data-el-id="s1"]')!;
+    fireEvent.pointerDown(symEl, { button: 0, clientX: 720, clientY: 220 });
+    fireEvent.pointerUp(symEl, { button: 0, clientX: 720, clientY: 220 });
+    expect(container.querySelector('[data-rotate-el]')).toBeNull();
+    expect(container.querySelector('[data-rotate-box]')).toBeNull();
+  });
 });

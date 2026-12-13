@@ -43,6 +43,7 @@ export {
   computeBoxRotationFromPointer,
   computeOpeningEndpointResize,
   computePolygonBounds,
+  computePolygonCentroid,
   computeRotatedBoxResize,
   computeSceneBounds,
   computeWallEndpointResize,

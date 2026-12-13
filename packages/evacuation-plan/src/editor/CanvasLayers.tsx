@@ -25,9 +25,11 @@ import {
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
   type EvacuationDirection,
+  type EvacuationLabel,
   type EvacuationOpening,
   type EvacuationPlanScene,
   type EvacuationPoint,
+  type EvacuationPostingPoint,
   type EvacuationRoom,
   type EvacuationWall,
 } from '../schema';
@@ -482,10 +484,55 @@ export interface CanvasSelectionOverlayProps {
   selectedPolygonRoom: EvacuationRoom | null;
   selectedOpening: EvacuationOpening | null;
   selectedWall: EvacuationWall | null;
+  selectedLabel: EvacuationLabel | null;
+  selectedPin: EvacuationPostingPoint | null;
+  polygonRotateDeg?: number | null;
   marqueeRect: MarqueeRect | null;
   isDragging: boolean;
   isRotating?: boolean;
   zoom: number;
+}
+
+function RotationLollipop({
+  x,
+  stemY,
+  handleY,
+  zoom,
+  rotateBoxAttr,
+  rotateElAttr,
+}: {
+  x: number;
+  stemY: number;
+  handleY: number;
+  zoom: number;
+  rotateBoxAttr?: string;
+  rotateElAttr?: string;
+}) {
+  return (
+    <>
+      <line
+        x1={x}
+        y1={stemY}
+        x2={x}
+        y2={handleY}
+        stroke={ISO_COLORS.blue}
+        strokeWidth={1.8}
+        pointerEvents="none"
+      />
+      <g data-rotate-box={rotateBoxAttr} data-rotate-el={rotateElAttr} style={{ cursor: 'grab' }}>
+        <circle cx={x} cy={handleY} r={12 / Math.min(1, zoom)} fill="transparent" />
+        <circle
+          cx={x}
+          cy={handleY}
+          r={6}
+          fill="#ffffff"
+          stroke={ISO_COLORS.blue}
+          strokeWidth={2.2}
+        />
+        <circle cx={x} cy={handleY} r={2} fill={ISO_COLORS.blue} />
+      </g>
+    </>
+  );
 }
 
 export function CanvasSelectionOverlay({
@@ -495,6 +542,9 @@ export function CanvasSelectionOverlay({
   selectedPolygonRoom,
   selectedOpening,
   selectedWall,
+  selectedLabel,
+  selectedPin,
+  polygonRotateDeg = null,
   marqueeRect,
   isDragging,
   isRotating = false,
@@ -624,6 +674,9 @@ export function CanvasSelectionOverlay({
         (() => {
           const pts = selectedPolygonRoom.points;
           const hitRadius = 11 / Math.min(1, zoom);
+          const cx = roundCoord(selectedPolygonRoom.x + selectedPolygonRoom.w / 2);
+          const stemY = selectedPolygonRoom.y;
+          const handleY = stemY - 24;
           return (
             <g>
               <polygon
@@ -632,6 +685,13 @@ export function CanvasSelectionOverlay({
                 stroke={ISO_COLORS.blue}
                 strokeWidth={3.5}
                 pointerEvents="none"
+              />
+              <RotationLollipop
+                x={cx}
+                stemY={stemY}
+                handleY={handleY}
+                zoom={zoom}
+                rotateElAttr={`polygon_room:${selectedPolygonRoom.id}`}
               />
               {pts.map((a, i) => {
                 const b = pts[(i + 1) % pts.length];
@@ -680,6 +740,28 @@ export function CanvasSelectionOverlay({
                   />
                 </g>
               ))}
+              {isRotating && polygonRotateDeg != null && (
+                <g pointerEvents="none">
+                  <rect
+                    x={clamp(cx - 28, 8, CANVAS_WIDTH - 64)}
+                    y={Math.max(8, handleY - 26)}
+                    width={56}
+                    height={18}
+                    rx={4}
+                    fill={ISO_COLORS.blue}
+                  />
+                  <text
+                    x={clamp(cx, 36, CANVAS_WIDTH - 36)}
+                    y={Math.max(20, handleY - 14)}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fontWeight={700}
+                    fill="#ffffff"
+                  >
+                    {Math.round(polygonRotateDeg)}°
+                  </text>
+                </g>
+              )}
             </g>
           );
         })()}
@@ -705,35 +787,13 @@ export function CanvasSelectionOverlay({
                   strokeWidth={3.5}
                   pointerEvents="none"
                 />
-                <line
-                  x1={cx}
-                  y1={selectedBox.y}
-                  x2={cx}
-                  y2={rotateHandleY}
-                  stroke={ISO_COLORS.blue}
-                  strokeWidth={1.8}
-                  pointerEvents="none"
+                <RotationLollipop
+                  x={cx}
+                  stemY={selectedBox.y}
+                  handleY={rotateHandleY}
+                  zoom={zoom}
+                  rotateBoxAttr={`${selectedBox.boxType}:${selectedBox.id}`}
                 />
-                <g
-                  data-rotate-box={`${selectedBox.boxType}:${selectedBox.id}`}
-                  style={{ cursor: 'grab' }}
-                >
-                  <circle
-                    cx={cx}
-                    cy={rotateHandleY}
-                    r={12 / Math.min(1, zoom)}
-                    fill="transparent"
-                  />
-                  <circle
-                    cx={cx}
-                    cy={rotateHandleY}
-                    r={6}
-                    fill="#ffffff"
-                    stroke={ISO_COLORS.blue}
-                    strokeWidth={2.2}
-                  />
-                  <circle cx={cx} cy={rotateHandleY} r={2} fill={ISO_COLORS.blue} />
-                </g>
                 {(
                   [
                     { key: 'nw', x: selectedBox.x, y: selectedBox.y, cur: 'nwse-resize' },
@@ -851,25 +911,38 @@ export function CanvasSelectionOverlay({
                   />
                 </g>
               ))}
+              <g
+                transform={`translate(${selectedOpening.x},${selectedOpening.y}) rotate(${selectedOpening.angle})`}
+              >
+                <RotationLollipop
+                  x={0}
+                  stemY={-6}
+                  handleY={-28}
+                  zoom={zoom}
+                  rotateElAttr={`opening:${selectedOpening.id}`}
+                />
+              </g>
               {isDragging && (
                 <g pointerEvents="none">
                   <rect
-                    x={selectedOpening.x - 24}
-                    y={selectedOpening.y - 28}
+                    x={clamp(selectedOpening.x - 24, 8, CANVAS_WIDTH - 56)}
+                    y={Math.max(8, selectedOpening.y - 36)}
                     width={48}
                     height={18}
                     rx={4}
                     fill={ISO_COLORS.blue}
                   />
                   <text
-                    x={selectedOpening.x}
-                    y={selectedOpening.y - 16}
+                    x={clamp(selectedOpening.x, 32, CANVAS_WIDTH - 32)}
+                    y={Math.max(20, selectedOpening.y - 24)}
                     textAnchor="middle"
                     fontSize={10}
                     fontWeight={700}
                     fill="#ffffff"
                   >
-                    {selectedOpening.width} px
+                    {isRotating
+                      ? `${Math.round(selectedOpening.angle)}°`
+                      : `${selectedOpening.width} px`}
                   </text>
                 </g>
               )}
@@ -904,6 +977,15 @@ export function CanvasSelectionOverlay({
                   />
                 </g>
               ))}
+              <g transform={`rotate(${metrics.angleDeg} ${metrics.cx} ${metrics.cy})`}>
+                <RotationLollipop
+                  x={metrics.cx}
+                  stemY={metrics.cy}
+                  handleY={metrics.cy - 26}
+                  zoom={zoom}
+                  rotateElAttr={`wall:${selectedWall.id}`}
+                />
+              </g>
               {isDragging && (
                 <g pointerEvents="none">
                   <rect
@@ -929,6 +1011,87 @@ export function CanvasSelectionOverlay({
             </g>
           );
         })()}
+
+      {selectedLabel &&
+        (() => {
+          const rot = selectedLabel.rotation ?? 0;
+          const isNorth = selectedLabel.kind === 'north_arrow';
+          const stemY = isNorth ? -19 : -12;
+          const handleY = isNorth ? -35 : -28;
+          return (
+            <g>
+              <g transform={`translate(${selectedLabel.x},${selectedLabel.y}) rotate(${rot})`}>
+                <RotationLollipop
+                  x={0}
+                  stemY={stemY}
+                  handleY={handleY}
+                  zoom={zoom}
+                  rotateElAttr={`label:${selectedLabel.id}`}
+                />
+              </g>
+              {isRotating && (
+                <g pointerEvents="none">
+                  <rect
+                    x={clamp(selectedLabel.x - 24, 8, CANVAS_WIDTH - 56)}
+                    y={Math.max(8, selectedLabel.y - 46)}
+                    width={48}
+                    height={18}
+                    rx={4}
+                    fill={ISO_COLORS.blue}
+                  />
+                  <text
+                    x={clamp(selectedLabel.x, 32, CANVAS_WIDTH - 32)}
+                    y={Math.max(20, selectedLabel.y - 34)}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fontWeight={700}
+                    fill="#ffffff"
+                  >
+                    {Math.round(rot)}°
+                  </text>
+                </g>
+              )}
+            </g>
+          );
+        })()}
+
+      {selectedPin && (
+        <g>
+          <g
+            transform={`translate(${selectedPin.x},${selectedPin.y}) rotate(${selectedPin.facing})`}
+          >
+            <RotationLollipop
+              x={0}
+              stemY={-24}
+              handleY={-36}
+              zoom={zoom}
+              rotateElAttr={`pin:${selectedPin.id}`}
+            />
+          </g>
+          {isRotating && (
+            <g pointerEvents="none">
+              <rect
+                x={clamp(selectedPin.x - 24, 8, CANVAS_WIDTH - 56)}
+                y={Math.max(8, selectedPin.y - 48)}
+                width={48}
+                height={18}
+                rx={4}
+                fill={ISO_COLORS.blue}
+              />
+              <text
+                x={clamp(selectedPin.x, 32, CANVAS_WIDTH - 32)}
+                y={Math.max(20, selectedPin.y - 36)}
+                textAnchor="middle"
+                fontSize={10}
+                fontWeight={700}
+                fill="#ffffff"
+              >
+                {selectedPin.facing}°
+              </text>
+            </g>
+          )}
+        </g>
+      )}
     </>
   );
 }
