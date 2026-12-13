@@ -552,5 +552,13 @@ describe('EvacuationPlanEditor interactions', () => {
 
     fireEvent.keyDown(window, { key: 'r', shiftKey: true });
     expect(latest.plan.openings[0]!.angle).toBeCloseTo(75, 0);
+
+    fireEvent.click(screen.getByRole('button', { name: /Perete liber/i }));
+    fireEvent.pointerDown(svg, { button: 0, clientX: 400, clientY: 200 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 402, clientY: 201 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 402, clientY: 201 });
+    expect(latest.plan.walls).toHaveLength(2);
+    const clickedWall = latest.plan.walls[1]!;
+    expect(Math.hypot(clickedWall.x2 - clickedWall.x1, clickedWall.y2 - clickedWall.y1)).toBe(120);
   });
 });

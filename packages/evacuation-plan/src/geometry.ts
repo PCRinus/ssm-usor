@@ -294,6 +294,12 @@ export function snapOpeningToNearestWall(
   let best: WallSnapResult | null = null;
   let bestDist = threshold;
 
+  const normalizedFallback = normalizeAngleDeg(fallbackAngle);
+  const angularDistance = (a: number, b: number) => {
+    const diff = Math.abs(a - b) % 360;
+    return diff > 180 ? 360 - diff : diff;
+  };
+
   const trySegment = (a: EvacuationPoint, b: EvacuationPoint) => {
     const proj = projectPointToSegment(pt, a, b);
     if (!proj || proj.dist >= bestDist) return;
@@ -301,10 +307,16 @@ export function snapOpeningToNearestWall(
     const along = proj.t * proj.length;
     if (along < endMargin || along > proj.length - endMargin) return;
     bestDist = proj.dist;
+    const altAngle = normalizeAngleDeg(proj.angleDeg + 180);
+    const matchedAngle =
+      angularDistance(altAngle, normalizedFallback) <
+      angularDistance(proj.angleDeg, normalizedFallback)
+        ? altAngle
+        : proj.angleDeg;
     best = {
       x: roundCoord(proj.x),
       y: roundCoord(proj.y),
-      angle: proj.angleDeg,
+      angle: matchedAngle,
       snapped: true,
     };
   };

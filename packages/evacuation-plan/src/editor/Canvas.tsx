@@ -26,6 +26,7 @@ import {
   snapOpeningToNearestWall,
   snapToGrid,
   WALL_CORNER_SNAP_THRESHOLD,
+  WALL_MIN_LENGTH,
   zoomViewportAtPoint,
 } from '../geometry';
 import {
@@ -894,6 +895,14 @@ export function Canvas({
 
     if (activeWallDrag) {
       const raw = rawPtFromPointerEvent(e);
+      if (
+        Math.hypot(raw.x - activeWallDrag.startPt.x, raw.y - activeWallDrag.startPt.y) <
+        WALL_MIN_LENGTH
+      ) {
+        setWallDrag({ startPt: activeWallDrag.startPt, currentPt: activeWallDrag.startPt });
+        setHoverPoint(activeWallDrag.startPt);
+        return;
+      }
       const next = computeWallEndpointResize(
         {
           x1: activeWallDrag.startPt.x,

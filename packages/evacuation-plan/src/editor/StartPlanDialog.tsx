@@ -13,8 +13,7 @@ import { cn } from '@ssm-usor/ui/lib/utils';
 import { AlertTriangle, Check, Crop, FilePlus2, ImagePlus } from 'lucide-react';
 import { type ChangeEvent, useMemo, useRef, useState } from 'react';
 
-import { computeSceneBounds } from '../geometry';
-import { getOpeningEndpoints } from '../geometry';
+import { computeSceneBounds, getOpeningEndpoints } from '../geometry';
 import { ISO_COLORS, ROOM_STYLES } from '../symbols';
 import { createStarterPlan, STARTER_TEMPLATE_LIST, type StarterTemplateId } from '../templates';
 import { type TraceCropResult, TraceCropWorkspace } from './TraceCropDialog';

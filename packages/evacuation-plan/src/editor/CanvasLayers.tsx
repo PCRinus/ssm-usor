@@ -1048,10 +1048,16 @@ export function CanvasPlacementGhosts({
         hoverPoint &&
         (() => {
           const snapped = snapOpeningToNearestWall(hoverPoint, plan.rooms, plan.walls, placeAngle);
+          const displayX = snapped.snapped
+            ? snapped.x
+            : clamp(snapToGrid(hoverPoint.x), 20, CANVAS_WIDTH - 20);
+          const displayY = snapped.snapped
+            ? snapped.y
+            : clamp(snapToGrid(hoverPoint.y), 20, CANVAS_HEIGHT - 20);
           const style = OPENING_STYLES[tool.openingKind];
           return (
             <g
-              transform={`translate(${snapped.x},${snapped.y}) rotate(${snapped.angle})`}
+              transform={`translate(${displayX},${displayY}) rotate(${snapped.angle})`}
               opacity={0.82}
             >
               <PosterElementsSvg

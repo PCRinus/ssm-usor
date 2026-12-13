@@ -62,6 +62,11 @@ describe('geometry helpers', () => {
     expect(nearAngledWall.angle).toBe(45);
     expect(nearAngledWall.x).toBeCloseTo(150, 1);
     expect(nearAngledWall.y).toBeCloseTo(150, 1);
+
+    const flippedDoor = snapOpeningToNearestWall({ x: 200, y: 226 }, plan.rooms, plan.walls, 180);
+    expect(flippedDoor).toEqual({ x: 200, y: 220, angle: 180, snapped: true });
+    const flippedVertDoor = snapOpeningToNearestWall({ x: 407, y: 180 }, [], freeWalls, 270);
+    expect(flippedVertDoor).toEqual({ x: 400, y: 180, angle: 270, snapped: true });
   });
 
   it('builds orthogonal L-routes and snaps route endpoints to exits and existing routes', () => {
