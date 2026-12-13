@@ -41,7 +41,7 @@ import FluxLayout from '../../layouts/FluxLayout.astro';
 const initialState = createDemoState();
 const initialSummary = computeSummary(initialState.factors);
 const initialGridCounts = gridCellFactorCodes(initialState.factors);
-const initialIsDemoActive = initialState.isDemo && initialState.factors.length > 0;
+const initialIsDemoActive = true;
 const initialFactorChartSvg = renderFactorLevelsChartSvg({
   jobPosition: initialState.jobPosition,
   factors: initialState.factors,
@@ -283,7 +283,6 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
                   aria-expanded="false"
                   aria-controls="rc-copy-help"
                   aria-label={calculatorUi.copyInfoAriaLabel}
-                  title={calculatorUi.copyInfoTitle}
                 >
                   <svg
                     width="15"
@@ -301,19 +300,19 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
                     <path d="M12 8h.01" />
                   </svg>
                 </button>
-                <div
-                  id="rc-copy-help"
-                  class="copy-popover"
-                  role="region"
-                  aria-label={calculatorUi.copyInfoTitle}
-                  data-copy-popover
-                  hidden
-                >
-                  <p class="copy-popover-title">{calculatorUi.copyInfoTitle}</p>
-                  <p class="copy-popover-text">{calculatorUi.copyInfoText}</p>
-                </div>
                 <span class="sr-only" role="status" aria-live="polite" data-copy-live></span>
               </div>
+            </div>
+            <div
+              id="rc-copy-help"
+              class="copy-popover"
+              role="region"
+              aria-label={calculatorUi.copyInfoTitle}
+              data-copy-popover
+              hidden
+            >
+              <p class="copy-popover-title">{calculatorUi.copyInfoTitle}</p>
+              <p class="copy-popover-text">{calculatorUi.copyInfoText}</p>
             </div>
           </div>
 
@@ -932,7 +931,16 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
   .button:disabled {
     opacity: 0.48;
     cursor: not-allowed;
-    pointer-events: none;
+  }
+  .button:disabled:hover {
+    border-color: var(--border);
+    background: var(--card);
+    color: var(--ink);
+  }
+  .button.primary:disabled:hover {
+    border-color: transparent;
+    background: var(--ink);
+    color: #ffffff;
   }
   .button.is-copied {
     border-color: var(--success-border);
@@ -1145,7 +1153,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     flex-wrap: wrap;
     align-items: baseline;
     gap: 6px 10px;
-    width: 100%;
+    width: calc(100% + 16px);
     padding: 5px 8px;
     margin-inline: -8px;
     border: 0;
@@ -1182,6 +1190,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
   }
 
   .card-bar {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1207,7 +1216,6 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     background: var(--border);
   }
   .copy-group {
-    position: relative;
     display: inline-flex;
     align-items: stretch;
   }
@@ -1230,7 +1238,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
   }
   .copy-btn.is-copied .copy-idle,
   .copy-btn.is-copy-error .copy-idle {
-    visibility: hidden;
+    opacity: 0;
   }
   .copy-btn.is-copied .copy-feedback,
   .copy-btn.is-copy-error .copy-feedback {
@@ -1287,10 +1295,10 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
   }
   .copy-popover {
     position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
+    top: calc(100% - 4px);
+    right: 22px;
     z-index: 20;
-    width: min(320px, calc(100vw - 48px));
+    width: min(320px, calc(100% - 32px));
     padding: 12px 14px;
     border: 1px solid var(--border);
     border-radius: 12px;
@@ -1311,17 +1319,6 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     color: var(--ink-2);
     font-size: 13px;
     line-height: 1.5;
-  }
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
   }
 
   .table-wrap {
@@ -1377,6 +1374,7 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
 
   .factor-table :global(tbody tr) {
     border-bottom: 1px solid #e8ece5;
+    transition: background-color 400ms ease;
   }
   .factor-table :global(tbody tr:last-child) {
     border-bottom: 0;
@@ -1385,18 +1383,8 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
     background: #fff9f8;
   }
   .factor-table :global(tbody tr.is-highlighted) {
-    animation: rowJumpPulse 1600ms ease-out;
-  }
-  @keyframes rowJumpPulse {
-    0% {
-      background: #eaf2d6;
-    }
-    35% {
-      background: #eaf2d6;
-    }
-    100% {
-      background: transparent;
-    }
+    background: #eaf2d6;
+    transition: background-color 120ms ease;
   }
   .factor-table :global(tbody td) {
     padding: 8px 8px;
@@ -2046,8 +2034,9 @@ const structuredData = jsonForScript(riskCalculatorStructuredData(Astro.site ?? 
       display: none;
     }
     .copy-popover {
-      left: 0;
-      right: auto;
+      right: 16px;
+      left: 16px;
+      width: auto;
     }
     .chart-frame {
       padding: 12px;

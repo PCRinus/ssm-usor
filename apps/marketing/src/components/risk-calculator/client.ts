@@ -288,12 +288,13 @@ export function mountRiskCalculator(root: HTMLElement): void {
 
   const saved = loadSavedState();
   const savedIsStarter = saved !== null && isStarterExampleState(saved);
-  let state: CalculatorState =
-    saved === null ? createDemoState() : savedIsStarter ? { ...saved, isDemo: true } : saved;
+  let state: CalculatorState = saved ?? createDemoState();
   let undoSnapshot: { state: CalculatorState; note: string } | null = null;
   let inspectedPair: { g: GravityClass; p: ProbabilityClass } | null = null;
   let copyTimer: number | undefined;
   let pdfErrorTimer: number | undefined;
+  let highlightTimer: number | undefined;
+  let highlightedRow: HTMLTableRowElement | null = null;
   let isGeneratingPdf = false;
   let trackedUsage = false;
   let hasSavedThisSession = saved !== null && !savedIsStarter;
@@ -303,7 +304,6 @@ export function mountRiskCalculator(root: HTMLElement): void {
 
   const cloneState = (s: CalculatorState): CalculatorState => ({
     jobPosition: s.jobPosition,
-    isDemo: s.isDemo,
     factors: s.factors.map((factor) => ({ ...factor })),
   });
 
@@ -564,7 +564,6 @@ export function mountRiskCalculator(root: HTMLElement): void {
     };
     state = {
       ...state,
-      isDemo: false,
       factors: [...state.factors, nextFactor],
     };
     undoSnapshot = null;
@@ -580,7 +579,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
   };
 
   jobInput.addEventListener('input', () => {
-    state = { ...state, jobPosition: jobInput.value, isDemo: false };
+    state = { ...state, jobPosition: jobInput.value };
     undoSnapshot = null;
     persist();
     renderComputedViews();
@@ -600,7 +599,6 @@ export function mountRiskCalculator(root: HTMLElement): void {
     const factor = state.factors.find((item) => item.id === tr.dataset.rowId);
     if (!factor) return;
     factor.description = textarea.value;
-    state.isDemo = false;
     undoSnapshot = null;
     updateRowBadgesOnly(tr, factor);
     persist();
@@ -625,7 +623,6 @@ export function mountRiskCalculator(root: HTMLElement): void {
       factor.probabilityClass = Number(target.value) as ProbabilityClass;
     }
 
-    state.isDemo = false;
     undoSnapshot = null;
     updateRowBadgesOnly(tr, factor);
     persist();
@@ -655,7 +652,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
       const copy: CalculatorFactor = { ...state.factors[index]!, id: createFactorId() };
       const next = [...state.factors];
       next.splice(index + 1, 0, copy);
-      state = { ...state, isDemo: false, factors: next };
+      state = { ...state, factors: next };
       undoSnapshot = null;
       persist();
       renderTable();
@@ -667,7 +664,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
       markUsed('duplicate_row');
     } else if (button.dataset.action === 'delete') {
       const next = state.factors.filter((_, i) => i !== index);
-      state = { ...state, isDemo: false, factors: next };
+      state = { ...state, factors: next };
       undoSnapshot = null;
       persist();
       renderTable();
@@ -730,7 +727,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
         note: calculatorUi.resetDoneNote,
       };
     }
-    state = { jobPosition: '', factors: [], isDemo: false };
+    state = { jobPosition: '', factors: [] };
     persist();
     renderAll();
     restoreFocusIfHidden();
@@ -776,10 +773,18 @@ export function mountRiskCalculator(root: HTMLElement): void {
     if (!rowId) return;
     const row = tbody.querySelector<HTMLTableRowElement>(`tr[data-row-id="${rowId}"]`);
     if (!row) return;
-    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    row.classList.remove('is-highlighted');
-    void row.offsetWidth;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    row.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
+    if (highlightedRow && highlightedRow !== row) {
+      highlightedRow.classList.remove('is-highlighted');
+    }
+    highlightedRow = row;
     row.classList.add('is-highlighted');
+    if (highlightTimer !== undefined) window.clearTimeout(highlightTimer);
+    highlightTimer = window.setTimeout(() => {
+      row.classList.remove('is-highlighted');
+      if (highlightedRow === row) highlightedRow = null;
+    }, 1500);
     row.querySelector<HTMLTextAreaElement>('textarea[data-field="description"]')?.focus({
       preventScroll: true,
     });
@@ -795,16 +800,18 @@ export function mountRiskCalculator(root: HTMLElement): void {
     setCopyPopoverOpen(Boolean(copyPopover.hidden));
   });
 
-  document.addEventListener('click', (event) => {
+  document.addEventListener('pointerdown', (event) => {
     if (copyPopover.hidden) return;
-    if (!copyGroup.contains(event.target as Node)) {
+    const target = event.target as Node;
+    if (!copyGroup.contains(target) && !copyPopover.contains(target)) {
       setCopyPopoverOpen(false);
     }
   });
 
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || copyPopover.hidden) return;
-    const focusInside = copyGroup.contains(document.activeElement);
+    const focusInside =
+      copyGroup.contains(document.activeElement) || copyPopover.contains(document.activeElement);
     setCopyPopoverOpen(false);
     if (focusInside) copyInfoBtn.focus();
   });
@@ -832,6 +839,7 @@ export function mountRiskCalculator(root: HTMLElement): void {
     if (copyTimer !== undefined) window.clearTimeout(copyTimer);
     copyTimer = window.setTimeout(() => {
       copyBtn.classList.remove('is-copied', 'is-copy-error');
+      copyStatus.textContent = calculatorUi.copiedTable;
       copyLive.textContent = '';
     }, 2400);
   });

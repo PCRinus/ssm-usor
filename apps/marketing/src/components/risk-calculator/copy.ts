@@ -40,7 +40,7 @@ export const calculatorUi = {
   copyInfoAriaLabel: 'Cum funcționează copierea pentru Word și Excel',
   copyInfoTitle: 'Cum folosești tabelul copiat',
   copyInfoText:
-    'Copiază tabelul formatat (cu toate coloanele și nivelul global) în clipboard. Deschide Word, Google Docs sau Excel și apasă Ctrl+V sau Cmd+V ca să îl lipești direct.',
+    'Apasă „Copiază pentru Word / Excel”, apoi în Word, Google Docs sau Excel apasă Ctrl+V (Cmd+V pe Mac). Tabelul apare formatat, cu toate coloanele și nivelul global.',
   downloadPdf: 'Descarcă PDF',
   downloadingPdf: 'Se generează PDF...',
   downloadPdfFailed: 'Exportul PDF a eșuat',

@@ -70,7 +70,6 @@ describe('normalizeStoredState', () => {
   it('clamps out-of-range values and falls back for invalid components', () => {
     const normalized = normalizeStoredState({
       jobPosition: 'Operator CNC',
-      isDemo: false,
       factors: [
         {
           id: 'row-1',
@@ -84,7 +83,6 @@ describe('normalizeStoredState', () => {
 
     expect(normalized).toEqual({
       jobPosition: 'Operator CNC',
-      isDemo: false,
       factors: [
         {
           id: 'row-1',
@@ -105,7 +103,6 @@ describe('normalizeStoredState', () => {
   it('uses defaults for null classes and deduplicates repeated row ids', () => {
     const normalized = normalizeStoredState({
       jobPosition: 'Sudor',
-      isDemo: false,
       factors: [
         {
           id: 'dup',
