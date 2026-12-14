@@ -1,6 +1,6 @@
 import { I18nProvider } from '@lingui/react';
 import type { PortalStatementIdRead } from '@ssm-usor/contracts';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -34,10 +34,11 @@ function holdRead(result: PortalStatementIdRead = reading) {
     resolve = done;
   });
   read.mockReturnValueOnce(promise);
-  return async () => {
-    resolve(result);
-    await promise;
-  };
+  return () =>
+    act(async () => {
+      resolve(result);
+      await promise;
+    });
 }
 
 function mountReader(remainingReads = 5, onLimitReached = vi.fn()) {
@@ -94,7 +95,7 @@ describe(StatementIdPhoto, () => {
     expect(busy.disabled).toBe(true);
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Serie' }).disabled).toBe(false);
     await complete();
-    await waitFor(() => expect(onRead).toHaveBeenCalledExactlyOnceWith(reading, photo));
+    expect(onRead).toHaveBeenCalledExactlyOnceWith(reading, photo);
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Fotografiază buletinul' }).disabled
     ).toBe(false);
@@ -157,7 +158,7 @@ describe(StatementIdPhoto, () => {
     expect(read).toHaveBeenCalledWith('participant', 'statement', scan, expect.anything());
     expect(screen.queryByRole('button', { name: 'Încarcă un PDF' })).toBeNull();
     await complete();
-    await waitFor(() => expect(onRead).toHaveBeenCalledExactlyOnceWith(reading, scan));
+    expect(onRead).toHaveBeenCalledExactlyOnceWith(reading, scan);
     expect(screen.getByRole('button', { name: 'Încarcă un PDF' })).toBeTruthy();
   });
 
