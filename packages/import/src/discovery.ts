@@ -1,5 +1,5 @@
 import { sameCompany } from './match';
-import type { ExistingClient, ProviderIdentity } from './prompts';
+import { type ExistingClient, type ProviderIdentity, sourceId } from './prompts';
 import {
   type Company,
   employerOf,
@@ -94,7 +94,8 @@ function tableHeader(text: string, core: Range, block: Range): Range | null {
 function clientRanges(part: Passage, ids: string[], text: string) {
   if (!ids.length) return part.ranges;
   const ranges: Range[] = [];
-  for (const id of new Set(ids)) {
+  for (const raw of new Set(ids)) {
+    const id = raw.trim().replace(/^\[(B\d+)\]$/u, '$1');
     const block = part.blocks.find((_, i) => id === 'B' + (i + 1));
     if (!block) return part.ranges;
     const header = tableHeader(text, part.core, block);
@@ -183,17 +184,22 @@ export function foreignPassages(owners: readonly (Company | null)[], target: Com
   });
 }
 
-function readForClient({ triage }: Finding) {
+function hasClientFacts({ triage }: Finding) {
   return (
     triage.kind !== 'training_sheet' &&
-    (triage.carriesClientData ||
-      triage.kind === 'training_themes' ||
-      triage.purposes.includes('illegible'))
+    (triage.carriesClientData || triage.kind === 'training_themes')
+  );
+}
+
+function readForClient(part: Finding) {
+  return (
+    hasClientFacts(part) ||
+    (part.triage.kind !== 'training_sheet' && part.triage.purposes.includes('illegible'))
   );
 }
 
 function summarize(path: string, parts: Finding[]): FileTriage | null {
-  const filled = parts.find(readForClient);
+  const filled = parts.find(hasClientFacts) ?? parts.find(readForClient);
   const primary = filled ?? parts[0];
   if (!primary) return null;
   const known = parts.flatMap((part) => (part.owner ? [part.owner] : []));
@@ -235,8 +241,10 @@ function recordTables(text: string, triage: FileTriage | null, parts: Finding[])
 
 function uniqueAnswers(answer: SortingAnswer) {
   const unique = new Map<string, SortingAnswer['files'][number] | null>();
-  for (const file of answer.files)
-    unique.set(file.passageId, unique.has(file.passageId) ? null : file);
+  for (const file of answer.files) {
+    const id = sourceId(file.passageId);
+    unique.set(id, unique.has(id) ? null : file);
+  }
   return unique;
 }
 

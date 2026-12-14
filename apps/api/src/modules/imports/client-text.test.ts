@@ -45,7 +45,7 @@ describe('client reading requests', () => {
           fullName: 'Ion Pop',
           jobTitle: null,
           workplace: null,
-          file: 'S4',
+          file: '=== FILE: S4 ===',
           quote: 'Act',
           otherCompany: null,
           roles: [{ role: 'fire_safety_coordinator', file: 'S3', quote: 'text' }],
@@ -56,7 +56,7 @@ describe('client reading requests', () => {
           field: 'ignitionSources',
           workplace: 'Atelier',
           value: 'Scântei',
-          sources: [{ file: 'S4', quote: 'Act' }],
+          sources: [{ file: '=== FILE: S4 ===', quote: 'Act' }],
         },
       ],
     });
@@ -65,4 +65,17 @@ describe('client reading requests', () => {
     expect(resolved.responsiblePersons[0]?.roles[0]?.file).toBe('');
     expect(resolved.workplaceSuggestions[0]?.sources).toEqual([{ file: path, quote: 'Act' }]);
   });
+});
+
+it('carries the table heading into the next request without repeating equipment in its rows', () => {
+  const heading = 'Dotări pentru sudor\n| Echipament | Cantitate |\n';
+  const text = heading + '| Mănuși | 2 |\n'.repeat(41000);
+  const fragments = clientBatches([{ path: 'Listă.docx', text }]).flat();
+  expect(fragments.length).toBe(2);
+  expect(fragments[1]?.tableContext).toContain(heading.trim());
+  expect(fragments[1]?.tableContext).not.toContain('Mănuși');
+  expect(fragments.map((f) => f.text).join('')).toBe(text);
+  expect(
+    fragments.every((f) => f.text.length + (f.tableContext?.length ?? 0) <= maxReadingCharacters)
+  ).toBe(true);
 });

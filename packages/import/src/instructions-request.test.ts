@@ -115,7 +115,7 @@ it('resolves both kinds of instruction citations from short IDs without changing
   const answer = request.answer.parse({
     instructions: [
       {
-        file: 'I1',
+        file: '=== FILE: I1 ===',
         number: '1',
         title: 'Atelier',
         category: 'work_activity',

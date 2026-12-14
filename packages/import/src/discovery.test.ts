@@ -376,3 +376,43 @@ it('does not reintroduce a foreign register when retaining a client table', asyn
   expect(result.files[0]?.text).toContain(own);
   expect(result.files[0]?.text).not.toContain('Cască');
 });
+
+it('classifies a decision behind an illegible cover and keeps its equipment table', async () => {
+  const rows = '| Post | EIP | Nr |\n| Sudor | mănuși | 2 |';
+  const text =
+    '#&% garbled ocr ~~\n'.repeat(700) +
+    'DECIZIE privind EIP pentru postul Sudor\n' +
+    'Text explicativ al deciziei.\n'.repeat(200) +
+    rows;
+  const result = await discoverEvidence(
+    [{ path: 'decizie.pdf', text }],
+    { provider },
+    async (files) => ({
+      files: files.map((f, i) =>
+        i === 0
+          ? { ...passage(f.passageId, null, null, false), purposes: ['illegible'] }
+          : { ...passage(f.passageId, alfa.legalName, alfa.cui), clientBlocks: ['B1'] }
+      ),
+    })
+  );
+  expect(result.files[0]?.coverage).toBe('partial');
+  expect(result.files[0]?.triage?.kind).toBe('decision');
+  expect(result.files[0]?.text).toContain(rows);
+});
+
+it('accepts ID decoration without matching a filename or accepting a duplicate', async () => {
+  const text = 'Text general.\n'.repeat(610);
+  let calls = 0;
+  const result = await discoverEvidence([{ path: 'P1', text }], { provider }, async ([f]) => {
+    calls++;
+    const wrapped = {
+      ...passage(' === FILE: ' + f!.passageId + ' === ', null, null),
+      clientBlocks: ['[B2]'],
+    };
+    return { files: calls === 1 ? [wrapped, passage(f!.passageId, null, null, false)] : [wrapped] };
+  });
+  expect(calls).toBe(2);
+  expect(result.incomplete).toBeNull();
+  expect(result.files[0]?.text.length).toBeGreaterThan(0);
+  expect(result.files[0]?.text.length).toBeLessThan(3500);
+});

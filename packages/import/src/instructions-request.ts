@@ -7,7 +7,13 @@ import { z } from 'zod';
 
 import type { CompletionRequest } from './gateway';
 import { instructionsModel } from './models';
-import { type ChatMessage, clientPosts, dataNotInstructions, identifiedHeader } from './prompts';
+import {
+  type ChatMessage,
+  clientPosts,
+  dataNotInstructions,
+  identifiedHeader,
+  sourceId,
+} from './prompts';
 import { type AnswerFormat, answerFormat } from './wire';
 
 export interface InstructionsTextFile {
@@ -176,7 +182,7 @@ export function instructionsRequest(
       parse(value) {
         const answer = format.parse(value);
         for (const entry of [...answer.instructions, ...answer.positions])
-          entry.file = names.get(entry.file) ?? '';
+          entry.file = names.get(sourceId(entry.file)) ?? '';
         return answer;
       },
     },

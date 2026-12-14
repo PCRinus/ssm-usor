@@ -41,6 +41,11 @@ export const fileHeader = (path: string) => `=== FILE: ${safeName(path)} ===`;
 export const identifiedHeader = (id: string, path: string) =>
   `${fileHeader(id)}\nSource name: ${safeName(path)}`;
 
+export function sourceId(value: string) {
+  const id = value.trim();
+  return /^===\s*FILE:\s*([PSI]\d+)\s*===$/u.exec(id)?.[1] ?? id;
+}
+
 // Members write their own names, and the client's may come from an earlier import's documents or
 // from ANAF: they are data like the files, one line each, never part of the rules.
 export function identityMessage(provider: ProviderIdentity, client?: ExistingClient): ChatMessage {

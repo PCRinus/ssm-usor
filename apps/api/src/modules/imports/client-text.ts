@@ -1,10 +1,12 @@
 import {
+  discoveryLimits,
   type ExistingClient,
   type ProviderIdentity,
   type Reading,
   readingAnswer,
   readingMessages,
   readingModel,
+  sourceId,
 } from '@ssm-usor/import';
 
 import { sha256 } from '../../lib/hash';
@@ -21,6 +23,26 @@ interface TextFile {
 }
 interface Fragment extends TextFile {
   id: string;
+  tableContext?: string;
+}
+
+function continuedTable(text: string, start: number) {
+  if (!start || text[start - 1] !== '\n' || !text.startsWith('| ', start)) return undefined;
+  let first = start;
+  while (first > 1) {
+    const previous = text.lastIndexOf('\n', first - 2) + 1;
+    if (!text.startsWith('| ', previous)) break;
+    first = previous;
+  }
+  if (first === start) return undefined;
+  const heading = first > 1 ? text.lastIndexOf('\n', first - 2) + 1 : 0;
+  const context = text.slice(
+    Math.max(first - discoveryLimits.context, heading),
+    Math.min(first + discoveryLimits.context, text.indexOf('\n', first))
+  );
+  return (
+    'Repeated table context only. Do not count as another row:\n' + context + '\nContinuation:\n'
+  );
 }
 
 // Keep whole documents together where possible. Overlap here would double-count
@@ -37,7 +59,9 @@ export function clientBatches(files: TextFile[]) {
         batch = [];
         size = 0;
       }
-      let end = Math.min(text.length, start + maxReadingCharacters);
+      const tableContext = continuedTable(text, start);
+      const contextSize = tableContext?.length ?? 0;
+      let end = Math.min(text.length, start + maxReadingCharacters - contextSize);
       if (end < text.length) {
         const line = text.lastIndexOf('\n', end - 1) + 1;
         const word = text.lastIndexOf(' ', end - 1) + 1;
@@ -45,8 +69,8 @@ export function clientBatches(files: TextFile[]) {
         else if (word > start + maxReadingCharacters / 2) end = word;
         else if (text.charCodeAt(end) >= 0xdc00 && text.charCodeAt(end) <= 0xdfff) end--;
       }
-      batch.push({ id: 'S' + ++serial, path, text: text.slice(start, end) });
-      size += end - start;
+      batch.push({ id: 'S' + ++serial, path, tableContext, text: text.slice(start, end) });
+      size += end - start + contextSize;
       start = end;
     }
   }
@@ -57,7 +81,7 @@ export function clientBatches(files: TextFile[]) {
 export function restoreSources(reading: Reading, batch: Fragment[]) {
   const names = new Map(batch.map((f) => [f.id, f.path]));
   function restore(source: { file: string }) {
-    source.file = names.get(source.file) ?? '';
+    source.file = names.get(sourceId(source.file)) ?? '';
   }
   for (const source of [
     ...reading.facts,
@@ -90,7 +114,11 @@ export async function readClientText(
       const messages = readingMessages({
         ...identity,
         target: row.company_name ?? undefined,
-        files: batch,
+        files: batch.map(({ id, path, text, tableContext }) => ({
+          id,
+          path,
+          text: (tableContext ?? '') + text,
+        })),
       });
       const name =
         batches.length === 1

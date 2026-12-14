@@ -1,5 +1,6 @@
-import { costOf, type ModelId, noUsage, type Usage } from '@ssm-usor/import';
+import { costOf, discoveryLimits, type ModelId, noUsage, type Usage } from '@ssm-usor/import';
 
+import { maxReadingCharacters } from '../../../src/modules/imports/client-text';
 import { readingOutputTokens, sortingOutputTokens } from '../../../src/modules/imports/pipeline';
 import type { Reader, ReadingVersion } from '../../../src/modules/imports/reading-version';
 import { readerOf, type TestCase } from './cases';
@@ -34,12 +35,18 @@ const add = (a: Usage, b: Usage): Usage => ({
 
 const pageReading = /\.page-\d+\.json$/;
 
-// A reasoning model's output is most of a step's cost and the text says nothing of it, so a
-// guess counts the most the step may write: an estimate above the spending, never under it.
-const textSteps: Record<string, number> = {
-  sorting: sortingOutputTokens,
-  reading: readingOutputTokens,
-};
+// When only the total length is known, allow for partially filled client batches.
+// Every two adjacent batches together exceed one request's character limit.
+function estimatedOutput(step: string, characters: number) {
+  if (step === 'reading')
+    return (2 * Math.ceil(characters / maxReadingCharacters) - 1) * readingOutputTokens;
+  if (step === 'sorting')
+    return (
+      Math.min(discoveryLimits.batches, Math.ceil(characters / discoveryLimits.batch)) *
+      sortingOutputTokens
+    );
+  return undefined;
+}
 
 function scannedPagesOf(testCase: TestCase) {
   const record = testCase.type === 'import' ? testCase.record : testCase.importRecord;
@@ -90,7 +97,7 @@ export function estimateCases(
       const model = models[step] as ModelId | undefined;
       if (!model) continue;
       let usage = storedUsage(testCase, step);
-      const outputCap = textSteps[step];
+      const outputCap = estimatedOutput(step, characters);
       if (!usage && outputCap !== undefined && characters > 0) {
         usage = {
           input: Math.ceil(characters / charactersPerToken),
