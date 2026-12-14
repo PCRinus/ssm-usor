@@ -14,6 +14,7 @@ import {
   ListCount,
 } from '@/components/list-card-header';
 import { LoadFailed } from '@/components/load-failed';
+import { useActiveClients } from '@/features/clients/use-active-clients';
 
 import { openCount, openImportsOf } from '../open-imports';
 import { WayBadge, wayClass } from '../start-ways';
@@ -25,7 +26,6 @@ import { CreditsAvailable } from './imports-credits';
 import type { ImportsSearch } from './imports-search';
 import { NewImportButton } from './new-import-button';
 import { OpenImportsList } from './open-imports-list';
-import { useActiveClients } from './use-active-clients';
 import { closedCountLabel, useClosedImports, useClosedTotal } from './use-closed-imports';
 import { type NewImportWay, useNewImport } from './use-new-import';
 

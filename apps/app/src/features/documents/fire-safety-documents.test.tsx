@@ -109,6 +109,7 @@ type Route = (init: RequestInit | undefined) => Response;
 function mockApi({
   client = sampleClient,
   role = 'owner' as MeResponseMembershipRole,
+  planItems = [] as unknown[],
   fireItems = [] as unknown[],
   ssmItems = [] as unknown[],
   readiness = { ready: true, missing: [] as string[] },
@@ -160,6 +161,7 @@ function mockApi({
       if (pathname === `/clients/${clientId}/document-details`) {
         return Response.json({ documentDetails });
       }
+      if (pathname === '/evacuation-plans') return Response.json({ items: planItems });
       if (pathname === `/clients/${clientId}/workplaces`) return Response.json({ items: [] });
       if (pathname === `/clients/${clientId}/documents/generate`) return generate(init);
       if (pathname.endsWith('/download')) {
@@ -915,4 +917,13 @@ describe('fireSafetyHeadcountRule', () => {
       '4 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece și decizia privind controlul propriu nu se generează. Se cer de la 10 lucrători. Fișa obiectivului există deja și rămâne în documentație, deși se cere doar de la 10 lucrători.'
     );
   });
+});
+
+it('links to this client’s plans and offers the PDF archive before the first issued document', async () => {
+  mockApi({ planItems: [{ id: crypto.randomUUID() }] });
+  mount();
+  const link = await screen.findByRole('link', { name: 'Vezi planurile' });
+  expect(link.getAttribute('href')).toBe('/planuri-de-evacuare?client=' + clientId);
+  expect(await screen.findByRole('button', { name: 'Descarcă arhiva PDF' })).toBeTruthy();
+  expect(screen.getByTestId('documents-generate')).toBeTruthy();
 });

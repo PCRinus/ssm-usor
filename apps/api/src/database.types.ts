@@ -453,6 +453,81 @@ export type Database = {
           },
         ];
       };
+      client_evacuation_plans: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          id: string;
+          level_title: string;
+          organization_id: string;
+          paper_format: string;
+          pdf_path: string;
+          posting_points: number;
+          scene: NonNullable<Json>;
+          updated_at: string;
+          version: number;
+          workplace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          id: string;
+          level_title?: never;
+          organization_id: string;
+          paper_format?: never;
+          pdf_path: string;
+          posting_points?: never;
+          scene: NonNullable<Json>;
+          updated_at?: string;
+          version?: number;
+          workplace_id: string;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          id?: string;
+          level_title?: never;
+          organization_id?: string;
+          paper_format?: never;
+          pdf_path?: string;
+          posting_points?: never;
+          scene?: NonNullable<Json>;
+          updated_at?: string;
+          version?: number;
+          workplace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'evacuation_plan_client_in_organization';
+            columns: ['client_id', 'organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id', 'organization_id'];
+          },
+          {
+            foreignKeyName: 'evacuation_plan_client_in_organization';
+            columns: ['client_id', 'organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients_missing_basic_data';
+            referencedColumns: ['client_id', 'organization_id'];
+          },
+          {
+            foreignKeyName: 'evacuation_plan_workplace_of_client';
+            columns: ['workplace_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'client_workplace_list';
+            referencedColumns: ['id', 'client_id'];
+          },
+          {
+            foreignKeyName: 'evacuation_plan_workplace_of_client';
+            columns: ['workplace_id', 'client_id'];
+            isOneToOne: false;
+            referencedRelation: 'client_workplaces';
+            referencedColumns: ['id', 'client_id'];
+          },
+        ];
+      };
       client_files: {
         Row: {
           client_id: string;

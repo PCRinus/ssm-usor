@@ -23,8 +23,7 @@ import { Check, X } from 'lucide-react';
 import { useId, useState } from 'react';
 
 import { SearchInput } from '@/components/search-input';
-
-import { type PickedClient, useActiveClients } from './use-active-clients';
+import { type PickedClient, useActiveClients } from '@/features/clients/use-active-clients';
 
 export function ClientPicker({
   open,

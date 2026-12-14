@@ -211,6 +211,9 @@ importers:
       '@ssm-usor/document-engine':
         specifier: workspace:*
         version: link:../../packages/document-engine
+      '@ssm-usor/evacuation-plan':
+        specifier: workspace:*
+        version: link:../../packages/evacuation-plan
       '@ssm-usor/import':
         specifier: workspace:*
         version: link:../../packages/import

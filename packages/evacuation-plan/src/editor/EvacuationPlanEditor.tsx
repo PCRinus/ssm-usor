@@ -114,6 +114,7 @@ export function EvacuationPlanEditor({
   headerLeft,
   headerExtra,
   showStartDialogOnMount = false,
+  onNewPlan,
   onStartDialogDismiss,
   onExportPdf,
   className,
@@ -819,8 +820,8 @@ export function EvacuationPlanEditor({
                 : 'text-muted-foreground hover:text-foreground'
             )}
           >
-            <span className="sm:hidden">Editare</span>
-            <span className="hidden sm:inline">Editare schiță</span>
+            <span className="lg:hidden">Editare</span>
+            <span className="hidden lg:inline">Editare schiță</span>
           </button>
           <button
             type="button"
@@ -834,18 +835,18 @@ export function EvacuationPlanEditor({
                 : 'text-muted-foreground hover:text-foreground'
             )}
           >
-            <span className="sm:hidden">Tipar</span>
-            <span className="hidden sm:inline">Previzualizare tipar</span>
+            <span className="lg:hidden">Tipar</span>
+            <span className="hidden lg:inline">Previzualizare tipar</span>
           </button>
         </div>
 
-        <div className="hidden min-w-0 items-center justify-end gap-1.5 md:flex">
+        <div className="hidden shrink-0 items-center justify-end gap-1.5 md:flex">
           <Button
             type="button"
             variant="secondary"
             size="sm"
             data-testid="evacuation-new-plan-button"
-            onClick={() => setPlanDialogMode('replace')}
+            onClick={onNewPlan ?? (() => setPlanDialogMode('replace'))}
           >
             <FilePlus2 className="size-3.5" aria-hidden="true" />
             Plan nou
@@ -882,6 +883,7 @@ export function EvacuationPlanEditor({
               type="button"
               variant="ghost"
               size="sm"
+              aria-label="Scurtături"
               data-testid="evacuation-shortcuts-button"
               onClick={() => setShortcutsOpen(true)}
             >
@@ -953,7 +955,7 @@ export function EvacuationPlanEditor({
             variant="ghost"
             size="icon-sm"
             aria-label="Plan nou"
-            onClick={() => setPlanDialogMode('replace')}
+            onClick={onNewPlan ?? (() => setPlanDialogMode('replace'))}
           >
             <FilePlus2 className="size-4" aria-hidden="true" />
           </Button>

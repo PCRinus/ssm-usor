@@ -221,7 +221,7 @@ export const getDocumentArchiveRoute = createRoute({
   operationId: 'getDocumentArchive',
   summary: "Download one of a client's documentation sets as a zip archive",
   description:
-    "Every document of the set named by `set`, numbered in the set's order. `format=docx` takes each document's issued Word file, or its draft while nothing is issued, the own instructions with their annexes appended as sections of their own. `format=pdf` takes the PDFs made at issuing, which hold the annexes, and leaves out documents that have none. `409` with the reason `nothing_to_archive` when no document qualifies.",
+    "Every document of the set named by `set`, numbered in the set's order. `format=docx` takes each document's issued Word file, or its draft while nothing is issued, the own instructions with their annexes appended as sections of their own. `format=pdf` takes the PDFs made at issuing, which hold the annexes, and leaves out documents that have none. The SU PDF archive also includes saved evacuation plans, even when no document has been issued. `409` with the reason `nothing_to_archive` when no document qualifies.",
   security: bearerSecurity,
   middleware: [requireAuth, requireMembership] as const,
   request: { params: clientParams, query: documentArchiveQuerySchema },

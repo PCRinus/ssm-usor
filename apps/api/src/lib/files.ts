@@ -135,7 +135,6 @@ function fileStore(
     readWorkAccidentStatement: (path: string, maxBytes: number) =>
       read(workAccidentStatementsBucket, path, 'read accident statement', maxBytes),
 
-    /** The row must exist first, the policies check it. */
     async writeDocument(path: string, bytes: Uint8Array, options: { replace: boolean }) {
       const { error } = await storage.from(documentsBucket).upload(path, bytes, {
         contentType: path.endsWith('.pdf') ? 'application/pdf' : docxType,

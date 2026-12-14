@@ -1031,7 +1031,19 @@ export function Palette({
                 >
                   <div className="flex min-w-0 items-center gap-1.5">
                     <SymbolIconSvg kind={symKind} size={18} />
-                    <span className="truncate font-medium">{item.label}</span>
+                    <span className="min-w-0 break-words font-medium">
+                      {item.label}
+                      {item.location && (
+                        <span className="block font-normal text-muted-foreground">
+                          {item.location}
+                        </span>
+                      )}
+                      {!!item.otherPlans?.length && (
+                        <span className="block font-normal text-muted-foreground">
+                          Pe alte planuri: {item.otherPlans.join(', ')}
+                        </span>
+                      )}
+                    </span>
                   </div>
                   {placed ? (
                     <Badge variant="default" className="text-[10.5px]">

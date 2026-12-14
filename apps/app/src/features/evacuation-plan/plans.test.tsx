@@ -1,0 +1,171 @@
+import { createStarterPlan, type EvacuationPlanScene } from '@ssm-usor/evacuation-plan';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { EvacuationPlanResponsePlan, SaveEvacuationPlanRequest } from '@/api/generated/api';
+import { installFetchMock, mockApi } from '@/test/api';
+import { authFixture, makeSession } from '@/test/auth-fixture';
+import { mountApp } from '@/test/mount';
+import { clientId, clientRecord, workplaceId, workplaceListItem } from '@/test/records';
+
+import { planSaves } from './plan-saves';
+
+vi.mock('@ssm-usor/evacuation-plan', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@ssm-usor/evacuation-plan')>()),
+  exportEvacuationPlanPdf: async () => new TextEncoder().encode('%PDF-1.7'),
+}));
+installFetchMock();
+const path = '/planuri-de-evacuare';
+const drawing = createStarterPlan('birou_parter');
+const client = clientRecord();
+const plan: EvacuationPlanResponsePlan = {
+  id: crypto.randomUUID(),
+  clientId,
+  clientName: client.legalName,
+  workplaceId,
+  workplaceName: 'Sediu social',
+  locality: 'București',
+  archived: false,
+  editable: true,
+  levelTitle: 'Parter',
+  paperFormat: 'A3',
+  postingPoints: 2,
+  version: 1,
+  updatedAt: '2026-12-10T09:00:00Z',
+  scene: JSON.stringify(drawing),
+};
+function setup(items = [plan]) {
+  const writes: SaveEvacuationPlanRequest[] = [];
+  mockApi((init, { pathname }) => {
+    if (pathname === '/evacuation-plans') return Response.json({ items });
+    if (pathname.startsWith('/evacuation-plans/')) {
+      const id = pathname.split('/').pop();
+      if (init?.method === 'PUT') {
+        const body = JSON.parse(String(init.body)) as SaveEvacuationPlanRequest;
+        writes.push(body);
+        return Response.json({
+          plan: { ...plan, id, scene: body.scene, version: body.expectedVersion + 1 },
+        });
+      }
+      return Response.json({
+        plan: items.find((p) => p.id === id) ?? { ...plan, id, scene: writes.at(-1)?.scene },
+      });
+    }
+    if (pathname === '/clients') return Response.json({ items: [client], total: 1 });
+    if (pathname === `/clients/${clientId}`) return Response.json({ client });
+    if (pathname.endsWith('/workplaces'))
+      return Response.json({
+        items: [
+          workplaceListItem({ assemblyPoint: 'În curte' }),
+          workplaceListItem({
+            name: 'Sediu fără activitate',
+            officeHasActivity: false,
+            id: crypto.randomUUID(),
+          }),
+        ],
+      });
+    if (pathname.endsWith('/document-details'))
+      return Response.json({ documentDetails: { legalRepresentativeName: 'Ana Marin' } });
+    if (pathname.endsWith('/fire-safety'))
+      return Response.json({ fireSafety: { smokingPolicy: 'forbidden_everywhere' } });
+    if (
+      ['/fire-buildings', '/fire-equipment', '/fire-installations'].some((s) =>
+        pathname.endsWith(s)
+      )
+    )
+      return Response.json({ items: [] });
+  });
+  const runtime = mountApp(authFixture(makeSession()).client, path);
+  return { writes, runtime };
+}
+describe('evacuation plan directory', () => {
+  it('limits row actions to editing and PDF download and searches across clients', async () => {
+    const user = userEvent.setup();
+    setup([
+      plan,
+      {
+        ...plan,
+        id: crypto.randomUUID(),
+        clientId: crypto.randomUUID(),
+        clientName: 'Școala de dans',
+        levelTitle: 'Sala mare',
+        archived: true,
+        editable: false,
+      },
+    ]);
+    const table = within(await screen.findByRole('table'));
+    expect(table.getAllByRole('link', { name: 'Editează' })).toHaveLength(1);
+    expect(table.getAllByRole('button', { name: /Descarcă PDF/ })).toHaveLength(2);
+    expect(table.queryByRole('button', { name: /Duplică|Copiază/ })).toBeNull();
+    await user.type(screen.getByTestId('plans-search'), 'scoala{Enter}');
+    await waitFor(() => expect(table.queryByText('Parter')).toBeNull());
+    expect(table.getByText('Sala mare')).toBeTruthy();
+  });
+  it('copies only through the wizard, preserving the original drawing and replacing example data', async () => {
+    const user = userEvent.setup();
+    const { writes, runtime } = setup();
+    await user.click(await screen.findByRole('button', { name: 'Adaugă plan' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.click(await dialog.findByText(client.legalName));
+    await user.click(await dialog.findByRole('button', { name: 'După un plan' }));
+    expect(dialog.queryByText('Sediu fără activitate')).toBeNull();
+    await user.type(dialog.getByLabelText('Nivel sau încăpere'), 'Etaj 2');
+    await user.click(dialog.getByRole('button', { name: 'Deschide editorul' }));
+    await screen.findByTestId('evacuation-topbar');
+    expect(runtime.router.state.location.pathname).not.toContain(plan.id);
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({
+      clientId,
+      workplaceId,
+      expectedVersion: 0,
+      pdfBase64: btoa('%PDF-1.7'),
+    });
+    const scene = JSON.parse(writes[0]!.scene) as EvacuationPlanScene;
+    expect(scene.rooms).toEqual(drawing.rooms);
+    expect(scene.meta).toMatchObject({
+      companyName: client.legalName,
+      levelTitle: 'Etaj 2',
+      approvedBy: 'Ana Marin',
+      draftedBy: '',
+      maxOccupancy: null,
+      assemblyPoint: 'În curte',
+      smokingRule: 'forbidden_everywhere',
+    });
+  });
+});
+describe('saving posters', () => {
+  it('finishes an older render before writing the last edit with its new version', async () => {
+    let resolve!: (plan: EvacuationPlanResponsePlan) => void;
+    const first = new Promise<EvacuationPlanResponsePlan>((done) => {
+      resolve = done;
+    });
+    const save = vi
+      .fn()
+      .mockReturnValueOnce(first)
+      .mockResolvedValueOnce({ ...plan, version: 3 });
+    const saves = planSaves(plan, save, vi.fn());
+    saves.change(drawing);
+    const done = saves.flush();
+    saves.change(createStarterPlan('plan_gol'));
+    const latest = createStarterPlan('pensiune_camera');
+    saves.change(latest);
+    expect(save).toHaveBeenCalledTimes(1);
+    resolve({ ...plan, version: 2 });
+    expect(await done).toBe(true);
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ version: 2 }), latest);
+    expect(saves.dirty()).toBe(false);
+  });
+  it('keeps unsaved work on a failed upload for retry', async () => {
+    const save = vi
+      .fn()
+      .mockRejectedValueOnce(new Error())
+      .mockResolvedValueOnce({ ...plan, version: 2 });
+    const saves = planSaves(plan, save, vi.fn());
+    saves.change(drawing);
+    expect(await saves.flush()).toBe(false);
+    expect(saves.dirty()).toBe(true);
+    expect(await saves.flush()).toBe(true);
+    expect(save).toHaveBeenLastCalledWith(plan, drawing);
+  });
+});

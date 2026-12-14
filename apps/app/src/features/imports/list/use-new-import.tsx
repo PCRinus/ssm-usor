@@ -2,11 +2,11 @@ import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { openedHere } from '@/app/opener';
+import type { PickedClient } from '@/features/clients/use-active-clients';
 
 import { EmployeeUploadDialog } from '../employees/employee-upload-dialog';
 import { ImportUploadDialog } from '../import-upload-dialog';
 import { ClientPicker } from './client-picker';
-import type { PickedClient } from './use-active-clients';
 
 export type NewImportWay = 'new' | 'complete' | 'employees';
 
