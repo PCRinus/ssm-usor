@@ -153,7 +153,7 @@ const TEMPLATES: Record<StarterTemplateId, EvacuationPlanScene> = {
     symbols: [
       { id: 's1', x: 140, y: 360, kind: 'extinguisher', label: 'P6 #1' },
       { id: 's2', x: 560, y: 240, kind: 'extinguisher', label: 'P6 #2' },
-      { id: 's3', x: 140, y: 240, kind: 'hydrant_interior', label: 'H1' },
+      { id: 's3', x: 140, y: 240, kind: 'hose_reel', label: 'H1' },
       { id: 's4', x: 260, y: 440, kind: 'alarm_button', label: 'B1' },
       { id: 's5', x: 280, y: 360, kind: 'first_aid' },
       { id: 's6', x: 140, y: 100, kind: 'electrical_panel', label: 'TEG' },

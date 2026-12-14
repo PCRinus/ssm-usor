@@ -1,6 +1,7 @@
 import { fireEquipmentKinds, fireInstallationKinds } from '@ssm-usor/contracts';
 import { describe, expect, it } from 'vitest';
 
+import { safetySigns } from './safety-signs';
 import { evacuationSymbolKinds } from './schema';
 import {
   buildingWideInstallationKinds,
@@ -26,6 +27,19 @@ describe('ISO 7010 & Romanian technical symbol catalogue', () => {
       expect(def.labelEn.length).toBeGreaterThan(2);
       expect(def.svgPrimitives.length).toBeGreaterThan(0);
     }
+  });
+
+  it('uses shared sign geometry only for the corresponding safety meaning', () => {
+    const coded = SYMBOL_DEFINITIONS.filter((def) => def.isoCode);
+    expect(new Set(coded.map((def) => def.isoCode)).size).toBe(coded.length);
+    for (const def of coded) {
+      expect(def.svgPrimitives).toBe(safetySigns[def.isoCode!]);
+    }
+    expect(SYMBOL_BY_KIND.electrical_panel.isoCode).toBeUndefined();
+    expect(SYMBOL_BY_KIND.hydrant_interior.isoCode).toBeUndefined();
+    expect(SYMBOL_BY_KIND.electricity_warning.isoCode).toBe('W012');
+    expect(SYMBOL_BY_KIND.hose_reel.isoCode).toBe('F002');
+    expect(installationKindToSymbolKinds('interior_hydrants')).toContain('hose_reel');
   });
 
   it('uses accurate ISO 7010 codes for radioactive (W003) and evacuation chair (E060)', () => {
