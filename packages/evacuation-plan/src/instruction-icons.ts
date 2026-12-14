@@ -187,28 +187,12 @@ export const INSTRUCTION_ICONS = {
     stroke(32, 80, 16, 82, 7),
   ]),
   shutOff: tile(TINTS.fire, [
-    stroke(13, 66, 50, 66, 8),
-    {
-      type: 'polygon',
-      points: [
-        [16, 56],
-        [29, 66],
-        [16, 76],
-      ],
-      fill: INK,
-    },
-    {
-      type: 'polygon',
-      points: [
-        [42, 56],
-        [29, 66],
-        [42, 76],
-      ],
-      fill: INK,
-    },
-    stroke(29, 66, 29, 46, 5),
-    stroke(18, 42, 44, 42, 11),
-    stroke(18, 42, 44, 42, 5, ISO_COLORS.yellow),
+    stroke(13, 65, 48, 65, 6),
+    stroke(29, 65, 29, 43, 5),
+    dot(29, 65, 12),
+    dot(29, 65, 7, ISO_COLORS.yellow),
+    stroke(25, 40, 45, 40, 12),
+    stroke(25, 40, 45, 40, 5, ISO_COLORS.yellow),
     {
       type: 'rect',
       x: 56,
@@ -235,18 +219,19 @@ export const INSTRUCTION_ICONS = {
     },
   ]),
   followGreen: tile(TINTS.evacuation, [
-    ...person(32, 24, 64, ISO_COLORS.yellow),
-    stroke(24, 37, 24, 25, 6),
-    stroke(24, 25, 18, 10, 6),
-    stroke(40, 37, 46, 50, 6),
+    ...person(36, 24, 64, ISO_COLORS.yellow),
+    stroke(28, 38, 17, 34, 6),
+    stroke(17, 34, 17, 14, 6),
+    stroke(44, 37, 51, 50, 6),
     ...person(70, 38, 50),
   ]),
-  clearRoute: crossedOut(TINTS.fire, [
-    {
-      type: 'path',
-      d: 'M23 56 H44 V76 H23 Z M49 56 H73 V76 H49 Z M37 33 H59 V52 H37 Z',
-      fill: INK,
-    },
+  clearRoute: tile(TINTS.fire, [
+    stroke(31, 57, 31, 19, 6),
+    stroke(31, 19, 69, 19, 6),
+    stroke(69, 19, 69, 57, 6),
+    stroke(31, 57, 14, 81, 6),
+    stroke(69, 57, 86, 81, 6),
+    { type: 'path', d: 'M40 52 H60 L73 82 H27 Z', fill: ISO_COLORS.green },
   ]),
   exitGreen: tile(TINTS.evacuation, [
     { type: 'path', d: 'M19 80 V17 H81 V80 H73 V25 H27 V80 Z', fill: INK },

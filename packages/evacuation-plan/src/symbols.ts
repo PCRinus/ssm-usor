@@ -611,10 +611,10 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
           [32, 52],
         ],
         fill: '#e2e8f0',
-        stroke: ISO_COLORS.ink,
-        strokeWidth: 5,
-        strokeLinejoin: 'round',
       },
+      TECH_LINE(32, 52, 58, 34, 5, ISO_COLORS.ink),
+      TECH_LINE(58, 34, 84, 52, 5, ISO_COLORS.ink),
+      TECH_LINE(32, 52, 84, 52, 5, ISO_COLORS.ink),
       {
         type: 'rect',
         x: 38,
