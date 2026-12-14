@@ -50,6 +50,7 @@ export {
   readInstructionsAnswer,
 } from './instructions-proposal';
 export {
+  instructionRequests,
   type InstructionsAnswer,
   instructionsCharacters,
   instructionsRequest,

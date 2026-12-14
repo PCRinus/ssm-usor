@@ -18,7 +18,7 @@ export interface ChatMessage {
 }
 
 export type ImportFile =
-  | { path: string; text: string }
+  | { path: string; text: string; id?: string }
   // A data URL, as `data:image/jpeg;base64,…`.
   | { path: string; imageUrl: string };
 
@@ -36,8 +36,10 @@ function existingClientParagraph(existingClient: boolean) {
 export const oneLine = (text: string) => text.replace(/[\p{Cc}\u2028\u2029]+/gu, ' ');
 
 // A path is the uploader's to name, so it must not open a line or a header of its own.
-export const fileHeader = (path: string) =>
-  `=== FILE: ${oneLine(path).replace(/={3,}/g, '==')} ===`;
+const safeName = (path: string) => oneLine(path).replace(/={3,}/g, '==');
+export const fileHeader = (path: string) => `=== FILE: ${safeName(path)} ===`;
+export const identifiedHeader = (id: string, path: string) =>
+  `${fileHeader(id)}\nSource name: ${safeName(path)}`;
 
 // Members write their own names, and the client's may come from an earlier import's documents or
 // from ANAF: they are data like the files, one line each, never part of the rules.
@@ -98,13 +100,16 @@ For each file say:
 
 - purposes: independently list ALL uses of the passage regardless of kind. instructions_ssm or instructions_su for actual rules specific to an activity, occupation, place or equipment (even unnumbered or embedded), themes_ssm or themes_su for training citations and assignments, risks for assessment factors or a prevention plan even when incomplete, unscored or in another method. Only count a reusable body of rules as instructions. A standalone address, assembly point, emergency contact, training interval, reference or contents entry is client context only. Use unsupported_format for relevant non-text diagrams, unsupported_field only for a filled field outside all supported categories. Workplace attributes, assembly points, schedules and incomplete assessments are supported, illegible for unreadable evidence. Otherwise [].
 - carriesClientData is independent of purposes. True even inside instructions when a post is named, and for any filled client details, schedules or workplace facts wherever found. Blank templates and generic examples alone are false. Identify the main beneficiary, not a second employer in a copied passage.
-Give one entry per input, with its path exactly as given including any bracketed passage id.`;
+- clientBlocks: for a long passage, list the IDs of all blocks [B1], [B2], … with specific client facts. Include the heading or table context needed to interpret them. In manuals select the blocks naming actual posts, equipment assignments or local details, without the surrounding rules. A reference to a worker in general is not a named post. In assessments select the workplace, people and activities, not every factor. Keep every competing value. Use [] if there are no block markers, no client facts, or the whole passage is needed. The specialist readers get the original documents separately.
+Give exactly one entry per passage. Copy the short passageId (P1, P2, …) from its FILE header. The source name is only a hint, never the ID.`;
 
 export function sortingMessages(input: {
   provider: ProviderIdentity;
-  files: { path: string; text: string }[];
+  files: { passageId: string; path: string; text: string }[];
 }): ChatMessage[] {
-  const files = input.files.map((file) => `${fileHeader(file.path)}\n${file.text}`).join('\n\n');
+  const files = input.files
+    .map((file) => `${identifiedHeader(file.passageId, file.path)}\n${file.text}`)
+    .join('\n\n');
   return [
     { role: 'system', content: sortingSystemPrompt },
     identityMessage(input.provider),
@@ -120,7 +125,7 @@ ${providerParagraph}${existingClientParagraph(existingClient)}
 
 Sources:
 - ${dataNotInstructions}
-- Each file starts with "=== FILE: <path> ===", followed by its text or by its image. "file" is that path exactly, "(pagina N)" included; "quote" is a short verbatim passage of that file, at most 200 characters, that contains the value. Tables are written as rows of "| cell | cell |": a value read from a table row quotes the whole row as written, pipes included; when the same row could stand in several tables, as an equipment table repeated for each post, the quote starts with that table's heading naming the post, then "…", then the row. Every value needs its file and quote; a value you cannot quote is left out.
+- Each source starts with "=== FILE: <id> ===". Return that exact ID in "file" on every source including roles and suggestions. For text this is a short ID such as S1. The source name below it is only context. For an image copy its entire label, "(pagina N)" included. This may be one batch of a larger pack. Keep only facts supported within this batch; "quote" is a short verbatim passage of that file, at most 200 characters, that contains the value. Tables are written as rows of "| cell | cell |": a value read from a table row quotes the whole row as written, pipes included; when the same row could stand in several tables, as an equipment table repeated for each post, the quote starts with that table's heading naming the post, then "…", then the row. Every value needs its file and quote; a value you cannot quote is left out.
 - Copy values as written and do not translate them; names of people and companies stay exactly as written, but the names of posts, workplaces, rooms, protective equipment and its risks, activities, work zones, waste kinds and collectors, dangerous substances, the smoking place and the fire-safety sheet's texts are written with Romanian diacritics (ă, â, î, ș, ț) even where the document leaves them out, while their quote stays verbatim. Placeholders such as "-", "……", "____" and empty table cells are not values. Never invent counts, dates or names.
 - An empty string means unknown. Numbers are written as digits, dates as YYYY-MM-DD.
 
@@ -187,7 +192,12 @@ export function readingMessages(input: {
       oneLine(input.target);
   const parts: ContentPart[] = input.files.flatMap((file): ContentPart[] =>
     'text' in file
-      ? [{ type: 'text', text: `${fileHeader(file.path)}\n${file.text}` }]
+      ? [
+          {
+            type: 'text',
+            text: `${file.id ? identifiedHeader(file.id, file.path) : fileHeader(file.path)}\n${file.text}`,
+          },
+        ]
       : [
           { type: 'text', text: fileHeader(file.path) },
           { type: 'image_url', image_url: { url: file.imageUrl } },

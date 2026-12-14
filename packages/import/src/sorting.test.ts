@@ -250,7 +250,8 @@ describe('sortingAnswer', () => {
       sortingAnswer.parse({
         files: [
           {
-            path: 'Coperta.docx',
+            passageId: 'P1',
+            clientBlocks: [],
             kind: 'cover',
             companyName: '',
             companyCui: '',
@@ -262,7 +263,8 @@ describe('sortingAnswer', () => {
     ).toEqual({
       files: [
         {
-          path: 'Coperta.docx',
+          passageId: 'P1',
+          clientBlocks: [],
           kind: 'cover',
           companyName: null,
           companyCui: null,
@@ -275,8 +277,9 @@ describe('sortingAnswer', () => {
   });
 
   it('keeps a domain only for own instructions and training themes', () => {
-    const file = (path: string, kind: string, domain: string) => ({
-      path,
+    const file = (passageId: string, kind: string, domain: string) => ({
+      passageId,
+      clientBlocks: [],
       kind,
       companyName: '',
       companyCui: '',
@@ -295,7 +298,7 @@ describe('sortingAnswer', () => {
             file('IPSSM.docx', 'own_instructions', ''),
           ],
         })
-        .files.map((triage) => [triage.path, triage.domain])
+        .files.map((triage) => [triage.passageId, triage.domain])
     ).toEqual([
       ['IPSU.docx', 'su'],
       ['Tematica.doc', 'ssm'],

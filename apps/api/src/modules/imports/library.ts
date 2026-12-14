@@ -7,10 +7,10 @@ import {
 import {
   type CompletionRequest,
   DocxReadError,
+  instructionRequests,
   type InstructionsAnswer,
   instructionsCharacters,
   type InstructionsFile,
-  instructionsRequest,
   InstructionsTooLargeError,
   judgements,
   libraryTitle,
@@ -35,7 +35,14 @@ import {
   withRetyped,
 } from '@ssm-usor/import';
 
-import { type Inventory, keptAnswer, loadEvidence, scopedText, serves } from './evidence';
+import {
+  type Inventory,
+  keptAnswer,
+  loadEvidence,
+  readBatches,
+  scopedText,
+  serves,
+} from './evidence';
 import { alertImport, importEnded } from './import-alerts';
 import {
   failureReasonOf,
@@ -270,9 +277,9 @@ export async function readInstructions(
   if (instructions.length === 0) throw new ImportFailure(libraryReasons.noText);
 
   const { posts, client } = await clientOf(deps, row);
-  let request;
+  let requests;
   try {
-    request = instructionsRequest({
+    requests = instructionRequests({
       domain,
       instructions: instructions.map((file) => ({ path: file.path, text: file.text })),
       themes,
@@ -285,8 +292,23 @@ export async function readInstructions(
     }
     throw error;
   }
-  const answer = await answerOf<InstructionsAnswer>(deps, row, part, attempt, request);
-  const read = readInstructionsAnswer(domain, instructions, answer);
+  const answers = await readBatches<InstructionsAnswer>(
+    deps,
+    row,
+    requests.map((request, index) => ({
+      name: `${part}.${attempt}.answer${index === 0 ? '' : '-' + (index + 1)}`,
+      ask: async () => {
+        if (index === 0) await deps.store.chargeLibraryPart(row, part, attempt);
+        return askForPart(deps, row, part, request);
+      },
+    })),
+    { type: 'read-instructions', importId, part, attempt, owner }
+  );
+  if (!answers) return;
+  const read = readInstructionsAnswer(domain, instructions, {
+    instructions: answers.flatMap((a) => a.instructions),
+    positions: answers.flatMap((a) => a.positions),
+  });
 
   const library = await deps.store.libraryModules(row.organization_id);
   const pairs = await pairsToJudge(read, library);

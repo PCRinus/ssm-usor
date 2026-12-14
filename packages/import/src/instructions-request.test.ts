@@ -28,7 +28,7 @@ describe('instructionsRequest', () => {
       'user',
     ]);
     expect(request.messages[1]!.content).toBe(
-      '=== FILE: SSM/3.2._IPSSM.docx ===\nArt. 1. Text.\n\n=== FILE: SSM/4.2._Tematica.doc ===\nFUNCTIA : BRUTAR'
+      '=== FILE: I1 ===\nSource name: SSM/3.2._IPSSM.docx\nArt. 1. Text.\n\n=== FILE: I2 ===\nSource name: SSM/4.2._Tematica.doc\nFUNCTIA : BRUTAR'
     );
     const task = request.messages[2]!.content as string;
     expect(task).toContain('IPSSM');
@@ -107,4 +107,34 @@ describe('instructionsAnswer', () => {
       })
     ).toThrow();
   });
+});
+
+it('resolves both kinds of instruction citations from short IDs without changing the source spelling', () => {
+  const name = 'Plan/S\u0326ef –  iarnă.docx';
+  const request = instructionsRequest({ ...input, instructions: [{ path: name, text: 'Reguli' }] });
+  const answer = request.answer.parse({
+    instructions: [
+      {
+        file: 'I1',
+        number: '1',
+        title: 'Atelier',
+        category: 'work_activity',
+        startWords: 'Reguli',
+        endWords: 'Final',
+      },
+    ],
+    positions: [
+      {
+        post: 'Brutar',
+        clientPost: 'Brutar',
+        variant: '',
+        section: 'workplace',
+        citation: 'Art. 1',
+        file: 'I2',
+        quote: 'Brutar',
+      },
+    ],
+  });
+  expect(answer.instructions[0]?.file).toBe(name);
+  expect(answer.positions[0]?.file).toBe(input.themes[0]!.path);
 });

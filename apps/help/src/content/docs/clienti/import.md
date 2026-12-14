@@ -141,6 +141,8 @@ sources:
   - apps/app/src/features/imports/spotlight.tsx
   - apps/app/src/features/imports/employees/spot-targets.ts
   - apps/api/src/modules/imports/client-steps.ts
+  - apps/api/src/modules/imports/client-text.ts
+  - packages/import/src/discovery.ts
   - apps/api/src/modules/imports/pipeline-files.ts
   - packages/import/src/reading.ts
   - packages/import/src/instructions-cut.ts
@@ -192,6 +194,8 @@ Pornești din **Clienți**, cu **Adaugă cu AI**, pentru un client nou, sau de p
 Firma o recunoaștem după CUI și după denumire. Nu contează cum e scrisă forma juridică de la începutul sau de la sfârșitul denumirii, prescurtată sau în întregime: „S.P.N. Popescu”, „SPN Popescu” și „Societatea Profesională Notarială Popescu” sunt aceeași firmă, la fel „Popescu Ion PFA” și „Popescu Ion Persoană Fizică Autorizată” sau „Popescu Ion II” și „Popescu Ion Întreprindere Individuală”. La un cabinet medical nu contează nici „Dr.” din fața numelui. Ținem seama de formele societăților, ale cooperativelor și societăților agricole, ale persoanelor fizice autorizate, ale întreprinderilor individuale și familiale și ale vechilor asociații familiale, de birourile și societățile notariale, de cabinetele și societățile de avocați, medicale, de executori judecătorești și de insolvență. Două denumiri cu forme juridice diferite rămân două firme, de exemplu „Cabinet de avocat Ionescu” și „Cabinet Medical Individual Ionescu”, sau „Alfa SA” și „Alfa SRL”, afară de cazul în care le leagă același CUI. Dacă printre documente apare totuși altă firmă, îți spunem, iar documentele ei le încarci separat.
 
 Aplicația caută date și în tabele, anexe și pagini scanate, chiar dacă dosarul începe cu o copertă sau un formular gol. Din mai multe documente poate completa aceeași propunere. Îți propune datele firmei, punctele de lucru, posturile, persoanele cu atribuții, programul de instruire, datele SU și echipamentul de protecție. Le verifici pe secțiuni, apoi confirmi. Cu **Vezi în document**, lângă fiecare valoare, deschizi locul din document de unde a fost luată. La un client existent, o valoare pe care o ai deja în aplicație nu se schimbă decât dacă alegi tu valoarea din documente.
+
+Dacă textul e prea lung pentru o singură citire, aplicația îl citește în mai multe părți. Primești o singură propunere pentru client. Când documentele se contrazic, poți verifica sursa fiecărei variante cu **Vezi în document**. Citirea datelor clientului costă tot 25 de credite. Fotografiile, paginile scanate și citirile pentru biblioteci se taxează separat.
 
 Compară propunerile cu originalul, inclusiv valorile fără avertisment. Dacă unele pagini se citesc doar parțial, verifică ce lipsește. Dacă aplicația nu a reușit să citească un pasaj după două încercări, încearcă din nou importul. Dacă dosarul e prea mare pentru a fi parcurs, împarte-l în pachete mai mici pentru aceeași firmă.
 

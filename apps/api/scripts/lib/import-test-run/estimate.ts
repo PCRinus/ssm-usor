@@ -4,7 +4,7 @@ import { readingOutputTokens, sortingOutputTokens } from '../../../src/modules/i
 import type { Reader, ReadingVersion } from '../../../src/modules/imports/reading-version';
 import { readerOf, type TestCase } from './cases';
 
-// Measured on the reference packs (pipeline.ts, maxReadingCharacters).
+// Measured on the reference packs (client-text.ts, maxReadingCharacters).
 const charactersPerToken = 3.25;
 
 export interface Estimate {

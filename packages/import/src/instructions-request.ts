@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import type { CompletionRequest } from './gateway';
 import { instructionsModel } from './models';
-import { type ChatMessage, clientPosts, dataNotInstructions, fileHeader } from './prompts';
+import { type ChatMessage, clientPosts, dataNotInstructions, identifiedHeader } from './prompts';
 import { type AnswerFormat, answerFormat } from './wire';
 
 export interface InstructionsTextFile {
@@ -126,7 +126,7 @@ function rulesPrompt(domain: InstructionDomain) {
   return `${instructionsRules[domain]}
 - Select a coherent set of actual rules a specialist could print as an annex for a particular activity, occupation, place or equipment. Any chapter number or no number is possible. Include a short operational procedure headed as own instructions even with just two articles and even if it is embedded in an administrative document. Exclude generic legal background, other employers' passages, contents entries, references and schedules. Use the domain of the rules, even within a mixed file.
 - One instruction is one entry. Its sections, such as one on a piece of equipment the post uses ("Instrucțiuni … la utilizarea feliatorului") or its own "CAPITOLUL I" headings, belong to it and are never entries of their own.
-- file: the path exactly as given. title: as its heading writes it, without the label and the number.
+- file: the short ID from the FILE header, such as I1. Use only this batch’s files. title: as its heading writes it, without the label and the number.
 - startWords: the instruction's first 15 to 25 words, starting with the label of its heading ("Subcapitolul", "I.P.S.S.M.", "Anexa nr.").
 - endWords: its last 15 to 25 words, ending at its last rule. Stop when the subject changes, even mid-file without a heading. Exclude subsequent workplace details, addresses, assembly points, schedules, signatures and unrelated text. A short instruction may use fewer words. If the end is uncertain, give an empty endWords for specialist review.
 - Each line of an own-instructions file is one paragraph, with the number Word prints before it ("Art. 288.", "a)", "–"). Copy startWords and endWords character for character from the file, with numbers, punctuation and missing diacritics as they stand: code searches the file for them. Never shorten, correct, reorder or join words from different places.
@@ -138,7 +138,7 @@ positions: the posts the training themes name, with the citations of the ${name}
 - post: as written. A heading that names several posts ("Personal de execuție ( Mecanic utilaj , Operator mecanic )") gives one entry for each post it names, each with the whole citation; a category heading that names no post is the post as written.
 - variant: the words the themes add to a post to tell two of its entries apart ("FARA CONDUCERE AUTO"), "" otherwise.
 - clientPost: the client's post from the list in the message just after this one that the post is, written as the list writes it; "" when none is.
-- file: the themes' path; quote: a verbatim passage of it, at most 200 characters: the post's name, "…", then the citation.`;
+- file: the short ID from the themes' FILE header. Give citations even if the instructions themselves are in a different batch. quote: a verbatim passage of it, at most 200 characters: the post's name, "…", then the citation.`;
 }
 
 export function instructionsInputCharacters(input: InstructionsRequestInput) {
@@ -149,7 +149,7 @@ export function instructionsInputCharacters(input: InstructionsRequestInput) {
 // the provider's cache; only the task and the posts after it change between imports.
 export function instructionsMessages(input: InstructionsRequestInput): ChatMessage[] {
   const files = [...input.instructions, ...input.themes]
-    .map((file) => `${fileHeader(file.path)}\n${file.text}`)
+    .map((file, index) => `${identifiedHeader('I' + (index + 1), file.path)}\n${file.text}`)
     .join('\n\n');
   return [
     { role: 'system', content: instructionsSystemPrompt },
@@ -164,11 +164,41 @@ export function instructionsRequest(
 ): Omit<CompletionRequest<InstructionsAnswer>, 'metadata'> {
   const characters = instructionsInputCharacters(input);
   if (characters > instructionsCharacters) throw new InstructionsTooLargeError(characters);
+  const format = instructionsAnswer(input.domain);
+  const names = new Map(
+    [...input.instructions, ...input.themes].map((file, i) => ['I' + (i + 1), file.path])
+  );
   return {
     model: instructionsModel,
     messages: instructionsMessages(input),
-    answer: instructionsAnswer(input.domain),
+    answer: {
+      ...format,
+      parse(value) {
+        const answer = format.parse(value);
+        for (const entry of [...answer.instructions, ...answer.positions])
+          entry.file = names.get(entry.file) ?? '';
+        return answer;
+      },
+    },
     reasoningEffort: 'medium',
     maxCompletionTokens: instructionsOutputTokens,
   };
+}
+
+// Splitting an instruction file could separate its start and end quotes. The post
+// citations can be resolved once the cuts from all the files are available.
+export function instructionRequests(input: InstructionsRequestInput) {
+  const batches: InstructionsRequestInput[] = [];
+  let size = 0;
+  for (const kind of ['instructions', 'themes'] as const) {
+    for (const file of input[kind]) {
+      if (!batches.length || size + file.text.length > instructionsCharacters) {
+        batches.push({ ...input, instructions: [], themes: [] });
+        size = 0;
+      }
+      batches.at(-1)![kind].push(file);
+      size += file.text.length;
+    }
+  }
+  return batches.map(instructionsRequest);
 }

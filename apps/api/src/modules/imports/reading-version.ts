@@ -22,6 +22,7 @@ import {
 } from '@ssm-usor/import';
 
 import { sha256 } from '../../lib/hash';
+import { maxReadingCharacters } from './client-text';
 
 export interface ReadingVersion {
   // By step, as `usage_by_step` names them.
@@ -44,12 +45,13 @@ function readerInputs(reader: Reader): { models: Record<string, string>; texts: 
         models: { sorting: sortingModel, scanning: readingModel, reading: readingModel },
         texts: [
           discoveryLimits,
-          sortingMessages({ provider, files: [file] }),
+          maxReadingCharacters,
+          sortingMessages({ provider, files: [{ ...file, passageId: 'P1' }] }),
           sortingAnswer.jsonSchema,
           scanPrompt,
           scanAnswer.jsonSchema,
-          readingMessages({ provider, target: 'C', files: [file] }),
-          readingMessages({ provider, client, files: [file] }),
+          readingMessages({ provider, target: 'C', files: [{ ...file, id: 'S1' }] }),
+          readingMessages({ provider, client, files: [{ ...file, id: 'S1' }] }),
           readingAnswer.jsonSchema,
         ],
       };

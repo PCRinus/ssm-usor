@@ -130,15 +130,12 @@ function fakeModel() {
       }
       const usage = { input: 1000, cachedInput: 0, output: 500 };
       if (request.answer.name === sortingAnswer.name) {
-        const path = request.messages
-          .flatMap((message) => (typeof message.content === 'string' ? [message.content] : []))
-          .join('\n')
-          .match(/Dosar\/[^\n=]*\.docx/)?.[0];
         return {
           value: {
             files: [
               {
-                path: path ?? 'Dosar/Decizia 1.docx',
+                passageId: 'P1',
+                clientBlocks: [],
                 kind: 'decision',
                 companyName: 'BRUTĂRIA FICTIVĂ S.R.L.',
                 companyCui: '12345674',
@@ -154,7 +151,10 @@ function fakeModel() {
         };
       }
       if (request.answer.name === readingAnswer.name) {
-        return { value: clientReading() as T, usage, cost: 0.01, attempts: 1 };
+        const reading = clientReading();
+        for (const source of [...reading.facts, ...reading.workplaces, ...reading.jobPositions])
+          source.file = 'S1';
+        return { value: reading as T, usage, cost: 0.01, attempts: 1 };
       }
       if (request.answer.name === sheetPageAnswer.name) {
         return { value: sheetPage({}) as T, usage, cost: 0.002, attempts: 1 };
