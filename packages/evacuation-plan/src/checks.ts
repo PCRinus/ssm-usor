@@ -221,6 +221,18 @@ export function evaluateComplianceChecks(
         }
   );
 
+  if (
+    plan.meta.smokingRule === 'forbidden_everywhere' &&
+    plan.symbols.some((symbol) => symbol.kind === 'smoking_area')
+  ) {
+    checks.push({
+      id: 'smoking_area',
+      level: 'warn',
+      message:
+        'Ai marcat un loc pentru fumat, dar fumatul este interzis peste tot. Verifică regula sau elimină simbolul din schiță.',
+    });
+  }
+
   const fireDefenceCount = plan.symbols.filter(
     (s) => SYMBOL_BY_KIND[s.kind].category === 'fire_defence'
   ).length;

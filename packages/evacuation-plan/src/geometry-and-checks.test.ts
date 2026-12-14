@@ -382,6 +382,17 @@ describe('auto-legend and compliance checks', () => {
     expect(officeChecks.find((c) => c.id === 'lift_prohibition')?.level).toBe('error');
   });
 
+  it('flags a designated smoking area only when it conflicts with the smoking rule', () => {
+    const plan = createStarterPlan('plan_gol');
+    const warning = () => evaluateComplianceChecks(plan).find((item) => item.id === 'smoking_area');
+    plan.symbols.push({ id: 'smoke', kind: 'smoking_area', x: 200, y: 200 });
+    expect(warning()).toBeUndefined();
+    plan.meta.smokingRule = 'forbidden_everywhere';
+    expect(warning()?.level).toBe('warn');
+    plan.symbols = [];
+    expect(warning()).toBeUndefined();
+  });
+
   it('checks synced point-based fire-safety items while exempting building-wide installations', () => {
     const plan = createStarterPlan('birou_parter');
     const firstSym = plan.symbols[0];
