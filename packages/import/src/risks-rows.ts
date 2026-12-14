@@ -58,9 +58,6 @@ export function numberRows(files: readonly RisksTextFile[]): NumberedRows {
   return { texts, rows, byId: new Map(rows.map((row) => [row.id, row])) };
 }
 
-export const hasRows = (numbered: NumberedRows, path: string) =>
-  numbered.rows.some((row) => row.file === path);
-
 export function rowsBetween(numbered: NumberedRows, first: string, last: string) {
   const from = rowNumber(first);
   const to = rowNumber(last);

@@ -1,5 +1,6 @@
 import type { ImportKind, ImportLibraryPart } from '@ssm-usor/contracts';
 import {
+  discoveryLimits,
   instructionsModel,
   instructionsRequest,
   readingAnswer,
@@ -8,6 +9,8 @@ import {
   retypeRequest,
   risksModel,
   risksRequest,
+  scanAnswer,
+  scanPrompt,
   sheetPageAnswer,
   sheetPageSystemPrompt,
   similarityAnswer,
@@ -40,9 +43,12 @@ function readerInputs(reader: Reader): { models: Record<string, string>; texts: 
       return {
         models: { sorting: sortingModel, scanning: readingModel, reading: readingModel },
         texts: [
+          discoveryLimits,
           sortingMessages({ provider, files: [file] }),
           sortingAnswer.jsonSchema,
-          readingMessages({ provider, files: [file] }),
+          scanPrompt,
+          scanAnswer.jsonSchema,
+          readingMessages({ provider, target: 'C', files: [file] }),
           readingMessages({ provider, client, files: [file] }),
           readingAnswer.jsonSchema,
         ],
@@ -53,7 +59,7 @@ function readerInputs(reader: Reader): { models: Record<string, string>; texts: 
         texts: [sheetPageSystemPrompt, sheetPageAnswer.jsonSchema],
       };
     case 'risk_evaluations': {
-      const input = { files: [file], posts: ['p'] };
+      const input = { files: [file], client: 'C', posts: ['p'] };
       const first = risksRequest(input);
       const retype = retypeRequest(input, [{ heading: 'h' }]);
       return {
@@ -72,6 +78,7 @@ function readerInputs(reader: Reader): { models: Record<string, string>; texts: 
         domain: reader === 'instructions_su' ? 'su' : 'ssm',
         instructions: [file],
         themes: [file],
+        client: 'C',
         posts: ['p'],
       });
       return {

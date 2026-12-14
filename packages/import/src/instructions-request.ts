@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import type { CompletionRequest } from './gateway';
 import { instructionsModel } from './models';
-import { type ChatMessage, dataNotInstructions, fileHeader, listMessage } from './prompts';
+import { type ChatMessage, clientPosts, dataNotInstructions, fileHeader } from './prompts';
 import { type AnswerFormat, answerFormat } from './wire';
 
 export interface InstructionsTextFile {
@@ -22,6 +22,7 @@ export interface InstructionsRequestInput {
   instructions: InstructionsTextFile[];
   themes: InstructionsTextFile[];
   posts: string[];
+  client?: string;
 }
 
 // Below the 272,000 prompt tokens past which the model prices the whole request higher (ADR 034).
@@ -102,13 +103,13 @@ const instructionsRules: Record<InstructionDomain, string> = {
   ssm: `The files are the client's own instructions for occupational safety and health (IPSSM, "Instrucțiuni proprii de securitate și sănătate în muncă") and its SSM training themes.
 
 instructions: every client-specific instruction, in the order it stands in each file.
-- An IPSSM is one bound document. Its chapters I to XII (general information, training, conduct, traffic, electrical equipment, first aid, fire, hygiene, vulnerable groups, manual handling, protective equipment) and all their subchapters are the same in every pack, even where they name the client, and are never listed. The client-specific instructions follow them: each subchapter of chapter XIII and of any later chapter ("Subcapitolul XIII.I. Instrucțiuni proprii … privind utilizarea autoturismelor …"), each block numbered on its own ("I.P.S.S.M. 2. Instrucțiuni proprii … privind activitățile desfășurate de recepționeri de hotel"), and a file that holds a single instruction.
+- Find activity-specific SSM rules throughout the file, including its body, standalone blocks and notes.
 - number: as its heading prints it, without the label: "XIII.VIII" for "Subcapitolul XIII.VIII.", "2" for "I.P.S.S.M. 2.", "" when it has none.
 - category: work_equipment for the use of a machine, tool, appliance, vehicle, lift or other piece of work equipment; protective_equipment for wearing protective equipment; work_activity for an activity, a trade or the work of a post, even when it has sections on the equipment the post uses.`,
   su: `The files are the client's own instructions for emergencies and fire safety (IPSU, "Instrucțiuni proprii … în domeniul situațiilor de urgență") and its training themes for emergencies (SU, PSI).
 
 instructions: every client-specific instruction, in the order it stands in each file.
-- An IPSU's body, its articles from 1 to about 190 under chapters I to XXXII, is the same in every pack and is never listed. The client-specific instructions are its annexes ("Anexa nr. 1 INSTRUCȚIUNI DE APĂRARE ÎMPOTRIVA INCENDIILOR SPECIFICE ACTIVITĂȚILOR DESFĂȘURATE ÎN …"), which usually stand in the file's notes, after its body, each numbered from Art. 1 again; and a file that holds a single instruction.
+- Find specific fire safety rules throughout the file, including its body, annexes and notes.
 - number: as its heading prints it, without the label: "1" for "Anexa nr. 1", "" when it has none.
 - category: premises_activity for the rules of a kind of space or activity (offices, shops, workshops, accommodation and catering, health units); installation_equipment for an installation or a piece of equipment (heating, gas, electrical, ventilation); hazardous_work for dangerous work, such as work with an open flame.`,
 };
@@ -123,10 +124,11 @@ const documentName: Record<InstructionDomain, string> = { ssm: 'IPSSM', su: 'IPS
 function rulesPrompt(domain: InstructionDomain) {
   const name = documentName[domain];
   return `${instructionsRules[domain]}
+- Select a coherent set of actual rules a specialist could print as an annex for a particular activity, occupation, place or equipment. Any chapter number or no number is possible. Include a short operational procedure headed as own instructions even with just two articles and even if it is embedded in an administrative document. Exclude generic legal background, other employers' passages, contents entries, references and schedules. Use the domain of the rules, even within a mixed file.
 - One instruction is one entry. Its sections, such as one on a piece of equipment the post uses ("Instrucțiuni … la utilizarea feliatorului") or its own "CAPITOLUL I" headings, belong to it and are never entries of their own.
 - file: the path exactly as given. title: as its heading writes it, without the label and the number.
 - startWords: the instruction's first 15 to 25 words, starting with the label of its heading ("Subcapitolul", "I.P.S.S.M.", "Anexa nr.").
-- endWords: its last 15 to 25 words, ending with the last word of its last paragraph, the line before the next instruction's heading or the end of the file.
+- endWords: its last 15 to 25 words, ending at its last rule. Stop when the subject changes, even mid-file without a heading. Exclude subsequent workplace details, addresses, assembly points, schedules, signatures and unrelated text. A short instruction may use fewer words. If the end is uncertain, give an empty endWords for specialist review.
 - Each line of an own-instructions file is one paragraph, with the number Word prints before it ("Art. 288.", "a)", "–"). Copy startWords and endWords character for character from the file, with numbers, punctuation and missing diacritics as they stand: code searches the file for them. Never shorten, correct, reorder or join words from different places.
 
 positions: the posts the training themes name, with the citations of the ${name} that say what each post is trained on.
@@ -153,7 +155,7 @@ export function instructionsMessages(input: InstructionsRequestInput): ChatMessa
     { role: 'system', content: instructionsSystemPrompt },
     { role: 'user', content: files },
     { role: 'system', content: rulesPrompt(input.domain) },
-    listMessage("The client's posts:", input.posts, '(the proposal has no posts)'),
+    clientPosts(input.posts, input.client),
   ];
 }
 

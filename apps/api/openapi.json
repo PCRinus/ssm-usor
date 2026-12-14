@@ -18100,6 +18100,43 @@
                       "minLength": 1,
                       "default": null
                     },
+                    "alternatives": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            },
+                            "sources": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "file": {
+                                    "type": "string"
+                                  },
+                                  "quote": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["file", "quote"]
+                              }
+                            }
+                          },
+                          "required": ["value", "sources"]
+                        }
+                      }
+                    },
                     "fieldSources": {
                       "type": "object",
                       "additionalProperties": {
@@ -18221,10 +18258,50 @@
                       "type": "boolean",
                       "default": false
                     },
+                    "instructionOnly": {
+                      "type": "boolean"
+                    },
                     "needsProtectiveEquipment": {
                       "type": "boolean",
                       "nullable": true,
                       "default": null
+                    },
+                    "alternatives": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            },
+                            "sources": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "file": {
+                                    "type": "string"
+                                  },
+                                  "quote": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["file", "quote"]
+                              }
+                            }
+                          },
+                          "required": ["value", "sources"]
+                        }
+                      }
                     },
                     "fieldSources": {
                       "type": "object",
@@ -18269,7 +18346,8 @@
                     "staffCategory",
                     "trainingIntervalMonths",
                     "workZone",
-                    "activities"
+                    "activities",
+                    "instructionOnly"
                   ]
                 }
               },
@@ -20766,7 +20844,7 @@
       },
       "ImportInference": {
         "type": "string",
-        "enum": ["no_posts_in_category", "ssm_training_schedule", "office_work"]
+        "enum": ["no_posts_in_category", "ssm_training_schedule", "office_work", "post_activity"]
       },
       "RegisterImportFilesResponse": {
         "type": "object",
@@ -22277,6 +22355,30 @@
                   },
                   "required": ["file", "start", "end", "firstParagraph", "lastParagraph"]
                 },
+                "otherLocations": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "type": "string"
+                      },
+                      "start": {
+                        "type": "number"
+                      },
+                      "end": {
+                        "type": "number"
+                      },
+                      "firstParagraph": {
+                        "type": "number"
+                      },
+                      "lastParagraph": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["file", "start", "end", "firstParagraph", "lastParagraph"]
+                  }
+                },
                 "status": {
                   "type": "string",
                   "enum": ["identical", "similar", "new"]
@@ -22436,6 +22538,16 @@
                           }
                         },
                         "required": ["kind", "number"]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": ["scan_transcript"]
+                          }
+                        },
+                        "required": ["kind"]
                       },
                       {
                         "type": "object",
@@ -23152,6 +23264,20 @@
                           }
                         },
                         "required": ["kind"]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": ["unsupported_method"]
+                          },
+                          "method": {
+                            "type": "string",
+                            "enum": ["other", "unclear"]
+                          }
+                        },
+                        "required": ["kind", "method"]
                       }
                     ]
                   }

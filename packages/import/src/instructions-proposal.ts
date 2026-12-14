@@ -46,6 +46,7 @@ export interface ProposedInstruction {
   // The pack's number of each article, which the themes cite; null where it printed none.
   sourceNumbers: (number | null)[];
   location: SourceLocation;
+  otherLocations?: SourceLocation[];
   status: LibraryStatus;
   match: LibraryMatch | null;
   choice: LibraryChoice | null;
@@ -192,6 +193,9 @@ export async function proposeInstructions(input: ProposeInput): Promise<Instruct
       articleCount: cut.articles.length,
       sourceNumbers: cut.articles.map((article) => article.sourceNumber),
       location: cut.location,
+      ...(item.sameAs.length
+        ? { otherLocations: item.sameAs.map((key) => byKey.get(key)!.location) }
+        : {}),
       status: item.status,
       match: item.match,
       choice: item.choice,

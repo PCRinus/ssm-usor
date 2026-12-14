@@ -39,6 +39,7 @@ const sheetFlag = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('rows_not_found') }),
   z.object({ kind: z.literal('no_factors') }),
   z.object({ kind: z.literal('classes_swapped') }),
+  z.object({ kind: z.literal('unsupported_method'), method: z.enum(['other', 'unclear']) }),
 ]);
 
 const existingChoice = z.enum(['append', 'replace', 'keep']);

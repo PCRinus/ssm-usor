@@ -11,17 +11,19 @@ import { type CompletionRequest, ModelAnswerError } from './gateway';
 import { risksModel } from './models';
 import {
   type ChatMessage,
+  clientPosts,
   type ContentPart,
   dataNotInstructions,
   fileHeader,
   listMessage,
 } from './prompts';
 import { classOf } from './risks-read';
-import { hasRows, type NumberedRows, numberRows, type RisksTextFile } from './risks-rows';
+import { type NumberedRows, numberRows, type RisksTextFile } from './risks-rows';
 import { type AnswerFormat, answerFormat } from './wire';
 
 export interface RisksRequestInput {
   files: RisksTextFile[];
+  client?: string;
   // The client proposal's posts, as it names them.
   posts: string[];
 }
@@ -68,6 +70,7 @@ const retypedFactor = z.object({
 });
 
 const sheetSchema = z.object({
+  method: z.enum(['incdpm', 'other', 'unclear']),
   file: z.string(),
   heading: z.string(),
   kind: z.enum(riskEvaluationKinds),
@@ -127,6 +130,7 @@ export type RetypedFactor = z.infer<typeof retypedFactor>;
 
 export interface RisksAnswer {
   sheets: {
+    method: 'incdpm' | 'other' | 'unclear';
     file: string;
     // As the pack writes it.
     heading: string;
@@ -201,7 +205,7 @@ export const retypedAnswer: AnswerFormat<RetypedAnswer> = answerFormat(
   retypedAnswerSchema
 );
 
-export const risksSystemPrompt = `You read the risk assessment (evaluarea riscurilor de accidentare și îmbolnăvire profesională, by the I.N.C.D.P.M. method) and the prevention and protection plan (planul de prevenire și protecție) that a Romanian external safety service wrote for one client company. Your answer tells code where each evaluation sheet's factors, measures and texts are, so that code copies them out of the files; you never copy the factors yourself, except those of the sheets with no numbered rows, with their measures, when a request asks you to write them out. ${dataNotInstructions} The task follows the files.`;
+export const risksSystemPrompt = `You read the risk assessment (evaluarea riscurilor de accidentare și îmbolnăvire profesională) and the prevention and protection plan (planul de prevenire și protecție) that a Romanian external safety service wrote for one client company. Your answer tells code where each evaluation sheet's factors, measures and texts are, so that code copies them out of the files; you never copy the factors yourself, except those of the sheets with no numbered rows, with their measures, when a request asks you to write them out. ${dataNotInstructions} The task follows the files.`;
 
 const rowsParagraph = `Each table row of a Word file stands on one line, its id first and its cells between bars: "R212 | MIJLOACE DE PRODUCȚIE | Factori de risc mecanic | F3. Cădere … | ITM 3-45 zile | 2 | 3 | 2 |". A cell's paragraphs are joined by " / ". A merged cell is written in its first row and left empty in the rows below. Cells are counted from 1 after the id. A PDF's text and a scanned page have no numbered rows.`;
 
@@ -209,12 +213,13 @@ const quoteParagraph = `startWords and endWords are 4 to 12 words copied charact
 
 const rulesPrompt = `${rowsParagraph}
 
-sheets: one per evaluation sheet ("Fișa de evaluare a locului de muncă"), in the order of the files. The method's chapters, the annexes, the ranking tables ("Ierarhizarea riscurilor"), the global levels and the conclusions are never sheets. A subchapter whose evaluation has no factor table is not a sheet.
+sheets: one per evaluation sheet ("Fișa de evaluare a locului de muncă"), in the order of the files. Look for actual assessed factors, including in annexes. Ignore methodological explanations, rankings, global totals and conclusions alone. A table headed Factor de risc with even ONE concrete description is a sheet, including a partial assessment with no scores. Use its row id for both firstRow and lastRow if alone. Leave any missing columns empty. Keep each employer separate and exclude another employer's assessment. Do not treat generic examples or a passing mention as an assessment.
+- method: incdpm only when identified as INCDPM or established by its characteristic gravity (1–7), probability (1–6) and risk grid. Never infer it from individual numbers or a title alone. other for a different method or incompatible scale, unclear if not established. Still identify actual factor descriptions, measures and original columns. Never convert scores or invent missing classes.
 - file: the path exactly as given. heading: the sheet's subchapter heading as written, with the workplace and the post ("SUBCAPITOLUL V.II. … PENTRU LOCUL DE MUNCĂ : RESTAURANT, POSTUL DE LUCRU : BUCATAR").
 - kind: sensitive_groups for the sensitive groups (grupuri sensibile: pregnant women, young people, people with disabilities); other for a sheet that evaluates no post of the client but people or an activity, such as visitors (vizitator); job_position otherwise. name: the post, the groups or the other name as the heading writes it ("BUCATAR", "GRUPURI SENSIBILE", "VIZITATOR").
 - posts: for job_position, every post of the list in the message just after this one that the sheet evaluates, written as the list writes it. A heading that names several posts ("DIRECTOR GENERAL, DIRECTOR COMERCIAL, CONTABIL") gives each of them that the list has. [] when the list has none of them, and for the other kinds.
 - workName: for job_position, the name an SSM specialist would give this evaluation in a library of evaluations reused at other employers: the work it evaluates, not the post's title, in Romanian with diacritics, sentence case, 2 to 5 words ("Activități de birou", "Lucrări de sudură", "Întreținere spații verzi"). Never the client's name, a person's name, a brand or an address. Every sheet gets its own: two sheets never share a name, so a name tells apart sheets whose work is alike ("Livrări cu autoutilitara", "Livrări cu bicicleta"). "" for the other kinds.
-- firstRow, lastRow: the ids of the sheet's first and last factor rows, the rows with a description and classes; never the table's title rows, its header or its row of column numbers ("| 0 | 1 | 2 | …"). "" for a sheet with no numbered rows.
+- firstRow, lastRow: the ids of the sheet's first and last factor rows, the rows with a factor description, with or without classes; never the table's title rows, its header or its row of column numbers ("| 0 | 1 | 2 | …"). "" for a sheet with no numbered rows.
 - columns: which cell of a factor row holds the component (Mijloace de producție, Mediul de muncă, Sarcina de muncă, Executant), the group of factors ("Factori de risc mecanic"), the factor's description, the maximum foreseeable consequence, the gravity class, the probability class and the printed risk level; "" when the table has no such column, and for a sheet with no numbered rows.
 - meansOfProduction, workEnvironment: the sheet's own text that describes them, in the part that defines the work system before the factor table ("2. Mijloace de producție : …", "4. Mediul de muncă : …"): startWords from its first word after the label, endWords to its last word before the next point.
 - exposure: the duration of exposure the sheet's header gives ("DURATA EXPUNERII : 8h / schimb"), the value only, its words both as startWords and as endWords when short.
@@ -231,13 +236,10 @@ planTables: each table of the prevention and protection plan: its file, the ids 
 plan: one entry per plan row below the header.
 - row: its id. factorRows: the ids of the factor rows of the sheets that the row's risk is, on the sheet of the row's post: the post is written on the first row of each post's block and left empty below it. The plan retypes the risk without its code and often in other words; a row that names two risks ("… / …") gives both. [] when the risk is none of the sheet's factors.`;
 
-const postsMessage = (posts: readonly string[]) =>
-  listMessage("The client's posts:", posts, '(the proposal has no posts)');
-
 const retypeRulesPrompt = `${rowsParagraph}
 
 sheets: the evaluation sheets listed in the message just after this one, which have no numbered rows, in that order, each with its file as given and its heading as listed.
-- factors: each factor row of its table written out: component and group as the row or the rows above it give them, description without its "F12." code, consequence, gravity, probability and level as printed (digits), and quote: the row's text as it stands in the file, at most 200 characters. One entry per row, with the row's own words and digits: never a summary of the table, a range of rows or a description of its columns.
+- factors: each factor row of its table written out: component and group as the row or the rows above it give them, description without its "F12." code, consequence, gravity, probability and level exactly as printed, empty strings if absent, never inferred or converted, and quote: the row's text as it stands in the file, at most 200 characters. One entry per row, with the row's own words and digits: never a summary of the table, a range of rows or a description of its columns.
 - measures: the factor's prevention measures, each its own entry, in the document's words as they stand, never shortened, joined or reworded, with its kind. Take them from the prevention and protection plan's row for the factor, in the block of the sheet's post (the plan writes the risk without its code and often in other words; a row that names two risks belongs to both, and a factor with two rows takes both), each with its column's kind: technical, organizational, hygienic_sanitary, other. For a factor the plan has no row for, or when the files hold no plan, take them from the factor's row of the sheet's measures table ("Fișa de măsuri propuse", by its "F12." code), each with the kind its label gives ("Măsuri tehnice:", "Măsuri organizatorice:"), or where the text has no labels: technical for equipment, installations, protections and checks of them; organizational for training, instructions, rules, supervision and work organization; hygienic_sanitary for medical checks, first aid, hygiene and drinking water; other for protective equipment and anything else. [] when neither gives the factor any: never a measure of another factor, a general measure of the workplace or one of your own, and never a placeholder ("--").
 - measuresFrom: plan or sheet, where the factor's measures come from; "" when it has none.
 - actions, deadline, responsiblePerson, observations: the plan row's actions to carry out the measures, its deadline, the person who answers for them and its observations, as written; "" when the factor has no plan row or the row leaves the cell empty or "--".`;
@@ -270,7 +272,7 @@ export function risksMessages(input: RisksRequestInput, numbered = numberRows(in
     { role: 'system', content: risksSystemPrompt },
     filesMessage(input.files, numbered),
     { role: 'system', content: rulesPrompt },
-    postsMessage(input.posts),
+    clientPosts(input.posts, input.client),
   ] satisfies ChatMessage[];
 }
 
@@ -293,6 +295,7 @@ export function risksRequest(
 }
 
 export interface RetypeSheet {
+  method: RisksAnswer['sheets'][number]['method'];
   // 1-based, in the first answer's sheets.
   index: number;
   file: string;
@@ -315,14 +318,15 @@ const writtenShort = (sheet: RetypeSheet, written: number) =>
   written === 0 || (sheet.factorCount !== null && written * 2 < sheet.factorCount);
 
 export function retypeBatches(input: RisksRequestInput, answer: RisksAnswer): RetypeSheet[][] {
-  const numbered = numberRows(input.files);
+  const paths = new Set(input.files.map((file) => file.path));
   const batches: RetypeSheet[][] = [];
   let batch: RetypeSheet[] = [];
   let size = 0;
   answer.sheets.forEach((sheet, at) => {
-    if (sheet.firstRow !== '' || sheet.factors.length > 0 || hasRows(numbered, sheet.file)) return;
+    if (sheet.firstRow !== '' || sheet.factors.length > 0 || !paths.has(sheet.file)) return;
     const retype: RetypeSheet = {
       index: at + 1,
+      method: sheet.method,
       file: sheet.file,
       heading: sheet.heading,
       factorCount: sheet.factorCount !== null && sheet.factorCount > 0 ? sheet.factorCount : null,
@@ -369,9 +373,19 @@ export function placeRetyped(asked: readonly RetypeSheet[], answer: RetypedAnswe
   const left = [...asked];
   const sheets: RetypedAnswer['sheets'] = [];
   for (const written of answer.sheets) {
-    let at = left.findIndex((sheet) => sheet.heading === written.heading);
+    let at = left.findIndex(
+      (sheet) => sheet.file === written.file && sheet.heading === written.heading
+    );
+    if (at === -1 && left.filter((sheet) => sheet.heading === written.heading).length === 1)
+      at = left.findIndex((sheet) => sheet.heading === written.heading);
     if (at === -1) {
-      at = left.findIndex((sheet) => foldText(sheet.heading) === foldText(written.heading));
+      const matching = left.filter(
+        (sheet) => foldText(sheet.heading) === foldText(written.heading)
+      );
+      const target =
+        matching.find((sheet) => sheet.file === written.file) ??
+        (matching.length === 1 ? matching[0] : undefined);
+      if (target) at = left.indexOf(target);
     }
     if (at === -1 && asked.length === 1 && answer.sheets.length === 1) at = 0;
     if (at === -1 || at >= left.length) continue;
@@ -391,8 +405,14 @@ export type RetypeAsk = (
 const askAgain = (error: unknown) =>
   error instanceof ModelAnswerError && error.reason !== 'refused';
 
-const writtenFor = (answer: RetypedAnswer, sheet: RetypeSheet) =>
-  usable(answer.sheets.find((each) => each.heading === sheet.heading)?.factors ?? []);
+const writtenFor = (answer: RetypedAnswer, sheet: RetypeSheet) => {
+  const factors =
+    answer.sheets.find((each) => each.file === sheet.file && each.heading === sheet.heading)
+      ?.factors ?? [];
+  return sheet.method === 'incdpm'
+    ? usable(factors)
+    : factors.filter((factor) => factor.description.trim() && factor.quote.trim()).length;
+};
 
 // The reading is paid for and a sheet left without its factors is lost without a word: a cut or
 // broken answer is asked again in halves, a sheet an answer for several left short is asked again

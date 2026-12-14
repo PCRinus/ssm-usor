@@ -271,3 +271,40 @@ describe('cutInstructions', () => {
     ]);
   });
 });
+
+it.each(['II', 'XIII.I'])(
+  'ends the instruction in chapter %s before unrelated client fields even with an overlong quote',
+  (number) => {
+    const heading = 'Capitolul ' + number + '. Instrucțiuni proprii privind sortarea coletelor';
+    const file = packFile('mixt.docx', [
+      line(heading),
+      article(1, 'Se separă coletele deteriorate.'),
+      line('Folosirea cântarului'),
+      article(2, 'Operatorul verifică afișajul.'),
+      line('Punct de lucru · Atelier'),
+      line('Strada Teiului 12'),
+      line('Instruirea periodică are loc la șase luni.'),
+    ]);
+    const [cut] = cutInstructions(
+      'ssm',
+      [file],
+      [{ ...entry(number, heading, 'Instruirea periodică are loc la șase luni.'), file: file.path }]
+    ).instructions;
+    expect(cut?.location.lastParagraph).toBe(3);
+    expect(cut?.articles).toHaveLength(2);
+    expect(cut?.flags).toContainEqual({ kind: 'end_not_found' });
+  }
+);
+
+it('retains a clearly titled activity with contiguous articles when the specialist reader omits it', () => {
+  const file = packFile('mixt.docx', [
+    line('Capitolul IV. Instrucțiuni proprii SSM pentru ambalare'),
+    article(1, 'Se verifică foliile.'),
+    article(2, 'Se izolează ambalajele deteriorate.'),
+    line('Program de instruire: trimestrial'),
+  ]);
+  const [cut] = cutInstructions('ssm', [file], []).instructions;
+  expect(cut?.location.lastParagraph).toBe(2);
+  expect(cut?.flags).toContainEqual({ kind: 'end_not_found' });
+  expect(cutInstructions('su', [file], []).instructions).toEqual([]);
+});

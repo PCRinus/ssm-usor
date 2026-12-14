@@ -12734,6 +12734,7 @@ export const ImportInference = {
   no_posts_in_category: 'no_posts_in_category',
   ssm_training_schedule: 'ssm_training_schedule',
   office_work: 'office_work',
+  post_activity: 'post_activity',
 } as const;
 
 export type ImportDetailProposalTrainingScheduleAdministrativeTrainingNotApplicableOptionsItemValue =
@@ -13825,6 +13826,20 @@ export type ImportDetailProposalWorkplacesItemSourcesItem = {
   quote: string;
 };
 
+export type ImportDetailProposalWorkplacesItemAlternativesItemSourcesItem = {
+  file: string;
+  quote: string;
+};
+
+export type ImportDetailProposalWorkplacesItemAlternativesItem = {
+  value: string | number;
+  sources: ImportDetailProposalWorkplacesItemAlternativesItemSourcesItem[];
+};
+
+export type ImportDetailProposalWorkplacesItemAlternatives = {
+  [key: string]: ImportDetailProposalWorkplacesItemAlternativesItem[];
+};
+
 export type ImportDetailProposalWorkplacesItemFieldSourcesItem = {
   file: string;
   quote: string;
@@ -13905,6 +13920,7 @@ export type ImportDetailProposalWorkplacesItem = {
    * @nullable
    */
   specificMeasures?: string | null;
+  alternatives?: ImportDetailProposalWorkplacesItemAlternatives;
   fieldSources?: ImportDetailProposalWorkplacesItemFieldSources;
   spelling?: ImportDetailProposalWorkplacesItemSpelling;
   officeHasActivity?: boolean;
@@ -13914,6 +13930,20 @@ export type ImportDetailProposalWorkplacesItem = {
 export type ImportDetailProposalJobPositionsItemSourcesItem = {
   file: string;
   quote: string;
+};
+
+export type ImportDetailProposalJobPositionsItemAlternativesItemSourcesItem = {
+  file: string;
+  quote: string;
+};
+
+export type ImportDetailProposalJobPositionsItemAlternativesItem = {
+  value: string | number;
+  sources: ImportDetailProposalJobPositionsItemAlternativesItemSourcesItem[];
+};
+
+export type ImportDetailProposalJobPositionsItemAlternatives = {
+  [key: string]: ImportDetailProposalJobPositionsItemAlternativesItem[];
 };
 
 export type ImportDetailProposalJobPositionsItemFieldSourcesItem = {
@@ -13950,8 +13980,10 @@ export type ImportDetailProposalJobPositionsItem = {
   /** @nullable */
   activities: string | null;
   managementOnly?: boolean;
+  instructionOnly: boolean;
   /** @nullable */
   needsProtectiveEquipment?: boolean | null;
+  alternatives?: ImportDetailProposalJobPositionsItemAlternatives;
   fieldSources?: ImportDetailProposalJobPositionsItemFieldSources;
   spelling?: ImportDetailProposalJobPositionsItemSpelling;
   inferred?: ImportDetailProposalJobPositionsItemInferred;
@@ -14970,6 +15002,14 @@ export type InstructionsProposalInstructionsItemLocation = {
   lastParagraph: number;
 };
 
+export type InstructionsProposalInstructionsItemOtherLocationsItem = {
+  file: string;
+  start: number;
+  end: number;
+  firstParagraph: number;
+  lastParagraph: number;
+};
+
 export type InstructionsProposalInstructionsItemMatchDifferencesItem =
   | {
       kind: 'added';
@@ -15019,6 +15059,9 @@ export type InstructionsProposalInstructionsItemFlagsItem =
       number: number;
     }
   | {
+      kind: 'scan_transcript';
+    }
+  | {
       kind: 'end_not_found';
     }
   | {
@@ -15040,6 +15083,7 @@ export type InstructionsProposalInstructionsItem = {
   articleCount: number;
   sourceNumbers: (number | null)[];
   location: InstructionsProposalInstructionsItemLocation;
+  otherLocations?: InstructionsProposalInstructionsItemOtherLocationsItem[];
   status: InstructionsProposalInstructionsItemStatus;
   /** @nullable */
   match: InstructionsProposalInstructionsItemMatch;
@@ -15448,6 +15492,10 @@ export type RisksProposalSheetsItemFlagsItem =
     }
   | {
       kind: 'classes_swapped';
+    }
+  | {
+      kind: 'unsupported_method';
+      method: 'other' | 'unclear';
     };
 
 export type RisksProposalSheetsItemPostsItem = {

@@ -85,6 +85,7 @@ import {
   flagsAt,
   formatFieldValue,
   inactiveOffices,
+  itemAlternatives,
   itemFieldLabel,
   itemInferenceNote,
   type ItemList,
@@ -238,6 +239,65 @@ function changedValues(state: ItemState, next: Record<string, unknown>) {
   return values;
 }
 
+function alternativeLabel(field: string, value: string | number) {
+  if (field === 'staffCategory') return staffCategoryShortLabels[value as StaffCategory] ?? value;
+  if (field === 'kind') return workplaceKindLabels[value as WorkplaceKind] ?? value;
+  if (field === 'extinguisherNorm')
+    return fireExtinguisherNormLabels[value as FireExtinguisherNorm]?.label ?? value;
+  if (field === 'trainingIntervalMonths') return countOf(Number(value), 'lună', 'luni');
+  if (field === 'floorAreaM2') return `${value} m²`;
+  return value;
+}
+
+function ItemChoices({ state, context }: { state: ItemState; context: ItemsContext }) {
+  const group = useId();
+  const fields = Object.entries(itemAlternatives(state.item)).filter(
+    ([field]) => field !== 'assemblyPoint'
+  );
+  const sources = state.item.fieldSources as Record<string, Source[]>;
+  return fields.map(([field, alternatives]) => {
+    const selected = context.changes.items[state.item.id]?.values?.[field];
+    const options = [
+      {
+        value: state.item[field] as string | number,
+        sources: sources[field] ?? state.item.sources,
+      },
+      ...alternatives,
+    ];
+    return (
+      <div key={field} className="mt-1 grid gap-1.5">
+        <KindLine icon={<Split aria-hidden="true" />}>
+          Documentele diferă. Alege {itemFieldLabel(field)}.
+        </KindLine>
+        <PickList label={itemFieldLabel(field)}>
+          {options.map((option) => (
+            <PickOption
+              key={option.value}
+              name={group + field}
+              checked={selected === option.value}
+              onPick={() =>
+                context.review.setItem(state.item.id, (current) => ({
+                  ...current,
+                  values: { ...current.values, [field]: option.value },
+                }))
+              }
+              heading={<SourceFileNames sources={option.sources} />}
+              action={
+                <SourceButton
+                  sources={option.sources}
+                  onOpen={() => context.openSource(itemFieldLabel(field), option.sources)}
+                />
+              }
+            >
+              <Masked>{alternativeLabel(field, option.value)}</Masked>
+            </PickOption>
+          ))}
+        </PickList>
+      </div>
+    );
+  });
+}
+
 function NameChoice({ state, context }: { state: ItemState; context: ItemsContext }) {
   const name = useId();
   const spellings = nameSpellings(context.proposal, state);
@@ -356,22 +416,25 @@ function ItemRow({
       toggle={toggle}
       details={
         <>
-          {blockers.map((blocker) => {
-            const field = blocker.path.split('.')[2];
-            return (
-              <RowNote key={`${blocker.path}-${blocker.code}`} tone="danger">
-                {state.list === 'protectiveEquipment' && field === 'durationMonths'
-                  ? durationBlockerNote(blocker.code, state.values)
-                  : state.list === 'workplaces' && field === 'isRegisteredOffice'
-                    ? secondRegisteredOfficeNote
-                    : blocker.code === 'unknown_reference'
-                      ? `Alege ${itemFieldLabel(field ?? 'workplace')}.`
-                      : blocker.code === 'invalid'
-                        ? `Corectează ${field ? itemFieldLabel(field) : 'datele'}.`
-                        : `Lipsește ${field ? itemFieldLabel(field) : 'o dată obligatorie'}.`}
-              </RowNote>
-            );
-          })}
+          <ItemChoices state={state} context={context} />
+          {blockers
+            .filter((blocker) => blocker.code !== 'choice')
+            .map((blocker) => {
+              const field = blocker.path.split('.')[2];
+              return (
+                <RowNote key={`${blocker.path}-${blocker.code}`} tone="danger">
+                  {state.list === 'protectiveEquipment' && field === 'durationMonths'
+                    ? durationBlockerNote(blocker.code, state.values)
+                    : state.list === 'workplaces' && field === 'isRegisteredOffice'
+                      ? secondRegisteredOfficeNote
+                      : blocker.code === 'unknown_reference'
+                        ? `Alege ${itemFieldLabel(field ?? 'workplace')}.`
+                        : blocker.code === 'invalid'
+                          ? `Corectează ${field ? itemFieldLabel(field) : 'datele'}.`
+                          : `Lipsește ${field ? itemFieldLabel(field) : 'o dată obligatorie'}.`}
+                </RowNote>
+              );
+            })}
           {state.item.otherCompanyName && (
             <Tag tone="info" className="w-fit">
               De la {state.item.otherCompanyName}
@@ -727,11 +790,17 @@ function AssemblyPointRow({ state, context }: { state: ItemState; context: Items
           value: read,
           sources: fieldSources.assemblyPoint ?? state.item.sources,
         },
+        ...(itemAlternatives(state.item).assemblyPoint ?? []).map(({ value, sources }, index) => ({
+          option: index + 1,
+          value: String(value),
+          sources,
+        })),
       ]}
       decision={decision}
-      onKeep={() => {
-        if ('assemblyPoint' in current && !keptWritten) setAssemblyPoint(context, state, undefined);
-        context.review.setField(path, { option: 0 });
+      onKeep={(option) => {
+        if ('assemblyPoint' in current && (!keptWritten || option !== 0))
+          setAssemblyPoint(context, state, undefined);
+        context.review.setField(path, { option });
       }}
       onWrite={writeInstead}
       onEmpty={() => writeInstead(null)}
@@ -743,7 +812,7 @@ function AssemblyPointRow({ state, context }: { state: ItemState; context: Items
       openSource={context.openSource}
       below={
         written !== undefined &&
-        (decision === null || decision.kind === 'keep') && (
+        (decision === null || (decision.kind === 'keep' && decision.option === 0)) && (
           <SpellingChoice
             label="Punctul de adunare"
             corrected={read}
@@ -976,16 +1045,27 @@ export function JobPositionsSection({ context }: { context: ItemsContext }) {
         agreement="masculine"
         empty="Documentele nu numesc niciun post de lucru."
         untickedBox={(states) => (
-          <OptionalBox
-            states={states}
-            context={context}
-            agreement="masculine"
-            title="Doar dacă lucrează în firmă cu contract de muncă"
-            description="Doar conducerea firmei, fără altă meserie. Un administrator numit prin mandat nu e lucrător și nu are nevoie de post, evaluare sau instruire. Include postul dacă cine îl ocupă are contract de muncă."
-            icon={<UserRound className="mt-0.5 size-4" aria-hidden="true" />}
-            testId="review-management-only"
-            detail={(state) => text(state.values.activities) ?? ''}
-          />
+          <>
+            <OptionalBox
+              states={states.filter((state) => state.untickedReason === 'instruction_only')}
+              context={context}
+              agreement="masculine"
+              title="Posturi menționate doar în instrucțiuni"
+              description="Verifică dacă firma are aceste posturi. Include doar posturile care există la client."
+              icon={<BriefcaseBusiness className="mt-0.5 size-4" aria-hidden="true" />}
+              testId="review-instruction-only"
+            />
+            <OptionalBox
+              states={states.filter((state) => state.untickedReason === 'management_only')}
+              context={context}
+              agreement="masculine"
+              title="Doar dacă lucrează în firmă cu contract de muncă"
+              description="Doar conducerea firmei, fără altă meserie. Un administrator numit prin mandat nu e lucrător și nu are nevoie de post, evaluare sau instruire. Include postul dacă cine îl ocupă are contract de muncă."
+              icon={<UserRound className="mt-0.5 size-4" aria-hidden="true" />}
+              testId="review-management-only"
+              detail={(state) => text(state.values.activities) ?? ''}
+            />
+          </>
         )}
         render={(state) => (
           <ItemRow
@@ -999,6 +1079,10 @@ export function JobPositionsSection({ context }: { context: ItemsContext }) {
                   {state.values.staffCategory
                     ? staffCategoryShortLabels[state.values.staffCategory as StaffCategory]
                     : 'Categoria de personal lipsește'}
+                  {context.changes.items[state.item.id]?.values?.staffCategory === undefined &&
+                    itemInferenceNote(state, 'staffCategory') && (
+                      <RowNote>{itemInferenceNote(state, 'staffCategory')}</RowNote>
+                    )}
                 </ReviewDatum>
                 {text(state.values.workZone) && (
                   <ReviewDatum icon={MapPin} label="Zona de lucru">

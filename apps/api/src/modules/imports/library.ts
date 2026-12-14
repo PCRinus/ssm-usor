@@ -35,6 +35,7 @@ import {
   withRetyped,
 } from '@ssm-usor/import';
 
+import { type Inventory, keptAnswer, loadEvidence, scopedText, serves } from './evidence';
 import { alertImport, importEnded } from './import-alerts';
 import {
   failureReasonOf,
@@ -43,16 +44,7 @@ import {
   meteredCompletion,
   type PipelineDeps,
 } from './pipeline';
-import {
-  claimed,
-  dataUrl,
-  isImage,
-  isLibraryFile,
-  isRiskFile,
-  loadPrepared,
-  pageImage,
-  pageLabel,
-} from './pipeline-files';
+import { claimed, dataUrl, loadPrepared, pageImage, pageLabel } from './pipeline-files';
 import { instructionsReadingFlags, risksReadingFlags } from './reading-flags';
 import { readingVersion } from './reading-version';
 import { existingByPostName } from './risk-sheets';
@@ -87,19 +79,21 @@ export const libraryPartExpiry = (clientConfirmedAt: string | null) =>
     : null;
 
 const docxType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
 
 const pathOf = (row: Pick<ImportRow, 'organization_id' | 'id'>, name: string) =>
   `${row.organization_id}/${row.id}/${name}`;
 
-// Word's own numbers and notes, which the text kept for the client reading leaves out (ADR 034).
+// Word's printed numbers are needed to resolve citations (ADR 034).
 async function instructionsFile(
   deps: PipelineDeps,
-  file: ImportFileRow
+  file: ImportFileRow,
+  inventory: Inventory
 ): Promise<InstructionsFile | null> {
   const word = file.mime_type === docxType ? file.storage_path : file.derived_path;
-  if (file.mime_type === docxType || file.mime_type === 'application/msword') {
+  if (
+    !inventory[file.id]?.excluded &&
+    (file.mime_type === docxType || file.mime_type === 'application/msword')
+  ) {
     if (!word) return null;
     try {
       const read = readInstructionsDocx(await deps.objects.read(word));
@@ -109,22 +103,50 @@ async function instructionsFile(
       throw error;
     }
   }
-  if (file.mime_type !== 'application/pdf') return null;
-  const lines = (await loadPrepared(deps.objects, file)).text
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean);
-  if (lines.length === 0) return null;
+  const { paragraphs, scannedParagraphs } = await instructionParagraphs(deps, file, inventory);
+  if (!paragraphs.length) return null;
   return {
     path: file.upload_path,
-    paragraphs: lines.map((text) => ({ text })),
-    text: lines.join('\n'),
+    paragraphs,
+    scannedParagraphs,
+    text: paragraphs.map((p) => p.text).join('\n'),
   };
 }
 
-async function themesFile(deps: PipelineDeps, file: ImportFileRow) {
-  const text = (await loadPrepared(deps.objects, file)).text;
-  return text.trim() ? { path: file.upload_path, text } : null;
+async function instructionParagraphs(
+  deps: PipelineDeps,
+  file: ImportFileRow,
+  inventory: Inventory
+) {
+  const { text, pages } = await loadPrepared(deps.objects, file);
+  const allowed = new Set(
+    inventory[file.id]?.pages?.filter((page) => page.accepted).map((page) => page.number)
+  );
+  const paragraphs: { text: string }[] = [];
+  const scannedParagraphs = new Map<number, string>();
+  const scoped = scopedText(text, inventory[file.id]?.excluded);
+  let offset = 0;
+  for (const page of pages?.pages ?? [{ text, isScan: false, number: 1 }]) {
+    if (page.isScan && !allowed.has(page.number)) continue;
+    const label = pageLabel(file, page.number);
+    const body = page.isScan
+      ? (pages?.readings?.[label]?.instructionText ?? '')
+      : scoped.slice(offset, offset + page.text.length);
+    if (!page.isScan) offset += page.text.length + 2;
+    for (const line of body.split('\n')) {
+      if (!line.trim()) continue;
+      if (page.isScan) scannedParagraphs.set(paragraphs.length, label);
+      paragraphs.push({ text: line.trim() });
+    }
+  }
+  return { paragraphs, scannedParagraphs };
+}
+
+async function themesFile(deps: PipelineDeps, file: ImportFileRow, inventory: Inventory) {
+  const { paragraphs } = await instructionParagraphs(deps, file, inventory);
+  return paragraphs.length
+    ? { path: file.upload_path, text: paragraphs.map((p) => p.text).join('\n') }
+    : null;
 }
 
 const askForPart = <T>(
@@ -164,11 +186,17 @@ async function clientOf(deps: PipelineDeps, row: ImportRow) {
   const existing = row.client_id ? await deps.store.client(row.client_id) : null;
   const legalName =
     existing?.legalName ??
-    (proposal.success ? proposal.data.client.legalName.options[0]?.value : undefined) ??
+    (proposal.success
+      ? proposal.data.client.legalName.options.find((option) => !option.otherCompanyName)?.value
+      : undefined) ??
     row.company_name ??
     '';
   return {
-    posts: proposal.success ? proposal.data.jobPositions.map((position) => position.name) : [],
+    posts: proposal.success
+      ? proposal.data.jobPositions
+          .filter((position) => !position.otherCompanyName)
+          .map((position) => position.name)
+      : [],
     client: { name: shortClientName(legalName), legalName },
     people: proposal.success ? clientPeople(proposal.data) : [],
   };
@@ -198,23 +226,6 @@ async function claimReadingPart(
   return (await claimed(deps, pathOf(row, `${part}.${attempt}.claim.json`), owner)) ? row : null;
 }
 
-async function keptAnswer<T>(
-  deps: PipelineDeps,
-  row: ImportRow,
-  name: string,
-  ask: () => Promise<T>
-): Promise<T> {
-  const path = pathOf(row, `${name}.json`);
-  const kept = await deps.objects
-    .read(path)
-    .then((bytes) => JSON.parse(decoder.decode(bytes)) as T)
-    .catch(() => null);
-  if (kept) return kept;
-  const answer = await ask();
-  await deps.objects.write(path, encoder.encode(JSON.stringify(answer)), 'application/json');
-  return answer;
-}
-
 // Kept as it came, so a delivery that is retried after the answer, for the comparison, does not
 // send the dearest request again.
 const answerOf = <T>(
@@ -241,17 +252,20 @@ export async function readInstructions(
 
   const domain = instructionsPartDomains[part];
   const all = await deps.store.listFiles(importId);
-  const files = all.filter((file) => isLibraryFile(file) && file.document_domain === domain);
+  const inventory = await loadEvidence(deps.objects, row);
+  const files = all.filter(
+    (file) => serves(file, inventory, part) || serves(file, inventory, `themes_${domain}`)
+  );
   const instructions: InstructionsFile[] = [];
   const themes: { path: string; text: string }[] = [];
   for (const file of files) {
-    const read =
-      file.document_kind === 'own_instructions'
-        ? await instructionsFile(deps, file)
-        : await themesFile(deps, file);
-    if (!read) continue;
-    if (file.document_kind === 'own_instructions') instructions.push(read as InstructionsFile);
-    else themes.push(read);
+    if (serves(file, inventory, part)) {
+      const read = await instructionsFile(deps, file, inventory);
+      if (read) instructions.push(read);
+    } else {
+      const read = await themesFile(deps, file, inventory);
+      if (read) themes.push(read);
+    }
   }
   if (instructions.length === 0) throw new ImportFailure(libraryReasons.noText);
 
@@ -263,6 +277,7 @@ export async function readInstructions(
       instructions: instructions.map((file) => ({ path: file.path, text: file.text })),
       themes,
       posts,
+      client: client.legalName,
     });
   } catch (error) {
     if (error instanceof InstructionsTooLargeError) {
@@ -295,12 +310,14 @@ export async function readInstructions(
 
   const proposal = await proposeInstructions({ read, library, client, judged });
   const done = await deps.store.updateLibraryPart(importId, part, attempt, {
-    status: proposal.instructions.some((instruction) => instruction.status !== 'identical')
-      ? 'to_review'
-      : 'nothing_new',
+    status:
+      proposal.unread.length > 0 ||
+      proposal.instructions.some((instruction) => instruction.status !== 'identical')
+        ? 'to_review'
+        : 'nothing_new',
     proposal: asJson(proposal),
     reading_version: asJson(await readingVersion(part)),
-    reading_flags: asJson(instructionsReadingFlags(all, domain, proposal)),
+    reading_flags: asJson(instructionsReadingFlags(all, domain, proposal, inventory)),
     read_at: new Date().toISOString(),
   });
   if (done) await alertImport(deps, importId, part, ['read']);
@@ -315,21 +332,19 @@ export function libraryFailureReason(error: unknown) {
 const risksPart = 'risk_evaluations' satisfies ImportLibraryPart;
 
 // A Word file keeps its table rows for the request to point at; a PDF's text pages have none,
-// and its scanned pages go as images, charged as the client reading charged them (ADR 036).
+// and the client reading already charged for the scanned pages (ADR 036).
 async function risksFile(
   deps: PipelineDeps,
-  row: ImportRow,
-  file: ImportFileRow
+  file: ImportFileRow,
+  inventory: Inventory
 ): Promise<RisksTextFile | null> {
   const prepared = await loadPrepared(deps.objects, file);
-  const scanned = isImage(file)
-    ? [1]
-    : (prepared.pages?.pages.filter((page) => page.isScan).map((page) => page.number) ?? []);
+  const scanned =
+    inventory[file.id]?.pages?.filter((page) => page.accepted).map((page) => page.number) ?? [];
   const scans: NonNullable<RisksTextFile['scans']> = [];
   if (scanned.length > 0) {
     const image = await pageImage(deps, file);
     for (const page of scanned) {
-      if (!isImage(file)) await deps.store.chargeScannedPage(row, file.id, page);
       const picture = await image(page);
       scans.push({
         label: pageLabel(file, page),
@@ -338,7 +353,8 @@ async function risksFile(
     }
   }
   if (prepared.text.trim() === '' && scans.length === 0) return null;
-  const text = file.mime_type === 'application/pdf' ? squeezeLayout(prepared.text) : prepared.text;
+  const scoped = scopedText(prepared.text, inventory[file.id]?.excluded);
+  const text = file.mime_type === 'application/pdf' ? squeezeLayout(scoped) : scoped;
   return { path: file.upload_path, text, ...(scans.length ? { scans } : {}) };
 }
 
@@ -360,15 +376,16 @@ export async function readRiskEvaluations(
 
   const files: RisksTextFile[] = [];
   const all = await deps.store.listFiles(importId);
-  for (const file of all.filter(isRiskFile)) {
-    const read = await risksFile(deps, row, file);
+  const inventory = await loadEvidence(deps.objects, row);
+  for (const file of all.filter((file) => serves(file, inventory, risksPart))) {
+    const read = await risksFile(deps, file, inventory);
     if (read) files.push(read);
   }
   if (files.length === 0) throw new ImportFailure(riskReasons.noText);
 
   const { posts, client, people } = await clientOf(deps, row);
   const provider = await deps.store.provider(row.organization_id);
-  const input = { files, posts };
+  const input = { files, posts, client: client.legalName };
   let request;
   try {
     request = risksRequest(input);
@@ -385,7 +402,7 @@ export async function readRiskEvaluations(
     )
   );
   const named = [...people, ...provider.people];
-  const read = readRisksAnswer(files, withRetyped(first, later), { people: named });
+  const read = readRisksAnswer(files, withRetyped(first, later), { people: named, posts });
 
   const library = await deps.store.riskLibrary(row.organization_id);
   const existing = row.client_id
@@ -401,10 +418,15 @@ export async function readRiskEvaluations(
     existing,
   });
   const done = await deps.store.updateLibraryPart(importId, risksPart, attempt, {
-    status: proposal.sheets.some(asksForReview) ? 'to_review' : 'nothing_new',
+    status:
+      proposal.sheets.some(asksForReview) ||
+      proposal.unplacedRows.length > 0 ||
+      proposal.unmatchedPlanRows.length > 0
+        ? 'to_review'
+        : 'nothing_new',
     proposal: asJson(proposal),
     reading_version: asJson(await readingVersion(risksPart)),
-    reading_flags: asJson(risksReadingFlags(all, proposal)),
+    reading_flags: asJson(risksReadingFlags(all, proposal, inventory)),
     read_at: new Date().toISOString(),
   });
   if (done) await alertImport(deps, importId, risksPart, ['read']);

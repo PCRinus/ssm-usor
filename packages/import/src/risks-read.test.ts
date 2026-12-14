@@ -779,3 +779,79 @@ describe('the helpers', () => {
     expect(namesPerson('Administrator SC BRUTĂRIA SRL', [])).toBe(false);
   });
 });
+
+it.each(['other', 'unclear'] as const)(
+  'keeps factors and measures but never imports scores from a method tagged %s',
+  (method) => {
+    const result = readRisksAnswer([assessment, plan], {
+      ...answer,
+      sheets: [{ ...answer.sheets[0]!, method }],
+    });
+    const sheet = result.sheets[0]!;
+    expect(sheet.flags).toContainEqual({ kind: 'unsupported_method', method });
+    expect(sheet.factors[1]).toMatchObject({
+      description: factor(baker, 2).description,
+      source: factor(baker, 2).source,
+      gravityClass: null,
+      probabilityClass: null,
+      printedLevel: null,
+    });
+    expect(sheet.factors.some((f) => f.measures.length > 0)).toBe(true);
+  }
+);
+
+it('recovers a labelled, unscored table missed by the model as evidence for review', () => {
+  const file = {
+    path: 'mixt.docx',
+    text: 'Evaluarea riscurilor pentru postul de curier\n| Observații | Factor de risc |\n| Incomplet | Împiedicare pe scară |',
+  };
+  const result = readRisksAnswer(
+    [file],
+    { sheets: [], measures: [], plan: [], planTables: [] },
+    { posts: ['Curier'] }
+  );
+  expect(result.sheets[0]).toMatchObject({
+    posts: ['Curier'],
+    flags: [{ kind: 'unsupported_method', method: 'unclear' }],
+    factors: [
+      {
+        description: 'Împiedicare pe scară',
+        gravityClass: null,
+        probabilityClass: null,
+        source: { file: file.path },
+      },
+    ],
+  });
+});
+
+it('uses an unambiguous factor column heading when the answer points to observations', () => {
+  const file = {
+    path: 'date.docx',
+    text: 'Evaluare curier\n| Factor de risc | Observații |\n| Cădere pe scări | Date insuficiente |',
+  };
+  const result = readRisksAnswer([file], {
+    sheets: [
+      {
+        ...answer.sheets[0]!,
+        file: file.path,
+        heading: 'Evaluare curier',
+        method: 'unclear',
+        firstRow: 'R2',
+        lastRow: 'R2',
+        columns: {
+          description: 2,
+          component: null,
+          group: null,
+          consequence: null,
+          gravity: null,
+          probability: null,
+          level: null,
+        },
+      },
+    ],
+    measures: [],
+    plan: [],
+    planTables: [],
+  });
+  expect(result.sheets[0]?.factors[0]?.description).toBe('Cădere pe scări');
+});

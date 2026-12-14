@@ -225,6 +225,7 @@ describe('proposeInstructions', () => {
 
     const proposal = await proposeInstructions({ read, library: [], client });
 
+    expect(proposal.instructions[0]?.otherLocations).toEqual([read.instructions[1]?.location]);
     expect(proposal.instructions.map((item) => [item.key, item.sameAs, item.posts])).toEqual([
       ['ssm-1', ['ssm-2'], ['ssm-post-1', 'ssm-post-2']],
     ]);

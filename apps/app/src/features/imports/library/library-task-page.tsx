@@ -25,6 +25,7 @@ import {
   identicalSentence,
   instructionPending,
   instructionsLabel,
+  instructionSources,
   isExpired,
   isInstructionsLibraryPart,
   isReviewable,
@@ -37,7 +38,6 @@ import {
   postsByReference,
   reviewedInstructions,
   rowState,
-  sourceQuote,
   undecidedPositions,
   undecidedReasons,
   unreadReason,
@@ -346,12 +346,7 @@ function TaskContent({
                     onSource={() =>
                       setSource({
                         title: row.instruction.writtenTitle,
-                        sources: [
-                          {
-                            file: row.instruction.location.file,
-                            quote: sourceQuote(row.instruction.body),
-                          },
-                        ],
+                        sources: instructionSources(row.instruction),
                       })
                     }
                     onEditBody={() =>

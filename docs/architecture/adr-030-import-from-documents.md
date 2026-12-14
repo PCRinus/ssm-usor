@@ -212,3 +212,9 @@ What an action costs in credits does not change.
 - **Never stopped halfway** still holds: a reading that finds more scanned pages than everything above goes below zero, at most 150, made up from the next month.
 - **Refunds** give credits back to the balance, never a block: a block once bought is billed, and its credits stay usable that month.
 - **When credits run out** with extras off or at their ceiling, a new import waits for the next month, as before; the owner may turn extras on or raise the ceiling instead. The manual workflow that adds credits stays for support.
+
+## Amendment of 2026-12-14 on client document evidence
+
+For client packs, discovery now examines passages throughout the prepared text. It supersedes the preview and exclusions by document kind above. Overlapping passages carry nearby context and Word table headings. The reader combines selected source ranges once per file, within the 600,000 character client budget. A missing discovery result or exhausted discovery budget stops the import with a request for a smaller pack. A scanned page supplies its own classification and reading in one request. A cover cannot exclude the pages behind it.
+
+One source can supply client facts and either or both libraries. A post named only in instructions starts unticked. A stated periodic SSM interval belongs to the post even without a category. A category suggested from the work is identified separately and yields to direct evidence. Conflicting workplace and post facts retain separate passages and require a decision when the import would write them. The original, the client's proposal and each library's confirmation remain separate. Credit prices and the employee import are unchanged.

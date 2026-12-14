@@ -348,7 +348,10 @@ function assemblyPointFact(item: Proposal['workplaces'][number], changes: Import
   if ('assemblyPoint' in written && written.assemblyPoint !== item.spelling.assemblyPoint) {
     return 'changed';
   }
-  return changes.fields[assemblyPointPath(item.id)]?.option === 0 ? 'kept' : 'undecided';
+  const option = changes.fields[assemblyPointPath(item.id)]?.option;
+  return option === 0 || (option !== undefined && item.alternatives?.assemblyPoint?.[option - 1])
+    ? 'kept'
+    : 'undecided';
 }
 
 // An undecided answer is no answer, which the documents' fills as they fill an empty column.
@@ -737,6 +740,17 @@ function workplacesOf(ctx: PayloadContext) {
       delete row.assembly_point;
     }
     const written = change?.values ?? {};
+    const point = changes.fields[assemblyPointPath(item.id)]?.option;
+    if (point && writes('assembly_point') && !('assemblyPoint' in written)) {
+      const selected = item.alternatives?.assemblyPoint?.[point - 1];
+      if (selected) row.assembly_point = selected.value;
+    }
+    for (const field of Object.keys(item.alternatives ?? {})) {
+      const column = workplaceColumns[field];
+      if (field === 'assemblyPoint' || !column || field in written || !writes(column)) continue;
+      block(`workplaces.${index}.${field}`, 'choice');
+      delete row[column];
+    }
     const asked = suggestedWorkplaceFieldNames.filter((field) => {
       if (!item.suggested[field]) return false;
       // A mobile site has no norm; one suggested before the member changed the kind is dropped.
@@ -815,6 +829,19 @@ function positionsOf(ctx: PayloadContext) {
         jobPositionColumns[field] ? [jobPositionColumns[field]!] : []
       );
       if (replace.length) row.replace = replace;
+    }
+    for (const field of Object.keys(item.alternatives ?? {})) {
+      const column = jobPositionColumns[field];
+      if (!column || field in (change?.values ?? {})) continue;
+      if (
+        row.id &&
+        !change?.replace?.includes(field) &&
+        field === 'staffCategory' &&
+        existing.jobPositions.find((post) => post.id === row.id)?.staff_category
+      )
+        continue;
+      block(`jobPositions.${index}.${field}`, 'choice');
+      delete row[column];
     }
     return row;
   });

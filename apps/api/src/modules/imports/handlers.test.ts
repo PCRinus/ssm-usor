@@ -2004,6 +2004,7 @@ describe('POST /imports/{importId}/files/{fileId}/read', () => {
   const storedText =
     (characters: Record<number, number>): Handler =>
     ({ url, method }) => {
+      if (method === 'GET' && url.pathname.endsWith('/evidence.json')) return Response.json({});
       if (url.pathname.startsWith('/storage/v1/object/sign/imports/') && method === 'POST') {
         return Response.json({ signedURL: `${url.pathname.slice('/storage/v1'.length)}?token=t` });
       }
@@ -2218,6 +2219,7 @@ describe('POST /imports/{importId}/files/{fileId}/read', () => {
         ...overrides,
       });
     mockUpstream(({ url, method }) => {
+      if (method === 'GET' && url.pathname.endsWith('/evidence.json')) return Response.json({});
       if (url.pathname.startsWith('/storage/v1/object/sign/imports/') && method === 'POST') {
         return Response.json({ signedURL: `${url.pathname.slice('/storage/v1'.length)}?token=t` });
       }

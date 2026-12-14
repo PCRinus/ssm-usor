@@ -1,23 +1,17 @@
 import { type PdfPageText } from '@ssm-usor/contracts';
 import {
-  type ChatMessage,
   type DocumentKind,
   docxToText,
-  fileHeader,
   GatewayError,
-  identityMessage,
   ModelAnswerError,
-  type Reading,
-  readingAnswer,
   readingMessages,
   readingModel,
-  setAsideKinds,
+  scanAnswer,
+  scanPrompt,
+  type ScanReading,
   type SheetPage,
   sheetPageAnswer,
   sheetPageMessages,
-  sortingAnswer,
-  sortingModel,
-  sortingSystemPrompt,
 } from '@ssm-usor/import';
 
 import type { ImportMessage } from '../../lib/env';
@@ -40,7 +34,6 @@ import {
   scanBatchPages,
   sendAll,
   sheetOutputTokens,
-  sortingOutputTokens,
   transition,
 } from './pipeline';
 import { readingVersion } from './reading-version';
@@ -94,7 +87,7 @@ export const pageLocationsPathOf = (file: Pick<ImportFileRow, 'storage_path'>, p
 export const pageImagePathOf = (file: Pick<ImportFileRow, 'storage_path'>, page: number) =>
   `${basePathOf(file)}.page-${page}.jpg`;
 
-// Null for the step that sorts a scan and sends its pages; a batch's first page otherwise.
+// The file's dispatch and each batch need independent claims on redelivery.
 const scanClaimPathOf = (file: Pick<ImportFileRow, 'storage_path'>, firstPage: number | null) =>
   `${basePathOf(file)}.${firstPage === null ? 'scan' : `scan-${firstPage}`}.json`;
 
@@ -116,7 +109,7 @@ export interface PreparedPages {
   pageCount: number;
   pages: PdfPageText[];
   // By page label, what the model read on each scanned page, once every one of them is read.
-  readings?: Record<string, Reading>;
+  readings?: Record<string, ScanReading | null>;
   // An employee import's: by page number, what the model read on each page; null for a page it
   // could not read.
   sheets?: Record<string, SheetPage | null>;
@@ -260,18 +253,6 @@ async function prepare(deps: PipelineDeps, file: ImportFileRow): Promise<ImportF
   return patch;
 }
 
-// A set-aside file the member sent back to be read is read for the library too.
-const libraryStates = new Set(['set_aside', 'read', 'prepared']);
-
-export const isLibraryFile = (file: ImportFileRow) =>
-  file.document_domain !== null &&
-  libraryStates.has(file.state) &&
-  (file.document_kind === 'own_instructions' || file.document_kind === 'training_themes');
-
-// Read by the client reading too, for the posts and the evaluation team (ADR 030).
-export const isRiskFile = (file: ImportFileRow) =>
-  file.document_kind === 'risk_assessment' && file.state === 'read';
-
 export const sortedStates = new Set([
   'prepared',
   'read',
@@ -337,10 +318,6 @@ export async function pageImage(deps: PipelineDeps, file: ImportFileRow) {
   };
 }
 
-/**
- * Sorts a photograph or a PDF with no text from its first page, then sends its scanned pages to
- * be read in batches, each in a message of its own.
- */
 export async function scanFile(
   deps: PipelineDeps,
   importId: string,
@@ -354,18 +331,6 @@ export async function scanFile(
   try {
     const prepared = (await loadPrepared(deps.objects, file)).pages!;
     const scanned = pagesToRead(row, prepared);
-    if (
-      row.kind === 'client' &&
-      file.document_kind === null &&
-      scanned.length === prepared.pages.length &&
-      scanned[0]
-    ) {
-      const settled = await triageScan(deps, row, file, scanned[0]);
-      if (settled) {
-        await deps.store.updateFile(file.id, settled, 'prepared');
-        return;
-      }
-    }
     if (scanned.length === 0) {
       await finishScan(deps, row, file);
       return;
@@ -383,51 +348,6 @@ export async function scanFile(
   } catch (error) {
     await failScan(deps, file, error);
   }
-}
-
-async function triageScan(
-  deps: PipelineDeps,
-  row: ImportRow,
-  file: ImportFileRow,
-  firstPage: number
-): Promise<ImportFileUpdate | null> {
-  const { provider } = await identityOf(deps, row);
-  const first = await (await pageImage(deps, file))(firstPage);
-  const messages: ChatMessage[] = [
-    { role: 'system', content: sortingSystemPrompt },
-    identityMessage(provider),
-    {
-      role: 'user',
-      content: [
-        { type: 'text', text: fileHeader(file.upload_path) },
-        { type: 'image_url', image_url: { url: dataUrl(first.bytes, first.type) } },
-      ],
-    },
-  ];
-  const triage = (
-    await ask(deps, row, file.id, 'sorting', {
-      model: sortingModel,
-      messages,
-      answer: sortingAnswer,
-      reasoningEffort: 'low',
-      maxCompletionTokens: sortingOutputTokens,
-    })
-  ).files[0];
-  if (!triage) return null;
-  const kind = triage.kind;
-  if (kind === 'training_sheet') {
-    return { state: 'for_employees', document_kind: kind, reason: fileReasons.trainingSheet };
-  }
-  if (setAsideKinds.includes(kind) || !triage.carriesClientData) {
-    return {
-      state: 'set_aside',
-      document_kind: kind,
-      reason: setAsideKinds.includes(kind) ? setAsideReason(kind) : fileReasons.noClientData,
-    };
-  }
-  // Kept now, so a redelivery of this step does not ask again.
-  await deps.store.updateFile(file.id, { document_kind: kind }, 'prepared');
-  return null;
 }
 
 /** Reads a batch of a scan's pages, each kept as it comes, so a retry pays only for the rest. */
@@ -488,14 +408,31 @@ async function keepPageImage(
 
 async function documentPageReader(deps: PipelineDeps, row: ImportRow, file: ImportFileRow) {
   const { provider, client } = await identityOf(deps, row);
-  return (label: string, imageUrl: string): Promise<Reading> =>
-    ask(deps, row, file.id, 'scanning', {
-      model: readingModel,
-      messages: readingMessages({ provider, client, files: [{ path: label, imageUrl }] }),
-      answer: readingAnswer,
-      reasoningEffort: 'medium',
-      maxCompletionTokens: readingOutputTokens,
-    });
+  return async (label: string, imageUrl: string): Promise<ScanReading | null> => {
+    try {
+      const messages = readingMessages({
+        provider,
+        client,
+        target: row.company_name ?? undefined,
+        files: [{ path: label, imageUrl }],
+      });
+      messages.splice(1, 0, { role: 'system', content: scanPrompt });
+      return await ask(deps, row, file.id, 'scanning', {
+        model: readingModel,
+        messages,
+        answer: scanAnswer,
+        reasoningEffort: 'medium',
+        maxCompletionTokens: readingOutputTokens,
+      });
+    } catch (error) {
+      if (
+        error instanceof ModelAnswerError ||
+        (error instanceof GatewayError && !isTransient(error))
+      )
+        return null;
+      throw error;
+    }
+  };
 }
 
 // A page the model refuses, answers outside the schema or the gateway turns down for good is kept
@@ -546,7 +483,10 @@ async function finishScan(deps: PipelineDeps, row: ImportRow, file: ImportFileRo
     );
   } else {
     gathered.readings = Object.fromEntries(
-      [...pageReadings].map(([page, reading]) => [pageLabel(file, page), reading as Reading])
+      [...pageReadings].map(([page, reading]) => [
+        pageLabel(file, page),
+        reading as ScanReading | null,
+      ])
     );
   }
   await deps.objects.write(

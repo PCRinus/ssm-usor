@@ -80,6 +80,7 @@ export type SheetFlag =
   | { kind: 'file_not_found' }
   | { kind: 'rows_not_found' }
   | { kind: 'no_factors' }
+  | { kind: 'unsupported_method'; method: 'other' | 'unclear' }
   // Most printed levels fit the grid with gravity and probability read the other way round.
   | { kind: 'classes_swapped' };
 
@@ -441,6 +442,7 @@ function classFlags(
 
 function baseFactor(
   key: string,
+  method: AnsweredSheet['method'],
   written: {
     component: string;
     group: string;
@@ -463,9 +465,9 @@ function baseFactor(
     description: description.slice(0, 1000).trim(),
     code,
     consequence: written.consequence.trim(),
-    gravityClass: classOf(written.gravity, 7),
-    probabilityClass: classOf(written.probability, 6),
-    printedLevel: classOf(written.level, 7),
+    gravityClass: method === 'incdpm' ? classOf(written.gravity, 7) : null,
+    probabilityClass: method === 'incdpm' ? classOf(written.probability, 6) : null,
+    printedLevel: method === 'incdpm' ? classOf(written.level, 7) : null,
     measures: [],
     measuresFrom: null,
     actions: null,
@@ -488,15 +490,29 @@ function mostCommon(values: readonly number[]) {
   return [...counts].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] ?? 0;
 }
 
-function copiedFactors(sheet: Located): ReadFactor[] {
+function factorColumn(header: TableRow) {
+  const matches = header.cells.flatMap((cell, index) =>
+    /^(?:factor(?:ul|i|ii)? de risc|descrierea factorului de risc)$/.test(foldText(cell))
+      ? [index]
+      : []
+  );
+  return matches.length === 1 ? matches[0]! : -1;
+}
+
+function copiedFactors(sheet: Located, numbered: NumberedRows): ReadFactor[] {
   const { columns } = sheet.answered;
   const expected = mostCommon(sheet.rows.map((row) => row.cells.length));
+  const first = sheet.rows[0]!;
+  const header = numbered.rows[rowNumber(first.id)! - 2];
+  const labelled =
+    header?.file === first.file && header.cells.length === expected ? factorColumn(header) : -1;
+  const descriptionColumn = labelled >= 0 ? labelled + 1 : columns.description;
   const factors: ReadFactor[] = [];
   let component = '';
   let group = '';
   for (const row of sheet.rows) {
     const at = (index: number | null) => role(row.cells, index, expected);
-    const description = at(columns.description);
+    const description = at(descriptionColumn);
     if (!/\p{L}{2,}/u.test(description)) continue;
     const classes = foldText(`${at(columns.gravity)} ${at(columns.probability)}`);
     if (headerWords.test(classes)) continue;
@@ -507,7 +523,7 @@ function copiedFactors(sheet: Located): ReadFactor[] {
       component = writtenComponent;
     }
     if (writtenGroup !== '') group = writtenGroup;
-    const factor = baseFactor(`${sheet.key}.${factors.length + 1}`, {
+    const factor = baseFactor(`${sheet.key}.${factors.length + 1}`, sheet.answered.method, {
       component,
       group,
       description,
@@ -585,7 +601,11 @@ function retypedFactors(sheet: Located, text: string, people: readonly string[])
       component = written.component;
     }
     if (written.group.trim() !== '') group = written.group;
-    const factor = baseFactor(`${sheet.key}.${index + 1}`, { ...written, component, group });
+    const factor = baseFactor(`${sheet.key}.${index + 1}`, sheet.answered.method, {
+      ...written,
+      component,
+      group,
+    });
     factor.flags.unshift({ kind: 'retyped' });
     const found =
       findAfter(text, written.quote, sheet.region.start, sheet.region.end)[0] ??
@@ -704,7 +724,78 @@ function planRowFactor(
   return factor;
 }
 
+function incompleteTables(
+  files: Map<string, RisksTextFile>,
+  numbered: NumberedRows,
+  answer: RisksAnswer,
+  posts: readonly string[]
+) {
+  const recovered: AnsweredSheet[] = [];
+  for (const [index, header] of numbered.rows.entries()) {
+    const column = factorColumn(header);
+    if (column < 0 || answer.sheets.some((sheet) => sheet.file === header.file)) continue;
+    const text = files.get(header.file)!.text;
+    const heading =
+      text
+        .slice(Math.max(0, header.start - 500), header.start)
+        .trim()
+        .split('\n')
+        .at(-1) ?? '';
+    const scope = foldText(heading);
+    if (!/\bevaluar\w*\b.*\brisc/.test(scope)) continue;
+    const matched = posts.filter((post) =>
+      (' ' + scope + ' ').includes(' ' + foldText(post) + ' ')
+    );
+    const rows: TableRow[] = [];
+    let previous = header;
+    for (let at = index + 1; at < numbered.rows.length; at++) {
+      const row = numbered.rows[at]!;
+      if (
+        row.file !== header.file ||
+        text.slice(previous.end, row.start).trim() ||
+        row.cells.length !== header.cells.length
+      )
+        break;
+      if (
+        !/\p{L}{2,}/u.test(row.cells[column]!) ||
+        foldText(row.cells[column]!) === foldText(header.cells[column]!)
+      )
+        break;
+      rows.push(row);
+      previous = row;
+    }
+    if (!rows.length) continue;
+    const empty = { startWords: '', endWords: '' };
+    recovered.push({
+      file: header.file,
+      heading,
+      name: matched.length === 1 ? matched[0]! : heading,
+      kind: 'job_position',
+      posts: matched.length === 1 ? matched : [],
+      method: 'unclear',
+      firstRow: rows[0]!.id,
+      lastRow: rows.at(-1)!.id,
+      columns: {
+        component: null,
+        group: null,
+        description: column + 1,
+        consequence: null,
+        gravity: null,
+        probability: null,
+        level: null,
+      },
+      meansOfProduction: empty,
+      workEnvironment: empty,
+      exposure: empty,
+      factors: [],
+      factorCount: rows.length,
+    });
+  }
+  return recovered;
+}
+
 export interface ReadRisksOptions {
+  posts?: readonly string[];
   // The client's people, whose names in a plan field are a person rather than a role.
   people?: readonly string[];
 }
@@ -724,18 +815,21 @@ export function readRisksAnswer(
 ): ReadRisks {
   const numbered = numberRows(files);
   const byPath = new Map(files.map((file) => [file.path, file]));
-  const located = locate(answer, byPath, numbered);
+  const recovered = incompleteTables(byPath, numbered, answer, options.posts ?? []);
+  const located = locate({ ...answer, sheets: [...answer.sheets, ...recovered] }, byPath, numbered);
   const people = options.people ?? [];
 
   const sheets: ReadSheet[] = located.map((sheet) => {
     const { answered } = sheet;
     const file = byPath.get(answered.file);
     const flags: SheetFlag[] = [];
+    if (answered.method !== 'incdpm')
+      flags.push({ kind: 'unsupported_method', method: answered.method });
     if (!file) flags.push({ kind: 'file_not_found' });
     const factors = !file
       ? []
       : sheet.rows.length > 0
-        ? copiedFactors(sheet)
+        ? copiedFactors(sheet, numbered)
         : retypedFactors(sheet, file.text, people);
     if (file && answered.firstRow !== '' && sheet.rows.length === 0) {
       flags.push({ kind: 'rows_not_found' });

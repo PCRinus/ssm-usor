@@ -8,6 +8,7 @@ import {
   type ModelId,
   noUsage,
   readingAnswer,
+  scanAnswer,
   sheetPageAnswer,
   sortingAnswer,
   type Usage,
@@ -59,7 +60,12 @@ export function testRunModel(model: ModelClient, rescan: boolean) {
   };
   // The steps that read a picture of a page; a risk reading sends its scanned pages too, but
   // that is the reading itself, whose stored answer a test run does not reuse.
-  const scanAnswers = new Set([readingAnswer.name, sheetPageAnswer.name, sortingAnswer.name]);
+  const scanAnswers = new Set([
+    scanAnswer.name,
+    readingAnswer.name,
+    sheetPageAnswer.name,
+    sortingAnswer.name,
+  ]);
   const client: ModelClient = {
     async complete(request) {
       const withImage = request.messages.some(
@@ -333,6 +339,7 @@ export async function readAgain(input: ReadAgainInput): Promise<CaseReading> {
   const importRecord = testCase.type === 'import' ? testCase.record : testCase.importRecord;
   const folder = testCase.folder;
   const { files, names } = fileRows(importRecord, testCase.type === 'part');
+  if (testCase.type === 'part') names.add('evidence.json');
   const objects = memoryObjects(
     folder,
     names,
@@ -411,9 +418,6 @@ export async function readAgain(input: ReadAgainInput): Promise<CaseReading> {
     if (step > maxSteps) throw new Error(`The reading did not end within ${maxSteps} steps.`);
     const message = queue.shift()!;
     if (afterReading.has(message.type)) continue;
-    if (!rescan && message.type === 'scan' && !message.pages) {
-      keepFirstSorting(state, importRecord, message.fileId);
-    }
     for (let attempt = 0; ; attempt++) {
       try {
         await runStep(deps, message, `test-run-${step}`);
@@ -438,19 +442,6 @@ function firstMessage(testCase: TestCase): ImportMessage {
   return part === 'risk_evaluations'
     ? { type: 'read-risks', importId, attempt: 1 }
     : { type: 'read-instructions', importId, part, attempt: 1 };
-}
-
-// A file with no text is sorted from a picture of its first page, which a run without --rescan
-// does not send again: it takes the kind the first run gave.
-function keepFirstSorting(state: CaseState, record: ImportCopyRecord, fileId: string) {
-  const file = state.files.find((each) => each.id === fileId);
-  const first = record.files.find((each) => each.id === fileId);
-  if (!file || !first || file.state !== 'prepared' || file.document_kind !== null) return;
-  if (first.state === 'set_aside' || first.state === 'for_employees') {
-    Object.assign(file, { state: first.state, document_kind: first.kind, reason: first.reason });
-    return;
-  }
-  file.document_kind = first.kind;
 }
 
 function outcomeOf(state: CaseState): CaseReading {

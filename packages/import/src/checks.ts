@@ -240,6 +240,10 @@ function tracedValues(proposal: Proposal): Traced[] {
     Object.entries(position.fieldSources).map(([field, sources]): Traced => ({
       path: `jobPositions.${index}.${field}`,
       sources,
+      holds:
+        field === 'trainingIntervalMonths' && position.trainingIntervalMonths !== null
+          ? factHolds(field, position.trainingIntervalMonths)
+          : undefined,
     }))
   );
   const roles = proposal.responsiblePersons.flatMap((person, index) =>
@@ -252,6 +256,20 @@ function tracedValues(proposal: Proposal): Traced[] {
     ...options,
     ...items,
     ...workplaceValues,
+    ...(['workplaces', 'jobPositions'] as const).flatMap((list) =>
+      proposal[list].flatMap((item, index) =>
+        Object.entries(item.alternatives ?? {}).flatMap(([field, options]) =>
+          options.map(({ value, sources }, at) => ({
+            path: `${list}.${index}.alternatives.${field}.${at}`,
+            sources,
+            holds:
+              field === 'floorAreaM2' && typeof value === 'number'
+                ? holdsArea(value)
+                : factHolds(field, value),
+          }))
+        )
+      )
+    ),
     ...suggestedValues,
     ...positionValues,
     ...roles,
@@ -477,9 +495,16 @@ export function checkAllowedValues(proposal: Proposal): Flag[] {
   return flags;
 }
 
-function duplicates<T>(list: string, items: T[], same: (a: T, b: T) => boolean): Flag[] {
+function duplicates<T extends { otherCompanyName: string | null }>(
+  list: string,
+  items: T[],
+  same: (a: T, b: T) => boolean
+): Flag[] {
   return items.flatMap((item, index): Flag[] => {
-    const first = items.findIndex((other, otherIndex) => otherIndex < index && same(other, item));
+    const first = items.findIndex(
+      (other, otherIndex) =>
+        otherIndex < index && other.otherCompanyName === item.otherCompanyName && same(other, item)
+    );
     return first === -1
       ? []
       : [{ path: `${list}.${index}`, code: 'duplicate', detail: `${list}.${first}` }];

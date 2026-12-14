@@ -1,18 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  readingMessages,
-  sheetPageSystemPrompt,
-  sortingCharacters,
-  sortingMessages,
-} from './prompts';
+import { readingMessages, sheetPageSystemPrompt, sortingMessages } from './prompts';
 import { provider } from './test/fixtures';
 
 describe('sortingMessages', () => {
-  it('names the provider just before the files and sends only the beginning of each file', () => {
+  it('names the provider just before the files and sends the entire passage', () => {
     const [system, identity, user] = sortingMessages({
       provider,
-      files: [{ path: 'Dosar/Lung.docx', text: 'a'.repeat(sortingCharacters + 500) }],
+      files: [{ path: 'Dosar/Lung.docx', text: 'a'.repeat(3500) }],
     });
 
     expect(system!.content).not.toContain('SERVICIUL EXTERN');
@@ -22,7 +17,7 @@ describe('sortingMessages', () => {
       content:
         'The safety service that wrote the documents: SERVICIUL EXTERN EXEMPLU S.R.L. (CUI 76543210)\nIts people:\n- Marinescu Elena',
     });
-    expect(user!.content).toBe(`=== FILE: Dosar/Lung.docx ===\n${'a'.repeat(sortingCharacters)}`);
+    expect(user!.content).toBe(`=== FILE: Dosar/Lung.docx ===\n${'a'.repeat(3500)}`);
   });
 
   it('keeps a name a member wrote out of the system message and on its own line', () => {
@@ -67,10 +62,7 @@ describe('sortingMessages', () => {
       'training material',
       'training_material: the material of the introductory general training, for SSM (material de instruire introductiv-generală, MISSMIG) or for fire safety',
     ],
-    [
-      'training material',
-      "It never carries client data, even when the client's name is in its header.",
-    ],
+    ['training material', 'look for any filled sections.'],
     ['training themes', 'training_themes: the training themes (tematica de instruire)'],
     [
       'training themes',
@@ -134,7 +126,7 @@ describe('readingMessages', () => {
 
   it.each([
     ['the client', 'never proposed as the client'],
-    ['the client', '"otherCompany" set to that company'],
+    ['the client', '"otherCompany" set to that employer'],
     ['the client', 'A one-person company'],
     [
       'data',
@@ -167,7 +159,7 @@ describe('readingMessages', () => {
     ['posts', 'either a periodic training interval or "nu se aplică", never both'],
     ['equipment', 'An equipment table naming several positions applies to each of them'],
     ['equipment', 'lists the post without items or says the post needs none'],
-    ['facts', 'give one fact for each value'],
+    ['facts', 'give EACH alternative as a structured entry'],
     ['quotes', 'a value read from a table row quotes the whole row as written, pipes included'],
     ['quotes', 'starts with that table\'s heading naming the post, then "…", then the row'],
     ['quotes', 'A row that repeats under the tables of several posts is one entry for each table'],
@@ -193,10 +185,7 @@ describe('readingMessages', () => {
       'gives its interval after "PERIODICITATE :" ("3 LUNI", "TRIMESTRIAL", "SEMESTRIAL", "LUNAR", "ANUAL")',
     ],
     ['intervals', '("FUNCTIA : VANZATOR … PERIODICITATE : 3 LUNI")'],
-    [
-      'intervals',
-      'or as the post\'s "PERIODICITATE" in the SSM training themes when it differs from its category\'s interval',
-    ],
+    ['intervals', 'ALWAYS fill trainingIntervalMonths in months, even without a category'],
     [
       'categories',
       '("Personal de execuție (…)", "Personal auxiliar (…)", "Personal tehnico-administrativ (…)")',

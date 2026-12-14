@@ -23,6 +23,7 @@ import type { AiReadingDayReader } from '../../lib/ai-reading-alerts';
 import type { AlertSender } from '../../lib/alerts';
 import type { ImportMessage, ImportQueue } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
+import { loadEvidence } from './evidence';
 import { importEnded } from './import-alerts';
 import { clientReadingFlags, employeeReadingFlags } from './reading-flags';
 import type { ImportRecords } from './records';
@@ -120,6 +121,8 @@ export const fileReasons = {
 
 export const importReasons = {
   nothingPrepared: 'Niciun fișier nu a putut fi citit.',
+  incompleteDiscovery:
+    'Nu am putut parcurge toate documentele. Împarte dosarul în importuri mai mici și încearcă din nou.',
   nothingToRead: 'Niciun document nu conține date despre client.',
   noSheets: 'Niciun fișier nu este o fotografie sau un PDF al unei fișe.',
   noSheetRead: 'Nicio fotografie și nicio pagină nu a putut fi citită.',
@@ -306,13 +309,14 @@ const failedPatch = (reason: string): ImportUpdate & { status: 'failed' } => ({
   failed_at: new Date().toISOString(),
 });
 
-function readingFlagsOf(row: ImportRow, files: ImportFileRow[]) {
+async function readingFlagsOf(row: ImportRow, files: ImportFileRow[], deps: PipelineDeps) {
   if (row.kind === 'employees') {
     const proposal = employeeImportProposalSchema.safeParse(row.proposal);
     return employeeReadingFlags(files, proposal.success ? proposal.data : null);
   }
   const proposal = proposalSchema.safeParse(row.proposal);
-  return clientReadingFlags(files, proposal.success ? proposal.data : null);
+  const inventory = await loadEvidence(deps.objects, row).catch(() => ({}));
+  return clientReadingFlags(files, proposal.success ? proposal.data : null, inventory);
 }
 
 export async function failImport(
@@ -322,7 +326,7 @@ export async function failImport(
   reason: string
 ) {
   const row = await deps.store.getImport(importId);
-  const flags = row ? readingFlagsOf(row, await deps.store.listFiles(importId)) : null;
+  const flags = row ? await readingFlagsOf(row, await deps.store.listFiles(importId), deps) : null;
   const failed = await deps.store.advance(importId, from, {
     ...failedPatch(reason),
     ...(flags ? { reading_flags: asJson(flags) } : {}),
@@ -386,5 +390,10 @@ export function importFailureReason(error: unknown): string {
 }
 
 export function describe(error: unknown) {
-  return error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : 'unknown error';
+  if (error instanceof ModelAnswerError) return `model.${error.reason}`;
+  if (error instanceof GatewayError) return `gateway.${error.status ?? 'unavailable'}`;
+  if (error instanceof ApiError) return error.code;
+  if (error instanceof ImportFailure) return 'import_failed';
+  if (error instanceof DocxReadError) return 'invalid_docx';
+  return extractionRefusalOf(error) ?? 'unknown_error';
 }

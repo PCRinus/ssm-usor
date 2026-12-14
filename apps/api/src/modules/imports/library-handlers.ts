@@ -196,7 +196,8 @@ function postReferencesOf(proposal: RisksProposal, row: FoundImport) {
   const stored = storedProposal(row.proposal);
   const byName = new Map<string, string>();
   for (const position of stored?.proposal.jobPositions ?? []) {
-    if (!byName.has(foldText(position.name))) byName.set(foldText(position.name), position.id);
+    if (!position.otherCompanyName && !byName.has(foldText(position.name)))
+      byName.set(foldText(position.name), position.id);
   }
   const names = new Set(proposal.sheets.flatMap((sheet) => sheet.posts.map((post) => post.name)));
   return Object.fromEntries(

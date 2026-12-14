@@ -140,6 +140,11 @@ sources:
   - supabase/migrations/20261101140000_import_found_sheets.sql
   - apps/app/src/features/imports/spotlight.tsx
   - apps/app/src/features/imports/employees/spot-targets.ts
+  - apps/api/src/modules/imports/client-steps.ts
+  - apps/api/src/modules/imports/pipeline-files.ts
+  - packages/import/src/reading.ts
+  - packages/import/src/instructions-cut.ts
+  - packages/import/src/risks-read.ts
   - packages/import/src/sorting.ts
   - packages/contracts/src/legal-forms.ts
   - packages/contracts/src/name-match.ts
@@ -186,7 +191,9 @@ Pornești din **Clienți**, cu **Adaugă cu AI**, pentru un client nou, sau de p
 
 Firma o recunoaștem după CUI și după denumire. Nu contează cum e scrisă forma juridică de la începutul sau de la sfârșitul denumirii, prescurtată sau în întregime: „S.P.N. Popescu”, „SPN Popescu” și „Societatea Profesională Notarială Popescu” sunt aceeași firmă, la fel „Popescu Ion PFA” și „Popescu Ion Persoană Fizică Autorizată” sau „Popescu Ion II” și „Popescu Ion Întreprindere Individuală”. La un cabinet medical nu contează nici „Dr.” din fața numelui. Ținem seama de formele societăților, ale cooperativelor și societăților agricole, ale persoanelor fizice autorizate, ale întreprinderilor individuale și familiale și ale vechilor asociații familiale, de birourile și societățile notariale, de cabinetele și societățile de avocați, medicale, de executori judecătorești și de insolvență. Două denumiri cu forme juridice diferite rămân două firme, de exemplu „Cabinet de avocat Ionescu” și „Cabinet Medical Individual Ionescu”, sau „Alfa SA” și „Alfa SRL”, afară de cazul în care le leagă același CUI. Dacă printre documente apare totuși altă firmă, îți spunem, iar documentele ei le încarci separat.
 
-Aplicația pune deoparte ce nu poartă date despre client (coperți, formulare goale, texte de lege), citește restul și îți propune datele firmei, punctele de lucru, posturile, persoanele cu atribuții, programul de instruire, datele SU și echipamentul de protecție. Le verifici pe secțiuni, apoi confirmi. Cu **Vezi în document**, lângă fiecare valoare, deschizi locul din document de unde a fost luată. La un client existent, o valoare pe care o ai deja în aplicație nu se schimbă decât dacă alegi tu valoarea din documente.
+Aplicația caută date și în tabele, anexe și pagini scanate, chiar dacă dosarul începe cu o copertă sau un formular gol. Din mai multe documente poate completa aceeași propunere. Îți propune datele firmei, punctele de lucru, posturile, persoanele cu atribuții, programul de instruire, datele SU și echipamentul de protecție. Le verifici pe secțiuni, apoi confirmi. Cu **Vezi în document**, lângă fiecare valoare, deschizi locul din document de unde a fost luată. La un client existent, o valoare pe care o ai deja în aplicație nu se schimbă decât dacă alegi tu valoarea din documente.
+
+Compară propunerile cu originalul, inclusiv valorile fără avertisment. Dacă unele pagini se citesc doar parțial, verifică ce lipsește. Dacă dosarul e prea mare pentru a fi parcurs, împarte-l în pachete mai mici pentru aceeași firmă.
 
 În cele șapte secțiuni ale propunerii, bara de jos rămâne la vedere cât timp verifici. **Înapoi** și **Continuă** te duc între secțiuni, iar **Înapoi la propunere** te întoarce la lista lor. Din ultima secțiune, **Revizuiește importul** te duce înapoi la import, unde creezi sau completezi clientul după ce rezolvi alegerile și datele obligatorii. Bara rămâne la vedere și aici, precum și la IPSSM, IPSU și evaluările de risc. La capătul paginii, se oprește deasupra subsolului, ca să poți vedea și informațiile de acolo.
 
@@ -217,13 +224,17 @@ Pe fiecare card, coloana **Ce intră în documente** arată valoarea care se scr
 
 Punctele de lucru, posturile, persoanele cu atribuții, mijloacele de stingere, instalațiile, substanțele periculoase și articolele de echipament au fiecare un comutator în dreapta primului rând. Pornit, se preia. Oprit, nu se creează la client: un rând propus de import se strânge pe loc la nume și „Nu e inclus” (sau „Nu e inclusă”), fără detalii și fără butoane, iar unul pe care l-ai pornit dintr-o casetă se întoarce în caseta lui. Îl pornești din nou oricând. Unele sunt propuse oprite, într-o casetă sub listă care spune de ce: un post doar de conducere a firmei, reprezentantul legal ca lucrător, ce apare doar în pasaje copiate de la altă firmă și echipamentul unui post pe care nu îl preiei. Când pornești unul, intră în listă. O valoare a firmei care pare copiată de la altă firmă are și ea comutatorul pe rândul ei, oprit din start.
 
+Când două pasaje dau valori diferite pentru același punct de lucru sau post, verifică sursa fiecărei variante și alege ce preiei. De exemplu, dacă apar două puncte de adunare pentru același depozit, poți alege unul, scrie locul actual sau lăsa câmpul gol.
+
+În **Posturi menționate doar în instrucțiuni** găsești posturi care s-ar putea să nu existe la client. Sunt debifate. Include un post doar după ce verifici că firma îl are. Un interval de instruire SSM scris pentru un post rămâne la acel post chiar dacă nu apare categoria de personal. Durata unei instruiri se propune separat, în minute. Dacă aplicația sugerează categoria după activitate, îți spune de unde vine sugestia.
+
 La punctele de lucru, **Adresă** și **Încăperi** sunt afișate separat, pentru verificare. La posturile de lucru vezi separat **Categorie de personal**, **Zona de lucru**, **Activități** și, când postul are un interval propriu, **Interval de instruire**. La responsabili vezi **Funcție**, **Responsabilități** și **Punct de lucru**. Când punctul de lucru este identificat în propunere, numele lui te duce la rândul său din import.
 
 Articolele de echipament sunt numerotate în ordinea afișării. Datele și variantele de scriere folosesc lățimea rândului. Pe un ecran îngust sau cu meniul lateral deschis, butoanele de verificare și modificare trec sub nume. La echipamentul de protecție, **Post** te duce la postul identificat în propunere. **Risc acoperit** este textul preluat din lista de dotare cu echipament, **Alocare** arată modul de acordare, iar **Cantitate** și **Durată** sunt afișate separat când sunt precizate. Riscul acoperit nu este o legătură automată la un factor din evaluarea riscurilor. Cu **Vezi în document** verifici rândul original din lista de echipament.
 
 În **Fișierele importului**, instrucțiunile cu tip cunoscut sunt grupate sub **Instrucțiuni pentru bibliotecă**. Când sarcina este disponibilă, **Vezi IPSSM** sau **Vezi IPSU** o deschide. Celelalte fișiere lăsate deoparte pot fi adăugate cu **Include în citirea clientului**, dacă e cazul.
 
-Instrucțiunile proprii (IPSSM și IPSU) și evaluările de risc nu intră în propunerea clientului: le citim separat, pentru bibliotecile tale, și nu te țin pe loc când creezi clientul.
+Același fișier poate completa datele clientului și poate da instrucțiuni proprii și evaluări de risc pentru bibliotecile tale. Verifici și confirmi separat fiecare parte, după ce confirmi clientul.
 
 Numele reprezentantului legal, al persoanei de contact și ale persoanelor cu atribuții le căutăm în toate documentele încărcate, și în cele citite separat pentru bibliotecă, ca instrucțiunile proprii. Când un document scrie numele cu una sau două litere altfel, de exemplu „Ionescu” într-unul și „Ioanescu” în altul, primești ambele scrieri ca variante, fiecare cu fișierul ei și cu **Vezi în document**. La reprezentantul legal și la persoana de contact alegi una dintre ele, ca la orice valoare pe care documentele o dau diferit, sau scrii alta cu **Altă valoare**. La o persoană cu atribuții, rândul ei îți spune „Documentele scriu numele în 2 feluri”, cu numele citit ales din start; dacă cealaltă scriere e cea corectă, o alegi tu.
 
@@ -234,6 +245,8 @@ Toate importurile echipei le găsești pe pagina **Importuri AI**, din meniul la
 Documentele încărcate rămân la client, în **Alte documente**, pe un rând „Dosar importat pe …”, cu folderele lor. Vezi [Dosarele importate](/clienti/fisiere/#dosarele-importate). Fotografiile fișelor de instruire găsite printre ele sunt păstrate pentru importul lucrătorilor.
 
 ### Instrucțiunile proprii din documentație
+
+O instrucțiune poate apărea în orice capitol. Regulile aceleiași activități pot cuprinde și secțiuni despre echipamentele folosite. Compară textul cu originalul, mai ales când provine dintr-o scanare sau când sfârșitul instrucțiunii e neclar. Adresa, punctul de adunare și programul de instruire care urmează după ultimul articol se verifică la client.
 
 Instrucțiunile proprii din pachet (IPSSM și IPSU) se citesc separat, după ce propunerea clientului e gata, pentru biblioteca ta de [instrucțiuni proprii](/instructiuni/). Pe pagina importului apar sub secțiunile clientului, în grupul **Instrucțiuni proprii**, câte una pentru IPSSM și IPSU, fiecare cu starea ei: _se citește_, _de verificat_, _nimic nou_, _nu s-a putut citi_ sau _confirmat_.
 
@@ -257,6 +270,8 @@ Dacă citirea nu reușește, vezi motivul și **Citește din nou**. Creditele ci
 ### Evaluările de risc din documentație
 
 Evaluarea riscurilor din pachet și planul ei de prevenire și protecție se citesc separat, după ce propunerea clientului e gata, pentru biblioteca ta de [evaluări de risc](/evaluari-de-risc/) și pentru fișele de evaluare a riscurilor ale clientului. Pe pagina importului apar în grupul **Evaluări de risc**, după instrucțiunile proprii, cu aceleași stări: _se citește_, _de verificat_, _nimic nou_, _nu s-a putut citi_ sau _confirmat_. Fișele pe care le ai deja în bibliotecă tot îți cer confirmarea, fiindcă ea le scrie pe fișele clientului: sarcina spune atunci „Le ai deja în bibliotecă; confirmă ca să le scriem pe fișele clientului”. _Nimic nou_ apare doar când confirmarea n-ar scrie nimic, nici în bibliotecă, nici la client. Ca și instrucțiunile, le poți verifica de îndată ce sunt citite, dar le confirmi după client, în cel mult 14 zile de la crearea lui; până atunci **Înapoi la propunere**, în bara de jos, te duce la propunerea clientului, iar pagina clientului îți amintește de ele.
+
+Aplicația folosește metoda INCDPM. Dacă documentul folosește altă metodă sau metoda nu e clară, vezi o atenționare. Poți verifica factorii și măsurile citite, iar clasele rămân necompletate. Un factor fără clase apare debifat. Verifică evaluarea înainte de a completa clasele și de a include factorul.
 
 Fiecare evaluare de risc din pachet are un card, cu numele scurt propus pentru bibliotecă și felul ei: post de lucru, grupuri sensibile sau o fișă în afara posturilor, de exemplu „Vizitatori”. Sus, cardul îți spune ce mai ai de făcut sau „Gata de confirmat”, iar deasupra cardurilor vezi la câte evaluări mai ai de ales și câți factori au ceva de verificat. Rândurile cardului sunt:
 

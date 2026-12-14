@@ -3446,3 +3446,40 @@ describe('suggested values', () => {
     });
   });
 });
+
+it('lets the specialist take a second assembly point with its own evidence', async () => {
+  const detail = fireSheetProposal();
+  Object.assign(proposalOf(detail).workplaces[0]!, {
+    alternatives: {
+      assemblyPoint: [
+        {
+          value: 'Poarta albastră',
+          sources: [{ file: 'b.pdf', quote: 'Loc de adunare: Poarta albastră' }],
+        },
+      ],
+    },
+  });
+  mockReview(detail);
+  mount('/workplaces');
+  const card = await screen.findByTestId('review-assembly-points');
+  await userEvent.click(within(card).getByText('Poarta albastră'));
+  await waitFor(() => expect(saves).toBe(1));
+  expect(savedChanges(0).changes.fields['assemblyPoints.workplace-1']).toEqual({ option: 1 });
+});
+
+it('separates posts mentioned only in instructions from management and foreign posts', async () => {
+  const detail = administratorPost();
+  Object.assign(proposalOf(detail).jobPositions.at(-1)!, {
+    instructionOnly: true,
+    managementOnly: false,
+    name: 'Sortator',
+  });
+  mockReview(detail);
+  mount('/job-positions');
+  const aside = await screen.findByTestId('review-instruction-only');
+  const toggle = within(aside).getByRole('switch', { name: 'Nu e inclus: Sortator' });
+  expect(toggle.getAttribute('aria-checked')).toBe('false');
+  await userEvent.click(toggle);
+  await waitFor(() => expect(saves).toBe(1));
+  expect(savedChanges(0).changes.items).toEqual({ 'position-3': { included: true } });
+});

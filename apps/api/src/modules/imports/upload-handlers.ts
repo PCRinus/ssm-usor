@@ -13,6 +13,7 @@ import {
   sheetFileTypes,
   type SkippedImportFile,
 } from '@ssm-usor/contracts';
+import { evidenceText } from '@ssm-usor/import';
 import type { Context } from 'hono';
 
 import { type AdminClient, adminClient, createAdminClient } from '../../lib/admin-db';
@@ -27,6 +28,7 @@ import { requireWritableClient } from '../clients/lookup';
 import { creditsStore } from '../credits/store';
 import { importCharges } from '../credits/usage';
 import { blocksReporterOf } from '../extras/reporting';
+import { loadEvidence } from './evidence';
 import { alertBusyOrganization } from './import-alerts';
 import {
   adminImportStore,
@@ -457,13 +459,21 @@ export const readImportFile: RouteHandler<typeof readImportFileRoute, ApiEnv> = 
     );
   }
   const objects = createAdminFileStore(c);
+  const inventory = await loadEvidence(
+    { read: objects.readImportObject },
+    { id: importId, organization_id: c.get('membership').organizationId }
+  );
   const toRead = (
     await Promise.all(
       files
         .filter((each) => each.state === 'read' || each === file)
         .map((each) => loadPrepared({ read: objects.readImportObject }, each))
     )
-  ).map(fileToRead);
+  ).map((entry) => {
+    const ranges = inventory[entry.file.id]?.ranges;
+    if (entry.file.id === fileId || !ranges?.length) return fileToRead(entry);
+    return fileToRead({ ...entry, text: evidenceText(entry.text, ranges) });
+  });
   const breach = readingCapBreach(toRead, row.kind);
   if (breach?.cap === 'text') {
     throw new ApiError(

@@ -308,6 +308,12 @@ export function sectionReviewHints(
             summary: 'Reprezentant legal nepreluat automat',
             text: `${name}: nu este preluat automat ca lucrător. Verifică dacă face parte din personalul firmei.`,
           };
+        case 'instruction_only':
+          return {
+            anchor,
+            summary: 'Post menționat doar în instrucțiuni',
+            text: `Verifică dacă firma are postul „${name}”.`,
+          };
         case 'management_only':
           return {
             anchor,

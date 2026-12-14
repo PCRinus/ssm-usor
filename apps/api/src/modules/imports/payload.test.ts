@@ -75,6 +75,7 @@ function reading(overrides: Partial<Reading> = {}): Reading {
         trainingIntervalMonths: null,
         workZone: 'Laborator',
         managementOnly: false,
+        instructionOnly: false,
         needsProtectiveEquipment: null,
         ...quoted(),
       },
@@ -83,6 +84,7 @@ function reading(overrides: Partial<Reading> = {}): Reading {
         trainingIntervalMonths: null,
         workZone: null,
         managementOnly: false,
+        instructionOnly: false,
         needsProtectiveEquipment: null,
         ...quoted(),
       },
@@ -629,6 +631,7 @@ describe('toClientPayload', () => {
             trainingIntervalMonths: null,
             workZone: null,
             managementOnly: true,
+            instructionOnly: false,
             needsProtectiveEquipment: null,
             ...quoted(),
           },
@@ -2523,4 +2526,31 @@ describe('suggested values', () => {
     expect(blockers).toEqual([]);
     expect(payload.workplaces).toHaveLength(2);
   });
+});
+
+it('requires a decision for each disputed value and writes only the selected evidence', () => {
+  const proposal = proposalOf(
+    reading({
+      workplaceFacts: [
+        { workplace: 'Magazin', field: 'assemblyPoint', value: 'Poarta A', ...quoted() },
+        { workplace: 'Magazin', field: 'assemblyPoint', value: 'Poarta B', ...quoted(fire) },
+        { workplace: 'Magazin', field: 'floorAreaM2', value: '40', ...quoted() },
+        { workplace: 'Magazin', field: 'floorAreaM2', value: '75', ...quoted(fire) },
+      ],
+    })
+  );
+  const apply = (changes: ImportChanges) =>
+    toClientPayload({ proposal, changes, existing: noExistingRecords, intoExistingClient: false });
+  const open = apply({ fields: {}, items: {} });
+  expect(open.blockers).toContainEqual({ path: 'workplaces.1.floorAreaM2', code: 'choice' });
+  expect(open.payload.workplaces[1]).not.toHaveProperty('floor_area_m2');
+  const selected = apply({
+    fields: { 'assemblyPoints.workplace-2': { option: 1 } },
+    items: { 'workplace-2': { values: { floorAreaM2: 75 } } },
+  });
+  expect(selected.payload.workplaces[1]).toMatchObject({
+    assembly_point: 'Poarta B',
+    floor_area_m2: 75,
+  });
+  expect(selected.blockers).toEqual([]);
 });

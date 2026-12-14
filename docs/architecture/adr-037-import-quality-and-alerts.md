@@ -170,3 +170,7 @@ Each step is a pull request in one stack, on this ADR.
 4. **The app.** The report entry on the review pages, and the help article naming it.
 5. **The admin area's Imports page,** built in ADR 038's stack.
 6. **The test runner** in `apps/api/scripts`, with its cost estimate and its one-copy trial.
+
+## Amendment of 2026-12-14 on client document evidence
+
+The client reading records coverage independently of file retention and proposed values. File and scanned page counts distinguish examined, partial, unreadable and unexamined evidence. Unsupported findings use bounded reason codes and counts alongside the reading version. Source text, paths and personal details stay out of these diagnostics. Only examined sources can trigger a library finding of nothing found.

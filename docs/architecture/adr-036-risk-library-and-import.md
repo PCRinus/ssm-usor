@@ -233,3 +233,7 @@ Each step is a pull request in one stack, on this ADR. The clean-up comes first.
 - **A person named in a plan field** goes to the client only.
 - **PDFs are written out in requests of about 35 factors** as the first answer counts them, each factor with its measures and plan fields, the first request alone (notes of 2026-11-04), and their factors are all marked Verifică.
 - **Credits**: 15, since the measured dearest reading, $0.095, passed $0.08.
+
+## Amendment of 2026-12-14 on client document evidence
+
+A passage can supply an assessment even inside a document of another kind. The reader identifies the method per assessment. Only INCDPM supplies classes and a grid level. An unfamiliar or unclear method keeps the original row, description and available measures with a review flag and empty classes. Incomplete factors start unticked. A labelled factor table can support a review even when no scored sheet was found.

@@ -16,6 +16,7 @@ export interface InstructionsFile {
   path: string;
   // From `readInstructionsDocx`: line i of `text` is `paragraphs[i]`.
   paragraphs: DocxParagraph[];
+  scannedParagraphs?: Map<number, string>;
   text: string;
 }
 
@@ -28,7 +29,8 @@ export interface SourceLocation {
   lastParagraph: number;
 }
 
-export type CutFlag = { kind: 'end_not_found' } | { kind: 'end_extended' };
+export type CutFlag =
+  { kind: 'scan_transcript' } | { kind: 'end_not_found' } | { kind: 'end_extended' };
 
 export interface CutInstruction {
   key: string;
@@ -280,6 +282,51 @@ export function printedArticle(paragraph: DocxParagraph) {
   return match ? Number(match[1]) : null;
 }
 
+const siteField =
+  /^(?:(?:punct(?:ul)? de lucru|sediu(?:l)? social|adresa|loc(?:ul)? de adunare|punct(?:ul)? de adunare|periodicitate(?:a)?|program(?:ul)? de instruire)\s*[:·–—-]|(?:strada|str\.|bulevardul)\s+.+\d)/iu;
+
+function explicitActivities(file: InstructionsFile, domain: InstructionDomain): Answered[] {
+  const entries: Answered[] = [];
+  const marker = domain === 'ssm' ? /\b(?:ipssm|ssm)\b/ : /\b(?:ipsu|psi|su)\b/;
+  for (const [index, paragraph] of file.paragraphs.entries()) {
+    const heading = paragraph.text;
+    const folded = heading.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    if (
+      !marker.test(folded) ||
+      !/\binstructiuni (?:proprii|specifice)\b.*\b(?:pentru|privind|la)\s+\p{L}/u.test(folded) ||
+      tableOfContentsLine.test(heading)
+    )
+      continue;
+    const start = file.paragraphs[index + 1];
+    if (!start || printedArticle(start) === null) continue;
+    let end = index + 1;
+    while (end + 1 < file.paragraphs.length && printedArticle(file.paragraphs[end + 1]!) !== null)
+      end++;
+    const label = /^(?:(?:sub)?capitolul|anexa)\s+([\d.IVXLCDM]+)\s*[.:-]?\s+/iu.exec(heading);
+    entries.push({
+      file: file.path,
+      number: label?.[1]?.replace(/\.$/, '') ?? '',
+      title: heading.slice(label?.[0].length ?? 0),
+      category: domain === 'ssm' ? 'work_activity' : 'premises_activity',
+      startWords: heading,
+      endWords: file.paragraphs[end]!.text,
+    });
+  }
+  return entries;
+}
+
+function beforeSiteFields(paragraphs: DocxParagraph[], first: number, last: number) {
+  for (let at = first + 1; at <= last; at++) {
+    const paragraph = paragraphs[at]!;
+    if (
+      !paragraph.numbered &&
+      siteField.test(paragraph.text.trim().normalize('NFD').replace(/\p{M}/gu, ''))
+    )
+      return at - 1;
+  }
+  return last;
+}
+
 const instructionHeading =
   /^\s*(?:subcapitolul|anexa\b|i[\W_]{0,3}p[\W_]{0,3}s[\W_]{0,3}(?:s[\W_]{0,3}m|u)\b[\s.]*\d)/iu;
 const headingLike = (paragraph: DocxParagraph) =>
@@ -327,7 +374,13 @@ export function cutInstructions(
 ): Cuts {
   const unread: UnreadInstruction[] = [];
   const placed: Placed[] = [];
-  const keyed = answer.map((entry, index) => ({ entry, key: `${domain}-${index + 1}` }));
+  const omitted = files.flatMap((file) =>
+    answer.some((entry) => entry.file === file.path) ? [] : explicitActivities(file, domain)
+  );
+  const keyed = [...answer, ...omitted].map((entry, index) => ({
+    entry,
+    key: `${domain}-${index + 1}`,
+  }));
   const unreadOf = ({ entry, key }: (typeof keyed)[number], reason: UnreadReason) =>
     unread.push({
       key,
@@ -387,7 +440,7 @@ export function cutInstructions(
         lineStarts: starts,
         firstLine: lineAt(starts, words.starts[span.start]!),
         lastLine: span.end === null ? null : lineAt(starts, words.ends[span.end - 1]! - 1),
-        endFound: span.end !== null,
+        endFound: span.end !== null && !omitted.includes(span.item.entry),
       });
     }
     inFile.forEach((item, index) => {
@@ -408,7 +461,17 @@ export function cutInstructions(
   const instructions: CutInstruction[] = [];
   for (const item of placed) {
     const { file, entry, firstLine, lineStarts: starts } = item;
-    const lastLine = Math.max(item.lastLine!, firstLine);
+    let requested = Math.max(item.lastLine!, firstLine);
+    if (!item.endFound) {
+      for (let at = requested; at > firstLine; at--) {
+        if (printedArticle(file.paragraphs[at]!) !== null) {
+          requested = at;
+          break;
+        }
+      }
+    }
+    const lastLine = beforeSiteFields(file.paragraphs, firstLine, requested);
+    if (lastLine !== requested) item.endFound = false;
     const split = splitInstruction(
       file.paragraphs.slice(firstLine, lastLine + 1).map(toSplitterParagraph),
       { title: entry.title }
@@ -429,7 +492,7 @@ export function cutInstructions(
       title: entry.title,
       category: entry.category,
       location: {
-        file: file.path,
+        file: file.scannedParagraphs?.get(firstLine) ?? file.path,
         start: starts[firstLine]!,
         end,
         firstParagraph: firstLine,
@@ -438,6 +501,10 @@ export function cutInstructions(
       body: split.body,
       articles: split.articles,
       flags: [
+        ...(file.scannedParagraphs &&
+        Array.from(file.scannedParagraphs.keys()).some((at) => at >= firstLine && at <= lastLine)
+          ? [{ kind: 'scan_transcript' as const }]
+          : []),
         ...(item.endFound ? [] : [{ kind: 'end_not_found' as const }]),
         ...(item.endExtended ? [{ kind: 'end_extended' as const }] : []),
         ...split.flags,

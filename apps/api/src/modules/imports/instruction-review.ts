@@ -6,7 +6,9 @@ import { storedProposal } from './import-queries';
 export function positionPostsOf(proposal: InstructionsProposal, row: { proposal: unknown }) {
   const stored = storedProposal(row.proposal);
   const byName = new Map(
-    (stored?.proposal.jobPositions ?? []).map((position) => [foldText(position.name), position.id])
+    (stored?.proposal.jobPositions ?? [])
+      .filter((post) => !post.otherCompanyName)
+      .map((position) => [foldText(position.name), position.id])
   );
   return Object.fromEntries(
     proposal.positions.map((position) => [

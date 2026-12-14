@@ -70,6 +70,7 @@ export function clientReading(overrides: Partial<Reading> = {}): Reading {
       trainingIntervalMonths: null,
       workZone: null,
       managementOnly: false,
+      instructionOnly: false,
       needsProtectiveEquipment: null,
       ...quoted,
     })),
