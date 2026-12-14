@@ -350,3 +350,54 @@ it.each([
   const [cut] = cutInstructions('ssm', [file], []).instructions;
   expect(cut?.location.lastParagraph).toBe(2);
 });
+
+it.each([
+  'Întocmit, Responsabil SSM',
+  'TEMATICA INSTRUIRII PERIODICE',
+  'DECIZIE nr. 12 privind numirea lucrătorului desemnat',
+  'Plan de prevenire și protecție:',
+  'Registrul de evidență',
+])('stops an uncertain final article before the next subject: %s', (boundary) => {
+  const heading = 'Instrucțiuni proprii SSM pentru ambalare';
+  const file = packFile('mixt.docx', [
+    line(heading),
+    article(1, 'Se verifică foliile.'),
+    line('Controlul se repetă la predare.'),
+    line(boundary),
+    line('Se numește domnul Ion Pop.'),
+  ]);
+  const [cut] = cutInstructions('ssm', [file], []).instructions;
+  expect(cut?.location.lastParagraph).toBe(2);
+  expect(cut?.body.blocks.at(-1)).toMatchObject({
+    paragraphs: ['Se verifică foliile.', 'Controlul se repetă la predare.'],
+  });
+  expect(cut?.flags).toContainEqual({ kind: 'end_not_found' });
+});
+
+it('keeps internal headings and list items before a signed decision with articles', () => {
+  const heading = 'Instrucțiuni proprii SSM pentru ambalare';
+  const file = packFile('mixt.docx', [
+    line(heading),
+    article(1, 'Se verifică foliile.'),
+    line('Folosirea cântarului'),
+    article(2, 'Operatorul verifică:'),
+    point('a)', 'afișajul'),
+    line('b) cablul'),
+    line('Controlul se repetă la predare.'),
+    line('Întocmit: Responsabil SSM'),
+    line('DECIZIE nr. 12'),
+    article(1, 'Se numește domnul Ion Pop.'),
+    line('Instrucțiuni proprii SSM pentru depozitare'),
+    article(1, 'Se verifică paleții.'),
+  ]);
+  const cuts = cutInstructions('ssm', [file], []).instructions;
+  expect(cuts.map((cut) => cut.location.lastParagraph)).toEqual([6, 11]);
+  expect(cuts[0]?.body.blocks.at(-1)).toMatchObject({
+    paragraphs: [
+      'Operatorul verifică:',
+      'a) afișajul',
+      'b) cablul',
+      'Controlul se repetă la predare.',
+    ],
+  });
+});

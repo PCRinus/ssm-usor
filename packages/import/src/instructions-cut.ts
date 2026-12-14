@@ -316,30 +316,35 @@ const assemblyPointSentence = /^(?:locul|punctul) de adunare\b.{0,60}\b(?:este|s
 const trainingScheduleSentence =
   /^(?:pentru postul .{1,80},\s*)?instruirea periodica\b.{0,50}\b(?:are loc|se face|se efectueaza|la fiecare)\b/iu;
 
-function beforeSiteFields(
-  paragraphs: DocxParagraph[],
-  first: number,
-  last: number,
-  uncertain: boolean
-) {
+const documentHeading =
+  /^(?:capitolul|instructiuni proprii|evaluarea riscurilor|tematica|decizi[ae]|plan(?:ul)? de prevenire|intocmit|aprobat|avizat|semnatura)\b/iu;
+const listMarker = /^(?:[•–—-]|(?:\d+|\p{L})[.)])\s*/u;
+
+function boundedEnd(paragraphs: DocxParagraph[], first: number, last: number, uncertain: boolean) {
+  let inArticle = false;
+  let possibleHeading: number | undefined;
   for (let at = first + 1; at <= last; at++) {
     const paragraph = paragraphs[at]!;
+    if (printedArticle(paragraph) !== null) {
+      inArticle = true;
+      possibleHeading = undefined;
+      continue;
+    }
     if (paragraph.numbered) continue;
     const text = paragraph.text.trim().normalize('NFD').replace(/\p{M}/gu, '');
     if (
       siteField.test(text) ||
       assemblyPointSentence.test(text) ||
-      trainingScheduleSentence.test(text)
+      trainingScheduleSentence.test(text) ||
+      (uncertain && (instructionHeading.test(text) || documentHeading.test(text)))
     )
-      return at - 1;
-    if (
-      uncertain &&
-      (instructionHeading.test(text) ||
-        /^(?:capitolul|instructiuni proprii|evaluarea riscurilor)\b/iu.test(text))
-    )
-      return at - 1;
+      return (possibleHeading ?? at) - 1;
+    // A heading followed by another article can belong to the same instruction.
+    if (uncertain && inArticle && headingLike(paragraph) && !listMarker.test(text)) {
+      possibleHeading ??= at;
+    }
   }
-  return last;
+  return possibleHeading === undefined ? last : possibleHeading - 1;
 }
 
 const instructionHeading =
@@ -477,7 +482,7 @@ export function cutInstructions(
   for (const item of placed) {
     const { file, entry, firstLine, lineStarts: starts } = item;
     const requested = Math.max(item.lastLine!, firstLine);
-    const lastLine = beforeSiteFields(file.paragraphs, firstLine, requested, !item.endFound);
+    const lastLine = boundedEnd(file.paragraphs, firstLine, requested, !item.endFound);
     if (lastLine !== requested) item.endFound = false;
     const split = splitInstruction(
       file.paragraphs.slice(firstLine, lastLine + 1).map(toSplitterParagraph),
