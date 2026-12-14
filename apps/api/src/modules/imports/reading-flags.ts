@@ -10,6 +10,7 @@ import type {
   RisksProposal,
 } from '@ssm-usor/import';
 
+import { type Inventory, serves } from './evidence';
 import type { ImportFileRow } from './store';
 
 // `file` is its place, from 1, among the import's files in the order they are listed.
@@ -23,6 +24,9 @@ export interface FilePlace {
  * codes, never what was read.
  */
 export interface ReadingFlags {
+  pages?: Record<string, number>;
+  coverage?: Record<string, number>;
+  unsupported?: Record<string, number>;
   files?: {
     total: number;
     byKind: Record<string, number>;
@@ -109,9 +113,28 @@ const otherFilesEntries = (proposal: Proposal) =>
 
 export function clientReadingFlags(
   files: readonly FileForFlags[],
-  proposal: Proposal | null
+  proposal: Proposal | null,
+  inventory: Inventory
 ): ReadingFlags {
-  if (!proposal) return { files: filesFlags(files), found: {}, checks: {} };
+  const overview = {
+    pages: tally(
+      Object.values(inventory).flatMap((entry) => entry.pages?.map((page) => page.coverage) ?? [])
+    ),
+    coverage: tally(
+      files.map((file) =>
+        file.state === 'failed' ? 'unreadable' : (inventory[file.id]?.coverage ?? 'unexamined')
+      )
+    ),
+    unsupported: tally(
+      files.flatMap(
+        (file) =>
+          inventory[file.id]?.purposes.filter(
+            (p) => p === 'unsupported_field' || p === 'unsupported_format'
+          ) ?? []
+      )
+    ),
+  };
+  if (!proposal) return { ...overview, files: filesFlags(files), found: {}, checks: {} };
   const fields = proposedFields(proposal).filter((field) => field.options.length > 0);
   const empty = {
     'client.legalName': proposal.client.legalName.options.length === 0,
@@ -119,6 +142,7 @@ export function clientReadingFlags(
     jobPositions: proposal.jobPositions.length === 0,
   };
   return {
+    ...overview,
     files: filesFlags(files),
     found: {
       clientFields: fields.length,
@@ -169,9 +193,17 @@ export function employeeReadingFlags(
 export function instructionsReadingFlags(
   files: readonly FileForFlags[],
   domain: InstructionDomain,
-  proposal: InstructionsProposal
+  proposal: InstructionsProposal,
+  inventory: Inventory
 ): ReadingFlags {
-  const cut = new Set(proposal.instructions.map((instruction) => instruction.file));
+  const cut = new Set(
+    proposal.instructions.flatMap((instruction) => [
+      instruction.file,
+      ...(instruction.otherLocations ?? []).map((location) =>
+        location.file.replace(/ \(pagina \d+\)$/u, '')
+      ),
+    ])
+  );
   return {
     found: {
       instructions: proposal.instructions.length,
@@ -190,8 +222,8 @@ export function instructionsReadingFlags(
     nothingFound: files
       .filter(
         (file) =>
-          file.document_kind === 'own_instructions' &&
-          file.document_domain === domain &&
+          inventory[file.id]?.coverage === 'examined' &&
+          serves(file, inventory, `instructions_${domain}`) &&
           !cut.has(file.upload_path)
       )
       .map((file) => placeOf(files, file)),
@@ -200,7 +232,8 @@ export function instructionsReadingFlags(
 
 export function risksReadingFlags(
   files: readonly FileForFlags[],
-  proposal: RisksProposal
+  proposal: RisksProposal,
+  inventory: Inventory
 ): ReadingFlags {
   const factors = proposal.sheets.flatMap((sheet) => sheet.factors);
   const withFactors = new Set(
@@ -216,14 +249,18 @@ export function risksReadingFlags(
       unmatchedMeasureRows: proposal.unmatchedMeasureRows.length,
     },
     checks: tally([
-      ...proposal.sheets.flatMap((sheet) => sheet.flags.map((flag) => `sheet.${flag.kind}`)),
+      ...proposal.sheets.flatMap((sheet) =>
+        sheet.flags.map((flag) =>
+          flag.kind === 'unsupported_method' ? `sheet.method_${flag.method}` : `sheet.${flag.kind}`
+        )
+      ),
       ...factors.flatMap((factor) => factor.flags.map((flag) => `factor.${flag.kind}`)),
     ]),
     nothingFound: files
       .filter(
         (file) =>
-          file.document_kind === 'risk_assessment' &&
-          file.state === 'read' &&
+          inventory[file.id]?.coverage === 'examined' &&
+          serves(file, inventory, 'risk_evaluations') &&
           !withFactors.has(file.upload_path)
       )
       .map((file) => placeOf(files, file)),

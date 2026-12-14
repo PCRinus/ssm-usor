@@ -159,6 +159,7 @@ export const answer: RisksAnswer = {
       },
       exposure: { startWords: '8h / schimb', endWords: '8h / schimb' },
       factorCount: null,
+      method: 'incdpm',
       factors: [],
     },
     {
@@ -176,6 +177,7 @@ export const answer: RisksAnswer = {
       workEnvironment: { startWords: 'Magazin cu vitrină', endWords: 'iarna cu aeroterme.' },
       exposure: { startWords: '6h / schimb', endWords: '6h / schimb' },
       factorCount: null,
+      method: 'incdpm',
       factors: [],
     },
     {
@@ -192,6 +194,7 @@ export const answer: RisksAnswer = {
       workEnvironment: none,
       exposure: none,
       factorCount: null,
+      method: 'incdpm',
       factors: [],
     },
     {
@@ -212,6 +215,7 @@ export const answer: RisksAnswer = {
       workEnvironment: none,
       exposure: none,
       factorCount: null,
+      method: 'incdpm',
       factors: [],
     },
   ],

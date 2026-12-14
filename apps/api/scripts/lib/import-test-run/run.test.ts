@@ -143,6 +143,7 @@ function fakeModel() {
                 companyName: 'BRUTĂRIA FICTIVĂ S.R.L.',
                 companyCui: '12345674',
                 carriesClientData: true,
+                purposes: [],
                 domain: null,
               },
             ],

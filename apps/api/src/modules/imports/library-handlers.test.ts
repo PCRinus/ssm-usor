@@ -50,6 +50,7 @@ const position = (name: string) => ({
   workZone: null,
   activities: null,
   managementOnly: false,
+  instructionOnly: false,
   needsProtectiveEquipment: null,
   file: 'Dosar/Decizia 1.docx',
   quote: name,

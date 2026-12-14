@@ -48,8 +48,9 @@ import {
   workplaceFireFieldNames,
   yesNoValues,
 } from './proposal';
+import { fileTriageSchema } from './sorting';
 import { correctProposalSpelling } from './spelling';
-import { answerFormat, months, wireMonths } from './wire';
+import { answerFormat, months, wireMinutes, wireMonths } from './wire';
 
 export const factFields = [
   ...clientFieldNames.map((name) => `client.${name}`),
@@ -119,6 +120,7 @@ export const readingSchema = z.object({
       trainingIntervalMonths: months(z.int()).nullable(),
       workZone: z.string().nullable(),
       managementOnly: z.boolean(),
+      instructionOnly: z.boolean(),
       // An enum, since a boolean on the wire cannot be unknown.
       needsProtectiveEquipment: z.enum(yesNoValues).nullable(),
       ...quoted,
@@ -129,7 +131,7 @@ export const readingSchema = z.object({
   jobPositionFacts: z.array(
     z.object({
       jobPosition: z.string(),
-      field: z.enum(jobPositionFactFieldNames),
+      field: z.enum([...jobPositionFactFieldNames, 'inferredStaffCategory']),
       value: z.string(),
       ...quoted,
     })
@@ -196,6 +198,14 @@ export const readingSchema = z.object({
 
 export type Reading = z.infer<typeof readingSchema>;
 
+const scanSchema = readingSchema.extend({
+  triage: fileTriageSchema,
+  coverage: z.enum(['examined', 'partial', 'unreadable']),
+  instructionText: z.string(),
+});
+export type ScanReading = z.infer<typeof scanSchema>;
+export const scanAnswer = answerFormat('client_scan', scanSchema);
+
 export const readingAnswer = answerFormat('client_import', readingSchema);
 
 export function fromWire(wire: unknown): Proposal {
@@ -233,7 +243,6 @@ interface Traced {
 
 function mergeTraced(into: Traced, from: Traced) {
   mergeSources(into.sources, from.sources);
-  if (from.otherCompanyName === null) into.otherCompanyName = null;
 }
 
 function fillGaps<T extends object>(into: T, from: T) {
@@ -250,7 +259,9 @@ function joined<T extends Traced>(
 ) {
   const kept: T[] = [];
   for (const item of items) {
-    const known = kept.find((each) => same(each, item));
+    const known = kept.find(
+      (each) => each.otherCompanyName === item.otherCompanyName && same(each, item)
+    );
     if (!known) {
       kept.push(item);
       continue;
@@ -325,6 +336,7 @@ function factValue(field: string, value: string): string | number | null {
   const trimmed = value.trim();
   if (trimmed === '') return null;
   if (field.endsWith('IntervalMonths')) return wireMonths(trimmed);
+  if (field === 'trainingSchedule.periodicTrainingMinutes') return wireMinutes(trimmed);
   if (integerFacts.has(field)) {
     const digits = trimmed.match(/\d+/)?.[0];
     return digits === undefined ? null : Number(digits);
@@ -363,8 +375,9 @@ function workplaceFactValue(field: WorkplaceFireFieldName, value: string): strin
   return trimmed;
 }
 
-function staffCategory(written: string) {
-  if ((staffCategories as readonly string[]).includes(written)) return written;
+function staffCategory(written: string): ProposedJobPosition['staffCategory'] {
+  const exact = staffCategories.find((value) => value === written);
+  if (exact) return exact;
   const folded = foldText(written);
   if (folded.includes('executie') || folded.includes('execution')) return 'execution';
   // Fire-safety themes add auxiliary staff (cleaning, guarding), whose physical work is execution.
@@ -533,6 +546,7 @@ interface Valued {
   id: string;
   otherCompanyName: string | null;
   fieldSources: Record<string, Source[]>;
+  alternatives?: ProposedJobPosition['alternatives'];
 }
 
 interface ValueFact extends Quoted {
@@ -546,13 +560,15 @@ interface ValueFact extends Quoted {
 function fillValues(
   items: Valued[],
   facts: ValueFact[],
-  itemOf: (name: string) => string | null
+  itemOf: (name: string, company: string | null) => string | null
 ): string[] {
   const unplaced: string[] = [];
   for (const fact of facts) {
     if (fact.value === null) continue;
-    const item = items.find((each) => each.id === itemOf(fact.name));
-    if (fact.otherCompany !== null && (item?.otherCompanyName ?? null) === null) continue;
+    const id = itemOf(fact.name, fact.otherCompany);
+    const item = items.find((each) => each.id === id);
+    if (fact.otherCompany !== null && !item) continue;
+    if (item && item.otherCompanyName !== fact.otherCompany) continue;
     if (!item) {
       if (!unplaced.some((name) => foldText(name) === foldText(fact.name))) {
         unplaced.push(fact.name.trim() || 'fără nume');
@@ -561,7 +577,14 @@ function fillValues(
     }
     const values = item as unknown as Record<string, string | number | null>;
     const known = values[fact.field] ?? null;
-    if (known !== null && !sameValue(known, fact.value)) continue;
+    if (known !== null && !sameValue(known, fact.value)) {
+      item.alternatives ??= {};
+      const options = (item.alternatives[fact.field] ??= []);
+      const option = options.find((each) => sameValue(each.value, fact.value!));
+      if (option) mergeSources(option.sources, traced(fact).sources);
+      else options.push({ value: fact.value, sources: traced(fact).sources });
+      continue;
+    }
     if (known === null) values[fact.field] = fact.value;
     item.fieldSources[fact.field] ??= [];
     mergeSources(item.fieldSources[fact.field]!, traced(fact).sources);
@@ -706,9 +729,13 @@ export function toProposal(...readings: Reading[]): Proposal {
     [workplace.name, ...(aliases.get(workplace) ?? [])].map((name) => ({
       id: workplaces[index]!.id,
       name,
+      company: workplace.otherCompanyName,
     }))
   );
-  const onlyWorkplace = workplaces.length === 1 ? workplaces[0]!.id : null;
+  const ownedWorkplaces = (company: string | null) =>
+    workplaceNames.filter((entry) => entry.company === company);
+  const ownWorkplaces = ownedWorkplaces(null);
+  const onlyWorkplace = onlyId(ownWorkplaces);
   const unplaced = fillValues(
     workplaces,
     // A scan's page read before the field existed has none.
@@ -717,13 +744,16 @@ export function toProposal(...readings: Reading[]): Proposal {
       name: fact.workplace,
       value: workplaceFactValue(fact.field, fact.value),
     })),
-    (name) => (named(name) ? (resolve(name, workplaceNames, true) ?? onlyWorkplace) : onlyWorkplace)
+    (name, company) => {
+      const owned = ownedWorkplaces(company);
+      return named(name) ? (resolve(name, owned, true) ?? onlyId(owned)) : onlyId(owned);
+    }
   );
   let withdrawnSuggestions = 0;
   const suggestions = list((reading) => reading.workplaceSuggestions ?? []).flatMap(
     (suggestion): Suggestion[] => {
       const workplaceId = named(suggestion.workplace)
-        ? (resolve(suggestion.workplace, workplaceNames, true) ?? onlyWorkplace)
+        ? (resolve(suggestion.workplace, ownWorkplaces, true) ?? onlyWorkplace)
         : onlyWorkplace;
       const value = workplaceFactValue(suggestion.field, suggestion.value);
       if (workplaceId === null || value === null) return [];
@@ -737,10 +767,17 @@ export function toProposal(...readings: Reading[]): Proposal {
       return [{ workplaceId, field: suggestion.field, value, sources }];
     }
   );
-  const workplaceReference = (name: string | null, unnamed: string | null = null) => ({
-    name,
-    id: name === null ? unnamed : resolve(name, workplaceNames, true),
-  });
+  const workplaceReference = (
+    name: string | null,
+    company: string | null,
+    unnamed: string | null = null
+  ) => {
+    const owned = ownedWorkplaces(company);
+    return {
+      name,
+      id: name === null ? (company === null ? unnamed : onlyId(owned)) : resolve(name, owned, true),
+    };
+  };
 
   const jobPositions = joined(
     list((reading) => reading.jobPositions)
@@ -749,7 +786,8 @@ export function toProposal(...readings: Reading[]): Proposal {
         ...traced(position),
         name: position.name,
         staffCategory: null as ProposedJobPosition['staffCategory'],
-        trainingIntervalMonths: position.trainingIntervalMonths,
+        trainingIntervalMonths: null as number | null,
+        instructionOnly: position.instructionOnly,
         workZone: position.workZone,
         activities: null as string | null,
         // A scan's page read before the field existed has none.
@@ -768,19 +806,52 @@ export function toProposal(...readings: Reading[]): Proposal {
     (into, from) => {
       fillGaps(into, from);
       into.managementOnly &&= from.managementOnly;
+      into.instructionOnly &&= from.instructionOnly;
     }
   ).map((position, index) => ({ id: `position-${index + 1}`, ...position }));
+  const positionId = (name: string, company: string | null) =>
+    resolve(
+      name,
+      jobPositions.filter((position) => position.otherCompanyName === company)
+    );
+  fillValues(
+    jobPositions,
+    list((reading) => reading.jobPositions).map((position) => ({
+      ...position,
+      field: 'trainingIntervalMonths',
+      value: position.trainingIntervalMonths,
+    })),
+    positionId
+  );
+  const positionFacts = readings.flatMap((reading) => [
+    ...inlinePositionFacts(reading),
+    ...reading.jobPositionFacts,
+  ]);
   const unplacedPositions = fillValues(
     jobPositions,
-    readings
-      .flatMap((reading) => [...inlinePositionFacts(reading), ...(reading.jobPositionFacts ?? [])])
-      .map((fact) => ({
-        ...fact,
-        name: fact.jobPosition,
-        value: jobPositionFactValue(fact.field, fact.value),
-      })),
-    (name) => resolve(name, jobPositions)
+    positionFacts.flatMap((fact) =>
+      fact.field === 'inferredStaffCategory'
+        ? []
+        : [
+            {
+              ...fact,
+              name: fact.jobPosition,
+              value: jobPositionFactValue(fact.field, fact.value),
+            },
+          ]
+    ),
+    positionId
   );
+  for (const fact of positionFacts) {
+    if (fact.field !== 'inferredStaffCategory' || fact.otherCompany !== null) continue;
+    const id = positionId(fact.jobPosition, null);
+    const position = jobPositions.find((post) => post.id === id);
+    const value = staffCategory(fact.value);
+    if (!position || position.staffCategory || !value || position.instructionOnly) continue;
+    position.staffCategory = value;
+    position.inferred.staffCategory = 'post_activity';
+    position.fieldSources.staffCategory = [sourceOf(fact)];
+  }
 
   const responsiblePersons = joined(
     list((reading) => reading.responsiblePersons)
@@ -807,15 +878,17 @@ export function toProposal(...readings: Reading[]): Proposal {
   ).map((person, index) => ({
     id: `person-${index + 1}`,
     ...person,
-    workplace: workplaceReference(person.workplace),
+    workplace: workplaceReference(person.workplace, person.otherCompanyName),
   }));
 
   // Means no document ties to a workplace go to the only one where activity can take place,
   // whatever the member later answers for the office (ADR 041, amended 2026-11-11).
   const inactiveOffice = officeWithoutActivity(workplaces, [
-    ...list((reading) => reading.fireEquipment).map((each) => workplaceReference(each.workplace)),
+    ...list((reading) => reading.fireEquipment).map((each) =>
+      workplaceReference(each.workplace, each.otherCompany)
+    ),
     ...list((reading) => reading.fireInstallations).map((each) =>
-      workplaceReference(each.workplace)
+      workplaceReference(each.workplace, each.otherCompany)
     ),
     ...responsiblePersons.map((person) => person.workplace),
   ])?.office;
@@ -827,7 +900,7 @@ export function toProposal(...readings: Reading[]): Proposal {
   const { fireEquipment, fireEquipmentCounts } = countedOnce(
     list((reading) => reading.fireEquipment).map((equipment) => ({
       ...traced(equipment),
-      workplace: workplaceReference(equipment.workplace, meansWorkplace),
+      workplace: workplaceReference(equipment.workplace, equipment.otherCompany, meansWorkplace),
       room: equipment.room,
       kind: equipment.kind,
       agent: equipment.agent,
@@ -874,7 +947,7 @@ export function toProposal(...readings: Reading[]): Proposal {
       return (names.length > 0 ? names : [null]).map((name) => ({
         id: `equipment-entry-${++ppeCount}`,
         ...traced(entry),
-        jobPosition: { name, id: resolve(name, jobPositions) },
+        jobPosition: { name, id: name === null ? null : positionId(name, entry.otherCompany) },
         risk: entry.risk,
         item: entry.item,
         quantity: entry.quantity,
@@ -924,7 +997,11 @@ export function toProposal(...readings: Reading[]): Proposal {
     fireInstallations: list((reading) => reading.fireInstallations).map((installation, index) => ({
       id: `installation-${index + 1}`,
       ...traced(installation),
-      workplace: workplaceReference(installation.workplace, meansWorkplace),
+      workplace: workplaceReference(
+        installation.workplace,
+        installation.otherCompany,
+        meansWorkplace
+      ),
       kind: installation.kind,
       description: installation.description,
     })),

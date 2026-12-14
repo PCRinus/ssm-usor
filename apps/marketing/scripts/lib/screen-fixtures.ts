@@ -469,6 +469,7 @@ export function buildImportReviewDetail() {
             workZone: 'Secția panificație',
             activities: 'Frământare, dospire și coacere la cuptor',
             managementOnly: false,
+            instructionOnly: false,
           },
           {
             id: 'jp-2',
@@ -480,6 +481,7 @@ export function buildImportReviewDetail() {
             workZone: 'Laborator patiserie',
             activities: 'Preparare produse de patiserie și cofetărie',
             managementOnly: false,
+            instructionOnly: false,
           },
           {
             id: 'jp-3',
@@ -491,6 +493,7 @@ export function buildImportReviewDetail() {
             workZone: 'Secția panificație',
             activities: 'Pregătire materii prime și ambalare',
             managementOnly: false,
+            instructionOnly: false,
           },
           {
             id: 'jp-4',
@@ -502,6 +505,7 @@ export function buildImportReviewDetail() {
             workZone: 'Magazin desfacere',
             activities: 'Deservire clienți și gestiune casă',
             managementOnly: false,
+            instructionOnly: false,
           },
           {
             id: 'jp-5',
@@ -513,6 +517,7 @@ export function buildImportReviewDetail() {
             workZone: null,
             activities: 'Manipulare paleți',
             managementOnly: false,
+            instructionOnly: false,
           },
         ],
         responsiblePersons: [

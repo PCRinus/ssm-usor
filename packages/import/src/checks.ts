@@ -10,6 +10,7 @@ import {
   normalizeCnp,
   periodicTrainingMinutesOptions,
   proposedIncluded,
+  staffCategories,
   trainingIntervalChoices,
   workplaceKinds,
 } from '@ssm-usor/contracts';
@@ -240,6 +241,10 @@ function tracedValues(proposal: Proposal): Traced[] {
     Object.entries(position.fieldSources).map(([field, sources]): Traced => ({
       path: `jobPositions.${index}.${field}`,
       sources,
+      holds:
+        field === 'trainingIntervalMonths' && position.trainingIntervalMonths !== null
+          ? factHolds(field, position.trainingIntervalMonths)
+          : undefined,
     }))
   );
   const roles = proposal.responsiblePersons.flatMap((person, index) =>
@@ -252,6 +257,20 @@ function tracedValues(proposal: Proposal): Traced[] {
     ...options,
     ...items,
     ...workplaceValues,
+    ...(['workplaces', 'jobPositions'] as const).flatMap((list) =>
+      proposal[list].flatMap((item, index) =>
+        Object.entries(item.alternatives ?? {}).flatMap(([field, options]) =>
+          options.map(({ value, sources }, at) => ({
+            path: `${list}.${index}.alternatives.${field}.${at}`,
+            sources,
+            holds:
+              field === 'floorAreaM2' && typeof value === 'number'
+                ? holdsArea(value)
+                : factHolds(field, value),
+          }))
+        )
+      )
+    ),
     ...suggestedValues,
     ...positionValues,
     ...roles,
@@ -418,6 +437,19 @@ export const substanceParts = (name: string) =>
       .filter(Boolean)
   );
 
+export function positionValueAllowed(field: string, value: string | number, category: unknown) {
+  if (field === 'activities') return textOf(1, 2000)(value);
+  if (field === 'staffCategory') return oneOf(staffCategories)(value);
+  if (field === 'trainingIntervalMonths')
+    return between(
+      1,
+      category === 'technical_administrative'
+        ? maxTrainingIntervalMonths.technical_administrative
+        : maxTrainingIntervalMonths.execution
+    )(value);
+  return true;
+}
+
 export function checkAllowedValues(proposal: Proposal): Flag[] {
   const flags: Flag[] = [];
   const flag = (path: string, allowed: boolean) => {
@@ -438,14 +470,22 @@ export function checkAllowedValues(proposal: Proposal): Flag[] {
       if (value === null || allowed === undefined) continue;
       flag(`workplaces.${index}.${field}`, allowed(value as string | number));
     }
+    for (const [field, options] of Object.entries(workplace.alternatives ?? {})) {
+      options.forEach(({ value }, at) =>
+        flag(`workplaces.${index}.alternatives.${field}.${at}`, workplaceValueAllowed(field, value))
+      );
+    }
   });
   proposal.jobPositions.forEach((position, index) => {
-    if (position.trainingIntervalMonths === null) return;
-    const max = position.staffCategory ? maxTrainingIntervalMonths[position.staffCategory] : 12;
-    flag(
-      `jobPositions.${index}.trainingIntervalMonths`,
-      between(1, max)(position.trainingIntervalMonths)
-    );
+    for (const field of ['trainingIntervalMonths', 'activities', 'staffCategory'] as const) {
+      const allowed = (value: string | number) =>
+        positionValueAllowed(field, value, position.staffCategory);
+      const value = position[field];
+      if (value !== null) flag(`jobPositions.${index}.${field}`, allowed(value));
+      position.alternatives?.[field]?.forEach((option, at) =>
+        flag(`jobPositions.${index}.alternatives.${field}.${at}`, allowed(option.value))
+      );
+    }
   });
   proposal.fireEquipment.forEach((equipment, index) => {
     const path = `fireEquipment.${index}`;
@@ -477,9 +517,16 @@ export function checkAllowedValues(proposal: Proposal): Flag[] {
   return flags;
 }
 
-function duplicates<T>(list: string, items: T[], same: (a: T, b: T) => boolean): Flag[] {
+function duplicates<T extends { otherCompanyName: string | null }>(
+  list: string,
+  items: T[],
+  same: (a: T, b: T) => boolean
+): Flag[] {
   return items.flatMap((item, index): Flag[] => {
-    const first = items.findIndex((other, otherIndex) => otherIndex < index && same(other, item));
+    const first = items.findIndex(
+      (other, otherIndex) =>
+        otherIndex < index && other.otherCompanyName === item.otherCompanyName && same(other, item)
+    );
     return first === -1
       ? []
       : [{ path: `${list}.${index}`, code: 'duplicate', detail: `${list}.${first}` }];

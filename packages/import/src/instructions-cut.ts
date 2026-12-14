@@ -3,6 +3,7 @@ import {
   instructionBodySchema,
   type InstructionCategory,
   type InstructionDomain,
+  lastNumberedArticleIndex,
   type SplitArticle,
   type SplitFlag,
   splitInstruction,
@@ -16,6 +17,7 @@ export interface InstructionsFile {
   path: string;
   // From `readInstructionsDocx`: line i of `text` is `paragraphs[i]`.
   paragraphs: DocxParagraph[];
+  scannedParagraphs?: Map<number, string>;
   text: string;
 }
 
@@ -28,7 +30,11 @@ export interface SourceLocation {
   lastParagraph: number;
 }
 
-export type CutFlag = { kind: 'end_not_found' } | { kind: 'end_extended' };
+export type CutFlag =
+  | { kind: 'scan_transcript' }
+  | { kind: 'end_not_found' }
+  | { kind: 'end_extended' }
+  | { kind: 'possible_continuation' };
 
 export interface CutInstruction {
   key: string;
@@ -157,8 +163,8 @@ interface Layout {
   contentsLines: boolean[];
   // The family of the nearest instruction heading at or above each line; -1 below none.
   familyOver: number[];
-  // headingsBefore[family][n]: how many of the first n lines open an instruction of that family.
-  headingsBefore: number[][];
+  headingLines: number[][];
+  lines: string[];
   places: Map<string, number[]>;
   startPlaces: Map<string, number[]>;
 }
@@ -167,16 +173,14 @@ function layoutOf(text: string, starts: number[]): Layout {
   const words = wordsOf(text);
   const lines = text.split('\n');
   const contentsLines = lines.map((line) => tableOfContentsLine.test(line));
-  const headingsBefore = headingFamilies.map(() => [0]);
+  const headingLines = headingFamilies.map((): number[] => []);
   const familyOver: number[] = [];
   lines.forEach((line, index) => {
     const family = contentsLines[index]
       ? -1
       : headingFamilies.findIndex((pattern) => pattern.test(line));
     familyOver.push(family === -1 ? (familyOver[index - 1] ?? -1) : family);
-    headingsBefore.forEach((counts, kind) =>
-      counts.push(counts[index]! + (kind === family ? 1 : 0))
-    );
+    if (family !== -1) headingLines[family]!.push(index);
   });
   const lineOfWord: number[] = [];
   let line = 0;
@@ -189,7 +193,8 @@ function layoutOf(text: string, starts: number[]): Layout {
     lineOfWord,
     contentsLines,
     familyOver,
-    headingsBefore,
+    headingLines,
+    lines,
     places: new Map(),
     startPlaces: new Map(),
   };
@@ -230,9 +235,14 @@ function opensAnotherBetween(layout: Layout, start: number, end: number) {
   const last = layout.lineOfWord[end - 1]!;
   if (last <= first + 1) return false;
   const own = layout.familyOver[first]!;
-  return layout.headingsBefore.some(
-    (counts, family) => (own === -1 || own === family) && counts[last]! > counts[first + 1]!
-  );
+  const parent = subchapterNumber(layout.lines[first]!);
+  return layout.headingLines.some((lines, family) => {
+    if (own !== -1 && own !== family) return false;
+    for (let i = firstAtLeast(lines, first + 1); i < lines.length && lines[i]! < last; i++) {
+      if (!nestedUnder(parent, layout.lines[lines[i]!]!)) return true;
+    }
+    return false;
+  });
 }
 
 // A cut over the heading of another instruction took a start quote or an end quote that belongs
@@ -280,6 +290,174 @@ export function printedArticle(paragraph: DocxParagraph) {
   return match ? Number(match[1]) : null;
 }
 
+const siteField =
+  /^(?:(?:punct(?:ul)? de lucru|sediu(?:l)? social|adresa|loc(?:ul)? de adunare|punct(?:ul)? de adunare|periodicitate(?:a)?|program(?:ul)? de instruire)\s*[:·–—-]|(?:strada|str\.|bulevardul)\s+.+\d)/iu;
+
+const instructionTitle = /^instructiuni (?:proprii|specifice|de aparare)\b/iu;
+const documentHeading =
+  /^(?:evaluarea riscurilor|tematica|decizi[ae]|plan(?:ul)? de prevenire|proces[- ]verbal|regulament(?:ul)? intern|intocmit|aprobat|avizat|semnatura)\b/iu;
+const foldedLine = (text: string) => text.trim().normalize('NFD').replace(/\p{M}/gu, '');
+const chapter = /^(?:sub)?capitolul\b\s*(?:[\d.IVXLCDM]+\b)?[\s.:–—-]*/iu;
+
+function subchapterNumber(text: string) {
+  return /^subcapitolul\s+([\dIVXLCDM]+(?:\.[\dIVXLCDM]+)+)\b/iu.exec(text)?.[1]?.toUpperCase();
+}
+
+function nestedUnder(parent: string | undefined, text: string) {
+  if (!parent || !subchapterNumber(text)?.startsWith(parent + '.')) return false;
+  return !documentHeading.test(foldedLine(text).replace(chapter, ''));
+}
+
+function siblingOf(first: string | undefined, text: string) {
+  if (!first) return false;
+  const next = subchapterNumber(text);
+  return (
+    !!next &&
+    next !== first &&
+    next.slice(0, next.lastIndexOf('.')) === first.slice(0, first.lastIndexOf('.'))
+  );
+}
+
+function internalChapter(text: string, parent: string | undefined) {
+  if (!chapter.test(text)) return false;
+  const title = text.replace(chapter, '');
+  return (
+    !documentHeading.test(title) && (!instructionTitle.test(title) || nestedUnder(parent, text))
+  );
+}
+
+function explicitActivities(file: InstructionsFile, domain: InstructionDomain): Answered[] {
+  const entries: Answered[] = [];
+  let parent: string | undefined;
+  const marker = domain === 'ssm' ? /\b(?:ipssm|ssm)\b/iu : /\b(?:ipsu|psi|su)\b/iu;
+  for (const [index, paragraph] of file.paragraphs.entries()) {
+    const heading = paragraph.text;
+    const folded = foldedLine(heading);
+    if (
+      !marker.test(folded) ||
+      !/\binstructiuni (?:proprii|specifice)\b.*\b(?:pentru|privind|la)\s+\p{L}/iu.test(folded) ||
+      tableOfContentsLine.test(heading) ||
+      nestedUnder(parent, folded)
+    )
+      continue;
+    const number = subchapterNumber(folded);
+    let at = index + 1;
+    while (
+      at < file.paragraphs.length &&
+      internalChapter(foldedLine(file.paragraphs[at]!.text), number)
+    )
+      at++;
+    const start = file.paragraphs[at];
+    if (!start || printedArticle(start) === null) continue;
+    parent = number;
+    const label = /^(?:(?:sub)?capitolul|anexa)\s+([\d.IVXLCDM]+)\s*[.:-]?\s+/iu.exec(heading);
+    entries.push({
+      file: file.path,
+      number: label?.[1]?.replace(/\.$/, '') ?? '',
+      title: heading.slice(label?.[0].length ?? 0),
+      category: domain === 'ssm' ? 'work_activity' : 'premises_activity',
+      startWords: heading,
+      endWords: '',
+    });
+  }
+  return entries;
+}
+
+const assemblyPointSentence = /^(?:locul|punctul) de adunare\b.{0,60}\b(?:este|se afla)\b/iu;
+const trainingScheduleSentence =
+  /^(?:pentru postul .{1,80},\s*)?instruirea periodica\b.{0,50}\b(?:are loc|se face|se efectueaza|la fiecare)\b/iu;
+
+const listMarker = /^(?:[•–—-]|(?:\d+|\p{L})[.)])\s*/u;
+
+const registerHeading =
+  /^(?:tabel(?:ul)? nominal|lista nominala|registru(?:l)? de evidenta|am luat la cunostinta)(?=$|\s*[:–—-]|\s+(?:cu|al?|pentru|privind|din|nr\.)\s)/iu;
+
+function registerRow(row: DocxParagraph | undefined) {
+  if (!row || printedArticle(row) !== null || (row.numbered && row.numbered.level !== 0))
+    return false;
+  const text = foldedLine(row.text).replace(/^\d+\s*[.)–|-]\s*/, '');
+  return (
+    (row.table && /\b(?:nume(?:le)?|prenume(?:le)?|semnatura)\b/iu.test(text)) ||
+    /^(?:nr\.? crt\.?\s+)?nume(?:le)? (?:si )?prenume/iu.test(text) ||
+    /^\p{Lu}[\p{L}'’-]+(?:\s+\p{Lu}[\p{L}'’-]+){1,4}(?:$|\s+[–|-])/u.test(text)
+  );
+}
+
+function startsDocument(
+  paragraph: DocxParagraph,
+  following: DocxParagraph | undefined,
+  subchapter: string | undefined,
+  uncertain: boolean
+) {
+  if (printedArticle(paragraph) !== null || (paragraph.numbered && paragraph.numbered.level !== 0))
+    return false;
+  const text = foldedLine(paragraph.text);
+  const title = text.replace(chapter, '');
+  if (registerHeading.test(title)) {
+    if (registerRow(following)) return true;
+    if (following?.numbered && following.numbered.level > 0) return false;
+    return uncertain && !paragraph.numbered && !/[.;!?]$/u.test(title);
+  }
+  if (!uncertain) return false;
+  if (
+    paragraph.numbered &&
+    !/^[ivxlcdm]+[.)]?$/iu.test(paragraph.numbered.label) &&
+    !/^[^a-z]+$/u.test(title) &&
+    !/^decizi[ae] nr\b/iu.test(title)
+  )
+    return false;
+  if (siblingOf(subchapter, text)) return true;
+  if (internalChapter(text, subchapter)) return false;
+  return (
+    instructionTitle.test(title) || documentHeading.test(title) || instructionHeading.test(text)
+  );
+}
+
+function boundedEnd(item: Placed) {
+  const {
+    file: { paragraphs },
+    firstLine: first,
+    quotedEnd,
+    lastLine,
+    limit,
+  } = item;
+  const begin = first + 1;
+  const subchapter = subchapterNumber(foldedLine(paragraphs[first]!.text));
+  let documentEnd = limit;
+  for (let at = begin; at <= limit; at++) {
+    const following = at < limit ? paragraphs[at + 1] : undefined;
+    if (
+      startsDocument(paragraphs[at]!, following, subchapter, quotedEnd === null || at > quotedEnd)
+    ) {
+      documentEnd = at - 1;
+      break;
+    }
+  }
+  const end = Math.min(lastLine, documentEnd);
+  // The same labels can introduce a rule between articles or a site field after the last article.
+  const finalArticle = lastNumberedArticleIndex(paragraphs.slice(first, end + 1));
+  for (let at = begin + Math.max(0, finalArticle); at <= end; at++) {
+    const paragraph = paragraphs[at]!;
+    if (paragraph.numbered) continue;
+    const text = foldedLine(paragraph.text);
+    const uncertain = quotedEnd === null || at > quotedEnd;
+    if (
+      siteField.test(text) ||
+      assemblyPointSentence.test(text) ||
+      trainingScheduleSentence.test(text) ||
+      (uncertain && finalArticle !== -1 && headingLike(paragraph) && !listMarker.test(text))
+    ) {
+      return { lastLine: at - 1, possibleContinuation: false };
+    }
+  }
+  if (end === quotedEnd && end < documentEnd && finalArticle !== -1) {
+    const following = first + lastNumberedArticleIndex(paragraphs.slice(first, documentEnd + 1));
+    if (following > end && printedArticle(paragraphs[following]!) === null)
+      return { lastLine: end, possibleContinuation: true };
+  }
+  return { lastLine: end, possibleContinuation: false };
+}
+
 const instructionHeading =
   /^\s*(?:subcapitolul|anexa\b|i[\W_]{0,3}p[\W_]{0,3}s[\W_]{0,3}(?:s[\W_]{0,3}m|u)\b[\s.]*\d)/iu;
 const headingLike = (paragraph: DocxParagraph) =>
@@ -288,10 +466,21 @@ const headingLike = (paragraph: DocxParagraph) =>
 // Two of the pack's instructions follow each other with at most a chapter's heading between
 // them. Articles between them mean the model quoted an end inside the first instruction, which
 // then runs on; unless an instruction's heading stands there too, one the answer left out.
-function extendedEnd(paragraphs: DocxParagraph[], lastLine: number, nextFirstLine: number) {
+function extendedEnd(
+  paragraphs: DocxParagraph[],
+  firstLine: number,
+  lastLine: number,
+  nextFirstLine: number
+) {
   const gap = paragraphs.slice(lastLine + 1, nextFirstLine);
   if (!gap.some((paragraph) => printedArticle(paragraph) !== null)) return null;
-  if (gap.some((paragraph) => instructionHeading.test(paragraph.text))) return null;
+  const parent = subchapterNumber(foldedLine(paragraphs[firstLine]!.text));
+  if (
+    gap.some(
+      (paragraph) => instructionHeading.test(paragraph.text) && !nestedUnder(parent, paragraph.text)
+    )
+  )
+    return null;
   let end = nextFirstLine - 1;
   while (end > lastLine && headingLike(paragraphs[end]!)) end--;
   return end;
@@ -311,10 +500,9 @@ interface Placed {
   file: InstructionsFile;
   lineStarts: number[];
   firstLine: number;
-  // Null while the instruction ends where the next one starts.
-  lastLine: number | null;
-  endFound: boolean;
-  endExtended?: boolean;
+  quotedEnd: number | null;
+  lastLine: number;
+  limit: number;
 }
 
 // ADR 034, "Code cuts": the end is the first match of the end quote after the previous
@@ -327,7 +515,13 @@ export function cutInstructions(
 ): Cuts {
   const unread: UnreadInstruction[] = [];
   const placed: Placed[] = [];
-  const keyed = answer.map((entry, index) => ({ entry, key: `${domain}-${index + 1}` }));
+  const omitted = files.flatMap((file) =>
+    answer.some((entry) => entry.file === file.path) ? [] : explicitActivities(file, domain)
+  );
+  const keyed = [...answer, ...omitted].map((entry, index) => ({
+    entry,
+    key: `${domain}-${index + 1}`,
+  }));
   const unreadOf = ({ entry, key }: (typeof keyed)[number], reason: UnreadReason) =>
     unread.push({
       key,
@@ -386,20 +580,21 @@ export function cutInstructions(
         file,
         lineStarts: starts,
         firstLine: lineAt(starts, words.starts[span.start]!),
-        lastLine: span.end === null ? null : lineAt(starts, words.ends[span.end - 1]! - 1),
-        endFound: span.end !== null,
+        quotedEnd: span.end === null ? null : lineAt(starts, words.ends[span.end - 1]! - 1),
+        lastLine: file.paragraphs.length - 1,
+        limit: file.paragraphs.length - 1,
       });
     }
     inFile.forEach((item, index) => {
       const next = inFile.slice(index + 1).find((later) => later.firstLine > item.firstLine);
-      if (item.lastLine === null) {
-        item.lastLine = next ? next.firstLine - 1 : file.paragraphs.length - 1;
-      } else if (next) {
-        const extended = extendedEnd(file.paragraphs, item.lastLine, next.firstLine);
-        if (extended !== null) {
-          item.lastLine = extended;
-          item.endExtended = true;
-        }
+      if (next) item.limit = next.firstLine - 1;
+      if (item.quotedEnd === null) {
+        item.lastLine = item.limit;
+      } else {
+        item.lastLine =
+          (next
+            ? extendedEnd(file.paragraphs, item.firstLine, item.quotedEnd, next.firstLine)
+            : null) ?? item.quotedEnd;
       }
     });
     placed.push(...inFile);
@@ -408,7 +603,7 @@ export function cutInstructions(
   const instructions: CutInstruction[] = [];
   for (const item of placed) {
     const { file, entry, firstLine, lineStarts: starts } = item;
-    const lastLine = Math.max(item.lastLine!, firstLine);
+    const { lastLine, possibleContinuation } = boundedEnd(item);
     const split = splitInstruction(
       file.paragraphs.slice(firstLine, lastLine + 1).map(toSplitterParagraph),
       { title: entry.title }
@@ -429,7 +624,7 @@ export function cutInstructions(
       title: entry.title,
       category: entry.category,
       location: {
-        file: file.path,
+        file: file.scannedParagraphs?.get(firstLine) ?? file.path,
         start: starts[firstLine]!,
         end,
         firstParagraph: firstLine,
@@ -438,8 +633,17 @@ export function cutInstructions(
       body: split.body,
       articles: split.articles,
       flags: [
-        ...(item.endFound ? [] : [{ kind: 'end_not_found' as const }]),
-        ...(item.endExtended ? [{ kind: 'end_extended' as const }] : []),
+        ...(file.scannedParagraphs &&
+        Array.from(file.scannedParagraphs.keys()).some((at) => at >= firstLine && at <= lastLine)
+          ? [{ kind: 'scan_transcript' as const }]
+          : []),
+        ...(possibleContinuation ? [{ kind: 'possible_continuation' as const }] : []),
+        ...(item.quotedEnd === null || lastLine < item.lastLine
+          ? [{ kind: 'end_not_found' as const }]
+          : []),
+        ...(item.quotedEnd !== null && lastLine === item.lastLine && lastLine > item.quotedEnd
+          ? [{ kind: 'end_extended' as const }]
+          : []),
         ...split.flags,
       ],
     });

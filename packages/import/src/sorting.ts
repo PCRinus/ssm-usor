@@ -1,4 +1,4 @@
-import { type InstructionDomain, instructionDomains } from '@ssm-usor/contracts';
+import { instructionDomains } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
 import { cuiDigits, formsAgree, hasLegalForm, sameCompany } from './match';
@@ -28,6 +28,18 @@ export const fileTriageSchema = z.object({
   companyName: z.string().nullable(),
   companyCui: z.string().nullable(),
   carriesClientData: z.boolean(),
+  purposes: z.array(
+    z.enum([
+      'instructions_ssm',
+      'instructions_su',
+      'themes_ssm',
+      'themes_su',
+      'risks',
+      'unsupported_format',
+      'unsupported_field',
+      'illegible',
+    ])
+  ),
   // Null for every kind but the two the own instructions are read from (ADR 034).
   domain: z.enum(instructionDomains).nullable(),
 });
@@ -46,10 +58,6 @@ export const sortingAnswer = answerFormat('import_sorting', sortingSchema, (answ
   ),
 }));
 
-// Own instructions and the general training material are the longest files of a pack. The own
-// instructions are read apart, by their own request for the library (ADR 034); the general
-// training material is the same in every pack. Neither goes to the client reading (ADR 030). The
-// risk zones record is not read yet: it is only counted, to see whether packs hold one (ADR 037).
 export const setAsideKinds: readonly DocumentKind[] = [
   'cover',
   'blank_form',
@@ -88,18 +96,26 @@ function groupName(group: Group) {
   return group.names[0] ?? null;
 }
 
+export function employerOf(triage: FileTriage | null, provider?: Company): Company | null {
+  const name = triage?.companyName?.trim() || null;
+  const cui = cuiDigits(triage?.companyCui ?? null);
+  if (!name && !cui) return null;
+  const providerCui = cuiDigits(provider?.cui ?? null);
+  if (
+    cui && providerCui
+      ? cui === providerCui
+      : name && provider?.name && sameCompany(name, provider.name)
+  )
+    return null;
+  return { name, cui };
+}
+
 // One client per import (ADR 030): the company most files name, or the client being completed.
 // A file sorting could not see, such as a scan, is read rather than set aside.
 export function sortFiles(
   entries: { path: string; triage: FileTriage | null }[],
   options: { provider?: Company; client?: { legalName: string; cui: string } } = {}
 ): Sorting {
-  const providerCui = cuiDigits(options.provider?.cui ?? null);
-  const providerName = options.provider?.name ?? null;
-  const isProvider = (cui: string | null, name: string | null) =>
-    (cui !== null && cui === providerCui) ||
-    (cui === null && name !== null && providerName !== null && sameCompany(name, providerName));
-
   const groups: Group[] = [];
   const clientGroup: Group | null = options.client
     ? { cui: cuiDigits(options.client.cui), names: [options.client.legalName], paths: [] }
@@ -108,14 +124,22 @@ export function sortFiles(
   const companyOf = new Map<string, Group>();
 
   const named = entries.flatMap((entry) => {
-    const name = entry.triage?.companyName?.trim() || null;
-    const cui = cuiDigits(entry.triage?.companyCui ?? null);
-    if ((name === null && cui === null) || isProvider(cui, name)) return [];
-    return [{ path: entry.path, name, cui }];
+    const owner = employerOf(entry.triage, options.provider);
+    return owner ? [{ path: entry.path, ...owner }] : [];
   });
 
   for (const entry of named.filter((candidate) => candidate.cui !== null)) {
     let group = groups.find((known) => known.cui === entry.cui);
+    if (
+      !group &&
+      clientGroup &&
+      !clientGroup.cui &&
+      entry.name &&
+      clientGroup.names.some((name) => sameCompany(name, entry.name!))
+    ) {
+      group = clientGroup;
+      group.cui = entry.cui;
+    }
     if (!group) {
       group = { cui: entry.cui, names: [], paths: [] };
       groups.push(group);
@@ -180,7 +204,7 @@ export function sortFiles(
     // The themes give the intervals and categories a training decision often leaves out, and a
     // sorting that judged them generic would lose them.
     if (triage.kind === 'training_themes') return { path: entry.path, outcome: 'read' };
-    if (setAsideKinds.includes(triage.kind) || !triage.carriesClientData) {
+    if (!triage.carriesClientData) {
       return { path: entry.path, outcome: 'set_aside', kind: triage.kind };
     }
     return { path: entry.path, outcome: 'read' };
@@ -194,27 +218,4 @@ export function sortFiles(
       .sort((a, b) => b.paths.length - a.paths.length)
       .map((group) => ({ company: asCompany(group), paths: group.paths })),
   };
-}
-
-export interface LibraryFiles {
-  instructions: string[];
-  themes: string[];
-}
-
-export function libraryFiles(
-  sorting: Sorting,
-  triages: ReadonlyMap<string, FileTriage>
-): Record<InstructionDomain, LibraryFiles> {
-  const parts: Record<InstructionDomain, LibraryFiles> = {
-    ssm: { instructions: [], themes: [] },
-    su: { instructions: [], themes: [] },
-  };
-  for (const file of sorting.files) {
-    if (file.outcome === 'other_company') continue;
-    const triage = triages.get(file.path);
-    if (!triage?.domain) continue;
-    if (triage.kind === 'own_instructions') parts[triage.domain].instructions.push(file.path);
-    if (triage.kind === 'training_themes') parts[triage.domain].themes.push(file.path);
-  }
-  return parts;
 }

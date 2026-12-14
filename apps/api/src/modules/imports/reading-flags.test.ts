@@ -37,6 +37,7 @@ const position = (name: string) => ({
   workZone: null,
   activities: null,
   managementOnly: false,
+  instructionOnly: false,
   needsProtectiveEquipment: null,
   file: 'Dosar/Decizia 1.docx',
   quote: name,
@@ -81,9 +82,16 @@ describe('clientReadingFlags', () => {
         { path: 'client.cui', code: 'missing' as const },
       ],
     };
-    const flags = clientReadingFlags(files, proposal);
+    const flags = clientReadingFlags(files, proposal, {
+      a: { coverage: 'examined', ranges: [], purposes: ['unsupported_field'] },
+      b: { coverage: 'examined', ranges: [], purposes: [] },
+      d: { coverage: 'partial', ranges: [], purposes: [] },
+    });
 
     expect(flags).toEqual({
+      pages: {},
+      coverage: { examined: 2, unreadable: 1, partial: 1 },
+      unsupported: { unsupported_field: 1 },
       files: {
         total: 4,
         byKind: { decision: 1, cover: 1, pdf: 1, training_sheet: 1 },
@@ -114,7 +122,10 @@ describe('clientReadingFlags', () => {
   });
 
   it('keeps only the files of a reading that failed before its proposal', () => {
-    expect(clientReadingFlags(files, null)).toEqual({
+    expect(clientReadingFlags(files, null, {})).toEqual({
+      pages: {},
+      coverage: { unexamined: 3, unreadable: 1 },
+      unsupported: {},
       files: expect.objectContaining({ total: 4 }),
       found: {},
       checks: {},
@@ -123,7 +134,7 @@ describe('clientReadingFlags', () => {
 
   it('names every required value a reading that found nothing left empty', () => {
     expect(
-      clientReadingFlags(files, toProposal({ ...reading, facts: [], jobPositions: [] }))
+      clientReadingFlags(files, toProposal({ ...reading, facts: [], jobPositions: [] }), {})
         .emptyRequired
     ).toEqual(['client.legalName', 'client.cui', 'jobPositions']);
   });
@@ -163,7 +174,7 @@ describe('clientReadingFlags', () => {
       ],
     });
 
-    expect(clientReadingFlags(files, proposal)).toMatchObject({
+    expect(clientReadingFlags(files, proposal, {})).toMatchObject({
       found: { fireEquipment: 3 },
       proposedValues: 6,
     });
@@ -201,7 +212,7 @@ describe('clientReadingFlags', () => {
       ],
     });
 
-    expect(clientReadingFlags(files, proposal).found).toMatchObject({
+    expect(clientReadingFlags(files, proposal, {}).found).toMatchObject({
       suggestedValues: 2,
       withdrawnSuggestions: 1,
     });
@@ -252,7 +263,13 @@ describe('instructionsReadingFlags', () => {
       positions: [{ resolution: { kind: 'undecided' } }, { resolution: { kind: 'resolved' } }],
     } as unknown as InstructionsProposal;
 
-    expect(instructionsReadingFlags(files, 'ssm', proposal)).toEqual({
+    expect(
+      instructionsReadingFlags(files, 'ssm', proposal, {
+        a: { coverage: 'examined', ranges: [], purposes: ['instructions_ssm'] },
+        b: { coverage: 'examined', ranges: [], purposes: ['instructions_ssm'] },
+        c: { coverage: 'examined', ranges: [], purposes: ['instructions_su'] },
+      })
+    ).toEqual({
       found: { instructions: 2, unread: 1, positions: 2, undecidedPositions: 1 },
       checks: { 'instruction.end_not_found': 1, 'unread.start_not_found': 1 },
       nothingFound: [{ file: 2, kind: 'own_instructions' }],
@@ -286,7 +303,12 @@ describe('risksReadingFlags', () => {
       unmatchedMeasureRows: [],
     } as unknown as RisksProposal;
 
-    expect(risksReadingFlags(files, proposal)).toEqual({
+    expect(
+      risksReadingFlags(files, proposal, {
+        a: { coverage: 'examined', ranges: [], purposes: ['risks'] },
+        b: { coverage: 'examined', ranges: [], purposes: ['risks'] },
+      })
+    ).toEqual({
       found: {
         evaluationSheets: 2,
         sheetsWithoutFactors: 1,
@@ -373,4 +395,23 @@ describe('changedShare', () => {
     expect(changedShare(null)).toBeNull();
     expect(changedShare({ people: { changed: 0, unticked: 0, kept: 0 } })).toBeNull();
   });
+});
+
+it('attributes a duplicate instruction from a scan to its PDF for coverage', () => {
+  const files = [
+    file('a', 'reguli.docx'),
+    file('b', 'alte reguli.pdf', { mime_type: 'application/pdf' }),
+  ];
+  const proposal = {
+    instructions: [
+      { file: 'reguli.docx', flags: [], otherLocations: [{ file: 'alte reguli.pdf (pagina 3)' }] },
+    ],
+    unread: [],
+    positions: [],
+  } as unknown as InstructionsProposal;
+  const flags = instructionsReadingFlags(files, 'ssm', proposal, {
+    a: { coverage: 'examined', purposes: ['instructions_ssm'], ranges: [] },
+    b: { coverage: 'examined', purposes: ['instructions_ssm'], ranges: [] },
+  });
+  expect(flags.nothingFound).toEqual([]);
 });

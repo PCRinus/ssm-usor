@@ -15,16 +15,19 @@ import { scrollAndFocus } from '@/features/missing-data/focus';
 
 import { ImportActionBar } from '../import-action-bar';
 import { ImportIssueBadge } from '../import-review-issues';
+import { SourceButton } from '../review-parts';
 import { SourceDialog, type SourceRequest } from '../source-dialog';
 import { SourcePrefetchContext, useSourcePrefetch } from '../source-query';
 import { BodyEditDialog, type BodyRequest } from './body-edit-dialog';
 import { InstructionRow } from './instruction-row';
 import { PartStatusTag } from './library-group';
 import {
+  flagText,
   identicalInstructions,
   identicalSentence,
   instructionPending,
   instructionsLabel,
+  instructionSources,
   isExpired,
   isInstructionsLibraryPart,
   isReviewable,
@@ -37,7 +40,6 @@ import {
   postsByReference,
   reviewedInstructions,
   rowState,
-  sourceQuote,
   undecidedPositions,
   undecidedReasons,
   unreadReason,
@@ -120,6 +122,9 @@ function TaskContent({
     rowState(instruction, review.changes.instructions[instruction.key], part.positionPosts)
   );
   const identical = identicalInstructions(instructions);
+  const continuations = identical.filter((instruction) =>
+    instruction.flags.some((flag) => flag.kind === 'possible_continuation')
+  );
   const postsById = postsByReference(pickablePosts(posts, clientConfirmed));
   const titleOf = (key: string) =>
     instructions.find((instruction) => instruction.key === key)?.title;
@@ -230,6 +235,26 @@ function TaskContent({
                     ? 'Nu o adăugăm din nou: la confirmare, posturile primesc instrucțiunea pe care o ai.'
                     : 'Nu le adăugăm din nou: la confirmare, posturile primesc instrucțiunile pe care le ai.'}
                 </p>
+                {continuations.map((instruction) => (
+                  <Notice
+                    key={instruction.key}
+                    variant="warning"
+                    title={instruction.match?.title ?? instruction.title}
+                  >
+                    <p className="mb-2">{flagText({ kind: 'possible_continuation' })}</p>
+                    <SourceButton
+                      outlined
+                      label="Vezi în document"
+                      sources={instructionSources(instruction)}
+                      onOpen={() =>
+                        setSource({
+                          title: instruction.writtenTitle,
+                          sources: instructionSources(instruction),
+                        })
+                      }
+                    />
+                  </Notice>
+                ))}
                 <details className="text-sm">
                   <summary className="cursor-pointer font-medium text-primary">
                     {identical.length === 1 ? 'Vezi care e' : 'Vezi care sunt'}
@@ -307,17 +332,19 @@ function TaskContent({
             )}
 
             {rows.length === 0 ? (
-              <section
-                className="grid gap-1 rounded-xl border border-dashed bg-card px-5 py-6 text-center"
-                data-testid="library-nothing-new"
-              >
-                <h2 className="text-base font-semibold">Nimic nou în pachet</h2>
-                <p className="text-sm text-muted-foreground">
-                  {identical.length > 0
-                    ? 'Toate instrucțiunile din pachet sunt deja în biblioteca ta. La confirmare se aplică la posturile clientului.'
-                    : 'Nu am găsit instrucțiuni de adăugat în bibliotecă.'}
-                </p>
-              </section>
+              continuations.length > 0 ? null : (
+                <section
+                  className="grid gap-1 rounded-xl border border-dashed bg-card px-5 py-6 text-center"
+                  data-testid="library-nothing-new"
+                >
+                  <h2 className="text-base font-semibold">Nimic nou în pachet</h2>
+                  <p className="text-sm text-muted-foreground">
+                    {identical.length > 0
+                      ? 'Toate instrucțiunile din pachet sunt deja în biblioteca ta. La confirmare se aplică la posturile clientului.'
+                      : 'Nu am găsit instrucțiuni de adăugat în bibliotecă.'}
+                  </p>
+                </section>
+              )
             ) : (
               <section aria-labelledby="library-rows-heading" className="grid gap-3">
                 <h2 id="library-rows-heading" className="text-lg font-semibold">
@@ -346,12 +373,7 @@ function TaskContent({
                     onSource={() =>
                       setSource({
                         title: row.instruction.writtenTitle,
-                        sources: [
-                          {
-                            file: row.instruction.location.file,
-                            quote: sourceQuote(row.instruction.body),
-                          },
-                        ],
+                        sources: instructionSources(row.instruction),
                       })
                     }
                     onEditBody={() =>

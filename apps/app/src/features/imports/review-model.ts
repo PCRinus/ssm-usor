@@ -346,6 +346,8 @@ export function inferenceNote(path: string, inferred: ImportInference | undefine
   switch (inferred) {
     case 'ssm_training_schedule':
       return 'Preluată din programul de instruire SSM, fiindcă documentele SU nu o dau. Poți s-o schimbi.';
+    case 'post_activity':
+      return 'Categoria este sugerată după activitatea postului. Verifică dacă se potrivește.';
     case 'office_work':
       return 'Post de birou fără echipament în documente, așa că nu i-am propus echipament.';
     default:
@@ -615,6 +617,12 @@ export function smokingPlaceAsked(states: Record<string, FieldState>) {
   return state.own.length > 1 || state.comparison === 'none' || state.comparison === 'added';
 }
 
+export const itemAlternatives = (item: object) =>
+  ((item as { alternatives?: unknown }).alternatives ?? {}) as Record<
+    string,
+    { value: string | number; sources: Source[] }[]
+  >;
+
 export function assemblyPointDecision(
   item: { id: string; spelling?: unknown },
   changes: Changes
@@ -624,8 +632,10 @@ export function assemblyPointDecision(
   if ('assemblyPoint' in written && written.assemblyPoint !== spelling) {
     return writtenDecision(written.assemblyPoint);
   }
-  return changes.fields[assemblyPointPath(item.id)]?.option === 0
-    ? { kind: 'keep', option: 0 }
+  const option = changes.fields[assemblyPointPath(item.id)]?.option;
+  return option !== undefined &&
+    (option === 0 || itemAlternatives(item).assemblyPoint?.[option - 1])
+    ? { kind: 'keep', option }
     : null;
 }
 
@@ -1055,6 +1065,7 @@ const itemFieldLabels: Record<string, string> = {
   specificMeasures: 'măsurile specifice',
   staffCategory: 'categoria de personal',
   activities: 'activitățile desfășurate',
+  trainingIntervalMonths: 'intervalul de instruire',
 };
 
 export const itemFieldLabel = (field: string) => itemFieldLabels[field] ?? field;
@@ -1208,7 +1219,8 @@ export function blockerLink(proposal: Proposal, changes: Changes, blocker: Block
     text = durationBlockerLink(blocker.code, values, name);
   } else if (list === 'workplaces' && field === 'isRegisteredOffice') {
     text = secondRegisteredOffice;
-  } else if (blocker.code === 'unknown_reference') text = `Alege ${fieldText} pentru ${name}`;
+  } else if (blocker.code === 'choice') text = `Alege ${fieldText} pentru ${name}`;
+  else if (blocker.code === 'unknown_reference') text = `Alege ${fieldText} pentru ${name}`;
   else if (blocker.code === 'invalid') text = `Corectează ${fieldText} pentru ${name}`;
   else if (list === 'employees') {
     const role = employeeRoleLabel(values.role);
@@ -1359,7 +1371,11 @@ export function flagNote(flag: Flag, proposal: Proposal, changes: Changes): stri
   const parts = flag.path.split('.');
   const root = parts[0]!;
   const single = root === 'client' || root === 'trainingSchedule' || root === 'fireSafety';
-  const field = single ? parts[1] : parts[2] === 'suggested' ? parts[3] : parts[2];
+  const field = single
+    ? parts[1]
+    : parts[2] === 'suggested' || parts[2] === 'alternatives'
+      ? parts[3]
+      : parts[2];
   const cited =
     single || !field || field === 'sources'
       ? ''
@@ -1469,6 +1485,7 @@ function labelled(groups: { label?: string; sources: Source[] }[]): LabelledSour
 
 const positionFieldLabels = [
   ['staffCategory', 'Categorie de personal'],
+  ['trainingIntervalMonths', 'Interval de instruire'],
   ['activities', 'Activități desfășurate'],
 ] as const;
 

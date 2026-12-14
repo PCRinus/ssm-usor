@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type FileTriage, libraryFiles, sortFiles, sortingAnswer } from './sorting';
+import { type FileTriage, sortFiles, sortingAnswer } from './sorting';
 import { provider } from './test/fixtures';
 
 const triage = (
@@ -10,7 +10,10 @@ const triage = (
   companyCui: string | null,
   carriesClientData = true,
   domain: FileTriage['domain'] = null
-) => ({ path, triage: { path, kind, companyName, companyCui, carriesClientData, domain } });
+) => ({
+  path,
+  triage: { path, kind, companyName, companyCui, carriesClientData, domain, purposes: [] },
+});
 
 const pack = [
   triage('Decizia 1.docx', 'decision', 'BRUTĂRIA FICTIVĂ S.R.L.', 'RO 12345674'),
@@ -18,8 +21,8 @@ const pack = [
   triage('PSI/Lista.doc', 'fire_safety_document', 'S.C. BRUTĂRIA FICTIVĂ S.R.L.', '12345674'),
   triage('Coperta.docx', 'cover', 'Brutăria Fictivă', null, false),
   triage('Instructaj.doc', 'generic_text', null, null, false),
-  triage('Zone.doc', 'risk_zones_record', 'Brutăria Fictivă', null),
-  triage('Instructiuni.doc', 'own_instructions', 'Brutăria Fictivă', null),
+  triage('Zone.doc', 'risk_zones_record', 'Brutăria Fictivă', null, false),
+  triage('Instructiuni.doc', 'own_instructions', 'Brutăria Fictivă', null, false),
   triage('Tematica.doc', 'training_themes', 'Brutăria Fictivă', null, false),
   triage('Fise/Georgescu.jpg', 'training_sheet', 'Brutăria Fictivă', null),
   triage('Contract.docx', 'contract', provider.name, provider.cui),
@@ -92,7 +95,7 @@ describe('sortFiles', () => {
     expect(sorting.company).toEqual({ name: 'PROTECȚIE CONSTRUCT S.R.L.', cui: null });
   });
 
-  it('sets the general training material aside even when told it carries client data', () => {
+  it('reads client evidence within general training material', () => {
     const sorting = sortFiles([
       triage('Decizia 1.docx', 'decision', 'Brutăria Fictivă', null),
       triage('MISSMIG.doc', 'training_material', 'Brutăria Fictivă', null, true),
@@ -101,7 +104,7 @@ describe('sortFiles', () => {
 
     expect(sorting.files).toEqual([
       { path: 'Decizia 1.docx', outcome: 'read' },
-      { path: 'MISSMIG.doc', outcome: 'set_aside', kind: 'training_material' },
+      { path: 'MISSMIG.doc', outcome: 'read' },
       { path: 'Tematica.doc', outcome: 'read' },
     ]);
   });
@@ -252,6 +255,7 @@ describe('sortingAnswer', () => {
             companyName: '',
             companyCui: '',
             carriesClientData: false,
+            purposes: [],
           },
         ],
       })
@@ -263,6 +267,7 @@ describe('sortingAnswer', () => {
           companyName: null,
           companyCui: null,
           carriesClientData: false,
+          purposes: [],
           domain: null,
         },
       ],
@@ -276,6 +281,7 @@ describe('sortingAnswer', () => {
       companyName: '',
       companyCui: '',
       carriesClientData: true,
+      purposes: [],
       domain,
     });
 
@@ -296,37 +302,5 @@ describe('sortingAnswer', () => {
       ['Decizia.docx', null],
       ['IPSSM.docx', null],
     ]);
-  });
-});
-
-describe('libraryFiles', () => {
-  it('gives each domain its own instructions and themes, of the client only', () => {
-    const entries = [
-      triage('SSM/IPSSM.docx', 'own_instructions', 'Brutăria Fictivă', null, true, 'ssm'),
-      triage('PSI/IPSU.docx', 'own_instructions', 'Brutăria Fictivă', null, true, 'su'),
-      triage('SSM/Tematica.doc', 'training_themes', 'Brutăria Fictivă', null, true, 'ssm'),
-      triage('PSI/Tematica SU.doc', 'training_themes', 'Brutăria Fictivă', null, true, 'su'),
-      triage('Fara domeniu.docx', 'own_instructions', 'Brutăria Fictivă', null, true, null),
-      triage('Decizia.docx', 'decision', 'Brutăria Fictivă', null),
-      triage(
-        'Vechi/IPSSM.docx',
-        'own_instructions',
-        'ATELIERUL INVENTAT S.R.L.',
-        '11122232',
-        true,
-        'ssm'
-      ),
-      triage('Vechi/Decizia.docx', 'decision', 'ATELIERUL INVENTAT S.R.L.', '11122232'),
-    ];
-    const sorting = sortFiles(entries, {
-      client: { legalName: 'BRUTĂRIA FICTIVĂ S.R.L.', cui: '12345674' },
-    });
-
-    expect(
-      libraryFiles(sorting, new Map(entries.map((entry) => [entry.path, entry.triage])))
-    ).toEqual({
-      ssm: { instructions: ['SSM/IPSSM.docx'], themes: ['SSM/Tematica.doc'] },
-      su: { instructions: ['PSI/IPSU.docx'], themes: ['PSI/Tematica SU.doc'] },
-    });
   });
 });

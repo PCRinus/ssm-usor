@@ -316,3 +316,7 @@ Each step is a pull request in one stack, on this ADR. The clean-up comes first.
 - **The library tasks** are confirmed after the client, never block it, and expire 14 days after it.
 - **Archived modules are not compared.**
 - **The test modules on hosted are deleted** by the migration, with their positions' links. A draft that annexed one is regenerated before it is issued, and issued PDFs keep their annexes.
+
+## Amendment of 2026-12-14 on client document evidence
+
+A complete instruction can stand anywhere in the pack. Chapter numbers, titles and annex labels help find its boundaries. A citation alone supplies assignment evidence. Related sections stay together and a change of subject can end the instruction before another heading. Code cuts the original wording, retaining locations for identical copies. A clearly titled, numbered activity omitted by the reader is proposed for review with its boundary flagged. An uncertain ending keeps the last article’s continuation paragraphs and list items up to a new subject. A labelled personnel register ends the cut even when the quote reaches into the register. If bare numbering continues beyond a matched quote, keep the quoted text and ask the specialist to check the source, including for a match in the library. For scans, the page transcription is flagged for comparison with the image. Comparison still uses the active library of the same domain.

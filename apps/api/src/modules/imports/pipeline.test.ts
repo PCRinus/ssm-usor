@@ -21,6 +21,7 @@ import { sha256 } from '../../lib/hash';
 import { cleanUpImports, cleanUpLine, postDaySummary } from './cleanup';
 import { libraryFailureReason, libraryReasons, riskFailureReason, riskReasons } from './library';
 import {
+  describe as failureCode,
   fileReasons,
   ImportFailure,
   importFailureReason,
@@ -455,6 +456,7 @@ const answers = {
         companyName: 'BRUTĂRIA FICTIVĂ S.R.L.',
         companyCui: '12345674',
         carriesClientData: true,
+        purposes: [],
       },
       {
         path: 'Dosar/PSI/Lista mijloace.doc',
@@ -462,6 +464,7 @@ const answers = {
         companyName: 'BRUTĂRIA FICTIVĂ S.R.L.',
         companyCui: '',
         carriesClientData: true,
+        purposes: [],
       },
       {
         path: 'Dosar/Scanate/Decizie semnata.pdf',
@@ -469,6 +472,7 @@ const answers = {
         companyName: 'Brutăria Fictivă SRL',
         companyCui: 'RO12345674',
         carriesClientData: true,
+        purposes: [],
       },
       {
         path: 'Dosar/Altul/Decizie Atelier.docx',
@@ -476,6 +480,7 @@ const answers = {
         companyName: 'ATELIERUL INVENTAT S.R.L.',
         companyCui: '87654329',
         carriesClientData: true,
+        purposes: [],
       },
       {
         path: 'Dosar/coperta.docx',
@@ -483,6 +488,7 @@ const answers = {
         companyName: '',
         companyCui: '',
         carriesClientData: false,
+        purposes: [],
       },
     ],
   },
@@ -568,6 +574,7 @@ const answers = {
         companyName: '',
         companyCui: '',
         carriesClientData: true,
+        purposes: [],
       },
     ],
   },
@@ -579,6 +586,7 @@ const answers = {
         companyName: '',
         companyCui: '',
         carriesClientData: true,
+        purposes: [],
       },
     ],
   },
@@ -587,12 +595,16 @@ const answers = {
 type Recorded = (request: { name: string; text: string; images: string[] }) => unknown;
 
 const defaultModel: Recorded = ({ name, text, images }) => {
-  if (name === 'import_sorting') {
-    if (images.length === 0) return answers.sorting;
-    return text.includes('IMG_0042') ? answers.trainingSheetTriage : answers.planTriage;
-  }
+  if (name === 'import_sorting') return answers.sorting;
   if (images.length === 0) return answers.documents;
-  return text.includes('(pagina 2)') ? answers.scannedPage : answers.photo;
+  const triage = (text.includes('IMG_0042') ? answers.trainingSheetTriage : answers.planTriage)
+    .files[0];
+  return {
+    ...(/\(pagina \d+\)/.test(text) ? answers.scannedPage : answers.photo),
+    triage,
+    coverage: 'examined',
+    instructionText: '',
+  };
 };
 
 let world: World;
@@ -889,10 +901,9 @@ describe('the import queue', () => {
 
     expect(modelRequests.map((request) => request.name).sort()).toEqual([
       'client_import',
-      'client_import',
-      'client_import',
-      'import_sorting',
-      'import_sorting',
+      'client_scan',
+      'client_scan',
+      'client_scan',
       'import_sorting',
     ]);
     expect(
@@ -911,15 +922,14 @@ describe('the import queue', () => {
         .filter((request) => request.images.includes(upright))
         .map((request) => request.name)
         .sort()
-    ).toEqual(['client_import', 'import_sorting']);
-    expect(world.usage).toHaveLength(6);
+    ).toEqual(['client_scan']);
+    expect(world.usage).toHaveLength(5);
     expect(world.usage.filter((usage) => usage.fileId === null)).toHaveLength(2);
     expect(world.usage.map((usage) => usage.step).sort()).toEqual([
       'reading',
       'scanning',
       'scanning',
-      'sorting',
-      'sorting',
+      'scanning',
       'sorting',
     ]);
     const kept = [
@@ -941,7 +951,7 @@ describe('the import queue', () => {
 
   it('fails a file the model cannot read and still reads the others', async () => {
     model = (request) =>
-      request.name === 'client_import' && request.images.length > 0
+      request.name === 'client_scan' && request.images.length > 0
         ? { not: 'the schema' }
         : defaultModel(request);
     startWith([files[0]!, files[4]!]);
@@ -954,7 +964,7 @@ describe('the import queue', () => {
     });
     expect(
       world.usage.filter((usage) => usage.fileId === world.fileAt('Dosar/Poze/plan.jpg').id)
-    ).toEqual([expect.objectContaining({ input: 1000 }), expect.objectContaining({ input: 2000 })]);
+    ).toEqual([expect.objectContaining({ input: 2000 })]);
   });
 
   it('reads a PNG as the upright JPEG made of it and keeps the original as uploaded', async () => {
@@ -993,7 +1003,7 @@ describe('the import queue', () => {
     await drain(deps());
 
     const sorting = modelRequests.find(
-      (request) => request.name === 'import_sorting' && request.images.length > 0
+      (request) => request.name === 'client_scan' && request.images.length > 0
     )!;
     expect(sorting.text.split('\n').filter((line) => line.startsWith('==='))).toEqual([
       '=== FILE: Dosar/Poze/a == FILE: Altul.docx == b c/plan.jpg ===',
@@ -1047,6 +1057,12 @@ describe('the import queue', () => {
       path,
       bytes: docx(['x'.repeat(characters)]),
     });
+    model = (request) => ({
+      files: [...request.text.matchAll(/^=== FILE: (.+) ===$/gm)].map((match) => ({
+        ...answers.sorting.files[0],
+        path: match[1],
+      })),
+    });
     startWith([
       word('Dosar/Evaluare riscuri.docx', 300_000),
       word('Dosar/Decizia 1.docx', 240_000),
@@ -1061,7 +1077,7 @@ describe('the import queue', () => {
       failure_reason:
         'Documentele au cu 20% mai mult text decât încape într-un import. Cele mai lungi: „Evaluare riscuri.docx” (42% din text), „Decizia 1.docx” (33%) și „Tematica.docx” (17%). Scoate-le pe cele care nu trebuie citite.',
     });
-    expect(modelRequests.map((request) => request.name)).toEqual(['import_sorting']);
+    expect(modelRequests.every((request) => request.name === 'import_sorting')).toBe(true);
   });
 
   it('sets own instructions aside with a reason of their own, and offers the names they spell otherwise', async () => {
@@ -1084,7 +1100,8 @@ describe('the import queue', () => {
                 kind: 'own_instructions',
                 companyName: 'BRUTĂRIA FICTIVĂ S.R.L.',
                 companyCui: '',
-                carriesClientData: true,
+                carriesClientData: false,
+                purposes: [],
               },
             ],
           }
@@ -1110,7 +1127,7 @@ describe('the import queue', () => {
     expect(stored.flags.filter((flag) => flag.path.startsWith('client.legalRep'))).toEqual([]);
   });
 
-  it('sets the general training material aside by its kind, even when told it carries client data', async () => {
+  it('sets general training material aside when discovery finds no client data', async () => {
     const material: FileSpec = {
       ...files[0]!,
       path: 'Dosar/MISSMIG.docx',
@@ -1126,7 +1143,8 @@ describe('the import queue', () => {
                 kind: 'training_material',
                 companyName: 'BRUTĂRIA FICTIVĂ S.R.L.',
                 companyCui: '',
-                carriesClientData: true,
+                carriesClientData: false,
+                purposes: [],
               },
             ],
           }
@@ -1213,6 +1231,7 @@ const sortingOf = (path: string) => ({
       companyName: 'BRUTĂRIA FICTIVĂ S.R.L.',
       companyCui: '12345674',
       carriesClientData: true,
+      purposes: [],
     },
   ],
 });
@@ -1256,7 +1275,7 @@ describe('a scan', () => {
       request.name === 'import_sorting'
         ? sortingOf(longScan.path)
         : request.images.length > 0
-          ? answers.scannedPage
+          ? defaultModel(request)
           : answers.documents;
     startWith([longScan]);
     const outcomes = await drain(deps({ extractor: { ...extractor, ...scannedPdf(12) } }));
@@ -1266,7 +1285,7 @@ describe('a scan', () => {
     const file = world.fileAt(longScan.path);
     expect(file.state).toBe('read');
     const pages = modelRequests.filter(
-      (request) => request.name === 'client_import' && request.images.length > 0
+      (request) => request.name === 'client_scan' && request.images.length > 0
     );
     expect(pages).toHaveLength(11);
     const prepared = JSON.parse(new TextDecoder().decode(world.objects.get(file.text_path!)!)) as {
@@ -1288,6 +1307,18 @@ describe('a scan', () => {
     world.objects.set(
       world.files.get(id)!.text_path!,
       strToU8(JSON.stringify(await scannedPdf(7).pdfText!(new ArrayBuffer(0))))
+    );
+    world.objects.set(
+      `${organizationId}/${importId}/evidence.json`,
+      strToU8(
+        JSON.stringify({
+          [id]: {
+            ranges: [{ start: 0, end: scannedFirstPage.length }],
+            purposes: [],
+            coverage: 'examined',
+          },
+        })
+      )
     );
     world.send({ type: 'scan', importId, fileId: id });
     world.send({ type: 'scan', importId, fileId: id });
@@ -2162,7 +2193,8 @@ describe('the own instructions', () => {
         kind: 'own_instructions',
         companyName: 'BRUTĂRIA FICTIVĂ S.R.L.',
         companyCui: '',
-        carriesClientData: true,
+        carriesClientData: false,
+        purposes: [],
         domain: 'ssm',
       },
       {
@@ -2171,6 +2203,7 @@ describe('the own instructions', () => {
         companyName: 'BRUTĂRIA FICTIVĂ S.R.L.',
         companyCui: '',
         carriesClientData: true,
+        purposes: [],
         domain: 'ssm',
       },
     ],
@@ -2232,6 +2265,53 @@ describe('the own instructions', () => {
     };
 
   const part = () => world.parts.get(`${importId}:instructions_ssm`)!;
+
+  it('reads the instruction and its training citation from one file without duplicating its text', async () => {
+    const mixed = {
+      ...packFiles[1]!,
+      bytes: docx([
+        tillHeading,
+        `Art. 4. ${tillFirst}`,
+        `Art. 5. ${tillEnd}`,
+        'TEMATICA DE INSTRUIRE',
+        'FUNCȚIA : BRUTAR',
+        'IPSSM Art. 4 – 5',
+      ]),
+    };
+    model = (request) => {
+      if (request.name === 'import_sorting')
+        return {
+          files: [
+            sorting.files[0],
+            {
+              ...sorting.files[1],
+              purposes: ['instructions_ssm', 'themes_ssm'],
+              carriesClientData: true,
+            },
+          ],
+        };
+      if (request.name === 'import_instructions_ssm')
+        return {
+          instructions: [instructions.instructions[1]],
+          positions: [
+            { ...instructions.positions[0], file: mixed.path, citation: 'IPSSM Art. 4 – 5' },
+          ],
+        };
+      return defaultModel(request);
+    };
+    startWith([files[0]!, mixed]);
+    await drain(deps());
+    const proposal = instructionsProposalSchema.parse(part().proposal);
+    expect(proposal.instructions[0]?.articleCount).toBe(2);
+    expect(proposal.positions[0]?.resolution).toMatchObject({
+      kind: 'resolved',
+      instructions: [proposal.instructions[0]?.key],
+    });
+    const request = modelRequests.find((r) => r.name === 'import_instructions_ssm')!;
+    expect(request.text.split(tillFirst)).toHaveLength(2);
+    expect(request.text).toContain('IPSSM Art. 4 – 5');
+    expect(world.partCharges).toEqual(['instructions_ssm:1']);
+  });
 
   it('reads them for the library once the client is ready, apart from the client reading', async () => {
     world.library = [till];
@@ -2305,6 +2385,31 @@ describe('the own instructions', () => {
       status: 'new',
       title: 'Utilizarea mașinii de tocat carne la brutăria din curte (Brutăria Fictivă)',
     });
+  });
+
+  it('asks for review when a matching instruction may have more numbered rules', async () => {
+    world.library = [till];
+    model = packModel({ ...instructions, instructions: [instructions.instructions[1]!] });
+    startWith([
+      files[0]!,
+      {
+        ...packFiles[1]!,
+        bytes: docx([
+          tillHeading,
+          '1. ' + tillFirst,
+          '2. ' + tillEnd,
+          '3. Se consemnează verificarea în registru.',
+        ]),
+      },
+      packFiles[2]!,
+    ]);
+    await drain(deps());
+    const proposal = instructionsProposalSchema.parse(part().proposal);
+    expect(proposal.instructions[0]).toMatchObject({
+      status: 'identical',
+      flags: [{ kind: 'possible_continuation' }],
+    });
+    expect(part().status).toBe('to_review');
   });
 
   it('says nothing is new when every instruction is in the library already', async () => {
@@ -2392,7 +2497,15 @@ describe('the own instructions', () => {
       { length: 8_200 },
       (_, index) => `Art. ${index + 1}. ${'x'.repeat(95)}`
     );
-    model = packModel();
+    model = (request) =>
+      request.name === 'import_sorting'
+        ? {
+            files: [...request.text.matchAll(/^=== FILE: (.+) ===$/gm)].map((match) => ({
+              ...sorting.files.find((file) => match[1]!.endsWith(file.path)),
+              path: match[1],
+            })),
+          }
+        : packModel()(request);
     startWith([files[0]!, { ...packFiles[1]!, bytes: docx(long) }, packFiles[2]!]);
     await drain(deps());
 
@@ -2458,6 +2571,7 @@ describe('the risk evaluations', () => {
         companyName: 'BRUTĂRIA FICTIVĂ S.R.L.',
         companyCui: '',
         carriesClientData: true,
+        purposes: [],
       },
     ],
   };
@@ -2470,6 +2584,7 @@ describe('the risk evaluations', () => {
         trainingIntervalMonths: null,
         workZone: null,
         managementOnly: false,
+        instructionOnly: false,
         needsProtectiveEquipment: null,
         ...quoted(assessment.path, 'POSTUL DE LUCRU : BRUTAR'),
       },
@@ -2492,6 +2607,7 @@ describe('the risk evaluations', () => {
     workEnvironment: none,
     exposure: none,
     factorCount: 2,
+    method: 'incdpm',
   };
   const risks = {
     sheets: [
@@ -2626,13 +2742,14 @@ describe('the risk evaluations', () => {
     });
   });
 
-  it('says nothing is new when every sheet is in the library and none is written to the client', async () => {
+  it('keeps unplaced factor rows actionable even when the matched sheet needs no changes', async () => {
     bakerInLibrary();
     model = packModel({ ...risks, sheets: [{ ...risks.sheets[0], posts: [] }] });
     startWith([files[0]!, assessment]);
     await drain(deps());
 
-    expect(part().status).toBe('nothing_new');
+    expect(part().status).toBe('to_review');
+    expect(risksProposalSchema.parse(part().proposal).unplacedRows.length).toBeGreaterThan(0);
     const [baker] = risksProposalSchema.parse(part().proposal).sheets;
     expect(baker).toMatchObject({ status: 'identical', undecided: true });
   });
@@ -2664,6 +2781,7 @@ describe('the risk evaluations', () => {
               companyName: 'BRUTĂRIA FICTIVĂ S.R.L.',
               companyCui: '12345674',
               carriesClientData: true,
+              purposes: [],
             },
           ],
         };
@@ -2693,6 +2811,7 @@ describe('the risk evaluations', () => {
               companyName: 'BRUTĂRIA FICTIVĂ S.R.L.',
               companyCui: '12345674',
               carriesClientData: true,
+              purposes: [],
             },
           ],
         };
@@ -2866,6 +2985,7 @@ describe('what a reading leaves (ADR 037)', () => {
     const name = file.storage_path.split('/').at(-1)!;
     expect([...world.copies.keys()].sort()).toEqual(
       [
+        `${folder}/files/evidence.json`,
         `${folder}/files/${name}`,
         `${folder}/files/${name.replace('.docx', '.txt')}`,
         `${folder}/record.json`,
@@ -3039,4 +3159,208 @@ describe('what starting an import charges for', () => {
       ])
     ).toEqual({ photos: 1, pdfPages: 7 });
   });
+});
+
+it('routes one mixed document to client, instructions and risks without relying on its kind', async () => {
+  const mixed = {
+    ...files[0]!,
+    bytes: docx([
+      'Instrucțiuni pentru ambalare',
+      'Art. 1. Se separă coletele.',
+      'Punct de lucru: Atelier',
+      'Evaluarea riscurilor pentru ambalator',
+    ]),
+  };
+  startWith([mixed]);
+  model = (request) => {
+    if (request.name === 'import_sorting')
+      return {
+        files: [
+          {
+            ...answers.sorting.files[0],
+            kind: 'generic_text',
+            purposes: ['instructions_ssm', 'risks', 'unsupported_format'],
+          },
+        ],
+      };
+    if (request.name === 'import_instructions_ssm') return { instructions: [], positions: [] };
+    if (request.name === 'import_risks')
+      return { sheets: [], measures: [], plan: [], planTables: [] };
+    return answers.documents;
+  };
+  await drain(deps());
+  expect(world.imports.get(importId)).toMatchObject({
+    status: 'ready',
+    reading_flags: { coverage: { examined: 1 }, unsupported: { unsupported_format: 1 } },
+  });
+  expect(world.partCharges.sort()).toEqual(['instructions_ssm:1', 'risk_evaluations:1']);
+});
+
+it('examines scans behind a cover, preserves useful pages and separates foreign and unreadable pages', async () => {
+  startWith([longScan]);
+  const instructionText = 'Instrucțiuni proprii SSM pentru ambalare\nArt. 1. Se verifică foliile.';
+  model = (request) => {
+    if (request.name === 'import_sorting')
+      return {
+        files: [{ ...sortingOf(longScan.path).files[0], kind: 'cover', carriesClientData: false }],
+      };
+    if (request.name === 'client_scan') {
+      if (request.text.includes('pagina 3')) return {};
+      const foreign = request.text.includes('pagina 4');
+      const triage = {
+        ...sortingOf(longScan.path).files[0],
+        companyCui: foreign ? '12345678' : '12345674',
+        companyName: foreign ? 'Altă firmă' : 'BRUTĂRIA FICTIVĂ S.R.L.',
+        purposes: ['instructions_ssm'],
+      };
+      return {
+        ...answers.scannedPage,
+        triage,
+        coverage: 'examined',
+        instructionText: foreign ? 'PASAJ STRĂIN' : instructionText,
+      };
+    }
+    if (request.name === 'import_instructions_ssm') return { instructions: [], positions: [] };
+    return answers.documents;
+  };
+  await drain(deps({ extractor: { ...extractor, ...scannedPdf(4) } }));
+  expect(world.imports.get(importId)).toMatchObject({
+    status: 'ready',
+    reading_flags: { coverage: { partial: 1 } },
+  });
+  const request = modelRequests.find((request) => request.name === 'import_instructions_ssm');
+  expect(request?.text).toContain(instructionText);
+  expect(request?.text).not.toContain('PASAJ STRĂIN');
+  const part = world.parts.get(`${importId}:instructions_ssm`)!;
+  const [cut] = instructionsProposalSchema.parse(part.proposal).instructions;
+  expect(cut?.location.file).toBe(`${longScan.path} (pagina 2)`);
+  expect(cut?.flags).toContainEqual({ kind: 'scan_transcript' });
+  expect(world.scanCharges).toHaveLength(3);
+});
+
+it('resumes discovery after a later batch fails without paying for the first batch again', async () => {
+  const input = {
+    ...files[0]!,
+    bytes: docx(['INCEPUT UNIC', 'Regulament. '.repeat(13000), 'FINAL UNIC']),
+  };
+  startWith([input]);
+  let unavailable = 4;
+  model = (request) => {
+    if (request.name !== 'import_sorting') return answers.documents;
+    if (request.text.includes('FINAL UNIC') && unavailable-- > 0)
+      return new Response('busy', { status: 503 });
+    return {
+      files: [...request.text.matchAll(/^=== FILE: (.+) ===$/gm)].map((match) => ({
+        ...answers.sorting.files[0],
+        path: match[1],
+      })),
+    };
+  };
+  await drain(deps());
+  expect(world.imports.get(importId)?.status).toBe('ready');
+  expect(
+    modelRequests.filter(
+      (request) => request.name === 'import_sorting' && request.text.includes('INCEPUT UNIC')
+    )
+  ).toHaveLength(1);
+});
+
+it('keeps filenames and rejected model values out of queue diagnostics', () => {
+  const sensitive = 'Nume Privat.docx';
+  expect(failureCode(new ImportFailure(sensitive))).not.toContain(sensitive);
+  expect(
+    failureCode(
+      new ModelAnswerError(sensitive, 'outside_schema', { input: 1, cachedInput: 0, output: 1 }, 0)
+    )
+  ).toContain('outside_schema');
+});
+
+it('counts partly legible scans and ignores library purposes from individual sheets', async () => {
+  startWith([longScan]);
+  model = (request) => {
+    if (request.name === 'import_sorting') return sortingOf(longScan.path);
+    if (request.name === 'client_scan') {
+      const sheet = request.text.includes('pagina 3');
+      return {
+        ...answers.scannedPage,
+        coverage: 'examined',
+        instructionText: '',
+        triage: {
+          ...sortingOf(longScan.path).files[0],
+          kind: sheet ? 'training_sheet' : 'decision',
+          purposes: sheet ? ['instructions_ssm', 'risks'] : ['illegible'],
+        },
+      };
+    }
+    return answers.documents;
+  };
+  await drain(deps({ extractor: { ...extractor, ...scannedPdf(3) } }));
+  expect(world.imports.get(importId)).toMatchObject({
+    status: 'ready',
+    reading_flags: { coverage: { partial: 1 }, pages: { examined: 1, partial: 1 } },
+  });
+  expect(world.parts.size).toBe(0);
+  expect(world.scanCharges).toHaveLength(2);
+});
+
+it('reports a repeated omission separately from a discovery limit', async () => {
+  startWith([files[0]!]);
+  model = () => ({ files: [] });
+  await drain(deps());
+  expect(modelRequests).toHaveLength(2);
+  expect(world.imports.get(importId)).toMatchObject({
+    status: 'failed',
+    failure_reason: importReasons.incompleteDiscovery,
+    reading_flags: { coverage: { unexamined: 1 } },
+  });
+});
+
+it('uses bounded operational codes for import, storage and transport failures', () => {
+  expect(failureCode(new ImportFailure(importReasons.incompleteDiscovery))).toBe(
+    'import.incompleteDiscovery'
+  );
+  expect(
+    failureCode(new ImportFailure(tooMuchText([{ name: 'Secret.docx', characters: 800000 }])!))
+  ).toBe('import.tooMuchText');
+  expect(
+    failureCode(Object.assign(new Error('Secret.docx'), { name: 'StorageApiError', status: 503 }))
+  ).toBe('storage.503');
+  expect(failureCode(new SyntaxError('Secret.docx'))).toBe('invalid_json');
+  expect(failureCode(new TypeError('Secret.docx'))).toBe('type_error');
+});
+
+it('keeps an unnamed scanned continuation with its foreign cover and charges each examined page once', async () => {
+  startWith([files[0]!, longScan]);
+  model = (request) => {
+    if (request.name === 'import_sorting') return { files: [answers.sorting.files[0]] };
+    if (request.name === 'client_scan') {
+      const cover = request.text.includes('pagina 1');
+      return {
+        ...answers.scannedPage,
+        coverage: 'examined',
+        instructionText: '',
+        triage: {
+          path: 'scan',
+          kind: cover ? 'cover' : 'risk_assessment',
+          companyName: cover ? 'Beta SA' : '',
+          companyCui: cover ? '11122232' : '',
+          purposes: cover ? [] : ['risks'],
+          carriesClientData: !cover,
+        },
+      };
+    }
+    return answers.documents;
+  };
+  const pdfText = async () => ({
+    pageCount: 2,
+    pages: [1, 2].map((number) => ({ number, text: '', isScan: true })),
+  });
+  await drain(deps({ extractor: { ...extractor, pdfText } }));
+  expect(world.fileAt(longScan.path).state).toBe('other_company');
+  expect(world.parts.size).toBe(0);
+  expect(world.scanCharges).toHaveLength(2);
+  expect(
+    proposalSchema.parse(world.imports.get(importId)!.proposal).client.legalRepresentativeRole
+      .options
+  ).toEqual([]);
 });

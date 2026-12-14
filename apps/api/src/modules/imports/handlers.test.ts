@@ -2004,6 +2004,7 @@ describe('POST /imports/{importId}/files/{fileId}/read', () => {
   const storedText =
     (characters: Record<number, number>): Handler =>
     ({ url, method }) => {
+      if (method === 'GET' && url.pathname.endsWith('/evidence.json')) return Response.json({});
       if (url.pathname.startsWith('/storage/v1/object/sign/imports/') && method === 'POST') {
         return Response.json({ signedURL: `${url.pathname.slice('/storage/v1'.length)}?token=t` });
       }
@@ -2065,6 +2066,47 @@ describe('POST /imports/{importId}/files/{fileId}/read', () => {
       { type: 'scan', importId, fileId: fileId(2) },
       { type: 'read', importId, waits: 0 },
     ]);
+  });
+
+  it('counts selected ranges of existing files alongside a file sent back for reading', async () => {
+    const texts = storedText({ 1: 450000, 2: 200000 });
+    mockUpstream((call) => {
+      const { url, method } = call;
+      if (method === 'GET' && url.pathname.endsWith('/evidence.json'))
+        return Response.json({
+          [fileId(1)]: {
+            ranges: [
+              { start: 0, end: 100000 },
+              { start: 300000, end: 400000 },
+            ],
+            excluded: [{ start: 100000, end: 300000 }],
+            coverage: 'examined',
+            purposes: [],
+          },
+          [fileId(2)]: {
+            ranges: [],
+            excluded: [{ start: 0, end: 10000 }],
+            coverage: 'examined',
+            purposes: [],
+          },
+        });
+      const text = texts(call);
+      if (text) return text;
+      if (url.pathname === '/rest/v1/imports')
+        return Response.json(method === 'PATCH' ? [{ id: importId }] : importRow(ready));
+      if (url.pathname === '/rest/v1/import_files')
+        return Response.json(
+          method === 'PATCH'
+            ? [{ id: fileId(2) }]
+            : [fileRow(1, { state: 'read' }), fileRow(2, { state: 'set_aside' })]
+        );
+    });
+    const response = await request(`/imports/${importId}/files/${fileId(2)}/read`, 'POST');
+    expect(response.status).toBe(200);
+    expect(callsTo('/rest/v1/imports', 'PATCH')[0]?.body).toMatchObject({
+      read_characters: 400003,
+    });
+    expect(sent).toEqual([{ type: 'read', importId, waits: 0 }]);
   });
 
   it('sends the general training material back to be read', async () => {
@@ -2218,6 +2260,7 @@ describe('POST /imports/{importId}/files/{fileId}/read', () => {
         ...overrides,
       });
     mockUpstream(({ url, method }) => {
+      if (method === 'GET' && url.pathname.endsWith('/evidence.json')) return Response.json({});
       if (url.pathname.startsWith('/storage/v1/object/sign/imports/') && method === 'POST') {
         return Response.json({ signedURL: `${url.pathname.slice('/storage/v1'.length)}?token=t` });
       }

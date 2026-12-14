@@ -11,9 +11,11 @@ export function proposedUntickedReason(item: {
   otherCompanyName: string | null;
   role?: unknown;
   managementOnly?: unknown;
+  instructionOnly?: unknown;
 }) {
   if (item.otherCompanyName !== null) return 'other_company';
   if (item.role === 'legal_representative') return 'legal_representative';
+  if (item.instructionOnly === true) return 'instruction_only';
   if (item.managementOnly === true) return 'management_only';
   return null;
 }

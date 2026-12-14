@@ -689,6 +689,10 @@ export function sheetFlagText(flag: SheetFlag) {
       return 'Nu am găsit în document rândurile tabelului ei.';
     case 'no_factors':
       return 'Nu am găsit niciun factor în tabelul ei.';
+    case 'unsupported_method':
+      return flag.method === 'other'
+        ? 'Evaluarea folosește altă metodă. Verifică factorii și completează clasele INCDPM înainte de preluare.'
+        : 'Metoda de evaluare nu este clară. Verifică documentul și completează clasele INCDPM înainte de preluare.';
     case 'classes_swapped':
       return 'Gravitatea și probabilitatea par inversate în document: verifică clasele.';
   }

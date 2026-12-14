@@ -827,6 +827,7 @@ export async function createLibraryImport(input: {
           workZone: null,
           activities: null,
           managementOnly: false,
+          instructionOnly: false,
           needsProtectiveEquipment: null,
           ...quote(name),
         })),

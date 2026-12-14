@@ -75,6 +75,7 @@ function reading(overrides: Partial<Reading> = {}): Reading {
         trainingIntervalMonths: null,
         workZone: 'Laborator',
         managementOnly: false,
+        instructionOnly: false,
         needsProtectiveEquipment: null,
         ...quoted(),
       },
@@ -83,6 +84,7 @@ function reading(overrides: Partial<Reading> = {}): Reading {
         trainingIntervalMonths: null,
         workZone: null,
         managementOnly: false,
+        instructionOnly: false,
         needsProtectiveEquipment: null,
         ...quoted(),
       },
@@ -629,6 +631,7 @@ describe('toClientPayload', () => {
             trainingIntervalMonths: null,
             workZone: null,
             managementOnly: true,
+            instructionOnly: false,
             needsProtectiveEquipment: null,
             ...quoted(),
           },
@@ -2417,6 +2420,61 @@ describe('suggested values', () => {
       expect(payload.quality.suggestedValues).toEqual({ kept: 0, changed: 0, unticked: 0 });
     });
 
+    it.each([false, true])(
+      'validates the county but drops SU data for an inactive office (existing: %s)',
+      (existing) => {
+        const proposal = officeWith();
+        Object.assign(proposal.workplaces[0]!, { countyCode: 'XX', floorAreaM2: 0 });
+        const client = existing
+          ? {
+              ...noExistingRecords,
+              client: {},
+              workplaces: [
+                {
+                  id: '00000000-0000-4000-8000-000000000001',
+                  name: 'Sediu',
+                  address_line: null,
+                  office_has_activity: false,
+                  county_code: null,
+                },
+              ],
+            }
+          : null;
+        const { blockers, payload } = mapped(
+          { 'officeActivity.workplace-1': { option: 0 } },
+          {},
+          client,
+          withChecks(proposal, { files: { [fire]: null, [decision]: null } })
+        );
+        expect(blockers).toEqual([{ path: 'workplaces.0.countyCode', code: 'invalid' }]);
+        expect(office(payload)).not.toHaveProperty('county_code');
+        expect(office(payload)).not.toHaveProperty('floor_area_m2');
+      }
+    );
+
+    it('only validates a proposed county over a populated one if replacing it', () => {
+      const proposal = officeWith();
+      proposal.workplaces[0]!.countyCode = 'XX';
+      const client = {
+        ...noExistingRecords,
+        client: {},
+        workplaces: [
+          {
+            id: '00000000-0000-4000-8000-000000000001',
+            name: 'Sediu',
+            address_line: null,
+            office_has_activity: true,
+            county_code: 'TM',
+          },
+        ],
+      };
+      const choices = { 'assemblyPoints.workplace-1': { option: 0 } };
+      expect(mapped(choices, {}, client, proposal).blockers).toEqual([]);
+      expect(
+        mapped(choices, { 'workplace-1': { replace: ['countyCode'] } }, client, proposal).blockers
+      ).toEqual([{ path: 'workplaces.0.countyCode', code: 'invalid' }]);
+    });
+
     it('does not wait on a value of the office’s card it never writes', () => {
       const flagged: Proposal = {
         ...officeProposal,
@@ -2523,4 +2581,133 @@ describe('suggested values', () => {
     expect(blockers).toEqual([]);
     expect(payload.workplaces).toHaveLength(2);
   });
+});
+
+it('requires a decision for each disputed value and writes only the selected evidence', () => {
+  const proposal = proposalOf(
+    reading({
+      workplaceFacts: [
+        { workplace: 'Magazin', field: 'assemblyPoint', value: 'Poarta A', ...quoted() },
+        { workplace: 'Magazin', field: 'assemblyPoint', value: 'Poarta B', ...quoted(fire) },
+        { workplace: 'Magazin', field: 'floorAreaM2', value: '40', ...quoted() },
+        { workplace: 'Magazin', field: 'floorAreaM2', value: '75', ...quoted(fire) },
+      ],
+    })
+  );
+  const apply = (changes: ImportChanges) =>
+    toClientPayload({ proposal, changes, existing: noExistingRecords, intoExistingClient: false });
+  const open = apply({ fields: {}, items: {} });
+  expect(open.blockers).toContainEqual({ path: 'workplaces.1.floorAreaM2', code: 'choice' });
+  expect(open.payload.workplaces[1]).not.toHaveProperty('floor_area_m2');
+  const selected = apply({
+    fields: { 'assemblyPoints.workplace-2': { option: 1 } },
+    items: { 'workplace-2': { values: { floorAreaM2: 75 } } },
+  });
+  expect(selected.payload.workplaces[1]).toMatchObject({
+    assembly_point: 'Poarta B',
+    floor_area_m2: 75,
+  });
+  expect(selected.blockers).toEqual([]);
+});
+
+describe('decisions on disputed values', () => {
+  const id = '00000000-0000-4000-8000-000000000022';
+  const disputed = () => {
+    const proposal = proposalOf(reading());
+    const alt = (value: string | number) => [
+      { value, sources: [{ file: fire, quote: String(value) }] },
+    ];
+    Object.assign(proposal.workplaces[1]!, {
+      floorAreaM2: 50,
+      assemblyPoint: 'Poarta A',
+      extinguisherNorm: 'commercial_200',
+      alternatives: {
+        floorAreaM2: alt(0),
+        extinguisherNorm: alt('invalid'),
+        assemblyPoint: alt('a'.repeat(241)),
+      },
+    });
+    Object.assign(proposal.jobPositions[0]!, {
+      trainingIntervalMonths: 3,
+      activities: 'Ambalare',
+      alternatives: { trainingIntervalMonths: alt(99), activities: alt('Coacere') },
+    });
+    return withChecks(proposal, { files: { [fire]: null, [decision]: null } });
+  };
+  it('validates the chosen site facts and interval, leaving invalid options out of the payload', () => {
+    const apply = (bad: boolean) =>
+      toClientPayload({
+        proposal: disputed(),
+        existing: noExistingRecords,
+        intoExistingClient: false,
+        changes: {
+          fields: { 'assemblyPoints.workplace-2': { option: bad ? 1 : 0 } },
+          items: {
+            'workplace-2': {
+              values: {
+                floorAreaM2: bad ? 0 : 50,
+                extinguisherNorm: bad ? 'invalid' : 'commercial_200',
+              },
+            },
+            'position-1': {
+              values: { trainingIntervalMonths: bad ? 99 : 3, activities: 'Ambalare' },
+            },
+          },
+        },
+      });
+    const result = apply(true);
+    for (const path of [
+      'workplaces.1.floorAreaM2',
+      'workplaces.1.assemblyPoint',
+      'workplaces.1.extinguisherNorm',
+      'jobPositions.0.trainingIntervalMonths',
+    ])
+      expect(result.blockers).toContainEqual({ path, code: 'invalid' });
+    expect(result.payload.job_positions[0]).not.toHaveProperty('training_interval_months');
+    expect(result.payload.workplaces[1]).not.toHaveProperty('assembly_point');
+    expect(apply(false).blockers).toEqual([]);
+  });
+  it.each([true, false])(
+    'skips choices for populated columns kept by the client (explicit post match: %s)',
+    (explicit) => {
+      const existing: ExistingRecords = {
+        ...noExistingRecords,
+        client: {},
+        jobPositions: [
+          {
+            id,
+            name: 'Brutar',
+            activities: 'Ambalare',
+            training_interval_months: 6,
+            staff_category: 'execution',
+          },
+        ],
+        workplaces: [
+          {
+            id,
+            name: 'Magazin',
+            address_line: null,
+            assembly_point: 'Curte',
+            floor_area_m2: 20,
+            extinguisher_norm: 'commercial_200',
+          },
+        ],
+      };
+      const apply = (replace: string[]) =>
+        toClientPayload({
+          proposal: disputed(),
+          existing,
+          intoExistingClient: true,
+          changes: {
+            fields: {},
+            items: { 'position-1': explicit ? { existingId: id, replace } : {} },
+          },
+        });
+      expect(apply([]).blockers).toEqual([]);
+      if (explicit)
+        expect(apply(['trainingIntervalMonths']).blockers).toEqual([
+          { path: 'jobPositions.0.trainingIntervalMonths', code: 'choice' },
+        ]);
+    }
+  );
 });

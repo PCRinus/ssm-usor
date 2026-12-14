@@ -35,9 +35,9 @@ import {
   flagLines,
   type InstructionChange,
   instructionPending,
+  instructionSources,
   type LibraryPost,
   type RowState,
-  sourceQuote,
   withChange,
 } from './library-model';
 
@@ -363,9 +363,7 @@ export function InstructionRow({
                 <SourceButton
                   outlined
                   label="Vezi în document"
-                  sources={[
-                    { file: instruction.location.file, quote: sourceQuote(instruction.body) },
-                  ]}
+                  sources={instructionSources(instruction)}
                   onOpen={onSource}
                 />
                 {!row.usesLibrary && !readOnly && (

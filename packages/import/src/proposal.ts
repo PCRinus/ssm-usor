@@ -34,6 +34,7 @@ export const inferenceCodes = [
   'no_posts_in_category',
   'ssm_training_schedule',
   'office_work',
+  'post_activity',
 ] as const;
 
 export type InferenceCode = (typeof inferenceCodes)[number];
@@ -207,6 +208,13 @@ export type WorkplaceFireFieldName = (typeof workplaceFireFieldNames)[number];
 // Defaulted for a proposal stored before they were read.
 const laterValue = <T extends z.ZodType>(value: T) => value.nullable().default(null);
 
+const alternatives = z
+  .record(
+    z.string(),
+    z.array(z.object({ value: z.union([z.string(), z.number()]), sources: z.array(sourceSchema) }))
+  )
+  .optional();
+
 export const proposedWorkplaceSchema = z.object({
   ...item,
   name: z.string().min(1),
@@ -228,6 +236,7 @@ export const proposedWorkplaceSchema = z.object({
   fireRiskEquipment: laterValue(z.string().min(1)),
   specificMeasures: laterValue(z.string().min(1)),
   // The sources of the fire-safety values by their field, apart from the workplace's own.
+  alternatives,
   fieldSources: z.record(z.string(), z.array(sourceSchema)).default({}),
   spelling: spellings,
   // False only for a registered office the import suggests is an address where nothing is done.
@@ -255,9 +264,11 @@ export const proposedJobPositionSchema = z.object({
   // not as a worker, so the post exists only when someone holds it under an employment contract.
   // Defaulted for a proposal stored before it was read.
   managementOnly: z.boolean().default(false),
+  instructionOnly: z.boolean(),
   // Null when the documents do not say, which leaves the post's equipment undecided.
   needsProtectiveEquipment: laterValue(z.boolean()),
   // The sources of the category and the activities by their field, apart from the post's own.
+  alternatives,
   fieldSources: z.record(z.string(), z.array(sourceSchema)).default({}),
   spelling: spellings,
   // By field, the values the import inferred rather than read.

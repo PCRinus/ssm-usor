@@ -26,6 +26,7 @@ import {
   type Field,
   type Flag,
   foldText,
+  positionValueAllowed,
   type Proposal,
   proposedEmployeeSchema,
   proposedFireEquipmentSchema,
@@ -37,6 +38,7 @@ import {
   proposedWorkplaceSchema,
   sameName,
   substanceNameAllowed,
+  workplaceValueAllowed,
 } from '@ssm-usor/import';
 import type { z } from 'zod';
 
@@ -56,7 +58,13 @@ export interface ExistingRecords {
     is_registered_office?: boolean;
     office_has_activity?: boolean;
   } & Partial<Record<string, unknown>>)[];
-  jobPositions: { id: string; name: string; staff_category?: string }[];
+  jobPositions: {
+    id: string;
+    name: string;
+    staff_category?: string;
+    activities?: string | null;
+    training_interval_months?: number | null;
+  }[];
   employees: { id: string; last_name: string; first_name: string; cnp: string | null }[];
   responsiblePersons: { full_name: string }[];
   substances: { name: string }[];
@@ -348,7 +356,10 @@ function assemblyPointFact(item: Proposal['workplaces'][number], changes: Import
   if ('assemblyPoint' in written && written.assemblyPoint !== item.spelling.assemblyPoint) {
     return 'changed';
   }
-  return changes.fields[assemblyPointPath(item.id)]?.option === 0 ? 'kept' : 'undecided';
+  const option = changes.fields[assemblyPointPath(item.id)]?.option;
+  return option === 0 || (option !== undefined && item.alternatives?.assemblyPoint?.[option - 1])
+    ? 'kept'
+    : 'undecided';
 }
 
 // An undecided answer is no answer, which the documents' fills as they fill an empty column.
@@ -505,6 +516,8 @@ function payloadContext(input: PayloadInput): PayloadContext {
       if (!parsed.success) block(`${list}.${index}`, 'invalid');
       for (const flag of flagged(`${list}.${index}`)) {
         const field = flag.path.split('.')[2];
+        if (flag.code === 'value_not_allowed' && (list === 'workplaces' || list === 'jobPositions'))
+          continue;
         const settledBy = field === undefined ? [] : (settlingFields[field] ?? [field]);
         if (!settledBy.some((name) => name in written)) block(flag.path, 'invalid');
       }
@@ -647,9 +660,12 @@ function clientFields(ctx: PayloadContext) {
   return { client, clientReplace, fireSafety, fireReplace, existingFire, applyField };
 }
 
+// import_patch fills empty columns and replaces a populated one only by explicit request.
+const writesColumn = (existing: Row | null | undefined, row: Row) => (column: string) =>
+  empty(existing?.[column]) || ((row.replace as string[] | undefined) ?? []).includes(column);
+
 function workplacesOf(ctx: PayloadContext) {
-  const { changes, existing, intoExistingClient, blockers, block, quality, included, existingRow } =
-    ctx;
+  const { changes, existing, intoExistingClient, block, quality, included, existingRow } = ctx;
   const workplaceKeys = new Set<string>();
   // By the proposal's workplace id, and by the client's own id for an existing office.
   const inactiveOffices = new Set<string>();
@@ -696,9 +712,21 @@ function workplacesOf(ctx: PayloadContext) {
       }
     }
     const own = row.id ? existing.workplaces.find((workplace) => workplace.id === row.id) : null;
-    // A value the client already has is kept, so only one the import writes waits for a decision.
-    const writes = (column: string) =>
-      empty(own?.[column]) || ((row.replace as string[] | undefined) ?? []).includes(column);
+    const writes = writesColumn(own, row);
+    const validatedRow = () => {
+      for (const [field, column] of Object.entries(workplaceColumns)) {
+        const value = row[column];
+        if (
+          writes(column) &&
+          (typeof value === 'number' || typeof value === 'string') &&
+          !workplaceValueAllowed(field, value)
+        ) {
+          block(`workplaces.${index}.${field}`, 'invalid');
+          delete row[column];
+        }
+      }
+      return row;
+    };
     if (own?.office_has_activity === false) {
       inactiveOffices.add(item.id);
       for (const column of officeSuColumns) delete row[column];
@@ -707,7 +735,7 @@ function workplacesOf(ctx: PayloadContext) {
       );
       if (replace.length) row.replace = replace;
       else delete row.replace;
-      return row;
+      return validatedRow();
     }
     // An existing workplace keeps its own answer, which is never empty.
     if (
@@ -723,7 +751,7 @@ function workplacesOf(ctx: PayloadContext) {
         inactiveOffices.add(item.id);
         row.office_has_activity = false;
         for (const column of officeSuColumns) delete row[column];
-        return row;
+        return validatedRow();
       }
       if (option === 1) quality.suggestedValues.changed++;
       else block(officeActivityPath(item.id), 'choice');
@@ -737,6 +765,17 @@ function workplacesOf(ctx: PayloadContext) {
       delete row.assembly_point;
     }
     const written = change?.values ?? {};
+    const point = changes.fields[assemblyPointPath(item.id)]?.option;
+    if (point && writes('assembly_point') && !('assemblyPoint' in written)) {
+      const selected = item.alternatives?.assemblyPoint?.[point - 1];
+      if (selected) row.assembly_point = selected.value;
+    }
+    for (const field of Object.keys(item.alternatives ?? {})) {
+      const column = workplaceColumns[field];
+      if (field === 'assemblyPoint' || !column || field in written || !writes(column)) continue;
+      block(`workplaces.${index}.${field}`, 'choice');
+      delete row[column];
+    }
     const asked = suggestedWorkplaceFieldNames.filter((field) => {
       if (!item.suggested[field]) return false;
       // A mobile site has no norm; one suggested before the member changed the kind is dropped.
@@ -760,19 +799,8 @@ function workplacesOf(ctx: PayloadContext) {
         }
       }
     }
-    return row;
+    return validatedRow();
   });
-  // What an office with no activity never carries is not waited for either (ADR 041).
-  for (const { item, index } of includedWorkplaces) {
-    if (!inactiveOffices.has(item.id)) continue;
-    for (const [field, column] of Object.entries(workplaceColumns)) {
-      if (!officeSuColumns.includes(column)) continue;
-      const at = blockers.findIndex(
-        (blocker) => blocker.path === `workplaces.${index}.${field}` && blocker.code === 'invalid'
-      );
-      if (at !== -1) blockers.splice(at, 1);
-    }
-  }
   const workplaceReference = (
     value: string | null,
     path: string,
@@ -815,6 +843,31 @@ function positionsOf(ctx: PayloadContext) {
         jobPositionColumns[field] ? [jobPositionColumns[field]!] : []
       );
       if (replace.length) row.replace = replace;
+    }
+    const own = intoExistingClient
+      ? existing.jobPositions.find((post) =>
+          row.id
+            ? post.id === row.id
+            : post.name.trim().toLowerCase() === String(row.name).trim().toLowerCase()
+        )
+      : undefined;
+    const writes = writesColumn(own, row);
+    const category = writes('staff_category') ? row.staff_category : own?.staff_category;
+    for (const [field, column] of Object.entries(jobPositionColumns)) {
+      if (!writes(column)) continue;
+      if (item.alternatives?.[field]?.length && !(field in (change?.values ?? {}))) {
+        block(`jobPositions.${index}.${field}`, 'choice');
+        delete row[column];
+        continue;
+      }
+      const value = row[column];
+      if (
+        (typeof value === 'number' || typeof value === 'string') &&
+        !positionValueAllowed(field, value, category)
+      ) {
+        block(`jobPositions.${index}.${field}`, 'invalid');
+        delete row[column];
+      }
     }
     return row;
   });

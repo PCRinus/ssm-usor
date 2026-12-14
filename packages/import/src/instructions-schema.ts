@@ -48,8 +48,10 @@ const instructionFlag = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('text_before_first_article') }),
   z.object({ kind: z.literal('table_row'), article: z.number() }),
   z.object({ kind: z.literal('empty_article'), number: z.number() }),
+  z.object({ kind: z.literal('scan_transcript') }),
   z.object({ kind: z.literal('end_not_found') }),
   z.object({ kind: z.literal('end_extended') }),
+  z.object({ kind: z.literal('possible_continuation') }),
   z.object({ kind: z.literal('client_name'), name: z.string() }),
 ]);
 
@@ -97,6 +99,7 @@ export const instructionsProposalSchema = z
         articleCount: z.number(),
         sourceNumbers: z.array(z.number().nullable()),
         location: sourceLocation,
+        otherLocations: z.array(sourceLocation).optional(),
         status: z.enum(['identical', 'similar', 'new']),
         match: libraryMatch.nullable(),
         choice: z.enum(['use_existing', 'add_new']).nullable(),

@@ -1,4 +1,19 @@
-export { lookUpRegistrations, substanceNameAllowed, withChecks } from './checks';
+export {
+  lookUpRegistrations,
+  positionValueAllowed,
+  substanceNameAllowed,
+  withChecks,
+  workplaceValueAllowed,
+} from './checks';
+export {
+  type Coverage,
+  discoverEvidence,
+  discoveryLimits,
+  type Evidence,
+  evidenceText,
+  foreignPassages,
+  purposesOf,
+} from './discovery';
 export { DocxReadError, docxToText } from './docx';
 export {
   type EmployeeImportClient,
@@ -64,6 +79,7 @@ export {
   identityMessage,
   type ProviderIdentity,
   readingMessages,
+  scanPrompt,
   sheetPageMessages,
   sheetPageSystemPrompt,
   sortingMessages,
@@ -83,7 +99,7 @@ export {
   proposedSubstanceSchema,
   proposedWorkplaceSchema,
 } from './proposal';
-export { type Reading, readingAnswer, toProposal } from './reading';
+export { type Reading, readingAnswer, scanAnswer, type ScanReading, toProposal } from './reading';
 export { type LibraryEvaluation } from './risks-library';
 export {
   planFactorsOf,
@@ -124,8 +140,8 @@ export { locatingRequest, locatingTargets, sheetLocations } from './sheet-locati
 export { type SheetPage, sheetPageAnswer, sheetPageSchema, type SheetRow } from './sheet-page';
 export {
   type DocumentKind,
+  employerOf,
   type FileTriage,
-  libraryFiles,
   setAsideKinds,
   sortFiles,
   sortingAnswer,

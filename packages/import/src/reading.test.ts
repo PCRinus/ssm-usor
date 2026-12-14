@@ -382,6 +382,7 @@ describe('toProposal', () => {
           trainingIntervalMonths: null,
           workZone: 'Magazin',
           managementOnly: false,
+          instructionOnly: false,
           needsProtectiveEquipment: null,
           ...quoted,
         },
@@ -498,6 +499,7 @@ describe('a post that is only the running of the firm', () => {
     trainingIntervalMonths: '',
     workZone: '',
     managementOnly,
+    instructionOnly: false,
     needsProtectiveEquipment: '',
     file: evaluation,
     quote: name,
@@ -1117,3 +1119,98 @@ describe('a value written two ways', () => {
     );
   });
 });
+
+it('keeps competing site values with independent quotes, scoped to the employer', () => {
+  const answer = wireAnswer();
+  const first = answer.workplaceFacts.find((x) => x.field === 'assemblyPoint')!;
+  answer.workplaceFacts.push({
+    ...first,
+    value: 'parcarea de nord',
+    quote: 'Se adună în parcarea de nord.',
+  });
+  const [office] = fromWire(answer).workplaces;
+  expect(office?.alternatives?.assemblyPoint).toEqual([
+    {
+      value: 'parcarea de nord',
+      sources: [{ file: first.file, quote: 'Se adună în parcarea de nord.' }],
+    },
+  ]);
+});
+
+it('separates a foreign post, a mention in instructions and evidence of an active post', () => {
+  const answer = wireAnswer();
+  const post = {
+    ...answer.jobPositions[0]!,
+    instructionOnly: true,
+    name: 'Legător',
+    trainingIntervalMonths: '',
+  };
+  const read = (jobs: (typeof post)[]) => readingAnswer.parse({ ...answer, jobPositions: jobs });
+  const first = read([
+    { ...post, otherCompany: 'Alt atelier SRL', trainingIntervalMonths: '3' },
+    post,
+  ]);
+  const candidate = toProposal(first).jobPositions.find((x) => !x.otherCompanyName)!;
+  expect(proposedIncluded(candidate)).toBe(false);
+  expect(candidate.trainingIntervalMonths).toBeNull();
+  const next = read([
+    { ...post, instructionOnly: false, trainingIntervalMonths: '6', quote: 'Legător la 6 luni' },
+  ]);
+  const own = toProposal(first, next).jobPositions.find((x) => !x.otherCompanyName)!;
+  expect(proposedIncluded(own)).toBe(true);
+  expect(own.trainingIntervalMonths).toBe(6);
+  expect(own.fieldSources.trainingIntervalMonths?.[0]?.quote).toBe('Legător la 6 luni');
+});
+
+it('separates category inference from a stated category and yields to the document', () => {
+  const answer = wireAnswer();
+  answer.jobPositionFacts = [
+    { ...answer.jobPositionFacts[0]!, field: 'inferredStaffCategory', value: 'execution' },
+  ];
+  const suggestion = readingAnswer.parse(answer);
+  expect(toProposal(suggestion).jobPositions[0]?.inferred.staffCategory).toBe('post_activity');
+  const explicit = readingAnswer.parse({
+    ...answer,
+    jobPositionFacts: [
+      {
+        ...answer.jobPositionFacts[0],
+        field: 'staffCategory',
+        value: 'technical_administrative',
+        quote: 'Brutar – tehnico-administrativ',
+      },
+    ],
+  });
+  const [post] = toProposal(suggestion, explicit).jobPositions;
+  expect(post?.staffCategory).toBe('technical_administrative');
+  expect(post?.inferred.staffCategory).toBeUndefined();
+  expect(post?.fieldSources.staffCategory).toHaveLength(1);
+});
+
+it.each([true, false])(
+  'keeps workplace references within the employer (foreign first: %s)',
+  (foreignFirst) => {
+    const wire = wireAnswer();
+    const own = { ...wire.workplaces[1]!, name: 'Depozit' };
+    const foreign = { ...own, otherCompany: 'Beta SA', addressLine: 'Strada Dealului 2' };
+    const entry = { ...wire.fireEquipment[0]!, workplace: 'Depozit' };
+    const result = fromWire({
+      ...wire,
+      workplaces: foreignFirst ? [foreign, own] : [own, foreign],
+      workplaceFacts: [{ ...wire.workplaceFacts[0], workplace: 'Anexă' }],
+      workplaceSuggestions: [
+        { workplace: 'Depozit', field: 'combustibleMaterials', value: 'carton', sources: [entry] },
+      ],
+      responsiblePersons: [{ ...wire.responsiblePersons[0], workplace: 'Depozit' }],
+      fireEquipment: [entry, { ...entry, otherCompany: 'Beta SA', room: 'Atelier străin' }],
+      fireInstallations: [{ ...entry, kind: 'emergency_lighting', description: 'Iluminat' }],
+    });
+    const site = result.workplaces.find((w) => !w.otherCompanyName)!;
+    expect(site.rooms).toEqual(['laborator']);
+    expect(site.floorAreaM2).toBe(1250);
+    expect(site.combustibleMaterials).toBe('carton');
+    expect(result.responsiblePersons[0]?.workplace.id).toBe(site.id);
+    expect(result.fireInstallations[0]?.workplace.id).toBe(site.id);
+    expect(result.fireEquipment[0]?.workplace.id).toBe(site.id);
+    expect(result.fireEquipment[1]?.workplace.id).not.toBe(site.id);
+  }
+);

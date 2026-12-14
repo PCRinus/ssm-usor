@@ -180,6 +180,12 @@ describe('the task on the hub', () => {
     ).toBe('Nimic nou: toate sunt deja în biblioteca ta.');
   });
 
+  it('does not dismiss a possible continuation when the quoted text matches the library', () => {
+    expect(
+      partDescription(part({ counts: { identical: 1, similar: 0, new: 0, unread: 0 } }), false)
+    ).toMatch(/Verifică dacă textul/);
+  });
+
   it('is open until confirmed or 14 days after the client', () => {
     const now = Date.parse('2026-11-10T00:00:00Z');
     expect(isOpenPart({ status: 'to_review', expiresAt: '2026-11-16T10:00:00Z' }, now)).toBe(true);
@@ -254,6 +260,12 @@ it("shows the source at the instruction's first words", () => {
 });
 
 describe('flagLines', () => {
+  it('asks the reader to check the numbered text after the quote', () => {
+    expect(flagLines([{ kind: 'possible_continuation' }])).toEqual([
+      'În document urmează și alte puncte numerotate. Verifică dacă fac parte din instrucțiune înainte să confirmi.',
+    ]);
+  });
+
   it('names the articles a pack’s table rows went into once, beside the other warnings', () => {
     expect(
       flagLines([

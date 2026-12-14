@@ -176,11 +176,11 @@ export function createModelClient(options: GatewayOptions) {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
+            'cf-aig-collect-log-payload': 'false',
             'cf-aig-authorization': `Bearer ${options.token}`,
             ...(request.omitPayloadLogs
               ? {
                   'cf-aig-collect-log': 'false',
-                  'cf-aig-collect-log-payload': 'false',
                   'cf-aig-skip-cache': 'true',
                 }
               : { 'cf-aig-metadata': JSON.stringify(request.metadata) }),

@@ -77,7 +77,7 @@ function render(nodes: XmlNode[], lines: string[]) {
 const partOrder = (name: string) =>
   name.includes('header') ? 0 : name.includes('document') ? 1 : 2;
 
-const textPart = /^word\/(header\d*|document|footer\d*)\.xml$/;
+const textPart = /^word\/(header\d*|document|footer\d*|endnotes|footnotes)\.xml$/;
 
 export class DocxReadError extends Error {
   constructor(message: string, options?: ErrorOptions) {

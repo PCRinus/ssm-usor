@@ -204,6 +204,7 @@ export function proposalFixture(): Proposal {
         workZone: 'Laborator',
         activities: 'Frământare și coacere',
         managementOnly: false,
+        instructionOnly: false,
       },
       {
         id: 'position-2',
@@ -215,6 +216,7 @@ export function proposalFixture(): Proposal {
         workZone: null,
         activities: 'Conduce motostivuitorul',
         managementOnly: false,
+        instructionOnly: false,
       },
     ],
     responsiblePersons: [
@@ -291,6 +293,7 @@ export function managementPostProposal(): Proposal {
     workZone: null,
     activities: 'Conducerea firmei, conduce autoturismul în interes de serviciu',
     managementOnly: true,
+    instructionOnly: false,
   } as Proposal['jobPositions'][number]);
   (proposal as { protectiveEquipment: unknown[] }).protectiveEquipment = [
     equipmentEntry('equipment-entry-1', 'Mănuși termorezistente', {

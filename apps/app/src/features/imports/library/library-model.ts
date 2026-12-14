@@ -207,6 +207,14 @@ export function partDescription(part: LibraryPart, clientConfirmed: boolean, now
     case 'nothing_new':
     case 'to_review': {
       const counts = part.counts ?? { identical: 0, similar: 0, new: 0, unread: 0 };
+      if (
+        part.status === 'to_review' &&
+        counts.new === 0 &&
+        counts.similar === 0 &&
+        counts.identical > 0 &&
+        counts.unread === 0
+      )
+        return 'Verifică dacă textul din bibliotecă acoperă toate punctele din document.';
       const asked = [
         ...(counts.new > 0 ? [newLabel(counts.new)] : []),
         ...(counts.similar > 0 ? [similarLabel(counts.similar)] : []),
@@ -256,8 +264,12 @@ export function flagText(flag: ProposedInstruction['flags'][number]) {
       return tableRowsLine([flag.article]);
     case 'empty_article':
       return `Art. ${flag.number} din pachet nu are text, poate doar o imagine, și nu a fost preluat. Articolele de după el au aici numărul cu unu mai mic.`;
+    case 'scan_transcript':
+      return 'Text transcris dintr-o imagine. Compară fiecare articol cu pagina scanată înainte de confirmare.';
     case 'end_not_found':
-      return 'Nu am găsit unde se termină: textul merge până unde începe instrucțiunea următoare.';
+      return 'Verifică în document unde se termină instrucțiunea și corectează textul dacă e nevoie.';
+    case 'possible_continuation':
+      return 'În document urmează și alte puncte numerotate. Verifică dacă fac parte din instrucțiune înainte să confirmi.';
     case 'end_extended':
       return 'Sfârșitul citat apare și în interiorul instrucțiunii, așa că textul merge până la instrucțiunea următoare.';
     case 'client_name':
@@ -336,6 +348,14 @@ export function joinNames(names: readonly string[]) {
 }
 
 // The viewer marks a quote, not a range, so the cut is shown by where it starts.
+export function instructionSources(instruction: ProposedInstruction) {
+  const quote = sourceQuote(instruction.body);
+  return [instruction.location, ...(instruction.otherLocations ?? [])].map(({ file }) => ({
+    file,
+    quote,
+  }));
+}
+
 export function sourceQuote(body: InstructionBody) {
   const first = body.blocks.find((block) => block.kind === 'article');
   const text = first?.kind === 'article' ? first.paragraphs[0]! : '';
