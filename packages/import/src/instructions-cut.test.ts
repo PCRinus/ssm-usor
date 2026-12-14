@@ -401,3 +401,91 @@ it('keeps internal headings and list items before a signed decision with article
     ],
   });
 });
+
+describe('chapters and subject changes in mixed documents', () => {
+  const title = 'Instrucțiuni proprii SSM pentru lucrul în depozit';
+  const first = 'Se verifică foliile înainte de fiecare utilizare la masa de ambalare.';
+  const last = 'Se izolează ambalajele deteriorate și se anunță șeful de tură imediat.';
+  const start = (endWords: string) => ({ ...entry('1', title, endWords), title });
+
+  it.each(['missing end', 'omitted instruction'])(
+    'keeps introductory and internal chapters (%s)',
+    (reason) => {
+      const file = packFile(ipssm.path, [
+        line(title),
+        line('Capitolul I. Dispoziții generale'),
+        article(1, first),
+        line('Capitolul II. Reguli la stivuire'),
+        article(2, 'Se verifică paleții.'),
+        article(3, last),
+        line('Întocmit: Ion Pop'),
+      ]);
+      const result = cutInstructions(
+        'ssm',
+        [file],
+        reason === 'missing end' ? [start('fragment care nu apare în acest document')] : []
+      );
+      expect(result.unread).toEqual([]);
+      expect(result.instructions[0]?.articles.map((a) => a.sourceNumber)).toEqual([1, 2, 3]);
+      expect(result.instructions[0]?.location.lastParagraph).toBe(5);
+    }
+  );
+
+  it.each([
+    'Periodicitate: verificarea stingătoarelor se face la 12 luni.',
+    'Strada interioară de acces se menține liberă pe o lățime de 4 metri.',
+  ])('keeps a rule between articles even when it resembles a site field: %s', (rule) => {
+    const file = packFile(ipssm.path, [
+      line(title),
+      article(1, first),
+      line(rule),
+      article(2, 'Se verifică paleții.'),
+      article(3, last),
+    ]);
+    const [cut] = cutInstructions(
+      'su',
+      [file],
+      [{ ...start(last), category: 'premises_activity' }]
+    ).instructions;
+    expect(cut?.articles.map((a) => a.sourceNumber)).toEqual([1, 2, 3]);
+    expect(cut?.body.blocks[0]).toMatchObject({ paragraphs: [first, rule] });
+    expect(cut?.flags).toEqual([]);
+  });
+
+  it('distinguishes an internal chapter from a chapter opening a separate instruction', () => {
+    const file = packFile(ipssm.path, [
+      line(title),
+      article(1, first),
+      line('Capitolul II. Verificarea ambalajelor'),
+      article(2, last),
+      line('Capitolul III. Instrucțiuni proprii SSM pentru recepția coletelor'),
+      article(1, 'Se verifică paleții.'),
+    ]);
+    const [cut] = cutInstructions('ssm', [file], [start('')]).instructions;
+    expect(cut?.location.lastParagraph).toBe(3);
+  });
+
+  it.each(['Întocmit: Ion Pop', 'DECIZIE nr. 12'])(
+    'ends an extension at %s even if the following decision has numbered articles',
+    (boundary) => {
+      const next = 'Instrucțiuni proprii SSM pentru recepția coletelor';
+      const file = packFile(ipssm.path, [
+        line(title),
+        article(1, first),
+        article(2, last),
+        line(boundary),
+        article(1, 'Se numește domnul Ion Pop lucrător desemnat.'),
+        line(next),
+        article(1, 'Se verifică paleții.'),
+      ]);
+      const cuts = cutInstructions(
+        'ssm',
+        [file],
+        [start(first), entry('2', next, 'Se verifică paleții.')]
+      ).instructions;
+      expect(cuts.map((cut) => cut.location.lastParagraph)).toEqual([2, 6]);
+      expect(cuts[0]?.flags).toEqual([{ kind: 'end_not_found' }]);
+      expect(file.text.slice(0, cuts[0]!.location.end)).not.toContain('Ion Pop');
+    }
+  );
+});

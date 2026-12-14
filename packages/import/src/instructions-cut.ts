@@ -285,19 +285,31 @@ export function printedArticle(paragraph: DocxParagraph) {
 const siteField =
   /^(?:(?:punct(?:ul)? de lucru|sediu(?:l)? social|adresa|loc(?:ul)? de adunare|punct(?:ul)? de adunare|periodicitate(?:a)?|program(?:ul)? de instruire)\s*[:·–—-]|(?:strada|str\.|bulevardul)\s+.+\d)/iu;
 
+const documentHeading =
+  /^(?:instructiuni proprii|evaluarea riscurilor|tematica|decizi[ae]|plan(?:ul)? de prevenire|intocmit|aprobat|avizat|semnatura)\b/iu;
+const foldedLine = (text: string) => text.trim().normalize('NFD').replace(/\p{M}/gu, '');
+const chapter = /^(?:sub)?capitolul\b\s*(?:[\d.IVXLCDM]+\b)?[\s.:–—-]*/iu;
+
+function internalChapter(text: string) {
+  return chapter.test(text) && !documentHeading.test(text.replace(chapter, ''));
+}
+
 function explicitActivities(file: InstructionsFile, domain: InstructionDomain): Answered[] {
   const entries: Answered[] = [];
-  const marker = domain === 'ssm' ? /\b(?:ipssm|ssm)\b/ : /\b(?:ipsu|psi|su)\b/;
+  const marker = domain === 'ssm' ? /\b(?:ipssm|ssm)\b/iu : /\b(?:ipsu|psi|su)\b/iu;
   for (const [index, paragraph] of file.paragraphs.entries()) {
     const heading = paragraph.text;
-    const folded = heading.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    const folded = foldedLine(heading);
     if (
       !marker.test(folded) ||
-      !/\binstructiuni (?:proprii|specifice)\b.*\b(?:pentru|privind|la)\s+\p{L}/u.test(folded) ||
+      !/\binstructiuni (?:proprii|specifice)\b.*\b(?:pentru|privind|la)\s+\p{L}/iu.test(folded) ||
       tableOfContentsLine.test(heading)
     )
       continue;
-    const start = file.paragraphs[index + 1];
+    let at = index + 1;
+    while (at < file.paragraphs.length && internalChapter(foldedLine(file.paragraphs[at]!.text)))
+      at++;
+    const start = file.paragraphs[at];
     if (!start || printedArticle(start) === null) continue;
     const label = /^(?:(?:sub)?capitolul|anexa)\s+([\d.IVXLCDM]+)\s*[.:-]?\s+/iu.exec(heading);
     entries.push({
@@ -316,11 +328,14 @@ const assemblyPointSentence = /^(?:locul|punctul) de adunare\b.{0,60}\b(?:este|s
 const trainingScheduleSentence =
   /^(?:pentru postul .{1,80},\s*)?instruirea periodica\b.{0,50}\b(?:are loc|se face|se efectueaza|la fiecare)\b/iu;
 
-const documentHeading =
-  /^(?:capitolul|instructiuni proprii|evaluarea riscurilor|tematica|decizi[ae]|plan(?:ul)? de prevenire|intocmit|aprobat|avizat|semnatura)\b/iu;
 const listMarker = /^(?:[•–—-]|(?:\d+|\p{L})[.)])\s*/u;
 
-function boundedEnd(paragraphs: DocxParagraph[], first: number, last: number, uncertain: boolean) {
+function boundedEnd(
+  paragraphs: DocxParagraph[],
+  first: number,
+  last: number,
+  quotedEnd: number | null
+) {
   let inArticle = false;
   let possibleHeading: number | undefined;
   for (let at = first + 1; at <= last; at++) {
@@ -331,16 +346,21 @@ function boundedEnd(paragraphs: DocxParagraph[], first: number, last: number, un
       continue;
     }
     if (paragraph.numbered) continue;
-    const text = paragraph.text.trim().normalize('NFD').replace(/\p{M}/gu, '');
+    const text = foldedLine(paragraph.text);
+    const uncertain = quotedEnd === null || at > quotedEnd;
+    if (
+      uncertain &&
+      (documentHeading.test(text.replace(chapter, '')) ||
+        (instructionHeading.test(text) && !internalChapter(text)))
+    )
+      return (possibleHeading ?? at) - 1;
+    // A site label can also introduce a rule inside an article. A later article resolves that ambiguity.
     if (
       siteField.test(text) ||
       assemblyPointSentence.test(text) ||
       trainingScheduleSentence.test(text) ||
-      (uncertain && (instructionHeading.test(text) || documentHeading.test(text)))
-    )
-      return (possibleHeading ?? at) - 1;
-    // A heading followed by another article can belong to the same instruction.
-    if (uncertain && inArticle && headingLike(paragraph) && !listMarker.test(text)) {
+      (uncertain && inArticle && headingLike(paragraph) && !listMarker.test(text))
+    ) {
       possibleHeading ??= at;
     }
   }
@@ -378,10 +398,8 @@ interface Placed {
   file: InstructionsFile;
   lineStarts: number[];
   firstLine: number;
-  // Null while the instruction ends where the next one starts.
-  lastLine: number | null;
-  endFound: boolean;
-  endExtended?: boolean;
+  quotedEnd: number | null;
+  lastLine: number;
 }
 
 // ADR 034, "Code cuts": the end is the first match of the end quote after the previous
@@ -459,20 +477,18 @@ export function cutInstructions(
         file,
         lineStarts: starts,
         firstLine: lineAt(starts, words.starts[span.start]!),
-        lastLine: span.end === null ? null : lineAt(starts, words.ends[span.end - 1]! - 1),
-        endFound: span.end !== null && !omitted.includes(span.item.entry),
+        quotedEnd: span.end === null ? null : lineAt(starts, words.ends[span.end - 1]! - 1),
+        lastLine: file.paragraphs.length - 1,
       });
     }
     inFile.forEach((item, index) => {
       const next = inFile.slice(index + 1).find((later) => later.firstLine > item.firstLine);
-      if (item.lastLine === null) {
-        item.lastLine = next ? next.firstLine - 1 : file.paragraphs.length - 1;
-      } else if (next) {
-        const extended = extendedEnd(file.paragraphs, item.lastLine, next.firstLine);
-        if (extended !== null) {
-          item.lastLine = extended;
-          item.endExtended = true;
-        }
+      if (item.quotedEnd === null) {
+        if (next) item.lastLine = next.firstLine - 1;
+      } else {
+        item.lastLine =
+          (next ? extendedEnd(file.paragraphs, item.quotedEnd, next.firstLine) : null) ??
+          item.quotedEnd;
       }
     });
     placed.push(...inFile);
@@ -481,9 +497,7 @@ export function cutInstructions(
   const instructions: CutInstruction[] = [];
   for (const item of placed) {
     const { file, entry, firstLine, lineStarts: starts } = item;
-    const requested = Math.max(item.lastLine!, firstLine);
-    const lastLine = boundedEnd(file.paragraphs, firstLine, requested, !item.endFound);
-    if (lastLine !== requested) item.endFound = false;
+    const lastLine = boundedEnd(file.paragraphs, firstLine, item.lastLine, item.quotedEnd);
     const split = splitInstruction(
       file.paragraphs.slice(firstLine, lastLine + 1).map(toSplitterParagraph),
       { title: entry.title }
@@ -517,8 +531,12 @@ export function cutInstructions(
         Array.from(file.scannedParagraphs.keys()).some((at) => at >= firstLine && at <= lastLine)
           ? [{ kind: 'scan_transcript' as const }]
           : []),
-        ...(item.endFound ? [] : [{ kind: 'end_not_found' as const }]),
-        ...(item.endExtended ? [{ kind: 'end_extended' as const }] : []),
+        ...(item.quotedEnd === null || lastLine < item.lastLine
+          ? [{ kind: 'end_not_found' as const }]
+          : []),
+        ...(item.quotedEnd !== null && lastLine === item.lastLine && lastLine > item.quotedEnd
+          ? [{ kind: 'end_extended' as const }]
+          : []),
         ...split.flags,
       ],
     });
