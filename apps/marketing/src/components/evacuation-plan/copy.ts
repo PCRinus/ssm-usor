@@ -31,11 +31,11 @@ export const evacuationPlanPage = {
 
 export const evacuationHero = {
   eyebrow: 'Instrument gratuit · OMAI 163/2007 & SR ISO 23601',
-  h1: 'Generator de plan de evacuare gata de tipărit A3 / A4',
+  h1: 'Generator de plan de evacuare în format A3 sau A4',
   lede: 'Desenezi încăperile, marchezi ieșirile și trasezi căile de evacuare. Descarci gratuit afișul în română sau bilingv, direct din browser.',
   primaryCta: 'Deschide editorul gratuit',
   secondaryCta: 'Vezi cele 3 modele de afiș',
-  facts: ['Gratuit, fără cont', 'PDF vectorial A3 și A4', 'Salvare automată în browser'],
+  facts: ['Fără cont', 'Verificări înainte de tipărire', 'Salvare în browser'],
   previewAriaLabel:
     'Exemplu de afiș Plan de evacuare în caz de urgență în format românesc cu trei coloane',
   previewCaption:
@@ -66,7 +66,7 @@ export const posterLayouts = {
       id: 'sketch_only',
       badge: 'Pentru panou existent',
       title: 'Doar schița (pentru panou PVC cu buzunar)',
-      formats: 'A4 portret · A3 peisaj',
+      formats: 'A3 peisaj · A4 portret',
       text: 'Schița curată cu antetul nivelului și punctul de adunare, gândită pentru spațiile care au deja panouri PVC pretipărite cu buzunar transparent A4.',
     },
   ] satisfies PosterLayoutCard[],
@@ -133,7 +133,7 @@ export const comparisonSection = {
   free: {
     badge: 'Disponibil acum · fără cont',
     title: 'Instrument gratuit',
-    subtitle: 'Direct în browser, gata de tipărit în câteva minute.',
+    subtitle: 'Desenezi în browser și descarci afișul ales.',
     items: [
       'Încăperi, uși, trasee verzi și pictograme de siguranță',
       'Imagine de fundal (releveu sau schiță foto) încărcată local pentru trasare precisă',
@@ -197,8 +197,8 @@ export const evacuationFaq = {
 
 export const evacuationBottomCta = {
   id: 'deschide',
-  title: 'Desenează planul de evacuare în 3–5 minute',
-  text: 'Deschide editorul gratuit într-o filă nouă, trasează încăperile și căile verzi de evacuare și descarcă PDF-ul vectorial A3 sau A4 gata de tipărit.',
+  title: 'Desenează planul de evacuare',
+  text: 'Trasează căile de evacuare, verifică orientarea afișului și descarcă gratuit PDF-ul pentru tipărire.',
   primaryCta: 'Deschide editorul gratuit',
   secondaryCta: 'Vezi Documentație SSM și SU',
   secondaryHref: '/functionalitati/documente-ssm-su/',

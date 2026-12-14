@@ -15,6 +15,7 @@ import {
   RULE_ICONS,
   type RulePillSpec,
 } from '../poster-shared';
+import { MIN_FONT_MM } from '../print-size-rules';
 import type { EvacuationPlanScene, EvacuationPostingPoint } from '../schema';
 import { ISO_COLORS } from '../symbols';
 import { drawMapAndLegend } from './romanian-map';
@@ -305,7 +306,7 @@ export function buildRomanian3ColElements(
   const badgeW = w - 115 * s;
   const level = [plan.meta.levelTitle.trim(), activePin?.label.trim()].filter(Boolean).join(' · ');
   const workplace = buildWorkplaceLine(plan);
-  const detailSize = Math.max(2.5, 3.2 * s);
+  const detailSize = Math.max(MIN_FONT_MM, 3.2 * s);
   elements.push(
     rectEl(x, bodyTop, w, barH, {
       rx: 1.8 * s,
@@ -319,11 +320,17 @@ export function buildRomanian3ColElements(
       x + 52 * s,
       bodyTop + 8.4 * s,
       bilingual ? 'URGENȚE / EMERGENCIES' : 'URGENȚE',
-      3.9 * s,
+      Math.max(MIN_FONT_MM, 3.9 * s),
       '#1d6fb8',
       { fontWeight: 'bold' }
     ),
-    textEl(x + 52 * s, bodyTop + 14.2 * s, 'Poliție · Ambulanță · Pompieri', 3.7 * s, '#1e293b'),
+    textEl(
+      x + 52 * s,
+      bodyTop + 14.2 * s,
+      'Poliție · Ambulanță · Pompieri',
+      Math.max(MIN_FONT_MM, 3.7 * s),
+      '#1e293b'
+    ),
     lineEl(
       x + 110 * s,
       bodyTop + 2.5 * s,
@@ -343,8 +350,8 @@ export function buildRomanian3ColElements(
     textEl(
       right,
       bodyTop + 11.6 * s,
-      truncateText(level.replaceAll('—', '·'), badgeW, 3.8 * s, true),
-      3.8 * s,
+      truncateText(level.replaceAll('—', '·'), badgeW, Math.max(MIN_FONT_MM, 3.8 * s), true),
+      Math.max(MIN_FONT_MM, 3.8 * s),
       ISO_COLORS.green,
       { fontWeight: 'bold', anchor: 'end' }
     ),
@@ -371,7 +378,7 @@ export function buildRomanian3ColElements(
     )
   );
   if (footerH) {
-    const fs = Math.max(2.25, 2.92 * s);
+    const fs = MIN_FONT_MM;
     const y = bottom - 1.4 * s;
     if (approvalLine) {
       elements.push(

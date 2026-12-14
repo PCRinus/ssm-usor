@@ -7,6 +7,7 @@ import {
   truncateText,
 } from '../poster-primitives';
 import { buildApprovalLine, buildWorkplaceLine, drawFramedSchematic } from '../poster-shared';
+import { MIN_FONT_MM } from '../print-size-rules';
 import type { EvacuationPlanScene, EvacuationPostingPoint } from '../schema';
 import { ISO_COLORS } from '../symbols';
 
@@ -58,17 +59,17 @@ export function buildPvcInsertElements(
       truncateText(
         [plan.meta.companyName.trim(), workplaceLine].filter(Boolean).join(' · '),
         leftMaxW,
-        2.9,
+        MIN_FONT_MM,
         false
       ),
-      2.9,
+      MIN_FONT_MM,
       '#475569'
     ),
     textEl(
       pad + innerW - 4,
       pad + 6.8,
-      truncateText(assemblyHeader, rightMaxW, 2.4, true),
-      2.4,
+      truncateText(assemblyHeader, rightMaxW, MIN_FONT_MM, true),
+      MIN_FONT_MM,
       ISO_COLORS.green,
       { fontWeight: 'bold', anchor: 'end' }
     ),
@@ -96,7 +97,7 @@ export function buildPvcInsertElements(
       strokeWidth: 0.65,
       rx: 1.5,
       captionStripH: 8,
-      captionFontSize: 2.5,
+      captionFontSize: MIN_FONT_MM,
     })
   );
 
@@ -108,15 +109,15 @@ export function buildPvcInsertElements(
         textEl(
           pad,
           fY + 4.0,
-          truncateText(approvalLine, colophonText ? innerW - 46 : innerW, 2.45, false),
-          2.45,
+          truncateText(approvalLine, colophonText ? innerW - 46 : innerW, MIN_FONT_MM, false),
+          MIN_FONT_MM,
           '#475569'
         )
       );
     }
     if (colophonText) {
       elements.push(
-        textEl(pad + innerW, fY + 4.0, colophonText, 2.4, '#6b7280', { anchor: 'end' })
+        textEl(pad + innerW, fY + 4.0, colophonText, MIN_FONT_MM, '#6b7280', { anchor: 'end' })
       );
     }
   }

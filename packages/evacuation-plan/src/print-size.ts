@@ -16,6 +16,7 @@ import {
   multiplyMatrix,
 } from './poster-transform';
 import {
+  CAP_HEIGHT,
   MIN_LETTERING_MM,
   PLAN_SIGN_MIN_HEIGHT_MM,
   SIGN_FIELD_UNITS,
@@ -92,9 +93,6 @@ function overlaps(a: PosterClipRect, b: PosterClipRect): boolean {
   const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
   return w > OVERLAP_TOLERANCE_MM && h > OVERLAP_TOLERANCE_MM;
 }
-
-// Both weights of Liberation Sans embedded in the PDF use a cap height of 1409 on a 2048-unit em.
-const CAP_HEIGHT = 1409 / 2048;
 
 function measurePage(page: PosterPageDoc) {
   let minCapitalMm = Infinity;
@@ -177,7 +175,7 @@ export function evaluatePrintSizePage(page: PosterPageDoc): PrintSizePageReport 
 
 export function evaluatePrintSize(
   plan: EvacuationPlanScene,
-  options?: Pick<BuildPosterOptions, 'colophonText'>
+  options?: BuildPosterOptions
 ): PrintSizePageReport[] {
   return buildPosterPages(plan, options).map(evaluatePrintSizePage);
 }
@@ -311,7 +309,7 @@ export function describePrintSize(reports: readonly PrintSizePageReport[]): Comp
 
 export function evaluatePrintSizeChecks(
   plan: EvacuationPlanScene,
-  options?: Pick<BuildPosterOptions, 'colophonText'>
+  options?: BuildPosterOptions
 ): ComplianceCheckItem[] {
   try {
     return describePrintSize(evaluatePrintSize(plan, options));

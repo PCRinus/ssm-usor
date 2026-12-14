@@ -10,12 +10,7 @@ import {
   truncateText,
 } from '../poster-primitives';
 import { drawFramedSchematic, drawPosterLabel, measurePosterLabel } from '../poster-shared';
-import {
-  isLegendSign,
-  MIN_LETTERING_MM,
-  minLegendSignBoxMm,
-  signFieldUnits,
-} from '../print-size-rules';
+import { isLegendSign, MIN_FONT_MM, minLegendSignBoxMm, signFieldUnits } from '../print-size-rules';
 import type { EvacuationPlanScene, EvacuationPostingPoint } from '../schema';
 import { ISO_COLORS } from '../symbols';
 
@@ -79,11 +74,11 @@ function fitLegend(
   // Full-size signs are kept only while the English line (0.8 of the size) stays at the lettering
   // minimum; past that, smaller signs beat illegible text.
   const passes = [
-    { minIcon: minLegendSignBoxMm(entries), minSize: MIN_LETTERING_MM / 0.8 },
+    { minIcon: minLegendSignBoxMm(entries), minSize: bilingual ? MIN_FONT_MM / 0.8 : MIN_FONT_MM },
     { minIcon: 0, minSize: 0.1 },
   ];
   for (const { minIcon, minSize } of passes) {
-    for (let size = 4.7 * scale; size > minSize; size *= 0.96) {
+    for (let size = Math.max(4.7 * scale, minSize); size >= minSize; size *= 0.96) {
       let best = measureGrid(entries, bilingual, width, minCols, size, minIcon);
       for (let cols = minCols + 1; cols <= maxCols; cols++) {
         const grid = measureGrid(entries, bilingual, width, cols, size, minIcon);
@@ -117,7 +112,7 @@ export function drawMapAndLegend(
   const location = assemblyPoint.trim()
     ? `${caption}: ${assemblyPoint.trim().replaceAll('—', '·')}`
     : '';
-  const captionSize = Math.max(2.5, 3.35 * s);
+  const captionSize = Math.max(MIN_FONT_MM, 3.35 * s);
   const titleW = (bilingual ? 49 : 29) * s;
   const orientationW = activePin ? 26 * s : 0;
   const captionInHeader =
@@ -159,9 +154,16 @@ export function drawMapAndLegend(
         stroke: '#4b5563',
         strokeWidth: 0.45 * s,
       }),
-      textEl(lx + pad, ly + 5.7 * s, bilingual ? 'LEGENDĂ / LEGEND' : 'LEGENDĂ', 4 * s, '#111827', {
-        fontWeight: 'bold',
-      })
+      textEl(
+        lx + pad,
+        ly + 5.7 * s,
+        bilingual ? 'LEGENDĂ / LEGEND' : 'LEGENDĂ',
+        Math.max(MIN_FONT_MM, 4 * s),
+        '#111827',
+        {
+          fontWeight: 'bold',
+        }
+      )
     );
     const extra = (legendH - header - pad - grid.height) / grid.rows.length;
     let top = ly + header;
@@ -200,9 +202,16 @@ export function drawMapAndLegend(
   }
   if (activePin) {
     out.push(
-      textEl(captionEnd, captionY, `Orientare: ${rotationDeg}°`, 3 * s, '#374151', {
-        anchor: 'end',
-      })
+      textEl(
+        captionEnd,
+        captionY,
+        `Orientare: ${rotationDeg}°`,
+        Math.max(MIN_FONT_MM, 3 * s),
+        '#374151',
+        {
+          anchor: 'end',
+        }
+      )
     );
   }
   return out;

@@ -14,6 +14,7 @@ import {
 import { useMemo, useState } from 'react';
 
 import { evaluateComplianceChecks, type SyncedFireSafetyItem } from '../checks';
+import type { BuildPosterOptions } from '../poster';
 import { evaluatePrintSizeChecks } from '../print-size';
 import type { EvacuationPlanScene } from '../schema';
 import { InspectorElementPanel } from './InspectorElementPanel';
@@ -37,7 +38,7 @@ interface InspectorProps {
   view: EditorView;
   selectedItems: readonly SelectionRef[];
   activePinId: string | null;
-  colophonText?: string | null;
+  exportOptions: BuildPosterOptions;
   inventory?: readonly SyncedFireSafetyItem[];
   collapsed?: boolean;
   onToggleCollapse?: () => void;
@@ -60,7 +61,7 @@ export function Inspector({
   selectedItems,
   activePinId,
   inventory,
-  colophonText,
+  exportOptions,
   collapsed = false,
   onToggleCollapse,
   inSheet = false,
@@ -75,8 +76,8 @@ export function Inspector({
   const [checksOpen, setChecksOpen] = useState(false);
 
   const printChecks = useMemo(
-    () => evaluatePrintSizeChecks(plan, { colophonText }),
-    [plan, colophonText]
+    () => evaluatePrintSizeChecks(plan, exportOptions),
+    [plan, exportOptions]
   );
   const checks = [...evaluateComplianceChecks(plan, inventory), ...printChecks];
   const issueCount = checks.filter((c) => c.level !== 'ok').length;

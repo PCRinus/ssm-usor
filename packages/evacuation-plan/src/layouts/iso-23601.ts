@@ -19,7 +19,7 @@ import {
   drawSectionHeader,
   type LegendGridLayout,
 } from '../poster-shared';
-import { MIN_LETTERING_MM, minLegendSignBoxMm } from '../print-size-rules';
+import { MIN_FONT_MM, minLegendSignBoxMm } from '../print-size-rules';
 import type { EvacuationPlanScene, EvacuationPostingPoint } from '../schema';
 import { ISO_COLORS, SYMBOL_BY_KIND } from '../symbols';
 
@@ -30,18 +30,32 @@ function fitLegendLayout(
   legend: readonly LegendEntry[],
   bilingual: boolean
 ): LegendGridLayout {
-  const signSized = computeLegendGridLayout(legend.length, width, maxInnerH, {
-    ...options,
-    minIconMm: minLegendSignBoxMm(legend),
-  });
-  const smallestText = Math.min(
-    ...drawLegendGrid(legend, 0, 0, width, signSized, bilingual, false).flatMap((el) =>
-      el.type === 'text' ? [el.fontSizeMm] : []
-    )
-  );
-  return smallestText >= MIN_LETTERING_MM
-    ? signSized
-    : computeLegendGridLayout(legend.length, width, maxInnerH, options);
+  if (legend.length) {
+    const iconSize = minLegendSignBoxMm(legend);
+    const ro = Math.max(MIN_FONT_MM, (options.baseRoSizeMm ?? 3.7) * (options.scale ?? 1));
+    for (let cols = options.minCols; cols <= options.maxCols; cols++) {
+      const rows = Math.ceil(legend.length / cols);
+      const rowH = Math.min(maxInnerH / rows, cols === 1 ? (bilingual ? 3.5 : 2.6) * ro : 5.2 * ro);
+      if (rowH < iconSize + 0.6) continue;
+      for (const size of [ro, MIN_FONT_MM]) {
+        const layout = {
+          cols,
+          rows,
+          contentH: rowH * rows,
+          rowH,
+          iconSize: Math.max(iconSize, Math.min(rowH * 0.56, 6)),
+          fontSizeRo: size,
+          fontSizeEn: MIN_FONT_MM,
+          stackedBilingual: bilingual,
+        };
+        const fits = drawLegendGrid(legend, 0, 0, width, layout, bilingual, false).every(
+          (el) => el.type !== 'text' || (el.fontSizeMm >= MIN_FONT_MM && !el.text.endsWith('…'))
+        );
+        if (fits) return layout;
+      }
+    }
+  }
+  return computeLegendGridLayout(legend.length, width, maxInnerH, options);
 }
 
 export function buildIso23601Elements(
@@ -84,16 +98,10 @@ export function buildIso23601Elements(
       }
     )
   );
+  const subtitle = 'FIRE EVACUATION PLAN';
+  const subtitleSize = isLandscape ? Math.max(MIN_FONT_MM, 4.2 * s) : 3.2;
   if (bilingual) {
-    elements.push(
-      textEl(
-        pad + 6 * s,
-        pad + 15.2 * s,
-        'FIRE EVACUATION PLAN',
-        isLandscape ? Math.max(2.6, 4.2 * s) : 3.2,
-        '#dcfce7'
-      )
-    );
+    elements.push(textEl(pad + 6 * s, pad + 15.2 * s, subtitle, subtitleSize, '#dcfce7'));
   }
 
   const subMaxW = Math.max(
@@ -104,8 +112,13 @@ export function buildIso23601Elements(
     textEl(
       pad + innerW - 6 * s,
       pad + 7.8 * s,
-      truncateText(plan.meta.companyName || '', subMaxW, isLandscape ? 4.0 * s : 3.0, true),
-      isLandscape ? 4.0 * s : 3.0,
+      truncateText(
+        plan.meta.companyName || '',
+        subMaxW,
+        Math.max(MIN_FONT_MM, isLandscape ? 4.0 * s : 3.0),
+        true
+      ),
+      Math.max(MIN_FONT_MM, isLandscape ? 4.0 * s : 3.0),
       '#ffffff',
       { fontWeight: 'bold', anchor: 'end' }
     ),
@@ -114,11 +127,11 @@ export function buildIso23601Elements(
       pad + 14.0 * s,
       truncateText(
         [plan.meta.levelTitle.trim(), workplaceLine].filter(Boolean).join(' · '),
-        subMaxW,
-        isLandscape ? Math.max(2.5, 3.1 * s) : 2.5,
+        bilingual ? innerW - 18 * s - estimateTextWidthMm(subtitle, subtitleSize, false) : subMaxW,
+        isLandscape ? Math.max(MIN_FONT_MM, 3.1 * s) : MIN_FONT_MM,
         false
       ),
-      isLandscape ? Math.max(2.5, 3.1 * s) : 2.5,
+      isLandscape ? Math.max(MIN_FONT_MM, 3.1 * s) : MIN_FONT_MM,
       '#ecfdf5',
       { anchor: 'end' }
     )
@@ -196,15 +209,15 @@ export function buildIso23601Elements(
         strokeWidth: 0.7 * s,
         rx: 1.5 * s,
         captionStripH: 9 * s,
-        captionFontSize: Math.max(2.5, 2.85 * s),
+        captionFontSize: Math.max(MIN_FONT_MM, 2.85 * s),
       })
     );
 
     const noLiftH = showNoLift ? 18 * s : 0;
     const legendTop = 9.5 * s;
     const legendBottomPad = 2 * s;
-    const instrFontRo = (isConcise ? (bilingual ? 4.4 : 5.4) : 3.9) * s;
-    const instrMinEn = Math.max(2.5, 3.5 * s);
+    const instrFontRo = Math.max(MIN_FONT_MM, (isConcise ? (bilingual ? 4.4 : 5.4) : 3.9) * s);
+    const instrMinEn = MIN_FONT_MM;
     const instrTextH = Math.max(
       0,
       ...drawIsoInstructions(
@@ -214,8 +227,8 @@ export function buildIso23601Elements(
         sideW - 7 * s,
         Infinity,
         bilingual,
-        instrFontRo,
-        instrMinEn,
+        MIN_FONT_MM,
+        MIN_FONT_MM,
         isConcise
       ).flatMap((el) => (el.type === 'text' ? [el.y + el.fontSizeMm] : []))
     );
@@ -319,7 +332,7 @@ export function buildIso23601Elements(
           sideX + 17.5 * s,
           nlY + 8 * s,
           'Nu folosiți liftul în caz de incendiu!',
-          3.2 * s,
+          Math.max(MIN_FONT_MM, 3.2 * s),
           '#991b1b',
           { fontWeight: 'bold' }
         ),
@@ -329,7 +342,7 @@ export function buildIso23601Elements(
           bilingual
             ? 'Folosiți scările. / Use the stairs, not the lift.'
             : 'Utilizați scările de evacuare.',
-          Math.max(2.5, 2.75 * s),
+          Math.max(MIN_FONT_MM, 2.75 * s),
           '#991b1b'
         )
       );
@@ -369,7 +382,7 @@ export function buildIso23601Elements(
         strokeWidth: 0.7,
         rx: 1.5,
         captionStripH: 8,
-        captionFontSize: 2.5,
+        captionFontSize: MIN_FONT_MM,
       })
     );
 
@@ -421,7 +434,7 @@ export function buildIso23601Elements(
         panelsH - 11.2,
         bilingual,
         isConcise ? (bilingual ? 3.5 : 4.2) : 2.95,
-        2.5,
+        MIN_FONT_MM,
         isConcise
       )
     );
@@ -442,7 +455,7 @@ export function buildIso23601Elements(
           bilingual
             ? 'Nu folosiți liftul în caz de incendiu! / Do not use lift in case of fire!'
             : 'Nu folosiți liftul în caz de incendiu! Utilizați scările.',
-          2.9,
+          MIN_FONT_MM,
           '#991b1b',
           { fontWeight: 'bold' }
         )
@@ -454,13 +467,13 @@ export function buildIso23601Elements(
   elements.push(
     lineEl(pad, fY, pad + innerW, fY, '#cbd5e1', 0.45 * s),
     rectEl(pad, fY + 2.5 * s, 36 * s, 7.5 * s, { rx: 1.2 * s, fill: ISO_COLORS.red }),
-    textEl(pad + 18 * s, fY + 7.5 * s, 'URGENȚE: 112', 3.3 * s, '#ffffff', {
+    textEl(pad + 18 * s, fY + 7.5 * s, 'URGENȚE: 112', Math.max(MIN_FONT_MM, 3.3 * s), '#ffffff', {
       fontWeight: 'bold',
       anchor: 'middle',
     })
   );
   if (approvalLine) {
-    const fs = Math.max(2.3, 2.8 * s);
+    const fs = MIN_FONT_MM;
     elements.push(
       textEl(
         pad + 41 * s,
@@ -473,7 +486,7 @@ export function buildIso23601Elements(
   }
   if (colophonText) {
     elements.push(
-      textEl(pad + innerW, fY + 7.4 * s, colophonText, Math.max(2.3, 2.6 * s), '#6b7280', {
+      textEl(pad + innerW, fY + 7.4 * s, colophonText, MIN_FONT_MM, '#6b7280', {
         anchor: 'end',
       })
     );

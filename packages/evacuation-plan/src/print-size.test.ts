@@ -235,18 +235,31 @@ describe('printed sign sizes on every poster', () => {
 });
 
 describe('print-size checks shown in the editor', () => {
-  it('fits all starter signs and flags small capital letters in the A4 room example', () => {
-    for (const starter of STARTERS) {
-      const checks = evaluatePrintSizeChecks(createStarterPlan(starter));
-      expect(checks.filter((c) => c.level === 'ok').map((c) => c.id)).toEqual([
-        'print_map_signs',
-        'print_legend',
-      ]);
-      expect(checks.filter((c) => c.level !== 'ok').map((c) => c.id)).toEqual(
-        starter === 'pensiune_camera' ? ['print_letters'] : []
-      );
-      expect(checks.map((c) => c.message).join(' ')).not.toMatch(/conform|certific/i);
+  it('fits signs and full-height lettering on every starter in its own format', () => {
+    for (const id of STARTERS) {
+      const plan = createStarterPlan(id);
+      for (const colophonText of [null, 'Realizat cu ssmusor.ro']) {
+        const reports = evaluatePrintSize(plan, { colophonText });
+        for (const report of reports) expect(report.minCapitalMm, id).toBeGreaterThanOrEqual(2);
+        const checks = describePrintSize(reports);
+        expect(checks.map((c) => c.id)).toEqual(['print_map_signs', 'print_legend']);
+        expect(
+          checks.every((c) => c.level === 'ok'),
+          id
+        ).toBe(true);
+        expect(checks.map((c) => c.message).join(' ')).not.toMatch(/conform|certific/i);
+      }
     }
+  });
+
+  it('checks the printed capital height instead of treating the nominal font size as lettering height', () => {
+    const report = evaluatePrintSizePage(
+      page([{ type: 'text', x: 10, y: 15, text: 'A', fill: '#111827', fontSizeMm: 2.5 }])
+    );
+    expect(report.minCapitalMm).toBeCloseTo(1.72, 2);
+    expect(describePrintSize([report])).toContainEqual(
+      expect.objectContaining({ id: 'print_letters', level: 'warn' })
+    );
   });
 
   it('warns about a legend too dense for A4 landscape instead of reporting it as passing', () => {

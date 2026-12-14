@@ -3,6 +3,9 @@ import type { VectorPrimitive } from './symbols';
 
 // ISO 23601:2020 §6 a): the minimum lettering height is 2 mm.
 export const MIN_LETTERING_MM = 2;
+// Both weights of Liberation Sans embedded in the PDF use a cap height of 1409 on a 2048-unit em.
+export const CAP_HEIGHT = 1409 / 2048;
+export const MIN_FONT_MM = Math.ceil((100 * MIN_LETTERING_MM) / CAP_HEIGHT) / 100;
 
 // ISO 23601:2020 §6 c): safety signs shown on the plan have a minimum height of 7 mm.
 export const PLAN_SIGN_MIN_HEIGHT_MM = 7;

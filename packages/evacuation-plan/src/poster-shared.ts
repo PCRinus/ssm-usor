@@ -12,7 +12,7 @@ import {
   truncateText,
   wrapTextLines,
 } from './poster-primitives';
-import { isLegendSign, signFieldUnits } from './print-size-rules';
+import { isLegendSign, MIN_FONT_MM, signFieldUnits } from './print-size-rules';
 import { safetySigns } from './safety-signs';
 import type {
   EvacuationInstructionStyle,
@@ -66,8 +66,8 @@ export function drawSectionHeader(
 ): PosterElement[] {
   const out: PosterElement[] = [rectEl(x, y, w, h, { rx: 1.5 * scale, fill: bg })];
   if (titleEn) {
-    const roSize = Math.min(4.0 * scale, h * 0.37);
-    const enSize = Math.max(2.5, Math.min(3.5 * scale, h * 0.3));
+    const roSize = Math.max(MIN_FONT_MM, Math.min(4.0 * scale, h * 0.37));
+    const enSize = Math.max(MIN_FONT_MM, Math.min(3.5 * scale, h * 0.3));
     out.push(
       textEl(
         x + w / 2,
@@ -93,7 +93,7 @@ export function drawSectionHeader(
       )
     );
   } else {
-    const roSize = Math.min(4.2 * scale, h * 0.48);
+    const roSize = Math.max(MIN_FONT_MM, Math.min(4.2 * scale, h * 0.48));
     out.push(
       textEl(
         x + w / 2,
@@ -155,22 +155,19 @@ export function drawRulePill(
         ? 5.4 * scale
         : 6.8 * scale
       : 4.6 * scale;
-  const enSize = compact
-    ? isConcise
-      ? 2.6
-      : 2.55
-    : Math.max(2.5, (isConcise ? 3.6 : 3.55) * scale);
-
+  const enSize = compact ? MIN_FONT_MM : Math.max(MIN_FONT_MM, (isConcise ? 3.6 : 3.55) * scale);
   let label = measurePosterLabel(roText, bilingual ? enText : '', maxTextW, roSize, enSize);
-  const minimum = 2.5;
-  while (label.height > h - 1.5 * scale && Math.max(label.roSize, label.enSize) > minimum) {
-    label = measurePosterLabel(
-      roText,
-      bilingual ? enText : '',
-      maxTextW,
-      Math.max(minimum, label.roSize * 0.96),
-      Math.max(minimum, label.enSize * 0.96)
-    );
+  for (const minimum of [MIN_FONT_MM, 2.5]) {
+    while (label.height > h - 1.5 * scale && Math.max(label.roSize, label.enSize) > minimum) {
+      label = measurePosterLabel(
+        roText,
+        bilingual ? enText : '',
+        maxTextW,
+        Math.max(minimum, label.roSize * 0.96),
+        Math.max(minimum, label.enSize * 0.96)
+      );
+    }
+    if (label.height <= h) break;
   }
   out.push(...drawPosterLabel(label, textX, y + h / 2));
   return out;
@@ -237,7 +234,6 @@ export function computeLegendGridLayout(
     baseRoSizeMm?: number;
     minEnSizeMm?: number;
     expandAfterCount?: number;
-    minIconMm?: number;
   }
 ): LegendGridLayout {
   const scale = options.scale ?? 1;
@@ -276,21 +272,14 @@ export function computeLegendGridLayout(
     count > expandAfter ? Math.max(minEn, 2.75 * scale) : Math.max(minEn, 3.5 * scale);
   const targetEn = Math.min(maxEnCap, Math.max(minEn, targetRo * 0.84));
   const needsTwoRoLines = cols >= 4 || innerW / cols < 54;
-  const minIcon = options.minIconMm ?? 0;
-  const idealRowH = Math.max(
-    minIcon > 0 ? minIcon + 0.8 : 0,
-    options.bilingual
-      ? needsTwoRoLines
-        ? targetRo * 2.25 + targetEn * 2.1 + 1.8 * scale
-        : targetRo * 1.45 + targetEn * 1.85 + 1.6 * scale
-      : targetRo * 2.15
-  );
-  const minComfortableRowH = Math.max(
-    options.bilingual
-      ? (minRo * (needsTwoRoLines ? 2.0 : 1.25) + minEn * 1.6) * 1.15
-      : minRo * 1.85,
-    minIcon > 0 ? minIcon + 0.8 : 0
-  );
+  const idealRowH = options.bilingual
+    ? needsTwoRoLines
+      ? targetRo * 2.25 + targetEn * 2.1 + 1.8 * scale
+      : targetRo * 1.45 + targetEn * 1.85 + 1.6 * scale
+    : targetRo * 2.15;
+  const minComfortableRowH = options.bilingual
+    ? (minRo * (needsTwoRoLines ? 2.0 : 1.25) + minEn * 1.6) * 1.15
+    : minRo * 1.85;
 
   while (cols < maxFittingCols && Math.ceil(count / cols) * minComfortableRowH > maxInnerH) {
     cols += 1;
@@ -306,7 +295,7 @@ export function computeLegendGridLayout(
     : minEn;
   const iconSize = Math.min(
     rowH - 0.6,
-    Math.max(minIcon, clamp(rowH * 0.56, 3.0 * scale, (count > expandAfter ? 5.2 : 6.0) * scale))
+    clamp(rowH * 0.56, 3.0 * scale, (count > expandAfter ? 5.2 : 6.0) * scale)
   );
 
   return {
@@ -536,8 +525,8 @@ export function drawIsoInstructions(
   const out: PosterElement[] = [];
   const candidates = [
     baseFontRo,
-    baseFontRo * 0.9,
-    baseFontRo * 0.82,
+    Math.max(MIN_FONT_MM, baseFontRo * 0.9),
+    MIN_FONT_MM,
     Math.max(2.5, baseFontRo * 0.72),
   ];
 
@@ -546,7 +535,7 @@ export function drawIsoInstructions(
   let chosenLines: { ro: string[]; en: string[] }[] = [];
 
   for (const roSize of candidates) {
-    const enSize = Math.max(minFontEn, roSize * 0.85);
+    const enSize = Math.max(roSize < MIN_FONT_MM ? 2.5 : minFontEn, roSize * 0.85);
     const roLineH = roSize * 1.2;
     const enLineH = enSize * 1.16;
     const itemGap = bilingual ? roSize * 0.36 : roSize * 0.48;

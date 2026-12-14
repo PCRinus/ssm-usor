@@ -18,7 +18,7 @@ import {
   rectEl,
   textEl,
 } from './poster-primitives';
-import { minSignBoxMm, signFieldUnits } from './print-size-rules';
+import { MIN_FONT_MM, minSignBoxMm, signFieldUnits } from './print-size-rules';
 import type {
   EvacuationOpening,
   EvacuationPillar,
@@ -833,6 +833,7 @@ export interface OpeningRenderOptions {
   isSelected?: boolean;
   isGhost?: boolean;
   counterRotateDeg?: number;
+  ratingSize?: number;
 }
 
 export function buildOpeningElements(
@@ -1054,13 +1055,21 @@ export function buildOpeningElements(
       if (len >= 44 && !isGhost) {
         const eiRot = options.counterRotateDeg ? normalizeAngleDeg(options.counterRotateDeg) : 0;
         elements.push(
-          groupEl([textEl(0, 3, 'EI', 8.5, '#991b1b', { fontWeight: 'bold', anchor: 'middle' })], {
-            transform: {
-              translateX: roundCoord(-len * 0.08),
-              translateY: roundCoord(sw * rad * 0.42),
-              rotateDeg: eiRot || undefined,
-            },
-          })
+          groupEl(
+            [
+              textEl(0, 3, 'EI', options.ratingSize ?? 8.5, '#991b1b', {
+                fontWeight: 'bold',
+                anchor: 'middle',
+              }),
+            ],
+            {
+              transform: {
+                translateX: roundCoord(-len * 0.08),
+                translateY: roundCoord(sw * rad * 0.42),
+                rotateDeg: eiRot || undefined,
+              },
+            }
+          )
         );
       }
     }
@@ -1123,6 +1132,8 @@ export function buildFloorSchematicElements(
   const availW = Math.max(10, box.w - padMm * 2);
   const availH = Math.max(10, box.h - padMm * 2);
   const scale = Math.min(availW / rotW, availH / rotH);
+  // Fit the printed lettering without letting labels grow beyond their markers on dense plans.
+  const minLabel = Math.min(12.5, MIN_FONT_MM / scale);
   const invRot = counterRotationForPoster(rotationDeg);
 
   const sceneChildren: PosterElement[] = [];
@@ -1206,13 +1217,19 @@ export function buildFloorSchematicElements(
 
   for (const o of plan.openings) {
     sceneChildren.push(
-      groupEl(buildOpeningElements(o, { counterRotateDeg: -(rotationDeg + o.angle) }), {
-        transform: {
-          translateX: o.x,
-          translateY: o.y,
-          rotateDeg: o.angle,
-        },
-      })
+      groupEl(
+        buildOpeningElements(o, {
+          counterRotateDeg: -(rotationDeg + o.angle),
+          ratingSize: Math.max(8.5, minLabel),
+        }),
+        {
+          transform: {
+            translateX: o.x,
+            translateY: o.y,
+            rotateDeg: o.angle,
+          },
+        }
+      )
     );
   }
 
@@ -1306,7 +1323,8 @@ export function buildFloorSchematicElements(
       }),
     ];
     if (sym.label?.trim()) {
-      const badgeW = Math.max(36, sym.label.trim().length * 6.2 + 10);
+      const badgeSize = Math.max(9.2, minLabel / grow);
+      const badgeW = Math.max(36, sym.label.trim().length * badgeSize * 0.68 + 10);
       children.push(
         rectEl(-badgeW / 2, 14.5, badgeW, 13.5, {
           rx: 3,
@@ -1315,7 +1333,10 @@ export function buildFloorSchematicElements(
           stroke: '#cbd5e1',
           strokeWidth: 0.9,
         }),
-        textEl(0, 24, sym.label.trim(), 9.2, '#1f2937', { fontWeight: 'bold', anchor: 'middle' })
+        textEl(0, 24, sym.label.trim(), badgeSize, '#1f2937', {
+          fontWeight: 'bold',
+          anchor: 'middle',
+        })
       );
     }
     sceneChildren.push(
@@ -1327,7 +1348,8 @@ export function buildFloorSchematicElements(
 
   const pinsToDraw = activePin ? [activePin] : plan.postingPoints;
   for (const pin of pinsToDraw) {
-    const bw = 84;
+    const pinSize = Math.max(8.6, minLabel);
+    const bw = Math.max(84, pinSize * 8.6 + 10);
     sceneChildren.push(
       groupEl(
         [
@@ -1352,7 +1374,7 @@ export function buildFloorSchematicElements(
             stroke: '#ffffff',
             strokeWidth: 1.5,
           }),
-          textEl(0, 26, 'VĂ AFLAȚI AICI', 8.6, '#ffffff', {
+          textEl(0, 26.5, 'VĂ AFLAȚI AICI', pinSize, '#ffffff', {
             fontWeight: 'bold',
             anchor: 'middle',
           }),
