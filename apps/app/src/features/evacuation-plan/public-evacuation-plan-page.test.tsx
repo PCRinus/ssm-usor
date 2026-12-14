@@ -232,13 +232,13 @@ describe('public evacuation plan route and page', () => {
 
       await user.click(screen.getByRole('tab', { name: /Previzualizare tipar/ }));
       expect(screen.getByTestId('evacuation-preview-export-note').textContent).toContain(
-        'Afiș 1 — Recepție'
+        'Afiș 1 · Recepție'
       );
       expect(screen.getByText(/Realizat cu ssmusor\.ro/)).toBeTruthy();
 
       await user.click(screen.getByTestId('evacuation-preview-pin-p2'));
       expect(screen.getByTestId('evacuation-preview-export-note').textContent).toContain(
-        'Afiș 2 — Hol central'
+        'Afiș 2 · Hol central'
       );
       expect(screen.getByText(/Orientare: 180°/)).toBeTruthy();
 

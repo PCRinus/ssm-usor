@@ -1,0 +1,188 @@
+import { computeAutoLegend, type LegendEntry } from '../checks';
+import { clamp, computeSceneBounds } from '../geometry';
+import {
+  estimateTextWidthMm,
+  placedIconGroup,
+  type PosterClipRect,
+  type PosterElement,
+  rectEl,
+  textEl,
+  truncateText,
+} from '../poster-primitives';
+import { drawFramedSchematic, drawPosterLabel, measurePosterLabel } from '../poster-shared';
+import type { EvacuationPlanScene, EvacuationPostingPoint } from '../schema';
+import { ISO_COLORS } from '../symbols';
+
+function measureGrid(
+  entries: LegendEntry[],
+  bilingual: boolean,
+  width: number,
+  cols: number,
+  size: number
+) {
+  const icon = size * 2.1;
+  const offset = icon + size * 0.4;
+  const rows: {
+    cells: { entry: LegendEntry; label: ReturnType<typeof measurePosterLabel> }[];
+    cellW: number;
+    rowH: number;
+  }[] = [];
+  let height = 0;
+  for (let i = 0; i < entries.length; i += cols) {
+    const row = entries.slice(i, i + cols);
+    const cellW = width / row.length;
+    const cells = row.map((entry) => ({
+      entry,
+      label: measurePosterLabel(
+        entry.labelRo,
+        bilingual ? entry.labelEn : '',
+        cellW - offset - size * 0.45,
+        size,
+        size * 0.8
+      ),
+    }));
+    if (
+      cells.some(
+        ({ label }) =>
+          label.roLines.some((line) => estimateTextWidthMm(line, size, true) > cellW - offset) ||
+          label.enLines.some(
+            (line) => estimateTextWidthMm(line, label.enSize, false) > cellW - offset
+          )
+      )
+    ) {
+      return { rows, height: Infinity, icon, offset };
+    }
+    const rowH = Math.max(icon, ...cells.map((cell) => cell.label.height)) + size * 0.44;
+    rows.push({ cells, cellW, rowH });
+    height += rowH;
+  }
+  return { rows, height, icon, offset };
+}
+
+function fitLegend(
+  entries: LegendEntry[],
+  bilingual: boolean,
+  width: number,
+  maxHeight: number,
+  scale: number,
+  side: boolean
+) {
+  const minCols = side ? 1 : 3;
+  const maxCols = side ? 2 : 5;
+  for (let size = 4.7 * scale; ; size *= 0.96) {
+    let best = measureGrid(entries, bilingual, width, minCols, size);
+    for (let cols = minCols + 1; cols <= maxCols; cols++) {
+      const grid = measureGrid(entries, bilingual, width, cols, size);
+      if (grid.height < best.height) best = grid;
+    }
+    if (best.height <= maxHeight) return best;
+  }
+}
+
+export function drawMapAndLegend(
+  plan: EvacuationPlanScene,
+  activePin: EvacuationPostingPoint | null,
+  rotationDeg: number,
+  box: PosterClipRect,
+  s: number
+): PosterElement[] {
+  const { bilingual, assemblyPoint } = plan.meta;
+  const legend = computeAutoLegend(plan);
+  const { x, y, w, h } = box;
+  const gap = 2.4 * s;
+  const pad = 2.6 * s;
+  const header = 8 * s;
+
+  const bounds = computeSceneBounds(plan);
+  const ratio =
+    rotationDeg % 180 === 0 ? bounds.width / bounds.height : bounds.height / bounds.width;
+  const side = legend.length >= 5 && ratio < (w / h) * 0.95;
+  const caption = bilingual ? 'Punct de adunare / Assembly point' : 'Punct de adunare';
+  const location = assemblyPoint.trim()
+    ? `${caption}: ${assemblyPoint.trim().replaceAll('—', '·')}`
+    : '';
+  const captionSize = Math.max(2.5, 3.35 * s);
+  const titleW = (bilingual ? 49 : 29) * s;
+  const orientationW = activePin ? 26 * s : 0;
+  const captionInHeader =
+    !side &&
+    legend.length > 0 &&
+    estimateTextWidthMm(location, captionSize, true) <= w - titleW - pad - orientationW;
+  const captionH = !captionInHeader && (activePin || location) ? 8 * s : 0;
+  const availableH = h - captionH;
+  const fraction = clamp(0.28 + (legend.length - 13) * 0.006, 0.28, 0.39);
+  const legendW = side ? clamp(w - availableH * ratio - gap, w * fraction, w * 0.4) : w;
+  const grid = fitLegend(
+    legend,
+    bilingual,
+    legendW - pad * 2,
+    (side ? availableH : availableH * fraction) - header - pad,
+    s,
+    side
+  );
+  const legendH = side ? availableH : header + grid.height + pad;
+  const mapBox = {
+    x,
+    y,
+    w: side ? w - legendW - gap : w,
+    h: side || !legend.length ? availableH : availableH - legendH - gap,
+  };
+  const out = drawFramedSchematic(plan, mapBox, activePin, rotationDeg, null, {
+    stroke: '#374151',
+    strokeWidth: 0.55 * s,
+    rx: 1.8 * s,
+  });
+
+  if (legend.length) {
+    const lx = x + w - legendW;
+    const ly = y + availableH - legendH;
+    out.push(
+      rectEl(lx, ly, legendW, legendH, {
+        rx: 1.8 * s,
+        fill: '#ffffff',
+        stroke: '#4b5563',
+        strokeWidth: 0.45 * s,
+      }),
+      textEl(lx + pad, ly + 5.7 * s, bilingual ? 'LEGENDĂ / LEGEND' : 'LEGENDĂ', 4 * s, '#111827', {
+        fontWeight: 'bold',
+      })
+    );
+    const extra = (legendH - header - pad - grid.height) / grid.rows.length;
+    let top = ly + header;
+    for (const row of grid.rows) {
+      const center = top + (row.rowH + extra) / 2;
+      row.cells.forEach(({ entry, label }, i) => {
+        const left = lx + pad + i * row.cellW;
+        out.push(
+          placedIconGroup(entry.primitives, left, center - grid.icon / 2, grid.icon),
+          ...drawPosterLabel(label, left + grid.offset, center)
+        );
+      });
+      top += row.rowH + extra;
+    }
+  }
+
+  const captionY = captionInHeader ? y + availableH - legendH + 5.7 * s : y + h - 2.2 * s;
+  const captionX = captionInHeader ? x + titleW : x;
+  const captionEnd = x + w - (captionInHeader ? pad : 0);
+  if (location) {
+    out.push(
+      textEl(
+        captionX,
+        captionY,
+        truncateText(location, captionEnd - captionX - orientationW, captionSize, true),
+        captionSize,
+        ISO_COLORS.green,
+        { fontWeight: 'bold' }
+      )
+    );
+  }
+  if (activePin) {
+    out.push(
+      textEl(captionEnd, captionY, `Orientare: ${rotationDeg}°`, 3 * s, '#374151', {
+        anchor: 'end',
+      })
+    );
+  }
+  return out;
+}

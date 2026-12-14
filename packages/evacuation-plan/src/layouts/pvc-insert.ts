@@ -43,7 +43,7 @@ export function buildPvcInsertElements(
       truncateText(
         [plan.meta.levelTitle.trim() || 'SCHIȚĂ DE EVACUARE', activePin?.label.trim()]
           .filter(Boolean)
-          .join(' — '),
+          .join(' · '),
         leftMaxW,
         4.4,
         true
@@ -75,7 +75,7 @@ export function buildPvcInsertElements(
     textEl(
       pad + innerW - 4,
       pad + 12.2,
-      truncateText(plan.meta.assemblyPoint.trim() || '—', rightMaxW, 3.0, true),
+      truncateText(plan.meta.assemblyPoint.trim(), rightMaxW, 3.0, true),
       3.0,
       '#111827',
       { fontWeight: 'bold', anchor: 'end' }

@@ -275,7 +275,7 @@ export function buildIso23601Elements(
           sideX + 17.5 * s,
           nlY + 13.2 * s,
           bilingual
-            ? 'Utilizați scările. / Do not use lift — use stairs.'
+            ? 'Folosiți scările. / Use the stairs, not the lift.'
             : 'Utilizați scările de evacuare.',
           Math.max(2.5, 2.75 * s),
           '#991b1b'

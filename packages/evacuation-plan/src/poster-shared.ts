@@ -250,21 +250,25 @@ export const RULE_ICONS = {
     },
     { type: 'rect', x: 38, y: 60, width: 24, height: 20, rx: 4, fill: ISO_COLORS.white },
   ]),
-  doorFrame: makeSolidSquareIcon('#1e293b', [
+  shelter: makeSolidSquareIcon('#1e293b', [
+    { type: 'rect', x: 14, y: 29, width: 72, height: 7, fill: ISO_COLORS.white },
+    { type: 'rect', x: 20, y: 36, width: 6, height: 41, fill: ISO_COLORS.white },
+    { type: 'rect', x: 74, y: 36, width: 6, height: 41, fill: ISO_COLORS.white },
+    { type: 'circle', cx: 40, cy: 52, r: 7, fill: ISO_COLORS.white },
     {
       type: 'polyline',
       points: [
-        [22, 82],
-        [22, 20],
-        [78, 20],
-        [78, 82],
+        [37, 73],
+        [46, 61],
+        [60, 61],
+        [64, 73],
+        [52, 73],
       ],
       stroke: ISO_COLORS.white,
-      strokeWidth: 7,
+      strokeWidth: 6,
+      strokeLinecap: 'round',
       strokeLinejoin: 'round',
     },
-    { type: 'circle', cx: 50, cy: 44, r: 8, fill: ISO_COLORS.white },
-    { type: 'rect', x: 42, y: 54, width: 16, height: 26, rx: 4, fill: ISO_COLORS.white },
   ]),
   exitAfterEq: SYMBOL_BY_KIND.exit_sign_right.svgPrimitives,
   noNearBldg: makeProhibitionIcon([
@@ -347,18 +351,8 @@ export function drawRulePill(
   const enText = isConcise ? pill.shortEn : pill.en;
 
   const iconPad = (compact ? 1.5 : 1.8) * scale;
-  const targetIconMm = compact
-    ? isConcise
-      ? bilingual
-        ? 11.4
-        : 12.6
-      : 11.0
-    : isConcise
-      ? bilingual
-        ? 18 * scale
-        : 20 * scale
-      : 17 * scale;
-  const iconSize = clamp(targetIconMm, 8.5 * scale, h - (compact ? 2.2 : 2.2 * scale));
+  const targetIconMm = compact ? 11 : (isConcise ? 16 : 14.5) * scale;
+  const iconSize = Math.min(targetIconMm, h - 2.2 * scale);
   const iconX = x + iconPad;
   const iconY = y + (h - iconSize) / 2;
   const textX = iconX + iconSize + (compact ? 1.8 : 2.2 * scale);
@@ -393,31 +387,53 @@ export function drawRulePill(
       : 2.55
     : Math.max(2.5, (isConcise ? 3.6 : 3.55) * scale);
 
-  const roWeight: 'normal' | 'bold' = isConcise ? 'bold' : bilingual ? 'bold' : 'normal';
-  const roLines = wrapTextLines(roText, maxTextW, roSize, roWeight === 'bold', 2);
-  const enLines = bilingual ? wrapTextLines(enText, maxTextW, enSize, false, compact ? 1 : 2) : [];
-
-  const roLineH = roSize * (isConcise ? 1.12 : 1.15);
-  const enLineH = enSize * 1.14;
-  const gapBetween = enLines.length > 0 ? (compact ? 0.55 : 0.85 * scale) : 0;
-  const totalH =
-    roLines.length * roLineH + gapBetween + (enLines.length > 0 ? enLines.length * enLineH : 0);
-  let curY = y + (h - totalH) / 2 + roSize * 0.82;
-
-  for (const line of roLines) {
-    out.push(
-      textEl(textX, curY, line, roSize, '#111827', { fontWeight: roWeight, anchor: 'start' })
+  let label = measurePosterLabel(roText, bilingual ? enText : '', maxTextW, roSize, enSize);
+  while (label.height > h - 1.5 * scale) {
+    label = measurePosterLabel(
+      roText,
+      bilingual ? enText : '',
+      maxTextW,
+      label.roSize * 0.96,
+      label.enSize * 0.96
     );
-    curY += roLineH;
   }
-  if (enLines.length > 0) {
-    curY += gapBetween;
-    for (const line of enLines) {
-      out.push(
-        textEl(textX, curY, line, enSize, '#374151', { fontWeight: 'normal', anchor: 'start' })
-      );
-      curY += enLineH;
-    }
+  out.push(...drawPosterLabel(label, textX, y + h / 2));
+  return out;
+}
+
+export function measurePosterLabel(
+  ro: string,
+  en: string,
+  width: number,
+  roSize: number,
+  enSize: number
+) {
+  const roLines = wrapTextLines(ro, width, roSize, true);
+  const enLines = wrapTextLines(en, width, enSize);
+  const roLineH = roSize * 1.12;
+  const enLineH = enSize * 1.12;
+  const gap = en ? enSize * 0.2 : 0;
+  const height = roLines.length * roLineH + gap + enLines.length * enLineH;
+  return { roLines, enLines, roSize, enSize, roLineH, enLineH, gap, height };
+}
+
+export function drawPosterLabel(
+  label: ReturnType<typeof measurePosterLabel>,
+  x: number,
+  centerY: number
+): PosterElement[] {
+  const out: PosterElement[] = [];
+  let y = centerY - label.height / 2;
+  for (const line of label.roLines) {
+    out.push(
+      textEl(x, y + label.roSize * 0.86, line, label.roSize, '#111827', { fontWeight: 'bold' })
+    );
+    y += label.roLineH;
+  }
+  y += label.gap;
+  for (const line of label.enLines) {
+    out.push(textEl(x, y + label.enSize * 0.86, line, label.enSize, '#374151'));
+    y += label.enLineH;
   }
   return out;
 }
@@ -709,7 +725,7 @@ export function buildApprovalLine(plan: EvacuationPlanScene): string {
 export function buildWorkplaceLine(plan: EvacuationPlanScene): string {
   return [plan.meta.workplaceName.trim(), plan.meta.workplaceAddress.trim()]
     .filter(Boolean)
-    .join(' — ');
+    .join(' · ');
 }
 
 export function drawIsoInstructions(
