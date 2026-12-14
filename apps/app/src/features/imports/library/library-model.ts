@@ -207,6 +207,14 @@ export function partDescription(part: LibraryPart, clientConfirmed: boolean, now
     case 'nothing_new':
     case 'to_review': {
       const counts = part.counts ?? { identical: 0, similar: 0, new: 0, unread: 0 };
+      if (
+        part.status === 'to_review' &&
+        counts.new === 0 &&
+        counts.similar === 0 &&
+        counts.identical > 0 &&
+        counts.unread === 0
+      )
+        return 'Verifică dacă textul din bibliotecă acoperă toate punctele din document.';
       const asked = [
         ...(counts.new > 0 ? [newLabel(counts.new)] : []),
         ...(counts.similar > 0 ? [similarLabel(counts.similar)] : []),
@@ -260,6 +268,8 @@ export function flagText(flag: ProposedInstruction['flags'][number]) {
       return 'Text transcris dintr-o imagine. Compară fiecare articol cu pagina scanată înainte de confirmare.';
     case 'end_not_found':
       return 'Verifică în document unde se termină instrucțiunea și corectează textul dacă e nevoie.';
+    case 'possible_continuation':
+      return 'În document urmează și alte puncte numerotate. Verifică dacă fac parte din instrucțiune înainte să confirmi.';
     case 'end_extended':
       return 'Sfârșitul citat apare și în interiorul instrucțiunii, așa că textul merge până la instrucțiunea următoare.';
     case 'client_name':

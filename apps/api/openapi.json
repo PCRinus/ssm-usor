@@ -22574,6 +22574,16 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "enum": ["possible_continuation"]
+                          }
+                        },
+                        "required": ["kind"]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "enum": ["client_name"]
                           },
                           "name": {

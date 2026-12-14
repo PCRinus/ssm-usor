@@ -51,6 +51,7 @@ const instructionFlag = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('scan_transcript') }),
   z.object({ kind: z.literal('end_not_found') }),
   z.object({ kind: z.literal('end_extended') }),
+  z.object({ kind: z.literal('possible_continuation') }),
   z.object({ kind: z.literal('client_name'), name: z.string() }),
 ]);
 

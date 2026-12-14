@@ -2387,6 +2387,31 @@ describe('the own instructions', () => {
     });
   });
 
+  it('asks for review when a matching instruction may have more numbered rules', async () => {
+    world.library = [till];
+    model = packModel({ ...instructions, instructions: [instructions.instructions[1]!] });
+    startWith([
+      files[0]!,
+      {
+        ...packFiles[1]!,
+        bytes: docx([
+          tillHeading,
+          '1. ' + tillFirst,
+          '2. ' + tillEnd,
+          '3. Se consemnează verificarea în registru.',
+        ]),
+      },
+      packFiles[2]!,
+    ]);
+    await drain(deps());
+    const proposal = instructionsProposalSchema.parse(part().proposal);
+    expect(proposal.instructions[0]).toMatchObject({
+      status: 'identical',
+      flags: [{ kind: 'possible_continuation' }],
+    });
+    expect(part().status).toBe('to_review');
+  });
+
   it('says nothing is new when every instruction is in the library already', async () => {
     world.library = [till];
     model = packModel({ ...instructions, instructions: [instructions.instructions[1]!] });

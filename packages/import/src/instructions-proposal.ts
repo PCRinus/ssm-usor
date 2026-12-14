@@ -179,6 +179,14 @@ export async function proposeInstructions(input: ProposeInput): Promise<Instruct
   const instructions = compared.map((item): ProposedInstruction => {
     const cut = byKey.get(item.key)!;
     const flags: InstructionFlag[] = [...cut.flags];
+    if (
+      !flags.some((flag) => flag.kind === 'possible_continuation') &&
+      item.sameAs.some((key) =>
+        byKey.get(key)!.flags.some((flag) => flag.kind === 'possible_continuation')
+      )
+    ) {
+      flags.push({ kind: 'possible_continuation' });
+    }
     if (namesClient(cut.body, input.client.legalName)) {
       flags.push({ kind: 'client_name', name: input.client.legalName });
     }

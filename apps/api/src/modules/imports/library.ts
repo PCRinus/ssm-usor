@@ -312,7 +312,11 @@ export async function readInstructions(
   const done = await deps.store.updateLibraryPart(importId, part, attempt, {
     status:
       proposal.unread.length > 0 ||
-      proposal.instructions.some((instruction) => instruction.status !== 'identical')
+      proposal.instructions.some(
+        (instruction) =>
+          instruction.status !== 'identical' ||
+          instruction.flags.some((flag) => flag.kind === 'possible_continuation')
+      )
         ? 'to_review'
         : 'nothing_new',
     proposal: asJson(proposal),

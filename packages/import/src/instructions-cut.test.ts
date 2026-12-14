@@ -517,3 +517,215 @@ it.each(['typed', 'Word'])(
     expect(cut?.flags).toContainEqual({ kind: 'end_not_found' });
   }
 );
+
+describe('a sibling omitted from the reading', () => {
+  const title = 'Subcapitolul XIII.I. Instrucțiuni specifice SSM pentru ambalare';
+  it.each([
+    'Subcapitolul XIII.II. Instrucțiuni specifice SSM pentru stivuire',
+    'Capitolul XIV. Instrucțiuni de apărare împotriva incendiilor în depozit',
+    'Subcapitolul XIII.II. Utilizarea cântarului',
+  ])('stops before %s without dropping an internal section', (next) => {
+    const file = packFile(ipssm.path, [
+      line(title),
+      article(1, 'Se verifică foliile.'),
+      line('Subcapitolul XIII.I.1. Pregătirea coletelor'),
+      article(2, 'Se verifică etichetele.'),
+      line(next),
+      article(3, 'Se verifică paleții.'),
+      article(4, 'Se separă coletele.'),
+    ]);
+    const [cut] = cutInstructions('ssm', [file], [entry('XIII.I', title, '')]).instructions;
+    expect(cut?.location.lastParagraph).toBe(3);
+    expect(cut?.articles.map((a) => a.sourceNumber)).toEqual([1, 2]);
+    expect(cut?.flags).toContainEqual({ kind: 'end_not_found' });
+  });
+
+  it('keeps internal subchapters in a fire-safety annex', () => {
+    const heading = 'Anexa 1. Instrucțiuni de apărare împotriva incendiilor în depozit';
+    const file = packFile(ipssm.path, [
+      line(heading),
+      line('Subcapitolul II.I. Dispoziții generale'),
+      article(1, 'Se verifică ușile.'),
+      line('Subcapitolul II.II. Căi de acces'),
+      article(2, 'Căile de acces rămân libere.'),
+    ]);
+    const [cut] = cutInstructions(
+      'su',
+      [file],
+      [{ ...entry('1', heading, ''), category: 'premises_activity' }]
+    ).instructions;
+    expect(cut?.articles).toHaveLength(2);
+  });
+});
+
+describe('registers and signed documents beside an instruction', () => {
+  const title = 'Instrucțiuni proprii SSM pentru ambalare';
+  const first = 'Se verifică foliile.';
+  const last = 'Se semnalează ambalajele deteriorate.';
+  const next = 'Instrucțiuni proprii SSM pentru depozitare';
+  const word = (n: number, text: string, list: string) => ({
+    text,
+    numbered: { label: n + '.', level: 0, list },
+  });
+  it.each([
+    ['Tabel nominal cu lucrătorii instruiți', 'typed', 3],
+    ['Registrul de evidență', 'Word', 1],
+    ['TABEL NOMINAL', 'Word', 3],
+    ['Listă nominală a personalului', 'typed', 1],
+    ['Am luat la cunoștință:', 'Word', 1],
+  ] as const)('excludes the names under %s (%s starting at %i)', (heading, format, start) => {
+    const numbered = (n: number, text: string, list: string) =>
+      format === 'typed' ? line(n + '. ' + text) : word(n, text, list);
+    const file = packFile(ipssm.path, [
+      line(title),
+      numbered(1, first, 'rules'),
+      numbered(2, last, 'rules'),
+      line(heading),
+      ...['Ion Pop', 'Ana Ionescu', 'Ioana Dinu', 'David Pop'].map((name, i) =>
+        numbered(start + i, name, 'register')
+      ),
+    ]);
+    const [cut] = cutInstructions(
+      'ssm',
+      [file],
+      [{ ...entry('1', title, ''), title }]
+    ).instructions;
+    expect(cut?.location.lastParagraph).toBe(2);
+    expect(cut?.articles).toHaveLength(2);
+    expect(JSON.stringify(cut?.body)).not.toContain('Ion Pop');
+  });
+  it.each([
+    { text: 'DECIZIE nr. 12', numbered: { label: 'IV.', level: 0 } },
+    { text: 'TEMATICA DE INSTRUIRE', numbered: { label: '3.', level: 0 } },
+    line('PROCES-VERBAL de instruire nr. 4'),
+    line('REGULAMENT INTERN'),
+  ])('cuts off a following document at $text, including during an extension', (boundary) => {
+    const file = packFile(ipssm.path, [
+      line(title),
+      article(1, first),
+      article(2, last),
+      boundary,
+      article(1, 'Se numește Ion Pop.'),
+      line(next),
+      article(1, 'Se verifică paleții.'),
+    ]);
+    const [cut] = cutInstructions(
+      'ssm',
+      [file],
+      [entry('1', title, first), entry('2', next, 'Se verifică paleții.')]
+    ).instructions;
+    expect(cut?.location.lastParagraph).toBe(2);
+    expect(JSON.stringify(cut?.body)).not.toContain('Ion Pop');
+  });
+  it('keeps an article continuation that describes a register', () => {
+    const file = packFile(ipssm.path, [
+      line(title),
+      article(1, first),
+      line('Registrul de evidență a verificărilor se păstrează la recepție.'),
+      article(2, last),
+    ]);
+    const [cut] = cutInstructions('ssm', [file], [entry('1', title, last)]).instructions;
+    expect(cut?.location.lastParagraph).toBe(3);
+    expect(cut?.flags).toEqual([]);
+  });
+
+  it('keeps numbered rules that refer to decisions and registers', () => {
+    const file = packFile(ipssm.path, [
+      line(title),
+      article(1, first),
+      article(2, 'Decizia se comunică la fiecare schimb.'),
+      article(3, 'Registrul de evidență se păstrează la recepție.'),
+      point('a)', 'Tabelul nominal se actualizează lunar.'),
+    ]);
+    const [cut] = cutInstructions('ssm', [file], [entry('1', title, '')]).instructions;
+    expect(cut?.location.lastParagraph).toBe(4);
+  });
+});
+
+it('keeps a labelled register out even if the quoted end includes its last name', () => {
+  const title = 'Instrucțiuni proprii SSM pentru ambalare';
+  const file = packFile(ipssm.path, [
+    line(title),
+    article(1, 'Se verifică foliile.'),
+    line('Tabel nominal cu lucrătorii instruiți'),
+    line('1. Ion Pop'),
+    line('2. Ana Ionescu'),
+  ]);
+  const [cut] = cutInstructions(
+    'ssm',
+    [file],
+    [{ ...entry('1', title, 'Ana Ionescu'), title }]
+  ).instructions;
+  expect(cut?.location.lastParagraph).toBe(1);
+  expect(cut?.flags).toContainEqual({ kind: 'end_not_found' });
+});
+
+describe('possible continuation after the quoted end', () => {
+  const title = 'Instrucțiuni proprii SSM pentru ambalare';
+  const next = 'Instrucțiuni proprii SSM pentru depozitare';
+  const first = 'Se verifică foliile.';
+  const nextRule = 'Se verifică paleții.';
+  const answers = [
+    { ...entry('1', title, first), title },
+    { ...entry('2', next, nextRule), title: next },
+  ];
+  it.each(['typed', 'Word'])(
+    'warns without including unquoted %s numbered paragraphs',
+    (numbering) => {
+      const numbered = (n: number, text: string) =>
+        numbering === 'Word'
+          ? { text, numbered: { label: n + '.', level: 0 } }
+          : line(n + '. ' + text);
+      const file = packFile(ipssm.path, [
+        line(title),
+        numbered(1, first),
+        numbered(2, 'Se verifică etichetele.'),
+        numbered(3, 'Se închide coletul.'),
+        line(next),
+        numbered(1, nextRule),
+      ]);
+      const [cut, following] = cutInstructions('ssm', [file], answers).instructions;
+      expect(cut?.flags).toContainEqual({ kind: 'possible_continuation' });
+      expect(cut?.location.lastParagraph).toBe(1);
+      expect(cut?.articles).toHaveLength(1);
+      expect(following?.flags).toEqual([]);
+    }
+  );
+  it('warns at the end of a file without a second instruction', () => {
+    const file = packFile(ipssm.path, [
+      line(title),
+      line('1. ' + first),
+      line('2. Se închide coletul.'),
+    ]);
+    const [cut] = cutInstructions('ssm', [file], answers.slice(0, 1)).instructions;
+    expect(cut?.flags).toContainEqual({ kind: 'possible_continuation' });
+  });
+  it.each([
+    'Tabel nominal cu lucrătorii instruiți',
+    'DECIZIE nr. 3',
+    'Capitolul II. Instrucțiuni specifice pentru expediere',
+  ])('does not warn on the numbering of a different document (%s)', (boundary) => {
+    const file = packFile(ipssm.path, [
+      line(title),
+      line('1. ' + first),
+      line(boundary),
+      line('2. Ion Pop'),
+      line(next),
+      line('1. ' + nextRule),
+    ]);
+    const [cut] = cutInstructions('ssm', [file], answers).instructions;
+    expect(cut?.flags).toEqual([]);
+  });
+  it('does not mistake lettered sub-items or nested Word numbering for more articles', () => {
+    const file = packFile(ipssm.path, [
+      line(title),
+      article(1, first),
+      point('a)', 'Eticheta.'),
+      point('2.', 'Culoarea.'),
+      line(next),
+      article(1, nextRule),
+    ]);
+    const [cut] = cutInstructions('ssm', [file], answers).instructions;
+    expect(cut?.flags).toEqual([]);
+  });
+});

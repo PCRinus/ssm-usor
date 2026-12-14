@@ -223,8 +223,10 @@ describe('proposeInstructions', () => {
       ],
     });
 
+    read.instructions[1]!.flags.push({ kind: 'possible_continuation' });
     const proposal = await proposeInstructions({ read, library: [], client });
 
+    expect(proposal.instructions[0]?.flags).toContainEqual({ kind: 'possible_continuation' });
     expect(proposal.instructions[0]?.otherLocations).toEqual([read.instructions[1]?.location]);
     expect(proposal.instructions.map((item) => [item.key, item.sameAs, item.posts])).toEqual([
       ['ssm-1', ['ssm-2'], ['ssm-post-1', 'ssm-post-2']],

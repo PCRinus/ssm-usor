@@ -15068,6 +15068,9 @@ export type InstructionsProposalInstructionsItemFlagsItem =
       kind: 'end_extended';
     }
   | {
+      kind: 'possible_continuation';
+    }
+  | {
       kind: 'client_name';
       name: string;
     };
