@@ -1,10 +1,10 @@
 ---
 name: review-prs
-description: Review one or more open pull requests in parallel with read-only cheaper-model subagents and post Agent review verdicts on approved PRs.
+description: Review one or more open pull requests in parallel with read-only latest-generation subagents and post Agent review verdicts on approved PRs.
 disable-model-invocation: true
 ---
 
-Run SSM Ușor's pre-merge PR review (`AGENTS.md` § Pull requests) across one or more open pull requests using parallel read-only subagents on a cheaper model than the builder (**Claude Sonnet** by default).
+Run SSM Ușor's pre-merge PR review (`AGENTS.md` § Pull requests) across one or more open pull requests using parallel read-only subagents that did not build the PR, on a latest-generation model only: **Claude Sonnet 5.5** by default, or **Claude Opus 5.5** for a PR you judge complex enough to need it.
 
 ## 1. Select target PRs
 
@@ -17,7 +17,7 @@ Run SSM Ușor's pre-merge PR review (`AGENTS.md` § Pull requests) across one or
 
 ## 2. Spawn one read-only reviewer subagent per PR in parallel
 
-Launch all reviewers in parallel on a cheaper model (**Claude Sonnet** by default; note if unavailable). Each reviewer runs read-only: **no file edits and no GitHub writes**.
+Launch all reviewers in parallel on Claude Sonnet 5.5, or Claude Opus 5.5 for a complex PR. If that model is unavailable, report it instead of falling back to an older generation. Each reviewer runs read-only: **no file edits and no GitHub writes**.
 
 Pass each reviewer the PR number, branch, exact `headRefOid`, and this checklist:
 
