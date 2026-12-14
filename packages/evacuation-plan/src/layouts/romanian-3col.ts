@@ -106,8 +106,8 @@ export function buildRomanian3ColElements(
     icon: RULE_ICONS.useExt,
     ro: 'Folosiți stingătorul doar dacă sunteți instruiți și e sigur',
     en: 'Use an extinguisher only if you’re trained and it’s safe',
-    shortRo: 'Folosiți stingătorul doar dacă sunteți instruiți și e sigur',
-    shortEn: 'Use only if you’re trained and it’s safe',
+    shortRo: 'Folosiți stingătorul doar cu instruire și fără risc',
+    shortEn: 'Use the extinguisher only if trained and safe',
   };
   const fire = [
     alert,

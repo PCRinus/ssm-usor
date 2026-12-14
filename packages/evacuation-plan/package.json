@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./poster": "./src/poster.ts",
+    "./templates": "./src/templates.ts",
     "./styles.css": "./src/editor/editor.css"
   },
   "sideEffects": [

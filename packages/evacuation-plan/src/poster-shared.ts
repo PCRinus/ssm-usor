@@ -161,13 +161,14 @@ export function drawRulePill(
     : Math.max(2.5, (isConcise ? 3.6 : 3.55) * scale);
 
   let label = measurePosterLabel(roText, bilingual ? enText : '', maxTextW, roSize, enSize);
-  while (label.height > h - 1.5 * scale) {
+  const minimum = 2.5;
+  while (label.height > h - 1.5 * scale && Math.max(label.roSize, label.enSize) > minimum) {
     label = measurePosterLabel(
       roText,
       bilingual ? enText : '',
       maxTextW,
-      label.roSize * 0.96,
-      label.enSize * 0.96
+      Math.max(minimum, label.roSize * 0.96),
+      Math.max(minimum, label.enSize * 0.96)
     );
   }
   out.push(...drawPosterLabel(label, textX, y + h / 2));
