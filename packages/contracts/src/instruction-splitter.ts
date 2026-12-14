@@ -302,25 +302,30 @@ function continuation(item: Item) {
   return item.text;
 }
 
+function splitterItem(paragraph: SplitterParagraph): Item {
+  const row = paragraph.table === true;
+  const text = row
+    ? paragraph.text
+        .split('\t')
+        .map(collapse)
+        .filter((cell) => cell !== '')
+        .join(' – ')
+    : collapse(paragraph.text);
+  return { text, numbered: paragraph.numbered ?? null, row };
+}
+
+// Keep source indexes, including empty paragraphs, so a cut can use the same numbering as the final split.
+export function lastNumberedArticleIndex(paragraphs: readonly SplitterParagraph[]) {
+  return findStarts(paragraphs.map(splitterItem)).starts.map(Boolean).lastIndexOf(true);
+}
+
 // It only decides where articles begin and keeps the words (ADR 034, "The splitter").
 export function splitInstruction(
   input: string | readonly SplitterParagraph[],
   options: SplitOptions = {}
 ): SplitResult {
   const paragraphs = typeof input === 'string' ? linesToParagraphs(input) : input;
-  const all: Item[] = paragraphs
-    .map((paragraph) => {
-      const row = paragraph.table === true;
-      const text = row
-        ? paragraph.text
-            .split('\t')
-            .map(collapse)
-            .filter((cell) => cell !== '')
-            .join(' – ')
-        : collapse(paragraph.text);
-      return { text, numbered: paragraph.numbered ?? null, row };
-    })
-    .filter((item) => item.text !== '' || item.numbered);
+  const all = paragraphs.map(splitterItem).filter((item) => item.text !== '' || item.numbered);
   const { rest: items, title } = dropLeading(all, options);
   const flags: SplitFlag[] = [];
 

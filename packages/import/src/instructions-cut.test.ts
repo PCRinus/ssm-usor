@@ -489,3 +489,31 @@ describe('chapters and subject changes in mixed documents', () => {
     }
   );
 });
+
+it.each(['typed', 'Word'])(
+  'stops an uncertain %s numbered instruction before an unrelated heading',
+  (numbering) => {
+    const title = 'Instrucțiuni proprii SSM pentru ambalare';
+    const numbered = (number: number, text: string) =>
+      numbering === 'Word'
+        ? { text, numbered: { label: number + '.', level: 0 } }
+        : line(number + '. ' + text);
+    const file = packFile(ipssm.path, [
+      line(title),
+      numbered(1, 'Se verifică foliile.'),
+      line('Pregătirea coletelor'),
+      numbered(2, 'Se poartă mănuși.'),
+      line('Registrul de evidență'),
+      line('Se numește domnul Ion Pop.'),
+    ]);
+    const [cut] = cutInstructions(
+      'ssm',
+      [file],
+      [{ ...entry('1', title, ''), title }]
+    ).instructions;
+    expect(cut?.location.lastParagraph).toBe(3);
+    expect(cut?.articles.map((article) => article.sourceNumber)).toEqual([1, 2]);
+    expect(cut?.body.blocks.at(-1)).toEqual({ kind: 'article', paragraphs: ['Se poartă mănuși.'] });
+    expect(cut?.flags).toContainEqual({ kind: 'end_not_found' });
+  }
+);

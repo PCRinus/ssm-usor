@@ -2266,6 +2266,53 @@ describe('the own instructions', () => {
 
   const part = () => world.parts.get(`${importId}:instructions_ssm`)!;
 
+  it('reads the instruction and its training citation from one file without duplicating its text', async () => {
+    const mixed = {
+      ...packFiles[1]!,
+      bytes: docx([
+        tillHeading,
+        `Art. 4. ${tillFirst}`,
+        `Art. 5. ${tillEnd}`,
+        'TEMATICA DE INSTRUIRE',
+        'FUNCȚIA : BRUTAR',
+        'IPSSM Art. 4 – 5',
+      ]),
+    };
+    model = (request) => {
+      if (request.name === 'import_sorting')
+        return {
+          files: [
+            sorting.files[0],
+            {
+              ...sorting.files[1],
+              purposes: ['instructions_ssm', 'themes_ssm'],
+              carriesClientData: true,
+            },
+          ],
+        };
+      if (request.name === 'import_instructions_ssm')
+        return {
+          instructions: [instructions.instructions[1]],
+          positions: [
+            { ...instructions.positions[0], file: mixed.path, citation: 'IPSSM Art. 4 – 5' },
+          ],
+        };
+      return defaultModel(request);
+    };
+    startWith([files[0]!, mixed]);
+    await drain(deps());
+    const proposal = instructionsProposalSchema.parse(part().proposal);
+    expect(proposal.instructions[0]?.articleCount).toBe(2);
+    expect(proposal.positions[0]?.resolution).toMatchObject({
+      kind: 'resolved',
+      instructions: [proposal.instructions[0]?.key],
+    });
+    const request = modelRequests.find((r) => r.name === 'import_instructions_ssm')!;
+    expect(request.text.split(tillFirst)).toHaveLength(2);
+    expect(request.text).toContain('IPSSM Art. 4 – 5');
+    expect(world.partCharges).toEqual(['instructions_ssm:1']);
+  });
+
   it('reads them for the library once the client is ready, apart from the client reading', async () => {
     world.library = [till];
     model = packModel();

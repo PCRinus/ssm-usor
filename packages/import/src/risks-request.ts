@@ -306,12 +306,12 @@ export interface RetypeSheet {
 
 const expectedFactors = (sheet: RetypeSheet) => sheet.factorCount ?? assumedFactorCount;
 
-// The model has been seen to answer a long sheet with one entry that describes its columns, and
-// with an entry per row that says where the row is ("p. 29, rând F1, coloana 4") rather than what
-// it holds: only a factor with its classes as digits counts as written out.
-const usable = (factors: readonly RetypedFactor[]) =>
-  factors.filter(
-    (factor) => classOf(factor.gravity, 7) !== null && classOf(factor.probability, 6) !== null
+// The model can return row pointers instead of the printed classes. Other methods may have no numeric classes at all.
+const usable = (method: RetypeSheet['method'], factors: readonly RetypedFactor[]) =>
+  factors.filter((factor) =>
+    method === 'incdpm'
+      ? classOf(factor.gravity, 7) !== null && classOf(factor.probability, 6) !== null
+      : factor.description.trim() && factor.quote.trim()
   ).length;
 
 const writtenShort = (sheet: RetypeSheet, written: number) =>
@@ -409,9 +409,7 @@ const writtenFor = (answer: RetypedAnswer, sheet: RetypeSheet) => {
   const factors =
     answer.sheets.find((each) => each.file === sheet.file && each.heading === sheet.heading)
       ?.factors ?? [];
-  return sheet.method === 'incdpm'
-    ? usable(factors)
-    : factors.filter((factor) => factor.description.trim() && factor.quote.trim()).length;
+  return usable(sheet.method, factors);
 };
 
 // The reading is paid for and a sheet left without its factors is lost without a word: a cut or
@@ -478,10 +476,14 @@ export async function retypeSheets(
   return results.flatMap((result) => (result.status === 'fulfilled' ? result.value : []));
 }
 
-// A sheet asked for again takes the answer that wrote out the most of its factors.
-const better = (written: readonly RetypedFactor[], kept: readonly RetypedFactor[]) =>
-  usable(written) > usable(kept) ||
-  (usable(written) === usable(kept) && written.length > kept.length);
+function better(
+  method: RetypeSheet['method'],
+  written: readonly RetypedFactor[],
+  kept: readonly RetypedFactor[]
+) {
+  const difference = usable(method, written) - usable(method, kept);
+  return difference > 0 || (difference === 0 && written.length > kept.length);
+}
 
 export function withRetyped(answer: RisksAnswer, later: readonly RetypedAnswer[]): RisksAnswer {
   const sheets = answer.sheets.map((sheet) => ({ ...sheet }));
@@ -494,7 +496,8 @@ export function withRetyped(answer: RisksAnswer, later: readonly RetypedAnswer[]
         candidate.heading === written.heading &&
         candidate.firstRow === ''
     );
-    if (sheet && better(written.factors, sheet.factors)) sheet.factors = written.factors;
+    if (sheet && better(sheet.method, written.factors, sheet.factors))
+      sheet.factors = written.factors;
   }
   return { ...answer, sheets };
 }

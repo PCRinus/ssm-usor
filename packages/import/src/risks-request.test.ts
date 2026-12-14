@@ -279,6 +279,33 @@ describe('the sheets written out', () => {
     expect(replies[0]?.sheets[0]?.factors).toHaveLength(1);
   });
 
+  it.each(['other', 'unclear'] as const)(
+    'keeps the more complete retry for a sheet with method %s even when only the short batch has numeric scores',
+    async (method) => {
+      const first = { ...answer, sheets: [unrowed(1, 2), { ...unrowed(2, 10), method }] };
+      const recovered = Array.from({ length: 10 }, (_, i) => ({
+        ...retyped,
+        description: 'Factor ' + (i + 1),
+        quote: 'Rândul pentru factorul ' + (i + 1),
+        gravity: method === 'other' ? 'Ridicat' : '',
+        probability: method === 'other' ? 'Mediu' : '',
+        level: '',
+      }));
+      const later = await retypeSheets(
+        input,
+        first,
+        answering((key, asked) =>
+          key === '1-2'
+            ? written(asked, 2)
+            : { sheets: [{ file: scanned.path, heading: 'Fișa 2', factors: recovered }] }
+        )
+      );
+      const merged = withRetyped(first, later);
+      expect(merged.sheets[0]?.factors).toHaveLength(2);
+      expect(merged.sheets[1]?.factors).toEqual(recovered);
+    }
+  );
+
   it('asks again in halves for a batch whose answer was cut, each named by its sheets', async () => {
     const keys: string[] = [];
     const later = await retypeSheets(

@@ -3,6 +3,7 @@ import {
   instructionBodySchema,
   type InstructionCategory,
   type InstructionDomain,
+  lastNumberedArticleIndex,
   type SplitArticle,
   type SplitFlag,
   splitInstruction,
@@ -336,35 +337,37 @@ function boundedEnd(
   last: number,
   quotedEnd: number | null
 ) {
-  let inArticle = false;
-  let possibleHeading: number | undefined;
-  for (let at = first + 1; at <= last; at++) {
+  const begin = first + 1;
+  let end = last;
+  for (let at = Math.max(begin, (quotedEnd ?? first) + 1); at <= last; at++) {
     const paragraph = paragraphs[at]!;
-    if (printedArticle(paragraph) !== null) {
-      inArticle = true;
-      possibleHeading = undefined;
-      continue;
+    if (paragraph.numbered) continue;
+    const text = foldedLine(paragraph.text);
+    if (
+      documentHeading.test(text.replace(chapter, '')) ||
+      (instructionHeading.test(text) && !internalChapter(text))
+    ) {
+      end = at - 1;
+      break;
     }
+  }
+  // The same labels can introduce a rule between articles or a site field after the last article.
+  const finalArticle = lastNumberedArticleIndex(paragraphs.slice(first, end + 1));
+  for (let at = begin + Math.max(0, finalArticle); at <= end; at++) {
+    const paragraph = paragraphs[at]!;
     if (paragraph.numbered) continue;
     const text = foldedLine(paragraph.text);
     const uncertain = quotedEnd === null || at > quotedEnd;
     if (
-      uncertain &&
-      (documentHeading.test(text.replace(chapter, '')) ||
-        (instructionHeading.test(text) && !internalChapter(text)))
-    )
-      return (possibleHeading ?? at) - 1;
-    // A site label can also introduce a rule inside an article. A later article resolves that ambiguity.
-    if (
       siteField.test(text) ||
       assemblyPointSentence.test(text) ||
       trainingScheduleSentence.test(text) ||
-      (uncertain && inArticle && headingLike(paragraph) && !listMarker.test(text))
+      (uncertain && finalArticle !== -1 && headingLike(paragraph) && !listMarker.test(text))
     ) {
-      possibleHeading ??= at;
+      return at - 1;
     }
   }
-  return possibleHeading === undefined ? last : possibleHeading - 1;
+  return end;
 }
 
 const instructionHeading =
