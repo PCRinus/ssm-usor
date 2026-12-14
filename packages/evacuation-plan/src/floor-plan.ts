@@ -18,6 +18,7 @@ import {
   rectEl,
   textEl,
 } from './poster-primitives';
+import { minSignBoxMm, signFieldUnits } from './print-size-rules';
 import type {
   EvacuationOpening,
   EvacuationPillar,
@@ -1294,7 +1295,16 @@ export function buildFloorSchematicElements(
 
   for (const sym of plan.symbols) {
     const def = SYMBOL_BY_KIND[sym.kind];
-    const children: PosterElement[] = [placedIconGroup(def.svgPrimitives, -13, -13, 26)];
+    const fieldUnits = signFieldUnits(def.svgPrimitives);
+    const grow = Math.max(1, minSignBoxMm(fieldUnits) / (26 * scale));
+    const children: PosterElement[] = [
+      placedIconGroup(def.svgPrimitives, -13, -13, 26, {
+        role: 'map',
+        id: sym.id,
+        fieldUnits,
+        grow,
+      }),
+    ];
     if (sym.label?.trim()) {
       const badgeW = Math.max(36, sym.label.trim().length * 6.2 + 10);
       children.push(
@@ -1309,7 +1319,9 @@ export function buildFloorSchematicElements(
       );
     }
     sceneChildren.push(
-      groupEl(children, { transform: { translateX: sym.x, translateY: sym.y, rotateDeg: invRot } })
+      groupEl(children, {
+        transform: { translateX: sym.x, translateY: sym.y, rotateDeg: invRot, scale: grow },
+      })
     );
   }
 

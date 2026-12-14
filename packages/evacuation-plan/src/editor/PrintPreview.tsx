@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { posterRotationForFacing } from '../geometry';
 import { buildPosterPages } from '../poster';
 import { PosterPreviewSvg } from '../PosterPreviewSvg';
+import { describePrintSize, evaluatePrintSizePage } from '../print-size';
 import type {
   EvacuationInstructionStyle,
   EvacuationPaperFormat,
@@ -70,6 +71,12 @@ export function PrintPreview({
     });
     return pages[0];
   }, [plan, effectivePinId, colophonText]);
+
+  const printWarnings = useMemo(
+    () =>
+      page ? describePrintSize([evaluatePrintSizePage(page)]).filter((c) => c.level !== 'ok') : [],
+    [page]
+  );
 
   const instructionStyle: EvacuationInstructionStyle = plan.meta.instructionStyle ?? 'detailed';
 
@@ -251,6 +258,18 @@ export function PrintPreview({
         >
           Descarci gratuit afișul ales:{' '}
           <span className="font-medium text-foreground">{activePin.label}</span>.
+        </div>
+      )}
+
+      {printWarnings.length > 0 && (
+        <div
+          role="status"
+          data-testid="evacuation-preview-print-warnings"
+          className="max-h-28 shrink-0 space-y-0.5 overflow-y-auto border-b border-warning-border bg-warning px-4 py-1.5 text-xs text-warning-foreground"
+        >
+          {printWarnings.map((c) => (
+            <p key={c.id}>{c.message}</p>
+          ))}
         </div>
       )}
 

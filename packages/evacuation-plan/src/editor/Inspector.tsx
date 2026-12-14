@@ -11,9 +11,10 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { evaluateComplianceChecks, type SyncedFireSafetyItem } from '../checks';
+import { evaluatePrintSizeChecks } from '../print-size';
 import type { EvacuationPlanScene } from '../schema';
 import { InspectorElementPanel } from './InspectorElementPanel';
 import { InspectorPlanPanel } from './InspectorPlanPanel';
@@ -36,6 +37,7 @@ interface InspectorProps {
   view: EditorView;
   selectedItems: readonly SelectionRef[];
   activePinId: string | null;
+  colophonText?: string | null;
   inventory?: readonly SyncedFireSafetyItem[];
   collapsed?: boolean;
   onToggleCollapse?: () => void;
@@ -58,6 +60,7 @@ export function Inspector({
   selectedItems,
   activePinId,
   inventory,
+  colophonText,
   collapsed = false,
   onToggleCollapse,
   inSheet = false,
@@ -71,7 +74,11 @@ export function Inspector({
 }: InspectorProps) {
   const [checksOpen, setChecksOpen] = useState(false);
 
-  const checks = evaluateComplianceChecks(plan, inventory);
+  const printChecks = useMemo(
+    () => evaluatePrintSizeChecks(plan, { colophonText }),
+    [plan, colophonText]
+  );
+  const checks = [...evaluateComplianceChecks(plan, inventory), ...printChecks];
   const issueCount = checks.filter((c) => c.level !== 'ok').length;
 
   if (collapsed && !inSheet) {
@@ -98,12 +105,12 @@ export function Inspector({
           size="icon-sm"
           aria-label={
             issueCount === 0
-              ? `Planul trece toate cele ${checks.length} verificări`
+              ? `${checks.length} verificări automate fără observații`
               : `${issueCount} verificări necesită atenție`
           }
           title={
             issueCount === 0
-              ? `Planul trece toate cele ${checks.length} verificări`
+              ? `${checks.length} verificări automate fără observații`
               : `${issueCount} verificări necesită atenție`
           }
           onClick={() => {

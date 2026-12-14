@@ -513,7 +513,8 @@ describe('poster engine & SVG output', () => {
       plan.meta.bilingual = true;
 
       const text = extractSvgText(renderPosterPageToSvgString(buildPosterPages(plan)[0]!));
-      expect(text).toContain('Stay calm and alert people');
+      expect(text).toContain('Stay calm and warn those nearby.');
+      expect(text).toContain('Proceed to the assembly point: ' + plan.meta.assemblyPoint);
       expect(text).toContain('IN CASE OF FIRE');
       expect(text).toContain('LEGENDĂ / LEGEND');
     }

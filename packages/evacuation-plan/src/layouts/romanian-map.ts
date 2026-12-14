@@ -10,6 +10,12 @@ import {
   truncateText,
 } from '../poster-primitives';
 import { drawFramedSchematic, drawPosterLabel, measurePosterLabel } from '../poster-shared';
+import {
+  isLegendSign,
+  MIN_LETTERING_MM,
+  minLegendSignBoxMm,
+  signFieldUnits,
+} from '../print-size-rules';
 import type { EvacuationPlanScene, EvacuationPostingPoint } from '../schema';
 import { ISO_COLORS } from '../symbols';
 
@@ -18,9 +24,10 @@ function measureGrid(
   bilingual: boolean,
   width: number,
   cols: number,
-  size: number
+  size: number,
+  minIcon: number
 ) {
-  const icon = size * 2.1;
+  const icon = Math.max(size * 2.1, minIcon);
   const offset = icon + size * 0.4;
   const rows: {
     cells: { entry: LegendEntry; label: ReturnType<typeof measurePosterLabel> }[];
@@ -69,13 +76,21 @@ function fitLegend(
 ) {
   const minCols = side ? 1 : 3;
   const maxCols = side ? 2 : 5;
-  for (let size = 4.7 * scale; size > 0.1; size *= 0.96) {
-    let best = measureGrid(entries, bilingual, width, minCols, size);
-    for (let cols = minCols + 1; cols <= maxCols; cols++) {
-      const grid = measureGrid(entries, bilingual, width, cols, size);
-      if (grid.height < best.height) best = grid;
+  // Full-size signs are kept only while the English line (0.8 of the size) stays at the lettering
+  // minimum; past that, smaller signs beat illegible text.
+  const passes = [
+    { minIcon: minLegendSignBoxMm(entries), minSize: MIN_LETTERING_MM / 0.8 },
+    { minIcon: 0, minSize: 0.1 },
+  ];
+  for (const { minIcon, minSize } of passes) {
+    for (let size = 4.7 * scale; size > minSize; size *= 0.96) {
+      let best = measureGrid(entries, bilingual, width, minCols, size, minIcon);
+      for (let cols = minCols + 1; cols <= maxCols; cols++) {
+        const grid = measureGrid(entries, bilingual, width, cols, size, minIcon);
+        if (grid.height < best.height) best = grid;
+      }
+      if (best.height <= maxHeight) return best;
     }
-    if (best.height <= maxHeight) return best;
   }
   throw new RangeError('Legenda nu încape în spațiul disponibil pe afiș.');
 }
@@ -155,7 +170,12 @@ export function drawMapAndLegend(
       row.cells.forEach(({ entry, label }, i) => {
         const left = lx + pad + i * row.cellW;
         out.push(
-          placedIconGroup(entry.primitives, left, center - grid.icon / 2, grid.icon),
+          placedIconGroup(entry.primitives, left, center - grid.icon / 2, grid.icon, {
+            role: 'legend',
+            id: entry.id,
+            fieldUnits: isLegendSign(entry) ? signFieldUnits(entry.primitives) : undefined,
+            container: { x: lx, y: ly, w: legendW, h: legendH },
+          }),
           ...drawPosterLabel(label, left + grid.offset, center)
         );
       });

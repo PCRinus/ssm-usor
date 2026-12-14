@@ -371,7 +371,7 @@ export function buildRomanian3ColElements(
     )
   );
   if (footerH) {
-    const fs = Math.max(2.25, 2.9 * s);
+    const fs = Math.max(2.25, 2.92 * s);
     const y = bottom - 1.4 * s;
     if (approvalLine) {
       elements.push(

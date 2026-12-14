@@ -12,6 +12,7 @@ import {
   truncateText,
   wrapTextLines,
 } from './poster-primitives';
+import { isLegendSign, signFieldUnits } from './print-size-rules';
 import { safetySigns } from './safety-signs';
 import type {
   EvacuationInstructionStyle,
@@ -236,6 +237,7 @@ export function computeLegendGridLayout(
     baseRoSizeMm?: number;
     minEnSizeMm?: number;
     expandAfterCount?: number;
+    minIconMm?: number;
   }
 ): LegendGridLayout {
   const scale = options.scale ?? 1;
@@ -274,14 +276,21 @@ export function computeLegendGridLayout(
     count > expandAfter ? Math.max(minEn, 2.75 * scale) : Math.max(minEn, 3.5 * scale);
   const targetEn = Math.min(maxEnCap, Math.max(minEn, targetRo * 0.84));
   const needsTwoRoLines = cols >= 4 || innerW / cols < 54;
-  const idealRowH = options.bilingual
-    ? needsTwoRoLines
-      ? targetRo * 2.25 + targetEn * 2.1 + 1.8 * scale
-      : targetRo * 1.45 + targetEn * 1.85 + 1.6 * scale
-    : targetRo * 2.15;
-  const minComfortableRowH = options.bilingual
-    ? (minRo * (needsTwoRoLines ? 2.0 : 1.25) + minEn * 1.6) * 1.15
-    : minRo * 1.85;
+  const minIcon = options.minIconMm ?? 0;
+  const idealRowH = Math.max(
+    minIcon > 0 ? minIcon + 0.8 : 0,
+    options.bilingual
+      ? needsTwoRoLines
+        ? targetRo * 2.25 + targetEn * 2.1 + 1.8 * scale
+        : targetRo * 1.45 + targetEn * 1.85 + 1.6 * scale
+      : targetRo * 2.15
+  );
+  const minComfortableRowH = Math.max(
+    options.bilingual
+      ? (minRo * (needsTwoRoLines ? 2.0 : 1.25) + minEn * 1.6) * 1.15
+      : minRo * 1.85,
+    minIcon > 0 ? minIcon + 0.8 : 0
+  );
 
   while (cols < maxFittingCols && Math.ceil(count / cols) * minComfortableRowH > maxInnerH) {
     cols += 1;
@@ -295,7 +304,10 @@ export function computeLegendGridLayout(
   const fontSizeEn = stackedBilingual
     ? Math.max(minEn, Math.min(targetEn, (rowH - fontSizeRo * 1.15) * 0.72))
     : minEn;
-  const iconSize = clamp(rowH * 0.56, 3.0 * scale, (count > expandAfter ? 5.2 : 6.0) * scale);
+  const iconSize = Math.min(
+    rowH - 0.6,
+    Math.max(minIcon, clamp(rowH * 0.56, 3.0 * scale, (count > expandAfter ? 5.2 : 6.0) * scale))
+  );
 
   return {
     cols,
@@ -316,7 +328,8 @@ export function drawLegendGrid(
   w: number,
   layout: LegendGridLayout,
   bilingual: boolean,
-  boldRo: boolean
+  boldRo: boolean,
+  container?: PosterClipRect
 ): PosterElement[] {
   if (entries.length === 0) return [];
   const out: PosterElement[] = [];
@@ -332,7 +345,14 @@ export function drawLegendGrid(
     const textX = cx + layout.iconSize + iconGap;
     const maxTextW = Math.max(8, cellW - layout.iconSize - iconGap - 1.4);
 
-    out.push(placedIconGroup(entry.primitives, cx, iconY, layout.iconSize));
+    out.push(
+      placedIconGroup(entry.primitives, cx, iconY, layout.iconSize, {
+        role: 'legend',
+        id: entry.id,
+        fieldUnits: isLegendSign(entry) ? signFieldUnits(entry.primitives) : undefined,
+        container,
+      })
+    );
 
     if (layout.stackedBilingual) {
       let roSize = layout.fontSizeRo;

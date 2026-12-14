@@ -1,4 +1,4 @@
-import { computeAutoLegend, isLiftProhibitionActive } from '../checks';
+import { computeAutoLegend, isLiftProhibitionActive, type LegendEntry } from '../checks';
 import {
   estimateTextWidthMm,
   lineEl,
@@ -17,9 +17,32 @@ import {
   drawIsoInstructions,
   drawLegendGrid,
   drawSectionHeader,
+  type LegendGridLayout,
 } from '../poster-shared';
+import { MIN_LETTERING_MM, minLegendSignBoxMm } from '../print-size-rules';
 import type { EvacuationPlanScene, EvacuationPostingPoint } from '../schema';
 import { ISO_COLORS, SYMBOL_BY_KIND } from '../symbols';
+
+function fitLegendLayout(
+  width: number,
+  maxInnerH: number,
+  options: Parameters<typeof computeLegendGridLayout>[3],
+  legend: readonly LegendEntry[],
+  bilingual: boolean
+): LegendGridLayout {
+  const signSized = computeLegendGridLayout(legend.length, width, maxInnerH, {
+    ...options,
+    minIconMm: minLegendSignBoxMm(legend),
+  });
+  const smallestText = Math.min(
+    ...drawLegendGrid(legend, 0, 0, width, signSized, bilingual, false).flatMap((el) =>
+      el.type === 'text' ? [el.fontSizeMm] : []
+    )
+  );
+  return smallestText >= MIN_LETTERING_MM
+    ? signSized
+    : computeLegendGridLayout(legend.length, width, maxInnerH, options);
+}
 
 export function buildIso23601Elements(
   plan: EvacuationPlanScene,
@@ -116,27 +139,27 @@ export function buildIso23601Elements(
         ...(showNoLift
           ? [{ ro: 'Nu folosiți liftul', en: 'Do not use lift' }]
           : [{ ro: 'Nu vă întoarceți după bunuri', en: 'Do not go back' }]),
-        { ro: 'În fum, stați aplecat', en: 'Stay low in smoke' },
+        { ro: 'În fum, mergeți aplecați', en: 'Stay low in smoke' },
         { ro: `La punctul de adunare: ${assemblyRo}`, en: `Assembly point: ${assemblyEn}` },
       ]
     : [
         {
-          ro: 'Păstrați-vă calmul și alertați imediat persoanele din jur.',
-          en: 'Stay calm and alert people nearby immediately.',
+          ro: 'Rămâneți calmi și anunțați-i pe cei din jur.',
+          en: 'Stay calm and warn those nearby.',
         },
         {
           ro: 'Acționați butonul manual de alarmare și sunați la 112.',
           en: 'Activate the manual call point and call 112.',
         },
         {
-          ro: 'Părăsiți clădirea pe traseele marcate cu verde spre cea mai apropiată ieșire.',
-          en: 'Leave the building via the green routes to the nearest exit.',
+          ro: 'Urmați traseele verzi spre cea mai apropiată ieșire.',
+          en: 'Follow green routes to the nearest exit.',
         },
         ...(showNoLift
           ? [
               {
-                ro: 'Nu folosiți liftul și nu vă întoarceți după bunuri personale.',
-                en: 'Do not use the lift and do not return for personal belongings.',
+                ro: 'Nu folosiți liftul. Nu vă întoarceți după lucruri.',
+                en: 'Do not use the lift. Do not go back for belongings.',
               },
             ]
           : [
@@ -146,7 +169,7 @@ export function buildIso23601Elements(
               },
             ]),
         {
-          ro: 'În caz de fum dens, deplasați-vă aplecat, aproape de pardoseală.',
+          ro: 'Dacă e fum, mergeți cât mai aproape de podea.',
           en: 'In dense smoke, stay low near the floor.',
         },
         {
@@ -178,19 +201,47 @@ export function buildIso23601Elements(
     );
 
     const noLiftH = showNoLift ? 18 * s : 0;
-    const legendLayout = computeLegendGridLayout(legend.length, sideW - 5 * s, 114 * s, {
-      minCols: legend.length <= 16 ? 1 : 2,
-      maxCols: 2,
-      bilingual,
-      scale: s,
-      baseRoSizeMm: 3.5,
-      minRoSizeMm: 2.8,
-      minEnSizeMm: Math.max(2.1, 2.5 * s),
-      expandAfterCount: 16,
-    });
+    const legendTop = 9.5 * s;
+    const legendBottomPad = 2 * s;
+    const instrFontRo = (isConcise ? (bilingual ? 4.4 : 5.4) : 3.9) * s;
+    const instrMinEn = Math.max(2.5, 3.5 * s);
+    const instrTextH = Math.max(
+      0,
+      ...drawIsoInstructions(
+        instructions,
+        0,
+        0,
+        sideW - 7 * s,
+        Infinity,
+        bilingual,
+        instrFontRo,
+        instrMinEn,
+        isConcise
+      ).flatMap((el) => (el.type === 'text' ? [el.y + el.fontSizeMm] : []))
+    );
+    const legendMaxH = Math.max(
+      bodyH * 0.32,
+      bodyH - 4 * s - (12.2 * s + instrTextH) - (showNoLift ? noLiftH + 4 * s : 0)
+    );
+    const legendLayout = fitLegendLayout(
+      sideW - 5 * s,
+      legendMaxH - legendTop - legendBottomPad,
+      {
+        minCols: legend.length <= 16 ? 1 : 2,
+        maxCols: 2,
+        bilingual,
+        scale: s,
+        baseRoSizeMm: 3.5,
+        minRoSizeMm: 2.8,
+        minEnSizeMm: Math.max(2.1, 2.5 * s),
+        expandAfterCount: 16,
+      },
+      legend,
+      bilingual
+    );
     const legendBlockH = Math.min(
-      bodyH * 0.48,
-      Math.max(36 * s, 10 * s + legendLayout.contentH + 2 * s)
+      legendMaxH,
+      Math.max(36 * s, legendTop + legendLayout.contentH + legendBottomPad)
     );
     const instrY = bodyTop + legendBlockH + 4 * s;
     const instrH = bodyBottom - instrY - (showNoLift ? noLiftH + 4 * s : 0);
@@ -215,11 +266,12 @@ export function buildIso23601Elements(
       ...drawLegendGrid(
         legend,
         sideX + 2.5 * s,
-        bodyTop + 9.5 * s,
+        bodyTop + legendTop,
         sideW - 5 * s,
         legendLayout,
         bilingual,
-        false
+        false,
+        { x: sideX, y: bodyTop, w: sideW, h: legendBlockH }
       )
     );
 
@@ -247,8 +299,8 @@ export function buildIso23601Elements(
         sideW - 7 * s,
         instrH - 12.2 * s,
         bilingual,
-        (isConcise ? (bilingual ? 4.4 : 5.4) : 3.9) * s,
-        Math.max(2.5, 3.5 * s),
+        instrFontRo,
+        instrMinEn,
         isConcise
       )
     );
@@ -284,16 +336,22 @@ export function buildIso23601Elements(
     }
   } else {
     const halfW = (innerW - 4) / 2;
-    const legendLayout = computeLegendGridLayout(legend.length, halfW - 4, 92, {
-      minCols: legend.length <= 14 ? 1 : 2,
-      maxCols: 2,
-      bilingual,
-      scale: 0.78,
-      baseRoSizeMm: 3.1,
-      minRoSizeMm: 2.4,
-      minEnSizeMm: 2.0,
-      expandAfterCount: 14,
-    });
+    const legendLayout = fitLegendLayout(
+      halfW - 4,
+      92,
+      {
+        minCols: legend.length <= 14 ? 1 : 2,
+        maxCols: 2,
+        bilingual,
+        scale: 0.78,
+        baseRoSizeMm: 3.1,
+        minRoSizeMm: 2.4,
+        minEnSizeMm: 2.0,
+        expandAfterCount: 14,
+      },
+      legend,
+      bilingual
+    );
     const panelsH = Math.min(110, Math.max(bilingual ? 90 : 76, 9.5 + legendLayout.contentH + 2));
     const noLiftH = showNoLift ? 14 : 0;
     const bottomH = panelsH + (showNoLift ? noLiftH + 3 : 0);
@@ -333,7 +391,12 @@ export function buildIso23601Elements(
         null,
         0.8
       ),
-      ...drawLegendGrid(legend, pad + 2, panelsY + 8.5, halfW - 4, legendLayout, bilingual, false),
+      ...drawLegendGrid(legend, pad + 2, panelsY + 8.5, halfW - 4, legendLayout, bilingual, false, {
+        x: pad,
+        y: panelsY,
+        w: halfW,
+        h: panelsH,
+      }),
       rectEl(pad + halfW + 4, panelsY, halfW, panelsH, {
         rx: 1.5,
         fill: '#ffffff',

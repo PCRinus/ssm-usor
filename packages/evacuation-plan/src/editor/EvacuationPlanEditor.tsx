@@ -1033,6 +1033,7 @@ export function EvacuationPlanEditor({
         )}
 
         <Inspector
+          colophonText={colophonText}
           plan={value}
           view={view}
           selectedItems={selectedItems}
@@ -1139,6 +1140,7 @@ export function EvacuationPlanEditor({
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto">
             <Inspector
+              colophonText={colophonText}
               plan={value}
               view={view}
               selectedItems={selectedItems}

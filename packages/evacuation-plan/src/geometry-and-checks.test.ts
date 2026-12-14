@@ -94,14 +94,14 @@ describe('geometry helpers', () => {
     ]);
 
     const plan = createStarterPlan('birou_parter');
-    const exitSnap = findRouteSnapTarget({ x: 204, y: 478 }, plan);
+    const exitSnap = findRouteSnapTarget({ x: 164, y: 478 }, plan);
     expect(exitSnap?.kind).toBe('exit');
-    expect(exitSnap?.x).toBe(200);
+    expect(exitSnap?.x).toBe(160);
     expect(exitSnap?.y).toBe(480);
 
-    const tJunctionSnap = findRouteSnapTarget({ x: 300, y: 274 }, plan);
+    const tJunctionSnap = findRouteSnapTarget({ x: 300, y: 278 }, plan);
     expect(tJunctionSnap?.kind).toBe('route');
-    expect(tJunctionSnap?.y).toBe(270);
+    expect(tJunctionSnap?.y).toBe(274);
   });
 
   it('zooms toward a cursor anchor point and clamps zoom and pan bounds', () => {
@@ -380,6 +380,14 @@ describe('auto-legend and compliance checks', () => {
     expect(isLiftProhibitionActive(office)).toBe(false);
     const officeChecks = evaluateComplianceChecks(office);
     expect(officeChecks.find((c) => c.id === 'lift_prohibition')?.level).toBe('error');
+  });
+
+  it('asks for an assembly marker even when its location has a written description', () => {
+    const plan = createStarterPlan('pensiune_camera');
+    const check = () => evaluateComplianceChecks(plan).find((item) => item.id === 'assembly_point');
+    expect(check()?.level).toBe('ok');
+    plan.symbols = plan.symbols.filter((s) => s.kind !== 'assembly_point');
+    expect(check()?.level).toBe('warn');
   });
 
   it('flags a designated smoking area only when it conflicts with the smoking rule', () => {
