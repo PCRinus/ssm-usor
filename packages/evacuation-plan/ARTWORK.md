@@ -4,7 +4,7 @@ These are community SVG renditions. The codes identify their intended meanings. 
 
 Sources retrieved 14 December 2026. Each link gives the file history and contributor notices. The SHA-256 digest identifies the downloaded SVG before conversion. CC0 refers to the [CC0 1.0 dedication](https://creativecommons.org/publicdomain/zero/1.0/). Public domain entries reflect the file-page declarations.
 
-The conversion flattens transforms and strokes to filled paths using PicoSVG, preserves aspect ratios, centers the painted sign in a 100-unit box with a longest side of 96, and rounds coordinates to two decimals. White page margins are omitted. The same paths feed the palette, map, preview and PDF.
+The conversion flattens transforms and strokes to filled paths using PicoSVG, converts quadratic curves to equivalent cubic curves for PDF rendering, preserves aspect ratios, centers the painted sign in a 100-unit box with a longest side of 96, and rounds coordinates to two decimals. White page margins are omitted. The same paths feed the palette, map, preview and PDF.
 
 | Sign                                                                               | File notice                         | SHA-256                                                            |
 | ---------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------ |

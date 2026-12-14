@@ -42,6 +42,15 @@ describe('ISO 7010 & Romanian technical symbol catalogue', () => {
     expect(installationKindToSymbolKinds('interior_hydrants')).toContain('hose_reel');
   });
 
+  it('uses only filled paths that pdf-lib reproduces without quadratic drift', () => {
+    for (const primitives of Object.values(safetySigns)) {
+      for (const path of primitives) {
+        expect(path.type).toBe('path');
+        expect(path.d).toMatch(/^[MLCZ0-9., -]+$/);
+      }
+    }
+  });
+
   it('uses accurate ISO 7010 codes for radioactive (W003) and evacuation chair (E060)', () => {
     expect(SYMBOL_BY_KIND.radioactive.isoCode).toBe('W003');
     expect(
