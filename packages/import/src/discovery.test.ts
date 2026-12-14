@@ -38,7 +38,7 @@ it('does not call an omitted passage empty or examined', async () => {
     async (files) => ({
       files: [
         {
-          path: files[0]!.path,
+          path: files.length > 1 ? files[0]!.path : 'altered',
           kind: 'cover',
           carriesClientData: false,
           domain: null,
@@ -49,7 +49,7 @@ it('does not call an omitted passage empty or examined', async () => {
       ],
     })
   );
-  expect(result.incomplete).toBe(true);
+  expect(result.incomplete).toBe('missing');
   expect(result.files[0]?.coverage).toBe('partial');
 });
 
@@ -111,4 +111,73 @@ it('keeps the target passage when a different company opens a mixed file', async
   expect(result.files[0]?.text).toContain('Post declarat');
   expect(result.files[0]?.text).not.toContain('Copie străină');
   expect(result.files[0]?.purposes).not.toContain('risks');
+});
+
+const alfa = { legalName: 'Alfa SRL', cui: '12345674' };
+const pair = [{ path: 'dosar.docx', text: 'a'.repeat(16000) }];
+const passage = (
+  path: string,
+  companyName: string | null,
+  companyCui: string | null,
+  filled = true
+) => ({
+  path,
+  companyName,
+  companyCui,
+  kind: filled ? ('decision' as const) : ('cover' as const),
+  domain: null,
+  carriesClientData: filled,
+  purposes: [],
+});
+
+it.each([0, 1])(
+  'preserves the only employer on passage %i regardless of the data-bearing passage',
+  async (named) => {
+    const result = await discoverEvidence(pair, { provider, client: alfa }, async (files) => ({
+      files: files.map(({ path }, i) =>
+        i === named ? passage(path, 'Beta SA', '11122232', i === 1) : passage(path, null, null)
+      ),
+    }));
+    expect(result.sorting.files[0]).toMatchObject({
+      outcome: 'other_company',
+      company: { name: 'Beta SA', cui: '11122232' },
+    });
+  }
+);
+it('keeps the client cover and does not exclude provider-labelled evidence', async () => {
+  const result = await discoverEvidence(pair, { provider }, async (files) => ({
+    files: [
+      passage(files[0]!.path, alfa.legalName, alfa.cui, false),
+      passage(files[1]!.path, provider.name, provider.cui),
+    ],
+  }));
+  expect(result.sorting.company).toEqual({ name: alfa.legalName, cui: alfa.cui });
+  expect(result.files[0]!.text.length).toBeGreaterThan(0);
+  expect(result.files[0]!.excluded).toBeUndefined();
+});
+it('retries only missing passages and retains the original response for the others', async () => {
+  const requests: string[][] = [];
+  const result = await discoverEvidence(pair, { provider }, async (files) => {
+    requests.push(files.map((file) => file.path));
+    return { files: [passage(files[0]!.path, null, null)] };
+  });
+  expect(requests[1]).toEqual([requests[0]![1]]);
+  expect(result.incomplete).toBeNull();
+  expect(result.files[0]?.coverage).toBe('examined');
+  expect(result.files[0]?.text).toBe(pair[0]!.text);
+});
+
+it('bounds retries within the discovery budget and marks untouched evidence unexamined', async () => {
+  const input = Array.from({ length: 150 }, (_, i) => ({
+    path: i + '.docx',
+    text: 'a'.repeat(24000),
+  }));
+  let calls = 0;
+  const result = await discoverEvidence(input, { provider }, async (files) => {
+    calls++;
+    return { files: files.slice(1).map((file) => passage(file.path, null, null)) };
+  });
+  expect(calls).toBe(24);
+  expect(result.incomplete).toBe('budget');
+  expect(result.files.at(-1)?.coverage).toBe('unexamined');
 });

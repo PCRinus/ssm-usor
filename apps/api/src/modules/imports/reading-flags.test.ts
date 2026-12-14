@@ -396,3 +396,22 @@ describe('changedShare', () => {
     expect(changedShare({ people: { changed: 0, unticked: 0, kept: 0 } })).toBeNull();
   });
 });
+
+it('attributes a duplicate instruction from a scan to its PDF for coverage', () => {
+  const files = [
+    file('a', 'reguli.docx'),
+    file('b', 'alte reguli.pdf', { mime_type: 'application/pdf' }),
+  ];
+  const proposal = {
+    instructions: [
+      { file: 'reguli.docx', flags: [], otherLocations: [{ file: 'alte reguli.pdf (pagina 3)' }] },
+    ],
+    unread: [],
+    positions: [],
+  } as unknown as InstructionsProposal;
+  const flags = instructionsReadingFlags(files, 'ssm', proposal, {
+    a: { coverage: 'examined', purposes: ['instructions_ssm'], ranges: [] },
+    b: { coverage: 'examined', purposes: ['instructions_ssm'], ranges: [] },
+  });
+  expect(flags.nothingFound).toEqual([]);
+});

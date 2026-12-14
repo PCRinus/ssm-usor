@@ -1,6 +1,12 @@
-import { cuiDigits, sameCompany } from './match';
+import { sameCompany } from './match';
 import type { ExistingClient, ProviderIdentity } from './prompts';
-import { type FileTriage, sortFiles, type SortingAnswer } from './sorting';
+import {
+  type Company,
+  employerOf,
+  type FileTriage,
+  sortFiles,
+  type SortingAnswer,
+} from './sorting';
 
 interface TextFile {
   path: string;
@@ -89,32 +95,48 @@ interface Discovered extends Evidence, TextFile {
 }
 
 interface Finding {
+  owner: Company | null;
   triage: FileTriage;
   core: Range;
   ranges: Range[];
 }
 
-function attribution(triage: FileTriage, target: { cui: string | null; name: string | null }) {
-  const cui = cuiDigits(triage.companyCui);
-  if (cui && target.cui) return cui === target.cui;
-  if (triage.companyName && target.name) return sameCompany(triage.companyName, target.name);
+function attribution(owner: Company | null, target: Company) {
+  if (owner?.cui && target.cui) return owner.cui === target.cui;
+  if (owner?.name && target.name) return sameCompany(owner.name, target.name);
   return null;
 }
 
-function record(result: Discovered, passage: Finding) {
-  const { triage } = passage;
-  const previous = result.triage;
-  const read =
+export function foreignPassages(owners: readonly (Company | null)[], target: Company | null) {
+  const matches = owners.map((owner) => (target ? attribution(owner, target) : null));
+  let foreign = matches.find((match) => match !== null) === false;
+  return matches.map((match) => {
+    if (match !== null) foreign = !match;
+    return foreign;
+  });
+}
+
+function readForClient({ triage }: Finding) {
+  return (
     triage.kind !== 'training_sheet' &&
-    (triage.carriesClientData || triage.kind === 'training_themes');
-  const primary = !previous || (read && !previous.carriesClientData) ? triage : previous;
-  result.triage = {
-    ...primary,
-    path: result.path,
-    carriesClientData: read || !!previous?.carriesClientData,
+    (triage.carriesClientData || triage.kind === 'training_themes')
+  );
+}
+
+function summarize(path: string, parts: Finding[]): FileTriage | null {
+  const filled = parts.find(readForClient);
+  const primary = filled ?? parts[0];
+  if (!primary) return null;
+  const known = parts.flatMap((part) => (part.owner ? [part.owner] : []));
+  const owner = filled?.owner ?? known[0];
+  const matching = owner ? known.filter((other) => attribution(other, owner) === true) : [];
+  return {
+    ...primary.triage,
+    path,
+    carriesClientData: !!filled,
+    companyName: owner?.name ?? matching.find((other) => other.name)?.name ?? null,
+    companyCui: owner?.cui ?? matching.find((other) => other.cui)?.cui ?? null,
   };
-  result.purposes = [...new Set([...result.purposes, ...purposesOf(triage)])];
-  if (read) result.ranges.push(...passage.ranges);
 }
 
 export async function discoverEvidence(
@@ -135,21 +157,32 @@ export async function discoverEvidence(
   let batch: Passage[] = [];
   let size = 0;
   let sent = 0;
+  let exhausted = false;
   const flush = async (more: boolean) => {
     if (!batch.length) return;
     const answer = await ask(batch, more);
+    sent++;
     const byPath = new Map(answer.files.map((file) => [file.path, file]));
+    const omitted = batch.filter((part) => !byPath.has(part.path));
+    if (omitted.length && sent < discoveryLimits.batches) {
+      const retry = await ask(omitted, false);
+      sent++;
+      for (const file of retry.files) if (!byPath.has(file.path)) byPath.set(file.path, file);
+    } else if (omitted.length) exhausted = true;
     for (const passage of batch) {
       const triage = byPath.get(passage.path);
       if (triage) {
-        const finding = { triage, ranges: passage.ranges, core: passage.core };
+        const finding = {
+          triage,
+          owner: employerOf(triage, identity.provider),
+          ranges: passage.ranges,
+          core: passage.core,
+        };
         findings[passage.index]!.push(finding);
-        record(files[passage.index]!, finding);
       } else missing.add(passage.index);
     }
     batch = [];
     size = 0;
-    sent++;
   };
   for (const [index, file] of input.entries()) {
     if (!file.text.trim()) continue;
@@ -160,6 +193,7 @@ export async function discoverEvidence(
       )
         await flush(true);
       if (sent >= discoveryLimits.batches) {
+        exhausted = true;
         missing.add(index);
         break;
       }
@@ -168,27 +202,28 @@ export async function discoverEvidence(
     }
   }
   await flush(false);
+  for (const [index, file] of files.entries()) file.triage = summarize(file.path, findings[index]!);
   const target = sortFiles(files, identity).company;
   for (const [index, file] of files.entries()) {
-    const parts = findings[index]!;
-    if (target && parts.length > 1) {
-      const owners = parts.map((part) => attribution(part.triage, target));
-      if (owners.includes(true) && owners.includes(false)) {
-        file.excluded = parts.flatMap((part, at) => (owners[at] === false ? [part.core] : []));
-        file.ranges = [];
-        file.purposes = [];
-        file.triage = null;
-        for (const [at, part] of parts.entries()) {
-          if (owners[at] === false) continue;
-          record(file, { ...part, ranges: [part.core] });
-        }
-      }
+    let parts = findings[index]!;
+    const foreign = foreignPassages(
+      parts.map((part) => part.owner),
+      target
+    );
+    if (foreign.some(Boolean)) {
+      file.excluded = parts.filter((_, at) => foreign[at]).map((part) => part.core);
+      parts = parts
+        .filter((_, at) => !foreign[at])
+        .map((part) => ({ ...part, ranges: [part.core] }));
+      if (parts.length) file.triage = summarize(file.path, parts);
     }
+    file.purposes = [...new Set(parts.flatMap((part) => purposesOf(part.triage)))];
     if (file.triage)
       file.coverage =
         missing.has(index) || file.purposes.includes('illegible') ? 'partial' : 'examined';
-    file.ranges = combine(file.ranges);
+    file.ranges = combine(parts.filter(readForClient).flatMap((part) => part.ranges));
     file.text = evidenceText(input[index]!.text, file.ranges);
   }
-  return { files, sorting: sortFiles(files, identity), incomplete: missing.size > 0 };
+  const incomplete = exhausted ? ('budget' as const) : missing.size ? ('missing' as const) : null;
+  return { files, sorting: sortFiles(files, identity), incomplete };
 }

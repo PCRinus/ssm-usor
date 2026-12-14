@@ -72,8 +72,7 @@ function fileStore(
     const { data, error } = await storage.from(bucket).createSignedUrl(path, 60);
     if (error || !data) throw fileError(context, error);
     const response = await fetchFile(data.signedUrl);
-    if (!response.ok)
-      throw fileError(context, { message: `signed read answered ${response.status}` });
+    if (!response.ok) throw fileError(context, { status: response.status });
     if (maxBytes === undefined || !response.body) {
       return new Uint8Array(await response.arrayBuffer());
     }
@@ -386,7 +385,19 @@ function alreadyExists(error: { message?: string; status?: unknown; statusCode?:
   );
 }
 
-function fileError(context: string, error: { message?: string } | null) {
-  console.error(`Storage request failed (${context}): ${error?.message ?? 'no data'}`);
-  return new ApiError('service_unavailable', 'The file storage is temporarily unavailable.');
+function fileError(
+  context: string,
+  error: { message?: string; status?: unknown; statusCode?: unknown } | null
+) {
+  const status = Number(error?.statusCode ?? error?.status);
+  const failure = new ApiError(
+    'service_unavailable',
+    'The file storage is temporarily unavailable.'
+  );
+  failure.diagnosticCode =
+    Number.isInteger(status) && status >= 400 && status <= 599
+      ? `storage.${status}`
+      : 'storage.unavailable';
+  console.error(`Storage request failed (${context}): ${failure.diagnosticCode}`);
+  return failure;
 }

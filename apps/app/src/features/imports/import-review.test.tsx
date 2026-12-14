@@ -3243,7 +3243,14 @@ describe('suggested values', () => {
 
   it('keeps or rejects the office with no activity, which then asks nothing of its card', async () => {
     const detail = suggestedDetail();
-    Object.assign(proposalOf(detail).workplaces[0]!, { assemblyPoint: 'Curtea interioară' });
+    Object.assign(proposalOf(detail).workplaces[0]!, {
+      assemblyPoint: 'Curtea interioară',
+      floorAreaM2: 180,
+      fieldSources: {},
+      alternatives: {
+        floorAreaM2: [{ value: 250, sources: [{ file: 'b.pdf', quote: '250 mp' }] }],
+      },
+    });
     mockReview(detail);
     mount('/workplaces');
 
@@ -3254,6 +3261,7 @@ describe('suggested values', () => {
       'Sediul nu primește fișă SU sau mijloace de stingere și nu apare în documentele SU.'
     );
     expect(within(screen.getByTestId('review-assembly-points')).getByText('Sediu')).toBeTruthy();
+    expect(screen.getByText('250 m²')).toBeTruthy();
     await userEvent.click(radio(row, 'review-office-activity-none'));
     await waitFor(() => expect(saves).toBe(1));
     expect(savedChanges(0).changes.fields).toEqual({ [officePath]: { option: 0 } });
@@ -3265,6 +3273,7 @@ describe('suggested values', () => {
       'Mijloacele de apărare trecute la sediu nu se preiau: acolo nu se desfășoară activitate.'
     );
     expect(screen.queryByTestId('review-assembly-points')).toBeNull();
+    expect(screen.queryByText('250 m²')).toBeNull();
     expect(
       within(screen.getByTestId('review-suggestions-card')).getAllByTestId('review-suggestions')
     ).toHaveLength(1);
@@ -3482,4 +3491,48 @@ it('separates posts mentioned only in instructions from management and foreign p
   await userEvent.click(toggle);
   await waitFor(() => expect(saves).toBe(1));
   expect(savedChanges(0).changes.items).toEqual({ 'position-3': { included: true } });
+});
+
+it('preserves a first post option while editing an unrelated field', async () => {
+  const detail = fireSheetProposal();
+  Object.assign(proposalOf(detail).jobPositions[0]!, {
+    trainingIntervalMonths: 3,
+    fieldSources: {},
+    alternatives: {
+      trainingIntervalMonths: [{ value: 6, sources: [{ file: 'b.pdf', quote: '6 luni' }] }],
+    },
+  });
+  mockReview(detail);
+  mount('/job-positions');
+  const row = await screen.findByRole('listitem', { name: 'Brutar' });
+  await userEvent.click(within(row).getByRole('radio', { name: /3 luni/ }));
+  await waitFor(() => expect(saves).toBe(1));
+  await userEvent.click(within(row).getByTestId('review-edit'));
+  const dialog = await screen.findByTestId('job-position-dialog');
+  await userEvent.type(within(dialog).getByTestId('job-position-activities'), ', ambalare');
+  await userEvent.click(within(dialog).getByTestId('job-position-save'));
+  await waitFor(() => expect(saves).toBe(2));
+  expect(savedChanges(1).changes.items['position-1']).toMatchObject({
+    values: { trainingIntervalMonths: 3, activities: 'Frământare și coacere, ambalare' },
+  });
+});
+
+it('preserves a first workplace option while changing the name', async () => {
+  const detail = fireSheetProposal();
+  Object.assign(proposalOf(detail).workplaces[0]!, {
+    alternatives: { floorAreaM2: [{ value: 250, sources: [{ file: 'b.pdf', quote: '250 mp' }] }] },
+  });
+  mockReview(detail);
+  mount('/workplaces');
+  const row = (await screen.findAllByTestId('review-item'))[0]!;
+  await userEvent.click(within(row).getByRole('radio', { name: /180 m²/ }));
+  await waitFor(() => expect(saves).toBe(1));
+  await userEvent.click(within(row).getByTestId('review-edit'));
+  const dialog = await screen.findByTestId('workplace-dialog');
+  await userEvent.type(within(dialog).getByTestId('workplace-name'), ' central');
+  await userEvent.click(within(dialog).getByTestId('workplace-save'));
+  await waitFor(() => expect(saves).toBe(2));
+  expect(savedChanges(1).changes.items['workplace-1']).toMatchObject({
+    values: { floorAreaM2: 180, name: 'Sediu central' },
+  });
 });

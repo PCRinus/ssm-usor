@@ -533,3 +533,18 @@ describe('withChecks', () => {
     expect(checked.flags).toEqual([{ path: 'employees.0.hiredAt', code: 'missing' }]);
   });
 });
+
+it('flags the actual alternative outside its permitted range', () => {
+  const p = proposal();
+  p.workplaces[0]!.alternatives = {
+    floorAreaM2: [
+      { value: 40, sources: [] },
+      { value: 0, sources: [] },
+    ],
+  };
+  p.jobPositions[0]!.alternatives = { trainingIntervalMonths: [{ value: 9, sources: [] }] };
+  expect(codes(checkAllowedValues(p))).toEqual([
+    'workplaces.0.alternatives.floorAreaM2.1 value_not_allowed',
+    'jobPositions.0.alternatives.trainingIntervalMonths.0 value_not_allowed',
+  ]);
+});

@@ -3202,3 +3202,93 @@ it('keeps filenames and rejected model values out of queue diagnostics', () => {
     )
   ).toContain('outside_schema');
 });
+
+it('counts partly legible scans and ignores library purposes from individual sheets', async () => {
+  startWith([longScan]);
+  model = (request) => {
+    if (request.name === 'import_sorting') return sortingOf(longScan.path);
+    if (request.name === 'client_scan') {
+      const sheet = request.text.includes('pagina 3');
+      return {
+        ...answers.scannedPage,
+        coverage: 'examined',
+        instructionText: '',
+        triage: {
+          ...sortingOf(longScan.path).files[0],
+          kind: sheet ? 'training_sheet' : 'decision',
+          purposes: sheet ? ['instructions_ssm', 'risks'] : ['illegible'],
+        },
+      };
+    }
+    return answers.documents;
+  };
+  await drain(deps({ extractor: { ...extractor, ...scannedPdf(3) } }));
+  expect(world.imports.get(importId)).toMatchObject({
+    status: 'ready',
+    reading_flags: { coverage: { partial: 1 }, pages: { examined: 1, partial: 1 } },
+  });
+  expect(world.parts.size).toBe(0);
+  expect(world.scanCharges).toHaveLength(2);
+});
+
+it('reports a repeated omission separately from a discovery limit', async () => {
+  startWith([files[0]!]);
+  model = () => ({ files: [] });
+  await drain(deps());
+  expect(modelRequests).toHaveLength(2);
+  expect(world.imports.get(importId)).toMatchObject({
+    status: 'failed',
+    failure_reason: importReasons.incompleteDiscovery,
+    reading_flags: { coverage: { unexamined: 1 } },
+  });
+});
+
+it('uses bounded operational codes for import, storage and transport failures', () => {
+  expect(failureCode(new ImportFailure(importReasons.incompleteDiscovery))).toBe(
+    'import.incompleteDiscovery'
+  );
+  expect(
+    failureCode(new ImportFailure(tooMuchText([{ name: 'Secret.docx', characters: 800000 }])!))
+  ).toBe('import.tooMuchText');
+  expect(
+    failureCode(Object.assign(new Error('Secret.docx'), { name: 'StorageApiError', status: 503 }))
+  ).toBe('storage.503');
+  expect(failureCode(new SyntaxError('Secret.docx'))).toBe('invalid_json');
+  expect(failureCode(new TypeError('Secret.docx'))).toBe('type_error');
+});
+
+it('keeps an unnamed scanned continuation with its foreign cover and charges each examined page once', async () => {
+  startWith([files[0]!, longScan]);
+  model = (request) => {
+    if (request.name === 'import_sorting') return { files: [answers.sorting.files[0]] };
+    if (request.name === 'client_scan') {
+      const cover = request.text.includes('pagina 1');
+      return {
+        ...answers.scannedPage,
+        coverage: 'examined',
+        instructionText: '',
+        triage: {
+          path: 'scan',
+          kind: cover ? 'cover' : 'risk_assessment',
+          companyName: cover ? 'Beta SA' : '',
+          companyCui: cover ? '11122232' : '',
+          purposes: cover ? [] : ['risks'],
+          carriesClientData: !cover,
+        },
+      };
+    }
+    return answers.documents;
+  };
+  const pdfText = async () => ({
+    pageCount: 2,
+    pages: [1, 2].map((number) => ({ number, text: '', isScan: true })),
+  });
+  await drain(deps({ extractor: { ...extractor, pdfText } }));
+  expect(world.fileAt(longScan.path).state).toBe('other_company');
+  expect(world.parts.size).toBe(0);
+  expect(world.scanCharges).toHaveLength(2);
+  expect(
+    proposalSchema.parse(world.imports.get(importId)!.proposal).client.legalRepresentativeRole
+      .options
+  ).toEqual([]);
+});

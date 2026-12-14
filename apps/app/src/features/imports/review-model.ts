@@ -1371,7 +1371,11 @@ export function flagNote(flag: Flag, proposal: Proposal, changes: Changes): stri
   const parts = flag.path.split('.');
   const root = parts[0]!;
   const single = root === 'client' || root === 'trainingSchedule' || root === 'fireSafety';
-  const field = single ? parts[1] : parts[2] === 'suggested' ? parts[3] : parts[2];
+  const field = single
+    ? parts[1]
+    : parts[2] === 'suggested' || parts[2] === 'alternatives'
+      ? parts[3]
+      : parts[2];
   const cited =
     single || !field || field === 'sources'
       ? ''

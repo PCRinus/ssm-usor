@@ -732,7 +732,10 @@ export function toProposal(...readings: Reading[]): Proposal {
       company: workplace.otherCompanyName,
     }))
   );
-  const onlyWorkplace = workplaces.length === 1 ? workplaces[0]!.id : null;
+  const ownedWorkplaces = (company: string | null) =>
+    workplaceNames.filter((entry) => entry.company === company);
+  const ownWorkplaces = ownedWorkplaces(null);
+  const onlyWorkplace = onlyId(ownWorkplaces);
   const unplaced = fillValues(
     workplaces,
     // A scan's page read before the field existed has none.
@@ -742,15 +745,15 @@ export function toProposal(...readings: Reading[]): Proposal {
       value: workplaceFactValue(fact.field, fact.value),
     })),
     (name, company) => {
-      const owned = workplaceNames.filter((entry) => entry.company === company);
-      return named(name) ? (resolve(name, owned, true) ?? onlyWorkplace) : onlyId(owned);
+      const owned = ownedWorkplaces(company);
+      return named(name) ? (resolve(name, owned, true) ?? onlyId(owned)) : onlyId(owned);
     }
   );
   let withdrawnSuggestions = 0;
   const suggestions = list((reading) => reading.workplaceSuggestions ?? []).flatMap(
     (suggestion): Suggestion[] => {
       const workplaceId = named(suggestion.workplace)
-        ? (resolve(suggestion.workplace, workplaceNames, true) ?? onlyWorkplace)
+        ? (resolve(suggestion.workplace, ownWorkplaces, true) ?? onlyWorkplace)
         : onlyWorkplace;
       const value = workplaceFactValue(suggestion.field, suggestion.value);
       if (workplaceId === null || value === null) return [];
@@ -764,10 +767,17 @@ export function toProposal(...readings: Reading[]): Proposal {
       return [{ workplaceId, field: suggestion.field, value, sources }];
     }
   );
-  const workplaceReference = (name: string | null, unnamed: string | null = null) => ({
-    name,
-    id: name === null ? unnamed : resolve(name, workplaceNames, true),
-  });
+  const workplaceReference = (
+    name: string | null,
+    company: string | null,
+    unnamed: string | null = null
+  ) => {
+    const owned = ownedWorkplaces(company);
+    return {
+      name,
+      id: name === null ? (company === null ? unnamed : onlyId(owned)) : resolve(name, owned, true),
+    };
+  };
 
   const jobPositions = joined(
     list((reading) => reading.jobPositions)
@@ -868,15 +878,17 @@ export function toProposal(...readings: Reading[]): Proposal {
   ).map((person, index) => ({
     id: `person-${index + 1}`,
     ...person,
-    workplace: workplaceReference(person.workplace),
+    workplace: workplaceReference(person.workplace, person.otherCompanyName),
   }));
 
   // Means no document ties to a workplace go to the only one where activity can take place,
   // whatever the member later answers for the office (ADR 041, amended 2026-11-11).
   const inactiveOffice = officeWithoutActivity(workplaces, [
-    ...list((reading) => reading.fireEquipment).map((each) => workplaceReference(each.workplace)),
+    ...list((reading) => reading.fireEquipment).map((each) =>
+      workplaceReference(each.workplace, each.otherCompany)
+    ),
     ...list((reading) => reading.fireInstallations).map((each) =>
-      workplaceReference(each.workplace)
+      workplaceReference(each.workplace, each.otherCompany)
     ),
     ...responsiblePersons.map((person) => person.workplace),
   ])?.office;
@@ -888,7 +900,7 @@ export function toProposal(...readings: Reading[]): Proposal {
   const { fireEquipment, fireEquipmentCounts } = countedOnce(
     list((reading) => reading.fireEquipment).map((equipment) => ({
       ...traced(equipment),
-      workplace: workplaceReference(equipment.workplace, meansWorkplace),
+      workplace: workplaceReference(equipment.workplace, equipment.otherCompany, meansWorkplace),
       room: equipment.room,
       kind: equipment.kind,
       agent: equipment.agent,
@@ -985,7 +997,11 @@ export function toProposal(...readings: Reading[]): Proposal {
     fireInstallations: list((reading) => reading.fireInstallations).map((installation, index) => ({
       id: `installation-${index + 1}`,
       ...traced(installation),
-      workplace: workplaceReference(installation.workplace, meansWorkplace),
+      workplace: workplaceReference(
+        installation.workplace,
+        installation.otherCompany,
+        meansWorkplace
+      ),
       kind: installation.kind,
       description: installation.description,
     })),

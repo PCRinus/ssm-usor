@@ -491,12 +491,15 @@ function mostCommon(values: readonly number[]) {
 }
 
 function factorColumn(header: TableRow) {
-  const matches = header.cells.flatMap((cell, index) =>
-    /^(?:factor(?:ul|i|ii)? de risc|descrierea factorului de risc)$/.test(foldText(cell))
-      ? [index]
-      : []
+  const labels = header.cells.map(foldText);
+  const explicit = labels.flatMap((label, index) =>
+    /^(?:forma concreta de manifestare\b|descrierea factorului de risc$)/.test(label) ? [index] : []
   );
-  return matches.length === 1 ? matches[0]! : -1;
+  if (explicit.length) return explicit.length === 1 ? explicit[0]! : -1;
+  const factors = labels.flatMap((label, index) =>
+    /^factor(?:ul)? de risc$/.test(label) ? [index] : []
+  );
+  return factors.length === 1 ? factors[0]! : -1;
 }
 
 function copiedFactors(sheet: Located, numbered: NumberedRows): ReadFactor[] {
@@ -506,7 +509,17 @@ function copiedFactors(sheet: Located, numbered: NumberedRows): ReadFactor[] {
   const header = numbered.rows[rowNumber(first.id)! - 2];
   const labelled =
     header?.file === first.file && header.cells.length === expected ? factorColumn(header) : -1;
-  const descriptionColumn = labelled >= 0 ? labelled + 1 : columns.description;
+  const assigned = Object.entries(columns).some(
+    ([role, index]) => role !== 'description' && index === labelled + 1
+  );
+  const reported =
+    columns.description === null ? '' : foldText(header?.cells[columns.description - 1] ?? '');
+  const descriptionColumn =
+    labelled >= 0 &&
+    !assigned &&
+    (!columns.description || /^(observatii|note|mentiuni)$/.test(reported))
+      ? labelled + 1
+      : columns.description;
   const factors: ReadFactor[] = [];
   let component = '';
   let group = '';

@@ -96,18 +96,25 @@ function groupName(group: Group) {
   return group.names[0] ?? null;
 }
 
+export function employerOf(triage: FileTriage | null, provider?: Company): Company | null {
+  const name = triage?.companyName?.trim() || null;
+  const cui = cuiDigits(triage?.companyCui ?? null);
+  if (!name && !cui) return null;
+  if (
+    cui
+      ? cui === cuiDigits(provider?.cui ?? null)
+      : name && provider?.name && sameCompany(name, provider.name)
+  )
+    return null;
+  return { name, cui };
+}
+
 // One client per import (ADR 030): the company most files name, or the client being completed.
 // A file sorting could not see, such as a scan, is read rather than set aside.
 export function sortFiles(
   entries: { path: string; triage: FileTriage | null }[],
   options: { provider?: Company; client?: { legalName: string; cui: string } } = {}
 ): Sorting {
-  const providerCui = cuiDigits(options.provider?.cui ?? null);
-  const providerName = options.provider?.name ?? null;
-  const isProvider = (cui: string | null, name: string | null) =>
-    (cui !== null && cui === providerCui) ||
-    (cui === null && name !== null && providerName !== null && sameCompany(name, providerName));
-
   const groups: Group[] = [];
   const clientGroup: Group | null = options.client
     ? { cui: cuiDigits(options.client.cui), names: [options.client.legalName], paths: [] }
@@ -116,10 +123,8 @@ export function sortFiles(
   const companyOf = new Map<string, Group>();
 
   const named = entries.flatMap((entry) => {
-    const name = entry.triage?.companyName?.trim() || null;
-    const cui = cuiDigits(entry.triage?.companyCui ?? null);
-    if ((name === null && cui === null) || isProvider(cui, name)) return [];
-    return [{ path: entry.path, name, cui }];
+    const owner = employerOf(entry.triage, options.provider);
+    return owner ? [{ path: entry.path, ...owner }] : [];
   });
 
   for (const entry of named.filter((candidate) => candidate.cui !== null)) {

@@ -1,10 +1,17 @@
-export { lookUpRegistrations, substanceNameAllowed, withChecks } from './checks';
+export {
+  lookUpRegistrations,
+  positionValueAllowed,
+  substanceNameAllowed,
+  withChecks,
+  workplaceValueAllowed,
+} from './checks';
 export {
   type Coverage,
   discoverEvidence,
   discoveryLimits,
   type Evidence,
   evidenceText,
+  foreignPassages,
   purposesOf,
 } from './discovery';
 export { DocxReadError, docxToText } from './docx';
@@ -133,6 +140,7 @@ export { locatingRequest, locatingTargets, sheetLocations } from './sheet-locati
 export { type SheetPage, sheetPageAnswer, sheetPageSchema, type SheetRow } from './sheet-page';
 export {
   type DocumentKind,
+  employerOf,
   type FileTriage,
   setAsideKinds,
   sortFiles,

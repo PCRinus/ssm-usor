@@ -855,3 +855,43 @@ it('uses an unambiguous factor column heading when the answer points to observat
   });
   expect(result.sheets[0]?.factors[0]?.description).toBe('Cădere pe scări');
 });
+
+it.each([true, false])(
+  'takes descriptions from the manifestation column even with a merged risk group (model found sheet: %s)',
+  (found) => {
+    const file = {
+      path: 'evaluare.docx',
+      text: [
+        'Evaluarea riscurilor pentru postul de curier',
+        '| Componenta | Factori de risc | Forma concretă de manifestare a factorilor de risc | Consecință | Gravitate | Probabilitate | Nivel |',
+        '| EXECUTANT | Factori de risc mecanic | F1. Tăierea mâinii | ITM | 2 | 3 | 2 |',
+        '|  |  | F2. Prinderea degetelor | ITM | 2 | 3 | 2 |',
+      ].join('\n'),
+    };
+    const sheet = {
+      ...answer.sheets[0]!,
+      file: file.path,
+      firstRow: 'R2',
+      lastRow: 'R3',
+      columns: {
+        component: 1,
+        group: 2,
+        description: 3,
+        consequence: 4,
+        gravity: 5,
+        probability: 6,
+        level: 7,
+      },
+    };
+    const result = readRisksAnswer([file], {
+      sheets: found ? [sheet] : [],
+      measures: [],
+      plan: [],
+      planTables: [],
+    });
+    expect(result.sheets[0]?.factors.map((f) => f.description)).toEqual([
+      'Tăierea mâinii',
+      'Prinderea degetelor',
+    ]);
+  }
+);

@@ -1185,3 +1185,32 @@ it('separates category inference from a stated category and yields to the docume
   expect(post?.inferred.staffCategory).toBeUndefined();
   expect(post?.fieldSources.staffCategory).toHaveLength(1);
 });
+
+it.each([true, false])(
+  'keeps workplace references within the employer (foreign first: %s)',
+  (foreignFirst) => {
+    const wire = wireAnswer();
+    const own = { ...wire.workplaces[1]!, name: 'Depozit' };
+    const foreign = { ...own, otherCompany: 'Beta SA', addressLine: 'Strada Dealului 2' };
+    const entry = { ...wire.fireEquipment[0]!, workplace: 'Depozit' };
+    const result = fromWire({
+      ...wire,
+      workplaces: foreignFirst ? [foreign, own] : [own, foreign],
+      workplaceFacts: [{ ...wire.workplaceFacts[0], workplace: 'Anexă' }],
+      workplaceSuggestions: [
+        { workplace: 'Depozit', field: 'combustibleMaterials', value: 'carton', sources: [entry] },
+      ],
+      responsiblePersons: [{ ...wire.responsiblePersons[0], workplace: 'Depozit' }],
+      fireEquipment: [entry, { ...entry, otherCompany: 'Beta SA', room: 'Atelier străin' }],
+      fireInstallations: [{ ...entry, kind: 'emergency_lighting', description: 'Iluminat' }],
+    });
+    const site = result.workplaces.find((w) => !w.otherCompanyName)!;
+    expect(site.rooms).toEqual(['laborator']);
+    expect(site.floorAreaM2).toBe(1250);
+    expect(site.combustibleMaterials).toBe('carton');
+    expect(result.responsiblePersons[0]?.workplace.id).toBe(site.id);
+    expect(result.fireInstallations[0]?.workplace.id).toBe(site.id);
+    expect(result.fireEquipment[0]?.workplace.id).toBe(site.id);
+    expect(result.fireEquipment[1]?.workplace.id).not.toBe(site.id);
+  }
+);

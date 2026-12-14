@@ -6,8 +6,10 @@ import {
 } from '@ssm-usor/contracts';
 import {
   discoverEvidence,
+  employerOf,
   evidenceText,
   type FileTriage,
+  foreignPassages,
   lookUpRegistrations,
   proposalSchema,
   purposesOf,
@@ -140,7 +142,9 @@ export async function sortImport(deps: PipelineDeps, importId: string) {
     };
   }
   await keepEvidence(deps.objects, row, inventory);
-  if (discovery.incomplete) throw new ImportFailure(importReasons.incompleteDiscovery);
+  if (discovery.incomplete === 'budget') throw new ImportFailure(importReasons.discoveryLimit);
+  if (discovery.incomplete === 'missing')
+    throw new ImportFailure(importReasons.incompleteDiscovery);
   const kept: FileToRead[] = [];
   const scans: string[] = [];
   let hasLibrary = false;
@@ -235,15 +239,12 @@ async function clientScans(
       : undefined);
   const scans = loaded.flatMap((entry) =>
     Object.values(entry.pages?.readings ?? {}).flatMap((page) =>
-      page && page.coverage !== 'unreadable' ? [page] : []
+      page && page.coverage !== 'unreadable' && page.triage.kind !== 'training_sheet' ? [page] : []
     )
   );
   const sortedPages = sortFiles(
     scans.map((page, index) => ({ path: String(index), triage: page.triage })),
     { provider, client: target }
-  );
-  const accepted = new Set(
-    scans.filter((_, index) => sortedPages.files[index]?.outcome !== 'other_company')
   );
   const readings: Reading[] = [];
   for (const entry of loaded) {
@@ -252,31 +253,44 @@ async function clientScans(
     const prepared = entry.pages;
     if (!prepared?.readings) continue;
     const pages = Object.values(prepared.readings);
-    const own = pages.flatMap((page) => (page && accepted.has(page) ? [page] : []));
-    const readable = pages.filter((page) => page && page.coverage !== 'unreadable');
+    const readable = pages.flatMap((page) =>
+      page && page.coverage !== 'unreadable' ? [page] : []
+    );
+    const candidates = readable.filter((page) => page.triage.kind !== 'training_sheet');
+    const excluded = foreignPassages(
+      candidates.map((page) => employerOf(page.triage, provider)),
+      sortedPages.company
+    );
+    const documents = candidates.filter((_, at) => !excluded[at]);
+    evidence.purposes = [
+      ...new Set([...evidence.purposes, ...documents.flatMap((page) => purposesOf(page.triage))]),
+    ];
     evidence.pages = prepared.pages
       .filter((page) => page.isScan)
       .map(({ number }) => {
         const reading = prepared.readings?.[pageLabel(file, number)];
+        const coverage = reading?.coverage ?? 'unreadable';
         return {
           number,
-          coverage: reading?.coverage ?? 'unreadable',
-          accepted: !!reading && accepted.has(reading) && reading.triage.kind !== 'training_sheet',
+          coverage:
+            coverage === 'examined' && reading?.triage.purposes.includes('illegible')
+              ? 'partial'
+              : coverage,
+          accepted: !!reading && documents.includes(reading),
         };
       });
     evidence.coverage =
-      readable.length === 0 && !entry.text.trim()
+      !readable.length && !entry.text.trim()
         ? 'unreadable'
-        : pages.some((page) => page?.coverage !== 'examined') ||
+        : evidence.pages.some((page) => page.coverage !== 'examined') ||
             evidence.purposes.includes('illegible')
           ? 'partial'
           : 'examined';
-    evidence.purposes = [
-      ...new Set([...evidence.purposes, ...own.flatMap((page) => purposesOf(page.triage))]),
-    ];
     const first =
-      own.find((page) => page.triage.kind !== 'training_sheet' && page.triage.carriesClientData)
-        ?.triage ?? own[0]?.triage;
+      documents.find((page) => page.triage.carriesClientData)?.triage ??
+      documents[0]?.triage ??
+      readable[0]?.triage;
+    const owner = documents.find((page) => employerOf(page.triage, provider))?.triage;
     const patch: ImportFileUpdate = {};
     if (first && !file.document_kind)
       Object.assign(patch, {
@@ -285,29 +299,30 @@ async function clientScans(
           first.kind === 'own_instructions' || first.kind === 'training_themes'
             ? first.domain
             : null,
-        ...fileCompany(first),
+        ...fileCompany(owner),
       });
     if (!entry.text.trim()) {
       if (!readable.length)
         Object.assign(patch, { state: 'failed', reason: fileReasons.modelFailed });
-      else if (!own.length)
+      else if (!candidates.length)
+        Object.assign(patch, { state: 'for_employees', reason: fileReasons.trainingSheet });
+      else if (!documents.length) {
+        const other = candidates.find((page) => employerOf(page.triage, provider))?.triage;
         Object.assign(patch, {
           state: 'other_company',
-          ...fileCompany(readable[0]!.triage),
+          ...fileCompany(other),
           reason: 'Documentul este despre altă firmă.',
         });
-      else if (own.every((page) => page.triage.kind === 'training_sheet'))
-        Object.assign(patch, { state: 'for_employees', reason: fileReasons.trainingSheet });
+      }
     }
     if (Object.keys(patch).length) await deps.store.updateFile(file.id, patch, 'read');
     readings.push(
-      ...own.filter(
+      ...documents.filter(
         (page) =>
-          page.triage.kind !== 'training_sheet' &&
-          (page.triage.carriesClientData ||
-            Object.entries(page).some(
-              ([field, values]) => field !== 'notes' && Array.isArray(values) && values.length > 0
-            ))
+          page.triage.carriesClientData ||
+          Object.entries(page).some(
+            ([field, values]) => field !== 'notes' && Array.isArray(values) && values.length > 0
+          )
       )
     );
   }

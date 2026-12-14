@@ -15,7 +15,7 @@ describe('fromDatabaseError', () => {
     );
     expect(error.code).toBe('service_unavailable');
     expect(logged).toHaveBeenCalledWith(
-      'Database request failed (list clients): no code: TypeError: fetch failed'
+      'Database request failed (list clients): database.transport'
     );
   });
 

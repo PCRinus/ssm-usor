@@ -208,6 +208,7 @@ export function fromDatabaseError(error: PostgrestError, context: string): ApiEr
       `Database request rejected (${context}): ${error.code}${constraint ? ` ${constraint.name}` : ''}`
     );
     apiError.constraint = constraint;
+    apiError.diagnosticCode = 'database.rejected';
     return apiError;
   };
   switch (error.code) {
@@ -240,14 +241,16 @@ export function fromDatabaseError(error: PostgrestError, context: string): ApiEr
         offersNotInPlanReason
       );
   }
-  // No code means the request never reached PostgREST (network, timeout, gateway). Only then
-  // is the message logged: with a code it can quote the row's values.
   if (!error.code) {
-    console.error(`Database request failed (${context}): no code: ${error.message ?? ''}`);
-    return new ApiError('service_unavailable');
+    const failure = new ApiError('service_unavailable');
+    failure.diagnosticCode = 'database.transport';
+    console.error(`Database request failed (${context}): ${failure.diagnosticCode}`);
+    return failure;
   }
   console.error(`Database request failed (${context}): ${error.code}`);
-  return new ApiError('internal_error');
+  const failure = new ApiError('internal_error');
+  failure.diagnosticCode = 'database.internal';
+  return failure;
 }
 
 const pageSize = 1000;

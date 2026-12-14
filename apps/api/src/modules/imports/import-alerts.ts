@@ -90,6 +90,7 @@ const ourReasons = new Set([
   'modelFailed',
   'failed',
   'scansUnfinished',
+  'incompleteDiscovery',
 ]);
 
 const isOurs = (reason: string | null) => {

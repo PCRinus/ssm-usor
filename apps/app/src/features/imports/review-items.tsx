@@ -221,7 +221,11 @@ function ReviewDatum({
 
 const blank = (value: unknown) => (value === '' || value === undefined ? null : value);
 
-function changedValues(state: ItemState, next: Record<string, unknown>) {
+function changedValues(
+  state: ItemState,
+  next: Record<string, unknown>,
+  previous?: Record<string, unknown>
+) {
   const original = state.item as Record<string, unknown>;
   const spelling = (state.item.spelling ?? {}) as Record<string, string>;
   const values: Record<string, unknown> = {};
@@ -233,8 +237,12 @@ function changedValues(state: ItemState, next: Record<string, unknown>) {
     const same = Array.isArray(value)
       ? JSON.stringify(value) === JSON.stringify(before)
       : value === before || (value !== null && before !== null && sameValue(value, before));
-    // sameValue ignores capitals and diacritics, all that sets the document's spelling apart.
-    if (!same || (value !== before && value === spelling[key])) values[key] = value;
+    // Choosing the first option still needs an explicit value on confirmation.
+    const chosen =
+      key !== 'assemblyPoint' &&
+      itemAlternatives(state.item)[key] &&
+      Object.hasOwn(previous ?? {}, key);
+    if (chosen || !same || (value !== before && value === spelling[key])) values[key] = value;
   }
   return values;
 }
@@ -252,9 +260,15 @@ function alternativeLabel(field: string, value: string | number) {
 function ItemChoices({ state, context }: { state: ItemState; context: ItemsContext }) {
   const group = useId();
   const fields = Object.entries(itemAlternatives(state.item)).filter(
-    ([field]) => field !== 'assemblyPoint'
+    ([field]) =>
+      field !== 'assemblyPoint' &&
+      (!context.existingClient ||
+        Object.hasOwn(context.changes.items[state.item.id]?.values ?? {}, field) ||
+        context.blockers.some(
+          (blocker) => blocker.path === `${state.list}.${state.index}.${field}`
+        ))
   );
-  const sources = state.item.fieldSources as Record<string, Source[]>;
+  const sources = (state.item.fieldSources ?? {}) as Record<string, Source[]>;
   return fields.map(([field, alternatives]) => {
     const selected = context.changes.items[state.item.id]?.values?.[field];
     const options = [
@@ -360,6 +374,7 @@ function ItemRow({
   agreement,
   excludable = true,
   ordinal,
+  inactive = false,
   decidedElsewhere = [],
 }: {
   state: ItemState;
@@ -373,6 +388,7 @@ function ItemRow({
   ordinal?: number;
   // Fields with a decision row of their own, whose spelling pair goes with it.
   decidedElsewhere?: string[];
+  inactive?: boolean;
 }) {
   const prefix = `${state.list}.${state.index}`;
   const personal = personalLists.has(state.list);
@@ -381,7 +397,16 @@ function ItemRow({
   );
   const roles = (state.values.roles as string[] | undefined) ?? [];
   const flags = flagsAt(context.proposal, prefix).filter((flag) => {
-    const [, , field, role] = flag.path.split('.');
+    const [, , field, role, at] = flag.path.split('.');
+    if (flag.code === 'value_not_allowed' && field === 'alternatives') {
+      if (inactive || !role) return false;
+      const selected =
+        role === 'assemblyPoint'
+          ? context.changes.fields[assemblyPointPath(state.item.id)]?.option === Number(at) + 1
+          : context.changes.items[state.item.id]?.values?.[role] ===
+            itemAlternatives(state.item)[role]?.[Number(at)]?.value;
+      if (!selected) return false;
+    }
     // A suggested value's passages are flagged on its own row, in the suggestions card.
     return (
       field !== 'suggested' &&
@@ -416,7 +441,7 @@ function ItemRow({
       toggle={toggle}
       details={
         <>
-          <ItemChoices state={state} context={context} />
+          {!inactive && <ItemChoices state={state} context={context} />}
           {blockers
             .filter((blocker) => blocker.code !== 'choice')
             .map((blocker) => {
@@ -894,21 +919,27 @@ export function WorkplacesSection({ context }: { context: ItemsContext }) {
         onSave: (values: WorkplaceFormValues) =>
           context.review.setItem(editing.item.id, (current) => ({
             ...current,
-            values: changedValues(editing, {
-              name: values.name.trim(),
-              isRegisteredOffice: values.isRegisteredOffice,
-              countyCode: values.countyCode || null,
-              locality: values.locality.trim() || null,
-              addressLine: values.addressLine.trim() || null,
-              activity: values.activity.trim() || null,
-              kind:
-                editing.values.kind == null && values.kind === 'fixed_space' ? null : values.kind,
-              floorAreaM2: /^[0-9]+$/.test(values.floorAreaM2) ? Number(values.floorAreaM2) : null,
-              extinguisherNorm: values.extinguisherNorm || null,
-              ...Object.fromEntries(
-                fireTextFields.map((field) => [field, values[field].trim() || null])
-              ),
-            }) as Record<string, string | number | boolean | null>,
+            values: changedValues(
+              editing,
+              {
+                name: values.name.trim(),
+                isRegisteredOffice: values.isRegisteredOffice,
+                countyCode: values.countyCode || null,
+                locality: values.locality.trim() || null,
+                addressLine: values.addressLine.trim() || null,
+                activity: values.activity.trim() || null,
+                kind:
+                  editing.values.kind == null && values.kind === 'fixed_space' ? null : values.kind,
+                floorAreaM2: /^[0-9]+$/.test(values.floorAreaM2)
+                  ? Number(values.floorAreaM2)
+                  : null,
+                extinguisherNorm: values.extinguisherNorm || null,
+                ...Object.fromEntries(
+                  fireTextFields.map((field) => [field, values[field].trim() || null])
+                ),
+              },
+              current.values
+            ) as Record<string, string | number | boolean | null>,
           })),
         aside: quoteAside(editing.item.sources, () =>
           context.openSource(String(editing.values.name), workplaceSources(editing.item))
@@ -985,6 +1016,7 @@ export function WorkplacesSection({ context }: { context: ItemsContext }) {
               sources={workplaceSources(state.item)}
               agreement="masculine"
               onEdit={() => setEditing(state)}
+              inactive={inactive.has(state.item.id)}
               decidedElsewhere={decidedElsewhere}
             />
           );
@@ -1020,15 +1052,19 @@ export function JobPositionsSection({ context }: { context: ItemsContext }) {
               ...(current.values?.needsProtectiveEquipment === undefined
                 ? {}
                 : { needsProtectiveEquipment: current.values.needsProtectiveEquipment }),
-              ...(changedValues(editing, {
-                name: values.name.trim(),
-                staffCategory: values.staffCategory,
-                workZone: values.workZone.trim() || null,
-                activities: values.activities.trim() || null,
-                trainingIntervalMonths: values.trainingIntervalMonths
-                  ? Number(values.trainingIntervalMonths)
-                  : null,
-              }) as Record<string, string | number | null>),
+              ...(changedValues(
+                editing,
+                {
+                  name: values.name.trim(),
+                  staffCategory: values.staffCategory,
+                  workZone: values.workZone.trim() || null,
+                  activities: values.activities.trim() || null,
+                  trainingIntervalMonths: values.trainingIntervalMonths
+                    ? Number(values.trainingIntervalMonths)
+                    : null,
+                },
+                current.values
+              ) as Record<string, string | number | null>),
             },
           })),
         aside: quoteAside(editing.item.sources, () =>

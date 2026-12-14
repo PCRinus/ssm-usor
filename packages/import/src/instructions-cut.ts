@@ -299,9 +299,6 @@ function explicitActivities(file: InstructionsFile, domain: InstructionDomain): 
       continue;
     const start = file.paragraphs[index + 1];
     if (!start || printedArticle(start) === null) continue;
-    let end = index + 1;
-    while (end + 1 < file.paragraphs.length && printedArticle(file.paragraphs[end + 1]!) !== null)
-      end++;
     const label = /^(?:(?:sub)?capitolul|anexa)\s+([\d.IVXLCDM]+)\s*[.:-]?\s+/iu.exec(heading);
     entries.push({
       file: file.path,
@@ -309,18 +306,36 @@ function explicitActivities(file: InstructionsFile, domain: InstructionDomain): 
       title: heading.slice(label?.[0].length ?? 0),
       category: domain === 'ssm' ? 'work_activity' : 'premises_activity',
       startWords: heading,
-      endWords: file.paragraphs[end]!.text,
+      endWords: '',
     });
   }
   return entries;
 }
 
-function beforeSiteFields(paragraphs: DocxParagraph[], first: number, last: number) {
+const assemblyPointSentence = /^(?:locul|punctul) de adunare\b.{0,60}\b(?:este|se afla)\b/iu;
+const trainingScheduleSentence =
+  /^(?:pentru postul .{1,80},\s*)?instruirea periodica\b.{0,50}\b(?:are loc|se face|se efectueaza|la fiecare)\b/iu;
+
+function beforeSiteFields(
+  paragraphs: DocxParagraph[],
+  first: number,
+  last: number,
+  uncertain: boolean
+) {
   for (let at = first + 1; at <= last; at++) {
     const paragraph = paragraphs[at]!;
+    if (paragraph.numbered) continue;
+    const text = paragraph.text.trim().normalize('NFD').replace(/\p{M}/gu, '');
     if (
-      !paragraph.numbered &&
-      siteField.test(paragraph.text.trim().normalize('NFD').replace(/\p{M}/gu, ''))
+      siteField.test(text) ||
+      assemblyPointSentence.test(text) ||
+      trainingScheduleSentence.test(text)
+    )
+      return at - 1;
+    if (
+      uncertain &&
+      (instructionHeading.test(text) ||
+        /^(?:capitolul|instructiuni proprii|evaluarea riscurilor)\b/iu.test(text))
     )
       return at - 1;
   }
@@ -461,16 +476,8 @@ export function cutInstructions(
   const instructions: CutInstruction[] = [];
   for (const item of placed) {
     const { file, entry, firstLine, lineStarts: starts } = item;
-    let requested = Math.max(item.lastLine!, firstLine);
-    if (!item.endFound) {
-      for (let at = requested; at > firstLine; at--) {
-        if (printedArticle(file.paragraphs[at]!) !== null) {
-          requested = at;
-          break;
-        }
-      }
-    }
-    const lastLine = beforeSiteFields(file.paragraphs, firstLine, requested);
+    const requested = Math.max(item.lastLine!, firstLine);
+    const lastLine = beforeSiteFields(file.paragraphs, firstLine, requested, !item.endFound);
     if (lastLine !== requested) item.endFound = false;
     const split = splitInstruction(
       file.paragraphs.slice(firstLine, lastLine + 1).map(toSplitterParagraph),

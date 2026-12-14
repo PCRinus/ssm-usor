@@ -199,7 +199,9 @@ export function instructionsReadingFlags(
   const cut = new Set(
     proposal.instructions.flatMap((instruction) => [
       instruction.file,
-      ...(instruction.otherLocations ?? []).map((location) => location.file),
+      ...(instruction.otherLocations ?? []).map((location) =>
+        location.file.replace(/ \(pagina \d+\)$/u, '')
+      ),
     ])
   );
   return {

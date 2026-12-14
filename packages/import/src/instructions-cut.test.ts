@@ -9,6 +9,7 @@ import {
   ipssm,
   line,
   packFile,
+  point,
   sharedEnding,
   tillHeading,
 } from './test/instructions-pack';
@@ -307,4 +308,45 @@ it('retains a clearly titled activity with contiguous articles when the speciali
   expect(cut?.location.lastParagraph).toBe(2);
   expect(cut?.flags).toContainEqual({ kind: 'end_not_found' });
   expect(cutInstructions('su', [file], []).instructions).toEqual([]);
+});
+
+it('retains the last article’s lettered points and continuation when its end is uncertain', () => {
+  const heading = 'Instrucțiuni proprii SSM pentru ambalare';
+  const file = packFile('mixt.docx', [
+    line(heading),
+    article(1, 'Lucrătorul verifică următoarele elemente:'),
+    point('a)', 'eticheta.'),
+    point('b)', 'ambalajul.'),
+    line('Controlul se repetă la predare.'),
+    line('Punct de lucru: Centru'),
+  ]);
+  const [cut] = cutInstructions(
+    'ssm',
+    [file],
+    [{ ...entry('1', heading, ''), file: file.path }]
+  ).instructions;
+  expect(cut?.location.lastParagraph).toBe(4);
+  expect(cut?.body.blocks.at(-1)).toMatchObject({
+    paragraphs: [
+      'Lucrătorul verifică următoarele elemente:',
+      'a) eticheta.',
+      'b) ambalajul.',
+      'Controlul se repetă la predare.',
+    ],
+  });
+});
+
+it.each([
+  'Locul de adunare după evacuare este parcarea din curte.',
+  'Instruirea periodică SSM are loc la fiecare 6 luni.',
+])('keeps continuation text but stops before a standalone site fact: %s', (fact) => {
+  const heading = 'Instrucțiuni proprii SSM pentru ambalare';
+  const file = packFile('mixt.docx', [
+    line(heading),
+    article(1, 'Se verifică foliile.'),
+    line('Controlul se repetă la predare.'),
+    line(fact),
+  ]);
+  const [cut] = cutInstructions('ssm', [file], []).instructions;
+  expect(cut?.location.lastParagraph).toBe(2);
 });

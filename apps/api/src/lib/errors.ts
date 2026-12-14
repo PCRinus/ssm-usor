@@ -39,6 +39,12 @@ export interface BrokenConstraint {
 export class ApiError extends Error {
   // Names only: the database's message and details quote the refused row's values.
   constraint?: BrokenConstraint;
+  diagnosticCode?:
+    | 'database.transport'
+    | 'database.rejected'
+    | 'database.internal'
+    | 'storage.unavailable'
+    | `storage.${number}`;
 
   constructor(
     readonly code: ApiErrorCode,

@@ -26,6 +26,7 @@ import {
   type Field,
   type Flag,
   foldText,
+  positionValueAllowed,
   type Proposal,
   proposedEmployeeSchema,
   proposedFireEquipmentSchema,
@@ -37,6 +38,7 @@ import {
   proposedWorkplaceSchema,
   sameName,
   substanceNameAllowed,
+  workplaceValueAllowed,
 } from '@ssm-usor/import';
 import type { z } from 'zod';
 
@@ -56,7 +58,13 @@ export interface ExistingRecords {
     is_registered_office?: boolean;
     office_has_activity?: boolean;
   } & Partial<Record<string, unknown>>)[];
-  jobPositions: { id: string; name: string; staff_category?: string }[];
+  jobPositions: {
+    id: string;
+    name: string;
+    staff_category?: string;
+    activities?: string | null;
+    training_interval_months?: number | null;
+  }[];
   employees: { id: string; last_name: string; first_name: string; cnp: string | null }[];
   responsiblePersons: { full_name: string }[];
   substances: { name: string }[];
@@ -508,6 +516,8 @@ function payloadContext(input: PayloadInput): PayloadContext {
       if (!parsed.success) block(`${list}.${index}`, 'invalid');
       for (const flag of flagged(`${list}.${index}`)) {
         const field = flag.path.split('.')[2];
+        if (flag.code === 'value_not_allowed' && (list === 'workplaces' || list === 'jobPositions'))
+          continue;
         const settledBy = field === undefined ? [] : (settlingFields[field] ?? [field]);
         if (!settledBy.some((name) => name in written)) block(flag.path, 'invalid');
       }
@@ -650,6 +660,10 @@ function clientFields(ctx: PayloadContext) {
   return { client, clientReplace, fireSafety, fireReplace, existingFire, applyField };
 }
 
+// import_patch fills empty columns and replaces a populated one only by explicit request.
+const writesColumn = (existing: Row | null | undefined, row: Row) => (column: string) =>
+  empty(existing?.[column]) || ((row.replace as string[] | undefined) ?? []).includes(column);
+
 function workplacesOf(ctx: PayloadContext) {
   const { changes, existing, intoExistingClient, blockers, block, quality, included, existingRow } =
     ctx;
@@ -699,9 +713,7 @@ function workplacesOf(ctx: PayloadContext) {
       }
     }
     const own = row.id ? existing.workplaces.find((workplace) => workplace.id === row.id) : null;
-    // A value the client already has is kept, so only one the import writes waits for a decision.
-    const writes = (column: string) =>
-      empty(own?.[column]) || ((row.replace as string[] | undefined) ?? []).includes(column);
+    const writes = writesColumn(own, row);
     if (own?.office_has_activity === false) {
       inactiveOffices.add(item.id);
       for (const column of officeSuColumns) delete row[column];
@@ -750,6 +762,17 @@ function workplacesOf(ctx: PayloadContext) {
       if (field === 'assemblyPoint' || !column || field in written || !writes(column)) continue;
       block(`workplaces.${index}.${field}`, 'choice');
       delete row[column];
+    }
+    for (const [field, column] of Object.entries(workplaceColumns)) {
+      const value = row[column];
+      if (
+        writes(column) &&
+        (typeof value === 'number' || typeof value === 'string') &&
+        !workplaceValueAllowed(field, value)
+      ) {
+        block(`workplaces.${index}.${field}`, 'invalid');
+        delete row[column];
+      }
     }
     const asked = suggestedWorkplaceFieldNames.filter((field) => {
       if (!item.suggested[field]) return false;
@@ -830,18 +853,30 @@ function positionsOf(ctx: PayloadContext) {
       );
       if (replace.length) row.replace = replace;
     }
-    for (const field of Object.keys(item.alternatives ?? {})) {
-      const column = jobPositionColumns[field];
-      if (!column || field in (change?.values ?? {})) continue;
-      if (
-        row.id &&
-        !change?.replace?.includes(field) &&
-        field === 'staffCategory' &&
-        existing.jobPositions.find((post) => post.id === row.id)?.staff_category
-      )
+    const own = intoExistingClient
+      ? existing.jobPositions.find((post) =>
+          row.id
+            ? post.id === row.id
+            : post.name.trim().toLowerCase() === String(row.name).trim().toLowerCase()
+        )
+      : undefined;
+    const writes = writesColumn(own, row);
+    const category = writes('staff_category') ? row.staff_category : own?.staff_category;
+    for (const [field, column] of Object.entries(jobPositionColumns)) {
+      if (!writes(column)) continue;
+      if (item.alternatives?.[field]?.length && !(field in (change?.values ?? {}))) {
+        block(`jobPositions.${index}.${field}`, 'choice');
+        delete row[column];
         continue;
-      block(`jobPositions.${index}.${field}`, 'choice');
-      delete row[column];
+      }
+      const value = row[column];
+      if (
+        (typeof value === 'number' || typeof value === 'string') &&
+        !positionValueAllowed(field, value, category)
+      ) {
+        block(`jobPositions.${index}.${field}`, 'invalid');
+        delete row[column];
+      }
     }
     return row;
   });
