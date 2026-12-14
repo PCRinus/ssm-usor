@@ -17,5 +17,5 @@ pre-commit:
 
 commit-msg:
   scripts:
-    conventional-commit.mjs:
-      runner: node
+    conventional-commit.sh:
+      runner: bash

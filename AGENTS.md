@@ -30,7 +30,7 @@ Before handing a feature of more than one pull request to builder agents, write 
 
 ## Commits
 
-Use Conventional Commits for every non-merge commit, including review fixes. Write `type(scope): description`, for example `fix(import): keep internal chapters when splitting instructions`. Reuse a lowercase scope from `git log --no-merges --oneline -- <paths>` when one fits. Otherwise use `type: description`. Describe the change in English, starting lowercase unless a name or acronym requires capitals, with no trailing period. The `commit-msg` hook checks the format and lists the allowed types in `.lefthook/commit-msg/conventional-commit.mjs`.
+Use Conventional Commits for every non-merge commit, including review fixes. Write `type(scope): description`, for example `fix(import): keep internal chapters when splitting instructions`. Reuse a lowercase scope from `git log --no-merges --oneline -- <paths>` when one fits. Otherwise use `type: description`. Describe the change in English, starting lowercase unless a name or acronym requires capitals, with no trailing period. The `commit-msg` hook checks the format and lists the allowed types in `.lefthook/commit-msg/conventional-commit.sh`.
 
 ## Pull requests
 
