@@ -44,6 +44,7 @@ export interface PrintSizePageReport {
   rotationDeg: number;
   signs: MeasuredSign[];
   minCapitalMm: number | null;
+  shortenedText: boolean;
   minMapFieldMm: number | null;
   minLegendFieldMm: number | null;
   maxMapGrow: number;
@@ -162,6 +163,7 @@ export function evaluatePrintSizePage(page: PosterPageDoc): PrintSizePageReport 
     rotationDeg: page.rotationDeg,
     signs,
     minCapitalMm,
+    shortenedText: page.elements.some((el) => el.type === 'text' && el.text.endsWith('…')),
     minMapFieldMm: minField(map),
     minLegendFieldMm: minField(legend),
     maxMapGrow: Math.max(1, ...map.map((s) => s.grow)),
@@ -181,6 +183,8 @@ export function evaluatePrintSize(
 }
 
 const mm = (value: number) => value.toLocaleString('ro-RO', { maximumFractionDigits: 1 });
+const belowMinimum = (value: number) =>
+  (Math.floor(value * 100) / 100).toLocaleString('ro-RO', { maximumFractionDigits: 2 });
 
 function posterNames(affected: readonly PrintSizePageReport[], total: number): string {
   if (total <= 1) return 'afiș';
@@ -234,7 +238,7 @@ export function describePrintSize(reports: readonly PrintSizePageReport[]): Comp
       checks.push({
         id: 'print_map_signs',
         level: 'warn',
-        message: `Pe ${posterNames(undersized.affected, total)}, ${undersizedSigns(undersized.affected, undersized.worst.undersizedMap.length)} sub 7 mm la tipar (cel mai mic: ${mm(smallest)} mm). SR ISO 23601 cere cel puțin 7 mm.`,
+        message: `Pe ${posterNames(undersized.affected, total)}, ${undersizedSigns(undersized.affected, undersized.worst.undersizedMap.length)} sub 7 mm la tipar (cel mai mic: ${belowMinimum(smallest)} mm). SR ISO 23601 cere cel puțin 7 mm.`,
       });
     } else {
       checks.push({
@@ -284,7 +288,7 @@ export function describePrintSize(reports: readonly PrintSizePageReport[]): Comp
       checks.push({
         id: 'print_legend',
         level: 'warn',
-        message: `În legenda de pe ${posterNames(undersized.affected, total)}, simbolurile au doar ${mm(smallest)} mm, mai mici decât cei 7 mm ceruți pe schiță. ${legendAdvice(undersized.worst)}`,
+        message: `În legenda de pe ${posterNames(undersized.affected, total)}, simbolurile au doar ${belowMinimum(smallest)} mm, mai mici decât cei 7 mm ceruți pe schiță. ${legendAdvice(undersized.worst)}`,
       });
     } else {
       checks.push({
@@ -303,6 +307,13 @@ export function describePrintSize(reports: readonly PrintSizePageReport[]): Comp
       id: 'print_letters',
       level: 'warn',
       message: `Pe ${posterNames(small, total)}, unele litere pot avea sub 2 mm în PDF. Verifică textul la dimensiunea de tipar.`,
+    });
+  const shortened = reports.filter((r) => r.shortenedText);
+  if (shortened.length)
+    checks.push({
+      id: 'print_shortened',
+      level: 'warn',
+      message: `Pe ${posterNames(shortened, total)}, unele texte se termină cu „…”. Verifică dacă se văd toate informațiile importante înainte de tipărire.`,
     });
   return checks;
 }

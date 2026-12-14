@@ -262,6 +262,60 @@ describe('print-size checks shown in the editor', () => {
     );
   });
 
+  it('keeps full-size signs on compact Romanian office legends', () => {
+    const plan = createStarterPlan('birou_parter');
+    for (const paperFormat of ['A4', 'A4_landscape'] as const) {
+      plan.meta.paperFormat = paperFormat;
+      for (const report of evaluatePrintSize(plan)) {
+        expect(report.minLegendFieldMm).toBeGreaterThanOrEqual(PLAN_SIGN_MIN_HEIGHT_MM - 1e-6);
+      }
+    }
+  });
+
+  it('uses spare row height for signs on bilingual ISO landscape legends', () => {
+    for (const [id, minHeight] of [
+      ['pensiune_camera', 6.5],
+      ['cafenea_comercial', 5.9],
+    ] as const) {
+      const plan = createStarterPlan(id);
+      Object.assign(plan.meta, {
+        layout: 'iso_23601',
+        paperFormat: 'A4_landscape',
+        bilingual: true,
+        instructionStyle: 'detailed',
+      });
+      const [report] = evaluatePrintSize(plan);
+      expect(report!.minLegendFieldMm).toBeGreaterThan(minHeight);
+      expect(report!.minCapitalMm).toBeGreaterThan(1.43);
+    }
+  });
+
+  it('does not round a warning up to the required size', () => {
+    const report = evaluatePrintSizePage(
+      page([
+        placedIconGroup(icon, 10, 10, 6.99, {
+          role: 'legend',
+          id: 'symbol:extinguisher',
+          fieldUnits: 100,
+        }),
+      ])
+    );
+    expect(describePrintSize([report]).find((c) => c.id === 'print_legend')?.message).toContain(
+      '6,99 mm'
+    );
+  });
+
+  it('flags a shortened approval line even at full capital height', () => {
+    const report = evaluatePrintSizePage(
+      page([
+        { type: 'text', x: 10, y: 15, text: 'Aprobat de Maria…', fontSizeMm: 3, fill: '#000000' },
+      ])
+    );
+    expect(describePrintSize([report])).toContainEqual(
+      expect.objectContaining({ id: 'print_shortened', level: 'warn' })
+    );
+  });
+
   it('warns about a legend too dense for A4 landscape instead of reporting it as passing', () => {
     const plan = createStarterPlan('birou_parter');
     Object.assign(plan.meta, { layout: 'iso_23601', paperFormat: 'A4_landscape' });

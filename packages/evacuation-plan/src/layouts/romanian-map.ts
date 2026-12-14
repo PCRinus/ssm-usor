@@ -23,7 +23,8 @@ function measureGrid(
   minIcon: number
 ) {
   const icon = Math.max(size * 2.1, minIcon);
-  const offset = icon + size * 0.4;
+  const compact = size <= (bilingual ? MIN_FONT_MM / 0.8 : MIN_FONT_MM);
+  const offset = icon + size * (compact ? 0.27 : 0.4);
   const rows: {
     cells: { entry: LegendEntry; label: ReturnType<typeof measurePosterLabel> }[];
     cellW: number;
@@ -38,7 +39,7 @@ function measureGrid(
       label: measurePosterLabel(
         entry.labelRo,
         bilingual ? entry.labelEn : '',
-        cellW - offset - size * 0.45,
+        cellW - offset - size * (compact ? 0.3 : 0.45),
         size,
         size * 0.8
       ),
@@ -54,7 +55,8 @@ function measureGrid(
     ) {
       return { rows, height: Infinity, icon, offset };
     }
-    const rowH = Math.max(icon, ...cells.map((cell) => cell.label.height)) + size * 0.44;
+    const rowH =
+      Math.max(icon, ...cells.map((cell) => cell.label.height)) + size * (compact ? 0.3 : 0.44);
     rows.push({ cells, cellW, rowH });
     height += rowH;
   }
@@ -71,20 +73,21 @@ function fitLegend(
 ) {
   const minCols = side ? 1 : 3;
   const maxCols = side ? 2 : 5;
-  // Full-size signs are kept only while the English line (0.8 of the size) stays at the lettering
-  // minimum; past that, smaller signs beat illegible text.
+  const fullIcon = minLegendSignBoxMm(entries);
   const passes = [
-    { minIcon: minLegendSignBoxMm(entries), minSize: bilingual ? MIN_FONT_MM / 0.8 : MIN_FONT_MM },
+    { minIcon: fullIcon, minSize: bilingual ? MIN_FONT_MM / 0.8 : MIN_FONT_MM },
+    { minIcon: fullIcon, minSize: bilingual ? 2.5 : 2 },
     { minIcon: 0, minSize: 0.1 },
   ];
   for (const { minIcon, minSize } of passes) {
-    for (let size = Math.max(4.7 * scale, minSize); size >= minSize; size *= 0.96) {
+    for (let size = Math.max(4.7 * scale, minSize); ; size = Math.max(size * 0.96, minSize)) {
       let best = measureGrid(entries, bilingual, width, minCols, size, minIcon);
       for (let cols = minCols + 1; cols <= maxCols; cols++) {
         const grid = measureGrid(entries, bilingual, width, cols, size, minIcon);
         if (grid.height < best.height) best = grid;
       }
       if (best.height <= maxHeight) return best;
+      if (size === minSize) break;
     }
   }
   throw new RangeError('Legenda nu încape în spațiul disponibil pe afiș.');

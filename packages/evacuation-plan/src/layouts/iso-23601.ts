@@ -30,8 +30,8 @@ function fitLegendLayout(
   legend: readonly LegendEntry[],
   bilingual: boolean
 ): LegendGridLayout {
+  const iconSize = minLegendSignBoxMm(legend);
   if (legend.length) {
-    const iconSize = minLegendSignBoxMm(legend);
     const ro = Math.max(MIN_FONT_MM, (options.baseRoSizeMm ?? 3.7) * (options.scale ?? 1));
     for (let cols = options.minCols; cols <= options.maxCols; cols++) {
       const rows = Math.ceil(legend.length / cols);
@@ -55,7 +55,28 @@ function fitLegendLayout(
       }
     }
   }
-  return computeLegendGridLayout(legend.length, width, maxInnerH, options);
+  const compact = computeLegendGridLayout(legend.length, width, maxInnerH, options);
+  if (!compact.rows) return compact;
+  const rowH = Math.min(maxInnerH / compact.rows, Math.max(compact.rowH, iconSize + 0.8));
+  const target = Math.min(iconSize, rowH - 0.6);
+  if (target <= compact.iconSize) return compact;
+
+  const textFit = (layout: LegendGridLayout) => {
+    const text = drawLegendGrid(legend, 0, 0, width, layout, bilingual, false).filter(
+      (el) => el.type === 'text'
+    );
+    return {
+      minimum: Math.min(...text.map((el) => el.fontSizeMm)),
+      shortened: text.filter((el) => el.text.endsWith('…')).length,
+    };
+  };
+  const baseline = textFit(compact);
+  for (let size = target; size > compact.iconSize; size -= 0.5) {
+    const candidate = { ...compact, rowH, contentH: rowH * compact.rows, iconSize: size };
+    const fit = textFit(candidate);
+    if (fit.minimum >= baseline.minimum && fit.shortened <= baseline.shortened) return candidate;
+  }
+  return compact;
 }
 
 export function buildIso23601Elements(

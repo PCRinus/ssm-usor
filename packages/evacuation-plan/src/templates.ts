@@ -226,7 +226,7 @@ const TEMPLATES: Record<StarterTemplateId, EvacuationPlanScene> = {
     symbols: [
       { id: 's1', x: 580, y: 300, kind: 'extinguisher', label: 'P6' },
       { id: 's2', x: 280, y: 320, kind: 'alarm_button', label: 'B-E1' },
-      { id: 's3', x: 260, y: 380, kind: 'exit_sign_left' },
+      { id: 's3', x: 160, y: 320, kind: 'exit_sign_left' },
       { id: 's4', x: 200, y: 460, kind: 'assembly_point', label: 'Curte' },
     ],
     postingPoints: [{ id: 'p1', x: 360, y: 220, label: 'Interior', facing: 180 }],

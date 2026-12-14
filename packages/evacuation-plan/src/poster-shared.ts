@@ -523,12 +523,7 @@ export function drawIsoInstructions(
   boldAlways: boolean = false
 ): PosterElement[] {
   const out: PosterElement[] = [];
-  const candidates = [
-    baseFontRo,
-    Math.max(MIN_FONT_MM, baseFontRo * 0.9),
-    MIN_FONT_MM,
-    Math.max(2.5, baseFontRo * 0.72),
-  ];
+  const candidates = [baseFontRo, Math.max(MIN_FONT_MM, baseFontRo * 0.9), MIN_FONT_MM, 2.5];
 
   let chosenRo = candidates[candidates.length - 1]!;
   let chosenEn = Math.max(minFontEn, chosenRo * 0.85);
