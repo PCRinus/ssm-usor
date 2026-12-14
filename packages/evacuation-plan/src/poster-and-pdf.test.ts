@@ -5,7 +5,7 @@ import { computeAutoLegend } from './checks';
 import { exportEvacuationPlanPdf } from './pdf';
 import { buildPosterPages, type PosterElement, renderPosterPageToSvgString } from './poster';
 import { estimateTextWidthMm } from './poster-primitives';
-import { computeLegendGridLayout, drawLegendGrid } from './poster-shared';
+import { computeLegendGridLayout, drawLegendGrid, RULE_ICONS } from './poster-shared';
 import {
   evacuationInstructionStyles,
   evacuationOpeningKinds,
@@ -13,6 +13,7 @@ import {
   evacuationPosterLayouts,
   evacuationSymbolKinds,
 } from './schema';
+import { SYMBOL_BY_KIND } from './symbols';
 import { createStarterPlan } from './templates';
 
 const MM_TO_PT = 72 / 25.4;
@@ -120,6 +121,13 @@ describe('poster engine & SVG output', () => {
     }
   });
 
+  it('keeps handed exit signs off generic instructions', () => {
+    for (const icon of [RULE_ICONS.clearRoute, RULE_ICONS.exitGreen, RULE_ICONS.exitAfterEq]) {
+      expect(icon).not.toEqual(SYMBOL_BY_KIND.exit_sign_right.svgPrimitives);
+      expect(icon).not.toEqual(SYMBOL_BY_KIND.exit_sign_left.svgPrimitives);
+    }
+  });
+
   it('keeps staff and post-earthquake instructions legible on A4 portrait', () => {
     const plan = createStarterPlan('birou_parter');
     plan.meta.paperFormat = 'A4';
@@ -128,6 +136,13 @@ describe('poster engine & SVG output', () => {
       for (const bilingual of [true, false]) {
         plan.meta.bilingual = bilingual;
         const page = buildPosterPages(plan)[0]!;
+        const icons = page.elements.flatMap((el) =>
+          el.type === 'group' && (el.transform?.translateY ?? 0) > 205 && el.transform?.scale
+            ? [el.transform.scale * 100]
+            : []
+        );
+        expect(icons).toHaveLength(14);
+        expect(Math.min(...icons)).toBeGreaterThan(9);
         const text = extractSvgText(renderPosterPageToSvgString(page));
         expect(text).toContain('personalul și pe cei din jur');
         expect(text).toContain('Ieșiți doar după');

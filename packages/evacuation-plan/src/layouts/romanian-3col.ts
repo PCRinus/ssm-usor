@@ -66,7 +66,7 @@ export function buildRomanian3ColElements(
       shortEn: 'Do not use faulty appliances',
     },
     {
-      icon: RULE_ICONS.exitGreen,
+      icon: RULE_ICONS.clearRoute,
       ro: 'Lăsați libere căile de evacuare',
       en: 'Keep escape routes clear',
       shortRo: 'Nu blocați ieșirile',
@@ -228,8 +228,8 @@ export function buildRomanian3ColElements(
 
   const colW = portrait ? (innerW - gap) / 2 : 80 * s;
   const headerH = (bilingual ? 10.8 : 8.2) * s;
-  const pillGap = 1.4 * s;
-  const sectionH = portrait ? (bilingual ? 88 : 76) : (bodyBottom - bodyTop - gap) / 2;
+  const pillGap = (portrait ? 1 : 1.4) * s;
+  const sectionH = portrait ? (bilingual ? 91 : 82) : (bodyBottom - bodyTop - gap) / 2;
 
   function section(
     x: number,
@@ -273,7 +273,7 @@ export function buildRomanian3ColElements(
       ISO_COLORS.red,
       'PREVENIRE ȘI EVACUARE ÎN CAZ DE INCENDIU',
       'FIRE PREVENTION AND RESPONSE',
-      [smoking, openFlames, alertStaff, call, smoke, extinguisher]
+      [smoking, openFlames, alertStaff, call, smoke, extinguisher, showNoLift ? noLift : signs]
     );
     section(
       rightX,
@@ -281,7 +281,7 @@ export function buildRomanian3ColElements(
       ISO_COLORS.green,
       'EVACUARE ȘI CUTREMUR',
       'EVACUATION AND EARTHQUAKES',
-      [exits, showNoLift ? noLift : signs, assembly, ...earthquake]
+      [exits, assembly, ...earthquake]
     );
   } else {
     const lowerY = bodyTop + sectionH + gap;

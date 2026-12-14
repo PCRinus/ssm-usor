@@ -221,7 +221,22 @@ export const RULE_ICONS = {
       fill: ISO_COLORS.white,
     },
   ]),
-  exitGreen: SYMBOL_BY_KIND.exit_sign_right.svgPrimitives,
+  clearRoute: makeProhibitionIcon([
+    {
+      type: 'path',
+      d: 'M23 56 H44 V76 H23 Z M49 56 H73 V76 H49 Z M37 33 H59 V52 H37 Z',
+      fill: ISO_COLORS.ink,
+    },
+  ]),
+  exitGreen: makeSolidSquareIcon(ISO_COLORS.green, [
+    { type: 'path', d: 'M19 80 V17 H81 V80 H73 V25 H27 V80 Z', fill: ISO_COLORS.white },
+    { type: 'circle', cx: 50, cy: 37, r: 7, fill: ISO_COLORS.white },
+    {
+      type: 'path',
+      d: 'M43 47 Q50 44 57 47 L68 61 L63 65 L56 57 L56 65 L62 81 L54 83 L49 69 L46 83 L38 82 L43 62 V55 L36 65 L31 61 Z',
+      fill: ISO_COLORS.white,
+    },
+  ]),
   assemblyGreen: SYMBOL_BY_KIND.assembly_point.svgPrimitives,
   noLift: SYMBOL_BY_KIND.no_lift.svgPrimitives,
   noStairsEq: makeProhibitionIcon([
@@ -270,7 +285,23 @@ export const RULE_ICONS = {
       strokeLinejoin: 'round',
     },
   ]),
-  exitAfterEq: SYMBOL_BY_KIND.exit_sign_right.svgPrimitives,
+  exitAfterEq: makeSolidSquareIcon('#1e293b', [
+    { type: 'circle', cx: 50, cy: 41, r: 23, stroke: ISO_COLORS.white, strokeWidth: 5 },
+    {
+      type: 'path',
+      d: 'M50 25 V42 L61 49',
+      stroke: ISO_COLORS.white,
+      strokeWidth: 5,
+      strokeLinecap: 'round',
+    },
+    {
+      type: 'path',
+      d: 'M16 77 H24 L29 67 L36 85 L41 72 L46 77 H84',
+      stroke: ISO_COLORS.white,
+      strokeWidth: 4,
+      strokeLinejoin: 'round',
+    },
+  ]),
   noNearBldg: makeProhibitionIcon([
     { type: 'rect', x: 32, y: 26, width: 36, height: 48, fill: ISO_COLORS.ink },
     { type: 'rect', x: 40, y: 34, width: 8, height: 8, fill: ISO_COLORS.white },
@@ -352,7 +383,7 @@ export function drawRulePill(
 
   const iconPad = (compact ? 1.5 : 1.8) * scale;
   const targetIconMm = compact ? 11 : (isConcise ? 16 : 14.5) * scale;
-  const iconSize = Math.min(targetIconMm, h - 2.2 * scale);
+  const iconSize = Math.min(targetIconMm, h - (compact ? 1 : 2.2) * scale);
   const iconX = x + iconPad;
   const iconY = y + (h - iconSize) / 2;
   const textX = iconX + iconSize + (compact ? 1.8 : 2.2 * scale);
