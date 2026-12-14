@@ -14,3 +14,8 @@ pre-commit:
         bash scripts/lint-staged.sh prettier
         '*.astro' '*.css' '*.html' '*.js' '*.mjs' '*.cjs' '*.jsx' '*.json' '*.jsonc'
         '*.md' '*.ts' '*.mts' '*.cts' '*.tsx' '*.yaml' '*.yml'
+
+commit-msg:
+  scripts:
+    conventional-commit.mjs:
+      runner: node

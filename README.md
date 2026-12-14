@@ -67,6 +67,10 @@ pnpm dev:marketing
 pnpm preview:marketing
 ```
 
+`pnpm install` installs the Git hooks. After pulling a change to [Lefthook](lefthook.yml),
+run `pnpm exec lefthook install` to refresh them. The `commit-msg` hook checks the
+[commit subject format](AGENTS.md#commits) and leaves the body untouched.
+
 The landing page is served at `http://localhost:4321/`. Its copy lives in
 `apps/marketing/src/components/site/copy.ts`; the page, shared header, footer and legal-page
 shell are under `apps/marketing/src/components/site/`, with tokens in `src/styles/flux.css` and
