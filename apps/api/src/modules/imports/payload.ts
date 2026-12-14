@@ -665,8 +665,7 @@ const writesColumn = (existing: Row | null | undefined, row: Row) => (column: st
   empty(existing?.[column]) || ((row.replace as string[] | undefined) ?? []).includes(column);
 
 function workplacesOf(ctx: PayloadContext) {
-  const { changes, existing, intoExistingClient, blockers, block, quality, included, existingRow } =
-    ctx;
+  const { changes, existing, intoExistingClient, block, quality, included, existingRow } = ctx;
   const workplaceKeys = new Set<string>();
   // By the proposal's workplace id, and by the client's own id for an existing office.
   const inactiveOffices = new Set<string>();
@@ -714,6 +713,20 @@ function workplacesOf(ctx: PayloadContext) {
     }
     const own = row.id ? existing.workplaces.find((workplace) => workplace.id === row.id) : null;
     const writes = writesColumn(own, row);
+    const validatedRow = () => {
+      for (const [field, column] of Object.entries(workplaceColumns)) {
+        const value = row[column];
+        if (
+          writes(column) &&
+          (typeof value === 'number' || typeof value === 'string') &&
+          !workplaceValueAllowed(field, value)
+        ) {
+          block(`workplaces.${index}.${field}`, 'invalid');
+          delete row[column];
+        }
+      }
+      return row;
+    };
     if (own?.office_has_activity === false) {
       inactiveOffices.add(item.id);
       for (const column of officeSuColumns) delete row[column];
@@ -722,7 +735,7 @@ function workplacesOf(ctx: PayloadContext) {
       );
       if (replace.length) row.replace = replace;
       else delete row.replace;
-      return row;
+      return validatedRow();
     }
     // An existing workplace keeps its own answer, which is never empty.
     if (
@@ -738,7 +751,7 @@ function workplacesOf(ctx: PayloadContext) {
         inactiveOffices.add(item.id);
         row.office_has_activity = false;
         for (const column of officeSuColumns) delete row[column];
-        return row;
+        return validatedRow();
       }
       if (option === 1) quality.suggestedValues.changed++;
       else block(officeActivityPath(item.id), 'choice');
@@ -763,17 +776,6 @@ function workplacesOf(ctx: PayloadContext) {
       block(`workplaces.${index}.${field}`, 'choice');
       delete row[column];
     }
-    for (const [field, column] of Object.entries(workplaceColumns)) {
-      const value = row[column];
-      if (
-        writes(column) &&
-        (typeof value === 'number' || typeof value === 'string') &&
-        !workplaceValueAllowed(field, value)
-      ) {
-        block(`workplaces.${index}.${field}`, 'invalid');
-        delete row[column];
-      }
-    }
     const asked = suggestedWorkplaceFieldNames.filter((field) => {
       if (!item.suggested[field]) return false;
       // A mobile site has no norm; one suggested before the member changed the kind is dropped.
@@ -797,19 +799,8 @@ function workplacesOf(ctx: PayloadContext) {
         }
       }
     }
-    return row;
+    return validatedRow();
   });
-  // What an office with no activity never carries is not waited for either (ADR 041).
-  for (const { item, index } of includedWorkplaces) {
-    if (!inactiveOffices.has(item.id)) continue;
-    for (const [field, column] of Object.entries(workplaceColumns)) {
-      if (!officeSuColumns.includes(column)) continue;
-      const at = blockers.findIndex(
-        (blocker) => blocker.path === `workplaces.${index}.${field}` && blocker.code === 'invalid'
-      );
-      if (at !== -1) blockers.splice(at, 1);
-    }
-  }
   const workplaceReference = (
     value: string | null,
     path: string,

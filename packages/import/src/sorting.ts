@@ -100,9 +100,10 @@ export function employerOf(triage: FileTriage | null, provider?: Company): Compa
   const name = triage?.companyName?.trim() || null;
   const cui = cuiDigits(triage?.companyCui ?? null);
   if (!name && !cui) return null;
+  const providerCui = cuiDigits(provider?.cui ?? null);
   if (
-    cui
-      ? cui === cuiDigits(provider?.cui ?? null)
+    cui && providerCui
+      ? cui === providerCui
       : name && provider?.name && sameCompany(name, provider.name)
   )
     return null;

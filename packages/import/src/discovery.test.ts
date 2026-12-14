@@ -181,3 +181,22 @@ it('bounds retries within the discovery budget and marks untouched evidence unex
   expect(result.incomplete).toBe('budget');
   expect(result.files.at(-1)?.coverage).toBe('unexamined');
 });
+
+it.each(['', '76543210'])(
+  'uses a matching provider name only when both CUIs cannot be compared (provider CUI: %s)',
+  async (cui) => {
+    const result = await discoverEvidence(
+      pair,
+      { provider: { name: 'Protect SSM SRL', cui, people: [] }, client: alfa },
+      async (files) => ({
+        files: [
+          passage(files[0]!.path, 'Protect SSM S.R.L.', '88888881', false),
+          { ...passage(files[1]!.path, null, null), purposes: ['risks'] },
+        ],
+      })
+    );
+    expect(result.sorting.files[0]?.outcome).toBe(cui ? 'other_company' : 'read');
+    expect(result.files[0]?.purposes).toEqual(cui ? [] : ['risks']);
+    expect(Boolean(result.files[0]?.text)).toBe(!cui);
+  }
+);

@@ -2420,6 +2420,61 @@ describe('suggested values', () => {
       expect(payload.quality.suggestedValues).toEqual({ kept: 0, changed: 0, unticked: 0 });
     });
 
+    it.each([false, true])(
+      'validates the county but drops SU data for an inactive office (existing: %s)',
+      (existing) => {
+        const proposal = officeWith();
+        Object.assign(proposal.workplaces[0]!, { countyCode: 'XX', floorAreaM2: 0 });
+        const client = existing
+          ? {
+              ...noExistingRecords,
+              client: {},
+              workplaces: [
+                {
+                  id: '00000000-0000-4000-8000-000000000001',
+                  name: 'Sediu',
+                  address_line: null,
+                  office_has_activity: false,
+                  county_code: null,
+                },
+              ],
+            }
+          : null;
+        const { blockers, payload } = mapped(
+          { 'officeActivity.workplace-1': { option: 0 } },
+          {},
+          client,
+          withChecks(proposal, { files: { [fire]: null, [decision]: null } })
+        );
+        expect(blockers).toEqual([{ path: 'workplaces.0.countyCode', code: 'invalid' }]);
+        expect(office(payload)).not.toHaveProperty('county_code');
+        expect(office(payload)).not.toHaveProperty('floor_area_m2');
+      }
+    );
+
+    it('only validates a proposed county over a populated one if replacing it', () => {
+      const proposal = officeWith();
+      proposal.workplaces[0]!.countyCode = 'XX';
+      const client = {
+        ...noExistingRecords,
+        client: {},
+        workplaces: [
+          {
+            id: '00000000-0000-4000-8000-000000000001',
+            name: 'Sediu',
+            address_line: null,
+            office_has_activity: true,
+            county_code: 'TM',
+          },
+        ],
+      };
+      const choices = { 'assemblyPoints.workplace-1': { option: 0 } };
+      expect(mapped(choices, {}, client, proposal).blockers).toEqual([]);
+      expect(
+        mapped(choices, { 'workplace-1': { replace: ['countyCode'] } }, client, proposal).blockers
+      ).toEqual([{ path: 'workplaces.0.countyCode', code: 'invalid' }]);
+    });
+
     it('does not wait on a value of the office’s card it never writes', () => {
       const flagged: Proposal = {
         ...officeProposal,
