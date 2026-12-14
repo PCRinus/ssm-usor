@@ -208,6 +208,31 @@ function summarize(path: string, parts: Finding[]): FileTriage | null {
   };
 }
 
+// A block can identify the post while the quantities sit many rows later. Keep
+// the rows of a client record together even when the sorter selected just its heading.
+function recordTables(text: string, triage: FileTriage | null, parts: Finding[]) {
+  if (
+    !triage?.carriesClientData ||
+    !['decision', 'contract', 'other', 'training_themes', 'fire_safety_document'].includes(
+      triage.kind
+    )
+  )
+    return [];
+  const tables: Range[] = [];
+  for (const { core, triage: local } of parts) {
+    if (local.kind === 'training_sheet') continue;
+    const body = text.slice(core.start, core.end);
+    for (const rows of body.matchAll(/(?:^\| [^\n]*(?:\n|$))+/gmu)) {
+      const start = core.start + rows.index;
+      tables.push({
+        start: Math.max(core.start, start - discoveryLimits.context),
+        end: Math.min(core.end, start + rows[0].length + discoveryLimits.context),
+      });
+    }
+  }
+  return tables;
+}
+
 function uniqueAnswers(answer: SortingAnswer) {
   const unique = new Map<string, SortingAnswer['files'][number] | null>();
   for (const file of answer.files)
@@ -309,7 +334,10 @@ export async function discoverEvidence(
     if (file.triage)
       file.coverage =
         missing.has(index) || file.purposes.includes('illegible') ? 'partial' : 'examined';
-    file.ranges = combine(parts.filter(readForClient).flatMap((part) => part.ranges));
+    file.ranges = combine([
+      ...parts.filter(readForClient).flatMap((part) => part.ranges),
+      ...recordTables(input[index]!.text, file.triage, parts),
+    ]);
     file.text = evidenceText(input[index]!.text, file.ranges);
   }
   const incomplete = exhausted ? ('budget' as const) : missing.size ? ('missing' as const) : null;

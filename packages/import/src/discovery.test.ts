@@ -323,10 +323,56 @@ it('includes the heading when only a late block in a table carries a client fact
     { provider },
     async ([f]) => {
       const block = [...f!.text.matchAll(/^\[(B\d+)\]/gm)].at(-1)![1]!;
-      return { files: [{ ...passage(f!.passageId, null, null), clientBlocks: [block] }] };
+      return {
+        files: [
+          {
+            ...passage(f!.passageId, null, null),
+            kind: 'own_instructions',
+            domain: 'ssm',
+            clientBlocks: [block],
+          },
+        ],
+      };
     }
   );
   expect(result.files[0]?.text).toContain('Dotări pentru depozit\n| Articol | Număr |');
   expect(result.files[0]?.text).toContain('| Stingător | 8 |');
   expect(result.files[0]?.text.length).toBeLessThan(text.length);
+});
+
+it('retains the whole client table even when discovery names only one post in an earlier block', async () => {
+  const rows =
+    '| Post | Echipament | Cantitate |\n| Ambalator | Mănuși | 2 |\n| Manipulant | Bocanci | 1 |';
+  const text = 'Dotări individuale\n' + 'Reguli.\n'.repeat(2100) + rows;
+  const result = await discoverEvidence(
+    [{ path: 'Listă.docx', text }],
+    { provider },
+    async (files) => ({
+      files: files.map((f, i) => ({
+        ...passage(f.passageId, null, null, i === 0),
+        kind: 'other',
+        clientBlocks: ['B1'],
+      })),
+    })
+  );
+  expect(result.files[0]?.text).toContain(rows);
+});
+
+it('does not reintroduce a foreign register when retaining a client table', async () => {
+  const other = '| Post | Echipament |\n| Străin | Cască |\n';
+  const own = '| Post | Echipament |\n| Ambalator | Mănuși |\n';
+  const text = other + 'a'.repeat(11950) + '\n' + own;
+  const result = await discoverEvidence(
+    [{ path: 'Dosar.docx', text }],
+    { provider, client: alfa },
+    async (files) => ({
+      files: files.map((f, i) =>
+        i === 0
+          ? passage(f.passageId, 'Beta SA', '11122232')
+          : passage(f.passageId, alfa.legalName, alfa.cui)
+      ),
+    })
+  );
+  expect(result.files[0]?.text).toContain(own);
+  expect(result.files[0]?.text).not.toContain('Cască');
 });
