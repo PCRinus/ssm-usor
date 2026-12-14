@@ -246,9 +246,11 @@ Documentele încărcate rămân la client, în **Alte documente**, pe un rând �
 
 ### Instrucțiunile proprii din documentație
 
-O instrucțiune poate apărea în orice capitol. Regulile aceleiași activități pot cuprinde și secțiuni despre echipamentele folosite. Compară textul cu originalul, mai ales când provine dintr-o scanare sau când sfârșitul instrucțiunii e neclar. Adresa, punctul de adunare și programul de instruire care urmează după ultimul articol se verifică la client.
+O instrucțiune poate apărea în orice capitol. Subcapitolele aceleiași activități rămân împreună, chiar dacă fiecare are în titlu „Instrucțiuni specifice”. De exemplu, o instrucțiune poate cuprinde mai multe secțiuni despre echipamentele folosite. Compară textul cu originalul, mai ales când provine dintr-o scanare sau când sfârșitul instrucțiunii e neclar. Adresa, punctul de adunare și programul de instruire care urmează după ultimul articol se verifică la client.
 
-Dacă după textul preluat numerotarea continuă, primești un avertisment chiar și când textul coincide cu o instrucțiune din bibliotecă. Apasă **Vezi în document** și verifică dacă punctele următoare țin de aceeași activitate. Ele rămân în document. La o instrucțiune nouă le poți adăuga cu **Editează textul**. Când recunoaștem titlul unui tabel nominal sau al unui registru de evidență, oprim textul înainte de acel titlu.
+Dacă după textul preluat numerotarea continuă, primești un avertisment chiar și când textul coincide cu o instrucțiune din bibliotecă. Apasă **Vezi în document** și verifică dacă punctele următoare țin de aceeași activitate. Ele rămân în document. La o instrucțiune nouă le poți adăuga cu **Editează textul**.
+
+O regulă care descrie ce trebuie să treci într-un registru rămâne în instrucțiune. Dacă după reguli urmează un tabel nominal sau un registru cu numele lucrătorilor, textul propus se oprește înainte de titlul lui.
 
 Instrucțiunile proprii din pachet (IPSSM și IPSU) se citesc separat, după ce propunerea clientului e gata, pentru biblioteca ta de [instrucțiuni proprii](/instructiuni/). Pe pagina importului apar sub secțiunile clientului, în grupul **Instrucțiuni proprii**, câte una pentru IPSSM și IPSU, fiecare cu starea ei: _se citește_, _de verificat_, _nimic nou_, _nu s-a putut citi_ sau _confirmat_.
 
