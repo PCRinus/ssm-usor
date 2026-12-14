@@ -260,13 +260,20 @@ export function buildRomanian3ColElements(
   const rightX = widthMm - pad - colW;
   if (portrait) {
     const rulesY = bodyBottom - sectionH;
+    const alertStaff = {
+      icon: RULE_ICONS.alertRed,
+      ro: 'Anunțați imediat personalul și pe cei din jur',
+      en: 'Alert staff and others nearby immediately',
+      shortRo: 'Anunțați personalul și pe cei din jur',
+      shortEn: 'Alert staff and others nearby',
+    };
     section(
       pad,
       rulesY,
       ISO_COLORS.red,
       'PREVENIRE ȘI EVACUARE ÎN CAZ DE INCENDIU',
       'FIRE PREVENTION AND RESPONSE',
-      [smoking, openFlames, alert, call, smoke, extinguisher]
+      [smoking, openFlames, alertStaff, call, smoke, extinguisher]
     );
     section(
       rightX,
@@ -274,7 +281,7 @@ export function buildRomanian3ColElements(
       ISO_COLORS.green,
       'EVACUARE ȘI CUTREMUR',
       'EVACUATION AND EARTHQUAKES',
-      [exits, showNoLift ? noLift : signs, assembly, stairs, head, shelter]
+      [exits, showNoLift ? noLift : signs, assembly, ...earthquake]
     );
   } else {
     const lowerY = bodyTop + sectionH + gap;

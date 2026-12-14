@@ -69,7 +69,7 @@ function fitLegend(
 ) {
   const minCols = side ? 1 : 3;
   const maxCols = side ? 2 : 5;
-  for (let size = 4.7 * scale; ; size *= 0.96) {
+  for (let size = 4.7 * scale; size > 0.1; size *= 0.96) {
     let best = measureGrid(entries, bilingual, width, minCols, size);
     for (let cols = minCols + 1; cols <= maxCols; cols++) {
       const grid = measureGrid(entries, bilingual, width, cols, size);
@@ -77,6 +77,7 @@ function fitLegend(
     }
     if (best.height <= maxHeight) return best;
   }
+  throw new RangeError('Legenda nu încape în spațiul disponibil pe afiș.');
 }
 
 export function drawMapAndLegend(

@@ -120,6 +120,37 @@ describe('poster engine & SVG output', () => {
     }
   });
 
+  it('keeps staff and post-earthquake instructions legible on A4 portrait', () => {
+    const plan = createStarterPlan('birou_parter');
+    plan.meta.paperFormat = 'A4';
+    for (const style of evacuationInstructionStyles) {
+      plan.meta.instructionStyle = style;
+      for (const bilingual of [true, false]) {
+        plan.meta.bilingual = bilingual;
+        const page = buildPosterPages(plan)[0]!;
+        const text = extractSvgText(renderPosterPageToSvgString(page));
+        expect(text).toContain('personalul și pe cei din jur');
+        expect(text).toContain('Ieșiți doar după');
+        expect(text).toContain('clădirile avariate');
+        if (bilingual) {
+          expect(text).toContain('Alert staff and others nearby');
+          expect(text).toContain('shaking stops');
+          expect(text).toContain('damaged buildings');
+        }
+        for (const element of page.elements) {
+          if (
+            element.type === 'text' &&
+            /personalul|clădirile avariate|Ieșiți doar|Alert staff|shaking stops|damaged buildings/.test(
+              element.text
+            )
+          ) {
+            expect(element.fontSizeMm).toBeGreaterThanOrEqual(2.5);
+          }
+        }
+      }
+    }
+  });
+
   it('renders concise mode in RO-only (6.8mm bold) and bilingual RO+EN with concise English on every card', () => {
     const planRo = createStarterPlan('birou_parter');
     planRo.meta.paperFormat = 'A3';
