@@ -1391,6 +1391,9 @@ describe('numbered instructions omitted inside a mixed file', () => {
     line('c) măsuri PSI la locul de muncă;'),
     line('d) măsuri PSI la locul de muncă;'),
     line('2. măsuri PSI la locul de muncă;'),
+    line('ii) măsuri PSI la locul de muncă;'),
+    line('măsuri PSI la locul de muncă;'),
+    { text: 'măsuri PSI la locul de muncă;', numbered: { level: 0, label: 'I.' } },
   ])('does not end an activity at a list item about the other domain (%#)', (row) => {
     const mixed = packFile(ipssm.path, [
       line(opening),

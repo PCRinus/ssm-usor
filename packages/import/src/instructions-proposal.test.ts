@@ -145,6 +145,74 @@ const answer: InstructionsAnswer = {
 
 const client = { name: 'Brutăria Fictivă', legalName: 'BRUTĂRIA FICTIVĂ S.R.L.' };
 
+describe('a contents list without page numbers', () => {
+  const titles = [
+    'Capitolul I. Dispoziții generale',
+    'Capitolul II. Instrucțiuni proprii SSM pentru recepția coletelor',
+    'Capitolul III. Instrucțiuni proprii SSM pentru expedierea coletelor',
+  ];
+  const rules = [
+    'Documentele se păstrează la sediu.',
+    'Se verifică ambalajul.',
+    'Se verifică adresa destinatarului.',
+  ];
+  const entries = titles.map((title, i) => ({
+    ...answer.instructions[0]!,
+    number: ['I', 'II', 'III'][i]!,
+    title,
+    startWords: title,
+    endWords: rules[i]!,
+  }));
+  const positions = [{ ...answer.positions[0]!, citation: 'IPSSM Art. 1–2' }];
+
+  it.each([true, false])(
+    'keeps the common article out of recovered activities and job assignments (contents label %s)',
+    (label) => {
+      const file = packFile(ipssm.path, [
+        ...(label ? [line('CUPRINS')] : []),
+        ...titles.map((title) => line(title.toUpperCase())),
+        ...titles.flatMap((title, i) => [line(title), article(i + 1, rules[i]!)]),
+      ]);
+      const result = readInstructionsAnswer('ssm', [file], {
+        instructions: entries.slice(1),
+        positions,
+      });
+      expect(result.positions[0]?.resolution).toEqual({
+        kind: 'resolved',
+        instructions: ['ssm-1'],
+      });
+      expect(result.instructions.map((m) => [m.number, m.articles[0]?.sourceNumber])).toEqual([
+        ['II', 2],
+        ['III', 3],
+      ]);
+      expect(result.unread).toEqual([]);
+    }
+  );
+
+  it.each([true, false])('starts the first selected chapter in the body (quoted end %s)', (end) => {
+    const file = packFile(ipssm.path, [
+      line('Cuprins'),
+      ...titles.map(line),
+      ...titles.flatMap((title, i) => [line(title), line('Art. ' + (i + 1) + '. ' + rules[i]!)]),
+    ]);
+    const first = entries[0]!;
+    const instructions = [{ ...first, endWords: end ? first.endWords : '' }, ...entries.slice(1)];
+    const result = readInstructionsAnswer('ssm', [file], { instructions, positions });
+    expect(result.unread).toEqual([]);
+    expect(
+      result.instructions.map((m) => [m.location.firstParagraph, m.location.lastParagraph])
+    ).toEqual([
+      [4, 5],
+      [6, 7],
+      [8, 9],
+    ]);
+    expect(result.positions[0]?.resolution).toEqual({
+      kind: 'resolved',
+      instructions: ['ssm-1', 'ssm-2'],
+    });
+  });
+});
+
 describe('proposeInstructions', () => {
   it('cuts the pack, resolves the posts and compares each instruction with the library', async () => {
     const read = readInstructionsAnswer('ssm', [ipssm, named], answer);

@@ -178,6 +178,42 @@ interface Layout {
   startPlaces: Map<string, number[]>;
 }
 
+function markUnpagedContents(
+  paragraphs: DocxParagraph[],
+  lines: string[],
+  contentsLines: boolean[]
+) {
+  const firstRule = paragraphs.findIndex((row) => printedArticle(row) !== null);
+  if (firstRule < 1) return -1;
+  const contents = lines.findIndex((line) => /^cuprins\s*:?$/iu.test(line.trim()));
+  const start = contents + 1;
+  if (start >= firstRule) return -1;
+  if (!contentsLines.slice(start, firstRule).some(Boolean) && chapter.test(lines[start]!)) {
+    const last = new Map<string, number>();
+    for (let i = start; i < lines.length; i++) {
+      const text = lines[i]!;
+      if (chapter.test(text)) last.set(foldText(text), i);
+    }
+    const seen = new Set<string>();
+    let at = start;
+    for (; at < firstRule - 1; at++) {
+      const text = lines[at]!;
+      const key = foldText(text);
+      if (!chapter.test(text) || seen.has(key) || (last.get(key) ?? at) <= at) break;
+      seen.add(key);
+    }
+    // The first repeated title can open the body before any article has appeared.
+    // Without a contents label, require a run that returns to its first title.
+    if (contents !== -1 || (seen.size > 1 && foldText(lines[at]!) === foldText(lines[start]!))) {
+      contentsLines.fill(true, start, at);
+    }
+  }
+  if (contents === -1 && !contentsLines[start]) return -1;
+  for (let i = start; i < firstRule; i++)
+    if (!contentsLines[i] && chapter.test(lines[i]!)) return i;
+  return -1;
+}
+
 function layoutOf(file: InstructionsFile, starts: number[]): Layout {
   const { text } = file;
   const words = wordsOf(text);
@@ -185,31 +221,7 @@ function layoutOf(file: InstructionsFile, starts: number[]): Layout {
   const contentsLines = lines.map(
     (line, i) => file.paragraphs[i]?.contents || tableOfContentsLine.test(line)
   );
-  const contents = lines.findIndex((line) => /^cuprins\s*:?$/iu.test(line.trim()));
-  let firstBodyHeading = -1;
-  if (contents !== -1) {
-    const firstRule = file.paragraphs.findIndex((p) => printedArticle(p) !== null);
-    if (firstRule > contents) {
-      // A repeated chapter title can itself be the first heading of the body.
-      // Infer unpaged entries only in the leading run and keep the last heading.
-      const headings = lines
-        .slice(contents + 1, firstRule)
-        .flatMap((text, i) => (chapter.test(text) ? [contents + i + 1] : []));
-      if (!contentsLines.slice(contents + 1, firstRule).some(Boolean)) {
-        const repeated = new Set(
-          lines
-            .slice(firstRule + 1)
-            .filter((text) => chapter.test(text))
-            .map((text) => foldText(text))
-        );
-        for (const [offset, i] of headings.slice(0, -1).entries()) {
-          if (i !== contents + 1 + offset || !repeated.has(foldText(lines[i]!))) break;
-          contentsLines[i] = true;
-        }
-      }
-      firstBodyHeading = headings.find((i) => !contentsLines[i]) ?? -1;
-    }
-  }
+  const firstBodyHeading = markUnpagedContents(file.paragraphs, lines, contentsLines);
   const headingLines = headingFamilies.map((): number[] => []);
   const familyOver: number[] = [];
   lines.forEach((line, index) => {
@@ -384,8 +396,9 @@ function activityDomain(title: string): InstructionDomain | null {
 }
 
 function listPoint(row: DocxParagraph) {
+  if (/;$/u.test(row.text.trim())) return true;
   if (row.numbered) return row.numbered.level > 0 || !/^[IVXLCDM]+\.$/u.test(row.numbered.label);
-  return /^(?:[•–—-]|(?:\d+|\p{Ll})[.)]|\p{Lu}\))\s*/u.test(row.text);
+  return /^(?:[•–—-]|(?:\d+|\p{Ll}|[ivxlcdm]+)[.)]|\p{Lu}\))\s*/u.test(row.text);
 }
 
 function separateDomain(text: string, domain: InstructionDomain) {
