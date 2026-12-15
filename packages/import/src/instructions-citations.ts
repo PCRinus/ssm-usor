@@ -111,23 +111,21 @@ const citesOtherDocument = (domain: InstructionDomain, citation: string) =>
   );
 
 export function parseCitation(domain: InstructionDomain, citation: string): CitationReference[] {
-  return readCitation(domain, citation).references;
+  return readCitation(domain, citation).map(({ reference }) => reference);
 }
+
+type ParsedReference = { reference: CitationReference; clause: number };
 
 function readCitation(domain: InstructionDomain, citation: string) {
   const tokens = tokenize(citation);
-  const references: CitationReference[] = [];
+  const references: ParsedReference[] = [];
   let clause = 0;
-  const clauseOf = new Map<CitationReference, number>();
-  const add = (reference: CitationReference) => {
-    references.push(reference);
-    clauseOf.set(reference, clause);
-  };
+  const add = (reference: CitationReference) => references.push({ reference, clause });
   let foreign = false;
   let chapter: ChapterRange | undefined;
   let scope: NumberingScope = { kind: 'main' };
   let mode: 'none' | 'document' | 'annexes' | 'articles' | 'chapters' = 'none';
-  let lastBlock: { reference: CitationReference & { kind: 'block' }; at: number } | null = null;
+  let lastBlock: number | null = null;
 
   const numberAt = (index: number) => {
     const token = tokens[index];
@@ -156,7 +154,7 @@ function readCitation(domain: InstructionDomain, citation: string) {
       }
       if (foreign) continue;
       if (articleWords.has(word)) {
-        const previous = references.at(-1);
+        const previous = references.at(-1)?.reference;
         const preceding = tokens[index - 1];
         const separated = preceding?.kind === 'comma' && preceding.value !== ',';
         if (preceding?.kind === 'comma' && preceding.value === ';') chapter = undefined;
@@ -164,9 +162,9 @@ function readCitation(domain: InstructionDomain, citation: string) {
           references.pop();
           chapter = { from: previous.from, to: previous.to };
           scope = { kind: 'main' };
-        } else if (lastBlock && lastBlock.at === index - 1) {
-          references.splice(references.indexOf(lastBlock.reference), 1);
-          scope = { kind: 'own', number: lastBlock.reference.number };
+        } else if (lastBlock === index - 1 && previous?.kind === 'block') {
+          references.pop();
+          scope = { kind: 'own', number: previous.number };
         } else if (mode === 'document') {
           scope = { kind: 'main' };
         }
@@ -217,14 +215,13 @@ function readCitation(domain: InstructionDomain, citation: string) {
     } else {
       const label = mode === 'annexes' ? 'Anexa' : documentWords[domain].toUpperCase();
       for (let number = from; number <= Math.min(to, from + 50); number++) {
-        const reference = { kind: 'block' as const, number, written: `${label} ${number}` };
-        add(reference);
-        lastBlock = { reference, at: index };
+        add({ kind: 'block', number, written: `${label} ${number}` });
+        lastBlock = index;
       }
       if (to !== from) lastBlock = null;
     }
   }
-  return { references, clauseOf };
+  return references;
 }
 
 const ownNumber = /^0*(\d{1,3})\.?$/u;
@@ -252,6 +249,7 @@ interface Numbered {
 }
 
 interface Scoped {
+  chapter: number | null;
   instruction: CutInstruction;
   scope: NumberingScope;
   numbers: (number | null)[];
@@ -401,6 +399,49 @@ export interface ResolveInput {
   positions: readonly InstructionsAnswer['positions'][number][];
 }
 
+const inChapter = (number: number | null, range: ChapterRange): number is number =>
+  number !== null && number >= range.from && number <= range.to;
+
+function chapterConflict(read: ParsedReference[], activities: Scoped[], common: Numbered[]) {
+  const whole = read.flatMap(({ reference, clause }) =>
+    reference.kind === 'chapters' ? [{ ...reference, clause }] : []
+  );
+  const coverage = new Map<ChapterRange, Set<number>>();
+  for (const { reference, clause } of read) {
+    if (reference.kind !== 'articles' || reference.scope.kind !== 'main') continue;
+    const { chapter, from, to } = reference;
+    if (!chapter && !whole.length) continue;
+    const covers = (n: number | null) => n !== null && n >= from && n <= to;
+    const touched = activities.filter(({ numbers }) => numbers.some(covers));
+    if (chapter) {
+      if (!touched.length && !common.some(({ number }) => covers(number))) return true;
+      const matched = coverage.get(chapter) ?? new Set<number>();
+      for (const item of touched) {
+        if (!inChapter(item.chapter, chapter)) return true;
+        matched.add(item.chapter);
+      }
+      coverage.set(chapter, matched);
+    }
+    // A chapter and an extract in one clause may qualify each other in either order.
+    // Across clauses only an overlap with the same activity is ambiguous.
+    for (const range of whole) {
+      if (touched.some((item) => inChapter(item.chapter, range))) return true;
+      if (
+        !chapter &&
+        clause === range.clause &&
+        (touched.length > 0 || activities.some((item) => inChapter(item.chapter, range)))
+      )
+        return true;
+    }
+  }
+  // One qualifier can cover several ranges, but must account for every activity chapter it names.
+  for (const [range, matched] of coverage) {
+    if (activities.some((item) => inChapter(item.chapter, range) && !matched.has(item.chapter)))
+      return true;
+  }
+  return false;
+}
+
 // Code, never the model, says which instructions a post takes (ADR 034). Each post is read on
 // the union of all its citations, since the periodic training splits one instruction over months.
 export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
@@ -408,6 +449,7 @@ export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
   const scoped: Scoped[] = input.instructions.map((instruction) => ({
     instruction,
     scope: scopeOf(instruction, filesByPath.get(instruction.file)),
+    chapter: chapterOf(instruction.number),
     numbers: citationNumbers(instruction),
   }));
   const main = mainFile(input.files, scoped);
@@ -422,10 +464,6 @@ export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
   );
 
   const mainActivities = scoped.filter((item) => item.scope.kind === 'main');
-  const inChapter = (item: Scoped, range: ChapterRange) => {
-    const number = chapterOf(item.instruction.number);
-    return number !== null && number >= range.from && number <= range.to;
-  };
   const bounds = unnumberedBounds(scoped, common);
   const occurrences = (scope: NumberingScope, number: number) => {
     const regions = new Set(
@@ -449,62 +487,14 @@ export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
       }
     };
     const references = group.citations.flatMap(({ citation }) => {
-      const { references: read, clauseOf } = readCitation(input.domain, citation);
-      const chapters = read.filter((ref) => ref.kind === 'chapters');
-      const matchedChapters = new Map<ChapterRange, Set<number>>();
-      const mismatchedChapter = read.some((ref) => {
-        if (
-          ref.kind !== 'articles' ||
-          ref.scope.kind !== 'main' ||
-          (!ref.chapter && !chapters.length)
-        )
-          return false;
-        const { chapter, from, to } = ref;
-        const touched = mainActivities.filter(({ numbers }) =>
-          numbers.some((n) => n !== null && n >= from && n <= to)
-        );
-        if (chapter) {
-          const matched = matchedChapters.get(chapter) ?? new Set<number>();
-          matchedChapters.set(chapter, matched);
-          if (!touched.length && !common.some((item) => item.number >= from && item.number <= to))
-            return true;
-          for (const item of touched) {
-            const number = chapterOf(item.instruction.number);
-            if (number === null || number < chapter.from || number > chapter.to) return true;
-            matched.add(number);
-          }
-        }
-        // A chapter and an extract in one clause may qualify each other in either order.
-        // Across clauses only an overlap with the same activity is ambiguous.
-        return chapters.some(
-          (whole) =>
-            touched.some((item) => inChapter(item, whole)) ||
-            (!chapter &&
-              clauseOf.get(ref) === clauseOf.get(whole) &&
-              (touched.length > 0 || mainActivities.some((item) => inChapter(item, whole))))
-        );
-      });
-      // A single qualifier can cover a list of ranges. Each activity chapter it names
-      // must be accounted for somewhere in that list, including an unnumbered chapter.
-      const missedChapter = [...matchedChapters].some(([chapter, matched]) =>
-        mainActivities.some((item) => {
-          const number = chapterOf(item.instruction.number);
-          return (
-            number !== null &&
-            number >= chapter.from &&
-            number <= chapter.to &&
-            !matched.has(number)
-          );
-        })
-      );
+      const read = readCitation(input.domain, citation);
       if (
-        mismatchedChapter ||
-        missedChapter ||
+        chapterConflict(read, mainActivities, common) ||
         (read.length === 0 && !citesOtherDocument(input.domain, citation))
       ) {
         reason({ kind: 'unread_citation', citation });
       }
-      return read;
+      return read.map(({ reference }) => reference);
     });
 
     for (const reference of references) {
@@ -519,7 +509,7 @@ export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
         else named.add(matches[0]!.instruction.key);
       } else if (reference.kind === 'chapters') {
         for (const item of mainActivities) {
-          if (inChapter(item, reference)) named.add(item.instruction.key);
+          if (inChapter(item.chapter, reference)) named.add(item.instruction.key);
         }
       }
     }

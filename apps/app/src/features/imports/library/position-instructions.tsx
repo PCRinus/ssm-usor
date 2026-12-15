@@ -4,10 +4,12 @@ import { useState } from 'react';
 import { SourceButton } from '../review-parts';
 import type { SourceRequest } from '../source-dialog';
 import {
+  type AssignmentGroup,
   assignmentTitle,
   instructionSources,
   joinNames,
   type LibraryPost,
+  matchesPost,
   type ProposedPosition,
   type RowState,
   sourceArticles,
@@ -25,19 +27,18 @@ export function PositionInstructions({
 }: {
   position: ProposedPosition;
   post: LibraryPost | undefined;
-  groups: RowState[][];
+  groups: AssignmentGroup[];
   readOnly: boolean;
   titleOf: (key: string) => string | undefined;
   onSource: (source: SourceRequest) => void;
-  onToggle: (group: RowState[], post: LibraryPost, checked: boolean) => void;
+  onToggle: (group: AssignmentGroup, post: LibraryPost, checked: boolean) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const name = post?.name ?? position.clientPost ?? position.post;
-  const assigned = (row: RowState) =>
-    !!post && row.posts.some((id) => id === post.id || id === post.jobPositionId);
+  const assigned = (row: RowState) => !!post && row.posts.some((id) => matchesPost(id, post));
   const selected = groups
-    .filter((group) => group.some(assigned))
-    .map((group) => assignmentTitle(group[0]!));
+    .filter((group) => group.rows.some(assigned))
+    .map((group) => assignmentTitle(group.primary));
   const quotes = [...new Set(position.citations.map(({ quote }) => quote))];
   return (
     <li className="grid min-w-0 gap-1 py-3 wrap-anywhere first:pt-0 last:pb-0">
@@ -57,7 +58,7 @@ export function PositionInstructions({
       {quotes.map((quote) => (
         <q key={quote}>{quote}</q>
       ))}
-      {[...new Set(undecidedReasons(position, titleOf))].map((reason) => (
+      {undecidedReasons(position, titleOf).map((reason) => (
         <span key={reason}>{reason}</span>
       ))}
       {post ? (
@@ -78,9 +79,11 @@ export function PositionInstructions({
                   aria-label={`Instrucțiuni pentru ${name}`}
                 >
                   {groups.map((group) => {
-                    const row = group[0]!;
+                    const row = group.primary;
                     const { instruction } = row;
-                    const sources = group.flatMap((each) => instructionSources(each.instruction));
+                    const sources = group.rows.flatMap((each) =>
+                      instructionSources(each.instruction)
+                    );
                     const title = assignmentTitle(row);
                     return (
                       <div
@@ -91,15 +94,15 @@ export function PositionInstructions({
                           <Checkbox
                             className="mt-1"
                             aria-label={title}
-                            checked={group.some(assigned)}
+                            checked={group.rows.some(assigned)}
                             onCheckedChange={(checked) => onToggle(group, post, checked === true)}
                           />
                           <span className="grid min-w-0">
                             <span className="font-medium">{title}</span>
                             <span className="text-xs text-muted-foreground">
                               {[
-                                group.length === 1 && sources.length > 1 && 'Prima sursă',
-                                ...group.map(({ instruction: entry }) =>
+                                group.rows.length === 1 && sources.length > 1 && 'Prima sursă',
+                                ...group.rows.map(({ instruction: entry }) =>
                                   [
                                     entry.number,
                                     sourceArticles(entry.sourceNumbers),

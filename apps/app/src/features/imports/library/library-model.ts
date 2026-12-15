@@ -173,21 +173,33 @@ export function instructionPending(
 export const assignmentTitle = (row: RowState) =>
   row.usesLibrary && row.instruction.match ? row.instruction.match.title : row.title;
 
+export type AssignmentGroup = { primary: RowState; rows: RowState[] };
+
 // Confirmation unites the jobs of all rows that reuse one library module.
 export function assignmentGroups(rows: RowState[]) {
-  const groups = new Map<string, RowState[]>();
+  const groups = new Map<string, AssignmentGroup>();
   for (const row of rows) {
     if (!row.included) continue;
     const moduleId = row.usesLibrary && row.instruction.match?.moduleId;
     const key = moduleId ? 'library-' + moduleId : 'pack-' + row.instruction.key;
-    const group = groups.get(key) ?? [];
-    if (row.instruction.status === 'identical' && group[0]?.instruction.status === 'similar')
-      group.unshift(row);
-    else group.push(row);
-    groups.set(key, group);
+    const group = groups.get(key);
+    if (!group) groups.set(key, { primary: row, rows: [row] });
+    else if (
+      row.instruction.status === 'identical' &&
+      group.primary.instruction.status === 'similar'
+    ) {
+      group.primary = row;
+      group.rows.unshift(row);
+    } else group.rows.push(row);
   }
   return [...groups.values()];
 }
+
+export const samePostIds = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((id) => b.includes(id));
+
+export const matchesPost = (id: string, post: LibraryPost) =>
+  id === post.id || id === post.jobPositionId;
 
 export const categoriesOf = (domain: InstructionDomain) => instructionCategoriesByDomain[domain];
 
@@ -369,7 +381,9 @@ export function undecidedReasons(
         return `Nu am putut citi citarea din tematică: „${reason.citation}”.`;
     }
   });
-  return reasons.length > 0 ? reasons : ['Citarea din tematică nu ne-a spus ce instrucțiuni ia.'];
+  return reasons.length > 0
+    ? [...new Set(reasons)]
+    : ['Citarea din tematică nu ne-a spus ce instrucțiuni ia.'];
 }
 
 export function undecidedPositions(positions: readonly ProposedPosition[]) {

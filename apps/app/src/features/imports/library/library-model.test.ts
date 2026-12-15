@@ -82,7 +82,8 @@ it('uses an identical entry as the stable assignment for a shared library module
     rowState(similar, undefined, {}),
     rowState(identical, undefined, {}),
   ]);
-  expect(group?.map((row) => row.instruction.key)).toEqual(['second', 'first']);
+  expect(group?.primary.instruction).toBe(identical);
+  expect(group?.rows.map((row) => row.instruction.key)).toEqual(['second', 'first']);
 });
 
 describe('a proposed instruction as the member left it', () => {
@@ -246,7 +247,10 @@ describe('the posts the themes leave undecided', () => {
     const cut = position({
       resolution: {
         kind: 'undecided',
-        reasons: [{ kind: 'cuts_instruction', instruction: 'i-1' }],
+        reasons: [
+          { kind: 'cuts_instruction', instruction: 'i-1' },
+          { kind: 'cuts_instruction', instruction: 'i-2' },
+        ],
       },
     });
     const stranger = position({ key: 'theme-3', post: 'PAZNIC', clientPost: null });
