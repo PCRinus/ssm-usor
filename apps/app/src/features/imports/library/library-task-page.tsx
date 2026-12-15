@@ -321,7 +321,7 @@ function TaskContent({
               <Notice
                 variant="warning"
                 title="Posturi de verificat"
-                className="**:data-[slot=alert-description]:justify-items-stretch"
+                className="*:data-[slot=alert-description]:justify-items-stretch"
                 data-testid="library-undecided"
               >
                 <ul className="mt-2 grid divide-y divide-current/20">
