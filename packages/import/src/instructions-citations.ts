@@ -77,7 +77,7 @@ type Token =
   | { kind: 'number'; value: number; text: string }
   | { kind: 'word'; value: string }
   | { kind: 'dash' }
-  | { kind: 'comma' };
+  | { kind: 'comma'; value: string };
 
 function tokenize(citation: string): Token[] {
   const text = citation
@@ -96,7 +96,7 @@ function tokenize(citation: string): Token[] {
     if (match[1]) tokens.push({ kind: 'number', value: Number(match[1]), text: match[1] });
     else if (match[2]) tokens.push({ kind: 'word', value: match[2] });
     else if (match[3]) tokens.push({ kind: 'dash' });
-    else tokens.push({ kind: 'comma' });
+    else tokens.push({ kind: 'comma', value: match[0] });
   }
   return tokens;
 }
@@ -146,7 +146,9 @@ export function parseCitation(domain: InstructionDomain, citation: string): Cita
       if (foreign) continue;
       if (articleWords.has(word)) {
         const previous = references.at(-1);
-        if (mode === 'chapters' && previous?.kind === 'chapters') {
+        const preceding = tokens[index - 1];
+        const separated = preceding?.kind === 'comma' && preceding.value !== ',';
+        if (mode === 'chapters' && previous?.kind === 'chapters' && !separated) {
           references.pop();
           chapter = { from: previous.from, to: previous.to };
           scope = { kind: 'main' };
@@ -168,6 +170,7 @@ export function parseCitation(domain: InstructionDomain, citation: string): Cita
       }
       if (chapterWords.has(word)) {
         chapter = undefined;
+        scope = { kind: 'main' };
         mode = 'chapters';
         lastBlock = null;
         continue;
@@ -430,21 +433,37 @@ export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
     };
     const references = group.citations.flatMap(({ citation }) => {
       const read = parseCitation(input.domain, citation);
+      const chapters = read.filter((ref) => ref.kind === 'chapters');
       const mismatchedChapter = read.some((ref) => {
-        if (ref.kind !== 'articles' || !ref.chapter) return false;
+        if (
+          ref.kind !== 'articles' ||
+          ref.scope.kind !== 'main' ||
+          (!ref.chapter && !chapters.length)
+        )
+          return false;
         const { chapter, from, to } = ref;
         const touched = scoped.filter(
           (item) =>
             item.scope.kind === 'main' &&
             item.numbers.some((n) => n !== null && n >= from && n <= to)
         );
-        return (
-          touched.length === 0 ||
-          touched.some((item) => {
-            const number = chapterOf(item.instruction.number);
-            return number === null || number < chapter.from || number > chapter.to;
-          })
-        );
+        if (!touched.length) {
+          const shared = new Set(
+            common
+              .filter((item) => item.number >= from && item.number <= to)
+              .map((item) => item.number)
+          );
+          return shared.size !== to - from + 1;
+        }
+        // Within one citation a chapter may qualify an extract in either order. Only
+        // a separate whole-chapter citation can safely override partial coverage.
+        if (!chapter) return true;
+        return touched.some((item) => {
+          const number = chapterOf(item.instruction.number);
+          if (number === null) return true;
+          if (chapters.some((c) => number >= c.from && number <= c.to)) return true;
+          return number < chapter.from || number > chapter.to;
+        });
       });
       if (mismatchedChapter || (read.length === 0 && !citesOtherDocument(input.domain, citation))) {
         reason({ kind: 'unread_citation', citation });

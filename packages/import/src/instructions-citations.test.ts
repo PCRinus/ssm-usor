@@ -305,9 +305,36 @@ describe('resolvePositions', () => {
       { kind: 'resolved', instructions: ['first'] },
     ]);
     expect(result('IPSSM Cap. XIII Art. 12–13')[0]?.kind).toBe('undecided');
+    expect(result('IPSSM Art. 12–13 din Cap. XIII')[0]?.kind).toBe('undecided');
     expect(result('IPSSM Cap. XIII')).toEqual([
       { kind: 'resolved', instructions: ['first', 'second'] },
     ]);
+  });
+
+  it.each([
+    'Art. 6–7 din Cap. XIII',
+    'Art. 6–7, Cap. XIII',
+    'Cap. XIII, pct. 1, Art. 6–7',
+    'Cap. XIII Subcap. I Art. 6–7',
+    'Cap. XIII doar Art. 6–7',
+    'Cap. XIII ; Art. 6–8',
+  ])('leaves mixed chapter and article wording to review (%s)', (words) => {
+    const mixed = pack('SSM/Reguli.docx', [
+      { key: 'first', number: 'XIII.I', numbers: [6, 7, 8] },
+      { key: 'second', number: 'XIII.II', numbers: [9, 10, 11] },
+    ]);
+    expect(outcome([cite('Vânzător', 'IPSSM ' + words)], mixed)[0]?.kind).toBe('undecided');
+  });
+
+  it('recognises common articles before an extract from a numbered activity chapter', () => {
+    const mixed = pack('SSM/Reguli.docx', [
+      { common: [1, 2, 3, 4, 5] },
+      { key: 'first', number: 'XIII.I', numbers: [6, 7, 8] },
+      { key: 'second', number: 'XIII.II', numbers: [9, 10, 11] },
+    ]);
+    expect(
+      outcome([cite('Vânzător', 'IPSSM Cap. I Art. 1–5 ; Cap. XIII Art. 6–8')], mixed)
+    ).toEqual([{ kind: 'resolved', instructions: ['first'] }]);
   });
 
   it('does not silently resolve to no instructions when the main document is unnumbered', () => {
