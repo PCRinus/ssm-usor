@@ -78,10 +78,33 @@ const fullName = (row: { last_name?: unknown; first_name?: unknown }) =>
     .join(' ')
     .trim();
 
+function workplaceIdentities(rows: Row[]) {
+  const identities = rows.map((row) => {
+    const name = key(row.name);
+    const address = key(row.address_line);
+    const place = [row.address_line, row.locality, row.county_code, row.is_registered_office]
+      .map(key)
+      .join('|');
+    return [name ? `${name}|${place}` : '', name, address ? place : ''];
+  });
+  // Uniqueness is tested before any pair is taken. One remaining tenant at a shared address
+  // is not evidence that the tenant changed its name.
+  return identities.map((keys) => ({
+    identities: keys.map((value, pass) =>
+      value && identities.filter((other) => other[pass] === value).length === 1 ? value : ''
+    ),
+    group: keys[0] || null,
+  }));
+}
+
 export function clientSections(payload: ClientImportPayload): Sections {
   const named = (rows: Row[], name: (row: Row) => string) =>
     new Map(rows.map((row) => [String(row.key), name(row)]));
   const workplaces = named(payload.workplaces, (row) => String(row.name ?? ''));
+  const sites = workplaceIdentities(payload.workplaces);
+  const indexes = new Map(payload.workplaces.map((row, i) => [row.key, i]));
+  const workplaceIndex = (row: Row) =>
+    row.workplace_key == null ? null : (indexes.get(row.workplace_key) ?? null);
   const posts = named(payload.job_positions, (row) => String(row.name ?? ''));
   const employees = named(payload.employees, fullName);
   // A key names a row of this payload; an id one of the client's, which a test run has not.
@@ -96,9 +119,8 @@ export function clientSections(payload: ClientImportPayload): Sections {
   return {
     client: single('client', payload.client, ['replace', 'vat_payer']),
     fireSafety: single('fireSafety', payload.fire_safety, ['replace']),
-    workplaces: payload.workplaces.map((row) => ({
-      identities: [key(row.name), key(row.address_line)],
-      group: null,
+    workplaces: payload.workplaces.map((row, i) => ({
+      ...sites[i]!,
       values: valuesOf(row, references),
     })),
     jobPositions: payload.job_positions.map((row) => ({
@@ -123,6 +145,7 @@ export function clientSections(payload: ClientImportPayload): Sections {
       },
     })),
     responsiblePersons: payload.responsible_persons.map((row) => ({
+      workplaceIndex: workplaceIndex(row),
       identities: [key(row.full_name)],
       group: null,
       values: {
@@ -134,18 +157,18 @@ export function clientSections(payload: ClientImportPayload): Sections {
     fireEquipment: payload.fire_equipment.map((row) => {
       const workplace = reference(row, workplaces, 'workplace');
       return {
-        identities: [
-          [workplace, row.kind, row.agent, row.capacity, row.location].map(key).join('|'),
-        ],
-        group: `${key(workplace)}|${key(row.kind)}`,
+        workplaceIndex: workplaceIndex(row),
+        identities: [[row.kind, row.agent, row.capacity, row.location].map(key).join('|')],
+        group: key(row.kind),
         values: { workplace, ...valuesOf(row, ['workplace_key', 'workplace_id']) },
       };
     }),
     fireInstallations: payload.fire_installations.map((row) => {
       const workplace = reference(row, workplaces, 'workplace');
       return {
-        identities: [`${key(workplace)}|${key(row.kind)}`],
-        group: key(workplace),
+        workplaceIndex: workplaceIndex(row),
+        identities: [key(row.kind)],
+        group: 'installation',
         values: { workplace, ...valuesOf(row, ['workplace_key', 'workplace_id']) },
       };
     }),

@@ -1,4 +1,4 @@
-import { foldText } from '@ssm-usor/contracts';
+import { cuiWithoutVatPrefix, foldText } from '@ssm-usor/contracts';
 
 export type Value = string | number | boolean | null;
 
@@ -9,6 +9,7 @@ export interface ResultRow {
   // training date that disagree are one row with a wrong date, not one missed and one extra.
   // Null where two rows are never the same thing told apart by a value, as two posts.
   group: string | null;
+  workplaceIndex?: number | null;
   values: Record<string, Value>;
 }
 
@@ -60,13 +61,19 @@ export function outcomeOf(expected: Value | undefined, got: Value | undefined): 
 const isIdentity = (identity: string | undefined): identity is string =>
   identity !== undefined && identity.split('|').some((part) => part.trim() !== '');
 
-export function pairRows(expected: ResultRow[], got: ResultRow[]) {
+export function pairRows(
+  expected: ResultRow[],
+  got: ResultRow[],
+  compatible: (expected: ResultRow, got: ResultRow) => boolean = () => true
+) {
   const pairs: [number | null, number | null][] = [];
   const free = new Set(got.map((_, index) => index));
   let unpaired = expected.map((_, index) => index);
   const passes = Math.max(0, ...[...expected, ...got].map((row) => row.identities.length));
   const take = (index: number, same: (row: ResultRow) => boolean) => {
-    const match = [...free].find((other) => same(got[other]!));
+    const match = [...free].find(
+      (other) => same(got[other]!) && compatible(expected[index]!, got[other]!)
+    );
     if (match === undefined) return false;
     free.delete(match);
     pairs.push([index, match]);
@@ -86,6 +93,31 @@ export function pairRows(expected: ResultRow[], got: ResultRow[]) {
   return pairs;
 }
 
+function workplaceLinks(expected: Sections, got: Sections) {
+  const cui = (rows: Sections) => cuiWithoutVatPrefix(rows.client?.[0]?.values.cui);
+  const employer = cui(expected);
+  const readEmployer = cui(got);
+  const otherEmployer = Boolean(employer && readEmployer && employer !== readEmployer);
+  const truth = expected.workplaces ?? [];
+  const reading = got.workplaces ?? [];
+  const pairs = pairRows(truth, reading, () => !otherEmployer);
+  const sites = new Map<number, number>();
+  for (const [left, right] of pairs) {
+    if (left === null || right === null) continue;
+    // A group fallback can count duplicate rows, but their order cannot identify the site of a unit.
+    const identities = truth[left]!.identities;
+    const allowed = employer && readEmployer ? identities : identities.slice(0, 1);
+    if (allowed.some((key, pass) => isIdentity(key) && key === reading[right]!.identities[pass])) {
+      sites.set(left, right);
+    }
+  }
+  const sameSite = (a: ResultRow, b: ResultRow) =>
+    a.workplaceIndex != null &&
+    b.workplaceIndex != null &&
+    sites.get(a.workplaceIndex) === b.workplaceIndex;
+  return { pairs, sameSite };
+}
+
 export function compareSections(expected: Sections, got: Sections): Comparison {
   const comparison: Comparison = {
     sections: {},
@@ -94,16 +126,31 @@ export function compareSections(expected: Sections, got: Sections): Comparison {
     score: null,
     differences: [],
   };
+  const { pairs: workplaces, sameSite } = workplaceLinks(expected, got);
   const names = [...new Set([...Object.keys(expected), ...Object.keys(got)])];
   for (const section of names) {
     const truth = expected[section] ?? [];
     const reading = got[section] ?? [];
     const counts = (comparison.sections[section] = noCounts());
-    for (const [truthIndex, readIndex] of pairRows(truth, reading)) {
+    const bySite = section === 'fireEquipment' || section === 'fireInstallations';
+    const pairs =
+      section === 'workplaces'
+        ? workplaces
+        : pairRows(truth, reading, bySite ? sameSite : undefined);
+    for (const [truthIndex, readIndex] of pairs) {
       const want = truthIndex === null ? {} : truth[truthIndex]!.values;
       const have = readIndex === null ? {} : reading[readIndex]!.values;
       for (const field of [...new Set([...Object.keys(want), ...Object.keys(have)])]) {
-        const outcome = outcomeOf(want[field], have[field]);
+        let outcome = outcomeOf(want[field], have[field]);
+        if (
+          field === 'workplace' &&
+          (outcome === 'found' || outcome === 'wrong') &&
+          truthIndex !== null &&
+          readIndex !== null &&
+          truth[truthIndex]!.workplaceIndex !== undefined
+        ) {
+          outcome = sameSite(truth[truthIndex]!, reading[readIndex]!) ? 'found' : 'wrong';
+        }
         if (!outcome) continue;
         counts[outcome]++;
         comparison.totals[outcome]++;
