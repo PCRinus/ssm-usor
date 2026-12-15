@@ -1810,7 +1810,11 @@ describe('one count of the means per workplace', () => {
       pending
     );
     expect(review(entries, { 'equipment-3': { values: { count: 1 } } }).blockers).toEqual([]);
-    expect(review(entries, { 'equipment-1': { included: false } }).blockers).toEqual([]);
+    expect(review(entries, { 'equipment-1': { included: false } }).blockers).toEqual(pending);
+    expect(
+      review(entries, { 'equipment-1': { included: false }, 'equipment-2': { included: false } })
+        .blockers
+    ).toEqual([]);
     expect(
       review([
         { ...entries[0]!, count: 1 },
@@ -1871,6 +1875,54 @@ describe('one count of the means per workplace', () => {
       );
     }
   );
+
+  it.each([null, 6])(
+    'keeps the other placement pending when one repeat is unticked (capacity %s)',
+    (capacity) => {
+      const entries = [
+        { ...powder(fire, 5, 'birou'), capacity },
+        { ...powder(list, 3), workplace: 'Magazin' },
+        { ...powder(list, 2), workplace: 'Magazin', capacity: capacity === null ? 9 : 6 },
+      ];
+      for (const [leftOut, remaining] of [
+        [1, 2],
+        [2, 1],
+      ] as const) {
+        const items = { [`equipment-${leftOut + 1}`]: { included: false } };
+        const result = review(entries, items);
+        expect(result.blockers).toEqual([
+          { path: `fireEquipment.${remaining}.workplace`, code: 'choice' },
+        ]);
+        expect(result.payload.fire_equipment).toHaveLength(5);
+        const confirmed = review(entries, {
+          ...items,
+          [`equipment-${remaining + 1}`]: { values: { workplace: 'workplace-2' } },
+        });
+        expect(confirmed.blockers).toEqual([]);
+        expect(confirmed.payload.fire_equipment).toHaveLength(5 + entries[remaining]!.count!);
+      }
+      expect(
+        review(entries, { 'equipment-2': { included: false }, 'equipment-3': { included: false } })
+          .payload.fire_equipment
+      ).toHaveLength(5);
+    }
+  );
+
+  it('compares a document with a mix of sized and unsized units to the matching complete total', () => {
+    const entries = [
+      powder(fire, 1, 'birou'),
+      { ...powder(fire, 1, 'hol'), capacity: 9 },
+      { ...powder(fire, 2, 'hol'), capacity: null },
+      { ...powder(list, 2), workplace: 'Magazin' },
+      { ...powder(list, 2), capacity: 9, workplace: 'Magazin' },
+    ];
+    expect(review(entries).blockers).toEqual(
+      [3, 4].map((index) => ({ path: `fireEquipment.${index}.workplace`, code: 'choice' }))
+    );
+    expect(review(entries, { 'equipment-4': { included: false } }).blockers).toEqual([
+      { path: 'fireEquipment.4.workplace', code: 'choice' },
+    ]);
+  });
 
   it('recognises a proposed site and a direct link to the same existing workplace', () => {
     const id = '9e0d8c7b-6a59-4483-9271-605f4e3d2c1b';
