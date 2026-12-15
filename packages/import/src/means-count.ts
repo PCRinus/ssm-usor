@@ -124,17 +124,14 @@ function documentTotals(entries: ReviewedEquipment[]) {
       rows: group,
       total: totalUnits(group),
     }));
-    return totals.map(({ type, rows }) => ({
+    return totals.map(({ type, rows, total }) => ({
+      total,
       file: documentOf(type.sources[0]!),
       rows,
       type,
       // An unspecified capacity in either file can cover several sizes in the other.
       totalAgainst: (other: ReviewedEquipment) =>
-        totals.reduce(
-          (sum, item) =>
-            compatible(item.type, other) || compatible(item.type, type) ? sum + item.total : sum,
-          0
-        ),
+        totals.reduce((sum, item) => (compatible(item.type, other) ? sum + item.total : sum), 0),
     }));
   });
 }
@@ -149,7 +146,13 @@ export function equipmentConflicts(entries: ReviewedEquipment[]) {
     if (others.some((other) => placeOf(other.type) === placeOf(current.type))) {
       for (const row of current.rows) conflicts.set(row.id, 'count');
     } else if (
-      others.some((other) => other.totalAgainst(current.type) === current.totalAgainst(other.type))
+      others.some(
+        (other) =>
+          (current.type.agent === other.type.agent &&
+            current.type.capacity === other.type.capacity &&
+            current.total === other.total) ||
+          other.totalAgainst(current.type) === current.totalAgainst(other.type)
+      )
     ) {
       for (const row of current.rows) {
         if (!row.siteConfirmed && !row.room?.trim() && !namesSite(row))
