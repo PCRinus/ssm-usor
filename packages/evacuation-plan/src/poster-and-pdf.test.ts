@@ -689,6 +689,22 @@ describe('vector PDF export with Liberation Sans & Romanian diacritics', () => {
     expect(loaded.getPageCount()).toBe(1);
   }, 15_000);
 
+  it('prints the full bilingual inlet name on a crowded ISO A4 legend', () => {
+    const plan = createStarterPlan('birou_parter');
+    plan.meta.layout = 'iso_23601';
+    plan.meta.paperFormat = 'A4';
+    plan.symbols = evacuationSymbolKinds.map((kind, i) => ({
+      kind,
+      id: String(i),
+      x: 120 + (i % 10) * 60,
+      y: 90 + Math.floor(i / 10) * 110,
+    }));
+    const [page] = buildPosterPages(plan, { colophonText: 'Realizat cu ssmusor.ro' });
+    expect(extractSvgText(renderPosterPageToSvgString(page!))).toContain(
+      'Racord coloană uscată / Dry riser inlet'
+    );
+  });
+
   it('truncates long headers on ISO A4 and PVC A4 and keeps 17+ legend rows within their cell height', () => {
     const plan = createStarterPlan('birou_parter');
     plan.meta.paperFormat = 'A4';

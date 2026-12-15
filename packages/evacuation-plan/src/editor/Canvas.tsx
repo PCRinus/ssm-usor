@@ -37,6 +37,7 @@ import {
   snapAngleDeg,
   snapOpeningToNearestWall,
   snapToGrid,
+  symbolCanvasInset,
   translatePolygonPoints,
   WALL_CORNER_SNAP_THRESHOLD,
   WALL_MIN_LENGTH,
@@ -498,8 +499,9 @@ export function Canvas({
 
   const ptFromPointerEvent = (e: { clientX: number; clientY: number }): EvacuationPoint => {
     const raw = rawPtFromPointerEvent(e);
+    const inset = tool.kind === 'symbol' ? symbolCanvasInset(tool.symbolKind) : 20;
     return {
-      x: clamp(snapToGrid(raw.x), 20, CANVAS_WIDTH - 20),
+      x: clamp(snapToGrid(raw.x), inset, CANVAS_WIDTH - inset),
       y: clamp(snapToGrid(raw.y), 20, CANVAS_HEIGHT - 20),
     };
   };
@@ -1728,7 +1730,10 @@ export function Canvas({
         });
         return;
       }
-      let nx = clamp(snapToGrid(raw.x - drag.offsetX), 20, CANVAS_WIDTH - drag.w - 20);
+      const symbol =
+        drag.selType === 'symbol' ? plan.symbols.find((s) => s.id === drag.id) : undefined;
+      const inset = symbol ? symbolCanvasInset(symbol.kind) : 20;
+      let nx = clamp(snapToGrid(raw.x - drag.offsetX), inset, CANVAS_WIDTH - drag.w - 20);
       let ny = clamp(snapToGrid(raw.y - drag.offsetY), 20, CANVAS_HEIGHT - drag.h - 20);
       let nextAngle: number | null = null;
 
@@ -1761,7 +1766,7 @@ export function Canvas({
               : drag.selType === 'opening'
                 ? plan.openings.find((x) => x.id === drag.id)
                 : drag.selType === 'symbol'
-                  ? plan.symbols.find((x) => x.id === drag.id)
+                  ? symbol
                   : drag.selType === 'label'
                     ? plan.labels.find((x) => x.id === drag.id)
                     : plan.postingPoints.find((x) => x.id === drag.id);

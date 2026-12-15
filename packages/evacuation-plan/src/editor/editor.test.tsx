@@ -120,6 +120,24 @@ describe('EvacuationPlanEditor interactions', () => {
     expect(screen.queryByRole('button', { name: /Finalizează traseul/i })).toBeNull();
   });
 
+  it('keeps the whole dry riser plate on the canvas when placing and dragging it', () => {
+    const onChangeSpy = vi.fn();
+    const { container } = render(
+      <ControlledEditor initialPlan={createStarterPlan('plan_gol')} onChangeSpy={onChangeSpy} />
+    );
+    const svg = container.querySelector('svg.evp-canvas-svg')!;
+    mockSvgRect(svg);
+    fireEvent.click(screen.getByTitle('Racord coloană uscată'));
+    fireEvent.pointerDown(svg, { button: 0, clientX: 855, clientY: 200 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 855, clientY: 200 });
+    expect(onChangeSpy.mock.lastCall?.[0].symbols[0].x).toBe(820);
+    const symbol = container.querySelector('[data-el-type="symbol"]')!;
+    fireEvent.pointerDown(symbol, { button: 0, clientX: 820, clientY: 200 });
+    fireEvent.pointerMove(svg, { button: 0, clientX: 5, clientY: 200 });
+    fireEvent.pointerUp(svg, { button: 0, clientX: 5, clientY: 200 });
+    expect(onChangeSpy.mock.lastCall?.[0].symbols[0].x).toBe(40);
+  });
+
   it('does not move off-grid elements or pollute undo history on a click with slight pointer jitter', () => {
     const initial = createStarterPlan('plan_gol');
     initial.symbols.push({ id: 's_off', x: 133, y: 147, kind: 'extinguisher', label: 'P6' });

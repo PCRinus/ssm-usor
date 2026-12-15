@@ -66,6 +66,32 @@ describe('evacuation plan multi-select helpers', () => {
     ]);
   });
 
+  it('selects either end of the dry riser plate and frames its full width', () => {
+    const plan = createStarterPlan('plan_gol');
+    plan.symbols.push({ id: 'inlet', kind: 'dry_riser', x: 440, y: 200 });
+    const inlet: SelectionRef = { type: 'symbol', id: 'inlet' };
+    for (const x of [412, 458]) {
+      expect(findElementsInMarquee(plan, { x, y: 196, w: 10, h: 8 })).toEqual([inlet]);
+    }
+    expect(findElementsInMarquee(plan, { x: 480, y: 196, w: 10, h: 8 })).toEqual([]);
+    const frame = computeSelectionBounds(plan, [inlet])!;
+    expect(frame.x).toBeLessThanOrEqual(411.5);
+    expect(frame.x + frame.w).toBeGreaterThanOrEqual(468.5);
+    expect(frame.h).toBe(32);
+  });
+
+  it('keeps the plate inside the canvas without shifting the other symbols in a group', () => {
+    const plan = createStarterPlan('plan_gol');
+    plan.symbols.push(
+      { id: 'inlet', kind: 'dry_riser', x: 440, y: 200 },
+      { id: 'ext', kind: 'extinguisher', x: 540, y: 200 }
+    );
+    const items = listAllSelectableItems(plan);
+    const draft = cloneEvacuationPlan(plan);
+    translateElementsFromBaseline(draft, plan, items, -500, 0);
+    expect(draft.symbols.map((s) => s.x)).toEqual([40, 140]);
+  });
+
   it('toggles, merges, lists all items, and computes combined selection bounds', () => {
     const plan = createStarterPlan('plan_gol');
     plan.rooms.push({ id: 'r1', x: 100, y: 100, w: 120, h: 80, label: 'Birou', kind: 'office' });

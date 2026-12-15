@@ -8,7 +8,7 @@ import { ISO_COLORS } from './symbols';
 const SIGN_FIELDS = [ISO_COLORS.red, ISO_COLORS.green, ISO_COLORS.blue, ISO_COLORS.yellow];
 
 describe('instruction illustrations', () => {
-  it('uses catalogue signs only where the caption carries their whole meaning', () => {
+  it('uses the selected catalogue artwork for the smoking, fire, access and telephone instructions', () => {
     expect(RULE_ICONS.noSmoke).toBe(safetySigns.P002);
     expect(RULE_ICONS.keepClear).toBe(safetySigns.P023);
     expect(RULE_ICONS.phone).toBe(safetySigns['PI PF 017']);

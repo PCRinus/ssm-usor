@@ -3,6 +3,7 @@ import { buildFloorSchematicElements } from './floor-plan';
 import { clamp } from './geometry';
 import { INSTRUCTION_ICONS } from './instruction-icons';
 import {
+  estimateTextWidthMm,
   lineEl,
   placedIconGroup,
   type PosterClipRect,
@@ -424,7 +425,15 @@ export function drawLegendGrid(
       const lineH = roSize * 1.12;
       const maxLines = Math.max(1, Math.floor(maxBlockH / lineH));
       if (lines.length > maxLines) {
-        lines = wrapTextLines(label, maxTextW, roSize, boldRo, maxLines);
+        // Spaces and slashes in both embedded Liberation Sans weights are 0.278 em.
+        const letters = label.replace(/[ /]/g, '');
+        const width =
+          estimateTextWidthMm(letters, roSize, boldRo) +
+          (label.length - letters.length) * 0.28 * roSize;
+        lines =
+          iconSize > layout.iconSize && width <= maxTextW
+            ? [label]
+            : wrapTextLines(label, maxTextW, roSize, boldRo, maxLines);
       }
       const totalH = lines.length * lineH;
       let curY = cy + Math.max(0.3, (layout.rowH - totalH) / 2) + roSize * 0.82;

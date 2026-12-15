@@ -366,7 +366,7 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
   },
   {
     kind: 'dry_riser',
-    labelRo: 'Coloană uscată',
+    labelRo: 'Racord coloană uscată',
     labelEn: 'Dry riser inlet',
     shortRo: 'Coloană uscată',
     category: 'fire_defence',

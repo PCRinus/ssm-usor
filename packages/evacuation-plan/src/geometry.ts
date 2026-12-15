@@ -18,6 +18,10 @@ export function mapSymbolSize(kind: EvacuationSymbolKind): number {
   return kind === 'dry_riser' ? 26 * DRY_RISER_ASPECT : 26;
 }
 
+export function symbolCanvasInset(kind: EvacuationSymbolKind): number {
+  return Math.ceil(mapSymbolSize(kind) / 2 / CANVAS_GRID) * CANVAS_GRID;
+}
+
 export function snapToGrid(value: number, grid: number = CANVAS_GRID): number {
   return Math.round(value / grid) * grid;
 }
