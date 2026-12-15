@@ -31,14 +31,7 @@ function sourcesOf(entries: ReadEquipment[]) {
   return sources;
 }
 
-// Each file states a workplace's count once, so files are compared, never added: which file is
-// current is the specialist's knowledge (ADR 041).
-export function countedOnce(read: ReadEquipment[]): {
-  fireEquipment: ProposedFireEquipment[];
-  fireEquipmentCounts: ProposedFireEquipmentCount[];
-} {
-  // Another company's passages state nothing of this client's means.
-  const counted = read.filter((entry) => entry.otherCompanyName === null);
+function groupsAtWorkplaces<T extends ReadEquipment>(counted: T[]) {
   const typedGroups = new Map<string, Map<string, ReadEquipment>>();
   for (const entry of counted) {
     if (entry.kind !== 'extinguisher' || !typed(entry)) continue;
@@ -58,18 +51,83 @@ export function countedOnce(read: ReadEquipment[]): {
       entry.wheeled === group.wheeled;
     return fits ? key : keyOf(entry);
   };
-  const groups = new Map<string, ReadEquipment[]>();
+  const groups = new Map<string, T[]>();
   for (const entry of counted) {
     const key = groupKey(entry);
     groups.set(key, [...(groups.get(key) ?? []), entry]);
   }
 
+  return groups.values();
+}
+
+type ReviewedEquipment = ProposedFireEquipment & {
+  siteConfirmed: boolean;
+  address: string | null;
+};
+
+function namesSite(entry: ReviewedEquipment) {
+  const labels = [entry.workplace.name, entry.address]
+    .map((value) => foldText(value ?? ''))
+    .filter(Boolean);
+  return entry.sources.some((source) => {
+    const quote = ' ' + foldText(source.quote) + ' ';
+    return labels.some((label) => quote.includes(' ' + label + ' '));
+  });
+}
+
+// Choosing a file and editing a workplace can bring together totals that were separate at reading.
+export function equipmentConflicts(entries: ReviewedEquipment[]) {
+  const conflicts = new Map<string, 'count' | 'workplace'>();
+  const document = (entry: ReviewedEquipment) => documentOf(entry.sources[0]!);
+  for (const group of groupsAtWorkplaces(entries)) {
+    if (new Set(group.map(document)).size > 1) {
+      for (const entry of group) conflicts.set(entry.id, 'count');
+    }
+  }
+  const byType = new Map<string, ReviewedEquipment[]>();
+  for (const entry of entries) {
+    const key = JSON.stringify([
+      entry.kind,
+      entry.agent,
+      entry.capacity,
+      entry.wheeled,
+      units(entry),
+    ]);
+    const matching = byType.get(key) ?? [];
+    matching.push(entry);
+    byType.set(key, matching);
+  }
+  for (const matching of byType.values()) {
+    if (matching.length < 2) continue;
+    for (const entry of matching) {
+      if (conflicts.has(entry.id) || entry.siteConfirmed || entry.room?.trim() || namesSite(entry))
+        continue;
+      if (
+        matching.some(
+          (other) => placeOf(other) !== placeOf(entry) && document(other) !== document(entry)
+        )
+      ) {
+        conflicts.set(entry.id, 'workplace');
+      }
+    }
+  }
+  return conflicts;
+}
+
+// Each file states a workplace's count once, so files are compared, never added: which file is
+// current is the specialist's knowledge (ADR 041).
+export function countedOnce(read: ReadEquipment[]): {
+  fireEquipment: ProposedFireEquipment[];
+  fireEquipmentCounts: ProposedFireEquipmentCount[];
+} {
+  // Another company's passages state nothing of this client's means.
+  const counted = read.filter((entry) => entry.otherCompanyName === null);
   const dropped = new Set<ReadEquipment>();
   const choices: {
     first: ReadEquipment;
     options: { total: number; documents: ReadEquipment[][] }[];
   }[] = [];
-  for (const entries of groups.values()) {
+  for (const entries of groupsAtWorkplaces(counted)) {
     const byDocument = new Map<string, ReadEquipment[]>();
     for (const entry of entries) {
       const document = documentOf(entry.sources[0]!);

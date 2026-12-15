@@ -2587,6 +2587,29 @@ describe('means the files count differently', () => {
     });
   };
 
+  it('explains why counts overlap and lets the member verify a repeated unit at a second site', async () => {
+    const proposal = fireCountProposal();
+    proposal.fireEquipmentCounts = [];
+    mockReview(
+      readyDetail({
+        proposal,
+        blockers: [
+          { path: 'fireEquipment.0.count', code: 'choice' },
+          { path: 'fireEquipment.1.workplace', code: 'choice' },
+        ],
+      })
+    );
+    mount('/fire-safety');
+    const card = await screen.findByTestId('review-list-fireEquipment');
+    expect(card.textContent).toContain('Păstrează rândurile dintr-un singur document');
+    await userEvent.click(within(card).getByRole('button', { name: 'Confirmă punctul de lucru' }));
+    await waitFor(() =>
+      expect(savedChanges(0).changes.items['extinguisher-2']).toMatchObject({
+        values: { workplace: 'workplace-1' },
+      })
+    );
+  });
+
   it('offers each file’s total and writes only the chosen file’s entries', async () => {
     mockReview(countDetail());
     mount('/fire-safety');

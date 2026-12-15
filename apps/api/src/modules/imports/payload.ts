@@ -23,6 +23,7 @@ import {
   type TrainingDomain,
 } from '@ssm-usor/contracts';
 import {
+  equipmentConflicts,
   type Field,
   type Flag,
   foldText,
@@ -1041,6 +1042,7 @@ function responsiblePersonsOf(
 function fireEquipmentOf(
   ctx: PayloadContext,
   {
+    workplaces,
     workplaceKeys,
     inactiveOffices,
     workplaceReference,
@@ -1067,16 +1069,40 @@ function fireEquipmentOf(
       if (each !== chosen) for (const id of each.equipmentIds) notCounted.add(id);
     }
   }
+  const sites = new Map(workplaces.map((row) => [row.key, row]));
   // A tick kept from before the member chose another file's count would add its units again.
-  return included('fireEquipment', proposedIncluded, {
+  const selected = included('fireEquipment', proposedIncluded, {
     leftOut: (item) => notCounted.has(item.id),
   }).flatMap(({ item, index, values }) => {
-    const workplace = workplaceReference(
-      reference(values.workplace, item.workplace.id),
-      `fireEquipment.${index}.workplace`,
-      true
-    );
-    if (!workplace || atInactiveOffice(workplace)) return [];
+    const id = reference(values.workplace, item.workplace.id);
+    const workplace = workplaceReference(id, `fireEquipment.${index}.workplace`, true);
+    if (!id || !workplace || atInactiveOffice(workplace)) return [];
+    const site = sites.get(id);
+    const parsed = proposedFireEquipmentSchema.safeParse({
+      ...item,
+      ...values,
+      id: item.id,
+      sources: item.sources,
+      workplace: { id: site?.id ?? id, name: site?.name ?? item.workplace.name },
+    });
+    if (!parsed.success) {
+      block(`fireEquipment.${index}`, 'invalid');
+      return [];
+    }
+    const reviewed = {
+      ...parsed.data,
+      siteConfirmed: values.workplace !== undefined,
+      address: typeof site?.address_line === 'string' ? site.address_line : null,
+    };
+    return [{ workplace, index, reviewed }];
+  });
+  const conflicts = equipmentConflicts(selected.map((row) => row.reviewed));
+  return selected.flatMap(({ workplace, index, reviewed: values }) => {
+    const field = conflicts.get(values.id);
+    if (field) {
+      block(`fireEquipment.${index}.${field}`, 'choice');
+      return [];
+    }
     const count = typeof values.count === 'number' && values.count >= 1 ? values.count : 1;
     const unit = dropEmpty({
       ...workplace,

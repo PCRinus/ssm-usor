@@ -1447,6 +1447,41 @@ function FireEquipmentCountRow({
   );
 }
 
+function EquipmentCheck({ state, context }: { state: ItemState; context: ItemsContext }) {
+  const prefix = `fireEquipment.${state.index}.`;
+  const choice = context.blockers.find((b) => b.code === 'choice' && b.path.startsWith(prefix));
+  if (!choice) return null;
+  if (choice.path === prefix + 'count')
+    return (
+      <RowNote tone="danger">
+        Risc de numărare dublă. Păstrează rândurile dintr-un singur document sau corectează punctul
+        de lucru.
+      </RowNote>
+    );
+  const workplace = workplaceIdOf(state.values.workplace);
+  return (
+    <div className="grid justify-items-start gap-2">
+      <RowNote tone="danger">
+        Același număr apare și la alt punct de lucru. Verifică dacă sunt mijloace diferite. Dacă se
+        repetă, oprește rândul în plus.
+      </RowNote>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={() =>
+          context.review.setItem(state.item.id, (current) => ({
+            ...current,
+            values: { ...current.values, workplace },
+          }))
+        }
+      >
+        Confirmă punctul de lucru
+      </Button>
+    </div>
+  );
+}
+
 function FireEquipmentCounts({
   context,
   inactive,
@@ -1565,6 +1600,7 @@ export function FireMeansSection({ context }: { context: ItemsContext }) {
               ]
                 .filter(Boolean)
                 .join(' · '),
+              <EquipmentCheck key="check" state={state} context={context} />,
               state.values.count == null && (
                 <span data-testid="review-count-not-given">
                   Documentul nu dă numărul, așa că preluăm o bucată. Schimbă-l dacă sunt mai multe.
