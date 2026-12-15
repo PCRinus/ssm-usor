@@ -9,8 +9,10 @@ import { requestFetch, supabaseConfig, timedFetch } from './db';
 import { type ApiEnv, isProduction } from './env';
 import { ApiError } from './errors';
 import { refuseChangedIdentity } from './impersonation';
+import { later } from './later';
 
 type TokenClaims = ReturnType<typeof decode>['payload'];
+type KeepAlive = (work: Promise<void>) => void;
 
 interface ProjectKeys {
   keys: Map<string, CryptoKey>;
@@ -31,8 +33,6 @@ const refetchAfterMs = 30_000;
 // While the key set cannot be fetched, a request waits on its timeout at most this often.
 const retryAfterFailureMs = 5_000;
 const fetchTimeoutMs = 3_000;
-// Workers may cancel a fetch along with the request that started it, leaving it unsettled, so no
-// request waits on a shared fetch longer than this and a fetch pending longer is started again.
 const fetchWaitMs = 4_000;
 
 export function forgetSigningKeys() {
@@ -78,7 +78,11 @@ async function fetchSigningKeys(supabaseUrl: string) {
 }
 
 // One fetch at a time per project: a cold isolate's first burst of requests waits on the same one.
-async function refresh(supabaseUrl: string, project: ProjectKeys) {
+async function refresh(
+  supabaseUrl: string,
+  project: ProjectKeys,
+  keepAlive: KeepAlive | undefined
+) {
   const now = Date.now();
   if (!project.inFlight || now - project.inFlight.startedAt > fetchWaitMs) {
     const attempt = { startedAt: now, done: Promise.resolve() };
@@ -102,6 +106,8 @@ async function refresh(supabaseUrl: string, project: ProjectKeys) {
         if (project.inFlight === attempt) project.inFlight = undefined;
       }
     })();
+    // The Workers runtime rejects waits on a pending promise once its originating request ends.
+    keepAlive?.(attempt.done);
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
@@ -113,7 +119,7 @@ async function refresh(supabaseUrl: string, project: ProjectKeys) {
   clearTimeout(timer);
 }
 
-async function signingKey(supabaseUrl: string, kid: string) {
+async function signingKey(supabaseUrl: string, kid: string, keepAlive: KeepAlive | undefined) {
   let project = keysByProject.get(supabaseUrl);
   if (!project) {
     project = {
@@ -130,7 +136,7 @@ async function signingKey(supabaseUrl: string, kid: string) {
   // A new kid is how a rotated key first shows.
   const wanted = stale || !project.keys.has(kid);
   const due = now - project.attemptedAt > (project.failed ? retryAfterFailureMs : refetchAfterMs);
-  if (wanted && (due || project.inFlight)) await refresh(supabaseUrl, project);
+  if (wanted && (due || project.inFlight)) await refresh(supabaseUrl, project, keepAlive);
   const key = project.keys.get(kid);
   if (key && project.issuer) return { key, issuer: project.issuer };
   if (project.fetchedAt === -Infinity) {
@@ -141,7 +147,11 @@ async function signingKey(supabaseUrl: string, kid: string) {
 
 // A valid token may outlive its session: the lookup each member or participant route makes anyway
 // is what refuses an ended one (ADR 053).
-export async function verifiedClaims(projectUrl: string, token: string): Promise<TokenClaims> {
+export async function verifiedClaims(
+  projectUrl: string,
+  token: string,
+  keepAlive?: KeepAlive
+): Promise<TokenClaims> {
   // A configured URL may carry a trailing slash.
   const supabaseUrl = projectUrl.replace(/\/+$/, '');
   let kid: unknown;
@@ -151,7 +161,7 @@ export async function verifiedClaims(projectUrl: string, token: string): Promise
     throw new ApiError('unauthorized');
   }
   if (typeof kid !== 'string') throw new ApiError('unauthorized');
-  const signing = await signingKey(supabaseUrl, kid);
+  const signing = await signingKey(supabaseUrl, kid, keepAlive);
   if (!signing) throw new ApiError('unauthorized');
   let claims: TokenClaims;
   try {
@@ -194,7 +204,7 @@ async function authenticate(c: Context<ApiEnv>) {
   const config = supabaseConfig(c);
 
   startTime(c, 'auth');
-  const claims = await verifiedClaims(config.SUPABASE_URL, token);
+  const claims = await verifiedClaims(config.SUPABASE_URL, token, (work) => later(c, work));
   endTime(c, 'auth');
 
   setUser(c, claims.sub, claims.email);
