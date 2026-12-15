@@ -173,6 +173,20 @@ export function instructionPending(
 export const assignmentTitle = (row: RowState) =>
   row.usesLibrary && row.instruction.match ? row.instruction.match.title : row.title;
 
+// Confirmation unites the jobs of all rows that reuse one library module.
+export function assignmentGroups(rows: RowState[]) {
+  const groups = new Map<string, RowState[]>();
+  for (const row of rows) {
+    if (!row.included) continue;
+    const moduleId = row.usesLibrary && row.instruction.match?.moduleId;
+    const key = moduleId ? 'library-' + moduleId : 'pack-' + row.instruction.key;
+    const group = groups.get(key) ?? [];
+    group.push(row);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
 export const categoriesOf = (domain: InstructionDomain) => instructionCategoriesByDomain[domain];
 
 export const instructionsLabel = (count: number) => countOf(count, 'instrucțiune', 'instrucțiuni');

@@ -1250,8 +1250,11 @@ their tab bars read.
   the group "Instrucțiuni proprii", one task per part of `GET /imports/{id}/library-parts`
   (IPSSM, IPSU) with its status, polled every 3 s while a part reads. A task,
   `/clienti/import/:importId/instructiuni/:domain`, counts the identical instructions, lists the
-  posts the themes left undecided with their quote and why, and gives each new or similar
-  instruction a row: the include tick, title and category, the posts with a picker, its flags,
+  posts the themes left undecided with their quotes and reasons, and lets the reviewer assign
+  included instructions directly to each post. Each choice shows the original numbers, including
+  empty articles, and opens the source. Rows reusing one library module share one choice per post.
+  Existing library rows also offer the post picker while assignments need review.
+  Each new or similar instruction has a row with the include tick, title and category, the posts with a picker, its flags,
   "Sursa" (the source viewer at the cut's first words), "Schimbă" (the instruction form's blocks
   in a dialog), and for a similar one "Ce diferă" and the choice between "Folosește ce ai" and
   "Adaugă ca nouă". Every change goes to `PUT …/library-parts/{part}/changes` as the client

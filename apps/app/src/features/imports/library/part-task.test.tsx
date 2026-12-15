@@ -134,6 +134,61 @@ describe('a library part’s task page', () => {
     );
   });
 
+  it('removes all links to the same library module for one post in a single save', async () => {
+    const file = 'Instructions.docx';
+    const rows = ['first', 'second'].map((key, i) => ({
+      key,
+      file,
+      title: 'Verificarea echipamentului',
+      writtenTitle: 'Verificare',
+      number: String(i + 1),
+      location: { file },
+      sourceNumbers: [1, 2],
+      body: { blocks: [{ kind: 'article', paragraphs: ['Verifică alimentarea.'] }] },
+      status: 'identical',
+      match: { title: 'Verificare', moduleId: 'module' },
+      posts: ['theme'],
+      sameAs: [],
+      flags: [{ kind: 'empty_article', number: 3 }],
+    }));
+    const position = {
+      key: 'theme',
+      post: 'Vânzător',
+      clientPost: 'Vânzător',
+      variant: '',
+      citations: [{ quote: 'Art. 1–2', file }],
+      resolution: {
+        kind: 'undecided',
+        reasons: [{ kind: 'cuts_instruction', instruction: 'first' }],
+      },
+    };
+    mockParts(
+      [
+        {
+          ...instructions,
+          status: 'to_review',
+          positionPosts: { theme: 'p1' },
+          proposal: { domain: 'ssm', instructions: rows, positions: [position], unread: [] },
+        },
+      ],
+      [{ id: 'p1', name: 'Vânzător', jobPositionId: null }]
+    );
+    mount('instructiuni/ssm');
+    const notice = await screen.findByTestId('library-undecided');
+    await userEvent.click(within(notice).getByText('Schimbă instrucțiunile'));
+    const choice = await within(notice).findByRole('checkbox', { name: 'Verificare' });
+    expect(notice.textContent).toContain('Art. 3 fără text');
+    await userEvent.click(choice);
+    const endpoint = `/imports/${importId}/library-parts/instructions_ssm/changes`;
+    await waitFor(() =>
+      expect(bodyOf(endpoint, 'PUT')).toMatchObject({
+        changes: { instructions: { first: { posts: [] }, second: { posts: [] } } },
+      })
+    );
+    expect(requestsTo(endpoint, 'PUT')).toHaveLength(1);
+    expect(choice.getAttribute('aria-checked')).toBe('false');
+  });
+
   it.each([
     ['heading_too_long', 'titlu de secțiune are peste 300 de caractere', true],
     ['invalid_text', 'caracterele neobișnuite', false],
