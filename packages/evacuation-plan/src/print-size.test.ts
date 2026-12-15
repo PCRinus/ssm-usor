@@ -218,6 +218,107 @@ describe('printed sign sizes on every poster', () => {
     }
   });
 
+  it('fits a full-height dry riser plate beside square signs without stretching the whole legend', () => {
+    const plan = createStarterPlan('birou_parter');
+    plan.symbols.push({ kind: 'dry_riser', id: 'riser', x: 440, y: 506 });
+    for (const layout of ['romanian_3col', 'iso_23601'] as const) {
+      plan.meta.layout = layout;
+      for (const facing of evacuationDirections) {
+        plan.postingPoints[0]!.facing = facing;
+        const [report] = evaluatePrintSize(plan);
+        const plate = report!.signs.find((s) => s.id === 'riser')!;
+        expect(plate.fieldMm).toBeGreaterThanOrEqual(7 - 1e-6);
+        expect(plate.field.w).toBeGreaterThan(plate.field.h * 2);
+        expect(plate.clipped).toBe(false);
+        const key = report!.signs.find((s) => s.id === 'symbol:dry_riser')!;
+        const extinguisher = report!.signs.find((s) => s.id === 'symbol:extinguisher')!;
+        expect(key.field.w).toBeGreaterThan(extinguisher.field.w);
+        expect(key.clipped).toBe(false);
+      }
+    }
+  });
+
+  it.each(STARTERS)('fits the wide inlet in Romanian A4 landscape legends for %s', (starter) => {
+    const plan = createStarterPlan(starter);
+    plan.meta.layout = 'romanian_3col';
+    plan.meta.paperFormat = 'A4_landscape';
+    plan.meta.bilingual = false;
+    plan.symbols.push({ kind: 'dry_riser', id: 'inlet', x: 40, y: 300 });
+    for (const facing of evacuationDirections) {
+      plan.postingPoints[0]!.facing = facing;
+      const [report] = evaluatePrintSize(plan, { maxPostingPoints: 1 });
+      const inlet = report!.signs.find((s) => s.id === 'symbol:dry_riser')!;
+      expect(inlet.fieldMm, String(facing)).toBeGreaterThanOrEqual(PLAN_SIGN_MIN_HEIGHT_MM - 1e-6);
+      expect(report!.undersizedLegend).toEqual([]);
+      expect(report!.clippedLegend).toEqual([]);
+    }
+  });
+
+  it.each([false, true])(
+    'keeps the other signs at full height in a dense inlet legend (bilingual %s)',
+    (bilingual) => {
+      const plan = createStarterPlan('birou_parter');
+      plan.meta.layout = 'romanian_3col';
+      plan.meta.paperFormat = 'A4_landscape';
+      plan.meta.bilingual = bilingual;
+      plan.postingPoints[0]!.facing = 90;
+      plan.symbols.push({ kind: 'dry_riser', id: 'dry', x: 40, y: 300 });
+      const additions = [
+        'extinguisher_wheeled',
+        'sand_box',
+        'fire_post',
+        'fire_blanket',
+        'equipment_other',
+        'alarm_panel',
+        'hydrant_interior',
+      ] as const;
+      additions.forEach((kind, i) =>
+        plan.symbols.push({ kind, id: kind, x: 220 + i * 70, y: 100 })
+      );
+      const [report] = evaluatePrintSize(plan, { maxPostingPoints: 1 });
+      const small = report!.undersizedLegend.map((s) => s.id);
+      expect(report!.signs.filter((s) => s.role === 'legend')).toHaveLength(21);
+      if (bilingual) expect(small.filter((id) => id !== 'symbol:dry_riser')).toEqual([]);
+      else expect(small).toEqual([]);
+      expect(report!.clippedLegend).toEqual([]);
+    }
+  );
+
+  it.each([
+    ['cafenea_comercial', 'A4_landscape', 0, 5, false],
+    ['birou_parter', 'A4', 0, 7, true],
+    ['birou_parter', 'A4', 90, 17, false],
+  ] as const)(
+    'keeps square signs full size in a bilingual %s %s legend at %i°',
+    (starter, paperFormat, facing, count, reverse) => {
+      const plan = createStarterPlan(starter);
+      Object.assign(plan.meta, { layout: 'romanian_3col', paperFormat, bilingual: true });
+      plan.postingPoints[0]!.facing = facing;
+      plan.symbols.push({ kind: 'dry_riser', id: 'dry', x: 440, y: 300 });
+      const unused = evacuationSymbolKinds.filter(
+        (kind) => kind !== 'no_lift' && !plan.symbols.some((s) => s.kind === kind)
+      );
+      if (reverse) unused.reverse();
+      unused.slice(0, count).forEach((kind, i) =>
+        plan.symbols.push({
+          kind,
+          id: kind,
+          x: 130 + (i % 9) * 62,
+          y: 100 + Math.floor(i / 9) * 76,
+        })
+      );
+      const [report] = evaluatePrintSize(plan, {
+        maxPostingPoints: 1,
+        colophonText: 'Realizat cu ssmusor.ro',
+      });
+      expect(report!.undersizedLegend.map((s) => s.id)).toEqual([]);
+      expect(report!.clippedLegend).toEqual([]);
+      expect(
+        report!.signs.find((s) => s.id === 'symbol:dry_riser')!.fieldMm
+      ).toBeGreaterThanOrEqual(PLAN_SIGN_MIN_HEIGHT_MM - 1e-6);
+    }
+  );
+
   it('shows the P020 legend row on the ISO A3 office poster at full sign size', () => {
     const plan = createStarterPlan('birou_parter');
     plan.meta.layout = 'iso_23601';

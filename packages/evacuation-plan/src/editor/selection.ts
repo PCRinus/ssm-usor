@@ -4,8 +4,10 @@ import {
   getRoomVertices,
   getRotatedRectCorners,
   isPolygonRoom,
+  mapSymbolSize,
   pointInPolygon,
   roundCoord,
+  symbolCanvasInset,
   translatePolygonPoints,
 } from '../geometry';
 import {
@@ -155,7 +157,9 @@ export function getElementBounds(
     }
     case 'symbol': {
       const s = plan.symbols.find((x) => x.id === sel.id);
-      return s ? { minX: s.x - 16, minY: s.y - 16, maxX: s.x + 16, maxY: s.y + 16 } : null;
+      if (!s) return null;
+      const halfWidth = mapSymbolSize(s.kind) / 2 + 3;
+      return { minX: s.x - halfWidth, minY: s.y - 16, maxX: s.x + halfWidth, maxY: s.y + 16 };
     }
     case 'label': {
       const l = plan.labels.find((x) => x.id === sel.id);
@@ -400,18 +404,25 @@ function getItemDeltaLimits(
         maxDy: CANVAS_HEIGHT - 20 - b.maxY,
       };
     }
+    case 'symbol': {
+      const symbol = plan.symbols.find((s) => s.id === sel.id);
+      if (!symbol) return null;
+      return {
+        minDx: symbolCanvasInset(symbol.kind) - symbol.x,
+        maxDx: CANVAS_WIDTH - 40 - symbol.x,
+        minDy: 20 - symbol.y,
+        maxDy: CANVAS_HEIGHT - 40 - symbol.y,
+      };
+    }
     case 'opening':
-    case 'symbol':
     case 'label':
     case 'pin': {
       const item =
         sel.type === 'opening'
           ? plan.openings.find((x) => x.id === sel.id)
-          : sel.type === 'symbol'
-            ? plan.symbols.find((x) => x.id === sel.id)
-            : sel.type === 'label'
-              ? plan.labels.find((x) => x.id === sel.id)
-              : plan.postingPoints.find((x) => x.id === sel.id);
+          : sel.type === 'label'
+            ? plan.labels.find((x) => x.id === sel.id)
+            : plan.postingPoints.find((x) => x.id === sel.id);
       if (!item) return null;
       const padMax = sel.type === 'opening' ? 20 : 40;
       return {
@@ -534,7 +545,7 @@ export function translateElementsFromBaseline(
         const src = baseline.symbols.find((x) => x.id === sel.id);
         const dst = draft.symbols.find((x) => x.id === sel.id);
         if (!src || !dst) break;
-        dst.x = roundCoord(clamp(src.x + dx, 20, CANVAS_WIDTH - 40));
+        dst.x = roundCoord(clamp(src.x + dx, symbolCanvasInset(src.kind), CANVAS_WIDTH - 40));
         dst.y = roundCoord(clamp(src.y + dy, 20, CANVAS_HEIGHT - 40));
         break;
       }

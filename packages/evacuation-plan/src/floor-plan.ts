@@ -4,6 +4,7 @@ import {
   counterRotationForPoster,
   findPolygonLabelPoint,
   isPolygonRoom,
+  mapSymbolSize,
   normalizeAngleDeg,
   rotatePointAround,
   roundCoord,
@@ -1313,9 +1314,10 @@ export function buildFloorSchematicElements(
   for (const sym of plan.symbols) {
     const def = SYMBOL_BY_KIND[sym.kind];
     const fieldUnits = signFieldUnits(def.svgPrimitives);
-    const grow = Math.max(1, minSignBoxMm(fieldUnits) / (26 * scale));
+    const size = mapSymbolSize(sym.kind);
+    const grow = Math.max(1, minSignBoxMm(fieldUnits) / (size * scale));
     const children: PosterElement[] = [
-      placedIconGroup(def.svgPrimitives, -13, -13, 26, {
+      placedIconGroup(def.svgPrimitives, -size / 2, -size / 2, size, {
         role: 'map',
         id: sym.id,
         fieldUnits,

@@ -116,7 +116,7 @@ Because the scene is a compact semantic JSON object rather than raw vector paths
 
 - `apps/marketing` stays 100% static Astro; only one new static landing page (`/plan-de-evacuare/`) is added there.
 - `apps/app` gains an unauthenticated public route (`/plan-de-evacuare`) outside `_authenticated.tsx`, code-split so anonymous visitors never download authenticated dashboard chunks.
-- `packages/evacuation-plan` becomes the single source of truth for the scene schema, ISO 7010 SVG catalogue, canvas editor, validation checks, and A3/A4 vector PDF poster generator.
+- `packages/evacuation-plan` becomes the single source of truth for the scene schema, SVG catalogue of ISO 7010 safety signs, ISO 7001 public information symbols and local technical marks, canvas editor, validation checks, and A3/A4 vector PDF poster generator.
 - Existing clients' _Documentație SU_ readiness is unaffected: evacuation plans stay optional on fixed-space workplaces (`nu se aplică` on mobile-only clients) and never block set generation.
 - Help articles on _Documentație SU_ and _Mijloace de apărare_ will be updated when Phase 2 ships.
 

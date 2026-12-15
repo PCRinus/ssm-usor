@@ -195,35 +195,28 @@ export function installationKindToSymbolKinds(
   return [installationKindToSymbolKind(kind)];
 }
 
-const TECH_BG = (stroke: string = ISO_COLORS.ink): VectorPrimitive => ({
-  type: 'rect',
-  x: 4,
-  y: 4,
-  width: 92,
-  height: 92,
-  rx: 8,
-  fill: ISO_COLORS.white,
-  stroke,
-  strokeWidth: 6,
-});
+function technicalMark(color: string, d: string, ...details: VectorPrimitive[]): VectorPrimitive[] {
+  return [
+    {
+      type: 'rect',
+      x: 4,
+      y: 4,
+      width: 92,
+      height: 92,
+      rx: 5,
+      fill: ISO_COLORS.white,
+      stroke: color,
+      strokeWidth: 6,
+    },
+    { type: 'path', d, fill: color },
+    ...details,
+  ];
+}
 
-const TECH_LINE = (
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-  strokeWidth: number,
-  stroke: string
-): VectorPrimitive => ({
-  type: 'line',
-  x1,
-  y1,
-  x2,
-  y2,
-  stroke,
-  strokeWidth,
-  strokeLinecap: 'round',
-});
+const { red, blue, ink, white, yellow } = ISO_COLORS;
+
+const valveBody = 'M11 53H21V39L50 55L79 39V53H89V64H79V78L50 62L21 78V64H11Z';
+const hydrant = 'M30 27H41V44H59V27H70V73H59V55H41V73H30Z';
 
 export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
   {
@@ -255,14 +248,12 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
     category: 'fire_defence',
     defaultLabel: 'H1',
     searchTerms: ['hidrant', 'interior', 'apa'],
-    svgPrimitives: [
-      TECH_BG(ISO_COLORS.red),
-      {
-        type: 'path',
-        d: 'M23 20 H37 V43 H63 V20 H77 V80 H63 V57 H37 V80 H23 Z',
-        fill: ISO_COLORS.red,
-      },
-    ],
+    svgPrimitives: technicalMark(
+      blue,
+      hydrant,
+      { type: 'circle', cx: 50, cy: 50, r: 34, stroke: blue, strokeWidth: 7 },
+      { type: 'path', d: 'M7 46H17V54H7Z M83 46H93V54H83Z', fill: blue }
+    ),
   },
   {
     kind: 'alarm_button',
@@ -300,29 +291,15 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
     kind: 'alarm_panel',
     labelRo: 'Centrală detectare incendiu',
     labelEn: 'Fire alarm control panel',
-    shortRo: 'Centrală CDI',
+    shortRo: 'Centrală incendiu',
     category: 'fire_defence',
-    defaultLabel: 'CDI',
     searchTerms: ['centrala', 'detectare', 'semnalizare', 'incendiu', 'cdi', 'alarma'],
-    svgPrimitives: [
-      TECH_BG(ISO_COLORS.red),
-      {
-        type: 'rect',
-        x: 18,
-        y: 22,
-        width: 64,
-        height: 60,
-        rx: 5,
-        fill: ISO_COLORS.white,
-        stroke: ISO_COLORS.red,
-        strokeWidth: 6,
-      },
-      { type: 'rect', x: 27, y: 29, width: 46, height: 16, rx: 2, fill: ISO_COLORS.red },
-      { type: 'circle', cx: 33, cy: 57, r: 5, fill: ISO_COLORS.red },
-      { type: 'circle', cx: 50, cy: 57, r: 5, fill: ISO_COLORS.red },
-      { type: 'circle', cx: 67, cy: 57, r: 5, fill: ISO_COLORS.red },
-      { type: 'rect', x: 27, y: 66, width: 46, height: 6, rx: 2, fill: ISO_COLORS.red },
-    ],
+    svgPrimitives: technicalMark(
+      red,
+      'M14 19H86V81H14Z',
+      { type: 'path', fill: white, d: 'M22 27H78V46H22Z M22 55H51V62H22Z M22 67H51V74H22Z' },
+      { type: 'circle', cx: 68, cy: 64, r: 9, fill: white }
+    ),
   },
   {
     kind: 'fire_post',
@@ -341,27 +318,12 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
     shortRo: 'Ladă nisip',
     category: 'fire_defence',
     searchTerms: ['lada', 'nisip', 'lopata', 'stingere'],
-    svgPrimitives: [
-      TECH_BG(ISO_COLORS.red),
-      TECH_LINE(66, 14, 52, 50, 6, ISO_COLORS.ink),
-      TECH_LINE(60, 12, 74, 17, 6, ISO_COLORS.ink),
-      {
-        type: 'path',
-        d: 'M20 54 C26 36 44 34 52 42 C60 34 76 38 80 54 Z',
-        fill: '#d9a441',
-      },
-      {
-        type: 'polygon',
-        points: [
-          [14, 52],
-          [86, 52],
-          [78, 86],
-          [22, 86],
-        ],
-        fill: ISO_COLORS.red,
-      },
-      TECH_LINE(30, 64, 70, 64, 5, ISO_COLORS.white),
-    ],
+    svgPrimitives: technicalMark(
+      red,
+      'M11 45H89L81 83H19Z M16 39L39 21C46 16 54 16 61 21L84 39Z',
+      { type: 'path', d: 'M24 54H76L72 74H28Z', fill: white },
+      { type: 'path', fill: red, d: 'M36 68L46 58H54L64 68Z' }
+    ),
   },
   {
     kind: 'hydrant_exterior',
@@ -371,17 +333,12 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
     category: 'fire_defence',
     defaultLabel: 'HE',
     searchTerms: ['hidrant', 'exterior', 'he', 'apa', 'pompieri'],
-    svgPrimitives: [
-      TECH_BG(ISO_COLORS.red),
-      { type: 'rect', x: 45, y: 13, width: 10, height: 8, rx: 2, fill: ISO_COLORS.red },
-      { type: 'path', d: 'M34 36 C34 22 66 22 66 36 Z', fill: ISO_COLORS.red },
-      { type: 'rect', x: 31, y: 34, width: 38, height: 6, rx: 2, fill: ISO_COLORS.red },
-      { type: 'rect', x: 37, y: 38, width: 26, height: 42, fill: ISO_COLORS.red },
-      { type: 'rect', x: 21, y: 48, width: 18, height: 13, rx: 3, fill: ISO_COLORS.red },
-      { type: 'rect', x: 61, y: 48, width: 18, height: 13, rx: 3, fill: ISO_COLORS.red },
-      { type: 'circle', cx: 50, cy: 55, r: 5, fill: ISO_COLORS.white },
-      { type: 'rect', x: 28, y: 78, width: 44, height: 9, rx: 2, fill: ISO_COLORS.red },
-    ],
+    svgPrimitives: technicalMark(
+      blue,
+      'M19 36V29H28C29 20 38 14 46 14H54C62 14 71 20 72 29H81V36Z M30 41H70V76H76V86H24V76H30Z M12 46H24V68H12Z M76 46H88V68H76Z',
+      { type: 'circle', cx: 50, cy: 58, r: 12, fill: white },
+      { type: 'circle', cx: 50, cy: 58, r: 6, fill: blue }
+    ),
   },
   {
     kind: 'sprinkler_station',
@@ -390,58 +347,10 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
     shortRo: 'Stație sprinkl.',
     category: 'fire_defence',
     searchTerms: ['sprinkler', 'sprinklere', 'stingere', 'automata', 'statie', 'control', 'supapa'],
-    svgPrimitives: [
-      TECH_BG(ISO_COLORS.red),
-      TECH_LINE(16, 22, 84, 22, 6, ISO_COLORS.red),
-      {
-        type: 'polygon',
-        points: [
-          [21, 24],
-          [33, 24],
-          [27, 34],
-        ],
-        fill: ISO_COLORS.red,
-      },
-      {
-        type: 'polygon',
-        points: [
-          [67, 24],
-          [79, 24],
-          [73, 34],
-        ],
-        fill: ISO_COLORS.red,
-      },
-      TECH_LINE(46, 22, 46, 84, 8, ISO_COLORS.red),
-      {
-        type: 'polygon',
-        points: [
-          [32, 50],
-          [46, 62],
-          [32, 74],
-        ],
-        fill: ISO_COLORS.red,
-      },
-      {
-        type: 'polygon',
-        points: [
-          [60, 50],
-          [46, 62],
-          [60, 74],
-        ],
-        fill: ISO_COLORS.red,
-      },
-      TECH_LINE(52, 44, 62, 44, 5, ISO_COLORS.red),
-      {
-        type: 'circle',
-        cx: 72,
-        cy: 44,
-        r: 10,
-        fill: ISO_COLORS.white,
-        stroke: ISO_COLORS.red,
-        strokeWidth: 5,
-      },
-      TECH_LINE(72, 44, 77, 39, 3.5, ISO_COLORS.ink),
-    ],
+    svgPrimitives: technicalMark(
+      blue,
+      'M12 20H26V12L50 23L74 12V20H88V29H74V37L55 29V43H66V51H34V43H45V29L26 37V29H12Z M14 76L36 54L42 61L20 83Z M46 58H54V86H46Z M58 61L64 54L86 76L80 83Z'
+    ),
   },
   {
     kind: 'smoke_exhaust',
@@ -450,78 +359,40 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
     shortRo: 'Desfumare',
     category: 'fire_defence',
     searchTerms: ['desfumare', 'fum', 'trapa', 'gaze', 'fierbinti', 'evacuare'],
-    svgPrimitives: [
-      TECH_BG('#c2410c'),
-      TECH_LINE(12, 54, 36, 54, 7, ISO_COLORS.ink),
-      TECH_LINE(64, 54, 88, 54, 7, ISO_COLORS.ink),
-      TECH_LINE(64, 54, 80, 30, 7, ISO_COLORS.ink),
-      {
-        type: 'path',
-        d: 'M42 86 C34 76 50 70 43 60 C37 51 51 44 46 32',
-        stroke: '#64748b',
-        strokeWidth: 7,
-        strokeLinecap: 'round',
-      },
-      {
-        type: 'path',
-        d: 'M58 86 C50 76 66 70 59 60 C53 51 67 44 62 32',
-        stroke: '#64748b',
-        strokeWidth: 7,
-        strokeLinecap: 'round',
-      },
-      {
-        type: 'polygon',
-        points: [
-          [44, 14],
-          [54, 26],
-          [36, 28],
-        ],
-        fill: '#64748b',
-      },
-      {
-        type: 'polygon',
-        points: [
-          [62, 14],
-          [70, 27],
-          [52, 26],
-        ],
-        fill: '#64748b',
-      },
-    ],
+    svgPrimitives: technicalMark(
+      red,
+      'M12 80V43L34 16H66L88 43V80H80V46L62 24H38L20 46V80Z M30 78V56H23L35 40L47 56H39V78Z M61 78V56H53L65 40L77 56H70V78Z'
+    ),
   },
   {
     kind: 'dry_riser',
     labelRo: 'Racord coloană uscată',
     labelEn: 'Dry riser inlet',
-    shortRo: 'Col. uscată',
+    shortRo: 'Coloană uscată',
     category: 'fire_defence',
-    defaultLabel: 'CU',
-    searchTerms: ['coloana', 'uscata', 'cu', 'racord', 'pompieri'],
+    searchTerms: ['coloana', 'uscata', 'racord', 'pompieri'],
     svgPrimitives: [
-      TECH_BG(ISO_COLORS.red),
-      TECH_LINE(50, 14, 50, 54, 9, ISO_COLORS.red),
-      TECH_LINE(50, 54, 30, 68, 8, ISO_COLORS.red),
-      TECH_LINE(50, 54, 70, 68, 8, ISO_COLORS.red),
+      { type: 'rect', x: 2, y: 29, width: 96, height: 42, fill: ink },
       {
-        type: 'circle',
-        cx: 28,
-        cy: 74,
-        r: 12,
-        fill: ISO_COLORS.white,
-        stroke: ISO_COLORS.red,
-        strokeWidth: 6,
+        type: 'text',
+        x: 50,
+        y: 48,
+        text: 'COLOANĂ',
+        fontSize: 17.8,
+        fontWeight: 'bold',
+        fill: white,
+        anchor: 'middle',
       },
       {
-        type: 'circle',
-        cx: 72,
-        cy: 74,
-        r: 12,
-        fill: ISO_COLORS.white,
-        stroke: ISO_COLORS.red,
-        strokeWidth: 6,
+        type: 'text',
+        x: 50,
+        y: 67,
+        text: 'USCATĂ',
+        fontSize: 17.8,
+        fontWeight: 'bold',
+        fill: white,
+        anchor: 'middle',
       },
-      { type: 'circle', cx: 28, cy: 74, r: 4, fill: ISO_COLORS.red },
-      { type: 'circle', cx: 72, cy: 74, r: 4, fill: ISO_COLORS.red },
     ],
   },
   {
@@ -532,37 +403,14 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
     category: 'fire_defence',
     defaultLabel: 'GAZ',
     searchTerms: ['detector', 'gaze', 'detectare', 'electrovana', 'metan'],
-    svgPrimitives: [
-      TECH_BG('#b45309'),
-      TECH_LINE(14, 18, 86, 18, 5, ISO_COLORS.ink),
-      {
-        type: 'path',
-        d: 'M28 20 L72 20 L66 40 C62 46 38 46 34 40 Z',
-        fill: '#b45309',
-      },
-      { type: 'circle', cx: 50, cy: 32, r: 4.5, fill: ISO_COLORS.white },
-      {
-        type: 'path',
-        d: 'M24 86 C18 78 30 74 24 66 C20 60 26 56 28 54',
-        stroke: '#b45309',
-        strokeWidth: 6,
-        strokeLinecap: 'round',
-      },
-      {
-        type: 'path',
-        d: 'M50 88 C44 80 56 76 50 68 C46 62 52 58 54 56',
-        stroke: '#b45309',
-        strokeWidth: 6,
-        strokeLinecap: 'round',
-      },
-      {
-        type: 'path',
-        d: 'M76 86 C70 78 82 74 76 66 C72 60 78 56 80 54',
-        stroke: '#b45309',
-        strokeWidth: 6,
-        strokeLinecap: 'round',
-      },
-    ],
+    svgPrimitives: technicalMark(
+      ink,
+      'M15 16H85V26H15Z M22 31H78L69 46H31Z',
+      { type: 'rect', x: 34, y: 33, width: 32, height: 7, fill: yellow },
+      { type: 'circle', cx: 28, cy: 62, r: 8, fill: ink },
+      { type: 'circle', cx: 68, cy: 59, r: 6, fill: ink },
+      { type: 'circle', cx: 51, cy: 74, r: 9, stroke: ink, strokeWidth: 6 }
+    ),
   },
   {
     kind: 'emergency_lighting',
@@ -571,14 +419,11 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
     shortRo: 'Iluminat sig.',
     category: 'fire_defence',
     searchTerms: ['iluminat', 'siguranta', 'lampa', 'emergenta', 'corp'],
-    svgPrimitives: [
-      TECH_BG(ISO_COLORS.green),
-      { type: 'rect', x: 18, y: 24, width: 64, height: 20, rx: 5, fill: ISO_COLORS.green },
-      { type: 'rect', x: 26, y: 44, width: 48, height: 7, fill: '#86efac' },
-      TECH_LINE(30, 60, 22, 80, 6, ISO_COLORS.green),
-      TECH_LINE(50, 60, 50, 84, 6, ISO_COLORS.green),
-      TECH_LINE(70, 60, 78, 80, 6, ISO_COLORS.green),
-    ],
+    svgPrimitives: technicalMark(
+      ink,
+      'M13 19H87V48H13Z M45 56H55V84H45Z M26 52L35 57L21 80L12 75Z M65 57L74 52L88 75L79 80Z',
+      { type: 'rect', x: 21, y: 27, width: 58, height: 13, fill: white }
+    ),
   },
   {
     kind: 'lightning_protection',
@@ -587,49 +432,10 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
     shortRo: 'Paratrăsnet',
     category: 'fire_defence',
     searchTerms: ['paratrasnet', 'trasnet', 'impamantare', 'priza', 'pamant'],
-    svgPrimitives: [
-      TECH_BG(ISO_COLORS.slate),
-      {
-        type: 'polygon',
-        points: [
-          [26, 14],
-          [16, 34],
-          [24, 34],
-          [19, 48],
-          [36, 28],
-          [28, 28],
-          [33, 14],
-        ],
-        fill: ISO_COLORS.red,
-      },
-      TECH_LINE(58, 16, 58, 38, 5, ISO_COLORS.ink),
-      {
-        type: 'polygon',
-        points: [
-          [58, 34],
-          [84, 52],
-          [32, 52],
-        ],
-        fill: '#e2e8f0',
-      },
-      TECH_LINE(32, 52, 58, 34, 5, ISO_COLORS.ink),
-      TECH_LINE(58, 34, 84, 52, 5, ISO_COLORS.ink),
-      TECH_LINE(32, 52, 84, 52, 5, ISO_COLORS.ink),
-      {
-        type: 'rect',
-        x: 38,
-        y: 52,
-        width: 40,
-        height: 16,
-        fill: '#e2e8f0',
-        stroke: ISO_COLORS.ink,
-        strokeWidth: 5,
-      },
-      TECH_LINE(58, 68, 58, 74, 5, ISO_COLORS.ink),
-      TECH_LINE(45, 74, 71, 74, 5, ISO_COLORS.ink),
-      TECH_LINE(50, 80, 66, 80, 5, ISO_COLORS.ink),
-      TECH_LINE(55, 86, 61, 86, 5, ISO_COLORS.ink),
-    ],
+    svgPrimitives: technicalMark(
+      ink,
+      'M45 13H55V59H76V66H24V59H45Z M31 70H69V77H31Z M40 81H60V88H40Z M11 45L40 25V36L16 53Z M60 25L89 45L84 53L60 36Z'
+    ),
   },
   {
     kind: 'equipment_other',
@@ -638,20 +444,11 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
     shortRo: 'Alt mijloc',
     category: 'fire_defence',
     searchTerms: ['alt', 'mijloc', 'aparare', 'echipament'],
-    svgPrimitives: [
-      TECH_BG(ISO_COLORS.red),
-      {
-        type: 'path',
-        d: 'M38 36 L38 28 C38 22 42 20 46 20 L54 20 C58 20 62 22 62 28 L62 36',
-        stroke: ISO_COLORS.red,
-        strokeWidth: 6,
-        strokeLinecap: 'round',
-      },
-      { type: 'rect', x: 16, y: 34, width: 68, height: 48, rx: 5, fill: ISO_COLORS.red },
-      { type: 'circle', cx: 34, cy: 58, r: 5.5, fill: ISO_COLORS.white },
-      { type: 'circle', cx: 50, cy: 58, r: 5.5, fill: ISO_COLORS.white },
-      { type: 'circle', cx: 66, cy: 58, r: 5.5, fill: ISO_COLORS.white },
-    ],
+    svgPrimitives: technicalMark(red, 'M13 35H29V20H71V35H87V80H13Z', {
+      type: 'path',
+      fill: white,
+      d: 'M38 28H62V35H38Z M24 53H35V64H24Z M45 53H56V64H45Z M66 53H77V64H66Z',
+    }),
   },
   {
     kind: 'installation_other',
@@ -660,15 +457,11 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
     shortRo: 'Altă inst.',
     category: 'fire_defence',
     searchTerms: ['alta', 'instalatie', 'su', 'aparare'],
-    svgPrimitives: [
-      TECH_BG(ISO_COLORS.red),
-      TECH_LINE(14, 58, 86, 58, 8, ISO_COLORS.red),
-      TECH_LINE(50, 58, 50, 88, 8, ISO_COLORS.red),
-      { type: 'rect', x: 38, y: 46, width: 24, height: 24, rx: 3, fill: ISO_COLORS.red },
-      { type: 'circle', cx: 32, cy: 28, r: 5.5, fill: ISO_COLORS.red },
-      { type: 'circle', cx: 50, cy: 28, r: 5.5, fill: ISO_COLORS.red },
-      { type: 'circle', cx: 68, cy: 28, r: 5.5, fill: ISO_COLORS.red },
-    ],
+    svgPrimitives: technicalMark(
+      ink,
+      'M12 45H33V33H45V12H55V33H67V45H88V55H67V67H55V88H45V67H33V55H12Z',
+      { type: 'circle', cx: 50, cy: 50, r: 9, fill: white }
+    ),
   },
   {
     kind: 'exit_sign_left',
@@ -778,17 +571,12 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
     category: 'utilities_hazards',
     defaultLabel: 'TEG',
     searchTerms: ['tablou', 'electric', 'teg', 'curent'],
-    svgPrimitives: [
-      TECH_BG(),
-      { type: 'rect', x: 19, y: 20, width: 62, height: 23, rx: 2, fill: ISO_COLORS.ink },
-      { type: 'rect', x: 19, y: 54, width: 62, height: 23, rx: 2, fill: ISO_COLORS.ink },
-      {
-        type: 'path',
-        d: 'M31 27 V36 M50 27 V36 M69 27 V36 M31 61 V70 M50 61 V70 M69 61 V70',
-        stroke: ISO_COLORS.white,
-        strokeWidth: 8,
-      },
-    ],
+    svgPrimitives: technicalMark(
+      ink,
+      'M12 46H30V55H12Z M70 46H88V55H70Z M26 47L62 19L68 27L32 55Z M14 72H86V80H14Z',
+      { type: 'circle', cx: 29, cy: 50, r: 8, fill: ink },
+      { type: 'circle', cx: 71, cy: 50, r: 8, fill: ink }
+    ),
   },
   {
     kind: 'gas_valve',
@@ -798,22 +586,14 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
     category: 'utilities_hazards',
     defaultLabel: 'GAZ',
     searchTerms: ['vana', 'robinet', 'gaze', 'oprire'],
-    svgPrimitives: [
-      TECH_BG(ISO_COLORS.ink),
-      TECH_LINE(16, 64, 84, 64, 9, ISO_COLORS.ink),
-      {
-        type: 'circle',
-        cx: 50,
-        cy: 64,
-        r: 15,
-        fill: ISO_COLORS.yellow,
-        stroke: ISO_COLORS.ink,
-        strokeWidth: 5,
-      },
-      TECH_LINE(50, 48, 50, 34, 6, ISO_COLORS.ink),
-      TECH_LINE(44, 28, 78, 28, 14, ISO_COLORS.ink),
-      TECH_LINE(44, 28, 78, 28, 7, ISO_COLORS.yellow),
-    ],
+    svgPrimitives: technicalMark(ink, valveBody + ' M45 22H55V55H45Z M34 16H83V33H34Z', {
+      type: 'rect',
+      x: 39,
+      y: 21,
+      width: 39,
+      height: 7,
+      fill: yellow,
+    }),
   },
   {
     kind: 'water_valve',
@@ -823,44 +603,14 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
     category: 'utilities_hazards',
     defaultLabel: 'APĂ',
     searchTerms: ['vana', 'robinet', 'apa', 'oprire'],
-    svgPrimitives: [
-      TECH_BG(ISO_COLORS.blue),
-      TECH_LINE(16, 68, 84, 68, 9, ISO_COLORS.blue),
-      {
-        type: 'polygon',
-        points: [
-          [32, 56],
-          [50, 68],
-          [32, 80],
-        ],
-        fill: '#93c5fd',
-        stroke: ISO_COLORS.blue,
-        strokeWidth: 5,
-      },
-      {
-        type: 'polygon',
-        points: [
-          [68, 56],
-          [50, 68],
-          [68, 80],
-        ],
-        fill: '#93c5fd',
-        stroke: ISO_COLORS.blue,
-        strokeWidth: 5,
-      },
-      TECH_LINE(50, 68, 50, 40, 6, ISO_COLORS.blue),
-      {
-        type: 'circle',
-        cx: 50,
-        cy: 28,
-        r: 14,
-        fill: ISO_COLORS.white,
-        stroke: ISO_COLORS.blue,
-        strokeWidth: 6,
-      },
-      TECH_LINE(40, 28, 60, 28, 4.5, ISO_COLORS.blue),
-      TECH_LINE(50, 18, 50, 38, 4.5, ISO_COLORS.blue),
-    ],
+    svgPrimitives: technicalMark(blue, valveBody + ' M46 34H54V56H46Z', {
+      type: 'circle',
+      cx: 50,
+      cy: 26,
+      r: 12,
+      stroke: blue,
+      strokeWidth: 7,
+    }),
   },
   {
     kind: 'emergency_stop',
@@ -884,50 +634,13 @@ export const SYMBOL_DEFINITIONS: readonly SymbolDefinition[] = [
   },
   {
     kind: 'smoking_area',
+    isoCode: 'PI PF 015',
     labelRo: 'Loc amenajat pentru fumat',
     labelEn: 'Designated smoking area',
     shortRo: 'Loc fumat',
     category: 'utilities_hazards',
-    searchTerms: ['fumat', 'tigara', 'loc', 'amenajat', 'scrumiera'],
-    svgPrimitives: [
-      TECH_BG(ISO_COLORS.slate),
-      {
-        type: 'path',
-        d: 'M23 42 C17 34 29 30 23 22',
-        stroke: '#64748b',
-        strokeWidth: 5,
-        strokeLinecap: 'round',
-      },
-      {
-        type: 'path',
-        d: 'M35 42 C29 34 41 30 35 20',
-        stroke: '#64748b',
-        strokeWidth: 5,
-        strokeLinecap: 'round',
-      },
-      {
-        type: 'rect',
-        x: 22,
-        y: 48,
-        width: 50,
-        height: 11,
-        fill: ISO_COLORS.white,
-        stroke: ISO_COLORS.ink,
-        strokeWidth: 3.5,
-      },
-      {
-        type: 'rect',
-        x: 60,
-        y: 48,
-        width: 12,
-        height: 11,
-        fill: '#f59e0b',
-        stroke: ISO_COLORS.ink,
-        strokeWidth: 3.5,
-      },
-      { type: 'rect', x: 18, y: 48, width: 6, height: 11, fill: ISO_COLORS.red },
-      { type: 'path', d: 'M12 62 L88 62 L80 84 L20 84 Z', fill: ISO_COLORS.slate },
-    ],
+    searchTerms: ['fumat', 'tigara', 'loc', 'amenajat', 'scrumiera', 'pf015', 'iso 7001'],
+    svgPrimitives: safetySigns['PI PF 015'],
   },
   {
     kind: 'flammable',

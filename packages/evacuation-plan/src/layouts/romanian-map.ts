@@ -10,7 +10,14 @@ import {
   truncateText,
 } from '../poster-primitives';
 import { drawFramedSchematic, drawPosterLabel, measurePosterLabel } from '../poster-shared';
-import { isLegendSign, MIN_FONT_MM, minLegendSignBoxMm, signFieldUnits } from '../print-size-rules';
+import {
+  isLegendSign,
+  legendIconSize,
+  MIN_FONT_MM,
+  minLegendSignBoxMm,
+  minSignBoxMm,
+  signFieldUnits,
+} from '../print-size-rules';
 import type { EvacuationPlanScene, EvacuationPostingPoint } from '../schema';
 import { ISO_COLORS } from '../symbols';
 
@@ -20,13 +27,21 @@ function measureGrid(
   width: number,
   cols: number,
   size: number,
-  minIcon: number
+  minIcon: number,
+  plateFit: 'full' | 'minimum' | 'compact' | 'narrow'
 ) {
   const icon = Math.max(size * 2.1, minIcon);
   const compact = size <= (bilingual ? MIN_FONT_MM / 0.8 : MIN_FONT_MM);
-  const offset = icon + size * (compact ? 0.27 : 0.4);
+  const rowGap = size * (plateFit === 'minimum' ? 0.15 : compact ? 0.3 : 0.44);
+  const padding = size * (compact ? 0.3 : 0.45);
+  const gap = size * (compact ? 0.27 : 0.4);
   const rows: {
-    cells: { entry: LegendEntry; label: ReturnType<typeof measurePosterLabel> }[];
+    cells: {
+      iconSize: number;
+      offset: number;
+      entry: LegendEntry;
+      label: ReturnType<typeof measurePosterLabel>;
+    }[];
     cellW: number;
     rowH: number;
   }[] = [];
@@ -34,33 +49,44 @@ function measureGrid(
   for (let i = 0; i < entries.length; i += cols) {
     const row = entries.slice(i, i + cols);
     const cellW = width / row.length;
-    const cells = row.map((entry) => ({
-      entry,
-      label: measurePosterLabel(
+    const cells = row.map((entry) => {
+      const capped = legendIconSize(entry, icon, cellW);
+      // Reserving the full plate width can wrap its caption and force every other sign to shrink.
+      const narrow = plateFit === 'narrow' && capped > icon;
+      let reserved = narrow ? icon : capped;
+      if (plateFit === 'minimum' && capped > icon) {
+        reserved = minSignBoxMm(signFieldUnits(entry.primitives));
+      }
+      const label = measurePosterLabel(
         entry.labelRo,
         bilingual ? entry.labelEn : '',
-        cellW - offset - size * (compact ? 0.3 : 0.45),
+        cellW - reserved - gap - padding,
         size,
         size * 0.8
-      ),
-    }));
+      );
+      const labelWidth = Math.max(
+        ...label.roLines.map((line) => estimateTextWidthMm(line, size, true)),
+        ...label.enLines.map((line) => estimateTextWidthMm(line, label.enSize, false))
+      );
+      const iconSize = narrow ? clamp(cellW - gap - padding - labelWidth, icon, capped) : reserved;
+      return { entry, iconSize, offset: iconSize + gap, label, labelWidth };
+    });
     if (
       cells.some(
-        ({ label }) =>
-          label.roLines.some((line) => estimateTextWidthMm(line, size, true) > cellW - offset) ||
-          label.enLines.some(
-            (line) => estimateTextWidthMm(line, label.enSize, false) > cellW - offset
-          )
+        ({ entry, iconSize, labelWidth, offset }) =>
+          (plateFit === 'full' &&
+            isLegendSign(entry) &&
+            iconSize + 1e-6 < minSignBoxMm(signFieldUnits(entry.primitives))) ||
+          labelWidth > cellW - offset
       )
     ) {
-      return { rows, height: Infinity, icon, offset };
+      return { rows, height: Infinity };
     }
-    const rowH =
-      Math.max(icon, ...cells.map((cell) => cell.label.height)) + size * (compact ? 0.3 : 0.44);
+    const rowH = Math.max(icon, ...cells.map((cell) => cell.label.height)) + rowGap;
     rows.push({ cells, cellW, rowH });
     height += rowH;
   }
-  return { rows, height, icon, offset };
+  return { rows, height };
 }
 
 function fitLegend(
@@ -74,16 +100,28 @@ function fitLegend(
   const minCols = side ? 1 : 3;
   const maxCols = side ? 2 : 5;
   const fullIcon = minLegendSignBoxMm(entries);
+  const targetText = bilingual ? MIN_FONT_MM / 0.8 : MIN_FONT_MM;
+  const minText = bilingual ? 2.5 : 2;
+  const hasPlate = entries.some((entry) => entry.id === 'symbol:dry_riser');
   const passes = [
-    { minIcon: fullIcon, minSize: bilingual ? MIN_FONT_MM / 0.8 : MIN_FONT_MM },
-    { minIcon: fullIcon, minSize: bilingual ? 2.5 : 2 },
-    { minIcon: 0, minSize: 0.1 },
-  ];
-  for (const { minIcon, minSize } of passes) {
+    { minIcon: fullIcon, minSize: targetText, plateFit: 'full' },
+    { minIcon: fullIcon, minSize: targetText, plateFit: 'minimum' },
+    { minIcon: fullIcon, minSize: minText, plateFit: 'full' },
+    { minIcon: fullIcon, minSize: minText, plateFit: 'minimum' },
+    { minIcon: fullIcon, minSize: minText, plateFit: 'compact' },
+    { minIcon: fullIcon, minSize: minText, plateFit: 'narrow' },
+    { minIcon: 0, minSize: 0.1, plateFit: 'compact' },
+  ] as const;
+  for (const { minIcon, minSize, plateFit } of passes) {
+    if (
+      !hasPlate &&
+      (plateFit === 'minimum' || plateFit === 'narrow' || (plateFit === 'compact' && minIcon > 0))
+    )
+      continue;
     for (let size = Math.max(4.7 * scale, minSize); ; size = Math.max(size * 0.96, minSize)) {
-      let best = measureGrid(entries, bilingual, width, minCols, size, minIcon);
+      let best = measureGrid(entries, bilingual, width, minCols, size, minIcon, plateFit);
       for (let cols = minCols + 1; cols <= maxCols; cols++) {
-        const grid = measureGrid(entries, bilingual, width, cols, size, minIcon);
+        const grid = measureGrid(entries, bilingual, width, cols, size, minIcon, plateFit);
         if (grid.height < best.height) best = grid;
       }
       if (best.height <= maxHeight) return best;
@@ -172,16 +210,16 @@ export function drawMapAndLegend(
     let top = ly + header;
     for (const row of grid.rows) {
       const center = top + (row.rowH + extra) / 2;
-      row.cells.forEach(({ entry, label }, i) => {
+      row.cells.forEach(({ entry, label, iconSize, offset }, i) => {
         const left = lx + pad + i * row.cellW;
         out.push(
-          placedIconGroup(entry.primitives, left, center - grid.icon / 2, grid.icon, {
+          placedIconGroup(entry.primitives, left, center - iconSize / 2, iconSize, {
             role: 'legend',
             id: entry.id,
             fieldUnits: isLegendSign(entry) ? signFieldUnits(entry.primitives) : undefined,
             container: { x: lx, y: ly, w: legendW, h: legendH },
           }),
-          ...drawPosterLabel(label, left + grid.offset, center)
+          ...drawPosterLabel(label, left + offset, center)
         );
       });
       top += row.rowH + extra;

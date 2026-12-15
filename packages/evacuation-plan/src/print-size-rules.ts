@@ -1,3 +1,4 @@
+import { DRY_RISER_ASPECT } from './geometry';
 import { safetySigns } from './safety-signs';
 import type { VectorPrimitive } from './symbols';
 
@@ -48,12 +49,22 @@ export function minSignBoxMm(fieldUnits: number): number {
   return (PLAN_SIGN_MIN_HEIGHT_MM * SIGN_VIEWBOX_UNITS) / fieldUnits;
 }
 
+function legendAspect(entry: { id: string }): number {
+  return entry.id === 'symbol:dry_riser' ? DRY_RISER_ASPECT : 1;
+}
+
+export function legendIconSize(entry: { id: string }, size: number, cellWidth: number): number {
+  return Math.min(size * legendAspect(entry), Math.max(size, cellWidth * 0.45));
+}
+
 export function minLegendSignBoxMm(
   entries: readonly { id: string; primitives: readonly VectorPrimitive[] }[]
 ): number {
   return Math.max(
     0,
-    ...entries.filter(isLegendSign).map((e) => minSignBoxMm(signFieldUnits(e.primitives)))
+    ...entries
+      .filter(isLegendSign)
+      .map((e) => minSignBoxMm(signFieldUnits(e.primitives)) / legendAspect(e))
   );
 }
 
