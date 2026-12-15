@@ -283,6 +283,16 @@ const placedOn = (row: PlanRow, sheets: ReadonlyMap<string, RiskSheet>) => {
   return row.factor && sheet && sheet.factors.length > 0 ? sheet : null;
 };
 
+export function planRowSource(row: PlanSource & Pick<PlanRow, 'factor'>) {
+  const span = row.factor?.source;
+  return {
+    file: row.file,
+    quote: row.risk,
+    near: row.post,
+    row: span && span.file === row.file ? { start: span.start, end: span.end } : undefined,
+  };
+}
+
 export function placedPlanRows(rows: readonly PlanRow[], sheets: readonly RiskSheet[]) {
   const byKey = new Map(sheets.map((sheet) => [sheet.key, sheet]));
   const placed = new Map<string, PlacedPlanRow[]>();
@@ -786,8 +796,11 @@ export function factorToCompare(description: string, factors: readonly FactorSta
   const text = foldText(description.replace(/^\s*F\s*\d{1,3}\b[.):-]?\s*/iu, ''));
   if (!text) return null;
   const included = factors.filter((factor) => factor.included);
-  const exact = included.filter((factor) => foldText(factor.description) === text);
-  if (exact.length) return exact.length === 1 ? exact[0]! : null;
+  const exact = factors.filter((factor) => foldText(factor.description) === text);
+  if (exact.length) {
+    const active = exact.filter((factor) => factor.included);
+    return active.length === 1 ? active[0]! : null;
+  }
   const words = text.split(' ');
   if (words.length < 5) return null;
   const matches = included.filter((factor) => {

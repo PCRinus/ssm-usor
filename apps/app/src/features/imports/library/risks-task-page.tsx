@@ -49,6 +49,7 @@ import {
   pendingOf,
   placedPlanRows,
   planFieldsLine,
+  planRowSource,
   type RisksPart,
   rowQuote,
   sheetsLabel,
@@ -570,7 +571,7 @@ function LooseRows({
           <LooseRowItem
             key={`${row.file}-${row.row}`}
             label={row.post || 'Fără post'}
-            source={rowSource(row)}
+            source={row.risk ? planRowSource(row) : rowSource(row)}
             onSource={(picked) => onSource('Rând din planul de prevenire', picked)}
           >
             {row.factor ? (
