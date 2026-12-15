@@ -129,16 +129,29 @@ Both sides are put through the code that confirming uses, and compared value by 
 | Own instructions | the instructions the member kept, with their title, category, text and posts (`reviewedInstructions`)                                        | the new proposal's, unchanged                                     | `instructions`                                                                                                                                       |
 | Risk evaluations | each sheet that writes factors, with its texts and posts, and its factors as the member left them (`reviewedRiskFactors`)                    | the new proposal's, unchanged                                     | `sheets`, `factors`                                                                                                                                  |
 
-A post, a workplace or a person's employer is named by its name, not by an id. A post, a
-workplace, an employee or a sheet is paired with its namesake; a person by name, then CNP; an
-instruction by its file and number, then title; a factor by its sheet, component and
-description; a training by person, domain, phase and day, and when no day matches, with the
-person's next training of that domain and phase. A pair's values are then:
+For client imports the comparison pairs workplaces by unique name and address together, then
+by unique nonblank address. The address comparison includes locality, county and registered
+office status. Uniqueness is checked on both complete lists before any row is paired. A rename
+at a shared or missing address stays unresolved. A unique unchanged name with the same
+location fields can still match when both street addresses are empty.
 
-- **found**: both hold it, alike once case and diacritics are folded;
-- **missed**: the answer holds it, the reading does not;
-- **wrong**: both hold it, and they differ;
-- **extra**: the reading holds it, the answer does not (a row the member unticked is extra).
+With the same nonempty CUI on both sides, a paired workplace identifies the site for fire
+equipment, installations and responsible persons. A rename counts once on the workplace. Units
+can pair only at the same matched site, including when falling back to the next unit of the same
+kind. A person still pairs by name, with the site link checked separately. Two different known
+CUIs prevent pairing across employers. These comparisons change no import decision.
+
+The runner pairs posts and sheets by name. It pairs employees by name, then CNP, and
+instructions by file and number, then title. It pairs a factor by sheet, component and
+description, and a training by person, domain, phase and day. When no day matches, the next
+training of that domain and phase for the same person is used.
+
+Each compared value has one outcome.
+
+- **found** means both sides hold the same value after folding case and diacritics.
+- **missed** means only the answer holds it.
+- **wrong** means both sides hold a value and they differ.
+- **extra** means only the reading holds it. A row the member unticked counts as extra.
 
 A composite identity whose parts are all blank, and a training or test of a person with no name,
 pairs nothing by identity: such a row is paired by its group, in order, or not at all.
