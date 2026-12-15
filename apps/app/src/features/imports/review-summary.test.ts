@@ -369,21 +369,24 @@ describe('means two files count differently', () => {
     expect(description).toContain(' Stingător P6: 2 numere în documente.');
   });
 
-  it('leaves competing totals out of the hub and confirmation after changing workplaces', () => {
-    const proposal = fireCountProposal();
-    proposal.fireEquipmentCounts = [];
-    const scope = {
-      ...newClientScope,
-      blockers: [0, 1].map((index) => ({
-        path: `fireEquipment.${index}.count`,
-        code: 'choice' as const,
-      })),
-    };
-    expect(describeSection('fire-safety', proposal, noChanges, { scope })).toContain(
-      'număr de verificat'
-    );
-    expect(linesOf(proposal, noChanges, scope).lines).toContain('1mijloc de apărare');
-  });
+  it.each(['count', 'workplace'])(
+    'prioritizes the count warning and excludes rows pending count and %s checks',
+    (field) => {
+      const proposal = fireCountProposal();
+      proposal.fireEquipmentCounts = [];
+      const scope = {
+        ...newClientScope,
+        blockers: [0, 1].map((index) => ({
+          path: `fireEquipment.${index}.${index === 0 ? 'count' : field}`,
+          code: 'choice' as const,
+        })),
+      };
+      expect(describeSection('fire-safety', proposal, noChanges, { scope })).toContain(
+        'număr de verificat'
+      );
+      expect(linesOf(proposal, noChanges, scope).lines).toContain('1mijloc de apărare');
+    }
+  );
 
   it('asks for a workplace rather than a count when the placement is uncertain', () => {
     const scope = {
