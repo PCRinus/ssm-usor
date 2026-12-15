@@ -571,7 +571,7 @@ function LooseRows({
           <LooseRowItem
             key={`${row.file}-${row.row}`}
             label={row.post || 'Fără post'}
-            source={row.risk ? planRowSource(row) : rowSource(row)}
+            source={row.factor ? planRowSource(row) : rowSource(row)}
             onSource={(picked) => onSource('Rând din planul de prevenire', picked)}
           >
             {row.factor ? (

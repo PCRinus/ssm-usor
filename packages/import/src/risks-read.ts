@@ -695,10 +695,15 @@ function planContexts(rows: TableRow[], tables: PlanTable[]) {
     if (!table) continue;
     const at = planCell(row);
     const post = fieldText(at(table.columns.post));
+    const labels = row.cells.filter(Boolean);
+    const numbering =
+      labels.length >= 3 && labels.every((label, index) => label === String(index + 1));
     const header =
-      /^(?:riscuri(?:le)?(?: evaluate)?|factori(?:i)? de risc|risc evaluat)$/u.test(
+      numbering ||
+      (/^(?:riscuri(?:le)?(?: evaluate| identificate)?|factor(?:i|ii)? de risc|risc(?: evaluat| identificat)?)$/u.test(
         foldText(at(table.columns.risk))
-      ) && /\b(?:post(?:ul)?|loc(?:ul)? de munca)\b/u.test(foldText(post ?? ''));
+      ) &&
+        /\b(?:post(?:ul)?|loc(?:ul)? de munca)\b/u.test(foldText(post ?? '')));
     if (!header && post && /\p{L}/u.test(post)) lastPost.set(table, post);
     contexts.set(row.id, { table, post: lastPost.get(table) ?? '', header });
   }
