@@ -6,6 +6,7 @@ import { exportEvacuationPlanPdf } from './pdf';
 import { buildPosterPages, type PosterElement, renderPosterPageToSvgString } from './poster';
 import { estimateTextWidthMm } from './poster-primitives';
 import { computeLegendGridLayout, drawLegendGrid, RULE_ICONS } from './poster-shared';
+import { safetySigns } from './safety-signs';
 import {
   evacuationInstructionStyles,
   evacuationOpeningKinds,
@@ -78,7 +79,16 @@ describe('poster engine & SVG output', () => {
       plan.meta.smokingRule = 'designated_places';
 
       const pageDesignated = buildPosterPages(plan)[0]!;
-      const designatedText = extractSvgText(renderPosterPageToSvgString(pageDesignated));
+      const designatedSvg = renderPosterPageToSvgString(pageDesignated);
+      const designatedText = extractSvgText(designatedSvg);
+      expect(designatedSvg).toContain(safetySigns['PI PF 015'][1].d);
+      expect(designatedSvg).not.toContain(safetySigns.P003[1].d);
+      if (paperFormat !== 'A4') {
+        expect(designatedSvg.split(safetySigns.P023[1].d)).toHaveLength(2);
+        expect(designatedText).toContain(
+          'Nu blocați căile de evacuare sau accesul la stingătoare și hidranți'
+        );
+      }
       expect(designatedText).toContain('Fumați doar în locurile special amenajate');
       expect(designatedText).toContain('Smoke only in designated areas');
       expect(designatedText).not.toMatch(/[—…]/);
@@ -114,7 +124,10 @@ describe('poster engine & SVG output', () => {
       }
 
       plan.meta.smokingRule = 'forbidden_everywhere';
-      const forbiddenText = extractSvgText(renderPosterPageToSvgString(buildPosterPages(plan)[0]!));
+      const forbiddenSvg = renderPosterPageToSvgString(buildPosterPages(plan)[0]!);
+      const forbiddenText = extractSvgText(forbiddenSvg);
+      expect(forbiddenSvg).toContain(safetySigns.P003[1].d);
+      expect(forbiddenSvg).not.toContain(safetySigns['PI PF 015'][1].d);
       expect(forbiddenText).toContain('Fumatul este interzis peste tot');
       expect(forbiddenText).toContain('No smoking anywhere on site');
       expect(forbiddenText).not.toContain('Fumați doar în locurile special amenajate');
@@ -122,7 +135,7 @@ describe('poster engine & SVG output', () => {
   });
 
   it('keeps handed exit signs off generic instructions', () => {
-    for (const icon of [RULE_ICONS.clearRoute, RULE_ICONS.exitGreen, RULE_ICONS.exitAfterEq]) {
+    for (const icon of [RULE_ICONS.keepClear, RULE_ICONS.exitGreen, RULE_ICONS.exitAfterEq]) {
       expect(icon).not.toEqual(SYMBOL_BY_KIND.exit_sign_right.svgPrimitives);
       expect(icon).not.toEqual(SYMBOL_BY_KIND.exit_sign_left.svgPrimitives);
     }
@@ -422,7 +435,14 @@ describe('poster engine & SVG output', () => {
           for (const el of page!.elements.slice(start + 1)) {
             if (el.type === 'group' && el.transform) {
               const { translateX, translateY, scale } = el.transform;
-              boxes.push({ x: translateX!, y: translateY!, w: scale! * 100, h: scale! * 100 });
+              const plate = el.sign?.id === 'symbol:dry_riser' ? el.children[0] : null;
+              const bounds = plate?.type === 'rect' ? plate : { y: 0, h: 100 };
+              boxes.push({
+                x: translateX!,
+                y: translateY! + bounds.y * scale!,
+                w: scale! * 100,
+                h: scale! * bounds.h,
+              });
             } else if (el.type === 'text') {
               if (el.y <= frame.y + 6 || el.y > frame.y + frame.h) break;
               labels.push(el.text);

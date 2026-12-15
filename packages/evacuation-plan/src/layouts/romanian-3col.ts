@@ -50,7 +50,7 @@ export function buildRomanian3ColElements(
           shortEn: 'Smoke only in designated areas',
         };
   const openFlames = {
-    icon: RULE_ICONS.noFire,
+    icon: smokingRule === 'forbidden_everywhere' ? RULE_ICONS.noFireOrSmoking : RULE_ICONS.noFire,
     ro: 'Nu folosiți foc deschis în zonele de risc',
     en: 'No open flames in high-risk areas',
     shortRo: 'Fără foc deschis',
@@ -67,18 +67,11 @@ export function buildRomanian3ColElements(
       shortEn: 'Do not use faulty appliances',
     },
     {
-      icon: RULE_ICONS.clearRoute,
-      ro: 'Lăsați libere căile de evacuare',
-      en: 'Keep escape routes clear',
-      shortRo: 'Nu blocați ieșirile',
-      shortEn: 'Keep exits clear',
-    },
-    {
-      icon: RULE_ICONS.noBlockFire,
-      ro: 'Nu blocați accesul la stingătoare și hidranți',
-      en: 'Keep extinguishers and fire hoses accessible',
-      shortRo: 'Nu blocați stingătoarele',
-      shortEn: 'Keep extinguishers clear',
+      icon: RULE_ICONS.keepClear,
+      ro: 'Nu blocați căile de evacuare sau accesul la stingătoare și hidranți',
+      en: 'Keep escape routes and access to extinguishers and hydrants clear',
+      shortRo: 'Nu blocați ieșirile, stingătoarele și hidranții',
+      shortEn: 'Keep exits, extinguishers and hydrants clear',
     },
   ];
 
@@ -90,7 +83,7 @@ export function buildRomanian3ColElements(
     shortEn: 'Warn others nearby',
   };
   const call = {
-    icon: RULE_ICONS.phoneRed,
+    icon: RULE_ICONS.phone,
     ro: 'Sunați la 112 și spuneți adresa',
     en: 'Call 112 and give the address',
     shortRo: 'Sunați la 112',
@@ -314,7 +307,7 @@ export function buildRomanian3ColElements(
       stroke: '#1d6fb8',
       strokeWidth: 0.45 * s,
     }),
-    placedIconGroup(RULE_ICONS.phoneBlue, x + 2.6 * s, bodyTop + 2.9 * s, 14.2 * s),
+    placedIconGroup(RULE_ICONS.phone, x + 2.6 * s, bodyTop + 2.9 * s, 14.2 * s),
     textEl(x + 19.5 * s, bodyTop + 16 * s, '112', 17 * s, ISO_COLORS.red, { fontWeight: 'bold' }),
     textEl(
       x + 52 * s,

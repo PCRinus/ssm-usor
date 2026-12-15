@@ -12,7 +12,7 @@ import {
   truncateText,
   wrapTextLines,
 } from './poster-primitives';
-import { isLegendSign, MIN_FONT_MM, signFieldUnits } from './print-size-rules';
+import { isLegendSign, legendIconSize, MIN_FONT_MM, signFieldUnits } from './print-size-rules';
 import { safetySigns } from './safety-signs';
 import type {
   EvacuationInstructionStyle,
@@ -32,18 +32,17 @@ export interface RulePillSpec {
 export const RULE_ICONS = {
   noSmoke: safetySigns.P002,
   noFire: INSTRUCTION_ICONS.noFire,
+  noFireOrSmoking: safetySigns.P003,
   noFaultElec: INSTRUCTION_ICONS.noFaultElec,
   smokeAllowed: SYMBOL_BY_KIND.smoking_area.svgPrimitives,
-  noBlockFire: safetySigns.P023,
   alertRed: INSTRUCTION_ICONS.alertRed,
-  phoneRed: INSTRUCTION_ICONS.phoneRed,
-  phoneBlue: INSTRUCTION_ICONS.phoneBlue,
+  phone: safetySigns['PI PF 017'],
   useExt: SYMBOL_BY_KIND.extinguisher.svgPrimitives,
   crawlSmoke: INSTRUCTION_ICONS.crawlSmoke,
   shutOff: INSTRUCTION_ICONS.shutOff,
   alertGreen: INSTRUCTION_ICONS.alertGreen,
   followGreen: INSTRUCTION_ICONS.followGreen,
-  clearRoute: INSTRUCTION_ICONS.clearRoute,
+  keepClear: safetySigns.P023,
   exitGreen: INSTRUCTION_ICONS.exitGreen,
   assemblyGreen: SYMBOL_BY_KIND.assembly_point.svgPrimitives,
   noLift: SYMBOL_BY_KIND.no_lift.svgPrimitives,
@@ -330,12 +329,13 @@ export function drawLegendGrid(
     const row = Math.floor(idx / layout.cols);
     const cx = x + col * cellW;
     const cy = y + row * layout.rowH;
-    const iconY = cy + (layout.rowH - layout.iconSize) / 2;
-    const textX = cx + layout.iconSize + iconGap;
-    const maxTextW = Math.max(8, cellW - layout.iconSize - iconGap - 1.4);
+    const iconSize = legendIconSize(entry, layout.iconSize, cellW);
+    const iconY = cy + (layout.rowH - iconSize) / 2;
+    const textX = cx + iconSize + iconGap;
+    const maxTextW = Math.max(8, cellW - iconSize - iconGap - 1.4);
 
     out.push(
-      placedIconGroup(entry.primitives, cx, iconY, layout.iconSize, {
+      placedIconGroup(entry.primitives, cx, iconY, iconSize, {
         role: 'legend',
         id: entry.id,
         fieldUnits: isLegendSign(entry) ? signFieldUnits(entry.primitives) : undefined,

@@ -218,6 +218,26 @@ describe('printed sign sizes on every poster', () => {
     }
   });
 
+  it('fits a full-height dry riser plate beside square signs without stretching the whole legend', () => {
+    const plan = createStarterPlan('birou_parter');
+    plan.symbols.push({ kind: 'dry_riser', id: 'riser', x: 440, y: 506 });
+    for (const layout of ['romanian_3col', 'iso_23601'] as const) {
+      plan.meta.layout = layout;
+      for (const facing of evacuationDirections) {
+        plan.postingPoints[0]!.facing = facing;
+        const [report] = evaluatePrintSize(plan);
+        const plate = report!.signs.find((s) => s.id === 'riser')!;
+        expect(plate.fieldMm).toBeGreaterThanOrEqual(7 - 1e-6);
+        expect(plate.field.w).toBeGreaterThan(plate.field.h * 2);
+        expect(plate.clipped).toBe(false);
+        const key = report!.signs.find((s) => s.id === 'symbol:dry_riser')!;
+        const extinguisher = report!.signs.find((s) => s.id === 'symbol:extinguisher')!;
+        expect(key.field.w).toBeGreaterThan(extinguisher.field.w);
+        expect(key.clipped).toBe(false);
+      }
+    }
+  });
+
   it('shows the P020 legend row on the ISO A3 office poster at full sign size', () => {
     const plan = createStarterPlan('birou_parter');
     plan.meta.layout = 'iso_23601';

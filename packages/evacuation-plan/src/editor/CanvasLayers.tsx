@@ -14,6 +14,7 @@ import {
   getOpeningEndpoints,
   getWallMetrics,
   isPolygonRoom,
+  mapSymbolSize,
   normalizeWallAngleDeg,
   rotatePointAround,
   roundCoord,
@@ -389,6 +390,7 @@ export function CanvasSceneElements({
       {plan.symbols.map((sym) => {
         const isSel = isSelect && isSelectedItem(selectedItems, 'symbol', sym.id);
         const def = SYMBOL_BY_KIND[sym.kind];
+        const size = mapSymbolSize(def.kind);
         const label = sym.label?.trim() ?? '';
         const badgeW = Math.max(40, label.length * 6.2 + 10);
         return (
@@ -402,9 +404,9 @@ export function CanvasSceneElements({
           >
             {isSel && (
               <rect
-                x={-17}
+                x={-size / 2 - 4}
                 y={-17}
-                width={34}
+                width={size + 8}
                 height={34}
                 rx={6}
                 fill="none"
@@ -412,7 +414,7 @@ export function CanvasSceneElements({
                 strokeWidth={2.5}
               />
             )}
-            <VectorPrimitivesGroup primitives={def.svgPrimitives} size={26} centered />
+            <VectorPrimitivesGroup primitives={def.svgPrimitives} size={size} centered />
             {label && (
               <>
                 <rect
@@ -1607,12 +1609,13 @@ export function CanvasPlacementGhosts({
           const kind =
             tool.kind === 'inventory_symbol' ? syncedItemToSymbolKind(tool.item) : tool.symbolKind;
           const def = SYMBOL_BY_KIND[kind];
+          const size = mapSymbolSize(def.kind);
           return (
             <g transform={`translate(${hoverPoint.x},${hoverPoint.y})`} opacity={0.76}>
               <rect
-                x={-17}
+                x={-size / 2 - 4}
                 y={-17}
-                width={34}
+                width={size + 8}
                 height={34}
                 rx={6}
                 fill="rgba(0,94,184,0.08)"
@@ -1620,7 +1623,7 @@ export function CanvasPlacementGhosts({
                 strokeWidth={2}
                 strokeDasharray="4 3"
               />
-              <VectorPrimitivesGroup primitives={def.svgPrimitives} size={26} centered />
+              <VectorPrimitivesGroup primitives={def.svgPrimitives} size={size} centered />
             </g>
           );
         })()}

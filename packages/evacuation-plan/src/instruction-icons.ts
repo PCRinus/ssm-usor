@@ -1,344 +1,131 @@
 import { ISO_COLORS, type VectorPrimitive } from './symbols';
 
-// Tinted backgrounds distinguish instructions from posted signs. PDF joins default to mitres,
-// so separate round-capped strokes keep corners legible at print size.
-const TINTS = {
-  fire: { fill: '#fdeceb', edge: ISO_COLORS.red },
-  evacuation: { fill: '#e5f3eb', edge: ISO_COLORS.green },
-  earthquake: { fill: '#e8edf3', edge: '#1e293b' },
-  emergencyNumber: { fill: '#e6eff9', edge: ISO_COLORS.blue },
-} as const;
+const { ink, red, green, white } = ISO_COLORS;
+const earthquake = '#21334a';
 
-type Tint = (typeof TINTS)[keyof typeof TINTS];
-
-const INK = ISO_COLORS.ink;
-
-function tile(tint: Tint, inner: readonly VectorPrimitive[]): VectorPrimitive[] {
-  return [
-    {
-      type: 'rect',
-      x: 4,
-      y: 4,
-      width: 92,
-      height: 92,
-      rx: 16,
-      fill: tint.fill,
-      stroke: tint.edge,
-      strokeWidth: 3.5,
-    },
-    ...inner,
-  ];
+function shape(d: string, fill: string = ink): VectorPrimitive {
+  return { type: 'path', d, fill };
 }
 
-function stroke(
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-  width: number,
-  color: string = INK
-): VectorPrimitive {
-  return {
-    type: 'line',
-    x1,
-    y1,
-    x2,
-    y2,
-    stroke: color,
-    strokeWidth: width,
-    strokeLinecap: 'round',
-  };
-}
-
-function curve(d: string, width: number, color: string = INK): VectorPrimitive {
-  return { type: 'path', d, stroke: color, strokeWidth: width, strokeLinecap: 'round' };
-}
-
-function dot(cx: number, cy: number, r: number, fill: string = INK): VectorPrimitive {
+function circle(cx: number, cy: number, r: number, fill: string = ink): VectorPrimitive {
   return { type: 'circle', cx, cy, r, fill };
 }
 
-function crossedOut(tint: Tint, inner: readonly VectorPrimitive[]): VectorPrimitive[] {
-  return tile(tint, [
-    ...inner,
-    stroke(17, 17, 83, 83, 16, tint.fill),
-    stroke(17, 17, 83, 83, 9, ISO_COLORS.red),
-  ]);
-}
-
-function soundWaves(x: number, cy: number, color: string): VectorPrimitive[] {
+function tile(color: string, ...art: VectorPrimitive[]): VectorPrimitive[] {
   return [
-    curve(`M${x} ${cy - 7} C${x + 4} ${cy - 3} ${x + 4} ${cy + 3} ${x} ${cy + 7}`, 5, color),
-    curve(
-      `M${x + 8} ${cy - 14} C${x + 16} ${cy - 6} ${x + 16} ${cy + 6} ${x + 8} ${cy + 14}`,
-      5,
-      color
-    ),
-  ];
-}
-
-function person(
-  cx: number,
-  headY: number,
-  height: number,
-  bodyFill: string = INK
-): VectorPrimitive[] {
-  const k = height / 60;
-  const shoulder = headY + 11 * k;
-  const hip = headY + 36 * k;
-  return [
-    dot(cx, headY, 7.5 * k),
-    {
-      type: 'path',
-      d: `M${cx - 10 * k} ${hip} L${cx - 10 * k} ${shoulder + 6 * k} C${cx - 10 * k} ${shoulder} ${cx - 6 * k} ${shoulder - 1 * k} ${cx} ${shoulder - 1 * k} C${cx + 6 * k} ${shoulder - 1 * k} ${cx + 10 * k} ${shoulder} ${cx + 10 * k} ${shoulder + 6 * k} L${cx + 10 * k} ${hip} Z`,
-      fill: bodyFill,
-      stroke: INK,
-      strokeWidth: bodyFill === INK ? 0 : 3,
-    },
-    stroke(cx - 5 * k, hip, cx - 5 * k, headY + 58 * k, 7.5 * k),
-    stroke(cx + 5 * k, hip, cx + 5 * k, headY + 58 * k, 7.5 * k),
-  ];
-}
-
-function alertOthers(tint: Tint): VectorPrimitive[] {
-  return tile(tint, [
-    ...person(28, 30, 54),
-    {
-      type: 'polygon',
-      points: [
-        [40, 44],
-        [48, 38],
-        [48, 50],
-      ],
-      fill: INK,
-    },
-    ...soundWaves(52, 44, tint.edge),
-    ...person(80, 40, 42),
-  ]);
-}
-
-const HANDSET =
-  'M34 22 C40 19 46 26 48 32 C50 37 46 41 43 43 C47 50 51 54 57 58 C59 55 63 51 68 53 C74 55 81 61 77 67 C73 74 62 76 52 70 C38 62 28 52 22 38 C18 28 24 21 34 22 Z';
-
-export const INSTRUCTION_ICONS = {
-  noFire: crossedOut(TINTS.fire, [
-    { type: 'rect', x: 40, y: 56, width: 20, height: 30, rx: 2, fill: INK },
-    stroke(50, 50, 50, 56, 3.5),
-    {
-      type: 'path',
-      d: 'M50 12 C58 24 66 32 66 42 C66 50 59 54 50 54 C41 54 34 50 34 42 C34 32 42 24 50 12 Z',
-      fill: INK,
-    },
-    {
-      type: 'path',
-      d: 'M50 30 C54 36 58 40 58 45 C58 49 54 51 50 51 C46 51 42 49 42 45 C42 40 46 36 50 30 Z',
-      fill: '#f59e0b',
-    },
-  ]),
-  noFaultElec: crossedOut(TINTS.fire, [
-    { type: 'rect', x: 20, y: 38, width: 26, height: 26, rx: 5, fill: INK },
-    { type: 'rect', x: 10, y: 42, width: 12, height: 5, fill: INK },
-    { type: 'rect', x: 10, y: 55, width: 12, height: 5, fill: INK },
-    stroke(46, 51, 56, 51, 7),
-    stroke(74, 51, 86, 51, 7),
-    {
-      type: 'polygon',
-      points: [
-        [65, 33],
-        [68, 45],
-        [79, 40],
-        [71, 51],
-        [80, 62],
-        [67, 57],
-        [64, 69],
-        [61, 57],
-        [50, 62],
-        [58, 51],
-        [50, 40],
-        [61, 45],
-      ],
-      fill: ISO_COLORS.yellow,
-      stroke: INK,
-      strokeWidth: 2.5,
-    },
-  ]),
-  alertRed: alertOthers(TINTS.fire),
-  alertGreen: alertOthers(TINTS.evacuation),
-  phoneRed: tile(TINTS.fire, [
-    { type: 'path', d: HANDSET, fill: INK },
-    curve('M58 22 C65 24 70 29 72 36', 5, ISO_COLORS.red),
-    curve('M60 12 C72 15 80 23 82 34', 5, ISO_COLORS.red),
-  ]),
-  phoneBlue: tile(TINTS.emergencyNumber, [
-    { type: 'path', d: HANDSET, fill: INK },
-    curve('M58 22 C65 24 70 29 72 36', 5, ISO_COLORS.blue),
-    curve('M60 12 C72 15 80 23 82 34', 5, ISO_COLORS.blue),
-  ]),
-  crawlSmoke: tile(TINTS.fire, [
-    {
-      type: 'path',
-      d: 'M10 34 L10 22 C14 13 24 12 30 17 C34 9 48 8 54 16 C60 9 74 10 78 18 C86 16 92 22 90 30 L90 34 Z',
-      fill: '#6b7280',
-    },
-    dot(74, 56, 7.5),
-    stroke(66, 62, 40, 62, 9),
-    stroke(64, 64, 70, 82, 6.5),
-    stroke(40, 62, 32, 80, 7),
-    stroke(32, 80, 16, 82, 7),
-  ]),
-  shutOff: tile(TINTS.fire, [
-    stroke(13, 65, 48, 65, 6),
-    stroke(29, 65, 29, 43, 5),
-    dot(29, 65, 12),
-    dot(29, 65, 7, ISO_COLORS.yellow),
-    stroke(25, 40, 45, 40, 12),
-    stroke(25, 40, 45, 40, 5, ISO_COLORS.yellow),
     {
       type: 'rect',
-      x: 56,
-      y: 24,
-      width: 34,
-      height: 54,
-      rx: 5,
-      fill: '#ffffff',
-      stroke: INK,
-      strokeWidth: 4.5,
-    },
-    { type: 'rect', x: 66, y: 50, width: 14, height: 20, rx: 3, fill: INK },
-    {
-      type: 'polygon',
-      points: [
-        [76, 30],
-        [66, 42],
-        [72, 42],
-        [68, 50],
-        [80, 37],
-        [74, 37],
-      ],
-      fill: ISO_COLORS.red,
-    },
-  ]),
-  followGreen: tile(TINTS.evacuation, [
-    ...person(36, 24, 64, ISO_COLORS.yellow),
-    stroke(28, 38, 17, 34, 6),
-    stroke(17, 34, 17, 14, 6),
-    stroke(44, 37, 51, 50, 6),
-    ...person(70, 38, 50),
-  ]),
-  clearRoute: tile(TINTS.fire, [
-    stroke(31, 57, 31, 19, 6),
-    stroke(31, 19, 69, 19, 6),
-    stroke(69, 19, 69, 57, 6),
-    stroke(31, 57, 14, 81, 6),
-    stroke(69, 57, 86, 81, 6),
-    { type: 'path', d: 'M40 52 H60 L73 82 H27 Z', fill: ISO_COLORS.green },
-  ]),
-  exitGreen: tile(TINTS.evacuation, [
-    { type: 'path', d: 'M19 80 V17 H81 V80 H73 V25 H27 V80 Z', fill: INK },
-    { type: 'circle', cx: 50, cy: 37, r: 7, fill: INK },
-    {
-      type: 'path',
-      d: 'M43 47 C47.67 45 52.33 45 57 47 L68 61 L63 65 L56 57 L56 65 L62 81 L54 83 L49 69 L46 83 L38 82 L43 62 V55 L36 65 L31 61 Z',
-      fill: INK,
-    },
-  ]),
-  exitAfterEq: tile(TINTS.earthquake, [
-    { type: 'circle', cx: 50, cy: 41, r: 23, stroke: INK, strokeWidth: 5 },
-    {
-      type: 'path',
-      d: 'M50 25 V42 L61 49',
-      stroke: INK,
+      x: 3,
+      y: 3,
+      width: 94,
+      height: 94,
+      rx: 14,
+      fill: white,
+      stroke: color,
       strokeWidth: 5,
-      strokeLinecap: 'round',
     },
-    {
-      type: 'path',
-      d: 'M16 77 H24 L29 67 L36 85 L41 72 L46 77 H84',
-      stroke: INK,
-      strokeWidth: 4,
-      strokeLinejoin: 'round',
-    },
-  ]),
-  noStairsEq: crossedOut(TINTS.earthquake, [
-    {
-      type: 'polygon',
-      points: [
-        [16, 80],
-        [16, 66],
-        [34, 66],
-        [34, 52],
-        [52, 52],
-        [52, 38],
-        [70, 38],
-        [70, 24],
-        [86, 24],
-        [86, 80],
-      ],
-      fill: INK,
-    },
-  ]),
-  protectHead: tile(TINTS.earthquake, [
-    dot(50, 47, 9.5),
-    stroke(38, 64, 22, 46, 7.5),
-    stroke(22, 46, 42, 35, 7.5),
-    stroke(62, 64, 78, 46, 7.5),
-    stroke(78, 46, 58, 35, 7.5),
-    {
-      type: 'path',
-      d: 'M32 88 L34 70 C35 63 41 60 50 60 C59 60 65 63 66 70 L68 88 Z',
-      fill: INK,
-    },
-  ]),
-  shelter: tile(TINTS.earthquake, [
-    { type: 'rect', x: 10, y: 24, width: 80, height: 9, rx: 2, fill: INK },
-    { type: 'rect', x: 15, y: 33, width: 7, height: 55, fill: INK },
-    { type: 'rect', x: 78, y: 33, width: 7, height: 55, fill: INK },
-    dot(33, 76, 6.5),
-    curve('M40 69 C48 55 62 57 66 71', 9),
-    stroke(66, 71, 60, 85, 8),
-    stroke(60, 85, 73, 86, 7),
-    curve('M47 61 C42 54 33 55 26 63', 6),
-  ]),
-  noNearBldg: tile(TINTS.earthquake, [
-    {
-      type: 'polygon',
-      points: [
-        [10, 86],
-        [10, 24],
-        [26, 18],
-        [30, 30],
-        [24, 42],
-        [34, 54],
-        [30, 66],
-        [40, 72],
-        [44, 86],
-      ],
-      fill: INK,
-    },
-    { type: 'rect', x: 15, y: 30, width: 6, height: 7, fill: TINTS.earthquake.fill },
-    { type: 'rect', x: 15, y: 48, width: 6, height: 7, fill: TINTS.earthquake.fill },
-    { type: 'rect', x: 15, y: 66, width: 6, height: 7, fill: TINTS.earthquake.fill },
-    { type: 'rect', x: 38, y: 34, width: 6, height: 6, fill: INK },
-    { type: 'rect', x: 44, y: 50, width: 5, height: 5, fill: INK },
-    ...person(76, 26, 50),
-    stroke(52, 86, 70, 86, 4),
-    {
-      type: 'polygon',
-      points: [
-        [48, 86],
-        [56, 81.5],
-        [56, 90.5],
-      ],
-      fill: INK,
-    },
-    {
-      type: 'polygon',
-      points: [
-        [74, 86],
-        [66, 81.5],
-        [66, 90.5],
-      ],
-      fill: INK,
-    },
-  ]),
-} satisfies Record<string, readonly VectorPrimitive[]>;
+    ...art,
+  ];
+}
+
+function barred(color: string, ...art: VectorPrimitive[]) {
+  return tile(
+    color,
+    ...art,
+    shape('M9 19L19 9L91 81L81 91Z', white),
+    shape('M11 18L18 11L89 82L82 89Z', red)
+  );
+}
+
+function alertOthers(color: string) {
+  return tile(
+    color,
+    shape('M16 36H39L68 16V72L39 54H37L45 80L30 84L22 54H16C9 54 9 36 16 36Z', color),
+    shape('M74 36L83 25L89 31L78 40Z M75 43H91V50H75Z M74 56L78 52L89 61L83 67Z', color)
+  );
+}
+
+export const INSTRUCTION_ICONS = {
+  noFire: barred(
+    red,
+    shape(
+      'M48 13C47 31 28 40 28 56C28 71 38 81 50 83C43 73 42 65 54 52C55 64 66 66 59 81C76 74 82 56 70 35L65 46C65 32 58 21 48 13Z'
+    )
+  ),
+  noFaultElec: barred(
+    red,
+    shape(
+      'M33 15H42V35H57V15H66V35H74V44H69V50C69 60 63 67 55 69V85H44V69C35 67 30 60 30 50V44H25V35H33Z'
+    ),
+    shape('M55 32L43 49H52L46 65L62 44H53Z', white)
+  ),
+  alertRed: alertOthers(red),
+  alertGreen: alertOthers(green),
+  crawlSmoke: tile(
+    red,
+    shape(
+      'M12 34V27C12 19 20 16 26 19C31 10 43 10 48 17C56 10 69 12 72 21C81 17 89 23 89 30V34Z',
+      '#556477'
+    ),
+    circle(77, 50, 9),
+    shape(
+      'M33 44L59 48C65 49 67 53 68 59L72 74H83C90 74 90 83 83 83H67C64 83 62 81 61 78L57 65L36 61L43 75C45 80 42 84 37 84H16C9 84 9 74 16 74H28L20 59C16 50 23 42 33 44Z'
+    )
+  ),
+  shutOff: tile(
+    red,
+    shape(
+      'M12 54H18V46L30 54L42 46V54H49V63H42V71L30 63L18 71V63H12Z M26 34H34V54H26Z M21 25H47V36H21Z'
+    ),
+    shape(
+      'M66 19H75V46H66Z M62 32V42C46 53 58 80 77 69C88 63 86 48 79 42V32C98 41 96 75 76 80C47 87 36 45 62 32Z',
+      red
+    )
+  ),
+  followGreen: tile(
+    green,
+    circle(36, 24, 10, green),
+    shape('M25 38H46L54 56L48 60L44 51V85H33V62H29V85H19V47L11 37V14H19V32Z', green),
+    shape('M21 40H27L35 51L42 40H48L37 57H32Z', white),
+    circle(73, 40, 8),
+    shape('M66 51H79L90 67L84 71L79 63V85H71V70H68V85H60V63L56 68L51 64Z')
+  ),
+  exitGreen: tile(
+    green,
+    shape('M15 84V14H85V84H76V23H24V84Z', green),
+    circle(50, 36, 9, green),
+    shape('M40 48H60L74 65L68 71L59 60V66L66 84H55L50 71L45 84H34L41 66V60L32 71L26 65Z', green)
+  ),
+  exitAfterEq: tile(
+    earthquake,
+    circle(50, 39, 27, earthquake),
+    circle(50, 39, 19, white),
+    shape(
+      'M46 24H53V37L64 45L60 51L46 41Z M12 74H26L33 63L42 78L49 69L56 75H88V82H53L50 79L41 89L33 76L30 81H12Z',
+      earthquake
+    )
+  ),
+  noStairsEq: barred(earthquake, shape('M14 80V65H29V50H44V35H59V20H82V80Z')),
+  protectHead: tile(
+    earthquake,
+    circle(50, 46, 13),
+    shape(
+      'M24 86V74L12 46C10 41 12 37 15 34L40 15C46 11 52 19 46 24L24 44L34 63C44 57 56 57 66 63L76 44L54 24C48 19 54 11 60 15L85 34C88 37 90 41 88 46L76 74V86Z'
+    )
+  ),
+  shelter: tile(
+    earthquake,
+    shape('M10 19H90V29H85V84H77V29H23V84H15V29H10Z', earthquake),
+    circle(60, 47, 8),
+    shape(
+      'M30 56C32 45 40 38 49 38L47 50L41 59L52 69H64L62 61L54 59V57L68 55L74 77H49L39 70L45 78H28L26 73L32 67C29 64 28 60 30 56Z'
+    )
+  ),
+  noNearBldg: barred(
+    earthquake,
+    shape(
+      'M16 81V25L45 15L38 35L48 45L35 62L41 81Z M51 18L70 27L66 47L77 74L51 81L45 64L58 44L48 34Z M76 36L87 41L82 52L73 46Z'
+    ),
+    shape('M23 33H32V42H23Z M23 50H32V59H23Z M56 28H63V37H56Z M57 58H65V67H57Z', white)
+  ),
+};

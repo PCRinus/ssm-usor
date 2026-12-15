@@ -10,14 +10,17 @@ const SIGN_FIELDS = [ISO_COLORS.red, ISO_COLORS.green, ISO_COLORS.blue, ISO_COLO
 describe('instruction illustrations', () => {
   it('uses catalogue signs only where the caption carries their whole meaning', () => {
     expect(RULE_ICONS.noSmoke).toBe(safetySigns.P002);
-    expect(RULE_ICONS.noBlockFire).toBe(safetySigns.P023);
+    expect(RULE_ICONS.keepClear).toBe(safetySigns.P023);
+    expect(RULE_ICONS.phone).toBe(safetySigns['PI PF 017']);
+    expect(RULE_ICONS.smokeAllowed).toBe(safetySigns['PI PF 015']);
+    expect(RULE_ICONS.noFireOrSmoking).toBe(safetySigns.P003);
     expect(RULE_ICONS.noFire).toBe(INSTRUCTION_ICONS.noFire);
   });
 
-  it('draws every local illustration on a tinted tile, never a sign field or prohibition ring', () => {
+  it('draws every local illustration on a white tile, never a sign field or prohibition ring', () => {
     for (const [key, primitives] of Object.entries(INSTRUCTION_ICONS)) {
       const [background, ...rest] = primitives;
-      expect(background, key).toMatchObject({ type: 'rect', rx: 16 });
+      expect(background, key).toMatchObject({ type: 'rect', fill: ISO_COLORS.white });
       expect(SIGN_FIELDS, key).not.toContain(background?.type === 'rect' && background.fill);
       expect(
         rest.some((p) => p.type === 'circle' && p.stroke !== undefined && p.r > 30),

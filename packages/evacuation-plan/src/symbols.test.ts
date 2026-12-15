@@ -70,10 +70,18 @@ describe('ISO 7010 & Romanian technical symbol catalogue', () => {
     ).toBe(true);
   });
 
-  it('draws local symbols as white technical tiles without lettering', () => {
+  it('uses the Romanian inlet plate as the only local symbol with lettering', () => {
     const local = SYMBOL_DEFINITIONS.filter((def) => !def.isoCode);
     expect(local.length).toBeGreaterThan(10);
     for (const def of local) {
+      if (def.kind === 'dry_riser') {
+        expect(def.svgPrimitives.flatMap((p) => (p.type === 'text' ? [p.text] : []))).toEqual([
+          'COLOANĂ',
+          'USCATĂ',
+        ]);
+        expect(def.defaultLabel).toBeUndefined();
+        continue;
+      }
       expect(def.svgPrimitives[0], def.kind).toMatchObject({ type: 'rect', fill: '#ffffff' });
       expect(
         def.svgPrimitives.some((p) => p.type === 'text'),

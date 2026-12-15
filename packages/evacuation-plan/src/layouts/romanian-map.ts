@@ -10,7 +10,13 @@ import {
   truncateText,
 } from '../poster-primitives';
 import { drawFramedSchematic, drawPosterLabel, measurePosterLabel } from '../poster-shared';
-import { isLegendSign, MIN_FONT_MM, minLegendSignBoxMm, signFieldUnits } from '../print-size-rules';
+import {
+  isLegendSign,
+  legendIconSize,
+  MIN_FONT_MM,
+  minLegendSignBoxMm,
+  signFieldUnits,
+} from '../print-size-rules';
 import type { EvacuationPlanScene, EvacuationPostingPoint } from '../schema';
 import { ISO_COLORS } from '../symbols';
 
@@ -24,9 +30,14 @@ function measureGrid(
 ) {
   const icon = Math.max(size * 2.1, minIcon);
   const compact = size <= (bilingual ? MIN_FONT_MM / 0.8 : MIN_FONT_MM);
-  const offset = icon + size * (compact ? 0.27 : 0.4);
+  const gap = size * (compact ? 0.27 : 0.4);
   const rows: {
-    cells: { entry: LegendEntry; label: ReturnType<typeof measurePosterLabel> }[];
+    cells: {
+      iconSize: number;
+      offset: number;
+      entry: LegendEntry;
+      label: ReturnType<typeof measurePosterLabel>;
+    }[];
     cellW: number;
     rowH: number;
   }[] = [];
@@ -34,33 +45,39 @@ function measureGrid(
   for (let i = 0; i < entries.length; i += cols) {
     const row = entries.slice(i, i + cols);
     const cellW = width / row.length;
-    const cells = row.map((entry) => ({
-      entry,
-      label: measurePosterLabel(
-        entry.labelRo,
-        bilingual ? entry.labelEn : '',
-        cellW - offset - size * (compact ? 0.3 : 0.45),
-        size,
-        size * 0.8
-      ),
-    }));
+    const cells = row.map((entry) => {
+      const iconSize = legendIconSize(entry, icon, cellW);
+      const offset = iconSize + gap;
+      return {
+        iconSize,
+        offset,
+        entry,
+        label: measurePosterLabel(
+          entry.labelRo,
+          bilingual ? entry.labelEn : '',
+          cellW - offset - size * (compact ? 0.3 : 0.45),
+          size,
+          size * 0.8
+        ),
+      };
+    });
     if (
       cells.some(
-        ({ label }) =>
+        ({ label, offset }) =>
           label.roLines.some((line) => estimateTextWidthMm(line, size, true) > cellW - offset) ||
           label.enLines.some(
             (line) => estimateTextWidthMm(line, label.enSize, false) > cellW - offset
           )
       )
     ) {
-      return { rows, height: Infinity, icon, offset };
+      return { rows, height: Infinity };
     }
     const rowH =
       Math.max(icon, ...cells.map((cell) => cell.label.height)) + size * (compact ? 0.3 : 0.44);
     rows.push({ cells, cellW, rowH });
     height += rowH;
   }
-  return { rows, height, icon, offset };
+  return { rows, height };
 }
 
 function fitLegend(
@@ -172,16 +189,16 @@ export function drawMapAndLegend(
     let top = ly + header;
     for (const row of grid.rows) {
       const center = top + (row.rowH + extra) / 2;
-      row.cells.forEach(({ entry, label }, i) => {
+      row.cells.forEach(({ entry, label, iconSize, offset }, i) => {
         const left = lx + pad + i * row.cellW;
         out.push(
-          placedIconGroup(entry.primitives, left, center - grid.icon / 2, grid.icon, {
+          placedIconGroup(entry.primitives, left, center - iconSize / 2, iconSize, {
             role: 'legend',
             id: entry.id,
             fieldUnits: isLegendSign(entry) ? signFieldUnits(entry.primitives) : undefined,
             container: { x: lx, y: ly, w: legendW, h: legendH },
           }),
-          ...drawPosterLabel(label, left + grid.offset, center)
+          ...drawPosterLabel(label, left + offset, center)
         );
       });
       top += row.rowH + extra;

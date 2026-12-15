@@ -7,8 +7,16 @@ import {
   type EvacuationPoint,
   type EvacuationRoom,
   type EvacuationRoomKind,
+  type EvacuationSymbolKind,
   type EvacuationWall,
 } from './schema';
+
+// The inlet plate occupies 42% of its square SVG viewBox. Match its painted height to a square sign.
+export const DRY_RISER_ASPECT = 96 / 42;
+
+export function mapSymbolSize(kind: EvacuationSymbolKind): number {
+  return kind === 'dry_riser' ? 26 * DRY_RISER_ASPECT : 26;
+}
 
 export function snapToGrid(value: number, grid: number = CANVAS_GRID): number {
   return Math.round(value / grid) * grid;
@@ -126,8 +134,9 @@ export function computeSceneBounds(plan: EvacuationPlanScene): SceneBounds {
     }
   }
   for (const sym of plan.symbols) {
-    include(sym.x - 22, sym.y - 20);
-    include(sym.x + 22, sym.y + 32);
+    const radius = mapSymbolSize(sym.kind) / 2;
+    include(sym.x - Math.max(22, radius), sym.y - Math.max(20, radius));
+    include(sym.x + Math.max(22, radius), sym.y + 32);
   }
   for (const pin of plan.postingPoints) {
     include(pin.x - 42, pin.y - 22);
