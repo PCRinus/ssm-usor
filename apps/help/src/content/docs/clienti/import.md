@@ -145,6 +145,7 @@ sources:
   - packages/import/src/discovery.ts
   - apps/api/src/modules/imports/pipeline-files.ts
   - packages/import/src/reading.ts
+  - packages/import/src/instructions-citations.ts
   - packages/import/src/instructions-cut.ts
   - packages/import/src/risks-read.ts
   - packages/import/src/sorting.ts
@@ -265,11 +266,17 @@ Dacă o instrucțiune nu a putut fi preluată, vezi fișierul și motivul. Verif
 
 Poți adăuga instrucțiunea separat în bibliotecă, cu [Lipește text](/instructiuni/#lipește-text). Verifică împărțirea în articole înainte de salvare. Și aici se aplică aceleași limite pentru o instrucțiune, de 400 de articole și 200.000 de caractere în total, cu cel mult 300 de caractere într-un titlu de secțiune și 20.000 într-un paragraf.
 
+La **Posturi de verificat**, compară ce scrie în tematică cu articolele din document. Adunăm intervalele citate pentru același post, inclusiv cele din luni diferite. Dacă o citare indică un document, un capitol sau un bloc întreg, iar o altă citare indică doar câteva articole din el, îl luăm în calcul în întregime. Când aceeași citare menționează și capitolul, și articolele, dar legătura dintre ele nu e clară, alegi tu instrucțiunile. Dacă numărul capitolului este urmat direct de articole, de exemplu „Cap. XIII Art. 6–7”, verificăm doar acele articole. Dacă articolele citate apar doar în partea comună, dar capitolul indicat conține instrucțiuni pentru o activitate, verifică ce se aplică postului. O introducere fără număr rămâne împreună cu articolele numerotate. Dacă intervalul trece peste o instrucțiune fără numere, verifică ce se aplică postului. Dacă intervalele acoperă doar o parte din instrucțiune sau un număr de la capătul intervalului apare în două instrucțiuni, alegi tu ce se aplică.
+
+Deschide **Vezi tematica**, apoi **Alege instrucțiunile** la postul respectiv. Vezi numerele articolelor din pachet și poți deschide fiecare text cu **Vezi în document**. Bifează doar instrucțiunile care se aplică în întregime, inclusiv dintre cele pe care le ai deja în bibliotecă. Când mai multe texte folosesc aceeași instrucțiune din bibliotecă, o alegi o singură dată pentru post. Dacă o debifezi aici, o scoți de la acest post pentru toate acele texte. Alegerile se salvează pe măsură ce le faci. Cu **Schimbă instrucțiunile** poți reveni asupra lor.
+
+Dacă postul din tematică nu are corespondent la client, alege postul potrivit la fiecare instrucțiune. Pentru cele din bibliotecă, deschide mai întâi **Vezi care e** sau **Vezi care sunt**.
+
 Ce ai deja în bibliotecă nu ți se cere din nou. Deasupra listei vezi câte sunt, de exemplu „7 instrucțiuni din pachet sunt deja în biblioteca ta”: la confirmare, posturile primesc instrucțiunea ta. Fiecare instrucțiune nouă sau asemănătoare are un card cu titlul ei și, pe rânduri, ce hotărăști pentru ea, fiecare rând cu butonul lui. Un rând care încă așteaptă o alegere e marcat cu galben, iar sus cardul îți spune ce mai ai de făcut, de exemplu „Mai ai de ales posturile”, sau „Gata de confirmat”. Rândurile sunt:
 
 - **Titlul în bibliotecă**, pe care îl schimbi cu **Redenumește**. Titlul pierde începutul comun („Instrucțiuni proprii … privind”), iar unul scris numai cu majuscule e propus cu literă mare doar la început, cu prescurtări ca SSM, SU, PSI sau EIP păstrate; cel din pachet rămâne scris dedesubt, după „Din document”. Dacă ai deja o instrucțiune cu același titlu, SSM sau SU, sau dacă pachetul are două cu același titlu, propunerea adaugă numele clientului în paranteză, iar la nevoie și un număr. Titlul propus are cel mult 200 de caractere, cât primește biblioteca: unul mai lung e scurtat;
 - **Categoria**, pe care o schimbi cu **Schimbă categoria**;
-- **Posturile** la care se aplică, după tematica de instruire, cu **Alege posturile** sau **Schimbă posturile**. Fără posturi, instrucțiunea intră doar în bibliotecă. Un post pentru care tematica nu spune clar ce instrucțiuni ia rămâne nedecis: îl vezi deasupra listei, cu ce scrie în tematică și de ce nu s-a putut decide, și îl alegi tu;
+- **Posturile** la care se aplică, după tematica de instruire, cu **Alege posturile** sau **Schimbă posturile**. Fără posturi, instrucțiunea intră doar în bibliotecă;
 - **Textul**, cu numărul de articole. **Vezi în document** deschide fișierul la începutul instrucțiunii, iar **Editează textul** deschide textul în formularul instrucțiunii, ca să corectezi un articol sau să scoți numele clientului. Sub el apar avertismentele textului, de exemplu când numerotarea nu s-a putut citi, când un articol din pachet nu are text și a fost lăsat deoparte, când un tabel a fost trecut ca text sau când textul numește clientul.
 
 Comutatorul din dreapta titlului hotărăște dacă preiei instrucțiunea. Oprit, cardul se strânge pe loc la titlu, cu „Nu e inclusă” lângă comutator: instrucțiunea nu intră în bibliotecă și nu se aplică la niciun post. Pornit din nou, cardul revine cu tot ce ai ales la el.

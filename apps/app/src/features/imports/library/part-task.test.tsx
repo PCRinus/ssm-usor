@@ -1,8 +1,8 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { installFetchMock, mockApi, requestsTo } from '@/test/api';
+import { bodyOf, installFetchMock, mockApi, requestsTo } from '@/test/api';
 import { authFixture, makeSession } from '@/test/auth-fixture';
 import { importId, readyDetail } from '@/test/import-fixture';
 import { mountApp } from '@/test/mount';
@@ -31,15 +31,17 @@ const risks = {
   existingFactors: null,
 };
 
-function mockParts(parts: unknown[]) {
+function mockParts(parts: unknown[], posts: unknown[] = []) {
   mockApi((init, url) => {
     const method = init?.method ?? 'GET';
     if (url.pathname === `/imports/${importId}` && method === 'GET') {
       return Response.json({ import: readyDetail() });
     }
     if (url.pathname === `/imports/${importId}/library-parts`) {
-      return Response.json({ parts, posts: [] });
+      return Response.json({ parts, posts });
     }
+    if (url.pathname.endsWith('/changes') && method === 'PUT')
+      return Response.json({ version: requestsTo(url.pathname, method).length });
     if (url.pathname.endsWith('/retry') && method === 'POST')
       return new Response(null, { status: 204 });
     if (url.pathname === '/imports') return Response.json({ items: [] });
@@ -51,6 +53,142 @@ const mount = (page: string) =>
   mountApp(authFixture(makeSession()).client, `/clienti/import/${importId}/${page}`);
 
 describe('a library part’s task page', () => {
+  it('lets a reviewer assign and remove an existing instruction without disturbing other posts', async () => {
+    const file = 'SSM/IPSSM.docx';
+    const instruction = {
+      key: 'ssm-1',
+      title: 'Lucrul la casa de marcat',
+      writtenTitle: 'Instrucțiuni privind lucrul la casa de marcat',
+      number: 'XIII.II',
+      file,
+      location: { file },
+      sourceNumbers: [21, 22, 23],
+      body: {
+        blocks: [{ kind: 'article', paragraphs: ['Verifică alimentarea înainte de pornire.'] }],
+      },
+      status: 'identical',
+      match: { title: 'Casa de marcat' },
+      posts: ['theme-1'],
+      flags: [],
+      sameAs: ['ssm-2'],
+    };
+    const position = {
+      key: 'theme-2',
+      post: 'VÂNZĂTOR',
+      clientPost: 'Vânzător',
+      variant: 'Schimbul de zi',
+      citations: [{ file: 'Tematica.docx', quote: 'Vânzător – IPSSM art. 1–22' }],
+      resolution: {
+        kind: 'undecided',
+        reasons: [{ kind: 'cuts_instruction', instruction: 'ssm-2' }],
+      },
+    };
+    mockParts(
+      [
+        {
+          ...instructions,
+          status: 'nothing_new',
+          positionPosts: { 'theme-1': 'p1', 'theme-2': 'p2' },
+          proposal: {
+            domain: 'ssm',
+            instructions: [instruction],
+            positions: [position],
+            unread: [],
+          },
+        },
+      ],
+      [
+        { id: 'p1', name: 'Casier', jobPositionId: null },
+        { id: 'p2', name: 'Vânzător', jobPositionId: null },
+      ]
+    );
+    mount('instructiuni/ssm');
+
+    const notice = await screen.findByTestId('library-undecided');
+    expect(notice.textContent).toContain('Schimbul de zi');
+    expect(notice.textContent).toContain('instrucțiunea „Casa de marcat”');
+    expect(
+      within(notice).getByRole('button', { name: 'Vezi tematica pentru Vânzător' })
+    ).toBeTruthy();
+    await userEvent.click(within(notice).getByText('Alege instrucțiunile'));
+    const choice = await within(notice).findByRole('checkbox', { name: 'Casa de marcat' });
+    expect(choice.getAttribute('aria-checked')).toBe('false');
+    expect(notice.textContent).toContain('Art. 21–23');
+    const endpoint = `/imports/${importId}/library-parts/instructions_ssm/changes`;
+    expect(requestsTo(endpoint, 'PUT')).toHaveLength(0);
+    await userEvent.click(choice);
+    expect(notice.textContent).toContain('La acest post: Casa de marcat');
+    expect(screen.getByTestId('library-identical').textContent).toContain('Casier și Vânzător');
+    await waitFor(() =>
+      expect(bodyOf(endpoint, 'PUT')).toEqual({
+        version: 0,
+        changes: { instructions: { 'ssm-1': { posts: ['p1', 'p2'] } } },
+      })
+    );
+    await userEvent.click(choice);
+    await waitFor(() =>
+      expect(bodyOf(endpoint, 'PUT', 1)).toEqual({
+        version: 1,
+        changes: { instructions: {} },
+      })
+    );
+  });
+
+  it('removes all links to the same library module for one post in a single save', async () => {
+    const file = 'Instructions.docx';
+    const rows = ['first', 'second'].map((key, i) => ({
+      key,
+      file,
+      title: 'Verificarea echipamentului',
+      writtenTitle: 'Verificare',
+      number: String(i + 1),
+      location: { file },
+      sourceNumbers: [1, 2],
+      body: { blocks: [{ kind: 'article', paragraphs: ['Verifică alimentarea.'] }] },
+      status: 'identical',
+      match: { title: 'Verificare', moduleId: 'module' },
+      posts: ['theme'],
+      sameAs: [],
+      flags: [{ kind: 'empty_article', number: 3 }],
+    }));
+    const position = {
+      key: 'theme',
+      post: 'Vânzător',
+      clientPost: 'Vânzător',
+      variant: '',
+      citations: [{ quote: 'Art. 1–2', file }],
+      resolution: {
+        kind: 'undecided',
+        reasons: [{ kind: 'cuts_instruction', instruction: 'first' }],
+      },
+    };
+    mockParts(
+      [
+        {
+          ...instructions,
+          status: 'to_review',
+          positionPosts: { theme: 'p1' },
+          proposal: { domain: 'ssm', instructions: rows, positions: [position], unread: [] },
+        },
+      ],
+      [{ id: 'p1', name: 'Vânzător', jobPositionId: null }]
+    );
+    mount('instructiuni/ssm');
+    const notice = await screen.findByTestId('library-undecided');
+    await userEvent.click(within(notice).getByText('Schimbă instrucțiunile'));
+    const choice = await within(notice).findByRole('checkbox', { name: 'Verificare' });
+    expect(notice.textContent).toContain('Art. 3 fără text');
+    await userEvent.click(choice);
+    const endpoint = `/imports/${importId}/library-parts/instructions_ssm/changes`;
+    await waitFor(() =>
+      expect(bodyOf(endpoint, 'PUT')).toMatchObject({
+        changes: { instructions: { first: { posts: [] }, second: { posts: [] } } },
+      })
+    );
+    expect(requestsTo(endpoint, 'PUT')).toHaveLength(1);
+    expect(choice.getAttribute('aria-checked')).toBe('false');
+  });
+
   it.each([
     ['heading_too_long', 'titlu de secțiune are peste 300 de caractere', true],
     ['invalid_text', 'caracterele neobișnuite', false],

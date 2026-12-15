@@ -196,6 +196,7 @@ export function useLibraryReview(importId: string, part: LibraryPart) {
     error,
     saving,
     setInstruction: store.setInstruction,
+    update: store.update,
     retry: store.retry,
     flush: store.flush,
     forget: () => stores.forget(key),

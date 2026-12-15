@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  assignmentGroups,
   confirmSummary,
   flagLines,
   identicalSentence,
@@ -14,6 +15,7 @@ import {
   type ProposedInstruction,
   type ProposedPosition,
   rowState,
+  sourceArticles,
   sourceQuote,
   undecidedPositions,
   undecidedReasons,
@@ -71,6 +73,17 @@ const part = (overrides: Partial<LibraryPart> = {}): LibraryPart => ({
   credits: 25,
   proposal: null,
   ...overrides,
+});
+
+it('uses an identical entry as the stable assignment for a shared library module', () => {
+  const similar = instruction('first', { status: 'similar', choice: 'use_existing', match });
+  const identical = instruction('second', { status: 'identical', match: similar.match });
+  const [group] = assignmentGroups([
+    rowState(similar, undefined, {}),
+    rowState(identical, undefined, {}),
+  ]);
+  expect(group?.primary.instruction).toBe(identical);
+  expect(group?.rows.map((row) => row.instruction.key)).toEqual(['second', 'first']);
 });
 
 describe('a proposed instruction as the member left it', () => {
@@ -234,17 +247,27 @@ describe('the posts the themes leave undecided', () => {
     const cut = position({
       resolution: {
         kind: 'undecided',
-        reasons: [{ kind: 'cuts_instruction', instruction: 'i-1' }],
+        reasons: [
+          { kind: 'cuts_instruction', instruction: 'i-1' },
+          { kind: 'cuts_instruction', instruction: 'i-2' },
+        ],
       },
     });
     const stranger = position({ key: 'theme-3', post: 'PAZNIC', clientPost: null });
     expect(undecidedPositions([position({}), cut, stranger])).toEqual([cut, stranger]);
     expect(undecidedReasons(cut, () => 'Utilizarea mașinii de tocat')).toEqual([
-      'Intervalul citat taie în două instrucțiunea „Utilizarea mașinii de tocat”.',
+      'Nu putem confirma că intervalul citat acoperă toată instrucțiunea „Utilizarea mașinii de tocat”.',
     ]);
     expect(undecidedReasons(stranger, () => undefined)).toEqual([
       'Postul din tematică nu se potrivește cu niciunul dintre posturile clientului.',
     ]);
+  });
+
+  it('shows gaps and repeated numbers without inventing article numbers', () => {
+    expect(sourceArticles([21, 22, 23, 25, 25, 26, null])).toBe(
+      'Art. 21–23, 25, 25–26 și text fără număr'
+    );
+    expect(sourceArticles([null, null])).toBe('Fără numerotare');
   });
 
   it('quotes a citation it could not read', () => {

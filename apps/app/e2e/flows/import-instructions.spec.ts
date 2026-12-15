@@ -79,6 +79,11 @@ test("a pack's own instructions are reviewed before the client is created, confi
   await picker.getByTestId('library-posts-save').click();
   await expect(oven.getByTestId('library-instruction-post')).toHaveText(['Brutar', 'Vânzător']);
 
+  const undecided = page.getByTestId('library-undecided');
+  await undecided.getByText('Schimbă instrucțiunile').click();
+  await undecided.getByRole('checkbox', { name: 'Activități de birou' }).check();
+  await expect(undecided).toContainText('Activități de birou');
+
   const similar = page.locator('[data-testid="library-instruction"][data-status="similar"]');
   await expect(similar.getByTestId('library-instruction-similar')).toContainText('Scări metalice');
   await expect(similar.getByTestId('library-instruction-pending')).toHaveText(
@@ -99,6 +104,7 @@ test("a pack's own instructions are reviewed before the client is created, confi
   await expect(page.getByRole('status').filter({ hasText: 'Se salvează…' })).toHaveCount(0);
 
   await page.reload();
+  await expect(undecided).toContainText('Activități de birou');
   await expect(
     page
       .locator('[data-testid="library-instruction"][data-status="similar"]')
@@ -148,8 +154,10 @@ test("a pack's own instructions are reviewed before the client is created, confi
   const seller = await jobPositionId(clientId, 'Vânzător');
   await page.goto(`/clienti/${clientId}/posturi/${seller}`);
   const card = page.getByTestId('instructions-card');
-  await expect(card.getByTestId('instructions-row')).toHaveCount(1);
-  await expect(card.getByTestId('instructions-row')).toContainText('Cuptorul de patiserie');
+  const sellerInstructions = card.getByTestId('instructions-row');
+  await expect(sellerInstructions).toHaveCount(2);
+  await expect(sellerInstructions.filter({ hasText: 'Cuptorul de patiserie' })).toHaveCount(1);
+  await expect(sellerInstructions.filter({ hasText: 'Activități de birou' })).toHaveCount(1);
   const baker = await jobPositionId(clientId, 'Brutar');
   await page.goto(`/clienti/${clientId}/posturi/${baker}`);
   await expect(page.getByTestId('instructions-card').getByTestId('instructions-row')).toHaveCount(

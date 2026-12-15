@@ -12,7 +12,7 @@ import {
 import { useState } from 'react';
 
 import { Tag } from '../review-parts';
-import type { LibraryPost } from './library-model';
+import { type LibraryPost, samePostIds } from './library-model';
 
 export type UndecidedNote = { written: string; quotes: string[]; reasons: string[] };
 
@@ -57,9 +57,6 @@ export function PostsPickerDialog({
     </Dialog>
   );
 }
-
-const sameSet = (a: readonly string[], b: readonly string[]) =>
-  a.length === b.length && a.every((item) => b.includes(item));
 
 function PickerContent({
   request,
@@ -139,7 +136,7 @@ function PickerContent({
         })}
       </DialogBody>
       <DialogFooter className="mt-4">
-        {!sameSet([...chosen], request.themes) && (
+        {!samePostIds([...chosen], request.themes) && (
           <Button
             variant="ghost"
             className="sm:mr-auto"
@@ -156,7 +153,7 @@ function PickerContent({
           data-testid="library-posts-save"
           onClick={() => {
             const next = posts.filter((post) => chosen.has(post.id)).map((post) => post.id);
-            onSave(sameSet(next, request.themes) ? null : next);
+            onSave(samePostIds(next, request.themes) ? null : next);
           }}
         >
           Salvează
