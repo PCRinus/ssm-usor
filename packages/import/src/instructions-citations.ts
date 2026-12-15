@@ -10,8 +10,10 @@ import { foldName } from './match';
 export type NumberingScope =
   { kind: 'main' } | { kind: 'own'; number: number } | { kind: 'apart'; file: string };
 
+type ChapterRange = { from: number; to: number };
+
 export type CitationReference =
-  | { kind: 'articles'; scope: NumberingScope; from: number; to: number }
+  | { kind: 'articles'; scope: NumberingScope; from: number; to: number; chapter?: ChapterRange }
   | { kind: 'block'; number: number; written: string }
   | { kind: 'chapters'; from: number; to: number }
   | { kind: 'document' };
@@ -124,6 +126,7 @@ export function parseCitation(domain: InstructionDomain, citation: string): Cita
   const tokens = tokenize(citation);
   const references: CitationReference[] = [];
   let foreign = false;
+  let chapter: ChapterRange | undefined;
   let scope: NumberingScope = { kind: 'main' };
   let mode: 'none' | 'document' | 'annexes' | 'articles' | 'chapters' = 'none';
   let lastBlock: { reference: CitationReference & { kind: 'block' }; at: number } | null = null;
@@ -140,6 +143,7 @@ export function parseCitation(domain: InstructionDomain, citation: string): Cita
     if (token.kind === 'word') {
       const word = token.value;
       if (word === documentWords[domain]) {
+        chapter = undefined;
         foreign = false;
         scope = { kind: 'main' };
         mode = 'document';
@@ -153,7 +157,12 @@ export function parseCitation(domain: InstructionDomain, citation: string): Cita
       }
       if (foreign) continue;
       if (articleWords.has(word)) {
-        if (lastBlock && lastBlock.at === index - 1) {
+        const previous = references.at(-1);
+        if (mode === 'chapters' && previous?.kind === 'chapters') {
+          references.pop();
+          chapter = { from: previous.from, to: previous.to };
+          scope = { kind: 'main' };
+        } else if (lastBlock && lastBlock.at === index - 1) {
           references.splice(references.indexOf(lastBlock.reference), 1);
           scope = { kind: 'own', number: lastBlock.reference.number };
         } else if (mode === 'document') {
@@ -164,11 +173,13 @@ export function parseCitation(domain: InstructionDomain, citation: string): Cita
         continue;
       }
       if (annexWords.has(word)) {
+        chapter = undefined;
         mode = 'annexes';
         lastBlock = null;
         continue;
       }
       if (chapterWords.has(word)) {
+        chapter = undefined;
         mode = 'chapters';
         lastBlock = null;
         continue;
@@ -194,7 +205,7 @@ export function parseCitation(domain: InstructionDomain, citation: string): Cita
       index += 2;
     }
     if (mode === 'articles') {
-      references.push({ kind: 'articles', scope, from, to });
+      references.push({ kind: 'articles', scope, from, to, ...(chapter && { chapter }) });
     } else if (mode === 'chapters') {
       references.push({ kind: 'chapters', from, to });
     } else if (mode === 'document' && to !== from) {
@@ -368,7 +379,7 @@ function unnumberedBounds(scoped: Scoped[], common: Numbered[]) {
         number === null ? [] : [{ paragraph: instruction.location.firstParagraph, number }]
       )
     ),
-  ].sort((a, b) => a.paragraph - b.paragraph);
+  ].sort((a, b) => a.paragraph - b.paragraph || a.number - b.number);
   const bounds = new Map<string, { before?: number; after?: number }>();
   for (const { instruction, numbers } of main) {
     if (numbers.some((n) => n !== null)) continue;
@@ -431,7 +442,23 @@ export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
     };
     const references = group.citations.flatMap(({ citation }) => {
       const read = parseCitation(input.domain, citation);
-      if (read.length === 0 && !citesOtherDocument(input.domain, citation)) {
+      const mismatchedChapter = read.some((ref) => {
+        if (ref.kind !== 'articles' || !ref.chapter) return false;
+        const { chapter, from, to } = ref;
+        const touched = scoped.filter(
+          (item) =>
+            item.scope.kind === 'main' &&
+            item.numbers.some((n) => n !== null && n >= from && n <= to)
+        );
+        return (
+          touched.length === 0 ||
+          touched.some((item) => {
+            const number = chapterOf(item.instruction.number);
+            return number === null || number < chapter.from || number > chapter.to;
+          })
+        );
+      });
+      if (mismatchedChapter || (read.length === 0 && !citesOtherDocument(input.domain, citation))) {
         reason({ kind: 'unread_citation', citation });
       }
       return read;
@@ -487,11 +514,12 @@ export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
           const gap = bounds.get(item.instruction.key);
           const crosses =
             gap &&
-            inScope.some(
-              (range) =>
-                (gap.before === undefined || range.to > gap.before) &&
-                (gap.after === undefined || range.from < gap.after)
-            );
+            ((covered(gap.before ?? null) && covered(gap.after ?? null)) ||
+              inScope.some(
+                (range) =>
+                  (gap.before === undefined || range.to > gap.before) &&
+                  (gap.after === undefined || range.from < gap.after)
+              ));
           if (scope.kind === 'own' || crosses)
             reason({ kind: 'cuts_instruction', instruction: item.instruction.key });
           continue;
