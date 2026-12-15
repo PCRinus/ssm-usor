@@ -1,6 +1,7 @@
 import type { LegendEntry } from './checks';
 import { buildFloorSchematicElements } from './floor-plan';
 import { clamp } from './geometry';
+import { INSTRUCTION_ICONS } from './instruction-icons';
 import {
   lineEl,
   placedIconGroup,
@@ -11,6 +12,7 @@ import {
   truncateText,
   wrapTextLines,
 } from './poster-primitives';
+import { safetySigns } from './safety-signs';
 import type {
   EvacuationInstructionStyle,
   EvacuationPlanScene,
@@ -26,289 +28,29 @@ export interface RulePillSpec {
   shortEn: string;
 }
 
-function makeProhibitionIcon(inner: readonly VectorPrimitive[]): VectorPrimitive[] {
-  return [
-    {
-      type: 'circle',
-      cx: 50,
-      cy: 50,
-      r: 42,
-      fill: ISO_COLORS.white,
-      stroke: ISO_COLORS.red,
-      strokeWidth: 9,
-    },
-    ...inner,
-    { type: 'line', x1: 21, y1: 21, x2: 79, y2: 79, stroke: ISO_COLORS.red, strokeWidth: 9 },
-  ];
-}
-
-function makeSolidSquareIcon(bg: string, inner: readonly VectorPrimitive[]): VectorPrimitive[] {
-  return [{ type: 'rect', x: 6, y: 6, width: 88, height: 88, rx: 10, fill: bg }, ...inner];
-}
-
 export const RULE_ICONS = {
-  noSmoke: makeProhibitionIcon([
-    { type: 'rect', x: 24, y: 46, width: 40, height: 11, fill: ISO_COLORS.ink },
-    { type: 'rect', x: 67, y: 46, width: 9, height: 11, fill: ISO_COLORS.red },
-  ]),
-  noFire: makeProhibitionIcon([
-    {
-      type: 'path',
-      d: 'M50 24 C56 36 66 42 66 56 C66 66 59 73 50 73 C41 73 34 66 34 56 C34 48 39 42 43 37 C43 43 46 46 49 46 C47 40 48 32 50 24 Z',
-      fill: ISO_COLORS.ink,
-    },
-  ]),
-  noFaultElec: makeProhibitionIcon([
-    {
-      type: 'polygon',
-      points: [
-        [54, 22],
-        [37, 52],
-        [49, 52],
-        [43, 76],
-        [63, 46],
-        [51, 46],
-      ],
-      fill: ISO_COLORS.ink,
-    },
-  ]),
+  noSmoke: safetySigns.P002,
+  noFire: INSTRUCTION_ICONS.noFire,
+  noFaultElec: INSTRUCTION_ICONS.noFaultElec,
   smokeAllowed: SYMBOL_BY_KIND.smoking_area.svgPrimitives,
-  noBlockFire: SYMBOL_BY_KIND.extinguisher.svgPrimitives,
-  alertRed: makeSolidSquareIcon(ISO_COLORS.red, [
-    { type: 'circle', cx: 34, cy: 36, r: 9, fill: ISO_COLORS.white },
-    {
-      type: 'path',
-      d: 'M20 78 L20 56 C20 49 26 45 34 45 C42 45 48 49 48 56 L48 78 Z',
-      fill: ISO_COLORS.white,
-    },
-    {
-      type: 'polygon',
-      points: [
-        [52, 42],
-        [80, 28],
-        [80, 58],
-        [52, 46],
-      ],
-      fill: ISO_COLORS.white,
-    },
-  ]),
-  phoneRed: makeSolidSquareIcon(ISO_COLORS.red, [
-    {
-      type: 'path',
-      d: 'M34 26 C40 22 46 28 48 34 C50 38 46 42 44 44 C48 50 52 54 58 58 C60 56 64 52 68 54 C74 56 80 62 76 68 C72 74 62 76 52 70 C38 62 28 52 22 38 C18 28 24 22 34 26 Z',
-      fill: ISO_COLORS.white,
-    },
-  ]),
-  phoneBlue: makeSolidSquareIcon('#1d6fb8', [
-    {
-      type: 'path',
-      d: 'M34 26 C40 22 46 28 48 34 C50 38 46 42 44 44 C48 50 52 54 58 58 C60 56 64 52 68 54 C74 56 80 62 76 68 C72 74 62 76 52 70 C38 62 28 52 22 38 C18 28 24 22 34 26 Z',
-      fill: ISO_COLORS.white,
-    },
-  ]),
+  noBlockFire: safetySigns.P023,
+  alertRed: INSTRUCTION_ICONS.alertRed,
+  phoneRed: INSTRUCTION_ICONS.phoneRed,
+  phoneBlue: INSTRUCTION_ICONS.phoneBlue,
   useExt: SYMBOL_BY_KIND.extinguisher.svgPrimitives,
-  crawlSmoke: makeSolidSquareIcon(ISO_COLORS.red, [
-    {
-      type: 'path',
-      d: 'M16 32 C28 26 40 38 52 32 C64 26 76 38 84 32',
-      stroke: '#fecaca',
-      strokeWidth: 6,
-      strokeLinecap: 'round',
-    },
-    { type: 'circle', cx: 66, cy: 58, r: 7, fill: ISO_COLORS.white },
-    {
-      type: 'polyline',
-      points: [
-        [22, 74],
-        [56, 74],
-        [68, 66],
-      ],
-      stroke: ISO_COLORS.white,
-      strokeWidth: 7,
-      strokeLinecap: 'round',
-      strokeLinejoin: 'round',
-    },
-  ]),
-  shutOff: makeSolidSquareIcon(ISO_COLORS.red, [
-    {
-      type: 'rect',
-      x: 24,
-      y: 24,
-      width: 52,
-      height: 52,
-      rx: 6,
-      stroke: ISO_COLORS.white,
-      strokeWidth: 6,
-    },
-    {
-      type: 'line',
-      x1: 50,
-      y1: 35,
-      x2: 50,
-      y2: 65,
-      stroke: ISO_COLORS.white,
-      strokeWidth: 7,
-      strokeLinecap: 'round',
-    },
-    {
-      type: 'line',
-      x1: 37,
-      y1: 50,
-      x2: 63,
-      y2: 50,
-      stroke: ISO_COLORS.white,
-      strokeWidth: 7,
-      strokeLinecap: 'round',
-    },
-  ]),
-  alertGreen: makeSolidSquareIcon(ISO_COLORS.green, [
-    { type: 'circle', cx: 34, cy: 36, r: 9, fill: ISO_COLORS.white },
-    {
-      type: 'path',
-      d: 'M20 78 L20 56 C20 49 26 45 34 45 C42 45 48 49 48 56 L48 78 Z',
-      fill: ISO_COLORS.white,
-    },
-    {
-      type: 'polygon',
-      points: [
-        [52, 42],
-        [80, 28],
-        [80, 58],
-        [52, 46],
-      ],
-      fill: ISO_COLORS.white,
-    },
-  ]),
-  followGreen: makeSolidSquareIcon(ISO_COLORS.green, [
-    { type: 'circle', cx: 34, cy: 32, r: 8, fill: ISO_COLORS.white },
-    {
-      type: 'line',
-      x1: 34,
-      y1: 42,
-      x2: 34,
-      y2: 76,
-      stroke: ISO_COLORS.white,
-      strokeWidth: 7,
-      strokeLinecap: 'round',
-    },
-    {
-      type: 'line',
-      x1: 22,
-      y1: 54,
-      x2: 46,
-      y2: 54,
-      stroke: ISO_COLORS.white,
-      strokeWidth: 7,
-      strokeLinecap: 'round',
-    },
-    {
-      type: 'line',
-      x1: 54,
-      y1: 50,
-      x2: 78,
-      y2: 50,
-      stroke: ISO_COLORS.white,
-      strokeWidth: 7,
-      strokeLinecap: 'round',
-    },
-    {
-      type: 'polygon',
-      points: [
-        [84, 50],
-        [68, 36],
-        [68, 64],
-      ],
-      fill: ISO_COLORS.white,
-    },
-  ]),
-  clearRoute: makeProhibitionIcon([
-    {
-      type: 'path',
-      d: 'M23 56 H44 V76 H23 Z M49 56 H73 V76 H49 Z M37 33 H59 V52 H37 Z',
-      fill: ISO_COLORS.ink,
-    },
-  ]),
-  exitGreen: makeSolidSquareIcon(ISO_COLORS.green, [
-    { type: 'path', d: 'M19 80 V17 H81 V80 H73 V25 H27 V80 Z', fill: ISO_COLORS.white },
-    { type: 'circle', cx: 50, cy: 37, r: 7, fill: ISO_COLORS.white },
-    {
-      type: 'path',
-      d: 'M43 47 C47.67 45 52.33 45 57 47 L68 61 L63 65 L56 57 L56 65 L62 81 L54 83 L49 69 L46 83 L38 82 L43 62 V55 L36 65 L31 61 Z',
-      fill: ISO_COLORS.white,
-    },
-  ]),
+  crawlSmoke: INSTRUCTION_ICONS.crawlSmoke,
+  shutOff: INSTRUCTION_ICONS.shutOff,
+  alertGreen: INSTRUCTION_ICONS.alertGreen,
+  followGreen: INSTRUCTION_ICONS.followGreen,
+  clearRoute: INSTRUCTION_ICONS.clearRoute,
+  exitGreen: INSTRUCTION_ICONS.exitGreen,
   assemblyGreen: SYMBOL_BY_KIND.assembly_point.svgPrimitives,
   noLift: SYMBOL_BY_KIND.no_lift.svgPrimitives,
-  noStairsEq: makeProhibitionIcon([
-    {
-      type: 'polyline',
-      points: [
-        [24, 72],
-        [40, 72],
-        [40, 56],
-        [56, 56],
-        [56, 40],
-        [72, 40],
-      ],
-      stroke: ISO_COLORS.ink,
-      strokeWidth: 7,
-    },
-  ]),
-  protectHead: makeSolidSquareIcon('#1e293b', [
-    { type: 'circle', cx: 50, cy: 48, r: 10, fill: ISO_COLORS.white },
-    {
-      type: 'path',
-      d: 'M30 44 C34 26 66 26 70 44',
-      stroke: ISO_COLORS.white,
-      strokeWidth: 7,
-      strokeLinecap: 'round',
-    },
-    { type: 'rect', x: 38, y: 60, width: 24, height: 20, rx: 4, fill: ISO_COLORS.white },
-  ]),
-  shelter: makeSolidSquareIcon('#1e293b', [
-    { type: 'rect', x: 14, y: 29, width: 72, height: 7, fill: ISO_COLORS.white },
-    { type: 'rect', x: 20, y: 36, width: 6, height: 41, fill: ISO_COLORS.white },
-    { type: 'rect', x: 74, y: 36, width: 6, height: 41, fill: ISO_COLORS.white },
-    { type: 'circle', cx: 40, cy: 52, r: 7, fill: ISO_COLORS.white },
-    {
-      type: 'polyline',
-      points: [
-        [37, 73],
-        [46, 61],
-        [60, 61],
-        [64, 73],
-        [52, 73],
-      ],
-      stroke: ISO_COLORS.white,
-      strokeWidth: 6,
-      strokeLinecap: 'round',
-      strokeLinejoin: 'round',
-    },
-  ]),
-  exitAfterEq: makeSolidSquareIcon('#1e293b', [
-    { type: 'circle', cx: 50, cy: 41, r: 23, stroke: ISO_COLORS.white, strokeWidth: 5 },
-    {
-      type: 'path',
-      d: 'M50 25 V42 L61 49',
-      stroke: ISO_COLORS.white,
-      strokeWidth: 5,
-      strokeLinecap: 'round',
-    },
-    {
-      type: 'path',
-      d: 'M16 77 H24 L29 67 L36 85 L41 72 L46 77 H84',
-      stroke: ISO_COLORS.white,
-      strokeWidth: 4,
-      strokeLinejoin: 'round',
-    },
-  ]),
-  noNearBldg: makeProhibitionIcon([
-    { type: 'rect', x: 32, y: 26, width: 36, height: 48, fill: ISO_COLORS.ink },
-    { type: 'rect', x: 40, y: 34, width: 8, height: 8, fill: ISO_COLORS.white },
-    { type: 'rect', x: 52, y: 34, width: 8, height: 8, fill: ISO_COLORS.white },
-    { type: 'rect', x: 40, y: 48, width: 8, height: 8, fill: ISO_COLORS.white },
-    { type: 'rect', x: 52, y: 48, width: 8, height: 8, fill: ISO_COLORS.white },
-  ]),
+  noStairsEq: INSTRUCTION_ICONS.noStairsEq,
+  protectHead: INSTRUCTION_ICONS.protectHead,
+  shelter: INSTRUCTION_ICONS.shelter,
+  exitAfterEq: INSTRUCTION_ICONS.exitAfterEq,
+  noNearBldg: INSTRUCTION_ICONS.noNearBldg,
 };
 
 export function drawSectionHeader(

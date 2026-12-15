@@ -15,6 +15,7 @@ import {
   PALETTE_CATEGORY_LABELS,
   SYMBOL_BY_KIND,
   SYMBOL_DEFINITIONS,
+  type VectorPrimitive,
 } from './symbols';
 
 describe('ISO 7010 & Romanian technical symbol catalogue', () => {
@@ -67,6 +68,33 @@ describe('ISO 7010 & Romanian technical symbol catalogue', () => {
         ...SYMBOL_BY_KIND.evacuation_chair.searchTerms,
       ])
     ).toBe(true);
+  });
+
+  it('draws local symbols as white technical tiles without lettering', () => {
+    const local = SYMBOL_DEFINITIONS.filter((def) => !def.isoCode);
+    expect(local.length).toBeGreaterThan(10);
+    for (const def of local) {
+      expect(def.svgPrimitives[0], def.kind).toMatchObject({ type: 'rect', fill: '#ffffff' });
+      expect(
+        def.svgPrimitives.some((p) => p.type === 'text'),
+        def.kind
+      ).toBe(false);
+    }
+  });
+
+  it('tells the gas and water valves apart by shape, not only by colour', () => {
+    const shape = (primitives: readonly VectorPrimitive[]) =>
+      JSON.stringify(primitives, (key, value: unknown) =>
+        key === 'fill' || key === 'stroke' ? undefined : value
+      );
+    expect(shape(SYMBOL_BY_KIND.gas_valve.svgPrimitives)).not.toBe(
+      shape(SYMBOL_BY_KIND.water_valve.svgPrimitives)
+    );
+  });
+
+  it('marks an emergency stop with the E020 button sign', () => {
+    expect(SYMBOL_BY_KIND.emergency_stop.isoCode).toBe('E020');
+    expect(SYMBOL_BY_KIND.emergency_stop.svgPrimitives).toBe(safetySigns.E020);
   });
 
   it('maps every contract fire_equipment and fire_installations kind 1-to-1 without drift', () => {

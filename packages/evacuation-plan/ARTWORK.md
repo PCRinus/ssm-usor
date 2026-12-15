@@ -16,6 +16,7 @@ The conversion flattens transforms and strokes to filled paths using PicoSVG, co
 | [E011](https://commons.wikimedia.org/wiki/File:ISO_7010_E011.svg)                  | Public domain                       | `29d888dbb32701eeeb1323c285a04f714201a3dcfd2dacbb80bcdf54000f37ed` |
 | [E012](https://commons.wikimedia.org/wiki/File:ISO_7010_E012.svg)                  | Public domain, German official work | `ff98df8baa144fecea67e74bad91d1e85ce88ccd99a093dec2f3c444d1391ccd` |
 | [E013](https://commons.wikimedia.org/wiki/File:ISO_7010_E013.svg)                  | Public domain                       | `53c33bbc2a041339680ecbdc473523ed3e3fe5d6e0fc644d4f551b64d3be203a` |
+| [E020](https://commons.wikimedia.org/wiki/File:ISO_7010_E020.svg)                  | CC0                                 | `cef57c48ccf7d6ef7fc59cacf65993f3368dc623fe5fb5e9cf239240fa6104e6` |
 | [E060](https://commons.wikimedia.org/wiki/File:ISO_7010_E060.svg)                  | CC0                                 | `d8daa81272fa045daf5056bcd66a5118ac328930197a610d0edf2ec0f1f55088` |
 | [F001](https://commons.wikimedia.org/wiki/File:ISO_7010_F001.svg)                  | Public domain                       | `8eab9ee3de88fa5a8fe09f22bc3b3f659af44a68e6887799422d3ba817cddd49` |
 | [F002](https://commons.wikimedia.org/wiki/File:ISO_7010_F002.svg)                  | Public domain                       | `5a1051c8bc9e461702565390bda4c249db73798d110167aff9a460790482bc6b` |
@@ -23,7 +24,9 @@ The conversion flattens transforms and strokes to filled paths using PicoSVG, co
 | [F005](https://commons.wikimedia.org/wiki/File:ISO_7010_F005.svg)                  | Public domain                       | `014b0e28ad4c619ad887d81035bb1385e81064d9059283c7203c169b335066de` |
 | [F009](https://commons.wikimedia.org/wiki/File:ISO_7010_F009.svg)                  | CC0                                 | `d2d996c8eed904db859572e5f34f50c505fe2ea4f2a46d871cf2e753ca770402` |
 | [F016](https://commons.wikimedia.org/wiki/File:ISO_7010_F016.svg)                  | CC0                                 | `f00f8b3358c73bebe52cc9173612c2ad6ef620372e88988ca3c00143983dcf7f` |
+| [P002](https://commons.wikimedia.org/wiki/File:ISO_7010_P002.svg)                  | Public domain                       | `b59edc488d87ac6801460440ea88798a67d5e6e9e453c3d7ebef942040decbb6` |
 | [P020](https://commons.wikimedia.org/wiki/File:ISO_7010_P020.svg)                  | Public domain                       | `dcbfa4ea1cd5712fd6042715ce679d6a276af306bc18b955eaa6fcfbb67047a4` |
+| [P023](https://commons.wikimedia.org/wiki/File:ISO_7010_P023.svg)                  | Public domain                       | `492095c2102f19c1b5e6042fd9cc1869bc3fcf56cc079324ba2a851e5bfd8bb8` |
 | [W003](https://commons.wikimedia.org/wiki/File:ISO_7010_W003.svg)                  | Public domain                       | `4d196d17020d58da42e0bfcf15565cc6bff61d3bbe04aa72197a90ca575581a9` |
 | [W012](https://commons.wikimedia.org/wiki/File:ISO_7010_W012.svg)                  | Public domain                       | `7be82f846822961e763fb5975512531b91e59b99a2016018971ad87b92464bab` |
 | [W016](https://commons.wikimedia.org/wiki/File:ISO_7010_W016.svg)                  | Public domain                       | `cd466d50193ba6a1157c1a726e11d98f059b1e80baebcf14cbcb1f8fb8ee093d` |
