@@ -254,6 +254,10 @@ Documentele încărcate rămân la client, în **Alte documente**, pe un rând �
 
 O instrucțiune poate apărea în orice capitol. Subcapitolele aceleiași activități rămân împreună, chiar dacă fiecare are în titlu „Instrucțiuni specifice”. De exemplu, o instrucțiune poate cuprinde mai multe secțiuni despre echipamentele folosite. Compară textul cu originalul, mai ales când provine dintr-o scanare sau când sfârșitul instrucțiunii e neclar. Adresa, punctul de adunare și programul de instruire care urmează după ultimul articol se verifică la client.
 
+La import, aplicația verifică separat și capitolele numerotate care indică în titlu activitatea și domeniul, SSM sau SU. Dacă găsește astfel o instrucțiune omisă la citire, ți-o propune pentru verificare. Apasă **Vezi în document** și verifică unde se termină ultimul articol, inclusiv rândurile de tabel care îi aparțin.
+
+Dacă un titlu de secțiune depășește 300 de caractere, îl poți vedea în **Editează textul** împărțit între cuvinte în două sau mai multe titluri consecutive. Textul se păstrează integral, iar numerotarea articolelor rămâne aceeași.
+
 Dacă după textul preluat numerotarea continuă, primești un avertisment chiar și când textul coincide cu o instrucțiune din bibliotecă. Apasă **Vezi în document** și verifică dacă punctele următoare țin de aceeași activitate. Ele rămân în document. La o instrucțiune nouă le poți adăuga cu **Editează textul**.
 
 O regulă care descrie ce trebuie să treci într-un registru rămâne în instrucțiune. Dacă după reguli urmează un tabel nominal sau un registru cu numele lucrătorilor, textul propus se oprește înainte de titlul lui.

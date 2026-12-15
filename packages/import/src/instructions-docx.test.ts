@@ -2,6 +2,7 @@ import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
 import { DocxReadError } from './docx';
+import { cutInstructions } from './instructions-cut';
 import { readInstructionsDocx } from './instructions-docx';
 
 const w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
@@ -87,6 +88,43 @@ const labels = (bytes: Uint8Array) =>
   readInstructionsDocx(bytes).paragraphs.map((read) => read.numbered?.label ?? null);
 
 describe('readInstructionsDocx', () => {
+  it('does not assign general rules to a contents entry with a Word tab before the page number', () => {
+    const first = 'Subcapitolul XIII.I. Instrucțiuni proprii SSM pentru ambalare';
+    const second = 'Subcapitolul XIII.II. Instrucțiuni proprii SSM pentru pregătirea coletelor';
+    const bytes = docx({
+      body: [
+        paragraph('Cuprins'),
+        paragraph(second + '</w:t><w:tab/><w:t>14'),
+        paragraph('Capitolul I. Dispoziții generale'),
+        paragraph('Art. 1. Se ține evidența.'),
+        paragraph('Art. 2. Se păstrează documentele.'),
+        paragraph(first),
+        paragraph('Art. 3. Se alege ambalajul.'),
+        paragraph(second),
+        paragraph('Art. 4. Se verifică etichetele.'),
+      ].join(''),
+    });
+    const file = { path: 'Exemplu.docx', ...readInstructionsDocx(bytes) };
+    expect(file.paragraphs.filter((row) => row.contents).map((row) => row.text)).toEqual([
+      second + ' 14',
+    ]);
+    const answer = [first, second].map((title, i) => ({
+      file: file.path,
+      number: i ? 'XIII.II' : 'XIII.I',
+      title,
+      category: 'work_activity' as const,
+      startWords: title,
+      endWords: i ? 'Se verifică etichetele.' : 'Se alege ambalajul.',
+    }));
+    for (const selected of [answer, []]) {
+      const cuts = cutInstructions('ssm', [file], selected);
+      expect(cuts.instructions.map((m) => m.articles.map((a) => a.sourceNumber))).toEqual([
+        [3],
+        [4],
+      ]);
+    }
+  });
+
   it('prints each level of a multi-level list and restarts the deeper levels', () => {
     const bytes = docx({
       numbering: abstractNum(1, ...articles) + num(1, 1),

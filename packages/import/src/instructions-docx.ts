@@ -25,6 +25,7 @@ export type DocxParagraph = {
   text: string;
   numbered?: PrintedNumber;
   table?: boolean;
+  contents?: boolean;
 };
 
 export type InstructionsDocx = {
@@ -42,17 +43,21 @@ export const paragraphLine = (paragraph: DocxParagraph) =>
 
 function readParagraph(node: XmlNode, numbering: Numbering) {
   const numbered = numbering.next(numberingPropertiesOf(childOf(node, 'w:pPr')));
-  return { text: squash(textOf(node)), numbered };
+  const raw = textOf(node);
+  const tab = raw.lastIndexOf('\t');
+  const contents =
+    tab > 0 && /^\s*\d{1,4}\s*$/u.test(raw.slice(tab + 1)) && /\S/u.test(raw.slice(0, tab));
+  return { text: squash(raw), numbered, contents };
 }
 
 function render(nodes: XmlNode[], numbering: Numbering, out: DocxParagraph[]) {
   for (const node of nodes) {
     const tag = tagOf(node);
     if (tag === 'w:p') {
-      const { text, numbered } = readParagraph(node, numbering);
+      const { text, numbered, contents } = readParagraph(node, numbering);
       // Word prints the number of an empty numbered paragraph, and the themes count it.
-      if (numbered) out.push({ text, numbered });
-      else if (text) out.push({ text });
+      if (numbered || text)
+        out.push({ text, ...(numbered && { numbered }), ...(contents && { contents }) });
     } else if (tag === 'w:tbl') {
       renderTable(node, numbering, out);
     } else if (tag !== '#text' && tag !== 'w:sectPr' && tag !== 'w:pPr') {

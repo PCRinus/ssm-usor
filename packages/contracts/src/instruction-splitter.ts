@@ -58,7 +58,7 @@ const instructionLabels = [
   /^(?:i\.?\s?p\.?\s?s\.?\s?s\.?\s?m|i\.?\s?p\.?\s?s\.?\s?u)\.?(?:\s*(?:nr\.?\s*)?\d+\s*\.?)?(?=\s|$|[-–:])/iu,
   /^subcapitolul\s+[ivxlcdm\d]+(?:\s*\.\s*[ivxlcdm\d]+)*\.?(?=\s|$|[-–:])/iu,
 ];
-const chapterLabel = /^capitolul\s+[ivxlcdm\d]+(?:\s*\.\s*[ivxlcdm\d]+)*\.?(?=\s|$|[-–:])/iu;
+const chapterLabel = /^capitolul\.?\s+[ivxlcdm\d]+(?:\s*\.\s*[ivxlcdm\d]+)*\.?(?=\s|$|[-–:])/iu;
 
 const typedArticle = /^(?:art\.|art(?=\s)|articolul)\s*(\d{1,4})(?:\s*[.):]|\s+[-–]|(?=\s)|$)\s*/iu;
 const typedNumber = /^(\d{1,4})\s*([.)])(?![\d.])\s*/u;

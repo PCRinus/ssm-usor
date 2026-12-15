@@ -34,6 +34,7 @@ export function categoryFitsDomain(category: InstructionCategory, domain: Instru
   return categoryDomain(category) === domain;
 }
 
+export const maxInstructionHeadingCharacters = 300;
 export const maxInstructionArticles = 400;
 export const maxInstructionCharacters = 200_000;
 
@@ -54,7 +55,7 @@ const oneLine = (max: number) =>
 
 export const instructionHeadingSchema = z.object({
   kind: z.literal('heading'),
-  text: oneLine(300),
+  text: oneLine(maxInstructionHeadingCharacters),
 });
 
 export type InstructionHeading = z.infer<typeof instructionHeadingSchema>;

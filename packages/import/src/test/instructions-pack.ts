@@ -14,6 +14,13 @@ export const point = (label: string, text: string): DocxParagraph => ({
 
 export const line = (text: string): DocxParagraph => ({ text });
 
+export const numberedLine =
+  (style: 'typed' | 'word') =>
+  (number: number, text: string): DocxParagraph =>
+    style === 'typed'
+      ? line(number + '. ' + text)
+      : { text, numbered: { level: 0, label: number + '.' } };
+
 export function packFile(path: string, paragraphs: DocxParagraph[]): InstructionsFile {
   return { path, paragraphs, text: paragraphs.map(paragraphLine).join('\n') };
 }
