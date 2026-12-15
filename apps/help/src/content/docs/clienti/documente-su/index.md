@@ -33,7 +33,9 @@ Pagina **Documentație SU** ține documentele de situații de urgență ale clie
 
 ## Planuri de evacuare
 
-În **Clienții tăi**, deschide **Planuri de evacuare**. Poți căuta după denumirea planului, client sau punct de lucru. Din **Filtre** alegi unul sau mai mulți clienți, punctele de lucru și formatul de tipar. Dacă ești deja pe pagina **Documentație SU** a clientului, **Vezi planurile** îți arată doar planurile lui.
+În **Clienții tăi**, deschide **Planuri de evacuare**. Caută după numele clientului sau al planului. Din pagina **Documentație SU** a unui client, **Vezi planurile** deschide lista filtrată pentru el.
+
+În **Filtre**, alege mai întâi unul sau mai mulți clienți. Apoi poți căuta și după punctul de lucru sau localitate. Vezi doar punctele de lucru cu planuri ale clienților aleși. Dacă există unul singur, lista e deja restrânsă la el și nu mai apare filtrul **Punct de lucru**. Poți filtra oricând după formatul A3 sau A4.
 
 Dacă un punct de lucru nu are încă un plan și are peste 30 de lucrători sau clientul are activitate de cazare, pe pagina **Documentație SU** vezi o recomandare. Verifică numărul de persoane care pot fi prezente în același timp, inclusiv clienții și vizitatorii. Ordinul MAI nr. 163/2007, art. 29 alin. (1), prevede un plan pe nivel pentru mai mult de 30 de persoane, un plan pe încăpere de la 50 de persoane și un plan pentru fiecare cameră de cazare, indiferent de capacitate.
 

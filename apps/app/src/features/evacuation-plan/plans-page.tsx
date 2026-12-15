@@ -55,50 +55,72 @@ const route = getRouteApi('/_authenticated/planuri-de-evacuare/');
 const pageSize = 10;
 type Filter = 'client' | 'workplace' | 'format';
 const count = (n: number) => countOf(n, 'plan', 'planuri');
-function facetsOf(items: Summary[]): ListFilterFacet<Filter>[] {
-  const clients = new Map(items.map((p) => [p.clientId, p.clientName]));
-  const sites = new Map(
-    items.map((p) => [
-      p.workplaceId,
-      [p.workplaceName, p.locality, p.clientName].filter(Boolean).join(' · '),
-    ])
+const initialLimit = 6;
+
+function options(map: Map<string, string>) {
+  return Array.from(map, ([value, label]) => ({ value, label })).sort((a, b) =>
+    a.label.localeCompare(b.label, 'ro')
   );
-  function options(map: Map<string, string>) {
-    return Array.from(map, ([value, label]) => ({ value, label })).sort((a, b) =>
-      a.label.localeCompare(b.label, 'ro')
-    );
-  }
-  return [
-    {
-      key: 'client',
-      icon: Building2,
-      label: 'Client',
-      column: 'left',
-      options: options(clients),
-      search:
-        clients.size > 6
-          ? { placeholder: 'Caută clientul', addLabel: 'Adaugă un client' }
-          : undefined,
-    },
-    {
-      key: 'workplace',
-      icon: MapPin,
-      label: 'Punct de lucru',
-      column: 'right',
-      options: options(sites),
-      search:
-        sites.size > 6
-          ? { placeholder: 'Caută punctul de lucru', addLabel: 'Adaugă un punct de lucru' }
-          : undefined,
-    },
-    {
+}
+
+function planFilters(items: Summary[]) {
+  const clients = new Map(items.map((p) => [p.clientId, p.clientName]));
+  const clientOptions = options(clients);
+  return ({ client, workplace, format }: ListFilterValues<Filter>) => {
+    const selected = new Set(client);
+    const sites = new Map<string, string>();
+    if (selected.size) {
+      for (const p of items) {
+        if (selected.has(p.clientId))
+          sites.set(
+            p.workplaceId,
+            [selected.size > 1 ? p.clientName : null, p.workplaceName, p.locality]
+              .filter(Boolean)
+              .join(' · ')
+          );
+      }
+    }
+    const facets: ListFilterFacet<Filter>[] = [
+      {
+        key: 'client',
+        icon: Building2,
+        label: 'Client',
+        column: 'left',
+        options: clientOptions,
+        search:
+          clients.size > initialLimit
+            ? { placeholder: 'Caută clientul', addLabel: 'Alege un client', initialLimit }
+            : undefined,
+      },
+    ];
+    if (sites.size !== 1) {
+      facets.push({
+        key: 'workplace',
+        icon: MapPin,
+        label: 'Punct de lucru',
+        column: 'right',
+        disabledReason: !sites.size ? 'Alege mai întâi un client.' : undefined,
+        options: options(sites),
+        search:
+          sites.size > initialLimit
+            ? {
+                placeholder: 'Caută punctul de lucru',
+                addLabel: 'Alege un punct de lucru',
+                initialLimit,
+              }
+            : undefined,
+      });
+    }
+    facets.push({
       key: 'format',
       icon: FileText,
       label: 'Format',
       column: 'left',
       options: ['A3', 'A4'].map((label) => ({ label, value: label })),
-    },
-  ];
+    });
+    const valid = sites.size > 1 ? workplace?.filter((id) => sites.has(id)) : undefined;
+    return { facets, values: { client, format, workplace: valid?.length ? valid : undefined } };
+  };
 }
 
 function Thumbnail({ plan }: { plan: Summary }) {
@@ -209,13 +231,26 @@ export function EvacuationPlansPage() {
   const [draft] = useState(() => (search.draft ? loadStoredEvacuationPlanDraft() : null));
   const [wizard, setWizard] = useState(!!search.add || !!draft?.hasSavedDraft);
   const [fromPublic, setFromPublic] = useState(!!draft?.hasSavedDraft);
+  const { q, client, workplace, format } = search;
+  const items = request.data?.items ?? [];
+  const resolveFilters = useMemo(() => planFilters(request.data?.items ?? []), [request.data]);
+  const { facets, values: filters } = useMemo(
+    () => resolveFilters({ client, workplace, format }),
+    [resolveFilters, client, workplace, format]
+  );
+  const pruned = request.isSuccess && workplace?.length !== filters.workplace?.length;
   useEffect(() => {
-    if (search.draft || search.add)
+    if (search.draft || search.add || pruned)
       void navigate({
-        search: (prev) => ({ ...prev, draft: undefined, add: undefined }),
+        search: (prev) => ({
+          ...prev,
+          draft: undefined,
+          add: undefined,
+          workplace: pruned ? filters.workplace?.slice() : prev.workplace,
+        }),
         replace: true,
       });
-  }, [navigate, search.draft, search.add]);
+  }, [navigate, search.draft, search.add, pruned, filters.workplace]);
   const { changeQuery, changeFilters, onSortChange, onPageChange } = useListSearch<
     typeof search,
     Filter
@@ -225,14 +260,10 @@ export function EvacuationPlansPage() {
     defaultSort: { sort: 'updatedAt', order: 'desc' },
     searchOf: (values) => ({
       client: values.client?.slice(),
-      workplace: values.workplace?.slice(),
+      workplace: resolveFilters(values).values.workplace?.slice(),
       format: values.format?.filter((v): v is 'A3' | 'A4' => v === 'A3' || v === 'A4'),
     }),
   });
-  const { q, client, workplace, format } = search;
-  const items = request.data?.items ?? [];
-  const facets = facetsOf(items);
-  const filters = { client, workplace, format };
   const term = normalizeSearch(q ?? '');
   const list = (v: ListFilterValues<Filter>) =>
     items.filter(
@@ -241,7 +272,10 @@ export function EvacuationPlansPage() {
         (!v.workplace?.length || v.workplace.includes(p.workplaceId)) &&
         (!v.format?.length || v.format.includes(p.paperFormat.slice(0, 2))) &&
         normalizeSearch(
-          [p.clientName, p.levelTitle, p.workplaceName, p.locality].join(' ')
+          (v.client?.length
+            ? [p.clientName, p.levelTitle, p.workplaceName, p.locality]
+            : [p.clientName, p.levelTitle]
+          ).join(' ')
         ).includes(term)
     );
   const filtered = list(filters);
@@ -289,12 +323,17 @@ export function EvacuationPlansPage() {
                   <SearchInput
                     value={q}
                     onSearch={changeQuery}
-                    label="Caută după plan, client sau punct de lucru"
-                    placeholder="Caută planuri"
+                    label={
+                      client?.length
+                        ? 'Caută după plan, client, punct de lucru sau localitate'
+                        : 'Caută după plan sau client'
+                    }
+                    placeholder={client?.length ? 'Plan sau locație' : 'Plan sau client'}
                     testId="plans-search"
                   />
                   <ListFilters
                     facets={facets}
+                    resolveDraft={resolveFilters}
                     values={filters}
                     onChange={changeFilters}
                     total={total}

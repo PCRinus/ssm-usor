@@ -1,3 +1,4 @@
+import { Button } from '@ssm-usor/ui/components/button';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
 import { Input } from '@ssm-usor/ui/components/input';
 import { cn } from '@ssm-usor/ui/lib/utils';
@@ -74,6 +75,7 @@ export function SearchableFilterOptions<Key extends string>({
   searchRef?: Ref<HTMLInputElement>;
 }) {
   const [query, setQuery] = useState('');
+  const [showAll, setShowAll] = useState(false);
   const [chosenAtOpen] = useState(() => selected ?? []);
   const term = normalizeSearch(query.trim());
   const matching = facet.options.filter(
@@ -81,6 +83,8 @@ export function SearchableFilterOptions<Key extends string>({
   );
   const first = matching.filter((option) => chosenAtOpen.includes(option.value));
   const rest = matching.filter((option) => !chosenAtOpen.includes(option.value));
+  const limit = facet.search?.initialLimit;
+  const limited = !term && !showAll && limit !== undefined && rest.length > limit;
   return (
     <div className={cn('flex min-h-0 flex-col', className)}>
       <div className="shrink-0 px-1 pb-2">
@@ -118,12 +122,17 @@ export function SearchableFilterOptions<Key extends string>({
         )}
         <FilterOptions
           facet={facet}
-          options={rest}
+          options={limited ? rest.slice(0, limit) : rest}
           selected={selected}
           onToggle={onToggle}
           roomy={roomy}
           testId={testId}
         />
+        {limited && (
+          <Button type="button" className="w-full" variant="link" onClick={() => setShowAll(true)}>
+            Arată toate opțiunile ({matching.length})
+          </Button>
+        )}
         {matching.length === 0 && (
           <p className="px-2.5 py-3 text-sm text-muted-foreground">Niciun rezultat.</p>
         )}

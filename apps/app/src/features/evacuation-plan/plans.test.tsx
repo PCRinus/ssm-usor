@@ -104,6 +104,143 @@ describe('evacuation plan directory', () => {
     await waitFor(() => expect(table.queryByText('Parter')).toBeNull());
     expect(table.getByText('Sala mare')).toBeTruthy();
   });
+  const otherClient = crypto.randomUUID();
+  const north = { ...plan, workplaceName: 'Atelier Nord', locality: 'Bistrița' };
+  const south = {
+    ...plan,
+    id: crypto.randomUUID(),
+    workplaceId: crypto.randomUUID(),
+    workplaceName: 'Atelier Sud',
+    locality: 'Brașov',
+    levelTitle: 'Mezanin',
+  };
+  const depot = {
+    ...plan,
+    id: crypto.randomUUID(),
+    clientId: otherClient,
+    clientName: 'Livada SRL',
+    workplaceId: crypto.randomUUID(),
+    workplaceName: 'Depozit',
+    locality: 'Arad',
+    levelTitle: 'Birouri',
+  };
+
+  it('requires a client for workplace and locality search, even on a bookmarked workplace URL', async () => {
+    const user = userEvent.setup();
+    const { runtime } = setup([north, south, depot], path + '?workplace=' + workplaceId);
+    const table = within(await screen.findByRole('table'));
+    expect(table.getByText('Birouri')).toBeTruthy();
+    await waitFor(() => expect(runtime.router.state.location.search.workplace).toBeUndefined());
+    await user.click(screen.getByTestId('plans-filters'));
+    const panel = within(await screen.findByTestId('plans-filters-panel'));
+    expect(panel.getByText('Alege mai întâi un client.')).toBeTruthy();
+    expect(panel.queryByText(/Atelier Nord/)).toBeNull();
+    await user.keyboard('{Escape}');
+    await user.type(screen.getByTestId('plans-search'), 'bistrita{Enter}');
+    await screen.findByText('Niciun plan găsit');
+    await user.click(screen.getByTestId('plans-filters'));
+    await user.click(await screen.findByTestId('plans-filters-client-' + clientId));
+    await screen.findByRole('table');
+    expect(screen.getByTestId('plans-filters-workplace-' + workplaceId)).toBeTruthy();
+    expect(screen.queryByTestId('plans-filters-workplace-' + depot.workplaceId)).toBeNull();
+  });
+
+  it('scopes workplaces to selected clients and prunes incompatible selections', async () => {
+    const user = userEvent.setup();
+    const { runtime } = setup([north, south, depot]);
+    await user.click(await screen.findByTestId('plans-filters'));
+    await user.click(await screen.findByTestId('plans-filters-client-' + clientId));
+    await user.click(await screen.findByTestId('plans-filters-workplace-' + workplaceId));
+    await waitFor(() => expect(runtime.router.state.location.search.workplace).toBe(workplaceId));
+    await user.click(screen.getByTestId('plans-filters-client-' + otherClient));
+    await screen.findByTestId('plans-filters-workplace-' + depot.workplaceId);
+    await user.click(screen.getByTestId('plans-filters-client-' + clientId));
+    await waitFor(() =>
+      expect(runtime.router.state.location.search).toEqual({ client: otherClient })
+    );
+    expect(screen.queryByTestId('plans-filters-workplace-' + depot.workplaceId)).toBeNull();
+    expect(screen.queryByTestId('plans-filters-workplace-' + workplaceId)).toBeNull();
+    await user.keyboard('{Escape}');
+    expect(within(await screen.findByRole('table')).getByText('Birouri')).toBeTruthy();
+  });
+
+  it('removes a stale workplace from a client link and retains the format filter', async () => {
+    const { runtime } = setup(
+      [north, south, depot],
+      path + '?client=' + clientId + '&workplace=' + depot.workplaceId + '&format=A3'
+    );
+    const table = within(await screen.findByRole('table'));
+    expect(table.getByText('Mezanin')).toBeTruthy();
+    expect(table.queryByText('Birouri')).toBeNull();
+    await waitFor(() =>
+      expect(runtime.router.state.location.search).toEqual({ client: clientId, format: 'A3' })
+    );
+  });
+
+  it('uses the pending client on mobile and discards draft changes when closed', async () => {
+    const media = window.matchMedia;
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({ ...media(query), matches: query === '(max-width: 767px)' }))
+    );
+    try {
+      const user = userEvent.setup();
+      const { runtime } = setup([north, south, depot]);
+      await user.click(await screen.findByTestId('plans-filters'));
+      const sheet = within(await screen.findByTestId('plans-filters-sheet'));
+      expect(sheet.getByText('Alege mai întâi un client.')).toBeTruthy();
+      await user.click(sheet.getByTestId('plans-filters-group-client'));
+      await user.click(sheet.getByTestId('plans-filters-client-' + clientId));
+      await user.click(sheet.getByTestId('plans-filters-group-workplace'));
+      expect(sheet.queryByTestId('plans-filters-workplace-' + depot.workplaceId)).toBeNull();
+      await user.click(sheet.getByTestId('plans-filters-workplace-' + workplaceId));
+      expect(sheet.getByTestId('plans-filters-apply').textContent).toContain('Arată 1 plan');
+      expect(runtime.router.state.location.search).toEqual({});
+      await user.click(sheet.getByRole('button', { name: 'Închide' }));
+      await waitFor(() => expect(screen.queryByTestId('plans-filters-sheet')).toBeNull());
+      expect(runtime.router.state.location.search).toEqual({});
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('offers a short searchable client list and only the selected client’s workplaces at scale', async () => {
+    const user = userEvent.setup();
+    const many = Array.from({ length: 69 }, (_, i) => ({
+      ...depot,
+      id: crypto.randomUUID(),
+      clientId: crypto.randomUUID(),
+      clientName: 'Firma ' + i,
+      workplaceId: crypto.randomUUID(),
+    }));
+    const sites = Array.from({ length: 8 }, (_, i) => ({
+      ...north,
+      id: crypto.randomUUID(),
+      clientName: 'Școala Centrală',
+      workplaceName: 'Corp ' + i,
+      workplaceId: crypto.randomUUID(),
+    }));
+    setup([...many, ...sites]);
+    await user.click(await screen.findByTestId('plans-filters'));
+    expect(screen.queryByTestId('plans-filters-workplace-add')).toBeNull();
+    await user.click(await screen.findByTestId('plans-filters-client-add'));
+    expect(
+      within(await screen.findByRole('list', { name: 'Client' })).getAllByRole('checkbox')
+    ).toHaveLength(6);
+    await user.click(screen.getByRole('button', { name: 'Arată toate opțiunile (70)' }));
+    expect(
+      within(screen.getByRole('list', { name: 'Client' })).getAllByRole('checkbox')
+    ).toHaveLength(70);
+    await user.type(screen.getByTestId('plans-filters-client-search'), 'scoala');
+    await user.click(screen.getByTestId('plans-filters-client-' + clientId));
+    await user.keyboard('{Escape}');
+    await user.click(await screen.findByTestId('plans-filters-workplace-add'));
+    await user.type(await screen.findByTestId('plans-filters-workplace-search'), 'Corp 7');
+    await user.click(screen.getByTestId('plans-filters-workplace-' + sites[7]!.workplaceId));
+    await waitFor(() =>
+      expect(screen.getByTestId('plans-total').textContent).toContain('1 plan · 1 client')
+    );
+  });
   it('fetches a fresh drawing before editing a cached thumbnail', async () => {
     const user = userEvent.setup();
     const items = [plan];

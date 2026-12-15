@@ -18,7 +18,8 @@ export interface ListFilterFacet<Key extends string = string> {
   // Where the desktop panel puts it; the phone sheet lists every facet in the array's order.
   column: 'left' | 'right';
   // A long list, such as the counties: picked from a list with its own search box.
-  search?: { placeholder: string; addLabel: string };
+  search?: { placeholder: string; addLabel: string; initialLimit?: number };
+  disabledReason?: string;
   // While the options load, the values the address names are kept rather than dropped.
   loading?: boolean;
   // A period instead of options: its values are the first and the last day, ISO, either one
