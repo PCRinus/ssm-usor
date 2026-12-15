@@ -5,6 +5,7 @@ import {
 } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
+import { unreadReasons } from './instructions-cut';
 import type { InstructionsProposal } from './instructions-proposal';
 import { citationSections } from './instructions-request';
 
@@ -115,7 +116,7 @@ export const instructionsProposalSchema = z
         number: z.string(),
         title: z.string(),
         category: instructionCategorySchema,
-        reason: z.enum(['file_not_found', 'start_not_found', 'no_articles', 'too_long']),
+        reason: z.enum(unreadReasons),
       })
     ),
     positions: z.array(resolvedPosition),

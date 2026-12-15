@@ -1,9 +1,12 @@
 import {
+  bodyCharacters,
   type InstructionBlock,
   instructionBodySchema,
   type InstructionCategory,
   type InstructionDomain,
   lastNumberedArticleIndex,
+  maxInstructionArticles,
+  maxInstructionCharacters,
   type SplitArticle,
   type SplitFlag,
   splitInstruction,
@@ -48,14 +51,18 @@ export interface CutInstruction {
   flags: (SplitFlag | CutFlag)[];
 }
 
-export const unreadReasons = {
-  file_not_found: 'Fișierul instrucțiunii nu este în import',
-  start_not_found: 'Nu am putut găsi textul în document',
-  no_articles: 'Nu am găsit niciun articol în textul instrucțiunii',
-  too_long: 'Textul are mai mult de 400 de articole sau de 200.000 de caractere',
-} as const;
+export const unreadReasons = [
+  'file_not_found',
+  'start_not_found',
+  'no_articles',
+  'too_many_articles',
+  'body_too_long',
+  'heading_too_long',
+  'paragraph_too_long',
+  'invalid_text',
+] as const;
 
-export type UnreadReason = keyof typeof unreadReasons;
+export type UnreadReason = (typeof unreadReasons)[number];
 
 export interface UnreadInstruction {
   key: string;
@@ -624,8 +631,15 @@ export function cutInstructions(
       unreadOf(item, 'no_articles');
       continue;
     }
-    if (!instructionBodySchema.safeParse(split.body).success) {
-      unreadOf(item, 'too_long');
+    const parsed = instructionBodySchema.safeParse(split.body);
+    if (!parsed.success) {
+      const oversized = parsed.error.issues.find((issue) => issue.code === 'too_big');
+      if (oversized?.path[2] === 'text') unreadOf(item, 'heading_too_long');
+      else if (oversized?.path[2] === 'paragraphs') unreadOf(item, 'paragraph_too_long');
+      else if (split.articles.length > maxInstructionArticles) unreadOf(item, 'too_many_articles');
+      else if (bodyCharacters(split.body) > maxInstructionCharacters)
+        unreadOf(item, 'body_too_long');
+      else unreadOf(item, 'invalid_text');
       continue;
     }
     const end = lastLine + 1 < starts.length ? starts[lastLine + 1]! - 1 : file.text.length;

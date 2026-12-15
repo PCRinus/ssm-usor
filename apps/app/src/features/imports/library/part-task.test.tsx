@@ -52,6 +52,46 @@ const mount = (page: string) =>
 
 describe('a library part’s task page', () => {
   it.each([
+    ['heading_too_long', 'titlu de secțiune are peste 300 de caractere', true],
+    ['invalid_text', 'caracterele neobișnuite', false],
+    ['start_not_found', 'nu am putut găsi textul', false],
+  ] as const)(
+    'explains %s without claiming an empty result',
+    async (reason, advice, showLimits) => {
+      mockParts([
+        {
+          ...instructions,
+          status: 'to_review',
+          counts: { identical: 0, new: 0, similar: 0, unread: 1 },
+          proposal: {
+            domain: 'ssm',
+            instructions: [],
+            positions: [],
+            unread: [
+              {
+                key: 'ssm-1',
+                title: 'Reguli de lucru',
+                file: 'Dosar/Reguli.docx',
+                number: '1',
+                category: 'work_activity',
+                reason,
+              },
+            ],
+          },
+        },
+      ]);
+      mount('instructiuni/ssm');
+
+      const warning = await screen.findByTestId('library-unread');
+      expect(warning.textContent).toContain('Dosar/Reguli.docx');
+      expect(warning.textContent).toContain(advice);
+      expect(warning.textContent).not.toContain('rândurile goale');
+      expect(warning.textContent?.includes('Se aplică aceleași limite')).toBe(showLimits);
+      expect(screen.queryByTestId('library-nothing-new')).toBeNull();
+    }
+  );
+
+  it.each([
     [
       'instructiuni/ssm',
       instructions,

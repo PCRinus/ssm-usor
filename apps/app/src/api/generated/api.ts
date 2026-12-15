@@ -14959,7 +14959,11 @@ export const InstructionsProposalUnreadItemReason = {
   file_not_found: 'file_not_found',
   start_not_found: 'start_not_found',
   no_articles: 'no_articles',
-  too_long: 'too_long',
+  too_many_articles: 'too_many_articles',
+  body_too_long: 'body_too_long',
+  heading_too_long: 'heading_too_long',
+  paragraph_too_long: 'paragraph_too_long',
+  invalid_text: 'invalid_text',
 } as const;
 
 export type InstructionsProposalPositionsItemCitationsItemSection =

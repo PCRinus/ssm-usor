@@ -219,13 +219,19 @@ export function partDescription(part: LibraryPart, clientConfirmed: boolean, now
         ...(counts.new > 0 ? [newLabel(counts.new)] : []),
         ...(counts.similar > 0 ? [similarLabel(counts.similar)] : []),
       ];
-      const found =
-        asked.length > 0
-          ? `${asked.join(' și ')}.`
-          : 'Nimic nou: toate sunt deja în biblioteca ta.';
-      const identical =
-        asked.length > 0 && counts.identical > 0 ? ` ${counts.identical} deja în bibliotecă.` : '';
-      const description = `${found}${identical}`;
+      const unread =
+        counts.unread === 1
+          ? 'O instrucțiune necitită.'
+          : `${instructionsLabel(counts.unread)} necitite.`;
+      if (asked.length === 0 && counts.unread === 0)
+        return 'Nimic nou: toate sunt deja în biblioteca ta.';
+      const description = [
+        asked.length > 0 && `${asked.join(' și ')}.`,
+        counts.unread > 0 && unread,
+        counts.identical > 0 && `${counts.identical} deja în bibliotecă.`,
+      ]
+        .filter(Boolean)
+        .join(' ');
       return capitalized(description);
     }
   }
@@ -235,11 +241,25 @@ const unreadReasons: Record<InstructionsProposalUnreadItem['reason'], string> = 
   file_not_found: 'fișierul ei nu este în import',
   start_not_found: 'nu am putut găsi textul în document',
   no_articles: 'nu am găsit niciun articol în textul ei',
-  too_long: 'are mai mult de 400 de articole sau de 200.000 de caractere',
+  too_many_articles:
+    'textul selectat are peste 400 de articole. Verifică unde începe și unde se termină instrucțiunea',
+  body_too_long:
+    'textul selectat are peste 200.000 de caractere. Verifică unde începe și unde se termină instrucțiunea',
+  heading_too_long:
+    'un titlu de secțiune are peste 300 de caractere. Verifică dacă titlul cuprinde și text din articol',
+  paragraph_too_long:
+    'un paragraf are peste 20.000 de caractere. Verifică alineatele și rândurile de tabel din document',
+  invalid_text: 'un caracter din text nu poate fi salvat. Verifică caracterele neobișnuite',
 };
 
 export const unreadReason = (reason: InstructionsProposalUnreadItem['reason']) =>
   unreadReasons[reason];
+
+export const exceedsInstructionLimit = ({ reason }: InstructionsProposalUnreadItem) =>
+  reason === 'too_many_articles' ||
+  reason === 'body_too_long' ||
+  reason === 'heading_too_long' ||
+  reason === 'paragraph_too_long';
 
 const endSentence = (text: string) => (/[.!?]$/u.test(text) ? text : `${text}.`);
 

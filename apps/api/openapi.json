@@ -22652,7 +22652,16 @@
                 },
                 "reason": {
                   "type": "string",
-                  "enum": ["file_not_found", "start_not_found", "no_articles", "too_long"]
+                  "enum": [
+                    "file_not_found",
+                    "start_not_found",
+                    "no_articles",
+                    "too_many_articles",
+                    "body_too_long",
+                    "heading_too_long",
+                    "paragraph_too_long",
+                    "invalid_text"
+                  ]
                 }
               },
               "required": ["key", "file", "number", "title", "category", "reason"]

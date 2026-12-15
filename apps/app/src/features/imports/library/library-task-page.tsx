@@ -22,6 +22,7 @@ import { BodyEditDialog, type BodyRequest } from './body-edit-dialog';
 import { InstructionRow } from './instruction-row';
 import { PartStatusTag } from './library-group';
 import {
+  exceedsInstructionLimit,
   flagText,
   identicalInstructions,
   identicalSentence,
@@ -321,18 +322,21 @@ function TaskContent({
               >
                 <ul className="grid gap-1">
                   {proposal.unread.map((item) => (
-                    <li key={item.key}>
-                      <span className="font-medium">{item.title}</span>: {unreadReason(item.reason)}
-                      .
+                    <li key={item.key} className="wrap-anywhere">
+                      <span className="font-medium">{item.title}</span> ({item.file}) –{' '}
+                      {unreadReason(item.reason)}.
                     </li>
                   ))}
                 </ul>
-                <p className="mt-1">O poți adăuga în bibliotecă cu „Lipește text”.</p>
+                <p className="mt-1">
+                  Verifică originalul înainte de a folosi „Lipește text” în bibliotecă.
+                  {proposal.unread.some(exceedsInstructionLimit) && ' Se aplică aceleași limite.'}
+                </p>
               </Notice>
             )}
 
             {rows.length === 0 ? (
-              continuations.length > 0 ? null : (
+              continuations.length > 0 || proposal.unread.length > 0 ? null : (
                 <section
                   className="grid gap-1 rounded-xl border border-dashed bg-card px-5 py-6 text-center"
                   data-testid="library-nothing-new"
