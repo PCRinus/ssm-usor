@@ -124,6 +124,8 @@ Retyping was rejected for Word files: the answer would be some 25 factors a shee
 
 _Note, 2026-11-02, from building step 6:_ a plan row can name two risks ("… / …"), and one block of the plan can name the posts of two sheets, so `plan` gives each row every factor row it belongs to, none or several. A PDF's measures sheet has no rows to point at either: a factor read from a PDF takes its measures from the plan alone, joined by its description. Since the notes of 2026-11-04 below, the requests that write a PDF's factors out write their measures and plan fields too.
 
+_2026-12-15._ A Word plan can repeat a PDF factor's description under another post. When no explicit factor row is available, copy measures only on a unique job sheet identified by the plan's post and a unique transcribed factor for each exact risk description. Carry post cells through omitted rows of the same table. Leave uncertain rows for review. A comparison offered there never assigns measures or classes.
+
 **Checks, never corrections.** The classes are the evaluator's judgement (ADR 015), so the import copies them as written and never proposes one:
 
 - a printed level that disagrees with the grid shows both, "în document: 2, după metodă: 3", and the sheet takes the grid's;

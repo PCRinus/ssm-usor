@@ -4,6 +4,7 @@ export type LabelledSource = Source & {
   label?: string;
   // The post or room the passage stands under, which tells apart a table row repeated for each.
   near?: string;
+  row?: { start: number; end: number };
 };
 
 export type SectionStatus =
