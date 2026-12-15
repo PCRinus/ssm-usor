@@ -216,6 +216,34 @@ describe('resolvePositions', () => {
     expect(resolved[0]!.citations).toHaveLength(2);
   });
 
+  it('counts an explicit whole block alongside periodic extracts of that same block', () => {
+    const whole = cite('Bucătar', 'IPSSM 1');
+    const extract = cite('Bucătar', 'IPSSM 1 Art. 2 – 4', { section: 'periodic' });
+    expect(outcome([extract, whole])).toEqual([{ kind: 'resolved', instructions: ['cook'] }]);
+    expect(outcome([whole, extract, cite('Bucătar', 'IPSSM Art. 1 – 26')])).toEqual([
+      { kind: 'undecided', reasons: [{ kind: 'cuts_instruction', instruction: 'cars' }] },
+    ]);
+  });
+
+  it('never treats the order of unnumbered paragraphs as the printed numbering', () => {
+    const mixed = pack('SSM/Reguli.docx', [
+      { common: range(1, 20) },
+      { key: 'office', number: 'XIII.I', numbers: [21, 22] },
+      { key: 'catering', number: '1', numbers: [1, 2] },
+    ]);
+    mixed.instructions[0]!.articles.unshift({ sourceNumber: null });
+    mixed.instructions[1]!.articles = [{ sourceNumber: null }, { sourceNumber: null }];
+    expect(outcome([cite('Contabil', 'IPSSM Art. 1 – 22')], mixed)).toEqual([
+      { kind: 'undecided', reasons: [{ kind: 'cuts_instruction', instruction: 'office' }] },
+    ]);
+    expect(outcome([cite('Ospătar', 'IPSSM 1 Art. 1 – 2')], mixed)).toEqual([
+      { kind: 'undecided', reasons: [{ kind: 'cuts_instruction', instruction: 'catering' }] },
+    ]);
+    expect(outcome([cite('Ospătar', 'IPSSM 1')], mixed)).toEqual([
+      { kind: 'resolved', instructions: ['catering'] },
+    ]);
+  });
+
   it('never reads the general training material as the instructions', () => {
     expect(outcome([cite('Întreg personalul', 'Conform MISSMIG Art. 1 – 327')])).toEqual([
       { kind: 'resolved', instructions: [] },
@@ -302,6 +330,23 @@ describe('resolvePositions', () => {
 
     it('leaves a post undecided when a cited bound falls in two instructions', () => {
       expect(outcome([cite('Mecanic', 'IPSSM Art. 21 – 40')], stray)).toEqual([
+        {
+          kind: 'undecided',
+          reasons: [{ kind: 'number_twice', scope: { kind: 'main' }, number: 21 }],
+        },
+      ]);
+    });
+
+    it('keeps an ambiguous bound visible even alongside an explicit whole document', () => {
+      expect(
+        outcome(
+          [
+            cite('Mecanic', 'IPSSM integral'),
+            cite('Mecanic', 'IPSSM Art. 21 – 25', { section: 'periodic' }),
+          ],
+          stray
+        )
+      ).toEqual([
         {
           kind: 'undecided',
           reasons: [{ kind: 'number_twice', scope: { kind: 'main' }, number: 21 }],

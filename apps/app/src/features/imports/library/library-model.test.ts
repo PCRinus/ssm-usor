@@ -14,6 +14,7 @@ import {
   type ProposedInstruction,
   type ProposedPosition,
   rowState,
+  sourceArticles,
   sourceQuote,
   undecidedPositions,
   undecidedReasons,
@@ -240,11 +241,18 @@ describe('the posts the themes leave undecided', () => {
     const stranger = position({ key: 'theme-3', post: 'PAZNIC', clientPost: null });
     expect(undecidedPositions([position({}), cut, stranger])).toEqual([cut, stranger]);
     expect(undecidedReasons(cut, () => 'Utilizarea mașinii de tocat')).toEqual([
-      'Intervalul citat taie în două instrucțiunea „Utilizarea mașinii de tocat”.',
+      'Nu putem confirma că intervalul citat acoperă toată instrucțiunea „Utilizarea mașinii de tocat”.',
     ]);
     expect(undecidedReasons(stranger, () => undefined)).toEqual([
       'Postul din tematică nu se potrivește cu niciunul dintre posturile clientului.',
     ]);
+  });
+
+  it('shows gaps and repeated numbers without inventing article numbers', () => {
+    expect(sourceArticles([21, 22, 23, 25, 25, 26, null])).toBe(
+      'Art. 21–23, 25, 25–26 și text fără număr'
+    );
+    expect(sourceArticles([null, null])).toBe('Fără numerotare');
   });
 
   it('quotes a citation it could not read', () => {

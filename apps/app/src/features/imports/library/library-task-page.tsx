@@ -22,9 +22,10 @@ import { BodyEditDialog, type BodyRequest } from './body-edit-dialog';
 import { InstructionRow } from './instruction-row';
 import { PartStatusTag } from './library-group';
 import {
+  assignmentTitle,
+  defaultPosts,
   exceedsInstructionLimit,
   flagText,
-  identicalInstructions,
   identicalSentence,
   instructionPending,
   instructionsLabel,
@@ -39,7 +40,7 @@ import {
   partOfDomain,
   pickablePosts,
   postsByReference,
-  reviewedInstructions,
+  type RowState,
   rowState,
   undecidedPositions,
   undecidedReasons,
@@ -47,6 +48,7 @@ import {
   withChange,
 } from './library-model';
 import { PartStateNotices, PartTaskHeader, PartTaskLoader, ReviewNotices } from './part-task';
+import { PositionInstructions } from './position-instructions';
 import { PostsPickerDialog, type PostsRequest, type UndecidedNote } from './posts-picker-dialog';
 import { useLibraryReview } from './use-library-parts';
 import { partConfirmNote, partConfirmReasons, usePartConfirm } from './use-part-confirm';
@@ -119,16 +121,22 @@ function TaskContent({
   const readOnly = !reviewable || Boolean(review.closed);
   const name = detail.client?.legalName ?? detail.companyName ?? 'Client importat';
   const instructions = proposal?.instructions ?? [];
-  const rows = reviewedInstructions(instructions).map((instruction) =>
+  const allRows = instructions.map((instruction) =>
     rowState(instruction, review.changes.instructions[instruction.key], part.positionPosts)
   );
-  const identical = identicalInstructions(instructions);
-  const continuations = identical.filter((instruction) =>
+  const rows = allRows.filter((row) => row.instruction.status !== 'identical');
+  const included = allRows.filter((row) => row.included);
+  const identical = allRows.filter((row) => row.instruction.status === 'identical');
+  const continuations = identical.filter(({ instruction }) =>
     instruction.flags.some((flag) => flag.kind === 'possible_continuation')
   );
   const postsById = postsByReference(pickablePosts(posts, clientConfirmed));
-  const titleOf = (key: string) =>
-    instructions.find((instruction) => instruction.key === key)?.title;
+  const titleOf = (key: string) => {
+    const row = allRows.find(
+      ({ instruction }) => instruction.key === key || instruction.sameAs.includes(key)
+    );
+    return row && assignmentTitle(row);
+  };
   const undecided = undecidedPositions(proposal?.positions ?? []);
   const undecidedByPost = new Map<string, UndecidedNote[]>();
   for (const position of undecided) {
@@ -137,7 +145,7 @@ function TaskContent({
     const notes = undecidedByPost.get(post) ?? [];
     notes.push({
       written: position.post,
-      quotes: position.citations.map((citation) => citation.quote),
+      quotes: [...new Set(position.citations.map((citation) => citation.quote))],
       reasons: undecidedReasons(position, titleOf),
     });
     undecidedByPost.set(post, notes);
@@ -152,6 +160,28 @@ function TaskContent({
     (count, { pending }) => count + pending.filter((value) => value !== 'title').length,
     0
   );
+
+  function pickPosts(row: RowState) {
+    setPostsRequest({
+      key: row.instruction.key,
+      title: assignmentTitle(row),
+      selected: row.posts.map((id) => postsById.get(id)?.id ?? id),
+      themes: defaultPosts(row.instruction, part.positionPosts),
+    });
+  }
+
+  function togglePost(row: RowState, post: LibraryPost, checked: boolean) {
+    const { instruction } = row;
+    const themes = defaultPosts(instruction, part.positionPosts);
+    review.setInstruction(instruction.key, (change) => {
+      const others = (change.posts ?? themes).filter(
+        (id) => id !== post.id && id !== post.jobPositionId
+      );
+      const next = checked ? [...others, post.id] : others;
+      const reset = next.length === themes.length && next.every((id) => themes.includes(id));
+      return withChange(change, 'posts', reset ? undefined : next);
+    });
+  }
 
   function pointToInstruction(key: string) {
     const element = [
@@ -236,7 +266,7 @@ function TaskContent({
                     ? 'Nu o adăugăm din nou: la confirmare, posturile primesc instrucțiunea pe care o ai.'
                     : 'Nu le adăugăm din nou: la confirmare, posturile primesc instrucțiunile pe care le ai.'}
                 </p>
-                {continuations.map((instruction) => (
+                {continuations.map(({ instruction }) => (
                   <Notice
                     key={instruction.key}
                     variant="warning"
@@ -261,12 +291,8 @@ function TaskContent({
                     {identical.length === 1 ? 'Vezi care e' : 'Vezi care sunt'}
                   </summary>
                   <ul className="mt-2 grid gap-1">
-                    {identical.map((instruction) => {
-                      const row = rowState(
-                        instruction,
-                        review.changes.instructions[instruction.key],
-                        part.positionPosts
-                      );
+                    {identical.map((row) => {
+                      const { instruction } = row;
                       const names = row.posts.flatMap((post) =>
                         postsById.get(post) ? [postsById.get(post)!.name] : []
                       );
@@ -278,6 +304,11 @@ function TaskContent({
                           <span className="text-muted-foreground">
                             {names.length > 0 ? `: ${joinNames(names)}` : ': niciun post'}
                           </span>
+                          {!readOnly && undecided.length > 0 && (
+                            <Button variant="link" size="sm" onClick={() => pickPosts(row)}>
+                              {names.length ? 'Schimbă posturile' : 'Alege posturile'}
+                            </Button>
+                          )}
                         </li>
                       );
                     })}
@@ -287,24 +318,24 @@ function TaskContent({
             )}
 
             {undecided.length > 0 && (
-              <Notice variant="warning" title="Posturi nedecise" data-testid="library-undecided">
-                <p>
-                  Tematica nu ne-a spus clar ce instrucțiuni iau aceste posturi. Le alegi la fiecare
-                  instrucțiune, cu „Alege posturile”.
-                </p>
-                <ul className="mt-2 grid gap-2">
+              <Notice
+                variant="warning"
+                title="Posturi de verificat"
+                className="**:data-[slot=alert-description]:justify-items-stretch"
+                data-testid="library-undecided"
+              >
+                <ul className="mt-2 grid divide-y divide-current/20">
                   {undecided.map((position) => (
-                    <li key={position.key} className="grid gap-0.5">
-                      <span className="font-semibold">{position.clientPost ?? position.post}</span>
-                      {position.citations.map((citation) => (
-                        <q key={citation.quote} className="wrap-anywhere">
-                          {citation.quote}
-                        </q>
-                      ))}
-                      {undecidedReasons(position, titleOf).map((reason) => (
-                        <span key={reason}>{reason}</span>
-                      ))}
-                    </li>
+                    <PositionInstructions
+                      key={position.key}
+                      position={position}
+                      post={postsById.get(part.positionPosts[position.key] ?? '')}
+                      rows={included}
+                      readOnly={readOnly}
+                      titleOf={titleOf}
+                      onSource={setSource}
+                      onToggle={togglePost}
+                    />
                   ))}
                 </ul>
               </Notice>
@@ -393,17 +424,7 @@ function TaskContent({
                         ),
                       })
                     }
-                    onPickPosts={() =>
-                      setPostsRequest({
-                        key: row.instruction.key,
-                        title:
-                          row.usesLibrary && row.instruction.match
-                            ? row.instruction.match.title
-                            : row.title,
-                        selected: row.posts,
-                        themes: rowState(row.instruction, undefined, part.positionPosts).posts,
-                      })
-                    }
+                    onPickPosts={() => pickPosts(row)}
                   />
                 ))}
               </section>

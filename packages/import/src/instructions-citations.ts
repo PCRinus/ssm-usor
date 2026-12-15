@@ -239,7 +239,7 @@ interface Numbered {
 interface Scoped {
   instruction: CutInstruction;
   scope: NumberingScope;
-  numbers: number[];
+  numbers: (number | null)[];
 }
 
 // The main sequence's numbers outside the instructions. A stretch that starts again at Art. 1
@@ -267,7 +267,8 @@ function commonNumbers(files: readonly InstructionsFile[], scoped: Scoped[]): Nu
     };
     for (const cut of cuts) {
       gap(at, cut.instruction.location.firstParagraph);
-      if (cut.scope.kind === 'main' && cut.numbers.length > 0) started = true;
+      if (cut.scope.kind === 'main' && cut.numbers.some((number) => number !== null))
+        started = true;
       at = Math.max(at, cut.instruction.location.lastParagraph + 1);
     }
     gap(at, file.paragraphs.length);
@@ -357,7 +358,7 @@ export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
     instruction,
     scope: scopeOf(instruction, filesByPath.get(instruction.file)),
     numbers: [
-      ...instruction.articles.map((article, index) => article.sourceNumber ?? index + 1),
+      ...instruction.articles.map((article) => article.sourceNumber),
       ...instruction.flags.flatMap((flag) => (flag.kind === 'empty_article' ? [flag.number] : [])),
     ],
   }));
@@ -421,6 +422,7 @@ export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
       }
     }
 
+    const wholeDocument = references.some((reference) => reference.kind === 'document');
     const ranges = references.filter((reference) => reference.kind === 'articles');
     const scopes: NumberingScope[] = [];
     for (const range of ranges) {
@@ -443,12 +445,14 @@ export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
             reason({ kind: 'number_twice', scope, number: bound });
         }
       }
-      const covered = (number: number) =>
-        inScope.some((range) => number >= range.from && number <= range.to);
+      const covered = (number: number | null) =>
+        number !== null && inScope.some((range) => number >= range.from && number <= range.to);
       for (const item of members) {
-        const inside = item.numbers.filter(covered).length;
-        if (inside === 0) continue;
-        if (inside === item.numbers.length) named.add(item.instruction.key);
+        if (wholeDocument || (scope.kind === 'own' && named.has(item.instruction.key))) continue;
+        const unnumberedBlock =
+          scope.kind === 'own' && item.numbers.every((number) => number === null);
+        if (!unnumberedBlock && !item.numbers.some(covered)) continue;
+        if (item.numbers.every(covered)) named.add(item.instruction.key);
         else reason({ kind: 'cuts_instruction', instruction: item.instruction.key });
       }
     }
@@ -483,7 +487,7 @@ export function undecidedMessage(
     case 'number_twice':
       return `Art. ${reason.number}${reason.scope.kind === 'own' ? ` din blocul ${reason.scope.number}` : ''} apare de două ori în document, în locuri diferite.`;
     case 'cuts_instruction':
-      return `Citarea cuprinde doar o parte din „${titleOf(reason.instruction)}”.`;
+      return `Nu putem confirma că intervalul citat acoperă toată instrucțiunea „${titleOf(reason.instruction)}”.`;
     case 'number_shared':
       return `Mai multe instrucțiuni din pachet au numărul ${reason.number}.`;
     case 'missing_reference':

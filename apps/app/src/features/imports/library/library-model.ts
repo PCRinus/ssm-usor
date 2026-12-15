@@ -170,11 +170,8 @@ export function instructionPending(
   ];
 }
 
-export const reviewedInstructions = (instructions: readonly ProposedInstruction[]) =>
-  instructions.filter((instruction) => instruction.status !== 'identical');
-
-export const identicalInstructions = (instructions: readonly ProposedInstruction[]) =>
-  instructions.filter((instruction) => instruction.status === 'identical');
+export const assignmentTitle = (row: RowState) =>
+  row.usesLibrary && row.instruction.match ? row.instruction.match.title : row.title;
 
 export const categoriesOf = (domain: InstructionDomain) => instructionCategoriesByDomain[domain];
 
@@ -306,6 +303,22 @@ export function flagLines(flags: readonly ProposedInstruction['flags'][number][]
   return lines;
 }
 
+export function sourceArticles(numbers: readonly (number | null)[]) {
+  const ranges: string[] = [];
+  for (let index = 0; index < numbers.length; index++) {
+    const start = numbers[index];
+    if (start === null || start === undefined) continue;
+    let end = start;
+    while (numbers[index + 1] === end + 1) {
+      end++;
+      index++;
+    }
+    ranges.push(start === end ? String(start) : `${start}–${end}`);
+  }
+  if (!ranges.length) return 'Fără numerotare';
+  return `Art. ${ranges.join(', ')}${numbers.includes(null) ? ' și text fără număr' : ''}`;
+}
+
 export function undecidedReasons(
   position: ProposedPosition,
   titleOf: (key: string) => string | undefined
@@ -322,18 +335,18 @@ export function undecidedReasons(
           reason.scope.kind === 'main'
             ? 'în document'
             : reason.scope.kind === 'own'
-              ? `în I.P.S.S.M. ${reason.scope.number}`
+              ? `în blocul ${reason.scope.number}`
               : `în ${reason.scope.file}`;
-        return `Art. ${reason.number} apare de două ori ${where}, în instrucțiuni diferite.`;
+        return `Art. ${reason.number} apare în mai multe locuri ${where}. Verifică la care se referă tematica.`;
       }
       case 'cuts_instruction': {
         const title = titleOf(reason.instruction);
         return title
-          ? `Intervalul citat taie în două instrucțiunea „${title}”.`
-          : 'Intervalul citat taie o instrucțiune în două.';
+          ? `Nu putem confirma că intervalul citat acoperă toată instrucțiunea „${title}”.`
+          : 'Nu putem confirma că intervalul citat acoperă toată instrucțiunea.';
       }
       case 'number_shared':
-        return `Art. ${reason.number} se găsește în mai multe instrucțiuni.`;
+        return `Mai multe instrucțiuni au numărul ${reason.number}.`;
       case 'missing_reference':
         return `Tematica citează ${reason.reference}, care nu este în pachet.`;
       case 'unread_citation':
