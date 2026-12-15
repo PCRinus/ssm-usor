@@ -1,4 +1,5 @@
 begin;
+set local time zone 'Europe/Bucharest';
 select plan(80);
 
 delete from public.radar_organizations;
