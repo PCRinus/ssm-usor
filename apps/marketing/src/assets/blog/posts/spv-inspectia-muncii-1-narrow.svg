@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 340" font-family="inherit">
+  <defs>
+    <marker id="spv-inspectia-muncii-1-narrow-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M1 1 L9 5 L1 9" fill="none" stroke="#18342e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <line x1="40" y1="20" x2="40" y2="328" stroke="#18342e" stroke-width="2.5" marker-end="url(#spv-inspectia-muncii-1-narrow-a)"/>
+  <g stroke="#18342e" stroke-width="2.5">
+    <circle cx="40" cy="50" r="9" fill="#ffffff"/>
+    <circle cx="40" cy="160" r="13" fill="#b6d86f"/>
+    <circle cx="40" cy="280" r="9" fill="#ffffff"/>
+  </g>
+  <g fill="none" stroke="#9fb5a8" stroke-width="1.5">
+    <path d="M232 50 H240 V154 H232"/>
+    <path d="M232 166 H240 V280 H232"/>
+  </g>
+  <g fill="#18342e">
+    <text x="70" y="46" font-size="15" font-weight="700">Ordonanța</text>
+    <text x="70" y="66" font-size="13" fill="#65736d">intră în vigoare</text>
+    <text x="252" y="107" font-size="13" fill="#65736d">în 90 de zile</text>
+    <text x="70" y="156" font-size="15" font-weight="700">Ordinul ministrului</text>
+    <text x="70" y="176" font-size="13" fill="#65736d"><tspan x="70">se aprobă, apoi</tspan><tspan x="70" dy="17">intră în vigoare</tspan></text>
+    <text x="252" y="228" font-size="13" fill="#65736d">6 luni</text>
+    <text x="70" y="276" font-size="15" font-weight="700">Termenul-limită</text>
+    <text x="70" y="296" font-size="13" fill="#65736d"><tspan x="70">pentru înrolarea</tspan><tspan x="70" dy="17">angajatorilor</tspan></text>
+  </g>
+</svg>
