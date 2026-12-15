@@ -23,6 +23,7 @@ import {
   planFieldsLine,
   type PlanRow,
   planRowsLine,
+  planRowSource,
   type ProposedFactor,
   removedByMember,
   type RiskSheet,
@@ -558,6 +559,17 @@ describe('the plan rows placed on a sheet', () => {
     included: true,
   };
 
+  it('keeps the document row and post for a risk that has no sheet', () => {
+    const row = planRow(null, 'plan-R30');
+    row.factor = planFactor('plan-R30', { source: { file: row.file, start: 750, end: 940 } });
+    expect(planRowSource(row)).toEqual({
+      file: row.file,
+      quote: row.risk,
+      near: row.post,
+      row: { start: 750, end: 940 },
+    });
+  });
+
   it('puts on a sheet only the rows with a factor placed on it, the rest at the end', () => {
     expect(withPlan().planRows.map((row) => row.factor.key)).toEqual(['plan-R22', 'plan-R23']);
     expect(unplacedPlanRows(rows, [cook]).map((row) => row.row)).toEqual([
@@ -591,6 +603,7 @@ describe('the plan rows placed on a sheet', () => {
     const other = { ...exact, description: exact.description.replace('pornit', 'oprit') };
     expect(factorToCompare('F12. ' + exact.description, [exact, other])).toBe(exact);
     expect(factorToCompare(exact.description, [exact, { ...exact, included: false }])).toBe(exact);
+    expect(factorToCompare(exact.description, [{ ...exact, included: false }, other])).toBeNull();
     expect(factorToCompare(exact.description, [exact, exact])).toBeNull();
   });
 

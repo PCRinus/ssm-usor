@@ -683,6 +683,28 @@ type PlanTable = RisksAnswer['planTables'][number];
 const planCell = (row: TableRow) => (index: number | null) =>
   index === null ? '' : (row.cells[index - 1] ?? '');
 
+function planContexts(rows: TableRow[], tables: PlanTable[]) {
+  // The reader can stop a table early but still cite later rows. Walk the source in order,
+  // including omitted post cells, using the same table boundaries as the cited rows.
+  const contexts = new Map<string, { table: PlanTable; post: string; header: boolean }>();
+  const lastPost = new Map<PlanTable, string>();
+  const planFiles = new Set(tables.map((table) => table.file));
+  for (const row of rows) {
+    if (!planFiles.has(row.file)) continue;
+    const table = planTableOf(tables, row);
+    if (!table) continue;
+    const at = planCell(row);
+    const post = fieldText(at(table.columns.post));
+    const header =
+      /^(?:riscuri(?:le)?(?: evaluate)?|factori(?:i)? de risc|risc evaluat)$/u.test(
+        foldText(at(table.columns.risk))
+      ) && /\b(?:post(?:ul)?|loc(?:ul)? de munca)\b/u.test(foldText(post ?? ''));
+    if (!header && post && /\p{L}/u.test(post)) lastPost.set(table, post);
+    contexts.set(row.id, { table, post: lastPost.get(table) ?? '', header });
+  }
+  return contexts;
+}
+
 function retypedPlanFactors(sheets: ReadSheet[], post: string, risk: string): ReadFactor[] {
   const names = post
     .split(';')
@@ -929,26 +951,15 @@ export function readRisksAnswer(
     unmatchedPlanRows.push(item);
     blockOf.set(item, blockKey(table, post));
   };
-  // Read every post cell, including those on rows the answer skipped. A blank merged cell
-  // belongs to the last post in this table, never to the last row the model happened to return.
-  const postsByRow = new Map<string, string>();
-  for (const table of answer.planTables) {
-    let post = '';
-    for (const row of rowsBetween(numbered, table.firstRow, table.lastRow)) {
-      if (row.file !== table.file) continue;
-      post = fieldText(planCell(row)(table.columns.post)) ?? post;
-      postsByRow.set(row.id, post);
-    }
-  }
-
+  const contexts = planContexts(numbered.rows, answer.planTables);
   const planned = new Set<ReadFactor>();
   const planRows = answer.plan
     .map((entry) => ({ entry, row: numbered.byId.get(entry.row) }))
     .filter((item): item is { entry: RisksAnswer['plan'][number]; row: TableRow } => !!item.row)
     .sort((a, b) => rowNumber(a.row.id)! - rowNumber(b.row.id)!);
   for (const { entry, row } of planRows) {
-    const table = planTableOf(answer.planTables, row);
-    if (!table) {
+    const context = contexts.get(row.id);
+    if (!context) {
       unmatchedPlanRows.push({
         row: row.id,
         file: row.file,
@@ -960,9 +971,9 @@ export function readRisksAnswer(
       });
       continue;
     }
-    const at = planCell(row);
-    const post = postsByRow.get(row.id) ?? fieldText(at(table.columns.post)) ?? '';
-    const risk = at(table.columns.risk);
+    const { table, post, header } = context;
+    if (header) continue;
+    const risk = planCell(row)(table.columns.risk);
     let factors = entry.factorRows.flatMap((id) => factorOfRow.get(id) ?? []);
     if (factors.length === 0) factors = retypedPlanFactors(sheets, post, risk);
     if (factors.length === 0) {
@@ -998,10 +1009,16 @@ export function readRisksAnswer(
   const answeredPlanRows = new Set(answer.plan.map((entry) => entry.row));
   for (const table of answer.planTables) {
     for (const row of rowsBetween(numbered, table.firstRow, table.lastRow)) {
-      if (row.file !== table.file) continue;
-      const at = planCell(row);
-      if (answeredPlanRows.has(row.id) || !/\p{L}{2,}/u.test(at(table.columns.risk))) continue;
-      unmatched(row, table, postsByRow.get(row.id) ?? '');
+      const context = contexts.get(row.id);
+      if (
+        !context ||
+        context.table !== table ||
+        context.header ||
+        answeredPlanRows.has(row.id) ||
+        !/\p{L}{2,}/u.test(planCell(row)(table.columns.risk))
+      )
+        continue;
+      unmatched(row, table, context.post);
     }
   }
 
