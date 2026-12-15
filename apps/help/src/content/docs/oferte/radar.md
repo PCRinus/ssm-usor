@@ -27,6 +27,10 @@ sources:
   - supabase/migrations/20261207100000_radar.sql
   - supabase/migrations/20261207110000_radar_useful_leads.sql
   - supabase/migrations/20261215193000_radar_local_firms.sql
+  - supabase/migrations/20261216002000_radar_shared_phones.sql
+  - packages/radar/src/anaf.ts
+  - packages/radar/src/phones.ts
+  - packages/radar/src/legal-forms.ts
   - apps/app/src/features/radar/radar-page.tsx
   - apps/app/src/features/radar/radar-row.tsx
   - apps/app/src/features/radar/radar-signal.ts
@@ -45,14 +49,14 @@ Fiecare rând este o organizație și arată:
 - **numele** organizației;
 - **semnalul**, într-o propoziție: de exemplu „Are 3 locuri de muncă libere pentru dulgher, în Rădăuți.”. La un loc de muncă urmează, când se cunosc, câți angajați avea firma în ultimul bilanț, luna în care s-a înființat și județul sediului, dacă e altul decât cel în care se lucrează: „Avea 1 angajat în bilanțul pe 2025. Firmă înregistrată în martie 2025.”;
 - dedesubt, mai mic: „Nou de la ultima vizită”, când semnalul a apărut după ultima ta vizită în Radar, tipul semnalului, data lui, localitatea, distanța față de biroul tău și sursa, cu legătură la anunțul original când sursa o publică. La o firmă care angajează într-un punct de lucru din zona ta, dar are sediul în alt județ, localitatea și distanța sunt ale punctului de lucru;
-- **datele de contact**: telefonul, adresa de e-mail și site-ul. Dacă o firmă nouă nu are nici telefon, nici e-mail în sursele publice, poți folosi **Caută firma pe Google**. Căutarea include numele, CUI-ul și localitatea firmei;
+- **datele de contact**: telefonul, adresa de e-mail și site-ul. Dacă Radar nu găsește nici telefon, nici e-mail pentru o firmă nouă, poți folosi **Caută firma pe Google**. Căutarea include numele, CUI-ul și localitatea firmei;
 - butoanele **Adaugă la Oferte** și **Ignoră**.
 
 Mai întâi vezi organizațiile cu telefon sau e-mail, apoi firmele noi fără aceste date. În fiecare grup, Radar pune potențialii clienți înaintea celor pe care îi ai deja în Oferte sau în Clienții tăi.
 
 Primele sunt firmele nou înființate, urmate de angajatorii care recrutează și aveau cel mult doi angajați în ultimul bilanț. Vin apoi celelalte anunțuri de angajare și firmele care au trecut de la zero angajați la cel puțin unul, iar la final achizițiile publice. Dacă o organizație are mai multe semnale, apare o singură dată, cu semnalul prioritar și celelalte dedesubt.
 
-La aceeași prioritate, o firmă care are doar un număr comun cu alte firme noi apare după cele cu telefon distinct sau e-mail. Apoi contează distanța. Vezi întâi organizațiile pe o rază de 10 km de birou, apoi pe cele până la 30 km, pe cele mai îndepărtate și la urmă pe cele fără poziție cunoscută. În fiecare grup, semnalele mai recente apar primele. Dacă lipsește poziția biroului, Radar folosește doar data pentru departajare.
+La aceeași prioritate, o firmă care are doar un număr comun cu alte organizații apare după cele cu telefon distinct sau e-mail. Apoi contează distanța. Vezi întâi organizațiile pe o rază de 10 km de birou, apoi pe cele până la 30 km, pe cele mai îndepărtate și la urmă pe cele fără poziție cunoscută. În fiecare grup, semnalele mai recente apar primele. Dacă lipsește poziția biroului, Radar folosește doar data pentru departajare.
 
 „Nou de la ultima vizită” se socotește de la vizita ta de dinainte: rămâne pe rânduri cât timp ești pe pagină și dispare după ce o părăsești. Vizita e comună pentru toți adminii organizației.
 
@@ -75,16 +79,18 @@ Radar caută datele de contact publicate pentru organizație în următoarele su
 
 - telefonul, e-mailul și site-ul din locurile publicate în Overture Maps Foundation, atunci când un singur loc din aceeași localitate poartă exact numele organizației; când potrivirea nu e sigură, contactul lipsește, pentru că un număr greșit e mai rău decât niciunul;
 - site-ul din datele ONRC;
-- telefonul fix din registrul ANAF (numerele care încep cu 02 sau 03);
+- numărul fix declarat la ANAF pentru domiciliul fiscal sau, pentru societăți și cooperative, și numărul mobil;
 - pentru instituțiile publice, contactele din lista instituțiilor publice publicată pe data.gov.ro.
 
-Dacă același număr fix de la ANAF apare la mai multe firme înregistrate în ultimele 90 de zile, Radar îți arată acest lucru lângă număr. Când suni, verifică mai întâi dacă ai ajuns la firma pe care o cauți.
+**Telefon declarat la ANAF** înseamnă că numărul apare în registrul fiscal al organizației. Radar nu verifică cine răspunde. Dacă firma are și un număr în Overture Maps, Radar îl preferă pe acesta. Afișarea unui număr nu înseamnă că destinatarul a acceptat să primească oferte.
+
+Dacă același număr apare la mai multe organizații cu semnale active în Radar, vezi o atenționare lângă el, chiar dacă celelalte organizații sunt în alt județ sau nu apar în căutarea ta. Verifică dacă ai ajuns la firma pe care o cauți.
 
 ## Cine apare și cine nu
 
 Apar doar societăți și instituții publice. Pentru firmele înregistrate în ultimele 90 de zile poți vedea semnalul **Firmă nouă** chiar dacă lipsește atât telefonul, cât și e-mailul. Celelalte semnale apar doar pentru organizațiile cu telefon sau e-mail. **Persoanele fizice autorizate, întreprinderile individuale și cele familiale nu apar**: numele și adresa lor sunt datele personale ale celui care le deține. Nu apar nici firmele pe care ANAF le arată ca inactive sau radiate.
 
-**Numerele de mobil din registrul ANAF nu apar**: un mobil găsit doar acolo este, de cele mai multe ori, numărul personal al fondatorului. Un mobil pe care firma l-a publicat ea însăși, de exemplu pe pagina ei, apare.
+Radar preia numărul mobil de la ANAF numai dacă registrul confirmă că firma este persoană juridică și are număr de înmatriculare de societate sau de cooperativă. Numărul apare la firmă, fără numele unei persoane de contact.
 
 ## Zona și sursele
 
@@ -130,7 +136,7 @@ Aici e descris cum se aplică regula în Radar; nu este un sfat juridic pentru s
 - **ONRC**: datele deschise ale Oficiului Național al Registrului Comerțului, sub licența CC BY 4.0: firmele noi, datele firmelor și site-urile lor.
 - **Ministerul Finanțelor**: bilanțurile publicate, sub licența CC BY 4.0: numărul mediu de angajați.
 - **SEAP**: datele deschise ale achizițiilor publice, sub licența CC BY 4.0: cumpărările de servicii SSM și SU.
-- **ANAF**: datele firmelor din registrul contribuabililor, telefoanele fixe și, pentru locurile de muncă, numărul de angajați din ultimul bilanț.
+- **ANAF**: datele firmelor din registrul contribuabililor, telefoanele fixe și mobile și, pentru locurile de muncă, numărul de angajați din ultimul bilanț.
 - **Overture Maps Foundation**: locurile publicate, sub licențele CDLA Permissive 2.0 și Apache 2.0: poziția pe hartă, telefonul, e-mailul și site-ul.
 - **Overture Maps Foundation**: localitățile, preluate din OpenStreetMap, sub licența ODbL 1.0: centrul localității, unde stă pe hartă o organizație a cărei adresă exactă nu se cunoaște.
 - **Harta**: © contributorii OpenStreetMap, cu hărțile de la OpenFreeMap și OpenMapTiles.

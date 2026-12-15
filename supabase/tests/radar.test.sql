@@ -1,6 +1,6 @@
 begin;
 set local time zone 'Europe/Bucharest';
-select plan(80);
+select plan(85);
 
 delete from public.radar_organizations;
 delete from public.radar_localities;
@@ -561,8 +561,34 @@ select is(
 );
 update public.radar_signals set happened_on = current_date - 91 where cui = '44' and kind = 'firma_noua';
 select is(
+  pg_temp.item(pg_temp.radar(), '66') ->> 'phone_shared', 'true',
+  'an older employer with a live job still counts across county boundaries'
+);
+update public.radar_organizations set phone = '+40721000000' where cui = '66';
+update public.radar_organizations set phone = '0721 000 000', phone_source = 'overture' where cui = '44';
+select is(
+  pg_temp.item(pg_temp.radar(p_kinds => '{firma_noua}'), '66') ->> 'phone_shared', 'true',
+  'an ANAF mobile matches the same Romanian number in a business listing, independent of filters'
+);
+select is(
+  pg_temp.item(pg_temp.radar(p_county_codes => '{BT}'), '44') ->> 'phone_shared', 'true',
+  'the shared mobile warning applies to both organisations'
+);
+update public.radar_organizations set phone = '+39 721 000 000' where cui = '44';
+select is(
   pg_temp.item(pg_temp.radar(), '66') ->> 'phone_shared', 'false',
-  'older registrations and multiple signals from one CUI do not count as another firm'
+  'an international number ending in the same nine digits is distinct'
+);
+update public.radar_organizations set phone = '0040 721 000 000' where cui = '44';
+update public.radar_signals set strength = 1 where cui = '44' and kind = 'angajeaza';
+select is(
+  pg_temp.item(pg_temp.radar(), '66') ->> 'phone_shared', 'false',
+  'weak jobs, old registrations and multiple signals from one CUI do not count as another firm'
+);
+update public.radar_signals set strength = 2, expires_on = current_date - 1 where cui = '44' and kind = 'angajeaza';
+select is(
+  pg_temp.item(pg_temp.radar(), '66') ->> 'phone_shared', 'false',
+  'an expired job does not count towards a shared number'
 );
 select is(
   pg_temp.item(pg_temp.radar(), '18547290') ->> 'phone_shared', 'false',

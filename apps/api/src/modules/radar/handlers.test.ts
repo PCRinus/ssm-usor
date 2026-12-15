@@ -620,6 +620,15 @@ describe('POST /radar/{cui}/offer', () => {
     });
   });
 
+  it('copies a company mobile to an offer without assigning it to a person', async () => {
+    mockUpstream({ radarOrganization: () => [{ ...radarOrganization, phone: '+40721000000' }] });
+    expect((await offer()).status).toBe(201);
+    expect(callsTo('/rest/v1/clients', 'POST')[0]!.body).toMatchObject({
+      contact_name: null,
+      contact_phone: '+40721000000',
+    });
+  });
+
   it('leaves empty a detail a lead does not take as it is', async () => {
     mockUpstream({
       radarOrganization: () => [

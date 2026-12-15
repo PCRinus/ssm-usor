@@ -48,6 +48,8 @@ export function anafExclusion(name: string, standing: AnafStanding): Exclusion |
   // ANAF leaves the form empty for a PFA or II; its trade register number starts with F.
   if (
     /^F/u.test(standing.nrRegCom.trim().toUpperCase()) ||
+    isSoleTraderForm(standing.formaJuridica) ||
+    isSoleTraderForm(standing.formaOrganizare) ||
     /persoana fizica|intreprindere (?:individuala|familiala)|asociatie familiala/u.test(form) ||
     isSoleTraderName(name)
   )
@@ -56,6 +58,13 @@ export function anafExclusion(name: string, standing: AnafStanding): Exclusion |
     return 'struck_off';
   if (standing.inactive) return 'inactive';
   return null;
+}
+
+export function isRegisteredCompany(standing: AnafStanding) {
+  return (
+    /^[JC]\d/iu.test(standing.nrRegCom.trim()) &&
+    foldText(standing.formaOrganizare) === 'persoana juridica'
+  );
 }
 
 export function anafLegalForm(name: string, standing: AnafStanding) {

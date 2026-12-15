@@ -3,9 +3,15 @@ import { z } from 'zod';
 
 import { isDate } from './dates';
 import { type HttpClient, sleep } from './http';
-import { anafExclusion, anafLegalForm, type AnafStanding, type Exclusion } from './legal-forms';
+import {
+  anafExclusion,
+  anafLegalForm,
+  type AnafStanding,
+  type Exclusion,
+  isRegisteredCompany,
+} from './legal-forms';
 import { cleanText, localityName } from './names';
-import { anafLandline } from './phones';
+import { anafPhone } from './phones';
 import type { OrganizationDetails } from './types';
 
 export const anafLookupUrl = 'https://webservicesp.anaf.ro/api/PlatitorTvaRest/v9/tva';
@@ -52,7 +58,7 @@ export interface AnafRecord {
   cui: string;
   details: OrganizationDetails | null;
   exclusion: Exclusion | null;
-  landline: string | null;
+  phone: string | null;
   registeredOn: string | null;
 }
 
@@ -74,6 +80,7 @@ export function readAnafEntry(entry: AnafEntry): AnafRecord {
     inactive: entry.stare_inactiv.statusInactivi,
     struckOffOn: entry.stare_inactiv.dataRadiere,
   };
+  const exclusion = anafExclusion(name, standing);
   const county = countyCodeSchema.safeParse(office.scod_JudetAuto?.trim().toUpperCase());
   const locality = county.success ? localityName(office.sdenumire_Localitate, county.data) : null;
   const caen = general.cod_CAEN.trim();
@@ -94,8 +101,8 @@ export function readAnafEntry(entry: AnafEntry): AnafRecord {
   return {
     cui: general.cui,
     details,
-    exclusion: anafExclusion(name, standing),
-    landline: anafLandline(general.telefon),
+    exclusion,
+    phone: exclusion ? null : anafPhone(general.telefon, isRegisteredCompany(standing)),
     registeredOn: isDate(general.data_inregistrare.trim())
       ? general.data_inregistrare.trim()
       : null,
