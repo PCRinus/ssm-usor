@@ -139,7 +139,7 @@ Besides the evergreen topics, the blog has a topic for news that changes how an 
 
 - a draft law or a new act;
 - a new form or a digital channel to the ITM;
-- an inspection campaign.
+- a national inspection campaign, announced before it starts.
 
 The topic's page appears with its first post. News posts come after the launch batch.
 
@@ -178,6 +178,8 @@ The ministry and the Chamber of Deputies are therefore read through the home ser
 - **Parliament:** the Senate is searched by the numbers of the watched acts and by „incendiilor” in a bill's title, and a bill is dated by the latest step on its page. The Chamber's list of the year's bills is filtered the same way and dated by its stage. Neither site needs JavaScript; the Senate's search is a form post.
 - **The ITMs:** 29 inspectorates share one news page, `/ro/articole/`, and are read. Of the other thirteen, eight moved to pages on inspectiamuncii.ro, four answer 404 there and Mehedinți gave no answer over https; they are left out.
 - **Google News:** each search asks for the last eight days itself (`when:8d`). A plain search returns its 100 most relevant articles, and none of the 100 for „Inspecția Muncii” was a week old.
+
+(Amended 16 December 2026.) **What the classifier leaves out.** Of the 26 items in the digest of 11 December, 22 were inspection results, fines and county campaign notices, and the one item worth a post, a bill amending Legea 319/2006, was easy to miss among them. The classifier now leaves out what inspections found, whoever publishes it, the county inspectorates' own notices, and reactions to a law; a doubtful item is kept only when it comes from the ministry, Parliament, Inspecția Muncii or IGSU itself, and news told by several items of one batch is shown once. On the 65 items of 9–16 December the old prompt kept 16; the new one, run six times, kept both bills of the 60 left without Vietnam.vn every time and one further item once. Articles from Vietnam.vn are dropped in code: it publishes Vietnam's labour-safety law in Romanian without naming the country. A dry run prints what was left out, with the reason.
 
 **Cost:** the classifier reads titles and short summaries. Runs from a laptop on 2 December 2026 read 43 to 45 items in the window, 40 to 42 after copies, and cost $0.0022 each.
 

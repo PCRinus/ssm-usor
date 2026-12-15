@@ -687,7 +687,8 @@ fixed list in `packages/blog/src/news/sources.ts`, in the ADR's order of trust:
    Legea 307/2006, H.G. 1425/2006 or those laws by name, dated by their latest step;
 4. the press releases of Inspecția Muncii, of the 29 inspectorates whose sites share the
    `/ro/articole/` page, and of IGSU;
-5. a few Google News searches in Romanian, kept in the same file.
+5. a few Google News searches in Romanian, kept in the same file, without the articles of the
+   foreign publishers it lists.
 
 It keeps the items dated in the last eight days, today included, and drops the copies of an item
 by its link and its title. Claude Haiku 5.5 says which matter to an external service and why, in
