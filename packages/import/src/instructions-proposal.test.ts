@@ -426,6 +426,90 @@ describe('a contents list without page numbers', () => {
     }
   });
 
+  const inner = ['Capitolul I. Reguli la pornire', 'Capitolul II. Reguli la oprire'];
+  it.each([
+    ['Cuprins', titles[0]!, titles[1]!, ...inner, titles[2]!],
+    ['Cuprins', titles[0]!, 'Capitolul II. Recepția coletelor', ...inner, titles[2]!],
+    [titles[0]!, 'Capitolul II. Recepția coletelor', ...inner, titles[2]!],
+    ['Cuprins', titles[0]!, titles[1]!, titles[0]!, titles[1]!, titles[2]!],
+  ])(
+    'does not assign a common article to an activity from a list with inner chapters (%#)',
+    (...front) => {
+      const stop = 'Se oprește banda.';
+      const file = packFile(ipssm.path, [
+        ...front.map(line),
+        line(titles[0]!),
+        article(1, rules[0]!),
+        line(titles[1]!),
+        line(inner[0]!),
+        article(2, rules[1]!),
+        line(inner[1]!),
+        article(3, stop),
+        line(titles[2]!),
+        article(4, rules[2]!),
+      ]);
+      const selected = [{ ...entries[1]!, endWords: stop }, entries[2]!];
+      for (const instructions of [selected, selected.map((e) => ({ ...e, endWords: '' })), []]) {
+        const result = readInstructionsAnswer('ssm', [file], {
+          instructions,
+          positions: [{ ...positions[0]!, citation: 'IPSSM Art. 1–3' }],
+        });
+        expect(result.unread).toEqual([]);
+        expect(result.instructions.map((m) => m.articles.map((a) => a.sourceNumber))).toEqual([
+          [2, 3],
+          [4],
+        ]);
+        expect(result.positions[0]?.resolution).toEqual({
+          kind: 'resolved',
+          instructions: ['ssm-1'],
+        });
+      }
+    }
+  );
+
+  it.each(['typed', 'word'])(
+    'keeps an unpunctuated %s rule when a later inner chapter reuses the number',
+    (numbering) => {
+      const text = 'Documentele se păstrează la sediu';
+      const first =
+        numbering === 'typed' ? line('1. ' + text) : { text, numbered: { level: 0, label: '1.' } };
+      for (const front of [
+        [],
+        ['Cuprins'],
+        ['Cuprins', titles[0]! + ' .... 1', titles[1]! + ' .... 2'],
+      ]) {
+        for (const heading of [inner[0]!, titles[0]!]) {
+          const file = packFile(ipssm.path, [
+            ...front.map(line),
+            line(titles[0]!),
+            first,
+            line(titles[1]!),
+            line(heading),
+            article(2, rules[1]!),
+            line(inner[1]!),
+            article(3, rules[2]!),
+          ]);
+          const result = readInstructionsAnswer('ssm', [file], {
+            instructions: [
+              { ...entries[0]!, endWords: text },
+              { ...entries[1]!, endWords: rules[2]! },
+            ],
+            positions: [{ ...positions[0]!, citation: 'IPSSM Art. 1–3' }],
+          });
+          expect(result.unread).toEqual([]);
+          expect(result.instructions.map((m) => m.location.firstParagraph)).toEqual([
+            front.length,
+            front.length + 2,
+          ]);
+          expect(result.positions[0]?.resolution).toEqual({
+            kind: 'resolved',
+            instructions: ['ssm-1', 'ssm-2'],
+          });
+        }
+      }
+    }
+  );
+
   it.each([true, false])('starts the first selected chapter in the body (quoted end %s)', (end) => {
     const file = packFile(ipssm.path, [
       line('Cuprins'),

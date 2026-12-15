@@ -188,7 +188,7 @@ function chapterKey(label: Chapter) {
   );
 }
 
-function markUnpagedContents(lines: string[], contentsLines: boolean[]) {
+function markUnpagedContents(file: InstructionsFile, lines: string[], contentsLines: boolean[]) {
   const opening: { line: number; label: Chapter }[] = [];
   let labelled = false;
   for (const [line, text] of lines.entries()) {
@@ -197,13 +197,18 @@ function markUnpagedContents(lines: string[], contentsLines: boolean[]) {
       continue;
     }
     const label = chapterOf(text);
-    if (label) opening.push({ line, label });
-    else if (
-      opening.length &&
-      (/^art(?:icolul|\.)?\s*\d+/iu.test(text) || /[.;!?]$/u.test(text.trim())) &&
-      !/^art(?:icolul|\.)?\s*\d+\s+din\b/iu.test(text)
-    )
-      break;
+    if (label) {
+      opening.push({ line, label });
+      continue;
+    }
+    if (!opening.length || /^art(?:icolul|\.)?\s*\d+\s+din\b/iu.test(text)) continue;
+    const numbered = file.paragraphs[line]?.numbered;
+    // A bare rule can lack final punctuation. Short index labels such as “1. Scop”
+    // and subheadings such as “1.1 Scop” can still be part of the contents.
+    const bare = numbered
+      ? /^\d+[.)]?$/u.test(numbered.label.trim())
+      : /^\d+[.)](?![.\d])\s*\S+\s+\S/u.test(text);
+    if (bare || articleLabel.test(text) || /[.;!?]$/u.test(text.trim())) break;
   }
   if (!opening.length) return -1;
   let body = opening.length - 1;
@@ -226,18 +231,15 @@ function markUnpagedContents(lines: string[], contentsLines: boolean[]) {
     const label = chapterOf(text);
     if (label && !contentsLines[i]) last.set(key(label, text), i);
   }
-  // An unpaged list can contain section names and annexes between its entries.
-  // Stop when we reach the first body heading, even when it precedes an inner chapter.
-  const listed = new Set<string>();
-  for (const { line, label } of opening.slice(0, body)) {
-    const text = lines[line]!;
-    const id = key(label, text);
-    const later = last.get(id);
-    if (listed.has(id) || later === undefined || later <= line) return line;
-    contentsLines[line] = true;
-    listed.add(id);
+
+  // A contents list may itself restart at I or abbreviate an intervening title.
+  // Check each candidate independently, without crossing the first body rule.
+  let start = opening[body]!.line;
+  for (const { line, label } of opening.slice(0, body).reverse()) {
+    if ((last.get(key(label, lines[line]!)) ?? line) > line) contentsLines[line] = true;
+    else start = line;
   }
-  return opening[body]!.line;
+  return start;
 }
 
 function layoutOf(file: InstructionsFile, starts: number[]): Layout {
@@ -247,7 +249,7 @@ function layoutOf(file: InstructionsFile, starts: number[]): Layout {
   const contentsLines = lines.map(
     (line, i) => file.paragraphs[i]?.contents || tableOfContentsLine.test(line)
   );
-  const firstBodyHeading = markUnpagedContents(lines, contentsLines);
+  const firstBodyHeading = markUnpagedContents(file, lines, contentsLines);
   const headingLines = headingFamilies.map((): number[] => []);
   const familyOver: number[] = [];
   lines.forEach((line, index) => {
