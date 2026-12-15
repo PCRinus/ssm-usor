@@ -551,21 +551,3 @@ export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
     };
   });
 }
-
-export function undecidedMessage(
-  reason: UndecidedReason,
-  titleOf: (key: string) => string = (key) => key
-) {
-  switch (reason.kind) {
-    case 'number_twice':
-      return `Art. ${reason.number}${reason.scope.kind === 'own' ? ` din blocul ${reason.scope.number}` : ''} apare de două ori în document, în locuri diferite.`;
-    case 'cuts_instruction':
-      return `Nu putem confirma că intervalul citat acoperă toată instrucțiunea „${titleOf(reason.instruction)}”.`;
-    case 'number_shared':
-      return `Mai multe instrucțiuni din pachet au numărul ${reason.number}.`;
-    case 'missing_reference':
-      return `${reason.reference} nu există în pachet.`;
-    case 'unread_citation':
-      return `Nu am putut citi citarea „${reason.citation}”.`;
-  }
-}
