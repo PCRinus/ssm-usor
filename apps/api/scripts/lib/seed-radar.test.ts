@@ -29,9 +29,14 @@ describe('inventedRadar', () => {
     }
   });
 
-  it('gives every organisation a phone or an e-mail, as Radar lists no other', () => {
-    for (const organization of rows.organizations)
-      expect(Boolean(organization.phone || organization.email)).toBe(true);
+  it('includes registrations with and without a public contact, each for 90 days', () => {
+    const registrations = rows.signals.filter((signal) => signal.kind === 'firma_noua');
+    const contacts = registrations.map((signal) => {
+      expect(Date.parse(signal.expires_on) - Date.parse(signal.happened_on)).toBe(90 * 86_400_000);
+      const firm = rows.organizations.find((row) => row.cui === signal.cui)!;
+      return Boolean(firm.phone || firm.email);
+    });
+    expect(new Set(contacts)).toEqual(new Set([true, false]));
   });
 
   it('gives each organisation a live signal and each source reference once', () => {
@@ -51,8 +56,10 @@ describe('inventedRadar', () => {
     expect([...strengths].sort()).toEqual([1, 2]);
   });
 
-  it('dates a signal from a balance sheet or a registration a year before it expires', () => {
+  it('shows growth from a written zero for one year', () => {
     const growth = rows.signals.find((signal) => signal.kind === 'crestere')!;
+    expect(growth.facts).toMatchObject({ employeesFrom: 0 });
+    expect(growth.strength).toBe(2);
     expect(growth.expires_on.slice(4)).toBe(growth.happened_on.slice(4));
     expect(Number(growth.expires_on.slice(0, 4))).toBe(Number(growth.happened_on.slice(0, 4)) + 1);
   });

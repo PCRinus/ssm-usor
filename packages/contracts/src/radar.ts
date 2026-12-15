@@ -95,13 +95,13 @@ export const radarItemSchema = z.object({
   contacts: z.object({
     phone: z.string().nullable(),
     phoneSource: radarContactSourceSchema.nullable(),
+    phoneShared: z.boolean(),
     email: z.string().nullable(),
     emailSource: radarContactSourceSchema.nullable(),
     website: z.string().nullable(),
     websiteSource: radarContactSourceSchema.nullable(),
   }),
-  // The live signals of the kinds asked for that put it in the zone: those at the row's place
-  // first, then the strongest, then the newest.
+  // The first signal determines the row's location and map marker.
   signals: z.array(radarSignalSchema),
   latestSignalOn: isoDate,
   // A signal of it was first seen after `newSince`.
@@ -117,7 +117,7 @@ export const radarPointSchema = z.object({
   cui: z.string(),
   ...coordinates,
   precision: radarPositionPrecisionSchema,
-  // Of its newest signal.
+  // Of the row's first signal.
   kind: radarSignalKindSchema,
 });
 
