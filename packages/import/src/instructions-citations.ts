@@ -159,6 +159,7 @@ function readCitation(domain: InstructionDomain, citation: string) {
         const previous = references.at(-1);
         const preceding = tokens[index - 1];
         const separated = preceding?.kind === 'comma' && preceding.value !== ',';
+        if (preceding?.kind === 'comma' && preceding.value === ';') chapter = undefined;
         if (mode === 'chapters' && previous?.kind === 'chapters' && !separated) {
           references.pop();
           chapter = { from: previous.from, to: previous.to };
@@ -450,6 +451,7 @@ export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
     const references = group.citations.flatMap(({ citation }) => {
       const { references: read, clauseOf } = readCitation(input.domain, citation);
       const chapters = read.filter((ref) => ref.kind === 'chapters');
+      const matchedChapters = new Map<ChapterRange, Set<number>>();
       const mismatchedChapter = read.some((ref) => {
         if (
           ref.kind !== 'articles' ||
@@ -462,13 +464,15 @@ export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
           numbers.some((n) => n !== null && n >= from && n <= to)
         );
         if (chapter) {
-          if (!touched.length) {
-            return (
-              mainActivities.some((item) => inChapter(item, chapter)) ||
-              !common.some((item) => item.number >= from && item.number <= to)
-            );
+          const matched = matchedChapters.get(chapter) ?? new Set<number>();
+          matchedChapters.set(chapter, matched);
+          if (!touched.length && !common.some((item) => item.number >= from && item.number <= to))
+            return true;
+          for (const item of touched) {
+            const number = chapterOf(item.instruction.number);
+            if (number === null || number < chapter.from || number > chapter.to) return true;
+            matched.add(number);
           }
-          if (touched.some((item) => !inChapter(item, chapter))) return true;
         }
         // A chapter and an extract in one clause may qualify each other in either order.
         // Across clauses only an overlap with the same activity is ambiguous.
@@ -477,10 +481,27 @@ export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
             touched.some((item) => inChapter(item, whole)) ||
             (!chapter &&
               clauseOf.get(ref) === clauseOf.get(whole) &&
-              mainActivities.some((item) => inChapter(item, whole)))
+              (touched.length > 0 || mainActivities.some((item) => inChapter(item, whole))))
         );
       });
-      if (mismatchedChapter || (read.length === 0 && !citesOtherDocument(input.domain, citation))) {
+      // A single qualifier can cover a list of ranges. Each activity chapter it names
+      // must be accounted for somewhere in that list, including an unnumbered chapter.
+      const missedChapter = [...matchedChapters].some(([chapter, matched]) =>
+        mainActivities.some((item) => {
+          const number = chapterOf(item.instruction.number);
+          return (
+            number !== null &&
+            number >= chapter.from &&
+            number <= chapter.to &&
+            !matched.has(number)
+          );
+        })
+      );
+      if (
+        mismatchedChapter ||
+        missedChapter ||
+        (read.length === 0 && !citesOtherDocument(input.domain, citation))
+      ) {
         reason({ kind: 'unread_citation', citation });
       }
       return read;
