@@ -210,6 +210,17 @@ describe('the ANAF refresh and the sweep', () => {
     ]);
   });
 
+  it('withdraws an ANAF mobile even when the new address cannot be stored', async () => {
+    const cui = '90000014';
+    const { store, context } = setup([record(cui, { phone: '+40721000000' })]);
+    await ingest(context, [signal(cui, '1')], new Map());
+    const previous = store.organizationList()[0]!;
+    const later = setup([record(cui, { details: details(cui, { locality: 'X'.repeat(121) }) })]);
+    const report = await refreshFromAnaf({ ...later.context, store }, 1);
+    expect(report.updated).toBe(1);
+    expect(store.organizationList()[0]).toMatchObject({ locality: previous.locality, phone: null });
+  });
+
   it('removes a firm struck off since, with its signals, and withdraws a phone ANAF no longer lists', async () => {
     const { store, context } = setup([
       record('90000014'),

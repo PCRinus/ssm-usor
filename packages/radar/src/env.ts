@@ -71,6 +71,22 @@ function environmentTarget(name: keyof typeof origins, env: NodeJS.ProcessEnv): 
   return { label: `${name} (${url})`, url, secretKey: env.SUPABASE_SECRET_KEY };
 }
 
+export function checkProductionCheckout() {
+  const cwd = new URL('../', import.meta.url);
+  const read = (command: string, args: string[]) =>
+    execFileSync(command, args, { cwd, encoding: 'utf8' }).trim();
+  const sha =
+    process.env.GITHUB_ACTIONS === 'true'
+      ? process.env.RADAR_PRODUCTION_COMMIT
+      : read('bash', ['scripts/production-commit.sh']);
+  if (!sha || !/^[0-9a-f]{40}$/u.test(sha))
+    throw new Error('Cannot identify the deployed production commit.');
+  if (read('git', ['rev-parse', 'HEAD']) !== sha)
+    throw new Error(`Production Radar imports must run from the deployed commit ${sha}.`);
+  if (read('git', ['status', '--porcelain', '--', '.', '../contracts']))
+    throw new Error('Production Radar imports require a clean importer and contracts checkout.');
+}
+
 export function resolveTarget(
   name: string | undefined,
   options: { cwd: string; env: NodeJS.ProcessEnv }

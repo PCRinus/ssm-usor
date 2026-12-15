@@ -57,12 +57,16 @@ kept in the cache directory and reused.
 - Without `--env`, the workflow accepts only the non-prod URL and a secret key.
 - `--env production` requires `SUPABASE_URL=https://auth.ssmusor.ro` and `SUPABASE_SECRET_KEY`.
   The workflow uses the corresponding GitHub environment. Manual dispatch defaults to non-prod.
-  The scheduled runs refresh production and non-prod sequentially.
+  The scheduled runs refresh production and non-prod sequentially. Production checks out
+  the tag of the latest successful Deploy production run, including a rollback. Missing release
+  metadata stops the production job. Non-prod uses main.
 - `--dry-run` runs everything against an in-memory store and writes nothing.
 
 On a home connection, run `pnpm radar:import onrc overture --env non-prod` when ONRC publishes a
 snapshot. For production, use the same command with `--env production` and the production settings
-above. Include `overture` to match contacts immediately. Registration signals expire 90 days after
+above, from a clean checkout of the deployed commit. The CLI uses authenticated `gh` to check
+the commit. Run `bash packages/radar/scripts/production-commit.sh` to see which commit to use.
+Include `overture` to match contacts immediately. Registration signals expire 90 days after
 registration. A firm without a published phone or email appears only through such a signal, after
 organisations with contact details. Run `mf` with the annual balance sheets and `seap institutii`
 for quarterly purchases. Avoid overlapping the scheduled import.

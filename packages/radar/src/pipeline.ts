@@ -169,12 +169,9 @@ export async function refreshFromAnaf(context: RunContext, limit: number): Promi
     next.phone = record.phone
       ? mergeContact('phone', next.phone, { value: record.phone, source: 'anaf' })
       : withdrawContact(next.phone, 'anaf');
-    if (organizationProblem(next)) {
-      updated.push(organization);
-      continue;
-    }
-    if (!sameOrganization(organization, next)) report.updated++;
-    updated.push(next);
+    const refreshed = organizationProblem(next) ? { ...organization, phone: next.phone } : next;
+    if (!sameOrganization(organization, refreshed)) report.updated++;
+    updated.push(refreshed);
   }
   await context.store.deleteOrganizations(removed);
   // Every checked row is saved, so its updated_at moves it to the back of the queue.

@@ -16,7 +16,7 @@ export function publishedPhone(raw: string | null | undefined) {
 }
 
 export function anafPhone(raw: string, registeredCompany: boolean) {
-  const phone = normalizePhone(raw);
+  const phone = normalizePhone(raw.replace(/(\d)\s*\/\s*(?=\d)/u, '$1 '));
   if (!phone) return null;
   if (/^\+40[23]\d{8}$/u.test(phone)) return phone;
   return registeredCompany && /^\+407\d{8}$/u.test(phone) ? phone : null;

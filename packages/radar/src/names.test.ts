@@ -72,6 +72,8 @@ describe('contacts', () => {
   it('accepts one Romanian mobile only for a company, and landlines for all eligible organisations', () => {
     for (const raw of [
       '0740123456',
+      '0740/123456',
+      '0740 / 123 456',
       '+40 740 123 456',
       '0040 740 123 456',
       '40740123456',
@@ -80,6 +82,7 @@ describe('contacts', () => {
       expect(anafPhone(raw, true)).toBe('+40740123456');
       expect(anafPhone(raw, false)).toBeNull();
     }
+    expect(anafPhone('0230/123456', false)).toBe('+40230123456');
     expect(anafPhone('0230123456', false)).toBe('+40230123456');
     expect(anafPhone('+40 330 123 456', true)).toBe('+40330123456');
   });
@@ -87,6 +90,10 @@ describe('contacts', () => {
   it.each([
     '',
     '0740 000',
+    '0740/000/000',
+    '/0740123456',
+    '0740123456/',
+    '0230123456/0240123456',
     '+39 333 123 4567',
     '0740 123 456 / 0740 999 999',
     '0740 000 000 int. 5',

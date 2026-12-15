@@ -144,7 +144,7 @@ function Contacts({ item }: { item: RadarRowItem }) {
           <Separated
             parts={[
               fromAnaf && 'Telefon declarat la ANAF',
-              contacts.phoneShared && 'Acest număr apare la mai multe organizații.',
+              contacts.phoneShared && 'Număr comun mai multor organizații',
             ]}
           />
         </span>

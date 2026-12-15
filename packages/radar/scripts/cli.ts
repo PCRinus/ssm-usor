@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util';
 import { createAnafLookup } from '../src/anaf';
 import { bucharestDate } from '../src/dates';
 import { balanceSheetLimit } from '../src/employers';
-import { resolveTarget } from '../src/env';
+import { checkProductionCheckout, resolveTarget } from '../src/env';
 import { createHttpClient } from '../src/http';
 import type { RunContext } from '../src/pipeline';
 import {
@@ -121,6 +121,7 @@ async function main() {
   if (memory) store = memory;
   else {
     const target = resolveTarget(values.env, { cwd, env: process.env });
+    if (values.env === 'production') checkProductionCheckout();
     console.log(`Writing to ${target.label}.`);
     store = createSupabaseStore(connectSupabase(target.url, target.secretKey));
   }

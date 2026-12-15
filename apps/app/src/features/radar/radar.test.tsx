@@ -231,7 +231,7 @@ describe('Radar', () => {
     mockApi({ list: () => Response.json(listOf([firm])) });
     mount();
     const row = await rowOf(firm.name);
-    expect(row.textContent).toContain('Acest număr apare la mai multe organizații.');
+    expect(row.textContent).toContain('Număr comun mai multor organizații');
     expect(row.textContent).not.toContain('Telefon declarat la ANAF');
     expect(within(row).getByTestId('radar-row-phone').getAttribute('href')).toBe('tel:0230520315');
   });
