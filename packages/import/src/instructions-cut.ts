@@ -188,8 +188,8 @@ function chapterKey(label: Chapter) {
   );
 }
 
-function markUnpagedContents(file: InstructionsFile, lines: string[], contentsLines: boolean[]) {
-  const opening: { line: number; label: Chapter }[] = [];
+function markUnpagedContents(lines: string[], contentsLines: boolean[]) {
+  const opening: { line: number; label: Chapter; hasText: boolean }[] = [];
   let labelled = false;
   for (const [line, text] of lines.entries()) {
     if (contentsLines[line] || /^(?:cuprins|tabla de materii)\b/iu.test(text.trim())) {
@@ -198,22 +198,15 @@ function markUnpagedContents(file: InstructionsFile, lines: string[], contentsLi
     }
     const label = chapterOf(text);
     if (label) {
-      opening.push({ line, label });
+      opening.push({ line, label, hasText: false });
       continue;
     }
     if (!opening.length || /^art(?:icolul|\.)?\s*\d+\s+din\b/iu.test(text)) continue;
-    const numbered = file.paragraphs[line]?.numbered;
-    // A bare rule can lack final punctuation. Short index labels such as “1. Scop”
-    // and subheadings such as “1.1 Scop” can still be part of the contents.
-    const bare = numbered
-      ? /^\d+[.)]?$/u.test(numbered.label.trim())
-      : /^\d+[.)](?![.\d])\s*\S+\s+\S/u.test(text);
-    if (bare || articleLabel.test(text) || /[.;!?]$/u.test(text.trim())) break;
+    if (articleLabel.test(text) || /[.;!?]$/u.test(text.trim())) break;
+    if (text.trim()) opening[opening.length - 1]!.hasText = true;
   }
   if (!opening.length) return -1;
-  let body = opening.length - 1;
-  while (body > 0 && nestedUnder(opening[body - 1]!.label, lines[opening[body]!.line]!)) body--;
-  if (!body) return opening[0]!.line;
+  if (opening.length === 1) return opening[0]!.line;
 
   // Chapter numbers can restart inside an activity. Its own heading needs a
   // second activity heading, not just an inner heading with the same number.
@@ -232,12 +225,29 @@ function markUnpagedContents(file: InstructionsFile, lines: string[], contentsLi
     if (label && !contentsLines[i]) last.set(key(label, text), i);
   }
 
-  // A contents list may itself restart at I or abbreviate an intervening title.
-  // Check each candidate independently, without crossing the first body rule.
+  const keys = opening.map((h) => key(h.label, lines[h.line]!));
+  const repeats = (i: number) => (last.get(keys[i]!) ?? -1) > opening[i]!.line;
+  const seen = new Set<string>();
+  let body = opening.length - 1;
+  for (let i = 0; i < body; i++) {
+    // A topic in the contents can look exactly like a rule. Treat it as a
+    // topic only when both surrounding headings support that reading.
+    const next = opening[i + 1]!.label;
+    const restarts =
+      !next.sub && chapterRank(next.number) === 1 && chapterRank(opening[i]!.label.number) !== 1;
+    const listed =
+      repeats(i) && !seen.has(keys[i]!) && (repeats(i + 1) || seen.has(keys[i + 1]!) || restarts);
+    if (opening[i]!.hasText && !listed) {
+      body = i;
+      break;
+    }
+    seen.add(keys[i]!);
+  }
+  while (body > 0 && nestedUnder(opening[body - 1]!.label, lines[opening[body]!.line]!)) body--;
   let start = opening[body]!.line;
-  for (const { line, label } of opening.slice(0, body).reverse()) {
-    if ((last.get(key(label, lines[line]!)) ?? line) > line) contentsLines[line] = true;
-    else start = line;
+  for (let i = body - 1; i >= 0; i--) {
+    if (repeats(i)) contentsLines[opening[i]!.line] = true;
+    else start = opening[i]!.line;
   }
   return start;
 }
@@ -249,7 +259,7 @@ function layoutOf(file: InstructionsFile, starts: number[]): Layout {
   const contentsLines = lines.map(
     (line, i) => file.paragraphs[i]?.contents || tableOfContentsLine.test(line)
   );
-  const firstBodyHeading = markUnpagedContents(file, lines, contentsLines);
+  const firstBodyHeading = markUnpagedContents(lines, contentsLines);
   const headingLines = headingFamilies.map((): number[] => []);
   const familyOver: number[] = [];
   lines.forEach((line, index) => {

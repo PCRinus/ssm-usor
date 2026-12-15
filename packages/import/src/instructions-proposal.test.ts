@@ -317,6 +317,7 @@ describe('a contents list without page numbers', () => {
   it.each([
     ['Art. 20 din Legea nr. 319/2006', 'CUPRINS', ...titles],
     [titles[2]!],
+    [titles[2]!, '1. Dispoziții generale'],
     [
       'Cuprins',
       ...titles.map((title, i) => title.replace(/^Capitolul [IV]+/, 'Capitolul ' + (i + 1))),
@@ -425,6 +426,45 @@ describe('a contents list without page numbers', () => {
       }
     }
   });
+
+  it.each(['typed', 'word'])(
+    'keeps %s numbered contents topics out of the selected job',
+    (numbering) => {
+      const topic = (number: number, text: string) =>
+        numbering === 'typed'
+          ? line(number + '. ' + text)
+          : { text, numbered: { level: 0, label: number + '.' } };
+      for (const at of [1, 2, 3]) {
+        const front = [
+          line('CUPRINS'),
+          ...titles.slice(0, at).map(line),
+          topic(1, 'Dispoziții generale'),
+          topic(2, 'Domeniu de aplicare'),
+          ...titles.slice(at).map(line),
+        ];
+        const file = packFile(ipssm.path, [
+          ...front,
+          ...titles.flatMap((title, i) => [line(title), article(i + 1, rules[i]!)]),
+        ]);
+        for (const instructions of [
+          entries.slice(1),
+          entries.slice(1).map((e) => ({ ...e, endWords: '' })),
+          [],
+        ]) {
+          const result = readInstructionsAnswer('ssm', [file], { instructions, positions });
+          expect(result.unread).toEqual([]);
+          expect(result.instructions.map((m) => m.articles.map((a) => a.sourceNumber))).toEqual([
+            [2],
+            [3],
+          ]);
+          expect(result.positions[0]?.resolution).toEqual({
+            kind: 'resolved',
+            instructions: ['ssm-1'],
+          });
+        }
+      }
+    }
+  );
 
   const inner = ['Capitolul I. Reguli la pornire', 'Capitolul II. Reguli la oprire'];
   it.each([
