@@ -24,18 +24,18 @@ export interface LegalTrack {
 export const evacuationPlanPage = {
   seoTitle: 'Generator plan de evacuare gratuit (A3 / A4) | SSM Ușor',
   seoDescription:
-    'Desenezi schița de evacuare în 3–5 minute și descarci gratuit PDF vectorial gata de tipărit A3 sau A4, conform OMAI 163/2007, H.G. 1425/2006 și SR ISO 23601. Fără cont.',
+    'Desenează planul de evacuare, marchează ieșirile și descarcă gratuit afișul în format PDF pentru tipărire pe A3 sau A4. Fără cont.',
   appName: 'Generator de plan de evacuare SSM Ușor',
   llmsLabel: 'Generator de plan de evacuare gratuit',
 };
 
 export const evacuationHero = {
   eyebrow: 'Instrument gratuit · OMAI 163/2007 & SR ISO 23601',
-  h1: 'Generator de plan de evacuare gata de tipărit A3 / A4',
-  lede: 'Desenezi schița de nivel în 3–5 minute, trasezi căile verzi de evacuare cu pictograme ISO 7010 și descarci un PDF vectorial gata de tipărit. Direct în browser, fără cont.',
+  h1: 'Generator de plan de evacuare în format A3 sau A4',
+  lede: 'Desenezi încăperile, marchezi ieșirile și trasezi căile de evacuare. Descarci gratuit afișul în română sau bilingv, direct din browser.',
   primaryCta: 'Deschide editorul gratuit',
   secondaryCta: 'Vezi cele 3 modele de afiș',
-  facts: ['Gratuit, fără cont', 'PDF vectorial A3 și A4', 'Salvare automată în browser'],
+  facts: ['Fără cont', 'Verificări înainte de tipărire', 'Salvare în browser'],
   previewAriaLabel:
     'Exemplu de afiș Plan de evacuare în caz de urgență în format românesc cu trei coloane',
   previewCaption:
@@ -57,22 +57,22 @@ export const posterLayouts = {
     },
     {
       id: 'iso_23601',
-      badge: 'Standard european',
+      badge: 'Cu antet verde',
       title: 'SR ISO 23601',
       formats: 'A3 peisaj · A4 portret',
-      text: 'Bandă verde de siguranță în partea de sus, schița la scară mare (~72% din suprafață) și panou lateral curat cu legenda pictogramelor plasate, regulile de acțiune și interdicția automată a liftului.',
+      text: 'Schița ocupă cea mai mare parte a afișului. Lângă ea găsești legenda, instrucțiunile în caz de incendiu și avertismentul pentru lift, dacă e cazul.',
     },
     {
       id: 'sketch_only',
       badge: 'Pentru panou existent',
       title: 'Doar schița (pentru panou PVC cu buzunar)',
-      formats: 'A4 portret · A3 peisaj',
+      formats: 'A3 peisaj · A4 portret',
       text: 'Schița curată cu antetul nivelului și punctul de adunare, gândită pentru spațiile care au deja panouri PVC pretipărite cu buzunar transparent A4.',
     },
   ] satisfies PosterLayoutCard[],
   rotationNote: {
     title: 'Orientare corectă pentru fiecare punct „Vă aflați aici”',
-    text: 'Conform SR ISO 23601, ceea ce se află fizic în stânga privitorului trebuie să apară în stânga afișului. Când alegi direcția privitorului (0°, 90°, 180° sau 270°), schița se rotește automat, iar etichetele încăperilor și pictogramele ISO 7010 rămân drepte.',
+    text: 'Conform SR ISO 23601, ceea ce se află fizic în stânga privitorului trebuie să apară în stânga afișului. Când alegi direcția privitorului (0°, 90°, 180° sau 270°), schița se rotește automat, iar etichetele încăperilor și pictogramele rămân drepte.',
   },
 };
 
@@ -114,14 +114,14 @@ export const legalSection = {
       points: [
         'Format minim A3 (420 × 297 mm) pentru holuri, coridoare și niveluri; format A4 (210 × 297 mm) pentru încăperi individuale și uși de camere.',
         'Marcajul „Vă aflați aici” orientat față de peretele pe care este montat afișul.',
-        'Pictograme standardizate ISO 7010 pentru stingătoare, hidranți, butoane de alarmă, ieșiri de urgență, prim ajutor și pericole.',
+        'Verifică dacă pictogramele de siguranță de pe plan corespund indicatoarelor din clădire.',
       ],
       note: 'Legenda se generează automat doar pentru simbolurile plasate efectiv pe schiță, fără elemente în plus.',
     },
   ] satisfies LegalTrack[],
   takeaway: {
-    title: 'Un singur afiș acoperă partea grafică pentru ISU și ITM',
-    text: 'Planul grafic afișat pe perete acoperă schița și afișarea din OMAI 163/2007 art. 29 alin. (2)–(4) și H.G. 1425/2006 art. 103 alin. (2) lit. a)–b). Alături de afiș rămân necesare secțiunile scrise din Anexa nr. 2 la OMAI 163/2007 (unde se aplică) și instruirea lucrătorilor privind evacuarea (lit. c)).',
+    title: 'Ce verifici înainte să afișezi planul',
+    text: 'Parcurge traseele din schiță și verifică poziția ieșirilor, a stingătoarelor și a punctului de adunare. Verifică și exemplarul tipărit la dimensiunea finală. Editorul nu certifică respectarea cerințelor legale sau a standardelor.',
   },
 };
 
@@ -133,9 +133,9 @@ export const comparisonSection = {
   free: {
     badge: 'Disponibil acum · fără cont',
     title: 'Instrument gratuit',
-    subtitle: 'Direct în browser, gata de tipărit în câteva minute.',
+    subtitle: 'Desenezi în browser și descarci afișul ales.',
     items: [
-      'Editor schematic complet: încăperi, uși, trasee verzi de evacuare și pictograme ISO 7010',
+      'Încăperi, uși, trasee verzi și pictograme de siguranță',
       'Imagine de fundal (releveu sau schiță foto) încărcată local pentru trasare precisă',
       'Toate cele 3 modele de afiș: Cadru românesc (RO / RO+EN), SR ISO 23601 și Doar schița',
       'Export PDF vectorial A3 sau A4 pentru 1 punct de afișare, cu notă discretă „Realizat cu ssmusor.ro”',
@@ -174,7 +174,7 @@ export const evacuationFaq = {
     },
     {
       q: 'Ce înseamnă punctul „Vă aflați aici” rotit după perete?',
-      a: 'Potrivit SR ISO 23601, schița trebuie orientată în raport cu persoana care privește afișul pe perete: ceea ce se află fizic în stânga privitorului trebuie să fie în stânga foii. Când setezi direcția privitorului (0°, 90°, 180° sau 270°), planul se rotește automat, iar etichetele încăperilor și pictogramele ISO 7010 rămân drepte.',
+      a: 'Potrivit SR ISO 23601, schița trebuie orientată în raport cu persoana care privește afișul pe perete: ceea ce se află fizic în stânga privitorului trebuie să fie în stânga foii. Când setezi direcția privitorului (0°, 90°, 180° sau 270°), planul se rotește automat, iar etichetele încăperilor și pictogramele rămân drepte.',
     },
     {
       q: 'Ce trebuie să conțină planul de evacuare conform OMAI 163/2007?',
@@ -182,7 +182,7 @@ export const evacuationFaq = {
     },
     {
       q: 'Pot folosi generatorul dacă am deja panou PVC cu buzunar A4?',
-      a: 'Da. Alege modelul de afiș „Doar schița (pentru panou PVC cu buzunar)” în format A4 portret. PDF-ul generat include doar schița curată, antetul nivelului și punctul de adunare, gata de introdus în buzunarul transparent al panoului existent.',
+      a: 'Da. Alege modelul de afiș „Doar schița (pentru panou PVC cu buzunar)” în format A4 portret. PDF-ul generat include schița, antetul nivelului și punctul de adunare pentru panoul existent.',
     },
     {
       q: 'Se salvează schița sau releveul meu pe serverele SSM Ușor?',
@@ -190,15 +190,15 @@ export const evacuationFaq = {
     },
     {
       q: 'Trebuie să îmi creez cont ca să descarc PDF-ul? Apare un filigran peste desen?',
-      a: 'Nu ai nevoie de cont și nu punem niciun filigran peste desen. PDF-ul descărcat din instrumentul gratuit poate fi tipărit și afișat imediat; conține doar o notă discretă în subsol („Realizat cu ssmusor.ro”).',
+      a: 'Nu ai nevoie de cont și nu punem niciun filigran peste desen. PDF-ul descărcat din instrumentul gratuit are o notă discretă în subsol („Realizat cu ssmusor.ro”).',
     },
   ] satisfies Faq[],
 };
 
 export const evacuationBottomCta = {
   id: 'deschide',
-  title: 'Desenează planul de evacuare în 3–5 minute',
-  text: 'Deschide editorul gratuit într-o filă nouă, trasează încăperile și căile verzi de evacuare și descarcă PDF-ul vectorial A3 sau A4 gata de tipărit.',
+  title: 'Desenează planul de evacuare',
+  text: 'Trasează căile de evacuare, verifică orientarea afișului și descarcă gratuit PDF-ul pentru tipărire.',
   primaryCta: 'Deschide editorul gratuit',
   secondaryCta: 'Vezi Documentație SSM și SU',
   secondaryHref: '/functionalitati/documente-ssm-su/',

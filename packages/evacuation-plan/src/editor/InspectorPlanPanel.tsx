@@ -93,8 +93,8 @@ export function InspectorPlanPanel({
             )}
             <span className="leading-snug">
               {issueCount === 0
-                ? `Planul trece toate cele ${checks.length} verificări — OMAI 163/2007 & SR ISO 23601`
-                : `${issueCount} ${issueCount === 1 ? 'verificare necesită atenție' : 'verificări necesită atenție'} — OMAI 163/2007 & SR ISO 23601`}
+                ? `${checks.length} verificări automate fără observații`
+                : `${issueCount} ${issueCount === 1 ? 'verificare necesită atenție' : 'verificări necesită atenție'}`}
             </span>
           </span>
           <ChevronDown

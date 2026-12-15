@@ -93,6 +93,7 @@ marketing:
   - *shared
   - *ui
   - 'apps/marketing/**'
+  - 'packages/evacuation-plan/**'
 help:
   - *shared
   - 'packages/design-tokens/**'

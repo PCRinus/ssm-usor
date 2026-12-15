@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./poster": "./src/poster.ts",
+    "./templates": "./src/templates.ts",
     ".": "./src/index.ts",
     "./styles.css": "./src/editor/editor.css"
   },

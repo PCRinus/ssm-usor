@@ -21,7 +21,7 @@ import {
   SlidersHorizontal,
   Undo2,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   ANGLE_SNAP_STEP,
@@ -610,18 +610,19 @@ export function EvacuationPlanEditor({
   const effectivePinId =
     value.postingPoints.find((p) => p.id === activePinId)?.id ?? value.postingPoints[0]?.id ?? null;
 
+  const exportOptions = useMemo(
+    () =>
+      maxPostingPointsForExport === 1 && effectivePinId
+        ? { postingPointId: effectivePinId, colophonText }
+        : { maxPostingPoints: maxPostingPointsForExport, colophonText },
+    [maxPostingPointsForExport, effectivePinId, colophonText]
+  );
+
   const handleDownloadPdf = useCallback(async () => {
     if (isExporting) return;
     setIsExporting(true);
     try {
       const currentPlan = valueRef.current;
-      const selectedPinId =
-        currentPlan.postingPoints.find((p) => p.id === activePinId)?.id ??
-        currentPlan.postingPoints[0]?.id;
-      const exportOptions =
-        maxPostingPointsForExport === 1 && selectedPinId
-          ? { postingPointId: selectedPinId, colophonText }
-          : { maxPostingPoints: maxPostingPointsForExport, colophonText };
       const pdfBytes = await exportEvacuationPlanPdf(currentPlan, exportOptions);
       const filename = buildPdfFilename(currentPlan);
       if (onExportPdf) {
@@ -645,7 +646,7 @@ export function EvacuationPlanEditor({
     } finally {
       setIsExporting(false);
     }
-  }, [activePinId, colophonText, isExporting, maxPostingPointsForExport, onExportPdf, showToast]);
+  }, [exportOptions, isExporting, onExportPdf, showToast]);
 
   useEffect(() => {
     const onPointerDown = (e: globalThis.PointerEvent) => {
@@ -1033,6 +1034,7 @@ export function EvacuationPlanEditor({
         )}
 
         <Inspector
+          exportOptions={exportOptions}
           plan={value}
           view={view}
           selectedItems={selectedItems}
@@ -1139,6 +1141,7 @@ export function EvacuationPlanEditor({
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto">
             <Inspector
+              exportOptions={exportOptions}
               plan={value}
               view={view}
               selectedItems={selectedItems}

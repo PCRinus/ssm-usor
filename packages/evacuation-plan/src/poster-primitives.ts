@@ -15,6 +15,14 @@ export interface PosterClipRect {
   h: number;
 }
 
+export interface PosterSignTag {
+  role: 'map' | 'legend';
+  id: string;
+  fieldUnits?: number;
+  grow?: number;
+  container?: PosterClipRect;
+}
+
 export type PosterElement =
   | {
       type: 'rect';
@@ -96,6 +104,7 @@ export type PosterElement =
       type: 'group';
       transform?: PosterTransform;
       clipRect?: PosterClipRect;
+      sign?: PosterSignTag;
       children: PosterElement[];
     };
 
@@ -260,7 +269,8 @@ export function placedIconGroup(
   primitives: readonly VectorPrimitive[],
   x: number,
   y: number,
-  sizeMm: number
+  sizeMm: number,
+  sign?: PosterSignTag
 ): PosterElement {
   return {
     type: 'group',
@@ -269,6 +279,7 @@ export function placedIconGroup(
       translateY: y,
       scale: sizeMm / 100,
     },
+    ...(sign ? { sign } : {}),
     children: vectorPrimitivesToPosterElements(primitives),
   };
 }

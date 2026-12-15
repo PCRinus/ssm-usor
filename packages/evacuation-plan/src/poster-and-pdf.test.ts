@@ -166,6 +166,39 @@ describe('poster engine & SVG output', () => {
     }
   });
 
+  it('keeps bilingual rule text readable in both styles without losing the extinguisher', () => {
+    const plan = createStarterPlan('birou_parter');
+    for (const paperFormat of evacuationPaperFormats) {
+      plan.meta.paperFormat = paperFormat;
+      for (const instructionStyle of evacuationInstructionStyles) {
+        plan.meta.instructionStyle = instructionStyle;
+        const page = buildPosterPages(plan)[0]!;
+        const text = extractSvgText(renderPosterPageToSvgString(page));
+        expect(text).toMatch(/Use (the|an) extinguisher only if/);
+        const boxes = page.elements.filter((el) => el.type === 'rect' && el.stroke === '#9ca3af');
+        expect(boxes.length).toBeGreaterThanOrEqual(14);
+        for (const box of boxes) {
+          if (box.type !== 'rect') continue;
+          const lines = page.elements.filter(
+            (el) =>
+              el.type === 'text' &&
+              el.x >= box.x &&
+              el.x < box.x + box.w &&
+              el.y >= box.y &&
+              el.y < box.y + box.h
+          );
+          expect(lines.length).toBeGreaterThanOrEqual(2);
+          for (const line of lines) {
+            if (line.type !== 'text') continue;
+            expect(line.fontSizeMm).toBeGreaterThanOrEqual(2.5);
+            expect(line.y - line.fontSizeMm * 0.82).toBeGreaterThanOrEqual(box.y);
+            expect(line.y + line.fontSizeMm * 0.2).toBeLessThanOrEqual(box.y + box.h);
+          }
+        }
+      }
+    }
+  });
+
   it('renders concise mode in RO-only (6.8mm bold) and bilingual RO+EN with concise English on every card', () => {
     const planRo = createStarterPlan('birou_parter');
     planRo.meta.paperFormat = 'A3';
@@ -480,7 +513,8 @@ describe('poster engine & SVG output', () => {
       plan.meta.bilingual = true;
 
       const text = extractSvgText(renderPosterPageToSvgString(buildPosterPages(plan)[0]!));
-      expect(text).toContain('Stay calm and alert people');
+      expect(text).toContain('Stay calm and warn those nearby.');
+      expect(text).toContain('Proceed to the assembly point: ' + plan.meta.assemblyPoint);
       expect(text).toContain('IN CASE OF FIRE');
       expect(text).toContain('LEGENDĂ / LEGEND');
     }

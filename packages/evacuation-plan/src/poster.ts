@@ -15,6 +15,7 @@ export type {
   PosterClipRect,
   PosterElement,
   PosterPageDoc,
+  PosterSignTag,
   PosterTransform,
 } from './poster-primitives';
 export {

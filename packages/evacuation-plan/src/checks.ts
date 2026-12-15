@@ -206,7 +206,7 @@ export function evaluateComplianceChecks(
   const hasAssemblyText = plan.meta.assemblyPoint.trim().length > 0;
   const hasAssemblySymbol = plan.symbols.some((s) => s.kind === 'assembly_point');
   checks.push(
-    hasAssemblyText || hasAssemblySymbol
+    hasAssemblySymbol
       ? {
           id: 'assembly_point',
           level: 'ok',
@@ -217,9 +217,21 @@ export function evaluateComplianceChecks(
       : {
           id: 'assembly_point',
           level: 'warn',
-          message: 'Completează locul de adunare exterior sau plasează simbolul E007.',
+          message: 'Marchează punctul de adunare pe schiță cu simbolul E007.',
         }
   );
+
+  if (
+    plan.meta.smokingRule === 'forbidden_everywhere' &&
+    plan.symbols.some((symbol) => symbol.kind === 'smoking_area')
+  ) {
+    checks.push({
+      id: 'smoking_area',
+      level: 'warn',
+      message:
+        'Ai marcat un loc pentru fumat, dar fumatul este interzis peste tot. Verifică regula sau elimină simbolul din schiță.',
+    });
+  }
 
   const fireDefenceCount = plan.symbols.filter(
     (s) => SYMBOL_BY_KIND[s.kind].category === 'fire_defence'

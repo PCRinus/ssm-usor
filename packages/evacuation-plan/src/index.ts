@@ -91,6 +91,7 @@ export type {
   PosterClipRect,
   PosterElement,
   PosterPageDoc,
+  PosterSignTag,
   PosterTransform,
 } from './poster';
 export {
@@ -102,6 +103,9 @@ export {
 } from './poster';
 export type { PosterPreviewSvgProps } from './PosterPreviewSvg';
 export { PosterPreviewSvg } from './PosterPreviewSvg';
+export type { MeasuredSign, PrintSizePageReport } from './print-size';
+export { evaluatePrintSize, evaluatePrintSizeChecks } from './print-size';
+export { PLAN_SIGN_MIN_HEIGHT_MM } from './print-size-rules';
 export type {
   EvacuationDirection,
   EvacuationInstructionStyle,

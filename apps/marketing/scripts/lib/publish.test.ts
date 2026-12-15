@@ -80,13 +80,14 @@ function source(
 }
 
 describe('the marketing filter', () => {
-  it('reads the shared and ui parts through their anchors', () => {
+  it('includes direct marketing dependencies and resolves shared filter anchors', () => {
     expect(patterns).toEqual(
       expect.arrayContaining([
         'pnpm-lock.yaml',
         '.github/workflows/**',
         'packages/ui/**',
         'packages/design-tokens/**',
+        'packages/evacuation-plan/**',
         'apps/marketing/**',
       ])
     );
@@ -132,6 +133,7 @@ describe('planPublish', () => {
   it.each([
     'packages/ui/src/button.tsx',
     'packages/design-tokens/src/tokens.css',
+    'packages/evacuation-plan/src/symbols.ts',
     'pnpm-lock.yaml',
     '.github/workflows/deploy-environment.yml',
   ])('makes a post wait beside a change to %s, a shared part of the filter', (path) => {

@@ -10,6 +10,7 @@ import {
   truncateText,
 } from '../poster-primitives';
 import { drawFramedSchematic, drawPosterLabel, measurePosterLabel } from '../poster-shared';
+import { isLegendSign, MIN_FONT_MM, minLegendSignBoxMm, signFieldUnits } from '../print-size-rules';
 import type { EvacuationPlanScene, EvacuationPostingPoint } from '../schema';
 import { ISO_COLORS } from '../symbols';
 
@@ -18,10 +19,12 @@ function measureGrid(
   bilingual: boolean,
   width: number,
   cols: number,
-  size: number
+  size: number,
+  minIcon: number
 ) {
-  const icon = size * 2.1;
-  const offset = icon + size * 0.4;
+  const icon = Math.max(size * 2.1, minIcon);
+  const compact = size <= (bilingual ? MIN_FONT_MM / 0.8 : MIN_FONT_MM);
+  const offset = icon + size * (compact ? 0.27 : 0.4);
   const rows: {
     cells: { entry: LegendEntry; label: ReturnType<typeof measurePosterLabel> }[];
     cellW: number;
@@ -36,7 +39,7 @@ function measureGrid(
       label: measurePosterLabel(
         entry.labelRo,
         bilingual ? entry.labelEn : '',
-        cellW - offset - size * 0.45,
+        cellW - offset - size * (compact ? 0.3 : 0.45),
         size,
         size * 0.8
       ),
@@ -52,7 +55,8 @@ function measureGrid(
     ) {
       return { rows, height: Infinity, icon, offset };
     }
-    const rowH = Math.max(icon, ...cells.map((cell) => cell.label.height)) + size * 0.44;
+    const rowH =
+      Math.max(icon, ...cells.map((cell) => cell.label.height)) + size * (compact ? 0.3 : 0.44);
     rows.push({ cells, cellW, rowH });
     height += rowH;
   }
@@ -69,13 +73,22 @@ function fitLegend(
 ) {
   const minCols = side ? 1 : 3;
   const maxCols = side ? 2 : 5;
-  for (let size = 4.7 * scale; size > 0.1; size *= 0.96) {
-    let best = measureGrid(entries, bilingual, width, minCols, size);
-    for (let cols = minCols + 1; cols <= maxCols; cols++) {
-      const grid = measureGrid(entries, bilingual, width, cols, size);
-      if (grid.height < best.height) best = grid;
+  const fullIcon = minLegendSignBoxMm(entries);
+  const passes = [
+    { minIcon: fullIcon, minSize: bilingual ? MIN_FONT_MM / 0.8 : MIN_FONT_MM },
+    { minIcon: fullIcon, minSize: bilingual ? 2.5 : 2 },
+    { minIcon: 0, minSize: 0.1 },
+  ];
+  for (const { minIcon, minSize } of passes) {
+    for (let size = Math.max(4.7 * scale, minSize); ; size = Math.max(size * 0.96, minSize)) {
+      let best = measureGrid(entries, bilingual, width, minCols, size, minIcon);
+      for (let cols = minCols + 1; cols <= maxCols; cols++) {
+        const grid = measureGrid(entries, bilingual, width, cols, size, minIcon);
+        if (grid.height < best.height) best = grid;
+      }
+      if (best.height <= maxHeight) return best;
+      if (size === minSize) break;
     }
-    if (best.height <= maxHeight) return best;
   }
   throw new RangeError('Legenda nu încape în spațiul disponibil pe afiș.');
 }
@@ -102,7 +115,7 @@ export function drawMapAndLegend(
   const location = assemblyPoint.trim()
     ? `${caption}: ${assemblyPoint.trim().replaceAll('—', '·')}`
     : '';
-  const captionSize = Math.max(2.5, 3.35 * s);
+  const captionSize = Math.max(MIN_FONT_MM, 3.35 * s);
   const titleW = (bilingual ? 49 : 29) * s;
   const orientationW = activePin ? 26 * s : 0;
   const captionInHeader =
@@ -144,9 +157,16 @@ export function drawMapAndLegend(
         stroke: '#4b5563',
         strokeWidth: 0.45 * s,
       }),
-      textEl(lx + pad, ly + 5.7 * s, bilingual ? 'LEGENDĂ / LEGEND' : 'LEGENDĂ', 4 * s, '#111827', {
-        fontWeight: 'bold',
-      })
+      textEl(
+        lx + pad,
+        ly + 5.7 * s,
+        bilingual ? 'LEGENDĂ / LEGEND' : 'LEGENDĂ',
+        Math.max(MIN_FONT_MM, 4 * s),
+        '#111827',
+        {
+          fontWeight: 'bold',
+        }
+      )
     );
     const extra = (legendH - header - pad - grid.height) / grid.rows.length;
     let top = ly + header;
@@ -155,7 +175,12 @@ export function drawMapAndLegend(
       row.cells.forEach(({ entry, label }, i) => {
         const left = lx + pad + i * row.cellW;
         out.push(
-          placedIconGroup(entry.primitives, left, center - grid.icon / 2, grid.icon),
+          placedIconGroup(entry.primitives, left, center - grid.icon / 2, grid.icon, {
+            role: 'legend',
+            id: entry.id,
+            fieldUnits: isLegendSign(entry) ? signFieldUnits(entry.primitives) : undefined,
+            container: { x: lx, y: ly, w: legendW, h: legendH },
+          }),
           ...drawPosterLabel(label, left + grid.offset, center)
         );
       });
@@ -180,9 +205,16 @@ export function drawMapAndLegend(
   }
   if (activePin) {
     out.push(
-      textEl(captionEnd, captionY, `Orientare: ${rotationDeg}°`, 3 * s, '#374151', {
-        anchor: 'end',
-      })
+      textEl(
+        captionEnd,
+        captionY,
+        `Orientare: ${rotationDeg}°`,
+        Math.max(MIN_FONT_MM, 3 * s),
+        '#374151',
+        {
+          anchor: 'end',
+        }
+      )
     );
   }
   return out;
