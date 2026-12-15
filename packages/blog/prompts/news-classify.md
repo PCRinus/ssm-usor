@@ -28,10 +28,11 @@ An item is relevant when it changes, or may soon change, how an external SSM or 
 
 When the title and the excerpt leave it open whether an item changes anything:
 
-- an item from the ministry or Parliament that may be a rule or a draft on the above is relevant, and the reason says what is unclear. A ministry draft on a form of work is always relevant, since its title never shows its SSM duties;
+- an item from the ministry, Parliament, Inspecția Muncii or IGSU itself that may be a rule, a draft, a form or a procedure on the above is relevant, and the reason says what is unclear;
+- a ministry draft on a form of work is always relevant, even when nothing in the item names an SSM duty: its title never shows them;
 - any other item is not relevant.
 
-When several items tell the same news, only the first of them in the list is relevant, since the list puts the more official source first. The others' reason names the item they repeat.
+When several items in the list you got tell the same news, only the first of them is relevant, since the list puts the more official source first. The others' reason names the item they repeat.
 
 ## Your answer
 
