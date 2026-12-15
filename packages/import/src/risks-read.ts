@@ -666,22 +666,72 @@ const looksLikeFactor = (cells: readonly string[]) =>
 
 const rowText = (row: TableRow) => `| ${row.cells.join(' | ')} |`;
 
-// A row the answer joins to a factor but places in no table, as when a table's last row is
-// given one short, takes the nearest table above it in its file.
-function planTableOf(tables: RisksAnswer['planTables'], row: TableRow) {
-  const number = rowNumber(row.id)!;
-  const above = tables
-    .filter((table) => table.file === row.file && (rowNumber(table.firstRow) ?? Infinity) <= number)
-    .sort((a, b) => rowNumber(b.firstRow)! - rowNumber(a.firstRow)!);
-  return (
-    above.find((table) => number <= (rowNumber(table.lastRow) ?? -Infinity)) ?? above[0] ?? null
-  );
-}
-
 type PlanTable = RisksAnswer['planTables'][number];
 
 const planCell = (row: TableRow) => (index: number | null) =>
   index === null ? '' : (row.cells[index - 1] ?? '');
+
+function planContexts(rows: TableRow[], tables: PlanTable[]) {
+  // The reader can stop a table early but still cite later rows. Walk the source in order,
+  // including omitted post cells, using the same table boundaries as the cited rows.
+  const contexts = new Map<string, { table: PlanTable; post: string; header: boolean }>();
+  const lastPost = new Map<PlanTable, string>();
+  const ranges = tables
+    .map((table) => ({
+      table,
+      first: rowNumber(table.firstRow) ?? Infinity,
+      last: rowNumber(table.lastRow) ?? -Infinity,
+    }))
+    .sort((a, b) => b.first - a.first);
+  const planFiles = new Set(tables.map((table) => table.file));
+  for (const row of rows) {
+    if (!planFiles.has(row.file)) continue;
+    const number = rowNumber(row.id)!;
+    const above = ranges.filter(({ table, first }) => table.file === row.file && first <= number);
+    // A cited row beyond a table's reported end takes the nearest table above it.
+    const table = (above.find(({ last }) => number <= last) ?? above[0])?.table;
+    if (!table) continue;
+    const at = planCell(row);
+    const post = fieldText(at(table.columns.post));
+    const labels = row.cells.filter(Boolean);
+    const numbering =
+      labels.length >= 3 && labels.every((label, index) => label === String(index + 1));
+    const header =
+      numbering ||
+      (/^(?:riscuri(?:le)?(?: evaluate| identificate)?|factor(?:i|ii)? de risc|risc(?: evaluat| identificat)?)$/u.test(
+        foldText(at(table.columns.risk))
+      ) &&
+        /\b(?:post(?:ul)?|loc(?:ul)? de munca)\b/u.test(foldText(post ?? '')));
+    if (!header && post && /\p{L}/u.test(post)) lastPost.set(table, post);
+    contexts.set(row.id, { table, post: lastPost.get(table) ?? '', header });
+  }
+  return contexts;
+}
+
+function retypedPlanFactors(sheets: ReadSheet[], post: string, risk: string): ReadFactor[] {
+  const names = post
+    .split(';')
+    .map((part) => foldText(part))
+    .filter(Boolean);
+  const postName = names.at(-1);
+  if (!postName) return [];
+  const matches = sheets.filter(
+    (sheet) =>
+      sheet.kind === 'job_position' &&
+      [sheet.name, ...sheet.posts].some((label) => names.includes(foldText(label)))
+  );
+  if (matches.length !== 1) return [];
+  const sheet = matches[0]!;
+  if (![sheet.name, ...sheet.posts].some((label) => foldText(label) === postName)) return [];
+  const factors = sheet.factors;
+  const found: ReadFactor[] = [];
+  for (const key of new Set(cellItems(risk).map(descriptionKey))) {
+    const candidates = factors.filter((f) => f.row === null && foldText(f.description) === key);
+    if (!key || candidates.length !== 1) return [];
+    found.push(candidates[0]!);
+  }
+  return found;
+}
 
 function planMeasures(row: TableRow, table: PlanTable): ProposedMeasure[] {
   const at = planCell(row);
@@ -904,16 +954,15 @@ export function readRisksAnswer(
     unmatchedPlanRows.push(item);
     blockOf.set(item, blockKey(table, post));
   };
+  const contexts = planContexts(numbered.rows, answer.planTables);
   const planned = new Set<ReadFactor>();
   const planRows = answer.plan
     .map((entry) => ({ entry, row: numbered.byId.get(entry.row) }))
     .filter((item): item is { entry: RisksAnswer['plan'][number]; row: TableRow } => !!item.row)
     .sort((a, b) => rowNumber(a.row.id)! - rowNumber(b.row.id)!);
-  let post = '';
-  let postTable: unknown = null;
   for (const { entry, row } of planRows) {
-    const table = planTableOf(answer.planTables, row);
-    if (!table) {
+    const context = contexts.get(row.id);
+    if (!context) {
       unmatchedPlanRows.push({
         row: row.id,
         file: row.file,
@@ -925,21 +974,11 @@ export function readRisksAnswer(
       });
       continue;
     }
-    const at = planCell(row);
-    if (table !== postTable) post = '';
-    postTable = table;
-    const writtenPost = fieldText(at(table.columns.post));
-    if (writtenPost) post = writtenPost;
-    const risk = at(table.columns.risk);
+    const { table, post, header } = context;
+    if (header) continue;
+    const risk = planCell(row)(table.columns.risk);
     let factors = entry.factorRows.flatMap((id) => factorOfRow.get(id) ?? []);
-    if (factors.length === 0) {
-      const keys = new Set(cellItems(risk).map(descriptionKey));
-      factors = sheets.flatMap((sheet) =>
-        sheet.factors.filter(
-          (factor) => factor.row === null && keys.has(foldText(factor.description))
-        )
-      );
-    }
+    if (factors.length === 0) factors = retypedPlanFactors(sheets, post, risk);
     if (factors.length === 0) {
       unmatched(row, table, post);
       continue;
@@ -972,14 +1011,17 @@ export function readRisksAnswer(
 
   const answeredPlanRows = new Set(answer.plan.map((entry) => entry.row));
   for (const table of answer.planTables) {
-    let tablePost = '';
     for (const row of rowsBetween(numbered, table.firstRow, table.lastRow)) {
-      if (row.file !== table.file) continue;
-      const at = planCell(row);
-      const writtenPost = fieldText(at(table.columns.post));
-      if (writtenPost) tablePost = writtenPost;
-      if (answeredPlanRows.has(row.id) || !/\p{L}{2,}/u.test(at(table.columns.risk))) continue;
-      unmatched(row, table, tablePost);
+      const context = contexts.get(row.id);
+      if (
+        !context ||
+        context.table !== table ||
+        context.header ||
+        answeredPlanRows.has(row.id) ||
+        !/\p{L}{2,}/u.test(planCell(row)(table.columns.risk))
+      )
+        continue;
+      unmatched(row, table, context.post);
     }
   }
 

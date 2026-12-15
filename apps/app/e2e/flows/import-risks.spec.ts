@@ -83,7 +83,7 @@ test("a pack's risk evaluations are reviewed before the client is created, confi
 
   const planRows = receptionist.getByTestId('risk-import-plan-rows-row');
   await expect(planRows).toContainText(
-    '2 rânduri din documente sunt pentru acest post, dar nu le-am putut lega de niciun factor de pe fișă.'
+    'Nu am putut lega 2 rânduri din plan de factori de pe fișă.'
   );
   await expect(receptionist.getByTestId('risk-import-plan-rows')).toHaveCount(0);
   await receptionist.getByTestId('risk-import-plan-rows-toggle').click();
@@ -91,6 +91,7 @@ test("a pack's risk evaluations are reviewed before the client is created, confi
   const equipment = receptionist
     .getByTestId('risk-import-plan-row')
     .filter({ hasText: protectiveEquipmentRow });
+  await expect(equipment).toContainText('RECEPȚIONER HOTEL');
   await expect(equipment).toContainText(
     'Măsuri organizatorice: Instruirea personalului · Acțiuni: Alocarea fondurilor materiale necesare · Termen: Periodic'
   );

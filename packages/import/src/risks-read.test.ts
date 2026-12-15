@@ -172,6 +172,45 @@ describe('readRisksAnswer: rows the answer misplaces', () => {
     ]);
   });
 
+  it('keeps the merged post on an answered row beyond the reported end', () => {
+    const result = readRisksAnswer([assessment, plan], {
+      ...answer,
+      planTables: [{ ...answer.planTables[0]!, lastRow: 'R40' }],
+    });
+    expect(result.unmatchedPlanRows).toMatchObject([
+      { row: 'R41', post: 'BRUTĂRIA DIN CURTE; BRUTAR', sheet: 'sheet-1' },
+    ]);
+  });
+
+  it.each(['Riscuri evaluate', 'Risc', 'Factor de risc', 'Riscuri identificate'])(
+    'switches posts beyond a short table and ignores a repeated %s header and column numbers',
+    (label) => {
+      const rows = [
+        '| 4 | MAGAZIN / / VÂNZĂTOR | Contact cu un cablu deteriorat |',
+        ...plan.text.replace('Riscuri evaluate', label).split('\n').slice(1, 3),
+        '| 5 |  | Zgomot la tejghea |',
+      ];
+      const result = readRisksAnswer(
+        [assessment, { ...plan, text: [plan.text, ...rows].join('\n') }],
+        {
+          ...answer,
+          planTables: [{ ...answer.planTables[0]!, lastRow: 'R39' }],
+          plan: [
+            ...answer.plan,
+            { row: 'R42', factorRows: [shop!.factors[0]!.row!] },
+            { row: 'R43', factorRows: [] },
+            { row: 'R44', factorRows: [] },
+            { row: 'R45', factorRows: [] },
+          ],
+        }
+      );
+      expect(result.unmatchedPlanRows).toMatchObject([
+        { row: 'R41', post: 'BRUTĂRIA DIN CURTE; BRUTAR', sheet: 'sheet-1' },
+        { row: 'R45', post: 'MAGAZIN; VÂNZĂTOR', sheet: 'sheet-2' },
+      ]);
+    }
+  );
+
   it('lists a plan row in no table, rather than dropping it', () => {
     const noTables = readRisksAnswer([assessment, plan], { ...answer, planTables: [] });
 
@@ -301,6 +340,23 @@ describe('readRisksAnswer: a plan row paired with no factor', () => {
     ]);
   });
 
+  it('keeps a risk repeated verbatim on another post’s sheet for review on its own post', () => {
+    const risk = 'Curenți de aer la ușa magazinului.';
+    const result = readRisksAnswer(
+      [assessment, { ...plan, text: plan.text.replace('Zgomot de la hota de evacuare', risk) }],
+      answer
+    );
+    expect(result.unmatchedPlanRows).toMatchObject([
+      {
+        sheet: 'sheet-1',
+        post: 'BRUTĂRIA DIN CURTE; BRUTAR',
+        risk,
+        factor: { gravityClass: null },
+      },
+    ]);
+    expect(result.sheets[1]!.factors[1]).toMatchObject({ description: risk, measures: [] });
+  });
+
   it('places it on the one sheet named in its post when none of the post’s rows is paired', () => {
     expect(unpaired(nonePaired).map((row) => [row.row, row.sheet])).toEqual([
       ['R39', 'sheet-1'],
@@ -409,12 +465,30 @@ describe('readRisksAnswer: a PDF’s measures', () => {
     ...unplanned,
     ...factor,
   });
+  const pdfSheet = (factors: RetypedFactor[]) => ({
+    ...answer.sheets[0]!,
+    file: scanned.path,
+    firstRow: '',
+    lastRow: '',
+    factors,
+  });
+  const withPlan = (
+    sheets: RisksAnswer['sheets'],
+    { text = plan.text, rows = ['R3'], lastRow = 'R5' } = {}
+  ) =>
+    readRisksAnswer([scanned, { ...plan, text }], {
+      ...answer,
+      sheets,
+      measures: [],
+      planTables: answer.planTables.map((t) => ({ ...t, firstRow: 'R3', lastRow })),
+      plan: rows.map((row) => ({ row, factorRows: [] })),
+    });
   const readPdf = (...factors: RetypedFactor[]) =>
     readRisksAnswer(
       [scanned],
       {
         ...answer,
-        sheets: [{ ...answer.sheets[0]!, file: scanned.path, firstRow: '', lastRow: '', factors }],
+        sheets: [pdfSheet(factors)],
         measures: [],
         planTables: [],
         plan: [],
@@ -492,38 +566,66 @@ describe('readRisksAnswer: a PDF’s measures', () => {
     ]);
   });
 
-  it('copies a Word plan row joined by its description over what the factor was written out with', () => {
-    const [factor] = readRisksAnswer(
-      [scanned, plan],
+  it('only copies a plan measure to a unique PDF factor on the named post', () => {
+    const risk = written({ description: 'F1. Prinderea degetelor in malaxorul de aluat pornit' });
+    const pdf = (name: string, factors = [risk]) => ({
+      ...pdfSheet(factors),
+      name,
+      posts: [name],
+    });
+    const both = withPlan([pdf('Brutar'), pdf('Vânzător')]);
+    expect(both.sheets.map((s) => s.factors[0]!.measures.length)).toEqual([3, 0]);
+    for (const result of [
+      withPlan([pdf('Vânzător')]),
+      withPlan([pdf('Brutar', [risk, risk])]),
+      withPlan([pdf('Brutar'), pdf('Brutar')]),
+      withPlan([pdf('Brutar'), pdf('Vânzător')], {
+        text: plan.text.replace('BRUTĂRIA DIN CURTE / / BRUTAR', 'Vânzător / / BRUTAR'),
+      }),
+      withPlan([pdf('Brutar')], { text: plan.text.replace('BRUTĂRIA DIN CURTE / / BRUTAR', '') }),
+    ]) {
+      expect(result.unmatchedPlanRows.some((r) => r.row === 'R3')).toBe(true);
+      expect(result.sheets.flatMap((s) => s.factors.flatMap((f) => f.measures))).toEqual([]);
+    }
+  });
+
+  it('inherits the last post of a merged plan cell even when the answer missed its first row', () => {
+    const result = withPlan(
+      [pdfSheet([written({ description: 'Zgomot de la hota de evacuare' })])],
       {
-        ...answer,
-        sheets: [
-          {
-            ...answer.sheets[0]!,
-            file: scanned.path,
-            firstRow: '',
-            lastRow: '',
-            factors: [
-              written({
-                description: 'F1. Prinderea degetelor in malaxorul de aluat pornit',
-                measuresFrom: 'plan',
-                measures: [{ kind: 'technical', description: 'Protecția malaxorului.' }],
-                deadline: 'Imediat',
-                observations: 'Scrisă de model.',
-              }),
-            ],
-          },
-        ],
-        measures: [],
-        planTables: answer.planTables.map((table) => ({
-          ...table,
-          firstRow: 'R3',
-          lastRow: 'R5',
-        })),
-        plan: [{ row: 'R3', factorRows: [] }],
-      },
-      { people: [] }
-    ).sheets[0]!.factors;
+        text: plan.text.replace('| 2 |  |', '| 2 | Vânzător |'),
+        rows: ['R3', 'R5'],
+      }
+    );
+    expect(result.sheets[0]!.factors[0]!.measures).toEqual([]);
+    expect(result.unmatchedPlanRows.find((r) => r.row === 'R5')?.post).toBe('Vânzător');
+  });
+
+  it('keeps the job for an exact PDF match past the last reported plan row', () => {
+    const result = withPlan(
+      [pdfSheet([written({ description: 'Zgomot de la hota de evacuare' })])],
+      {
+        lastRow: 'R4',
+        rows: ['R5'],
+      }
+    );
+    expect(result.sheets[0]!.factors[0]!.measures).toEqual([
+      { kind: 'technical', description: 'Izolarea hotei.' },
+    ]);
+  });
+
+  it('copies a Word plan row joined by its description over what the factor was written out with', () => {
+    const [factor] = withPlan([
+      pdfSheet([
+        written({
+          description: 'F1. Prinderea degetelor in malaxorul de aluat pornit',
+          measuresFrom: 'plan',
+          measures: [{ kind: 'technical', description: 'Protecția malaxorului.' }],
+          deadline: 'Imediat',
+          observations: 'Scrisă de model.',
+        }),
+      ]),
+    ]).sheets[0]!.factors;
 
     expect(factor).toMatchObject({
       measures: [

@@ -75,11 +75,13 @@ function QuotePassage({
 export default function WordSourceView({
   source,
   quote,
+  row,
   onNotFound,
   onShown,
 }: {
   source: ImportSourceResponse;
   quote: string;
+  row?: { start: number; end: number };
   onNotFound: () => void;
   onShown: () => void;
 }) {
@@ -124,12 +126,12 @@ export default function WordSourceView({
 
   const passage = useMemo(() => {
     if (!editor) return null;
-    const parts = passageParts(source, quote);
+    const parts = passageParts(source, quote, row);
     const found = passageHits(parts, (line) =>
       findLine(line, (queries, options) => editor.findMatches(queries, options))
     );
     return { ...found, showEnd: parts.length > 1 };
-  }, [editor, source, quote]);
+  }, [editor, source, quote, row]);
   const ranges = useMemo(
     () => passage?.hits.map(({ blockId, start, length }) => ({ blockId, start, length })) ?? [],
     [passage]

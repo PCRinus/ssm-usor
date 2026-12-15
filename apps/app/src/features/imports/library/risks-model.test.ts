@@ -7,6 +7,7 @@ import {
   existingByReference,
   factorChangeFrom,
   factorState,
+  factorToCompare,
   incompleteFactors,
   incompleteText,
   lacksText,
@@ -22,6 +23,7 @@ import {
   planFieldsLine,
   type PlanRow,
   planRowsLine,
+  planRowSource,
   type ProposedFactor,
   removedByMember,
   type RiskSheet,
@@ -557,6 +559,17 @@ describe('the plan rows placed on a sheet', () => {
     included: true,
   };
 
+  it('keeps the document row and post for a risk that has no sheet', () => {
+    const row = planRow(null, 'plan-R30');
+    row.factor = planFactor('plan-R30', { source: { file: row.file, start: 750, end: 940 } });
+    expect(planRowSource(row)).toEqual({
+      file: row.file,
+      quote: row.risk,
+      near: row.post,
+      row: { start: 750, end: 940 },
+    });
+  });
+
   it('puts on a sheet only the rows with a factor placed on it, the rest at the end', () => {
     expect(withPlan().planRows.map((row) => row.factor.key)).toEqual(['plan-R22', 'plan-R23']);
     expect(unplacedPlanRows(rows, [cook]).map((row) => row.row)).toEqual([
@@ -576,12 +589,30 @@ describe('the plan rows placed on a sheet', () => {
     expect(after.planRows[0]).toMatchObject({ included: true, complete: true, level: 2 });
   });
 
-  it('says how many rows are for the post and how many the member added', () => {
+  it('compares short descriptions only when all words agree and the factor is still included', () => {
+    const { factors } = withPlan();
+    expect(factorToCompare('Taiere cu cutitul.', factors)).toBe(factors[1]);
+    expect(factorToCompare('Tăiere cu feliatorul', factors)).toBeNull();
+    const removed = withPlan({ factors: { 'cook.2': { included: false } } });
+    expect(factorToCompare('Tăiere cu cuțitul', removed.factors)).toBeNull();
+  });
+
+  it('prefers one included exact description over variants and ignores a printed factor code', () => {
+    const [sample] = withPlan().factors;
+    const exact = { ...sample!, description: 'Prinderea degetelor în malaxorul de aluat pornit' };
+    const other = { ...exact, description: exact.description.replace('pornit', 'oprit') };
+    expect(factorToCompare('F12. ' + exact.description, [exact, other])).toBe(exact);
+    expect(factorToCompare(exact.description, [exact, { ...exact, included: false }])).toBe(exact);
+    expect(factorToCompare(exact.description, [{ ...exact, included: false }, other])).toBeNull();
+    expect(factorToCompare(exact.description, [exact, exact])).toBeNull();
+  });
+
+  it('says how many rows are unmatched and how many the member added', () => {
     expect(planRowsLine(withPlan())).toBe(
-      '2 rânduri din documente sunt pentru acest post, dar nu le-am putut lega de niciun factor de pe fișă.'
+      'Nu am putut lega 2 rânduri din plan de factori de pe fișă.'
     );
     expect(planRowsLine(withPlan({ factors: { 'plan-R23': added } }, true))).toBe(
-      '2 rânduri din documente sunt pentru această fișă, dar nu le-am putut lega de niciun factor de pe fișă. Ai adăugat un factor din ele.'
+      'Nu am putut lega 2 rânduri din plan de factori de pe fișă. Ai adăugat un factor din ele.'
     );
   });
 

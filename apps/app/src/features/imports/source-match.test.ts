@@ -46,6 +46,16 @@ const matched = (start: number, end: number, page: number | null = null) => ({
   parts: [{ start, end }],
 });
 
+it('uses a saved plan row span for the same risk repeated under the same post', () => {
+  const quote = 'Contact cu suprafețe calde';
+  const text = '| Brutar | ' + quote + ' | Brutar |\n|  | ' + quote + ' | Mănuși |';
+  const start = text.lastIndexOf('\n') + 1;
+  const first = text.indexOf(quote);
+  const answer = source({ text, match: matched(first, first + quote.length) });
+  expect(passageParts(answer, quote, { start, end: text.length })).toEqual(onePart([quote], [1]));
+  expect(passageParts(answer, quote, { start: 0, end: 3 })).toEqual(onePart([quote], [0]));
+});
+
 function searchIn(paragraphs: string[]) {
   const calls: string[][] = [];
   const find = (queries: readonly string[], options: { wholeWord?: boolean } = {}) => {

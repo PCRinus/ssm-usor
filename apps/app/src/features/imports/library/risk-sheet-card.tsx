@@ -446,7 +446,7 @@ export function RiskSheetCard({
           <RiskPlanRows
             state={state}
             readOnly={readOnly}
-            onAdd={onEditFactor}
+            onEdit={onEditFactor}
             onRemove={(row) => onToggleFactor(row, false)}
             onSource={onSource}
           />
