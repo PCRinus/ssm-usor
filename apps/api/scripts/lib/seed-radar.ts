@@ -112,7 +112,7 @@ const organizations: InventedOrganization[] = [
     addressLine: null,
     exact: null,
     phone: null,
-    email: 'contact@fermaverde.example',
+    email: null,
     website: null,
   },
   {
@@ -228,7 +228,8 @@ function signalRows(today: Date): SignalInsert[] {
       cui: organization.cui,
       kind,
       happened_on: happenedOn,
-      expires_on: yearAfter(happenedOn),
+      expires_on:
+        kind === 'firma_noua' ? daysAfter(today, 90 - happenedDaysAgo) : yearAfter(happenedOn),
       strength,
       facts,
       source,
@@ -243,14 +244,6 @@ function signalRows(today: Date): SignalInsert[] {
       registeredOn: '2018-05-02',
       registeredCountyCode: 'SV',
     }),
-    dated(
-      bakery!,
-      'crestere',
-      160,
-      { yearFrom: 2024, employeesFrom: 4, yearTo: 2025, employeesTo: 11 },
-      'mf',
-      `seed-${bakery!.cui}-2025`
-    ),
     job(joinery!, 9_100_002, 'dulgher', 3, 9, {
       employees: 1,
       employeesYear: 2025,
