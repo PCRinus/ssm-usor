@@ -28,7 +28,7 @@ import {
 import { createMemoryStore, type MemoryStore, type RadarStore } from '../src/store';
 import { connectSupabase, createSupabaseStore } from '../src/supabase-store';
 
-const usage = `pnpm radar:import <sources...> [--env local|non-prod] [--dry-run]
+const usage = `pnpm radar:import <sources...> [--env local|non-prod|production] [--dry-run]
 
 Sources: ${sourceNames.join(', ')}.
   anofm       ANOFM's open job offers (daily)
@@ -41,7 +41,7 @@ Sources: ${sourceNames.join(', ')}.
 onrc, mf, seap and institutii read data.gov.ro, which answers only from a home connection.
 
 Options:
-  --env local|non-prod   where to write; without it, SUPABASE_URL and SUPABASE_SECRET_KEY
+  --env local|non-prod|production   production requires SUPABASE_URL and SUPABASE_SECRET_KEY
   --dry-run              read everything, write nothing; reports what would be written
   --limit <n>            pass at most n signals per source (a trial run)
   --anaf-refresh <n>     organisations the anaf source re-reads (default 2000)

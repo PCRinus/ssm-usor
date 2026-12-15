@@ -1,7 +1,7 @@
 import { Button } from '@ssm-usor/ui/components/button';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { Link } from '@tanstack/react-router';
-import { Check, Globe, Mail, MapPin, Phone, Plus, Radar } from 'lucide-react';
+import { Check, Globe, Mail, MapPin, Phone, Plus, Radar, Search } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import type { RadarListResponseItemsItem } from '@/api/generated/api';
@@ -14,7 +14,6 @@ import {
   radarKindLabels,
   radarSentence,
   radarSourceLabels,
-  rowSignals,
   safeWebUrl,
   telHref,
   websiteLabel,
@@ -93,24 +92,42 @@ function ContactLine({
   );
 }
 
-function Contacts({ contacts }: { contacts: RadarRowItem['contacts'] }) {
+function Contacts({ item }: { item: RadarRowItem }) {
+  const { contacts } = item;
   const website = safeWebUrl(contacts.website);
   return (
     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1" data-testid="radar-row-contacts">
-      <ContactLine
-        icon={Phone}
-        label="Telefon"
-        value={contacts.phone}
-        href={contacts.phone && telHref(contacts.phone)}
-        testId="radar-row-phone"
-      />
-      <ContactLine
-        icon={Mail}
-        label="E-mail"
-        value={contacts.email}
-        href={contacts.email && mailHref(contacts.email)}
-        testId="radar-row-email"
-      />
+      {!contacts.phone && !contacts.email ? (
+        <>
+          <span className="text-muted-foreground">Fără telefon sau e-mail public</span>
+          <a
+            href={`https://www.google.com/search?q=${encodeURIComponent(`${item.name} ${item.cui} ${item.locality} contact`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 font-medium underline underline-offset-2"
+          >
+            <Search className="size-3.5" aria-hidden="true" />
+            Caută firma pe Google
+          </a>
+        </>
+      ) : (
+        <>
+          <ContactLine
+            icon={Phone}
+            label="Telefon"
+            value={contacts.phone}
+            href={contacts.phone && telHref(contacts.phone)}
+            testId="radar-row-phone"
+          />
+          <ContactLine
+            icon={Mail}
+            label="E-mail"
+            value={contacts.email}
+            href={contacts.email && mailHref(contacts.email)}
+            testId="radar-row-email"
+          />
+        </>
+      )}
       {website && (
         <ContactLine
           icon={Globe}
@@ -220,7 +237,7 @@ function Actions({
 
 export function RadarRow(props: RadarRowProps) {
   const { item, tab, measured, selected, onLocate } = props;
-  const [signal, ...others] = rowSignals(item);
+  const [signal, ...others] = item.signals;
   const Icon = signal ? radarKindIcons[signal.kind] : Radar;
   const sourceUrl = safeWebUrl(signal?.sourceUrl ?? null);
   const distance = !measured
@@ -318,7 +335,7 @@ export function RadarRow(props: RadarRowProps) {
             Ignorată la {formatDay(item.dismissedAt)}
           </p>
         )}
-        <Contacts contacts={item.contacts} />
+        <Contacts item={item} />
         <Actions {...props} />
       </div>
     </div>

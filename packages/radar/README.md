@@ -6,7 +6,7 @@ the three public tables `radar_organizations`, `radar_signals` and `radar_locali
 secret key only.
 
 ```sh
-pnpm radar:import <sources...> [--env local|non-prod] [--dry-run]
+pnpm radar:import <sources...> [--env local|non-prod|production] [--dry-run]
 ```
 
 | Source       | Reads                                                                                                                                 | Writes                                        | Where it runs     |
@@ -29,8 +29,8 @@ A signal has strength 2 when it says the organisation most likely has no provide
 from an employer with at most 2 employees in its last balance sheet, registered in the last 24
 months with a headcount unknown or at most 9, or hiring in another county than its seat (București
 and Ilfov count as one); growth from a written headcount of 0. Radar lists a job offer or a growth
-only at strength 2; the weak ones are stored all the same, for the headcounts they carry and the
-measuring run. Growth is compared only between two written headcounts: a balance sheet that leaves
+only at strength 2. Weak job offers carry headcounts between runs. Growth from a positive
+headcount is discarded before any ANAF requests. Growth is compared only between two written headcounts: a balance sheet that leaves
 the indicator blank is unknown, not 0. ANAF's balance-sheet service answers one CUI a request, 1.2 s
 each as measured, so `anofm` asks it for at most 500 employers a run (some 10 minutes) and carries
 each answer in the employer's offers for the year it covers; until then an offer has no `employees`,
@@ -48,8 +48,18 @@ kept in the cache directory and reused.
 - `--env non-prod` reads `apps/api/.dev.vars` of the main checkout itself, never prints it, and
   refuses any project but non-prod.
 - `--env local` reads the local stack's keys from `supabase status`.
-- Without `--env`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` name the project (the workflow).
+- Without `--env`, the workflow accepts only the non-prod URL and a secret key.
+- `--env production` requires `SUPABASE_URL=https://auth.ssmusor.ro` and `SUPABASE_SECRET_KEY`.
+  The workflow uses the corresponding GitHub environment. Manual dispatch defaults to non-prod.
+  The scheduled runs refresh production and non-prod sequentially.
 - `--dry-run` runs everything against an in-memory store and writes nothing.
+
+On a home connection, run `pnpm radar:import onrc overture --env non-prod` when ONRC publishes a
+snapshot. For production, use the same command with `--env production` and the production settings
+above. Include `overture` to match contacts immediately. Registration signals expire 90 days after
+registration. A firm without a published phone or email appears only through such a signal, after
+organisations with contact details. Run `mf` with the annual balance sheets and `seap institutii`
+for quarterly purchases. Avoid overlapping the scheduled import.
 
 `overture` and `seap` (its `.xlsx` files) need the DuckDB command line (`brew install duckdb`, or `DUCKDB_PATH`); the workflow
 installs a pinned release. The rows are typed by the generated `apps/api/src/database.types.ts`,

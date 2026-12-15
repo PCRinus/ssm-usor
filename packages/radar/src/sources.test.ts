@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { anofmCountyMap, fetchAnofmOffers, offerSignal, readOffers } from './anofm';
 import { balanceSheetEditions, type CkanPackage, fileName, newestFirmSnapshot } from './ckan';
 import { jsonLines } from './duckdb';
-import { employeesColumn, grew, growthSignals, readHeadcounts } from './mf';
+import { employeesColumn, growthSignals, readHeadcounts } from './mf';
 import { odsRows } from './ods';
 import {
   isNewFirm,
@@ -158,7 +158,7 @@ describe('ONRC', () => {
     expect(signal).toMatchObject({
       kind: 'firma_noua',
       happenedOn: '2026-11-20',
-      expiresOn: '2027-11-20',
+      expiresOn: '2027-02-18',
       facts: { registeredOn: '2026-11-20', caenCode: null },
       sourceRef: 'J2026000001001',
     });
@@ -194,14 +194,7 @@ describe('balance sheets', () => {
     expect(() => employeesColumn('CUI;CUI\n')).toThrow();
   });
 
-  it('counts two more employees, or the first, as growth', () => {
-    expect(grew(4, 6)).toBe(true);
-    expect(grew(4, 5)).toBe(false);
-    expect(grew(0, 1)).toBe(true);
-    expect(grew(10, 9)).toBe(false);
-  });
-
-  it('rates growth from a written 0 strong', () => {
+  it('keeps only employers moving from a written zero to a positive headcount', () => {
     const signals = growthSignals(
       new Map([
         ['90000014', 0],
@@ -214,10 +207,7 @@ describe('balance sheets', () => {
       { from: 2024, to: 2025 },
       { on: '2026-06-11', url: 'https://data.gov.ro/dataset/situatii_financiare_2025' }
     );
-    expect(signals.map((signal) => [signal.cui, signal.strength])).toEqual([
-      ['90000014', 2],
-      ['90000030', 1],
-    ]);
+    expect(signals.map((signal) => [signal.cui, signal.strength])).toEqual([['90000014', 2]]);
   });
 
   it('compares two years of written headcounts, a blank one being unknown', async () => {
@@ -232,13 +222,12 @@ describe('balance sheets', () => {
       { on: '2026-06-11', url: 'https://data.gov.ro/dataset/situatii_financiare_2025' }
     );
     expect(signals.map((signal) => [signal.cui, signal.strength, signal.facts])).toEqual([
-      ['90000030', 1, { yearFrom: 2024, employeesFrom: 10, yearTo: 2025, employeesTo: 12 }],
       ['90000057', 2, { yearFrom: 2024, employeesFrom: 0, yearTo: 2025, employeesTo: 1 }],
     ]);
     expect(signals[0]).toMatchObject({
       happenedOn: '2026-06-11',
       expiresOn: '2027-06-11',
-      sourceRef: '2025:90000030',
+      sourceRef: '2025:90000057',
     });
   });
 

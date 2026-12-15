@@ -44,8 +44,10 @@ async function localityCentre(
   countyCode: string,
   locality: string
 ): Promise<RadarSettings['office']> {
-  const key = foldText(locality);
-  const keys = [...new Set([key, key.replace(localityPrefixes, '')])];
+  const key = countyCode === 'B' ? 'bucuresti' : foldText(locality.split(',')[0]!);
+  const name = key.replace(localityPrefixes, '');
+  const village = name.replace(/ (?:com|comuna|ors|oras|municipiul|mun) .+$/, '');
+  const keys = [...new Set([key, name, village])];
   const { data, error } = await admin
     .from('radar_localities')
     .select('name_key, lat, lon')

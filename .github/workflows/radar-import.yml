@@ -4,7 +4,7 @@ name: Radar import
 # of the organisations asked about longest ago, every month Overture's places and locality
 # centres, and by hand any of the three. ONRC, the balance sheets, SEAP and the public
 # institutions' list are on data.gov.ro, which refuses GitHub's network: they are imported with
-# `pnpm radar:import` from a home connection. Non-prod only until Radar is turned on in production.
+# `pnpm radar:import` from a home connection.
 on:
   schedule:
     - cron: '40 4 * * *'
@@ -12,6 +12,11 @@ on:
     - cron: '10 5 25 * *'
   workflow_dispatch:
     inputs:
+      target:
+        description: Environment to refresh
+        type: choice
+        options: [non-prod, production]
+        default: non-prod
       sources:
         description: Sources to import, separated by spaces (anofm, anaf, overture)
         type: string
@@ -34,10 +39,15 @@ env:
 
 jobs:
   import:
-    name: Import Radar's sources
+    name: Import Radar (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        target: ${{ fromJSON(github.event_name == 'schedule' && '["production","non-prod"]' || format('["{0}"]', inputs.target)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    environment: non-prod
+    environment: ${{ matrix.target }}
     steps:
       - name: Check the branch
         shell: bash
@@ -99,12 +109,14 @@ jobs:
           SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SOURCES: ${{ steps.sources.outputs.list }}
+          TARGET: ${{ matrix.target }}
           DRY_RUN: ${{ inputs.dry_run }}
         shell: bash
         run: |
-          : "${SUPABASE_URL:?Set VITE_SUPABASE_URL in the non-prod environment's variables}"
-          : "${SUPABASE_SECRET_KEY:?Set SUPABASE_SECRET_KEY in the non-prod environment's secrets}"
+          : "${SUPABASE_URL:?Set VITE_SUPABASE_URL in the target environment's variables}"
+          : "${SUPABASE_SECRET_KEY:?Set SUPABASE_SECRET_KEY in the target environment's secrets}"
           args=()
+          if [[ "$TARGET" == production ]]; then args+=(--env production); fi
           if [[ "$DRY_RUN" == true ]]; then args+=(--dry-run); fi
           read -ra sources <<< "$SOURCES"
           pnpm --filter @ssm-usor/radar start "${sources[@]}" --cache-dir "$RUNNER_TEMP/radar" "${args[@]}"

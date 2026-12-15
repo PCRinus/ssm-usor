@@ -1,5 +1,5 @@
 begin;
-select plan(66);
+select plan(75);
 
 delete from public.radar_organizations;
 delete from public.radar_localities;
@@ -284,15 +284,15 @@ $$;
 
 select is(
   pg_temp.cuis(pg_temp.radar()),
-  array['14399840', '99', '111', '22', '18547290', '66'],
-  'the organisations a listed signal places in the zone, strong first, then newest signal, then by name; not the expired, the other county or the ignored'
+  array['18547290', '111', '99', '22', '66', '14399840', '77'],
+  'contactable prospects first, led by new firms, then existing offers, then registrations without contacts'
 );
 
-select is((pg_temp.radar() ->> 'total')::int, 6, 'with their total');
+select is((pg_temp.radar() ->> 'total')::int, 7, 'with their total');
 
 select ok(
-  not pg_temp.cuis(pg_temp.radar()) @> array['77'],
-  'an organisation with neither a phone nor an e-mail is never listed'
+  not pg_temp.cuis(pg_temp.radar(p_kinds => '{achizitie,crestere,angajeaza}')) @> array['77'],
+  'turning off new firms hides contactless registrations'
 );
 
 select ok(
@@ -335,7 +335,7 @@ select is(
 
 select is(
   pg_temp.cuis(pg_temp.radar(p_max_km => 10)),
-  array['14399840', '111', '66'],
+  array['111', '66', '14399840', '77'],
   'a distance leaves out the farther ones and those without a position'
 );
 
@@ -358,13 +358,13 @@ select is(
 
 select is(
   pg_temp.cuis(pg_temp.radar(p_offset => 1, p_limit => 2)),
-  array['99', '111'],
+  array['111', '99'],
   'a page of them'
 );
 
 select is(
   (select jsonb_agg(point ->> 'cui') from jsonb_array_elements(pg_temp.radar(p_offset => 1, p_limit => 2) -> 'points') as point),
-  '["14399840", "99", "111", "18547290", "66"]'::jsonb,
+  '["18547290", "111", "99", "66", "14399840", "77"]'::jsonb,
   'and a point for every one with a position, not only the page'
 );
 
@@ -450,19 +450,19 @@ insert into public.radar_signals (cui, kind, happened_on, expires_on, facts, sou
 
 select is(
   pg_temp.cuis(pg_temp.radar(p_county_codes => '{SV}', p_kinds => '{angajeaza,firma_noua,achizitie}')),
-  array['14399840', '99', '66', '111', '22', '18547290'],
-  'an organisation with a strong live signal comes before the newer ordinary ones'
+  array['18547290', '22', '111', '66', '99', '14399840', '77'],
+  'known distances first among new firms, then nearby job offers before distant ones'
 );
 
 select is(
   pg_temp.cuis(pg_temp.radar(p_kinds => '{firma_noua,achizitie}')),
-  array['22', '18547290', '66'],
+  array['18547290', '22', '66', '77'],
   'an expired strong signal, or one of a kind not asked for, does not lift it'
 );
 
 select is(
   (select jsonb_agg(point ->> 'cui') from jsonb_array_elements(pg_temp.radar(p_kinds => '{firma_noua,achizitie}', p_limit => 1) -> 'points') as point),
-  '["18547290", "66"]'::jsonb,
+  '["18547290", "66", "77"]'::jsonb,
   'the points come in the same order'
 );
 
@@ -484,6 +484,57 @@ select is(
   pg_temp.item(pg_temp.radar(p_county_codes => '{SV,BT}', p_max_km => 10), '141') ->> 'locality',
   'Suceava',
   'a strong site beyond the distance asked does not hide a signal within it'
+);
+
+select is(
+  pg_temp.kinds(pg_temp.item(pg_temp.radar(p_county_codes => '{SV,BT}', p_max_km => 10), '141')),
+  '["achizitie"]'::jsonb,
+  'a job outside the radius does not promote or describe the nearby seat'
+);
+
+insert into public.radar_signals (cui, kind, happened_on, expires_on, facts, source, source_ref, strength) values
+  ('66', 'firma_noua', current_date - 90, current_date + 1, '{}', 'onrc', 't23', 1),
+  ('33', 'firma_noua', current_date - 91, current_date + 1, '{}', 'onrc', 't24', 1),
+  ('88', 'firma_noua', current_date + 1, current_date + 91, '{}', 'onrc', 't25', 1),
+  ('77', 'angajeaza', current_date, current_date + 30, '{}', 'anofm', 't26', 2);
+
+select is(
+  pg_temp.cuis(pg_temp.radar(p_kinds => '{firma_noua}')),
+  array['66', '18547290', '22', '77'],
+  'a nearby firm at 90 days comes before a distant one, with future and older registrations excluded'
+);
+select is(
+  pg_temp.cuis(pg_temp.radar(p_kinds => '{firma_noua}', p_office_lat => null, p_office_lon => null)),
+  array['18547290', '22', '66', '77'],
+  'without an office, registration date decides among contactable firms'
+);
+select is(
+  pg_temp.kinds(pg_temp.item(pg_temp.radar(), '66')),
+  '["firma_noua", "angajeaza", "achizitie"]'::jsonb,
+  'a registration leads its row even with a newer job and purchase'
+);
+select is(
+  pg_temp.radar() -> 'points' -> 0 ->> 'kind', 'firma_noua',
+  'the map uses the same primary signal as the list'
+);
+select is(
+  pg_temp.kinds(pg_temp.item(pg_temp.radar(), '77')), '["firma_noua"]'::jsonb,
+  'a contactless firm cannot bring its hiring signals into the list'
+);
+update public.radar_signals set happened_on = current_date - 91 where cui = '77' and kind = 'firma_noua';
+select ok(
+  not pg_temp.cuis(pg_temp.radar()) @> array['77'],
+  'a strong job without a contact is still excluded after the registration ages out'
+);
+select ok(
+  not exists (select 1 from jsonb_array_elements(pg_temp.radar() -> 'points') p where p ->> 'cui' = '77'),
+  'the map drops the same contactless job'
+);
+
+update public.radar_signals set facts = facts || '{"employees": 1}'::jsonb where source_ref = 't15';
+select is(
+  pg_temp.radar(p_kinds => '{angajeaza}') -> 'items' -> 0 ->> 'cui', '99',
+  'a confirmed small employer hiring ranks ahead of an unconfirmed site closer to the office'
 );
 
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001');
