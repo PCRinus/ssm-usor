@@ -2,6 +2,12 @@
 title: Documentația SU
 description: Dosarele documentației SU a unui client, numerele documentelor, documentele cerute de la 10 lucrători, registrul instalațiilor, graficele, formularele pe care le primește orice client și raportul de evaluare pe semestre.
 sources:
+  - docs/architecture/adr-054-evacuation-plans.md
+  - apps/app/src/features/evacuation-plan/plans-page.tsx
+  - apps/app/src/features/evacuation-plan/plan-wizard.tsx
+  - apps/app/src/features/evacuation-plan/client-plan-page.tsx
+  - apps/api/src/modules/documents/archive.ts
+  - apps/app/src/routes/_authenticated/clienti/$clientId/documente-su/index.tsx
   - docs/architecture/adr-016-fire-safety-documents.md
   - docs/architecture/adr-020-fire-safety-from-ten-employees.md
   - packages/contracts/src/documents.ts
@@ -24,6 +30,25 @@ sources:
 ---
 
 Pagina **Documentație SU** ține documentele de situații de urgență ale clientului: deciziile, instrucțiunile proprii, tematica, testele, lista mijloacelor de apărare, registrele și documentele pentru inspectorat. Se folosește ca **Documentație SSM**: aceleași dosare, aceleași stări ale documentelor, aceeași generare și descărcare, descrise în [Documentația SSM](/clienti/documente-ssm/). Aici sunt doar diferențele.
+
+## Planuri de evacuare
+
+În **Clienții tăi**, deschide **Planuri de evacuare**. Caută după numele clientului sau al planului. Din pagina **Documentație SU** a unui client, **Vezi planurile** deschide lista filtrată pentru el.
+
+În **Filtre**, alege mai întâi unul sau mai mulți clienți. Apoi poți căuta și după punctul de lucru sau localitate. Vezi doar punctele de lucru cu planuri ale clienților aleși. Dacă există unul singur, lista e deja restrânsă la el și nu mai apare filtrul **Punct de lucru**. Poți filtra oricând după formatul A3 sau A4.
+
+Dacă un punct de lucru nu are încă un plan și are peste 30 de lucrători sau clientul are activitate de cazare, pe pagina **Documentație SU** vezi o recomandare. Verifică numărul de persoane care pot fi prezente în același timp, inclusiv clienții și vizitatorii. Ordinul MAI nr. 163/2007, art. 29 alin. (1), prevede un plan pe nivel pentru mai mult de 30 de persoane, un plan pe încăpere de la 50 de persoane și un plan pentru fiecare cameră de cazare, indiferent de capacitate.
+
+1. Apasă **Adaugă plan** și alege clientul. Dacă ai pornit din documentația lui, clientul e deja ales.
+2. Alege punctul de lucru și scrie nivelul sau încăperea, de exemplu „Etaj 2” sau „Camera 104”. Poți desena planuri pentru spațiile fixe în care se desfășoară activitate.
+3. Pornește de la un plan gol, de la un model sau de la un plan al aceluiași punct de lucru. Cu **După un plan** poți refolosi schița pentru alt nivel sau altă cameră. Originalul rămâne la fel.
+4. Apasă **Deschide editorul**. Verifică datele preluate de la client și completează numele persoanei care a întocmit planul. În **Elemente** găsești și mijloacele de apărare înregistrate la punctul de lucru. Așază-le pe cele de pe nivelul pe care îl desenezi.
+
+Pentru aceeași schiță poți tipări mai multe afișe. Pune câte un punct **Vă aflați aici** în fiecare loc de afișare. Selectează punctul și alege direcția în care privește persoana care citește afișul cu fața la perete. În **Previzualizare tipar** poți trece de la un punct la altul ca să verifici orientarea.
+
+Planul se salvează automat. **Descarcă PDF** îți dă câte o pagină pentru fiecare punct de afișare. Arhiva PDF a documentației SU cuprinde și planurile salvate, chiar dacă încă nu ai emis alte documente. Arhiva Word rămâne doar pentru documentele Word. Poți genera documentația SU și fără să desenezi un plan în aplicație.
+
+Dacă ai început schița în editorul gratuit, deschide-l în același browser după ce te-ai autentificat. Apasă **Salvează la un client** și alege clientul și punctul de lucru. Fotografia folosită ca fundal rămâne în sesiunea de desenare.
 
 ## Secțiunile și numerele
 

@@ -22,6 +22,7 @@ import { documentDataRouter } from './modules/document-data';
 import { documentsRouter } from './modules/documents';
 import { dutiesAcknowledgementsRouter } from './modules/duties-acknowledgements';
 import { employeesRouter } from './modules/employees';
+import { evacuationPlansRouter } from './modules/evacuation-plans';
 import { evaluationProfilesRouter } from './modules/evaluation-profiles';
 import { extrasRouter } from './modules/extras';
 import { filesRouter } from './modules/files';
@@ -142,6 +143,7 @@ export function createApp() {
   app.route('/', riskFactorSheetsRouter);
   app.route('/', riskSheetCopiesRouter);
   app.route('/', riskZonesRouter);
+  app.route('/', evacuationPlansRouter);
   app.route('/', evaluationProfilesRouter);
   app.route('/', documentDataRouter);
   app.route('/', fireSafetyRouter);

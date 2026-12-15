@@ -70,6 +70,8 @@ import { Route as AuthenticatedOrganizatieAbonamentRouteImport } from './routes/
 import { Route as AuthenticatedOrganizatieDateFirmaRouteImport } from './routes/_authenticated/organizatie/date-firma';
 import { Route as AuthenticatedOrganizatieEchipaRouteImport } from './routes/_authenticated/organizatie/echipa';
 import { Route as AuthenticatedOrganizatieRaportItmRouteImport } from './routes/_authenticated/organizatie/raport-itm';
+import { Route as AuthenticatedPlanuriDeEvacuareIndexRouteImport } from './routes/_authenticated/planuri-de-evacuare/index';
+import { Route as AuthenticatedPlanuriDeEvacuarePlanIdRouteImport } from './routes/_authenticated/planuri-de-evacuare/$planId';
 import { Route as AuthenticatedTesteIndexRouteImport } from './routes/_authenticated/teste/index';
 import { Route as AuthenticatedTesteBankRouteImport } from './routes/_authenticated/teste/_bank';
 import { Route as AuthenticatedClientiClientIdIndexRouteImport } from './routes/_authenticated/clienti/$clientId/index';
@@ -466,6 +468,18 @@ const AuthenticatedOrganizatieRaportItmRoute =
     id: '/raport-itm',
     path: '/raport-itm',
     getParentRoute: () => AuthenticatedOrganizatieRoute,
+  } as any);
+const AuthenticatedPlanuriDeEvacuareIndexRoute =
+  AuthenticatedPlanuriDeEvacuareIndexRouteImport.update({
+    id: '/planuri-de-evacuare/',
+    path: '/planuri-de-evacuare/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any);
+const AuthenticatedPlanuriDeEvacuarePlanIdRoute =
+  AuthenticatedPlanuriDeEvacuarePlanIdRouteImport.update({
+    id: '/planuri-de-evacuare/$planId',
+    path: '/planuri-de-evacuare/$planId',
+    getParentRoute: () => AuthenticatedRoute,
   } as any);
 const AuthenticatedTesteIndexRoute = AuthenticatedTesteIndexRouteImport.update({
   id: '/',
@@ -895,6 +909,7 @@ export interface FileRoutesByFullPath {
   '/organizatie/date-firma': typeof AuthenticatedOrganizatieDateFirmaRoute;
   '/organizatie/echipa': typeof AuthenticatedOrganizatieEchipaRoute;
   '/organizatie/raport-itm': typeof AuthenticatedOrganizatieRaportItmRoute;
+  '/planuri-de-evacuare/$planId': typeof AuthenticatedPlanuriDeEvacuarePlanIdRoute;
   '/actualizari/': typeof AuthenticatedActualizariIndexRoute;
   '/angajati/': typeof AuthenticatedAngajatiIndexRoute;
   '/clienti/': typeof AuthenticatedClientiIndexRoute;
@@ -904,6 +919,7 @@ export interface FileRoutesByFullPath {
   '/legislatie/': typeof AuthenticatedLegislatieIndexRoute;
   '/oferte/': typeof AuthenticatedOferteIndexRoute;
   '/organizatie/': typeof AuthenticatedOrganizatieIndexRoute;
+  '/planuri-de-evacuare/': typeof AuthenticatedPlanuriDeEvacuareIndexRoute;
   '/teste/': typeof AuthenticatedTesteIndexRoute;
   '/clienti/$clientId/accidente-de-munca': typeof AuthenticatedClientiClientIdAccidenteDeMuncaRouteWithChildren;
   '/clienti/$clientId/alte-documente': typeof AuthenticatedClientiClientIdAlteDocumenteRouteWithChildren;
@@ -1004,6 +1020,7 @@ export interface FileRoutesByTo {
   '/organizatie/date-firma': typeof AuthenticatedOrganizatieDateFirmaRoute;
   '/organizatie/echipa': typeof AuthenticatedOrganizatieEchipaRoute;
   '/organizatie/raport-itm': typeof AuthenticatedOrganizatieRaportItmRoute;
+  '/planuri-de-evacuare/$planId': typeof AuthenticatedPlanuriDeEvacuarePlanIdRoute;
   '/teste': typeof AuthenticatedTesteIndexRoute;
   '/actualizari': typeof AuthenticatedActualizariIndexRoute;
   '/angajati': typeof AuthenticatedAngajatiIndexRoute;
@@ -1013,6 +1030,7 @@ export interface FileRoutesByTo {
   '/legislatie': typeof AuthenticatedLegislatieIndexRoute;
   '/oferte': typeof AuthenticatedOferteIndexRoute;
   '/organizatie': typeof AuthenticatedOrganizatieIndexRoute;
+  '/planuri-de-evacuare': typeof AuthenticatedPlanuriDeEvacuareIndexRoute;
   '/clienti/$clientId/detalii': typeof AuthenticatedClientiClientIdDetaliiRoute;
   '/clienti/$clientId/instruire': typeof AuthenticatedClientiClientIdInstruireRoute;
   '/clienti/$clientId/instruiri-tinute': typeof AuthenticatedClientiClientIdInstruiriTinuteRoute;
@@ -1115,6 +1133,7 @@ export interface FileRoutesById {
   '/_authenticated/organizatie/date-firma': typeof AuthenticatedOrganizatieDateFirmaRoute;
   '/_authenticated/organizatie/echipa': typeof AuthenticatedOrganizatieEchipaRoute;
   '/_authenticated/organizatie/raport-itm': typeof AuthenticatedOrganizatieRaportItmRoute;
+  '/_authenticated/planuri-de-evacuare/$planId': typeof AuthenticatedPlanuriDeEvacuarePlanIdRoute;
   '/_authenticated/teste/_bank': typeof AuthenticatedTesteBankRouteWithChildren;
   '/_authenticated/actualizari/': typeof AuthenticatedActualizariIndexRoute;
   '/_authenticated/angajati/': typeof AuthenticatedAngajatiIndexRoute;
@@ -1125,6 +1144,7 @@ export interface FileRoutesById {
   '/_authenticated/legislatie/': typeof AuthenticatedLegislatieIndexRoute;
   '/_authenticated/oferte/': typeof AuthenticatedOferteIndexRoute;
   '/_authenticated/organizatie/': typeof AuthenticatedOrganizatieIndexRoute;
+  '/_authenticated/planuri-de-evacuare/': typeof AuthenticatedPlanuriDeEvacuareIndexRoute;
   '/_authenticated/teste/': typeof AuthenticatedTesteIndexRoute;
   '/_authenticated/clienti/$clientId/accidente-de-munca': typeof AuthenticatedClientiClientIdAccidenteDeMuncaRouteWithChildren;
   '/_authenticated/clienti/$clientId/alte-documente': typeof AuthenticatedClientiClientIdAlteDocumenteRouteWithChildren;
@@ -1239,6 +1259,7 @@ export interface FileRouteTypes {
     | '/organizatie/date-firma'
     | '/organizatie/echipa'
     | '/organizatie/raport-itm'
+    | '/planuri-de-evacuare/$planId'
     | '/actualizari/'
     | '/angajati/'
     | '/clienti/'
@@ -1248,6 +1269,7 @@ export interface FileRouteTypes {
     | '/legislatie/'
     | '/oferte/'
     | '/organizatie/'
+    | '/planuri-de-evacuare/'
     | '/teste/'
     | '/clienti/$clientId/accidente-de-munca'
     | '/clienti/$clientId/alte-documente'
@@ -1348,6 +1370,7 @@ export interface FileRouteTypes {
     | '/organizatie/date-firma'
     | '/organizatie/echipa'
     | '/organizatie/raport-itm'
+    | '/planuri-de-evacuare/$planId'
     | '/teste'
     | '/actualizari'
     | '/angajati'
@@ -1357,6 +1380,7 @@ export interface FileRouteTypes {
     | '/legislatie'
     | '/oferte'
     | '/organizatie'
+    | '/planuri-de-evacuare'
     | '/clienti/$clientId/detalii'
     | '/clienti/$clientId/instruire'
     | '/clienti/$clientId/instruiri-tinute'
@@ -1458,6 +1482,7 @@ export interface FileRouteTypes {
     | '/_authenticated/organizatie/date-firma'
     | '/_authenticated/organizatie/echipa'
     | '/_authenticated/organizatie/raport-itm'
+    | '/_authenticated/planuri-de-evacuare/$planId'
     | '/_authenticated/teste/_bank'
     | '/_authenticated/actualizari/'
     | '/_authenticated/angajati/'
@@ -1468,6 +1493,7 @@ export interface FileRouteTypes {
     | '/_authenticated/legislatie/'
     | '/_authenticated/oferte/'
     | '/_authenticated/organizatie/'
+    | '/_authenticated/planuri-de-evacuare/'
     | '/_authenticated/teste/'
     | '/_authenticated/clienti/$clientId/accidente-de-munca'
     | '/_authenticated/clienti/$clientId/alte-documente'
@@ -1974,6 +2000,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/organizatie/raport-itm';
       preLoaderRoute: typeof AuthenticatedOrganizatieRaportItmRouteImport;
       parentRoute: typeof AuthenticatedOrganizatieRoute;
+    };
+    '/_authenticated/planuri-de-evacuare/': {
+      id: '/_authenticated/planuri-de-evacuare/';
+      path: '/planuri-de-evacuare';
+      fullPath: '/planuri-de-evacuare/';
+      preLoaderRoute: typeof AuthenticatedPlanuriDeEvacuareIndexRouteImport;
+      parentRoute: typeof AuthenticatedRoute;
+    };
+    '/_authenticated/planuri-de-evacuare/$planId': {
+      id: '/_authenticated/planuri-de-evacuare/$planId';
+      path: '/planuri-de-evacuare/$planId';
+      fullPath: '/planuri-de-evacuare/$planId';
+      preLoaderRoute: typeof AuthenticatedPlanuriDeEvacuarePlanIdRouteImport;
+      parentRoute: typeof AuthenticatedRoute;
     };
     '/_authenticated/teste/': {
       id: '/_authenticated/teste/';
@@ -2970,7 +3010,9 @@ interface AuthenticatedRouteChildren {
   AuthenticatedSemnaturiRoute: typeof AuthenticatedSemnaturiRoute;
   AuthenticatedSetariRoute: typeof AuthenticatedSetariRoute;
   AuthenticatedTesteRoute: typeof AuthenticatedTesteRouteWithChildren;
+  AuthenticatedPlanuriDeEvacuarePlanIdRoute: typeof AuthenticatedPlanuriDeEvacuarePlanIdRoute;
   AuthenticatedAngajatiIndexRoute: typeof AuthenticatedAngajatiIndexRoute;
+  AuthenticatedPlanuriDeEvacuareIndexRoute: typeof AuthenticatedPlanuriDeEvacuareIndexRoute;
   AuthenticatedLegislatieModificariChangeIdRoute: typeof AuthenticatedLegislatieModificariChangeIdRoute;
 }
 
@@ -2991,7 +3033,11 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedSemnaturiRoute: AuthenticatedSemnaturiRoute,
   AuthenticatedSetariRoute: AuthenticatedSetariRoute,
   AuthenticatedTesteRoute: AuthenticatedTesteRouteWithChildren,
+  AuthenticatedPlanuriDeEvacuarePlanIdRoute:
+    AuthenticatedPlanuriDeEvacuarePlanIdRoute,
   AuthenticatedAngajatiIndexRoute: AuthenticatedAngajatiIndexRoute,
+  AuthenticatedPlanuriDeEvacuareIndexRoute:
+    AuthenticatedPlanuriDeEvacuareIndexRoute,
   AuthenticatedLegislatieModificariChangeIdRoute:
     AuthenticatedLegislatieModificariChangeIdRoute,
 };

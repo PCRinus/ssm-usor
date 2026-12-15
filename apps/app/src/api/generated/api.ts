@@ -8122,6 +8122,86 @@ export interface RiskZoneSuggestionFactorsRequest {
   factorIds: string[];
 }
 
+export type EvacuationPlanListResponseItemsItemPaperFormat =
+  (typeof EvacuationPlanListResponseItemsItemPaperFormat)[keyof typeof EvacuationPlanListResponseItemsItemPaperFormat];
+
+export const EvacuationPlanListResponseItemsItemPaperFormat = {
+  A3: 'A3',
+  A4: 'A4',
+  A4_landscape: 'A4_landscape',
+} as const;
+
+export type EvacuationPlanListResponseItemsItem = {
+  id: string;
+  clientId: string;
+  clientName: string;
+  workplaceId: string;
+  workplaceName: string;
+  /** @nullable */
+  locality: string | null;
+  archived: boolean;
+  editable: boolean;
+  levelTitle: string;
+  paperFormat: EvacuationPlanListResponseItemsItemPaperFormat;
+  /** @minimum 0 */
+  postingPoints: number;
+  /** @exclusiveMinimum 0 */
+  version: number;
+  updatedAt: string;
+  linkedInventoryIds?: string[];
+};
+
+export interface EvacuationPlanListResponse {
+  items: EvacuationPlanListResponseItemsItem[];
+}
+
+export type EvacuationPlanResponsePlanPaperFormat =
+  (typeof EvacuationPlanResponsePlanPaperFormat)[keyof typeof EvacuationPlanResponsePlanPaperFormat];
+
+export const EvacuationPlanResponsePlanPaperFormat = {
+  A3: 'A3',
+  A4: 'A4',
+  A4_landscape: 'A4_landscape',
+} as const;
+
+export type EvacuationPlanResponsePlan = {
+  id: string;
+  clientId: string;
+  clientName: string;
+  workplaceId: string;
+  workplaceName: string;
+  /** @nullable */
+  locality: string | null;
+  archived: boolean;
+  editable: boolean;
+  levelTitle: string;
+  paperFormat: EvacuationPlanResponsePlanPaperFormat;
+  /** @minimum 0 */
+  postingPoints: number;
+  /** @exclusiveMinimum 0 */
+  version: number;
+  updatedAt: string;
+  scene: string;
+};
+
+export interface EvacuationPlanResponse {
+  plan: EvacuationPlanResponsePlan;
+}
+
+export interface SaveEvacuationPlanRequest {
+  clientId: string;
+  workplaceId: string;
+  /** @minimum 0 */
+  expectedVersion: number;
+  /**
+   * @minLength 2
+   * @maxLength 1000000
+   */
+  scene: string;
+  /** @maxLength 8000000 */
+  pdfBase64: string;
+}
+
 export type EvaluationProfileListResponseItemsItem = {
   id: string;
   name: string;
@@ -23047,6 +23127,15 @@ export type ListRiskZoneNamesParams = {
   exceptClientId?: string;
 };
 
+export type ListEvacuationPlansParams = {
+  clientId?: string;
+};
+
+export type DeleteEvacuationPlanParams = {
+  /** @exclusiveMinimum 0 */
+  version: number;
+};
+
 export type ListEvaluationProfilesParams = {
   /** @minimum 1 */
   page?: number;
@@ -37715,6 +37804,601 @@ export const useRestoreRiskZoneSuggestion = <
   return useMutation(getRestoreRiskZoneSuggestionMutationOptions(options), queryClient);
 };
 
+export const getListEvacuationPlansUrl = (params?: ListEvacuationPlansParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/evacuation-plans?${stringifiedParams}`
+    : `/evacuation-plans`;
+};
+
+/**
+ * @summary List evacuation plans across the organization or for one client
+ */
+export const listEvacuationPlans = async (
+  params?: ListEvacuationPlansParams,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<EvacuationPlanListResponse> => {
+  return apiFetch<EvacuationPlanListResponse>(getListEvacuationPlansUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getListEvacuationPlansQueryKey = (params?: ListEvacuationPlansParams) => {
+  return [`/evacuation-plans`, ...(params ? [params] : [])] as const;
+};
+
+export const getListEvacuationPlansQueryOptions = <
+  TData = Awaited<ReturnType<typeof listEvacuationPlans>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params?: ListEvacuationPlansParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listEvacuationPlans>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListEvacuationPlansQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listEvacuationPlans>>> = ({ signal }) =>
+    listEvacuationPlans(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listEvacuationPlans>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListEvacuationPlansQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listEvacuationPlans>>
+>;
+export type ListEvacuationPlansQueryError = ErrorType<ApiErrorResponse>;
+
+/** @summary List evacuation plans across the organization or for one client */
+export function useListEvacuationPlans<
+  TData = Awaited<ReturnType<typeof listEvacuationPlans>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params: undefined | ListEvacuationPlansParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listEvacuationPlans>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listEvacuationPlans>>,
+          TError,
+          Awaited<ReturnType<typeof listEvacuationPlans>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary List evacuation plans across the organization or for one client */
+export function useListEvacuationPlans<
+  TData = Awaited<ReturnType<typeof listEvacuationPlans>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params?: ListEvacuationPlansParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listEvacuationPlans>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listEvacuationPlans>>,
+          TError,
+          Awaited<ReturnType<typeof listEvacuationPlans>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary List evacuation plans across the organization or for one client */
+export function useListEvacuationPlans<
+  TData = Awaited<ReturnType<typeof listEvacuationPlans>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params?: ListEvacuationPlansParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listEvacuationPlans>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary List evacuation plans across the organization or for one client */
+export function useListEvacuationPlans<
+  TData = Awaited<ReturnType<typeof listEvacuationPlans>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  params?: ListEvacuationPlansParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listEvacuationPlans>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListEvacuationPlansQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetEvacuationPlanUrl = (planId: string) => {
+  return `/evacuation-plans/${planId}`;
+};
+
+/**
+ * @summary Open an evacuation plan
+ */
+export const getEvacuationPlan = async (
+  planId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<EvacuationPlanResponse> => {
+  return apiFetch<EvacuationPlanResponse>(getGetEvacuationPlanUrl(planId), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetEvacuationPlanQueryKey = (planId: string) => {
+  return [`/evacuation-plans/${planId}`] as const;
+};
+
+export const getGetEvacuationPlanQueryOptions = <
+  TData = Awaited<ReturnType<typeof getEvacuationPlan>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  planId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getEvacuationPlan>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetEvacuationPlanQueryKey(planId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getEvacuationPlan>>> = ({ signal }) =>
+    getEvacuationPlan(planId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: planId !== null && planId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getEvacuationPlan>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetEvacuationPlanQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getEvacuationPlan>>
+>;
+export type GetEvacuationPlanQueryError = ErrorType<ApiErrorResponse>;
+
+/** @summary Open an evacuation plan */
+export function useGetEvacuationPlan<
+  TData = Awaited<ReturnType<typeof getEvacuationPlan>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  planId: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getEvacuationPlan>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEvacuationPlan>>,
+          TError,
+          Awaited<ReturnType<typeof getEvacuationPlan>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Open an evacuation plan */
+export function useGetEvacuationPlan<
+  TData = Awaited<ReturnType<typeof getEvacuationPlan>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  planId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getEvacuationPlan>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEvacuationPlan>>,
+          TError,
+          Awaited<ReturnType<typeof getEvacuationPlan>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Open an evacuation plan */
+export function useGetEvacuationPlan<
+  TData = Awaited<ReturnType<typeof getEvacuationPlan>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  planId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getEvacuationPlan>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Open an evacuation plan */
+export function useGetEvacuationPlan<
+  TData = Awaited<ReturnType<typeof getEvacuationPlan>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  planId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getEvacuationPlan>>, TError, TData>>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetEvacuationPlanQueryOptions(planId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSaveEvacuationPlanUrl = (planId: string) => {
+  return `/evacuation-plans/${planId}`;
+};
+
+/**
+ * @summary Save a drawing with its matching PDF. Version zero creates a plan.
+ */
+export const saveEvacuationPlan = async (
+  planId: string,
+  saveEvacuationPlanRequest: SaveEvacuationPlanRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<EvacuationPlanResponse> => {
+  return apiFetch<EvacuationPlanResponse>(getSaveEvacuationPlanUrl(planId), {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveEvacuationPlanRequest),
+  });
+};
+
+export const getSaveEvacuationPlanMutationKey = () => ['saveEvacuationPlan'] as const;
+
+export const getSaveEvacuationPlanMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveEvacuationPlan>>,
+    TError,
+    SaveEvacuationPlanMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveEvacuationPlan>>,
+  TError,
+  SaveEvacuationPlanMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSaveEvacuationPlanMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveEvacuationPlan>>,
+    SaveEvacuationPlanMutationVariables
+  > = (props) => {
+    const { planId, data } = props ?? {};
+
+    return saveEvacuationPlan(planId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveEvacuationPlanMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveEvacuationPlan>>
+>;
+export type SaveEvacuationPlanMutationBody = SaveEvacuationPlanRequest;
+export type SaveEvacuationPlanMutationError = ErrorType<ApiErrorResponse>;
+export type SaveEvacuationPlanMutationVariables = {
+  planId: string;
+  data: SaveEvacuationPlanRequest;
+};
+
+/** @summary Save a drawing with its matching PDF. Version zero creates a plan. */
+export const useSaveEvacuationPlan = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof saveEvacuationPlan>>,
+      TError,
+      SaveEvacuationPlanMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof saveEvacuationPlan>>,
+  TError,
+  SaveEvacuationPlanMutationVariables,
+  TContext
+> => {
+  return useMutation(getSaveEvacuationPlanMutationOptions(options), queryClient);
+};
+
+export const getDeleteEvacuationPlanUrl = (planId: string, params: DeleteEvacuationPlanParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/evacuation-plans/${planId}?${stringifiedParams}`
+    : `/evacuation-plans/${planId}`;
+};
+
+/**
+ * @summary Delete an evacuation plan and its PDF
+ */
+export const deleteEvacuationPlan = async (
+  planId: string,
+  params: DeleteEvacuationPlanParams,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<void> => {
+  return apiFetch<void>(getDeleteEvacuationPlanUrl(planId, params), {
+    ...options,
+    method: 'DELETE',
+  });
+};
+
+export const getDeleteEvacuationPlanMutationKey = () => ['deleteEvacuationPlan'] as const;
+
+export const getDeleteEvacuationPlanMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteEvacuationPlan>>,
+    TError,
+    DeleteEvacuationPlanMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteEvacuationPlan>>,
+  TError,
+  DeleteEvacuationPlanMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteEvacuationPlanMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteEvacuationPlan>>,
+    DeleteEvacuationPlanMutationVariables
+  > = (props) => {
+    const { planId, params } = props ?? {};
+
+    return deleteEvacuationPlan(planId, params, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteEvacuationPlanMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteEvacuationPlan>>
+>;
+
+export type DeleteEvacuationPlanMutationError = ErrorType<ApiErrorResponse>;
+export type DeleteEvacuationPlanMutationVariables = {
+  planId: string;
+  params: DeleteEvacuationPlanParams;
+};
+
+/** @summary Delete an evacuation plan and its PDF */
+export const useDeleteEvacuationPlan = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteEvacuationPlan>>,
+      TError,
+      DeleteEvacuationPlanMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteEvacuationPlan>>,
+  TError,
+  DeleteEvacuationPlanMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteEvacuationPlanMutationOptions(options), queryClient);
+};
+
+export const getGetEvacuationPlanPdfUrl = (planId: string) => {
+  return `/evacuation-plans/${planId}/pdf`;
+};
+
+/**
+ * @summary Download the saved evacuation posters
+ */
+export const getEvacuationPlanPdf = async (
+  planId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<Blob> => {
+  return apiFetch<Blob>(getGetEvacuationPlanPdfUrl(planId), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetEvacuationPlanPdfQueryKey = (planId: string) => {
+  return [`/evacuation-plans/${planId}/pdf`] as const;
+};
+
+export const getGetEvacuationPlanPdfQueryOptions = <
+  TData = Awaited<ReturnType<typeof getEvacuationPlanPdf>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  planId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEvacuationPlanPdf>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetEvacuationPlanPdfQueryKey(planId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getEvacuationPlanPdf>>> = ({ signal }) =>
+    getEvacuationPlanPdf(planId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: planId !== null && planId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getEvacuationPlanPdf>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetEvacuationPlanPdfQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getEvacuationPlanPdf>>
+>;
+export type GetEvacuationPlanPdfQueryError = ErrorType<ApiErrorResponse>;
+
+/** @summary Download the saved evacuation posters */
+export function useGetEvacuationPlanPdf<
+  TData = Awaited<ReturnType<typeof getEvacuationPlanPdf>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  planId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEvacuationPlanPdf>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEvacuationPlanPdf>>,
+          TError,
+          Awaited<ReturnType<typeof getEvacuationPlanPdf>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Download the saved evacuation posters */
+export function useGetEvacuationPlanPdf<
+  TData = Awaited<ReturnType<typeof getEvacuationPlanPdf>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  planId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEvacuationPlanPdf>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEvacuationPlanPdf>>,
+          TError,
+          Awaited<ReturnType<typeof getEvacuationPlanPdf>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Download the saved evacuation posters */
+export function useGetEvacuationPlanPdf<
+  TData = Awaited<ReturnType<typeof getEvacuationPlanPdf>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  planId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEvacuationPlanPdf>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Download the saved evacuation posters */
+export function useGetEvacuationPlanPdf<
+  TData = Awaited<ReturnType<typeof getEvacuationPlanPdf>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  planId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEvacuationPlanPdf>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetEvacuationPlanPdfQueryOptions(planId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getListEvaluationProfilesUrl = (params?: ListEvaluationProfilesParams) => {
   const normalizedParams = new URLSearchParams();
 
@@ -44140,7 +44824,7 @@ export const getGetDocumentArchiveUrl = (clientId: string, params?: GetDocumentA
 };
 
 /**
- * Every document of the set named by `set`, numbered in the set's order. `format=docx` takes each document's issued Word file, or its draft while nothing is issued, the own instructions with their annexes appended as sections of their own. `format=pdf` takes the PDFs made at issuing, which hold the annexes, and leaves out documents that have none. `409` with the reason `nothing_to_archive` when no document qualifies.
+ * Every document of the set named by `set`, numbered in the set's order. `format=docx` takes each document's issued Word file, or its draft while nothing is issued, the own instructions with their annexes appended as sections of their own. `format=pdf` takes the PDFs made at issuing, which hold the annexes, and leaves out documents that have none. The SU PDF archive also includes saved evacuation plans, even when no document has been issued. `409` with the reason `nothing_to_archive` when no document qualifies.
  * @summary Download one of a client's documentation sets as a zip archive
  */
 export const getDocumentArchive = async (
@@ -44195,7 +44879,7 @@ export type GetDocumentArchiveQueryResult = NonNullable<
 export type GetDocumentArchiveQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * Every document of the set named by `set`, numbered in the set's order. `format=docx` takes each document's issued Word file, or its draft while nothing is issued, the own instructions with their annexes appended as sections of their own. `format=pdf` takes the PDFs made at issuing, which hold the annexes, and leaves out documents that have none. `409` with the reason `nothing_to_archive` when no document qualifies.
+ * Every document of the set named by `set`, numbered in the set's order. `format=docx` takes each document's issued Word file, or its draft while nothing is issued, the own instructions with their annexes appended as sections of their own. `format=pdf` takes the PDFs made at issuing, which hold the annexes, and leaves out documents that have none. The SU PDF archive also includes saved evacuation plans, even when no document has been issued. `409` with the reason `nothing_to_archive` when no document qualifies.
  * @summary Download one of a client's documentation sets as a zip archive
  */
 export function useGetDocumentArchive<
@@ -44219,7 +44903,7 @@ export function useGetDocumentArchive<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Every document of the set named by `set`, numbered in the set's order. `format=docx` takes each document's issued Word file, or its draft while nothing is issued, the own instructions with their annexes appended as sections of their own. `format=pdf` takes the PDFs made at issuing, which hold the annexes, and leaves out documents that have none. `409` with the reason `nothing_to_archive` when no document qualifies.
+ * Every document of the set named by `set`, numbered in the set's order. `format=docx` takes each document's issued Word file, or its draft while nothing is issued, the own instructions with their annexes appended as sections of their own. `format=pdf` takes the PDFs made at issuing, which hold the annexes, and leaves out documents that have none. The SU PDF archive also includes saved evacuation plans, even when no document has been issued. `409` with the reason `nothing_to_archive` when no document qualifies.
  * @summary Download one of a client's documentation sets as a zip archive
  */
 export function useGetDocumentArchive<
@@ -44245,7 +44929,7 @@ export function useGetDocumentArchive<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Every document of the set named by `set`, numbered in the set's order. `format=docx` takes each document's issued Word file, or its draft while nothing is issued, the own instructions with their annexes appended as sections of their own. `format=pdf` takes the PDFs made at issuing, which hold the annexes, and leaves out documents that have none. `409` with the reason `nothing_to_archive` when no document qualifies.
+ * Every document of the set named by `set`, numbered in the set's order. `format=docx` takes each document's issued Word file, or its draft while nothing is issued, the own instructions with their annexes appended as sections of their own. `format=pdf` takes the PDFs made at issuing, which hold the annexes, and leaves out documents that have none. The SU PDF archive also includes saved evacuation plans, even when no document has been issued. `409` with the reason `nothing_to_archive` when no document qualifies.
  * @summary Download one of a client's documentation sets as a zip archive
  */
 export function useGetDocumentArchive<
@@ -44261,7 +44945,7 @@ export function useGetDocumentArchive<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Every document of the set named by `set`, numbered in the set's order. `format=docx` takes each document's issued Word file, or its draft while nothing is issued, the own instructions with their annexes appended as sections of their own. `format=pdf` takes the PDFs made at issuing, which hold the annexes, and leaves out documents that have none. `409` with the reason `nothing_to_archive` when no document qualifies.
+ * Every document of the set named by `set`, numbered in the set's order. `format=docx` takes each document's issued Word file, or its draft while nothing is issued, the own instructions with their annexes appended as sections of their own. `format=pdf` takes the PDFs made at issuing, which hold the annexes, and leaves out documents that have none. The SU PDF archive also includes saved evacuation plans, even when no document has been issued. `409` with the reason `nothing_to_archive` when no document qualifies.
  * @summary Download one of a client's documentation sets as a zip archive
  */
 export function useGetDocumentArchive<

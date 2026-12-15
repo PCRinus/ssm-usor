@@ -6,6 +6,7 @@ import { ApiError } from '../../lib/errors';
 import type { FileStore } from '../../lib/files';
 import { fileNameOf } from '../../lib/text';
 import { clientNotFound } from '../clients/lookup';
+import { listPlans, pdfName, pdfPath } from '../evacuation-plans/rows';
 import { withAnnexes } from './annexes';
 import { documentFileName } from './downloads';
 import { inSetOrder } from './present';
@@ -55,15 +56,6 @@ export async function documentArchive(
       const revision = archivedRevision(document, format);
       return revision ? [{ document, revision }] : [];
     });
-  if (entries.length === 0) {
-    throw ApiError.conflict(
-      'nothing_to_archive',
-      format === 'pdf'
-        ? 'No document of this set has been issued with a PDF yet.'
-        : 'No document of this set has been generated yet.'
-    );
-  }
-
   const archived = entries.flatMap(({ document, revision }): ArchivedFile[] => {
     const name = `${documentFileName(document)} - rev. ${revision.revision}`;
     if (format === 'pdf') {
@@ -83,6 +75,26 @@ export async function documentArchive(
       },
     ];
   });
+
+  if (set === 'fire_safety' && format === 'pdf') {
+    const plans = await listPlans(db, clientId);
+    for (const [index, plan] of plans.entries()) {
+      const path = pdfPath(plan);
+      archived.push({
+        name: pdfName(plan, index + 1),
+        read: () => files.readDocument(path),
+      });
+    }
+  }
+
+  if (archived.length === 0) {
+    throw ApiError.conflict(
+      'nothing_to_archive',
+      format === 'pdf'
+        ? 'No document of this set has been issued with a PDF yet.'
+        : 'No document of this set has been generated yet.'
+    );
+  }
 
   const contents = await readAll(archived.map((file) => file.read));
   // Stored, not deflated: Word files and PDFs are compressed already.

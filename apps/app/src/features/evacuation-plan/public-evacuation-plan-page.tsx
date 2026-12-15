@@ -17,7 +17,7 @@ const PUBLIC_COLOPHON_TEXT = 'Realizat cu ssmusor.ro';
 
 type SaveStatus = 'saved' | 'saving' | 'unavailable';
 
-export function PublicEvacuationPlanPage() {
+export function PublicEvacuationPlanPage({ signedIn = false }: { signedIn?: boolean }) {
   const [initial] = useState(loadStoredEvacuationPlanDraft);
   const [plan, setPlan] = useState<EvacuationPlanScene>(initial.plan);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(
@@ -202,6 +202,28 @@ export function PublicEvacuationPlanPage() {
         colophonText={PUBLIC_COLOPHON_TEXT}
         statusText={statusText}
         statusPending={saveStatus === 'saving'}
+        banner={
+          signedIn && (
+            <div className="flex flex-wrap items-center justify-end gap-2 border-b bg-card px-3 py-1">
+              {saveStatus === 'unavailable' && (
+                <span role="alert" className="text-sm text-destructive">
+                  Permite salvarea în browser ca să poți transfera schița.
+                </span>
+              )}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  if (saveStoredEvacuationPlanDraft(plan))
+                    window.location.assign('/planuri-de-evacuare?draft=true');
+                  else setSaveStatus('unavailable');
+                }}
+              >
+                Salvează la un client
+              </Button>
+            </div>
+          )
+        }
         headerLeft={headerLeft}
         headerExtra={headerExtra}
         showStartDialogOnMount={!initial.hasSavedDraft}

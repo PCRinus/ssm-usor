@@ -36,6 +36,11 @@ export interface ListFiltersProps<Key extends string> {
   facets: readonly ListFilterFacet<Key>[];
   values: ListFilterValues<Key>;
   onChange: (values: ListFilterValues<Key>) => void;
+  // A phone selection can change which options are available before the user applies it.
+  resolveDraft?: (draft: ListFilterValues<Key>) => {
+    facets: readonly ListFilterFacet<Key>[];
+    values: ListFilterValues<Key>;
+  };
   // Undefined while the list loads, so the panel never names an earlier count.
   total: number | undefined;
   countLabel: (count: number) => string;
@@ -180,7 +185,11 @@ function FilterPanel<Key extends string>({
               .map((facet) => (
                 <section key={facet.key} className="pb-3">
                   <FacetHeading facet={facet} />
-                  {facet.period ? (
+                  {facet.disabledReason ? (
+                    <p className="px-2.5 py-2 text-sm text-muted-foreground">
+                      {facet.disabledReason}
+                    </p>
+                  ) : facet.period ? (
                     <PeriodFilter
                       facet={facet}
                       selected={values[facet.key]}
@@ -292,7 +301,8 @@ function SearchableFacet<Key extends string>({
 }
 
 function FilterSheet<Key extends string>({
-  facets,
+  facets: initialFacets,
+  resolveDraft,
   values,
   onChange,
   applyLabel,
@@ -305,7 +315,11 @@ function FilterSheet<Key extends string>({
   onDrill: (key: Key | null) => void;
   onClose: () => void;
 }) {
-  const [pending, setPending] = useState(values);
+  const [draft, setDraft] = useState(values);
+  const { facets, values: pending } = resolveDraft?.(draft) ?? {
+    facets: initialFacets,
+    values: draft,
+  };
   // A sheet of one group has nothing to choose between, so its options show at once.
   const [expanded, setExpanded] = useState<Key | null>(() =>
     facets.length === 1 && !facets[0]!.search ? facets[0]!.key : null
@@ -324,9 +338,10 @@ function FilterSheet<Key extends string>({
     }
   }, [drilledKey]);
   const toggle = (facet: ListFilterFacet<Key>, value: string) =>
-    setPending((current) =>
-      withFacet(current, facet.key, toggled(current[facet.key], value, facet.single))
-    );
+    setDraft((current) => {
+      const next = withFacet(current, facet.key, toggled(current[facet.key], value, facet.single));
+      return resolveDraft?.(next).values ?? next;
+    });
   const apply = () => {
     onChange(pending);
     onClose();
@@ -337,7 +352,7 @@ function FilterSheet<Key extends string>({
         variant="outline"
         size="lg"
         data-testid={`${testId}-clear`}
-        onClick={() => setPending(noFilters<Key>())}
+        onClick={() => setDraft(noFilters<Key>())}
       >
         Șterge filtrele
       </Button>
@@ -410,6 +425,21 @@ function FilterSheet<Key extends string>({
             if (row) rows.current.set(facet.key, row);
             else rows.current.delete(facet.key);
           };
+          if (facet.disabledReason) {
+            return (
+              <button
+                key={facet.key}
+                type="button"
+                disabled
+                className={cn(rowClass, 'text-muted-foreground')}
+              >
+                {facet.label}
+                <span className="ml-auto text-right text-sm font-normal">
+                  {facet.disabledReason}
+                </span>
+              </button>
+            );
+          }
           if (facet.search) {
             return (
               <button
@@ -454,7 +484,7 @@ function FilterSheet<Key extends string>({
                       facet={facet}
                       selected={pending[facet.key]}
                       onChange={(selected) =>
-                        setPending((current) => withFacet(current, facet.key, selected))
+                        setDraft((current) => withFacet(current, facet.key, selected))
                       }
                       testId={testId}
                     />

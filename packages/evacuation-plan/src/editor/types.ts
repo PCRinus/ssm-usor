@@ -66,6 +66,7 @@ export interface EvacuationPlanEditorProps {
   headerLeft?: ReactNode;
   headerExtra?: ReactNode;
   showStartDialogOnMount?: boolean;
+  onNewPlan?: () => void;
   onStartDialogDismiss?: () => void;
   onExportPdf?: (pdfBytes: Uint8Array, filename: string) => void;
   className?: string;

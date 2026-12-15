@@ -19,6 +19,7 @@ export interface SyncedFireSafetyItem {
   label: string;
   wheeled?: boolean;
   location?: string | null;
+  otherPlans?: readonly string[];
 }
 
 export function syncedItemToSymbolKind(item: SyncedFireSafetyItem): EvacuationSymbolKind {
@@ -276,20 +277,19 @@ export function evaluateComplianceChecks(
     );
     if (pointBasedItems.length > 0) {
       const missingCount = pointBasedItems.filter(
-        (item) => !isSyncedInventoryItemSatisfied(item, plan.symbols)
+        (item) => !item.otherPlans?.length && !isSyncedInventoryItemSatisfied(item, plan.symbols)
       ).length;
       checks.push(
         missingCount === 0
           ? {
               id: 'synced_inventory',
               level: 'ok',
-              message:
-                'Toate mijloacele de apărare ale punctului de lucru sunt amplasate pe schiță.',
+              message: 'Mijloacele de apărare din listă apar pe planurile punctului de lucru.',
             }
           : {
               id: 'synced_inventory',
               level: 'warn',
-              message: `Mai ai ${missingCount} ${missingCount === 1 ? 'mijloc de apărare neplasat' : 'mijloace de apărare neplasate'} din lista punctului de lucru.`,
+              message: `${missingCount} ${missingCount === 1 ? 'mijloc de apărare nu apare' : 'mijloace de apărare nu apar'} pe niciun plan al punctului de lucru.`,
             }
       );
     }

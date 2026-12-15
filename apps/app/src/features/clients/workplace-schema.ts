@@ -283,5 +283,7 @@ export function differingClientAddress(workplace: Workplace, client: Address): A
 
 export function workplaceAddress(workplace: Address) {
   const county = workplace.countyCode ? countyNames.get(workplace.countyCode) : null;
-  return [workplace.addressLine, workplace.locality, county].filter(Boolean).join(', ');
+  return [workplace.addressLine, workplace.locality, county === workplace.locality ? null : county]
+    .filter(Boolean)
+    .join(', ');
 }

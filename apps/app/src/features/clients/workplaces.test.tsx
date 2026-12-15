@@ -197,7 +197,7 @@ describe('client workplaces', () => {
     const rows = await screen.findAllByTestId('workplace-row');
     expect(rows).toHaveLength(2);
     expect(rows[0]!.textContent).toContain('Sediu social');
-    expect(rows[0]!.textContent).toContain('Calea Victoriei 122A, București, București');
+    expect(within(rows[0]!).getByText('Calea Victoriei 122A, București')).toBeTruthy();
     expect(rows[1]!.textContent).toContain('Str. Goethe 2, Timișoara, Timiș');
     expect(within(rows[1]!).queryByText('Sediu social')).toBeNull();
   });

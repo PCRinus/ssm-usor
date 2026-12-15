@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   Handshake,
   LayoutDashboard,
+  Map,
   Radar,
   Scale,
   ScanText,
@@ -43,6 +44,13 @@ export const navigation = [
         testId: 'employees',
         label: 'Lucrători',
         icon: UsersRound,
+        ownerOnly: false,
+      },
+      {
+        to: '/planuri-de-evacuare',
+        testId: 'evacuation-plans',
+        label: 'Planuri de evacuare',
+        icon: Map,
         ownerOnly: false,
       },
       {

@@ -512,6 +512,9 @@ export function AppShell() {
   const { auth, session } = useAuth();
   const context = useRouteContext({ from: '__root__' });
   const navigate = useNavigate();
+  const fullScreen = useMatches({
+    select: (matches) => matches.some((match) => match.staticData.editorPage === 'fullscreen'),
+  });
   const editorRoute = useMatches({
     select: (matches) => matches.some((match) => match.staticData.editorPage),
   });
@@ -583,7 +586,7 @@ export function AppShell() {
             <header
               className={cn(
                 'sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b bg-card px-4 sm:px-6',
-                editorPage && 'max-sm:hidden'
+                fullScreen ? 'hidden' : editorPage && 'max-sm:hidden'
               )}
             >
               <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
@@ -636,19 +639,21 @@ export function AppShell() {
                 editorPage ? 'min-h-0 overflow-hidden' : 'min-h-[calc(100svh-4rem)]'
               )}
             >
-              <AppNavigation
-                email={email}
-                name={me.data?.profile?.fullName}
-                organizationName={me.data?.membership?.organization.name}
-                isOwner={me.data?.membership?.role === 'owner'}
-                features={me.data?.features}
-                pending={pending}
-                onSignOut={signOut}
-                onReportProblem={() => reportProblem()}
-                unreadCount={unreadCount}
-                unreadReleases={releases.unreadCount}
-                subscription={me.data?.subscription ?? null}
-              />
+              {!fullScreen && (
+                <AppNavigation
+                  email={email}
+                  name={me.data?.profile?.fullName}
+                  organizationName={me.data?.membership?.organization.name}
+                  isOwner={me.data?.membership?.role === 'owner'}
+                  features={me.data?.features}
+                  pending={pending}
+                  onSignOut={signOut}
+                  onReportProblem={() => reportProblem()}
+                  unreadCount={unreadCount}
+                  unreadReleases={releases.unreadCount}
+                  subscription={me.data?.subscription ?? null}
+                />
+              )}
               <div className={cn('flex min-w-0 flex-1 flex-col', editorPage && 'min-h-0')}>
                 {/* In the content column, not above the header: the sticky header, the sidebar
                   and the section tabs are all placed by the header's fixed height. */}
@@ -672,7 +677,10 @@ export function AppShell() {
                   className={cn(
                     'mx-auto w-full flex-1 outline-none',
                     editorPage
-                      ? 'flex min-h-0 max-w-none flex-col overflow-hidden px-3 py-3 sm:px-5'
+                      ? cn(
+                          'flex min-h-0 max-w-none flex-col overflow-hidden',
+                          !fullScreen && 'px-3 py-3 sm:px-5'
+                        )
                       : 'max-w-7xl px-5 py-6 sm:px-8 lg:px-10'
                   )}
                 >

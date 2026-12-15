@@ -35,6 +35,7 @@ export * from './documents';
 export * from './duties-acknowledgements';
 export * from './employee-import-rules';
 export * from './employees';
+export * from './evacuation-plans';
 export * from './evaluation-profiles';
 export * from './extractor';
 export * from './extractor-http';

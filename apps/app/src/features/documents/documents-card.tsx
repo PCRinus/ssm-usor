@@ -54,12 +54,14 @@ export function DocumentsCard<Set extends DocumentSet>({
   readOnly,
   section,
   focus,
+  planCount = 0,
 }: {
   set: Set;
   clientId: string;
   userId: string;
   readOnly: boolean;
   section: SectionIdOf<Set> | undefined;
+  planCount?: number;
   focus?: 'generate' | BuiltInDocumentTypeKey;
 }) {
   const { request, key: userKey } = useApi();
@@ -244,14 +246,16 @@ export function DocumentsCard<Set extends DocumentSet>({
             <DropdownMenuItem
               data-testid="documents-archive-pdf"
               className="grid gap-0.5"
-              disabled={issuedPdfs === 0}
+              disabled={issuedPdfs === 0 && planCount === 0}
               onSelect={() => void actions.downloadArchive('pdf')}
             >
               <span>Arhivă cu PDF-urile</span>
               <span className="text-xs text-muted-foreground">
-                {issuedPdfs === 0
-                  ? 'Niciun document emis încă'
-                  : `Doar documentele emise: ${issuedPdfs} din ${items.length}`}
+                {planCount > 0
+                  ? 'Documentele emise și planurile de evacuare'
+                  : issuedPdfs === 0
+                    ? 'Niciun document emis încă'
+                    : `Doar documentele emise: ${issuedPdfs} din ${items.length}`}
               </span>
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -284,6 +288,18 @@ export function DocumentsCard<Set extends DocumentSet>({
 
   return (
     <div data-testid="documents-card" className="flex flex-col">
+      {empty && planCount > 0 && (
+        <div className="px-4 pt-4 sm:px-6">
+          <Button
+            variant="secondary"
+            disabled={archiving}
+            onClick={() => void actions.downloadArchive('pdf')}
+          >
+            <Download />
+            Descarcă arhiva PDF
+          </Button>
+        </div>
+      )}
       {pack ? (
         <PackLayout
           set={set}

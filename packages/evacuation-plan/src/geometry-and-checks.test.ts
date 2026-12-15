@@ -419,7 +419,7 @@ describe('auto-legend and compliance checks', () => {
     const checksMissingOne = evaluateComplianceChecks(plan, inventory);
     const invCheck = checksMissingOne.find((c) => c.id === 'synced_inventory');
     expect(invCheck?.level).toBe('warn');
-    expect(invCheck?.message).toContain('1 mijloc de apărare neplasat');
+    expect(invCheck?.message).toContain('1 mijloc de apărare nu apare pe niciun plan');
     expect(invCheck?.message).not.toMatch(/\bdosar\b/i);
 
     plan.symbols.push({
@@ -434,6 +434,14 @@ describe('auto-legend and compliance checks', () => {
 
     const checksAllPlaced = evaluateComplianceChecks(plan, inventory);
     expect(checksAllPlaced.find((c) => c.id === 'synced_inventory')?.level).toBe('ok');
+  });
+
+  it('does not ask for a different floor’s equipment on this drawing', () => {
+    const inventory: SyncedFireSafetyItem[] = [
+      { id: 'ext', source: 'equipment', kind: 'extinguisher', label: 'P6', otherPlans: ['Parter'] },
+    ];
+    const checks = evaluateComplianceChecks(createStarterPlan('plan_gol'), inventory);
+    expect(checks.find((c) => c.id === 'synced_inventory')?.level).toBe('ok');
   });
 
   it('satisfies a detection_alarm inventory item with either alarm_panel or alarm_button', () => {

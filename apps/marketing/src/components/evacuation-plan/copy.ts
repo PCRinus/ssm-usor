@@ -129,7 +129,7 @@ export const comparisonSection = {
   id: 'comparatie',
   title: 'Instrument gratuit vs. În SSM Ușor',
   intro:
-    'Editorul public rămâne gratuit pentru orice plan rapid, direct în browser. Integrarea planurilor de evacuare în Documentație SU, legată de fiecare client și punct de lucru, este pregătită pentru etapa următoare a aplicației SSM Ușor.',
+    'În editorul gratuit, schița rămâne în browser. În SSM Ușor, găsești planurile tuturor clienților într-o singură listă.',
   free: {
     badge: 'Disponibil acum · fără cont',
     title: 'Instrument gratuit',
@@ -139,20 +139,19 @@ export const comparisonSection = {
       'Imagine de fundal (releveu sau schiță foto) încărcată local pentru trasare precisă',
       'Toate cele 3 modele de afiș: Cadru românesc (RO / RO+EN), SR ISO 23601 și Doar schița',
       'Export PDF vectorial A3 sau A4 pentru 1 punct de afișare, cu notă discretă „Realizat cu ssmusor.ro”',
-      'Salvare automată locală în browser — schița nu părăsește dispozitivul tău',
+      'Schița se salvează automat în browserul tău',
     ],
     cta: 'Deschide editorul gratuit',
   },
   app: {
     badge: 'În curând · servicii externe',
     title: 'În SSM Ușor',
-    subtitle:
-      'Integrarea planurilor de evacuare pe client și punct de lucru, în pregătire pentru SSM Ușor.',
+    subtitle: 'Alegi clientul și punctul de lucru, iar editorul preia adresa și locul de adunare.',
     items: [
       'Salvare organizată pe client, punct de lucru și nivel',
       'Export PDF curat, fără marcaj în subsol',
       'Sincronizare cu lista de Mijloace de apărare (stingătoare, hidranți, instalații)',
-      'Export grupat pentru mai multe puncte „Vă aflați aici”, rotite automat după fiecare perete',
+      'Un singur PDF cu toate afișele, fiecare orientat după direcția aleasă',
       'Integrare în Documentație SU și în arhiva PDF a clientului',
     ],
     primaryCta: 'Anunță-mă când se deschid conturile',

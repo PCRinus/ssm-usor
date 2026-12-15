@@ -44,6 +44,6 @@ declare module '@tanstack/react-router' {
     title?: string;
     fullPage?: boolean;
     tabBlock?: boolean;
-    editorPage?: boolean;
+    editorPage?: boolean | 'fullscreen';
   }
 }

@@ -109,6 +109,8 @@ type Route = (init: RequestInit | undefined) => Response;
 function mockApi({
   client = sampleClient,
   role = 'owner' as MeResponseMembershipRole,
+  planItems = [] as unknown[],
+  sites = [] as unknown[],
   fireItems = [] as unknown[],
   ssmItems = [] as unknown[],
   readiness = { ready: true, missing: [] as string[] },
@@ -160,7 +162,8 @@ function mockApi({
       if (pathname === `/clients/${clientId}/document-details`) {
         return Response.json({ documentDetails });
       }
-      if (pathname === `/clients/${clientId}/workplaces`) return Response.json({ items: [] });
+      if (pathname === '/evacuation-plans') return Response.json({ items: planItems });
+      if (pathname === `/clients/${clientId}/workplaces`) return Response.json({ items: sites });
       if (pathname === `/clients/${clientId}/documents/generate`) return generate(init);
       if (pathname.endsWith('/download')) {
         return Response.json({
@@ -914,5 +917,56 @@ describe('fireSafetyHeadcountRule', () => {
     expect(fireSafetyHeadcountRule(4, ['fire_installation_register', 'fire_site_sheet'], [])).toBe(
       '4 lucrători în lista clientului, așa că decizia privind perioadele caniculare și sezonul rece și decizia privind controlul propriu nu se generează. Se cer de la 10 lucrători. Fișa obiectivului există deja și rămâne în documentație, deși se cere doar de la 10 lucrători.'
     );
+  });
+});
+
+it('links to this client’s plans and offers the PDF archive before the first issued document', async () => {
+  mockApi({ planItems: [{ id: crypto.randomUUID() }] });
+  mount();
+  const link = await screen.findByRole('link', { name: 'Vezi planurile' });
+  expect(link.getAttribute('href')).toBe('/planuri-de-evacuare?client=' + clientId);
+  expect(await screen.findByRole('button', { name: 'Descarcă arhiva PDF' })).toBeTruthy();
+  expect(screen.getByTestId('documents-generate')).toBeTruthy();
+});
+
+describe('evacuation plan suggestions', () => {
+  const site = {
+    id: crypto.randomUUID(),
+    kind: 'fixed_space',
+    officeHasActivity: true,
+    currentEmployeeCount: 31,
+  };
+  it('suggests checking occupancy at an uncovered workplace without blocking SU generation', async () => {
+    mockApi({
+      sites: [site],
+      planItems: [{ id: crypto.randomUUID(), workplaceId: crypto.randomUUID() }],
+    });
+    mount();
+    expect(await screen.findByText(/Verifică dacă pe un nivel/)).toBeTruthy();
+    expect(screen.getByTestId('documents-generate').hasAttribute('disabled')).toBe(false);
+  });
+  it('prompts accommodation providers even at low headcount and opens the client wizard', async () => {
+    mockApi({
+      client: { ...sampleClient, caenCode: '5520' },
+      sites: [{ ...site, currentEmployeeCount: 1 }],
+    });
+    mount();
+    expect(await screen.findByText(/fiecare cameră de cazare/)).toBeTruthy();
+    const href = screen.getByRole('link', { name: 'Adaugă plan' }).getAttribute('href')!;
+    const search = new URL(href, 'http://localhost').searchParams;
+    expect(search.get('client')).toBe(clientId);
+    expect(search.get('add')).toBe('true');
+  });
+  it('keeps creation available at 30 workers without treating that count as occupancy', async () => {
+    mockApi({ sites: [{ ...site, currentEmployeeCount: 30 }] });
+    mount();
+    expect(await screen.findByRole('link', { name: 'Adaugă plan' })).toBeTruthy();
+    expect(screen.queryByText(/Verifică dacă pe un nivel/)).toBeNull();
+  });
+  it('stops prompting after a plan has been added for the workplace', async () => {
+    mockApi({ sites: [site], planItems: [{ id: crypto.randomUUID(), workplaceId: site.id }] });
+    mount();
+    expect(await screen.findByRole('link', { name: 'Vezi planurile' })).toBeTruthy();
+    expect(screen.queryByText(/Verifică dacă pe un nivel/)).toBeNull();
   });
 });
