@@ -116,13 +116,19 @@ export const newClientScope: ExistingScope = {
 
 const meansCount = (proposal: Proposal, changes: Changes, scope: ReviewScope) => {
   const inactive = inactiveOffices(proposal, changes, scope);
+  const pending = new Set(
+    scope.blockers.flatMap((blocker) => {
+      const [list, index] = blocker.path.split('.');
+      return list === 'fireEquipment' && blocker.code === 'choice' ? [Number(index)] : [];
+    })
+  );
   const taken = (list: 'fireEquipment' | 'fireInstallations') =>
     meansTaken(proposal, changes, list, inactive).filter((state) => state.included);
   return {
-    equipment: taken('fireEquipment').reduce(
-      (total, state) => total + Math.max(1, Number(state.values.count ?? 1)),
-      0
-    ),
+    pendingEquipment: pending.size > 0,
+    equipment: taken('fireEquipment')
+      .filter((state) => !pending.has(state.index))
+      .reduce((total, state) => total + Math.max(1, Number(state.values.count ?? 1)), 0),
     installations: taken('fireInstallations').length,
     inactive,
   };
@@ -233,7 +239,12 @@ export function sectionDescription(
         : `Programul instruirii periodice.${choiceText}`;
     }
     case 'fire-safety': {
-      const { equipment, inactive } = meansCount(proposal, changes, scope);
+      const { equipment, inactive, pendingEquipment } = meansCount(proposal, changes, scope);
+      const means = pendingEquipment
+        ? 'mijloace de stingere cu număr de verificat'
+        : equipment === 1
+          ? 'un mijloc de stingere'
+          : countOf(equipment, 'mijloc de stingere', 'mijloace de stingere');
       const smoking = smokingRule(states, changes);
       const countsText = askedCounts(proposal, changes, inactive)
         .filter((each) => chosenCountOption(each, changes) === null)
@@ -249,7 +260,7 @@ export function sectionDescription(
           : answer === 'none'
             ? ', fără substanțe periculoase'
             : '';
-      return `${smoking ? `${smoking}, ` : ''}${equipment === 1 ? 'un mijloc de stingere' : countOf(equipment, 'mijloc de stingere', 'mijloace de stingere')}${substances}.${choiceText}${countsText}${others(['fireEquipment', 'fireInstallations', 'substances'], 'Un alt element', 'elemente')}`;
+      return `${smoking ? `${smoking}, ` : ''}${means}${substances}.${choiceText}${countsText}${others(['fireEquipment', 'fireInstallations', 'substances'], 'Un alt element', 'elemente')}`;
     }
     case 'equipment': {
       const items = included(proposal, changes, 'protectiveEquipment');

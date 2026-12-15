@@ -369,6 +369,22 @@ describe('means two files count differently', () => {
     expect(description).toContain(' Stingător P6: 2 numere în documente.');
   });
 
+  it('leaves competing totals out of the hub and confirmation after changing workplaces', () => {
+    const proposal = fireCountProposal();
+    proposal.fireEquipmentCounts = [];
+    const scope = {
+      ...newClientScope,
+      blockers: [0, 1].map((index) => ({
+        path: `fireEquipment.${index}.count`,
+        code: 'choice' as const,
+      })),
+    };
+    expect(describeSection('fire-safety', proposal, noChanges, { scope })).toContain(
+      'număr de verificat'
+    );
+    expect(linesOf(proposal, noChanges, scope).lines).toContain('1mijloc de apărare');
+  });
+
   it('count only the chosen file’s units in what confirming creates', () => {
     const chosen = changesOf({ [countPath]: { option: 1 } });
     expect(linesOf(fireCountProposal(), chosen).lines).toContain('5mijloace de apărare');
