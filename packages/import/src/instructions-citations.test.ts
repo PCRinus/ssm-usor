@@ -369,6 +369,33 @@ describe('resolvePositions', () => {
     }
   );
 
+  describe('chapter ranges qualified by a list of articles', () => {
+    const mixed = pack('SSM/Reguli.docx', [
+      { common: range(1, 8) },
+      { key: 'first', number: 'XIII.I', numbers: [9, 10, 11] },
+      { key: 'second', number: 'XIV.I', numbers: [12, 13, 14] },
+      { key: 'plain', number: 'XV.I', numbers: [] },
+    ]);
+    mixed.instructions[2]!.articles = [{ sourceNumber: null }];
+    const read = (text: string) => outcome([cite('Vânzător', 'IPSSM ' + text)], mixed);
+    it.each(['Cap. XIII–XV Art. 9–14', 'Cap. XIII–XIV Art. 9–11', 'Art. 9–11 din Cap. I'])(
+      'requires review of %s',
+      (text) => {
+        expect(read(text)[0]?.kind).toBe('undecided');
+      }
+    );
+    it('combines ranges sharing a qualifier before checking the chapters', () => {
+      expect(read('Cap. XIII–XIV Art. 9–11, 12–14')).toEqual([
+        { kind: 'resolved', instructions: ['first', 'second'] },
+      ]);
+    });
+    it('ends a chapter qualifier when a new article reference starts after a semicolon', () => {
+      expect(read('Cap. XIII Art. 9–11 ; Art. 1–8')).toEqual([
+        { kind: 'resolved', instructions: ['first'] },
+      ]);
+    });
+  });
+
   it('keeps a separately named annex when the common part skips a printed number', () => {
     const mixed = pack('PSI/Reguli.docx', [
       { common: range(1, 187).filter((n) => n !== 90) },
