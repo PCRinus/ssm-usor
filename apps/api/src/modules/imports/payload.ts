@@ -1079,13 +1079,7 @@ function fireEquipmentOf(
     }
   }
   const sites = new Map(workplaces.map((row) => [row.key, row]));
-  // A tick kept from before the member chose another file's count would add its units again.
-  const selected = included('fireEquipment', proposedIncluded, {
-    leftOut: (item) => notCounted.has(item.id),
-  }).flatMap(({ item, index, values }) => {
-    const id = reference(values.workplace, item.workplace.id);
-    const workplace = workplaceReference(id, `fireEquipment.${index}.workplace`, true);
-    if (!id || !workplace || atInactiveOffice(workplace)) return [];
+  function reviewEquipment(item: Proposal['fireEquipment'][number], values: Row, id: string) {
     const site = sites.get(id);
     const parsed = proposedFireEquipmentSchema.safeParse({
       ...item,
@@ -1094,18 +1088,40 @@ function fireEquipmentOf(
       sources: item.sources,
       workplace: { id: site?.id ?? id, name: item.workplace.name ?? site?.name ?? null },
     });
-    if (!parsed.success) {
-      block(`fireEquipment.${index}`, 'invalid');
-      return [];
-    }
-    const reviewed = {
+    if (!parsed.success) return null;
+    return {
       ...parsed.data,
       siteConfirmed: values.workplace !== undefined,
       address: typeof site?.address_line === 'string' ? site.address_line : null,
     };
+  }
+  // A tick kept from before the member chose another file's count would add its units again.
+  const selected = included('fireEquipment', proposedIncluded, {
+    leftOut: (item) => notCounted.has(item.id),
+  }).flatMap(({ item, index, values }) => {
+    const id = reference(values.workplace, item.workplace.id);
+    const workplace = workplaceReference(id, `fireEquipment.${index}.workplace`, true);
+    if (!id || !workplace || atInactiveOffice(workplace)) return [];
+    const reviewed = reviewEquipment(item, values, id);
+    if (!reviewed) {
+      block(`fireEquipment.${index}`, 'invalid');
+      return [];
+    }
     return [{ workplace, index, reviewed }];
   });
-  const conflicts = equipmentConflicts(selected.map((row) => row.reviewed));
+  const omitted = proposal.fireEquipment.flatMap((item) => {
+    const change = changes.items[item.id];
+    if (change?.included !== false || !proposedIncluded(item) || notCounted.has(item.id)) return [];
+    const id = reference(change.values?.workplace, item.workplace.id);
+    if (!id || inactiveOffices.has(id)) return [];
+    if (!sites.has(id) && !ctx.existing.workplaces.some((w) => w.id === id)) return [];
+    const reviewed = reviewEquipment(item, change.values ?? {}, id);
+    return reviewed ? [reviewed] : [];
+  });
+  const conflicts = equipmentConflicts(
+    selected.map((row) => row.reviewed),
+    omitted
+  );
   return selected.flatMap(({ workplace, index, reviewed: values }) => {
     const field = conflicts.get(values.id);
     if (field) {
