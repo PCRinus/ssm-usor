@@ -328,3 +328,9 @@ A domain can draw from several mixed documents totalling more than 800,000 chara
 The first request charges the domain once per attempt. Keep the answers separately under that attempt. A continuation uses the same claim owner, and redelivery can reuse the completed requests. The existing credit prices and separate confirmation remain unchanged.
 
 When the next printed article continues the quoted sequence but the cut cannot safely extend to it, show the same possible-continuation warning as for bare numbering. A new workplace or schedule field ends the search. An imported pack stopped at article 80 before a final chapter containing articles 81–84. The specialist can inspect those articles without automatically adding another subject to a reusable instruction.
+
+## Amendment of 2026-12-15 on chapter coverage
+
+Before inferring missing ends, check the original paragraphs for numbered activity instructions with an explicit domain and printed articles. Do this even in files where the reader selected other instructions. The domain in the heading takes precedence over a topic such as fire prevention in an SSM chapter. Keep nested sections together, ignore contents entries and leave annex selection to the reader. A recovered instruction keeps its source location and carries the warning to check its end. A table introduced by the last article belongs with that article up to the next chapter.
+
+At import, divide a section heading longer than 300 characters at spaces into consecutive headings. Joining them with spaces restores the splitter’s text. Article numbering, the editor and the body limits stay unchanged. A word too long for a heading still requires manual review.
