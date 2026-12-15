@@ -249,11 +249,17 @@ const unreadReasons: Record<InstructionsProposalUnreadItem['reason'], string> = 
     'un titlu de secțiune are peste 300 de caractere. Verifică dacă titlul cuprinde și text din articol',
   paragraph_too_long:
     'un paragraf are peste 20.000 de caractere. Verifică alineatele și rândurile de tabel din document',
-  invalid_text: 'un rând nu poate fi salvat. Verifică rândurile goale și caracterele neobișnuite',
+  invalid_text: 'un caracter din text nu poate fi salvat. Verifică caracterele neobișnuite',
 };
 
 export const unreadReason = (reason: InstructionsProposalUnreadItem['reason']) =>
   unreadReasons[reason];
+
+export const exceedsInstructionLimit = ({ reason }: InstructionsProposalUnreadItem) =>
+  reason === 'too_many_articles' ||
+  reason === 'body_too_long' ||
+  reason === 'heading_too_long' ||
+  reason === 'paragraph_too_long';
 
 const endSentence = (text: string) => (/[.!?]$/u.test(text) ? text : `${text}.`);
 

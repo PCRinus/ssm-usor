@@ -22,6 +22,7 @@ import { BodyEditDialog, type BodyRequest } from './body-edit-dialog';
 import { InstructionRow } from './instruction-row';
 import { PartStatusTag } from './library-group';
 import {
+  exceedsInstructionLimit,
   flagText,
   identicalInstructions,
   identicalSentence,
@@ -328,8 +329,8 @@ function TaskContent({
                   ))}
                 </ul>
                 <p className="mt-1">
-                  Verifică originalul înainte de a folosi „Lipește text” în bibliotecă. Se aplică
-                  aceleași limite.
+                  Verifică originalul înainte de a folosi „Lipește text” în bibliotecă.
+                  {proposal.unread.some(exceedsInstructionLimit) && ' Se aplică aceleași limite.'}
                 </p>
               </Notice>
             )}
