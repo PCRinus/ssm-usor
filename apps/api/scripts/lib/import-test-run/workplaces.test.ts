@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { noExistingRecords, toClientPayload } from '../../../src/modules/imports/payload';
 import { compareSections } from './compare';
-import { clientSections } from './results';
+import { clientSections, confirmedClient, readClient } from './results';
 import { clientProposal } from './test/fixtures';
 
 function client(
@@ -66,6 +66,61 @@ describe('workplace links in a client comparison', () => {
     ]);
     expect(result.sections.fireEquipment?.found).toBe(6);
     expect(result.sections.fireInstallations?.found).toBe(2);
+  });
+
+  it('scores a corrected address as a single wrong value', () => {
+    const proposal = clientProposal();
+    const id = proposal.workplaces[0]!.id;
+    const changes = { fields: {}, items: { [id]: { values: { addressLine: 'Strada Nouă 2' } } } };
+    const result = compareSections(confirmedClient(proposal, changes), readClient(proposal));
+    expect(result.differences).toEqual([
+      expect.objectContaining({ section: 'workplaces', field: 'address_line', outcome: 'wrong' }),
+    ]);
+  });
+
+  it.each(['address_line', 'locality', 'county_code', 'is_registered_office'])(
+    'keeps the units and responsible person at a unique workplace when %s changes',
+    (field) => {
+      const proposal = clientProposal();
+      const { payload } = toClientPayload({
+        proposal,
+        changes: null,
+        intoExistingClient: false,
+        existing: noExistingRecords,
+      });
+      const site = payload.workplaces[0]!;
+      const reading = (value: string | boolean) =>
+        clientSections({
+          ...payload,
+          workplaces: [{ ...site, [field]: value }],
+          fire_equipment: [{ workplace_key: site.key, kind: 'stingător' }],
+          fire_installations: [{ workplace_key: site.key, kind: 'alarmă' }],
+          responsible_persons: [{ full_name: 'Alina Pop', workplace_key: site.key }],
+        });
+      const office = field === 'is_registered_office';
+      const result = compareSections(reading(office ? true : 'A'), reading(office ? false : 'B'));
+      expect(result.differences).toEqual([
+        expect.objectContaining({ section: 'workplaces', field, outcome: 'wrong' }),
+      ]);
+    }
+  );
+
+  it('keeps exact workplace links when the reading leaves the CUI empty', () => {
+    const expected = client([['Atelier', 'A']], [[0, 'apă']], [0], '12345674', 0);
+    const got = client([['Atelier', 'A']], [[0, 'apă']], [0], '', 0);
+    expect(compareSections(expected, got).differences).toEqual([
+      expect.objectContaining({ section: 'client', field: 'cui', outcome: 'missed' }),
+    ]);
+  });
+
+  it('counts identical duplicated sites without pairing their equipment by order', () => {
+    const sites: [string, string][] = [
+      ['Atelier', 'A'],
+      ['Atelier', 'A'],
+    ];
+    const result = compareSections(client(sites, [[0, 'apă']]), client(sites, [[1, 'apă']]));
+    expect(result.sections.workplaces?.found).toBe(4);
+    expect(result.sections.fireEquipment?.found).toBe(0);
   });
 
   it('keeps namesakes at different addresses apart even when their units switch places', () => {
@@ -138,6 +193,8 @@ describe('workplace links in a client comparison', () => {
     const expected = client([['Depozit', 'A']], [[0, 'apă']], [0]);
     const got = client([['Depozit', 'A']], [[0, 'apă']], [0], '87654321');
     const result = compareSections(expected, got);
+    expect(result.fields['client.cui']?.wrong).toBe(1);
+    expect(result.sections.jobPositions?.missed).toBe(0);
     expect(result.sections.workplaces?.found).toBe(0);
     expect(result.sections.fireEquipment?.found).toBe(0);
     expect(result.sections.fireInstallations?.found).toBe(0);

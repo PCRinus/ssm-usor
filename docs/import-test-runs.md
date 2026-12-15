@@ -129,17 +129,21 @@ Both sides are put through the code that confirming uses, and compared value by 
 | Own instructions | the instructions the member kept, with their title, category, text and posts (`reviewedInstructions`)                                        | the new proposal's, unchanged                                     | `instructions`                                                                                                                                       |
 | Risk evaluations | each sheet that writes factors, with its texts and posts, and its factors as the member left them (`reviewedRiskFactors`)                    | the new proposal's, unchanged                                     | `sheets`, `factors`                                                                                                                                  |
 
-For client imports the comparison pairs workplaces by unique name and address together, then
-by unique nonblank address. The address comparison includes locality, county and registered
-office status. Uniqueness is checked on both complete lists before any row is paired. A rename
-at a shared or missing address stays unresolved. A unique unchanged name with the same
-location fields can still match when both street addresses are empty.
+For client imports the comparison pairs workplaces by name and location together, then by
+nonempty street address with the other location fields, then by name alone. Location includes
+the street address, locality, county and registered office status. Each match must be unique
+on both complete lists. This keeps a corrected address visible on a uniquely named workplace.
+A rename at a shared or missing address stays unresolved. Duplicate rows with identical names
+and location fields can count in order, but that order cannot establish links to other rows.
 
-With the same nonempty CUI on both sides, a paired workplace identifies the site for fire
-equipment, installations and responsible persons. A rename counts once on the workplace. Units
-can pair only at the same matched site, including when falling back to the next unit of the same
-kind. A person still pairs by name, with the site link checked separately. Two different known
-CUIs prevent pairing across employers. These comparisons change no import decision.
+With the same nonempty CUI, a unique workplace match carries over to fire equipment,
+installations and responsible persons. If either CUI is absent, only a unique match on both
+name and location carries over. Conflicting CUIs prevent workplace pairing and linked matches.
+The client fields, including the CUI, and unrelated rows still compare within the same copy.
+
+A rename counts once on the workplace. Units can pair only within a matched site, including
+the fallback pass. A responsible person pairs by name, with the workplace link checked
+separately. These comparisons change no import decision.
 
 The runner pairs posts and sheets by name. It pairs employees by name, then CNP, and
 instructions by file and number, then title. It pairs a factor by sheet, component and

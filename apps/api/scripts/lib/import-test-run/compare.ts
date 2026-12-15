@@ -98,17 +98,24 @@ function workplaceLinks(expected: Sections, got: Sections) {
   const employer = cui(expected);
   const readEmployer = cui(got);
   const otherEmployer = Boolean(employer && readEmployer && employer !== readEmployer);
+  const truth = expected.workplaces ?? [];
+  const reading = got.workplaces ?? [];
+  const pairs = pairRows(truth, reading, () => !otherEmployer);
   const sites = new Map<number, number>();
-  if (employer && employer === readEmployer) {
-    for (const [left, right] of pairRows(expected.workplaces ?? [], got.workplaces ?? [])) {
-      if (left !== null && right !== null) sites.set(left, right);
+  for (const [left, right] of pairs) {
+    if (left === null || right === null) continue;
+    // A group fallback can count duplicate rows, but their order cannot identify the site of a unit.
+    const identities = truth[left]!.identities;
+    const allowed = employer && readEmployer ? identities : identities.slice(0, 1);
+    if (allowed.some((key, pass) => isIdentity(key) && key === reading[right]!.identities[pass])) {
+      sites.set(left, right);
     }
   }
   const sameSite = (a: ResultRow, b: ResultRow) =>
     a.workplaceIndex != null &&
     b.workplaceIndex != null &&
     sites.get(a.workplaceIndex) === b.workplaceIndex;
-  return { otherEmployer, sameSite };
+  return { pairs, sameSite };
 }
 
 export function compareSections(expected: Sections, got: Sections): Comparison {
@@ -119,16 +126,18 @@ export function compareSections(expected: Sections, got: Sections): Comparison {
     score: null,
     differences: [],
   };
-  const { otherEmployer, sameSite } = workplaceLinks(expected, got);
+  const { pairs: workplaces, sameSite } = workplaceLinks(expected, got);
   const names = [...new Set([...Object.keys(expected), ...Object.keys(got)])];
   for (const section of names) {
     const truth = expected[section] ?? [];
     const reading = got[section] ?? [];
     const counts = (comparison.sections[section] = noCounts());
     const bySite = section === 'fireEquipment' || section === 'fireInstallations';
-    const compatible = (a: ResultRow, b: ResultRow) =>
-      !otherEmployer && (!bySite || sameSite(a, b));
-    for (const [truthIndex, readIndex] of pairRows(truth, reading, compatible)) {
+    const pairs =
+      section === 'workplaces'
+        ? workplaces
+        : pairRows(truth, reading, bySite ? sameSite : undefined);
+    for (const [truthIndex, readIndex] of pairs) {
       const want = truthIndex === null ? {} : truth[truthIndex]!.values;
       const have = readIndex === null ? {} : reading[readIndex]!.values;
       for (const field of [...new Set([...Object.keys(want), ...Object.keys(have)])]) {

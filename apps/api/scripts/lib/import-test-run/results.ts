@@ -85,15 +85,16 @@ function workplaceIdentities(rows: Row[]) {
     const place = [row.address_line, row.locality, row.county_code, row.is_registered_office]
       .map(key)
       .join('|');
-    return [name ? `${name}|${place}` : '', address ? place : ''];
+    return [name ? `${name}|${place}` : '', address ? place : '', name];
   });
   // Uniqueness is tested before any pair is taken. One remaining tenant at a shared address
   // is not evidence that the tenant changed its name.
-  return identities.map((keys) =>
-    keys.map((value, pass) =>
+  return identities.map((keys) => ({
+    identities: keys.map((value, pass) =>
       value && identities.filter((other) => other[pass] === value).length === 1 ? value : ''
-    )
-  );
+    ),
+    group: keys[0] || null,
+  }));
 }
 
 export function clientSections(payload: ClientImportPayload): Sections {
@@ -119,8 +120,7 @@ export function clientSections(payload: ClientImportPayload): Sections {
     client: single('client', payload.client, ['replace', 'vat_payer']),
     fireSafety: single('fireSafety', payload.fire_safety, ['replace']),
     workplaces: payload.workplaces.map((row, i) => ({
-      identities: sites[i]!,
-      group: null,
+      ...sites[i]!,
       values: valuesOf(row, references),
     })),
     jobPositions: payload.job_positions.map((row) => ({
