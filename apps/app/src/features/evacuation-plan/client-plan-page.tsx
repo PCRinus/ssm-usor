@@ -28,7 +28,7 @@ import { commonFailure } from '@/lib/api-errors';
 import { workplaceInventory } from './plan-data';
 import { planSaves, type SaveState } from './plan-saves';
 import { PlanWizard } from './plan-wizard';
-import { downloadPosters, usePlanStorage } from './plans-api';
+import { confirmPlanSave, downloadPosters, usePlanStorage } from './plans-api';
 import { usePlans } from './use-plans';
 
 function Back() {
@@ -94,17 +94,32 @@ function Drawing({
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string>();
   const [saves] = useState(() =>
-    planSaves(plan, save, (next, error) => {
-      setStatus(next);
-      setFailure(
-        next === 'failed'
-          ? (commonFailure(error) ??
-              (error instanceof ApiHttpError && error.status === 409
-                ? 'Planul s-a schimbat între timp. Descarcă schița ta ca PDF înainte de a reîncărca pagina.'
-                : 'Nu am putut salva planul. Schimbările sunt încă aici.'))
-          : undefined
-      );
-    })
+    planSaves(
+      plan,
+      save,
+      (next, error) => {
+        setStatus(next);
+        setFailure(
+          next === 'failed'
+            ? (commonFailure(error) ??
+                (error instanceof ApiHttpError && error.status === 409
+                  ? 'Planul s-a schimbat între timp. Descarcă schița ta ca PDF înainte de a reîncărca pagina.'
+                  : 'Nu am putut salva planul. Schimbările sunt încă aici.'))
+            : undefined
+        );
+      },
+      (record, scene) =>
+        confirmPlanSave(
+          record.id,
+          {
+            clientId: record.clientId,
+            workplaceId: record.workplaceId,
+            expectedVersion: record.version,
+            scene: JSON.stringify(scene),
+          },
+          request
+        )
+    )
   );
   useEffect(() => () => saves.stop(), [saves]);
   useBlocker({

@@ -10,18 +10,29 @@ export function planSaves(
     record: EvacuationPlanResponsePlan,
     scene: EvacuationPlanScene
   ) => Promise<EvacuationPlanResponsePlan>,
-  report: (state: SaveState, error?: unknown) => void
+  report: (state: SaveState, error?: unknown) => void,
+  confirm: (
+    record: EvacuationPlanResponsePlan,
+    scene: EvacuationPlanScene
+  ) => Promise<EvacuationPlanResponsePlan | undefined>
 ) {
   let record = initial;
   let pending: EvacuationPlanScene | undefined;
+  let unconfirmed: EvacuationPlanScene | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running: Promise<boolean> | undefined;
 
   async function drain() {
     try {
+      // After an outage, the server may have committed the previous drawing while the user kept editing.
+      if (unconfirmed && pending !== unconfirmed) {
+        record = (await confirm(record, unconfirmed)) ?? record;
+      }
       while (pending) {
         const scene = pending;
+        unconfirmed = scene;
         record = await save(record, scene);
+        unconfirmed = undefined;
         if (pending === scene) pending = undefined;
       }
       report('saved');

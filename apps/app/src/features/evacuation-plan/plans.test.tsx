@@ -11,7 +11,7 @@ import { mountApp } from '@/test/mount';
 import { clientId, clientRecord, workplaceId, workplaceListItem } from '@/test/records';
 
 import { planSaves } from './plan-saves';
-import { saveWithConfirmation } from './plans-api';
+import { confirmPlanSave, saveWithConfirmation } from './plans-api';
 
 vi.mock('@ssm-usor/evacuation-plan', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@ssm-usor/evacuation-plan')>()),
@@ -37,10 +37,10 @@ const plan: EvacuationPlanResponsePlan = {
   updatedAt: '2026-12-10T09:00:00Z',
   scene: JSON.stringify(drawing),
 };
-function setup(items = [plan], initialPath = path) {
+function setup(items = [plan], initialPath = path, listResponse?: Promise<Response>) {
   const writes: SaveEvacuationPlanRequest[] = [];
   mockApi((init, { pathname }) => {
-    if (pathname === '/evacuation-plans') return Response.json({ items });
+    if (pathname === '/evacuation-plans') return listResponse ?? Response.json({ items });
     if (pathname.startsWith('/evacuation-plans/')) {
       const id = pathname.split('/').pop();
       if (init?.method === 'PUT') {
@@ -130,6 +130,21 @@ describe('evacuation plan directory', () => {
     expect(await screen.findByRole('table')).toBeTruthy();
   });
 
+  it('preserves the client filter when the wizard closes before plans load', async () => {
+    const user = userEvent.setup();
+    let finish!: (response: Response) => void;
+    const loading = new Promise<Response>((resolve) => {
+      finish = resolve;
+    });
+    const { runtime } = setup([plan], path + '?client=' + clientId + '&add=true', loading);
+    await screen.findByRole('dialog');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    finish(Response.json({ items: [plan] }));
+    await screen.findByRole('table');
+    expect(runtime.router.state.location.search.client).toBe(clientId);
+  });
+
   it('copies only through the wizard, preserving the original drawing and replacing example data', async () => {
     const user = userEvent.setup();
     const { writes, runtime } = setup();
@@ -201,6 +216,20 @@ describe('saving posters', () => {
       status: 409,
     });
   });
+  function createQueue() {
+    const attempt = (record: EvacuationPlanResponsePlan, scene: EvacuationPlanScene) => ({
+      ...body,
+      expectedVersion: record.version,
+      scene: JSON.stringify(scene),
+    });
+    return planSaves(
+      plan,
+      async (record, scene) =>
+        (await saveWithConfirmation(record.id, attempt(record, scene), request)).plan,
+      vi.fn(),
+      (record, scene) => confirmPlanSave(record.id, attempt(record, scene), request)
+    );
+  }
   it('resumes queued edits at the confirmed version after the first response is lost', async () => {
     let stored = plan;
     const versions: number[] = [];
@@ -212,18 +241,7 @@ describe('saving posters', () => {
       if (versions.length === 1) throw new TypeError('Connection lost');
       return Response.json({ plan: stored });
     });
-    const saves = planSaves(
-      plan,
-      async (record, scene) =>
-        (
-          await saveWithConfirmation(
-            record.id,
-            { ...body, expectedVersion: record.version, scene: JSON.stringify(scene) },
-            request
-          )
-        ).plan,
-      vi.fn()
-    );
+    const saves = createQueue();
     saves.change(drawing);
     const first = saves.flush();
     saves.change(createStarterPlan('pensiune_camera'));
@@ -231,6 +249,46 @@ describe('saving posters', () => {
     expect(versions).toEqual([1, 2]);
     expect(saves.version()).toBe(3);
   });
+  it.each(['committed', 'rejected', 'competing'])(
+    'recovers after a %s write and a lost confirmation without overwriting another version',
+    async (outcome) => {
+      let stored = plan;
+      let offline = true;
+      const versions: number[] = [];
+      const first = createStarterPlan('cafenea_comercial');
+      const latest = createStarterPlan('pensiune_camera');
+      mockApi((init) => {
+        if (init?.method !== 'PUT') {
+          if (offline) throw new TypeError('Still offline');
+          return Response.json({ plan: stored });
+        }
+        const sent = JSON.parse(String(init.body)) as SaveEvacuationPlanRequest;
+        versions.push(sent.expectedVersion);
+        if (stored.version !== sent.expectedVersion)
+          return Response.json({ error: 'conflict' }, { status: 409 });
+        if (!offline || outcome !== 'rejected') {
+          stored = {
+            ...stored,
+            version: stored.version + 1,
+            scene: offline && outcome === 'competing' ? plan.scene : sent.scene,
+          };
+        }
+        if (offline) throw new TypeError('Save response lost');
+        return Response.json({ plan: stored });
+      });
+      const saves = createQueue();
+      saves.change(first);
+      expect(await saves.flush()).toBe(false);
+      saves.change(latest);
+      expect(await saves.flush()).toBe(false);
+      offline = false;
+      expect(await saves.flush()).toBe(outcome !== 'competing');
+      expect(saves.dirty()).toBe(outcome === 'competing');
+      expect(stored.scene).toBe(outcome === 'competing' ? plan.scene : JSON.stringify(latest));
+      expect(versions.at(-1)).toBe(outcome === 'committed' ? 2 : 1);
+    }
+  );
+
   it('finishes an older render before writing the last edit with its new version', async () => {
     let resolve!: (plan: EvacuationPlanResponsePlan) => void;
     const first = new Promise<EvacuationPlanResponsePlan>((done) => {
@@ -240,7 +298,7 @@ describe('saving posters', () => {
       .fn()
       .mockReturnValueOnce(first)
       .mockResolvedValueOnce({ ...plan, version: 3 });
-    const saves = planSaves(plan, save, vi.fn());
+    const saves = planSaves(plan, save, vi.fn(), vi.fn());
     saves.change(drawing);
     const done = saves.flush();
     saves.change(createStarterPlan('plan_gol'));
@@ -257,7 +315,7 @@ describe('saving posters', () => {
       .fn()
       .mockRejectedValueOnce(new Error())
       .mockResolvedValueOnce({ ...plan, version: 2 });
-    const saves = planSaves(plan, save, vi.fn());
+    const saves = planSaves(plan, save, vi.fn(), vi.fn());
     saves.change(drawing);
     expect(await saves.flush()).toBe(false);
     expect(saves.dirty()).toBe(true);

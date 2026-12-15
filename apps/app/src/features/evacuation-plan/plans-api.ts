@@ -38,6 +38,22 @@ export async function downloadPosters(plan: Summary, request: ApiRequestOptions)
   }
 }
 
+export async function confirmPlanSave(
+  id: string,
+  attempt: Omit<SaveEvacuationPlanRequest, 'pdfBase64'>,
+  request: ApiRequestOptions
+) {
+  const { plan } = await getEvacuationPlan(id, request);
+  if (
+    plan.clientId !== attempt.clientId ||
+    plan.workplaceId !== attempt.workplaceId ||
+    plan.version !== attempt.expectedVersion + 1
+  )
+    return;
+  if (JSON.stringify(readScene(plan.scene)) === JSON.stringify(readScene(attempt.scene)))
+    return plan;
+}
+
 export async function saveWithConfirmation(
   id: string,
   body: SaveEvacuationPlanRequest,
@@ -48,17 +64,9 @@ export async function saveWithConfirmation(
   } catch (error) {
     if (error instanceof ApiHttpError && error.status < 500 && error.status !== 409) throw error;
 
-    // A committed write can lose its response. Only acknowledge the exact edit at the next version.
-    const current = await getEvacuationPlan(id, request).catch(() => null);
-    if (
-      !current ||
-      current.plan.clientId !== body.clientId ||
-      current.plan.workplaceId !== body.workplaceId ||
-      current.plan.version !== body.expectedVersion + 1 ||
-      JSON.stringify(readScene(current.plan.scene)) !== JSON.stringify(readScene(body.scene))
-    )
-      throw error;
-    return current;
+    const confirmed = await confirmPlanSave(id, body, request).catch(() => undefined);
+    if (!confirmed) throw error;
+    return { plan: confirmed };
   }
 }
 

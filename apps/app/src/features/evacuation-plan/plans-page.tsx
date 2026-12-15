@@ -375,7 +375,11 @@ export function EvacuationPlansPage() {
           close={() => {
             setWizard(false);
             setFromPublic(false);
-            if (client?.length === 1 && !items.some((p) => p.clientId === client[0])) {
+            if (
+              request.isSuccess &&
+              client?.length === 1 &&
+              !items.some((p) => p.clientId === client[0])
+            ) {
               changeFilters({ ...filters, client: undefined });
             }
           }}
