@@ -172,6 +172,40 @@ describe('readRisksAnswer: rows the answer misplaces', () => {
     ]);
   });
 
+  it('keeps the merged post on an answered row beyond the reported end', () => {
+    const result = readRisksAnswer([assessment, plan], {
+      ...answer,
+      planTables: [{ ...answer.planTables[0]!, lastRow: 'R40' }],
+    });
+    expect(result.unmatchedPlanRows).toMatchObject([
+      { row: 'R41', post: 'BRUTĂRIA DIN CURTE; BRUTAR', sheet: 'sheet-1' },
+    ]);
+  });
+
+  it('switches posts beyond a short table and ignores repeated headings and column numbers', () => {
+    const rows = [
+      '| 4 | MAGAZIN / / VÂNZĂTOR | Contact cu un cablu deteriorat |',
+      ...plan.text.split('\n').slice(1, 3),
+      '| 5 |  | Zgomot la tejghea |',
+    ];
+    const result = readRisksAnswer(
+      [assessment, { ...plan, text: [plan.text, ...rows].join('\n') }],
+      {
+        ...answer,
+        planTables: [{ ...answer.planTables[0]!, lastRow: 'R39' }],
+        plan: [
+          ...answer.plan,
+          { row: 'R42', factorRows: [shop!.factors[0]!.row!] },
+          { row: 'R45', factorRows: [] },
+        ],
+      }
+    );
+    expect(result.unmatchedPlanRows).toMatchObject([
+      { row: 'R41', post: 'BRUTĂRIA DIN CURTE; BRUTAR', sheet: 'sheet-1' },
+      { row: 'R45', post: 'MAGAZIN; VÂNZĂTOR', sheet: 'sheet-2' },
+    ]);
+  });
+
   it('lists a plan row in no table, rather than dropping it', () => {
     const noTables = readRisksAnswer([assessment, plan], { ...answer, planTables: [] });
 
@@ -571,6 +605,27 @@ describe('readRisksAnswer: a PDF’s measures', () => {
     );
     expect(result.sheets[0]!.factors[0]!.measures).toEqual([]);
     expect(result.unmatchedPlanRows.find((r) => r.row === 'R5')?.post).toBe('Vânzător');
+  });
+
+  it('keeps the job for an exact PDF match past the last reported plan row', () => {
+    const result = readRisksAnswer([scanned, plan], {
+      ...answer,
+      measures: [],
+      planTables: [{ ...answer.planTables[0]!, firstRow: 'R3', lastRow: 'R4' }],
+      plan: [{ row: 'R5', factorRows: [] }],
+      sheets: [
+        {
+          ...answer.sheets[0]!,
+          file: scanned.path,
+          firstRow: '',
+          lastRow: '',
+          factors: [written({ description: 'Zgomot de la hota de evacuare' })],
+        },
+      ],
+    });
+    expect(result.sheets[0]!.factors[0]!.measures).toEqual([
+      { kind: 'technical', description: 'Izolarea hotei.' },
+    ]);
   });
 
   it('copies a Word plan row joined by its description over what the factor was written out with', () => {
