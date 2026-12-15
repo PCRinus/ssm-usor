@@ -253,6 +253,42 @@ describe('the signing keys', () => {
     expect(callsTo(jwksPath)).toHaveLength(3);
   });
 
+  it('keeps the refresh alive on its first request and verifies each waiting token separately', async () => {
+    let answer: (response: Response) => void = () => {};
+    routeUpstream(
+      { [jwksPath]: () => new Promise<Response>((resolve) => (answer = resolve)) },
+      signingKeyRoutes
+    );
+    const app = appWithProbes();
+    const owner = vi.fn<(work: Promise<unknown>) => void>();
+    const follower = vi.fn();
+    const request = (waitUntil: typeof owner, token = signAccessToken()) =>
+      app.request('/probe/auth', { headers: { Authorization: `Bearer ${token}` } }, env, {
+        waitUntil,
+        passThroughOnException() {},
+        props: {},
+      });
+    const first = request(owner);
+    await vi.waitFor(() => expect(callsTo(jwksPath)).toHaveLength(1));
+    const second = request(follower);
+    const expired = request(follower, tokenWith({ exp: 1 }));
+    expect(owner).toHaveBeenCalledTimes(1);
+    const done = owner.mock.calls[0]![0];
+    const settled = vi.fn();
+    void done.then(settled);
+    await Promise.resolve();
+    expect(settled).not.toHaveBeenCalled();
+    answer(Response.json(testJwks));
+    await done;
+    expect(settled).toHaveBeenCalledOnce();
+    expect((await first).status).toBe(200);
+    expect((await second).status).toBe(200);
+    expect((await expired).status).toBe(401);
+    expect((await request(follower)).status).toBe(200);
+    expect(follower).not.toHaveBeenCalled();
+    expect(callsTo(jwksPath)).toHaveLength(1);
+  });
+
   it('are fetched once for a burst of first requests on a cold isolate', async () => {
     let answer: (response: Response) => void = () => {};
     routeUpstream(
