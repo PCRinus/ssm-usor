@@ -1774,6 +1774,53 @@ describe('one count of the means per workplace', () => {
     }
   );
 
+  it.each(['Sediu', null])(
+    'does not silently add an incomplete type to multiple compatible counts at %s',
+    (workplace) => {
+      const entries = [
+        powder(fire, 5),
+        { ...powder(fire, 1), capacity: 9 },
+        { ...powder(list, 3), capacity: null, workplace },
+      ];
+      const result = review(
+        entries,
+        workplace ? {} : { 'equipment-3': { values: { workplace: 'workplace-1' } } }
+      );
+      expect(result.blockers).toContainEqual({ path: 'fireEquipment.2.count', code: 'choice' });
+      expect(result.payload.fire_equipment).toHaveLength(0);
+      expect(
+        review(entries, { 'equipment-3': { values: { workplace: 'workplace-1', capacity: 12 } } })
+          .payload.fire_equipment
+      ).toHaveLength(9);
+      expect(
+        review(entries, { 'equipment-3': { included: false } }).payload.fire_equipment
+      ).toHaveLength(6);
+    }
+  );
+
+  it('compares document totals across sites, including scanned pages and edited counts', () => {
+    const entries = [
+      powder(fire + ' (pagina 1)', 4, 'laborator'),
+      powder(fire + ' (pagina 2)', 1, 'magazie'),
+      { ...powder(list, 5), workplace: 'Magazin' },
+    ];
+    const pending = [{ path: 'fireEquipment.2.workplace', code: 'choice' }];
+    expect(review(entries).blockers).toEqual(pending);
+    expect(review(entries, { 'equipment-3': { values: { capacity: null } } }).blockers).toEqual(
+      pending
+    );
+    expect(review(entries, { 'equipment-3': { values: { count: 1 } } }).blockers).toEqual([]);
+    expect(review(entries, { 'equipment-1': { included: false } }).blockers).toEqual([]);
+    expect(
+      review([
+        { ...entries[0]!, count: 1 },
+        entries[1]!,
+        powder(fire, 1, 'hol'),
+        { ...entries[2]!, count: 1 },
+      ]).blockers
+    ).toEqual([]);
+  });
+
   it('recognises a proposed site and a direct link to the same existing workplace', () => {
     const id = '9e0d8c7b-6a59-4483-9271-605f4e3d2c1b';
     const result = toClientPayload({
@@ -1795,8 +1842,13 @@ describe('one count of the means per workplace', () => {
     ]);
     const distinct = review(entries, { 'equipment-2': { values: { workplace: 'workplace-2' } } });
     expect(distinct.blockers).toEqual([]);
+    expect(distinct.payload.quality.fireEquipment.changed).toBe(0);
     expect(distinct.payload.fire_equipment).toHaveLength(2);
-    expect(review([entries[0]!, { ...entries[1]!, quote: 'Magazin – P6' }]).blockers).toEqual([]);
+    const named = [entries[0]!, { ...entries[1]!, quote: 'Magazin – P6' }];
+    expect(review(named).blockers).toEqual([]);
+    expect(
+      review(named, { 'workplace-2': { values: { name: 'Magazin central' } } }).blockers
+    ).toEqual([]);
   });
 
   it('keeps pages of one document together when placing units and checks the edited type', () => {

@@ -126,6 +126,9 @@ const meansCount = (proposal: Proposal, changes: Changes, scope: ReviewScope) =>
     meansTaken(proposal, changes, list, inactive).filter((state) => state.included);
   return {
     pendingEquipment: pending.size > 0,
+    pendingCount: scope.blockers.some(
+      (b) => b.code === 'choice' && b.path.startsWith('fireEquipment.') && b.path.endsWith('.count')
+    ),
     equipment: taken('fireEquipment')
       .filter((state) => !pending.has(state.index))
       .reduce((total, state) => total + Math.max(1, Number(state.values.count ?? 1)), 0),
@@ -239,12 +242,18 @@ export function sectionDescription(
         : `Programul instruirii periodice.${choiceText}`;
     }
     case 'fire-safety': {
-      const { equipment, inactive, pendingEquipment } = meansCount(proposal, changes, scope);
-      const means = pendingEquipment
+      const { equipment, inactive, pendingEquipment, pendingCount } = meansCount(
+        proposal,
+        changes,
+        scope
+      );
+      const means = pendingCount
         ? 'mijloace de stingere cu număr de verificat'
-        : equipment === 1
-          ? 'un mijloc de stingere'
-          : countOf(equipment, 'mijloc de stingere', 'mijloace de stingere');
+        : pendingEquipment
+          ? 'mijloace de stingere cu punct de lucru de verificat'
+          : equipment === 1
+            ? 'un mijloc de stingere'
+            : countOf(equipment, 'mijloc de stingere', 'mijloace de stingere');
       const smoking = smokingRule(states, changes);
       const countsText = askedCounts(proposal, changes, inactive)
         .filter((each) => chosenCountOption(each, changes) === null)
