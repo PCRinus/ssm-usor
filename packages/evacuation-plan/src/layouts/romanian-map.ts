@@ -15,6 +15,7 @@ import {
   legendIconSize,
   MIN_FONT_MM,
   minLegendSignBoxMm,
+  minSignBoxMm,
   signFieldUnits,
 } from '../print-size-rules';
 import type { EvacuationPlanScene, EvacuationPostingPoint } from '../schema';
@@ -63,7 +64,10 @@ function measureGrid(
     });
     if (
       cells.some(
-        ({ label, offset }) =>
+        ({ entry, iconSize, label, offset }) =>
+          (minIcon > 0 &&
+            isLegendSign(entry) &&
+            iconSize + 1e-6 < minSignBoxMm(signFieldUnits(entry.primitives))) ||
           label.roLines.some((line) => estimateTextWidthMm(line, size, true) > cellW - offset) ||
           label.enLines.some(
             (line) => estimateTextWidthMm(line, label.enSize, false) > cellW - offset

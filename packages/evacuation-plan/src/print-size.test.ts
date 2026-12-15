@@ -238,6 +238,22 @@ describe('printed sign sizes on every poster', () => {
     }
   });
 
+  it.each(STARTERS)('fits the wide inlet in Romanian A4 landscape legends for %s', (starter) => {
+    const plan = createStarterPlan(starter);
+    plan.meta.layout = 'romanian_3col';
+    plan.meta.paperFormat = 'A4_landscape';
+    plan.meta.bilingual = false;
+    plan.symbols.push({ kind: 'dry_riser', id: 'inlet', x: 40, y: 300 });
+    for (const facing of evacuationDirections) {
+      plan.postingPoints[0]!.facing = facing;
+      const [report] = evaluatePrintSize(plan, { maxPostingPoints: 1 });
+      const inlet = report!.signs.find((s) => s.id === 'symbol:dry_riser')!;
+      expect(inlet.fieldMm, String(facing)).toBeGreaterThanOrEqual(PLAN_SIGN_MIN_HEIGHT_MM - 1e-6);
+      expect(report!.undersizedLegend).toEqual([]);
+      expect(report!.clippedLegend).toEqual([]);
+    }
+  });
+
   it('shows the P020 legend row on the ISO A3 office poster at full sign size', () => {
     const plan = createStarterPlan('birou_parter');
     plan.meta.layout = 'iso_23601';
