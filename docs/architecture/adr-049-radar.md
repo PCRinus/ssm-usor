@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-12-06
 - Amended 2026-12-15: [nearby new firms and shared phone numbers](#who-is-included), [production launch and scheduled imports](#the-feature-and-the-switch).
+- Amended 2026-12-16: [ANAF company mobiles and shared numbers](#company-phones-declared-to-anaf).
 - Builds on [ADR 007](adr-007-leads-and-service-contracts.md) (offers) and [ADR 029](adr-029-billing-plans-and-trials.md) (plan features).
 
 ## Context
@@ -12,7 +13,7 @@ Providers find clients by word of mouth and by cold calls. Commercial lists sell
 The research of 2026-12-05 and 2026-12-06 is kept outside the repository (`~/Documents/ssm-usor-research/radar-2026-12-05/` and `radar-2026-12-06/`): four source sweeps, a legal report and a market report. Decisions taken with Mircea on 2026-12-06:
 
 - **Free and public sources only** for now: no paid vendor, no source we must write to for permission. openapi.ro, Companero, Termene, FirmeNoi and Google Places are out.
-- **Contact data was initially required** (amended below on 2026-12-15). A list without phone and e-mail is not worth launching. Phones are shown only where the firm published them itself; a mobile number found only in ANAF's register is likely the founder's own and is not shown (issue to revisit).
+- **Contact data was initially required** (amended below on 2026-12-15). A list without phone and e-mail is not worth launching. The initial rule excluded mobiles found only in ANAF’s register because they may reach a founder personally. See the 2026-12-16 amendment below.
 - **One quiet line about e-mail.** Legea 506/2004 art. 12 (1) and (4) require prior express consent for commercial e-mail and SMS, legal persons included. Radar says so once per page; it never claims a live call is allowed, since that reading is unsettled. Phone calls are expected to be the main channel.
 - **The name is Radar**, though two competitors use the word.
 - **Owners only, on plans with offers.**
@@ -50,7 +51,7 @@ GitHub runners cannot reach data.gov.ro, which hosts four bulk sources. Until th
 
 Amended 2026-12-15 with Mircea. The phone or e-mail requirement hid every one of the 108 recent Suceava registrations in the non-prod sample. Include legal persons registered within 90 days even when neither is available. These follow all organisations with a phone or e-mail in the same list. Only the registration qualifies without contact details. Its row offers a Google search for the firm's public name, CUI and locality, initiated only by a click. **Firme noi** selects just registrations within the existing search and distance.
 
-Within each contact group, put new prospects before existing clients and offers. Rank registrations first, then hiring with a confirmed headcount of at most two, then other strong job offers and first headcount growth, then purchases. Within a priority, lower a firm whose only phone or email is an ANAF landline shared by several recent registrations. Compare national phone numbers across distinct CUIs nationwide, before filtering by zone or search, and flag the shared number even if the firm has an email. Break ties in distance bands (through 10 km, through 30 km, farther, unknown), newest first within each band. A locality centre is too approximate to make a one-kilometre difference outweigh the date. Use only in-range signals for the row, marker and ranking. The office defaults to the organisation's locality centre, including Bucharest sector and village/commune address formats.
+Within each contact group, put new prospects before existing clients and offers. Rank registrations first, then hiring with a confirmed headcount of at most two, then other strong job offers and first headcount growth, then purchases. Within a priority, lower a firm whose only contact is a shared phone. The original comparison covered ANAF landlines on recent registrations. Compare national phone numbers across distinct CUIs nationwide, before filtering by zone or search, and flag the shared number even if the firm has an email. Break ties in distance bands (through 10 km, through 30 km, farther, unknown), newest first within each band. A locality centre is too approximate to make a one-kilometre difference outweigh the date. Use only in-range signals for the row, marker and ranking. The office defaults to the organisation's locality centre, including Bucharest sector and village/commune address formats.
 
 Sole traders (PFA, II, IF) are left out: their name and address are the owner's personal data. Firms ANAF lists as inactive or struck off are left out.
 
@@ -59,9 +60,25 @@ Sole traders (PFA, II, IF) are left out: their name and address are the owner's 
 - **Details** (name, legal form, CAEN, address, state): ONRC's file, then ANAF's VAT-registry lookup (`webservicesp.anaf.ro`, v9, 100 CUIs a request, one request a second) for those ONRC does not cover, such as public buyers.
 - **Phone, e-mail, website:** Overture Places (monthly GeoParquet, CDLA Permissive 2.0 / Apache 2.0; in Suceava county 78 % of places carry a phone and 53 % an e-mail). Overture has no CUI, so a place is matched to an organisation only when exactly one place in the same locality carries the same normalised name (legal-form words, punctuation and diacritics removed); anything less certain is left unmatched. A wrong firm's number is worse than none.
 - **Website** also from ONRC's `WEB` column.
-- **ANAF's phone** only when it is a landline (starts with 02 or 03). Mobiles found only there are not shown.
+- **ANAF** supplies Romanian landlines (02 or 03) and company mobiles as described below.
 - **Public bodies' contacts** from the public institutions' contact list on data.gov.ro, with the bulk import.
 - Each contact keeps its source, shown on the organisation's row.
+
+### Company phones declared to ANAF
+
+Amended 2026-12-16. In a dry run on 100 recent Timiș SRLs without a phone or email in Radar, 85 had a valid Romanian mobile in ANAF. The prefix establishes neither ownership nor consent. [ANAF’s specification](https://static.anaf.ro/static/10/Anaf/Informatii_R/Servicii_web/doc_WS_V9.txt) identifies the field as the fiscal-domicile phone.
+
+Accept an 07 mobile only when ANAF reports a legal person and a J (company) or C (cooperative) registration. Existing exclusions still apply. Keep the phone on the organisation and label it **Telefon declarat la ANAF**. Never infer a contact name. Keep a matched Overture phone in preference to the fiscal phone. An owner can copy the number into an offer. This records a contact for the firm, without identifying a representative.
+
+**Rollout and rollback.** Decide on the legal basis and notice before merge. Non-prod imports from main, and the next production release includes the notice and importer together. The production importer uses the tag from the latest Deploy production run only after the deployment succeeded. The job that records the update in production runs only after that success. Its own failure does not invalidate the deployed tag. If the run is incomplete, the deployment cannot be confirmed or the tag cannot be resolved, stop instead of using an earlier release.
+
+A rollback changes the code, leaving already stored mobiles visible until refreshed. The previous importer rechecks up to 2,000 organisations per daily run by default. A rollback does not recall copies in offers.
+
+Compare Romanian numbers across distinct CUIs with live qualifying signals, regardless of phone source, age of the firm or provider filters. A match can mean a shared office or intermediary. Only the warning is disclosed, without the other CUIs.
+
+**Privacy assessment for review.** SSM Ușor selects the records and makes them available to eligible owners for B2B prospecting. A company can be reached through a number that also identifies a person. See [CJEU C-710/23, paragraphs 22–25](https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX%3A62023CJ0710#page=8). Where that happens, the proposed interest is connecting local providers with prospective business customers under [GDPR Article 6(1)(f)](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/). The sample shows the coverage gap of relying on landlines and business listings. It does not establish necessity or a favourable balance. A person supplying a fiscal contact may not expect disclosure to multiple providers or repeated sales calls. Restricted access, source attribution and shared-number warnings reduce some risks. A business listing or a company-provided contact would offer stronger evidence of intended use.
+
+The proposed notice identifies SSM Ușor as controller for Radar and names the recipients. It removes the blanket statement “Nu vindem date personale” because paying customers can see numbers that may identify individuals. Review that wording together with the proposed Article 6(1)(f) basis before merge. Individual notice by first disclosure, or a supported Article 14 exception, remains unresolved. The existing privacy email accepts rights requests. Ignoring a firm is a provider preference and cannot implement an individual's objection to marketing under Article 21. Public removal and durable suppression across imports are deferred to [#1518](https://github.com/PCRinus/ssm-usor/issues/1518). A number in Radar does not establish permission for outreach under [Law 506/2004, Article 12](https://legislatie.just.ro/Public/DetaliiDocument/315560).
 
 ### Where an organisation sits on the map
 
@@ -103,11 +120,11 @@ The help article lists every source with its licence and what Radar takes from i
 - Signals other than the four above. Each candidate is an issue: employers of non-EU workers (IGI WorkinRomania), ISU authorisations, SITUR tourism units, environmental permits, ADR Nord-Est contracts, EURES offers, schools, pharmacies and clinics, e-mails from firms' own websites.
 - A sales pipeline inside Radar: an organisation becomes an offer and lives there.
 - Sending anything from Radar.
-- Founders' mobile numbers (issue).
+- Personal contact directories and any inference of who answers a company phone.
 
 ## Consequences
 
-- The app now holds data about organisations that are not anyone's clients. It is public data about legal persons; personal data is kept out by the sole-trader rule and the mobile rule. The privacy notice gets a line about Radar's sources.
+- The app now holds data about organisations that are not anyone's clients. The privacy notice describes the sources, the audience and the possibility that a company phone identifies an individual.
 - Four bulk sources need a manual import until a relay exists; their signals can lag by a month.
 - The import adds a GitHub Actions workflow with a daily schedule.
 

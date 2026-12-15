@@ -26,6 +26,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: radar-import
@@ -84,6 +85,23 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Confirm the release deployed by the latest production run
+        id: release
+        if: matrix.target == 'production'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          sha=$(bash packages/radar/scripts/production-commit.sh)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Use the deployed importer
+        if: matrix.target == 'production'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.release.outputs.sha }}
+          persist-credentials: false
+
       - uses: ./.github/actions/setup
 
       - name: Build the import's workspace packages
@@ -108,6 +126,7 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SOURCES: ${{ steps.sources.outputs.list }}
           TARGET: ${{ matrix.target }}
+          RADAR_PRODUCTION_COMMIT: ${{ steps.release.outputs.sha }}
           DRY_RUN: ${{ inputs.dry_run }}
         shell: bash
         run: |
