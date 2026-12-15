@@ -301,6 +301,23 @@ describe('readRisksAnswer: a plan row paired with no factor', () => {
     ]);
   });
 
+  it('keeps a risk repeated verbatim on another post’s sheet for review on its own post', () => {
+    const risk = 'Curenți de aer la ușa magazinului.';
+    const result = readRisksAnswer(
+      [assessment, { ...plan, text: plan.text.replace('Zgomot de la hota de evacuare', risk) }],
+      answer
+    );
+    expect(result.unmatchedPlanRows).toMatchObject([
+      {
+        sheet: 'sheet-1',
+        post: 'BRUTĂRIA DIN CURTE; BRUTAR',
+        risk,
+        factor: { gravityClass: null },
+      },
+    ]);
+    expect(result.sheets[1]!.factors[1]).toMatchObject({ description: risk, measures: [] });
+  });
+
   it('places it on the one sheet named in its post when none of the post’s rows is paired', () => {
     expect(unpaired(nonePaired).map((row) => [row.row, row.sheet])).toEqual([
       ['R39', 'sheet-1'],

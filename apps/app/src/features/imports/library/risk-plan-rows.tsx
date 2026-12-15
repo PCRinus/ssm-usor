@@ -8,8 +8,8 @@ import { DecisionRow, RowActions } from '../decision-row';
 import { SourceButton } from '../review-parts';
 import type { LabelledSource } from '../review-types';
 import {
-  factorSource,
   type FactorState,
+  factorToCompare,
   planFieldsLine,
   planRowsLine,
   type SheetState,
@@ -28,21 +28,22 @@ export function PlanRowText({ description, fields }: { description: string; fiel
 
 function PlanRowItem({
   state,
-  sheetFile,
+  factors,
   readOnly,
-  onAdd,
+  onEdit,
   onRemove,
   onSource,
 }: {
-  state: FactorState;
-  sheetFile: string;
+  state: SheetState['planRows'][number];
+  factors: readonly FactorState[];
   readOnly: boolean;
-  onAdd: () => void;
+  onEdit: (factor: FactorState) => void;
   onRemove: () => void;
   onSource: (source: LabelledSource) => void;
 }) {
-  const source = factorSource(state, sheetFile);
+  const source = { file: state.file, quote: state.risk, near: state.post };
   const added = state.included;
+  const comparison = added || readOnly ? null : factorToCompare(state.description, factors);
   return (
     <li
       data-testid="risk-import-plan-row"
@@ -51,8 +52,24 @@ function PlanRowItem({
       className="grid gap-x-4 gap-y-2 border-t border-border/70 bg-muted/30 py-3 pr-4 pl-12 sm:grid-cols-[minmax(0,1fr)_auto] sm:pr-5 sm:pl-14"
     >
       <div className="grid min-w-0 gap-1">
-        <span className="text-xs font-semibold text-muted-foreground">Din planul de prevenire</span>
+        <span className="text-xs font-semibold text-muted-foreground wrap-anywhere">
+          {state.post ? `În plan, la „${state.post}”` : 'Din planul de prevenire'}
+        </span>
         <PlanRowText description={state.description} fields={planFieldsLine(state)} />
+        {comparison && (
+          <div className="mt-1 grid justify-items-start gap-1 text-sm wrap-anywhere">
+            <p>Compară cu factorul de pe fișă „{comparison.description}”.</p>
+            <Button
+              type="button"
+              variant="link"
+              className="h-auto px-0 text-wrap underline"
+              aria-label={`Schimbă factorul de pe fișă „${comparison.description}”`}
+              onClick={() => onEdit(comparison)}
+            >
+              Schimbă factorul de pe fișă
+            </Button>
+          </div>
+        )}
         {added && (
           <>
             <div className="mt-1 flex items-center gap-2.5">
@@ -74,7 +91,7 @@ function PlanRowItem({
             variant="outline"
             data-testid="risk-import-plan-row-add"
             aria-label={`Adaugă ca factor: ${state.description}`}
-            onClick={onAdd}
+            onClick={() => onEdit(state)}
           >
             <Plus aria-hidden="true" />
             Adaugă ca factor
@@ -87,7 +104,7 @@ function PlanRowItem({
               variant="outline"
               data-testid="risk-import-plan-row-edit"
               aria-label={`Schimbă factorul ${state.description}`}
-              onClick={onAdd}
+              onClick={() => onEdit(state)}
             >
               <Pencil aria-hidden="true" />
               Schimbă
@@ -118,13 +135,13 @@ function PlanRowItem({
 export function RiskPlanRows({
   state,
   readOnly,
-  onAdd,
+  onEdit,
   onRemove,
   onSource,
 }: {
   state: SheetState;
   readOnly: boolean;
-  onAdd: (row: FactorState) => void;
+  onEdit: (row: FactorState) => void;
   onRemove: (row: FactorState) => void;
   onSource: (source: LabelledSource) => void;
 }) {
@@ -159,11 +176,11 @@ export function RiskPlanRows({
         }
       >
         <span data-testid="risk-import-plan-rows-summary">{planRowsLine(state)}</span>
-        <span className="text-[13px] text-muted-foreground">
-          {one
-            ? 'Îl preiei doar dacă îl adaugi ca factor; altfel rămâne în document.'
-            : 'Le preiei doar dacă le adaugi ca factori; altfel rămân în document.'}
-        </span>
+        {!readOnly && rows.some((row) => !row.included) && (
+          <span className="text-[13px] text-muted-foreground">
+            Verifică postul și riscul în document. Adaugă doar riscurile care lipsesc de pe fișă.
+          </span>
+        )}
       </DecisionRow>
       {open && (
         <ul data-testid="risk-import-plan-rows">
@@ -171,9 +188,9 @@ export function RiskPlanRows({
             <PlanRowItem
               key={row.factor.key}
               state={row}
-              sheetFile={state.sheet.file}
+              factors={state.factors}
               readOnly={readOnly}
-              onAdd={() => onAdd(row)}
+              onEdit={onEdit}
               onRemove={() => onRemove(row)}
               onSource={onSource}
             />

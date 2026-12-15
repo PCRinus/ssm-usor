@@ -94,7 +94,7 @@ const rows: PlanRow[] = [
     file: 'Dosar/Plan.docx',
     text: '| 22 | RECEPTIONER HOTEL | Neutilizarea echipamentului |',
     post: 'RECEPTIONER HOTEL',
-    risk: 'Neutilizarea echipamentului',
+    risk: planFactor.description,
     sheet: 'reception',
     factor: planFactor,
   },
@@ -110,14 +110,18 @@ const dialogValues = {
 function Harness({
   readOnly = false,
   initial = {},
+  factors = reception.factors,
+  onSource = () => {},
   onEdit = () => {},
 }: {
   readOnly?: boolean;
   initial?: SheetChange;
+  factors?: ProposedFactor[];
+  onSource?: () => void;
   onEdit?: (factor: FactorState) => void;
 }) {
   const [change, setChange] = useState<SheetChange>(initial);
-  const state = sheetState(reception, change, {
+  const state = sheetState({ ...reception, factors }, change, {
     postReferences: { Recepționer: 'position-1' },
     postsById: new Map([
       ['position-1', { id: 'position-1', name: 'Recepționer', jobPositionId: null }],
@@ -168,7 +172,7 @@ function Harness({
         );
       }}
       onPickPosts={() => {}}
-      onSource={() => {}}
+      onSource={onSource}
     />
   );
 }
@@ -176,12 +180,13 @@ function Harness({
 const planRowsRow = () => screen.getByTestId('risk-import-plan-rows-row');
 
 describe('the plan rows on a sheet card', () => {
-  it('says a row is for the post and keeps it folded until asked', async () => {
-    render(<Harness />);
+  it('shows the post from the plan and uses it to locate a repeated risk', async () => {
+    const onSource = vi.fn();
+    render(<Harness onSource={onSource} />);
 
     expect(planRowsRow().getAttribute('data-tone')).toBe('warning');
     expect(planRowsRow().textContent).toContain(
-      'Un rând din documente e pentru acest post, dar nu l-am putut lega de niciun factor de pe fișă.'
+      'Nu am putut lega un rând din plan de un factor de pe fișă.'
     );
     expect(screen.queryByTestId('risk-import-plan-rows')).toBeNull();
 
@@ -193,11 +198,45 @@ describe('the plan rows on a sheet card', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(toggle.textContent).toContain('Ascunde rândul');
     const row = screen.getByTestId('risk-import-plan-row');
-    expect(row.textContent).toContain('Din planul de prevenire');
+    expect(row.textContent).toContain('RECEPTIONER HOTEL');
     expect(row.textContent).toContain(
       'Măsuri organizatorice: Instruirea personalului; · Acțiuni: Alocarea fondurilor materiale necesare · Termen: Periodic · Răspunde: Cond. loc munca; Serv extern'
     );
-    expect(within(row).getByRole('button', { name: /Vezi în document/ })).toBeTruthy();
+    await userEvent.click(within(row).getByRole('button', { name: /Vezi în document/ }));
+    expect(onSource).toHaveBeenCalledWith({
+      file: 'Dosar/Plan.docx',
+      quote: planFactor.description,
+      near: 'RECEPTIONER HOTEL',
+    });
+  });
+
+  const similar = {
+    ...ownFactor,
+    description: planFactor.description.replace('individual', 'colectiv'),
+  };
+
+  it('opens the existing factor for comparison without adding the plan row or copying its measures', async () => {
+    const onEdit = vi.fn();
+    render(<Harness factors={[similar]} onEdit={onEdit} />);
+    await userEvent.click(screen.getByTestId('risk-import-plan-rows-toggle'));
+    const row = screen.getByTestId('risk-import-plan-row');
+    expect(row.textContent).toContain(similar.description);
+    await userEvent.click(within(row).getByRole('button', { name: /Schimbă factorul de pe fișă/ }));
+    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ factor: similar, measures: [] }));
+    expect(row.hasAttribute('data-added')).toBe(false);
+  });
+
+  it('does not choose between similar factors or suggest editing one in read-only mode', async () => {
+    const { unmount } = render(<Harness factors={[similar, { ...similar, key: 'reception.2' }]} />);
+    await userEvent.click(screen.getByTestId('risk-import-plan-rows-toggle'));
+    expect(screen.getByTestId('risk-import-plan-row').textContent).not.toContain(
+      similar.description
+    );
+    unmount();
+    render(<Harness readOnly factors={[similar]} />);
+    await userEvent.click(screen.getByTestId('risk-import-plan-rows-toggle'));
+    const row = screen.getByTestId('risk-import-plan-row');
+    expect(within(row).queryByRole('button', { name: /Schimbă/ })).toBeNull();
   });
 
   it('adds a row as a factor through the factor form, and takes it off again', async () => {

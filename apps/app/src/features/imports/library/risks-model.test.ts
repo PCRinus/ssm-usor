@@ -7,6 +7,7 @@ import {
   existingByReference,
   factorChangeFrom,
   factorState,
+  factorToCompare,
   incompleteFactors,
   incompleteText,
   lacksText,
@@ -576,12 +577,20 @@ describe('the plan rows placed on a sheet', () => {
     expect(after.planRows[0]).toMatchObject({ included: true, complete: true, level: 2 });
   });
 
-  it('says how many rows are for the post and how many the member added', () => {
+  it('compares short descriptions only when all words agree and the factor is still included', () => {
+    const { factors } = withPlan();
+    expect(factorToCompare('Taiere cu cutitul.', factors)).toBe(factors[1]);
+    expect(factorToCompare('Tăiere cu feliatorul', factors)).toBeNull();
+    const removed = withPlan({ factors: { 'cook.2': { included: false } } });
+    expect(factorToCompare('Tăiere cu cuțitul', removed.factors)).toBeNull();
+  });
+
+  it('says how many rows are unmatched and how many the member added', () => {
     expect(planRowsLine(withPlan())).toBe(
-      '2 rânduri din documente sunt pentru acest post, dar nu le-am putut lega de niciun factor de pe fișă.'
+      'Nu am putut lega 2 rânduri din plan de factori de pe fișă.'
     );
     expect(planRowsLine(withPlan({ factors: { 'plan-R23': added } }, true))).toBe(
-      '2 rânduri din documente sunt pentru această fișă, dar nu le-am putut lega de niciun factor de pe fișă. Ai adăugat un factor din ele.'
+      'Nu am putut lega 2 rânduri din plan de factori de pe fișă. Ai adăugat un factor din ele.'
     );
   });
 

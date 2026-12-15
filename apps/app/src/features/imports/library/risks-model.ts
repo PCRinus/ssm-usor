@@ -234,11 +234,14 @@ export type PostTarget = {
   picked: boolean;
 };
 
+type PlanSource = Pick<PlanRow, 'file' | 'post' | 'risk'>;
+type PlacedPlanRow = PlanSource & { factor: ProposedFactor };
+
 export type SheetState = {
   sheet: RiskSheet;
   factors: FactorState[];
   // The plan rows placed on the sheet, which it takes only once the member adds them.
-  planRows: FactorState[];
+  planRows: (FactorState & PlanSource)[];
   // Ticked with every class known, plan rows added included: what confirming writes.
   written: number;
   // Of the sheet's own factors: unticked because a class, the component or the group is missing.
@@ -272,7 +275,7 @@ export type SheetContext = {
   // The client's sheets now, which confirming follows; the reading's counts while it has none.
   existingFactors: RisksPart['existingFactors'];
   // By the sheet's key, from `placedPlanRows`.
-  planFactors?: ReadonlyMap<string, readonly ProposedFactor[]>;
+  planFactors?: ReadonlyMap<string, readonly PlacedPlanRow[]>;
 };
 
 const placedOn = (row: PlanRow, sheets: ReadonlyMap<string, RiskSheet>) => {
@@ -282,10 +285,13 @@ const placedOn = (row: PlanRow, sheets: ReadonlyMap<string, RiskSheet>) => {
 
 export function placedPlanRows(rows: readonly PlanRow[], sheets: readonly RiskSheet[]) {
   const byKey = new Map(sheets.map((sheet) => [sheet.key, sheet]));
-  const placed = new Map<string, ProposedFactor[]>();
+  const placed = new Map<string, PlacedPlanRow[]>();
   for (const row of rows) {
     const sheet = placedOn(row, byKey);
-    if (sheet) placed.set(sheet.key, [...(placed.get(sheet.key) ?? []), row.factor!]);
+    if (sheet && row.factor) {
+      const { file, post, risk, factor } = row;
+      placed.set(sheet.key, [...(placed.get(sheet.key) ?? []), { file, post, risk, factor }]);
+    }
   }
   return placed;
 }
@@ -326,9 +332,10 @@ export function sheetState(
   context: SheetContext
 ): SheetState {
   const factors = sheet.factors.map((factor) => factorState(factor, change?.factors?.[factor.key]));
-  const planRows = (context.planFactors?.get(sheet.key) ?? []).map((factor) =>
-    factorState(factor, change?.factors?.[factor.key])
-  );
+  const planRows = (context.planFactors?.get(sheet.key) ?? []).map(({ factor, ...source }) => ({
+    ...source,
+    ...factorState(factor, change?.factors?.[factor.key]),
+  }));
   const written = [...factors, ...planRows].filter(
     (factor) => factor.included && factor.complete
   ).length;
@@ -775,14 +782,24 @@ export function planFieldsLine(
     .join(' · ');
 }
 
+export function factorToCompare(description: string, factors: readonly FactorState[]) {
+  const words = foldText(description).split(' ');
+  const matches = factors.filter((factor) => {
+    const other = foldText(factor.description).split(' ');
+    if (other.length !== words.length) return false;
+    const differences = words.filter((word, i) => word !== other[i]).length;
+    return differences === 0 || (words.length >= 5 && differences === 1);
+  });
+  return matches.length === 1 && matches[0]?.included ? matches[0] : null;
+}
+
 export function planRowsLine(state: SheetState) {
   const count = state.planRows.length;
   const added = state.planRows.filter((row) => row.included).length;
-  const target = state.posts === null ? 'această fișă' : 'acest post';
   const found =
     count === 1
-      ? `Un rând din documente e pentru ${target}, dar nu l-am putut lega de niciun factor de pe fișă.`
-      : `${countOf(count, 'rând', 'rânduri')} din documente sunt pentru ${target}, dar nu le-am putut lega de niciun factor de pe fișă.`;
+      ? 'Nu am putut lega un rând din plan de un factor de pe fișă.'
+      : `Nu am putut lega ${countOf(count, 'rând', 'rânduri')} din plan de factori de pe fișă.`;
   if (added === 0) return found;
   return count === 1
     ? `${found} L-ai adăugat ca factor.`
