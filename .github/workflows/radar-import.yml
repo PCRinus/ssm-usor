@@ -85,7 +85,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Resolve the last successful production deployment
+      - name: Confirm the release deployed by the latest production run
         id: release
         if: matrix.target == 'production'
         env:

@@ -58,8 +58,10 @@ kept in the cache directory and reused.
 - `--env production` requires `SUPABASE_URL=https://auth.ssmusor.ro` and `SUPABASE_SECRET_KEY`.
   The workflow uses the corresponding GitHub environment. Manual dispatch defaults to non-prod.
   The scheduled runs refresh production and non-prod sequentially. Production checks out
-  the tag of the latest successful Deploy production run, including a rollback. Missing release
-  metadata stops the production job. Non-prod uses main.
+  the tag deployed by the latest Deploy production run, including a rollback. A failed
+  post-deployment release note job does not change the deployed tag. If the latest run is
+  unfinished or its deployment cannot be confirmed, the production import stops. Retry after
+  a confirmed deployment. Non-prod uses main.
 - `--dry-run` runs everything against an in-memory store and writes nothing.
 
 On a home connection, run `pnpm radar:import onrc overture --env non-prod` when ONRC publishes a
