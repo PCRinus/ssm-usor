@@ -95,7 +95,7 @@ export async function ingest(
     }
     const details = { ...base, caenCode: base.caenCode ?? record.details?.caenCode ?? null };
     const organization = withDetails(null, details);
-    organization.phone = record.landline ? { value: record.landline, source: 'anaf' } : null;
+    organization.phone = record.phone ? { value: record.phone, source: 'anaf' } : null;
     organization.website = candidate?.website ? { value: candidate.website, source: 'onrc' } : null;
     organization.locality = knownLocality(organization.countyCode, organization.locality, index);
     organization.position = approximatePosition(organization, index);
@@ -166,15 +166,12 @@ export async function refreshFromAnaf(context: RunContext, limit: number): Promi
     if (next.locality !== organization.locality || next.countyCode !== organization.countyCode)
       next.position = next.position?.precision === 'exact' ? next.position : null;
     next.position = approximatePosition(next, index);
-    next.phone = record.landline
-      ? mergeContact('phone', next.phone, { value: record.landline, source: 'anaf' })
+    next.phone = record.phone
+      ? mergeContact('phone', next.phone, { value: record.phone, source: 'anaf' })
       : withdrawContact(next.phone, 'anaf');
-    if (organizationProblem(next)) {
-      updated.push(organization);
-      continue;
-    }
-    if (!sameOrganization(organization, next)) report.updated++;
-    updated.push(next);
+    const refreshed = organizationProblem(next) ? { ...organization, phone: next.phone } : next;
+    if (!sameOrganization(organization, refreshed)) report.updated++;
+    updated.push(refreshed);
   }
   await context.store.deleteOrganizations(removed);
   // Every checked row is saved, so its updated_at moves it to the back of the queue.

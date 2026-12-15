@@ -51,7 +51,7 @@ const anafWith =
     new Map(
       cuis.map((cui): [string, AnafRecord] => [
         cui,
-        { cui, details: null, exclusion: null, landline: null, registeredOn: registeredOn[cui]! },
+        { cui, details: null, exclusion: null, phone: null, registeredOn: registeredOn[cui]! },
       ])
     );
 
