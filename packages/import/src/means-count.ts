@@ -75,39 +75,51 @@ function namesSite(entry: ReviewedEquipment) {
   });
 }
 
-// Choosing a file and editing a workplace can bring together totals that were separate at reading.
+function byDocument<T extends ReadEquipment>(entries: T[]) {
+  const groups = new Map<string, T[]>();
+  for (const entry of entries) {
+    const file = documentOf(entry.sources[0]!);
+    const group = groups.get(file) ?? [];
+    group.push(entry);
+    groups.set(file, group);
+  }
+  return groups;
+}
+
+const totalUnits = (entries: ReadEquipment[]) =>
+  entries.reduce((sum, entry) => sum + units(entry), 0);
+
+function compatible(a: ReadEquipment, b: ReadEquipment) {
+  if (a.kind !== b.kind || a.wheeled !== b.wheeled) return false;
+  if (a.kind !== 'extinguisher') return a.agent === b.agent && a.capacity === b.capacity;
+  return (
+    (a.agent === null || b.agent === null || a.agent === b.agent) &&
+    (a.capacity === null || b.capacity === null || a.capacity === b.capacity)
+  );
+}
+
+// A partial description may overlap several types. Confirmation must ask even when the
+// reading couldn't safely put it into one of the proposed counts.
 export function equipmentConflicts(entries: ReviewedEquipment[]) {
   const conflicts = new Map<string, 'count' | 'workplace'>();
-  const document = (entry: ReviewedEquipment) => documentOf(entry.sources[0]!);
-  for (const group of groupsAtWorkplaces(entries)) {
-    if (new Set(group.map(document)).size > 1) {
-      for (const entry of group) conflicts.set(entry.id, 'count');
-    }
-  }
-  const byType = new Map<string, ReviewedEquipment[]>();
-  for (const entry of entries) {
-    const key = JSON.stringify([
-      entry.kind,
-      entry.agent,
-      entry.capacity,
-      entry.wheeled,
-      units(entry),
-    ]);
-    const matching = byType.get(key) ?? [];
-    matching.push(entry);
-    byType.set(key, matching);
-  }
-  for (const matching of byType.values()) {
-    if (matching.length < 2) continue;
-    for (const entry of matching) {
-      if (conflicts.has(entry.id) || entry.siteConfirmed || entry.room?.trim() || namesSite(entry))
-        continue;
-      if (
-        matching.some(
-          (other) => placeOf(other) !== placeOf(entry) && document(other) !== document(entry)
-        )
-      ) {
-        conflicts.set(entry.id, 'workplace');
+  const totals = [...groupsAtWorkplaces(entries)].flatMap((group) =>
+    [...byDocument(group)].map(([file, rows]) => ({
+      file,
+      rows,
+      type: rows.find(typed) ?? rows[0]!,
+      total: totalUnits(rows),
+    }))
+  );
+  for (const current of totals) {
+    const others = totals.filter(
+      (other) => current.file !== other.file && compatible(current.type, other.type)
+    );
+    if (others.some((other) => placeOf(other.type) === placeOf(current.type))) {
+      for (const row of current.rows) conflicts.set(row.id, 'count');
+    } else if (others.some((other) => other.total === current.total)) {
+      for (const row of current.rows) {
+        if (!row.siteConfirmed && !row.room?.trim() && !namesSite(row))
+          conflicts.set(row.id, 'workplace');
       }
     }
   }
@@ -128,15 +140,11 @@ export function countedOnce(read: ReadEquipment[]): {
     options: { total: number; documents: ReadEquipment[][] }[];
   }[] = [];
   for (const entries of groupsAtWorkplaces(counted)) {
-    const byDocument = new Map<string, ReadEquipment[]>();
-    for (const entry of entries) {
-      const document = documentOf(entry.sources[0]!);
-      byDocument.set(document, [...(byDocument.get(document) ?? []), entry]);
-    }
-    if (byDocument.size < 2) continue;
+    const documents = byDocument(entries);
+    if (documents.size < 2) continue;
     const options: { total: number; documents: ReadEquipment[][] }[] = [];
-    for (const documentEntries of byDocument.values()) {
-      const total = documentEntries.reduce((sum, entry) => sum + units(entry), 0);
+    for (const documentEntries of documents.values()) {
+      const total = totalUnits(documentEntries);
       const known = options.find((option) => option.total === total);
       if (known) known.documents.push(documentEntries);
       else options.push({ total, documents: [documentEntries] });

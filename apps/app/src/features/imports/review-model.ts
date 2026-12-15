@@ -955,6 +955,11 @@ export function itemStates(proposal: Proposal, changes: Changes, list: ItemList)
       untickedReason: reason,
       edited: Object.entries(written).some(
         ([field, value]) =>
+          !(
+            list === 'fireEquipment' &&
+            field === 'workplace' &&
+            value === workplaceIdOf(item.workplace)
+          ) &&
           value !== (item.spelling as Record<string, string> | undefined)?.[field] &&
           !(
             field === 'fullName' &&

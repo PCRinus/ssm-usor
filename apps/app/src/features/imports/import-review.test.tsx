@@ -2610,6 +2610,22 @@ describe('means the files count differently', () => {
     );
   });
 
+  it('keeps an explicit site confirmation when the equipment dialog is saved again', async () => {
+    const proposal = fireCountProposal();
+    const changes = {
+      fields: { [countPath]: { option: 1 } },
+      items: { 'extinguisher-2': { values: { workplace: 'workplace-1' } } },
+    };
+    mockReview(readyDetail({ proposal, changes, blockers: [] }));
+    mount('/fire-safety');
+    const [row] = await screen.findAllByTestId('review-item');
+    expect(row!.textContent).not.toContain('Modificat de tine');
+    await userEvent.click(within(row!).getByTestId('review-edit'));
+    const dialog = await screen.findByTestId('review-item-dialog');
+    await userEvent.click(within(dialog).getByTestId('review-item-save'));
+    await waitFor(() => expect(savedChanges(0).changes.items).toMatchObject(changes.items));
+  });
+
   it('offers each file’s total and writes only the chosen file’s entries', async () => {
     mockReview(countDetail());
     mount('/fire-safety');
