@@ -666,18 +666,6 @@ const looksLikeFactor = (cells: readonly string[]) =>
 
 const rowText = (row: TableRow) => `| ${row.cells.join(' | ')} |`;
 
-// A row the answer joins to a factor but places in no table, as when a table's last row is
-// given one short, takes the nearest table above it in its file.
-function planTableOf(tables: RisksAnswer['planTables'], row: TableRow) {
-  const number = rowNumber(row.id)!;
-  const above = tables
-    .filter((table) => table.file === row.file && (rowNumber(table.firstRow) ?? Infinity) <= number)
-    .sort((a, b) => rowNumber(b.firstRow)! - rowNumber(a.firstRow)!);
-  return (
-    above.find((table) => number <= (rowNumber(table.lastRow) ?? -Infinity)) ?? above[0] ?? null
-  );
-}
-
 type PlanTable = RisksAnswer['planTables'][number];
 
 const planCell = (row: TableRow) => (index: number | null) =>
@@ -688,10 +676,20 @@ function planContexts(rows: TableRow[], tables: PlanTable[]) {
   // including omitted post cells, using the same table boundaries as the cited rows.
   const contexts = new Map<string, { table: PlanTable; post: string; header: boolean }>();
   const lastPost = new Map<PlanTable, string>();
+  const ranges = tables
+    .map((table) => ({
+      table,
+      first: rowNumber(table.firstRow) ?? Infinity,
+      last: rowNumber(table.lastRow) ?? -Infinity,
+    }))
+    .sort((a, b) => b.first - a.first);
   const planFiles = new Set(tables.map((table) => table.file));
   for (const row of rows) {
     if (!planFiles.has(row.file)) continue;
-    const table = planTableOf(tables, row);
+    const number = rowNumber(row.id)!;
+    const above = ranges.filter(({ table, first }) => table.file === row.file && first <= number);
+    // A cited row beyond a table's reported end takes the nearest table above it.
+    const table = (above.find(({ last }) => number <= last) ?? above[0])?.table;
     if (!table) continue;
     const at = planCell(row);
     const post = fieldText(at(table.columns.post));

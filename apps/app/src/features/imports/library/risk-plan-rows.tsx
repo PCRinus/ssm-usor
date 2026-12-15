@@ -12,7 +12,6 @@ import {
   factorToCompare,
   planFieldsLine,
   planRowsLine,
-  planRowSource,
   type SheetState,
 } from './risks-model';
 
@@ -42,7 +41,7 @@ function PlanRowItem({
   onRemove: () => void;
   onSource: (source: LabelledSource) => void;
 }) {
-  const source = planRowSource(state);
+  const { source } = state;
   const added = state.included;
   const comparison = added || readOnly ? null : factorToCompare(state.description, factors);
   return (

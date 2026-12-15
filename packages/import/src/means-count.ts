@@ -31,7 +31,7 @@ function sourcesOf(entries: ReadEquipment[]) {
   return sources;
 }
 
-function groupsAtWorkplaces<T extends ReadEquipment>(counted: T[]) {
+function groupsAtWorkplaces(counted: ReadEquipment[]) {
   const typedGroups = new Map<string, Map<string, ReadEquipment>>();
   for (const entry of counted) {
     if (entry.kind !== 'extinguisher' || !typed(entry)) continue;
@@ -45,19 +45,9 @@ function groupsAtWorkplaces<T extends ReadEquipment>(counted: T[]) {
     const at = typedGroups.get(placeOf(entry));
     if (entry.kind !== 'extinguisher' || typed(entry) || at?.size !== 1) return keyOf(entry);
     const [key, group] = [...at][0]!;
-    const fits =
-      (entry.agent === null || entry.agent === group.agent) &&
-      (entry.capacity === null || entry.capacity === group.capacity) &&
-      entry.wheeled === group.wheeled;
-    return fits ? key : keyOf(entry);
+    return compatible(entry, group) ? key : keyOf(entry);
   };
-  const groups = new Map<string, T[]>();
-  for (const entry of counted) {
-    const key = groupKey(entry);
-    groups.set(key, [...(groups.get(key) ?? []), entry]);
-  }
-
-  return groups.values();
+  return groupedBy(counted, groupKey).values();
 }
 
 type ReviewedEquipment = ProposedFireEquipment & {
@@ -75,13 +65,13 @@ function namesSite(entry: ReviewedEquipment) {
   });
 }
 
-function byDocument<T extends ReadEquipment>(entries: T[]) {
-  const groups = new Map<string, T[]>();
+function groupedBy(entries: ReadEquipment[], keyOf: (entry: ReadEquipment) => string) {
+  const groups = new Map<string, ReadEquipment[]>();
   for (const entry of entries) {
-    const file = documentOf(entry.sources[0]!);
-    const group = groups.get(file) ?? [];
+    const key = keyOf(entry);
+    const group = groups.get(key) ?? [];
     group.push(entry);
-    groups.set(file, group);
+    groups.set(key, group);
   }
   return groups;
 }
@@ -210,7 +200,7 @@ export function countedOnce(read: ReadEquipment[]): {
     options: { total: number; documents: ReadEquipment[][] }[];
   }[] = [];
   for (const entries of groupsAtWorkplaces(counted)) {
-    const documents = byDocument(entries);
+    const documents = groupedBy(entries, (entry) => documentOf(entry.sources[0]!));
     if (documents.size < 2) continue;
     const options: { total: number; documents: ReadEquipment[][] }[] = [];
     for (const documentEntries of documents.values()) {

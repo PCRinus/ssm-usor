@@ -23,6 +23,7 @@ import type {
 import { missingMeasureText } from '@/features/risk-evaluations/risk-evaluation-schema';
 
 import { leftOutByMember } from '../include-rule';
+import type { LabelledSource } from '../review-types';
 import { isExpired, joinNames, libraryDay, type LibraryPost } from './library-model';
 
 export type RisksPart = RisksLibraryPart;
@@ -234,7 +235,7 @@ export type PostTarget = {
   picked: boolean;
 };
 
-type PlanSource = Pick<PlanRow, 'file' | 'post' | 'risk'>;
+type PlanSource = { post: string; source: LabelledSource };
 type PlacedPlanRow = PlanSource & { factor: ProposedFactor };
 
 export type SheetState = {
@@ -283,7 +284,7 @@ const placedOn = (row: PlanRow, sheets: ReadonlyMap<string, RiskSheet>) => {
   return row.factor && sheet && sheet.factors.length > 0 ? sheet : null;
 };
 
-export function planRowSource(row: PlanSource & Pick<PlanRow, 'factor'>) {
+export function planRowSource(row: PlanRow): LabelledSource {
   const span = row.factor?.source;
   return {
     file: row.file,
@@ -299,8 +300,9 @@ export function placedPlanRows(rows: readonly PlanRow[], sheets: readonly RiskSh
   for (const row of rows) {
     const sheet = placedOn(row, byKey);
     if (sheet && row.factor) {
-      const { file, post, risk, factor } = row;
-      placed.set(sheet.key, [...(placed.get(sheet.key) ?? []), { file, post, risk, factor }]);
+      const group = placed.get(sheet.key) ?? [];
+      group.push({ factor: row.factor, post: row.post, source: planRowSource(row) });
+      placed.set(sheet.key, group);
     }
   }
   return placed;
