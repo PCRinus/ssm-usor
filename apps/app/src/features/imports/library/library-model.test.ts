@@ -180,6 +180,12 @@ describe('the task on the hub', () => {
     ).toBe('Nimic nou: toate sunt deja în biblioteca ta.');
   });
 
+  it('reports unread instructions even when every successful cut matched the library', () => {
+    expect(
+      partDescription(part({ counts: { identical: 1, similar: 0, new: 0, unread: 2 } }), false)
+    ).toBe('2 instrucțiuni necitite. 1 deja în bibliotecă.');
+  });
+
   it('does not dismiss a possible continuation when the quoted text matches the library', () => {
     expect(
       partDescription(part({ counts: { identical: 1, similar: 0, new: 0, unread: 0 } }), false)

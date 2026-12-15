@@ -259,7 +259,11 @@ describe('instructionsReadingFlags', () => {
         { file: 'Dosar/IPSSM.docx', flags: [{ kind: 'end_not_found' }] },
         { file: 'Dosar/IPSSM.docx', flags: [] },
       ],
-      unread: [{ reason: 'start_not_found' }],
+      unread: [
+        { reason: 'start_not_found' },
+        { reason: 'heading_too_long' },
+        { reason: 'heading_too_long' },
+      ],
       positions: [{ resolution: { kind: 'undecided' } }, { resolution: { kind: 'resolved' } }],
     } as unknown as InstructionsProposal;
 
@@ -270,8 +274,12 @@ describe('instructionsReadingFlags', () => {
         c: { coverage: 'examined', ranges: [], purposes: ['instructions_su'] },
       })
     ).toEqual({
-      found: { instructions: 2, unread: 1, positions: 2, undecidedPositions: 1 },
-      checks: { 'instruction.end_not_found': 1, 'unread.start_not_found': 1 },
+      found: { instructions: 2, unread: 3, positions: 2, undecidedPositions: 1 },
+      checks: {
+        'instruction.end_not_found': 1,
+        'unread.start_not_found': 1,
+        'unread.heading_too_long': 2,
+      },
       nothingFound: [{ file: 2, kind: 'own_instructions' }],
     });
   });

@@ -909,3 +909,42 @@ describe('possible continuation after the quoted end', () => {
     expect(cut?.flags).toEqual([]);
   });
 });
+
+describe('instruction body validation', () => {
+  function cut(texts: readonly string[]) {
+    const file = packFile(ipssm.path, [
+      line(grinderHeading),
+      ...texts.map(line),
+      line('Art. 999. Final.'),
+    ]);
+    return cutInstructions('ssm', [file], [entry('1', grinderHeading, 'Art. 999. Final.')]);
+  }
+
+  const articles = (count: number) =>
+    Array.from({ length: count - 1 }, (_, index) => `Art. ${index + 1}. Text.`);
+  const body = (extra: string) => [
+    ...Array.from({ length: 9 }, () => 'x'.repeat(20_000)),
+    'x'.repeat(20_000 - 'Final.'.length) + extra,
+  ];
+
+  it('collapses line breaks and drops blank paragraphs before validation', () => {
+    const { instructions, unread } = cut(['Art. 1. Text\r\ncontinuat.', '  ']);
+    expect(unread).toEqual([]);
+    expect(instructions[0]?.body.blocks[0]).toEqual({
+      kind: 'article',
+      paragraphs: ['Text continuat.'],
+    });
+  });
+
+  it.each([
+    ['too_many_articles', articles(400), articles(401)],
+    ['body_too_long', body(''), body('x')],
+    ['heading_too_long', ['Capitolul I '.padEnd(300, 'X')], ['Capitolul I '.padEnd(301, 'X')]],
+    ['paragraph_too_long', ['x'.repeat(20_000)], ['x'.repeat(20_001)]],
+    ['invalid_text', ['text'], ['te\u0000xt']],
+    ['invalid_text', ['text'], ['te\ud800xt']],
+  ] as const)('reports %s only beyond the accepted boundary', (reason, valid, invalid) => {
+    expect(cut(valid).instructions).toHaveLength(1);
+    expect(cut(invalid).unread.map((item) => item.reason)).toEqual([reason]);
+  });
+});
