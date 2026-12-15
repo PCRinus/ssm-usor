@@ -85,7 +85,7 @@ function workplaceIdentities(rows: Row[]) {
     const place = [row.address_line, row.locality, row.county_code, row.is_registered_office]
       .map(key)
       .join('|');
-    return [name ? `${name}|${place}` : '', address ? place : '', name];
+    return [name ? `${name}|${place}` : '', name, address ? place : ''];
   });
   // Uniqueness is tested before any pair is taken. One remaining tenant at a shared address
   // is not evidence that the tenant changed its name.

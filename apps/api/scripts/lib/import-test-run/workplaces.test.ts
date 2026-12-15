@@ -68,6 +68,67 @@ describe('workplace links in a client comparison', () => {
     expect(result.sections.fireInstallations?.found).toBe(2);
   });
 
+  it.each([
+    ['B', 'A'],
+    ['C', 'A'],
+  ])(
+    'keeps uniquely named sites when their addresses change from A and B to %s and %s',
+    (warehouse, office) => {
+      const reading = (first: string, second: string) =>
+        client(
+          [
+            ['Depozit', first],
+            ['Birou', second],
+          ],
+          [
+            [0, 'apă'],
+            [1, 'pulbere'],
+          ],
+          [0],
+          '12345674',
+          0
+        );
+      const result = compareSections(reading('A', 'B'), reading(warehouse, office));
+      expect(result.differences).toEqual([
+        expect.objectContaining({
+          section: 'workplaces',
+          row: 0,
+          field: 'address_line',
+          outcome: 'wrong',
+        }),
+        expect.objectContaining({
+          section: 'workplaces',
+          row: 1,
+          field: 'address_line',
+          outcome: 'wrong',
+        }),
+      ]);
+    }
+  );
+
+  it('does not follow a reused address when the named site and its units move separately', () => {
+    const expected = client(
+      [
+        ['Depozit', 'A'],
+        ['Birou', 'B'],
+      ],
+      [[0, 'apă']],
+      [0]
+    );
+    const got = client(
+      [
+        ['Birou', 'A'],
+        ['Depozit', 'B'],
+      ],
+      [[0, 'apă']],
+      [0]
+    );
+    const result = compareSections(expected, got);
+    expect(result.fields['workplaces.address_line']?.wrong).toBe(2);
+    expect(result.sections.fireEquipment).toMatchObject({ missed: 3, extra: 3 });
+    expect(result.sections.fireInstallations).toMatchObject({ missed: 2, extra: 2 });
+  });
+
   it('scores a corrected address as a single wrong value', () => {
     const proposal = clientProposal();
     const id = proposal.workplaces[0]!.id;

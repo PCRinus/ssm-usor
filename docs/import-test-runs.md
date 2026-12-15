@@ -130,11 +130,15 @@ Both sides are put through the code that confirming uses, and compared value by 
 | Risk evaluations | each sheet that writes factors, with its texts and posts, and its factors as the member left them (`reviewedRiskFactors`)                    | the new proposal's, unchanged                                     | `sheets`, `factors`                                                                                                                                  |
 
 For client imports the comparison pairs workplaces by name and location together, then by
-nonempty street address with the other location fields, then by name alone. Location includes
-the street address, locality, county and registered office status. Each match must be unique
-on both complete lists. This keeps a corrected address visible on a uniquely named workplace.
-A rename at a shared or missing address stays unresolved. Duplicate rows with identical names
-and location fields can count in order, but that order cannot establish links to other rows.
+name alone, then by location with a nonempty street address. Location includes the street
+address, locality, county and registered office status. Each match must be unique on both
+complete lists.
+
+When a unique name and a unique address point to different rows, the name wins. This counts
+swapped addresses as address errors and keeps units at the named workplace. If a name was
+reused during a rename, another site can remain unpaired. A rename at a shared or missing
+address stays unresolved. Duplicate rows with identical names and location fields can count
+in order, but that order cannot establish links to other rows.
 
 With the same nonempty CUI, a unique workplace match carries over to fire equipment,
 installations and responsible persons. If either CUI is absent, only a unique match on both
