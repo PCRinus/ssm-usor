@@ -14,6 +14,7 @@
     "PORTAL_ORIGIN": "https://portal.ssmusor.ro",
     "MARKETING_ORIGIN": "https://ssmusor.ro",
     "ADMIN_ORIGIN": "https://admin.ssmusor.ro",
+    "RADAR_ENABLED": "true",
   },
   // apps/mail has no routes; this binding is the only way to reach it.
   "services": [
@@ -92,7 +93,6 @@
         "PORTAL_ORIGIN": "https://portal.non-prod.ssmusor.ro",
         "MARKETING_ORIGIN": "https://non-prod.ssmusor.ro",
         "ADMIN_ORIGIN": "https://admin.non-prod.ssmusor.ro",
-        // Off in production, which has no value, until Mircea turns it on (ADR 049).
         "RADAR_ENABLED": "true",
       },
       "services": [

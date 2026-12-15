@@ -59,21 +59,16 @@ function localTarget(cwd: string): Target {
   return { label: 'local', url: status.API_URL, secretKey: status.SECRET_KEY };
 }
 
-// Without --env, the workflow's environment names the project. Radar runs on non-prod only until
-// production is switched on (ADR 049), so any other project is refused.
-function environmentTarget(env: NodeJS.ProcessEnv): Target {
-  const parsed = z
-    .object({ SUPABASE_URL: z.url(), SUPABASE_SECRET_KEY: z.string().min(1) })
-    .safeParse(env);
-  if (!parsed.success)
-    throw new Error('Pass --env local|non-prod, or set SUPABASE_URL and SUPABASE_SECRET_KEY.');
-  if (new URL(parsed.data.SUPABASE_URL).hostname !== `${nonProdRef}.supabase.co`)
-    throw new Error('SUPABASE_URL does not point at non-prod; nothing was written.');
-  return {
-    label: new URL(parsed.data.SUPABASE_URL).hostname,
-    url: parsed.data.SUPABASE_URL,
-    secretKey: parsed.data.SUPABASE_SECRET_KEY,
-  };
+const origins = {
+  'non-prod': `https://${nonProdRef}.supabase.co`,
+  production: 'https://auth.ssmusor.ro',
+};
+
+function environmentTarget(name: keyof typeof origins, env: NodeJS.ProcessEnv): Target {
+  const url = origins[name];
+  if (env.SUPABASE_URL !== url || !env.SUPABASE_SECRET_KEY?.startsWith('sb_secret_'))
+    throw new Error(`Expected SUPABASE_URL=${url} and a Supabase secret key for ${name}.`);
+  return { label: `${name} (${url})`, url, secretKey: env.SUPABASE_SECRET_KEY };
 }
 
 export function resolveTarget(
@@ -82,6 +77,7 @@ export function resolveTarget(
 ): Target {
   if (name === 'local') return localTarget(options.cwd);
   if (name === 'non-prod') return nonProdTarget(options.cwd);
-  if (name === undefined) return environmentTarget(options.env);
-  throw new Error(`Unknown --env ${name}; use local or non-prod.`);
+  if (name === 'production' || name === undefined)
+    return environmentTarget(name ?? 'non-prod', options.env);
+  throw new Error(`Unknown --env ${name}; use local, non-prod or production.`);
 }

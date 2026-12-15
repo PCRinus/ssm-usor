@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-06
+- Amended 2026-12-15: [nearby new firms and shared phone numbers](#who-is-included), [production launch and scheduled imports](#the-feature-and-the-switch).
 - Builds on [ADR 007](adr-007-leads-and-service-contracts.md) (offers) and [ADR 029](adr-029-billing-plans-and-trials.md) (plan features).
 
 ## Context
@@ -11,7 +12,7 @@ Providers find clients by word of mouth and by cold calls. Commercial lists sell
 The research of 2026-12-05 and 2026-12-06 is kept outside the repository (`~/Documents/ssm-usor-research/radar-2026-12-05/` and `radar-2026-12-06/`): four source sweeps, a legal report and a market report. Decisions taken with Mircea on 2026-12-06:
 
 - **Free and public sources only** for now: no paid vendor, no source we must write to for permission. openapi.ro, Companero, Termene, FirmeNoi and Google Places are out.
-- **Contact data is required.** A list without phone and e-mail is not worth launching. Phones are shown only where the firm published them itself; a mobile number found only in ANAF's register is likely the founder's own and is not shown (issue to revisit).
+- **Contact data was initially required** (amended below on 2026-12-15). A list without phone and e-mail is not worth launching. Phones are shown only where the firm published them itself; a mobile number found only in ANAF's register is likely the founder's own and is not shown (issue to revisit).
 - **One quiet line about e-mail.** Legea 506/2004 art. 12 (1) and (4) require prior express consent for commercial e-mail and SMS, legal persons included. Radar says so once per page; it never claims a live call is allowed, since that reading is unsettled. Phone calls are expected to be the main channel.
 - **The name is Radar**, though two competitors use the word.
 - **Owners only, on plans with offers.**
@@ -34,20 +35,24 @@ Below the list, once: "Ofertele prin e-mail sau SMS cer acordul prealabil al fir
 | ------------ | ------------------------------------------------------------------ | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `angajeaza`  | "Caută 3 dulgheri pentru punctul de lucru din Rădăuți."            | ANOFM job offers                                 | Daily, ANOFM's public job API (`mediere.anofm.ro`), whole country (about 8,000 open offers); employer CUI and work locality are in each offer. |
 | `firma_noua` | "Înregistrată la 2 decembrie 2026, activitate: fabricarea pâinii." | ONRC open data (CC BY 4.0)                       | When ONRC publishes a new snapshot: firms registered in the last 90 days.                                                                      |
-| `crestere`   | "Are 11 angajați în bilanțul pe 2025, față de 4 pe 2024."          | Ministerul Finanțelor balance sheets (CC BY 4.0) | Once a year, the national bulk file: average headcount grew by at least 2, or from 0 to at least 1.                                            |
+| `crestere`   | "Are 11 angajați în bilanțul pe 2025, față de 0 pe 2024."          | Ministerul Finanțelor balance sheets (CC BY 4.0) | Once a year, the national bulk file: average headcount grew from a written 0 to at least 1.                                                    |
 | `achizitie`  | "A cumpărat servicii SSM în martie 2025."                          | SEAP open data (CC BY 4.0)                       | Quarterly bulk files: direct purchases and award notices with SSM or SU CPV codes, by public buyers.                                           |
 
 A job offer from an established employer is a weak signal: every employer needs SSM from its first employee, so it most likely has a provider already (Mircea, 2026-12-06). The `angajeaza` signal therefore carries the context that makes it strong: first employees (at most 2 in the employer's last balance sheet); a young, small firm (registered in the last 24 months, with a headcount unknown or at most 9: a young firm of 159 is not a lead); or a new site (a work locality in another county than the registered office; București and Ilfov count as one county). These come from ANAF's balance-sheet service (`webservicesp.anaf.ro/bilant`, reachable from a runner) and the company lookup. For `crestere` only a jump from a written 0 is strong, and a balance sheet that leaves the headcount blank is not compared at all.
 
-**Radar lists a job offer or a growth only when it is strong** (Mircea, 2026-12-06: the useful leads are firms at the start of the road and new sites of existing ones). Weak ones stay stored, since they carry an employer's headcount between runs and serve the measuring run, but they are never listed, counted, drawn or named under a row's other signals. New firms and public purchases are listed whatever their strength; strength still ranks them. The daily ANOFM run reads every open offer again and rewrites its strength, so a change of the rule reaches the stored offers on the next run.
+**Radar lists a job offer or a growth only when it is strong** (Mircea, 2026-12-06: the useful leads are firms at the start of the road and new sites of existing ones). Weak job offers stay stored to carry the headcount between runs. The import skips growth from a positive headcount before looking up employers, so those rows do not consume the daily refresh budget. The daily ANOFM run recalculates the strength of every open offer.
 
-A signal is shown for twelve months after its date (an open ANOFM offer until it closes), then dropped.
+A registration stays new through day 90. A job offer stays until it closes. Growth and purchases stay for twelve months.
 
-ONRC, the balance sheets and SEAP's bulk files are on data.gov.ro, which a runner cannot reach. They change monthly at most, so their import is a command run from a machine on a home connection (as `legislation:check` once was) until a relay on the home server carries them; that relay is an issue, not part of this ADR. ANOFM, ANAF and Overture run daily or monthly in a GitHub Actions workflow.
+GitHub runners cannot reach data.gov.ro, which hosts four bulk sources. Until the [home relay](https://github.com/PCRinus/ssm-usor/issues/1296) is available, import ONRC registrations, Ministry of Finance balance sheets, SEAP purchases and the public institutions' contact list from a home connection with `pnpm radar:import`. The GitHub Actions workflow runs ANOFM and ANAF daily and Overture monthly. A manual dispatch can also run any of these three sources.
 
 ### Who is included
 
-Legal persons and public bodies only, and in the list only those with a **phone or an e-mail**: an organisation with neither is never listed, counted or drawn (Mircea, 2026-12-06). The import keeps storing it, since a contact can arrive later. Sole traders (PFA, II, IF) are left out: their name and address are the owner's personal data. Firms ANAF lists as inactive or struck off are left out.
+Amended 2026-12-15 with Mircea. The phone or e-mail requirement hid every one of the 108 recent Suceava registrations in the non-prod sample. Include legal persons registered within 90 days even when neither is available. These follow all organisations with a phone or e-mail in the same list. Only the registration qualifies without contact details. Its row offers a Google search for the firm's public name, CUI and locality, initiated only by a click. **Firme noi** selects just registrations within the existing search and distance.
+
+Within each contact group, put new prospects before existing clients and offers. Rank registrations first, then hiring with a confirmed headcount of at most two, then other strong job offers and first headcount growth, then purchases. Within a priority, lower a firm whose only phone or email is an ANAF landline shared by several recent registrations. Compare national phone numbers across distinct CUIs nationwide, before filtering by zone or search, and flag the shared number even if the firm has an email. Break ties in distance bands (through 10 km, through 30 km, farther, unknown), newest first within each band. A locality centre is too approximate to make a one-kilometre difference outweigh the date. Use only in-range signals for the row, marker and ranking. The office defaults to the organisation's locality centre, including Bucharest sector and village/commune address formats.
+
+Sole traders (PFA, II, IF) are left out: their name and address are the owner's personal data. Firms ANAF lists as inactive or struck off are left out.
 
 ### Organisation details and contacts
 
@@ -66,7 +71,7 @@ At the matched Overture place when there is one; otherwise at its locality's cen
 
 Per organization: a list of counties, by default the organization's own county, and the office position, by default the organization's locality centre.
 
-An organisation is in a zone through its listed signals. A job offer at a new site counts in the work county, not the seat's: the organisation is listed to the work county's providers, its row's locality, map position (the work locality's centre, approximate) and distance are the work site's, and the seat's providers see it only if another listed signal puts it at the seat. Of several sites in one zone the row takes the place of its strongest signal, then the one nearest the office. Every other signal counts at the seat. An offer in Ilfov from a firm seated in București, or the reverse, counts in both, as one area. Owners change it in **Zona și sursele**, where they also turn signal kinds off. A distance filter (10 to 100 km from the office) narrows the list without changing the zone.
+An organisation is in a zone through its listed signals. A job offer at a new site counts in the work county, not the seat's: the organisation is listed to the work county's providers, its row's locality, map position (the work locality's centre, approximate) and distance are the work site's, and the seat's providers see it only if another listed signal puts it at the seat. Of several sites in one zone the row takes the place of its highest-priority signal, then the one nearest the office. Every other signal counts at the seat. An offer in Ilfov from a firm seated in București, or the reverse, counts in both, as one area. Owners change it in **Zona și sursele**, where they also turn signal kinds off. A distance filter (10 to 100 km from the office) narrows the list without changing the zone.
 
 ### Data model
 
@@ -81,6 +86,8 @@ The three public tables are written only with the secret key by the import. Memb
 ### The feature and the switch
 
 Radar is a **plan feature** of ADR 029 that follows offers: where `organization_has_offers` is false, the page and the API refuse with `403` and the reason `radar_not_in_plan`; specialists never see it. Each environment also has a switch, `RADAR_ENABLED`: on in non-prod, off in production until Mircea turns it on. With the switch off the API answers `404` and `/me` says the feature is absent, so the sidebar hides it. The pull request that turns it on in production carries the `## Actualizări` block.
+
+(Amended 2026-12-15.) Mircea approved enabling `RADAR_ENABLED` in production after the initial data import. The scheduled imports refresh production and non-prod one at a time. Manual dispatch defaults to non-prod and can target production explicitly.
 
 ### The map
 
@@ -101,7 +108,7 @@ The help article lists every source with its licence and what Radar takes from i
 ## Consequences
 
 - The app now holds data about organisations that are not anyone's clients. It is public data about legal persons; personal data is kept out by the sole-trader rule and the mobile rule. The privacy notice gets a line about Radar's sources.
-- Three bulk sources need a manual import until a relay exists; their signals can lag by a month.
+- Four bulk sources need a manual import until a relay exists; their signals can lag by a month.
 - The import adds a GitHub Actions workflow with a daily schedule.
 
 ## Order of work

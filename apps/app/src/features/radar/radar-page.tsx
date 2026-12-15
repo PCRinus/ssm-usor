@@ -4,7 +4,16 @@ import { useIsMobile } from '@ssm-usor/ui/hooks/use-mobile';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { keepPreviousData } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { Archive, List, Map as MapIcon, MapPin, Radar, SearchX, Settings2 } from 'lucide-react';
+import {
+  Archive,
+  List,
+  Map as MapIcon,
+  MapPin,
+  Radar,
+  SearchX,
+  Settings2,
+  Store,
+} from 'lucide-react';
 import { createContext, use, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import {
@@ -139,6 +148,8 @@ export function RadarPage() {
   const facets = useMemo(() => (ignored ? [] : radarFacets(settingsSeen)), [ignored, settingsSeen]);
   const listFilters = listFilterSearch({ keys: radarFilterKeys, facets, search });
   const filtered = listFilters.applied;
+  const newFirmsOnly =
+    listFilters.values.kinds?.length === 1 && listFilters.values.kinds[0] === 'firma_noua';
   const narrowed = filtered || Boolean(q);
   const base: ListRadarParams = {
     ...(ignored ? { dismissed: 'true' } : {}),
@@ -381,15 +392,33 @@ export function RadarPage() {
       <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
         <h1 className="text-3xl font-semibold tracking-tight">Radar</h1>
         {settings && !noZone && (
-          <Button
-            variant="secondary"
-            className="max-sm:h-11 max-sm:w-full"
-            data-testid="radar-zone"
-            onClick={() => setZoneOpen(true)}
-          >
-            <Settings2 aria-hidden="true" />
-            Zona și sursele
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {!ignored && !settings.disabledKinds.includes('firma_noua') && (
+              <Button
+                variant={newFirmsOnly ? 'default' : 'outline'}
+                className="max-sm:h-11 max-sm:grow"
+                aria-pressed={newFirmsOnly}
+                onClick={() =>
+                  changeFilters({
+                    ...listFilters.values,
+                    kinds: newFirmsOnly ? [] : ['firma_noua'],
+                  })
+                }
+              >
+                <Store aria-hidden="true" />
+                Firme noi
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              className="max-sm:h-11 max-sm:grow"
+              data-testid="radar-zone"
+              onClick={() => setZoneOpen(true)}
+            >
+              <Settings2 aria-hidden="true" />
+              Zona și sursele
+            </Button>
+          </div>
         )}
       </div>
       {noZone ? (

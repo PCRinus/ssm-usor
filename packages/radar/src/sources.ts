@@ -232,8 +232,7 @@ export async function runMf(context: RunContext, deps: SourceDeps): Promise<Repo
     editions: [editions.get(yearFrom)!.name, latest.name],
     rows: { [yearFrom]: before.rows, [yearTo]: after.rows },
     blankHeadcounts: { [yearFrom]: before.blanks, [yearTo]: after.blanks },
-    grew: signals.length,
-    grewFromNone: signals.filter((signal) => signal.strength === 2).length,
+    grewFromNone: signals.length,
     ...(await ingest(context, kept, candidates)),
   };
 }
