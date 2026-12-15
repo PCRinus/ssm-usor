@@ -208,6 +208,7 @@ describe('the plan rows on a sheet card', () => {
       file: 'Dosar/Plan.docx',
       quote: planFactor.description,
       near: 'RECEPTIONER HOTEL',
+      row: { start: 0, end: 10 },
     });
   });
 

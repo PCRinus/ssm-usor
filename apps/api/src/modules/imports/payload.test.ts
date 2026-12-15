@@ -1821,6 +1821,57 @@ describe('one count of the means per workplace', () => {
     ).toEqual([]);
   });
 
+  it.each([true, false])(
+    'compares a partial type with all compatible units across sites (partial first %s)',
+    (first) => {
+      const roomRows = [
+        powder(fire, 3, 'laborator'),
+        { ...powder(fire, 2, 'hol'), capacity: 9 },
+        { ...powder(fire, 2, 'magazie'), wheeled: true },
+      ];
+      const partial = { ...powder(list, 5), capacity: null, workplace: 'Magazin' };
+      const rows = first ? [partial, ...roomRows] : [...roomRows, partial];
+      const index = first ? 0 : 3;
+      const pending = review(rows);
+      expect(pending.blockers).toEqual([
+        { path: `fireEquipment.${index}.workplace`, code: 'choice' },
+      ]);
+      expect(pending.payload.fire_equipment).toHaveLength(7);
+      expect(
+        review(rows, { [`equipment-${index + 1}`]: { values: { count: 3 } } }).blockers
+      ).toEqual([]);
+      expect(
+        review(rows, { [`equipment-${index + 1}`]: { values: { count: 3, capacity: 6 } } }).blockers
+      ).toHaveLength(1);
+    }
+  );
+
+  it('compares a partial description with only sizes that the other file can include', () => {
+    const mixed = [
+      powder(fire, 3, 'hol'),
+      { ...powder(fire, 2), capacity: null },
+      { ...powder(list, 2, 'birou'), capacity: 9, workplace: 'Magazin' },
+    ];
+    expect(review(mixed).blockers).toEqual([{ path: 'fireEquipment.1.workplace', code: 'choice' }]);
+    expect(review(mixed, { 'equipment-3': { values: { count: 5 } } }).blockers).toEqual([]);
+  });
+
+  it.each(['Sediu', 'Magazin'])(
+    'retains exact repeats despite an extra incomplete type at %s',
+    (workplace) => {
+      const rows = [
+        powder(fire, 3, 'hol'),
+        { ...powder(fire, 2, 'birou'), capacity: 9 },
+        { ...powder(list, 3), workplace: 'Magazin' },
+        { ...powder(list, 2), capacity: 9, workplace: 'Magazin' },
+        { ...powder(workplace === 'Sediu' ? fire : list, 1), workplace, capacity: null },
+      ];
+      expect(review(rows).blockers).toEqual(
+        [2, 3].map((index) => ({ path: `fireEquipment.${index}.workplace`, code: 'choice' }))
+      );
+    }
+  );
+
   it('recognises a proposed site and a direct link to the same existing workplace', () => {
     const id = '9e0d8c7b-6a59-4483-9271-605f4e3d2c1b';
     const result = toClientPayload({

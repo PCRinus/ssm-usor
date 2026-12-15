@@ -244,6 +244,45 @@ describe('resolvePositions', () => {
     ]);
   });
 
+  it('requires review for a main instruction without printed numbering between the cited bounds', () => {
+    const mixed = pack('SSM/Reguli.docx', [
+      { key: 'first', number: 'XIII.I', numbers: [1, 2, 3] },
+      { key: 'gap', number: 'XIII.II', numbers: [] },
+      { key: 'last', number: 'XIII.III', numbers: [4] },
+    ]);
+    mixed.instructions[1]!.articles = [{ sourceNumber: null }];
+    expect(outcome([cite('Vânzător', 'IPSSM Art. 1 – 4')], mixed)).toEqual([
+      { kind: 'undecided', reasons: [{ kind: 'cuts_instruction', instruction: 'gap' }] },
+    ]);
+    expect(outcome([cite('Vânzător', 'IPSSM Art. 1 – 3')], mixed)).toEqual([
+      { kind: 'resolved', instructions: ['first'] },
+    ]);
+    expect(
+      outcome([cite('Vânzător', 'IPSSM Cap. XIII'), cite('Vânzător', 'IPSSM Art. 1 – 2')], mixed)
+    ).toEqual([{ kind: 'resolved', instructions: ['first', 'gap', 'last'] }]);
+  });
+
+  it('does not silently resolve to no instructions when the main document is unnumbered', () => {
+    const plain = pack('SSM/Reguli.docx', [{ key: 'plain', number: 'XIII.I', numbers: [] }]);
+    plain.instructions[0]!.articles = [{ sourceNumber: null }];
+    expect(outcome([cite('Vânzător', 'IPSSM Art. 1 – 4')], plain)).toEqual([
+      { kind: 'undecided', reasons: [{ kind: 'cuts_instruction', instruction: 'plain' }] },
+    ]);
+    expect(outcome([cite('Vânzător', 'IPSSM integral')], plain)).toEqual([
+      { kind: 'resolved', instructions: ['plain'] },
+    ]);
+  });
+
+  it('uses the printed articles for a block with a flagged introductory paragraph', () => {
+    const intro = pack('SSM/Reguli.docx', [{ key: 'block', number: '1', numbers: [1, 2, 3] }]);
+    intro.instructions[0]!.articles.unshift({ sourceNumber: null });
+    intro.instructions[0]!.flags = [{ kind: 'text_before_first_article' }];
+    expect(outcome([cite('Vânzător', 'IPSSM 1 Art. 1 – 3')], intro)).toEqual([
+      { kind: 'resolved', instructions: ['block'] },
+    ]);
+    expect(outcome([cite('Vânzător', 'IPSSM 1 Art. 2 – 3')], intro)[0]?.kind).toBe('undecided');
+  });
+
   it('never reads the general training material as the instructions', () => {
     expect(outcome([cite('Întreg personalul', 'Conform MISSMIG Art. 1 – 327')])).toEqual([
       { kind: 'resolved', instructions: [] },

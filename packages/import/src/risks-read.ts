@@ -683,6 +683,31 @@ type PlanTable = RisksAnswer['planTables'][number];
 const planCell = (row: TableRow) => (index: number | null) =>
   index === null ? '' : (row.cells[index - 1] ?? '');
 
+function retypedPlanFactors(sheets: ReadSheet[], post: string, risk: string): ReadFactor[] {
+  const names = post
+    .split(';')
+    .map((part) => foldText(part))
+    .filter(Boolean);
+  const postName = names.at(-1);
+  if (!postName) return [];
+  const matches = sheets.filter(
+    (sheet) =>
+      sheet.kind === 'job_position' &&
+      [sheet.name, ...sheet.posts].some((label) => names.includes(foldText(label)))
+  );
+  if (matches.length !== 1) return [];
+  const sheet = matches[0]!;
+  if (![sheet.name, ...sheet.posts].some((label) => foldText(label) === postName)) return [];
+  const factors = sheet.factors;
+  const found: ReadFactor[] = [];
+  for (const key of new Set(cellItems(risk).map(descriptionKey))) {
+    const candidates = factors.filter((f) => f.row === null && foldText(f.description) === key);
+    if (!key || candidates.length !== 1) return [];
+    found.push(candidates[0]!);
+  }
+  return found;
+}
+
 function planMeasures(row: TableRow, table: PlanTable): ProposedMeasure[] {
   const at = planCell(row);
   return planKinds.flatMap(([column, kind]) =>
@@ -904,13 +929,23 @@ export function readRisksAnswer(
     unmatchedPlanRows.push(item);
     blockOf.set(item, blockKey(table, post));
   };
+  // Read every post cell, including those on rows the answer skipped. A blank merged cell
+  // belongs to the last post in this table, never to the last row the model happened to return.
+  const postsByRow = new Map<string, string>();
+  for (const table of answer.planTables) {
+    let post = '';
+    for (const row of rowsBetween(numbered, table.firstRow, table.lastRow)) {
+      if (row.file !== table.file) continue;
+      post = fieldText(planCell(row)(table.columns.post)) ?? post;
+      postsByRow.set(row.id, post);
+    }
+  }
+
   const planned = new Set<ReadFactor>();
   const planRows = answer.plan
     .map((entry) => ({ entry, row: numbered.byId.get(entry.row) }))
     .filter((item): item is { entry: RisksAnswer['plan'][number]; row: TableRow } => !!item.row)
     .sort((a, b) => rowNumber(a.row.id)! - rowNumber(b.row.id)!);
-  let post = '';
-  let postTable: unknown = null;
   for (const { entry, row } of planRows) {
     const table = planTableOf(answer.planTables, row);
     if (!table) {
@@ -926,20 +961,10 @@ export function readRisksAnswer(
       continue;
     }
     const at = planCell(row);
-    if (table !== postTable) post = '';
-    postTable = table;
-    const writtenPost = fieldText(at(table.columns.post));
-    if (writtenPost) post = writtenPost;
+    const post = postsByRow.get(row.id) ?? fieldText(at(table.columns.post)) ?? '';
     const risk = at(table.columns.risk);
     let factors = entry.factorRows.flatMap((id) => factorOfRow.get(id) ?? []);
-    if (factors.length === 0) {
-      const keys = new Set(cellItems(risk).map(descriptionKey));
-      factors = sheets.flatMap((sheet) =>
-        sheet.factors.filter(
-          (factor) => factor.row === null && keys.has(foldText(factor.description))
-        )
-      );
-    }
+    if (factors.length === 0) factors = retypedPlanFactors(sheets, post, risk);
     if (factors.length === 0) {
       unmatched(row, table, post);
       continue;
@@ -972,14 +997,11 @@ export function readRisksAnswer(
 
   const answeredPlanRows = new Set(answer.plan.map((entry) => entry.row));
   for (const table of answer.planTables) {
-    let tablePost = '';
     for (const row of rowsBetween(numbered, table.firstRow, table.lastRow)) {
       if (row.file !== table.file) continue;
       const at = planCell(row);
-      const writtenPost = fieldText(at(table.columns.post));
-      if (writtenPost) tablePost = writtenPost;
       if (answeredPlanRows.has(row.id) || !/\p{L}{2,}/u.test(at(table.columns.risk))) continue;
-      unmatched(row, table, tablePost);
+      unmatched(row, table, postsByRow.get(row.id) ?? '');
     }
   }
 

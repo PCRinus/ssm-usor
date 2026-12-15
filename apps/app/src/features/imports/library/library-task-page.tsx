@@ -22,6 +22,7 @@ import { BodyEditDialog, type BodyRequest } from './body-edit-dialog';
 import { InstructionRow } from './instruction-row';
 import { PartStatusTag } from './library-group';
 import {
+  assignmentGroups,
   assignmentTitle,
   defaultPosts,
   exceedsInstructionLimit,
@@ -125,7 +126,7 @@ function TaskContent({
     rowState(instruction, review.changes.instructions[instruction.key], part.positionPosts)
   );
   const rows = allRows.filter((row) => row.instruction.status !== 'identical');
-  const included = allRows.filter((row) => row.included);
+  const groups = assignmentGroups(allRows);
   const identical = allRows.filter((row) => row.instruction.status === 'identical');
   const continuations = identical.filter(({ instruction }) =>
     instruction.flags.some((flag) => flag.kind === 'possible_continuation')
@@ -170,16 +171,20 @@ function TaskContent({
     });
   }
 
-  function togglePost(row: RowState, post: LibraryPost, checked: boolean) {
-    const { instruction } = row;
-    const themes = defaultPosts(instruction, part.positionPosts);
-    review.setInstruction(instruction.key, (change) => {
-      const others = (change.posts ?? themes).filter(
-        (id) => id !== post.id && id !== post.jobPositionId
-      );
-      const next = checked ? [...others, post.id] : others;
-      const reset = next.length === themes.length && next.every((id) => themes.includes(id));
-      return withChange(change, 'posts', reset ? undefined : next);
+  function togglePost(group: RowState[], post: LibraryPost, checked: boolean) {
+    review.updateAssignments((current) => {
+      const instructions = { ...current.instructions };
+      for (const { instruction } of checked ? group.slice(0, 1) : group) {
+        const themes = defaultPosts(instruction, part.positionPosts);
+        const change = instructions[instruction.key] ?? {};
+        const others = (change.posts ?? themes).filter(
+          (id) => id !== post.id && id !== post.jobPositionId
+        );
+        const next = checked ? [...others, post.id] : others;
+        const reset = next.length === themes.length && next.every((id) => themes.includes(id));
+        instructions[instruction.key] = withChange(change, 'posts', reset ? undefined : next);
+      }
+      return { instructions };
     });
   }
 
@@ -330,7 +335,7 @@ function TaskContent({
                       key={position.key}
                       position={position}
                       post={postsById.get(part.positionPosts[position.key] ?? '')}
-                      rows={included}
+                      groups={groups}
                       readOnly={readOnly}
                       titleOf={titleOf}
                       onSource={setSource}

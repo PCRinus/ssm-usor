@@ -17,7 +17,7 @@ import {
 export function PositionInstructions({
   position,
   post,
-  rows,
+  groups,
   readOnly,
   titleOf,
   onSource,
@@ -25,17 +25,19 @@ export function PositionInstructions({
 }: {
   position: ProposedPosition;
   post: LibraryPost | undefined;
-  rows: RowState[];
+  groups: RowState[][];
   readOnly: boolean;
   titleOf: (key: string) => string | undefined;
   onSource: (source: SourceRequest) => void;
-  onToggle: (row: RowState, post: LibraryPost, checked: boolean) => void;
+  onToggle: (group: RowState[], post: LibraryPost, checked: boolean) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const name = post?.name ?? position.clientPost ?? position.post;
   const assigned = (row: RowState) =>
     !!post && row.posts.some((id) => id === post.id || id === post.jobPositionId);
-  const selected = rows.filter(assigned).map(assignmentTitle);
+  const selected = groups
+    .filter((group) => group.some(assigned))
+    .map((group) => assignmentTitle(group[0]!));
   const quotes = [...new Set(position.citations.map(({ quote }) => quote))];
   return (
     <li className="grid min-w-0 gap-1 py-3 wrap-anywhere first:pt-0 last:pb-0">
@@ -65,7 +67,7 @@ export function PositionInstructions({
               ? `La acest post: ${joinNames(selected)}`
               : 'Nicio instrucțiune aleasă pentru acest post.'}
           </p>
-          {!readOnly && rows.length > 0 && (
+          {!readOnly && groups.length > 0 && (
             <details onToggle={(event) => setExpanded(event.currentTarget.open)}>
               <summary className="cursor-pointer font-medium text-primary">
                 {selected.length ? 'Schimbă instrucțiunile' : 'Alege instrucțiunile'}
@@ -75,9 +77,10 @@ export function PositionInstructions({
                   className="mt-2 grid min-w-0 gap-1.5"
                   aria-label={`Instrucțiuni pentru ${name}`}
                 >
-                  {rows.map((row) => {
+                  {groups.map((group) => {
+                    const row = group[0]!;
                     const { instruction } = row;
-                    const sources = instructionSources(instruction);
+                    const sources = group.flatMap((each) => instructionSources(each.instruction));
                     const title = assignmentTitle(row);
                     return (
                       <div
@@ -88,16 +91,27 @@ export function PositionInstructions({
                           <Checkbox
                             className="mt-1"
                             aria-label={title}
-                            checked={assigned(row)}
-                            onCheckedChange={(checked) => onToggle(row, post, checked === true)}
+                            checked={group.some(assigned)}
+                            onCheckedChange={(checked) => onToggle(group, post, checked === true)}
                           />
                           <span className="grid min-w-0">
                             <span className="font-medium">{title}</span>
                             <span className="text-xs text-muted-foreground">
                               {[
-                                sources.length > 1 && 'Prima sursă',
-                                instruction.number,
-                                sourceArticles(instruction.sourceNumbers),
+                                group.length === 1 && sources.length > 1 && 'Prima sursă',
+                                ...group.map(({ instruction: entry }) =>
+                                  [
+                                    entry.number,
+                                    sourceArticles(entry.sourceNumbers),
+                                    ...entry.flags.flatMap((f) =>
+                                      f.kind === 'empty_article'
+                                        ? [`Art. ${f.number} fără text`]
+                                        : []
+                                    ),
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' · ')
+                                ),
                                 row.usesLibrary && 'Din bibliotecă',
                               ]
                                 .filter(Boolean)
@@ -121,7 +135,7 @@ export function PositionInstructions({
         </>
       ) : (
         !readOnly &&
-        rows.length > 0 && (
+        groups.length > 0 && (
           <p>
             Verifică postul la fiecare instrucțiune cu „Alege posturile” sau „Schimbă posturile”.
           </p>

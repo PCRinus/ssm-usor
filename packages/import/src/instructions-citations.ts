@@ -232,6 +232,7 @@ export function scopeOf(instruction: CutInstruction, file?: InstructionsFile): N
 const chapterOf = (number: string) => roman(foldText(number).split(' ')[0] ?? '');
 
 interface Numbered {
+  paragraph: number;
   region: string;
   number: number;
 }
@@ -263,7 +264,7 @@ function commonNumbers(files: readonly InstructionsFile[], scoped: Scoped[]): Nu
       if (started && numbers[0] === 1) return;
       started = true;
       const region = `${file.path}#${from}`;
-      for (const number of numbers) numbered.push({ region, number });
+      for (const number of numbers) numbered.push({ region, number, paragraph: from });
     };
     for (const cut of cuts) {
       gap(at, cut.instruction.location.firstParagraph);
@@ -343,6 +344,42 @@ function groupPositions(positions: readonly InstructionsAnswer['positions'][numb
   return groups;
 }
 
+function citationNumbers(instruction: CutInstruction) {
+  const numbers = instruction.articles.map((article) => article.sourceNumber);
+  if (
+    numbers[0] === null &&
+    instruction.flags.some((flag) => flag.kind === 'text_before_first_article')
+  )
+    numbers.shift();
+  return [
+    ...numbers,
+    ...instruction.flags.flatMap((flag) => (flag.kind === 'empty_article' ? [flag.number] : [])),
+  ];
+}
+
+// Without printed numbers a main instruction can only be placed between its neighbours.
+// A range crossing that gap needs a decision even if it fully covers both neighbours.
+function unnumberedBounds(scoped: Scoped[], common: Numbered[]) {
+  const main = scoped.filter((item) => item.scope.kind === 'main');
+  const numbered = [
+    ...common,
+    ...main.flatMap(({ instruction, numbers }) =>
+      numbers.flatMap((number) =>
+        number === null ? [] : [{ paragraph: instruction.location.firstParagraph, number }]
+      )
+    ),
+  ].sort((a, b) => a.paragraph - b.paragraph);
+  const bounds = new Map<string, { before?: number; after?: number }>();
+  for (const { instruction, numbers } of main) {
+    if (numbers.some((n) => n !== null)) continue;
+    const index = numbered.findIndex((n) => n.paragraph > instruction.location.lastParagraph);
+    const before = numbered[index === -1 ? numbered.length - 1 : index - 1]?.number;
+    const after = numbered[index]?.number;
+    bounds.set(instruction.key, { before, after });
+  }
+  return bounds;
+}
+
 export interface ResolveInput {
   domain: InstructionDomain;
   files: readonly InstructionsFile[];
@@ -357,10 +394,7 @@ export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
   const scoped: Scoped[] = input.instructions.map((instruction) => ({
     instruction,
     scope: scopeOf(instruction, filesByPath.get(instruction.file)),
-    numbers: [
-      ...instruction.articles.map((article) => article.sourceNumber),
-      ...instruction.flags.flatMap((flag) => (flag.kind === 'empty_article' ? [flag.number] : [])),
-    ],
+    numbers: citationNumbers(instruction),
   }));
   const main = mainFile(input.files, scoped);
   for (const item of scoped) {
@@ -373,6 +407,7 @@ export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
     scoped
   );
 
+  const bounds = unnumberedBounds(scoped, common);
   const occurrences = (scope: NumberingScope, number: number) => {
     const regions = new Set(
       scoped
@@ -422,7 +457,6 @@ export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
       }
     }
 
-    const wholeDocument = references.some((reference) => reference.kind === 'document');
     const ranges = references.filter((reference) => reference.kind === 'articles');
     const scopes: NumberingScope[] = [];
     for (const range of ranges) {
@@ -448,10 +482,21 @@ export function resolvePositions(input: ResolveInput): ResolvedPosition[] {
       const covered = (number: number | null) =>
         number !== null && inScope.some((range) => number >= range.from && number <= range.to);
       for (const item of members) {
-        if (wholeDocument || (scope.kind === 'own' && named.has(item.instruction.key))) continue;
-        const unnumberedBlock =
-          scope.kind === 'own' && item.numbers.every((number) => number === null);
-        if (!unnumberedBlock && !item.numbers.some(covered)) continue;
+        if (named.has(item.instruction.key)) continue;
+        if (item.numbers.every((number) => number === null)) {
+          const gap = bounds.get(item.instruction.key);
+          const crosses =
+            gap &&
+            inScope.some(
+              (range) =>
+                (gap.before === undefined || range.to > gap.before) &&
+                (gap.after === undefined || range.from < gap.after)
+            );
+          if (scope.kind === 'own' || crosses)
+            reason({ kind: 'cuts_instruction', instruction: item.instruction.key });
+          continue;
+        }
+        if (!item.numbers.some(covered)) continue;
         if (item.numbers.every(covered)) named.add(item.instruction.key);
         else reason({ kind: 'cuts_instruction', instruction: item.instruction.key });
       }

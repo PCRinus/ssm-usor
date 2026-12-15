@@ -41,7 +41,13 @@ function PlanRowItem({
   onRemove: () => void;
   onSource: (source: LabelledSource) => void;
 }) {
-  const source = { file: state.file, quote: state.risk, near: state.post };
+  const span = state.factor.source;
+  const source = {
+    file: state.file,
+    quote: state.risk,
+    near: state.post,
+    row: span && span.file === state.file ? { start: span.start, end: span.end } : undefined,
+  };
   const added = state.included;
   const comparison = added || readOnly ? null : factorToCompare(state.description, factors);
   return (

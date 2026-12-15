@@ -783,14 +783,20 @@ export function planFieldsLine(
 }
 
 export function factorToCompare(description: string, factors: readonly FactorState[]) {
-  const words = foldText(description).split(' ');
-  const matches = factors.filter((factor) => {
+  const text = foldText(description.replace(/^\s*F\s*\d{1,3}\b[.):-]?\s*/iu, ''));
+  if (!text) return null;
+  const included = factors.filter((factor) => factor.included);
+  const exact = included.filter((factor) => foldText(factor.description) === text);
+  if (exact.length) return exact.length === 1 ? exact[0]! : null;
+  const words = text.split(' ');
+  if (words.length < 5) return null;
+  const matches = included.filter((factor) => {
     const other = foldText(factor.description).split(' ');
-    if (other.length !== words.length) return false;
-    const differences = words.filter((word, i) => word !== other[i]).length;
-    return differences === 0 || (words.length >= 5 && differences === 1);
+    return (
+      other.length === words.length && words.filter((word, i) => word !== other[i]).length === 1
+    );
   });
-  return matches.length === 1 && matches[0]?.included ? matches[0] : null;
+  return matches.length === 1 ? matches[0]! : null;
 }
 
 export function planRowsLine(state: SheetState) {

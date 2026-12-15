@@ -585,6 +585,15 @@ describe('the plan rows placed on a sheet', () => {
     expect(factorToCompare('Tăiere cu cuțitul', removed.factors)).toBeNull();
   });
 
+  it('prefers one included exact description over variants and ignores a printed factor code', () => {
+    const [sample] = withPlan().factors;
+    const exact = { ...sample!, description: 'Prinderea degetelor în malaxorul de aluat pornit' };
+    const other = { ...exact, description: exact.description.replace('pornit', 'oprit') };
+    expect(factorToCompare('F12. ' + exact.description, [exact, other])).toBe(exact);
+    expect(factorToCompare(exact.description, [exact, { ...exact, included: false }])).toBe(exact);
+    expect(factorToCompare(exact.description, [exact, exact])).toBeNull();
+  });
+
   it('says how many rows are unmatched and how many the member added', () => {
     expect(planRowsLine(withPlan())).toBe(
       'Nu am putut lega 2 rânduri din plan de factori de pe fișă.'
