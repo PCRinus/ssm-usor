@@ -129,37 +129,70 @@ function documentTotals(entries: ReviewedEquipment[]) {
       file: documentOf(type.sources[0]!),
       rows,
       type,
-      // An unspecified capacity in either file can cover several sizes in the other.
-      totalAgainst: (other: ReviewedEquipment) =>
-        totals.reduce((sum, item) => (compatible(item.type, other) ? sum + item.total : sum), 0),
+      inventory: totals,
     }));
   });
 }
 
-export function equipmentConflicts(entries: ReviewedEquipment[]) {
+type Count = ReturnType<typeof documentTotals>[number];
+
+const fittingTotal = (list: Count['inventory'], type: ReviewedEquipment) =>
+  list.reduce((sum, item) => (compatible(item.type, type) ? sum + item.total : sum), 0);
+
+// A powder total can be split between several sizes. The greater of the two known
+// counts for each size must fit in the shared total, with unknown sizes filling the gaps.
+function sameMix(a: Count, b: Count) {
+  if (a.type.kind !== 'extinguisher') return false;
+  const combined = [...a.inventory, ...b.inventory];
+  return combined.some(({ type }) => {
+    if (typed(type) || !compatible(type, a.type) || !compatible(type, b.type)) return false;
+    const total = fittingTotal(a.inventory, type);
+    if (total !== fittingTotal(b.inventory, type)) return false;
+    const minimum = new Map<string, number>();
+    for (const entry of combined) {
+      if (!compatible(entry.type, type) || !typed(entry.type)) continue;
+      const key = JSON.stringify([entry.type.agent, entry.type.capacity]);
+      minimum.set(key, Math.max(minimum.get(key) ?? 0, entry.total));
+    }
+    return [...minimum.values()].reduce((sum, n) => sum + n, 0) <= total;
+  });
+}
+
+function equalCount(a: Count, b: Count) {
+  return (
+    (a.type.agent === b.type.agent && a.type.capacity === b.type.capacity && a.total === b.total) ||
+    fittingTotal(a.inventory, b.type) === fittingTotal(b.inventory, a.type) ||
+    sameMix(a, b)
+  );
+}
+
+export function equipmentConflicts(
+  entries: ReviewedEquipment[],
+  omitted: ReviewedEquipment[] = []
+) {
   const conflicts = new Map<string, 'count' | 'workplace'>();
-  const totals = documentTotals(entries);
-  for (const current of totals) {
-    const others = totals.filter(
-      (other) => current.file !== other.file && compatible(current.type, other.type)
+  const active = new Set(entries);
+  const check = (evidence: ReviewedEquipment[]) => {
+    const totals = documentTotals(evidence).filter((count) =>
+      count.rows.some((row) => active.has(row))
     );
-    if (others.some((other) => placeOf(other.type) === placeOf(current.type))) {
-      for (const row of current.rows) conflicts.set(row.id, 'count');
-    } else if (
-      others.some(
-        (other) =>
-          (current.type.agent === other.type.agent &&
-            current.type.capacity === other.type.capacity &&
-            current.total === other.total) ||
-          other.totalAgainst(current.type) === current.totalAgainst(other.type)
-      )
-    ) {
-      for (const row of current.rows) {
-        if (!row.siteConfirmed && !row.room?.trim() && !namesSite(row))
-          conflicts.set(row.id, 'workplace');
+    for (const current of totals) {
+      const others = totals.filter(
+        (other) => current.file !== other.file && compatible(current.type, other.type)
+      );
+      if (others.some((other) => placeOf(other.type) === placeOf(current.type))) {
+        for (const row of current.rows) if (active.has(row)) conflicts.set(row.id, 'count');
+      } else if (others.some((other) => equalCount(current, other))) {
+        for (const row of current.rows) {
+          if (active.has(row) && !row.siteConfirmed && !row.room?.trim() && !namesSite(row))
+            conflicts.set(row.id, 'workplace');
+        }
       }
     }
-  }
+  };
+  check(entries);
+  // Excluding one repeat must not silently settle the other rows in the same list.
+  if (omitted.length) check([...entries, ...omitted]);
   return conflicts;
 }
 

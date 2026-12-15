@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { checkReferences } from './checks';
+import { equipmentConflicts } from './means-count';
 import { proposalSchema } from './proposal';
 import { type Reading, toProposal } from './reading';
 import { emptyReading } from './testing';
@@ -426,4 +427,50 @@ describe('one count of the means per workplace', () => {
 
     expect(proposalSchema.parse(stored).fireEquipmentCounts).toEqual([]);
   });
+});
+
+it('asks for each uncertain row when two powder lists can describe the same inventory', () => {
+  const counts = [0, 1, 2, 3];
+  const lists = counts.flatMap((six) =>
+    counts.flatMap((nine) =>
+      counts.map((unsized) => ({ six, nine, total: six + nine + unsized, unsized }))
+    )
+  );
+  const rows = (list: (typeof lists)[number], file: string, room: string | null) =>
+    [list.six, list.nine, list.unsized].flatMap((count, index) =>
+      count === 0
+        ? []
+        : [
+            {
+              ...powder(file, count, room),
+              capacity: [6, 9, null][index] ?? null,
+              workplace: { name: null, id: file },
+              id: file + '-' + index,
+              siteConfirmed: false,
+              address: null,
+              sources: [{ file, quote: 'stingătoare cu pulbere' }],
+              otherCompanyName: null,
+              spelling: {},
+            },
+          ]
+    );
+  let pairs = 0;
+  for (const a of lists)
+    for (const b of lists) {
+      if (a.total === 0 || a.total !== b.total) continue;
+      if (Math.max(a.six, b.six) + Math.max(a.nine, b.nine) > a.total) continue;
+      pairs++;
+      const other = rows(b, meansList, null);
+      const listed = rows(a, decision, 'magazie');
+      for (const omitted of [undefined, ...other]) {
+        const kept = other.filter((row) => row !== omitted);
+        const conflicts = equipmentConflicts([...listed, ...kept], omitted ? [omitted] : []);
+        expect(
+          kept.every((row) => conflicts.get(row.id) === 'workplace'),
+          JSON.stringify({ a, b, omitted: omitted?.capacity })
+        ).toBe(true);
+        if (omitted) expect(conflicts.has(omitted.id)).toBe(false);
+      }
+    }
+  expect(pairs).toBe(487);
 });

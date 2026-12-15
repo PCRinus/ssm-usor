@@ -262,6 +262,54 @@ describe('resolvePositions', () => {
     ).toEqual([{ kind: 'resolved', instructions: ['first', 'gap', 'last'] }]);
   });
 
+  it('checks the union of months and individual article references around unnumbered material', () => {
+    const mixed = pack('SSM/Reguli.docx', [
+      { key: 'first', number: 'XIII.I', numbers: [1, 3] },
+      { key: 'gap', number: 'XIII.II', numbers: [] },
+      { key: 'last', number: 'XIII.III', numbers: [5, 6] },
+    ]);
+    mixed.instructions[0]!.articles.splice(1, 0, { sourceNumber: 2 });
+    mixed.instructions[1]!.articles = [{ sourceNumber: null }];
+    mixed.instructions[2]!.articles.unshift({ sourceNumber: 4 });
+    const monthly = (text: string) => cite('Vânzător', text, { section: 'periodic' });
+    for (const citations of [
+      [monthly('IPSSM Art. 1–3 ; 4–6')],
+      [monthly('IPSSM Art. 4–6'), monthly('IPSSM Art. 1–3')],
+      [monthly('IPSSM Art. 1, 2, 3, 4, 5, 6')],
+    ])
+      expect(outcome(citations, mixed)).toEqual([
+        { kind: 'undecided', reasons: [{ kind: 'cuts_instruction', instruction: 'gap' }] },
+      ]);
+    mixed.instructions[0]!.articles.splice(1, 1);
+    mixed.instructions[2]!.articles.shift();
+    mixed.instructions[0]!.flags = [{ kind: 'empty_article', number: 2 }];
+    mixed.instructions[1]!.articles = [{ sourceNumber: null }];
+    mixed.instructions[2]!.flags = [{ kind: 'empty_article', number: 4 }];
+    expect(outcome([monthly('IPSSM Art. 1–3')], mixed)).toEqual([
+      { kind: 'resolved', instructions: ['first'] },
+    ]);
+    expect(outcome([monthly('IPSSM Art. 4–6')], mixed)).toEqual([
+      { kind: 'resolved', instructions: ['last'] },
+    ]);
+  });
+
+  it('treats a chapter immediately followed by articles as a qualifier, not a whole chapter', () => {
+    const mixed = pack('SSM/Reguli.docx', [
+      { key: 'first', number: 'XIII.I', numbers: [6, 7, 8] },
+      { key: 'second', number: 'XIII.II', numbers: [9, 10, 11] },
+      { key: 'third', number: 'XIV.I', numbers: [12, 13] },
+    ]);
+    const result = (text: string) => outcome([cite('Vânzător', text)], mixed);
+    expect(result('IPSSM Cap. XIII Art. 6–7')[0]?.kind).toBe('undecided');
+    expect(result('IPSSM Cap. XIII Art. 6–8')).toEqual([
+      { kind: 'resolved', instructions: ['first'] },
+    ]);
+    expect(result('IPSSM Cap. XIII Art. 12–13')[0]?.kind).toBe('undecided');
+    expect(result('IPSSM Cap. XIII')).toEqual([
+      { kind: 'resolved', instructions: ['first', 'second'] },
+    ]);
+  });
+
   it('does not silently resolve to no instructions when the main document is unnumbered', () => {
     const plain = pack('SSM/Reguli.docx', [{ key: 'plain', number: 'XIII.I', numbers: [] }]);
     plain.instructions[0]!.articles = [{ sourceNumber: null }];

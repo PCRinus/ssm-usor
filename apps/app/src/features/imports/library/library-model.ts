@@ -181,7 +181,9 @@ export function assignmentGroups(rows: RowState[]) {
     const moduleId = row.usesLibrary && row.instruction.match?.moduleId;
     const key = moduleId ? 'library-' + moduleId : 'pack-' + row.instruction.key;
     const group = groups.get(key) ?? [];
-    group.push(row);
+    if (row.instruction.status === 'identical' && group[0]?.instruction.status === 'similar')
+      group.unshift(row);
+    else group.push(row);
     groups.set(key, group);
   }
   return [...groups.values()];

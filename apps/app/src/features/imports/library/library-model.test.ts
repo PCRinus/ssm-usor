@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  assignmentGroups,
   confirmSummary,
   flagLines,
   identicalSentence,
@@ -72,6 +73,16 @@ const part = (overrides: Partial<LibraryPart> = {}): LibraryPart => ({
   credits: 25,
   proposal: null,
   ...overrides,
+});
+
+it('uses an identical entry as the stable assignment for a shared library module', () => {
+  const similar = instruction('first', { status: 'similar', choice: 'use_existing', match });
+  const identical = instruction('second', { status: 'identical', match: similar.match });
+  const [group] = assignmentGroups([
+    rowState(similar, undefined, {}),
+    rowState(identical, undefined, {}),
+  ]);
+  expect(group?.map((row) => row.instruction.key)).toEqual(['second', 'first']);
 });
 
 describe('a proposed instruction as the member left it', () => {
