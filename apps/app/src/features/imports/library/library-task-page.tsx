@@ -22,6 +22,7 @@ import { BodyEditDialog, type BodyRequest } from './body-edit-dialog';
 import { InstructionRow } from './instruction-row';
 import { PartStatusTag } from './library-group';
 import {
+  type AssignmentGroup,
   assignmentGroups,
   assignmentTitle,
   defaultPosts,
@@ -37,12 +38,14 @@ import {
   joinNames,
   type LibraryPart,
   type LibraryPost,
+  matchesPost,
   partLabels,
   partOfDomain,
   pickablePosts,
   postsByReference,
   type RowState,
   rowState,
+  samePostIds,
   undecidedPositions,
   undecidedReasons,
   unreadReason,
@@ -171,17 +174,15 @@ function TaskContent({
     });
   }
 
-  function togglePost(group: RowState[], post: LibraryPost, checked: boolean) {
-    review.updateAssignments((current) => {
+  function togglePost(group: AssignmentGroup, post: LibraryPost, checked: boolean) {
+    review.update((current) => {
       const instructions = { ...current.instructions };
-      for (const { instruction } of checked ? group.slice(0, 1) : group) {
+      for (const { instruction } of checked ? [group.primary] : group.rows) {
         const themes = defaultPosts(instruction, part.positionPosts);
         const change = instructions[instruction.key] ?? {};
-        const others = (change.posts ?? themes).filter(
-          (id) => id !== post.id && id !== post.jobPositionId
-        );
+        const others = (change.posts ?? themes).filter((id) => !matchesPost(id, post));
         const next = checked ? [...others, post.id] : others;
-        const reset = next.length === themes.length && next.every((id) => themes.includes(id));
+        const reset = samePostIds(next, themes);
         instructions[instruction.key] = withChange(change, 'posts', reset ? undefined : next);
       }
       return { instructions };
@@ -303,9 +304,7 @@ function TaskContent({
                       );
                       return (
                         <li key={instruction.key}>
-                          <span className="font-medium">
-                            {instruction.match?.title ?? instruction.title}
-                          </span>
+                          <span className="font-medium">{assignmentTitle(row)}</span>
                           <span className="text-muted-foreground">
                             {names.length > 0 ? `: ${joinNames(names)}` : ': niciun post'}
                           </span>

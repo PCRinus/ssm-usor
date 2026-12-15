@@ -7,7 +7,14 @@ import type { InstructionsAnswer } from './instructions-request';
 import { article, line, packFile } from './test/instructions-pack';
 
 type Segment =
-  { common: number[] } | { key: string; number: string; numbers: number[]; heading?: string };
+  | { common: number[] }
+  | {
+      key: string;
+      number: string;
+      numbers: (number | null)[];
+      heading?: string;
+      flags?: CutInstruction['flags'];
+    };
 
 const range = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, index) => from + index);
@@ -24,7 +31,10 @@ function pack(path: string, segments: Segment[]) {
       continue;
     }
     paragraphs.push(line(segment.heading ?? `Subcapitolul ${segment.number}. Instrucțiune`));
-    for (const number of segment.numbers) paragraphs.push(article(number, `Text ${number}.`));
+    const text = (number: number | null) =>
+      number === null ? 'Text fără număr.' : `Text ${number}.`;
+    for (const number of segment.numbers)
+      paragraphs.push(number === null ? line(text(number)) : article(number, text(number)));
     instructions.push({
       key: segment.key,
       file: path,
@@ -41,11 +51,11 @@ function pack(path: string, segments: Segment[]) {
       body: {
         blocks: segment.numbers.map((number) => ({
           kind: 'article' as const,
-          paragraphs: [`Text ${number}.`],
+          paragraphs: [text(number)],
         })),
       },
       articles: segment.numbers.map((number) => ({ sourceNumber: number })),
-      flags: [],
+      flags: segment.flags ?? [],
     });
   }
   return { file: packFile(path, paragraphs) as InstructionsFile, instructions };
@@ -89,6 +99,10 @@ function resolve(
 
 const outcome = (citations: Position[], packed = ssm, domain: 'ssm' | 'su' = 'ssm') =>
   resolve(citations, packed, domain).map((position) => position.resolution);
+
+const unread = (citation: string) => [
+  { kind: 'undecided', reasons: [{ kind: 'unread_citation', citation }] },
+];
 
 describe('parseCitation', () => {
   it('reads bare articles as the main numbering and a numbered block as its own', () => {
@@ -228,11 +242,9 @@ describe('resolvePositions', () => {
   it('never treats the order of unnumbered paragraphs as the printed numbering', () => {
     const mixed = pack('SSM/Reguli.docx', [
       { common: range(1, 20) },
-      { key: 'office', number: 'XIII.I', numbers: [21, 22] },
-      { key: 'catering', number: '1', numbers: [1, 2] },
+      { key: 'office', number: 'XIII.I', numbers: [null, 21, 22] },
+      { key: 'catering', number: '1', numbers: [null, null] },
     ]);
-    mixed.instructions[0]!.articles.unshift({ sourceNumber: null });
-    mixed.instructions[1]!.articles = [{ sourceNumber: null }, { sourceNumber: null }];
     expect(outcome([cite('Contabil', 'IPSSM Art. 1 – 22')], mixed)).toEqual([
       { kind: 'undecided', reasons: [{ kind: 'cuts_instruction', instruction: 'office' }] },
     ]);
@@ -247,10 +259,9 @@ describe('resolvePositions', () => {
   it('requires review for a main instruction without printed numbering between the cited bounds', () => {
     const mixed = pack('SSM/Reguli.docx', [
       { key: 'first', number: 'XIII.I', numbers: [1, 2, 3] },
-      { key: 'gap', number: 'XIII.II', numbers: [] },
+      { key: 'gap', number: 'XIII.II', numbers: [null] },
       { key: 'last', number: 'XIII.III', numbers: [4] },
     ]);
-    mixed.instructions[1]!.articles = [{ sourceNumber: null }];
     expect(outcome([cite('Vânzător', 'IPSSM Art. 1 – 4')], mixed)).toEqual([
       { kind: 'undecided', reasons: [{ kind: 'cuts_instruction', instruction: 'gap' }] },
     ]);
@@ -264,13 +275,10 @@ describe('resolvePositions', () => {
 
   it('checks the union of months and individual article references around unnumbered material', () => {
     const mixed = pack('SSM/Reguli.docx', [
-      { key: 'first', number: 'XIII.I', numbers: [1, 3] },
-      { key: 'gap', number: 'XIII.II', numbers: [] },
-      { key: 'last', number: 'XIII.III', numbers: [5, 6] },
+      { key: 'first', number: 'XIII.I', numbers: [1, 2, 3] },
+      { key: 'gap', number: 'XIII.II', numbers: [null] },
+      { key: 'last', number: 'XIII.III', numbers: [4, 5, 6] },
     ]);
-    mixed.instructions[0]!.articles.splice(1, 0, { sourceNumber: 2 });
-    mixed.instructions[1]!.articles = [{ sourceNumber: null }];
-    mixed.instructions[2]!.articles.unshift({ sourceNumber: 4 });
     const monthly = (text: string) => cite('Vânzător', text, { section: 'periodic' });
     for (const citations of [
       [monthly('IPSSM Art. 1–3 ; 4–6')],
@@ -280,11 +288,25 @@ describe('resolvePositions', () => {
       expect(outcome(citations, mixed)).toEqual([
         { kind: 'undecided', reasons: [{ kind: 'cuts_instruction', instruction: 'gap' }] },
       ]);
-    mixed.instructions[0]!.articles.splice(1, 1);
-    mixed.instructions[2]!.articles.shift();
-    mixed.instructions[0]!.flags = [{ kind: 'empty_article', number: 2 }];
-    mixed.instructions[1]!.articles = [{ sourceNumber: null }];
-    mixed.instructions[2]!.flags = [{ kind: 'empty_article', number: 4 }];
+  });
+
+  it('counts printed empty articles as the bounds beside an unnumbered instruction', () => {
+    const mixed = pack('SSM/Reguli.docx', [
+      {
+        key: 'first',
+        number: 'XIII.I',
+        numbers: [1, 3],
+        flags: [{ kind: 'empty_article', number: 2 }],
+      },
+      { key: 'gap', number: 'XIII.II', numbers: [null] },
+      {
+        key: 'last',
+        number: 'XIII.III',
+        numbers: [5, 6],
+        flags: [{ kind: 'empty_article', number: 4 }],
+      },
+    ]);
+    const monthly = (text: string) => cite('Vânzător', text, { section: 'periodic' });
     expect(outcome([monthly('IPSSM Art. 1–3')], mixed)).toEqual([
       { kind: 'resolved', instructions: ['first'] },
     ]);
@@ -293,49 +315,48 @@ describe('resolvePositions', () => {
     ]);
   });
 
-  it('treats a chapter immediately followed by articles as a qualifier, not a whole chapter', () => {
+  describe('chapter qualifiers', () => {
     const mixed = pack('SSM/Reguli.docx', [
+      { common: range(1, 5) },
       { key: 'first', number: 'XIII.I', numbers: [6, 7, 8] },
       { key: 'second', number: 'XIII.II', numbers: [9, 10, 11] },
       { key: 'third', number: 'XIV.I', numbers: [12, 13] },
     ]);
     const result = (text: string) => outcome([cite('Vânzător', text)], mixed);
-    expect(result('IPSSM Cap. XIII Art. 6–7')[0]?.kind).toBe('undecided');
-    expect(result('IPSSM Cap. XIII Art. 6–8')).toEqual([
-      { kind: 'resolved', instructions: ['first'] },
-    ]);
-    expect(result('IPSSM Cap. XIII Art. 12–13')[0]?.kind).toBe('undecided');
-    expect(result('IPSSM Cap. XV Art. 101–120')[0]?.kind).toBe('undecided');
-    expect(result('IPSSM Art. 12–13 din Cap. XIII')[0]?.kind).toBe('undecided');
-    expect(result('IPSSM Cap. XIII')).toEqual([
-      { kind: 'resolved', instructions: ['first', 'second'] },
-    ]);
-  });
 
-  it.each([
-    'Art. 6–7 din Cap. XIII',
-    'Art. 6–7, Cap. XIII',
-    'Cap. XIII, pct. 1, Art. 6–7',
-    'Cap. XIII Subcap. I Art. 6–7',
-    'Cap. XIII doar Art. 6–7',
-    'Cap. XIII ; Art. 6–8',
-  ])('leaves mixed chapter and article wording to review (%s)', (words) => {
-    const mixed = pack('SSM/Reguli.docx', [
-      { key: 'first', number: 'XIII.I', numbers: [6, 7, 8] },
-      { key: 'second', number: 'XIII.II', numbers: [9, 10, 11] },
-    ]);
-    expect(outcome([cite('Vânzător', 'IPSSM ' + words)], mixed)[0]?.kind).toBe('undecided');
-  });
+    it('treats a chapter immediately followed by articles as a qualifier, not a whole chapter', () => {
+      expect(result('IPSSM Cap. XIII Art. 6–7')).toEqual([
+        { kind: 'undecided', reasons: [{ kind: 'cuts_instruction', instruction: 'first' }] },
+      ]);
+      expect(result('IPSSM Cap. XIII Art. 6–8')).toEqual([
+        { kind: 'resolved', instructions: ['first'] },
+      ]);
+      expect(result('IPSSM Cap. XIII Art. 12–13')).toEqual(unread('IPSSM Cap. XIII Art. 12–13'));
+      expect(result('IPSSM Cap. XV Art. 101–120')).toEqual(unread('IPSSM Cap. XV Art. 101–120'));
+      expect(result('IPSSM Art. 12–13 din Cap. XIII')).toEqual(
+        unread('IPSSM Art. 12–13 din Cap. XIII')
+      );
+      expect(result('IPSSM Cap. XIII')).toEqual([
+        { kind: 'resolved', instructions: ['first', 'second'] },
+      ]);
+    });
 
-  it('recognises common articles before an extract from a numbered activity chapter', () => {
-    const mixed = pack('SSM/Reguli.docx', [
-      { common: [1, 2, 3, 4, 5] },
-      { key: 'first', number: 'XIII.I', numbers: [6, 7, 8] },
-      { key: 'second', number: 'XIII.II', numbers: [9, 10, 11] },
-    ]);
-    expect(
-      outcome([cite('Vânzător', 'IPSSM Cap. I Art. 1–5 ; Cap. XIII Art. 6–8')], mixed)
-    ).toEqual([{ kind: 'resolved', instructions: ['first'] }]);
+    it.each([
+      'Art. 6–7 din Cap. XIII',
+      'Art. 6–7, Cap. XIII',
+      'Cap. XIII, pct. 1, Art. 6–7',
+      'Cap. XIII Subcap. I Art. 6–7',
+      'Cap. XIII doar Art. 6–7',
+      'Cap. XIII ; Art. 6–8',
+    ])('leaves mixed chapter and article wording to review (%s)', (words) => {
+      expect(result('IPSSM ' + words)).toEqual(unread('IPSSM ' + words));
+    });
+
+    it('recognises common articles before an extract from a numbered activity chapter', () => {
+      expect(result('IPSSM Cap. I Art. 1–5 ; Cap. XIII Art. 6–8')).toEqual([
+        { kind: 'resolved', instructions: ['first'] },
+      ]);
+    });
   });
 
   it.each([
@@ -349,10 +370,9 @@ describe('resolvePositions', () => {
     const mixed = pack('SSM/Reguli.docx', [
       { common: range(1, 8) },
       { key: 'first', number: 'XIII.I', numbers: [9, 10, 11] },
-      { key: 'second', number: 'XIV.I', numbers: [] },
+      { key: 'second', number: 'XIV.I', numbers: [null] },
     ]);
-    mixed.instructions[1]!.articles = [{ sourceNumber: null }];
-    expect(outcome([cite('Vânzător', 'IPSSM ' + words)], mixed)[0]?.kind).toBe('undecided');
+    expect(outcome([cite('Vânzător', 'IPSSM ' + words)], mixed)).toEqual(unread('IPSSM ' + words));
   });
 
   it.each(['IPSSM Art. 9–11 ; IPSSM Cap. XIV', 'IPSSM Cap. XIV ; Art. 9–11'])(
@@ -374,14 +394,13 @@ describe('resolvePositions', () => {
       { common: range(1, 8) },
       { key: 'first', number: 'XIII.I', numbers: [9, 10, 11] },
       { key: 'second', number: 'XIV.I', numbers: [12, 13, 14] },
-      { key: 'plain', number: 'XV.I', numbers: [] },
+      { key: 'plain', number: 'XV.I', numbers: [null] },
     ]);
-    mixed.instructions[2]!.articles = [{ sourceNumber: null }];
     const read = (text: string) => outcome([cite('Vânzător', 'IPSSM ' + text)], mixed);
     it.each(['Cap. XIII–XV Art. 9–14', 'Cap. XIII–XIV Art. 9–11', 'Art. 9–11 din Cap. I'])(
       'requires review of %s',
       (text) => {
-        expect(read(text)[0]?.kind).toBe('undecided');
+        expect(read(text)).toEqual(unread('IPSSM ' + text));
       }
     );
     it('combines ranges sharing a qualifier before checking the chapters', () => {
@@ -411,8 +430,7 @@ describe('resolvePositions', () => {
   });
 
   it('does not silently resolve to no instructions when the main document is unnumbered', () => {
-    const plain = pack('SSM/Reguli.docx', [{ key: 'plain', number: 'XIII.I', numbers: [] }]);
-    plain.instructions[0]!.articles = [{ sourceNumber: null }];
+    const plain = pack('SSM/Reguli.docx', [{ key: 'plain', number: 'XIII.I', numbers: [null] }]);
     expect(outcome([cite('Vânzător', 'IPSSM Art. 1 – 4')], plain)).toEqual([
       { kind: 'undecided', reasons: [{ kind: 'cuts_instruction', instruction: 'plain' }] },
     ]);
@@ -422,13 +440,20 @@ describe('resolvePositions', () => {
   });
 
   it('uses the printed articles for a block with a flagged introductory paragraph', () => {
-    const intro = pack('SSM/Reguli.docx', [{ key: 'block', number: '1', numbers: [1, 2, 3] }]);
-    intro.instructions[0]!.articles.unshift({ sourceNumber: null });
-    intro.instructions[0]!.flags = [{ kind: 'text_before_first_article' }];
+    const intro = pack('SSM/Reguli.docx', [
+      {
+        key: 'block',
+        number: '1',
+        numbers: [null, 1, 2, 3],
+        flags: [{ kind: 'text_before_first_article' }],
+      },
+    ]);
     expect(outcome([cite('Vânzător', 'IPSSM 1 Art. 1 – 3')], intro)).toEqual([
       { kind: 'resolved', instructions: ['block'] },
     ]);
-    expect(outcome([cite('Vânzător', 'IPSSM 1 Art. 2 – 3')], intro)[0]?.kind).toBe('undecided');
+    expect(outcome([cite('Vânzător', 'IPSSM 1 Art. 2 – 3')], intro)).toEqual([
+      { kind: 'undecided', reasons: [{ kind: 'cuts_instruction', instruction: 'block' }] },
+    ]);
   });
 
   it('never reads the general training material as the instructions', () => {
