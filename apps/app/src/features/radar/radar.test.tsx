@@ -34,6 +34,7 @@ const item = (overrides: Partial<RadarItem> = {}): RadarItem => ({
   contacts: {
     phone: '0230 512 345',
     phoneSource: 'anaf',
+    phoneShared: false,
     email: 'office@brutaria-bucovinei.ro',
     emailSource: 'overture',
     website: null,
@@ -71,6 +72,7 @@ const quiet = item({
   contacts: {
     phone: '0230 520 315',
     phoneSource: 'anaf',
+    phoneShared: false,
     email: null,
     emailSource: null,
     website: null,
@@ -165,6 +167,59 @@ afterEach(() => {
 installFetchMock();
 
 describe('Radar', () => {
+  it('filters for new firms in one click and keeps the distance when toggled', async () => {
+    const user = userEvent.setup();
+    mockApi();
+    mount('/radar?km=30&page=2');
+    const toggle = await screen.findByRole('button', { name: 'Firme noi' });
+    await user.click(toggle);
+    await waitFor(() => expect(toggle.getAttribute('aria-pressed')).toBe('true'));
+    const params = () => new URL(String(requestsTo('/radar').at(-1)![0])).searchParams;
+    await waitFor(() => expect(params().get('kinds')).toBe('firma_noua'));
+    expect(params().get('maxKm')).toBe('30');
+    expect(params().get('page')).toBe('1');
+    await user.click(toggle);
+    await waitFor(() => expect(params().has('kinds')).toBe(false));
+    expect(params().get('maxKm')).toBe('30');
+  });
+
+  it('keeps the registration first and offers a company search when contacts are missing', async () => {
+    const firm = item({
+      name: 'NORD & SUD SRL',
+      contacts: { ...quiet.contacts, phone: null, phoneSource: null },
+      signals: [
+        {
+          kind: 'firma_noua',
+          strength: 1,
+          source: 'onrc',
+          sourceUrl: null,
+          happenedOn: '2026-11-03',
+          facts: { registeredOn: '2026-11-03', caenCode: '1071' },
+        },
+        { ...item().signals[0]!, strength: 2 },
+      ],
+    });
+    mockApi({ list: () => Response.json(listOf([firm])) });
+    mount();
+    const row = await rowOf(firm.name);
+    expect(within(row).getByTestId('radar-row-sentence').textContent).toContain('Înregistrată');
+    expect(row.textContent).toContain('Fără telefon sau e-mail public');
+    const search = within(row).getByRole('link', { name: 'Caută firma pe Google' });
+    expect(new URL(search.getAttribute('href')!).searchParams.get('q')).toBe(
+      'NORD & SUD SRL 41760933 Rădăuți contact'
+    );
+    expect(within(row).queryByTestId('radar-row-phone-missing')).toBeNull();
+  });
+
+  it('flags a shared number without removing its call link', async () => {
+    const firm = item({ contacts: { ...quiet.contacts, phoneShared: true } });
+    mockApi({ list: () => Response.json(listOf([firm])) });
+    mount();
+    const row = await rowOf(firm.name);
+    expect(row.textContent).toContain('Acest număr apare la mai multe firme noi.');
+    expect(within(row).getByTestId('radar-row-phone').getAttribute('href')).toBe('tel:0230520315');
+  });
+
   it('lists each organization with its signal, where it comes from and its contacts', async () => {
     mockApi();
     mount();

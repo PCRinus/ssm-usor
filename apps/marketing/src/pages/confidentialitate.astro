@@ -10,7 +10,7 @@ const M = legalEntity.filled ? 'span' : 'mark';
 <LegalPage
   title="Politica de confidențialitate"
   description="Cum prelucrează SSM Ușor datele personale ale vizitatorilor, ale furnizorilor și ale lucrătorilor clienților lor."
-  updated="13 decembrie 2026"
+  updated="15 decembrie 2026"
 >
   {!legalEntity.filled && (
     <p class="note">
@@ -61,6 +61,14 @@ const M = legalEntity.filled ? 'span' : 'mark';
     <li>
       <strong>Contul de utilizator.</strong> Nume, adresă de email, firma și rolul, jurnalul
       autentificărilor. Temei: executarea contractului de utilizare a platformei.
+    </li>
+    <li>
+      <strong>Radar.</strong> Ca să poți găsi potențiali clienți în zona ta, folosim date publice
+      despre firme și instituții de la ONRC, ANAF, ANOFM, Ministerul Finanțelor, SEAP, din lista
+      instituțiilor publice de pe data.gov.ro și din Overture Maps. Afișăm doar date de contact
+      publicate pentru organizație. Excludem PFA-urile, întreprinderile individuale și familiale,
+      persoanele de contact din anunțurile de angajare și numerele de mobil găsite doar la ANAF.
+      Radar nu trimite mesaje în numele tău.
     </li>
     <li>
       <strong>Abonamentul și facturile.</strong> Planul ales, plățile, datele de facturare ale
