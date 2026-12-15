@@ -95,6 +95,7 @@ export const radarItemSchema = z.object({
   contacts: z.object({
     phone: z.string().nullable(),
     phoneSource: radarContactSourceSchema.nullable(),
+    phoneShared: z.boolean(),
     email: z.string().nullable(),
     emailSource: radarContactSourceSchema.nullable(),
     website: z.string().nullable(),

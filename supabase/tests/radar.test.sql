@@ -1,5 +1,5 @@
 begin;
-select plan(75);
+select plan(80);
 
 delete from public.radar_organizations;
 delete from public.radar_localities;
@@ -535,6 +535,37 @@ update public.radar_signals set facts = facts || '{"employees": 1}'::jsonb where
 select is(
   pg_temp.radar(p_kinds => '{angajeaza}') -> 'items' -> 0 ->> 'cui', '99',
   'a confirmed small employer hiring ranks ahead of an unconfirmed site closer to the office'
+);
+
+update public.radar_organizations set phone_source = 'anaf' where cui = '66';
+update public.radar_organizations set phone = '+40 230 666 666', phone_source = 'anaf' where cui = '44';
+insert into public.radar_signals (cui, kind, happened_on, expires_on, facts, source, source_ref) values
+  ('44', 'firma_noua', current_date - 2, current_date + 88, '{}', 'onrc', 't27'),
+  ('66', 'firma_noua', current_date - 90, current_date + 1, '{}', 'onrc', 't28');
+
+select is(
+  pg_temp.item(pg_temp.radar(p_terms => '{zeta}'), '66') ->> 'phone_shared', 'true',
+  'a shared ANAF number is recognised across counties, search filters and phone formats'
+);
+select is(
+  pg_temp.cuis(pg_temp.radar(p_kinds => '{firma_noua}')),
+  array['18547290', '22', '66'],
+  'a shared landline alone comes after more specific contacts among new firms'
+);
+update public.radar_organizations set email = 'office@zeta.example', email_source = 'overture' where cui = '66';
+select is(
+  pg_temp.cuis(pg_temp.radar(p_kinds => '{firma_noua}')),
+  array['66', '18547290', '22'],
+  'a shared phone does not lower priority when an email is also available'
+);
+update public.radar_signals set happened_on = current_date - 91 where cui = '44' and kind = 'firma_noua';
+select is(
+  pg_temp.item(pg_temp.radar(), '66') ->> 'phone_shared', 'false',
+  'older registrations and multiple signals from one CUI do not count as another firm'
+);
+select is(
+  pg_temp.item(pg_temp.radar(), '18547290') ->> 'phone_shared', 'false',
+  'a firm without a phone never has a shared number'
 );
 
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001');

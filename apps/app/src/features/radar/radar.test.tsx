@@ -34,6 +34,7 @@ const item = (overrides: Partial<RadarItem> = {}): RadarItem => ({
   contacts: {
     phone: '0230 512 345',
     phoneSource: 'anaf',
+    phoneShared: false,
     email: 'office@brutaria-bucovinei.ro',
     emailSource: 'overture',
     website: null,
@@ -71,6 +72,7 @@ const quiet = item({
   contacts: {
     phone: '0230 520 315',
     phoneSource: 'anaf',
+    phoneShared: false,
     email: null,
     emailSource: null,
     website: null,
@@ -207,6 +209,15 @@ describe('Radar', () => {
       'NORD & SUD SRL 41760933 Rădăuți contact'
     );
     expect(within(row).queryByTestId('radar-row-phone-missing')).toBeNull();
+  });
+
+  it('flags a shared number without removing its call link', async () => {
+    const firm = item({ contacts: { ...quiet.contacts, phoneShared: true } });
+    mockApi({ list: () => Response.json(listOf([firm])) });
+    mount();
+    const row = await rowOf(firm.name);
+    expect(row.textContent).toContain('Acest număr apare la mai multe firme noi.');
+    expect(within(row).getByTestId('radar-row-phone').getAttribute('href')).toBe('tel:0230520315');
   });
 
   it('lists each organization with its signal, where it comes from and its contacts', async () => {

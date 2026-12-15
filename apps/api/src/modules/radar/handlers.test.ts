@@ -70,6 +70,7 @@ const resultItem = {
   position_precision: 'exact',
   phone: '0230 561 204',
   phone_source: 'overture',
+  phone_shared: false,
   email: null,
   email_source: null,
   website: 'https://brutaria.example',
@@ -311,6 +312,7 @@ describe('GET /radar', () => {
       contacts: {
         phone: '0230 561 204',
         phoneSource: 'overture',
+        phoneShared: false,
         email: null,
         emailSource: null,
         website: 'https://brutaria.example',

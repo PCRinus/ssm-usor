@@ -52,7 +52,7 @@ Mai întâi vezi organizațiile cu telefon sau e-mail, apoi firmele noi fără a
 
 Primele sunt firmele nou înființate, urmate de angajatorii care recrutează și aveau cel mult doi angajați în ultimul bilanț. Vin apoi celelalte anunțuri de angajare și firmele care au trecut de la zero angajați la cel puțin unul, iar la final achizițiile publice. Dacă o organizație are mai multe semnale, apare o singură dată, cu semnalul prioritar și celelalte dedesubt.
 
-La aceeași prioritate, vezi întâi organizațiile pe o rază de 10 km de birou, apoi pe cele până la 30 km, pe cele mai îndepărtate și la urmă pe cele fără poziție cunoscută. În fiecare grup, semnalele mai recente apar primele. Dacă lipsește poziția biroului, Radar folosește doar data pentru departajare.
+La aceeași prioritate, o firmă care are doar un număr comun cu alte firme noi apare după cele cu telefon distinct sau e-mail. Apoi contează distanța. Vezi întâi organizațiile pe o rază de 10 km de birou, apoi pe cele până la 30 km, pe cele mai îndepărtate și la urmă pe cele fără poziție cunoscută. În fiecare grup, semnalele mai recente apar primele. Dacă lipsește poziția biroului, Radar folosește doar data pentru departajare.
 
 „Nou de la ultima vizită” se socotește de la vizita ta de dinainte: rămâne pe rânduri cât timp ești pe pagină și dispare după ce o părăsești. Vizita e comună pentru toți adminii organizației.
 
@@ -77,6 +77,8 @@ Radar caută datele de contact publicate pentru organizație în următoarele su
 - site-ul din datele ONRC;
 - telefonul fix din registrul ANAF (numerele care încep cu 02 sau 03);
 - pentru instituțiile publice, contactele din lista instituțiilor publice publicată pe data.gov.ro.
+
+Dacă același număr fix de la ANAF apare la mai multe firme înregistrate în ultimele 90 de zile, Radar îți arată acest lucru lângă număr. Când suni, verifică mai întâi dacă ai ajuns la firma pe care o cauți.
 
 ## Cine apare și cine nu
 

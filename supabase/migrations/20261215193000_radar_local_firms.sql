@@ -18,6 +18,21 @@ as $$
   with dates as (
     select (pg_catalog.now() at time zone 'Europe/Bucharest')::date as today
   ),
+  -- Check the entire register of recent firms before filtering. The same office number can
+  -- appear in two counties, and a search for one firm must keep the warning.
+  registration_phones as (
+    select o.cui, count(*) over (
+      partition by right(regexp_replace(o.phone, '[^0-9]', '', 'g'), 9)
+    ) > 1 as shared
+    from public.radar_organizations o
+    where o.phone_source = 'anaf' and o.phone is not null
+      and exists (
+        select 1 from public.radar_signals s
+        where s.cui = o.cui and s.kind = 'firma_noua'
+          and s.happened_on between (select today - 90 from dates) and (select today from dates)
+          and s.expires_on >= (select today from dates)
+      )
+  ),
   zone_signals as (
     select
       s.id, s.cui, s.kind, s.happened_on, s.first_seen_at, s.facts,
@@ -101,11 +116,12 @@ as $$
       happened_on desc, first_seen_at desc, id
   ),
   ranked as (
-    select pl.*, d.dismissed_at,
+    select pl.*, d.dismissed_at, coalesce(rp.shared, false) as phone_shared,
       row_number() over (order by
         (o.phone is not null or o.email is not null) desc,
         (c.id is null) desc,
         pl.priority desc,
+        (coalesce(rp.shared, false) and o.email is null),
         case
           when pl.distance_km <= 10 then 0
           when pl.distance_km <= 30 then 1
@@ -117,6 +133,7 @@ as $$
       case when c.id is not null then jsonb_build_object('client_id', c.id, 'stage', c.stage) end as existing
     from places pl
     join public.radar_organizations o on o.cui = pl.cui
+    left join registration_phones rp on rp.cui = pl.cui
     left join public.clients c
       on c.organization_id = p_organization_id and c.cui = pl.cui and c.archived_at is null
     left join public.radar_dismissals d on d.organization_id = p_organization_id and d.cui = o.cui
@@ -154,6 +171,7 @@ as $$
           'distance_km', page.distance_km,
           'dismissed_at', page.dismissed_at,
           'existing', page.existing,
+          'phone_shared', page.phone_shared,
           'signals', (
             select jsonb_agg(
               jsonb_build_object(

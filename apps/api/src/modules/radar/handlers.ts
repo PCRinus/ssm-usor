@@ -126,6 +126,7 @@ const resultItemSchema = z.object({
   position_precision: z.enum(['exact', 'locality']).nullable(),
   phone: nullableText,
   phone_source: nullableText,
+  phone_shared: z.boolean(),
   email: nullableText,
   email_source: nullableText,
   website: nullableText,
@@ -195,6 +196,7 @@ function toItem(row: z.infer<typeof resultItemSchema>, newSince: string | null):
     contacts: {
       phone: row.phone,
       phoneSource: contactSource(row.phone_source),
+      phoneShared: row.phone_shared,
       email: row.email,
       emailSource: contactSource(row.email_source),
       website,

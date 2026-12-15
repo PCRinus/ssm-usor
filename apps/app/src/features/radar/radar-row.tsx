@@ -128,6 +128,11 @@ function Contacts({ item }: { item: RadarRowItem }) {
           />
         </>
       )}
+      {contacts.phoneShared && (
+        <span className="basis-full text-[13px] text-muted-foreground">
+          Acest număr apare la mai multe firme noi.
+        </span>
+      )}
       {website && (
         <ContactLine
           icon={Globe}
