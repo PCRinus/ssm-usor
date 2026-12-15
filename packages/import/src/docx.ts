@@ -32,6 +32,7 @@ export function textOf(node: XmlNode): string {
     case '#text':
       return '';
     case 'w:tab':
+      return '\t';
     case 'w:br':
     case 'w:cr':
       return ' ';

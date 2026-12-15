@@ -1,5 +1,6 @@
 import { foldText, type InstructionDomain } from '@ssm-usor/contracts';
 
+import { roman } from './instruction-numbers';
 import { type CutInstruction, type InstructionsFile, printedArticle } from './instructions-cut';
 import type { CitationSection, InstructionsAnswer } from './instructions-request';
 import { foldName } from './match';
@@ -71,19 +72,6 @@ const articleWords = new Set(['art', 'arts', 'articol', 'articolul', 'articole',
 const chapterWords = new Set(['cap', 'capitol', 'capitolul', 'capitole', 'capitolele']);
 const wholeWords = new Set(['integral', 'integrala', 'complet', 'completa', 'intreg', 'intregul']);
 const skippedWords = new Set(['nr', 'si', 'and']);
-
-const romanValues: Record<string, number> = { i: 1, v: 5, x: 10, l: 50, c: 100 };
-
-function roman(word: string) {
-  if (!/^[ivxlc]+$/u.test(word)) return null;
-  let total = 0;
-  for (let index = 0; index < word.length; index++) {
-    const value = romanValues[word[index]!]!;
-    const next = romanValues[word[index + 1] ?? ''] ?? 0;
-    total += value < next ? -value : value;
-  }
-  return total;
-}
 
 type Token =
   | { kind: 'number'; value: number; text: string }

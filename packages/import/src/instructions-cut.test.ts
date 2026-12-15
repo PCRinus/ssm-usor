@@ -974,6 +974,117 @@ describe('numbered instructions omitted inside a mixed file', () => {
     }
   );
 
+  it('does not extend an accurate quote over ordinary chapters before a recovered activity', () => {
+    const mixed = packFile(ipssm.path, [
+      line(opening),
+      article(10, first),
+      line('Capitolul VII. Obligațiile angajatorului'),
+      article(11, 'Angajatorul organizează instruirea.'),
+      line(omitted),
+      article(12, last),
+    ]);
+    const result = cutInstructions('ssm', [mixed], [entry('VI', opening, first)]);
+    expect(result.instructions.map((m) => m.articles.map((a) => a.sourceNumber))).toEqual([
+      [10],
+      [12],
+    ]);
+    expect(result.instructions[0]?.flags).toContainEqual({ kind: 'possible_continuation' });
+  });
+
+  it.each([true, false])(
+    'keeps internal chapters restarting below a numbered activity (first heading %s)',
+    (withFirst) => {
+      const title = 'Capitolul XIII. Instrucțiuni proprii SSM pentru spălătorie';
+      const mixed = packFile(ipssm.path, [
+        line(title),
+        ...(withFirst ? [line('Capitolul I. Dispoziții generale')] : []),
+        article(1, first),
+        line('Capitolul II. Reguli la oprire'),
+        article(2, last),
+        line('Capitolul XIV. Obligațiile angajatorului'),
+        article(3, 'Angajatorul organizează instruirea.'),
+      ]);
+      for (const answer of [[], [entry('XIII', title, '')]]) {
+        const result = cutInstructions('ssm', [mixed], answer);
+        expect(result.instructions.map((m) => m.articles.map((a) => a.sourceNumber))).toEqual([
+          [1, 2],
+        ]);
+      }
+    }
+  );
+
+  it('stops a recovered subchapter before the next top-level subject', () => {
+    const mixed = packFile(ipssm.path, [
+      line(opening),
+      article(1, first),
+      line('Subcapitolul XIII.II. Instrucțiuni proprii SSM pentru pregătirea coletelor'),
+      article(2, last),
+      line('Capitolul XIV. Obligațiile angajatorului'),
+      article(3, 'Se ține evidența instruirii.'),
+      line('Capitolul XV. Dispoziții finale'),
+      article(4, 'Se păstrează originalul.'),
+    ]);
+    const result = cutInstructions('ssm', [mixed], [entry('VI', opening, first)]);
+    expect(result.instructions.map((m) => m.articles.map((a) => a.sourceNumber))).toEqual([
+      [1],
+      [2],
+    ]);
+  });
+
+  it('keeps the explicit domain through the last internal subchapter', () => {
+    const result = cutInstructions(
+      'su',
+      [file],
+      [
+        {
+          ...entry('VII.II', 'Subcapitolul VII.II. Evacuarea lucrătorilor', last),
+          category: 'premises_activity',
+        },
+      ]
+    );
+    expect(result.instructions.map((m) => m.number)).toEqual(['IX']);
+  });
+
+  it('keeps a selected first rule with the parent of a nested activity', () => {
+    const mixed = packFile(ipssm.path, [
+      line(opening),
+      article(1, first),
+      line('Subcapitolul VI.I. Instrucțiuni specifice SSM pentru utilizarea cântarului'),
+      article(2, last),
+    ]);
+    const result = cutInstructions('ssm', [mixed], [entry('VI', first, '')]);
+    expect(result.instructions.map((m) => m.articles.map((a) => a.sourceNumber))).toEqual([[1, 2]]);
+  });
+
+  it.each([true, false])(
+    'keeps the table introduced by a quoted rule without a subsequent activity (next chapter %s)',
+    (next) => {
+      const end = 'Se verifică următoarele elemente:';
+      const mixed = packFile(ipssm.path, [
+        line(opening),
+        article(1, end),
+        { text: 'Cutie – Integritate', table: true },
+        { text: 'Etichetă – Lizibilitate', table: true },
+        ...(next ? [line('Capitolul VII. Dispoziții finale'), article(1, last)] : []),
+      ]);
+      const [cut] = cutInstructions('ssm', [mixed], [entry('VI', opening, end)]).instructions;
+      expect(cut?.location.lastParagraph).toBe(3);
+      expect(cut?.flags).toContainEqual({ kind: 'end_extended' });
+    }
+  );
+
+  it('splits a long heading with punctuation after the chapter label', () => {
+    const dotted = fire.replace('Capitolul VII', 'Capitolul. VII');
+    const mixed = packFile(ipssm.path, [line(dotted), article(1, first)]);
+    const [cut] = cutInstructions('ssm', [mixed], []).instructions;
+    expect(
+      cut?.body.blocks
+        .filter((b) => b.kind === 'heading')
+        .map((b) => b.text)
+        .join(' ')
+    ).toBe(dotted);
+  });
+
   it('keeps final table rows and stops before a separate numbered subject', () => {
     const mixed = packFile(ipssm.path, [
       line(opening),
@@ -1032,7 +1143,7 @@ describe('numbered instructions omitted inside a mixed file', () => {
       [file],
       [
         {
-          ...entry('VII', 'Acest fragment nu apare în document.', ''),
+          ...entry('VII.', 'Acest fragment nu apare în document.', ''),
           title: fire.replace('Capitolul VII. ', ''),
         },
       ]

@@ -15,6 +15,7 @@ import {
   type SplitterParagraph,
 } from '@ssm-usor/contracts';
 
+import { roman } from './instruction-numbers';
 import type { DocxParagraph } from './instructions-docx';
 import type { InstructionsAnswer } from './instructions-request';
 
@@ -176,10 +177,13 @@ interface Layout {
   startPlaces: Map<string, number[]>;
 }
 
-function layoutOf(text: string, starts: number[]): Layout {
+function layoutOf(file: InstructionsFile, starts: number[]): Layout {
+  const { text } = file;
   const words = wordsOf(text);
   const lines = text.split('\n');
-  const contentsLines = lines.map((line) => tableOfContentsLine.test(line));
+  const contentsLines = lines.map(
+    (line, i) => file.paragraphs[i]?.contents || tableOfContentsLine.test(line)
+  );
   const headingLines = headingFamilies.map((): number[] => []);
   const familyOver: number[] = [];
   lines.forEach((line, index) => {
@@ -242,7 +246,7 @@ function opensAnotherBetween(layout: Layout, start: number, end: number) {
   const last = layout.lineOfWord[end - 1]!;
   if (last <= first + 1) return false;
   const own = layout.familyOver[first]!;
-  const parent = subchapterNumber(layout.lines[first]!);
+  const parent = chapter.exec(layout.lines[first]!)?.[1]?.toUpperCase();
   return layout.headingLines.some((lines, family) => {
     if (own !== -1 && own !== family) return false;
     for (let i = firstAtLeast(lines, first + 1); i < lines.length && lines[i]! < last; i++) {
@@ -344,6 +348,38 @@ interface Activity {
   domain: InstructionDomain;
 }
 
+function chapterRank(number: string) {
+  const root = number.split('.')[0]!;
+  return /^\d+$/u.test(root) ? Number(root) : roman(root.toLowerCase());
+}
+
+// An activity in chapter XIII may contain its own chapters I, II … . Chapter XIV
+// resumes the outer sequence, including after a subchapter such as XIII.II.
+function startsPeer(parent: string | undefined, text: string) {
+  if (!parent || nestedUnder(parent, text)) return false;
+  const next = chapter.exec(text)?.[1]?.toUpperCase();
+  if (!next) return false;
+  if (/^subcapitolul/iu.test(text))
+    return siblingOf(parent, text) || next.split('.')[0] !== parent.split('.')[0];
+  if (next.startsWith(parent + '.')) return false;
+  const outer = chapterRank(parent);
+  const rank = chapterRank(next);
+  return (
+    outer === null || rank === null || rank >= outer || !internalChapter(foldedLine(text), parent)
+  );
+}
+
+function activityLimit(file: InstructionsFile, first: number, number: string | undefined) {
+  for (let i = first + 1; i < file.paragraphs.length; i++) {
+    const row = file.paragraphs[i]!;
+    if (printedArticle(row) !== null || row.table) continue;
+    const text = foldedLine(row.text);
+    if (startsPeer(number, text) || startsDocument(row, file.paragraphs[i + 1], number, true))
+      return i - 1;
+  }
+  return file.paragraphs.length - 1;
+}
+
 function explicitActivities(file: InstructionsFile, selected: ReadonlySet<number>) {
   const entries: Activity[] = [];
   let parent: string | undefined;
@@ -352,7 +388,8 @@ function explicitActivities(file: InstructionsFile, selected: ReadonlySet<number
     const label = chapter.exec(heading);
     const number = label?.[1]?.toUpperCase();
     if (nestedUnder(parent, heading)) continue;
-    if (selected.has(index)) parent = number;
+    if (startsPeer(parent, heading)) parent = undefined;
+    if (number && selected.has(index)) parent = number;
     if (!number && selected.size > 0) continue;
     const title = heading.slice(label?.[0].length ?? 0);
     const folded = foldedLine(title);
@@ -362,21 +399,13 @@ function explicitActivities(file: InstructionsFile, selected: ReadonlySet<number
       (!number && !/\b(?:ipssm|ssm|ipsu|psi|su)\b/iu.test(folded)) ||
       paragraph.table ||
       printedArticle(paragraph) !== null ||
+      paragraph.contents ||
       tableOfContentsLine.test(heading)
     )
       continue;
     const domain = activityDomain(folded);
     if (!domain) continue;
-    let limit = file.paragraphs.length - 1;
-    if (number && /^capitolul/iu.test(heading)) {
-      for (let next = index + 1; next <= limit; next++) {
-        const text = file.paragraphs[next]!.text;
-        if (/^capitolul/iu.test(text) && chapter.exec(text)?.[1]) {
-          limit = next - 1;
-          break;
-        }
-      }
-    }
+    const limit = activityLimit(file, index, number);
     let at = index + 1;
     while (
       at <= limit &&
@@ -525,17 +554,13 @@ function extendedEnd(
   nextFirstLine: number
 ) {
   const gap = paragraphs.slice(lastLine + 1, nextFirstLine);
-  if (
-    gap.length > 0 &&
-    /:$/u.test(paragraphs[lastLine]!.text) &&
-    gap.every((row) => row.table && !registerRow(row))
-  )
-    return nextFirstLine - 1;
   if (!gap.some((paragraph) => printedArticle(paragraph) !== null)) return null;
   const parent = chapter.exec(paragraphs[firstLine]!.text)?.[1]?.toUpperCase();
   if (
     gap.some(
-      (paragraph) => instructionHeading.test(paragraph.text) && !nestedUnder(parent, paragraph.text)
+      (paragraph) =>
+        startsPeer(parent, paragraph.text) ||
+        (instructionHeading.test(paragraph.text) && !nestedUnder(parent, paragraph.text))
     )
   )
     return null;
@@ -606,7 +631,7 @@ export function cutInstructions(
   }
   for (const file of files) {
     const starts = lineStarts(file.text);
-    const layout = layoutOf(file.text, starts);
+    const layout = layoutOf(file, starts);
     const { words } = layout;
     const spans: {
       item: (typeof keyed)[number];
@@ -665,7 +690,9 @@ export function cutInstructions(
         if (
           number &&
           activities.some(
-            (a) => a.number === number.toUpperCase() && foldText(a.title) === foldText(title)
+            (a) =>
+              a.number === number.trim().replace(/\.$/u, '').toUpperCase() &&
+              foldText(a.title) === foldText(title)
           )
         )
           continue;
@@ -674,7 +701,8 @@ export function cutInstructions(
       }
       const line = layout.lineOfWord[span.start]!;
       const activity = activities.find((a) => a.firstLine <= line && line <= a.firstArticle);
-      if (activity && activity.domain !== domain) continue;
+      if (activities.some((a) => a.domain !== domain && a.firstLine <= line && line <= a.limit))
+        continue;
       const firstLine = activity?.firstLine ?? line;
       if (inFile.some((item) => item.firstLine === firstLine)) continue;
       place(
@@ -722,6 +750,17 @@ export function cutInstructions(
           (next && next.firstLine === item.limit + 1
             ? extendedEnd(file.paragraphs, item.firstLine, item.quotedEnd, next.firstLine)
             : null) ?? item.quotedEnd;
+        if (
+          item.lastLine === item.quotedEnd &&
+          item.quotedEnd < item.limit &&
+          /:$/u.test(file.paragraphs[item.quotedEnd]!.text)
+        ) {
+          while (item.lastLine < item.limit) {
+            const row = file.paragraphs[item.lastLine + 1]!;
+            if (!row.table || registerRow(row)) break;
+            item.lastLine++;
+          }
+        }
       }
     });
     placed.push(...inFile);
