@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-06
+- Amended 2026-12-15: [nearby new firms and shared phone numbers](#who-is-included), [production launch and scheduled imports](#the-feature-and-the-switch).
 - Builds on [ADR 007](adr-007-leads-and-service-contracts.md) (offers) and [ADR 029](adr-029-billing-plans-and-trials.md) (plan features).
 
 ## Context
@@ -43,7 +44,7 @@ A job offer from an established employer is a weak signal: every employer needs 
 
 A registration stays new through day 90. A job offer stays until it closes. Growth and purchases stay for twelve months.
 
-ONRC, the balance sheets and SEAP's bulk files are on data.gov.ro, which a runner cannot reach. They change monthly at most, so their import is a command run from a machine on a home connection (as `legislation:check` once was) until a relay on the home server carries them; that relay is an issue, not part of this ADR. ANOFM, ANAF and Overture run daily or monthly in a GitHub Actions workflow.
+GitHub runners cannot reach data.gov.ro, which hosts four bulk sources. Until the [home relay](https://github.com/PCRinus/ssm-usor/issues/1296) is available, import ONRC registrations, Ministry of Finance balance sheets, SEAP purchases and the public institutions' contact list from a home connection with `pnpm radar:import`. The GitHub Actions workflow runs ANOFM and ANAF daily and Overture monthly. A manual dispatch can also run any of these three sources.
 
 ### Who is included
 
@@ -84,7 +85,9 @@ The three public tables are written only with the secret key by the import. Memb
 
 ### The feature and the switch
 
-Radar is a **plan feature** of ADR 029 that follows offers: where `organization_has_offers` is false, the page and the API refuse with `403` and the reason `radar_not_in_plan`; specialists never see it. Each environment also has a switch, `RADAR_ENABLED`: enabled in both environments for launch. The scheduled imports also target both, one at a time. With the switch off the API answers `404` and `/me` says the feature is absent, so the sidebar hides it. The pull request that turns it on in production carries the `## Actualizări` block.
+Radar is a **plan feature** of ADR 029 that follows offers: where `organization_has_offers` is false, the page and the API refuse with `403` and the reason `radar_not_in_plan`; specialists never see it. Each environment also has a switch, `RADAR_ENABLED`: on in non-prod, off in production until Mircea turns it on. With the switch off the API answers `404` and `/me` says the feature is absent, so the sidebar hides it. The pull request that turns it on in production carries the `## Actualizări` block.
+
+(Amended 2026-12-15.) Mircea approved enabling `RADAR_ENABLED` in production after the initial data import. The scheduled imports refresh production and non-prod one at a time. Manual dispatch defaults to non-prod and can target production explicitly.
 
 ### The map
 

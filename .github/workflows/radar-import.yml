@@ -1,10 +1,8 @@
 name: Radar import
 
-# Fills Radar's public tables (ADR 049): every morning ANOFM's open job offers and ANAF's refresh
-# of the organisations asked about longest ago, every month Overture's places and locality
-# centres, and by hand any of the three. ONRC, the balance sheets, SEAP and the public
-# institutions' list are on data.gov.ro, which refuses GitHub's network: they are imported with
-# `pnpm radar:import` from a home connection.
+# GitHub runners can reach only ANOFM, ANAF and Overture, including on manual dispatch.
+# data.gov.ro refuses their network. Import ONRC, balance sheets, SEAP and the public
+# institutions list from a home connection with `pnpm radar:import` (ADR 049).
 on:
   schedule:
     - cron: '40 4 * * *'
