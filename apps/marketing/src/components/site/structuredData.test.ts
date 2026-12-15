@@ -22,7 +22,7 @@ function organization() {
 describe('home structured data', () => {
   it('links the organization to the profiles the footer shows', () => {
     expect(organization().sameAs).toEqual(links.social.map((profile) => profile.href));
-    expect(organization().sameAs).toContain('https://www.linkedin.com/company/ssm-u%C8%99or/');
+    expect(organization().sameAs).toContain('https://www.linkedin.com/company/ssm-usor/');
   });
 
   it('names the VAT number and a support contact', () => {
