@@ -246,7 +246,7 @@ function opensAnotherBetween(layout: Layout, start: number, end: number) {
   const last = layout.lineOfWord[end - 1]!;
   if (last <= first + 1) return false;
   const own = layout.familyOver[first]!;
-  const parent = chapter.exec(layout.lines[first]!)?.[1]?.toUpperCase();
+  const parent = chapterOf(layout.lines[first]!);
   return layout.headingLines.some((lines, family) => {
     if (own !== -1 && own !== family) return false;
     for (let i = firstAtLeast(lines, first + 1); i < lines.length && lines[i]! < last; i++) {
@@ -299,26 +299,28 @@ const documentHeading =
 const foldedLine = (text: string) => text.trim().normalize('NFD').replace(/\p{M}/gu, '');
 const chapter = /^(?:sub)?capitolul\b\.?\s*(?:([\dIVXLCDM]+(?:\.[\dIVXLCDM]+)*)\b)?[\s.:–—-]*/iu;
 
-function subchapterNumber(text: string) {
-  return /^subcapitolul\s+([\dIVXLCDM]+(?:\.[\dIVXLCDM]+)+)\b/iu.exec(text)?.[1]?.toUpperCase();
+interface Chapter {
+  number: string;
+  sub: boolean;
 }
 
-function nestedUnder(parent: string | undefined, text: string) {
-  if (!parent || !subchapterNumber(text)?.startsWith(parent + '.')) return false;
-  return !documentHeading.test(foldedLine(text).replace(chapter, ''));
+function chapterOf(text: string): Chapter | undefined {
+  const number = chapter.exec(text)?.[1]?.toUpperCase();
+  return number ? { number, sub: /^subcapitolul/iu.test(text) } : undefined;
 }
 
-function siblingOf(first: string | undefined, text: string) {
-  if (!first) return false;
-  const next = subchapterNumber(text);
-  return (
-    !!next &&
-    next !== first &&
-    next.slice(0, next.lastIndexOf('.')) === first.slice(0, first.lastIndexOf('.'))
-  );
+function nestedUnder(parent: Chapter | undefined, text: string) {
+  if (!parent) return false;
+  const next = chapterOf(text);
+  if (!next?.sub || documentHeading.test(foldedLine(text).replace(chapter, ''))) return false;
+  return next.number.startsWith(parent.number + '.') || (!parent.sub && !next.number.includes('.'));
 }
 
-function internalChapter(text: string, parent: string | undefined) {
+function separateSubchapter(parent: Chapter | undefined, text: string) {
+  return !!parent && !!chapterOf(text)?.sub && !nestedUnder(parent, text);
+}
+
+function internalChapter(text: string, parent: Chapter | undefined) {
   if (!chapter.test(text)) return false;
   const title = text.replace(chapter, '');
   return (
@@ -353,43 +355,50 @@ function chapterRank(number: string) {
   return /^\d+$/u.test(root) ? Number(root) : roman(root.toLowerCase());
 }
 
-// An activity in chapter XIII may contain its own chapters I, II … . Chapter XIV
-// resumes the outer sequence, including after a subchapter such as XIII.II.
-function startsPeer(parent: string | undefined, text: string) {
-  if (!parent || nestedUnder(parent, text)) return false;
-  const next = chapter.exec(text)?.[1]?.toUpperCase();
-  if (!next) return false;
-  if (/^subcapitolul/iu.test(text))
-    return siblingOf(parent, text) || next.split('.')[0] !== parent.split('.')[0];
-  if (next.startsWith(parent + '.')) return false;
-  const outer = chapterRank(parent);
-  const rank = chapterRank(next);
-  return (
-    outer === null || rank === null || rank >= outer || !internalChapter(foldedLine(text), parent)
-  );
-}
-
-function activityLimit(file: InstructionsFile, first: number, number: string | undefined) {
+// The inner sequence can restart at I and continue past the outer chapter's number.
+function activityLimit(
+  file: InstructionsFile,
+  first: number,
+  parent: Chapter | undefined,
+  domain: InstructionDomain
+) {
+  let inner: number | null = null;
   for (let i = first + 1; i < file.paragraphs.length; i++) {
     const row = file.paragraphs[i]!;
     if (printedArticle(row) !== null || row.table) continue;
     const text = foldedLine(row.text);
-    if (startsPeer(number, text) || startsDocument(row, file.paragraphs[i + 1], number, true))
-      return i - 1;
+    const next = chapterOf(text);
+    if (parent && next && !next.sub && !next.number.startsWith(parent.number + '.')) {
+      const rank = chapterRank(next.number);
+      const outer = chapterRank(parent.number);
+      if (rank === null || outer === null || !internalChapter(text, parent)) return i - 1;
+      if (rank === 1 || (inner !== null && rank === inner + 1)) inner = rank;
+      else if (rank >= outer) return i - 1;
+    }
+    const following = file.paragraphs[i + 1];
+    if (!next && !row.numbered) {
+      const explicitTitle = /^(?:instructiuni|reguli|masuri|(?:ip)?ssm|(?:ip)?su|psi)\b/iu.test(
+        text
+      );
+      const aboveRule = following && printedArticle(following) !== null && !/[.;!?]$/u.test(text);
+      const subject = (explicitTitle || aboveRule) && activityDomain(text);
+      if (subject && subject !== domain) return i - 1;
+    }
+    if (startsDocument(row, following, parent, true)) return i - 1;
   }
   return file.paragraphs.length - 1;
 }
 
 function explicitActivities(file: InstructionsFile, selected: ReadonlySet<number>) {
   const entries: Activity[] = [];
-  let parent: string | undefined;
+  let parent: Chapter | undefined;
   for (const [index, paragraph] of file.paragraphs.entries()) {
     const heading = paragraph.text;
     const label = chapter.exec(heading);
-    const number = label?.[1]?.toUpperCase();
+    const current = chapterOf(heading);
+    const number = current?.number;
     if (nestedUnder(parent, heading)) continue;
-    if (startsPeer(parent, heading)) parent = undefined;
-    if (number && selected.has(index)) parent = number;
+    if (current) parent = selected.has(index) ? current : undefined;
     if (!number && selected.size > 0) continue;
     const title = heading.slice(label?.[0].length ?? 0);
     const folded = foldedLine(title);
@@ -405,17 +414,12 @@ function explicitActivities(file: InstructionsFile, selected: ReadonlySet<number
       continue;
     const domain = activityDomain(folded);
     if (!domain) continue;
-    const limit = activityLimit(file, index, number);
+    const limit = activityLimit(file, index, current, domain);
     let at = index + 1;
-    while (
-      at <= limit &&
-      !siblingOf(number, file.paragraphs[at]!.text) &&
-      internalChapter(foldedLine(file.paragraphs[at]!.text), number)
-    )
-      at++;
+    while (at <= limit && internalChapter(foldedLine(file.paragraphs[at]!.text), current)) at++;
     const start = file.paragraphs[at];
     if (at > limit || !start || printedArticle(start) === null) continue;
-    parent = number;
+    parent = current;
     entries.push({
       firstLine: index,
       firstArticle: at,
@@ -451,7 +455,7 @@ function registerRow(row: DocxParagraph | undefined) {
 function startsDocument(
   paragraph: DocxParagraph,
   following: DocxParagraph | undefined,
-  subchapter: string | undefined,
+  subchapter: Chapter | undefined,
   uncertain: boolean
 ) {
   if (printedArticle(paragraph) !== null || (paragraph.numbered && paragraph.numbered.level !== 0))
@@ -471,7 +475,7 @@ function startsDocument(
     !/^decizi[ae] nr\b/iu.test(title)
   )
     return false;
-  if (siblingOf(subchapter, text)) return true;
+  if (separateSubchapter(subchapter, text)) return true;
   if (internalChapter(text, subchapter)) return false;
   return (
     instructionTitle.test(title) || documentHeading.test(title) || instructionHeading.test(text)
@@ -493,7 +497,7 @@ function boundedEnd(item: Placed) {
     limit,
   } = item;
   const begin = first + 1;
-  const subchapter = chapter.exec(paragraphs[first]!.text)?.[1]?.toUpperCase();
+  const subchapter = chapterOf(paragraphs[first]!.text);
   let documentEnd = limit;
   for (let at = begin; at <= limit; at++) {
     const following = at < limit ? paragraphs[at + 1] : undefined;
@@ -555,11 +559,11 @@ function extendedEnd(
 ) {
   const gap = paragraphs.slice(lastLine + 1, nextFirstLine);
   if (!gap.some((paragraph) => printedArticle(paragraph) !== null)) return null;
-  const parent = chapter.exec(paragraphs[firstLine]!.text)?.[1]?.toUpperCase();
+  const parent = chapterOf(paragraphs[firstLine]!.text);
   if (
     gap.some(
       (paragraph) =>
-        startsPeer(parent, paragraph.text) ||
+        /^capitolul\b/iu.test(paragraph.text) ||
         (instructionHeading.test(paragraph.text) && !nestedUnder(parent, paragraph.text))
     )
   )
