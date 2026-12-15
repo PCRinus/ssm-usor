@@ -24,7 +24,7 @@ const record = (cui: string, overrides: Partial<AnafRecord> = {}): AnafRecord =>
   cui,
   details: details(cui),
   exclusion: null,
-  landline: null,
+  phone: null,
   registeredOn: '2015-03-02',
   ...overrides,
 });
@@ -64,7 +64,7 @@ function setup(records: AnafRecord[]) {
 describe('ingest', () => {
   it('stores a signal only with its organisation, and drops the excluded and the unknown', async () => {
     const { store, context } = setup([
-      record('90000014', { landline: '0230000000' }),
+      record('90000014', { phone: '0230000000' }),
       record('90000022', { exclusion: 'sole_trader' }),
       record('90000030', { exclusion: 'struck_off' }),
       record('90000049', { details: null }),
@@ -183,15 +183,42 @@ describe('ingest', () => {
 });
 
 describe('the ANAF refresh and the sweep', () => {
+  it('refreshes registered mobiles, keeps a matched business number and withdraws a missing ANAF number', async () => {
+    const { store, context } = setup([
+      record('90000014', { phone: '+40721000000' }),
+      record('90000022'),
+      record('90000030'),
+    ]);
+    await ingest(
+      context,
+      [signal('90000014', '1'), signal('90000022', '2'), signal('90000030', '3')],
+      new Map()
+    );
+    expect(store.organizationList()[0]?.phone).toEqual({ source: 'anaf', value: '+40721000000' });
+    const listed = { source: 'overture', value: '0230 000 000' } as const;
+    await store.saveOrganizations([{ ...store.organizationList()[2]!, phone: listed }]);
+    const later = setup([
+      record('90000014'),
+      record('90000022', { phone: '+40721000001' }),
+      record('90000030', { phone: '+40721000002' }),
+    ]);
+    await refreshFromAnaf({ ...later.context, store }, 3);
+    expect(store.organizationList().map((o) => o.phone)).toEqual([
+      null,
+      { source: 'anaf', value: '+40721000001' },
+      listed,
+    ]);
+  });
+
   it('removes a firm struck off since, with its signals, and withdraws a phone ANAF no longer lists', async () => {
     const { store, context } = setup([
       record('90000014'),
-      record('90000022', { landline: '0230000000' }),
+      record('90000022', { phone: '0230000000' }),
     ]);
     await ingest(context, [signal('90000014', '1'), signal('90000022', '2')], new Map());
     const later = setup([
       record('90000014', { exclusion: 'struck_off' }),
-      record('90000022', { landline: null }),
+      record('90000022', { phone: null }),
     ]);
     const report = await refreshFromAnaf({ ...later.context, store }, 10);
     expect(report).toMatchObject({ checked: 2, updated: 1, removed: { struck_off: 1 } });

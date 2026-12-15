@@ -9,7 +9,7 @@ import {
   localityName,
   nameKey,
 } from './names';
-import { anafLandline, publishedPhone } from './phones';
+import { anafPhone, publishedPhone } from './phones';
 
 describe('localityName', () => {
   it.each([
@@ -69,11 +69,31 @@ describe('contacts', () => {
     expect(publishedPhone('sunați')).toBeNull();
   });
 
-  it("shows ANAF's phone only when it is a landline", () => {
-    expect(anafLandline('0230123456')).toBe('0230123456');
-    expect(anafLandline('+40 330 123 456')).toBe('+40 330 123 456');
-    expect(anafLandline('0740123456')).toBeNull();
-    expect(anafLandline('')).toBeNull();
+  it('accepts one Romanian mobile only for a company, and landlines for all eligible organisations', () => {
+    for (const raw of [
+      '0740123456',
+      '+40 740 123 456',
+      '0040 740 123 456',
+      '40740123456',
+      '740123456',
+    ]) {
+      expect(anafPhone(raw, true)).toBe('+40740123456');
+      expect(anafPhone(raw, false)).toBeNull();
+    }
+    expect(anafPhone('0230123456', false)).toBe('+40230123456');
+    expect(anafPhone('+40 330 123 456', true)).toBe('+40330123456');
+  });
+
+  it.each([
+    '',
+    '0740 000',
+    '+39 333 123 4567',
+    '0740 123 456 / 0740 999 999',
+    '0740 000 000 int. 5',
+    'telefon 0740 000 000',
+    '0800 123 456',
+  ])('rejects unusable ANAF contact %s', (value) => {
+    expect(anafPhone(value, true)).toBeNull();
   });
 });
 

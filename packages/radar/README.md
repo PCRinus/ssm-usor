@@ -9,21 +9,27 @@ secret key only.
 pnpm radar:import <sources...> [--env local|non-prod|production] [--dry-run]
 ```
 
-| Source       | Reads                                                                                                                                 | Writes                                        | Where it runs     |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------- |
-| `anofm`      | ANOFM's open job offers (`mediere.anofm.ro`, its public JSON API), and each employer's registration date and last headcount from ANAF | `angajeaza` signals; drops closed offers      | workflow, daily   |
-| `anaf`       | ANAF's VAT registry (v9) for the organisations refreshed longest ago                                                                  | seat, CAEN, landline; removes struck-off ones | workflow, daily   |
-| `overture`   | Overture Places and Divisions for Romania (DuckDB over the public S3 bucket)                                                          | contacts, exact positions, locality centres   | workflow, monthly |
-| `onrc`       | ONRC's newest `od_firme.csv` snapshot on data.gov.ro                                                                                  | `firma_noua` signals, seats, websites         | home connection   |
-| `mf`         | The Ministry of Finance's balance sheets (`web_bl_bs_sl_an*`, `web_uu_an*`), two years                                                | `crestere` signals                            | home connection   |
-| `seap`       | SEAP's quarterly direct purchases and award notifications (xlsx and ods)                                                              | `achizitie` signals                           | home connection   |
-| `institutii` | The public institutions' contact list on data.gov.ro                                                                                  | e-mail of communes, towns and counties        | home connection   |
+| Source       | Reads                                                                                                                                 | Writes                                      | Where it runs     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ----------------- |
+| `anofm`      | ANOFM's open job offers (`mediere.anofm.ro`, its public JSON API), and each employer's registration date and last headcount from ANAF | `angajeaza` signals; drops closed offers    | workflow, daily   |
+| `anaf`       | ANAF's VAT registry (v9) for the organisations refreshed longest ago                                                                  | seat, CAEN, phone; drops inactive firms too | workflow, daily   |
+| `overture`   | Overture Places and Divisions for Romania (DuckDB over the public S3 bucket)                                                          | contacts, exact positions, locality centres | workflow, monthly |
+| `onrc`       | ONRC's newest `od_firme.csv` snapshot on data.gov.ro                                                                                  | `firma_noua` signals, seats, websites       | home connection   |
+| `mf`         | The Ministry of Finance's balance sheets (`web_bl_bs_sl_an*`, `web_uu_an*`), two years                                                | `crestere` signals                          | home connection   |
+| `seap`       | SEAP's quarterly direct purchases and award notifications (xlsx and ods)                                                              | `achizitie` signals                         | home connection   |
+| `institutii` | The public institutions' contact list on data.gov.ro                                                                                  | e-mail of communes, towns and counties      | home connection   |
 
 data.gov.ro refuses GitHub's network, so the last four are run by hand from a home connection
 until a relay carries them. Every organisation a source names is looked up in ANAF before it is
 stored (100 CUIs a request, one request a second); sole traders (PFA, II, IF, AF and one-person
 professional offices), inactive and struck-off firms are left out with their signals. A run ends
 with the expiry sweep: signals a day past `expires_on`, then organisations left with none.
+
+ANAF supplies the fiscal-domicile phone. A Romanian 07 mobile is eligible only with both
+`PERSOANA JURIDICA` and a J or C registration. A valid Romanian 02 or 03 landline remains
+eligible for other included organisations. A matched Overture phone takes priority. The ANAF
+refresh withdraws a phone it no longer accepts. Radar compares Romanian phones across all
+CUIs with qualifying live signals, including other counties and other contact sources.
 
 A signal has strength 2 when it says the organisation most likely has no provider yet: a job offer
 from an employer with at most 2 employees in its last balance sheet, registered in the last 24

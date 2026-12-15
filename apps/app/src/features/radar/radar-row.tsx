@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 
 import type { RadarListResponseItemsItem } from '@/api/generated/api';
 import { replayMask } from '@/app/observability/replay-masking';
+import { formatPhone } from '@/features/imports/phone-diff';
 import { formatDate, formatDay } from '@/lib/dates';
 
 import {
@@ -95,11 +96,12 @@ function ContactLine({
 function Contacts({ item }: { item: RadarRowItem }) {
   const { contacts } = item;
   const website = safeWebUrl(contacts.website);
+  const fromAnaf = contacts.phone && contacts.phoneSource === 'anaf';
   return (
     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1" data-testid="radar-row-contacts">
       {!contacts.phone && !contacts.email ? (
         <>
-          <span className="text-muted-foreground">Fără telefon sau e-mail public</span>
+          <span className="text-muted-foreground">Nu am găsit un telefon sau un e-mail</span>
           <a
             href={`https://www.google.com/search?q=${encodeURIComponent(`${item.name} ${item.cui} ${item.locality} contact`)}`}
             target="_blank"
@@ -115,7 +117,7 @@ function Contacts({ item }: { item: RadarRowItem }) {
           <ContactLine
             icon={Phone}
             label="Telefon"
-            value={contacts.phone}
+            value={contacts.phone && formatPhone(contacts.phone)}
             href={contacts.phone && telHref(contacts.phone)}
             testId="radar-row-phone"
           />
@@ -128,11 +130,6 @@ function Contacts({ item }: { item: RadarRowItem }) {
           />
         </>
       )}
-      {contacts.phoneShared && (
-        <span className="basis-full text-[13px] text-muted-foreground">
-          Acest număr apare la mai multe firme noi.
-        </span>
-      )}
       {website && (
         <ContactLine
           icon={Globe}
@@ -141,6 +138,16 @@ function Contacts({ item }: { item: RadarRowItem }) {
           href={website}
           testId="radar-row-website"
         />
+      )}
+      {(fromAnaf || contacts.phoneShared) && (
+        <span className="basis-full text-[13px] text-muted-foreground">
+          <Separated
+            parts={[
+              fromAnaf && 'Telefon declarat la ANAF',
+              contacts.phoneShared && 'Acest număr apare la mai multe organizații.',
+            ]}
+          />
+        </span>
       )}
     </div>
   );

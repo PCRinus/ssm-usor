@@ -203,7 +203,7 @@ describe('Radar', () => {
     mount();
     const row = await rowOf(firm.name);
     expect(within(row).getByTestId('radar-row-sentence').textContent).toContain('Înregistrată');
-    expect(row.textContent).toContain('Fără telefon sau e-mail public');
+    expect(row.textContent).toContain('Nu am găsit un telefon sau un e-mail');
     const search = within(row).getByRole('link', { name: 'Caută firma pe Google' });
     expect(new URL(search.getAttribute('href')!).searchParams.get('q')).toBe(
       'NORD & SUD SRL 41760933 Rădăuți contact'
@@ -211,12 +211,28 @@ describe('Radar', () => {
     expect(within(row).queryByTestId('radar-row-phone-missing')).toBeNull();
   });
 
-  it('flags a shared number without removing its call link', async () => {
-    const firm = item({ contacts: { ...quiet.contacts, phoneShared: true } });
+  it('attributes the mobile to ANAF and keeps the full number in the call link', async () => {
+    const firm = item({ contacts: { ...quiet.contacts, phone: '+40721000000' } });
     mockApi({ list: () => Response.json(listOf([firm])) });
     mount();
     const row = await rowOf(firm.name);
-    expect(row.textContent).toContain('Acest număr apare la mai multe firme noi.');
+    expect(row.textContent).toContain('Telefon declarat la ANAF');
+    expect(row.textContent).toContain('0721 000 000');
+    expect(within(row).getByTestId('radar-row-phone').getAttribute('href')).toBe(
+      'tel:+40721000000'
+    );
+    expect(row.textContent).not.toContain('mai multe organizații');
+  });
+
+  it('flags a shared number without removing its call link', async () => {
+    const firm = item({
+      contacts: { ...quiet.contacts, phoneSource: 'overture', phoneShared: true },
+    });
+    mockApi({ list: () => Response.json(listOf([firm])) });
+    mount();
+    const row = await rowOf(firm.name);
+    expect(row.textContent).toContain('Acest număr apare la mai multe organizații.');
+    expect(row.textContent).not.toContain('Telefon declarat la ANAF');
     expect(within(row).getByTestId('radar-row-phone').getAttribute('href')).toBe('tel:0230520315');
   });
 

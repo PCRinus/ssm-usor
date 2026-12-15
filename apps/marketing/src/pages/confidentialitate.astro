@@ -10,7 +10,7 @@ const M = legalEntity.filled ? 'span' : 'mark';
 <LegalPage
   title="Politica de confidențialitate"
   description="Cum prelucrează SSM Ușor datele personale ale vizitatorilor, ale furnizorilor și ale lucrătorilor clienților lor."
-  updated="15 decembrie 2026"
+  updated="16 decembrie 2026"
 >
   {!legalEntity.filled && (
     <p class="note">
@@ -63,12 +63,15 @@ const M = legalEntity.filled ? 'span' : 'mark';
       autentificărilor. Temei: executarea contractului de utilizare a platformei.
     </li>
     <li>
-      <strong>Radar.</strong> Ca să poți găsi potențiali clienți în zona ta, folosim date publice
-      despre firme și instituții de la ONRC, ANAF, ANOFM, Ministerul Finanțelor, SEAP, din lista
-      instituțiilor publice de pe data.gov.ro și din Overture Maps. Afișăm doar date de contact
-      publicate pentru organizație. Excludem PFA-urile, întreprinderile individuale și familiale,
-      persoanele de contact din anunțurile de angajare și numerele de mobil găsite doar la ANAF.
-      Radar nu trimite mesaje în numele tău.
+      <strong>Radar.</strong> Folosim date publice despre firme și instituții de la ONRC, ANAF,
+      ANOFM, Ministerul Finanțelor, SEAP, din lista instituțiilor publice de pe data.gov.ro și din
+      Overture Maps. Administratorii organizațiilor cu acces la Oferte pot găsi potențiali clienți
+      în zona lor și pot prelua datele de contact într-o ofertă. Pentru societăți și cooperative,
+      afișăm și numărul mobil declarat la ANAF pentru domiciliul fiscal. Îl asociem firmei, fără
+      numele persoanei care răspunde. Excludem PFA-urile, întreprinderile individuale și familiale
+      și contactele din anunțurile de angajare. Radar nu trimite mesaje. Dacă numărul identifică o
+      persoană, temeiul prelucrării este interesul legitim de a facilita contactul profesional între
+      organizații (art. 6 alin. (1) lit. f din RGPD).
     </li>
     <li>
       <strong>Abonamentul și facturile.</strong> Planul ales, plățile, datele de facturare ale
@@ -298,6 +301,12 @@ const M = legalEntity.filled ? 'span' : 'mark';
 
   <h2>6. Cât timp păstrăm datele</h2>
   <ul>
+    <li>
+      în Radar, păstrăm datele de contact până la ștergerea organizației la actualizarea registrului
+      sau după expirarea ultimului semnal. Pentru o firmă nouă, semnalul de înregistrare expiră după
+      90 de zile. Dacă un administrator adaugă firma la Oferte, copia din ofertă urmează regulile
+      pentru datele din platformă;
+    </li>
     <li>mesajele de contact: 12 luni de la ultima corespondență;</li>
     <li>
       lista de anunțuri: până la anunțul de deschidere a conturilor sau până îți retragi
