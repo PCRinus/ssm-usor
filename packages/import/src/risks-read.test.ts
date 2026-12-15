@@ -182,29 +182,34 @@ describe('readRisksAnswer: rows the answer misplaces', () => {
     ]);
   });
 
-  it('switches posts beyond a short table and ignores repeated headings and column numbers', () => {
-    const rows = [
-      '| 4 | MAGAZIN / / VÂNZĂTOR | Contact cu un cablu deteriorat |',
-      ...plan.text.split('\n').slice(1, 3),
-      '| 5 |  | Zgomot la tejghea |',
-    ];
-    const result = readRisksAnswer(
-      [assessment, { ...plan, text: [plan.text, ...rows].join('\n') }],
-      {
-        ...answer,
-        planTables: [{ ...answer.planTables[0]!, lastRow: 'R39' }],
-        plan: [
-          ...answer.plan,
-          { row: 'R42', factorRows: [shop!.factors[0]!.row!] },
-          { row: 'R45', factorRows: [] },
-        ],
-      }
-    );
-    expect(result.unmatchedPlanRows).toMatchObject([
-      { row: 'R41', post: 'BRUTĂRIA DIN CURTE; BRUTAR', sheet: 'sheet-1' },
-      { row: 'R45', post: 'MAGAZIN; VÂNZĂTOR', sheet: 'sheet-2' },
-    ]);
-  });
+  it.each(['Riscuri evaluate', 'Risc', 'Factor de risc', 'Riscuri identificate'])(
+    'switches posts beyond a short table and ignores a repeated %s header and column numbers',
+    (label) => {
+      const rows = [
+        '| 4 | MAGAZIN / / VÂNZĂTOR | Contact cu un cablu deteriorat |',
+        ...plan.text.replace('Riscuri evaluate', label).split('\n').slice(1, 3),
+        '| 5 |  | Zgomot la tejghea |',
+      ];
+      const result = readRisksAnswer(
+        [assessment, { ...plan, text: [plan.text, ...rows].join('\n') }],
+        {
+          ...answer,
+          planTables: [{ ...answer.planTables[0]!, lastRow: 'R39' }],
+          plan: [
+            ...answer.plan,
+            { row: 'R42', factorRows: [shop!.factors[0]!.row!] },
+            { row: 'R43', factorRows: [] },
+            { row: 'R44', factorRows: [] },
+            { row: 'R45', factorRows: [] },
+          ],
+        }
+      );
+      expect(result.unmatchedPlanRows).toMatchObject([
+        { row: 'R41', post: 'BRUTĂRIA DIN CURTE; BRUTAR', sheet: 'sheet-1' },
+        { row: 'R45', post: 'MAGAZIN; VÂNZĂTOR', sheet: 'sheet-2' },
+      ]);
+    }
+  );
 
   it('lists a plan row in no table, rather than dropping it', () => {
     const noTables = readRisksAnswer([assessment, plan], { ...answer, planTables: [] });
