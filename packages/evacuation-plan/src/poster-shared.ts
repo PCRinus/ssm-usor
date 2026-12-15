@@ -233,7 +233,7 @@ export const RULE_ICONS = {
     { type: 'circle', cx: 50, cy: 37, r: 7, fill: ISO_COLORS.white },
     {
       type: 'path',
-      d: 'M43 47 Q50 44 57 47 L68 61 L63 65 L56 57 L56 65 L62 81 L54 83 L49 69 L46 83 L38 82 L43 62 V55 L36 65 L31 61 Z',
+      d: 'M43 47 C47.67 45 52.33 45 57 47 L68 61 L63 65 L56 57 L56 65 L62 81 L54 83 L49 69 L46 83 L38 82 L43 62 V55 L36 65 L31 61 Z',
       fill: ISO_COLORS.white,
     },
   ]),

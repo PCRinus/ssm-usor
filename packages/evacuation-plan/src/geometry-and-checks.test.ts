@@ -362,7 +362,7 @@ describe('auto-legend and compliance checks', () => {
     expect(legendIds).toContain('route_secondary');
     expect(legendIds).toContain('door_exit');
     expect(legendIds).toContain('symbol:extinguisher');
-    expect(legendIds).toContain('symbol:hydrant_interior');
+    expect(legendIds).toContain('symbol:hose_reel');
     expect(legendIds).toContain('symbol:no_lift');
     expect(legendIds).not.toContain('symbol:radioactive');
     expect(legendIds).not.toContain('symbol:eyewash');
