@@ -385,6 +385,16 @@ describe('means two files count differently', () => {
     expect(linesOf(proposal, noChanges, scope).lines).toContain('1mijloc de apărare');
   });
 
+  it('asks for a workplace rather than a count when the placement is uncertain', () => {
+    const scope = {
+      ...newClientScope,
+      blockers: [{ path: 'fireEquipment.0.workplace', code: 'choice' as const }],
+    };
+    expect(describeSection('fire-safety', proposalFixture(), noChanges, { scope })).toContain(
+      'punct de lucru de verificat'
+    );
+  });
+
   it('count only the chosen file’s units in what confirming creates', () => {
     const chosen = changesOf({ [countPath]: { option: 1 } });
     expect(linesOf(fireCountProposal(), chosen).lines).toContain('5mijloace de apărare');

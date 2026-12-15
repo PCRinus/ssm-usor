@@ -495,7 +495,16 @@ function payloadContext(input: PayloadInput): PayloadContext {
       const take = change?.included ?? proposed;
       // A suggested value is counted on its own, as kept, changed or left empty.
       const suggested = (item as { suggested?: Record<string, unknown> }).suggested ?? {};
-      const edited = Object.keys(change?.values ?? {}).some((key) => !(key in suggested));
+      const edited = Object.entries(change?.values ?? {}).some(
+        ([key, value]) =>
+          !(key in suggested) &&
+          !(
+            list === 'fireEquipment' &&
+            key === 'workplace' &&
+            'workplace' in item &&
+            item.workplace.id === value
+          )
+      );
       if (proposed && change?.included === false) quality[list].unticked++;
       if (!take) return [];
       if (edited || (!proposed && change?.included === true)) quality[list].changed++;
@@ -1083,7 +1092,7 @@ function fireEquipmentOf(
       ...values,
       id: item.id,
       sources: item.sources,
-      workplace: { id: site?.id ?? id, name: site?.name ?? item.workplace.name },
+      workplace: { id: site?.id ?? id, name: item.workplace.name ?? site?.name ?? null },
     });
     if (!parsed.success) {
       block(`fireEquipment.${index}`, 'invalid');
