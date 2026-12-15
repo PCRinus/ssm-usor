@@ -189,6 +189,68 @@ describe('a contents list without page numbers', () => {
     }
   );
 
+  it.each([
+    ['Dosarul atelierului', ...titles],
+    ['TABLA DE MATERII', ...titles],
+    ['CUPRINS – INSTRUCȚIUNI', ...titles],
+    ['CUPRINS', 'Capitolul I. Reguli generale', ...titles.slice(1)],
+    ['CUPRINS', ...titles.slice(0, 2), 'Capitolul III. Instrucțiuni proprii SSM pentru livrare'],
+    ['CUPRINS', titles[0]!, titles[1]!, 'Anexa 1. Fișa de lucru', titles[2]!],
+  ])('does not assign a contents entry under %s to a job', (...front) => {
+    const file = packFile(ipssm.path, [
+      ...front.map(line),
+      ...titles.flatMap((title, i) => [line(title), article(i + 1, rules[i]!)]),
+    ]);
+    for (const complete of [true, false]) {
+      const instructions = entries
+        .slice(1)
+        .map((entry) => ({ ...entry, endWords: complete ? entry.endWords : '' }));
+      const result = readInstructionsAnswer('ssm', [file], { instructions, positions });
+      expect(result.positions[0]?.resolution).toEqual({
+        kind: 'resolved',
+        instructions: ['ssm-1'],
+      });
+      expect(result.instructions.map((m) => m.location.firstParagraph)).toEqual([
+        front.length + 2,
+        front.length + 4,
+      ]);
+      expect(result.unread).toEqual([]);
+    }
+  });
+
+  it.each([true, false])(
+    'keeps the first heading before introductory text when it repeats later (contents entries %s)',
+    (listed) => {
+      const front = listed ? titles.slice(1) : [];
+      const file = packFile(ipssm.path, [
+        line('Cuprins'),
+        ...front.map(line),
+        line(titles[0]!),
+        line('Se aplică întregii unități.'),
+        article(1, rules[0]!),
+        ...titles.slice(1).flatMap((title, i) => [line(title), article(i + 2, rules[i + 1]!)]),
+        line(titles[0]!),
+        article(4, 'Se predau documentele la final de an.'),
+      ]);
+      for (const complete of [true, false]) {
+        const instructions = entries.map((e) => ({ ...e, endWords: complete ? e.endWords : '' }));
+        const result = readInstructionsAnswer('ssm', [file], {
+          instructions,
+          positions: [{ ...positions[0]!, citation: 'IPSSM Art. 1' }],
+        });
+        expect(result.unread).toEqual([]);
+        expect(result.instructions[0]?.location).toMatchObject({
+          firstParagraph: front.length + 1,
+          lastParagraph: front.length + 3,
+        });
+        expect(result.positions[0]?.resolution).toEqual({
+          kind: 'resolved',
+          instructions: ['ssm-1'],
+        });
+      }
+    }
+  );
+
   it.each([true, false])('starts the first selected chapter in the body (quoted end %s)', (end) => {
     const file = packFile(ipssm.path, [
       line('Cuprins'),

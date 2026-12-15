@@ -185,33 +185,36 @@ function markUnpagedContents(
 ) {
   const firstRule = paragraphs.findIndex((row) => printedArticle(row) !== null);
   if (firstRule < 1) return -1;
-  const contents = lines.findIndex((line) => /^cuprins\s*:?$/iu.test(line.trim()));
-  const start = contents + 1;
-  if (start >= firstRule) return -1;
-  if (!contentsLines.slice(start, firstRule).some(Boolean) && chapter.test(lines[start]!)) {
-    const last = new Map<string, number>();
-    for (let i = start; i < lines.length; i++) {
-      const text = lines[i]!;
-      if (chapter.test(text)) last.set(foldText(text), i);
-    }
-    const seen = new Set<string>();
-    let at = start;
-    for (; at < firstRule - 1; at++) {
-      const text = lines[at]!;
-      const key = foldText(text);
-      if (!chapter.test(text) || seen.has(key) || (last.get(key) ?? at) <= at) break;
-      seen.add(key);
-    }
-    // The first repeated title can open the body before any article has appeared.
-    // Without a contents label, require a run that returns to its first title.
-    if (contents !== -1 || (seen.size > 1 && foldText(lines[at]!) === foldText(lines[start]!))) {
-      contentsLines.fill(true, start, at);
-    }
+  const contents = lines
+    .slice(0, firstRule)
+    .findIndex((line) => /^(?:cuprins|tabla de materii)\b/iu.test(line.trim()));
+  const headings = lines.slice(contents + 1, firstRule).flatMap((text, offset) => {
+    const line = contents + 1 + offset;
+    const label = chapterOf(text);
+    return label && !contentsLines[line] ? [{ line, label }] : [];
+  });
+  if (!headings.length) return -1;
+
+  // Anchor the body at the last heading above its first article, including the
+  // enclosing chapter. An introductory sentence can separate them.
+  let body = headings.length - 1;
+  while (body > 0 && nestedUnder(headings[body - 1]!.label, lines[headings[body]!.line]!)) body--;
+  const first = headings[body]!;
+  const labelled = contents !== -1 || contentsLines.slice(0, first.line).some(Boolean);
+  if (body === 0) return labelled ? first.line : -1;
+
+  // The list can follow a cover page, include annexes and abbreviate the titles.
+  // Match chapter numbers and levels rather than requiring identical titles.
+  const key = (label: Chapter) => (label.sub ? 'sub:' : 'chapter:') + label.number;
+  const repeated = new Set<string>();
+  for (let i = first.line; i < lines.length; i++) {
+    const label = chapterOf(lines[i]!);
+    if (label) repeated.add(key(label));
   }
-  if (contents === -1 && !contentsLines[start]) return -1;
-  for (let i = start; i < firstRule; i++)
-    if (!contentsLines[i] && chapter.test(lines[i]!)) return i;
-  return -1;
+  const entries = headings.slice(0, body).filter((h) => repeated.has(key(h.label)));
+  if (!labelled && new Set(entries.map((entry) => key(entry.label))).size < 2) return -1;
+  for (const entry of entries) contentsLines[entry.line] = true;
+  return first.line;
 }
 
 function layoutOf(file: InstructionsFile, starts: number[]): Layout {
@@ -395,8 +398,13 @@ function activityDomain(title: string): InstructionDomain | null {
   return ssm ? 'ssm' : 'su';
 }
 
-function listPoint(row: DocxParagraph) {
+function listPoint(row: DocxParagraph, previous: DocxParagraph) {
   if (/;$/u.test(row.text.trim())) return true;
+  if (
+    /^\p{Ll}.*\.$/u.test(row.text.trim()) &&
+    (previous.numbered || listMarker.test(previous.text) || /[:;]$/u.test(previous.text))
+  )
+    return true;
   if (row.numbered) return row.numbered.level > 0 || !/^[IVXLCDM]+\.$/u.test(row.numbered.label);
   return /^(?:[•–—-]|(?:\d+|\p{Ll}|[ivxlcdm]+)[.)]|\p{Lu}\))\s*/u.test(row.text);
 }
@@ -448,7 +456,8 @@ function activityLimit(
   let inner: number | null = null;
   for (let i = first + 1; i < file.paragraphs.length; i++) {
     const row = file.paragraphs[i]!;
-    if (printedArticle(row) !== null || row.table || listPoint(row)) continue;
+    if (printedArticle(row) !== null || row.table || listPoint(row, file.paragraphs[i - 1]!))
+      continue;
     const text = foldedLine(row.text);
     const next = chapterOf(text);
     if (separateDomain(text, domain) && (!next || !next.sub || !next.number.includes('.')))

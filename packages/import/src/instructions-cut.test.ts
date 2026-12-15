@@ -1393,6 +1393,7 @@ describe('numbered instructions omitted inside a mixed file', () => {
     line('2. măsuri PSI la locul de muncă;'),
     line('ii) măsuri PSI la locul de muncă;'),
     line('măsuri PSI la locul de muncă;'),
+    line('măsuri PSI la locul de muncă.'),
     { text: 'măsuri PSI la locul de muncă;', numbered: { level: 0, label: 'I.' } },
   ])('does not end an activity at a list item about the other domain (%#)', (row) => {
     const mixed = packFile(ipssm.path, [
@@ -1449,6 +1450,24 @@ describe('numbered instructions omitted inside a mixed file', () => {
       }
     }
   );
+
+  it('keeps the first real activity with its subchapter even when both titles recur', () => {
+    const inner = 'Subcapitolul VI.I. Pregătirea mesei';
+    const mixed = packFile(ipssm.path, [
+      line('Cuprins'),
+      line(opening),
+      line(inner),
+      article(1, first),
+      line(opening),
+      line(inner),
+      article(2, last),
+    ]);
+    const result = cutInstructions('ssm', [mixed], []);
+    expect(result.instructions.map((m) => m.articles.map((a) => a.sourceNumber))).toEqual([
+      [1],
+      [2],
+    ]);
+  });
 
   it('keeps the explicit domain through the last internal subchapter', () => {
     const result = cutInstructions(
