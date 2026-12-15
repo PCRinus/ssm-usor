@@ -110,9 +110,56 @@ describe("ANAF's response", () => {
         addressLine: 'Str. Principală, nr. 5',
       },
       exclusion: null,
-      landline: '0230000000',
+      phone: '+40230000000',
       registeredOn: '2015-02-01',
     });
+  });
+
+  it('keeps the registered company mobile without ingesting a contact person', () => {
+    const [company] = readAnafResponse({
+      found: [entry(90000014, { telefon: '0721 000 000', persoana_contact: 'Contact exemplu' })],
+    });
+    expect(company?.phone).toBe('+40721000000');
+    expect(JSON.stringify(company)).not.toContain('Contact exemplu');
+  });
+
+  it('accepts a cooperative registered as a legal person', () => {
+    const [record] = readAnafResponse({
+      found: [
+        entry(90000014, {
+          telefon: '0040721000000',
+          nrRegCom: 'C02/123/2015',
+          forma_juridica: 'COOPERATIVĂ AGRICOLĂ',
+          forma_organizare: 'Persoană juridică',
+        }),
+      ],
+    });
+    expect(record?.phone).toBe('+40721000000');
+  });
+
+  it('drops the number when ANAF reports inactivity', () => {
+    const firm = entry(90000014, { telefon: '0721000000' });
+    firm.stare_inactiv.statusInactivi = true;
+    const [record] = readAnafResponse({ found: [firm] });
+    expect(record?.exclusion).toBe('inactive');
+    expect(record?.phone).toBeNull();
+  });
+
+  it.each([
+    { nrRegCom: 'F2026000000001' },
+    { nrRegCom: '' },
+    { forma_organizare: 'PERSOANA FIZICA' },
+    { forma_organizare: '' },
+    { forma_juridica: 'PFA' },
+    { denumire: 'EXEMPLU II' },
+    { denumire: 'EXEMPLU IF' },
+    { denumire: 'CABINET MEDICAL INDIVIDUAL EXEMPLU' },
+    { stare_inregistrare: 'RADIERE din data 01.06.2026' },
+  ])('does not take a mobile from an excluded or unconfirmed company %j', (overrides) => {
+    const [record] = readAnafResponse({
+      found: [entry(90000014, { telefon: '0721000000', ...overrides })],
+    });
+    expect(record?.phone).toBeNull();
   });
 
   it('keeps a public body without a CAEN code, and drops a mobile', () => {
@@ -130,6 +177,6 @@ describe("ANAF's response", () => {
     });
     expect(record?.details?.legalForm).toBe('institutie_publica');
     expect(record?.details?.caenCode).toBeNull();
-    expect(record?.landline).toBeNull();
+    expect(record?.phone).toBeNull();
   });
 });
