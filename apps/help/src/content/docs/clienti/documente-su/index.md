@@ -7,6 +7,7 @@ sources:
   - apps/app/src/features/evacuation-plan/plan-wizard.tsx
   - apps/app/src/features/evacuation-plan/client-plan-page.tsx
   - apps/api/src/modules/documents/archive.ts
+  - apps/app/src/routes/_authenticated/clienti/$clientId/documente-su/index.tsx
   - docs/architecture/adr-016-fire-safety-documents.md
   - docs/architecture/adr-020-fire-safety-from-ten-employees.md
   - packages/contracts/src/documents.ts
@@ -33,6 +34,8 @@ Pagina **Documentație SU** ține documentele de situații de urgență ale clie
 ## Planuri de evacuare
 
 În **Clienții tăi**, deschide **Planuri de evacuare**. Poți căuta după denumirea planului, client sau punct de lucru. Din **Filtre** alegi unul sau mai mulți clienți, punctele de lucru și formatul de tipar. Dacă ești deja pe pagina **Documentație SU** a clientului, **Vezi planurile** îți arată doar planurile lui.
+
+Dacă un punct de lucru nu are încă un plan și are peste 30 de lucrători sau clientul are activitate de cazare, pe pagina **Documentație SU** vezi o recomandare. Verifică numărul de persoane care pot fi prezente în același timp, inclusiv clienții și vizitatorii. Ordinul MAI nr. 163/2007, art. 29 alin. (1), prevede un plan pe nivel pentru mai mult de 30 de persoane, un plan pe încăpere de la 50 de persoane și un plan pentru fiecare cameră de cazare, indiferent de capacitate.
 
 1. Apasă **Adaugă plan** și alege clientul. Dacă ai pornit din documentația lui, clientul e deja ales.
 2. Alege punctul de lucru și scrie nivelul sau încăperea, de exemplu „Etaj 2” sau „Camera 104”. Poți desena planuri pentru spațiile fixe în care se desfășoară activitate.

@@ -17,6 +17,8 @@ api:
   - 'packages/contracts/**'
   - 'packages/discord/**'
   - 'packages/document-engine/**'
+  - 'packages/evacuation-plan/package.json'
+  - 'packages/evacuation-plan/src/schema.ts'
   - 'packages/import/**'
   - 'packages/legislation/**'
 app:

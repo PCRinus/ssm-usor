@@ -126,6 +126,7 @@ describe('evacuation plan directory', () => {
     expect(scene.meta).toMatchObject({
       companyName: client.legalName,
       levelTitle: 'Etaj 2',
+      workplaceAddress: 'Calea Victoriei 122A, București',
       approvedBy: 'Ana Marin',
       draftedBy: '',
       maxOccupancy: null,
