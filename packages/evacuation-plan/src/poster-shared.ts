@@ -221,7 +221,22 @@ export const RULE_ICONS = {
       fill: ISO_COLORS.white,
     },
   ]),
-  exitGreen: SYMBOL_BY_KIND.exit_sign_right.svgPrimitives,
+  clearRoute: makeProhibitionIcon([
+    {
+      type: 'path',
+      d: 'M23 56 H44 V76 H23 Z M49 56 H73 V76 H49 Z M37 33 H59 V52 H37 Z',
+      fill: ISO_COLORS.ink,
+    },
+  ]),
+  exitGreen: makeSolidSquareIcon(ISO_COLORS.green, [
+    { type: 'path', d: 'M19 80 V17 H81 V80 H73 V25 H27 V80 Z', fill: ISO_COLORS.white },
+    { type: 'circle', cx: 50, cy: 37, r: 7, fill: ISO_COLORS.white },
+    {
+      type: 'path',
+      d: 'M43 47 Q50 44 57 47 L68 61 L63 65 L56 57 L56 65 L62 81 L54 83 L49 69 L46 83 L38 82 L43 62 V55 L36 65 L31 61 Z',
+      fill: ISO_COLORS.white,
+    },
+  ]),
   assemblyGreen: SYMBOL_BY_KIND.assembly_point.svgPrimitives,
   noLift: SYMBOL_BY_KIND.no_lift.svgPrimitives,
   noStairsEq: makeProhibitionIcon([
@@ -250,23 +265,43 @@ export const RULE_ICONS = {
     },
     { type: 'rect', x: 38, y: 60, width: 24, height: 20, rx: 4, fill: ISO_COLORS.white },
   ]),
-  doorFrame: makeSolidSquareIcon('#1e293b', [
+  shelter: makeSolidSquareIcon('#1e293b', [
+    { type: 'rect', x: 14, y: 29, width: 72, height: 7, fill: ISO_COLORS.white },
+    { type: 'rect', x: 20, y: 36, width: 6, height: 41, fill: ISO_COLORS.white },
+    { type: 'rect', x: 74, y: 36, width: 6, height: 41, fill: ISO_COLORS.white },
+    { type: 'circle', cx: 40, cy: 52, r: 7, fill: ISO_COLORS.white },
     {
       type: 'polyline',
       points: [
-        [22, 82],
-        [22, 20],
-        [78, 20],
-        [78, 82],
+        [37, 73],
+        [46, 61],
+        [60, 61],
+        [64, 73],
+        [52, 73],
       ],
       stroke: ISO_COLORS.white,
-      strokeWidth: 7,
+      strokeWidth: 6,
+      strokeLinecap: 'round',
       strokeLinejoin: 'round',
     },
-    { type: 'circle', cx: 50, cy: 44, r: 8, fill: ISO_COLORS.white },
-    { type: 'rect', x: 42, y: 54, width: 16, height: 26, rx: 4, fill: ISO_COLORS.white },
   ]),
-  exitAfterEq: SYMBOL_BY_KIND.exit_sign_right.svgPrimitives,
+  exitAfterEq: makeSolidSquareIcon('#1e293b', [
+    { type: 'circle', cx: 50, cy: 41, r: 23, stroke: ISO_COLORS.white, strokeWidth: 5 },
+    {
+      type: 'path',
+      d: 'M50 25 V42 L61 49',
+      stroke: ISO_COLORS.white,
+      strokeWidth: 5,
+      strokeLinecap: 'round',
+    },
+    {
+      type: 'path',
+      d: 'M16 77 H24 L29 67 L36 85 L41 72 L46 77 H84',
+      stroke: ISO_COLORS.white,
+      strokeWidth: 4,
+      strokeLinejoin: 'round',
+    },
+  ]),
   noNearBldg: makeProhibitionIcon([
     { type: 'rect', x: 32, y: 26, width: 36, height: 48, fill: ISO_COLORS.ink },
     { type: 'rect', x: 40, y: 34, width: 8, height: 8, fill: ISO_COLORS.white },
@@ -347,18 +382,8 @@ export function drawRulePill(
   const enText = isConcise ? pill.shortEn : pill.en;
 
   const iconPad = (compact ? 1.5 : 1.8) * scale;
-  const targetIconMm = compact
-    ? isConcise
-      ? bilingual
-        ? 11.4
-        : 12.6
-      : 11.0
-    : isConcise
-      ? bilingual
-        ? 18 * scale
-        : 20 * scale
-      : 17 * scale;
-  const iconSize = clamp(targetIconMm, 8.5 * scale, h - (compact ? 2.2 : 2.2 * scale));
+  const targetIconMm = compact ? 11 : (isConcise ? 16 : 14.5) * scale;
+  const iconSize = Math.min(targetIconMm, h - (compact ? 1 : 2.2) * scale);
   const iconX = x + iconPad;
   const iconY = y + (h - iconSize) / 2;
   const textX = iconX + iconSize + (compact ? 1.8 : 2.2 * scale);
@@ -393,31 +418,53 @@ export function drawRulePill(
       : 2.55
     : Math.max(2.5, (isConcise ? 3.6 : 3.55) * scale);
 
-  const roWeight: 'normal' | 'bold' = isConcise ? 'bold' : bilingual ? 'bold' : 'normal';
-  const roLines = wrapTextLines(roText, maxTextW, roSize, roWeight === 'bold', 2);
-  const enLines = bilingual ? wrapTextLines(enText, maxTextW, enSize, false, compact ? 1 : 2) : [];
-
-  const roLineH = roSize * (isConcise ? 1.12 : 1.15);
-  const enLineH = enSize * 1.14;
-  const gapBetween = enLines.length > 0 ? (compact ? 0.55 : 0.85 * scale) : 0;
-  const totalH =
-    roLines.length * roLineH + gapBetween + (enLines.length > 0 ? enLines.length * enLineH : 0);
-  let curY = y + (h - totalH) / 2 + roSize * 0.82;
-
-  for (const line of roLines) {
-    out.push(
-      textEl(textX, curY, line, roSize, '#111827', { fontWeight: roWeight, anchor: 'start' })
+  let label = measurePosterLabel(roText, bilingual ? enText : '', maxTextW, roSize, enSize);
+  while (label.height > h - 1.5 * scale) {
+    label = measurePosterLabel(
+      roText,
+      bilingual ? enText : '',
+      maxTextW,
+      label.roSize * 0.96,
+      label.enSize * 0.96
     );
-    curY += roLineH;
   }
-  if (enLines.length > 0) {
-    curY += gapBetween;
-    for (const line of enLines) {
-      out.push(
-        textEl(textX, curY, line, enSize, '#374151', { fontWeight: 'normal', anchor: 'start' })
-      );
-      curY += enLineH;
-    }
+  out.push(...drawPosterLabel(label, textX, y + h / 2));
+  return out;
+}
+
+export function measurePosterLabel(
+  ro: string,
+  en: string,
+  width: number,
+  roSize: number,
+  enSize: number
+) {
+  const roLines = wrapTextLines(ro, width, roSize, true);
+  const enLines = wrapTextLines(en, width, enSize);
+  const roLineH = roSize * 1.12;
+  const enLineH = enSize * 1.12;
+  const gap = en ? enSize * 0.2 : 0;
+  const height = roLines.length * roLineH + gap + enLines.length * enLineH;
+  return { roLines, enLines, roSize, enSize, roLineH, enLineH, gap, height };
+}
+
+export function drawPosterLabel(
+  label: ReturnType<typeof measurePosterLabel>,
+  x: number,
+  centerY: number
+): PosterElement[] {
+  const out: PosterElement[] = [];
+  let y = centerY - label.height / 2;
+  for (const line of label.roLines) {
+    out.push(
+      textEl(x, y + label.roSize * 0.86, line, label.roSize, '#111827', { fontWeight: 'bold' })
+    );
+    y += label.roLineH;
+  }
+  y += label.gap;
+  for (const line of label.enLines) {
+    out.push(textEl(x, y + label.enSize * 0.86, line, label.enSize, '#374151'));
+    y += label.enLineH;
   }
   return out;
 }
@@ -709,7 +756,7 @@ export function buildApprovalLine(plan: EvacuationPlanScene): string {
 export function buildWorkplaceLine(plan: EvacuationPlanScene): string {
   return [plan.meta.workplaceName.trim(), plan.meta.workplaceAddress.trim()]
     .filter(Boolean)
-    .join(' — ');
+    .join(' · ');
 }
 
 export function drawIsoInstructions(

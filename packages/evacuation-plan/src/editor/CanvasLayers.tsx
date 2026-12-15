@@ -444,7 +444,7 @@ export function CanvasSceneElements({
 
       {plan.postingPoints.map((pin) => {
         const isSel = isSelect && isSelectedItem(selectedItems, 'pin', pin.id);
-        const shortBadge = pin.label.split('—')[0]?.trim() || pin.label;
+        const shortBadge = pin.label.match(/^Afiș \d+(?= · )/)?.[0] ?? pin.label;
         const bw = Math.max(76, shortBadge.length * 6.2 + 12);
         return (
           <g

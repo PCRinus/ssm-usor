@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { computeAutoLegend } from './checks';
 import { exportEvacuationPlanPdf } from './pdf';
 import { buildPosterPages, type PosterElement, renderPosterPageToSvgString } from './poster';
-import { computeLegendGridLayout, drawLegendGrid } from './poster-shared';
+import { estimateTextWidthMm } from './poster-primitives';
+import { computeLegendGridLayout, drawLegendGrid, RULE_ICONS } from './poster-shared';
 import {
   evacuationInstructionStyles,
   evacuationOpeningKinds,
@@ -12,6 +13,7 @@ import {
   evacuationPosterLayouts,
   evacuationSymbolKinds,
 } from './schema';
+import { SYMBOL_BY_KIND } from './symbols';
 import { createStarterPlan } from './templates';
 
 const MM_TO_PT = 72 / 25.4;
@@ -77,11 +79,18 @@ describe('poster engine & SVG output', () => {
 
       const pageDesignated = buildPosterPages(plan)[0]!;
       const designatedText = extractSvgText(renderPosterPageToSvgString(pageDesignated));
-      expect(designatedText).toContain('Fumați numai în locurile special amenajate');
+      expect(designatedText).toContain('Fumați doar în locurile special amenajate');
       expect(designatedText).toContain('Smoke only in designated areas');
-      expect(designatedText).toContain('În caz de urgență nu utilizați liftul');
-      expect(designatedText).toContain('Do not use the elevator');
-      expect(designatedText).not.toContain('FUMAȚI NUMAI ÎN LOCURILE SPECIAL AMENAJATE');
+      expect(designatedText).not.toMatch(/[—…]/);
+      expect(designatedText).toContain('Sunați la 112 și spuneți adresa');
+      expect(designatedText).toContain(
+        'Folosiți stingătorul doar dacă sunteți instruiți și e sigur'
+      );
+      expect(designatedText).toContain('Take cover under a sturdy table');
+      expect(designatedText).not.toContain('Nu fumați');
+      expect(designatedText).toContain('Nu folosiți liftul la evacuare');
+      expect(designatedText).toContain('Do not use the lift');
+      expect(designatedText).not.toContain('FUMAȚI DOAR ÎN LOCURILE SPECIAL AMENAJATE');
 
       for (const el of pageDesignated.elements) {
         if (el.type === 'rect') {
@@ -106,9 +115,54 @@ describe('poster engine & SVG output', () => {
 
       plan.meta.smokingRule = 'forbidden_everywhere';
       const forbiddenText = extractSvgText(renderPosterPageToSvgString(buildPosterPages(plan)[0]!));
-      expect(forbiddenText).toContain('Fumatul este interzis în toate spațiile unității');
-      expect(forbiddenText).toContain('Smoking is forbidden everywhere');
-      expect(forbiddenText).not.toContain('Fumați numai în locurile special amenajate');
+      expect(forbiddenText).toContain('Fumatul este interzis peste tot');
+      expect(forbiddenText).toContain('No smoking anywhere on site');
+      expect(forbiddenText).not.toContain('Fumați doar în locurile special amenajate');
+    }
+  });
+
+  it('keeps handed exit signs off generic instructions', () => {
+    for (const icon of [RULE_ICONS.clearRoute, RULE_ICONS.exitGreen, RULE_ICONS.exitAfterEq]) {
+      expect(icon).not.toEqual(SYMBOL_BY_KIND.exit_sign_right.svgPrimitives);
+      expect(icon).not.toEqual(SYMBOL_BY_KIND.exit_sign_left.svgPrimitives);
+    }
+  });
+
+  it('keeps staff and post-earthquake instructions legible on A4 portrait', () => {
+    const plan = createStarterPlan('birou_parter');
+    plan.meta.paperFormat = 'A4';
+    for (const style of evacuationInstructionStyles) {
+      plan.meta.instructionStyle = style;
+      for (const bilingual of [true, false]) {
+        plan.meta.bilingual = bilingual;
+        const page = buildPosterPages(plan)[0]!;
+        const icons = page.elements.flatMap((el) =>
+          el.type === 'group' && (el.transform?.translateY ?? 0) > 205 && el.transform?.scale
+            ? [el.transform.scale * 100]
+            : []
+        );
+        expect(icons).toHaveLength(14);
+        expect(Math.min(...icons)).toBeGreaterThan(9);
+        const text = extractSvgText(renderPosterPageToSvgString(page));
+        expect(text).toContain('personalul și pe cei din jur');
+        expect(text).toContain('Ieșiți doar după');
+        expect(text).toContain('clădirile avariate');
+        if (bilingual) {
+          expect(text).toContain('Alert staff and others nearby');
+          expect(text).toContain('shaking stops');
+          expect(text).toContain('damaged buildings');
+        }
+        for (const element of page.elements) {
+          if (
+            element.type === 'text' &&
+            /personalul|clădirile avariate|Ieșiți doar|Alert staff|shaking stops|damaged buildings/.test(
+              element.text
+            )
+          ) {
+            expect(element.fontSizeMm).toBeGreaterThanOrEqual(2.5);
+          }
+        }
+      }
     }
   });
 
@@ -142,7 +196,7 @@ describe('poster engine & SVG output', () => {
     expect(biText).toContain('Sunați la 112');
     expect(biText).toContain('Call 112');
     expect(biText).toContain('Nu folosiți liftul');
-    expect(biText).toContain('Do not use lift');
+    expect(biText).toContain('Do not use the lift');
 
     const biTextEls = collectElements(biPage.elements).filter(
       (el): el is Extract<PosterElement, { type: 'text' }> => el.type === 'text'
@@ -178,7 +232,7 @@ describe('poster engine & SVG output', () => {
     expect(textAuto).not.toMatch(/DO NOT USE.*LIFT/i);
   });
 
-  it('scales legend cleanly from 3 columns (<=12) to 4 columns (>12) keeping >=3.2mm on A3 without dropping entries', () => {
+  it('keeps A3 legend text legible as the symbol count increases across formats', () => {
     const compactPlan = createStarterPlan('cafenea_comercial');
     compactPlan.meta.paperFormat = 'A3';
     compactPlan.meta.layout = 'romanian_3col';
@@ -190,7 +244,7 @@ describe('poster engine & SVG output', () => {
       (el): el is Extract<PosterElement, { type: 'text' }> => el.type === 'text'
     );
     const compactLegendEntry = compactTextEls.find((t) => t.text === 'Vă aflați aici');
-    expect(compactLegendEntry?.fontSizeMm).toBeCloseTo(3.7, 1);
+    expect(compactLegendEntry?.fontSizeMm).toBeGreaterThanOrEqual(4.5);
 
     const starter = createStarterPlan('birou_parter');
     const starterLegend = computeAutoLegend(starter);
@@ -265,6 +319,114 @@ describe('poster engine & SVG output', () => {
     }
   });
 
+  it('enlarges the office schematic and legend and uses the spare width on quarter turns', () => {
+    const plan = createStarterPlan('birou_parter');
+    for (const facing of [0, 90, 180, 270] as const) {
+      plan.postingPoints[0]!.facing = facing;
+      const [page] = buildPosterPages(plan, {
+        maxPostingPoints: 1,
+        colophonText: 'Realizat cu ssmusor.ro',
+      });
+      const map = page!.elements.find((el) => el.type === 'group' && el.clipRect);
+      if (map?.type !== 'group' || !map.clipRect) throw new Error('Missing floor plan');
+      const scene = map.children[0];
+      if (scene?.type !== 'group') throw new Error('Missing scene');
+      expect(scene.transform?.scale).toBeGreaterThan(0.33);
+      const heading = page!.elements.findIndex(
+        (el) => el.type === 'text' && el.text.startsWith('LEGENDĂ')
+      );
+      const label = page!.elements.find((el) => el.type === 'text' && el.text === 'Vă aflați aici');
+      if (label?.type !== 'text') throw new Error('Missing legend label');
+      expect(label.fontSizeMm).toBeGreaterThanOrEqual(4);
+      const icon = page!.elements[heading + 1];
+      if (icon?.type !== 'group') throw new Error('Missing legend icon');
+      expect(icon.transform?.scale).toBeGreaterThanOrEqual(0.08);
+      if (facing % 180 === 0) {
+        expect(map.clipRect.w).toBeGreaterThan(240);
+        expect(label.y).toBeGreaterThan(map.clipRect.y + map.clipRect.h);
+      } else {
+        expect(map.clipRect.h).toBeGreaterThan(230);
+        expect(label.x).toBeGreaterThan(map.clipRect.x + map.clipRect.w);
+      }
+    }
+  });
+
+  it('fits every automatic legend entry in both languages without overlap on every paper size', () => {
+    const plan = createStarterPlan('birou_parter');
+    plan.symbols = evacuationSymbolKinds.map((kind, i) => ({
+      kind,
+      id: `symbol-${i}`,
+      x: 120 + (i % 8) * 70,
+      y: 120 + Math.floor(i / 8) * 70,
+    }));
+    plan.rooms.push({
+      id: 'terrace',
+      kind: 'terrace_refuge',
+      x: 740,
+      y: 60,
+      w: 80,
+      h: 180,
+      label: 'Terasă',
+    });
+    const entries = computeAutoLegend(plan);
+    for (const paperFormat of evacuationPaperFormats) {
+      plan.meta.paperFormat = paperFormat;
+      for (const facing of [0, 90, 180, 270] as const) {
+        plan.postingPoints[0]!.facing = facing;
+        for (const bilingual of [true, false]) {
+          plan.meta.bilingual = bilingual;
+          const [page] = buildPosterPages(plan, {
+            maxPostingPoints: 1,
+            colophonText: 'Realizat cu ssmusor.ro',
+          });
+          const start = page!.elements.findIndex(
+            (el) => el.type === 'text' && el.text.startsWith('LEGENDĂ')
+          );
+          const frame = page!.elements[start - 1];
+          if (frame?.type !== 'rect') throw new Error('Missing legend frame');
+          const boxes: { x: number; y: number; w: number; h: number }[] = [];
+          const labels: string[] = [];
+          for (const el of page!.elements.slice(start + 1)) {
+            if (el.type === 'group' && el.transform) {
+              const { translateX, translateY, scale } = el.transform;
+              boxes.push({ x: translateX!, y: translateY!, w: scale! * 100, h: scale! * 100 });
+            } else if (el.type === 'text') {
+              if (el.y <= frame.y + 6 || el.y > frame.y + frame.h) break;
+              labels.push(el.text);
+              boxes.push({
+                x: el.x,
+                y: el.y - el.fontSizeMm * 0.85,
+                w: estimateTextWidthMm(el.text, el.fontSizeMm, el.fontWeight === 'bold'),
+                h: el.fontSizeMm * 1.06,
+              });
+            }
+          }
+          expect(labels.join(' ')).toBe(
+            entries
+              .flatMap((entry) => (bilingual ? [entry.labelRo, entry.labelEn] : [entry.labelRo]))
+              .join(' ')
+          );
+          for (const [i, box] of boxes.entries()) {
+            expect(box.x).toBeGreaterThanOrEqual(frame.x);
+            expect(box.y).toBeGreaterThanOrEqual(frame.y);
+            expect(box.x + box.w).toBeLessThanOrEqual(frame.x + frame.w);
+            expect(box.y + box.h).toBeLessThanOrEqual(frame.y + frame.h);
+            const overlaps = boxes
+              .slice(i + 1)
+              .filter(
+                (other) =>
+                  box.x < other.x + other.w &&
+                  box.x + box.w > other.x &&
+                  box.y < other.y + other.h &&
+                  box.y + box.h > other.y
+              );
+            expect(overlaps).toEqual([]);
+          }
+        }
+      }
+    }
+  });
+
   it('renders pvc_insert with header, schematic and assembly point only (no legend box)', () => {
     for (const paperFormat of evacuationPaperFormats) {
       const plan = createStarterPlan('birou_parter');
@@ -279,7 +441,7 @@ describe('poster engine & SVG output', () => {
     }
   });
 
-  it('reserves a dedicated bottom caption strip below the schematic clipRect and adds room label halos', () => {
+  it('keeps captions below the schematic clipRect and adds room label halos', () => {
     for (const facing of [0, 90, 180, 270] as const) {
       const plan = createStarterPlan('birou_parter');
       plan.meta.layout = 'romanian_3col';
