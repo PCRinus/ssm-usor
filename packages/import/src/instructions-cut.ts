@@ -169,6 +169,7 @@ interface Layout {
   words: Words;
   lineOfWord: number[];
   contentsLines: boolean[];
+  firstBodyHeading: number;
   // The family of the nearest instruction heading at or above each line; -1 below none.
   familyOver: number[];
   headingLines: number[][];
@@ -185,18 +186,28 @@ function layoutOf(file: InstructionsFile, starts: number[]): Layout {
     (line, i) => file.paragraphs[i]?.contents || tableOfContentsLine.test(line)
   );
   const contents = lines.findIndex((line) => /^cuprins\s*:?$/iu.test(line.trim()));
+  let firstBodyHeading = -1;
   if (contents !== -1) {
     const firstRule = file.paragraphs.findIndex((p) => printedArticle(p) !== null);
     if (firstRule > contents) {
-      const inBody = new Set(
-        lines
-          .slice(firstRule + 1)
-          .filter((text) => chapter.test(text))
-          .map((text) => foldText(text))
-      );
-      for (let i = contents + 1; i < firstRule; i++) {
-        if (chapter.test(lines[i]!) && inBody.has(foldText(lines[i]!))) contentsLines[i] = true;
+      // A repeated chapter title can itself be the first heading of the body.
+      // Infer unpaged entries only in the leading run and keep the last heading.
+      const headings = lines
+        .slice(contents + 1, firstRule)
+        .flatMap((text, i) => (chapter.test(text) ? [contents + i + 1] : []));
+      if (!contentsLines.slice(contents + 1, firstRule).some(Boolean)) {
+        const repeated = new Set(
+          lines
+            .slice(firstRule + 1)
+            .filter((text) => chapter.test(text))
+            .map((text) => foldText(text))
+        );
+        for (const [offset, i] of headings.slice(0, -1).entries()) {
+          if (i !== contents + 1 + offset || !repeated.has(foldText(lines[i]!))) break;
+          contentsLines[i] = true;
+        }
       }
+      firstBodyHeading = headings.find((i) => !contentsLines[i]) ?? -1;
     }
   }
   const headingLines = headingFamilies.map((): number[] => []);
@@ -218,6 +229,7 @@ function layoutOf(file: InstructionsFile, starts: number[]): Layout {
     words,
     lineOfWord,
     contentsLines,
+    firstBodyHeading,
     familyOver,
     headingLines,
     lines,
@@ -247,9 +259,24 @@ function startPlacesIn(layout: Layout, needle: string[]) {
   return places;
 }
 
-function lastStart(layout: Layout, needles: string[][], from: number, to: number) {
+function lastStart(
+  layout: Layout,
+  needles: string[][],
+  from: number,
+  to: number,
+  missingEnd = false
+) {
   for (const needle of needles) {
     const places = startPlacesIn(layout, needle);
+    if (missingEnd && layout.firstBodyHeading !== -1) {
+      const first = places[firstAtLeast(places, from)];
+      if (
+        first !== undefined &&
+        first + needle.length <= to &&
+        layout.lineOfWord[first] === layout.firstBodyHeading
+      )
+        return first;
+    }
     const at = places[firstAtLeast(places, to - needle.length + 1) - 1];
     if (at !== undefined && at >= from) return at;
   }
@@ -356,6 +383,11 @@ function activityDomain(title: string): InstructionDomain | null {
   return ssm ? 'ssm' : 'su';
 }
 
+function listPoint(row: DocxParagraph) {
+  if (row.numbered) return row.numbered.level > 0 || !/^[IVXLCDM]+\.$/u.test(row.numbered.label);
+  return /^(?:[•–—-]|(?:\d+|\p{Ll})[.)]|\p{Lu}\))\s*/u.test(row.text);
+}
+
 function separateDomain(text: string, domain: InstructionDomain) {
   const title = text
     .replace(chapter, '')
@@ -403,7 +435,7 @@ function activityLimit(
   let inner: number | null = null;
   for (let i = first + 1; i < file.paragraphs.length; i++) {
     const row = file.paragraphs[i]!;
-    if (printedArticle(row) !== null || row.table) continue;
+    if (printedArticle(row) !== null || row.table || listPoint(row)) continue;
     const text = foldedLine(row.text);
     const next = chapterOf(text);
     if (separateDomain(text, domain) && (!next || !next.sub || !next.number.includes('.')))
@@ -714,7 +746,8 @@ export function cutInstructions(
         layout,
         span.needles.start,
         span.from,
-        next?.start ?? words.tokens.length
+        next?.start ?? words.tokens.length,
+        true
       );
     });
     const selected = new Set(
@@ -722,6 +755,7 @@ export function cutInstructions(
     );
     const activities = explicitActivities(file, selected, layout.contentsLines);
     const inFile: Placed[] = [];
+    const nestedEnds = new Map<Activity, number | null>();
     function place(
       item: (typeof keyed)[number],
       firstLine: number,
@@ -759,7 +793,12 @@ export function cutInstructions(
       if (enclosing) {
         const row = file.paragraphs[line]!;
         const parent = chapterOf(file.paragraphs[enclosing.firstLine]!.text);
-        if (!activity && nestedUnder(parent, row.text)) continue;
+        if (nestedUnder(parent, row.text)) {
+          if (enclosing.domain === domain) {
+            nestedEnds.set(enclosing, span.end === null ? null : layout.lineOfWord[span.end - 1]!);
+          }
+          continue;
+        }
         // An inferred end alone cannot veto a reader-selected title from another domain.
         if (enclosing.domain !== domain && (activity || printedArticle(row) !== null)) continue;
       }
@@ -796,6 +835,19 @@ export function cutInstructions(
       const key = `${domain}-${keyed.length + 1}`;
       keyed.push({ entry, key });
       place({ entry, key }, firstLine, null, activity.limit);
+    }
+    // A child's end quote can close the parent only if no later article is left outside it.
+    for (const [activity, end] of nestedEnds) {
+      const parent = inFile.find((item) => item.firstLine === activity.firstLine);
+      if (!parent) continue;
+      parent.limit = activity.limit;
+      const last = end === null ? null : Math.max(parent.quotedEnd ?? end, end);
+      parent.quotedEnd =
+        last !== null &&
+        last <= activity.limit &&
+        !file.paragraphs.slice(last + 1, activity.limit + 1).some((p) => printedArticle(p) !== null)
+          ? last
+          : null;
     }
     inFile.sort((a, b) => a.firstLine - b.firstLine);
     inFile.forEach((item, index) => {

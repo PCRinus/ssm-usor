@@ -1345,6 +1345,108 @@ describe('numbered instructions omitted inside a mixed file', () => {
     expect(cuts.instructions[0]?.flags).toContainEqual({ kind: 'end_not_found' });
   });
 
+  it.each(['XIII.', ''])(
+    'keeps all selected sibling sections under one parent (prefix %s)',
+    (prefix) => {
+      const title = 'Capitolul XIII. Instrucțiuni specifice SSM privind activitățile din depozit';
+      const one = 'Subcapitolul ' + prefix + 'I. Instrucțiuni proprii privind recepția';
+      const two = 'Subcapitolul ' + prefix + 'II. Instrucțiuni proprii privind expedierea';
+      const end = 'Se verifică avizul de însoțire.';
+      const siblings = [entry(prefix + 'I', one, end), entry(prefix + 'II', two, last)];
+      for (const tail of [
+        [],
+        [line('Exemplar păstrat la secretariat.')],
+        [line(closing), article(1, 'Se izolează ambalajele.')],
+        [line('Capitolul XIV. Obligațiile angajatorului'), article(8, 'Se păstrează registrul.')],
+      ]) {
+        const mixed = packFile(ipssm.path, [
+          line(title),
+          line(one),
+          article(1, first),
+          article(2, end),
+          line(two),
+          article(6, 'Se verifică ambalajele.'),
+          article(7, last),
+          ...tail,
+        ]);
+        for (const answer of [siblings, [entry('XIII', title, end), siblings[1]!]]) {
+          const result = cutInstructions('ssm', [mixed], answer);
+          expect(result.unread).toEqual([]);
+          expect(result.instructions.map((m) => m.articles.map((a) => a.sourceNumber))).toEqual([
+            [1, 2, 6, 7],
+          ]);
+          expect(result.instructions[0]?.location).toMatchObject({
+            firstParagraph: 0,
+            lastParagraph: 6,
+          });
+        }
+      }
+    }
+  );
+
+  it.each([
+    point('b)', 'măsuri PSI la locul de muncă;'),
+    point('•', 'măsuri PSI la locul de muncă;'),
+    { text: 'măsuri PSI la locul de muncă;', numbered: { level: 0, label: '•' } },
+    line('c) măsuri PSI la locul de muncă;'),
+    line('d) măsuri PSI la locul de muncă;'),
+    line('2. măsuri PSI la locul de muncă;'),
+  ])('does not end an activity at a list item about the other domain (%#)', (row) => {
+    const mixed = packFile(ipssm.path, [
+      line(opening),
+      article(1, first),
+      article(2, 'Instruirea cuprinde:'),
+      point('a)', 'scopul instruirii;'),
+      row,
+      point('e)', 'primul ajutor.'),
+      article(3, 'Se consemnează prezența.'),
+      article(4, last),
+    ]);
+    for (const answer of [[], [entry('VI', opening, '')]]) {
+      const result = cutInstructions('ssm', [mixed], answer);
+      expect(result.instructions[0]?.location.lastParagraph).toBe(7);
+      expect(JSON.stringify(result.instructions[0]?.body)).toContain(
+        'măsuri PSI la locul de muncă'
+      );
+    }
+  });
+
+  it('keeps SSM list points in an SU activity', () => {
+    const mixed = packFile(ipssm.path, [
+      line(closing),
+      article(1, 'Pregătirea cuprinde:'),
+      point('c)', 'măsuri SSM la locul de muncă;'),
+      article(2, last),
+    ]);
+    expect(cutInstructions('su', [mixed], []).instructions[0]?.location.lastParagraph).toBe(3);
+  });
+
+  it.each([true, false])(
+    'keeps the first real heading after contents when it repeats later (pages %s)',
+    (pages) => {
+      const general = 'Capitolul I. Dispoziții generale';
+      const mixed = packFile(ipssm.path, [
+        line('CUPRINS'),
+        line(
+          pages ? 'Capitolul I. Dispoziții generale .... 1' : 'Capitolul I. Dispoziții generale'
+        ),
+        line(general),
+        article(1, first),
+        line(opening),
+        line(general),
+        article(2, last),
+      ]);
+      for (const end of [first, '']) {
+        const result = cutInstructions('ssm', [mixed], [entry('I', general, end)]);
+        expect(result.unread).toEqual([]);
+        expect(result.instructions[0]?.location).toMatchObject({
+          firstParagraph: 2,
+          lastParagraph: 3,
+        });
+      }
+    }
+  );
+
   it('keeps the explicit domain through the last internal subchapter', () => {
     const result = cutInstructions(
       'su',
