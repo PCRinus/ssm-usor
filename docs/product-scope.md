@@ -251,7 +251,7 @@ External provider tenant
     │   └── approval / signature workflow
     ├── Training program, session, assignment, attempt, and result
     ├── Equipment / PPE / authorization records (later)
-    ├── Floor plans and evacuation-plan revisions (later)
+    ├── Evacuation plans by workplace, with a saved drawing and printable posters
     └── Applicable legal profile and impact reviews (later)
 ```
 

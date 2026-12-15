@@ -67,6 +67,7 @@ test('a saved evacuation plan is available from the directory and in the clientâ
   ).toBeVisible();
   await page.reload();
   await expect(level).toHaveValue('Etaj 1');
+  await expect(page.locator('#evp-meta-date')).toHaveValue(/^\d{2}\.\d{2}\.\d{4}$/);
   await expect(page.getByText('Plasat', { exact: true })).toBeVisible();
   await page.goto('/planuri-de-evacuare');
   const download = page.waitForEvent('download');

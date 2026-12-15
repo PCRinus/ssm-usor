@@ -4,12 +4,14 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { EvacuationPlanResponsePlan, SaveEvacuationPlanRequest } from '@/api/generated/api';
+import { formatRoDate, romanianTodayIso } from '@/lib/dates';
 import { installFetchMock, mockApi } from '@/test/api';
 import { authFixture, makeSession } from '@/test/auth-fixture';
 import { mountApp } from '@/test/mount';
 import { clientId, clientRecord, workplaceId, workplaceListItem } from '@/test/records';
 
 import { planSaves } from './plan-saves';
+import { saveWithConfirmation } from './plans-api';
 
 vi.mock('@ssm-usor/evacuation-plan', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@ssm-usor/evacuation-plan')>()),
@@ -35,7 +37,7 @@ const plan: EvacuationPlanResponsePlan = {
   updatedAt: '2026-12-10T09:00:00Z',
   scene: JSON.stringify(drawing),
 };
-function setup(items = [plan]) {
+function setup(items = [plan], initialPath = path) {
   const writes: SaveEvacuationPlanRequest[] = [];
   mockApi((init, { pathname }) => {
     if (pathname === '/evacuation-plans') return Response.json({ items });
@@ -76,7 +78,7 @@ function setup(items = [plan]) {
     )
       return Response.json({ items: [] });
   });
-  const runtime = mountApp(authFixture(makeSession()).client, path);
+  const runtime = mountApp(authFixture(makeSession()).client, initialPath);
   return { writes, runtime };
 }
 describe('evacuation plan directory', () => {
@@ -102,6 +104,32 @@ describe('evacuation plan directory', () => {
     await waitFor(() => expect(table.queryByText('Parter')).toBeNull());
     expect(table.getByText('Sala mare')).toBeTruthy();
   });
+  it('fetches a fresh drawing before editing a cached thumbnail', async () => {
+    const user = userEvent.setup();
+    const items = [plan];
+    setup(items);
+    const table = within(await screen.findByRole('table'));
+    await waitFor(() => expect(document.querySelector('tbody svg[viewBox] text')).toBeTruthy());
+    const changed = createStarterPlan('birou_parter');
+    changed.meta.levelTitle = 'Etaj 4';
+    items[0] = { ...plan, scene: JSON.stringify(changed), version: 2 };
+    await user.click(table.getByRole('link', { name: 'Editează' }));
+    await screen.findByTestId('evacuation-topbar');
+    expect((screen.getByLabelText('Nivel / încăpere') as HTMLInputElement).value).toBe('Etaj 4');
+  });
+
+  it('clears a client with no plans when the first-plan wizard is dismissed', async () => {
+    const user = userEvent.setup();
+    const { runtime } = setup(
+      [{ ...plan, clientId: crypto.randomUUID() }],
+      path + '?client=' + clientId + '&add=true'
+    );
+    await screen.findByRole('dialog');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(runtime.router.state.location.search.client).toBeUndefined());
+    expect(await screen.findByRole('table')).toBeTruthy();
+  });
+
   it('copies only through the wizard, preserving the original drawing and replacing example data', async () => {
     const user = userEvent.setup();
     const { writes, runtime } = setup();
@@ -128,6 +156,7 @@ describe('evacuation plan directory', () => {
       levelTitle: 'Etaj 2',
       workplaceAddress: 'Calea Victoriei 122A, București',
       approvedBy: 'Ana Marin',
+      date: formatRoDate(romanianTodayIso()),
       draftedBy: '',
       maxOccupancy: null,
       assemblyPoint: 'În curte',
@@ -136,6 +165,72 @@ describe('evacuation plan directory', () => {
   });
 });
 describe('saving posters', () => {
+  const request = { baseUrl: 'https://api.example.test' };
+  const body: SaveEvacuationPlanRequest = {
+    clientId,
+    workplaceId,
+    expectedVersion: plan.version,
+    scene: plan.scene,
+    pdfBase64: btoa('%PDF-1.7'),
+  };
+  it.each([409, 503])(
+    'recognizes a previously committed save after a %i response',
+    async (status) => {
+      const scene = JSON.stringify(Object.fromEntries(Object.entries(drawing).reverse()));
+      const next = { ...plan, version: plan.version + 1, scene };
+      mockApi((init) =>
+        init?.method === 'PUT'
+          ? Response.json({ error: 'conflict' }, { status })
+          : Response.json({ plan: next })
+      );
+      expect(await saveWithConfirmation(plan.id, body, request)).toEqual({ plan: next });
+    }
+  );
+  it('keeps a genuine concurrent edit as a conflict', async () => {
+    const changed = {
+      ...plan,
+      version: plan.version + 1,
+      scene: JSON.stringify(createStarterPlan('cafenea_comercial')),
+    };
+    mockApi((init) =>
+      init?.method === 'PUT'
+        ? Response.json({ error: 'conflict' }, { status: 409 })
+        : Response.json({ plan: changed })
+    );
+    await expect(saveWithConfirmation(plan.id, body, request)).rejects.toMatchObject({
+      status: 409,
+    });
+  });
+  it('resumes queued edits at the confirmed version after the first response is lost', async () => {
+    let stored = plan;
+    const versions: number[] = [];
+    mockApi((init) => {
+      if (init?.method !== 'PUT') return Response.json({ plan: stored });
+      const sent = JSON.parse(String(init.body)) as SaveEvacuationPlanRequest;
+      versions.push(sent.expectedVersion);
+      stored = { ...stored, version: stored.version + 1, scene: sent.scene };
+      if (versions.length === 1) throw new TypeError('Connection lost');
+      return Response.json({ plan: stored });
+    });
+    const saves = planSaves(
+      plan,
+      async (record, scene) =>
+        (
+          await saveWithConfirmation(
+            record.id,
+            { ...body, expectedVersion: record.version, scene: JSON.stringify(scene) },
+            request
+          )
+        ).plan,
+      vi.fn()
+    );
+    saves.change(drawing);
+    const first = saves.flush();
+    saves.change(createStarterPlan('pensiune_camera'));
+    expect(await first).toBe(true);
+    expect(versions).toEqual([1, 2]);
+    expect(saves.version()).toBe(3);
+  });
   it('finishes an older render before writing the last edit with its new version', async () => {
     let resolve!: (plan: EvacuationPlanResponsePlan) => void;
     const first = new Promise<EvacuationPlanResponsePlan>((done) => {

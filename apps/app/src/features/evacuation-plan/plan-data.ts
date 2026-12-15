@@ -16,7 +16,7 @@ import {
 } from '@/api/generated/api';
 import type { ApiRequestOptions } from '@/api/http';
 import { workplaceAddress } from '@/features/clients/workplace-schema';
-import { romanianTodayIso } from '@/lib/dates';
+import { formatRoDate, romanianTodayIso } from '@/lib/dates';
 
 export async function planDefaults(clientId: string, request: ApiRequestOptions) {
   const [{ client }, { items }, { documentDetails }, { fireSafety }, buildings] = await Promise.all(
@@ -68,7 +68,7 @@ export function startScene(
     draftedBy: fromPublic ? scene.meta.draftedBy : '',
     maxOccupancy: fromPublic ? scene.meta.maxOccupancy : null,
     smokingRule: defaults.smokingRule ?? scene.meta.smokingRule,
-    date: romanianTodayIso(),
+    date: formatRoDate(romanianTodayIso()),
   };
   for (const symbol of scene.symbols) {
     delete symbol.linkedInventoryId;

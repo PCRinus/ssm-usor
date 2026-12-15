@@ -8,12 +8,14 @@ import { toast } from '@ssm-usor/ui/lib/toast';
 
 import {
   type EvacuationPlanListResponseItemsItem as Summary,
+  getEvacuationPlan,
   getEvacuationPlanPdf,
   getGetEvacuationPlanQueryKey,
   getListEvacuationPlansQueryKey,
   saveEvacuationPlan,
+  type SaveEvacuationPlanRequest,
 } from '@/api/generated/api';
-import type { ApiRequestOptions } from '@/api/http';
+import { ApiHttpError, type ApiRequestOptions } from '@/api/http';
 import { useApi } from '@/api/use-api';
 
 export function readScene(scene: string) {
@@ -36,6 +38,30 @@ export async function downloadPosters(plan: Summary, request: ApiRequestOptions)
   }
 }
 
+export async function saveWithConfirmation(
+  id: string,
+  body: SaveEvacuationPlanRequest,
+  request: ApiRequestOptions
+) {
+  try {
+    return await saveEvacuationPlan(id, body, request);
+  } catch (error) {
+    if (error instanceof ApiHttpError && error.status < 500 && error.status !== 409) throw error;
+
+    // A committed write can lose its response. Only acknowledge the exact edit at the next version.
+    const current = await getEvacuationPlan(id, request).catch(() => null);
+    if (
+      !current ||
+      current.plan.clientId !== body.clientId ||
+      current.plan.workplaceId !== body.workplaceId ||
+      current.plan.version !== body.expectedVersion + 1 ||
+      JSON.stringify(readScene(current.plan.scene)) !== JSON.stringify(readScene(body.scene))
+    )
+      throw error;
+    return current;
+  }
+}
+
 export function usePlanStorage() {
   const { queryClient, key, request } = useApi();
   function refresh(clientId: string) {
@@ -50,7 +76,7 @@ export function usePlanStorage() {
     let binary = '';
     for (let i = 0; i < pdf.length; i += 0x8000)
       binary += String.fromCharCode(...pdf.subarray(i, i + 0x8000));
-    const result = await saveEvacuationPlan(
+    const result = await saveWithConfirmation(
       plan.id,
       {
         clientId: plan.clientId,

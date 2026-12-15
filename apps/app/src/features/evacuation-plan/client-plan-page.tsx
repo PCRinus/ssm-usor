@@ -42,12 +42,14 @@ export function ClientPlanPage({ planId }: { planId: string }) {
     request,
     query: {
       queryKey: key(getGetEvacuationPlanQueryKey(planId)),
+      refetchOnMount: 'always',
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
     },
   });
-  if (query.isPending) return <Skeleton className="h-full" />;
-  if (!query.data)
+  // The thumbnail can have an older version. Drawing takes its initial scene only once.
+  if (!query.isFetchedAfterMount || query.isPending) return <Skeleton className="h-full" />;
+  if (!query.data || query.isError)
     return (
       <div className="space-y-4">
         <Back />
