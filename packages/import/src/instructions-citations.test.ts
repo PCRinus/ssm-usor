@@ -305,6 +305,7 @@ describe('resolvePositions', () => {
       { kind: 'resolved', instructions: ['first'] },
     ]);
     expect(result('IPSSM Cap. XIII Art. 12–13')[0]?.kind).toBe('undecided');
+    expect(result('IPSSM Cap. XV Art. 101–120')[0]?.kind).toBe('undecided');
     expect(result('IPSSM Art. 12–13 din Cap. XIII')[0]?.kind).toBe('undecided');
     expect(result('IPSSM Cap. XIII')).toEqual([
       { kind: 'resolved', instructions: ['first', 'second'] },
@@ -335,6 +336,51 @@ describe('resolvePositions', () => {
     expect(
       outcome([cite('Vânzător', 'IPSSM Cap. I Art. 1–5 ; Cap. XIII Art. 6–8')], mixed)
     ).toEqual([{ kind: 'resolved', instructions: ['first'] }]);
+  });
+
+  it.each([
+    'Cap. XIV Art. 1–2 ; Cap. XIII Art. 9–11',
+    'Cap. XIV Art. 1–5',
+    'Cap. XIII și Art. 1–8',
+    'Cap. XIII, Art. 1–8',
+    'Art. 6–8 din Cap. XIII',
+    'Cap. XIII doar Art. 6–8',
+  ])('does not drop an activity when %s touches only common articles', (words) => {
+    const mixed = pack('SSM/Reguli.docx', [
+      { common: range(1, 8) },
+      { key: 'first', number: 'XIII.I', numbers: [9, 10, 11] },
+      { key: 'second', number: 'XIV.I', numbers: [] },
+    ]);
+    mixed.instructions[1]!.articles = [{ sourceNumber: null }];
+    expect(outcome([cite('Vânzător', 'IPSSM ' + words)], mixed)[0]?.kind).toBe('undecided');
+  });
+
+  it.each(['IPSSM Art. 9–11 ; IPSSM Cap. XIV', 'IPSSM Cap. XIV ; Art. 9–11'])(
+    'keeps clearly separate non-overlapping references in %s',
+    (text) => {
+      const mixed = pack('SSM/Reguli.docx', [
+        { common: range(1, 8) },
+        { key: 'first', number: 'XIII.I', numbers: [9, 10, 11] },
+        { key: 'second', number: 'XIV.I', numbers: [12, 13] },
+      ]);
+      expect(outcome([cite('Vânzător', text)], mixed)).toEqual([
+        { kind: 'resolved', instructions: ['first', 'second'] },
+      ]);
+    }
+  );
+
+  it('keeps a separately named annex when the common part skips a printed number', () => {
+    const mixed = pack('PSI/Reguli.docx', [
+      { common: range(1, 187).filter((n) => n !== 90) },
+      { key: 'offices', number: '1', numbers: [1, 2], heading: 'Anexa nr. 1 BIROURI' },
+    ]);
+    expect(
+      outcome(
+        [cite('Director', 'IPSU Art. 84 – 104, 114 – 129 ; IPSU Cap. XXV – XXXII ; IPSU Anexa 1')],
+        mixed,
+        'su'
+      )
+    ).toEqual([{ kind: 'resolved', instructions: ['offices'] }]);
   });
 
   it('does not silently resolve to no instructions when the main document is unnumbered', () => {
