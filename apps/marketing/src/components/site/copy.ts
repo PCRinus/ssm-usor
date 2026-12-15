@@ -19,7 +19,7 @@ export const links = {
   social: [
     {
       network: 'linkedin',
-      href: 'https://www.linkedin.com/company/ssm-u%C8%99or/',
+      href: 'https://www.linkedin.com/company/ssm-usor/',
       label: 'SSM Ușor pe LinkedIn',
     },
     {
