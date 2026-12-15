@@ -1821,6 +1821,40 @@ describe('one count of the means per workplace', () => {
     ).toEqual([]);
   });
 
+  it.each([true, false])(
+    'compares a partial type with all compatible units across sites (partial first %s)',
+    (first) => {
+      const roomRows = [
+        powder(fire, 3, 'laborator'),
+        { ...powder(fire, 2, 'hol'), capacity: 9 },
+        { ...powder(fire, 2, 'magazie'), wheeled: true },
+      ];
+      const partial = { ...powder(list, 5), capacity: null, workplace: 'Magazin' };
+      const rows = first ? [partial, ...roomRows] : [...roomRows, partial];
+      const index = first ? 0 : 3;
+      const pending = review(rows);
+      expect(pending.blockers).toEqual([
+        { path: `fireEquipment.${index}.workplace`, code: 'choice' },
+      ]);
+      expect(pending.payload.fire_equipment).toHaveLength(7);
+      expect(
+        review(rows, { [`equipment-${index + 1}`]: { values: { count: 3 } } }).blockers
+      ).toEqual([]);
+      expect(
+        review(rows, { [`equipment-${index + 1}`]: { values: { count: 3, capacity: 6 } } }).blockers
+      ).toHaveLength(1);
+    }
+  );
+
+  it('keeps an incomplete description visible when its own document also names a type', () => {
+    const result = review([
+      powder(fire, 3, 'hol'),
+      { ...powder(fire, 2), capacity: null },
+      { ...powder(list, 5, 'birou'), capacity: 9, workplace: 'Magazin' },
+    ]);
+    expect(result.blockers).toEqual([{ path: 'fireEquipment.1.workplace', code: 'choice' }]);
+  });
+
   it('recognises a proposed site and a direct link to the same existing workplace', () => {
     const id = '9e0d8c7b-6a59-4483-9271-605f4e3d2c1b';
     const result = toClientPayload({
