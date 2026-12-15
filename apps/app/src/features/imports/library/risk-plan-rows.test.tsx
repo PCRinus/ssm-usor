@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { LabelledSource } from '../review-types';
 import { RiskSheetCard } from './risk-sheet-card';
 import {
   factorChangeFrom,
@@ -117,7 +118,7 @@ function Harness({
   readOnly?: boolean;
   initial?: SheetChange;
   factors?: ProposedFactor[];
-  onSource?: () => void;
+  onSource?: (source: LabelledSource) => void;
   onEdit?: (factor: FactorState) => void;
 }) {
   const [change, setChange] = useState<SheetChange>(initial);
@@ -181,7 +182,7 @@ const planRowsRow = () => screen.getByTestId('risk-import-plan-rows-row');
 
 describe('the plan rows on a sheet card', () => {
   it('shows the post from the plan and uses it to locate a repeated risk', async () => {
-    const onSource = vi.fn();
+    const onSource = vi.fn<(source: LabelledSource) => void>();
     render(<Harness onSource={onSource} />);
 
     expect(planRowsRow().getAttribute('data-tone')).toBe('warning');
