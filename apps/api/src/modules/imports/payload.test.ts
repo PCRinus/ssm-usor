@@ -1846,14 +1846,31 @@ describe('one count of the means per workplace', () => {
     }
   );
 
-  it('keeps an incomplete description visible when its own document also names a type', () => {
-    const result = review([
+  it('compares a partial description with only sizes that the other file can include', () => {
+    const mixed = [
       powder(fire, 3, 'hol'),
       { ...powder(fire, 2), capacity: null },
-      { ...powder(list, 5, 'birou'), capacity: 9, workplace: 'Magazin' },
-    ]);
-    expect(result.blockers).toEqual([{ path: 'fireEquipment.1.workplace', code: 'choice' }]);
+      { ...powder(list, 2, 'birou'), capacity: 9, workplace: 'Magazin' },
+    ];
+    expect(review(mixed).blockers).toEqual([{ path: 'fireEquipment.1.workplace', code: 'choice' }]);
+    expect(review(mixed, { 'equipment-3': { values: { count: 5 } } }).blockers).toEqual([]);
   });
+
+  it.each(['Sediu', 'Magazin'])(
+    'retains exact repeats despite an extra incomplete type at %s',
+    (workplace) => {
+      const rows = [
+        powder(fire, 3, 'hol'),
+        { ...powder(fire, 2, 'birou'), capacity: 9 },
+        { ...powder(list, 3), workplace: 'Magazin' },
+        { ...powder(list, 2), capacity: 9, workplace: 'Magazin' },
+        { ...powder(workplace === 'Sediu' ? fire : list, 1), workplace, capacity: null },
+      ];
+      expect(review(rows).blockers).toEqual(
+        [2, 3].map((index) => ({ path: `fireEquipment.${index}.workplace`, code: 'choice' }))
+      );
+    }
+  );
 
   it('recognises a proposed site and a direct link to the same existing workplace', () => {
     const id = '9e0d8c7b-6a59-4483-9271-605f4e3d2c1b';
