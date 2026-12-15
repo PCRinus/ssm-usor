@@ -70,6 +70,7 @@ const resultItem = {
   position_precision: 'exact',
   phone: '0230 561 204',
   phone_source: 'overture',
+  phone_shared: false,
   email: null,
   email_source: null,
   website: 'https://brutaria.example',
@@ -311,6 +312,7 @@ describe('GET /radar', () => {
       contacts: {
         phone: '0230 561 204',
         phoneSource: 'overture',
+        phoneShared: false,
         email: null,
         emailSource: null,
         website: 'https://brutaria.example',
@@ -413,6 +415,22 @@ describe('GET /radar', () => {
     expect(localities!.secret).toBe(true);
     expect(localities!.url.searchParams.get('county_code')).toBe('eq.SV');
     expect(localities!.url.searchParams.get('name_key')).toBe('in.(mun suceava,suceava)');
+  });
+
+  it.each([
+    ['B', 'Sector 3 Mun. București', 'bucuresti'],
+    ['SV', 'Sat Ilișești Com. Ilișești', 'ilisesti'],
+    ['SV', 'Sat Ilișești, Comuna Ilișești', 'ilisesti'],
+  ])('finds an office in %s written as %s', async (county, locality, name) => {
+    mockUpstream({
+      organization: () => [{ county_code: county, locality }],
+      localities: (call) =>
+        call.url.searchParams.get('name_key')?.includes(name)
+          ? [{ name_key: name, lat: 47, lon: 26 }]
+          : [],
+    });
+    const body = radarListResponseSchema.parse(await (await request('/radar')).json());
+    expect(body.settings.office).toEqual({ lat: 47, lon: 26 });
   });
 
   it('measures no distance without an office', async () => {

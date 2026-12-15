@@ -49,7 +49,7 @@ export interface PurchaseFacts {
 
 export type SignalFacts = HiringFacts | NewFirmFacts | GrowthFacts | PurchaseFacts;
 
-// 2 when the signal says the organisation most likely has no provider yet; the list ranks it first.
+// Hiring and growth qualify only at strength 2.
 export type SignalStrength = 1 | 2;
 
 export interface Signal {

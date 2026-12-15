@@ -44,8 +44,10 @@ async function localityCentre(
   countyCode: string,
   locality: string
 ): Promise<RadarSettings['office']> {
-  const key = foldText(locality);
-  const keys = [...new Set([key, key.replace(localityPrefixes, '')])];
+  const key = countyCode === 'B' ? 'bucuresti' : foldText(locality.split(',')[0]!);
+  const name = key.replace(localityPrefixes, '');
+  const village = name.replace(/ (?:com|comuna|ors|oras|municipiul|mun) .+$/, '');
+  const keys = [...new Set([key, name, village])];
   const { data, error } = await admin
     .from('radar_localities')
     .select('name_key, lat, lon')
@@ -124,6 +126,7 @@ const resultItemSchema = z.object({
   position_precision: z.enum(['exact', 'locality']).nullable(),
   phone: nullableText,
   phone_source: nullableText,
+  phone_shared: z.boolean(),
   email: nullableText,
   email_source: nullableText,
   website: nullableText,
@@ -193,6 +196,7 @@ function toItem(row: z.infer<typeof resultItemSchema>, newSince: string | null):
     contacts: {
       phone: row.phone,
       phoneSource: contactSource(row.phone_source),
+      phoneShared: row.phone_shared,
       email: row.email,
       emailSource: contactSource(row.email_source),
       website,
