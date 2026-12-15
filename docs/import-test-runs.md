@@ -67,10 +67,12 @@ Nothing was sent to a model. Run again with --yes --max-cost <usd> to spend abou
 
 The estimate is each step's stored usage (`usage_by_step` of an import, the tokens of a part)
 priced at today's rates of the step's current model, a cached token counted as a fresh one.
-A sorting or reading step that stored no usage is guessed from the copy's characters at 3.25 a
-token, and its output is counted at the step's output limit (16,000 tokens for the sorting,
-64,000 for the reading), the most it may write: with a reasoning model the output is most of the
-cost and the text says nothing of it, so the guess errs above the spending. A step that stored no
+If a sorting or reading step stored no usage, estimate its input from the selected characters at
+3.25 per token. Allow 16,000 output tokens per estimated discovery request, up to 24 requests.
+Allow 64,000 per client request, including room for partly filled requests when whole files move
+to the next one. This is a planning estimate. The selected character count cannot tell us the
+original size of the discovery input, where files split, or how many retries will be needed.
+A step that stored no
 usage and has no text to guess from, as a library part of an import that recorded none, is left
 out of the total, and the estimate counts the copies it left out:
 

@@ -2069,7 +2069,7 @@ describe('POST /imports/{importId}/files/{fileId}/read', () => {
   });
 
   it('counts selected ranges of existing files alongside a file sent back for reading', async () => {
-    const texts = storedText({ 1: 450000, 2: 200000 });
+    const texts = storedText({ 1: 450000, 2: 500000 });
     mockUpstream((call) => {
       const { url, method } = call;
       if (method === 'GET' && url.pathname.endsWith('/evidence.json'))
@@ -2104,7 +2104,7 @@ describe('POST /imports/{importId}/files/{fileId}/read', () => {
     const response = await request(`/imports/${importId}/files/${fileId(2)}/read`, 'POST');
     expect(response.status).toBe(200);
     expect(callsTo('/rest/v1/imports', 'PATCH')[0]?.body).toMatchObject({
-      read_characters: 400003,
+      read_characters: 700003,
     });
     expect(sent).toEqual([{ type: 'read', importId, waits: 0 }]);
   });
@@ -2218,7 +2218,7 @@ describe('POST /imports/{importId}/files/{fileId}/read', () => {
   });
 
   it('refuses a file whose text would pass the cap with the files already read', async () => {
-    const texts = storedText({ 1: 450_000, 2: 160_000 });
+    const texts = storedText({ 1: 2_800_000, 2: 160_000 });
     mockUpstream((call) => {
       const { url } = call;
       const text = texts(call);

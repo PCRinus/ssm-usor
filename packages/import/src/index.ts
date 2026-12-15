@@ -50,6 +50,7 @@ export {
   readInstructionsAnswer,
 } from './instructions-proposal';
 export {
+  instructionRequests,
   type InstructionsAnswer,
   instructionsCharacters,
   instructionsRequest,
@@ -84,6 +85,7 @@ export {
   sheetPageSystemPrompt,
   sortingMessages,
   sortingSystemPrompt,
+  sourceId,
 } from './prompts';
 export {
   type Field,

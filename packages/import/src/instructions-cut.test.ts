@@ -127,7 +127,7 @@ describe('cutInstructions', () => {
     expect(cut!.flags).toEqual([{ kind: 'end_extended' }]);
   });
 
-  it('does not run on over the heading of an instruction the answer left out', () => {
+  it('warns about the next article without running over an omitted instruction heading', () => {
     const early = {
       ...grinder,
       endWords: 'Înainte de curățare mașina se oprește și se scoate ștecherul din priză.',
@@ -136,7 +136,7 @@ describe('cutInstructions', () => {
     const [cut] = cutInstructions('ssm', [ipssm], [early, baker]).instructions;
 
     expect(cut!.articles.map((item) => item.sourceNumber)).toEqual([4, 5]);
-    expect(cut!.flags).toEqual([]);
+    expect(cut!.flags).toEqual([{ kind: 'possible_continuation' }]);
   });
 
   it('runs an unfound end of the last instruction to the end of its file', () => {
@@ -844,6 +844,31 @@ describe('possible continuation after the quoted end', () => {
       expect(cut?.location.lastParagraph).toBe(1);
       expect(cut?.articles).toHaveLength(1);
       expect(following?.flags).toEqual([]);
+    }
+  );
+  it('warns when the final chapter continues the printed sequence after a quoted end', () => {
+    const file = packFile(ipssm.path, [
+      line(title),
+      article(80, first),
+      line('Capitolul VI. Dispoziții finale'),
+      article(81, 'Se verifică etichetele.'),
+      article(82, 'Se închide coletul.'),
+    ]);
+    const [cut] = cutInstructions('ssm', [file], answers.slice(0, 1)).instructions;
+    expect(cut?.location.lastParagraph).toBe(1);
+    expect(cut?.flags).toContainEqual({ kind: 'possible_continuation' });
+  });
+  it.each(['Punct de lucru: Depozit Est', 'Locul de adunare este parcarea din curte.'])(
+    'ignores a list after a separate site field (%s)',
+    (boundary) => {
+      const file = packFile(ipssm.path, [
+        line(title),
+        line('1. ' + first),
+        line(boundary),
+        line('2. Ana Pop'),
+      ]);
+      const [cut] = cutInstructions('ssm', [file], answers.slice(0, 1)).instructions;
+      expect(cut?.flags).toEqual([]);
     }
   );
   it('warns at the end of a file without a second instruction', () => {

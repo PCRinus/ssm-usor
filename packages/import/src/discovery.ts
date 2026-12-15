@@ -1,9 +1,10 @@
 import { sameCompany } from './match';
-import type { ExistingClient, ProviderIdentity } from './prompts';
+import { type ExistingClient, type ProviderIdentity, sourceId } from './prompts';
 import {
   type Company,
   employerOf,
   type FileTriage,
+  fileTriageSchema,
   sortFiles,
   type SortingAnswer,
 } from './sorting';
@@ -25,7 +26,13 @@ export interface Evidence {
   ranges: Range[];
 }
 
-interface Passage extends TextFile {
+export interface DiscoveryInput extends TextFile {
+  passageId: string;
+}
+
+interface Passage extends DiscoveryInput {
+  blocks: Range[];
+  table: Range | null;
   index: number;
   ranges: Range[];
   core: Range;
@@ -33,6 +40,7 @@ interface Passage extends TextFile {
 
 export const discoveryLimits = {
   passage: 12000,
+  block: 1500,
   context: 600,
   batch: 120000,
   entries: 48,
@@ -53,8 +61,56 @@ function combine(ranges: Range[]) {
   return merged;
 }
 
+function blocksOf(text: string, body: Range) {
+  const size = discoveryLimits.block;
+  const blocks: Range[] = [];
+  if (body.end - body.start <= size * 2) return blocks;
+  let start = body.start;
+  while (start < body.end) {
+    const limit = Math.min(body.end, start + size);
+    const line = limit === body.end ? limit : text.lastIndexOf('\n', limit - 1) + 1;
+    const end = line > start + size / 2 ? line : limit;
+    blocks.push({ start, end });
+    start = end;
+  }
+  return blocks;
+}
+
+function tableHeader(text: string, core: Range, block: Range): Range | null {
+  let first = block.start;
+  if (first <= core.start || !text.startsWith('| ', first)) return null;
+  while (first > core.start + 1) {
+    const previous = text.lastIndexOf('\n', first - 2) + 1;
+    if (previous < core.start || !text.startsWith('| ', previous)) break;
+    first = previous;
+  }
+  if (first === block.start) return null;
+  return {
+    start: Math.max(core.start, first - discoveryLimits.context),
+    end: Math.min(block.end, first + discoveryLimits.context),
+  };
+}
+
+function clientRanges(part: Passage, ids: string[], text: string) {
+  if (!ids.length) return part.ranges;
+  const ranges: Range[] = [];
+  for (const raw of new Set(ids)) {
+    const id = raw.trim().replace(/^\[(B\d+)\]$/u, '$1');
+    const block = part.blocks.find((_, i) => id === 'B' + (i + 1));
+    if (!block) return part.ranges;
+    const header = tableHeader(text, part.core, block);
+    if (header) ranges.push(header);
+    ranges.push({
+      start: Math.max(part.blocks[0]!.start, block.start - discoveryLimits.context),
+      end: Math.min(part.blocks.at(-1)!.end, block.end + discoveryLimits.context),
+    });
+  }
+  if (part.table) ranges.push(part.table);
+  return ranges;
+}
+
 // A merged table may run for pages without repeating the heading or its column names.
-function* passages(file: TextFile, index: number): Generator<Passage> {
+function* passages(file: TextFile, index: number): Generator<Omit<Passage, 'passageId'>> {
   const { text } = file;
   const { passage, context } = discoveryLimits;
   let start = 0;
@@ -64,10 +120,22 @@ function* passages(file: TextFile, index: number): Generator<Passage> {
     const line = limit === text.length ? limit : text.lastIndexOf('\n', limit - 1) + 1;
     const end = line > start + passage / 2 ? line : limit;
     const body = { start: Math.max(0, start - context), end: Math.min(text.length, end + context) };
-    const ranges = table && text.startsWith('| ', start) ? combine([table, body]) : [body];
-    const path =
-      start === 0 && end === text.length ? file.path : `[${index + 1}.${start}] ${file.path}`;
-    yield { index, ranges, core: { start, end }, path, text: evidenceText(text, ranges) };
+    const header = table && text.startsWith('| ', start) ? table : null;
+    const ranges = header ? combine([header, body]) : [body];
+    const blocks = blocksOf(text, body);
+    const marked = blocks
+      .map(({ start, end }, i) => '[B' + (i + 1) + ']\n' + text.slice(start, end))
+      .join('\n');
+    const prefix = header ? text.slice(header.start, Math.min(header.end, body.start)) : '';
+    yield {
+      index,
+      ranges,
+      blocks,
+      table: header,
+      core: { start, end },
+      path: file.path,
+      text: marked ? (prefix ? prefix + '\n…\n' : '') + marked : evidenceText(text, ranges),
+    };
     let offset = start;
     for (const row of text.slice(start, end).split('\n')) {
       if (row.startsWith('| '))
@@ -116,15 +184,22 @@ export function foreignPassages(owners: readonly (Company | null)[], target: Com
   });
 }
 
-function readForClient({ triage }: Finding) {
+function hasClientFacts({ triage }: Finding) {
   return (
     triage.kind !== 'training_sheet' &&
     (triage.carriesClientData || triage.kind === 'training_themes')
   );
 }
 
+function readForClient(part: Finding) {
+  return (
+    hasClientFacts(part) ||
+    (part.triage.kind !== 'training_sheet' && part.triage.purposes.includes('illegible'))
+  );
+}
+
 function summarize(path: string, parts: Finding[]): FileTriage | null {
-  const filled = parts.find(readForClient);
+  const filled = parts.find(hasClientFacts) ?? parts.find(readForClient);
   const primary = filled ?? parts[0];
   if (!primary) return null;
   const known = parts.flatMap((part) => (part.owner ? [part.owner] : []));
@@ -139,10 +214,44 @@ function summarize(path: string, parts: Finding[]): FileTriage | null {
   };
 }
 
+// A block can identify the post while the quantities sit many rows later. Keep
+// the rows of a client record together even when the sorter selected just its heading.
+function recordTables(text: string, triage: FileTriage | null, parts: Finding[]) {
+  if (
+    !triage?.carriesClientData ||
+    !['decision', 'contract', 'other', 'training_themes', 'fire_safety_document'].includes(
+      triage.kind
+    )
+  )
+    return [];
+  const tables: Range[] = [];
+  for (const { core, triage: local } of parts) {
+    if (local.kind === 'training_sheet') continue;
+    const body = text.slice(core.start, core.end);
+    for (const rows of body.matchAll(/(?:^\| [^\n]*(?:\n|$))+/gmu)) {
+      const start = core.start + rows.index;
+      tables.push({
+        start: Math.max(core.start, start - discoveryLimits.context),
+        end: Math.min(core.end, start + rows[0].length + discoveryLimits.context),
+      });
+    }
+  }
+  return tables;
+}
+
+function uniqueAnswers(answer: SortingAnswer) {
+  const unique = new Map<string, SortingAnswer['files'][number] | null>();
+  for (const file of answer.files) {
+    const id = sourceId(file.passageId);
+    unique.set(id, unique.has(id) ? null : file);
+  }
+  return unique;
+}
+
 export async function discoverEvidence(
   input: TextFile[],
   identity: { provider: ProviderIdentity; client?: ExistingClient },
-  ask: (files: TextFile[], more: boolean) => Promise<SortingAnswer>
+  ask: (files: DiscoveryInput[], more: boolean) => Promise<SortingAnswer>
 ) {
   const files = input.map(({ path }): Discovered => ({
     path,
@@ -157,25 +266,28 @@ export async function discoverEvidence(
   let batch: Passage[] = [];
   let size = 0;
   let sent = 0;
+  let nextId = 1;
   let exhausted = false;
   const flush = async (more: boolean) => {
     if (!batch.length) return;
     const answer = await ask(batch, more);
     sent++;
-    const byPath = new Map(answer.files.map((file) => [file.path, file]));
-    const omitted = batch.filter((part) => !byPath.has(part.path));
+    const byId = uniqueAnswers(answer);
+    const omitted = batch.filter((part) => !byId.get(part.passageId));
     if (omitted.length && sent < discoveryLimits.batches) {
       const retry = await ask(omitted, false);
       sent++;
-      for (const file of retry.files) if (!byPath.has(file.path)) byPath.set(file.path, file);
+      const retried = uniqueAnswers(retry);
+      for (const { passageId } of omitted) byId.set(passageId, retried.get(passageId) ?? null);
     } else if (omitted.length) exhausted = true;
     for (const passage of batch) {
-      const triage = byPath.get(passage.path);
-      if (triage) {
+      const match = byId.get(passage.passageId);
+      if (match) {
+        const triage = fileTriageSchema.parse({ ...match, path: passage.path });
         const finding = {
           triage,
           owner: employerOf(triage, identity.provider),
-          ranges: passage.ranges,
+          ranges: clientRanges(passage, match.clientBlocks, input[passage.index]!.text),
           core: passage.core,
         };
         findings[passage.index]!.push(finding);
@@ -186,7 +298,8 @@ export async function discoverEvidence(
   };
   for (const [index, file] of input.entries()) {
     if (!file.text.trim()) continue;
-    for (const passage of passages(file, index)) {
+    for (const segment of passages(file, index)) {
+      const passage = { ...segment, passageId: 'P' + nextId++ };
       if (
         size + passage.text.length > discoveryLimits.batch ||
         batch.length >= discoveryLimits.entries
@@ -214,14 +327,25 @@ export async function discoverEvidence(
       file.excluded = parts.filter((_, at) => foreign[at]).map((part) => part.core);
       parts = parts
         .filter((_, at) => !foreign[at])
-        .map((part) => ({ ...part, ranges: [part.core] }));
+        .map((part) => ({
+          ...part,
+          ranges: part.ranges
+            .map((r) => ({
+              start: Math.max(part.core.start, r.start),
+              end: Math.min(part.core.end, r.end),
+            }))
+            .filter((r) => r.start < r.end),
+        }));
       if (parts.length) file.triage = summarize(file.path, parts);
     }
     file.purposes = [...new Set(parts.flatMap((part) => purposesOf(part.triage)))];
     if (file.triage)
       file.coverage =
         missing.has(index) || file.purposes.includes('illegible') ? 'partial' : 'examined';
-    file.ranges = combine(parts.filter(readForClient).flatMap((part) => part.ranges));
+    file.ranges = combine([
+      ...parts.filter(readForClient).flatMap((part) => part.ranges),
+      ...recordTables(input[index]!.text, file.triage, parts),
+    ]);
     file.text = evidenceText(input[index]!.text, file.ranges);
   }
   const incomplete = exhausted ? ('budget' as const) : missing.size ? ('missing' as const) : null;

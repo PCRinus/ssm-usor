@@ -45,6 +45,7 @@ export type ImportMessage =
   | { type: 'keep'; importId: string; part?: ImportLibraryPart; offset?: number }
   | {
       type: 'read-instructions';
+      owner?: string;
       importId: string;
       part: InstructionsPart;
       attempt: number;

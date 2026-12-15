@@ -413,6 +413,12 @@ function startsDocument(
   );
 }
 
+function siteDetail(text: string) {
+  return (
+    siteField.test(text) || assemblyPointSentence.test(text) || trainingScheduleSentence.test(text)
+  );
+}
+
 function boundedEnd(item: Placed) {
   const {
     file: { paragraphs },
@@ -442,17 +448,23 @@ function boundedEnd(item: Placed) {
     const text = foldedLine(paragraph.text);
     const uncertain = quotedEnd === null || at > quotedEnd;
     if (
-      siteField.test(text) ||
-      assemblyPointSentence.test(text) ||
-      trainingScheduleSentence.test(text) ||
+      siteDetail(text) ||
       (uncertain && finalArticle !== -1 && headingLike(paragraph) && !listMarker.test(text))
     ) {
       return { lastLine: at - 1, possibleContinuation: false };
     }
   }
   if (end === quotedEnd && end < documentEnd && finalArticle !== -1) {
-    const following = first + lastNumberedArticleIndex(paragraphs.slice(first, documentEnd + 1));
-    if (following > end && printedArticle(paragraphs[following]!) === null)
+    const printed = printedArticle(paragraphs[first + finalArticle]!);
+    let at = end + 1;
+    for (; at <= documentEnd; at++) {
+      const paragraph = paragraphs[at]!;
+      if (!paragraph.numbered && siteDetail(foldedLine(paragraph.text))) break;
+      const next = printedArticle(paragraph);
+      if (next !== null)
+        return { lastLine: end, possibleContinuation: printed !== null && next === printed + 1 };
+    }
+    if (printed === null && first + lastNumberedArticleIndex(paragraphs.slice(first, at)) > end)
       return { lastLine: end, possibleContinuation: true };
   }
   return { lastLine: end, possibleContinuation: false };

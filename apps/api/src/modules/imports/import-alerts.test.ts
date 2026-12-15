@@ -120,7 +120,7 @@ describe('failureCode', () => {
     expect(failureCode(importReasons.overLimits.employees)).toBe('import.overLimits');
     expect(failureCode(libraryReasons.stalled)).toBe('instructions.stalled');
     expect(failureCode(riskReasons.modelRefused)).toBe('risks.modelRefused');
-    expect(failureCode(tooMuchText([{ name: 'Fișă Popescu.docx', characters: 900_000 }]))).toBe(
+    expect(failureCode(tooMuchText([{ name: 'Fișă Popescu.docx', characters: 3_000_000 }]))).toBe(
       'import.tooMuchText'
     );
     expect(failureCode('Este despre altă firmă: BRUTĂRIA FICTIVĂ S.R.L.')).toBe('other');
@@ -329,7 +329,7 @@ describe('a message', () => {
       ...alertsOf(
         record({
           status: 'failed',
-          failure_reason: tooMuchText([{ name: 'Fișă Popescu.docx', characters: 900_000 }]),
+          failure_reason: tooMuchText([{ name: 'Fișă Popescu.docx', characters: 3_000_000 }]),
         }),
         null,
         'ended'

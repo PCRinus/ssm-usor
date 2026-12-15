@@ -46,7 +46,10 @@ export const fileTriageSchema = z.object({
 
 export type FileTriage = z.infer<typeof fileTriageSchema>;
 
-export const sortingSchema = z.object({ files: z.array(fileTriageSchema) });
+const passageTriage = fileTriageSchema
+  .omit({ path: true })
+  .extend({ passageId: z.string(), clientBlocks: z.array(z.string()) });
+export const sortingSchema = z.object({ files: z.array(passageTriage) });
 
 export type SortingAnswer = z.infer<typeof sortingSchema>;
 

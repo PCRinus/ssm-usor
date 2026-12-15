@@ -436,8 +436,7 @@ export const splitImport: RouteHandler<typeof splitImportRoute, ApiEnv> = async 
   return c.json({ import: await summaryOf(db, split.import_id) }, 201);
 };
 
-// The documents are read together, so a file sent back is read with all of them again; the
-// member's changes go, since the items they point at may not come back with the same ids.
+// Rebuilding the proposal can change item IDs, so keeping earlier edits could apply them to the wrong items.
 export const readImportFile: RouteHandler<typeof readImportFileRoute, ApiEnv> = async (c) => {
   const queue = requireImportService(c);
   const { importId, fileId } = c.req.valid('param');

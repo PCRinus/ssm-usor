@@ -14,9 +14,6 @@ import {
   proposalSchema,
   purposesOf,
   type Reading,
-  readingAnswer,
-  readingMessages,
-  readingModel,
   setAsideKinds,
   sortFiles,
   sortingAnswer,
@@ -28,6 +25,7 @@ import {
 
 import type { ImportMessage } from '../../lib/env';
 import { sha256 } from '../../lib/hash';
+import { readClientText } from './client-text';
 import {
   type Inventory,
   keepEvidence,
@@ -49,7 +47,6 @@ import {
   maxReadWaits,
   type PipelineDeps,
   readingCapBreach,
-  readingOutputTokens,
   readPollSeconds,
   requireQueue,
   sortingOutputTokens,
@@ -370,7 +367,6 @@ export async function readImport(
   );
   const inventory = await loadEvidence(deps.objects, row);
   const { provider, client } = await identityOf(deps, row);
-  const readings = await clientScans(deps, row, loaded, inventory, { provider, client });
   const textual = loaded.flatMap(({ file, text, pages }) => {
     const { ranges, excluded } = inventory[file.id]!;
     const selected = ranges.length
@@ -380,22 +376,9 @@ export async function readImport(
         : scopedText(text, excluded);
     return selected.trim() ? [{ path: file.upload_path, text: selected }] : [];
   });
-  if (textual.length) {
-    readings.unshift(
-      await ask(deps, row, null, 'reading', {
-        model: readingModel,
-        messages: readingMessages({
-          provider,
-          client,
-          target: row.company_name ?? undefined,
-          files: textual,
-        }),
-        answer: readingAnswer,
-        reasoningEffort: 'medium',
-        maxCompletionTokens: readingOutputTokens,
-      })
-    );
-  }
+  const readings = await readClientText(deps, row, { provider, client }, textual);
+  if (!readings) return;
+  readings.push(...(await clientScans(deps, row, loaded, inventory, { provider, client })));
   if (!readings.length && !libraryPartsOf(await deps.store.listFiles(importId), inventory).length) {
     throw new ImportFailure(
       loaded.some((entry) => inventory[entry.file.id]?.coverage === 'unreadable')

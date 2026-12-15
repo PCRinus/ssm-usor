@@ -26,7 +26,7 @@ import {
   ImportFailure,
   importFailureReason,
   importReasons,
-  maxReadingCharacters,
+  maxPackCharacters,
   maxReadWaits,
   type PipelineDeps,
   readingCapBreach,
@@ -734,6 +734,29 @@ function deps(overrides: Partial<PipelineDeps> = {}): PipelineDeps {
           effort: body.reasoning_effort,
         });
         const answer = model(request);
+        if (!(answer instanceof Response) && answer && typeof answer === 'object') {
+          const headers = [
+            ...request.text.matchAll(/^=== FILE: ([PSI]\d+) ===\nSource name: (.+)$/gm),
+          ];
+          if (
+            request.name === 'import_sorting' &&
+            'files' in answer &&
+            Array.isArray(answer.files)
+          ) {
+            const files = answer.files.flatMap((file) => {
+              if (file.passageId) return [file];
+              const id = headers.find((h) => h[2] === file.path)?.[1];
+              return id ? [{ ...file, passageId: id, clientBlocks: [] }] : [];
+            });
+            return completion({ files });
+          }
+          if (request.name === 'client_import' || request.name.startsWith('import_instructions_')) {
+            const wire = JSON.stringify(answer, (key, v) =>
+              key === 'file' ? (headers.find((h) => h[2] === v)?.[1] ?? v) : v
+            );
+            return completion(JSON.parse(wire));
+          }
+        }
         return answer instanceof Response ? answer : completion(answer);
       },
     }),
@@ -1051,33 +1074,60 @@ describe('the import queue', () => {
     });
   });
 
-  it('fails the import whose documents have more text than one reading takes, naming the longest', async () => {
-    const word = (path: string, characters: number): FileSpec => ({
+  it('merges evidence across the request limit without asking twice for a completed batch', async () => {
+    const first = 'Dosar/Șef – anexa 1.docx',
+      second = 'Dosar/Șef – anexa 2.docx';
+    const word = (path: string, value: string): FileSpec => ({
       ...files[0]!,
       path,
-      bytes: docx(['x'.repeat(characters)]),
+      bytes: docx(['x'.repeat(320_000), value]),
     });
-    model = (request) => ({
-      files: [...request.text.matchAll(/^=== FILE: (.+) ===$/gm)].map((match) => ({
-        ...answers.sorting.files[0],
-        path: match[1],
-      })),
+    let unavailable = 4;
+    model = (request) => {
+      if (request.name === 'import_sorting')
+        return {
+          files: [...request.text.matchAll(/^=== FILE: (P\d+) ===$/gm)].map((match) => ({
+            ...answers.sorting.files[0],
+            passageId: match[1],
+            clientBlocks: [],
+          })),
+        };
+      const later = request.text.includes('Parcarea de vest');
+      if (later && unavailable-- > 0) return new Response('busy', { status: 503 });
+      const value = later ? 'Parcarea de vest' : 'Parcarea de est';
+      const source = quoted(later ? 'S2' : 'S1', value);
+      return {
+        ...emptyReading(),
+        workplaces: [{ ...answers.documents.workplaces[0], ...source }],
+        workplaceFacts: [{ ...answers.documents.workplaceFacts[0], value, ...source }],
+      };
+    };
+    startWith([word(first, 'Parcarea de est'), word(second, 'Parcarea de vest')]);
+    const pipeline = deps();
+    const read = pipeline.objects.read;
+    let storageUnavailable = true;
+    pipeline.objects.read = async (path) => {
+      if (storageUnavailable && path.includes('/client-') && world.objects.has(path)) {
+        storageUnavailable = false;
+        throw new Error('Temporary Storage failure');
+      }
+      return read(path);
+    };
+    await drain(pipeline);
+    expect(storageUnavailable).toBe(false);
+    const row = world.imports.get(importId)!;
+    expect(row.status).toBe('ready');
+    expect(row.read_characters).toBeGreaterThan(600000);
+    const calls = modelRequests.filter((r) => r.name === 'client_import');
+    expect(calls.filter((r) => r.text.includes('Parcarea de est'))).toHaveLength(1);
+    expect(calls.some((r) => r.text.includes('Parcarea de vest'))).toBe(true);
+    const proposal = proposalSchema.parse(row.proposal);
+    expect(proposal.workplaces).toHaveLength(1);
+    expect(proposal.workplaces[0]).toMatchObject({
+      assemblyPoint: 'Parcarea de est',
+      fieldSources: { assemblyPoint: [{ file: first }] },
+      alternatives: { assemblyPoint: [{ value: 'Parcarea de vest', sources: [{ file: second }] }] },
     });
-    startWith([
-      word('Dosar/Evaluare riscuri.docx', 300_000),
-      word('Dosar/Decizia 1.docx', 240_000),
-      word('Dosar/Tematica.docx', 120_000),
-      word('Dosar/Plan de prevenire.docx', 60_000),
-    ]);
-    await drain(deps());
-
-    expect(world.imports.get(importId)).toMatchObject({
-      status: 'failed',
-      read_characters: 720_000,
-      failure_reason:
-        'Documentele au cu 20% mai mult text decât încape într-un import. Cele mai lungi: „Evaluare riscuri.docx” (42% din text), „Decizia 1.docx” (33%) și „Tematica.docx” (17%). Scoate-le pe cele care nu trebuie citite.',
-    });
-    expect(modelRequests.every((request) => request.name === 'import_sorting')).toBe(true);
   });
 
   it('sets own instructions aside with a reason of their own, and offers the names they spell otherwise', async () => {
@@ -1238,12 +1288,12 @@ const sortingOf = (path: string) => ({
 
 describe('tooMuchText', () => {
   it('lets text up to the cap through', () => {
-    expect(tooMuchText([{ name: 'Decizia 1.docx', characters: maxReadingCharacters }])).toBeNull();
+    expect(tooMuchText([{ name: 'Decizia 1.docx', characters: maxPackCharacters }])).toBeNull();
   });
 
   it('names a single file over the cap, shortened', () => {
     const name = `${'Instructiuni proprii '.repeat(4)}.docx`;
-    expect(tooMuchText([{ name, characters: maxReadingCharacters + 1 }])).toBe(
+    expect(tooMuchText([{ name, characters: maxPackCharacters + 1 }])).toBe(
       `Documentele au cu 1% mai mult text decât încape într-un import. Tot textul este în „${name.slice(0, 59)}…”.`
     );
   });
@@ -1262,9 +1312,9 @@ describe('readingCapBreach', () => {
     expect(readingCapBreach([file(1_000, scans)], 'client')).toBeNull();
     expect(readingCapBreach([file(1_000, scans), file(0, 1)], 'client')).toEqual({ cap: 'scans' });
     expect(readingCapBreach([file(1_000, scans), file(0, 1)], 'employees')).toBeNull();
-    expect(readingCapBreach([file(maxReadingCharacters + 1, scans + 1)], 'client')).toEqual({
+    expect(readingCapBreach([file(maxPackCharacters + 1, scans + 1)], 'client')).toEqual({
       cap: 'text',
-      reason: tooMuchText([file(maxReadingCharacters + 1, 0)]),
+      reason: tooMuchText([file(maxPackCharacters + 1, 0)]),
     });
   });
 });
@@ -2492,6 +2542,51 @@ describe('the own instructions', () => {
     ).toHaveLength(1);
   });
 
+  it('resolves a citation across whole-file instruction batches and charges the part once', async () => {
+    const large = 'x'.repeat(410_000);
+    const manual = {
+      ...packFiles[1]!,
+      bytes: docx([large, tillHeading, 'Art. 4. ' + tillFirst, 'Art. 5. ' + tillEnd]),
+    };
+    const theme = {
+      ...packFiles[2]!,
+      bytes: docx([large, 'FUNCȚIA : BRUTAR', 'IPSSM Art. 4 – 5']),
+    };
+    model = (request) => {
+      if (request.name === 'import_sorting')
+        return {
+          files: [...request.text.matchAll(/^=== FILE: (P\d+) ===\nSource name: (.+)$/gm)].map(
+            (match) => ({
+              ...sorting.files.find((f) => f.path === match[2]),
+              passageId: match[1],
+              clientBlocks: [],
+            })
+          ),
+        };
+      if (request.name === 'import_instructions_ssm') {
+        if (request.text.includes(tillFirst))
+          return { instructions: [instructions.instructions[1]], positions: [] };
+        return {
+          instructions: [],
+          positions: [{ ...instructions.positions[0], citation: 'IPSSM Art. 4 – 5' }],
+        };
+      }
+      return defaultModel(request);
+    };
+    startWith([files[0]!, manual, theme]);
+    const steps = await drain(deps());
+    expect(steps.filter((s) => s.type === 'read-instructions')).toHaveLength(2);
+    expect(part().status).toBe('to_review');
+    const proposal = instructionsProposalSchema.parse(part().proposal);
+    expect(proposal.instructions[0]).toMatchObject({ articleCount: 2, file: manual.path });
+    expect(proposal.positions[0]?.resolution).toMatchObject({
+      kind: 'resolved',
+      instructions: [proposal.instructions[0]?.key],
+    });
+    expect(world.partCharges).toEqual(['instructions_ssm:1']);
+    expect(modelRequests.filter((r) => r.name === 'import_instructions_ssm')).toHaveLength(2);
+  });
+
   it('fails a part whose files are too long for one reading, before anything is charged', async () => {
     const long = Array.from(
       { length: 8_200 },
@@ -2500,10 +2595,13 @@ describe('the own instructions', () => {
     model = (request) =>
       request.name === 'import_sorting'
         ? {
-            files: [...request.text.matchAll(/^=== FILE: (.+) ===$/gm)].map((match) => ({
-              ...sorting.files.find((file) => match[1]!.endsWith(file.path)),
-              path: match[1],
-            })),
+            files: [...request.text.matchAll(/^=== FILE: (P\d+) ===\nSource name: (.+)$/gm)].map(
+              (match) => ({
+                ...sorting.files.find((file) => match[2] === file.path),
+                passageId: match[1],
+                clientBlocks: [],
+              })
+            ),
           }
         : packModel()(request);
     startWith([files[0]!, { ...packFiles[1]!, bytes: docx(long) }, packFiles[2]!]);
@@ -3250,10 +3348,13 @@ it('resumes discovery after a later batch fails without paying for the first bat
     if (request.text.includes('FINAL UNIC') && unavailable-- > 0)
       return new Response('busy', { status: 503 });
     return {
-      files: [...request.text.matchAll(/^=== FILE: (.+) ===$/gm)].map((match) => ({
-        ...answers.sorting.files[0],
-        path: match[1],
-      })),
+      files: [...request.text.matchAll(/^=== FILE: (P\d+) ===\nSource name: (.+)$/gm)].map(
+        (match) => ({
+          ...answers.sorting.files[0],
+          passageId: match[1],
+          clientBlocks: [],
+        })
+      ),
     };
   };
   await drain(deps());
@@ -3320,7 +3421,7 @@ it('uses bounded operational codes for import, storage and transport failures', 
     'import.incompleteDiscovery'
   );
   expect(
-    failureCode(new ImportFailure(tooMuchText([{ name: 'Secret.docx', characters: 800000 }])!))
+    failureCode(new ImportFailure(tooMuchText([{ name: 'Secret.docx', characters: 3000000 }])!))
   ).toBe('import.tooMuchText');
   expect(
     failureCode(Object.assign(new Error('Secret.docx'), { name: 'StorageApiError', status: 503 }))

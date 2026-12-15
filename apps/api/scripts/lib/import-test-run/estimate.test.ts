@@ -186,3 +186,13 @@ describe('estimateCases', () => {
     ]);
   });
 });
+
+it('budgets for multiple client and discovery answers when usage is missing', async () => {
+  const estimate = estimateCases([clientCase({}, 910_000)], await currentVersions(), false);
+  expect(estimate.byModel['gpt-6.1-terra']!.usage.output).toBeGreaterThanOrEqual(
+    3 * readingOutputTokens
+  );
+  expect(estimate.byModel['gpt-6-luna']!.usage.output).toBeGreaterThanOrEqual(
+    8 * sortingOutputTokens
+  );
+});

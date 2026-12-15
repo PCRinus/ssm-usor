@@ -9,6 +9,7 @@ import {
 } from '@ssm-usor/contracts';
 import {
   type CompletionRequest,
+  discoveryLimits,
   DocxReadError,
   employeeImportProposalSchema,
   type ExistingClient,
@@ -71,9 +72,8 @@ export interface PipelineDeps {
   alerts: AlertSender;
 }
 
-// The documents go to the reading model in one request, so this bounds that request's cost and
-// size: about 185,000 tokens at the 3.25 characters a token measured on the reference packs.
-export const maxReadingCharacters = 600_000;
+// Sending a set-aside file back for a full read cannot bypass the pack's discovery budget.
+export const maxPackCharacters = discoveryLimits.batch * discoveryLimits.batches;
 // The reading's is the one the evaluation used.
 export const sortingOutputTokens = 16_000;
 export const readingOutputTokens = 64_000;
@@ -163,14 +163,11 @@ const quotedName = (name: string) => `„${name.length > 60 ? `${name.slice(0, 5
 export const characterCount = (files: TextOfFile[]) =>
   files.reduce((sum, file) => sum + file.characters, 0);
 
-/** Why the files' text does not fit one reading, naming the longest; null when it does. */
+/** Why the files' text exceeds the pack budget, naming the longest; null when it does. */
 export function tooMuchText(files: TextOfFile[]): string | null {
   const total = characterCount(files);
-  if (total <= maxReadingCharacters) return null;
-  const excess = Math.max(
-    1,
-    Math.ceil(((total - maxReadingCharacters) / maxReadingCharacters) * 100)
-  );
+  if (total <= maxPackCharacters) return null;
+  const excess = Math.max(1, Math.ceil(((total - maxPackCharacters) / maxPackCharacters) * 100));
   const over = `Documentele au cu ${excess}% mai mult text decât încape într-un import.`;
   const longest = [...files].sort((a, b) => b.characters - a.characters).slice(0, 3);
   if (longest.length === 1) return `${over} Tot textul este în ${quotedName(longest[0]!.name)}.`;

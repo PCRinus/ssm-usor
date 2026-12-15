@@ -12,7 +12,8 @@ describe('client evidence', () => {
       { provider },
       async (files) => ({
         files: files.map((file) => ({
-          path: file.path,
+          passageId: file.passageId,
+          clientBlocks: [],
           kind: 'generic_text',
           companyName: null,
           companyCui: null,
@@ -38,7 +39,8 @@ it('does not call an omitted passage empty or examined', async () => {
     async (files) => ({
       files: [
         {
-          path: files.length > 1 ? files[0]!.path : 'altered',
+          passageId: files.length > 1 ? files[0]!.passageId : 'altered',
+          clientBlocks: [],
           kind: 'cover',
           carriesClientData: false,
           domain: null,
@@ -63,7 +65,8 @@ it('carries the table heading to a later row and keeps the selected ranges in so
     { provider },
     async (files) => ({
       files: files.map((file) => ({
-        path: file.path,
+        passageId: file.passageId,
+        clientBlocks: [],
         kind: 'blank_form',
         domain: null,
         companyName: null,
@@ -87,7 +90,8 @@ it('keeps the target passage when a different company opens a mixed file', async
       files: files.map((file) =>
         file.text.includes('Post declarat')
           ? {
-              path: file.path,
+              passageId: file.passageId,
+              clientBlocks: [],
               kind: 'decision',
               companyName: 'Alfa SRL',
               companyCui: '12345674',
@@ -96,7 +100,8 @@ it('keeps the target passage when a different company opens a mixed file', async
               purposes: [],
             }
           : {
-              path: file.path,
+              passageId: file.passageId,
+              clientBlocks: [],
               kind: 'risk_assessment',
               companyName: 'Beta SA',
               companyCui: '11122232',
@@ -116,12 +121,13 @@ it('keeps the target passage when a different company opens a mixed file', async
 const alfa = { legalName: 'Alfa SRL', cui: '12345674' };
 const pair = [{ path: 'dosar.docx', text: 'a'.repeat(16000) }];
 const passage = (
-  path: string,
+  passageId: string,
   companyName: string | null,
   companyCui: string | null,
   filled = true
 ) => ({
-  path,
+  passageId,
+  clientBlocks: [],
   companyName,
   companyCui,
   kind: filled ? ('decision' as const) : ('cover' as const),
@@ -134,8 +140,10 @@ it.each([0, 1])(
   'preserves the only employer on passage %i regardless of the data-bearing passage',
   async (named) => {
     const result = await discoverEvidence(pair, { provider, client: alfa }, async (files) => ({
-      files: files.map(({ path }, i) =>
-        i === named ? passage(path, 'Beta SA', '11122232', i === 1) : passage(path, null, null)
+      files: files.map(({ passageId }, i) =>
+        i === named
+          ? passage(passageId, 'Beta SA', '11122232', i === 1)
+          : passage(passageId, null, null)
       ),
     }));
     expect(result.sorting.files[0]).toMatchObject({
@@ -147,8 +155,8 @@ it.each([0, 1])(
 it('keeps the client cover and does not exclude provider-labelled evidence', async () => {
   const result = await discoverEvidence(pair, { provider }, async (files) => ({
     files: [
-      passage(files[0]!.path, alfa.legalName, alfa.cui, false),
-      passage(files[1]!.path, provider.name, provider.cui),
+      passage(files[0]!.passageId, alfa.legalName, alfa.cui, false),
+      passage(files[1]!.passageId, provider.name, provider.cui),
     ],
   }));
   expect(result.sorting.company).toEqual({ name: alfa.legalName, cui: alfa.cui });
@@ -158,8 +166,8 @@ it('keeps the client cover and does not exclude provider-labelled evidence', asy
 it('retries only missing passages and retains the original response for the others', async () => {
   const requests: string[][] = [];
   const result = await discoverEvidence(pair, { provider }, async (files) => {
-    requests.push(files.map((file) => file.path));
-    return { files: [passage(files[0]!.path, null, null)] };
+    requests.push(files.map((file) => file.passageId));
+    return { files: [passage(files[0]!.passageId, null, null)] };
   });
   expect(requests[1]).toEqual([requests[0]![1]]);
   expect(result.incomplete).toBeNull();
@@ -175,7 +183,7 @@ it('bounds retries within the discovery budget and marks untouched evidence unex
   let calls = 0;
   const result = await discoverEvidence(input, { provider }, async (files) => {
     calls++;
-    return { files: files.slice(1).map((file) => passage(file.path, null, null)) };
+    return { files: files.slice(1).map((file) => passage(file.passageId, null, null)) };
   });
   expect(calls).toBe(24);
   expect(result.incomplete).toBe('budget');
@@ -190,8 +198,8 @@ it.each(['', '76543210'])(
       { provider: { name: 'Protect SSM SRL', cui, people: [] }, client: alfa },
       async (files) => ({
         files: [
-          passage(files[0]!.path, 'Protect SSM S.R.L.', '88888881', false),
-          { ...passage(files[1]!.path, null, null), purposes: ['risks'] },
+          passage(files[0]!.passageId, 'Protect SSM S.R.L.', '88888881', false),
+          { ...passage(files[1]!.passageId, null, null), purposes: ['risks'] },
         ],
       })
     );
@@ -200,3 +208,211 @@ it.each(['', '76543210'])(
     expect(Boolean(result.files[0]?.text)).toBe(!cui);
   }
 );
+
+it('matches only unique passage IDs, even with ambiguous filenames and a reordered retry', async () => {
+  const names = ['Fișe/Șef 1.docx', 'Fise/Sef 1.docx', 'Fișe/S\u0326ef 1.docx'];
+  const calls: string[][] = [];
+  const result = await discoverEvidence(
+    names.map((path) => ({ path, text: 'Document' })),
+    { provider },
+    async (files) => {
+      const ids = files.map((f) => f.passageId);
+      calls.push(ids);
+      const answer = (i: number, read: boolean) => passage(ids[i]!, null, null, read);
+      return {
+        files:
+          calls.length === 1
+            ? [answer(1, true), answer(0, true), answer(0, false), passage('P999', null, null)]
+            : [answer(1, false), answer(0, true)],
+      };
+    }
+  );
+  expect(calls).toEqual([
+    ['P1', 'P2', 'P3'],
+    ['P1', 'P3'],
+  ]);
+  expect(result.incomplete).toBeNull();
+  expect(result.sorting.files.map((f) => [f.path, f.outcome])).toEqual([
+    [names[0], 'read'],
+    [names[1], 'read'],
+    [names[2], 'set_aside'],
+  ]);
+});
+
+it('sends only selected client blocks from a long manual, with original offsets and library routing', async () => {
+  const text =
+    'Reguli de folosire.\n'.repeat(270) + 'Postul de ambalator.\n' + 'Alte reguli.\n'.repeat(400);
+  const file = { path: 'ȘEF – lucru.docx', text };
+  const res = await discoverEvidence([file], { provider }, async ([part]) => {
+    const id = [...part!.text.split('Postul de ambalator')[0]!.matchAll(/^\[(B\d+)\]/gm)].at(
+      -1
+    )?.[1];
+    return {
+      files: [
+        {
+          ...passage(part!.passageId, null, null),
+          kind: 'own_instructions',
+          domain: 'ssm',
+          clientBlocks: [id!],
+        },
+      ],
+    };
+  });
+  const found = res.files[0]!;
+  expect(found.text).toContain('Postul de ambalator.');
+  expect(found.text.length).toBeLessThan(3500);
+  expect(found.text).toBe(text.slice(found.ranges[0]!.start, found.ranges[0]!.end));
+  expect(found.purposes).toEqual(['instructions_ssm']);
+  expect(found.triage?.path).toBe(file.path);
+});
+
+it('sends partially legible text for extraction even when sorting doubts the filled fields', async () => {
+  const input = [{ path: 'incomplet.docx', text: 'Depozit Est\nLoc de adunare: [ilizibil]' }];
+  const result = await discoverEvidence(input, { provider }, async ([p]) => ({
+    files: [
+      { ...passage(p!.passageId, null, null, false), kind: 'other', purposes: ['illegible'] },
+    ],
+  }));
+  expect(result.files[0]?.coverage).toBe('partial');
+  expect(result.files[0]?.text).toBe(input[0]!.text);
+  expect(result.sorting.files[0]?.outcome).toBe('read');
+});
+
+it('keeps dense or ambiguously labelled passages intact', async () => {
+  const text = '| Echipament | Cantitate |\n'.repeat(280);
+  const result = await discoverEvidence(
+    [{ path: 'Listă.docx', text }],
+    { provider },
+    async ([f]) => ({
+      files: [{ ...passage(f!.passageId, null, null), clientBlocks: ['B1', 'B99'] }],
+    })
+  );
+  expect(result.files[0]?.text).toBe(text);
+});
+
+it('does not pull an excluded company back in through block context', async () => {
+  const text =
+    'A'.repeat(11900) +
+    'SECRET\n' +
+    'Introducere.\n'.repeat(15) +
+    'Clientul este Alfa SRL\n' +
+    'Activitate.\n'.repeat(800);
+  const res = await discoverEvidence(
+    [{ path: 'firmă.docx', text }],
+    { provider, client: alfa },
+    async (files) => ({
+      files: files.map((f, i) =>
+        i === 0
+          ? passage(f.passageId, 'Beta SA', '11122232')
+          : { ...passage(f.passageId, alfa.legalName, alfa.cui), clientBlocks: ['B1'] }
+      ),
+    })
+  );
+  expect(res.files[0]?.text).toContain('Clientul este Alfa');
+  expect(res.files[0]?.text).not.toContain('SECRET');
+  expect(res.files[0]?.text.length).toBeLessThan(3500);
+});
+
+it('includes the heading when only a late block in a table carries a client fact', async () => {
+  const text =
+    'Dotări pentru depozit\n| Articol | Număr |\n' +
+    '|   |   |\n'.repeat(650) +
+    '| Stingător | 8 |';
+  const result = await discoverEvidence(
+    [{ path: 'Listă.docx', text }],
+    { provider },
+    async ([f]) => {
+      const block = [...f!.text.matchAll(/^\[(B\d+)\]/gm)].at(-1)![1]!;
+      return {
+        files: [
+          {
+            ...passage(f!.passageId, null, null),
+            kind: 'own_instructions',
+            domain: 'ssm',
+            clientBlocks: [block],
+          },
+        ],
+      };
+    }
+  );
+  expect(result.files[0]?.text).toContain('Dotări pentru depozit\n| Articol | Număr |');
+  expect(result.files[0]?.text).toContain('| Stingător | 8 |');
+  expect(result.files[0]?.text.length).toBeLessThan(text.length);
+});
+
+it('retains the whole client table even when discovery names only one post in an earlier block', async () => {
+  const rows =
+    '| Post | Echipament | Cantitate |\n| Ambalator | Mănuși | 2 |\n| Manipulant | Bocanci | 1 |';
+  const text = 'Dotări individuale\n' + 'Reguli.\n'.repeat(2100) + rows;
+  const result = await discoverEvidence(
+    [{ path: 'Listă.docx', text }],
+    { provider },
+    async (files) => ({
+      files: files.map((f, i) => ({
+        ...passage(f.passageId, null, null, i === 0),
+        kind: 'other',
+        clientBlocks: ['B1'],
+      })),
+    })
+  );
+  expect(result.files[0]?.text).toContain(rows);
+});
+
+it('does not reintroduce a foreign register when retaining a client table', async () => {
+  const other = '| Post | Echipament |\n| Străin | Cască |\n';
+  const own = '| Post | Echipament |\n| Ambalator | Mănuși |\n';
+  const text = other + 'a'.repeat(11950) + '\n' + own;
+  const result = await discoverEvidence(
+    [{ path: 'Dosar.docx', text }],
+    { provider, client: alfa },
+    async (files) => ({
+      files: files.map((f, i) =>
+        i === 0
+          ? passage(f.passageId, 'Beta SA', '11122232')
+          : passage(f.passageId, alfa.legalName, alfa.cui)
+      ),
+    })
+  );
+  expect(result.files[0]?.text).toContain(own);
+  expect(result.files[0]?.text).not.toContain('Cască');
+});
+
+it('classifies a decision behind an illegible cover and keeps its equipment table', async () => {
+  const rows = '| Post | EIP | Nr |\n| Sudor | mănuși | 2 |';
+  const text =
+    '#&% garbled ocr ~~\n'.repeat(700) +
+    'DECIZIE privind EIP pentru postul Sudor\n' +
+    'Text explicativ al deciziei.\n'.repeat(200) +
+    rows;
+  const result = await discoverEvidence(
+    [{ path: 'decizie.pdf', text }],
+    { provider },
+    async (files) => ({
+      files: files.map((f, i) =>
+        i === 0
+          ? { ...passage(f.passageId, null, null, false), purposes: ['illegible'] }
+          : { ...passage(f.passageId, alfa.legalName, alfa.cui), clientBlocks: ['B1'] }
+      ),
+    })
+  );
+  expect(result.files[0]?.coverage).toBe('partial');
+  expect(result.files[0]?.triage?.kind).toBe('decision');
+  expect(result.files[0]?.text).toContain(rows);
+});
+
+it('accepts ID decoration without matching a filename or accepting a duplicate', async () => {
+  const text = 'Text general.\n'.repeat(610);
+  let calls = 0;
+  const result = await discoverEvidence([{ path: 'P1', text }], { provider }, async ([f]) => {
+    calls++;
+    const wrapped = {
+      ...passage(' === FILE: ' + f!.passageId + ' === ', null, null),
+      clientBlocks: ['[B2]'],
+    };
+    return { files: calls === 1 ? [wrapped, passage(f!.passageId, null, null, false)] : [wrapped] };
+  });
+  expect(calls).toBe(2);
+  expect(result.incomplete).toBeNull();
+  expect(result.files[0]?.text.length).toBeGreaterThan(0);
+  expect(result.files[0]?.text.length).toBeLessThan(3500);
+});

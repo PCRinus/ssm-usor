@@ -1,7 +1,8 @@
 import type { ImportLibraryPart } from '@ssm-usor/contracts';
 import type { Evidence } from '@ssm-usor/import';
 
-import type { ImportObjects, PipelineDeps } from './pipeline';
+import type { ImportMessage } from '../../lib/env';
+import { type ImportObjects, type PipelineDeps, requireQueue } from './pipeline';
 import { decoder, encoder, folderOf } from './pipeline-files';
 import type { ImportFileRow, ImportRow } from './store';
 
@@ -50,11 +51,39 @@ export async function keptAnswer<T>(
   const kept = await deps.objects
     .read(path)
     .then((bytes) => JSON.parse(decoder.decode(bytes)) as T)
-    .catch(() => null);
+    .catch(async (error: unknown) => {
+      // A transient read failure must not turn a paid answer into a cache miss.
+      if ((await deps.objects.list(folderOf(row))).includes(name + '.json')) throw error;
+      return null;
+    });
   if (kept) return kept;
   const answer = await ask();
   await deps.objects.write(path, encoder.encode(JSON.stringify(answer)), 'application/json');
   return answer;
+}
+
+// One long model call can take most of a queue delivery. Reuse earlier answers
+// when the next delivery resumes, including after a failed queue send.
+export async function readBatches<T>(
+  deps: PipelineDeps,
+  row: ImportRow,
+  batches: { name: string | null; ask: () => Promise<T> }[],
+  resume: ImportMessage
+) {
+  const answers: T[] = [];
+  let requested = false;
+  for (const batch of batches) {
+    if (requested) {
+      await requireQueue(deps).send(resume);
+      return null;
+    }
+    const ask = () => {
+      requested = true;
+      return batch.ask();
+    };
+    answers.push(batch.name === null ? await ask() : await keptAnswer(deps, row, batch.name, ask));
+  }
+  return answers;
 }
 
 // The exclusions refer to prepared text, before Word's numbering is expanded. Masking keeps row offsets intact.

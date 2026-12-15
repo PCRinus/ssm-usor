@@ -9,7 +9,8 @@ import { provider } from './test/fixtures';
 const answer = {
   files: [
     {
-      path: 'Decizia 1.docx',
+      passageId: 'P1',
+      clientBlocks: [],
       kind: 'decision',
       companyName: 'BRUTĂRIA FICTIVĂ S.R.L.',
       companyCui: '12345674',
@@ -66,7 +67,10 @@ function fakeGateway(...responses: (() => Response)[]) {
 
 const request = {
   model: sortingModel,
-  messages: sortingMessages({ provider, files: [{ path: 'Decizia 1.docx', text: 'DECIZIA' }] }),
+  messages: sortingMessages({
+    provider,
+    files: [{ passageId: 'P1', path: 'Decizia 1.docx', text: 'DECIZIA' }],
+  }),
   answer: sortingAnswer,
   reasoningEffort: 'low',
   maxCompletionTokens: 16_000,

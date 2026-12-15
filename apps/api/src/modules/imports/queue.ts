@@ -80,6 +80,7 @@ export const importMessageSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('read-instructions'),
+    owner: z.string().min(1).max(100).optional(),
     importId,
     part: z.enum(instructionsParts),
     attempt: z.int().min(1),
@@ -148,7 +149,13 @@ export function runStep(deps: PipelineDeps, message: ImportMessage, messageId: s
     case 'keep':
       return keepStep(deps, message.importId, message.part ?? null, message.offset);
     case 'read-instructions':
-      return readInstructions(deps, message.importId, message.part, message.attempt, messageId);
+      return readInstructions(
+        deps,
+        message.importId,
+        message.part,
+        message.attempt,
+        message.owner ?? messageId
+      );
     case 'read-risks':
       return readRiskEvaluations(deps, message.importId, message.attempt, messageId);
     case 'locate':
