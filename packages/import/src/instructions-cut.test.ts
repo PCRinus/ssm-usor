@@ -1165,6 +1165,186 @@ describe('numbered instructions omitted inside a mixed file', () => {
     expect(cuts.instructions[0]?.flags).toContainEqual({ kind: 'possible_continuation' });
   });
 
+  it.each([
+    'Instrucțiuni P.S.I. pentru depozit',
+    'Instrucțiuni S.U. pentru depozit',
+    'Măsuri de prevenire și stingere a incendiilor în depozit',
+    'Apărarea împotriva incendiilor în depozit',
+    'Prevenirea și stingerea incendiilor în depozit',
+    'Măsuri pentru situații de urgență',
+    'Norme PSI pentru atelier',
+    'II. Instrucțiuni PSI pentru atelier',
+    'Capitolul I. Instrucțiuni PSI pentru depozit',
+    'Subcapitolul II. Instrucțiuni proprii SU pentru depozit',
+    'Subcapitolul II. Instrucțiuni PSI pentru depozit',
+    'Regulile personalului din depozit',
+  ])(
+    'does not silently discard a selected standalone heading after a foreign activity (%s)',
+    (title) => {
+      const mixed = packFile(ipssm.path, [
+        line(opening),
+        article(1, first),
+        line(title),
+        line('Regulile se aplică întregului personal.'),
+        article(1, last),
+      ]);
+      const result = cutInstructions(
+        'su',
+        [mixed],
+        [{ ...entry('', title, last), title, category: 'premises_activity' }]
+      );
+      expect(
+        result.instructions.map((m) => [m.location.firstParagraph, m.location.lastParagraph])
+      ).toEqual([[2, 4]]);
+    }
+  );
+
+  it.each([
+    'Reguli pentru operatorul de stivuitor',
+    'Instrucțiuni S.S.M. pentru atelier',
+    'Reguli de protecția muncii în atelier',
+  ])('keeps a reader selected SSM subject after an SU activity (%s)', (title) => {
+    const mixed = packFile(ipssm.path, [
+      line(closing),
+      article(1, first),
+      line(title),
+      article(1, last),
+    ]);
+    expect(
+      cutInstructions('ssm', [mixed], [entry('', title, last)]).instructions.map(
+        (m) => m.location.firstParagraph
+      )
+    ).toEqual([2]);
+  });
+
+  it('keeps a selected heading with generated Word numbering and its own domain', () => {
+    const title = 'Instrucțiuni PSI pentru depozit';
+    const mixed = packFile(ipssm.path, [
+      line(opening),
+      article(1, first),
+      { text: title, numbered: { label: 'II.', level: 0 } },
+      article(1, last),
+    ]);
+    const result = cutInstructions(
+      'su',
+      [mixed],
+      [{ ...entry('II', title, last), category: 'premises_activity' }]
+    );
+    expect(result.instructions.map((m) => m.location.firstParagraph)).toEqual([2]);
+  });
+
+  it('keeps a selection inside a new domain after its chapters restart', () => {
+    const title = 'Capitolul II. Organizarea intervenției';
+    const mixed = packFile(ipssm.path, [
+      line(opening),
+      article(1, first),
+      line('SITUAȚII DE URGENȚĂ'),
+      line('Capitolul I. Reguli generale'),
+      article(1, first),
+      line(title),
+      article(2, last),
+    ]);
+    const result = cutInstructions(
+      'su',
+      [mixed],
+      [{ ...entry('II', title, last), category: 'premises_activity' }]
+    );
+    expect(result.instructions.map((m) => m.location.firstParagraph)).toEqual([5]);
+  });
+
+  it('continues a short quote through an internal chapter whose articles restart at one', () => {
+    const mixed = packFile(ipssm.path, [
+      line(opening),
+      line('Capitolul I. Reguli generale'),
+      article(1, first),
+      line('Capitolul II. Verificarea coletelor'),
+      article(1, last),
+      point('a)', 'Se anunță personalul.'),
+      line(omitted),
+      article(2, 'Se verifică foliile.'),
+    ]);
+    const [cut] = cutInstructions(
+      'ssm',
+      [mixed],
+      [entry('VI', opening, first), entry('VIII', omitted, 'Se verifică foliile.')]
+    ).instructions;
+    expect(cut?.location.lastParagraph).toBe(5);
+    expect(cut?.flags).toContainEqual({ kind: 'end_extended' });
+    const alone = packFile(ipssm.path, mixed.paragraphs.slice(0, 6));
+    expect(
+      cutInstructions('ssm', [alone], [entry('VI', opening, first)]).instructions[0]?.flags
+    ).toContainEqual({ kind: 'possible_continuation' });
+  });
+
+  it.each(['Măsuri PSI', 'Instrucțiuni PSI se afișează la intrare.'])(
+    'keeps a fire-safety line inside an activity when the articles continue (%s)',
+    (text) => {
+      const mixed = packFile(ipssm.path, [
+        line(opening),
+        article(1, first),
+        line(text),
+        article(2, last),
+      ]);
+      expect(cutInstructions('ssm', [mixed], []).instructions[0]?.location.lastParagraph).toBe(3);
+    }
+  );
+
+  it('retains the parent across a restart before a nested activity', () => {
+    const mixed = packFile(ipssm.path, [
+      line(opening),
+      line('Capitolul I. Dispoziții generale'),
+      article(1, first),
+      line('Subcapitolul VI.I. Instrucțiuni specifice SSM pentru cântărire'),
+      article(2, last),
+    ]);
+    expect(cutInstructions('ssm', [mixed], []).instructions.map((m) => m.articles.length)).toEqual([
+      2,
+    ]);
+  });
+
+  it('stops a recovered subchapter at any new top-level chapter', () => {
+    const title = 'Subcapitolul III. Instrucțiuni proprii SSM pentru atelier';
+    const mixed = packFile(ipssm.path, [
+      line(title),
+      article(1, first),
+      line('Capitolul II. Obligațiile angajatorului'),
+      article(2, last),
+    ]);
+    expect(cutInstructions('ssm', [mixed], []).instructions[0]?.location.lastParagraph).toBe(1);
+  });
+
+  it('does not recover a repeated contents title without a page number above general articles', () => {
+    const mixed = packFile(ipssm.path, [
+      line('CUPRINS'),
+      line(opening),
+      line('Capitolul I. Reguli generale'),
+      article(1, first),
+      line(opening),
+      article(2, last),
+    ]);
+    expect(
+      cutInstructions('ssm', [mixed], []).instructions.map((m) => m.location.firstParagraph)
+    ).toEqual([4]);
+  });
+
+  it('recovers the enclosing activity when the reader selected only its middle subchapter', () => {
+    const middle = 'Subcapitolul II. Verificarea coletelor';
+    const mixed = packFile(ipssm.path, [
+      line(opening),
+      line('Subcapitolul I. Reguli generale'),
+      article(1, first),
+      line(middle),
+      article(1, last),
+      line('Subcapitolul III. Reguli la oprire'),
+      article(1, 'Se oprește echipamentul.'),
+    ]);
+    const cuts = cutInstructions('ssm', [mixed], [entry('II', middle, last)]);
+    expect(
+      cuts.instructions.map((m) => [m.location.firstParagraph, m.location.lastParagraph])
+    ).toEqual([[0, 6]]);
+    expect(cuts.instructions[0]?.flags).toContainEqual({ kind: 'end_not_found' });
+  });
+
   it('keeps the explicit domain through the last internal subchapter', () => {
     const result = cutInstructions(
       'su',

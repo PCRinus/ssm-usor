@@ -184,6 +184,21 @@ function layoutOf(file: InstructionsFile, starts: number[]): Layout {
   const contentsLines = lines.map(
     (line, i) => file.paragraphs[i]?.contents || tableOfContentsLine.test(line)
   );
+  const contents = lines.findIndex((line) => /^cuprins\s*:?$/iu.test(line.trim()));
+  if (contents !== -1) {
+    const firstRule = file.paragraphs.findIndex((p) => printedArticle(p) !== null);
+    if (firstRule > contents) {
+      const inBody = new Set(
+        lines
+          .slice(firstRule + 1)
+          .filter((text) => chapter.test(text))
+          .map((text) => foldText(text))
+      );
+      for (let i = contents + 1; i < firstRule; i++) {
+        if (chapter.test(lines[i]!) && inBody.has(foldText(lines[i]!))) contentsLines[i] = true;
+      }
+    }
+  }
   const headingLines = headingFamilies.map((): number[] => []);
   const familyOver: number[] = [];
   lines.forEach((line, index) => {
@@ -341,6 +356,29 @@ function activityDomain(title: string): InstructionDomain | null {
   return ssm ? 'ssm' : 'su';
 }
 
+function separateDomain(text: string, domain: InstructionDomain) {
+  const title = text
+    .replace(chapter, '')
+    .replace(/^([ivxlcdm]+|\d+)[.)]\s+/iu, '')
+    .replace(/\bp\.\s*s\.\s*i\.?/iu, 'psi')
+    .replace(/\bs\.\s*s\.\s*m\.?/iu, 'ssm')
+    .replace(/\bs\.\s*u\.?/iu, 'su');
+  const label = title
+    .replace(
+      /\b(?:apararea|prevenirea si stingerea|prevenire si stingere) (?:impotriva )?incendiilor\b/iu,
+      'psi'
+    )
+    .replace(/\bsituatii de urgenta\b/iu, 'su')
+    .replace(/\bprotectia muncii\b/iu, 'ssm');
+  const other = activityDomain(label);
+  if (!other || other === domain) return false;
+  if (/^(?:instructiuni (?:proprii )?)?(?:(?:ip)?ssm|(?:ip)?su|psi)$/iu.test(label)) return true;
+  if (!/^(?:instructiuni|masuri|norme|reguli|(?:ip)?ssm|(?:ip)?su|psi)\b/iu.test(label))
+    return false;
+  if (/\bse\s+\p{L}/iu.test(title) && /[.;!?]$/u.test(title)) return false;
+  return /\b(?:pentru|privind|la|in)\s+\p{L}/iu.test(title) || /^norme\b/iu.test(title);
+}
+
 interface Activity {
   firstLine: number;
   limit: number;
@@ -368,6 +406,9 @@ function activityLimit(
     if (printedArticle(row) !== null || row.table) continue;
     const text = foldedLine(row.text);
     const next = chapterOf(text);
+    if (separateDomain(text, domain) && (!next || !next.sub || !next.number.includes('.')))
+      return i - 1;
+    if (parent?.sub && next && !next.sub) return i - 1;
     if (parent && next && !next.sub && !next.number.startsWith(parent.number + '.')) {
       const rank = chapterRank(next.number);
       const outer = chapterRank(parent.number);
@@ -376,29 +417,31 @@ function activityLimit(
       else if (rank >= outer) return i - 1;
     }
     const following = file.paragraphs[i + 1];
-    if (!next && !row.numbered) {
-      const explicitTitle = /^(?:instructiuni|reguli|masuri|(?:ip)?ssm|(?:ip)?su|psi)\b/iu.test(
-        text
-      );
-      const aboveRule = following && printedArticle(following) !== null && !/[.;!?]$/u.test(text);
-      const subject = (explicitTitle || aboveRule) && activityDomain(text);
-      if (subject && subject !== domain) return i - 1;
-    }
     if (startsDocument(row, following, parent, true)) return i - 1;
   }
   return file.paragraphs.length - 1;
 }
 
-function explicitActivities(file: InstructionsFile, selected: ReadonlySet<number>) {
+function explicitActivities(
+  file: InstructionsFile,
+  selected: ReadonlySet<number>,
+  contentsLines: readonly boolean[]
+) {
   const entries: Activity[] = [];
   let parent: Chapter | undefined;
+  let parentEnd = -1;
   for (const [index, paragraph] of file.paragraphs.entries()) {
+    if (contentsLines[index]) continue;
     const heading = paragraph.text;
     const label = chapter.exec(heading);
     const current = chapterOf(heading);
     const number = current?.number;
+    if (index > parentEnd) parent = undefined;
     if (nestedUnder(parent, heading)) continue;
-    if (current) parent = selected.has(index) ? current : undefined;
+    if (current && selected.has(index)) {
+      parent = current;
+      parentEnd = file.paragraphs.length - 1;
+    }
     if (!number && selected.size > 0) continue;
     const title = heading.slice(label?.[0].length ?? 0);
     const folded = foldedLine(title);
@@ -407,9 +450,7 @@ function explicitActivities(file: InstructionsFile, selected: ReadonlySet<number
       !/\b(?:pentru|privind|la)\s+\p{L}/iu.test(folded) ||
       (!number && !/\b(?:ipssm|ssm|ipsu|psi|su)\b/iu.test(folded)) ||
       paragraph.table ||
-      printedArticle(paragraph) !== null ||
-      paragraph.contents ||
-      tableOfContentsLine.test(heading)
+      printedArticle(paragraph) !== null
     )
       continue;
     const domain = activityDomain(folded);
@@ -420,6 +461,7 @@ function explicitActivities(file: InstructionsFile, selected: ReadonlySet<number
     const start = file.paragraphs[at];
     if (at > limit || !start || printedArticle(start) === null) continue;
     parent = current;
+    parentEnd = limit;
     entries.push({
       firstLine: index,
       firstArticle: at,
@@ -527,12 +569,18 @@ function boundedEnd(item: Placed) {
   if (end === quotedEnd && end < documentEnd && finalArticle !== -1) {
     const printed = printedArticle(paragraphs[first + finalArticle]!);
     let at = end + 1;
+    let nextChapter = false;
     for (; at <= documentEnd; at++) {
       const paragraph = paragraphs[at]!;
       if (!paragraph.numbered && siteDetail(foldedLine(paragraph.text))) break;
+      if (chapterOf(paragraph.text)) nextChapter = true;
       const next = printedArticle(paragraph);
       if (next !== null)
-        return { lastLine: end, possibleContinuation: printed !== null && next === printed + 1 };
+        return {
+          lastLine: end,
+          possibleContinuation:
+            printed !== null && (next === printed + 1 || (nextChapter && next === 1)),
+        };
     }
     if (printed === null && first + lastNumberedArticleIndex(paragraphs.slice(first, at)) > end)
       return { lastLine: end, possibleContinuation: true };
@@ -555,7 +603,8 @@ function extendedEnd(
   paragraphs: DocxParagraph[],
   firstLine: number,
   lastLine: number,
-  nextFirstLine: number
+  nextFirstLine: number,
+  internalThrough: number | undefined
 ) {
   const gap = paragraphs.slice(lastLine + 1, nextFirstLine);
   if (!gap.some((paragraph) => printedArticle(paragraph) !== null)) return null;
@@ -563,7 +612,8 @@ function extendedEnd(
   if (
     gap.some(
       (paragraph) =>
-        /^capitolul\b/iu.test(paragraph.text) ||
+        ((internalThrough === undefined || internalThrough < nextFirstLine - 1) &&
+          /^capitolul\b/iu.test(paragraph.text)) ||
         (instructionHeading.test(paragraph.text) && !nestedUnder(parent, paragraph.text))
     )
   )
@@ -670,7 +720,7 @@ export function cutInstructions(
     const selected = new Set(
       spans.flatMap(({ start }) => (start === null ? [] : [layout.lineOfWord[start]!]))
     );
-    const activities = explicitActivities(file, selected);
+    const activities = explicitActivities(file, selected, layout.contentsLines);
     const inFile: Placed[] = [];
     function place(
       item: (typeof keyed)[number],
@@ -704,9 +754,15 @@ export function cutInstructions(
         continue;
       }
       const line = layout.lineOfWord[span.start]!;
-      const activity = activities.find((a) => a.firstLine <= line && line <= a.firstArticle);
-      if (activities.some((a) => a.domain !== domain && a.firstLine <= line && line <= a.limit))
-        continue;
+      const enclosing = activities.find((a) => a.firstLine <= line && line <= a.limit);
+      const activity = enclosing && line <= enclosing.firstArticle ? enclosing : undefined;
+      if (enclosing) {
+        const row = file.paragraphs[line]!;
+        const parent = chapterOf(file.paragraphs[enclosing.firstLine]!.text);
+        if (!activity && nestedUnder(parent, row.text)) continue;
+        // An inferred end alone cannot veto a reader-selected title from another domain.
+        if (enclosing.domain !== domain && (activity || printedArticle(row) !== null)) continue;
+      }
       const firstLine = activity?.firstLine ?? line;
       if (inFile.some((item) => item.firstLine === firstLine)) continue;
       place(
@@ -752,7 +808,13 @@ export function cutInstructions(
       } else {
         item.lastLine =
           (next && next.firstLine === item.limit + 1
-            ? extendedEnd(file.paragraphs, item.firstLine, item.quotedEnd, next.firstLine)
+            ? extendedEnd(
+                file.paragraphs,
+                item.firstLine,
+                item.quotedEnd,
+                next.firstLine,
+                activities.find((a) => a.firstLine === item.firstLine)?.limit
+              )
             : null) ?? item.quotedEnd;
         if (
           item.lastLine === item.quotedEnd &&
