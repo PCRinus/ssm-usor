@@ -254,6 +254,36 @@ describe('printed sign sizes on every poster', () => {
     }
   });
 
+  it.each([false, true])(
+    'keeps the other signs at full height in a dense inlet legend (bilingual %s)',
+    (bilingual) => {
+      const plan = createStarterPlan('birou_parter');
+      plan.meta.layout = 'romanian_3col';
+      plan.meta.paperFormat = 'A4_landscape';
+      plan.meta.bilingual = bilingual;
+      plan.postingPoints[0]!.facing = 90;
+      plan.symbols.push({ kind: 'dry_riser', id: 'dry', x: 40, y: 300 });
+      const additions = [
+        'extinguisher_wheeled',
+        'sand_box',
+        'fire_post',
+        'fire_blanket',
+        'equipment_other',
+        'alarm_panel',
+        'hydrant_interior',
+      ] as const;
+      additions.forEach((kind, i) =>
+        plan.symbols.push({ kind, id: kind, x: 220 + i * 70, y: 100 })
+      );
+      const [report] = evaluatePrintSize(plan, { maxPostingPoints: 1 });
+      const small = report!.undersizedLegend.map((s) => s.id);
+      expect(report!.signs.filter((s) => s.role === 'legend')).toHaveLength(21);
+      if (bilingual) expect(small.filter((id) => id !== 'symbol:dry_riser')).toEqual([]);
+      else expect(small).toEqual([]);
+      expect(report!.clippedLegend).toEqual([]);
+    }
+  );
+
   it('shows the P020 legend row on the ISO A3 office poster at full sign size', () => {
     const plan = createStarterPlan('birou_parter');
     plan.meta.layout = 'iso_23601';
