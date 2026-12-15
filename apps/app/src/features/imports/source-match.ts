@@ -2,6 +2,8 @@ import { foldText, importFileExtensions } from '@ssm-usor/contracts';
 
 import type { ImportSourceResponse } from '@/api/generated/api';
 
+import type { LabelledSource } from './review-types';
+
 const wordTypes = new Set([
   'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -112,12 +114,23 @@ export type PassagePart = { lines: string[]; occurrences: number[] };
 // The API may have found a part again further on, as a table row repeated for each post, so each
 // line is the editor's hit with as many of the line before it as the API's text has, both counted
 // ignoring case.
-export function passageParts(source: ImportSourceResponse, quote: string): PassagePart[] {
+export function passageParts(
+  source: ImportSourceResponse,
+  quote: string,
+  row?: LabelledSource['row']
+): PassagePart[] {
   const { text, match } = source;
   const lower = text?.toLowerCase() ?? '';
+  const at =
+    text && row && quote && row.start >= 0 && row.end <= text.length
+      ? text.slice(row.start, row.end).indexOf(quote)
+      : -1;
+  const start = (row?.start ?? 0) + at;
+  const ranges =
+    at >= 0 ? [{ start, end: start + quote.length }] : match?.page === null ? match.parts : null;
   const parts =
-    text && match && match.page === null
-      ? match.parts.map((part) => {
+    text && ranges
+      ? ranges.map((part) => {
           const spans = lineSpans(text, part.start, part.end);
           return {
             lines: spans.map(({ line }) => line),

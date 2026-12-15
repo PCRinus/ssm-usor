@@ -98,25 +98,59 @@ function compatible(a: ReadEquipment, b: ReadEquipment) {
   );
 }
 
-// A partial description may overlap several types. Confirmation must ask even when the
-// reading couldn't safely put it into one of the proposed counts.
+function documentTotals(entries: ReviewedEquipment[]) {
+  const groups = new Map<string, ReviewedEquipment[]>();
+  for (const entry of entries) {
+    const key = JSON.stringify([
+      documentOf(entry.sources[0]!),
+      placeOf(entry),
+      entry.kind,
+      entry.wheeled,
+    ]);
+    const rows = groups.get(key) ?? [];
+    rows.push(entry);
+    groups.set(key, rows);
+  }
+  return [...groups.values()].flatMap((rows) => {
+    const types = new Map<string, ReviewedEquipment[]>();
+    for (const row of rows) {
+      const key = keyOf(row);
+      const group = types.get(key) ?? [];
+      group.push(row);
+      types.set(key, group);
+    }
+    const totals = [...types.values()].map((group) => ({
+      type: group[0]!,
+      rows: group,
+      total: totalUnits(group),
+    }));
+    return totals.map(({ type, rows }) => ({
+      file: documentOf(type.sources[0]!),
+      rows,
+      type,
+      // An unspecified capacity in either file can cover several sizes in the other.
+      totalAgainst: (other: ReviewedEquipment) =>
+        totals.reduce(
+          (sum, item) =>
+            compatible(item.type, other) || compatible(item.type, type) ? sum + item.total : sum,
+          0
+        ),
+    }));
+  });
+}
+
 export function equipmentConflicts(entries: ReviewedEquipment[]) {
   const conflicts = new Map<string, 'count' | 'workplace'>();
-  const totals = [...groupsAtWorkplaces(entries)].flatMap((group) =>
-    [...byDocument(group)].map(([file, rows]) => ({
-      file,
-      rows,
-      type: rows.find(typed) ?? rows[0]!,
-      total: totalUnits(rows),
-    }))
-  );
+  const totals = documentTotals(entries);
   for (const current of totals) {
     const others = totals.filter(
       (other) => current.file !== other.file && compatible(current.type, other.type)
     );
     if (others.some((other) => placeOf(other.type) === placeOf(current.type))) {
       for (const row of current.rows) conflicts.set(row.id, 'count');
-    } else if (others.some((other) => other.total === current.total)) {
+    } else if (
+      others.some((other) => other.totalAgainst(current.type) === current.totalAgainst(other.type))
+    ) {
       for (const row of current.rows) {
         if (!row.siteConfirmed && !row.room?.trim() && !namesSite(row))
           conflicts.set(row.id, 'workplace');

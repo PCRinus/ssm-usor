@@ -262,6 +262,7 @@ function SourceContent({
                   key={viewing.source.fileId}
                   source={viewing.source}
                   quote={viewed.quote}
+                  row={viewed.row}
                   onShown={shownViewer}
                   onNotFound={() =>
                     setNotFound(
