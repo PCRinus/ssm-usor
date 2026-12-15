@@ -58,6 +58,7 @@ export {
 } from './instructions-request';
 export { instructionsProposalSchema } from './instructions-schema';
 export { foldText, placeQuote, sameName } from './match';
+export { equipmentConflicts } from './means-count';
 export {
   costOf,
   instructionsModel,

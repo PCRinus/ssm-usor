@@ -240,7 +240,8 @@ function changedValues(
     // Choosing the first option still needs an explicit value on confirmation.
     const chosen =
       key !== 'assemblyPoint' &&
-      itemAlternatives(state.item)[key] &&
+      (itemAlternatives(state.item)[key] ||
+        (state.list === 'fireEquipment' && key === 'workplace')) &&
       Object.hasOwn(previous ?? {}, key);
     if (chosen || !same || (value !== before && value === spelling[key])) values[key] = value;
   }
@@ -1226,7 +1227,7 @@ function useItemDialog(context: ItemsContext) {
       onSave={(next) =>
         context.review.setItem(editing.state.item.id, (current) => ({
           ...current,
-          values: changedValues(editing.state, next) as Record<
+          values: changedValues(editing.state, next, current.values) as Record<
             string,
             string | number | boolean | null | string[]
           >,
@@ -1447,6 +1448,42 @@ function FireEquipmentCountRow({
   );
 }
 
+function equipmentCheck(state: ItemState, context: ItemsContext) {
+  const prefix = `fireEquipment.${state.index}.`;
+  const choice = context.blockers.find((b) => b.code === 'choice' && b.path.startsWith(prefix));
+  if (!choice) return null;
+  if (choice.path === prefix + 'count')
+    return (
+      <RowNote tone="danger">
+        <SourceFileNames sources={state.item.sources} />
+        Risc de numărare dublă. Păstrează rândurile dintr-un singur document sau corectează tipul
+        ori punctul de lucru.
+      </RowNote>
+    );
+  const workplace = workplaceIdOf(state.values.workplace);
+  return (
+    <div className="grid justify-items-start gap-2">
+      <RowNote tone="danger">
+        Același număr apare și la alt punct de lucru. Verifică dacă sunt mijloace diferite. Dacă se
+        repetă, oprește rândul în plus.
+      </RowNote>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={() =>
+          context.review.setItem(state.item.id, (current) => ({
+            ...current,
+            values: { ...current.values, workplace },
+          }))
+        }
+      >
+        Confirmă punctul de lucru
+      </Button>
+    </div>
+  );
+}
+
 function FireEquipmentCounts({
   context,
   inactive,
@@ -1565,6 +1602,7 @@ export function FireMeansSection({ context }: { context: ItemsContext }) {
               ]
                 .filter(Boolean)
                 .join(' · '),
+              equipmentCheck(state, context),
               state.values.count == null && (
                 <span data-testid="review-count-not-given">
                   Documentul nu dă numărul, așa că preluăm o bucată. Schimbă-l dacă sunt mai multe.

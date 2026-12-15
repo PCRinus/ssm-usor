@@ -955,6 +955,11 @@ export function itemStates(proposal: Proposal, changes: Changes, list: ItemList)
       untickedReason: reason,
       edited: Object.entries(written).some(
         ([field, value]) =>
+          !(
+            list === 'fireEquipment' &&
+            field === 'workplace' &&
+            value === workplaceIdOf(item.workplace)
+          ) &&
           value !== (item.spelling as Record<string, string> | undefined)?.[field] &&
           !(
             field === 'fullName' &&
@@ -1217,6 +1222,11 @@ export function blockerLink(proposal: Proposal, changes: Changes, blocker: Block
   let text: string;
   if (list === 'protectiveEquipment' && field === 'durationMonths') {
     text = durationBlockerLink(blocker.code, values, name);
+  } else if (list === 'fireEquipment' && blocker.code === 'choice') {
+    text =
+      field === 'count'
+        ? `Verifică numărul de bucăți pentru ${name}`
+        : `Confirmă punctul de lucru pentru ${name}`;
   } else if (list === 'workplaces' && field === 'isRegisteredOffice') {
     text = secondRegisteredOffice;
   } else if (blocker.code === 'choice') text = `Alege ${fieldText} pentru ${name}`;

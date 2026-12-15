@@ -1735,16 +1735,238 @@ describe('one count of the means per workplace', () => {
     });
   });
 
-  it('writes every entry of a proposal stored before the means were counted once', () => {
-    const { payload, blockers } = toClientPayload({
-      proposal: { ...proposal, fireEquipmentCounts: [] },
-      changes: null,
+  const review = (
+    entries: Reading['fireEquipment'],
+    items: ImportChanges['items'] = {},
+    fields: ImportChanges['fields'] = {}
+  ) =>
+    toClientPayload({
+      proposal: proposalOf(reading({ fireEquipment: entries })),
+      changes: { fields, items },
       intoExistingClient: false,
       existing: noExistingRecords,
     });
 
-    expect(blockers).toEqual([]);
-    expect(payload.fire_equipment).toHaveLength(8);
+  it.each([0, 1])(
+    'rechecks competing totals after assigning option %i to a workplace',
+    (option) => {
+      const entries = [
+        powder(fire, 4, 'laborator'),
+        powder(fire, 1, 'magazie'),
+        { ...powder(list, 3), workplace: null },
+        { ...powder(evaluation, 5), workplace: null },
+      ];
+      const items = { ['equipment-' + (3 + option)]: { values: { workplace: 'workplace-1' } } };
+      const fields = { 'fireEquipmentCounts.count-1': { option } };
+      const result = review(entries, items, fields);
+      expect(result.blockers).toContainEqual({
+        path: 'fireEquipment.' + (2 + option) + '.count',
+        code: 'choice',
+      });
+      expect(result.payload.fire_equipment).toEqual([]);
+      const kept = review(
+        entries,
+        { ...items, 'equipment-1': { included: false }, 'equipment-2': { included: false } },
+        fields
+      );
+      expect(kept.blockers).toEqual([]);
+      expect(kept.payload.fire_equipment).toHaveLength(option === 0 ? 3 : 5);
+    }
+  );
+
+  it.each(['Sediu', null])(
+    'does not silently add an incomplete type to multiple compatible counts at %s',
+    (workplace) => {
+      const entries = [
+        powder(fire, 5),
+        { ...powder(fire, 1), capacity: 9 },
+        { ...powder(list, 3), capacity: null, workplace },
+      ];
+      const result = review(
+        entries,
+        workplace ? {} : { 'equipment-3': { values: { workplace: 'workplace-1' } } }
+      );
+      expect(result.blockers).toContainEqual({ path: 'fireEquipment.2.count', code: 'choice' });
+      expect(result.payload.fire_equipment).toHaveLength(0);
+      expect(
+        review(entries, { 'equipment-3': { values: { workplace: 'workplace-1', capacity: 12 } } })
+          .payload.fire_equipment
+      ).toHaveLength(9);
+      expect(
+        review(entries, { 'equipment-3': { included: false } }).payload.fire_equipment
+      ).toHaveLength(6);
+    }
+  );
+
+  it('compares document totals across sites, including scanned pages and edited counts', () => {
+    const entries = [
+      powder(fire + ' (pagina 1)', 4, 'laborator'),
+      powder(fire + ' (pagina 2)', 1, 'magazie'),
+      { ...powder(list, 5), workplace: 'Magazin' },
+    ];
+    const pending = [{ path: 'fireEquipment.2.workplace', code: 'choice' }];
+    expect(review(entries).blockers).toEqual(pending);
+    expect(review(entries, { 'equipment-3': { values: { capacity: null } } }).blockers).toEqual(
+      pending
+    );
+    expect(review(entries, { 'equipment-3': { values: { count: 1 } } }).blockers).toEqual([]);
+    expect(review(entries, { 'equipment-1': { included: false } }).blockers).toEqual(pending);
+    expect(
+      review(entries, { 'equipment-1': { included: false }, 'equipment-2': { included: false } })
+        .blockers
+    ).toEqual([]);
+    expect(
+      review([
+        { ...entries[0]!, count: 1 },
+        entries[1]!,
+        powder(fire, 1, 'hol'),
+        { ...entries[2]!, count: 1 },
+      ]).blockers
+    ).toEqual([]);
+  });
+
+  it.each([true, false])(
+    'compares a partial type with all compatible units across sites (partial first %s)',
+    (first) => {
+      const roomRows = [
+        powder(fire, 3, 'laborator'),
+        { ...powder(fire, 2, 'hol'), capacity: 9 },
+        { ...powder(fire, 2, 'magazie'), wheeled: true },
+      ];
+      const partial = { ...powder(list, 5), capacity: null, workplace: 'Magazin' };
+      const rows = first ? [partial, ...roomRows] : [...roomRows, partial];
+      const index = first ? 0 : 3;
+      const pending = review(rows);
+      expect(pending.blockers).toEqual([
+        { path: `fireEquipment.${index}.workplace`, code: 'choice' },
+      ]);
+      expect(pending.payload.fire_equipment).toHaveLength(7);
+      expect(
+        review(rows, { [`equipment-${index + 1}`]: { values: { count: 3 } } }).blockers
+      ).toEqual([]);
+      expect(
+        review(rows, { [`equipment-${index + 1}`]: { values: { count: 3, capacity: 6 } } }).blockers
+      ).toHaveLength(1);
+    }
+  );
+
+  it('compares a partial description with only sizes that the other file can include', () => {
+    const mixed = [
+      powder(fire, 3, 'hol'),
+      { ...powder(fire, 2), capacity: null },
+      { ...powder(list, 2, 'birou'), capacity: 9, workplace: 'Magazin' },
+    ];
+    expect(review(mixed).blockers).toEqual([{ path: 'fireEquipment.1.workplace', code: 'choice' }]);
+    expect(review(mixed, { 'equipment-3': { values: { count: 5 } } }).blockers).toEqual([]);
+  });
+
+  it.each(['Sediu', 'Magazin'])(
+    'retains exact repeats despite an extra incomplete type at %s',
+    (workplace) => {
+      const rows = [
+        powder(fire, 3, 'hol'),
+        { ...powder(fire, 2, 'birou'), capacity: 9 },
+        { ...powder(list, 3), workplace: 'Magazin' },
+        { ...powder(list, 2), capacity: 9, workplace: 'Magazin' },
+        { ...powder(workplace === 'Sediu' ? fire : list, 1), workplace, capacity: null },
+      ];
+      expect(review(rows).blockers).toEqual(
+        [2, 3].map((index) => ({ path: `fireEquipment.${index}.workplace`, code: 'choice' }))
+      );
+    }
+  );
+
+  it.each([null, 6])(
+    'keeps the other placement pending when one repeat is unticked (capacity %s)',
+    (capacity) => {
+      const entries = [
+        { ...powder(fire, 5, 'birou'), capacity },
+        { ...powder(list, 3), workplace: 'Magazin' },
+        { ...powder(list, 2), workplace: 'Magazin', capacity: capacity === null ? 9 : 6 },
+      ];
+      for (const [leftOut, remaining] of [
+        [1, 2],
+        [2, 1],
+      ] as const) {
+        const items = { [`equipment-${leftOut + 1}`]: { included: false } };
+        const result = review(entries, items);
+        expect(result.blockers).toEqual([
+          { path: `fireEquipment.${remaining}.workplace`, code: 'choice' },
+        ]);
+        expect(result.payload.fire_equipment).toHaveLength(5);
+        const confirmed = review(entries, {
+          ...items,
+          [`equipment-${remaining + 1}`]: { values: { workplace: 'workplace-2' } },
+        });
+        expect(confirmed.blockers).toEqual([]);
+        expect(confirmed.payload.fire_equipment).toHaveLength(5 + entries[remaining]!.count!);
+      }
+      expect(
+        review(entries, { 'equipment-2': { included: false }, 'equipment-3': { included: false } })
+          .payload.fire_equipment
+      ).toHaveLength(5);
+    }
+  );
+
+  it('compares a document with a mix of sized and unsized units to the matching complete total', () => {
+    const entries = [
+      powder(fire, 1, 'birou'),
+      { ...powder(fire, 1, 'hol'), capacity: 9 },
+      { ...powder(fire, 2, 'hol'), capacity: null },
+      { ...powder(list, 2), workplace: 'Magazin' },
+      { ...powder(list, 2), capacity: 9, workplace: 'Magazin' },
+    ];
+    expect(review(entries).blockers).toEqual(
+      [3, 4].map((index) => ({ path: `fireEquipment.${index}.workplace`, code: 'choice' }))
+    );
+    expect(review(entries, { 'equipment-4': { included: false } }).blockers).toEqual([
+      { path: 'fireEquipment.4.workplace', code: 'choice' },
+    ]);
+  });
+
+  it('recognises a proposed site and a direct link to the same existing workplace', () => {
+    const id = '9e0d8c7b-6a59-4483-9271-605f4e3d2c1b';
+    const result = toClientPayload({
+      proposal: proposalOf(
+        reading({ fireEquipment: [powder(fire, 2), { ...powder(list, 1), workplace: null }] })
+      ),
+      existing: { ...noExistingRecords, workplaces: [{ id, name: 'Sediu', address_line: null }] },
+      intoExistingClient: true,
+      changes: { fields: {}, items: { 'equipment-2': { values: { workplace: id } } } },
+    });
+    expect(result.blockers).toContainEqual({ path: 'fireEquipment.1.count', code: 'choice' });
+    expect(result.payload.fire_equipment).toEqual([]);
+  });
+
+  it('asks before taking a roomless repeat at another workplace without evidence of that site', () => {
+    const entries = [powder(fire, 1, 'laborator'), { ...powder(list, 1), workplace: 'Magazin' }];
+    expect(review(entries).blockers).toEqual([
+      { path: 'fireEquipment.1.workplace', code: 'choice' },
+    ]);
+    const distinct = review(entries, { 'equipment-2': { values: { workplace: 'workplace-2' } } });
+    expect(distinct.blockers).toEqual([]);
+    expect(distinct.payload.quality.fireEquipment.changed).toBe(0);
+    expect(distinct.payload.fire_equipment).toHaveLength(2);
+    const named = [entries[0]!, { ...entries[1]!, quote: 'Magazin – P6' }];
+    expect(review(named).blockers).toEqual([]);
+    expect(
+      review(named, { 'workplace-2': { values: { name: 'Magazin central' } } }).blockers
+    ).toEqual([]);
+  });
+
+  it('keeps pages of one document together when placing units and checks the edited type', () => {
+    const entries = [
+      powder(fire + ' (pagina 1)', 2),
+      { ...powder(fire + ' (pagina 2)', 1), workplace: 'Magazin' },
+    ];
+    const moved = { 'equipment-2': { values: { workplace: 'workplace-1' } } };
+    expect(review(entries, moved).payload.fire_equipment).toHaveLength(3);
+    const different = [entries[0]!, { ...entries[1]!, file: list, capacity: 9 }];
+    expect(review(different, moved).blockers).toEqual([]);
+    expect(
+      review(different, { 'equipment-2': { values: { workplace: 'workplace-1', capacity: 6 } } })
+        .blockers
+    ).toHaveLength(2);
   });
 });
 

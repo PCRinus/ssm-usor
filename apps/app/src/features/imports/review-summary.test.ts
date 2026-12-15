@@ -369,6 +369,35 @@ describe('means two files count differently', () => {
     expect(description).toContain(' Stingător P6: 2 numere în documente.');
   });
 
+  it.each(['count', 'workplace'])(
+    'prioritizes the count warning and excludes rows pending count and %s checks',
+    (field) => {
+      const proposal = fireCountProposal();
+      proposal.fireEquipmentCounts = [];
+      const scope = {
+        ...newClientScope,
+        blockers: [0, 1].map((index) => ({
+          path: `fireEquipment.${index}.${index === 0 ? 'count' : field}`,
+          code: 'choice' as const,
+        })),
+      };
+      expect(describeSection('fire-safety', proposal, noChanges, { scope })).toContain(
+        'număr de verificat'
+      );
+      expect(linesOf(proposal, noChanges, scope).lines).toContain('1mijloc de apărare');
+    }
+  );
+
+  it('asks for a workplace rather than a count when the placement is uncertain', () => {
+    const scope = {
+      ...newClientScope,
+      blockers: [{ path: 'fireEquipment.0.workplace', code: 'choice' as const }],
+    };
+    expect(describeSection('fire-safety', proposalFixture(), noChanges, { scope })).toContain(
+      'punct de lucru de verificat'
+    );
+  });
+
   it('count only the chosen file’s units in what confirming creates', () => {
     const chosen = changesOf({ [countPath]: { option: 1 } });
     expect(linesOf(fireCountProposal(), chosen).lines).toContain('5mijloace de apărare');

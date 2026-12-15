@@ -2587,6 +2587,45 @@ describe('means the files count differently', () => {
     });
   };
 
+  it('explains why counts overlap and lets the member verify a repeated unit at a second site', async () => {
+    const proposal = fireCountProposal();
+    proposal.fireEquipmentCounts = [];
+    mockReview(
+      readyDetail({
+        proposal,
+        blockers: [
+          { path: 'fireEquipment.0.count', code: 'choice' },
+          { path: 'fireEquipment.1.workplace', code: 'choice' },
+        ],
+      })
+    );
+    mount('/fire-safety');
+    const card = await screen.findByTestId('review-list-fireEquipment');
+    expect(card.textContent).toContain('Păstrează rândurile dintr-un singur document');
+    await userEvent.click(within(card).getByRole('button', { name: 'Confirmă punctul de lucru' }));
+    await waitFor(() =>
+      expect(savedChanges(0).changes.items['extinguisher-2']).toMatchObject({
+        values: { workplace: 'workplace-1' },
+      })
+    );
+  });
+
+  it('keeps an explicit site confirmation when the equipment dialog is saved again', async () => {
+    const proposal = fireCountProposal();
+    const changes = {
+      fields: { [countPath]: { option: 1 } },
+      items: { 'extinguisher-2': { values: { workplace: 'workplace-1' } } },
+    };
+    mockReview(readyDetail({ proposal, changes, blockers: [] }));
+    mount('/fire-safety');
+    const [row] = await screen.findAllByTestId('review-item');
+    expect(row!.textContent).not.toContain('Modificat de tine');
+    await userEvent.click(within(row!).getByTestId('review-edit'));
+    const dialog = await screen.findByTestId('review-item-dialog');
+    await userEvent.click(within(dialog).getByTestId('review-item-save'));
+    await waitFor(() => expect(savedChanges(0).changes.items).toMatchObject(changes.items));
+  });
+
   it('offers each file’s total and writes only the chosen file’s entries', async () => {
     mockReview(countDetail());
     mount('/fire-safety');
