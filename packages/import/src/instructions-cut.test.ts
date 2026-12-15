@@ -8,6 +8,7 @@ import {
   grinderHeading,
   ipssm,
   line,
+  numberedLine,
   packFile,
   point,
   sharedEnding,
@@ -490,14 +491,11 @@ describe('chapters and subject changes in mixed documents', () => {
   );
 });
 
-it.each(['typed', 'Word'])(
+it.each(['typed', 'word'] as const)(
   'stops an uncertain %s numbered instruction before an unrelated heading',
   (numbering) => {
     const title = 'Instrucțiuni proprii SSM pentru ambalare';
-    const numbered = (number: number, text: string) =>
-      numbering === 'Word'
-        ? { text, numbered: { label: number + '.', level: 0 } }
-        : line(number + '. ' + text);
+    const numbered = numberedLine(numbering);
     const file = packFile(ipssm.path, [
       line(title),
       numbered(1, 'Se verifică foliile.'),
@@ -824,13 +822,10 @@ describe('possible continuation after the quoted end', () => {
     { ...entry('1', title, first), title },
     { ...entry('2', next, nextRule), title: next },
   ];
-  it.each(['typed', 'Word'])(
+  it.each(['typed', 'word'] as const)(
     'warns without including unquoted %s numbered paragraphs',
     (numbering) => {
-      const numbered = (n: number, text: string) =>
-        numbering === 'Word'
-          ? { text, numbered: { label: n + '.', level: 0 } }
-          : line(n + '. ' + text);
+      const numbered = numberedLine(numbering);
       const file = packFile(ipssm.path, [
         line(title),
         numbered(1, first),
@@ -1385,6 +1380,11 @@ describe('numbered instructions omitted inside a mixed file', () => {
   );
 
   it.each([
+    point('b)', 'măsuri PSI la locul de muncă'),
+    { text: 'măsuri PSI la locul de muncă', numbered: { level: 0, label: '•' } },
+    line('c) măsuri PSI la locul de muncă'),
+    line('2. măsuri PSI la locul de muncă'),
+    line('ii) măsuri PSI la locul de muncă'),
     point('b)', 'măsuri PSI la locul de muncă;'),
     point('•', 'măsuri PSI la locul de muncă;'),
     { text: 'măsuri PSI la locul de muncă;', numbered: { level: 0, label: '•' } },

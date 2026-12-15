@@ -105,6 +105,9 @@ describe('readInstructionsDocx', () => {
       ].join(''),
     });
     const file = { path: 'Exemplu.docx', ...readInstructionsDocx(bytes) };
+    expect(file.paragraphs.filter((row) => row.contents).map((row) => row.text)).toEqual([
+      second + ' 14',
+    ]);
     const answer = [first, second].map((title, i) => ({
       file: file.path,
       number: i ? 'XIII.II' : 'XIII.I',

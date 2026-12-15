@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { DocxParagraph } from './instructions-docx';
 import type { LibraryModule } from './instructions-library';
 import {
   libraryTitle,
@@ -14,6 +15,7 @@ import {
   grinderHeading,
   ipssm,
   line,
+  numberedLine,
   packFile,
   sharedEnding,
   tillHeading,
@@ -163,15 +165,21 @@ describe('a contents list without page numbers', () => {
     startWords: title,
     endWords: rules[i]!,
   }));
+  const withContents = (front: DocxParagraph[]) =>
+    packFile(ipssm.path, [
+      ...front,
+      ...titles.flatMap((title, i) => [line(title), article(i + 1, rules[i]!)]),
+    ]);
+  const selectedEntries = (complete: boolean) =>
+    complete ? entries : entries.map((e) => ({ ...e, endWords: '' }));
   const positions = [{ ...answer.positions[0]!, citation: 'IPSSM Art. 1–2' }];
 
   it.each([true, false])(
     'keeps the common article out of recovered activities and job assignments (contents label %s)',
     (label) => {
-      const file = packFile(ipssm.path, [
+      const file = withContents([
         ...(label ? [line('CUPRINS')] : []),
         ...titles.map((title) => line(title.toUpperCase())),
-        ...titles.flatMap((title, i) => [line(title), article(i + 1, rules[i]!)]),
       ]);
       const result = readInstructionsAnswer('ssm', [file], {
         instructions: entries.slice(1),
@@ -197,14 +205,9 @@ describe('a contents list without page numbers', () => {
     ['CUPRINS', ...titles.slice(0, 2), 'Capitolul III. Instrucțiuni proprii SSM pentru livrare'],
     ['CUPRINS', titles[0]!, titles[1]!, 'Anexa 1. Fișa de lucru', titles[2]!],
   ])('does not assign a contents entry under %s to a job', (...front) => {
-    const file = packFile(ipssm.path, [
-      ...front.map(line),
-      ...titles.flatMap((title, i) => [line(title), article(i + 1, rules[i]!)]),
-    ]);
+    const file = withContents(front.map(line));
     for (const complete of [true, false]) {
-      const instructions = entries
-        .slice(1)
-        .map((entry) => ({ ...entry, endWords: complete ? entry.endWords : '' }));
+      const instructions = selectedEntries(complete).slice(1);
       const result = readInstructionsAnswer('ssm', [file], { instructions, positions });
       expect(result.positions[0]?.resolution).toEqual({
         kind: 'resolved',
@@ -233,7 +236,7 @@ describe('a contents list without page numbers', () => {
         article(4, 'Se predau documentele la final de an.'),
       ]);
       for (const complete of [true, false]) {
-        const instructions = entries.map((e) => ({ ...e, endWords: complete ? e.endWords : '' }));
+        const instructions = selectedEntries(complete);
         const result = readInstructionsAnswer('ssm', [file], {
           instructions,
           positions: [{ ...positions[0]!, citation: 'IPSSM Art. 1' }],
@@ -251,11 +254,8 @@ describe('a contents list without page numbers', () => {
     }
   );
 
-  describe.each(['typed', 'word'])('bare %s rules', (numbering) => {
-    const bare = (n: number, text: string) =>
-      numbering === 'typed'
-        ? line(n + '. ' + text)
-        : { text, numbered: { level: 0, label: n + '.' } };
+  describe.each(['typed', 'word'] as const)('bare %s rules', (numbering) => {
+    const bare = numberedLine(numbering);
 
     it('keeps the first real chapter before a repeated inner heading', () => {
       const delivery = 'Capitolul IV. Instrucțiuni proprii SSM pentru livrare';
@@ -323,10 +323,7 @@ describe('a contents list without page numbers', () => {
       ...titles.map((title, i) => title.replace(/^Capitolul [IV]+/, 'Capitolul ' + (i + 1))),
     ],
   ])('does not recover a listed activity above the common chapter under %s', (...front) => {
-    const file = packFile(ipssm.path, [
-      ...front.map(line),
-      ...titles.flatMap((title, i) => [line(title), article(i + 1, rules[i]!)]),
-    ]);
+    const file = withContents(front.map(line));
     const result = readInstructionsAnswer('ssm', [file], {
       instructions: entries.slice(1),
       positions,
@@ -403,12 +400,9 @@ describe('a contents list without page numbers', () => {
   ])('keeps %s in the contents list', (other) => {
     for (const at of [1, 3]) {
       const front = ['Cuprins', ...titles.slice(0, at), other, ...titles.slice(at)];
-      const file = packFile(ipssm.path, [
-        ...front.map(line),
-        ...titles.flatMap((title, i) => [line(title), article(i + 1, rules[i]!)]),
-      ]);
+      const file = withContents(front.map(line));
       for (const complete of [true, false]) {
-        const instructions = entries.map((e) => ({ ...e, endWords: complete ? e.endWords : '' }));
+        const instructions = selectedEntries(complete);
         for (const start of [0, 1]) {
           const result = readInstructionsAnswer('ssm', [file], {
             instructions: instructions.slice(start),
@@ -427,13 +421,10 @@ describe('a contents list without page numbers', () => {
     }
   });
 
-  it.each(['typed', 'word'])(
+  it.each(['typed', 'word'] as const)(
     'keeps %s numbered contents topics out of the selected job',
     (numbering) => {
-      const topic = (number: number, text: string) =>
-        numbering === 'typed'
-          ? line(number + '. ' + text)
-          : { text, numbered: { level: 0, label: number + '.' } };
+      const topic = numberedLine(numbering);
       for (const at of [1, 2, 3]) {
         const front = [
           line('CUPRINS'),
@@ -442,15 +433,8 @@ describe('a contents list without page numbers', () => {
           topic(2, 'Domeniu de aplicare'),
           ...titles.slice(at).map(line),
         ];
-        const file = packFile(ipssm.path, [
-          ...front,
-          ...titles.flatMap((title, i) => [line(title), article(i + 1, rules[i]!)]),
-        ]);
-        for (const instructions of [
-          entries.slice(1),
-          entries.slice(1).map((e) => ({ ...e, endWords: '' })),
-          [],
-        ]) {
+        const file = withContents(front);
+        for (const instructions of [entries.slice(1), selectedEntries(false).slice(1), []]) {
           const result = readInstructionsAnswer('ssm', [file], { instructions, positions });
           expect(result.unread).toEqual([]);
           expect(result.instructions.map((m) => m.articles.map((a) => a.sourceNumber))).toEqual([
@@ -507,12 +491,11 @@ describe('a contents list without page numbers', () => {
     }
   );
 
-  it.each(['typed', 'word'])(
+  it.each(['typed', 'word'] as const)(
     'keeps an unpunctuated %s rule when a later inner chapter reuses the number',
     (numbering) => {
       const text = 'Documentele se păstrează la sediu';
-      const first =
-        numbering === 'typed' ? line('1. ' + text) : { text, numbered: { level: 0, label: '1.' } };
+      const first = numberedLine(numbering)(1, text);
       for (const front of [
         [],
         ['Cuprins'],
