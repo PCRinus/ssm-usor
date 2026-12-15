@@ -178,10 +178,18 @@ interface Layout {
   startPlaces: Map<string, number[]>;
 }
 
+function chapterKey(label: Chapter) {
+  return (
+    (label.sub ? 'sub:' : 'chapter:') +
+    label.number
+      .split('.')
+      .map((part) => chapterRank(part) ?? part)
+      .join('.')
+  );
+}
+
 function markUnpagedContents(lines: string[], contentsLines: boolean[]) {
-  // A chapter's first rule may be a sentence or a bare Word number. Only the
-  // leading run of headings can belong to a contents list, even if numbering restarts.
-  const headings: { line: number; label: Chapter }[] = [];
+  const opening: { line: number; label: Chapter }[] = [];
   let labelled = false;
   for (const [line, text] of lines.entries()) {
     if (contentsLines[line] || /^(?:cuprins|tabla de materii)\b/iu.test(text.trim())) {
@@ -189,38 +197,47 @@ function markUnpagedContents(lines: string[], contentsLines: boolean[]) {
       continue;
     }
     const label = chapterOf(text);
-    if (label) headings.push({ line, label });
-    else if (headings.length && text.trim() && !/^anexa\s+(?:nr\.?\s*)?\d+\b/iu.test(text)) break;
+    if (label) opening.push({ line, label });
+    else if (
+      opening.length &&
+      (/^art(?:icolul|\.)?\s*\d+/iu.test(text) || /[.;!?]$/u.test(text.trim())) &&
+      !/^art(?:icolul|\.)?\s*\d+\s+din\b/iu.test(text)
+    )
+      break;
   }
-  if (!headings.length) return -1;
-  let body = headings.length - 1;
-  while (body > 0 && nestedUnder(headings[body - 1]!.label, lines[headings[body]!.line]!)) body--;
-  const first = headings[body]!;
-  if (!body) return first.line;
+  if (!opening.length) return -1;
+  let body = opening.length - 1;
+  while (body > 0 && nestedUnder(opening[body - 1]!.label, lines[opening[body]!.line]!)) body--;
+  if (!body) return opening[0]!.line;
 
-  // The list can abbreviate titles or use Arabic numerals for Roman chapter numbers.
-  const key = (label: Chapter) =>
-    (label.sub ? 'sub:' : 'chapter:') +
-    label.number
-      .split('.')
-      .map((part) => chapterRank(part) ?? part)
-      .join('.');
-  const repeated = new Set<string>();
-  const titles = new Set<string>();
-  for (let i = first.line; i < lines.length; i++) {
-    const label = chapterOf(lines[i]!);
-    if (label) {
-      repeated.add(key(label));
-      titles.add(foldText(lines[i]!));
-    }
+  // Chapter numbers can restart inside an activity. Its own heading needs a
+  // second activity heading, not just an inner heading with the same number.
+  const key = (label: Chapter, text: string) => {
+    const title = foldedLine(text).replace(chapter, '');
+    const subject = labelled
+      ? instructionTitle.test(title)
+        ? 'activity'
+        : 'chapter'
+      : foldText(title);
+    return chapterKey(label) + ':' + subject;
+  };
+  const last = new Map<string, number>();
+  for (const [i, text] of lines.entries()) {
+    const label = chapterOf(text);
+    if (label && !contentsLines[i]) last.set(key(label, text), i);
   }
-  const entries = headings.slice(0, body).filter((h) => repeated.has(key(h.label)));
-  const multiple = new Set(entries.map((entry) => key(entry.label))).size > 1;
-  for (const entry of entries) {
-    if (labelled || multiple || titles.has(foldText(lines[entry.line]!)))
-      contentsLines[entry.line] = true;
+  // An unpaged list can contain section names and annexes between its entries.
+  // Stop when we reach the first body heading, even when it precedes an inner chapter.
+  const listed = new Set<string>();
+  for (const { line, label } of opening.slice(0, body)) {
+    const text = lines[line]!;
+    const id = key(label, text);
+    const later = last.get(id);
+    if (listed.has(id) || later === undefined || later <= line) return line;
+    contentsLines[line] = true;
+    listed.add(id);
   }
-  return first.line;
+  return opening[body]!.line;
 }
 
 function layoutOf(file: InstructionsFile, starts: number[]): Layout {

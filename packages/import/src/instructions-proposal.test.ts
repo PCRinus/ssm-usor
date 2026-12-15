@@ -337,6 +337,95 @@ describe('a contents list without page numbers', () => {
     expect(result.positions[0]?.resolution).toEqual({ kind: 'resolved', instructions: ['ssm-1'] });
   });
 
+  const firstActivity = 'Capitolul I. Instrucțiuni proprii SSM pentru recepția coletelor';
+  const secondActivity = 'Capitolul II. Instrucțiuni proprii SSM pentru expedierea coletelor';
+  const paged = [firstActivity + ' .... 1', secondActivity + ' .... 2'];
+  it.each([
+    ['Cuprins', firstActivity, secondActivity],
+    ['Cuprins'],
+    ['Cuprins', ...paged],
+    paged,
+    [],
+  ])('retains the actual first activity above restarted inner chapters (%#)', (...front) => {
+    const file = packFile(ipssm.path, [
+      ...front.map(line),
+      line(firstActivity),
+      line('Capitolul I. Reguli la pornire'),
+      article(1, rules[0]!),
+      line('Capitolul II. Reguli la oprire'),
+      article(2, rules[1]!),
+      line(secondActivity),
+      article(3, rules[2]!),
+    ]);
+    const selected = [
+      { ...entries[0]!, title: firstActivity, startWords: firstActivity, endWords: rules[1]! },
+      { ...entries[1]!, title: secondActivity, startWords: secondActivity, endWords: rules[2]! },
+    ];
+    for (const instructions of [selected, [], selected.map((e) => ({ ...e, endWords: '' }))]) {
+      const result = readInstructionsAnswer('ssm', [file], { instructions, positions });
+      expect(result.unread).toEqual([]);
+      expect(result.instructions.map((m) => m.articles.map((a) => a.sourceNumber))).toEqual([
+        [1, 2],
+        [3],
+      ]);
+      expect(result.instructions[0]?.location.firstParagraph).toBe(front.length);
+      expect(result.positions[0]?.resolution).toEqual({
+        kind: 'resolved',
+        instructions: ['ssm-1'],
+      });
+    }
+  });
+
+  it('does not confuse outer and inner chapter numbers when a file has no contents', () => {
+    const file = packFile(ipssm.path, [
+      line('Capitolul I. Activitățile unității'),
+      line(titles[1]!),
+      line('Capitolul I. Reguli la pornire'),
+      article(1, rules[0]!),
+      line('Capitolul II. Reguli la oprire'),
+      article(2, rules[1]!),
+    ]);
+    const result = readInstructionsAnswer('ssm', [file], { instructions: [], positions });
+    expect(result.instructions.map((m) => m.articles.map((a) => a.sourceNumber))).toEqual([[1, 2]]);
+    expect(result.positions[0]?.resolution).toEqual({ kind: 'resolved', instructions: ['ssm-1'] });
+  });
+
+  it.each([
+    'Secțiunea 1. Scop',
+    '1. Scop',
+    '1.1 Scop',
+    'Obligațiile lucrătorilor',
+    'Anexe',
+    'Partea a II-a. Reguli specifice',
+    'Bibliografie',
+    'Art. 20 din Legea 319/2006',
+  ])('keeps %s in the contents list', (other) => {
+    for (const at of [1, 3]) {
+      const front = ['Cuprins', ...titles.slice(0, at), other, ...titles.slice(at)];
+      const file = packFile(ipssm.path, [
+        ...front.map(line),
+        ...titles.flatMap((title, i) => [line(title), article(i + 1, rules[i]!)]),
+      ]);
+      for (const complete of [true, false]) {
+        const instructions = entries.map((e) => ({ ...e, endWords: complete ? e.endWords : '' }));
+        for (const start of [0, 1]) {
+          const result = readInstructionsAnswer('ssm', [file], {
+            instructions: instructions.slice(start),
+            positions,
+          });
+          expect(result.unread).toEqual([]);
+          expect(result.instructions.map((m) => m.location.firstParagraph)).toEqual(
+            [5, 7, 9].slice(start)
+          );
+          expect(result.positions[0]?.resolution).toEqual({
+            kind: 'resolved',
+            instructions: start === 0 ? ['ssm-1', 'ssm-2'] : ['ssm-1'],
+          });
+        }
+      }
+    }
+  });
+
   it.each([true, false])('starts the first selected chapter in the body (quoted end %s)', (end) => {
     const file = packFile(ipssm.path, [
       line('Cuprins'),
