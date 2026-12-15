@@ -251,6 +251,92 @@ describe('a contents list without page numbers', () => {
     }
   );
 
+  describe.each(['typed', 'word'])('bare %s rules', (numbering) => {
+    const bare = (n: number, text: string) =>
+      numbering === 'typed'
+        ? line(n + '. ' + text)
+        : { text, numbered: { level: 0, label: n + '.' } };
+
+    it('keeps the first real chapter before a repeated inner heading', () => {
+      const delivery = 'Capitolul IV. Instrucțiuni proprii SSM pentru livrare';
+      const file = packFile(ipssm.path, [
+        line('Cuprins'),
+        line('Capitolul I'),
+        line('Capitolul IV'),
+        line(titles[0]!),
+        line('Se aplică tuturor lucrătorilor.'),
+        bare(1, rules[0]!),
+        bare(2, rules[1]!),
+        line(delivery),
+        line('Capitolul I. Reguli la pornire'),
+        article(3, 'Se verifică vehiculul.'),
+        line('Capitolul II. Reguli la oprire'),
+        article(4, rules[2]!),
+      ]);
+      const result = readInstructionsAnswer('ssm', [file], {
+        instructions: [
+          { ...entries[0]!, endWords: rules[1]! },
+          { ...entries[2]!, number: 'IV', title: delivery, startWords: delivery },
+        ],
+        positions: [{ ...positions[0]!, citation: 'IPSSM Art. 1–4' }],
+      });
+      expect(result.unread).toEqual([]);
+      expect(result.instructions.map((m) => m.location.firstParagraph)).toEqual([3, 7]);
+      expect(result.positions[0]?.resolution).toEqual({
+        kind: 'resolved',
+        instructions: ['ssm-1', 'ssm-2'],
+      });
+    });
+
+    it('never treats chapters with rules as a contents list just because numbering restarts', () => {
+      const file = packFile(ipssm.path, [
+        line(titles[0]!),
+        bare(1, rules[0]!),
+        line(titles[1]!),
+        bare(2, rules[1]!),
+        line(titles[2]!),
+        article(3, rules[2]!),
+        line('Capitolul I. Primul ajutor'),
+        article(4, 'Se verifică trusa.'),
+        line('Capitolul II. Evacuare'),
+        article(5, 'Se verifică ieșirile.'),
+      ]);
+      const result = readInstructionsAnswer('ssm', [file], {
+        instructions: entries,
+        positions: [{ ...positions[0]!, citation: 'IPSSM Art. 1–3' }],
+      });
+      expect(result.unread).toEqual([]);
+      expect(result.instructions.map((m) => m.location.firstParagraph)).toEqual([0, 2, 4]);
+      expect(result.positions[0]?.resolution).toEqual({
+        kind: 'resolved',
+        instructions: ['ssm-1', 'ssm-2', 'ssm-3'],
+      });
+    });
+  });
+
+  it.each([
+    ['Art. 20 din Legea nr. 319/2006', 'CUPRINS', ...titles],
+    [titles[2]!],
+    [
+      'Cuprins',
+      ...titles.map((title, i) => title.replace(/^Capitolul [IV]+/, 'Capitolul ' + (i + 1))),
+    ],
+  ])('does not recover a listed activity above the common chapter under %s', (...front) => {
+    const file = packFile(ipssm.path, [
+      ...front.map(line),
+      ...titles.flatMap((title, i) => [line(title), article(i + 1, rules[i]!)]),
+    ]);
+    const result = readInstructionsAnswer('ssm', [file], {
+      instructions: entries.slice(1),
+      positions,
+    });
+    expect(result.instructions.map((m) => m.articles.map((a) => a.sourceNumber))).toEqual([
+      [2],
+      [3],
+    ]);
+    expect(result.positions[0]?.resolution).toEqual({ kind: 'resolved', instructions: ['ssm-1'] });
+  });
+
   it.each([true, false])('starts the first selected chapter in the body (quoted end %s)', (end) => {
     const file = packFile(ipssm.path, [
       line('Cuprins'),

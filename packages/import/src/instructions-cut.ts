@@ -178,42 +178,48 @@ interface Layout {
   startPlaces: Map<string, number[]>;
 }
 
-function markUnpagedContents(
-  paragraphs: DocxParagraph[],
-  lines: string[],
-  contentsLines: boolean[]
-) {
-  const firstRule = paragraphs.findIndex((row) => printedArticle(row) !== null);
-  if (firstRule < 1) return -1;
-  const contents = lines
-    .slice(0, firstRule)
-    .findIndex((line) => /^(?:cuprins|tabla de materii)\b/iu.test(line.trim()));
-  const headings = lines.slice(contents + 1, firstRule).flatMap((text, offset) => {
-    const line = contents + 1 + offset;
+function markUnpagedContents(lines: string[], contentsLines: boolean[]) {
+  // A chapter's first rule may be a sentence or a bare Word number. Only the
+  // leading run of headings can belong to a contents list, even if numbering restarts.
+  const headings: { line: number; label: Chapter }[] = [];
+  let labelled = false;
+  for (const [line, text] of lines.entries()) {
+    if (contentsLines[line] || /^(?:cuprins|tabla de materii)\b/iu.test(text.trim())) {
+      labelled = true;
+      continue;
+    }
     const label = chapterOf(text);
-    return label && !contentsLines[line] ? [{ line, label }] : [];
-  });
+    if (label) headings.push({ line, label });
+    else if (headings.length && text.trim() && !/^anexa\s+(?:nr\.?\s*)?\d+\b/iu.test(text)) break;
+  }
   if (!headings.length) return -1;
-
-  // Anchor the body at the last heading above its first article, including the
-  // enclosing chapter. An introductory sentence can separate them.
   let body = headings.length - 1;
   while (body > 0 && nestedUnder(headings[body - 1]!.label, lines[headings[body]!.line]!)) body--;
   const first = headings[body]!;
-  const labelled = contents !== -1 || contentsLines.slice(0, first.line).some(Boolean);
-  if (body === 0) return labelled ? first.line : -1;
+  if (!body) return first.line;
 
-  // The list can follow a cover page, include annexes and abbreviate the titles.
-  // Match chapter numbers and levels rather than requiring identical titles.
-  const key = (label: Chapter) => (label.sub ? 'sub:' : 'chapter:') + label.number;
+  // The list can abbreviate titles or use Arabic numerals for Roman chapter numbers.
+  const key = (label: Chapter) =>
+    (label.sub ? 'sub:' : 'chapter:') +
+    label.number
+      .split('.')
+      .map((part) => chapterRank(part) ?? part)
+      .join('.');
   const repeated = new Set<string>();
+  const titles = new Set<string>();
   for (let i = first.line; i < lines.length; i++) {
     const label = chapterOf(lines[i]!);
-    if (label) repeated.add(key(label));
+    if (label) {
+      repeated.add(key(label));
+      titles.add(foldText(lines[i]!));
+    }
   }
   const entries = headings.slice(0, body).filter((h) => repeated.has(key(h.label)));
-  if (!labelled && new Set(entries.map((entry) => key(entry.label))).size < 2) return -1;
-  for (const entry of entries) contentsLines[entry.line] = true;
+  const multiple = new Set(entries.map((entry) => key(entry.label))).size > 1;
+  for (const entry of entries) {
+    if (labelled || multiple || titles.has(foldText(lines[entry.line]!)))
+      contentsLines[entry.line] = true;
+  }
   return first.line;
 }
 
@@ -224,7 +230,7 @@ function layoutOf(file: InstructionsFile, starts: number[]): Layout {
   const contentsLines = lines.map(
     (line, i) => file.paragraphs[i]?.contents || tableOfContentsLine.test(line)
   );
-  const firstBodyHeading = markUnpagedContents(file.paragraphs, lines, contentsLines);
+  const firstBodyHeading = markUnpagedContents(lines, contentsLines);
   const headingLines = headingFamilies.map((): number[] => []);
   const familyOver: number[] = [];
   lines.forEach((line, index) => {
