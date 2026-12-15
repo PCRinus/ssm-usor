@@ -28,10 +28,12 @@ function measureGrid(
   cols: number,
   size: number,
   minIcon: number,
-  plateFit: 'full' | 'expand' | 'compact'
+  plateFit: 'full' | 'minimum' | 'compact' | 'narrow'
 ) {
   const icon = Math.max(size * 2.1, minIcon);
   const compact = size <= (bilingual ? MIN_FONT_MM / 0.8 : MIN_FONT_MM);
+  const rowGap = size * (plateFit === 'minimum' ? 0.15 : compact ? 0.3 : 0.44);
+  const padding = size * (compact ? 0.3 : 0.45);
   const gap = size * (compact ? 0.27 : 0.4);
   const rows: {
     cells: {
@@ -49,40 +51,38 @@ function measureGrid(
     const cellW = width / row.length;
     const cells = row.map((entry) => {
       const capped = legendIconSize(entry, icon, cellW);
-      const iconSize =
-        plateFit === 'expand' && isLegendSign(entry)
-          ? Math.max(capped, minSignBoxMm(signFieldUnits(entry.primitives)))
-          : capped;
-      const offset = iconSize + gap;
-      return {
-        iconSize,
-        offset,
-        entry,
-        label: measurePosterLabel(
-          entry.labelRo,
-          bilingual ? entry.labelEn : '',
-          cellW - offset - size * (compact ? 0.3 : 0.45),
-          size,
-          size * 0.8
-        ),
-      };
+      // Reserving the full plate width can wrap its caption and force every other sign to shrink.
+      const narrow = plateFit === 'narrow' && capped > icon;
+      let reserved = narrow ? icon : capped;
+      if (plateFit === 'minimum' && capped > icon) {
+        reserved = minSignBoxMm(signFieldUnits(entry.primitives));
+      }
+      const label = measurePosterLabel(
+        entry.labelRo,
+        bilingual ? entry.labelEn : '',
+        cellW - reserved - gap - padding,
+        size,
+        size * 0.8
+      );
+      const labelWidth = Math.max(
+        ...label.roLines.map((line) => estimateTextWidthMm(line, size, true)),
+        ...label.enLines.map((line) => estimateTextWidthMm(line, label.enSize, false))
+      );
+      const iconSize = narrow ? clamp(cellW - gap - padding - labelWidth, icon, capped) : reserved;
+      return { entry, iconSize, offset: iconSize + gap, label, labelWidth };
     });
     if (
       cells.some(
-        ({ entry, iconSize, label, offset }) =>
+        ({ entry, iconSize, labelWidth, offset }) =>
           (plateFit === 'full' &&
             isLegendSign(entry) &&
             iconSize + 1e-6 < minSignBoxMm(signFieldUnits(entry.primitives))) ||
-          label.roLines.some((line) => estimateTextWidthMm(line, size, true) > cellW - offset) ||
-          label.enLines.some(
-            (line) => estimateTextWidthMm(line, label.enSize, false) > cellW - offset
-          )
+          labelWidth > cellW - offset
       )
     ) {
       return { rows, height: Infinity };
     }
-    const rowH =
-      Math.max(icon, ...cells.map((cell) => cell.label.height)) + size * (compact ? 0.3 : 0.44);
+    const rowH = Math.max(icon, ...cells.map((cell) => cell.label.height)) + rowGap;
     rows.push({ cells, cellW, rowH });
     height += rowH;
   }
@@ -100,16 +100,24 @@ function fitLegend(
   const minCols = side ? 1 : 3;
   const maxCols = side ? 2 : 5;
   const fullIcon = minLegendSignBoxMm(entries);
+  const targetText = bilingual ? MIN_FONT_MM / 0.8 : MIN_FONT_MM;
   const minText = bilingual ? 2.5 : 2;
-  // A wide plate can borrow label space before it shrinks. Keep the other signs full size until both options fail.
+  const hasPlate = entries.some((entry) => entry.id === 'symbol:dry_riser');
   const passes = [
-    { minIcon: fullIcon, minSize: bilingual ? MIN_FONT_MM / 0.8 : MIN_FONT_MM, plateFit: 'full' },
+    { minIcon: fullIcon, minSize: targetText, plateFit: 'full' },
+    { minIcon: fullIcon, minSize: targetText, plateFit: 'minimum' },
     { minIcon: fullIcon, minSize: minText, plateFit: 'full' },
-    { minIcon: fullIcon, minSize: minText, plateFit: 'expand' },
+    { minIcon: fullIcon, minSize: minText, plateFit: 'minimum' },
     { minIcon: fullIcon, minSize: minText, plateFit: 'compact' },
+    { minIcon: fullIcon, minSize: minText, plateFit: 'narrow' },
     { minIcon: 0, minSize: 0.1, plateFit: 'compact' },
   ] as const;
   for (const { minIcon, minSize, plateFit } of passes) {
+    if (
+      !hasPlate &&
+      (plateFit === 'minimum' || plateFit === 'narrow' || (plateFit === 'compact' && minIcon > 0))
+    )
+      continue;
     for (let size = Math.max(4.7 * scale, minSize); ; size = Math.max(size * 0.96, minSize)) {
       let best = measureGrid(entries, bilingual, width, minCols, size, minIcon, plateFit);
       for (let cols = minCols + 1; cols <= maxCols; cols++) {

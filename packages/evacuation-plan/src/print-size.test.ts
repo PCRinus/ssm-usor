@@ -284,6 +284,41 @@ describe('printed sign sizes on every poster', () => {
     }
   );
 
+  it.each([
+    ['cafenea_comercial', 'A4_landscape', 0, 5, false],
+    ['birou_parter', 'A4', 0, 7, true],
+    ['birou_parter', 'A4', 90, 17, false],
+  ] as const)(
+    'keeps square signs full size in a bilingual %s %s legend at %i°',
+    (starter, paperFormat, facing, count, reverse) => {
+      const plan = createStarterPlan(starter);
+      Object.assign(plan.meta, { layout: 'romanian_3col', paperFormat, bilingual: true });
+      plan.postingPoints[0]!.facing = facing;
+      plan.symbols.push({ kind: 'dry_riser', id: 'dry', x: 440, y: 300 });
+      const unused = evacuationSymbolKinds.filter(
+        (kind) => kind !== 'no_lift' && !plan.symbols.some((s) => s.kind === kind)
+      );
+      if (reverse) unused.reverse();
+      unused.slice(0, count).forEach((kind, i) =>
+        plan.symbols.push({
+          kind,
+          id: kind,
+          x: 130 + (i % 9) * 62,
+          y: 100 + Math.floor(i / 9) * 76,
+        })
+      );
+      const [report] = evaluatePrintSize(plan, {
+        maxPostingPoints: 1,
+        colophonText: 'Realizat cu ssmusor.ro',
+      });
+      expect(report!.undersizedLegend.map((s) => s.id)).toEqual([]);
+      expect(report!.clippedLegend).toEqual([]);
+      expect(
+        report!.signs.find((s) => s.id === 'symbol:dry_riser')!.fieldMm
+      ).toBeGreaterThanOrEqual(PLAN_SIGN_MIN_HEIGHT_MM - 1e-6);
+    }
+  );
+
   it('shows the P020 legend row on the ISO A3 office poster at full sign size', () => {
     const plan = createStarterPlan('birou_parter');
     plan.meta.layout = 'iso_23601';
