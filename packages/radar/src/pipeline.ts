@@ -89,13 +89,13 @@ export async function ingest(
       continue;
     }
     const base = candidate?.details ?? record?.details;
-    if (!base) {
+    if (!record || !base) {
       excluded.unresolved++;
       continue;
     }
-    const details = { ...base, caenCode: base.caenCode ?? record?.details?.caenCode ?? null };
+    const details = { ...base, caenCode: base.caenCode ?? record.details?.caenCode ?? null };
     const organization = withDetails(null, details);
-    organization.phone = record?.landline ? { value: record.landline, source: 'anaf' } : null;
+    organization.phone = record.landline ? { value: record.landline, source: 'anaf' } : null;
     organization.website = candidate?.website ? { value: candidate.website, source: 'onrc' } : null;
     organization.locality = knownLocality(organization.countyCode, organization.locality, index);
     organization.position = approximatePosition(organization, index);

@@ -106,6 +106,24 @@ describe('ingest', () => {
     expect(store.signals()[0]!.firstSeenAt).toBe(first);
   });
 
+  it('holds back a registration until ANAF confirms the firm even with a complete ONRC seat', async () => {
+    const { store, context } = setup([]);
+    const firm = details('90000014');
+    const report = await ingest(
+      context,
+      [
+        signal(firm.cui, 'J1', {
+          kind: 'firma_noua',
+          source: 'onrc',
+          facts: { registeredOn: '2026-11-20', caenCode: null },
+        }),
+      ],
+      new Map([[firm.cui, { name: firm.name, details: firm }]])
+    );
+    expect(report.excluded.unresolved).toBe(1);
+    expect(store.signals()).toEqual([]);
+  });
+
   it("prefers the register's own seat and website, and takes ANAF's CAEN code for a new firm", async () => {
     const { store, context } = setup([record('90000014')]);
     await ingest(

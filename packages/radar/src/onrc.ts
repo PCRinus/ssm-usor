@@ -1,7 +1,7 @@
 import { type CountyCode, isValidCui, normalizeCui } from '@ssm-usor/contracts';
 
 import { addressLine } from './anaf';
-import { addDays, dayMonthYear, signalExpiry } from './dates';
+import { addDays, dayMonthYear } from './dates';
 import { isSoleTraderForm, isSoleTraderName, onrcLegalForm } from './legal-forms';
 import { textLines } from './lines';
 import { cleanText, cleanWebsite, countyCodeFromName, localityName } from './names';
@@ -95,7 +95,7 @@ export function newFirmSignal(firm: OnrcFirm, datasetUrl: string): Signal {
     kind: 'firma_noua',
     strength: 1,
     happenedOn: registeredOn,
-    expiresOn: signalExpiry(registeredOn),
+    expiresOn: addDays(registeredOn, newFirmDays),
     facts,
     source: 'onrc',
     sourceRef: firm.registrationCode || firm.cui,

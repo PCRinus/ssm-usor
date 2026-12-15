@@ -5,7 +5,6 @@ import {
   type CountyCode,
   countyNames,
   formatCount,
-  type RadarItem,
   type RadarSignal,
   type RadarSignalKind,
   uncapitalized,
@@ -119,10 +118,6 @@ export function radarSentence(signal: RadarSignal) {
       return purchaseSentence(signal);
   }
 }
-
-// The list is ranked by its strongest signal, so that one leads the row.
-export const rowSignals = (item: RadarItem): RadarSignal[] =>
-  [...item.signals].sort((a, b) => b.strength - a.strength);
 
 // The API sends only web addresses; a value from a public file is still never trusted to be one.
 export function safeWebUrl(value: string | null) {

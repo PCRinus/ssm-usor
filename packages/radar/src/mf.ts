@@ -62,11 +62,6 @@ export async function readHeadcounts(path: string, column: string, into?: Headco
   return result;
 }
 
-// ADR 049: at least two more on average, or the first employee.
-export function grew(from: number, to: number) {
-  return to >= from + 2 || (from === 0 && to >= 1);
-}
-
 export function growthSignals(
   previous: ReadonlyMap<string, number>,
   latest: ReadonlyMap<string, number>,
@@ -76,7 +71,7 @@ export function growthSignals(
   const signals: Signal[] = [];
   for (const [cui, employeesTo] of latest) {
     const employeesFrom = previous.get(cui);
-    if (employeesFrom === undefined || !grew(employeesFrom, employeesTo)) continue;
+    if (employeesFrom !== 0 || employeesTo < 1) continue;
     const facts: GrowthFacts = {
       yearFrom: years.from,
       employeesFrom,
@@ -86,7 +81,7 @@ export function growthSignals(
     signals.push({
       cui,
       kind: 'crestere',
-      strength: employeesFrom === 0 ? 2 : 1,
+      strength: 2,
       happenedOn: published.on,
       expiresOn: signalExpiry(published.on),
       facts,
