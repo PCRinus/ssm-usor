@@ -109,6 +109,7 @@ as $$
   ),
   places as (
     select distinct on (cui) *,
+      cui in (select cui from registration_phones where shared) as phone_shared,
       max(happened_on) over (partition by cui) as latest_signal_on,
       max(first_seen_at) over (partition by cui) as newest_first_seen_at
     from nearby
@@ -116,12 +117,12 @@ as $$
       happened_on desc, first_seen_at desc, id
   ),
   ranked as (
-    select pl.*, d.dismissed_at, coalesce(rp.shared, false) as phone_shared,
+    select pl.*, d.dismissed_at,
       row_number() over (order by
         (o.phone is not null or o.email is not null) desc,
         (c.id is null) desc,
         pl.priority desc,
-        (coalesce(rp.shared, false) and o.email is null),
+        (pl.phone_shared and o.email is null),
         case
           when pl.distance_km <= 10 then 0
           when pl.distance_km <= 30 then 1
@@ -133,7 +134,6 @@ as $$
       case when c.id is not null then jsonb_build_object('client_id', c.id, 'stage', c.stage) end as existing
     from places pl
     join public.radar_organizations o on o.cui = pl.cui
-    left join registration_phones rp on rp.cui = pl.cui
     left join public.clients c
       on c.organization_id = p_organization_id and c.cui = pl.cui and c.archived_at is null
     left join public.radar_dismissals d on d.organization_id = p_organization_id and d.cui = o.cui
