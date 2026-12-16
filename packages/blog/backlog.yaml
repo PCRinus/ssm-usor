@@ -4,6 +4,10 @@
 # rests on: "art. 34", "art. 76–100" (80¹ included), "art. 41 alin. (1)" (the whole article is
 # read) or "anexa nr. 10". Sources dated up to 2005 whose fetched articles state lei amounts also
 # set `lei: old` or `lei: new`. The reader, outcome and outline are the writer's brief.
+# The reader decides whom the post calls "tu". In a new entry, name an employer when the duty is
+# the employer's and any company could search for it, and a specialist when the post is about the
+# specialist's own work. Name the other one as secondary only when the post has something just
+# for them.
 
 - slug: abilitarea-serviciului-extern-ssm
   topic: servicii-externe
