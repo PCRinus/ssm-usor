@@ -10,6 +10,8 @@ import phonePortalHome from '../../assets/screens/phone-portal-home.png';
 import phonePortalSign from '../../assets/screens/phone-portal-sign.png';
 import phonePortalStatement from '../../assets/screens/phone-portal-statement.png';
 import phonePortalTest from '../../assets/screens/phone-portal-test.png';
+import radar from '../../assets/screens/radar.png';
+import radarZone from '../../assets/screens/radar-zone.png';
 import riskLibrary from '../../assets/screens/risk-library.png';
 import signatures from '../../assets/screens/signatures.png';
 import workAccidents from '../../assets/screens/work-accidents.png';
@@ -27,6 +29,8 @@ export const screens = {
   phonePortalSign,
   phonePortalStatement,
   phonePortalTest,
+  radar,
+  radarZone,
   riskLibrary,
   signatures,
   workAccidents,

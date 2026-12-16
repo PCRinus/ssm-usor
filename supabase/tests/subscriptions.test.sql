@@ -1,5 +1,5 @@
 begin;
-select plan(30);
+select plan(31);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -236,6 +236,10 @@ select results_eq(
   $$ values ('trial_started', 'true') $$,
   'and logs a start, not an extension'
 );
+
+reset role;
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001');
+select ok(public.current_organization_has_offers(), 'a tester trial grants its owner access to Radar and Offers');
 
 reset role;
 update public.subscriptions set status = 'active', access_until = null where organization_id = pg_temp.tester_organization();

@@ -8,6 +8,7 @@ export type SiteMarkName =
   | 'kept'
   | 'review'
   | 'instructions'
+  | 'radar'
   | 'risk'
   | 'tests'
   | 'accidents'
@@ -31,6 +32,16 @@ const riskMatrix = [
 
 <svg class={className} viewBox="0 0 68 68" aria-hidden="true" {...rest}>
   <circle cx="34" cy="34" r="33" fill="#eaf2d6" />
+
+  {mark === 'radar' && (
+    <g stroke="#18342e" stroke-width="1.8" fill="none">
+      <circle cx="34" cy="34" r="21" fill="white" />
+      <circle cx="34" cy="34" r="13" stroke="#9fb39c" />
+      <path d="M34 34V13a21 21 0 0 1 18.2 10.5Z" fill="#b6d86f" />
+      <circle cx="25" cy="40" r="3" fill="#b6d86f" />
+      <circle cx="41" cy="26" r="2" fill="#18342e" />
+    </g>
+  )}
 
   {mark === 'signature' && (
     <>

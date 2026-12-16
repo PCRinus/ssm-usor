@@ -8,7 +8,8 @@ export type FeatureSlug =
   | 'portal-instruiri'
   | 'accidente-de-munca'
   | 'import-ai'
-  | 'legislatie';
+  | 'legislatie'
+  | 'radar';
 
 export interface FeatureMenuItem {
   slug: FeatureSlug;
@@ -78,6 +79,13 @@ export const featureGroups: FeatureMenuGroup[] = [
         title: 'Legislație urmărită zilnic',
         subtitle: 'Ce s-a schimbat și ce refaci.',
         mark: 'legislation',
+      },
+      {
+        slug: 'radar',
+        href: '/functionalitati/radar/',
+        title: 'Radar',
+        subtitle: 'Găsești clienți noi în zona ta.',
+        mark: 'radar',
       },
     ],
   },
@@ -676,6 +684,92 @@ export const featurePages: FeaturePageData[] = [
       },
     ],
     related: ['documente-ssm-su', 'evaluare-riscuri'],
+  },
+  {
+    slug: 'radar',
+    href: '/functionalitati/radar/',
+    name: 'Radar',
+    seoTitle: 'Radar pentru clienți noi de SSM și SU | SSM Ușor',
+    seoDescription:
+      'Găsești firme nou înființate și angajatori care recrutează în zona ta. Vezi datele publice de contact și adaugi firma direct la Oferte.',
+    h1: 'Găsești clienți noi pentru SSM și SU în zona ta.',
+    lede: 'Radar îți arată ce firme s-au înființat recent și cine angajează în apropiere. Vezi cât de departe sunt de biroul tău și alegi cui îi pregătești o ofertă.',
+    stage: {
+      kind: 'browser',
+      screen: 'radar',
+      alt: 'Firme noi din județul Cluj, cu activitatea, distanța față de birou și datele de contact disponibile',
+    },
+    bandLabel: 'De la căutare la ofertă',
+    bandOrdered: true,
+    bandItems: [
+      {
+        mark: 'radar',
+        title: 'Cauți în apropiere',
+        text: 'Alegi județele în care lucrezi. Cu filtrul Firme noi vezi doar societățile înregistrate în ultimele 90 de zile.',
+      },
+      {
+        mark: 'review',
+        title: 'Vezi de ce apare firma',
+        text: 'Un atelier tocmai s-a deschis sau caută primii angajați? Vezi data înființării ori posturile anunțate și sursa informației.',
+      },
+      {
+        mark: 'formats',
+        title: 'Pregătești oferta',
+        text: 'Apeși Adaugă la Oferte. Radar completează numele și CUI-ul firmei, împreună cu adresa și datele de contact disponibile.',
+      },
+    ],
+    spotlight: {
+      kind: 'browser',
+      title: 'Alegi cât de departe mergi la client.',
+      text: 'Dacă faci vizite pe teren, distanța contează. Poți căuta, de exemplu, firme aflate la cel mult 30 km de birou, chiar dacă lucrezi în mai multe județe.',
+      points: [
+        'Alegi județele și tipurile de informații pe care le urmărești.',
+        'Filtrezi lista după distanță, între 10 și 100 km.',
+        'Vezi pe hartă firmele pentru care se cunoaște poziția.',
+      ],
+      screen: 'radarZone',
+      alt: 'Zona și sursele din Radar, cu județul Cluj selectat și tipurile de semnale disponibile',
+    },
+    gridTitle: 'Ce s-a schimbat la firmele din zonă?',
+    gridIntro:
+      'O firmă apare o singură dată în listă, chiar dacă o găsești în mai multe surse. Vezi pe același rând ce e nou de la ultima vizită.',
+    gridItems: [
+      {
+        title: 'Firme nou înființate',
+        text: 'Vezi când s-a înregistrat firma la ONRC, unde are sediul și ce activitate principală a declarat, dacă se cunoaște.',
+      },
+      {
+        title: 'Anunțuri de angajare',
+        text: 'Vezi ce posturi a anunțat firma la ANOFM. Dacă sediul e în alt județ, Radar îți arată unde se lucrează în zona ta.',
+      },
+      {
+        title: 'Primii angajați',
+        text: 'Radar compară bilanțurile anuale și îți arată firmele care au trecut de la zero angajați la cel puțin unul.',
+      },
+      {
+        title: 'Achiziții publice',
+        text: 'Vezi ce organizații au cumpărat servicii SSM sau SU prin SEAP și ce servicii au ales.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Cine poate folosi Radar?',
+        a: 'Administratorii organizației au acces la Radar în perioada de probă și pe planurile Profesional și Enterprise.',
+      },
+      {
+        q: 'Găsesc un număr de telefon pentru fiecare firmă?',
+        a: 'Nu întotdeauna. Radar afișează telefonul, adresa de e-mail și site-ul când le găsește în surse publice. Poți căuta firma pe Google direct din listă.',
+      },
+      {
+        q: 'Cum știu dacă un coleg i-a făcut deja o ofertă?',
+        a: 'Radar verifică firma după CUI. Dacă o aveți deja în Oferte sau în Clienții tăi, vezi asta pe rândul firmei și poți deschide înregistrarea existentă.',
+      },
+      {
+        q: 'Firma primește un mesaj când o adaug la Oferte?',
+        a: 'Nu. Radar creează oferta în contul tău. Tu decizi dacă și cum contactezi firma.',
+      },
+    ],
+    related: ['import-ai', 'documente-ssm-su'],
   },
 ];
 
