@@ -34,7 +34,7 @@ Supabase links a Google identity to an existing account with the same verified a
 
 An account made with Google has no password. The profile's password card asks for the current password, so for such an account it offers to email a link that sets one instead, through the existing password reset.
 
-The signup event carries how the account was made, `signed_up` with `method: 'google'` beside `'password'`, so the tester round shows which one people choose.
+Under [ADR 056](adr-056-analytics-and-session-replay.md), the callback exchanges the code without inferring a signup from account timestamps or storing an analytics event.
 
 ### Configuration lives in code where it can
 
@@ -59,5 +59,5 @@ Rejected: Google's own sign-in button (Google Identity Services) handing an ID t
 ## Order of work
 
 1. `[auth.external.google]` and the redirect URLs in `supabase/config.toml`, the secrets in the deployment workflow, the runbook, this ADR.
-2. The SPA: the PKCE client, `/auth/callback`, the buttons, the name at onboarding, the password card for an account without a password, the `signed_up` event, and tests. Checked on non-prod with the non-prod client.
+2. The SPA: the PKCE client, `/auth/callback`, the buttons, the name at onboarding, the password card for an account without a password, and tests. Checked on non-prod with the non-prod client.
 3. Production's `VITE_SUPABASE_URL` switched to `https://auth.ssmusor.ro` before the release that carries step 2.

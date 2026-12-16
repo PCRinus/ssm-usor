@@ -35,26 +35,23 @@ export type CompanyLookup = CompanyLookupResponse['company'];
 export function toOnboardingCompanyDetails(
   input: string,
   company: CompanyLookup | null
-): { request: UpdateOrganizationCompanyDetailsRequest; fromAnaf: boolean } | null {
+): UpdateOrganizationCompanyDetailsRequest | null {
   const cui = input ? normalizeCui(input)?.cui : undefined;
   if (!cui) return null;
   const found = company?.cui === cui ? company : null;
   return {
-    fromAnaf: found !== null,
-    request: {
-      cui,
-      legalName: found?.legalName ?? null,
-      vatPayer: found?.vatPayer ?? false,
-      tradeRegisterNumber: found?.tradeRegisterNumber ?? null,
-      countyCode: found?.countyCode ?? null,
-      locality: found?.locality ?? null,
-      addressLine: found?.addressLine ?? null,
-      phone: anafPhone(found),
-      legalRepresentativeName: null,
-      legalRepresentativeRole: null,
-      iban: anafIban(found),
-      bankName: bankNameForIban(anafIban(found) ?? ''),
-    },
+    cui,
+    legalName: found?.legalName ?? null,
+    vatPayer: found?.vatPayer ?? false,
+    tradeRegisterNumber: found?.tradeRegisterNumber ?? null,
+    countyCode: found?.countyCode ?? null,
+    locality: found?.locality ?? null,
+    addressLine: found?.addressLine ?? null,
+    phone: anafPhone(found),
+    legalRepresentativeName: null,
+    legalRepresentativeRole: null,
+    iban: anafIban(found),
+    bankName: bankNameForIban(anafIban(found) ?? ''),
   };
 }
 

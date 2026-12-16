@@ -19,7 +19,6 @@ import {
   useUpdateProfile,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
-import { captureAsMember } from '@/app/observability/posthog';
 import { replayShow } from '@/app/observability/replay-masking';
 import { PublicFrame, PublicFrameAction } from '@/app/public-frame';
 import { Field } from '@/components/form-field';
@@ -149,26 +148,6 @@ function StepFailed({ copy, retry }: { copy: StepCopy; retry: () => void }) {
   );
 }
 
-function useStepNavigation(me: Member, step: 2 | 3) {
-  const navigate = useNavigate();
-  const next = step === 2 ? '/configurare/contract' : '/dashboard';
-
-  return {
-    completed: async () => {
-      captureAsMember(me.user.id, 'onboarding_step_completed', { step, skipped_rest: false });
-      await navigate({ to: next, replace: true });
-    },
-    later: async () => {
-      captureAsMember(me.user.id, 'onboarding_step_skipped', { step, skipped_rest: false });
-      await navigate({ to: next, replace: true });
-    },
-    skipRest: async () => {
-      captureAsMember(me.user.id, 'onboarding_step_skipped', { step, skipped_rest: true });
-      await navigate({ to: '/dashboard', replace: true });
-    },
-  };
-}
-
 function useSaveDetails() {
   const { request, queryClient, key } = useApi();
   const update = useUpdateOrganizationCompanyDetails({ request });
@@ -235,7 +214,8 @@ function SignatoryForm({ me, saved }: { me: Member; saved: CompanyDetails }) {
   const { request, queryClient } = useApi();
   const saveDetails = useSaveDetails();
   const updateProfile = useUpdateProfile({ request });
-  const steps = useStepNavigation(me, 2);
+  const navigate = useNavigate();
+  const next = () => navigate({ to: '/configurare/contract', replace: true });
   const ownName = me.profile?.fullName ?? '';
   const form = useForm<SignatoryStepValues>({
     resolver: zodResolver(signatoryStepSchema),
@@ -268,7 +248,7 @@ function SignatoryForm({ me, saved }: { me: Member; saved: CompanyDetails }) {
       form.setError('root.server', { message: saveFailed });
       return;
     }
-    await steps.completed();
+    await next();
   });
 
   return (
@@ -395,8 +375,8 @@ function SignatoryForm({ me, saved }: { me: Member; saved: CompanyDetails }) {
         <StepActions
           busy={isSubmitting}
           submitLabel="Continuă"
-          onLater={() => void steps.later()}
-          onSkipRest={() => void steps.skipRest()}
+          onLater={() => void next()}
+          onSkipRest={() => void navigate({ to: '/dashboard', replace: true })}
         />
       </form>
       <SignedInAs email={me.user.email} />
@@ -425,7 +405,8 @@ function FromAnaf() {
 
 function ContractForm({ me, saved }: { me: Member; saved: CompanyDetails }) {
   const saveDetails = useSaveDetails();
-  const steps = useStepNavigation(me, 3);
+  const navigate = useNavigate();
+  const next = () => navigate({ to: '/dashboard', replace: true });
   const fromAnaf = Boolean(saved.legalName);
   const form = useForm<ContractStepValues>({
     resolver: zodResolver(contractStepSchema),
@@ -451,7 +432,7 @@ function ContractForm({ me, saved }: { me: Member; saved: CompanyDetails }) {
       form.setError('root.server', { message: saveFailed });
       return;
     }
-    await steps.completed();
+    await next();
   });
 
   return (
@@ -546,7 +527,7 @@ function ContractForm({ me, saved }: { me: Member; saved: CompanyDetails }) {
         <StepActions
           busy={isSubmitting}
           submitLabel="Salvează și intră în aplicație"
-          onLater={() => void steps.later()}
+          onLater={() => void next()}
         />
       </form>
       <SignedInAs email={me.user.email} />

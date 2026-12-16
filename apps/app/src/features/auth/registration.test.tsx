@@ -7,12 +7,6 @@ import { authFixture, makeSession } from '@/test/auth-fixture';
 import { mountApp } from '@/test/mount';
 import { meRecord } from '@/test/records';
 
-const captured = vi.hoisted(() => vi.fn());
-vi.mock('@/app/observability/posthog', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/app/observability/posthog')>()),
-  captureAsMember: captured,
-}));
-
 const organization = { id: '4d1c2a9e-7b3f-4e8a-9c5d-2f6b8a0e1c3d', name: 'Protect SSM SRL' };
 
 const anafCompany = {
@@ -114,12 +108,12 @@ afterEach(() => {
 installFetchMock();
 
 beforeEach(() => {
-  captured.mockReset();
   mockApi();
 });
 
 describe('register', () => {
   it('signs up with Supabase and says to check the email, whoever the address belongs to', async () => {
+    vi.stubEnv('VITE_POSTHOG_PROJECT_TOKEN', 'phc_test');
     const auth = authFixture();
     mountApp(auth.client, '/inregistrare');
     const user = userEvent.setup();
@@ -134,9 +128,7 @@ describe('register', () => {
       password: 'Parola123',
       options: { captchaToken: 'turnstile-token-1' },
     });
-    expect(captured).toHaveBeenCalledExactlyOnceWith('user-one', 'signed_up', {
-      method: 'password',
-    });
+    expect(localStorage.getItem('ssm-usor.posthog-pending-events')).toBeNull();
   });
 
   it('applies the password rules before calling Supabase', async () => {
@@ -170,7 +162,6 @@ describe('register', () => {
     expect((await screen.findByTestId('register-error')).textContent).toMatch(
       /nu este disponibilă momentan/
     );
-    expect(captured).not.toHaveBeenCalled();
   });
 
   it('is not linked from the login page unless the build flag is on', async () => {
@@ -247,6 +238,7 @@ describe('onboarding', () => {
   }
 
   it('creates the organization with the accepted terms version and goes on to who signs', async () => {
+    vi.stubEnv('VITE_POSTHOG_PROJECT_TOKEN', 'phc_test');
     const runtime = mount();
     const user = userEvent.setup();
 
@@ -267,10 +259,7 @@ describe('onboarding', () => {
       'Protect SSM SRL'
     );
     expect(savedDetails()).toEqual([]);
-    expect(captured).toHaveBeenCalledExactlyOnceWith('user-one', 'organization_created', {
-      with_cui: false,
-      details_from_anaf: false,
-    });
+    expect(localStorage.getItem('ssm-usor.posthog-pending-events')).toBeNull();
   });
 
   it('names the organization after the ANAF record and saves what ANAF gives', async () => {
@@ -312,10 +301,6 @@ describe('onboarding', () => {
         bankName: 'Banca Transilvania',
       },
     ]);
-    expect(captured).toHaveBeenCalledExactlyOnceWith('user-one', 'organization_created', {
-      with_cui: true,
-      details_from_anaf: true,
-    });
   });
 
   it('keeps the name the person edits after the lookup', async () => {
@@ -348,10 +333,6 @@ describe('onboarding', () => {
     expect(savedDetails()).toEqual([
       expect.objectContaining({ cui: '1590082', legalName: null, vatPayer: false, locality: null }),
     ]);
-    expect(captured).toHaveBeenCalledExactlyOnceWith('user-one', 'organization_created', {
-      with_cui: true,
-      details_from_anaf: false,
-    });
   });
 
   it('ignores a lookup made for another CUI than the one submitted', async () => {
@@ -413,7 +394,6 @@ describe('onboarding', () => {
 
     await waitFor(() => expect(runtime.router.state.location.pathname).toBe('/dashboard'));
     expect(savedDetails()).toEqual([]);
-    expect(captured).not.toHaveBeenCalled();
   });
 
   it('requires the terms to be accepted', async () => {
@@ -593,6 +573,7 @@ describe('onboarding steps', () => {
   });
 
   it('saves the representative over what step 1 saved, and the title on the profile', async () => {
+    vi.stubEnv('VITE_POSTHOG_PROJECT_TOKEN', 'phc_test');
     const runtime = mountStep('/configurare/cine-semneaza');
     const user = userEvent.setup();
 
@@ -613,10 +594,7 @@ describe('onboarding steps', () => {
     expect(profileUpdates()).toEqual([
       { fullName: 'Ana Popescu', professionalTitle: 'Inspector SSM' },
     ]);
-    expect(captured).toHaveBeenCalledExactlyOnceWith('user-one', 'onboarding_step_completed', {
-      step: 2,
-      skipped_rest: false,
-    });
+    expect(localStorage.getItem('ssm-usor.posthog-pending-events')).toBeNull();
   });
 
   it('shows a field error only on Continuă, and saves nothing when skipped', async () => {
@@ -635,10 +613,6 @@ describe('onboarding steps', () => {
     );
     expect(savedDetails()).toEqual([]);
     expect(profileUpdates()).toEqual([]);
-    expect(captured).toHaveBeenCalledExactlyOnceWith('user-one', 'onboarding_step_skipped', {
-      step: 2,
-      skipped_rest: false,
-    });
   });
 
   it('enters the app from step 2 when the rest is skipped', async () => {
@@ -649,10 +623,6 @@ describe('onboarding steps', () => {
 
     await waitFor(() => expect(runtime.router.state.location.pathname).toBe('/dashboard'));
     expect(savedDetails()).toEqual([]);
-    expect(captured).toHaveBeenCalledExactlyOnceWith('user-one', 'onboarding_step_skipped', {
-      step: 2,
-      skipped_rest: true,
-    });
   });
 
   it('prefills the phone from ANAF, names the bank from the IBAN, and keeps the rest', async () => {
@@ -682,10 +652,6 @@ describe('onboarding steps', () => {
         bankName: 'Banca Transilvania',
       },
     ]);
-    expect(captured).toHaveBeenCalledExactlyOnceWith('user-one', 'onboarding_step_completed', {
-      step: 3,
-      skipped_rest: false,
-    });
   });
 
   it('keeps a reload on the step instead of sending the member to the app', async () => {

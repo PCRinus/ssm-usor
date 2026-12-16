@@ -9,12 +9,6 @@ import { authFixture, makeSession } from '@/test/auth-fixture';
 import { disposeRuntimes, mountApp } from '@/test/mount';
 import { meRecord, meResponse } from '@/test/records';
 
-const captured = vi.hoisted(() => vi.fn());
-vi.mock('@/app/observability/posthog', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/app/observability/posthog')>()),
-  captureAsMember: captured,
-}));
-
 const organization = { id: '4d1c2a9e-7b3f-4e8a-9c5d-2f6b8a0e1c3d', name: 'Protect SSM SRL' };
 
 function mockApi({ member = true, profile = true } = {}) {
@@ -73,7 +67,6 @@ installFetchMock();
 beforeEach(() => {
   mockApi();
   sessionStorage.clear();
-  captured.mockReset();
 });
 
 describe('Google button', () => {
@@ -130,7 +123,8 @@ describe('Google callback', () => {
     expect(auth.client.exchangeCodeForSession).toHaveBeenCalledWith('code-abc');
   });
 
-  it('sends a new account to onboarding with the name from Google, and counts the signup', async () => {
+  it('sends a new account to onboarding with the name from Google without queuing analytics', async () => {
+    vi.stubEnv('VITE_POSTHOG_PROJECT_TOKEN', 'phc_test');
     mockApi({ member: false, profile: false });
     const auth = authFixture();
     auth.client.exchangeCodeForSession.mockResolvedValue({
@@ -144,19 +138,7 @@ describe('Google callback', () => {
     expect(screen.getByTestId<HTMLInputElement>('onboarding-full-name').value).toBe(
       'Ioana Marinescu'
     );
-    expect(captured).toHaveBeenCalledExactlyOnceWith('user-one', 'signed_up', { method: 'google' });
-  });
-
-  it('does not count a signup for an account that already existed', async () => {
-    const auth = authFixture();
-    auth.client.exchangeCodeForSession.mockResolvedValue({
-      data: { session: googleSession() },
-      error: null,
-    });
-    const runtime = mountApp(auth.client, '/auth/callback?code=code-abc');
-
-    await waitFor(() => expect(runtime.router.state.location.pathname).toBe('/dashboard'));
-    expect(captured).not.toHaveBeenCalled();
+    expect(localStorage.getItem('ssm-usor.posthog-pending-events')).toBeNull();
   });
 
   it('returns to the invitation the sign-in started from', async () => {
