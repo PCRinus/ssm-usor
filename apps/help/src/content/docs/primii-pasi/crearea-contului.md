@@ -29,7 +29,7 @@ Reprezentantul legal al firmei tale și titlul tău profesional apar pe contract
 
 Bifa **Eu sunt reprezentantul legal** e pusă din start și completează numele cu cel scris la pasul 1. Dacă reprezentantul e altcineva, scoate bifa și scrie numele lui, așa cum apare în actele firmei. La funcție scrii, de exemplu, „Administrator”.
 
-Titlul profesional apare lângă numele tău pe documentele pe care le întocmești, de exemplu „Evaluator de riscuri atestat”. Nu e funcția ta din firmă. Îl poți schimba oricând din profilul tău.
+Titlul profesional apare lângă numele tău pe documentele pe care le întocmești, de exemplu „Evaluator de riscuri atestat”. Nu e funcția ta din firmă. Îl poți schimba oricând din meniul contului, la **Setări** › **Profil**.
 
 ## Pasul 3: datele pentru contract
 

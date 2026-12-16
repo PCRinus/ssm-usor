@@ -30,7 +30,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme="light"
       richColors
-      className="toaster group"
+      // An open dialog takes pointer events off the body, which the toasts inherit.
+      className="toaster group pointer-events-auto"
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,

@@ -15,7 +15,9 @@ export function SettingsPage({
   children: ReactNode;
 }) {
   // The links keep the scroll, for the window that opens over a page; here the page is replaced.
-  useLayoutEffect(() => window.scrollTo(0, 0), []);
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
   return (
     <div data-testid="settings-page">
       <h1 className="mb-5 text-3xl font-semibold tracking-tight">Setări</h1>

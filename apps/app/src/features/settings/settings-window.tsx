@@ -10,6 +10,12 @@ import { settingsGroups, settingsSectionCopy } from './settings-sections';
 const onToast = (event: Event) =>
   event.target instanceof Element && event.target.closest('[data-sonner-toaster]') !== null;
 
+// The menu entry that opened the window is gone by the time it closes.
+function focusPageIfLost() {
+  if (document.activeElement && document.activeElement !== document.body) return;
+  document.getElementById('main-content')?.focus({ preventScroll: true });
+}
+
 export function SettingsWindow({
   section,
   onClose,
@@ -27,6 +33,12 @@ export function SettingsWindow({
         onPointerDownOutside={(event) =>
           onToast(event.detail.originalEvent) && event.preventDefault()
         }
+        // Left alone, the focus goes to the first field and a stray key edits the name.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+        }}
+        onCloseAutoFocus={() => queueMicrotask(focusPageIfLost)}
         className="grid h-[min(46.25rem,calc(100svh-2rem))] grid-cols-[14.5rem_minmax(0,1fr)] gap-0 overflow-hidden rounded-xl p-0 sm:max-w-[min(65rem,calc(100%-2rem))]"
       >
         <div className="grid content-start gap-4 overflow-y-auto border-r bg-card px-3 py-5">

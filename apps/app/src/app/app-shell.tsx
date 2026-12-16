@@ -193,7 +193,6 @@ function AppNavigation({
   unreadCount,
   unreadReleases,
   subscription,
-  settingsPage,
 }: {
   email: string;
   // Both are missing while the account loads, and for an account that has neither.
@@ -207,15 +206,9 @@ function AppNavigation({
   unreadCount: number;
   unreadReleases: number;
   subscription: SubscriptionSummary | null;
-  // The settings stand in the page's place, so no entry is the open one.
-  settingsPage: boolean;
 }) {
-  const pathname = useLocation({
-    select: (location) => (settingsPage ? '' : location.pathname),
-  });
-  const openedFrom = useLocation({
-    select: (location) => (settingsPage ? undefined : location.state.section),
-  });
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const openedFrom = useLocation({ select: (location) => location.state.section });
   const { isMobile, setOpenMobile } = useSidebar();
   const closeOnMobile = () => {
     if (isMobile) setOpenMobile(false);
@@ -661,7 +654,6 @@ export function AppShell() {
                   unreadCount={unreadCount}
                   unreadReleases={releases.unreadCount}
                   subscription={me.data?.subscription ?? null}
-                  settingsPage={settingsPage}
                 />
               )}
               <div className={cn('flex min-w-0 flex-1 flex-col', editorPage && 'min-h-0')}>

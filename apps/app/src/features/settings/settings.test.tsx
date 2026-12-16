@@ -7,6 +7,8 @@ import { authFixture, makeSession } from '@/test/auth-fixture';
 import { mountApp } from '@/test/mount';
 import { meRecord } from '@/test/records';
 
+import { onlySettingsChange } from './settings-search';
+
 installFetchMock();
 
 const widthListeners = new Set<() => void>();
@@ -119,5 +121,20 @@ describe('on a phone', () => {
     turnTo(932);
     await screen.findByTestId('settings-window');
     expect(screen.getByTestId<HTMLInputElement>('new-password').value).toBe('ParolaNoua1');
+  });
+});
+
+describe('a page that asks before it is left', () => {
+  const at = (pathname: string, search: object = {}) => ({ pathname, search });
+
+  it('lets the settings open and close over it, and nothing else', () => {
+    const page = at('/clienti/unu/documente-ssm/doi', { section: 'a' });
+    const settings = at(page.pathname, { section: 'a', setari: 'profil' });
+    expect(onlySettingsChange({ current: page, next: settings })).toBe(true);
+    expect(onlySettingsChange({ current: settings, next: page })).toBe(true);
+    expect(onlySettingsChange({ current: page, next: at(page.pathname) })).toBe(false);
+    expect(
+      onlySettingsChange({ current: page, next: at('/dashboard', { setari: 'profil' }) })
+    ).toBe(false);
   });
 });

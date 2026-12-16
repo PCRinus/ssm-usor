@@ -81,6 +81,7 @@ The client has no tab strip: `/clienti/$clientId` is its home and every section 
 - A record whose role matters shows it as a badge beside the name ("Rolul tău: Admin") with a help icon.
 - Back: an icon-only arrow in a tinted rounded square left of the title (`components/back-link.tsx`, `BackSlot`). It goes up one record, not one tab. Every nested page has it; sidebar-level pages and their tabs never do. No visible label (the aria-label names the destination), no tooltip, no breadcrumbs, no record icon tile in the header.
 - Client sections show lists; what opens from a list gets its own full page.
+- Setări: a window over the page on desktop (white section list on the left, sections on cream), a page with underline tabs on phones, never a drawer (`features/settings`, ADR 057).
 - A page whose content splits by kind (SSM and SU) uses `SectionNav` tabs, child routes and a folding sidebar group, never a column plus a select filter.
 - Tabs are named "Documentație SSM" and "Documentație SU"; "document" belongs to Alte documente.
 - Folders (documentation overview, `features/documents/pack-folders.tsx`): each tile has its own sage fill (`--folder`) and outline (`--folder-border`), and its tab is cut from the same piece: sloped right edge, no line between tab and body, square corner under the tab, no shadow. Number chip and the bar's empty part are white on it. Phones keep a plain row list.
