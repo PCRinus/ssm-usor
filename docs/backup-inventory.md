@@ -26,7 +26,9 @@ Join a separate retirement event to the immutable manifest by `(organizationId, 
 
 ## Signed PDF publication
 
-This step covers publication by `finalize_signature`. PR 7 must also register the initial files and changes made without a signature, including filling or voiding training rows and refilling an examiner on a test sheet. A later signature can name any of those files as its input digest.
+The first PDF of each training sheet, test sheet and ITM signing round can become the input to a signature. The same applies to a training row fill or void and an examiner refill. The API uploads each candidate once to its own path in `documents`. It sends the SHA-256 and length of those bytes to `publish_signed_sheet`, `publish_test_sheet` or `start_itm_report_signing`. Each function registers the file in the transaction that publishes it. A rewrite must match the preceding version and digest. Signatures still publish exclusively through `finalize_signature`.
+
+The API creates the sheet or round UUID before publication and reuses the full request on transport failure. A replay returns the original backup ID even if a later version is current. An inconclusive response leaves the uploaded file intact. Only a confirmed loser or rejection on the first attempt permits cleanup. The dispatcher can pick up a committed version even if the API never receives its ID.
 
 Only the deployment owner can insert the single `true` row in `private.file_backup_deployment`. Both environments start empty. Keep the table empty in shared non-production and exclude its data from exports and restores. Production deployment must check the marker and worker configuration before connecting a producer. No request parameter, session setting or application role can enable recording.
 

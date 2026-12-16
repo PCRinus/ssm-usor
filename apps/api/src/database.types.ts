@@ -12241,6 +12241,43 @@ export type Database = {
         };
         Returns: boolean;
       };
+      publish_signed_sheet: {
+        Args: {
+          p_digest: string;
+          p_domain?: Database['public']['Enums']['training_domain'];
+          p_employee_id?: string;
+          p_form_version?: number;
+          p_path: string;
+          p_previous_digest?: string;
+          p_row_capacity?: number;
+          p_rows_used: number;
+          p_sequence?: number;
+          p_sheet_id: string;
+          p_size_bytes: number;
+          p_version: number;
+        };
+        Returns: {
+          backup_version_id: string;
+          committed: boolean;
+          sheet: Database['public']['Tables']['signed_sheets']['Row'];
+        }[];
+      };
+      publish_test_sheet: {
+        Args: {
+          p_digest: string;
+          p_path: string;
+          p_previous_digest?: string;
+          p_sheet_id: string;
+          p_size_bytes: number;
+          p_test_result_id?: string;
+          p_version: number;
+        };
+        Returns: {
+          backup_version_id: string;
+          committed: boolean;
+          sheet: Database['public']['Tables']['test_sheets']['Row'];
+        }[];
+      };
       radar_results: {
         Args: {
           p_county_codes: string[];
@@ -12633,35 +12670,17 @@ export type Database = {
           p_half: number;
           p_organization_id: string;
           p_requests: Json;
+          p_signing_id: string;
+          p_size_bytes: number;
           p_started_by: string;
           p_storage_path: string;
           p_updated_at: string;
           p_year: number;
         };
         Returns: {
-          certified_at: string | null;
-          created_at: string;
-          digest: string;
-          half: number;
-          id: string;
-          itm_report_id: string;
-          organization_id: string;
-          round: number;
-          started_at: string;
-          started_by: string | null;
-          storage_path: string;
-          updated_at: string;
-          version: number;
-          void_reason: string | null;
-          voided_at: string | null;
-          year: number;
-        };
-        SetofOptions: {
-          from: '*';
-          to: 'itm_report_signings';
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
+          backup_version_id: string;
+          committed: boolean;
+        }[];
       };
       start_regeneration_job: {
         Args: {

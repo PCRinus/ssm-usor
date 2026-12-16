@@ -1151,6 +1151,35 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
     expect(applySignature).toHaveBeenCalledTimes(2);
   });
 
+  it('lets the signer retry on newer bytes when finalization conclusively lost after a timeout', async () => {
+    let calls = 0;
+    await signUpstream({
+      '/rest/v1/signing_session_items': () => [{ request_id: requestA }],
+      'POST /rest/v1/rpc/finalize_signature': () =>
+        ++calls === 1
+          ? new Response(null, { status: 504 })
+          : { committed: false, backup_version_id: null },
+    });
+    let outcome: boolean | undefined;
+    vi.mocked(applySignature).mockImplementationOnce(
+      async (_deps, id, _slot, _signer, _sign, finalize) => {
+        outcome = await finalize({
+          documentId: id,
+          version: 1,
+          path: 'v2.pdf',
+          sizeBytes: 120,
+          digestBefore: 'aa',
+          digestAfter: 'bb',
+          signedAt: new Date(),
+        });
+        throw new ApiError('conflict');
+      }
+    );
+    await send(path, { code: '123456' });
+    expect(calls).toBe(2);
+    expect(outcome).toBe(false);
+  });
+
   it.each([400, 504])(
     'retains the candidate after a timeout followed by HTTP %i',
     async (status) => {

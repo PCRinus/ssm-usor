@@ -19,13 +19,15 @@ where id = '11111111-0000-4000-8000-000000000001';
 
 create or replace function pg_temp.start_in(p_half smallint, p_path text, p_requests jsonb, p_frozen jsonb default '{"rows":[]}')
 returns uuid language sql as $$
-  select (public.start_itm_report_signing(
+  select backup_version_id from (select md5(p_path)::uuid as id) candidate
+  cross join lateral public.start_itm_report_signing(
     '11111111-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000001',
     2026::smallint, p_half,
     (select updated_at from public.itm_reports
      where organization_id = '11111111-0000-4000-8000-000000000001' and year = 2026 and half = p_half),
-    p_frozen, p_path, repeat('a', 64), p_requests
-  )).id;
+    p_frozen, replace(p_path, split_part(p_path, '/', 4), candidate.id || '-v1.pdf'), repeat('a', 64),
+    p_requests, candidate.id, 12000
+  );
 $$;
 
 create or replace function pg_temp.start(p_path text, p_signer uuid, p_frozen jsonb default '{"rows":[]}')

@@ -29,6 +29,7 @@ import {
 } from '../../lib/pdf-signing';
 import { printedNames } from '../../lib/printed-names';
 import { mergeBuiltIn } from '../../lib/templates';
+import { backupProducer } from '../signing/pdf-publication';
 import { loadSheetFacts } from '../trainings/employee-sheets';
 import {
   chronological,
@@ -81,7 +82,7 @@ export function signedSheetContext(c: Context<ApiEnv>): SignedSheetContext {
   const { files } = services;
   return {
     ...services,
-    store: supabaseSheetStore(db),
+    store: supabaseSheetStore(db, backupProducer(c)),
     sheetFacts: (clientId, employeeId) => loadSheetFacts(db, clientId, employeeId),
     async drawForm(domain, data) {
       const typeKey = trainingSheetTypeKeys[domain];
@@ -155,7 +156,8 @@ async function forget(ctx: SignedSheetContext, path: string) {
 type Rewrite = {
   bytes: Uint8Array;
   signature?: { finalize: FinalizeSignature; signedAt: Date; rowId: string };
-  changes?: Omit<SheetChanges, 'storagePath' | 'digest'>;
+  changes?: Pick<SheetChanges, 'rowsUsed'>;
+  keepRows?: () => void;
 };
 
 const notesToWrite = (sheet: StoredSheet, rows: StoredRow[]) =>
@@ -225,12 +227,27 @@ async function rewriteSheet(
             }
           : null;
       }
-      const after = await ctx.store.advance(sheet, {
-        ...next.changes,
-        storagePath: path,
-        digest,
-      });
+      let rejected = false;
+      const after = await ctx.store
+        .advance(
+          sheet,
+          {
+            ...next.changes,
+            storagePath: path,
+            digest,
+            sizeBytes,
+          },
+          async () => {
+            rejected = true;
+            await forget(ctx, path);
+          }
+        )
+        .catch((error: unknown) => {
+          if (!rejected) next.keepRows?.();
+          throw error;
+        });
       if (after) {
+        next.keepRows?.();
         await ctx.store.markVoidNoted(notedRows, ctx.now().toISOString());
       }
       return after;
@@ -286,14 +303,18 @@ async function createSheet(
     const table = tableRowOf(row.rowKey);
     return table?.table === 'p' ? [table.index] : [];
   });
-  const sheet = await ctx.store.createSheet({
-    ...placement,
-    storagePath: path,
-    digest: await sha256(prepared),
-    rowCapacity: rowCapacity(domain),
-    rowsUsed: Math.max(0, ...periodic),
-    form,
-  });
+  const sheet = await ctx.store.createSheet(
+    {
+      ...placement,
+      storagePath: path,
+      digest: await sha256(prepared),
+      sizeBytes: prepared.byteLength,
+      rowCapacity: rowCapacity(domain),
+      rowsUsed: Math.max(0, ...periodic),
+      form,
+    },
+    () => forget(ctx, path)
+  );
   if (!sheet) {
     await forget(ctx, path);
     const made = (await ctx.store.sheets(employeeId, domain)).find(
@@ -463,7 +484,8 @@ const placeableValues = (
 async function fillRows(
   ctx: SignedSheetContext,
   sheetId: string,
-  rows: { row: StoredRow; values: Record<string, string> }[]
+  rows: { row: StoredRow; values: Record<string, string> }[],
+  keepRows?: () => void
 ) {
   const signer = need(ctx.signer, signerUnavailable);
   const values = Object.assign({}, ...rows.map((each) => each.values)) as Record<string, string>;
@@ -473,6 +495,7 @@ async function fillRows(
   });
   const { after } = await rewriteSheet(ctx, sheetId, async (sheet, bytes) => ({
     bytes: new Uint8Array(await signer.fillFields(arrayBufferOf(bytes), values)),
+    keepRows,
     changes: periodic.length > 0 ? { rowsUsed: Math.max(sheet.rowsUsed, ...periodic) } : undefined,
   }));
   for (const { row, values: own } of rows) {
@@ -485,8 +508,7 @@ async function fillRows(
  * Gives each record the next free row of its kind, `h1` and `h2` for the hiring trainings, the
  * workplace one filling the admission block too, the next `p` or `s` row for the others, and each
  * test result the next `t` row, or `p` on the fire-safety sheet; on a continuation sheet when the
- * current one is full. The rows of each sheet are filled in one version. A row that could not be
- * filled is taken back.
+ * current one is full. The rows of each sheet are filled in one version.
  */
 async function placeNewRows(ctx: SignedSheetContext, placeables: Placeable[]) {
   const placed: { row: StoredRow; placeable: Placeable; sheet: StoredSheet }[] = [];
@@ -521,6 +543,7 @@ async function placeNewRows(ctx: SignedSheetContext, placeables: Placeable[]) {
     bySheet.set(each.row.signedSheetId, [...(bySheet.get(each.row.signedSheetId) ?? []), each]);
   }
   const sheets = new Map<string, StoredSheet>();
+  const unpublished = new Set(bySheet.keys());
   try {
     for (const [sheetId, rows] of bySheet) {
       const filled = await Promise.all(
@@ -529,11 +552,12 @@ async function placeNewRows(ctx: SignedSheetContext, placeables: Placeable[]) {
           values: await placeableValues(ctx, placeable, row.rowKey, sheet),
         }))
       );
-      sheets.set(sheetId, await fillRows(ctx, sheetId, filled));
+      // A lost response can leave the row in a committed PDF. Keep its slot for the next sync.
+      sheets.set(sheetId, await fillRows(ctx, sheetId, filled, () => unpublished.delete(sheetId)));
     }
   } catch (error) {
     for (const { row } of placed) {
-      if (!sheets.has(row.signedSheetId)) await ctx.store.removeRow(row.id);
+      if (unpublished.has(row.signedSheetId)) await ctx.store.removeRow(row.id);
     }
     throw error;
   }

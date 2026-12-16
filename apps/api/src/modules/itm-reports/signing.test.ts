@@ -92,7 +92,12 @@ afterEach(() => {
 
 describe('startItmReportSigning', () => {
   const report = { reportNumber: '12', signing: null } as unknown as ItmReport;
+  const enqueue = vi.fn();
+  beforeEach(() => {
+    enqueue.mockClear();
+  });
   const deps = (): StartSigningDeps => ({
+    enqueue,
     db,
     admin: adminClient(env),
     files,
@@ -110,7 +115,13 @@ describe('startItmReportSigning', () => {
     });
 
   it('stores the PDF under the semester and requests each confirmed slot of its member', async () => {
-    mock({ '/rest/v1/rpc/start_itm_report_signing': () => ({ id: signingId }) });
+    const versionId = '989daab4-45f2-4c33-8c09-53f906536522';
+    mock({
+      '/rest/v1/rpc/start_itm_report_signing': () => ({
+        committed: true,
+        backup_version_id: versionId,
+      }),
+    });
 
     await start(['legal_representative', 'head_of_service']);
 
@@ -127,7 +138,9 @@ describe('startItmReportSigning', () => {
       p_half: 2,
       p_updated_at: '2027-01-05T10:00:00.000000+00:00',
       p_frozen: { reportNumber: '12' },
+      p_signing_id: path.slice(folder.length, -7),
       p_storage_path: path,
+      p_size_bytes: pdf.byteLength,
       p_digest: await sha256('%PDF fields'),
       p_requests: [
         { slot: 'legal_representative', signer_account_id: holderId },
@@ -135,6 +148,26 @@ describe('startItmReportSigning', () => {
       ],
     });
     expect(files.removeDocument).not.toHaveBeenCalled();
+    expect(enqueue).toHaveBeenCalledExactlyOnceWith(versionId);
+  });
+
+  it('never discards a frozen PDF after a lost response, even if a retry is refused', async () => {
+    let calls = 0;
+    mock({
+      '/rest/v1/rpc/start_itm_report_signing': () =>
+        ++calls === 1
+          ? new Response(null, { status: 504 })
+          : databaseError('ITM04', 'itm_report_changed'),
+    });
+    await expect(start(['head_of_service'])).rejects.toMatchObject({
+      reason: 'itm_report_changed',
+    });
+    const attempts = callsTo('/rest/v1/rpc/start_itm_report_signing');
+    expect(attempts).toHaveLength(2);
+    expect(attempts[1]!.body).toEqual(attempts[0]!.body);
+    expect(files.writeDocument).toHaveBeenCalledOnce();
+    expect(files.removeDocument).not.toHaveBeenCalled();
+    expect(enqueue).not.toHaveBeenCalled();
   });
 
   it('refuses a confirmed slot nobody matches, before drawing anything', async () => {

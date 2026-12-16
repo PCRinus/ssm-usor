@@ -1,6 +1,8 @@
 import { isSheetRowKey, type SheetRowKey, type TrainingDomain } from '@ssm-usor/contracts';
 
+import type { Database } from '../../database.types';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
+import { type EnqueueBackup, publishPdf } from '../signing/pdf-publication';
 import { type SheetTestResult, toSheetTestResult } from '../trainings/sheet';
 import { toAdmission, toTraining, trainingColumns } from '../trainings/training-rows';
 import type { SheetTrainingRecord } from './form';
@@ -56,10 +58,12 @@ export type SheetResult = SheetTestResult & {
   domain: TrainingDomain;
 };
 
-export type NewSheet = Omit<StoredSheet, 'id' | 'version' | 'certifiedAt' | 'createdAt'>;
+export type NewSheet = Omit<StoredSheet, 'id' | 'version' | 'certifiedAt' | 'createdAt'> & {
+  sizeBytes: number;
+};
 
 export type SheetChanges = Pick<StoredSheet, 'storagePath' | 'digest'> &
-  Partial<Pick<StoredSheet, 'rowsUsed' | 'certifiedAt'>>;
+  Partial<Pick<StoredSheet, 'rowsUsed'>> & { sizeBytes: number };
 
 export type RecordOwner = { clientId: string; organizationId: string };
 
@@ -79,12 +83,16 @@ export interface SignedSheetStore {
   /** Every row the record has taken, voided ones included. */
   rowsOfRecord(recordId: string): Promise<StoredRow[]>;
   /** Null when the employee already has a sheet of that sequence. */
-  createSheet(sheet: NewSheet): Promise<StoredSheet | null>;
+  createSheet(sheet: NewSheet, discard?: () => Promise<void>): Promise<StoredSheet | null>;
   /** Null when a key is taken on its sheet or a record already has a live row. */
   addRows(rows: NewRow[]): Promise<StoredRow[] | null>;
   removeRow(rowId: string): Promise<void>;
   /** The next version of the sheet; null when another write moved it on first. */
-  advance(sheet: StoredSheet, changes: SheetChanges): Promise<StoredSheet | null>;
+  advance(
+    sheet: StoredSheet,
+    changes: SheetChanges,
+    discard?: () => Promise<void>
+  ): Promise<StoredSheet | null>;
   voidRow(rowId: string, at: string): Promise<void>;
   setFilledDigest(rowId: string, digest: string): Promise<void>;
   markVoidNoted(rowIds: string[], at: string): Promise<void>;
@@ -219,7 +227,21 @@ function toResult(row: ResultRow): SheetResult & RecordOwner {
 
 const uniqueViolation = '23505';
 
-export function supabaseSheetStore(db: DataClient): SignedSheetStore {
+export function supabaseSheetStore(db: DataClient, enqueue?: EnqueueBackup): SignedSheetStore {
+  async function publishSheet(
+    args: Database['public']['Functions']['publish_signed_sheet']['Args'],
+    discard?: () => Promise<void>
+  ) {
+    const result = await publishPdf(
+      'publish signed sheet',
+      () => db.rpc('publish_signed_sheet', args).single(),
+      enqueue,
+      discard,
+      args.p_sheet_id
+    );
+    return result && toSheet(result.sheet);
+  }
+
   async function signaturesSince(recordId: string, since: string) {
     // `created_at`, not `signed_at`: both sides on the database's clock, the row's `filled_at`
     // being the database's and a signature's moment the API's.
@@ -349,26 +371,21 @@ export function supabaseSheetStore(db: DataClient): SignedSheetStore {
       return data.map(toRow);
     },
 
-    async createSheet(sheet) {
-      const { data, error } = await db
-        .from('signed_sheets')
-        .insert({
-          organization_id: sheet.organizationId,
-          client_id: sheet.clientId,
-          employee_id: sheet.employeeId,
-          domain: sheet.domain,
-          sequence: sheet.sequence,
-          storage_path: sheet.storagePath,
-          digest: sheet.digest,
-          row_capacity: sheet.rowCapacity,
-          rows_used: sheet.rowsUsed,
-          form_version: sheet.form,
-        })
-        .select(sheetColumns)
-        .single();
-      if (error?.code === uniqueViolation) return null;
-      if (error) throw fromDatabaseError(error, 'create signed sheet');
-      return toSheet(data);
+    async createSheet(sheet, discard) {
+      const args = {
+        p_sheet_id: crypto.randomUUID(),
+        p_version: 1,
+        p_employee_id: sheet.employeeId,
+        p_domain: sheet.domain,
+        p_sequence: sheet.sequence,
+        p_path: sheet.storagePath,
+        p_digest: sheet.digest,
+        p_size_bytes: sheet.sizeBytes,
+        p_row_capacity: sheet.rowCapacity,
+        p_rows_used: sheet.rowsUsed,
+        p_form_version: sheet.form,
+      };
+      return publishSheet(args, discard);
     },
 
     async addRows(rows) {
@@ -395,22 +412,17 @@ export function supabaseSheetStore(db: DataClient): SignedSheetStore {
       if (error) throw fromDatabaseError(error, 'remove signed sheet row');
     },
 
-    async advance(sheet, changes) {
-      const { data, error } = await db
-        .from('signed_sheets')
-        .update({
-          storage_path: changes.storagePath,
-          digest: changes.digest,
-          version: sheet.version + 1,
-          ...(changes.rowsUsed === undefined ? {} : { rows_used: changes.rowsUsed }),
-          ...(changes.certifiedAt === undefined ? {} : { certified_at: changes.certifiedAt }),
-        })
-        .eq('id', sheet.id)
-        .eq('version', sheet.version)
-        .select(sheetColumns)
-        .maybeSingle();
-      if (error) throw fromDatabaseError(error, 'advance signed sheet');
-      return data && toSheet(data);
+    async advance(sheet, changes, discard) {
+      const args = {
+        p_sheet_id: sheet.id,
+        p_version: sheet.version + 1,
+        p_previous_digest: sheet.digest,
+        p_path: changes.storagePath,
+        p_digest: changes.digest,
+        p_size_bytes: changes.sizeBytes,
+        p_rows_used: changes.rowsUsed ?? sheet.rowsUsed,
+      };
+      return publishSheet(args, discard);
     },
 
     async voidRow(rowId, at) {

@@ -13,6 +13,7 @@ import {
 import { buildTestSheetData, testSheetTypeKey } from '@ssm-usor/document-engine';
 import type { Context } from 'hono';
 
+import type { Database } from '../../database.types';
 import { type AdminClient, createAdminClient, createLastingAdminClient } from '../../lib/admin-db';
 import { printsBranding } from '../../lib/branding';
 import { fileNameWords } from '../../lib/content-disposition';
@@ -31,6 +32,7 @@ import {
   signField,
 } from '../../lib/pdf-signing';
 import { mergeBuiltIn } from '../../lib/templates';
+import { backupProducer, type EnqueueBackup, publishPdf } from '../signing/pdf-publication';
 import { resultExaminer } from '../signing/printed-signers';
 import type { MarkedQuestion } from '../tests/rows';
 
@@ -71,11 +73,13 @@ const resultColumns =
 /** Everything with the secret key: the callers have read the result as the person they serve. */
 export type TestSheetDeps = {
   admin: AdminClient;
+  enqueue?: EnqueueBackup;
   sheets: PdfSigningServices;
 };
 
 export const testSheetDeps = (c: Context<ApiEnv>): TestSheetDeps => ({
   admin: createLastingAdminClient(c),
+  enqueue: backupProducer(c),
   sheets: pdfSigningServices(c),
 });
 
@@ -197,6 +201,21 @@ async function drawTestSheet(deps: TestSheetDeps, result: ResultRow) {
   ).bytes;
 }
 
+async function publishTestSheet(
+  { admin, sheets, enqueue }: TestSheetDeps,
+  args: Database['public']['Functions']['publish_test_sheet']['Args']
+) {
+  const result = await publishPdf(
+    'publish test sheet',
+    () => admin.rpc('publish_test_sheet', args).single(),
+    enqueue,
+    () => sheets.files.removeDocument(args.p_path),
+    args.p_sheet_id
+  );
+  if (!result) return null;
+  return result.sheet;
+}
+
 /** Null for a paper result: its test is signed on the printed test, and has no test sheet. */
 export async function ensureTestSheet(
   deps: TestSheetDeps,
@@ -226,24 +245,17 @@ export async function ensureTestSheet(
     1
   );
   await sheets.files.writeDocument(path, filled, { replace: false });
-  const { data, error } = await admin
-    .from('test_sheets')
-    .insert({
-      organization_id: result.organization_id,
-      client_id: result.client_id,
-      employee_id: result.employee_id,
-      test_result_id: result.id,
-      storage_path: path,
-      digest: await sha256(filled),
-    })
-    .select(testSheetColumns)
-    .single();
-  if (error) {
-    await sheets.files.removeDocument(path).catch(() => undefined);
-    if (error.code === '23505') return storedTestSheet(admin, resultId);
-    throw fromDatabaseError(error, 'store test sheet');
-  }
-  return data as TestSheetRow;
+  const published = await publishTestSheet(deps, {
+    p_sheet_id: crypto.randomUUID(),
+    p_version: 1,
+    p_test_result_id: result.id,
+    p_path: path,
+    p_digest: await sha256(filled),
+    p_size_bytes: filled.byteLength,
+  });
+  if (published) return published;
+  await sheets.files.removeDocument(path).catch(() => undefined);
+  return storedTestSheet(admin, resultId);
 }
 
 async function rewriteTestSheet(
@@ -280,23 +292,14 @@ async function rewriteTestSheet(
       if (next.signature) {
         return finalizePdfVersion(sheet, file, next.signature.signedAt, next.signature.finalize);
       }
-      const { path, digest } = file;
-      const moved = await admin
-        .from('test_sheets')
-        .update({
-          storage_path: path,
-          digest,
-          version: sheet.version + 1,
-        })
-        .eq('id', sheet.id)
-        .eq('version', sheet.version)
-        .select(testSheetColumns)
-        .maybeSingle();
-      if (moved.error) {
-        await sheets.files.removeDocument(path).catch(() => undefined);
-        throw fromDatabaseError(moved.error, 'advance test sheet');
-      }
-      return moved.data as TestSheetRow | null;
+      return publishTestSheet(deps, {
+        p_sheet_id: sheet.id,
+        p_version: sheet.version + 1,
+        p_previous_digest: sheet.digest,
+        p_path: file.path,
+        p_digest: file.digest,
+        p_size_bytes: file.sizeBytes,
+      });
     },
     busy: sheetBusy,
   });
