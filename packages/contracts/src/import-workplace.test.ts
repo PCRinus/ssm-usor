@@ -19,6 +19,32 @@ describe('choosing a workplace for a client import', () => {
     );
     expect(importWorkplaceTarget({ name: 'Livrări' }, [site])).toBeNull();
   });
+  it('asks before creating a site when the whole source label names an existing workplace', () => {
+    const saved = { ...site, name: 'Punct de lucru Depozit Est', addressLine: null };
+    const proposal = { name: 'Atelier ambalaje', addressLine: null };
+    const source = [{ quote: 'PUNCT DE LUCRU: DEPOZIT EST' }];
+    expect(importWorkplaceTarget(proposal, [saved], undefined, source)).toBeUndefined();
+    expect(importWorkplaceTarget(proposal, [saved], saved.id, source)).toBe(saved.id);
+    expect(importWorkplaceTarget(proposal, [saved], null, source)).toBeNull();
+    expect(
+      importWorkplaceTarget(proposal, [saved], undefined, [
+        { quote: 'Livrare la Punct de lucru Depozit Est.' },
+      ])
+    ).toBeNull();
+    expect(importWorkplaceTarget(saved, [saved], undefined, source)).toBe(saved.id);
+  });
+
+  it.each([
+    ['Depozit Est', 'Punct de lucru: Depozit Est'],
+    ['Punct de lucru Depozit Est', 'Depozit Est'],
+  ])('asks when the complete quote differs from %s only by its workplace prefix', (name, quote) => {
+    expect(
+      importWorkplaceTarget({ name: 'Atelier ambalaje' }, [{ ...site, name }], undefined, [
+        { quote },
+      ])
+    ).toBeUndefined();
+  });
+
   it('allows the exact pair to disambiguate a namesake and a shared address', () => {
     const other = [
       { ...site, id: 'second', name: 'Magazin' },

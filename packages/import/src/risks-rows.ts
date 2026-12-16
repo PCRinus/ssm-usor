@@ -3,6 +3,7 @@ export interface RisksTextFile {
   // As the client reading prepared it: a Word file's `docxToText`, which writes each table row as
   // `| a | b |`, or a PDF's text pages, which have no rows.
   text: string;
+  riskRanges?: { start: number; end: number }[];
   scans?: { label: string; imageUrl: string }[];
 }
 

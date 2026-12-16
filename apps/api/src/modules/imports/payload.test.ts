@@ -1987,12 +1987,13 @@ describe('workplace matching for an existing client', () => {
     workplaces: ExistingRecords['workplaces'],
     addressLine: string | null,
     existingId?: string | null,
-    name = west.name
+    name = west.name,
+    quote?: string
   ) => {
     const proposal = proposalOf(
       emptyReading({
         facts: reading().facts,
-        workplaces: [{ ...reading().workplaces[1]!, name, addressLine }],
+        workplaces: [{ ...reading().workplaces[1]!, name, addressLine, ...(quote && { quote }) }],
         fireEquipment: [
           {
             ...quoted(fire),
@@ -2057,6 +2058,14 @@ describe('workplace matching for an existing client', () => {
       }
     }
   );
+
+  it('requires an explicit destination when the quote alone identifies the original site', () => {
+    const saved = { ...west, address_line: null };
+    const review = (id?: string | null) => map([saved], null, id, 'Atelier de ambalare', west.name);
+    expect(review().blockers).toContainEqual(choice);
+    expect(review(west.id).payload.workplaces[0]?.id).toBe(west.id);
+    expect(review(null).blockers).toEqual([]);
+  });
 
   it('respects manual choices and rejects a stale target', () => {
     const chosen = map([east, west], west.address_line, east.id);

@@ -18,7 +18,8 @@ const conflict = (a: unknown, b: unknown) => !!key(a) && !!key(b) && key(a) !== 
 export function importWorkplaceTarget(
   values: Record<string, unknown>,
   sites: readonly Workplace[],
-  chosen?: string | null
+  chosen?: string | null,
+  sources: readonly { quote: string }[] = []
 ): string | null | undefined {
   const officeExists =
     values.isRegisteredOffice === true && sites.some((s) => s.isRegisteredOffice);
@@ -51,5 +52,9 @@ export function importWorkplaceTarget(
       return undefined;
     return site.id;
   }
-  return officeExists || sites.some(similar) ? undefined : null;
+  const labels = new Set(sources.map(({ quote }) => shortName(key(quote))).filter(Boolean));
+  return officeExists ||
+    sites.some((site) => similar(site) || labels.has(shortName(key(site.name))))
+    ? undefined
+    : null;
 }

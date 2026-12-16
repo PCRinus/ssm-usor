@@ -239,3 +239,7 @@ Each step is a pull request in one stack, on this ADR. The clean-up comes first.
 ## Amendment of 2026-12-14 on client document evidence
 
 A passage can supply an assessment even inside a document of another kind. The reader identifies the method per assessment. Only INCDPM supplies classes and a grid level. An unfamiliar or unclear method keeps the original row, description and available measures with a review flag and empty classes. Incomplete factors start unticked. A labelled factor table can support a review even when no scored sheet was found.
+
+## Amendment of 2026-12-16 on oversized risk requests
+
+Keep the full input when it fits. When it exceeds 800,000 characters, keep files identified as assessments or plans, PDFs and scans whole. For Word files selected only by a secondary risk tag, keep the tagged passages and one adjacent passage on either side. Apply employer exclusions first. Keep all table rows because the reader numbers them across the entire pack and uses the original text to locate sources. Use the same selection for transcription. If the reduced input still exceeds the limit, report the size before calling the model.

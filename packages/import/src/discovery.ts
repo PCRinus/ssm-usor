@@ -21,6 +21,7 @@ interface Range {
 }
 export interface Evidence {
   excluded?: Range[];
+  riskRanges?: Range[];
   purposes: EvidencePurpose[];
   coverage: Coverage;
   ranges: Range[];
@@ -388,6 +389,24 @@ export async function discoverEvidence(
       if (parts.length) file.triage = summarize(file.path, parts);
     }
     file.purposes = [...new Set(parts.flatMap((part) => purposesOf(part.triage)))];
+    if (
+      file.purposes.includes('risks') &&
+      !parts.some((p) => p.triage.kind === 'risk_assessment')
+    ) {
+      file.riskRanges = combine(
+        parts.flatMap(({ core, triage }, i) => {
+          if (!triage.purposes.includes('risks')) return [];
+          const before = parts[i - 1]?.core;
+          const after = parts[i + 1]?.core;
+          return [
+            {
+              start: before?.end === core.start ? before.start : core.start,
+              end: after?.start === core.end ? after.end : core.end,
+            },
+          ];
+        })
+      );
+    }
     if (file.triage)
       file.coverage =
         missing.has(index) || file.purposes.includes('illegible') ? 'partial' : 'examined';
