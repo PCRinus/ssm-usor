@@ -6,7 +6,7 @@ import type { SetupGuide } from '@/api/generated/api';
 import type { GuideView } from './guide-storage';
 import type { StepActionKind } from './steps';
 
-export type GuideHiddenReason = 'read-only' | 'impersonation';
+export type GuideHiddenReason = 'read-only' | 'impersonation' | 'editor';
 
 export type GuideFocusTarget = 'expand' | 'collapse' | 'header-button' | 'next' | 'heading';
 

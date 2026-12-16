@@ -34,6 +34,8 @@ declare module '@tanstack/react-router' {
     openerRecord?: string;
     // The sidebar entry a worker was opened from, when it is not Clienți (`openedFromSection`).
     section?: '/angajati';
+    // The history index of the page the settings were opened over (`features/settings`).
+    settingsOver?: number;
     // A code that failed on another page, as when changing the password, shown on the code page.
     codeFailure?: Exclude<VerifyResult, 'verified'>;
   }

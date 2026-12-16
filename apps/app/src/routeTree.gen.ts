@@ -31,10 +31,8 @@ import { Route as AuthenticatedInstructiuniRouteImport } from './routes/_authent
 import { Route as AuthenticatedLegislatieRouteImport } from './routes/_authenticated/legislatie';
 import { Route as AuthenticatedOferteRouteImport } from './routes/_authenticated/oferte';
 import { Route as AuthenticatedOrganizatieRouteImport } from './routes/_authenticated/organizatie';
-import { Route as AuthenticatedProfilRouteImport } from './routes/_authenticated/profil';
 import { Route as AuthenticatedRadarRouteImport } from './routes/_authenticated/radar';
 import { Route as AuthenticatedSemnaturiRouteImport } from './routes/_authenticated/semnaturi';
-import { Route as AuthenticatedSetariRouteImport } from './routes/_authenticated/setari';
 import { Route as AuthenticatedTesteRouteImport } from './routes/_authenticated/teste';
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback';
 import { Route as ConfigurareIndexRouteImport } from './routes/configurare/index';
@@ -247,11 +245,6 @@ const AuthenticatedOrganizatieRoute =
     path: '/organizatie',
     getParentRoute: () => AuthenticatedRoute,
   } as any);
-const AuthenticatedProfilRoute = AuthenticatedProfilRouteImport.update({
-  id: '/profil',
-  path: '/profil',
-  getParentRoute: () => AuthenticatedRoute,
-} as any);
 const AuthenticatedRadarRoute = AuthenticatedRadarRouteImport.update({
   id: '/radar',
   path: '/radar',
@@ -260,11 +253,6 @@ const AuthenticatedRadarRoute = AuthenticatedRadarRouteImport.update({
 const AuthenticatedSemnaturiRoute = AuthenticatedSemnaturiRouteImport.update({
   id: '/semnaturi',
   path: '/semnaturi',
-  getParentRoute: () => AuthenticatedRoute,
-} as any);
-const AuthenticatedSetariRoute = AuthenticatedSetariRouteImport.update({
-  id: '/setari',
-  path: '/setari',
   getParentRoute: () => AuthenticatedRoute,
 } as any);
 const AuthenticatedTesteRoute = AuthenticatedTesteRouteImport.update({
@@ -880,10 +868,8 @@ export interface FileRoutesByFullPath {
   '/legislatie': typeof AuthenticatedLegislatieRouteWithChildren;
   '/oferte': typeof AuthenticatedOferteRouteWithChildren;
   '/organizatie': typeof AuthenticatedOrganizatieRouteWithChildren;
-  '/profil': typeof AuthenticatedProfilRoute;
   '/radar': typeof AuthenticatedRadarRoute;
   '/semnaturi': typeof AuthenticatedSemnaturiRoute;
-  '/setari': typeof AuthenticatedSetariRoute;
   '/teste': typeof AuthenticatedTesteRouteWithChildren;
   '/auth/callback': typeof AuthCallbackRoute;
   '/configurare/cine-semneaza': typeof ConfigurareCineSemneazaRoute;
@@ -994,10 +980,8 @@ export interface FileRoutesByTo {
   '/verificare-cod': typeof VerificareCodRoute;
   '/$': typeof AuthenticatedSplatRoute;
   '/dashboard': typeof AuthenticatedDashboardRoute;
-  '/profil': typeof AuthenticatedProfilRoute;
   '/radar': typeof AuthenticatedRadarRoute;
   '/semnaturi': typeof AuthenticatedSemnaturiRoute;
-  '/setari': typeof AuthenticatedSetariRoute;
   '/auth/callback': typeof AuthCallbackRoute;
   '/configurare/cine-semneaza': typeof ConfigurareCineSemneazaRoute;
   '/configurare/contract': typeof ConfigurareContractRoute;
@@ -1103,10 +1087,8 @@ export interface FileRoutesById {
   '/_authenticated/legislatie': typeof AuthenticatedLegislatieRouteWithChildren;
   '/_authenticated/oferte': typeof AuthenticatedOferteRouteWithChildren;
   '/_authenticated/organizatie': typeof AuthenticatedOrganizatieRouteWithChildren;
-  '/_authenticated/profil': typeof AuthenticatedProfilRoute;
   '/_authenticated/radar': typeof AuthenticatedRadarRoute;
   '/_authenticated/semnaturi': typeof AuthenticatedSemnaturiRoute;
-  '/_authenticated/setari': typeof AuthenticatedSetariRoute;
   '/_authenticated/teste': typeof AuthenticatedTesteRouteWithChildren;
   '/auth/callback': typeof AuthCallbackRoute;
   '/configurare/cine-semneaza': typeof ConfigurareCineSemneazaRoute;
@@ -1230,10 +1212,8 @@ export interface FileRouteTypes {
     | '/legislatie'
     | '/oferte'
     | '/organizatie'
-    | '/profil'
     | '/radar'
     | '/semnaturi'
-    | '/setari'
     | '/teste'
     | '/auth/callback'
     | '/configurare/cine-semneaza'
@@ -1344,10 +1324,8 @@ export interface FileRouteTypes {
     | '/verificare-cod'
     | '/$'
     | '/dashboard'
-    | '/profil'
     | '/radar'
     | '/semnaturi'
-    | '/setari'
     | '/auth/callback'
     | '/configurare/cine-semneaza'
     | '/configurare/contract'
@@ -1452,10 +1430,8 @@ export interface FileRouteTypes {
     | '/_authenticated/legislatie'
     | '/_authenticated/oferte'
     | '/_authenticated/organizatie'
-    | '/_authenticated/profil'
     | '/_authenticated/radar'
     | '/_authenticated/semnaturi'
-    | '/_authenticated/setari'
     | '/_authenticated/teste'
     | '/auth/callback'
     | '/configurare/cine-semneaza'
@@ -1728,13 +1704,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrganizatieRouteImport;
       parentRoute: typeof AuthenticatedRoute;
     };
-    '/_authenticated/profil': {
-      id: '/_authenticated/profil';
-      path: '/profil';
-      fullPath: '/profil';
-      preLoaderRoute: typeof AuthenticatedProfilRouteImport;
-      parentRoute: typeof AuthenticatedRoute;
-    };
     '/_authenticated/radar': {
       id: '/_authenticated/radar';
       path: '/radar';
@@ -1747,13 +1716,6 @@ declare module '@tanstack/react-router' {
       path: '/semnaturi';
       fullPath: '/semnaturi';
       preLoaderRoute: typeof AuthenticatedSemnaturiRouteImport;
-      parentRoute: typeof AuthenticatedRoute;
-    };
-    '/_authenticated/setari': {
-      id: '/_authenticated/setari';
-      path: '/setari';
-      fullPath: '/setari';
-      preLoaderRoute: typeof AuthenticatedSetariRouteImport;
       parentRoute: typeof AuthenticatedRoute;
     };
     '/_authenticated/teste': {
@@ -3005,10 +2967,8 @@ interface AuthenticatedRouteChildren {
   AuthenticatedLegislatieRoute: typeof AuthenticatedLegislatieRouteWithChildren;
   AuthenticatedOferteRoute: typeof AuthenticatedOferteRouteWithChildren;
   AuthenticatedOrganizatieRoute: typeof AuthenticatedOrganizatieRouteWithChildren;
-  AuthenticatedProfilRoute: typeof AuthenticatedProfilRoute;
   AuthenticatedRadarRoute: typeof AuthenticatedRadarRoute;
   AuthenticatedSemnaturiRoute: typeof AuthenticatedSemnaturiRoute;
-  AuthenticatedSetariRoute: typeof AuthenticatedSetariRoute;
   AuthenticatedTesteRoute: typeof AuthenticatedTesteRouteWithChildren;
   AuthenticatedPlanuriDeEvacuarePlanIdRoute: typeof AuthenticatedPlanuriDeEvacuarePlanIdRoute;
   AuthenticatedAngajatiIndexRoute: typeof AuthenticatedAngajatiIndexRoute;
@@ -3028,10 +2988,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedLegislatieRoute: AuthenticatedLegislatieRouteWithChildren,
   AuthenticatedOferteRoute: AuthenticatedOferteRouteWithChildren,
   AuthenticatedOrganizatieRoute: AuthenticatedOrganizatieRouteWithChildren,
-  AuthenticatedProfilRoute: AuthenticatedProfilRoute,
   AuthenticatedRadarRoute: AuthenticatedRadarRoute,
   AuthenticatedSemnaturiRoute: AuthenticatedSemnaturiRoute,
-  AuthenticatedSetariRoute: AuthenticatedSetariRoute,
   AuthenticatedTesteRoute: AuthenticatedTesteRouteWithChildren,
   AuthenticatedPlanuriDeEvacuarePlanIdRoute:
     AuthenticatedPlanuriDeEvacuarePlanIdRoute,

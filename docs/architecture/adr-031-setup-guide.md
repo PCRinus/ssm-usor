@@ -130,7 +130,7 @@ Every other step is a workflow, adding a client, generating a set, recording a t
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `company`              | Organizație → Date firmă, at the first missing field                                                                                                             |
 | `authorizations`       | Organizație → Abilitări, at the first missing field                                                                                                              |
-| `professional-title`   | Profilul meu, at the professional title                                                                                                                          |
+| `professional-title`   | Setări → Profil, at the professional title                                                                                                                       |
 | `client`               | **Adaugă client** (`/clients/new`) and **Importă din documente** (the client list's import dialog, [ADR 030](adr-030-import-from-documents.md))                  |
 | `workplaces-positions` | the client's Detalii, for the workplaces, and its Posturi de lucru                                                                                               |
 | `employees`            | **Adaugă angajat** (the client's new-employee form) and **Importă din fișe** (the employee import on the client's Angajați tab, once ADR 030's step 10 is built) |

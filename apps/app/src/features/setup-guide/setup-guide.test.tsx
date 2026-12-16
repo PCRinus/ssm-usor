@@ -534,7 +534,7 @@ describe('the steps', () => {
       '/organizatie/abilitari?focus=fire-safety-technician'
     );
     expect(step('professional-title').getAttribute('href')).toBe(
-      '/profil?focus=professional-title'
+      '/dashboard?setari=profil&camp=professional-title'
     );
   });
 
@@ -802,12 +802,14 @@ describe('closing and reopening', () => {
 describe('Setări', () => {
   it('lists the guide with its progress and shows it again collapsed', async () => {
     mockGuideApi({ guide: { ...everythingDone, finished: true } });
-    mount('/setari');
+    mount('/dashboard?setari=ghiduri');
     const user = userEvent.setup();
 
     const entry = await screen.findByTestId('settings-setup-guide');
-    expect(entry.textContent).toContain('Ghid de configurare');
-    expect(screen.getByTestId('settings-setup-guide-progress').textContent).toBe('15 din 15');
+    expect(entry.textContent).toContain('Pașii prin care pornești');
+    expect(screen.getByTestId('settings-setup-guide-progress').textContent).toBe(
+      '15 din 15 pași făcuți'
+    );
     expect(screen.queryByTestId('setup-guide')).toBeNull();
 
     await user.click(screen.getByTestId('settings-setup-guide-show'));
@@ -819,11 +821,13 @@ describe('Setări', () => {
 
   it('cannot show it while the organization is read-only, and says why', async () => {
     mockGuideApi({ guide: founder, subscription: readOnly });
-    mount('/setari');
+    mount('/dashboard?setari=ghiduri');
 
     const show = await screen.findByTestId('settings-setup-guide-show');
     expect((show as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByTestId('settings-setup-guide-progress').textContent).toBe('4 din 15');
+    expect(screen.getByTestId('settings-setup-guide-progress').textContent).toBe(
+      '4 din 15 pași făcuți'
+    );
     expect(screen.getByTestId('settings-setup-guide-hidden').textContent).toBe(
       'Ghidul nu se arată cât contul e doar pentru citire.'
     );
@@ -834,7 +838,7 @@ describe('Setări', () => {
 
   it('cannot show it while the platform admin acts as an owner', async () => {
     mockGuideApi({ guide: founder, impersonating: true });
-    mount('/setari');
+    mount('/dashboard?setari=ghiduri');
 
     const show = await screen.findByTestId('settings-setup-guide-show');
     expect((show as HTMLButtonElement).disabled).toBe(true);
@@ -843,9 +847,20 @@ describe('Setări', () => {
     );
   });
 
+  it('cannot show it over an editor, where the guide never shows', async () => {
+    mockGuideApi({ guide: founder });
+    mount('/clienti/client-one/documente-ssm/document-one?setari=ghiduri');
+
+    const show = await screen.findByTestId('settings-setup-guide-show');
+    expect((show as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('settings-setup-guide-hidden').textContent).toBe(
+      'Ghidul nu se arată pe pagina unui document sau a unui plan de evacuare.'
+    );
+  });
+
   it('shows a closed guide collapsed', async () => {
     mockGuideApi({ guide: { ...founder, closed: true } });
-    mount('/setari');
+    mount('/dashboard?setari=ghiduri');
 
     await userEvent.setup().click(await screen.findByTestId('settings-setup-guide-show'));
     expect((await panel()).dataset.view).toBe('collapsed');
@@ -889,7 +904,7 @@ describe('refetching', () => {
 
   it('stops asking once the guide is finished', async () => {
     mockGuideApi({ guide: { ...everythingDone, finished: true } });
-    const runtime = mount('/setari');
+    const runtime = mount('/dashboard?setari=ghiduri');
     await screen.findByTestId('settings-setup-guide');
 
     await anotherChange(runtime);

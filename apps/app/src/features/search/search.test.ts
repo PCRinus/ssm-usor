@@ -23,13 +23,7 @@ describe('buildPagesRegistry', () => {
       buildPagesRegistry({ isOwner: false, features: { offers: true, radar: true } })
     );
     expect(specialist).toEqual(
-      expect.arrayContaining([
-        '/dashboard',
-        '/clienti',
-        '/organizatie/echipa',
-        '/profil',
-        '/setari',
-      ])
+      expect.arrayContaining(['/dashboard', '/clienti', '/organizatie/echipa'])
     );
     expect(specialist).not.toContain('/oferte');
     expect(specialist).not.toContain('/radar');

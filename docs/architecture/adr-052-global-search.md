@@ -40,7 +40,7 @@ The results come in this order, each group only when it has matches:
 1. **Clienți**: legal name, then CUI (with RO for a VAT payer, as the clients list prints it) · locality · number of workers. An archived client says "Arhivat". It opens the client's home.
 2. **Oferte**: owners only. Legal name, then CUI · locality. It opens `/oferte/$leadId`.
 3. **Lucrători**: last and first name, then client · job title. A former worker says "Fost lucrător", and a worker of an archived client says "Client arhivat". It opens the worker's page.
-4. **Pagini**: the sidebar's pages (with its owner-only and feature rules), the organization's tabs, Profilul meu and Setări.
+4. **Pagini**: the sidebar's pages (with its owner-only and feature rules), the organization's tabs, Setări and its sections.
    - On a client's pages, that client's sections join them, leading to that client. Elsewhere the client sections are left out: reaching another client's section is the drill-in of #1417.
    - On a worker's pages, that worker's tabs join them.
 5. **Ajutor**: help article titles and their headings. They open in the help tab, with an external-link cue. `pnpm generate:help-topics` emits each topic's article title and heading text, which today it leaves out.

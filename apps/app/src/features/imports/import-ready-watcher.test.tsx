@@ -42,7 +42,7 @@ const watcherCalls = () =>
     return url.pathname === '/imports' && url.searchParams.get('kind') === 'all';
   });
 
-function mount(path = '/profil') {
+function mount(path = '/actualizari') {
   mockApi((_init, url) => {
     if (url.pathname === '/imports') return Response.json({ items: listed });
     if (url.pathname === `/imports/${importId}`) {

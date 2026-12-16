@@ -282,7 +282,7 @@ with a password, with Google or by a confirmation link, every page that uses the
 an `aal1` session to `/verificare-cod`, which asks for the code (`mfa.challengeAndVerify`) and
 then goes on to the page that was asked for. After a recovery link, the reset page verifies the
 link, asks for the code the same way, and comes back for the new password, which has to be
-typed again. Changing the password on the profile page signs in again with the current one,
+typed again. Changing the password in the settings signs in again with the current one,
 which gives an `aal1` session, so the form asks for the code as well. An account without a
 verified factor sees none of this; the member app never enrols one. The portal asks for no code:
 its sign-in is the participants', and the admin's power is not used there.

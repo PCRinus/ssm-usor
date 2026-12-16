@@ -27,6 +27,7 @@ import {
   evaluationSections,
   riskZonesSection,
 } from '@/features/risk-evaluations/risk-evaluation-schema';
+import { settingsLink } from '@/features/settings/settings-search';
 import { responsibleRoleLabels } from '@/features/training/responsible-person-schema';
 
 import type {
@@ -120,7 +121,7 @@ const to = {
     linkOptions({ to: '/organizatie/date-firma', search: { focus } }),
   authorizations: (focus: AuthorizationsFocus) =>
     linkOptions({ to: '/organizatie/abilitari', search: { focus } }),
-  profile: (focus: ProfileFocus) => linkOptions({ to: '/profil', search: { focus } }),
+  profile: (focus: ProfileFocus) => settingsLink('profil', focus),
   employeeEdit: (clientId: string, employeeId: string, focus: EmployeeFocus) =>
     linkOptions({
       to: '/clienti/$clientId/angajati/$employeeId/editare',

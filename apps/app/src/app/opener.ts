@@ -38,6 +38,13 @@ export const keepOpener = (current: ParsedHistoryState): HistoryState => ({
   ...keepSection(current),
 });
 
+// For a replace that stays on the same entry: the settings opened over a page keep knowing where
+// the page is.
+export const keepEntry = (current: ParsedHistoryState): HistoryState => ({
+  ...keepOpener(current),
+  ...(current.settingsOver !== undefined && { settingsOver: current.settingsOver }),
+});
+
 export function stepsBackToOpener(state: ParsedHistoryState, record?: string) {
   const { opener, __TSR_index: index } = state;
   if (record !== undefined && state.openerRecord !== record) return null;

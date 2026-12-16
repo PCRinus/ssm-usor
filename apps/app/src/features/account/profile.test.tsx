@@ -51,23 +51,22 @@ const saves = () => bodiesOf('/me/profile', 'PATCH');
 
 installFetchMock();
 
-describe('profile page', () => {
-  it('shows the name, the read-only email, and the organization with the role', async () => {
+describe('Profil', () => {
+  it('shows the name and the read-only email', async () => {
     mockProfileApi();
-    mountApp(authFixture(makeSession()).client, '/profil');
+    mountApp(authFixture(makeSession()).client, '/dashboard?setari=profil');
 
     const name = (await screen.findByTestId('profile-full-name')) as HTMLInputElement;
     expect(name.value).toBe('Ana Popescu');
     const email = screen.getByTestId('profile-email') as HTMLInputElement;
     expect(email.value).toBe('review@example.test');
     expect(email.readOnly).toBe(true);
-    expect(screen.getByText('Rol: Specialist')).toBeTruthy();
     expect((screen.getByTestId('profile-save') as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('saves a new name, confirms with a toast, and updates the account menu', async () => {
     mockProfileApi();
-    mountApp(authFixture(makeSession()).client, '/profil');
+    mountApp(authFixture(makeSession()).client, '/dashboard?setari=profil');
     const user = userEvent.setup();
 
     const name = await screen.findByTestId('profile-full-name');
@@ -84,7 +83,7 @@ describe('profile page', () => {
 
   it('saves the professional title, and clears it when emptied', async () => {
     mockProfileApi();
-    mountApp(authFixture(makeSession()).client, '/profil');
+    mountApp(authFixture(makeSession()).client, '/dashboard?setari=profil');
     const user = userEvent.setup();
 
     await user.type(
@@ -112,7 +111,7 @@ describe('profile page', () => {
 
   it('lets an account without a profile name itself', async () => {
     mockProfileApi({ fullName: null });
-    mountApp(authFixture(makeSession()).client, '/profil');
+    mountApp(authFixture(makeSession()).client, '/dashboard?setari=profil');
     const user = userEvent.setup();
 
     const name = (await screen.findByTestId('profile-full-name')) as HTMLInputElement;
@@ -126,7 +125,7 @@ describe('profile page', () => {
 
   it('rejects a name that is too short without calling the API', async () => {
     mockProfileApi();
-    mountApp(authFixture(makeSession()).client, '/profil');
+    mountApp(authFixture(makeSession()).client, '/dashboard?setari=profil');
     const user = userEvent.setup();
 
     const name = await screen.findByTestId('profile-full-name');
@@ -142,7 +141,7 @@ describe('profile page', () => {
 
   it('reports a failed save inline and keeps what was typed', async () => {
     mockProfileApi({ failSave: true });
-    mountApp(authFixture(makeSession()).client, '/profil');
+    mountApp(authFixture(makeSession()).client, '/dashboard?setari=profil');
     const user = userEvent.setup();
 
     const name = (await screen.findByTestId('profile-full-name')) as HTMLInputElement;
@@ -158,9 +157,9 @@ describe('profile page', () => {
 });
 
 describe('account menu', () => {
-  it('shows the name and the organization, and links to the profile and the organization', async () => {
+  it('shows the name and the organization, and links to the settings and the organization', async () => {
     mockProfileApi();
-    mountApp(authFixture(makeSession()).client, '/profil');
+    mountApp(authFixture(makeSession()).client, '/actualizari');
     const user = userEvent.setup();
 
     await waitFor(() =>
@@ -172,7 +171,9 @@ describe('account menu', () => {
     expect((await screen.findByTestId('account-menu-organization')).textContent).toBe(
       'Protect SSM'
     );
-    expect(screen.getByTestId('account-profile').getAttribute('href')).toBe('/profil');
+    expect(screen.getByTestId('account-settings').getAttribute('href')).toBe(
+      '/actualizari?setari=profil'
+    );
     expect(screen.getByTestId('account-organization-link').getAttribute('href')).toBe(
       '/organizatie'
     );
@@ -189,10 +190,13 @@ describe('account menu', () => {
         startedAt: Date.now(),
       })
     );
-    const runtime = mountApp(authFixture(makeSession()).client, '/profil?focus=professional-title');
+    const runtime = mountApp(
+      authFixture(makeSession()).client,
+      '/dashboard?setari=profil&camp=professional-title'
+    );
     const input = await screen.findByTestId('profile-professional-title');
     await waitFor(() => expect(document.activeElement).toBe(input));
-    await waitFor(() => expect(runtime.router.state.location.search).toEqual({}));
+    await waitFor(() => expect(runtime.router.state.location.search).toEqual({ setari: 'profil' }));
     const user = userEvent.setup();
     await user.type(input, 'Evaluator');
     await user.click(screen.getByRole('button', { name: 'Salvează' }));

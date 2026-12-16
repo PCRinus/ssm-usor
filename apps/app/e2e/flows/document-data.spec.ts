@@ -81,10 +81,10 @@ test('an owner fills in the authorizations, and they are still there after a rel
   await expect(page.getByTestId('authorizations-save')).toBeDisabled();
 });
 
-test('a person sets their professional title on the profile page', async ({ page }) => {
+test('a person sets their professional title in the settings', async ({ page }) => {
   const specialist = await createAccount('titled', 'Tudor Titlu');
   await createOrganization('Titluri E2E', specialist.id);
-  await signIn(page, specialist.email, '/profil');
+  await signIn(page, specialist.email, '/dashboard?setari=profil');
 
   await page.getByTestId('profile-professional-title').fill('E');
   await page.getByTestId('profile-save').click();

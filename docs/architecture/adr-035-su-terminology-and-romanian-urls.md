@@ -74,7 +74,7 @@ Every address of the app is Romanian, written without diacritics. The page files
 | `/organization/subscription`, `/choose`                    | `/organizatie/abonament`, `/alege`                           |
 | `/profile`                                                 | `/profil`                                                    |
 
-Addresses already Romanian stay: `/actualizari`, `/legislatie` and its tabs, `/setari`, `/contract`, `…/portal`, `…/import/…`.
+Addresses already Romanian stay: `/actualizari`, `/legislatie` and its tabs, `/setari` (gone since [ADR 057](adr-057-settings-window.md), with `/profil`), `/contract`, `…/portal`, `…/import/…`.
 
 ### Order
 

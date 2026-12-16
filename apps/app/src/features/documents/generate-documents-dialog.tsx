@@ -322,13 +322,14 @@ function GenerateDocumentsForm({
               <MissingDataList
                 groups={missing}
                 testId="generate-missing"
-                onFollow={() =>
+                onFollow={() => {
                   startWayBack({
                     userId,
                     clientId,
                     to: occupationalSafety ? 'documents' : 'fire-safety-documents',
-                  })
-                }
+                  });
+                  onClose();
+                }}
                 renderAction={() => <SensitiveGroupsNoneButton clientId={clientId} />}
               />
             </div>
@@ -447,13 +448,14 @@ function GenerateDocumentsForm({
                 <MissingDataList
                   groups={each.groups}
                   testId="generate-waiting"
-                  onFollow={() =>
+                  onFollow={() => {
                     startWayBack({
                       userId,
                       clientId,
                       to: occupationalSafety ? 'documents' : 'fire-safety-documents',
-                    })
-                  }
+                    });
+                    onClose();
+                  }}
                 />
               </div>
             ))}

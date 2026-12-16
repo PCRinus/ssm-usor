@@ -54,7 +54,7 @@ const worker = {
 
 let answer: (q: string) => SearchResponse = () => nothingFound;
 
-function mount(role: 'owner' | 'specialist' = 'owner', path = '/profil') {
+function mount(role: 'owner' | 'specialist' = 'owner', path = '/actualizari') {
   mockApi(
     (_init, url) => {
       if (url.pathname === '/search') return Response.json(answer(url.searchParams.get('q') ?? ''));
@@ -263,7 +263,9 @@ describe('SearchBox', () => {
 
     await user.type(input, 'setari');
     await user.click(await within(box).findByTestId('search-page'));
-    await waitFor(() => expect(runtime.router.state.location.pathname).toBe('/setari'));
+    await waitFor(() =>
+      expect(runtime.router.state.location.href).toBe('/actualizari?setari=profil')
+    );
     expect(captureEvent).toHaveBeenCalledWith('search_result_opened', { kind: 'page' });
 
     ({ box } = await openBox());

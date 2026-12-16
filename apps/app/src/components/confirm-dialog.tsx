@@ -18,6 +18,7 @@ export function ConfirmDialog({
   title,
   confirmLabel,
   pendingLabel,
+  cancelLabel = 'Renunță',
   destructive = true,
   confirmDisabled = false,
   error,
@@ -33,6 +34,7 @@ export function ConfirmDialog({
   title: ReactNode;
   confirmLabel: string;
   pendingLabel: string;
+  cancelLabel?: string;
   destructive?: boolean;
   confirmDisabled?: boolean;
   error?: string | null;
@@ -74,7 +76,7 @@ export function ConfirmDialog({
         )}
         <DialogFooter className="mt-2">
           <Button variant="ghost" disabled={pending} onClick={onClose}>
-            Renunță
+            {cancelLabel}
           </Button>
           <Button
             variant={destructive ? 'destructive' : 'default'}

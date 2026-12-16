@@ -186,8 +186,6 @@ API client). `src/app/router.ts` builds the router from that tree with the injec
 | `routes/_authenticated/organizatie/echipa.tsx`                                        | `/organizatie/echipa`                                  | One table of the members for everyone; invitations, activity, the invite dialog and the row menus for owners.                                                                                              |
 | `routes/_authenticated/organizatie/date-firma.tsx`                                    | `/organizatie/date-firma`                              | "Date firmă": what documents print about the provider as a company. Owners edit.                                                                                                                           |
 | `routes/_authenticated/organizatie/abilitari.tsx`                                     | `/organizatie/abilitari`                               | "Abilitări": the certificate of authorization, the fire-safety technician and their authorization. Owners edit.                                                                                            |
-| `routes/_authenticated/profil.tsx`                                                    | `/profil`                                              | The user's name and professional title (editable), email, and organization.                                                                                                                                |
-| `routes/_authenticated/setari.tsx`                                                    | `/setari`                                              | "Setări": the account's preferences, as sections; for now "Ghiduri", the setup guide's progress and "Arată ghidul".                                                                                        |
 | `routes/_authenticated/clienti.tsx`                                                   | pathless                                               | Clients section layout carrying the tab title.                                                                                                                                                             |
 | `routes/_authenticated/clienti/index.tsx`                                             | `/clienti`                                             | Protected, paginated and sortable list of the organization's active clients.                                                                                                                               |
 | `routes/_authenticated/clienti/nou.tsx`                                               | `/clienti/nou`                                         | Protected form that creates a client, with ANAF prefill by CUI.                                                                                                                                            |
@@ -358,7 +356,7 @@ counts as done, because the person is signed in with the password they asked for
 distinct error would confirm a guess to whoever holds the link. An expired, used, or missing token leads to
 a page that offers a new link.
 
-"Profilul meu" changes the password of a signed-in user. It asks for the current password
+Setări → Profil changes the password of a signed-in user. It asks for the current password
 and checks it with `signInWithPassword` before `updateUser`, so an unlocked screen is not
 enough to take over the account. There, a new password equal to the current one is reported
 on the field.
@@ -1872,14 +1870,20 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   `status`), sorts (acts with an open change first and then by name when `sort` is absent;
   `name`, `consolidated`, `cited`) and pages by 25 itself (`watched-act-list.ts`). No tab
   carries a sentence of its own; the help article explains the page.
-- `/profil`: a form for the user's name and optional professional title backed by
+- `?setari=profil`: a form for the user's name and optional professional title backed by
   `PATCH /me/profile`, with the email read-only. The title is printed next to the person's
   name in generated documents; emptying it sends `null`. Saving refreshes `/me`, so the
   account menu follows.
-- `/setari` ("Setări", in the account menu under "Profilul meu"): the account's own
-  preferences, one `SectionCard` per kind, so that later ones (dark mode, for one) join as
-  sections. For now its only section is **Ghiduri**, the [setup guide](#setup-guide) with its
-  progress and **Arată ghidul**.
+  The password form is under it.
+- `?setari=ghiduri`: the [setup guide](#setup-guide) with its progress and **Arată ghidul**, which
+  closes the window so that the guide is in sight. On an editor page, which never shows the guide,
+  the button is off and says why.
+
+"Setări" in the account menu opens the settings over the current page
+([ADR 057](architecture/adr-057-settings-window.md)): `?setari=<section>` on the `_authenticated`
+layout, a window from 768 px up and below that a page with tabs in the page's place.
+`features/settings/settings-sections.ts` lists the sections, `settingsLink(section, field?)` makes
+every link to them, and `camp=<field>` puts the cursor in a field as `focus` does on a page.
 
 `src/features/account/use-me.ts` is the one `/me` query the shell, the dashboard's greeting, and
 these pages share. The account menu shows the user's name and organization once it has loaded, and falls
@@ -1907,8 +1911,8 @@ _Gata_ among several owners).
 - `SetupGuideProvider`, in the shell, holds the query, the guide's size and the actions. It hides
   the guide on `editorPage` routes, while access is read-only, during an impersonation, without
   a membership and once `finished`, and holds it back while the releases load or the update
-  dialog shows. While read-only or impersonating it does not ask for the guide at all, except on
-  `/setari`. A response that does not parse as the contract, or lacks one of the fifteen steps or
+  dialog shows. While read-only or impersonating it does not ask for the guide at all, except in
+  Setări → Ghiduri. A response that does not parse as the contract, or lacks one of the fifteen steps or
   repeats one, keeps it hidden.
 - Three views: expanded (372 px at the bottom right, the four groups as an accordion with the
   next step's group open), collapsed (340 px, _Următorul: …_) and closed (`closed` from the
@@ -1942,7 +1946,7 @@ _Gata_ among several owners).
 - The query client's `MutationCache` invalidates the guide 300 ms after the last of a burst of
   successful mutations but the guide's own, so a step ticks while it is in view, unless the
   cached guide is finished; the provider also refetches, when stale (10 s), on each route change
-  until it is finished, and on `/setari`. The guide's own writes cancel a refetch in flight
+  until it is finished, and when Setări → Ghiduri opens. The guide's own writes cancel a refetch in flight
   first, so it cannot undo them.
 - PostHog gets `setup_guide_expanded`, `setup_guide_collapsed`, `setup_guide_closed`,
   `setup_guide_reopened` (`from: pill | settings`), `setup_step_clicked` (`step`, `action:
@@ -2089,7 +2093,7 @@ and is mounted by `AppShell`, which owns its open state and sends `search_opened
 - **Groups.** Clienți, Oferte (owners only), Lucrători, Pagini, Ajutor, each only when it has rows.
   A records group whose `more` is set ends with a row to its list with `?q=`. `pages-registry.ts`
   builds the pages from the sidebar's `navigation` (`src/app/navigation.ts`), the organization tabs
-  (`features/organization/organization-sections.ts`), Actualizări, Profilul meu and Setări; on a
+  (`features/organization/organization-sections.ts`), Actualizări, Setări and its sections; on a
   client's pages it adds that client's sections from `client-sections.ts`, on a worker's pages that
   worker's tabs from `employee-sections.ts`. `help-search.ts` matches the article titles and
   headings that `pnpm generate:help-topics` writes to `@ssm-usor/help-topics/topics`; a help row

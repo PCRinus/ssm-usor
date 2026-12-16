@@ -42,7 +42,7 @@ test('the forgot-password form emails a recovery link, which sets a new password
   await page.getByTestId('reset-submit').click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByText('Parola a fost schimbată.')).toBeVisible();
-  // Changed from the profile page, the notice goes out as well.
+  // Changed from the settings, the notice goes out as well.
   expect(await emailedLink(account.email, 'password-changed')).toMatch(/\/parola-uitata$/);
   await signOut(page);
 
@@ -60,13 +60,13 @@ test('the forgot-password form emails a recovery link, which sets a new password
   expect(await emailedLink(account.email, 'password-changed')).toMatch(/\/parola-uitata$/);
 });
 
-test('the profile page changes the password after checking the current one', async ({ page }) => {
+test('the settings change the password after checking the current one', async ({ page }) => {
   const account = await createAccount('careful', 'Corina Atentă');
   await createOrganization('Parole careful E2E', account.id);
 
   await signInThroughForm(page, account.email);
   await page.getByTestId('account-menu').click();
-  await page.getByTestId('account-profile').click();
+  await page.getByTestId('account-settings').click();
 
   await page.getByTestId('current-password').fill('Nu-e-parola-mea-1');
   await page.getByTestId('new-password').fill(newPassword);
@@ -77,6 +77,8 @@ test('the profile page changes the password after checking the current one', asy
   await page.getByTestId('change-password-save').click();
   await expect(page.getByText('Parola a fost schimbată.')).toBeVisible();
 
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('settings-window')).toHaveCount(0);
   await signOut(page);
   await signInThroughForm(page, account.email, newPassword);
   await expect(page).toHaveURL(/\/dashboard$/);

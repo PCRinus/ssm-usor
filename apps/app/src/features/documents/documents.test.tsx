@@ -283,7 +283,7 @@ describe('client documents', () => {
     ]);
     expect(rows.map((row) => row.getAttribute('href'))).toEqual([
       null,
-      '/profil?focus=professional-title',
+      `/clienti/${clientId}/documente-ssm?setari=profil&camp=professional-title`,
       `/clienti/${clientId}/detalii?focus=legal-representative-role`,
       `/clienti/${clientId}/instruire?focus=first-aid`,
     ]);

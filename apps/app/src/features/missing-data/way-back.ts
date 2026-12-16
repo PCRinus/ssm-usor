@@ -4,8 +4,8 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { z } from 'zod';
 
 // Kept in the tab's session storage rather than in the address or the history state: it has to
-// survive a reload and the moves between tabs, and the organization and profile pages, which are
-// not under the client, still have to know which client to go back to.
+// survive a reload and the moves between tabs, and the organization page and the settings, which
+// are not under the client, still have to know which client to go back to.
 const storageKey = 'ssm-usor:way-back';
 
 // Nothing dismisses it by hand, so an old trip must not offer a way back to a form long closed.

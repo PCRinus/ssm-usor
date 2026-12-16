@@ -3,6 +3,7 @@ import { useBlocker } from '@tanstack/react-router';
 import { type FormEvent, useRef, useState } from 'react';
 
 import { useRefuseStrayDrops } from '@/features/client-files/use-file-drop';
+import { onlySettingsChange } from '@/features/settings/settings-search';
 
 import { creditsRefusal, refusalFromApi } from './import-credits';
 import {
@@ -102,7 +103,8 @@ export function useUploadForm({
   };
 
   useBlocker({
-    shouldBlockFn: () => {
+    shouldBlockFn: (move) => {
+      if (onlySettingsChange(move)) return false;
       if (openingImport.current || (!busy && !heldSteps.has(phase.step))) return false;
       if (busy && !window.confirm(leaveWhileBusy)) return true;
       leave();

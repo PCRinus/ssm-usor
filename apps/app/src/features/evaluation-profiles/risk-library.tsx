@@ -93,7 +93,7 @@ export function RiskLibrary({ search }: { search: RiskLibrarySearch }) {
   const { page = 1, sort = defaultSort.sort, order = defaultSort.order, status, q } = search;
   const archived = status === 'archived';
   const { request, key } = useApi();
-  const navigate = useNavigate({ from: libraryPath });
+  const navigate = useNavigate({ from: `${libraryPath}/` });
   const cache = useProfileCache();
   const phone = useIsMobile();
   const listFilters = listFilterSearch({ keys: filterKeys, facets, search });

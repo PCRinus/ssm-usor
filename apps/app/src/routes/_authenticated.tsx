@@ -6,8 +6,10 @@ import { useAuth } from '@/features/auth/auth-context';
 import { requireSecondFactor } from '@/features/auth/second-factor';
 import { AdminWithoutOrganizationPage } from '@/features/impersonation/admin-without-organization-page';
 import { isPlatformAdmin } from '@/features/impersonation/platform-admin';
+import { settingsSearch } from '@/features/settings/settings-search';
 
 export const Route = createFileRoute('/_authenticated')({
+  validateSearch: settingsSearch,
   beforeLoad: async ({ context: { auth }, location, matches }) => {
     await auth.ready;
     if (!auth.getSnapshot().session) {

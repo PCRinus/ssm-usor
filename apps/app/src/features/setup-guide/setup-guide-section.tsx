@@ -12,15 +12,16 @@ import { totalSteps } from './steps';
 const hiddenReasons: Record<GuideHiddenReason, string> = {
   'read-only': 'Ghidul nu se arată cât contul e doar pentru citire.',
   impersonation: 'Ghidul nu se arată cât acționezi în locul unui admin.',
+  editor: 'Ghidul nu se arată pe pagina unui document sau a unui plan de evacuare.',
 };
 
-export function SetupGuideSection() {
+export function SetupGuideSection({ onReopened }: { onReopened?: () => void }) {
   const { guide, isPending, isError, error, retry, doneCount, reopen, hiddenBecause } =
     useSetupGuide();
   const reasonId = useId();
 
   return (
-    <SectionCard data-testid="settings-guides" title="Ghiduri">
+    <SectionCard data-testid="settings-guides" title="Ghid de configurare">
       {isError ? (
         <LoadFailed error={error} onRetry={retry}>
           Nu am putut încărca ghidul de configurare.
@@ -33,15 +34,9 @@ export function SetupGuideSection() {
           className="flex flex-wrap items-center gap-x-4 gap-y-3"
         >
           <div className="grid min-w-[min(100%,14rem)] flex-1 gap-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium">Ghid de configurare</span>
-              <span
-                data-testid="settings-setup-guide-progress"
-                className="text-sm text-muted-foreground tabular-nums"
-              >
-                {doneCount} din {totalSteps}
-              </span>
-            </div>
+            <span data-testid="settings-setup-guide-progress" className="font-medium tabular-nums">
+              {doneCount} din {totalSteps} pași făcuți
+            </span>
             <p className="text-sm text-muted-foreground">
               Pașii prin care pornești: firma, primul client, documentația, instruirea și
               semnăturile.
@@ -60,9 +55,13 @@ export function SetupGuideSection() {
             data-testid="settings-setup-guide-show"
             variant="secondary"
             size="sm"
+            className="max-sm:w-full"
             disabled={Boolean(hiddenBecause)}
             aria-describedby={hiddenBecause ? reasonId : undefined}
-            onClick={() => reopen('settings')}
+            onClick={() => {
+              reopen('settings');
+              onReopened?.();
+            }}
           >
             <Eye aria-hidden="true" />
             Arată ghidul
