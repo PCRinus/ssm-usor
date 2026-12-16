@@ -524,6 +524,11 @@ describe('the sitting', () => {
     );
     expect(screen.getByTestId('test-next')).toHaveProperty('disabled', true);
 
+    const question = screen.getByTestId('test-question').closest('[data-no-replay]');
+    expect(question).not.toBeNull();
+    for (const option of screen.getAllByTestId('test-option')) {
+      expect(question?.contains(option)).toBe(true);
+    }
     await user.click(screen.getAllByTestId('test-option')[2]!);
     await user.click(option('Varianta A'));
     expect(screen.getAllByTestId('test-option').map((row) => row.dataset.checked)).toEqual([

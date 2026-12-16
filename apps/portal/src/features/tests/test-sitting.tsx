@@ -136,7 +136,12 @@ export function TestSitting({
         </div>
       </div>
 
-      <div role="group" aria-labelledby={questionId} className="grid gap-4">
+      <div
+        role="group"
+        aria-labelledby={questionId}
+        data-no-replay
+        className="ph-no-capture grid gap-4"
+      >
         <div className="grid gap-1.5">
           <h2
             id={questionId}

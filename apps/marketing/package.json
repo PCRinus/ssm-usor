@@ -29,7 +29,7 @@
     "astro": "^7.4.13",
     "fast-xml-parser": "^5.12.1",
     "pdf-lib": "^1.17.1",
-    "posthog-js": "1.455.4",
+    "posthog-js": "catalog:",
     "satori": "^0.64.2",
     "satteri": "^0.11.7",
     "sharp": "^0.35.5",

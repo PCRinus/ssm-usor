@@ -102,17 +102,8 @@ export function maskReplayText(text: string, element?: Element | null) {
   return maskPersonalPatterns(text);
 }
 
-function isPassword(element: Element) {
-  return (
-    (element instanceof HTMLInputElement && element.type === 'password') ||
-    element.hasAttribute('data-rr-is-password') ||
-    /password/i.test(element.getAttribute('autocomplete') ?? '')
-  );
-}
-
 export function maskReplayInput(text: string, element?: Element | null) {
-  if (!element || isPassword(element) || outsideTheDocument(element))
-    return '*'.repeat(text.length);
+  if (!element || outsideTheDocument(element)) return '*'.repeat(text.length);
   if (element.closest(maskSelector)) return '*'.repeat(text.length);
   if (element.closest(shapeSelector)) return shapeOf(text);
   if (element.closest(showSelector)) return maskPersonalPatterns(text);

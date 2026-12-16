@@ -214,7 +214,9 @@ with `name` (the chosen participation's), `email` or `phone` (the sign-in addres
 events under the chosen client as group type `client`, and registers `participant_kind` and
 `organization_name` on every event. The provider's organization id stays out of PostHog
 because `/portal/me` does not send it. Page views, clicks, unhandled errors, failed API calls
-(`api_request_failed`) and sessions are captured. The portal masks all replay text and field values.
+(`api_request_failed`) and sessions are captured. The portal masks replay text and typed values.
+Checkbox state can reveal an answer even with text masking, so the question and its choices
+are excluded from replay as a group.
 Both applications use [the shared replay policy](../packages/observability/src/replay.ts) for
 file inputs, hidden fields, labels and links. Static assets and layout attributes stay visible. There is no Support widget. Sign-out resets the identity and stops recording.
 

@@ -1,4 +1,4 @@
-const textAttributes = new Set([
+const maskedAttributes = new Set([
   'title',
   'alt',
   'aria-label',
@@ -11,6 +11,8 @@ const textAttributes = new Set([
   'data-value',
   'download',
   'srcdoc',
+  'rr_src',
+  'data',
   'srcset',
   'action',
   'formaction',
@@ -60,7 +62,13 @@ function isStaticAsset(address: string) {
 
 export function replayPrivacy(maskField: (text: string, element: Element) => string = mask) {
   function maskInputFn(text: string, element?: Element | null) {
-    if (!element || element.matches('input[type=file], input[type=hidden], input[type=password]')) {
+    if (
+      !element ||
+      element.matches(
+        'input[type=file], input[type=hidden], input[type=password], [data-rr-is-password]'
+      ) ||
+      /password/i.test(element.getAttribute('autocomplete') ?? '')
+    ) {
       return mask(text);
     }
     return maskField(text, element);
@@ -71,10 +79,11 @@ export function replayPrivacy(maskField: (text: string, element: Element) => str
     if (name === 'value' && element?.matches('input, textarea, select')) {
       return maskInputFn(value, element);
     }
+    // The replayer matches a select's value to its options, so they need the same masking.
     if (name === 'value' && element?.matches('option')) {
       return maskInputFn(value, element.closest('select'));
     }
-    if (textAttributes.has(name)) return mask(value);
+    if (maskedAttributes.has(name)) return mask(value);
     if ((name === 'href' || name === 'src') && !isStaticAsset(value)) return mask(value);
     return value;
   }

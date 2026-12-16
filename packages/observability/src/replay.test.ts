@@ -23,6 +23,8 @@ describe('replay privacy', () => {
     ['href', 'https://api.ssmusor.ro/files/download?token=abc'],
     ['src', 'data:image/jpeg;base64,/9j/4AAQSkZJRg=='],
     ['src', '/assets/file.pdf?secret=abc'],
+    ['rr_src', 'https://other.example/embed?token=abc'],
+    ['data', '/files/private.pdf'],
     ['srcset', '/files/private.jpg 1x'],
   ])('masks %s carrying private data (%s)', (name, value) => {
     expect(maskAttributeFn(name, value)).toBe('*'.repeat(value.length));
@@ -39,9 +41,28 @@ describe('replay privacy', () => {
     expect(maskAttributeFn(name, value)).toBe(value);
   });
 
-  it.each(['file', 'hidden', 'password'])('cannot opt %s fields into clear text', (type) => {
-    const field = document.createElement('input');
-    field.type = type;
+  it('uses the field policy for form values and their options only', () => {
+    document.body.innerHTML = '<input><select><option></option></select><div></div>';
+    const { maskAttributeFn } = replayPrivacy((value, field) =>
+      field.matches('input, select') ? value : 'unexpected'
+    );
+    for (const tag of ['input', 'select', 'option']) {
+      const field = document.querySelector(tag)!;
+      expect(maskAttributeFn('value', 'Sudor', field)).toBe('Sudor');
+      expect(maskAttributeFn('data-value', 'Sudor', field)).toBe('*****');
+    }
+    expect(maskAttributeFn('value', 'Sudor', document.querySelector('div')!)).toBe('*****');
+  });
+
+  it.each([
+    'type="file"',
+    'type="hidden"',
+    'type="password"',
+    'data-rr-is-password',
+    'autocomplete="current-password"',
+  ])('cannot opt %s fields into clear text', (attribute) => {
+    document.body.innerHTML = `<input ${attribute}>`;
+    const field = document.querySelector('input')!;
     const policy = replayPrivacy((value) => value);
 
     expect(policy.maskInputFn('Secret', field)).toBe('******');
@@ -72,6 +93,28 @@ describe('replay privacy', () => {
       file.dispatchEvent(new Event('input', { bubbles: true }));
       expect(edits).toContain('*'.repeat(path.length));
       expect(JSON.stringify(events)).not.toMatch(/Ion-Pop|HiddenValue/);
+    } finally {
+      stop?.();
+    }
+  });
+
+  it('excludes the state of checkboxes inside a blocked question', async () => {
+    document.body.innerHTML = '<div data-no-replay><input type="checkbox" value="Answer"></div>';
+    const events: unknown[] = [];
+    const stop = record({
+      ...replayPrivacy(),
+      emit(event) {
+        events.push(event);
+      },
+    });
+    try {
+      const field = document.querySelector('input')!;
+      field.click();
+      field.setAttribute('data-checked', 'ChosenAnswer');
+      await Promise.resolve();
+      expect(field.checked).toBe(true);
+      expect(events).toContainEqual(expect.objectContaining({ type: EventType.FullSnapshot }));
+      expect(JSON.stringify(events)).not.toMatch(/Answer|isChecked|checkbox/);
     } finally {
       stop?.();
     }

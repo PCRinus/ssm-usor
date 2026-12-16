@@ -1,4 +1,3 @@
-import { replayPrivacy } from '@ssm-usor/observability';
 import type { PostHog } from 'posthog-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,7 +8,7 @@ import {
   withoutClientSecrets,
   withPrivateAddressPartsMasked,
 } from './posthog';
-import { maskReplayInput, maskReplayRequest, maskReplayText, replayShow } from './replay-masking';
+import { maskReplayRequest, maskReplayText, replayShow } from './replay-masking';
 
 const { sdk } = vi.hoisted(() => ({ sdk: { loaded: [] as string[] } }));
 vi.mock('posthog-js', () => ({
@@ -95,34 +94,17 @@ describe('session replay', () => {
         }),
       })
     );
-    expect(vi.mocked(client!.init).mock.calls[0]![1]!.session_recording).not.toHaveProperty(
-      'maskAllElementAttributes'
-    );
-  });
+    const recorder = vi.mocked(client!.init).mock.calls[0]![1]!.session_recording!;
+    expect(recorder).not.toHaveProperty('maskAllElementAttributes');
 
-  it("keeps a field's value only where the field shows", () => {
-    const { maskAttributeFn: maskReplayAttribute } = replayPrivacy(maskReplayInput);
-    const shown = document.createElement('input');
-    shown.setAttribute(Object.keys(replayShow)[0]!, '');
-    const unmarked = document.createElement('input');
-    const option = document.createElement('div');
-    document.body.append(shown, unmarked, option);
-
-    expect(maskReplayAttribute('value', 'Sudor', shown)).toBe('Sudor');
-    expect(maskReplayAttribute('value', 'Ion Pop', unmarked)).toBe('*******');
-    expect(maskReplayAttribute('value', 'Ion Pop', option)).toBe('*******');
-    expect(maskReplayAttribute('data-value', 'Ion Pop', shown)).toBe('*******');
-    const shownSelect = document.createElement('select');
-    shownSelect.setAttribute(Object.keys(replayShow)[0]!, '');
-    const shownOption = document.createElement('option');
-    shownSelect.append(shownOption);
-    const maskedSelect = document.createElement('select');
-    const maskedOption = document.createElement('option');
-    maskedSelect.append(maskedOption);
-    document.body.append(shownSelect, maskedSelect);
-    expect(maskReplayAttribute('value', 'periodic', shownOption)).toBe('periodic');
-    expect(maskReplayAttribute('value', 'Ion Pop', maskedOption)).toBe('*******');
-    document.body.replaceChildren();
+    const field = document.createElement('input');
+    field.setAttribute(Object.keys(replayShow)[0]!, '');
+    document.body.append(field);
+    expect(recorder.maskInputFn!('Sudor', field)).toBe('Sudor');
+    expect(recorder.maskAttributeFn!('value', 'Sudor', field)).toBe('Sudor');
+    field.type = 'file';
+    expect(recorder.maskInputFn!('Ion.pdf', field)).toBe('*******');
+    field.remove();
   });
 });
 

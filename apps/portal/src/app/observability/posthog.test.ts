@@ -43,8 +43,11 @@ describe('session replay', () => {
         }),
       })
     );
-    expect(vi.mocked(client!.init).mock.calls[0]![1]!.session_recording).not.toHaveProperty(
-      'maskAllElementAttributes'
-    );
+    const recorder = vi.mocked(client!.init).mock.calls[0]![1]!.session_recording!;
+    expect(recorder).not.toHaveProperty('maskAllElementAttributes');
+    const field = document.createElement('input');
+    field.type = 'file';
+    expect(recorder.maskInputFn!('Ion.pdf', field)).toBe('*******');
+    expect(recorder.maskAttributeFn!('value', 'Ion.pdf', field)).toBe('*******');
   });
 });
