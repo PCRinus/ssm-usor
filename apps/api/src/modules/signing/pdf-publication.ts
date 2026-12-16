@@ -1,0 +1,60 @@
+import { fileBackupMessageSchema } from '@ssm-usor/contracts';
+import type { PostgrestSingleResponse } from '@supabase/supabase-js';
+import type { Context } from 'hono';
+
+import { fromDatabaseError } from '../../lib/db';
+import { type ApiEnv, isProduction } from '../../lib/env';
+import { ApiError } from '../../lib/errors';
+import { later } from '../../lib/later';
+import { evidenceRejected } from './evidence';
+
+export type EnqueueBackup = (versionId: string) => void;
+
+export function backupProducer(c: Context<ApiEnv>): EnqueueBackup {
+  return (versionId) => {
+    const queue = c.env.FILE_BACKUPS;
+    if (!isProduction(c.env) || !queue) return;
+    const message = fileBackupMessageSchema.safeParse({ versionId });
+    if (!message.success) return;
+    later(
+      c,
+      Promise.resolve()
+        .then(() => queue.send(message.data))
+        .catch(() => {
+          console.warn({ event: 'backup_enqueue_failed', versionId });
+        })
+    );
+  };
+}
+
+export async function publishPdf<
+  T extends { committed: boolean; backup_version_id: string | null },
+>(
+  operation: string,
+  publish: () => PromiseLike<PostgrestSingleResponse<T>>,
+  enqueue?: EnqueueBackup,
+  discard?: () => Promise<void>
+) {
+  let result = await publish();
+  const uncertain =
+    result.status === 0 ||
+    result.status === 408 ||
+    result.status >= 500 ||
+    (!result.error && typeof result.data?.committed !== 'boolean');
+  if (uncertain) result = await publish();
+  if (result.error) {
+    if (!uncertain && evidenceRejected(result.status, result.error.code)) {
+      await discard?.().catch(() => undefined);
+    }
+    throw fromDatabaseError(result.error, operation);
+  }
+  // With recording disabled, a later revision can hide a successful first attempt.
+  // Never let an inconclusive retry send the caller down the losing writer's cleanup path.
+  const row = result.data;
+  if (typeof row?.committed !== 'boolean' || (uncertain && !row.committed)) {
+    throw new ApiError('service_unavailable');
+  }
+  if (!row.committed) return null;
+  if (row.backup_version_id) enqueue?.(row.backup_version_id);
+  return row;
+}

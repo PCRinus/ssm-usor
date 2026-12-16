@@ -26,6 +26,7 @@ import {
   signField,
 } from '../../lib/pdf-signing';
 import { toIso } from '../../lib/timestamps';
+import { type EnqueueBackup, publishPdf } from '../signing/pdf-publication';
 import { memberSigners } from '../signing/signers';
 import { toItmReportDocument } from './compute';
 import { type ItmReportServices, type ItmReportSigner, renderItmReportForSigning } from './render';
@@ -222,6 +223,7 @@ const slotUnmatched = () =>
 export type StartSigningDeps = {
   db: DataClient;
   admin: AdminClient;
+  enqueue?: EnqueueBackup;
   files: {
     writeDocument(path: string, bytes: Uint8Array, options: { replace: boolean }): Promise<void>;
     removeDocument(path: string): Promise<void>;
@@ -254,9 +256,12 @@ export async function startItmReportSigning(
   const pdf = new Uint8Array(
     await renderItmReportForSigning(toItmReportDocument(report), deps.services, deps.signer)
   );
-  const path = `${signingFolderOf(organizationId, semester)}${crypto.randomUUID()}-v1.pdf`;
+  const signingId = crypto.randomUUID();
+  const path = `${signingFolderOf(organizationId, semester)}${signingId}-v1.pdf`;
   await deps.files.writeDocument(path, pdf, { replace: false });
-  const started = await deps.admin.rpc('start_itm_report_signing', {
+  const args = {
+    p_signing_id: signingId,
+    p_size_bytes: pdf.byteLength,
     p_organization_id: organizationId,
     p_started_by: start.startedBy,
     p_year: semester.year,
@@ -266,11 +271,14 @@ export async function startItmReportSigning(
     p_storage_path: path,
     p_digest: await sha256(pdf),
     p_requests: requests,
-  });
-  if (started.error) {
-    await deps.files.removeDocument(path).catch(() => undefined);
-    throw fromDatabaseError(started.error, 'start itm report signing');
-  }
+  };
+  const started = await publishPdf(
+    'start itm report signing',
+    () => deps.admin.rpc('start_itm_report_signing', args).single(),
+    deps.enqueue,
+    () => deps.files.removeDocument(path)
+  );
+  if (!started) throw new ApiError('service_unavailable');
 }
 
 const roundColumns =

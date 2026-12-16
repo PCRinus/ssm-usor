@@ -57,6 +57,7 @@ const finalize: FinalizeSignature = async ({
   version,
   path,
   digestAfter,
+  sizeBytes,
   signedAt,
   notedRows,
 }) => {
@@ -65,8 +66,15 @@ const finalize: FinalizeSignature = async ({
   const after = await ctx.store.advance(sheet, {
     storagePath: path,
     digest: digestAfter,
-    certifiedAt: sheet.certifiedAt ?? signedAt.toISOString(),
+    sizeBytes,
   });
+  if (after && !sheet.certifiedAt) {
+    await db
+      .from('signed_sheets')
+      .update({ certified_at: signedAt.toISOString() })
+      .eq('id', sheet.id)
+      .throwOnError();
+  }
   if (after) await ctx.store.markVoidNoted(notedRows ?? [], signedAt.toISOString());
   return Boolean(after);
 };

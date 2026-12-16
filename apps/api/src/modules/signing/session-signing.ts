@@ -1,6 +1,5 @@
 import type { RouteHandler } from '@hono/zod-openapi';
 import {
-  fileBackupMessageSchema,
   type ItmReportSignerSlot,
   itmReportSignerSlotLabels,
   signatureErrorReasons,
@@ -24,10 +23,9 @@ import {
   type DataClient,
   fromDatabaseError,
 } from '../../lib/db';
-import { type ApiEnv, isProduction } from '../../lib/env';
+import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { adminFileStore } from '../../lib/files';
-import { later } from '../../lib/later';
 import { createPortalReadClient, type Participation, participationOf } from '../../lib/participant';
 import { createPdfConverter } from '../../lib/pdf';
 import { type FinalizeSignature, pdfSigningServices } from '../../lib/pdf-signing';
@@ -56,8 +54,9 @@ import {
   offersRenewal,
   renewalColumns,
 } from './agreement-state';
-import { evidenceRejected, sessionEvidence } from './evidence';
+import { sessionEvidence } from './evidence';
 import { createSigningIdentities } from './identities';
+import { backupProducer, publishPdf } from './pdf-publication';
 import {
   printedSlot,
   printedTestSheetSlot,
@@ -512,38 +511,13 @@ function finalizeRequest(
         }),
       },
     };
-    // A lost response can hide a commit. Retry the identical candidate, never sign it again.
-    let result = await admin.rpc('finalize_signature', args).single();
-    const uncertain = result.status === 0 || result.status >= 500;
-    if (uncertain) {
-      result = await admin.rpc('finalize_signature', args).single();
-    }
-    if (result.error) {
-      if (!uncertain && evidenceRejected(result.status, result.error.code)) {
-        await adminFileStore(c.env)
-          .removeDocument(candidate.path)
-          .catch(() => undefined);
-      }
-      throw fromDatabaseError(result.error, 'finalize signature');
-    }
-    if (typeof result.data?.committed !== 'boolean') throw new ApiError('service_unavailable');
-    const queue = c.env.FILE_BACKUPS;
-    if (result.data.committed && isProduction(c.env) && queue) {
-      const message = fileBackupMessageSchema.safeParse({
-        versionId: result.data.backup_version_id,
-      });
-      if (message.success) {
-        later(
-          c,
-          Promise.resolve()
-            .then(() => queue.send(message.data))
-            .catch(() => {
-              console.warn({ event: 'backup_enqueue_failed', versionId: message.data.versionId });
-            })
-        );
-      }
-    }
-    return result.data.committed;
+    const result = await publishPdf(
+      'finalize signature',
+      () => admin.rpc('finalize_signature', args).single(),
+      backupProducer(c),
+      () => adminFileStore(c.env).removeDocument(candidate.path)
+    );
+    return result !== null;
   };
 }
 

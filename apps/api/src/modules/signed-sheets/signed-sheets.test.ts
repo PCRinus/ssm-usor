@@ -8,6 +8,7 @@ import { strToU8, zipSync } from 'fflate';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '../../lib/errors';
+import { sha256 } from '../../lib/hash';
 import type { PdfConverter } from '../../lib/pdf';
 import type { FinalizeSignature } from '../../lib/pdf-signing';
 import { type TrainingSheetData, transcriptionLine } from '../trainings/sheet';
@@ -564,6 +565,17 @@ describe('placeRecord', () => {
     expect(signer.fillFields).not.toHaveBeenCalled();
   });
 
+  it('keeps the file and reserved row when a publication response is lost', async () => {
+    await ensureSignedSheet(ctx, employeeId, 'ssm');
+    const record = add(sheetRecord('periodic', '2026-04-03'));
+    vi.spyOn(memory, 'advance').mockRejectedValueOnce(new ApiError('service_unavailable'));
+    await expect(placeRecord(ctx, record.id)).rejects.toBeInstanceOf(ApiError);
+    expect(files.size).toBe(2);
+    expect(memory.rows).toHaveLength(1);
+    const reserved = memory.rows[0]!.id;
+    expect((await placeRecord(ctx, record.id)).id).toBe(reserved);
+  });
+
   it('frees the row again when the fill fails', async () => {
     await ensureSignedSheet(ctx, employeeId, 'ssm');
     const record = add(sheetRecord('periodic', '2026-04-03'));
@@ -603,6 +615,24 @@ describe('voidRow', () => {
     expect(files.get(placed.sheet.storagePath)).toBeDefined();
   });
 
+  it('publishes the bytes of the prepared sheet, the fill and the void under separate paths', async () => {
+    const create = vi.spyOn(memory, 'createSheet');
+    const advance = vi.spyOn(memory, 'advance');
+    const record = add(sheetRecord('periodic', '2026-04-03'));
+    await placeRecord(ctx, record.id);
+    memory.rows[0]!.voidedAt = '2026-10-18T09:59:00.000Z';
+    await voidRow(ctx, record.id);
+    const versions = [create.mock.calls[0]![0], ...advance.mock.calls.map(([, change]) => change)];
+    expect(versions).toHaveLength(3);
+    expect(files.size).toBe(3);
+    for (const [index, version] of versions.entries()) {
+      expect(version.storagePath).toContain(`/ssm-1/v${index + 1}-`);
+      const bytes = files.get(version.storagePath)!;
+      expect(version.sizeBytes).toBe(bytes.byteLength);
+      expect(version.digest).toBe(await sha256(bytes));
+    }
+  });
+
   it('notes a row the database voided, and leaves a row nobody voided', async () => {
     const record = add(sheetRecord('periodic', '2026-04-03'));
     await placeRecord(ctx, record.id);
@@ -640,8 +670,9 @@ describe('applySignature', () => {
     const after = await ctx.store.advance(sheet, {
       storagePath: path,
       digest: digestAfter,
-      certifiedAt: sheet.certifiedAt ?? signedAt.toISOString(),
+      sizeBytes,
     });
+    if (after) after.certifiedAt ??= signedAt.toISOString();
     if (after) await ctx.store.markVoidNoted(notedRows ?? [], signedAt.toISOString());
     return Boolean(after);
   };

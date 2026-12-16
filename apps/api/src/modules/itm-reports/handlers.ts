@@ -14,7 +14,7 @@ import {
 import type { Context } from 'hono';
 
 import type { TablesUpdate } from '../../database.types';
-import { createAdminClient } from '../../lib/admin-db';
+import { createLastingAdminClient } from '../../lib/admin-db';
 import { contentDisposition } from '../../lib/content-disposition';
 import { createDataClient, type DataClient, fromDatabaseError, saveByKey } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
@@ -24,6 +24,7 @@ import { stableJson } from '../../lib/json';
 import { sentColumns } from '../../lib/partial-update';
 import { pdfUnavailable } from '../../lib/pdf';
 import { createSigner } from '../../lib/signer';
+import { backupProducer } from '../signing/pdf-publication';
 import { notifySigners } from '../signing/requests';
 import { memberSigners } from '../signing/signers';
 import {
@@ -378,7 +379,8 @@ export const startItmReportSigningHandler: RouteHandler<
   await startItmReportSigning(
     {
       db,
-      admin: createAdminClient(c),
+      admin: createLastingAdminClient(c),
+      enqueue: backupProducer(c),
       files: adminFileStore(c.env),
       services: itmReportServices(c, db),
       signer: createSigner(c),

@@ -32,6 +32,22 @@ const sheetId = '75757575-0000-4000-8000-000000000001';
 const traineeAccount = 'dddddddd-0000-4000-8000-000000000001';
 const memberAccount = 'aaaaaaaa-0000-4000-8000-000000000001';
 
+const publish = '/rest/v1/rpc/publish_test_sheet';
+const backupId = '989daab4-45f2-4c33-8c09-53f906536522';
+const publication: UpstreamRoute = ({ body }) => {
+  const { p_sheet_id, p_path, p_version, p_digest } = body as {
+    p_sheet_id: string;
+    p_path: string;
+    p_version: number;
+    p_digest: string;
+  };
+  return {
+    committed: true,
+    backup_version_id: backupId,
+    sheet: sheetRow({ id: p_sheet_id, storage_path: p_path, digest: p_digest, version: p_version }),
+  };
+};
+
 const template = new Uint8Array(readFileSync(new URL('fisa_test.docx', templatesUrl)));
 
 const resultRow = (overrides: Record<string, unknown> = {}) => ({
@@ -133,7 +149,7 @@ afterEach(() => {
 function generationUpstream(overrides: Record<string, UpstreamRoute> = {}) {
   mockUpstream({
     'GET /rest/v1/test_sheets': () => [],
-    'POST /rest/v1/test_sheets': ({ body }) => [{ ...sheetRow(), ...(body as object) }],
+    [publish]: publication,
     '/rest/v1/test_results': () => [resultRow()],
     '/rest/v1/test_attempts': () => [{ questions, score: 8, total: 10, passed: true }],
     '/rest/v1/employees': () => [
@@ -163,7 +179,8 @@ describe('ensureTestSheet', () => {
   it('draws a pass up from its attempt, makes its signature fields, fills its examiner and stores it', async () => {
     generationUpstream();
 
-    const sheet = await ensureTestSheet(deps(), resultId);
+    const enqueue = vi.fn();
+    const sheet = await ensureTestSheet({ ...deps(), enqueue }, resultId);
 
     expect(files.readTemplate).toHaveBeenCalledWith('built-in/test_sheet/2.docx');
     const text = documentText(convertForm.mock.calls[0]![0]);
@@ -188,17 +205,34 @@ describe('ensureTestSheet', () => {
         `^${organizationId}/test-sheets/${clientId}/${employeeId}/${resultId}/v1-[0-9a-f]{8}\\.pdf$`
       )
     );
-    const [insert] = callsTo('/rest/v1/test_sheets', 'POST');
+    const [insert] = callsTo(publish);
     expect(insert!.secret).toBe(true);
     expect(insert!.body).toEqual({
-      organization_id: organizationId,
-      client_id: clientId,
-      employee_id: employeeId,
-      test_result_id: resultId,
-      storage_path: path,
-      digest: await sha256(new TextDecoder().decode(written)),
+      p_sheet_id: expect.any(String),
+      p_version: 1,
+      p_test_result_id: resultId,
+      p_path: path,
+      p_digest: await sha256(new TextDecoder().decode(written)),
+      p_size_bytes: written.byteLength,
     });
     expect(sheet?.storage_path).toBe(path);
+    expect(enqueue).toHaveBeenCalledExactlyOnceWith(backupId);
+  });
+
+  it('replays the same upload after a lost response and queues only its committed ID', async () => {
+    let calls = 0;
+    generationUpstream({
+      [publish]: (call) =>
+        ++calls === 1 ? new Response(null, { status: 504 }) : publication(call),
+    });
+    const enqueue = vi.fn();
+    await ensureTestSheet({ ...deps(), enqueue }, resultId);
+    const attempts = callsTo(publish);
+    expect(attempts).toHaveLength(2);
+    expect(attempts[1]!.body).toEqual(attempts[0]!.body);
+    expect(files.writeDocument).toHaveBeenCalledOnce();
+    expect(files.removeDocument).not.toHaveBeenCalled();
+    expect(enqueue).toHaveBeenCalledExactlyOnceWith(backupId);
   });
 
   it.each([true, false])(
@@ -235,8 +269,7 @@ describe('ensureTestSheet', () => {
     let reads = 0;
     generationUpstream({
       'GET /rest/v1/test_sheets': () => (reads++ === 0 ? [] : [sheetRow()]),
-      'POST /rest/v1/test_sheets': () =>
-        Response.json({ code: '23505', message: 'duplicate' }, { status: 409 }),
+      [publish]: () => ({ committed: false, backup_version_id: null, sheet: null }),
     });
 
     const sheet = await ensureTestSheet(deps(), resultId);
@@ -391,7 +424,7 @@ describe('the sheet moving on', () => {
     files.readDocument.mockResolvedValue(bytes('%PDF v1'));
     mockUpstream({
       'GET /rest/v1/test_sheets': () => [stored],
-      'PATCH /rest/v1/test_sheets': ({ body }) => [{ ...stored, ...(body as object) }],
+      [publish]: publication,
       '/rest/v1/test_results': () => [
         resultRow({ examiner_name: 'Dan MARIN', examiner_job_title: 'Evaluator' }),
       ],
@@ -404,15 +437,23 @@ describe('the sheet moving on', () => {
     await storedUpstream();
     signer.fillFields.mockResolvedValue(buffer('%PDF v2'));
 
-    const after = await refillExaminer(deps(), resultId);
+    const enqueue = vi.fn();
+    const after = await refillExaminer({ ...deps(), enqueue }, resultId);
 
     expect(signer.fillFields.mock.calls[0]![1]).toEqual({
       test_examiner_name: 'Dan MARIN',
       test_examiner_job_title: 'Evaluator',
     });
-    const [move] = callsTo('/rest/v1/test_sheets', 'PATCH');
-    expect(move!.url.searchParams.get('version')).toBe('eq.1');
-    expect(move!.body).toMatchObject({ version: 2, digest: await sha256('%PDF v2') });
+    const [move] = callsTo(publish);
+    expect(move!.body).toEqual({
+      p_sheet_id: sheetId,
+      p_version: 2,
+      p_previous_digest: await sha256('%PDF v1'),
+      p_digest: await sha256('%PDF v2'),
+      p_size_bytes: bytes('%PDF v2').byteLength,
+      p_path: files.writeDocument.mock.calls[0]![0],
+    });
+    expect(enqueue).toHaveBeenCalledExactlyOnceWith(backupId);
     expect(after?.version).toBe(2);
   });
 
@@ -502,11 +543,43 @@ describe('the sheet moving on', () => {
       certify: false,
       lockFields: [],
     });
-    expect(callsTo('/rest/v1/test_sheets', 'PATCH')).toHaveLength(0);
+    expect(callsTo(publish)).toHaveLength(0);
+  });
+
+  it('keeps the original refill if the response is lost and the sheet has since moved on', async () => {
+    let calls = 0;
+    await storedUpstream({
+      [publish]: () =>
+        ++calls === 1
+          ? new Response(null, { status: 504 })
+          : { committed: false, backup_version_id: null },
+    });
+    const enqueue = vi.fn();
+    await expect(refillExaminer({ ...deps(), enqueue }, resultId)).rejects.toMatchObject({
+      code: 'service_unavailable',
+    });
+    const attempts = callsTo(publish);
+    expect(attempts).toHaveLength(2);
+    expect(attempts[1]!.body).toEqual(attempts[0]!.body);
+    expect(files.writeDocument).toHaveBeenCalledOnce();
+    expect(files.removeDocument).not.toHaveBeenCalled();
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it('never treats a missing sheet in a commit response as a lost race', async () => {
+    await storedUpstream({
+      [publish]: () => ({ committed: true, backup_version_id: null, sheet: null }),
+    });
+    const enqueue = vi.fn();
+    await expect(refillExaminer({ ...deps(), enqueue }, resultId)).rejects.toMatchObject({
+      code: 'service_unavailable',
+    });
+    expect(files.removeDocument).not.toHaveBeenCalled();
+    expect(enqueue).not.toHaveBeenCalled();
   });
 
   it('tries once more on the newer bytes when another write moved the sheet on, then gives up', async () => {
-    await storedUpstream({ 'PATCH /rest/v1/test_sheets': () => [] });
+    await storedUpstream({ [publish]: () => ({ committed: false, backup_version_id: null }) });
     signer.fillFields.mockResolvedValue(buffer('%PDF v2'));
 
     await expect(refillExaminer(deps(), resultId)).rejects.toMatchObject({ reason: 'sheet_busy' });

@@ -1,5 +1,5 @@
 begin;
-select plan(44);
+select plan(47);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -37,10 +37,12 @@ $$;
 
 create or replace function pg_temp.start(p_updated_at timestamptz, p_path text, p_requests jsonb, p_by uuid default 'aaaaaaaa-0000-4000-8000-000000000001')
 returns uuid language sql as $$
-  select (public.start_itm_report_signing(
+  select backup_version_id from (select md5(p_path)::uuid as id) candidate
+  cross join lateral public.start_itm_report_signing(
     '11111111-0000-4000-8000-000000000001', p_by, 2026::smallint, 1::smallint, p_updated_at,
-    '{"rows":[]}'::jsonb, p_path, repeat('a', 64), p_requests
-  )).id;
+    '{"rows":[]}'::jsonb, replace(p_path, split_part(p_path, '/', 4), candidate.id || '-v1.pdf'), repeat('a', 64),
+    p_requests, candidate.id, 12000
+  );
 $$;
 
 create or replace function pg_temp.report_updated_at()
@@ -58,6 +60,8 @@ select throws_ok(
 );
 
 select pg_temp.as_postgres();
+
+insert into private.file_backup_deployment values (true);
 
 select throws_ok(
   $$ select pg_temp.start(null, '11111111-0000-4000-8000-000000000001/itm-reports/2026-1/r1.pdf',
@@ -95,11 +99,19 @@ select throws_ok(
   'SIG03', 'slot_not_on_report', 'a report has only its two slots'
 );
 
+select is_empty($$ select from private.file_backup_versions $$, 'a refused freeze leaves no work');
+
 select lives_ok(
   $$ select pg_temp.start(null, '11111111-0000-4000-8000-000000000001/itm-reports/2026-1/r1.pdf',
        '[{"slot":"legal_representative","signer_account_id":"bbbbbbbb-0000-4000-8000-000000000002"},
          {"slot":"head_of_service","signer_account_id":"dddddddd-0000-4000-8000-000000000004"}]') $$,
   'an owner starts signing a report not saved yet'
+);
+
+select results_eq(
+  $$ select source_id, revision, path, sha256, size_bytes from private.file_backup_versions $$,
+  $$ select id, 1, storage_path, digest, 12000::bigint from public.itm_report_signings $$,
+  'freezing the report registers the exact first PDF'
 );
 
 select results_eq(
@@ -214,7 +226,6 @@ select '5e5e5e5e-0000-4000-8000-000000000001', 0, id from public.signature_reque
 insert into public.signing_session_items (session_id, position, request_id)
 select '5e5e5e5e-0000-4000-8000-000000000002', 0, id from public.signature_requests where slot::text = 'legal_representative';
 
-insert into private.file_backup_deployment values (true);
 
 create or replace function pg_temp.sign(p_slot text, p_account uuid, p_session uuid, p_address text)
 returns boolean language sql as $$
@@ -245,10 +256,17 @@ select lives_ok(
   'the head of the service signs'
 );
 select results_eq(
-  $$ select file_role, source_id, revision, sha256, size_bytes from private.file_backup_versions $$,
-  $$ select 'itm-report'::text, itm_report_signing_id, 2, digest_after, 12345::bigint
-     from public.itm_report_signatures $$,
-  'the ITM backup identifies the signing round and published PDF'
+  $$ select file_role, source_id, revision, sha256, size_bytes from private.file_backup_versions order by revision $$,
+  $$ select 'itm-report'::text, itm_report_signing_id, 1, digest_before, 12000::bigint from public.itm_report_signatures
+     union all select 'itm-report', itm_report_signing_id, 2, digest_after, 12345::bigint from public.itm_report_signatures $$,
+  'the signing round keeps both sides of the signature'
+);
+select is(
+  pg_temp.start(null, '11111111-0000-4000-8000-000000000001/itm-reports/2026-1/r1.pdf',
+    '[{"slot":"legal_representative","signer_account_id":"bbbbbbbb-0000-4000-8000-000000000002"},
+      {"slot":"head_of_service","signer_account_id":"dddddddd-0000-4000-8000-000000000004"}]'),
+  (select version_id from private.file_backup_versions where revision = 1),
+  'a lost start response can be replayed after signing without restarting the round'
 );
 
 select results_eq(

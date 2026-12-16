@@ -1,5 +1,5 @@
 begin;
-select plan(43);
+select plan(46);
 
 -- Accounts: 1 the specialist, 2 a member of another organization, 3 Ion's participant, 4 Ana's
 -- participant, 5 the client administrator.
@@ -64,9 +64,29 @@ select throws_ok(
   'a test sheet''s file is under its organization'
 );
 
+insert into private.file_backup_deployment values (true);
+
+create function pg_temp.publish(p_version integer, p_nonce text default 'abcde123')
+returns table (committed boolean, backup_version_id uuid) language sql as $$
+  select committed, backup_version_id from public.publish_test_sheet(
+    '75757575-0000-4000-8000-000000000001', p_version,
+    '11111111-0000-4000-8000-000000000001/test-sheets/c1c1c1c1-0000-4000-8000-000000000001/e1e1e1e1-0000-4000-8000-000000000001/7e7e7e7e-0000-4000-8000-000000000001/v'
+      || p_version || '-' || p_nonce || '.pdf',
+    repeat(case when p_version = 1 then 'a' else 'b' end, 64), 10000 + p_version,
+    repeat('a', 64), '7e7e7e7e-0000-4000-8000-000000000001'
+  );
+$$;
+
+select ok((select committed and backup_version_id is not null from pg_temp.publish(1)),
+  'a portal pass registers the first PDF');
+select results_eq(
+  $$ select path, sha256, size_bytes from private.file_backup_versions $$,
+  $$ select storage_path, digest, 10001::bigint from public.test_sheets $$,
+  'the first PDF is the one published on the sheet'
+);
+
 select lives_ok(
   $$ insert into public.test_sheets (id, organization_id, client_id, employee_id, test_result_id, storage_path, digest) values
-       ('75757575-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'e1e1e1e1-0000-4000-8000-000000000001', '7e7e7e7e-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001/test-sheets/ion/v1.pdf', repeat('a', 64)),
        ('75757575-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'e1e1e1e1-0000-4000-8000-000000000002', '7e7e7e7e-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000001/test-sheets/ana/v1.pdf', repeat('a', 64)) $$,
   'a portal pass gets its test sheet'
 );
@@ -83,10 +103,11 @@ select throws_ok(
   '23505', null, 'a result has one test sheet'
 );
 
-select lives_ok(
-  $$ update public.test_sheets set storage_path = '11111111-0000-4000-8000-000000000001/test-sheets/ion/v2.pdf', digest = repeat('b', 64), version = 2
-     where id = '75757575-0000-4000-8000-000000000001' $$,
-  'a write moves the sheet to its next version'
+select ok((select committed and backup_version_id is not null from pg_temp.publish(2)),
+  'an examiner refill moves the sheet to its next version');
+select results_eq(
+  $$ select * from pg_temp.publish(2, 'eeeeeeee') $$,
+  $$ values (false, null::uuid) $$, 'a competing refill loses without registering its file'
 );
 
 select throws_ok(
@@ -216,7 +237,6 @@ insert into public.signing_sessions (id, account_id, place, participant_id, chan
 insert into public.signing_session_items (session_id, position, request_id) values
   ('5e5e5e5e-0000-4000-8000-000000000001', 0, 'f0000000-0000-4000-8000-000000000001');
 
-insert into private.file_backup_deployment values (true);
 
 create or replace function pg_temp.sign_trainee(p_session uuid)
 returns boolean language sql as $$
@@ -243,9 +263,10 @@ select results_eq(
 select is(pg_temp.sign_trainee('5e5e5e5e-0000-4000-8000-000000000001'), true,
   'the trainee signs the test sheet through the session');
 select results_eq(
-  $$ select file_role, source_id, revision, sha256, size_bytes from private.file_backup_versions $$,
-  $$ values ('test-sheet', '75757575-0000-4000-8000-000000000001'::uuid, 3, repeat('c', 64), 12345::bigint) $$,
-  'the test sheet backup identifies the committed revision'
+  $$ select revision, sha256, size_bytes from private.file_backup_versions
+     where file_role = 'test-sheet' and source_id = '75757575-0000-4000-8000-000000000001' order by revision $$,
+  $$ values (1, repeat('a', 64), 10001::bigint), (2, repeat('b', 64), 10002::bigint), (3, repeat('c', 64), 12345::bigint) $$,
+  'the signature preserves the initial sheet, the refilled input and its signed output'
 );
 select results_eq(
   $$ select version, digest, certified_at is not null from public.test_sheets where id = '75757575-0000-4000-8000-000000000001' $$,
