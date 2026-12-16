@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -83,7 +83,7 @@ const noContract: ServiceContractResponse = {
   draftOutdated: false,
 };
 
-type Route = (init: RequestInit | undefined, url: URL) => Response;
+type Route = (init: RequestInit | undefined, url: URL) => Response | Promise<Response>;
 
 function mockApi(
   routes: Partial<
@@ -639,6 +639,52 @@ describe('leads', () => {
     await screen.findByTestId('client-todo');
     expect(runtime.router.state.location.pathname).toBe(`/clienti/${leadId}`);
     expect(await screen.findByText('VELOCITA URBANA SRL este acum client.')).toBeTruthy();
+  });
+
+  it('loads both lists again after a promotion instead of showing their rows from before', async () => {
+    let isClient = false;
+    let holding: Promise<void> | undefined;
+    let release = () => {};
+    const hold = () => {
+      holding = new Promise((resolve) => (release = resolve));
+    };
+    mockApi({
+      get: () => Response.json({ client: isClient ? promoted : lead }),
+      list: async (_init, url) => {
+        await holding;
+        const asksLeads = url.searchParams.get('stage') === 'lead';
+        return Response.json(page(asksLeads === isClient ? [] : [listed()]));
+      },
+      promote: () => {
+        isClient = true;
+        return Response.json({ client: promoted });
+      },
+    });
+    const { router } = mount('/oferte');
+    const user = userEvent.setup();
+    await screen.findByTestId('leads-row');
+    await act(() => router.navigate({ to: '/clienti' }));
+    await screen.findByTestId('clients-empty');
+    await act(() => router.navigate({ to: '/oferte/$leadId', params: { leadId } }));
+    await user.click(await screen.findByTestId('lead-promote'));
+    await user.click(await screen.findByTestId('promote-lead-confirm'));
+    await screen.findByTestId('client-todo');
+
+    hold();
+    await act(() => router.navigate({ to: '/clienti' }));
+    expect(screen.queryByTestId('clients-empty')).toBeNull();
+    expect(
+      screen.getByTestId('clients-table').querySelector('[data-slot="skeleton"]')
+    ).toBeTruthy();
+    release();
+    expect(await screen.findByTestId('clients-row')).toBeTruthy();
+
+    hold();
+    await act(() => router.navigate({ to: '/oferte' }));
+    expect(screen.queryByTestId('leads-row')).toBeNull();
+    expect(screen.getByTestId('leads-table').querySelector('[data-slot="skeleton"]')).toBeTruthy();
+    release();
+    expect(await screen.findByTestId('leads-empty')).toBeTruthy();
   });
 
   it('says so when the promotion is refused, and stays on the lead', async () => {

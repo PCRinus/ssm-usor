@@ -22,10 +22,14 @@ function Table({
   expansion,
   selection,
   data = rows,
+  total = rows.length,
+  isPlaceholderData,
 }: {
   expansion?: Omit<DataTableExpansion<Row>, 'isOpen' | 'onToggle'>;
   selection?: DataTableSelection<Row>;
   data?: Row[];
+  total?: number;
+  isPlaceholderData?: boolean;
 }) {
   const [open, setOpen] = useState<string[]>([]);
   return (
@@ -33,14 +37,15 @@ function Table({
       columns={columns}
       data={data}
       rowKey={(row) => row.id}
-      meta={{ page: 1, pageSize: 25, total: rows.length }}
+      meta={{ page: 1, pageSize: 25, total }}
       sort={{ sort: 'name', order: 'asc' }}
       onSortChange={() => undefined}
       onPageChange={() => undefined}
       status="success"
       noun={['rând', 'rânduri']}
       label="Rânduri"
-      empty={null}
+      empty={<p data-testid="empty" />}
+      isPlaceholderData={isPlaceholderData}
       rowTestId="row"
       selection={selection}
       expansion={
@@ -84,6 +89,31 @@ describe('DataTable', () => {
     const held = screen.getByText('Nu am putut încărca rândurile.').parentElement!;
     expect(held.className).toContain('sticky');
     expect(held.className).toContain('max-w-[100cqw]');
+  });
+
+  it('says the list is empty only once the list asked for has answered', () => {
+    const { rerender } = render(<Table data={[]} total={0} isPlaceholderData />);
+    expect(screen.queryByTestId('empty')).toBeNull();
+    expect(screen.getByRole('table').querySelector('[data-slot="skeleton"]')).toBeTruthy();
+
+    rerender(<Table data={[]} total={0} />);
+    expect(screen.getByTestId('empty')).toBeTruthy();
+  });
+
+  it('loads without a pager while a page past the last one is left', () => {
+    const { rerender } = render(<Table data={[]} total={50} isPlaceholderData />);
+    expect(screen.queryByTestId('data-table-page-empty')).toBeNull();
+    expect(screen.queryByText(/rânduri$/)).toBeNull();
+
+    rerender(<Table data={[]} total={50} />);
+    expect(screen.getByTestId('data-table-page-empty')).toBeTruthy();
+    expect(screen.getByText(/rânduri$/)).toBeTruthy();
+  });
+
+  it('keeps the earlier rows in view while another page loads', () => {
+    render(<Table isPlaceholderData />);
+    expect(screen.getAllByTestId('row')).toHaveLength(2);
+    expect(screen.getByRole('table').getAttribute('aria-busy')).toBe('true');
   });
 
   it('opens a row under it, by click or keyboard, naming what it controls', async () => {

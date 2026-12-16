@@ -583,11 +583,8 @@ describe('the semi-annual report to the ITM', () => {
     });
     const runtime = mount('/dashboard');
     const user = userEvent.setup();
-    const summaryInvalidated = () =>
-      runtime.queryClient
-        .getQueryCache()
-        .findAll({ queryKey: getGetDashboardSummaryQueryKey() })
-        .every((query) => query.state.isInvalidated);
+    const cachedSummaries = () =>
+      runtime.queryClient.getQueriesData({ queryKey: getGetDashboardSummaryQueryKey() });
 
     await user.click(await screen.findByTestId('dashboard-todo-itm-report'));
     await user.click(await screen.findByTestId('itm-report-mark-sent'));
@@ -597,7 +594,7 @@ describe('the semi-annual report to the ITM', () => {
     await user.type(day, '12.01.2027');
     await user.click(within(dialog).getByTestId('itm-report-sent-save'));
     await screen.findByTestId('itm-report-unsend');
-    expect(summaryInvalidated()).toBe(true);
+    expect(cachedSummaries()).toEqual([]);
 
     await act(() => runtime.router.navigate({ to: '/dashboard' }));
     await screen.findByTestId('dashboard-todo-done');
@@ -607,7 +604,7 @@ describe('the semi-annual report to the ITM', () => {
     await user.click(await screen.findByTestId('itm-report-unsend'));
     await user.click(await screen.findByTestId('itm-report-unsend-confirm'));
     await screen.findByTestId('itm-report-mark-sent');
-    expect(summaryInvalidated()).toBe(true);
+    expect(cachedSummaries()).toEqual([]);
 
     await act(() => runtime.router.navigate({ to: '/dashboard' }));
     await screen.findByTestId('dashboard-todo-itm-report');

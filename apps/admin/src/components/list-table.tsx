@@ -50,7 +50,9 @@ export function ListTable<List extends { items: readonly unknown[] }>({
   if (query.isError && !query.data) {
     return <LoadFailure error={query.error} onRetry={() => void query.refetch()} />;
   }
-  const data = query.data;
+  // An earlier answer without rows says nothing about the list asked for now.
+  const rowless = query.isPlaceholderData && query.data?.items.length === 0;
+  const data = rowless ? undefined : query.data;
   const paged = pager && data && (data as unknown as Paged);
   return (
     <div className="bg-background overflow-hidden rounded-xl border">
@@ -66,8 +68,8 @@ export function ListTable<List extends { items: readonly unknown[] }>({
             ))}
           </TableRow>
         </TableHeader>
-        <TableBody className={cn(query.isPlaceholderData && 'opacity-50')}>
-          {query.isPending || !data ? (
+        <TableBody className={cn(query.isPlaceholderData && data && 'opacity-50')}>
+          {!data ? (
             Array.from({ length: compact ? 2 : 3 }, (_, index) => (
               <TableRow key={index} className="hover:bg-transparent">
                 {columns.map((_column, cell) => (
