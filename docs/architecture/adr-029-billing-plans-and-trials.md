@@ -453,9 +453,9 @@ An owner who did not open the app never heard that the trial was ending, or that
 - **The trial ends in 7 days**, then **in 1 day**: for a trial without a chosen plan that still has full access. They give the end date, say that choosing a plan charges at once and ends the trial, and what follows without one.
 - **The account is now read-only**: after a trial that ended without a plan, or a subscription that was cancelled and reached its end. It names the day the data is deleted, `readOnlyDays` after access ended, so it is also the 30-day deletion notice of "Cancelling and ending an account".
 
-**There is no 3-day email.** The 7, 3 and 1 of the order of work were written for a trial of 30 days. In one of 14, three reminders in the last week are one too many.
+**There is no 3-day email.** The 7, 3 and 1 of the order of work were written when a trial lasted 30 days; it now lasts 14.
 
-**They go to the organization's owner only**, never to `subscriptions.invoice_email`: that address is for the accounts of a plan being paid, and these are about a decision only the owner can take.
+**They go to the organization's owner only**, never to `subscriptions.invoice_email`: only the owner can choose a plan.
 
 **Days are Romanian calendar days**, as on the Abonament page. A reminder goes out when it is due and unsent, not only on its exact day, and only the most urgent one, so a missed run delays a reminder and never sends two together; the text states the days really left, "azi" included. Each is claimed as the payment emails are, by a `customer_notified` row unique on `details ->> 'notice_key'`, released when the send fails. The key carries the organization and the day access ends, so a trial extended by the operator gets its reminders again. Testers' trials get the same emails.
 
