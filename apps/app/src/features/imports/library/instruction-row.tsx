@@ -241,8 +241,15 @@ export function InstructionRow({
                 După art. {last}, în document urmează acest capitol. Face parte din aceeași
                 instrucțiune?
               </span>
-              {instruction.match && (
-                <span>Dacă îl incluzi, adăugăm o instrucțiune separată în bibliotecă.</span>
+              {continuation.fullMatch ? (
+                <span>
+                  Dacă îl incluzi, folosim instrucțiunea „{continuation.fullMatch.title}” din
+                  bibliotecă.
+                </span>
+              ) : (
+                instruction.match && (
+                  <span>Dacă îl incluzi, adăugăm o instrucțiune separată în bibliotecă.</span>
+                )
               )}
             </DecisionRow>
           )}
