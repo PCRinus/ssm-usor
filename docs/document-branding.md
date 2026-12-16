@@ -40,9 +40,9 @@ The switch was decided on 16 December 2026 (#653):
   because the setting or the plan changed. A sheet drawn for one worker from an issued document,
   for the occupational physician or to acknowledge duties, is a new file and follows the setting
   of today; the typed copy of a signed accident statement follows what was signed.
-- **A code sent before a switch is refused after it.** The signing agreement and the accident
-  statement are signed only if they still read as when the code was sent, and the line is part of
-  that; the person asks for a new code.
+- **A code sent before a switch is refused after it.** An employee's signature on the signing
+  agreement and the signatures on an accident statement go through only if the document still reads
+  as when the code was sent, and the line is part of that; the person asks for a new code.
 
 What follows is the exploration as written before the decision. Its recommendation of a PDF
 stamp was not taken.
