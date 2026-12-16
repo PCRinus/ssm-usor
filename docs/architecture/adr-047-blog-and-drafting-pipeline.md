@@ -109,6 +109,8 @@ For one post the chain is:
 
    (Amended 16 December 2026.) **Officialese.** The prompts listed the tells of a model and said nothing about office language and translated phrases („pune-ți un memento săptămânal”, „neînrolarea în termen”). Mircea found them in the first post written by hand, outside the pipeline. Both `writer.md` and `style.md` now ask for the Romanian people speak, and `AGENTS.md` sends posts written by hand through the same two files.
 
+   (Amended 16 December 2026.) **Whom a post talks to.** The prompts knew only specialists and people starting a service, so even the post on SPV-IM, a duty proposed for every employer, spoke of „clienții tăi”. The `reader` in the backlog now decides who „tu” is. New entries name a specialist for posts on the specialist's own work and an employer for a duty any company has. A secondary reader gets at most one section, at the end, named in its heading.
+
    Posts already published are edited by hand with `pnpm --filter @ssm-usor/blog style <slug>`. It runs only the pass and its guard, keeps drawing lines in their places, and writes back the lede and the body, leaving the rest of the front matter as it was. No review follows it, so `review` is run on the result before it is merged.
 
 6. **Legal and language review.** A model of another family checks the draft against **the fetched law text**, not against the fact sheet. Each claim gets one of three verdicts: supported (with the article), unsupported, or wrong. The same call reports Romanian errors.

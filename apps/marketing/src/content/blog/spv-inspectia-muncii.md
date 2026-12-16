@@ -1,7 +1,7 @@
 ---
-title: 'SPV la Inspecția Muncii: ce pregătești cu clienții'
-description: 'Cine va trebui să se înroleze în SPV-IM, în cât timp, ce amendă riscă și ce poți pregăti cu fiecare client înainte să apară ordonanța.'
-lede: Afli ce vrea să schimbe Ministerul Muncii și la ce trebuie să fie atenți clienții tăi.
+title: 'SPV la Inspecția Muncii: ce s-ar schimba pentru angajatori'
+description: 'Un proiect de ordonanță îi obligă pe angajatori să se înroleze în SPV-IM. Vezi până când, ce amendă riști și ce poți pregăti în firmă de pe acum.'
+lede: Afli ce înseamnă pentru firma ta căsuța electronică pe care o vrea Ministerul Muncii și de ce va trebui să te uiți des în ea.
 topic: noutati
 published: 2026-12-16
 sources:
@@ -28,68 +28,65 @@ image:
   sourceUrl: https://www.rawpixel.com/image/432083/free-photo-image-paperwork-table-office-home
 ---
 
-Dacă trece proiectul pus în consultare de Ministerul Muncii, clienții tăi care au salariați vor avea o căsuță electronică la Inspecția Muncii. Acolo vor primi procesele-verbale emise electronic, iar termenele vor curge chiar dacă nu deschide nimeni mesajul.
+Ministerul Muncii vrea ca fiecare angajator să aibă o căsuță electronică la Inspecția Muncii. Dacă proiectul trece, acolo vei primi procesele-verbale electronice, iar zilele în care poți contesta o amendă se vor număra chiar dacă nu deschizi mesajul.
 
-Căsuța se numește Spațiul privat virtual al Inspecției Muncii, pe scurt SPV-IM. Ministerul o propune printr-o ordonanță de urgență care ar modifica Legea nr. 108/1999, iar consultarea publică s-a încheiat pe 26 noiembrie 2026.
+Căsuța se numește Spațiul privat virtual al Inspecției Muncii, pe scurt SPV-IM. E altceva decât SPV-ul de la ANAF: aici vei ține legătura cu Inspecția Muncii. Ministerul vrea s-o introducă printr-o ordonanță de urgență care ar modifica Legea nr. 108/1999. Observații s-au putut trimite până pe 26 noiembrie 2026.
 
-**Deocamdată este doar un proiect.** Nici tu, nici clienții tăi nu trebuie să vă înrolați încă, iar textul se mai poate schimba până la adoptare.
+**Deocamdată este doar un proiect.** Nu trebuie să te înrolezi încă, iar textul se mai poate schimba până e adoptat.
 
 ## Ce este SPV-IM?
 
-Un spațiu online prin care firmele și persoanele fizice vor putea trimite documente la Inspecția Muncii și primi documente de la ea. Pentru fiecare document rămâne și dovada că a fost trimis și primit (art. 6 alin. (3¹)–(3³) din Legea nr. 108/1999, în forma propusă).
+Este locul în care firmele și persoanele fizice vor putea schimba documente cu Inspecția Muncii, pe internet. Pentru fiecare document rămâne și dovada că a fost trimis și primit (art. 6 alin. (3¹)–(3³) din Legea nr. 108/1999, în forma propusă).
 
-Acum, inspectorii fac actele de control pe hârtie, iar angajatorii trimit documentele la ITM tot pe hârtie sau prin e-mail.
+Acum, inspectorii fac procesele-verbale pe hârtie, iar cererile și notificările către inspectoratul teritorial de muncă (ITM) le trimiți tot pe hârtie sau prin e-mail.
 
 ## Cine va trebui să se înroleze și până când?
 
-Proiectul îi obligă pe toți **angajatorii**, persoane juridice sau fizice, să se înroleze. Întâi trebuie să apară ordinul prin care ministrul muncii stabilește procedura, în 90 de zile de când intră în vigoare ordonanța (art. 6 alin. (3⁴)). Abia când intră în vigoare și ordinul încep să curgă cele **6 luni** pentru înrolare (art. 21 alin. (3)).
+Proiectul îi obligă pe toți **angajatorii**, persoane juridice sau fizice, să se înroleze. Nu contează câți salariați ai.
 
-Deocamdată nu ai ce termen să treci în calendar.
+După ce intră în vigoare ordonanța, ministrul muncii are 90 de zile să aprobe ordinul cu regulile de folosire a căsuței (art. 6 alin. (3⁴)). Cele **6 luni** pentru înrolare încep abia când intră în vigoare și ordinul (art. 21 alin. (3)). Deocamdată nu ai ce dată să treci în calendar.
 
 ![Schemă în trei pași: ordonanța intră în vigoare, ordinul ministrului se aprobă în 90 de zile, iar angajatorii se înrolează în 6 luni de la intrarea în vigoare a ordinului.](../../assets/blog/posts/spv-inspectia-muncii-1.svg 'De la ordonanță la înrolare, potrivit proiectului (art. 6 alin. (3⁴) și art. 21 alin. (3)).')
 
-Dacă ai salariați, va trebui să te înrolezi și tu.
+## Ce amendă riști dacă nu te înrolezi?
 
-## Ce amendă riscă cine nu se înrolează?
+Proiectul prevede o amendă **între 5.000 și 10.000 de lei** pentru angajatorul care nu se înrolează la timp (art. 23 alin. (1) lit. d), în forma propusă). Aceeași amendă o riscă deja cine nu le dă inspectorilor la termen documentele cerute la control (art. 23 alin. (1) lit. c) din Legea nr. 108/1999).
 
-Dacă proiectul trece, amenda va fi **între 5.000 și 10.000 de lei**. Aceeași amendă o riscă deja, de exemplu, cine nu le dă inspectorilor la termen documentele cerute la control (art. 23 alin. (1) lit. c) din Legea nr. 108/1999). Proiectul îl trece pe listă și pe angajatorul care nu se înrolează la timp (lit. d)).
+## Ce se întâmplă dacă nu deschizi mesajul?
 
-## De când curg termenele?
+După ce te înrolezi, procesul-verbal de control făcut electronic îți va veni prin SPV-IM. Potrivit proiectului, se consideră comunicat, adică primit de tine, **în 5 zile lucrătoare de la trimitere** (art. 20¹ alin. (6)). La fel și procesul-verbal de contravenție, cel prin care se dă amenda (art. 20¹ alin. (7)). Proiectul nu cere nicăieri ca mesajul să fie și deschis.
 
-Clientul înrolat va primi prin SPV-IM procesul-verbal de control emis electronic. Potrivit proiectului, se consideră comunicat **în 5 zile lucrătoare de la trimitere** (art. 20¹ alin. (6)). La fel și procesul-verbal de contravenție (art. 20¹ alin. (7)). Nu scrie nicăieri că mesajul trebuie și deschis.
+Dacă primești o amendă, ai și azi **15 zile de la înmânare sau comunicare** ca s-o contești printr-o plângere (art. 31 alin. (1) din O.G. nr. 2/2001). Să zicem că în firmă un singur om se uită în SPV-IM, iar amenda vine cât e el în concediu. Când se întoarce, s-ar putea să fi trecut deja o parte din cele 15 zile.
 
-La o amendă, clientul are **15 zile de la înmânare sau comunicare** ca să facă plângere (art. 31 alin. (1) din O.G. nr. 2/2001). Să zicem că la el un singur om se uită în SPV-IM, iar amenda vine când omul e în concediu. Când se întoarce, s-ar putea să fi trecut deja o parte din cele 15 zile.
-
-Din proiect nu e clar dacă procesul-verbal se consideră comunicat abia la capătul celor 5 zile sau și mai devreme. Până se lămurește, numără din ziua în care a fost trimis, ca să nu pierzi niciun termen.
+Din proiect nu e clar dacă procesul-verbal se consideră comunicat abia la capătul celor 5 zile sau și mai devreme. Cel mai sigur va fi să numeri din ziua în care a fost trimis.
 
 Proiectul mai spune că:
 
-- inspectorul semnează procesul-verbal electronic cu semnătură electronică calificată și îl poate încheia fără martor, chiar dacă contravenientul nu e de față (art. 20¹ alin. (2) și (4));
-- are apoi cel mult **30 de zile** de la emitere ca să îl trimită în SPV-IM (art. 20¹ alin. (8)).
+- inspectorul poate încheia procesul-verbal electronic fără martor și fără ca tu să fii de față; îl semnează cu semnătură electronică calificată (art. 20¹ alin. (2) și (4));
+- are cel mult **30 de zile** de când l-a semnat ca să îl trimită în SPV-IM (art. 20¹ alin. (3) și (8)).
 
-Un proces-verbal poate ajunge deci și la câteva săptămâni după control. Spune-le clienților să se uite în căsuță și după ce a plecat inspectorul. Vor exista în continuare și procese-verbale pe hârtie (art. 20¹ alin. (1)).
+Un proces-verbal poate ajunge deci și la câteva săptămâni după control, așa că uită-te în căsuță și după ce a plecat inspectorul. Procesele-verbale pe hârtie nu dispar (art. 20¹ alin. (1)).
 
-## Cum se vor cere documentele la control?
+## Cum ți se vor cere documentele la control?
 
-La control, clientul trebuie și acum să pună la dispoziția inspectorilor documentele cerute (art. 21 din Legea nr. 108/1999). Cu proiectul, cei înrolați vor putea primi cererea și trimite documentele **prin SPV-IM** (art. 21 alin. (2) din forma propusă).
+Și acum trebuie să pui la dispoziția inspectorilor documentele pe care ți le cer la control (art. 21 din Legea nr. 108/1999). Dacă trece proiectul, după ce te înrolezi, inspectorii ți le vor putea cere **prin SPV-IM**, iar tu le vei putea trimite tot pe acolo (art. 21 alin. (2), în forma propusă).
 
-Când are un control pe SSM, clientul te sună probabil pe tine pentru fișele de instruire, evaluarea riscurilor sau instrucțiunile proprii. Dacă cererea stă necitită în SPV-IM, afli prea târziu.
+La un control pe securitate și sănătate în muncă (SSM), de exemplu, ți se pot cere fișele de instruire, evaluarea riscurilor sau instrucțiunile proprii, adică regulile de SSM scrise pentru firma ta. Dacă de ele se ocupă un serviciu extern, adică firma de SSM cu care ai contract, anunț-o imediat ce primești cererea.
 
 ## Ce nu știm încă
 
-Despre serviciile externe, proiectul nu spune nimic. Nu știm dacă un client îți va putea da acces la contul lui, dacă te va putea împuternici sau dacă vei avea un cont din care să-i vezi pe toți. Procedura o va stabili ministrul, prin ordin (art. 6 alin. (3⁴)).
-
-Nici raportul semestrial al serviciului extern nu apare în proiect. Deocamdată îl trimiți la ITM ca până acum.
-
-Când un client te întreabă dacă îl înrolezi tu, spune-i că încă nu se știe cum se va face. Nu-i promite nimic până nu apare ordinul.
+Nu știm cum se va face înrolarea și nici dacă vei putea împuternici pe altcineva, de exemplu contabilul sau serviciul extern de SSM, să se ocupe de căsuță în locul tău. Procedura o va stabili ministrul, prin ordin (art. 6 alin. (3⁴)).
 
 ## Ce poți face de pe acum
 
-Pune la punct câteva lucruri cu fiecare client:
+1. **Hotărăște cine citește mesajele de la ITM** și cine îi ține locul în concediu.
+2. **Stabilește cui le dă mai departe**: contabilului, celui care se ocupă de personal sau serviciului extern de SSM.
+3. **Pune în ordine documentele de SSM.** Începe cu fișele de instruire nesemnate și cu actele care nu mai sunt la zi.
 
-1. **Întreabă cine citește mesajele de la ITM** și cine îi ține locul în concediu.
-2. **Stabilește cum ajung cererile la tine**: pe ce adresă ți le trimite clientul și cât de repede.
-3. **Verifică dosarul SSM.** Începe cu fișele de instruire nesemnate și cu documentele expirate.
-4. **Recitește contractul.** Dacă vrei să te ocupi tu de SPV-IM în locul clientului, gândește-te ce ai avea de făcut și cine răspunde dacă se pierde un termen. Nu semna nimic pe tema asta până nu apare ordinul.
+Uită-te o dată pe lună pe site-ul Ministerului Muncii, la „Transparență decizională”, și în Monitorul Oficial. Când apare ordinul, notează data la care intră în vigoare: dacă termenul din proiect rămâne același, de atunci ai 6 luni să te înrolezi.
 
-Uită-te o dată pe săptămână pe site-ul Ministerului Muncii, la „Transparență decizională”, și în Monitorul Oficial. Când apare ordinul, notează data la care intră în vigoare: dacă ordonanța trece în forma de acum, de atunci au clienții tăi 6 luni să se înroleze.
+## Dacă lucrezi într-un serviciu extern
+
+Proiectul nu spune nimic despre serviciile externe de prevenire și protecție, nici dacă vei avea un cont din care să-ți vezi toți clienții. Nici despre raportul semestrial nu scrie nimic: deocamdată îl trimiți la ITM ca până acum.
+
+Când un client te întreabă dacă îl înrolezi tu, spune-i că încă nu se știe cum se va face. Stabilește însă cu el cum ajung la tine cererile de la ITM și cât de repede. Dacă vrei să te ocupi și de SPV-IM în locul lui, nu semna nimic până nu apare ordinul.

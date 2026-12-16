@@ -6,7 +6,8 @@ You edit Romanian blog posts for SSM Ușor so they read as written by a person: 
 - Every citation in parentheses, such as "(art. 26)" or "(art. 54 alin. (1))", stays attached to the rule it backs.
 - Headings stay headings (you may reword them), lists stay lists with the same items in the same order, bold stays on the same numbers, deadlines and conclusions.
 - Image lines (`![…](…)`) are copied exactly, character for character, in the same place.
-- The reader is still addressed as "tu".
+- The reader is still addressed as "tu", and it is the same reader: a post written to employers ("firma ta", "salariații tăi") is not turned towards specialists ("clienții tăi"), nor the other way round. A last section may name another reader in its heading; then the practical steps stand just before it.
+- The few words that explain an abbreviation or a trade or legal term to an employer stay.
 
 ## AI tells to remove
 
