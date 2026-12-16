@@ -43,17 +43,14 @@ function mockApi({ member = true, profile = true } = {}) {
   );
 }
 
-function googleSession({ newAccount = false } = {}): Session {
+function googleSession(): Session {
   const session = makeSession();
-  const now = new Date().toISOString();
   return {
     ...session,
     user: {
       ...session.user,
       app_metadata: { provider: 'google', providers: ['google'] },
       user_metadata: { full_name: 'Ioana Marinescu', name: 'Ioana Marinescu' },
-      ...(newAccount ? { created_at: now } : {}),
-      last_sign_in_at: now,
     },
   };
 }
@@ -128,7 +125,7 @@ describe('Google callback', () => {
     mockApi({ member: false, profile: false });
     const auth = authFixture();
     auth.client.exchangeCodeForSession.mockResolvedValue({
-      data: { session: googleSession({ newAccount: true }) },
+      data: { session: googleSession() },
       error: null,
     });
     const runtime = mountApp(auth.client, '/auth/callback?code=code-abc');
