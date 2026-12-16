@@ -2044,6 +2044,20 @@ describe('workplace matching for an existing client', () => {
     ).toContainEqual(choice);
     expect(map([west], east.address_line).blockers).toContainEqual(choice);
   });
+  it.each(['Depozit Vest', 'Punct de lucru Depozit Vest Nord'])(
+    'asks when another name (%s) competes with the exact address',
+    (name) => {
+      const other = { ...west, name };
+      for (const sites of [
+        [east, other],
+        [other, east],
+      ]) {
+        expect(map(sites, east.address_line).blockers).toEqual([choice]);
+        expect(map(sites, east.address_line, other.id).payload.workplaces[0]?.id).toBe(other.id);
+      }
+    }
+  );
+
   it('respects manual choices and rejects a stale target', () => {
     const chosen = map([east, west], west.address_line, east.id);
     expect(chosen.payload.workplaces[0]?.id).toBe(east.id);
@@ -2601,6 +2615,24 @@ describe('suggested values', () => {
     const officeProposal = officeWith();
     const office = (payload: { workplaces: Record<string, unknown>[] }) =>
       payload.workplaces.find((row) => row.key === 'workplace-1')!;
+
+    it('waits for the office destination before asking about activity', () => {
+      const current = {
+        ...noExistingRecords,
+        client: {},
+        workplaces: [
+          {
+            id: '00000000-0000-4000-8000-000000000001',
+            name: 'Sediu',
+            address_line: 'Altă adresă',
+            is_registered_office: true,
+          },
+        ],
+      };
+      const { blockers } = mapped({}, {}, current, officeProposal);
+      expect(blockers).toContainEqual({ path: 'workplaces.0.existingId', code: 'choice' });
+      expect(blockers).not.toContainEqual({ path: 'officeActivity.workplace-1', code: 'choice' });
+    });
 
     it('blocks confirming until the suggestion is kept or rejected', () => {
       const { payload, blockers } = mapped({}, {}, null, officeProposal);

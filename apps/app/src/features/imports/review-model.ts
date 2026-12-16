@@ -706,14 +706,14 @@ export function linkedWorkplace(
   state: Pick<ItemState, 'item' | 'values'>,
   changes: Changes,
   scope: ReviewScope
-): ExistingWorkplace | null {
+): ExistingWorkplace | null | undefined {
   if (!scope.existingClient) return null;
   const id = importWorkplaceTarget(
     state.values,
     scope.existingWorkplaces,
     changes.items[state.item.id]?.existingId
   );
-  return scope.existingWorkplaces.find((site) => site.id === id) ?? null;
+  return id === null ? null : scope.existingWorkplaces.find((site) => site.id === id);
 }
 
 // Into an existing client the review does not hold every value of its workplaces, so it asks

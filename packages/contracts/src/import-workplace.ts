@@ -27,6 +27,8 @@ export function importWorkplaceTarget(
 
   const name = key(values.name);
   const street = key(values.addressLine);
+  const similar = (site: Workplace) =>
+    name && (sameName(name, site.name) || shortName(name) === shortName(key(site.name)));
   const named = sites.filter((s) => name && key(s.name) === name);
   const addressed = sites.filter((s) => street && key(s.addressLine) === street);
   const matches =
@@ -40,6 +42,7 @@ export function importWorkplaceTarget(
     if (
       matches.length !== 1 ||
       !site ||
+      (!named.length && sites.some((other) => other !== site && similar(other))) ||
       conflict(values.addressLine, site.addressLine) ||
       conflict(values.locality, site.locality) ||
       conflict(values.countyCode, site.countyCode) ||
@@ -48,12 +51,5 @@ export function importWorkplaceTarget(
       return undefined;
     return site.id;
   }
-  if (
-    officeExists ||
-    sites.some(
-      (s) => name && (sameName(name, s.name) || shortName(name) === shortName(key(s.name)))
-    )
-  )
-    return undefined;
-  return null;
+  return officeExists || sites.some(similar) ? undefined : null;
 }
