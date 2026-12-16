@@ -1,0 +1,77 @@
+# ADR 055: Backups and recovery
+
+- Status: proposed
+- Date: 2026-12-16
+- Tracks [#726](https://github.com/PCRinus/ssm-usor/issues/726). Database point-in-time recovery is a separate decision in [#1520](https://github.com/PCRinus/ssm-usor/issues/1520).
+
+## Why
+
+Restoring PostgreSQL restores the references to Storage objects. A signed sheet also needs the exact bytes that its signature evidence names. [ADR 005](adr-005-document-generation.md) and [ADR 013](adr-013-client-files.md) require a separate copy before a pilot. A nightly copy alone could miss every signature made during a working day.
+
+## Decision
+
+Keep Supabase as the primary store. Use Cloudflare Queues to tell a dedicated Worker which committed file versions to copy to a private R2 Standard bucket restricted to the EU. Keep the existing Cloudflare account with separate resources and credentials per environment. This keeps the file backup independent of the primary storage provider. A compromise of the Cloudflare account could still affect the application and its backups together. Keep the file inventories (manifests) portable so the backup destination can move to a separate account later.
+
+The first milestone is a signed training sheet recovered in an isolated project, with the original PDF digest, the signature evidence and the correct access permissions. This proposal covers recovery from failure. The separate question of electronic archiving remains in [#487](https://github.com/PCRinus/ssm-usor/issues/487).
+
+## Which files to protect
+
+| Supabase bucket            | Include on commit                                                                                                                                                           |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `documents`                | Each signed sheet version, test sheet, agreement and ITM report, issued Word and PDF files, signed attachments, accident documents, saved evacuation plans and saved drafts |
+| `client-files`             | Completed uploads, files copied by a confirmed import and work accident evidence                                                                                            |
+| `billing-invoices`         | The stored invoice PDF                                                                                                                                                      |
+| `work-accident-statements` | Signed statements, attested originals, typed copies and paper originals                                                                                                     |
+
+Exclude the dedicated ID photo in [ADR 050](adr-050-work-accidents.md), transient imports, the improvement copies governed by [ADR 037](adr-037-import-quality-and-alerts.md) and templates registered at deployment. Instruction bodies live in PostgreSQL. Reconciliation must flag an unclassified bucket or file kind for review. It must never start copying a whole new bucket automatically.
+
+## From a committed version to a verified copy
+
+Give each committed version a UUID. The same transaction that publishes the version records the obligation to back it up. For signatures, start with the transaction introduced in [#1529](https://github.com/PCRinus/ssm-usor/pull/1529). A rejected candidate creates no work. Replaying a successful commit creates no duplicate. Preserve every version in the signature chain, including earlier versions no longer named by the current sheet.
+
+Enqueue only the version ID after commit. A dispatcher retries pending work every five minutes, including commits whose queue publication failed. A dedicated Worker claims work with an expiring lease. It resolves the source from trusted records, checks the organization, reads the exact bytes and verifies the digest. Give the API no direct access to backups. Isolate the credentials for copying, restoration and pruning. Use synthetic data for non-production drills.
+
+Store the object and its manifest under separate keys derived from the organization and version IDs. Each manifest records the organization and version IDs, original bucket and path, byte count, content type, SHA-256 and commit time. Keep enough history outside the primary database to find the required version even if the primary database is lost. Verify both writes before marking a version protected. Duplicate delivery can acknowledge an existing verified copy. A mismatch stops the job and raises an alert. Delivery order never determines which version is current.
+
+Draft saves, regenerated files and replacement attachments can overwrite a path. A plan save can remove the previous PDF immediately. Keep the exact committed source available until verification, using a distinct immutable object per write or an immutable staging copy. Trigger on successful generation or save. Opening or closing an unchanged draft creates no work. A test must save A and B before the consumer runs, then deliver B first and prove that both versions can be recovered. An object listing alone cannot distinguish a committed file from a failed upload.
+
+## Detecting failures
+
+Aim to verify 99% of signed and issued files within five minutes of commit and 99% of other protected files within fifteen minutes. Alert when a pending copy reaches thirty minutes. These are initial operating targets to measure in non-production. A delay alarm measures the age of outstanding work. It cannot guarantee a recovery point.
+
+Reconcile committed versions, outstanding work and backup inventory nightly. Alert on an overdue copy, digest mismatch, exhausted retries, missing run or unexpected mass deletion. Send counts and opaque IDs to Discord. An independent monitor must detect a missing heartbeat even during a quiet day. Exercise a synthetic copy to test the consumer. Send exhausted jobs to a dead-letter queue and keep their ledger entries available for investigation and retry. A daily summary should report the oldest pending copy and the last successful export. Verify a sample of restored files every week.
+
+## Retention and deletion
+
+Keep live records and their required signature history. Proposed windows are seven days after a draft is superseded and thirty days after other replacement or deletion. Never expire a live file because it was uploaded thirty days ago. Track retirement separately from immutable manifests. Use separate cleanup authority, suspend pruning on incomplete inventories or abnormal losses, and test the policy against bucket locks. Align account closure in [#638](https://github.com/PCRinus/ssm-usor/issues/638), database dumps, privacy notice and processing agreement before enabling pruning.
+
+The thirty-day read-only period after full access ends comes first. For a closed account, the backup deletion window starts when the source is actually deleted. Record deletions outside the database being restored so an older export cannot silently resurrect a closed account.
+
+## Database recovery
+
+Run a nightly encrypted PostgreSQL export in a scheduled EU Cloudflare Container and store it in R2. The proposed retention window for exports is thirty days. A database export older than the available file history may support selective recovery only. Give the export job only the public encryption key. Keep the decryption key outside Cloudflare and follow the [signing key recovery instructions](../app-deployment.md). Document the recoverable schemas, roles, authentication, settings and exclusions. Measure the latest point recoverable with **both** matching database records and files. A nightly export can lose a day of records even if every PDF was copied immediately. Review [#1520](https://github.com/PCRinus/ssm-usor/issues/1520) before real signatures. Point-in-time recovery covers PostgreSQL. Independent exports also protect against losing access to the primary project.
+
+## Safe restoration
+
+Restore to an isolated project first with notifications, billing and scheduled work disabled. Verify the signed PDF against the evidence, tenant isolation, and access to a representative upload. Preserve deletions that must still apply. For a customer request, require owner authorization, a scoped preview and a fresh administrator MFA check, record the reason, reject stale previews and recover alongside current work. A single customer's incident must never roll back the shared project.
+
+Run a full recovery exercise before opening registration, every six months and after major changes. Record the latest consistent recovery point, time to notice, time to start work and time to restore service separately. The first release assumes a single operator with limited availability and makes no round-the-clock response guarantee.
+
+## Implementation and review order
+
+Each row is a separately testable pull request. Items with the same prerequisites can proceed in parallel. Serialize migrations and shared deployment edits. Start the consumer and test it before connecting the producer to the live queue.
+
+| PR                                                 | Depends on   | What the reviewer should reproduce or decide                                                                                                                               |
+| -------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. This ADR                                        | #1529 merged | Agree on the inventory, retention windows, recovery authority and first milestone.                                                                                         |
+| 2. Internal contracts                              | 1            | Reject a queue message containing a path, a foreign organization prefix, a temporary ID photo or a malformed digest.                                                       |
+| 3. Database ledger and signing transactions        | 2            | Roll back rejected signatures, record a committed version once, reclaim an expired claim and preserve work across a failed enqueue.                                        |
+| 4. File copier and recovery reader                 | 2            | Using test adapters, deliver versions out of order, interrupt a write, detect corruption and recover the exact PDF independently of the primary database.                  |
+| 5. Encrypted database export and restore           | 2            | Restore a synthetic export to an empty isolated project and verify which data and roles survive.                                                                           |
+| 6. Queue, dispatcher and non-production deployment | 3, 4         | Back up and recover a signed training sheet. Interrupt delivery and verify catch-up. Compare the digest against the signature evidence.                                    |
+| 7. Other permanent files                           | 6            | Verify confirmed imports, uploads, invoices, issued records and accident files. Confirm the ID photo stays out.                                                            |
+| 8. Replacement and deletion races                  | 6            | Exercise rapid draft saves, replaced attachments, evacuation plans and deletion before delivery.                                                                           |
+| 9. Reconciliation, monitoring and retention        | 5, 7, 8      | Simulate a missing run, interrupted copy, accidental mass delete and ordinary expiry. Confirm the alert and safe cleanup behaviour.                                        |
+| 10. Recovery drill and production rollout          | 9            | Restore the database and matching files together, measure the loss window, verify independent key access and prove that newer customer work survives a selective recovery. |
+
+Add the read-only admin view and customer recovery requests separately. The first release needs a tested operator recovery procedure. No restore button should have permission to replace production wholesale.
