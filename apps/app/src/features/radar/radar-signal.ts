@@ -7,24 +7,15 @@ import {
   formatCount,
   type RadarSignal,
   type RadarSignalKind,
-  uncapitalized,
 } from '@ssm-usor/contracts';
-import { Landmark, type LucideIcon, Store, TrendingUp, UserRoundPlus } from 'lucide-react';
 
-import { isoToDate, longDateFormat } from '@/lib/dates';
+import { isoToDate } from '@/lib/dates';
 
 export const radarKindLabels: Record<RadarSignalKind, string> = {
   angajeaza: 'Angajează',
   firma_noua: 'Firmă nouă',
   crestere: 'Personal în creștere',
   achizitie: 'Achiziție publică SSM/SU',
-};
-
-export const radarKindIcons: Record<RadarSignalKind, LucideIcon> = {
-  angajeaza: UserRoundPlus,
-  firma_noua: Store,
-  crestere: TrendingUp,
-  achizitie: Landmark,
 };
 
 export const radarSourceLabels: Record<RadarSignal['source'], string> = {
@@ -85,12 +76,6 @@ function hiringSentence(facts: HiringFacts) {
   return [`Are ${posts} pentru ${facts.occupation}${where}.`, ...employerContext(facts)].join(' ');
 }
 
-function newFirmSentence(facts: Extract<RadarSignal, { kind: 'firma_noua' }>['facts']) {
-  const activity = caenClassName(facts.caenCode);
-  const registered = `Înregistrată la ${longDateFormat.format(localDate(facts.registeredOn))}`;
-  return activity ? `${registered}, activitate: ${uncapitalized(activity)}.` : `${registered}.`;
-}
-
 function growthSentence(facts: Extract<RadarSignal, { kind: 'crestere' }>['facts']) {
   const before = facts.employeesFrom === 0 ? 'niciunul' : formatCount(facts.employeesFrom);
   return `Are ${employees(facts.employeesTo)} în bilanțul pe ${facts.yearTo}, față de ${before} pe ${facts.yearFrom}.`;
@@ -106,12 +91,24 @@ function purchaseSentence(signal: Extract<RadarSignal, { kind: 'achizitie' }>) {
   return `A cumpărat servicii ${domain} în ${monthYear.format(localDate(signal.happenedOn))}: ${facts.title.trim().replace(/\.+$/, '')}${value}.`;
 }
 
+const connectors = new Set(['CU', 'DE', 'DIN', 'ÎN', 'LA', 'PE', 'ȘI', 'ŞI', 'PENTRU', 'PRIN']);
+
+export function radarDisplayName(name: string) {
+  if (name !== name.toLocaleUpperCase('ro')) return name;
+  return name.replace(/(?<![\p{L}\d])\p{Lu}+(?![\p{L}\d])/gu, (word, offset: number) => {
+    const lower = word.toLocaleLowerCase('ro');
+    if (connectors.has(word)) return offset === 0 ? word.charAt(0) + lower.slice(1) : lower;
+    if (word.length <= 3 && word !== 'EST' && word !== 'SUD') return word;
+    return word.charAt(0) + lower.slice(1);
+  });
+}
+
 export function radarSentence(signal: RadarSignal) {
   switch (signal.kind) {
     case 'angajeaza':
       return hiringSentence(signal.facts);
     case 'firma_noua':
-      return newFirmSentence(signal.facts);
+      return caenClassName(signal.facts.caenCode);
     case 'crestere':
       return growthSentence(signal.facts);
     case 'achizitie':

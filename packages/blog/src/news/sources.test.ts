@@ -67,6 +67,18 @@ describe('scanSources', () => {
     expect(requested).not.toContain('https://mmuncii.gov.ro/transparenta-decizionala/?_page=2');
   });
 
+  it("leaves out Vietnam.vn's articles, which read like Romania's own law", async () => {
+    const article = (title: string, publisher: string) =>
+      `<item><title>${title} - ${publisher}</title><link>https://news.google.com/${publisher}</link><pubDate>Tue, 01 Dec 2026 09:00:00 GMT</pubDate><source url="https://x">${publisher}</source></item>`;
+    const feed = `${article('Legea privind securitatea și sănătatea în muncă', 'Vietnam.vn')}${article('Legea 319/2006', 'Agerpres')}`;
+    const { items } = await scanSources(
+      context(async () => feed),
+      undefined,
+      only('google-news')
+    );
+    expect(new Set(items.map((each) => each.from))).toEqual(new Set(['Agerpres']));
+  });
+
   it('reports a failed, a skipped and a relayed source without stopping the others', async () => {
     const lines: string[] = [];
     const { items, reports } = await scanSources(context(reader({})), (line) => lines.push(line), [

@@ -82,7 +82,7 @@ const columns = helper.columns([
     id: 'organization',
     header: 'Organizație și semnal',
     meta: {
-      cellClassName: 'p-0 first:pl-0 last:pr-0 min-w-80',
+      cellClassName: 'p-0 first:pl-0 last:pr-0',
       skeletonClassName: 'w-64 my-6 mx-5',
     },
     cell: ({ row }) => <RowCell item={row.original} />,
@@ -246,7 +246,6 @@ export function RadarPage() {
   const rowContext: RowContext = {
     tab: ignored ? 'ignored' : 'seen',
     measured: Boolean(settings?.office),
-    phone,
     selectedCui,
     stateOf: actions.stateOf,
     onLocate: locate,

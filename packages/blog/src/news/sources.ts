@@ -245,6 +245,11 @@ export const googleNewsQueries = [
 export const googleNewsUrl = (query: string) =>
   `https://news.google.com/rss/search?q=${encodeURIComponent(`${query} when:8d`)}&hl=ro&gl=RO&ceid=RO:ro`;
 
+// It writes in Romanian about Vietnam's own labour-safety law and names no country, so the
+// classifier took that law for Romania's. Excluding it in the search (-site:) makes Google drop the
+// eight-day window.
+const foreignPublishers = new Set(['Vietnam.vn']);
+
 async function googleNews(context: ScanContext): Promise<SourceResult> {
   const items: NewsItem[] = [];
   const failed: string[] = [];
@@ -258,7 +263,7 @@ async function googleNews(context: ScanContext): Promise<SourceResult> {
   if (failed.length === googleNewsQueries.length) throw new Error('No search answered.');
   if (items.length === 0) throw new LayoutChanged('Every news search');
   return {
-    items,
+    items: items.filter((item) => !foreignPublishers.has(item.from ?? '')),
     read: items.length,
     note: failed.length > 0 ? `searches that failed: ${failed.join(', ')}` : undefined,
   };

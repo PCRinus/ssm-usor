@@ -107,6 +107,8 @@ For one post the chain is:
 
    (Amended 2 December 2026.) **The style pass.** The first drafts read as written by a model: em dashes, „nu X, ci Y” contrasts, a slogan as the last line, „Pe scurt,” before a rule already said plainly. The writer's prompt had asked for some of these, and no longer does. After the checks, GPT-6.1 Sol edits the wording of the checked draft once, with `prompts/style.md`: the list of tells to remove and of what must not change. Sol and Sonnet 5.5 edited the same three published posts with that prompt: Sol left none of the listed tells and kept every number, while Sonnet kept a few „nu doar” and „…, nu …” contrasts and, in one post, repeated two numbers, which the guard undid. Sol also cost about a third less. The title and description are kept from before the pass. Code then compares the edited text with the text before it, and undoes the pass when anything a rewording cannot change has moved: the image lines, the set of cited articles, the numbers (counted with repeats, lede and body together), or the number of headings or list items. An undone pass is listed in the pull request under the mechanical checks; the post goes on with the text before it. The checks run again on what is kept. The pass comes before the review, and again after the revision, before the second review, so the legal review is always the last to read the text after a model touched it.
 
+   (Amended 16 December 2026.) **Officialese.** The prompts listed the tells of a model and said nothing about office language and translated phrases („pune-ți un memento săptămânal”, „neînrolarea în termen”). Mircea found them in the first post written by hand, outside the pipeline. Both `writer.md` and `style.md` now ask for the Romanian people speak, and `AGENTS.md` sends posts written by hand through the same two files.
+
    Posts already published are edited by hand with `pnpm --filter @ssm-usor/blog style <slug>`. It runs only the pass and its guard, keeps drawing lines in their places, and writes back the lede and the body, leaving the rest of the front matter as it was. No review follows it, so `review` is run on the result before it is merged.
 
 6. **Legal and language review.** A model of another family checks the draft against **the fetched law text**, not against the fact sheet. Each claim gets one of three verdicts: supported (with the article), unsupported, or wrong. The same call reports Romanian errors.
@@ -139,7 +141,7 @@ Besides the evergreen topics, the blog has a topic for news that changes how an 
 
 - a draft law or a new act;
 - a new form or a digital channel to the ITM;
-- an inspection campaign.
+- a national inspection campaign, announced before it starts.
 
 The topic's page appears with its first post. News posts come after the launch batch.
 
@@ -178,6 +180,8 @@ The ministry and the Chamber of Deputies are therefore read through the home ser
 - **Parliament:** the Senate is searched by the numbers of the watched acts and by „incendiilor” in a bill's title, and a bill is dated by the latest step on its page. The Chamber's list of the year's bills is filtered the same way and dated by its stage. Neither site needs JavaScript; the Senate's search is a form post.
 - **The ITMs:** 29 inspectorates share one news page, `/ro/articole/`, and are read. Of the other thirteen, eight moved to pages on inspectiamuncii.ro, four answer 404 there and Mehedinți gave no answer over https; they are left out.
 - **Google News:** each search asks for the last eight days itself (`when:8d`). A plain search returns its 100 most relevant articles, and none of the 100 for „Inspecția Muncii” was a week old.
+
+(Amended 16 December 2026.) **What the classifier leaves out.** Of the 26 items in the digest of 11 December, 22 were inspection results, fines and county campaign notices, and the one item worth a post, a bill amending Legea 319/2006, was easy to miss among them. The classifier now leaves out what inspections found, whoever publishes it, the county inspectorates' own notices, and reactions to a law; a doubtful item is kept only when it comes from the ministry, Parliament, Inspecția Muncii or IGSU itself, and news told by several items of one batch is shown once. On the 65 items of 9–16 December the old prompt kept 16; the new one, run six times, kept both bills of the 60 left without Vietnam.vn every time and one further item once. Articles from Vietnam.vn are dropped in code: it publishes Vietnam's labour-safety law in Romanian without naming the country. A dry run prints what was left out, with the reason.
 
 **Cost:** the classifier reads titles and short summaries. Runs from a laptop on 2 December 2026 read 43 to 45 items in the window, 40 to 42 after copies, and cost $0.0022 each.
 
