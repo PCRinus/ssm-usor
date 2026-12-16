@@ -1,9 +1,9 @@
+import { replayPrivacy } from '@ssm-usor/observability';
 import type { PostHog } from 'posthog-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   loadPostHog,
-  maskReplayAttribute,
   openSupportChat,
   stopPostHog,
   withoutClientSecrets,
@@ -86,10 +86,10 @@ describe('session replay', () => {
         session_recording: expect.objectContaining({
           maskAllInputs: false,
           maskInputOptions: expect.objectContaining({ text: true, file: true, password: true }),
-          maskInputFn: maskReplayInput,
+          maskInputFn: expect.any(Function),
           maskTextSelector: '*',
           maskTextFn: maskReplayText,
-          maskAttributeFn: maskReplayAttribute,
+          maskAttributeFn: expect.any(Function),
           maskCapturedNetworkRequestFn: maskReplayRequest,
           blockSelector: '[data-no-replay]',
         }),
@@ -100,48 +100,8 @@ describe('session replay', () => {
     );
   });
 
-  it.each([
-    ['title', 'Brutăria Popescu SRL'],
-    ['alt', 'Fotografia fisa-ion-pop.jpg'],
-    ['aria-label', 'Deschide Ion Pop'],
-    ['aria-valuetext', 'Ion Pop'],
-    ['placeholder', 'Ion Pop'],
-    ['value', 'Ion Pop'],
-    ['data-value', 'Ion Pop'],
-    ['download', 'Fișa Ion Pop.pdf'],
-  ])('masks %s, which can carry a name', (name, value) => {
-    expect(maskReplayAttribute(name, value)).toBe('*'.repeat(value.length));
-  });
-
-  it.each([
-    ['class', 'flex items-center gap-3 border-b bg-card'],
-    ['style', '--sidebar-width: 16rem;'],
-    ['id', 'nav-section-clients'],
-    ['role', 'dialog'],
-    ['type', 'button'],
-    ['data-state', 'open'],
-    ['href', '/clienti/4d1c2a9e-7b3f-4e8a-9c5d-2f6b8a0e1c3d'],
-    ['href', 'http://localhost:5173/assets/index-DMOD9hrb.css'],
-    ['src', '/brand/logo.png'],
-  ])('keeps %s %s, which the replay needs to look like the page', (name, value) => {
-    expect(maskReplayAttribute(name, value)).toBe(value);
-  });
-
-  it('masks the typed term of a link to a list with its search', () => {
-    expect(maskReplayAttribute('href', '/angajati?q=popescu&status=active')).toBe(
-      `${window.location.origin}/angajati?q=***&status=active`
-    );
-  });
-
-  it.each([
-    'https://api.ssmusor.ro/files/download?source=https%3A%2F%2Fstorage%2Fsign%3Ftoken%3Dabc&name=Fi%C8%99a%20Ion%20Pop.pdf',
-    'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
-  ])('masks an address outside the app: %s', (value) => {
-    expect(maskReplayAttribute('href', value)).toBe('*'.repeat(value.length));
-    expect(maskReplayAttribute('src', value)).toBe('*'.repeat(value.length));
-  });
-
   it("keeps a field's value only where the field shows", () => {
+    const { maskAttributeFn: maskReplayAttribute } = replayPrivacy(maskReplayInput);
     const shown = document.createElement('input');
     shown.setAttribute(Object.keys(replayShow)[0]!, '');
     const unmarked = document.createElement('input');

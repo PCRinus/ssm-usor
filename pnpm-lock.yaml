@@ -296,6 +296,9 @@ importers:
       '@ssm-usor/help-topics':
         specifier: workspace:*
         version: link:../../packages/help-topics
+      '@ssm-usor/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
       '@ssm-usor/spa-runtime':
         specifier: workspace:*
         version: link:../../packages/spa-runtime
@@ -656,6 +659,9 @@ importers:
       '@ssm-usor/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@ssm-usor/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
       '@ssm-usor/spa-runtime':
         specifier: workspace:*
         version: link:../../packages/spa-runtime
@@ -994,6 +1000,21 @@ importers:
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.2
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.0.5
+        version: 5.0.5(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(jsdom@31.0.1(@napi-rs/canvas@1.0.13)(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/observability:
+    devDependencies:
+      jsdom:
+        specifier: ^31.0.1
+        version: 31.0.1(@napi-rs/canvas@1.0.13)(@noble/hashes@2.4.0)
+      posthog-js:
+        specifier: 1.455.4
+        version: 1.455.4(@types/react@19.3.3)(react@19.3.1)
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -3560,6 +3581,7 @@ packages:
   '@posthog/cli@0.19.4':
     resolution: {integrity: sha512-wDS1yNMfKYEVpWJNX0DVdmQA9//zQV6+I7Eq2NcgRL30g2TKzN/wAzob0iAI/ysibcON7D6o/LtBxfh+8JTGDw==}
     engines: {node: '>=14.14', npm: '>=6'}
+    deprecated: 'posthog-cli is retiring. Move to hog: https://posthog.com/docs/cli/migrating'
     hasBin: true
 
   '@posthog/core@1.69.6':

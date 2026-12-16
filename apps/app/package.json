@@ -25,6 +25,7 @@
     "@ssm-usor/document-engine": "workspace:*",
     "@ssm-usor/evacuation-plan": "workspace:*",
     "@ssm-usor/help-topics": "workspace:*",
+    "@ssm-usor/observability": "workspace:*",
     "@ssm-usor/spa-runtime": "workspace:*",
     "@ssm-usor/ui": "workspace:*",
     "@stripe/react-stripe-js": "7.0.0",

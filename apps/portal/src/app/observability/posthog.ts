@@ -1,38 +1,7 @@
+import { replayPrivacy } from '@ssm-usor/observability';
 import type { PostHog } from 'posthog-js';
 
 let clientPromise: Promise<PostHog | null> | null = null;
-
-const textAttributes = new Set([
-  'title',
-  'alt',
-  'aria-label',
-  'aria-description',
-  'aria-valuetext',
-  'aria-placeholder',
-  'placeholder',
-  'label',
-  'value',
-  'data-value',
-  'download',
-  'srcdoc',
-]);
-
-const addressAttributes = new Set(['href', 'src']);
-
-function isSameOrigin(address: string) {
-  try {
-    return new URL(address, window.location.href).origin === window.location.origin;
-  } catch {
-    return false;
-  }
-}
-
-// Replays keep `class` and `style`, or they play as bare HTML. A link to another origin can
-// carry a signed file address and the file's name, so only the portal's own addresses stay.
-export function maskReplayAttribute(name: string, value: string) {
-  const masked = textAttributes.has(name) || (addressAttributes.has(name) && !isSameOrigin(value));
-  return masked ? '*'.repeat(value.length) : value;
-}
 
 export function loadPostHog(): Promise<PostHog | null> {
   const token = import.meta.env.VITE_POSTHOG_PROJECT_TOKEN?.trim();
@@ -69,14 +38,7 @@ export function loadPostHog(): Promise<PostHog | null> {
         // The project's Support widget is the app's; a participant asks their provider instead.
         disable_conversations: true,
         enable_recording_console_log: false,
-        session_recording: {
-          maskAllInputs: true,
-          maskTextSelector: '*',
-          maskAttributeFn: maskReplayAttribute,
-          recordBody: false,
-          recordHeaders: false,
-          captureJsonLd: false,
-        },
+        session_recording: replayPrivacy(),
       });
       return posthog;
     })
