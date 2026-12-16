@@ -1,4 +1,4 @@
-import { sameCompany } from './match';
+import { companyWords, foldText, sameCompany } from './match';
 import { type ExistingClient, type ProviderIdentity, sourceId } from './prompts';
 import {
   type Company,
@@ -169,6 +169,48 @@ interface Finding {
   ranges: Range[];
 }
 
+const containsWords = (text: string, words: string) =>
+  (' ' + foldText(text) + ' ').includes(' ' + words + ' ');
+
+type PrintedName = { name: string; words: string };
+type PrintedEmployers = { current: PrintedName | null; byCui: Map<string, PrintedName> };
+
+// A folder label may be the only company name visible to the next sorting request.
+function passageEmployer(
+  owner: Company | null,
+  passage: Passage,
+  text: string,
+  employers: PrintedEmployers
+) {
+  if (!owner) return null;
+  const label = foldText(owner.name ?? '');
+  const known = owner.cui ? employers.byCui.get(owner.cui) : undefined;
+  if (known && (!label || known.words.split(' ').includes(label))) {
+    employers.current = known;
+    return { ...owner, name: known.name };
+  }
+  if (
+    !owner.cui &&
+    employers.current?.words.split(' ').includes(label) &&
+    containsWords(passage.path, label) &&
+    !containsWords(evidenceText(text, passage.ranges), label)
+  )
+    return null;
+
+  const words = owner.name ? companyWords(owner.name).join(' ') : '';
+  if (
+    owner.name &&
+    (words === employers.current?.words ||
+      words === known?.words ||
+      (words.includes(' ') &&
+        containsWords(text.slice(passage.core.start, passage.core.end), words)))
+  ) {
+    employers.current = { name: owner.name, words };
+    if (owner.cui) employers.byCui.set(owner.cui, employers.current);
+  } else employers.current = null;
+  return owner;
+}
+
 function attribution(owner: Company | null, target: Company) {
   if (owner?.cui && target.cui) return owner.cui === target.cui;
   if (owner?.name && target.name) return sameCompany(owner.name, target.name);
@@ -262,6 +304,7 @@ export async function discoverEvidence(
     text: '',
   }));
   const findings = input.map((): Finding[] => []);
+  const employers: PrintedEmployers[] = input.map(() => ({ current: null, byCui: new Map() }));
   const missing = new Set<number>();
   let batch: Passage[] = [];
   let size = 0;
@@ -284,10 +327,16 @@ export async function discoverEvidence(
       const match = byId.get(passage.passageId);
       if (match) {
         const triage = fileTriageSchema.parse({ ...match, path: passage.path });
+        const text = input[passage.index]!.text;
         const finding = {
           triage,
-          owner: employerOf(triage, identity.provider),
-          ranges: clientRanges(passage, match.clientBlocks, input[passage.index]!.text),
+          owner: passageEmployer(
+            employerOf(triage, identity.provider),
+            passage,
+            text,
+            employers[passage.index]!
+          ),
+          ranges: clientRanges(passage, match.clientBlocks, text),
           core: passage.core,
         };
         findings[passage.index]!.push(finding);
