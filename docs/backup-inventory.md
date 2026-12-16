@@ -32,8 +32,50 @@ Only the deployment owner can insert the single `true` row in `private.file_back
 
 `finalize_signature` takes `p_size_bytes` alongside the evidence. It checks the candidate path against the updated document and returns one row with `committed` and a nullable `backup_version_id`. The ID is absent on a lost race or when recording is disabled. A retry of the original committed candidate returns the same ID even after the PDF advances. With recording enabled, a missing or conflicting ledger entry fails the replay and preserves the signed file. A replay never registers work. The producer can enqueue `{ versionId }` after a successful response with an ID. Keep that ID internal.
 
-The following functions start with no grants to application roles. Grant dispatch and copy separately when wiring the worker. Validate nullable results at the boundary because generated function types omit SQL nullability.
+The dispatcher and copier have separate grants. Neither the API nor user roles can call the following functions. Validate nullable results at the boundary because generated function types omit SQL nullability.
 
 - `dispatch_file_backups(p_limit)` returns up to 1,000 due `version_id` rows, skipping active leases. Each selected version is eligible again in five minutes if delivery fails. Dispatch never marks it verified.
 - `claim_file_backup(p_version_id)` returns no row for an unknown ID or disabled deployment. Only `claimed` carries a five-minute `claim_token`, `claim_until`, the ledger’s `organization_id` and a manifest for `fileBackupManifestSchema`. Compare the manifest’s owner to that column. The claim serializes commit time in UTC so retries produce identical manifests. A `busy` delivery must leave the existing lease alone. A `verified` duplicate can be acknowledged.
 - Call `complete_file_backup(p_version_id, p_claim_token)` only after verifying the object and manifest. A false result means the worker has no current lease. A new claim always gets a new token.
+
+## Signed-sheet drill
+
+With Docker running, Node 24, pnpm and Python 3.13, from the repository root:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter '@ssm-usor/api^...' build
+pnpm --filter @ssm-usor/pdf setup:signer
+pnpm --filter @ssm-usor/backup drill
+```
+
+Leave ports 57430–57432 free. The drill creates a temporary Supabase project from migrations, seeds a synthetic sheet and two signature requests and runs the bundled Workers against local Queues and R2 in Miniflare. It uses only synthetic credentials, a throwaway CA and an in-process signer. It removes the project and files on exit. If killed, remove only the printed `backup-…` project with `pnpm exec supabase stop --project-id <id> --no-backup`.
+
+The trainee signs with the marker absent. The commit must return no ID and leave the ledger empty. The trainer then signs with recording enabled. Expect a simulated dead letter and a failed completion after both R2 writes. The drill deletes the source, advances the lease to expiry and invokes the five-minute dispatcher. The retry verifies the stored copy and a duplicate acknowledges it. Recovery reads the inventory independently and creates the missing file without overwriting adjacent data. The member read goes through the signed-sheet store with each organization's token. Only the owner in the correct organization gets the PDF. Both signatures must validate against the CA, accounts, certificate serials, names, fields, signing times and digest chain.
+
+## Deployment boundary
+
+The migration grants separate roles to the dispatcher and copier. It leaves recording disabled.
+CI bundles both Workers in dry runs. No workflow deploys them or attaches a producer to the API.
+Signing without a binding still commits. A lost enqueue leaves the version due for dispatch.
+
+The dispatcher sends at most 100 IDs per run. A delivery during a lease retries. Exhausted
+deliveries log only the opaque ID and leave the ledger entry available for investigation.
+A failed dispatch becomes eligible after five minutes. A scheduler tick just before the deadline
+can defer the retry until the following tick.
+
+PR 10 must run the following checks before it applies production migrations or activates recording.
+
+- Verify the production project, private EU Standard bucket, queues, consumer version and
+  credentials. Fail deployment on missing configuration. Keep backup credentials and bindings
+  out of the API and shared non-production, except for the API's production send-only binding.
+- Deploy and test the consumer and dead-letter queue before connecting a producer. Use a
+  disposable project with synthetic data to exercise the enabled path. Use separately scoped,
+  expiring JWTs for `file_backup_copier` and `file_backup_dispatcher`. Neither role needs the
+  service key. Test token rotation and a replacement consumer without interrupting recording.
+- Bind the queue only in the validated production API bundle. Keep the dispatcher separate.
+  Verify bucket protections, an independent restore path and the rollback procedure before
+  installing the recording marker. Never give the API access to R2.
+
+After deployment verify ordinary signing on shared non-production with recording disabled.
+Hosted backup provisioning, credentials, drills and activation require separate approval.

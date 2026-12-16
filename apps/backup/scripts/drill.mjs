@@ -1,0 +1,289 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
+
+import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
+
+import { createDataClient } from '../../api/src/lib/db.ts';
+import { adminFileStore } from '../../api/src/lib/files.ts';
+import { supabaseSheetStore } from '../../api/src/modules/signed-sheets/store.ts';
+import { currentSheetPdf } from '../../api/src/modules/signed-sheets/stored.ts';
+import { r2 } from '../src/r2.ts';
+import { listFileBackups, recoverFileBackup } from '../src/recovery.ts';
+import { supabase } from '../src/supabase.ts';
+
+const dir = mkdtempSync(join(tmpdir(), 'backup-drill-'));
+const project = 'backup-' + randomUUID().slice(0, 18);
+const run = (command, args, options = {}) =>
+  execFileSync(command, args, { encoding: 'utf8', ...options }).trim();
+const cli = (...args) => run('supabase', [...args, '--workdir', dir]);
+const sql = (input) =>
+  run(
+    'docker',
+    [
+      'exec',
+      '-i',
+      'supabase_db_' + project,
+      'psql',
+      '-U',
+      'postgres',
+      '-XqAt',
+      '-v',
+      'ON_ERROR_STOP=1',
+    ],
+    { input }
+  );
+const digest = (data) => createHash('sha256').update(data).digest('hex');
+const signer = (mode, input) =>
+  run('.venv/bin/python', [resolve('scripts/sheet.py'), dir, mode], {
+    cwd: '../pdf/signer',
+    env: { ...process.env, PYTHONPATH: '.' },
+    input,
+  });
+const organizationId = '11111111-0000-4000-8000-000000000001';
+const clientId = 'c1c1c1c1-0000-4000-8000-000000000001';
+const employeeId = 'e1e1e1e1-0000-4000-8000-000000000001';
+const path = `${organizationId}/signed-sheets/${clientId}/${employeeId}/ssm-1/v3-abcde123.pdf`;
+const owner = 'aaaaaaaa-0000-4000-8000-000000000001';
+const outsider = 'bbbbbbbb-0000-4000-8000-000000000001';
+
+async function drill() {
+  const [trainee, trainer] = JSON.parse(signer('sign'));
+  const first = readFileSync(join(dir, 'first.pdf'));
+  const before = readFileSync(join(dir, 'before.pdf'));
+  const signed = readFileSync(join(dir, 'signed.pdf'));
+  const { API_URL, JWT_SECRET, SECRET_KEY, PUBLISHABLE_KEY } = JSON.parse(
+    cli('status', '-o', 'json')
+  );
+  assert.equal(API_URL, 'http://127.0.0.1:57431');
+  const env = { SUPABASE_URL: API_URL, SUPABASE_PUBLISHABLE_KEY: PUBLISHABLE_KEY };
+  function jwt(role, sub = randomUUID()) {
+    const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const data =
+      encode({ alg: 'HS256', typ: 'JWT' }) +
+      '.' +
+      encode({ role, sub, exp: Math.floor(Date.now() / 1000) + 600 });
+    return data + '.' + createHmac('sha256', JWT_SECRET).update(data).digest('base64url');
+  }
+  const copier = jwt('file_backup_copier'),
+    dispatcher = jwt('file_backup_dispatcher');
+  const files = adminFileStore({ ...env, SUPABASE_SECRET_KEY: SECRET_KEY });
+  sql(readFileSync('scripts/sheet.sql', 'utf8'));
+  sql(`
+    insert into auth.users (id,email) values ('${outsider}','other@test');
+    insert into public.organizations (id,name) values ('22222222-0000-4000-8000-000000000002','Org B');
+    insert into public.organization_members (user_id,organization_id,role) values ('${outsider}','22222222-0000-4000-8000-000000000002','owner');
+    update public.signed_sheets set digest='${digest(before)}' where employee_id='${employeeId}';
+  `);
+  async function publish(revision, name, serial, input, bytes) {
+    const candidate = path.replace('v3-', 'v' + revision + '-');
+    await files.writeDocument(candidate, bytes, { replace: false });
+    return JSON.parse(
+      sql(`begin;
+      set local role service_role;
+      select row_to_json(f) from public.signature_requests q
+      join public.signing_session_items i on i.request_id=q.id
+      join public.signing_sessions s on s.id=i.session_id
+      join public.signed_sheet_rows r on r.training_record_id=q.training_record_id
+      cross join lateral public.finalize_signature(q.id,r.signed_sheet_id,${revision - 1},'${candidate}',
+        jsonb_build_object('slot',q.slot,'signer_account_id',q.signer_account_id,'signer_name','${name}',
+          'channel',s.channel,'address',s.address,'signed_at','2026-10-18T09:30:00+03:00',
+          'digest_before','${digest(input)}','digest_after','${digest(bytes)}',
+          'certificate_serial','${serial}','signing_session_id',s.id),${bytes.length},r.id) f
+      where q.id='9a9a9a9a-0000-4000-8000-00000000000${revision - 1}';
+      commit;`)
+    );
+  }
+  assert.deepEqual(await publish(2, 'Ion Popescu', trainee, before, first), {
+    committed: true,
+    backup_version_id: null,
+  });
+  assert.equal(sql('select count(*) from private.file_backup_versions'), '0');
+  console.log('Disabled signing produced no ID or ledger row');
+  sql('insert into private.file_backup_deployment values(true)');
+  const result = await publish(3, 'Ana Specialist', trainer, first, signed);
+  assert.equal(result.committed, true);
+  const versionId = result.backup_version_id;
+  const reader = supabase(env, copier);
+  await assert.rejects(reader.download(path));
+  await assert.rejects(reader.rpc('dispatch_file_backups', { p_limit: 1 }));
+  await assert.rejects(
+    supabase(env, dispatcher).rpc('claim_file_backup', { p_version_id: versionId })
+  );
+  let interrupted = false;
+  const queue = 'ssm-usor-backup';
+  const mf = new Miniflare(
+    convertV4MiniflareOptions({
+      workers: [
+        {
+          name: 'copier',
+          compatibilityDate: '2026-12-08',
+          modules: true,
+          scriptPath: '.wrangler/copier/consumer.js',
+          r2Buckets: ['FILES'],
+          bindings: { ...env, COPIER_TOKEN: copier },
+          queueConsumers: { [queue]: { maxBatchSize: 1 } },
+          async outboundService(request) {
+            if (request.url.endsWith('/complete_file_backup') && !interrupted) {
+              interrupted = true;
+              return new Response(null, { status: 503 });
+            }
+            assert.equal(new URL(request.url).origin, API_URL);
+            return fetch(request.url, {
+              redirect: 'manual',
+              headers: Object.fromEntries(request.headers),
+              method: request.method,
+              body: request.body,
+              duplex: 'half',
+            });
+          },
+        },
+        {
+          name: 'dispatcher',
+          compatibilityDate: '2026-12-08',
+          modules: true,
+          scriptPath: '.wrangler/dispatcher/dispatcher.js',
+          queueProducers: { FILE_BACKUPS: queue },
+          bindings: { ...env, DISPATCHER_TOKEN: dispatcher },
+        },
+      ],
+    })
+  );
+  try {
+    const consumer = await mf.getWorker('copier');
+    const dlq = await consumer.queue(queue + '-dead-letter', [
+      { id: randomUUID(), timestamp: new Date(), attempts: 1, body: { versionId } },
+    ]);
+    assert.equal(dlq.explicitAcks.length, 1);
+    assert.equal(sql('select claim_until is null from private.file_backup_versions'), 't');
+    const deliver = () =>
+      consumer.queue(queue, [
+        { id: randomUUID(), timestamp: new Date(), attempts: 1, body: { versionId } },
+      ]);
+    assert.equal((await deliver()).retryMessages.length, 1);
+    assert.ok(interrupted);
+    assert.equal(digest(await new Response(await reader.download(path)).bytes()), digest(signed));
+    await assert.rejects(reader.download(path.replace('v3-', 'v2-')));
+    await files.removeDocument(path);
+    await assert.rejects(files.readDocument(path));
+    sql("update private.file_backup_versions set claim_until=now()-interval '1 minute'");
+    assert.equal((await (await mf.getWorker('dispatcher')).scheduled()).outcome, 'ok');
+    const verified = () => sql('select verified_at is not null from private.file_backup_versions');
+    for (let i = 0; i < 30 && verified() !== 't'; i++) await setTimeout(200);
+    assert.equal(verified(), 't');
+    assert.equal((await deliver()).explicitAcks.length, 1);
+    console.log('Interrupted completion recovered through the scheduled dispatcher and queue');
+    const bucket = await mf.getR2Bucket('FILES', 'copier');
+    const store = {
+      ...r2(bucket),
+      async *list(prefix) {
+        for (const obj of (await bucket.list({ prefix })).objects) yield obj.key;
+      },
+    };
+    const [{ manifest }] = await Array.fromAsync(listFileBackups(store, organizationId));
+    assert.equal(manifest.versionId, versionId);
+    const evidence = JSON.parse(
+      sql('select json_agg(e order by slot) from public.training_signatures e')
+    );
+    assert.equal(evidence.length, 2);
+    assert.equal(evidence[0].digest_before, digest(before));
+    assert.equal(evidence[0].digest_after, digest(first));
+    assert.equal(evidence[1].digest_before, digest(first));
+    assert.equal(manifest.sha256, evidence[1].digest_after);
+    assert.equal(manifest.path, path);
+    const beside = path.replace('ssm-1/v3', 'ssm-2/v1');
+    await files.writeDocument(beside, before, { replace: false });
+    const chunks = [];
+    await recoverFileBackup(
+      store,
+      manifest,
+      new WritableStream({
+        write(chunk) {
+          chunks.push(chunk);
+        },
+        async close() {
+          await files.writeDocument(manifest.path, Buffer.concat(chunks), { replace: false });
+        },
+      })
+    );
+    assert.equal(digest(await files.readDocument(beside)), digest(before));
+    await assert.rejects(reader.download(path));
+    const read = (sub) =>
+      currentSheetPdf(
+        {
+          store: supabaseSheetStore(
+            createDataClient({
+              env,
+              get: () => jwt('authenticated', sub),
+              req: { raw: new Request(API_URL) },
+            })
+          ),
+          files,
+          pdf: null,
+          signer: null,
+        },
+        employeeId,
+        'ssm',
+        { clientId, sequence: 1 }
+      );
+    assert.equal(await read(outsider), null);
+    const { pdf } = await read(owner);
+    assert.equal(digest(pdf), evidence[1].digest_after);
+    const signatures = JSON.parse(signer('verify', pdf));
+    assert.equal(signatures.length, 2);
+    for (const [index, sig] of signatures.entries()) {
+      const row = evidence[index];
+      assert.ok(sig.intact && sig.trusted && sig.modificationsPermitted);
+      assert.equal(sig.certified, index === 0);
+      assert.equal(sig.certificateSerial, row.certificate_serial);
+      assert.equal(sig.subjectSerialNumber, row.signer_account_id);
+      assert.equal(sig.signerName, row.signer_name);
+      assert.equal(sig.field, 'row1_' + row.slot);
+      assert.equal(Date.parse(sig.signedAt), Date.parse(row.signed_at));
+    }
+    assert.equal(signatures[1].coverage, 'entire');
+    console.log(
+      'Recovered PDF and evidence verified, adjacent file preserved, second organization denied'
+    );
+  } finally {
+    await mf.dispose();
+  }
+}
+
+try {
+  console.log('Isolated Supabase project:', project);
+  mkdirSync(join(dir, 'supabase'));
+  cpSync('../../supabase/migrations', join(dir, 'supabase/migrations'), { recursive: true });
+  writeFileSync(
+    join(dir, 'supabase/config.toml'),
+    `project_id = "${project}"
+[api]
+port = 57431
+[db]
+port = 57432
+shadow_port = 57430
+major_version = 17
+[db.seed]
+enabled = false
+[studio]
+enabled = false`
+  );
+  cli(
+    'start',
+    '-x',
+    'studio,imgproxy,mailpit,postgres-meta,edge-runtime,logflare,vector,supavisor,realtime'
+  );
+  await drill();
+} finally {
+  try {
+    cli('stop', '--no-backup', '--project-id', project);
+  } catch {
+    console.error('Could not remove isolated project', project);
+    process.exitCode = 1;
+  }
+  rmSync(dir, { recursive: true, force: true });
+}

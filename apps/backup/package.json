@@ -6,7 +6,9 @@
   "scripts": {
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run && pnpm run deploy:dry-run",
+    "deploy:dry-run": "wrangler deploy --dry-run --outdir .wrangler/copier && wrangler deploy --dry-run --config dispatcher.jsonc --outdir .wrangler/dispatcher",
+    "drill": "pnpm run deploy:dry-run && node --import tsx scripts/drill.mjs"
   },
   "dependencies": {
     "@noble/hashes": "^2.4.0",
@@ -14,7 +16,11 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261128.1",
+    "miniflare": "5.20261208.0",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vitest": "^5.0.5"
+    "vitest": "^5.0.5",
+    "wrangler": "^4.172.1"
   }
 }
