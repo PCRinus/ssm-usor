@@ -565,6 +565,38 @@ describe('placeRecord', () => {
     expect(signer.fillFields).not.toHaveBeenCalled();
   });
 
+  it('releases the reserved row after two lost publication races', async () => {
+    await ensureSignedSheet(ctx, employeeId, 'ssm');
+    const record = add(sheetRecord('periodic', '2026-04-03', { source: 'paper' }));
+    memory.raceAdvances = 2;
+    await expect(placeRecord(ctx, record.id)).rejects.toMatchObject({ reason: 'sheet_busy' });
+    expect(memory.rows).toEqual([]);
+    expect(files.size).toBe(1);
+  });
+
+  it('releases the row if the second fill fails before it can publish', async () => {
+    await ensureSignedSheet(ctx, employeeId, 'ssm');
+    const record = add(sheetRecord('periodic', '2026-04-03'));
+    memory.raceAdvances = 1;
+    signer.fillFields
+      .mockResolvedValueOnce(buffer('candidate'))
+      .mockRejectedValueOnce(new ApiError('service_unavailable'));
+    await expect(placeRecord(ctx, record.id)).rejects.toBeInstanceOf(ApiError);
+    expect(memory.rows).toEqual([]);
+  });
+
+  it('discards the candidate and frees a reserved row after a confirmed rejection', async () => {
+    await ensureSignedSheet(ctx, employeeId, 'ssm');
+    const record = add(sheetRecord('periodic', '2026-04-03'));
+    vi.spyOn(ctx.store, 'advance').mockImplementationOnce(async (_sheet, _changes, discard) => {
+      await discard!();
+      throw new ApiError('validation_error');
+    });
+    await expect(placeRecord(ctx, record.id)).rejects.toMatchObject({ code: 'validation_error' });
+    expect(memory.rows).toEqual([]);
+    expect(files.size).toBe(1);
+  });
+
   it('keeps the file and reserved row when a publication response is lost', async () => {
     await ensureSignedSheet(ctx, employeeId, 'ssm');
     const record = add(sheetRecord('periodic', '2026-04-03'));

@@ -1,5 +1,5 @@
 begin;
-select plan(16);
+select plan(21);
 
 insert into public.organizations (id, name) values ('11111111-0000-4000-8000-000000000001', 'Org A');
 insert into public.clients (id, organization_id, legal_name, cui, stage) values
@@ -11,7 +11,7 @@ insert into public.employees (id, organization_id, client_id, job_position_id, l
 
 select is_empty(
   $$ select r.rolname, f.proname from pg_roles r cross join pg_proc f
-     where r.rolname in ('anon', 'authenticated')
+     where r.rolname in ('anon', 'authenticated', 'file_backup_copier', 'file_backup_dispatcher')
        and f.proname in ('publish_signed_sheet', 'publish_test_sheet', 'start_itm_report_signing', 'replayed_sheet_backup')
        and has_function_privilege(r.oid, f.oid, 'execute') $$,
   'only the service can publish a PDF'
@@ -31,11 +31,19 @@ create function pg_temp.publish(
   );
 $$;
 
+select ok(not has_function_privilege('service_role', 'private.replayed_sheet_backup(uuid,text,uuid,integer,text,text,bigint)', 'execute'),
+  'the signing service cannot query the private ledger directly');
 set local role service_role;
+select throws_ok($$ select * from pg_temp.publish(0) $$, '23514', 'invalid_sheet_version',
+  'invalid revisions are not lost races');
+select throws_ok($$ select * from public.publish_test_sheet(gen_random_uuid(), 1, 'a', repeat('a',64), 1000) $$,
+  '23503', 'missing_sheet_result', 'a new test sheet needs a parent result');
 select results_eq($$ select * from pg_temp.publish(1) $$, $$ values (true, null::uuid) $$,
   'disabled creation succeeds without an ID');
 select results_eq($$ select * from pg_temp.publish(2) $$, $$ values (true, null::uuid) $$,
   'disabled fill succeeds without an ID');
+select throws_ok($$ select * from pg_temp.publish(2, size_bytes => null) $$,
+  '23514', 'invalid_signed_file_size', 'a replay needs a size even when recording is disabled');
 reset role;
 select is_empty($$ select from private.file_backup_versions $$, 'disabled writes leave no work');
 
@@ -43,7 +51,7 @@ insert into private.file_backup_deployment values (true);
 select results_eq($$ select * from pg_temp.publish(2) $$, $$ values (true, null::uuid) $$,
   'a replay cannot register a previously disabled version');
 select throws_ok($$ select * from pg_temp.publish(1, 2, folder => 1) $$,
-  'P0001', 'invalid_signed_file_path', 'a continuation cannot use its predecessor''s folder');
+  '23514', 'invalid_signed_file_path', 'a continuation cannot use its predecessor''s folder');
 select throws_ok($$ select * from pg_temp.publish(1, 2, size_bytes => 0) $$,
   '23514', 'invalid_signed_file_size', 'a bad size rolls back creation');
 select is_empty($$ select from public.signed_sheets where sequence = 2 $$, 'neither rejected candidate was published');
@@ -57,6 +65,8 @@ select throws_ok($$ select * from pg_temp.publish(2, 2, size_bytes => null) $$,
 select is((select version from public.signed_sheets where sequence = 2), 1, 'the current PDF did not move');
 
 create temp table filled as select * from pg_temp.publish(2, 2, size_bytes => 1111);
+select throws_ok($$ select * from pg_temp.publish(1, 2, size_bytes => 9007199254740992) $$,
+  '23514', 'invalid_signed_file_size', 'a delayed replay rejects unsafe byte counts');
 select results_eq($$ select * from pg_temp.publish(1, 2) $$, $$ select * from created $$,
   'a lost response to creation returns the original ID after a fill');
 select throws_ok($$ select * from pg_temp.publish(2, 2, size_bytes => 999) $$,

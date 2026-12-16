@@ -209,10 +209,10 @@ async function publishTestSheet(
     'publish test sheet',
     () => admin.rpc('publish_test_sheet', args).single(),
     enqueue,
-    () => sheets.files.removeDocument(args.p_path)
+    () => sheets.files.removeDocument(args.p_path),
+    args.p_sheet_id
   );
   if (!result) return null;
-  if (result.sheet?.id !== args.p_sheet_id) throw new ApiError('service_unavailable');
   return result.sheet;
 }
 

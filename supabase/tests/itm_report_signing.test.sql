@@ -1,5 +1,5 @@
 begin;
-select plan(47);
+select plan(48);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -35,12 +35,12 @@ returns void language sql as $$
   select set_config('role', 'postgres', true), set_config('request.jwt.claims', '', true);
 $$;
 
-create or replace function pg_temp.start(p_updated_at timestamptz, p_path text, p_requests jsonb, p_by uuid default 'aaaaaaaa-0000-4000-8000-000000000001')
+create or replace function pg_temp.start(p_updated_at timestamptz, p_path text, p_requests jsonb, p_by uuid default 'aaaaaaaa-0000-4000-8000-000000000001', p_digest text default repeat('a', 64))
 returns uuid language sql as $$
   select backup_version_id from (select md5(p_path)::uuid as id) candidate
   cross join lateral public.start_itm_report_signing(
     '11111111-0000-4000-8000-000000000001', p_by, 2026::smallint, 1::smallint, p_updated_at,
-    '{"rows":[]}'::jsonb, replace(p_path, split_part(p_path, '/', 4), candidate.id || '-v1.pdf'), repeat('a', 64),
+    '{"rows":[]}'::jsonb, replace(p_path, split_part(p_path, '/', 4), candidate.id || '-v1.pdf'), p_digest,
     p_requests, candidate.id, 12000
   );
 $$;
@@ -268,6 +268,15 @@ select is(
   (select version_id from private.file_backup_versions where revision = 1),
   'a lost start response can be replayed after signing without restarting the round'
 );
+savepoint disabled_replay;
+delete from private.file_backup_deployment;
+select throws_ok(
+  $$ select pg_temp.start(null, '11111111-0000-4000-8000-000000000001/itm-reports/2026-1/r1.pdf',
+       '[{"slot":"head_of_service","signer_account_id":"dddddddd-0000-4000-8000-000000000004"}]',
+       p_digest => repeat('c', 64)) $$,
+  'P0001', 'invalid_signed_file_digest', 'a delayed replay must match the initial digest even without a ledger'
+);
+rollback to disabled_replay;
 
 select results_eq(
   $$ select q.state, s.code_verified_at is not null

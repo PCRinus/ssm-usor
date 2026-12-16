@@ -157,7 +157,7 @@ type Rewrite = {
   bytes: Uint8Array;
   signature?: { finalize: FinalizeSignature; signedAt: Date; rowId: string };
   changes?: Pick<SheetChanges, 'rowsUsed'>;
-  beforeAdvance?: () => void;
+  keepRows?: () => void;
 };
 
 const notesToWrite = (sheet: StoredSheet, rows: StoredRow[]) =>
@@ -227,14 +227,27 @@ async function rewriteSheet(
             }
           : null;
       }
-      next.beforeAdvance?.();
-      const after = await ctx.store.advance(sheet, {
-        ...next.changes,
-        storagePath: path,
-        digest,
-        sizeBytes,
-      });
+      let rejected = false;
+      const after = await ctx.store
+        .advance(
+          sheet,
+          {
+            ...next.changes,
+            storagePath: path,
+            digest,
+            sizeBytes,
+          },
+          async () => {
+            rejected = true;
+            await forget(ctx, path);
+          }
+        )
+        .catch((error: unknown) => {
+          if (!rejected) next.keepRows?.();
+          throw error;
+        });
       if (after) {
+        next.keepRows?.();
         await ctx.store.markVoidNoted(notedRows, ctx.now().toISOString());
       }
       return after;
@@ -290,15 +303,18 @@ async function createSheet(
     const table = tableRowOf(row.rowKey);
     return table?.table === 'p' ? [table.index] : [];
   });
-  const sheet = await ctx.store.createSheet({
-    ...placement,
-    storagePath: path,
-    digest: await sha256(prepared),
-    sizeBytes: prepared.byteLength,
-    rowCapacity: rowCapacity(domain),
-    rowsUsed: Math.max(0, ...periodic),
-    form,
-  });
+  const sheet = await ctx.store.createSheet(
+    {
+      ...placement,
+      storagePath: path,
+      digest: await sha256(prepared),
+      sizeBytes: prepared.byteLength,
+      rowCapacity: rowCapacity(domain),
+      rowsUsed: Math.max(0, ...periodic),
+      form,
+    },
+    () => forget(ctx, path)
+  );
   if (!sheet) {
     await forget(ctx, path);
     const made = (await ctx.store.sheets(employeeId, domain)).find(
@@ -469,7 +485,7 @@ async function fillRows(
   ctx: SignedSheetContext,
   sheetId: string,
   rows: { row: StoredRow; values: Record<string, string> }[],
-  beforeAdvance?: () => void
+  keepRows?: () => void
 ) {
   const signer = need(ctx.signer, signerUnavailable);
   const values = Object.assign({}, ...rows.map((each) => each.values)) as Record<string, string>;
@@ -479,7 +495,7 @@ async function fillRows(
   });
   const { after } = await rewriteSheet(ctx, sheetId, async (sheet, bytes) => ({
     bytes: new Uint8Array(await signer.fillFields(arrayBufferOf(bytes), values)),
-    beforeAdvance,
+    keepRows,
     changes: periodic.length > 0 ? { rowsUsed: Math.max(sheet.rowsUsed, ...periodic) } : undefined,
   }));
   for (const { row, values: own } of rows) {

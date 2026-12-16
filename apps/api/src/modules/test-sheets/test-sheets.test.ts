@@ -568,7 +568,7 @@ describe('the sheet moving on', () => {
 
   it('never treats a missing sheet in a commit response as a lost race', async () => {
     await storedUpstream({
-      [publish]: () => ({ committed: true, backup_version_id: null, sheet: null }),
+      [publish]: () => ({ committed: true, backup_version_id: backupId, sheet: null }),
     });
     const enqueue = vi.fn();
     await expect(refillExaminer({ ...deps(), enqueue }, resultId)).rejects.toMatchObject({

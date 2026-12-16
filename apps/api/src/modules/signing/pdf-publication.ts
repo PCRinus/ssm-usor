@@ -28,19 +28,23 @@ export function backupProducer(c: Context<ApiEnv>): EnqueueBackup {
 }
 
 export async function publishPdf<
-  T extends { committed: boolean; backup_version_id: string | null },
+  T extends { committed: boolean; backup_version_id: string | null; sheet?: { id: string } | null },
 >(
   operation: string,
   publish: () => PromiseLike<PostgrestSingleResponse<T>>,
   enqueue?: EnqueueBackup,
-  discard?: () => Promise<void>
+  discard?: () => Promise<void>,
+  sheetId?: string
 ) {
+  const valid = (row: T | null): row is T =>
+    typeof row?.committed === 'boolean' &&
+    (!row.committed || sheetId === undefined || row.sheet?.id === sheetId);
   let result = await publish();
   const uncertain =
     result.status === 0 ||
     result.status === 408 ||
     result.status >= 500 ||
-    (!result.error && typeof result.data?.committed !== 'boolean');
+    (!result.error && !valid(result.data));
   if (uncertain) result = await publish();
   if (result.error) {
     if (!uncertain && evidenceRejected(result.status, result.error.code)) {
@@ -48,10 +52,10 @@ export async function publishPdf<
     }
     throw fromDatabaseError(result.error, operation);
   }
-  // With recording disabled, a later revision can hide a successful first attempt.
-  // Never let an inconclusive retry send the caller down the losing writer's cleanup path.
+  // A later sheet revision can hide a successful unsigned write when recording is off.
+  // Signature evidence survives that race, so a negative finalization replay is conclusive.
   const row = result.data;
-  if (typeof row?.committed !== 'boolean' || (uncertain && !row.committed)) {
+  if (!valid(row) || (uncertain && sheetId !== undefined && !row.committed)) {
     throw new ApiError('service_unavailable');
   }
   if (!row.committed) return null;

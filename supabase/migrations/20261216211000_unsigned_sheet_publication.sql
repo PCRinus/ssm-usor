@@ -1,3 +1,13 @@
+create function private.check_sheet_file_size(p_size_bytes bigint)
+returns void language plpgsql immutable set search_path = '' as $$
+begin
+  if p_size_bytes is null or p_size_bytes not between 1 and 9007199254740991 then
+    raise exception 'invalid_signed_file_size' using errcode = '23514';
+  end if;
+end;
+$$;
+revoke all on function private.check_sheet_file_size(bigint) from public, anon, authenticated, service_role;
+
 -- A retry can arrive after another writer advanced the PDF. Never register from a replay.
 create function private.replayed_sheet_backup(
   p_organization_id uuid, p_file_role text, p_source_id uuid, p_revision integer,
@@ -31,6 +41,10 @@ language plpgsql security definer set search_path = '' as $$
 declare
   prefix text;
 begin
+  perform private.check_sheet_file_size(p_size_bytes);
+  if p_version is null or p_version < 1 then
+    raise exception 'invalid_sheet_version' using errcode = '23514';
+  end if;
   if p_version = 1 then
     insert into public.signed_sheets (
       id, organization_id, client_id, employee_id, domain, sequence,
@@ -42,11 +56,14 @@ begin
     on conflict do nothing returning * into sheet;
   else
     update public.signed_sheets
-    set storage_path = p_path, digest = p_digest, version = p_version, rows_used = p_rows_used
+    set storage_path = p_path, digest = p_digest, version = p_version, rows_used = greatest(rows_used, p_rows_used)
     where id = p_sheet_id and version = p_version - 1 and digest = p_previous_digest
     returning * into sheet;
   end if;
   if not found then
+    if p_version = 1 and not exists (select from public.employees where id = p_employee_id) then
+      raise exception 'missing_sheet_employee' using errcode = '23503';
+    end if;
     select * into sheet from public.signed_sheets where id = p_sheet_id;
     backup_version_id := private.replayed_sheet_backup(
       sheet.organization_id, 'signed-sheet', p_sheet_id, p_version, p_path, p_digest, p_size_bytes
@@ -54,6 +71,7 @@ begin
     committed := backup_version_id is not null or coalesce(
       sheet.version = p_version and sheet.storage_path = p_path and sheet.digest = p_digest, false
     );
+    if not committed then sheet := null; end if;
     return next;
     return;
   end if;
@@ -61,7 +79,7 @@ begin
   prefix := format('%s/signed-sheets/%s/%s/%s-%s/v%s-',
     sheet.organization_id, sheet.client_id, sheet.employee_id, sheet.domain, sheet.sequence, sheet.version);
   if not starts_with(p_path, prefix) or substr(p_path, length(prefix) + 1) !~ '^[0-9a-f]{8}\.pdf$' then
-    raise exception 'invalid_signed_file_path';
+    raise exception 'invalid_signed_file_path' using errcode = '23514';
   end if;
   backup_version_id := private.register_signed_file_backup(
     sheet.organization_id, 'signed-sheet', sheet.id, sheet.version, sheet.storage_path, sheet.digest, p_size_bytes
@@ -79,6 +97,10 @@ language plpgsql security definer set search_path = '' as $$
 declare
   prefix text;
 begin
+  perform private.check_sheet_file_size(p_size_bytes);
+  if p_version is null or p_version < 1 then
+    raise exception 'invalid_sheet_version' using errcode = '23514';
+  end if;
   if p_version = 1 then
     insert into public.test_sheets (
       id, organization_id, client_id, employee_id, test_result_id, storage_path, digest
@@ -93,6 +115,9 @@ begin
     returning * into sheet;
   end if;
   if not found then
+    if p_version = 1 and not exists (select from public.test_results where id = p_test_result_id) then
+      raise exception 'missing_sheet_result' using errcode = '23503';
+    end if;
     select * into sheet from public.test_sheets where id = p_sheet_id;
     backup_version_id := private.replayed_sheet_backup(
       sheet.organization_id, 'test-sheet', p_sheet_id, p_version, p_path, p_digest, p_size_bytes
@@ -100,6 +125,7 @@ begin
     committed := backup_version_id is not null or coalesce(
       sheet.version = p_version and sheet.storage_path = p_path and sheet.digest = p_digest, false
     );
+    if not committed then sheet := null; end if;
     return next;
     return;
   end if;
@@ -107,7 +133,7 @@ begin
   prefix := format('%s/test-sheets/%s/%s/%s/v%s-',
     sheet.organization_id, sheet.client_id, sheet.employee_id, sheet.test_result_id, sheet.version);
   if not starts_with(p_path, prefix) or substr(p_path, length(prefix) + 1) !~ '^[0-9a-f]{8}\.pdf$' then
-    raise exception 'invalid_signed_file_path';
+    raise exception 'invalid_signed_file_path' using errcode = '23514';
   end if;
   backup_version_id := private.register_signed_file_backup(
     sheet.organization_id, 'test-sheet', sheet.id, sheet.version, sheet.storage_path, sheet.digest, p_size_bytes
@@ -143,6 +169,7 @@ declare
   started public.itm_report_signings;
   live uuid;
 begin
+  perform private.check_sheet_file_size(p_size_bytes);
   if not exists (
     select 1 from public.organization_members m
     where m.user_id = p_started_by and m.organization_id = p_organization_id and m.role = 'owner'
@@ -157,6 +184,10 @@ begin
       p_organization_id, p_year, p_half, p_signing_id) then
     raise exception 'invalid_signed_file_path' using errcode = '23514';
   end if;
+  -- A retry must wait for the first start even when the semester has no report row to lock yet.
+  perform pg_advisory_xact_lock(hashtextextended(
+    format('itm_signing:%s:%s:%s', p_organization_id, p_year, p_half), 0
+  ));
   select * into started from public.itm_report_signings s
   where s.id = p_signing_id and s.organization_id = p_organization_id
     and s.year = p_year and s.half = p_half and s.started_by = p_started_by;
@@ -164,7 +195,13 @@ begin
     backup_version_id := private.replayed_sheet_backup(
       p_organization_id, 'itm-report', started.id, 1, p_storage_path, p_digest, p_size_bytes
     );
-    if started.version = 1 and started.digest is distinct from p_digest then
+    if (started.version = 1 and started.digest is distinct from p_digest)
+       or (started.version > 1 and not exists (
+         select from public.itm_report_signatures first_signature
+         where first_signature.itm_report_signing_id = started.id and first_signature.digest_before = p_digest
+           and not exists (select from public.itm_report_signatures earlier
+                           where earlier.itm_report_signing_id = started.id and earlier.digest_after = p_digest)
+       )) then
       raise exception 'invalid_signed_file_digest';
     end if;
     committed := true;
