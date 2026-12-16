@@ -514,6 +514,52 @@ describe('employer names repeated from the path', () => {
   });
 
   it.each([null, label])(
+    'restores the printed employer after a foreign section when its CUI returns with label %s',
+    async (middle) => {
+      const text = cover + page('Beta SRL') + page(client.cui) + own;
+      const result = await discoverEvidence(
+        [{ path, text }],
+        { provider, client },
+        async ([a, b, c, d]) => ({
+          files: [
+            passage(a!.passageId, client.legalName, client.cui),
+            passage(b!.passageId, 'Beta SRL', '11122232'),
+            passage(c!.passageId, middle, client.cui),
+            passage(d!.passageId, label, null),
+          ],
+        })
+      );
+      expect(result.files[0]?.excluded).toEqual([{ start: 12000, end: 24000 }]);
+      expect(result.files[0]?.text).toContain(own);
+    }
+  );
+
+  it('resumes a foreign section by CUI only in the file that printed its name', async () => {
+    const target = { legalName: 'Arin SRL', cui: '11122232' };
+    const tail = page(client.cui) + own;
+    const result = await discoverEvidence(
+      [
+        { path, text: cover + page(target.legalName) + tail },
+        { path: 'Arin/Anexă.docx', text: tail },
+      ],
+      { provider, client: target },
+      async ([a, b, c, d, e, f]) => ({
+        files: [
+          passage(a!.passageId, client.legalName, client.cui),
+          passage(b!.passageId, target.legalName, target.cui),
+          passage(c!.passageId, null, client.cui),
+          passage(d!.passageId, label, null),
+          passage(e!.passageId, null, client.cui),
+          passage(f!.passageId, label, null),
+        ],
+      })
+    );
+    expect(result.files[0]?.text).not.toContain(own);
+    expect(result.files[0]?.text).toContain(target.legalName);
+    expect(result.files[1]?.text).toContain(own);
+  });
+
+  it.each([null, label])(
     'keeps the printed name across a matching CUI with label %s',
     async (middle) => {
       const result = await discoverEvidence(
