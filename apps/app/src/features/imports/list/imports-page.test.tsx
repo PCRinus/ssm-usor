@@ -219,7 +219,7 @@ describe('the Importuri AI page', () => {
   });
 
   it('shows the folded entry with the total waiting off the page', async () => {
-    mount('/profil');
+    mount('/actualizari');
     const pill = await screen.findByTestId('nav-imports-count');
     expect(pill.textContent).toBe('3 de verificat');
     expect(screen.queryByTestId('nav-imports-group')).toBeNull();

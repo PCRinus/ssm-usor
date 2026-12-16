@@ -66,7 +66,7 @@ export function MissingDataList({
                     {row.target ? (
                       <Link
                         {...row.target}
-                        state={linkState(row.target)}
+                        state={row.target.to === '.' ? row.target.state : linkState(row.target)}
                         data-testid={`${testId}-row`}
                         onClick={() => onFollow?.(row)}
                         className={`${rowClass} outline-none transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset sm:flex-1`}

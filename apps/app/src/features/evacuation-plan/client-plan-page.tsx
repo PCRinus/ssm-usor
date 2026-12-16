@@ -23,6 +23,7 @@ import { BackLink } from '@/components/back-link';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { LoadFailed } from '@/components/load-failed';
 import { useMe } from '@/features/account/use-me';
+import { onlySettingsChange } from '@/features/settings/settings-search';
 import { commonFailure } from '@/lib/api-errors';
 
 import { workplaceInventory } from './plan-data';
@@ -123,7 +124,8 @@ function Drawing({
   );
   useEffect(() => () => saves.stop(), [saves]);
   useBlocker({
-    shouldBlockFn: async () =>
+    shouldBlockFn: async (move) =>
+      !onlySettingsChange(move) &&
       !(await saves.flush()) &&
       !window.confirm('Planul nu s-a salvat. Pleci fără să păstrezi modificările?'),
     enableBeforeUnload: saves.dirty,

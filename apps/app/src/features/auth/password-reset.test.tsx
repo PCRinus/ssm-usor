@@ -87,10 +87,12 @@ describe('forgot password', () => {
     expect((await screen.findByTestId('forgot-error')).textContent).toMatch(/Așteaptă un minut/);
   });
 
-  it('sends someone already signed in to their profile', async () => {
+  it('sends someone already signed in to their settings', async () => {
     const runtime = mountApp(authFixture(makeSession()).client, '/parola-uitata');
 
-    await waitFor(() => expect(runtime.router.state.location.pathname).toBe('/profil'));
+    await waitFor(() =>
+      expect(runtime.router.state.location.href).toBe('/dashboard?setari=profil')
+    );
   });
 });
 
@@ -199,7 +201,7 @@ describe('reset password', () => {
   });
 });
 
-describe('change password on the profile page', () => {
+describe('change password in the settings', () => {
   function signedIn() {
     const auth = authFixture(makeSession());
     auth.client.signInWithPassword.mockResolvedValue({
@@ -211,7 +213,7 @@ describe('change password on the profile page', () => {
 
   it('checks the current password, saves the new one, and signs other devices out', async () => {
     const auth = signedIn();
-    mountApp(auth.client, '/profil');
+    mountApp(auth.client, '/dashboard?setari=profil');
     const user = userEvent.setup();
 
     await user.type(await screen.findByTestId('current-password'), 'ParolaVeche1');
@@ -231,7 +233,7 @@ describe('change password on the profile page', () => {
 
   it('refuses a wrong current password without changing anything', async () => {
     const auth = authFixture(makeSession());
-    mountApp(auth.client, '/profil');
+    mountApp(auth.client, '/dashboard?setari=profil');
     const user = userEvent.setup();
 
     await user.type(await screen.findByTestId('current-password'), 'Gresita1A');
@@ -247,7 +249,7 @@ describe('change password on the profile page', () => {
   it('asks for a different password when the new one equals the current one', async () => {
     const auth = signedIn();
     auth.client.updateUser.mockResolvedValue({ error: authError('same_password') });
-    mountApp(auth.client, '/profil');
+    mountApp(auth.client, '/dashboard?setari=profil');
     const user = userEvent.setup();
 
     await user.type(await screen.findByTestId('current-password'), 'ParolaVeche1');
@@ -261,7 +263,7 @@ describe('change password on the profile page', () => {
 
   it('applies the password rules to the new password', async () => {
     const auth = signedIn();
-    mountApp(auth.client, '/profil');
+    mountApp(auth.client, '/dashboard?setari=profil');
     const user = userEvent.setup();
 
     await user.type(await screen.findByTestId('current-password'), 'ParolaVeche1');
@@ -287,7 +289,7 @@ describe('change password on the profile page', () => {
 
     it('asks for the code too, since checking the password signs in again without it', async () => {
       const auth = signedInWithFactor();
-      mountApp(auth.client, '/profil');
+      mountApp(auth.client, '/dashboard?setari=profil');
       const user = userEvent.setup();
 
       await user.type(await screen.findByTestId('current-password'), 'ParolaVeche1');
@@ -305,7 +307,7 @@ describe('change password on the profile page', () => {
 
     it('keeps the password when the code is wrong, and asks for the code the session now lacks', async () => {
       const auth = signedInWithFactor();
-      const runtime = mountApp(auth.client, '/profil');
+      const runtime = mountApp(auth.client, '/dashboard?setari=profil');
       const user = userEvent.setup();
 
       await user.type(await screen.findByTestId('current-password'), 'ParolaVeche1');
@@ -315,7 +317,9 @@ describe('change password on the profile page', () => {
 
       await screen.findByTestId('second-factor-page');
       expect(runtime.router.state.location.pathname).toBe('/verificare-cod');
-      expect(runtime.router.state.location.search).toEqual({ redirect: '/profil' });
+      expect(runtime.router.state.location.search).toEqual({
+        redirect: '/dashboard?setari=profil',
+      });
       expect((await screen.findByTestId('second-factor-code-error')).textContent).toBe(
         'Codul nu este corect sau a expirat. Introdu codul afișat acum în aplicație.'
       );
@@ -328,13 +332,13 @@ describe('change password on the profile page', () => {
       await user.click(screen.getByTestId('second-factor-submit'));
 
       await screen.findByTestId('change-password-card');
-      expect(runtime.router.state.location.pathname).toBe('/profil');
+      expect(runtime.router.state.location.href).toBe('/dashboard?setari=profil');
       expect(auth.client.updateUser).not.toHaveBeenCalled();
     });
 
     it('needs the six digits before checking anything', async () => {
       const auth = signedInWithFactor();
-      mountApp(auth.client, '/profil');
+      mountApp(auth.client, '/dashboard?setari=profil');
       const user = userEvent.setup();
 
       await user.type(await screen.findByTestId('current-password'), 'ParolaVeche1');
@@ -349,7 +353,7 @@ describe('change password on the profile page', () => {
   });
 
   it('asks an account without an authenticator for no code', async () => {
-    mountApp(signedIn().client, '/profil');
+    mountApp(signedIn().client, '/dashboard?setari=profil');
 
     await screen.findByTestId('current-password');
     expect(screen.queryByTestId('change-password-code')).toBeNull();

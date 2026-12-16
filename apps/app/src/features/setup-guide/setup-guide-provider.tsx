@@ -9,6 +9,7 @@ import { useApi } from '@/api/use-api';
 import { captureEvent } from '@/app/observability/posthog';
 import { useMe } from '@/features/account/use-me';
 import { useAuth } from '@/features/auth/auth-context';
+import { useSettingsSection } from '@/features/settings/use-settings';
 
 import {
   type GuideView,
@@ -27,8 +28,6 @@ import { countsAsDone, isComplete } from './steps';
 import { setGuideFootprint } from './toast-offset';
 import { useSetupGuideChanges, useSetupGuideQuery } from './use-setup-guide';
 
-const settingsPath = '/setari';
-
 // `holdBack`: the guide never overlaps the update dialog (ADR 031).
 export function SetupGuideProvider({
   editorPage,
@@ -45,15 +44,14 @@ export function SetupGuideProvider({
   const me = useMe();
   const membership = me.data?.membership;
   const pathname = useLocation({ select: (location) => location.pathname });
+  const inSettings = useSettingsSection() === 'ghiduri';
   // A platform admin acting as an owner would close or skip on their own account.
   const hiddenBecause: GuideHiddenReason | null = me.data?.impersonation
     ? 'impersonation'
     : me.data?.subscription?.access === 'read_only'
       ? 'read-only'
       : null;
-  const query = useSetupGuideQuery(
-    Boolean(membership) && (!hiddenBecause || pathname === settingsPath)
-  );
+  const query = useSetupGuideQuery(Boolean(membership) && (!hiddenBecause || inSettings));
   const changes = useSetupGuideChanges();
   const phone = useIsMobile();
   const queryClient = useQueryClient();
@@ -113,7 +111,7 @@ export function SetupGuideProvider({
     previous.current = new Map(guide.steps.map((step) => [step.id, step.state]));
   }, [guide]);
 
-  const refetchOnRoute = !guide?.finished || pathname === settingsPath;
+  const refetchOnRoute = !guide?.finished || inSettings;
   useEffect(() => {
     if (!refetchOnRoute) return;
     void queryClient.refetchQueries({
@@ -121,7 +119,7 @@ export function SetupGuideProvider({
       stale: true,
       type: 'active',
     });
-  }, [pathname, queryClient, key, refetchOnRoute]);
+  }, [pathname, inSettings, queryClient, key, refetchOnRoute]);
 
   const [focusRequest, setFocusRequest] = useState<GuideFocusTarget | null>(null);
   const focusAfterStepChange = (next: SetupGuide) =>

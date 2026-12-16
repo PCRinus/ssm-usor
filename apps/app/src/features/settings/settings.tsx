@@ -1,0 +1,88 @@
+import { useBlocker } from '@tanstack/react-router';
+
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { LoadFailed } from '@/components/load-failed';
+import { ChangePasswordCard } from '@/features/account/change-password-card';
+import { ProfileCard } from '@/features/account/profile-card';
+import { useChangePasswordForm } from '@/features/account/use-change-password-form';
+import { useMe } from '@/features/account/use-me';
+import { useProfileForm } from '@/features/account/use-profile-form';
+import { useFocusRequest } from '@/features/missing-data/focus';
+import { SetupGuideSection } from '@/features/setup-guide/setup-guide-section';
+
+import { SettingsPage } from './settings-page';
+import { opensSettings, type SettingsSection } from './settings-search';
+import { SettingsWindow } from './settings-window';
+import { useCloseSettings, useSettingsField } from './use-settings';
+
+// The forms live above both views: a phone turned on its side crosses from the page to the
+// window, and moving between sections unmounts the fields.
+export function Settings({ section, phone }: { section: SettingsSection; phone: boolean }) {
+  const me = useMe();
+  const field = useSettingsField();
+  const close = useCloseSettings();
+  const profileForm = useProfileForm(me.data);
+  const passwordForm = useChangePasswordForm();
+  const profileChanged = profileForm.formState.isDirty;
+  const saving = profileForm.formState.isSubmitting || passwordForm.formState.isSubmitting;
+
+  // The current password alone does not count: browsers fill it in by themselves.
+  const unsaved = () =>
+    profileChanged || passwordForm.getValues(['newPassword', 'code']).some(Boolean);
+  const leaving = useBlocker({
+    shouldBlockFn: ({ next }) => !opensSettings(next) && unsaved(),
+    enableBeforeUnload: unsaved,
+    withResolver: true,
+  });
+
+  useFocusRequest(section === 'profil' && field !== undefined, {
+    ready: !me.isPending,
+    field: field === 'professional-title' ? 'profile-professional-title' : 'profile-full-name',
+    param: 'camp',
+  });
+
+  const content =
+    section === 'ghiduri' ? (
+      <SetupGuideSection onReopened={phone ? undefined : close} />
+    ) : me.isPending ? (
+      <p role="status" data-testid="profile-loading">
+        Se încarcă profilul…
+      </p>
+    ) : me.isError ? (
+      <LoadFailed error={me.error} busy={me.isFetching} onRetry={() => void me.refetch()}>
+        Nu am putut încărca profilul.
+      </LoadFailed>
+    ) : (
+      <div className="grid gap-8">
+        <ProfileCard form={profileForm} email={me.data.user.email ?? ''} />
+        {me.data.user.email && (
+          <ChangePasswordCard form={passwordForm} email={me.data.user.email} />
+        )}
+      </div>
+    );
+
+  return (
+    <>
+      {phone ? (
+        <SettingsPage section={section}>{content}</SettingsPage>
+      ) : (
+        // Closing while a save runs would unmount the form, and with it the failure it shows.
+        <SettingsWindow section={section} onClose={() => !saving && close()}>
+          {content}
+        </SettingsWindow>
+      )}
+      <ConfirmDialog
+        open={leaving.status === 'blocked'}
+        testId="settings-unsaved"
+        title="Închizi setările fără să salvezi?"
+        confirmLabel="Închide fără salvare"
+        pendingLabel="Se închide…"
+        cancelLabel="Rămâi în setări"
+        onConfirm={() => leaving.proceed?.()}
+        onClose={() => leaving.reset?.()}
+      >
+        Ce ai completat și nu ai salvat se pierde.
+      </ConfirmDialog>
+    </>
+  );
+}

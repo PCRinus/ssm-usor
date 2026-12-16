@@ -18,6 +18,7 @@ import { ApiHttpError, type ApiRequestOptions } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { replayMask } from '@/app/observability/replay-masking';
 import { BackLink, TitleWithBack } from '@/components/back-link';
+import { onlySettingsChange } from '@/features/settings/settings-search';
 import { commonFailure } from '@/lib/api-errors';
 
 import type { DocumentEditorHandle } from './document-editor';
@@ -177,8 +178,10 @@ export function DocumentEditorView({
   }, [documentId, revisionId, loaded?.revisionId, failedRevisionId]);
 
   useBlocker({
-    shouldBlockFn: () =>
-      dirty && !window.confirm('Ai modificări nesalvate. Părăsești pagina fără să le salvezi?'),
+    shouldBlockFn: (move) =>
+      dirty &&
+      !onlySettingsChange(move) &&
+      !window.confirm('Ai modificări nesalvate. Părăsești pagina fără să le salvezi?'),
     enableBeforeUnload: () => dirty,
   });
 

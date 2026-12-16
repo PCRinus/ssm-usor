@@ -1,33 +1,34 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useCaptcha } from '@ssm-usor/spa-runtime/captcha';
 import { Button } from '@ssm-usor/ui/components/button';
-import { Card, CardContent, CardHeader } from '@ssm-usor/ui/components/card';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
 
 import { Field } from '@/components/form-field';
 import { PasswordInput } from '@/components/password-input';
+import { SectionCard } from '@/components/section-card';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { useAuth } from '@/features/auth/auth-context';
 import { newPasswordErrorMessage } from '@/features/auth/auth-errors';
 import { hasSecondFactor, SecondFactorError } from '@/features/auth/auth-store';
-import {
-  changePasswordSchema,
-  type ChangePasswordValues,
-  changePasswordWithCodeSchema,
-  newPasswordHint,
-} from '@/features/auth/password-schema';
+import { newPasswordHint } from '@/features/auth/password-schema';
+
+import type { ChangePasswordFormControls } from './use-change-password-form';
 
 const codeOf = (error: unknown) =>
   typeof error === 'object' && error !== null && 'code' in error ? error.code : null;
 
 // Asks for the current password first, so an unlocked screen is not enough to take over
 // the account.
-export function ChangePasswordCard({ email }: { email: string }) {
+export function ChangePasswordCard({
+  form,
+  email,
+}: {
+  form: ChangePasswordFormControls;
+  email: string;
+}) {
   const { auth, session } = useAuth();
   const { ref: captchaRef, withToken } = useCaptcha();
   // An account made with Google has no password, so it cannot pass the check below; the reset
@@ -37,10 +38,6 @@ export function ChangePasswordCard({ email }: { email: string }) {
   const navigate = useNavigate();
   const currentHref = useLocation({ select: (location) => location.href });
   const [linkState, setLinkState] = useState<'idle' | 'sending' | 'sent'>('idle');
-  const form = useForm<ChangePasswordValues>({
-    resolver: zodResolver(withCode ? changePasswordWithCodeSchema : changePasswordSchema),
-    defaultValues: { currentPassword: '', newPassword: '', code: '' },
-  });
   const formRef = useRevealErrors(form);
   const { errors, isSubmitting } = form.formState;
 
@@ -61,6 +58,7 @@ export function ChangePasswordCard({ email }: { email: string }) {
           search: { redirect: currentHref },
           state: { codeFailure: cause.result },
           replace: true,
+          ignoreBlocker: true,
         });
       } else if (codeOf(cause) === 'invalid_credentials') {
         form.setError('currentPassword', { message: 'Parola curentă nu este corectă.' });
@@ -82,44 +80,41 @@ export function ChangePasswordCard({ email }: { email: string }) {
   }
 
   return (
-    <Card data-testid="change-password-card">
-      <CardHeader>
-        <h2 className="text-lg font-semibold">Parolă</h2>
-      </CardHeader>
-      <CardContent className="grid gap-5">
-        {madeWithGoogle && (
-          <Notice variant="info" data-testid="set-password-notice">
-            <p>
-              Te-ai înregistrat cu Google. Dacă nu ți-ai setat încă o parolă, îți trimitem un link
-              pe email pentru a o seta și te vei putea autentifica și cu parola.
+    <SectionCard title="Parolă" data-testid="change-password-card">
+      {madeWithGoogle && (
+        <Notice variant="info" data-testid="set-password-notice">
+          <p>
+            Te-ai înregistrat cu Google. Dacă nu ți-ai setat încă o parolă, îți trimitem un link pe
+            email pentru a o seta și te vei putea autentifica și cu parola.
+          </p>
+          {linkState === 'sent' ? (
+            <p className="mt-2 font-medium" data-testid="set-password-sent">
+              Ți-am trimis linkul la {email}. Este valabil o oră.
             </p>
-            {linkState === 'sent' ? (
-              <p className="mt-2 font-medium" data-testid="set-password-sent">
-                Ți-am trimis linkul la {email}. Este valabil o oră.
-              </p>
-            ) : (
-              <Button
-                type="button"
-                variant="outline"
-                className="mt-3"
-                data-testid="set-password-send"
-                disabled={linkState === 'sending'}
-                onClick={() => void sendSetPasswordLink()}
-              >
-                {linkState === 'sending' ? 'Se trimite…' : 'Trimite linkul'}
-              </Button>
-            )}
-          </Notice>
-        )}
-        <form
-          ref={formRef}
-          onSubmit={(event) => void onSubmit(event)}
-          aria-busy={isSubmitting}
-          noValidate
-          className="grid gap-5"
-        >
-          {/* Lets a password manager tie the new password to the right account. */}
-          <input type="text" autoComplete="username" value={email} readOnly hidden />
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-3"
+              data-testid="set-password-send"
+              disabled={linkState === 'sending'}
+              onClick={() => void sendSetPasswordLink()}
+            >
+              {linkState === 'sending' ? 'Se trimite…' : 'Trimite linkul'}
+            </Button>
+          )}
+        </Notice>
+      )}
+      <form
+        ref={formRef}
+        onSubmit={(event) => void onSubmit(event)}
+        aria-busy={isSubmitting}
+        noValidate
+        className="grid gap-5"
+      >
+        {/* Lets a password manager tie the new password to the right account. */}
+        <input type="text" autoComplete="username" value={email} readOnly hidden />
+        <div className="grid gap-5 sm:grid-cols-2 sm:gap-x-6">
           <Field id="current-password" label="Parola curentă" error={errors.currentPassword}>
             <PasswordInput
               id="current-password"
@@ -170,14 +165,20 @@ export function ChangePasswordCard({ email }: { email: string }) {
               />
             </Field>
           )}
-          <div ref={captchaRef} />
-          <div>
-            <Button type="submit" data-testid="change-password-save" disabled={isSubmitting}>
-              {isSubmitting ? 'Se schimbă…' : 'Schimbă parola'}
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+        </div>
+        <div ref={captchaRef} />
+        <div>
+          <Button
+            type="submit"
+            variant="secondary"
+            data-testid="change-password-save"
+            disabled={isSubmitting}
+            className="max-sm:w-full"
+          >
+            {isSubmitting ? 'Se schimbă…' : 'Schimbă parola'}
+          </Button>
+        </div>
+      </form>
+    </SectionCard>
   );
 }

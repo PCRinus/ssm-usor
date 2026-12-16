@@ -13,6 +13,7 @@ import type {
   OrganizationCompanyFocus,
   ProfileFocus,
 } from '@/features/missing-data/focus';
+import { settingsLink } from '@/features/settings/settings-search';
 
 export const totalSteps = 15;
 
@@ -29,7 +30,7 @@ const to = {
     linkOptions({ to: '/organizatie/date-firma', search: { focus } }),
   authorizations: (focus?: AuthorizationsFocus) =>
     linkOptions({ to: '/organizatie/abilitari', search: { focus } }),
-  profile: (focus: ProfileFocus) => linkOptions({ to: '/profil', search: { focus } }),
+  profile: (focus: ProfileFocus) => settingsLink('profil', focus),
   newClient: () => linkOptions({ to: '/clienti/nou' }),
   clients: () => linkOptions({ to: '/clienti' }),
   clientImport: () => linkOptions({ to: '/clienti', search: { import: true } }),

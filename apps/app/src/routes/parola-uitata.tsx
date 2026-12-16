@@ -15,10 +15,12 @@ import { forgotPasswordSchema, type ForgotPasswordValues } from '@/features/auth
 
 export const Route = createFileRoute('/parola-uitata')({
   staticData: { title: 'Recuperare parolă' },
-  // Someone signed in changes their password from their profile.
+  // Someone signed in changes their password from their settings.
   beforeLoad: async ({ context: { auth } }) => {
     await auth.ready;
-    if (auth.getSnapshot().session) throw redirect({ to: '/profil', replace: true });
+    if (auth.getSnapshot().session) {
+      throw redirect({ to: '/dashboard', search: { setari: 'profil' }, replace: true });
+    }
   },
   component: ForgotPasswordPage,
 });

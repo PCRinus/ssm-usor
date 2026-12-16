@@ -1,0 +1,49 @@
+import { type HistoryState, linkOptions, type ParsedLocation } from '@tanstack/react-router';
+import { z } from 'zod';
+
+import { keepEntry, keepOpener } from '@/app/opener';
+import { type ProfileFocus, profileFocus } from '@/features/missing-data/focus';
+
+export const settingsSections = ['profil', 'ghiduri'] as const;
+
+export type SettingsSection = (typeof settingsSections)[number];
+
+// `camp` is not the pages' own `focus`: the page under the settings still reads that one.
+export const settingsSearch = z.object({
+  setari: z.enum(settingsSections).optional().catch(undefined),
+  camp: z.enum(profileFocus).optional().catch(undefined),
+});
+
+const overPage = (current: ParsedLocation['state']): HistoryState => ({
+  ...keepOpener(current),
+  settingsOver: current.settingsOver ?? current.__TSR_index,
+});
+
+// Every way into the settings goes through here, so moving them to addresses of their own later
+// changes this file and the shell. The page's hash is dropped: kept, it would scroll the page
+// under the settings again.
+export const settingsLink = (section: SettingsSection, field?: ProfileFocus) =>
+  linkOptions({
+    to: '.',
+    search: (previous) => ({ ...previous, setari: section, camp: field }),
+    state: overPage,
+    resetScroll: false,
+  });
+
+export const settingsSectionLink = (section: SettingsSection) =>
+  linkOptions({ ...settingsLink(section), state: keepEntry, replace: true });
+
+// An editor asks before its page is left, and the settings only open over it.
+export function onlySettingsChange({
+  current,
+  next,
+}: {
+  current: { pathname: string; search: object };
+  next: { pathname: string; search: object };
+}) {
+  return current.pathname === next.pathname && sectionIn(current) !== sectionIn(next);
+}
+
+const sectionIn = ({ search }: { search: object }) => settingsSearch.parse(search).setari;
+
+export const opensSettings = (next: { search: object }) => sectionIn(next) !== undefined;

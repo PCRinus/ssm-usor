@@ -5,6 +5,7 @@ import { linkOptions, useNavigate, useRouter } from '@tanstack/react-router';
 import { keepOpener, stepsBackToOpener } from '@/app/opener';
 import { useAuth } from '@/features/auth/auth-context';
 import { documentRowLink } from '@/features/documents/document-sets';
+import { opensSettings } from '@/features/settings/settings-search';
 
 import { currentWayBack, endWayBack, type WayBack } from './way-back';
 
@@ -21,14 +22,14 @@ function clientSection({ to, typeKey }: WayBack) {
 }
 
 // A same-page fix on the lead page needs no way back: the contract is right there.
-const fixedHere = (pathname: string, wayBack: WayBack) =>
-  wayBack.to === 'training-sheet'
+const fixedHere = (pathname: string, inSettings: boolean, wayBack: WayBack) =>
+  inSettings ||
+  (wayBack.to === 'training-sheet'
     ? pathname === `/clienti/${wayBack.clientId}/angajati/${wayBack.employeeId}/editare`
     : pathname.startsWith('/organizatie') ||
-      pathname.startsWith('/profil') ||
       (wayBack.to !== 'lead-contract' &&
         pathname.startsWith(`/clienti/${wayBack.clientId}/`) &&
-        !pathname.startsWith(`/clienti/${wayBack.clientId}/${clientSection(wayBack)}`));
+        !pathname.startsWith(`/clienti/${wayBack.clientId}/${clientSection(wayBack)}`)));
 
 const backLabels = {
   documents: 'Înapoi la generare',
@@ -97,7 +98,9 @@ export function useSavedToast() {
   // `returning`: the caller goes back to its opener right after, which may be the trip's start.
   return (message: string, { position, returning = false }: SavedToastOptions = {}) => {
     const wayBack = currentWayBack(session?.user.id);
-    if (!wayBack || !fixedHere(router.state.location.pathname, wayBack)) {
+    const { pathname, search } = router.state.location;
+    const inSettings = opensSettings({ search });
+    if (!wayBack || !fixedHere(pathname, inSettings, wayBack)) {
       toast.success(message, { position });
       return;
     }
@@ -109,6 +112,10 @@ export function useSavedToast() {
     }
     const back = () => {
       endWayBack();
+      if (inSettings) {
+        void navigate({ ...target, state: keepOpener, replace: true });
+        return;
+      }
       const steps = stepsToStart(wayBack, target);
       if (steps === null) {
         void navigate({ ...target, state: keepOpener });

@@ -2,6 +2,7 @@ import { useMatches } from '@tanstack/react-router';
 import { useEffect } from 'react';
 
 import { loaderCrumb } from '@/app/route-title';
+import { opensSettings } from '@/features/settings/settings-search';
 
 export function PageTitle() {
   const title = useMatches({
@@ -9,6 +10,9 @@ export function PageTitle() {
       const status = matches.at(-1)?.status;
       if (status === 'notFound') return 'Pagina nu a fost găsită — SSM Ușor';
       if (status === 'error') return 'Pagina nu a putut fi încărcată — SSM Ușor';
+
+      const layout = matches.find((match) => match.routeId === '/_authenticated');
+      if (layout && opensSettings(layout)) return 'Setări — SSM Ușor';
 
       const labels = matches.flatMap((match) => {
         const crumb = loaderCrumb(match.loaderData);

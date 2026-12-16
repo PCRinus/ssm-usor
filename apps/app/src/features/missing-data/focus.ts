@@ -3,7 +3,7 @@ import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useEffect, useEffectEvent } from 'react';
 import { z } from 'zod';
 
-import { keepOpener } from '@/app/opener';
+import { keepEntry } from '@/app/opener';
 
 // Each page accepts only its own keys: a key names a card or a dialog, and is never used as a
 // selector, since anyone can put anything in an address.
@@ -275,11 +275,13 @@ export function useFocusRequest(
     anchor,
     open,
     field,
+    param = 'focus',
   }: {
     ready?: boolean;
     anchor?: () => HTMLElement | null;
     open?: () => void;
     field?: string;
+    param?: string;
   }
 ) {
   const navigate = useNavigate();
@@ -291,11 +293,11 @@ export function useFocusRequest(
         to: '.',
         search: ((previous: Record<string, unknown>) => ({
           ...previous,
-          focus: undefined,
+          [param]: undefined,
         })) as never,
         hash: true,
         replace: true,
-        state: keepOpener,
+        state: keepEntry,
         resetScroll: false,
       });
     let stopLooking = () => {};

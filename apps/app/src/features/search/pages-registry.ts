@@ -1,4 +1,4 @@
-import { type LucideIcon, Megaphone, Settings, UserRound } from 'lucide-react';
+import { type LucideIcon, Megaphone, Settings } from 'lucide-react';
 import { z } from 'zod';
 
 import type { MeResponseFeatures } from '@/api/generated/api';
@@ -11,6 +11,12 @@ import {
 } from '@/features/clients/client-sections';
 import { employeeSections } from '@/features/employees/employee-sections';
 import { visibleOrganizationSections } from '@/features/organization/organization-sections';
+import {
+  settingsLink,
+  type SettingsSection,
+  settingsSections,
+} from '@/features/settings/settings-search';
+import { settingsSectionCopy } from '@/features/settings/settings-sections';
 
 type NavigationEntry = (typeof navigation)[number]['entries'][number];
 type NavigationChild = Extract<NavigationEntry, { children: unknown }>['children'][number];
@@ -18,14 +24,13 @@ type AppPageTo =
   | NavigationEntry['to']
   | NavigationChild['to']
   | ReturnType<typeof visibleOrganizationSections>[number]['to']
-  | '/actualizari'
-  | '/profil'
-  | '/setari';
+  | '/actualizari';
 type ClientSectionTo = (typeof clientSectionPages)[ClientSectionPage]['to'];
 type WorkerTabTo = (typeof employeeSections)[number]['to'];
 
 export type PageLink =
   | { to: AppPageTo }
+  | ReturnType<typeof settingsLink>
   | { to: ClientSectionTo; params: { clientId: string }; hash?: string }
   | { to: WorkerTabTo; params: { clientId: string; employeeId: string } };
 
@@ -33,6 +38,7 @@ export type PageLink =
 // feature rules of the day apply to it.
 export const pageRefSchema = z.discriminatedUnion('scope', [
   z.object({ scope: z.literal('app'), to: z.string() }),
+  z.object({ scope: z.literal('settings'), section: z.string().optional() }),
   z.object({
     scope: z.literal('client'),
     clientId: z.string(),
@@ -87,8 +93,11 @@ const appKeywords: Partial<Record<AppPageTo, readonly string[]>> = {
   '/organizatie/abonament': ['facturi', 'plată'],
   '/organizatie/raport-itm': ['raport semestrial'],
   '/actualizari': ['noutăți'],
-  '/profil': ['cont', 'parolă'],
-  '/setari': ['preferințe'],
+};
+
+const settingsKeywords: Record<SettingsSection, readonly string[]> = {
+  profil: ['profilul meu', 'cont', 'parolă', 'titlu profesional'],
+  ghiduri: ['ghid de configurare'],
 };
 
 const clientSectionKeywords: Record<string, readonly string[]> = {
@@ -142,12 +151,30 @@ function appPages({ isOwner, features }: Access): SearchPage[] {
   for (const section of visibleOrganizationSections(isOwner)) {
     pages.push(appPage(section.to, section.label, section.icon, 'Organizație'));
   }
-  pages.push(
-    appPage('/actualizari', 'Actualizări', Megaphone),
-    appPage('/profil', 'Profilul meu', UserRound, 'Contul tău'),
-    appPage('/setari', 'Setări', Settings, 'Contul tău')
-  );
+  pages.push(appPage('/actualizari', 'Actualizări', Megaphone), ...settingsPages());
   return pages;
+}
+
+function settingsPages(): SearchPage[] {
+  return [
+    {
+      id: 'settings',
+      label: 'Setări',
+      context: 'Contul tău',
+      icon: Settings,
+      keywords: ['preferințe'],
+      link: settingsLink('profil'),
+      ref: { scope: 'settings' },
+    },
+    ...settingsSections.map((section): SearchPage => ({
+      id: `settings:${section}`,
+      ...settingsSectionCopy[section],
+      context: 'Setări',
+      keywords: settingsKeywords[section],
+      link: settingsLink(section),
+      ref: { scope: 'settings', section },
+    })),
+  ];
 }
 
 function clientPages(isOwner: boolean, client: { id: string; name?: string }): SearchPage[] {
@@ -198,6 +225,10 @@ export function resolvePageRef(ref: PageRef, access: Access): SearchPage | undef
   switch (ref.scope) {
     case 'app':
       return appPages(access).find((page) => page.link.to === ref.to);
+    case 'settings':
+      return settingsPages().find(
+        (page) => page.ref.scope === 'settings' && page.ref.section === ref.section
+      );
     case 'client':
       return clientPages(access.isOwner, { id: ref.clientId, name: ref.clientName }).find(
         (page) => page.ref.scope === 'client' && page.ref.section === ref.section

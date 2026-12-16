@@ -208,7 +208,7 @@ describe('Google callback', () => {
 describe('password card for an account made with Google', () => {
   it('offers a link that sets a first password', async () => {
     const auth = authFixture(googleSession());
-    mountApp(auth.client, '/profil');
+    mountApp(auth.client, '/dashboard?setari=profil');
     const user = userEvent.setup();
 
     await user.click(await screen.findByTestId('set-password-send'));
@@ -220,7 +220,7 @@ describe('password card for an account made with Google', () => {
   });
 
   it('is not offered to an account with a password', async () => {
-    mountApp(authFixture(makeSession()).client, '/profil');
+    mountApp(authFixture(makeSession()).client, '/dashboard?setari=profil');
 
     await screen.findByTestId('change-password-card');
     expect(screen.queryByTestId('set-password-notice')).toBeNull();

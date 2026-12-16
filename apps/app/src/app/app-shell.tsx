@@ -52,7 +52,6 @@ import {
   Megaphone,
   MessageSquareWarning,
   Settings,
-  UserRound,
 } from 'lucide-react';
 import {
   type ComponentProps,
@@ -83,6 +82,8 @@ import { captureSearchOpened } from '@/features/search/analytics';
 import { SearchBox } from '@/features/search/search-box';
 import { useSearchShortcut } from '@/features/search/search-shortcut';
 import { SearchTrigger } from '@/features/search/search-trigger';
+import { settingsLink } from '@/features/settings/settings-search';
+import { useSettingsSection } from '@/features/settings/use-settings';
 import { SetupGuideHeaderButton, SetupGuidePanel } from '@/features/setup-guide/setup-guide-panel';
 import { SetupGuideProvider } from '@/features/setup-guide/setup-guide-provider';
 import { SubscriptionBadge, SubscriptionSeal } from '@/features/subscription/subscription-badge';
@@ -104,6 +105,10 @@ import { readSidebarOpen, saveSidebarOpen } from './sidebar-open';
 // Most page loads have nothing unread, so the dialog and its drawer stay out of the first download.
 const UpdateDialog = lazy(() =>
   import('@/features/updates/update-dialog').then((module) => ({ default: module.UpdateDialog }))
+);
+
+const SettingsView = lazy(() =>
+  import('@/features/settings/settings').then((module) => ({ default: module.Settings }))
 );
 
 const foldsFor = 200;
@@ -188,6 +193,7 @@ function AppNavigation({
   unreadCount,
   unreadReleases,
   subscription,
+  settingsPage,
 }: {
   email: string;
   // Both are missing while the account loads, and for an account that has neither.
@@ -201,9 +207,15 @@ function AppNavigation({
   unreadCount: number;
   unreadReleases: number;
   subscription: SubscriptionSummary | null;
+  // The settings stand in the page's place, so no entry is the open one.
+  settingsPage: boolean;
 }) {
-  const pathname = useLocation({ select: (location) => location.pathname });
-  const openedFrom = useLocation({ select: (location) => location.state.section });
+  const pathname = useLocation({
+    select: (location) => (settingsPage ? '' : location.pathname),
+  });
+  const openedFrom = useLocation({
+    select: (location) => (settingsPage ? undefined : location.state.section),
+  });
   const { isMobile, setOpenMobile } = useSidebar();
   const closeOnMobile = () => {
     if (isMobile) setOpenMobile(false);
@@ -472,14 +484,8 @@ function AppNavigation({
                   )}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild data-testid="account-profile">
-                  <Link to="/profil" onClick={closeOnMobile}>
-                    <UserRound aria-hidden="true" />
-                    Profilul meu
-                  </Link>
-                </DropdownMenuItem>
                 <DropdownMenuItem asChild data-testid="account-settings">
-                  <Link to="/setari" onClick={closeOnMobile}>
+                  <Link {...settingsLink('profil')} onClick={closeOnMobile}>
                     <Settings aria-hidden="true" />
                     Setări
                   </Link>
@@ -512,7 +518,10 @@ export function AppShell() {
   const { auth, session } = useAuth();
   const context = useRouteContext({ from: '__root__' });
   const navigate = useNavigate();
-  const fullScreen = useMatches({
+  const phone = useIsMobile();
+  const settingsSection = useSettingsSection();
+  const settingsPage = phone && settingsSection !== undefined;
+  const fullScreenRoute = useMatches({
     select: (matches) => matches.some((match) => match.staticData.editorPage === 'fullscreen'),
   });
   const editorRoute = useMatches({
@@ -523,7 +532,8 @@ export function AppShell() {
     (change: 1 | -1) => setEditorViews((count) => count + change),
     []
   );
-  const editorPage = editorRoute || editorViews > 0;
+  const fullScreen = fullScreenRoute && !settingsPage;
+  const editorPage = (editorRoute || editorViews > 0) && !settingsPage;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reportingByEmail, setReportingByEmail] = useState<{ note?: string } | null>(null);
@@ -536,7 +546,6 @@ export function AppShell() {
   const releases = useReleases();
   const updateDialogOpen = useUpdateDialogOpen();
   const shippedTag = releaseTag();
-  const phone = useIsMobile();
 
   function changeSearchOpen(next: boolean) {
     if (next) captureSearchOpened();
@@ -652,6 +661,7 @@ export function AppShell() {
                   unreadCount={unreadCount}
                   unreadReleases={releases.unreadCount}
                   subscription={me.data?.subscription ?? null}
+                  settingsPage={settingsPage}
                 />
               )}
               <div className={cn('flex min-w-0 flex-1 flex-col', editorPage && 'min-h-0')}>
@@ -705,9 +715,18 @@ export function AppShell() {
                   )}
                   <ReportProblemContext value={reportProblem}>
                     <EditorLayoutContext value={countEditorViews}>
-                      <Outlet />
+                      {/* Hidden rather than unmounted: text typed on the page is still there
+                        when the settings close, or when a turned phone shows it again. */}
+                      <div className={settingsPage ? 'hidden' : 'contents'}>
+                        <Outlet />
+                      </div>
                     </EditorLayoutContext>
                   </ReportProblemContext>
+                  {settingsSection && (
+                    <Suspense fallback={null}>
+                      <SettingsView section={settingsSection} phone={phone} />
+                    </Suspense>
+                  )}
                 </main>
                 {!editorPage && (
                   <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-5 py-4 text-xs text-muted-foreground sm:px-8 lg:px-10">

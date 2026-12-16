@@ -74,7 +74,7 @@ function mount() {
     if (url.pathname === '/me' && me) return Response.json(me);
     return undefined;
   });
-  return mountApp(authFixture(makeSession()).client, '/profil');
+  return mountApp(authFixture(makeSession()).client, '/actualizari');
 }
 
 function phoneWidth() {
