@@ -1,12 +1,14 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
   clientDocumentDetailsResponseSchema,
+  documentBrandingSchema,
   organizationAuthorizationsResponseSchema,
   organizationCompanyDetailsResponseSchema,
   responsiblePersonListResponseSchema,
   responsiblePersonRequestSchema,
   responsiblePersonResponseSchema,
   updateClientDocumentDetailsRequestSchema,
+  updateDocumentBrandingRequestSchema,
   updateOrganizationAuthorizationsRequestSchema,
   updateOrganizationCompanyDetailsRequestSchema,
   workplaceListResponseSchema,
@@ -40,6 +42,11 @@ const authorizationsContent = {
     schema: organizationAuthorizationsResponseSchema.meta({
       id: 'OrganizationAuthorizationsResponse',
     }),
+  },
+};
+const brandingContent = {
+  'application/json': {
+    schema: documentBrandingSchema.meta({ id: 'DocumentBrandingResponse' }),
   },
 };
 const documentDetailsContent = {
@@ -151,6 +158,47 @@ export const updateOrganizationAuthorizationsRoute = createRoute({
   },
   responses: {
     200: { description: 'The authorizations after the change', content: authorizationsContent },
+    400: { description: 'Invalid request body', content: errorContent },
+    ...ownerErrors,
+  },
+});
+
+export const getDocumentBrandingRoute = createRoute({
+  method: 'get',
+  path: '/organization/document-branding',
+  operationId: 'getDocumentBranding',
+  summary: 'Read whether generated documents carry the SSM Ușor line',
+  description:
+    'Any member reads it. `showsBranding` is what the next document prints: always true on a plan without the choice, which `canHideBranding` says.',
+  security: bearerSecurity,
+  middleware: [requireAuth, requireMembership] as const,
+  responses: {
+    200: { description: 'What the documents carry', content: brandingContent },
+    ...membershipErrors,
+  },
+});
+
+export const updateDocumentBrandingRoute = createRoute({
+  method: 'put',
+  path: '/organization/document-branding',
+  operationId: 'updateDocumentBranding',
+  summary: 'Show or hide the SSM Ușor line in generated documents',
+  description:
+    'Owners only. Documents generated from then on follow it; the ones already generated keep their line. Answers 403 with `branding_not_in_plan` on a plan without the choice.',
+  security: bearerSecurity,
+  middleware: [requireAuth, requireMembership, requireOwner] as const,
+  request: {
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: updateDocumentBrandingRequestSchema.meta({ id: 'UpdateDocumentBrandingRequest' }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: { description: 'What the documents carry after the change', content: brandingContent },
     400: { description: 'Invalid request body', content: errorContent },
     ...ownerErrors,
   },

@@ -120,6 +120,7 @@ const isGet = (init: RequestInit | undefined) => (init?.method ?? 'GET') === 'GE
 
 function mockUpstream(
   handlers: {
+    organizations?: Handler;
     modules?: Handler;
     list?: Handler;
     versions?: Handler;
@@ -131,7 +132,8 @@ function mockUpstream(
   const custom = (handler: Handler | undefined, { method, url }: UpstreamCall) =>
     handler?.({ method }, url);
   mockSignedInUpstream({
-    '/rest/v1/organizations': () => Response.json(organization),
+    '/rest/v1/organizations': (call) =>
+      custom(handlers.organizations, call) ?? Response.json(organization),
     '/rest/v1/rpc/create_instruction_module': (call) =>
       custom(handlers.create, call) ?? Response.json(weldingId),
     '/rest/v1/instruction_modules': (call) => {
@@ -719,6 +721,18 @@ describe('GET /instruction-modules/{moduleId}/download', () => {
     expect(text).toContain('Numele clientului');
     expect(text).toMatch(/Art\. 2\.\s*Scara se sprijină/);
   });
+
+  it.each([true, false])(
+    'carries the SSM Ușor line as the organization says: %s',
+    async (prints) => {
+      mockUpstream({
+        organizations: () => Response.json({ ...organization, prints_branding: prints }),
+      });
+      const response = await request(`/instruction-modules/${laddersId}/download`);
+      const text = documentText(new Uint8Array(await response.arrayBuffer()));
+      expect(text.includes('Document generat cu SSM Ușor')).toBe(prints);
+    }
+  );
 
   it('renders an earlier version with its number in the name', async () => {
     mockUpstream();

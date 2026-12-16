@@ -16,6 +16,7 @@ import {
 import type { Context } from 'hono';
 
 import type { Json } from '../../database.types';
+import { printsBranding } from '../../lib/branding';
 import { contentDisposition, fileNameWords } from '../../lib/content-disposition';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
@@ -283,7 +284,6 @@ export const deleteDutiesAcknowledgementRecord: RouteHandler<
 };
 
 type PrintedSnapshot = {
-  branding?: unknown;
   issueDate?: unknown;
   client?: { legalName?: unknown } | null;
   dutyAnnexes?: PrintedDutyAnnex[];
@@ -309,12 +309,16 @@ async function sheetDocx(c: Context<ApiEnv>, ids: Ids) {
   const db = createDataClient(c);
   const { employee, state } = await sourcesOf(db, ids);
   if (!withSheet(state.state)) throw noSheet(state.state);
-  const revision = await db
-    .from('document_revisions')
-    .select('data_snapshot')
-    .eq('id', state.revision_id!)
-    .single();
+  const [revision, organization] = await Promise.all([
+    db.from('document_revisions').select('data_snapshot').eq('id', state.revision_id!).single(),
+    db
+      .from('organizations')
+      .select('prints_branding')
+      .eq('id', c.get('membership').organizationId)
+      .maybeSingle(),
+  ]);
   if (revision.error) throw fromDatabaseError(revision.error, 'document 13 snapshot');
+  if (organization.error) throw fromDatabaseError(organization.error, 'duties sheet provider');
   const snapshot = (revision.data.data_snapshot ?? {}) as PrintedSnapshot;
   const annex = snapshot.dutyAnnexes?.find(
     (printed) => printed.positionId === employee.job_position_id
@@ -323,7 +327,7 @@ async function sheetDocx(c: Context<ApiEnv>, ids: Ids) {
   await requireIssuedWording(annex, state);
   const name = `${employee.first_name} ${employee.last_name}`;
   const data = buildDutiesAcknowledgementData({
-    branding: snapshot.branding === true,
+    branding: printsBranding(organization.data),
     issueDate: typeof snapshot.issueDate === 'string' ? snapshot.issueDate : '',
     client: {
       legalName: typeof snapshot.client?.legalName === 'string' ? snapshot.client.legalName : '',

@@ -14,6 +14,7 @@ import { buildTestSheetData, testSheetTypeKey } from '@ssm-usor/document-engine'
 import type { Context } from 'hono';
 
 import { type AdminClient, createAdminClient, createLastingAdminClient } from '../../lib/admin-db';
+import { printsBranding } from '../../lib/branding';
 import { fileNameWords } from '../../lib/content-disposition';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
@@ -155,7 +156,11 @@ async function drawTestSheet(deps: TestSheetDeps, result: ResultRow) {
       .eq('id', result.employee_id)
       .eq('client_id', result.client_id)
       .maybeSingle(),
-    admin.from('clients').select('legal_name').eq('id', result.client_id).maybeSingle(),
+    admin
+      .from('clients')
+      .select('legal_name, organizations(prints_branding)')
+      .eq('id', result.client_id)
+      .maybeSingle(),
   ]);
   if (attempt.error) throw fromDatabaseError(attempt.error, 'test sheet attempt');
   if (employee.error) throw fromDatabaseError(employee.error, 'test sheet employee');
@@ -165,8 +170,7 @@ async function drawTestSheet(deps: TestSheetDeps, result: ResultRow) {
   }
   const position = (employee.data.job_positions as { name: string } | null)?.name?.trim();
   const data = buildTestSheetData({
-    // Every plan carries the line for now (docs/document-branding.md).
-    branding: true,
+    branding: printsBranding(client.data.organizations),
     client: { legalName: client.data.legal_name },
     employee: {
       lastName: employee.data.last_name,

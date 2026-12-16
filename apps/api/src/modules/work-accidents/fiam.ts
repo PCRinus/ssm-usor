@@ -31,6 +31,7 @@ import {
 } from '@ssm-usor/document-engine';
 
 import type { Json } from '../../database.types';
+import { printsBranding } from '../../lib/branding';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 import { romanianDay, romanianTime } from '../../lib/romanian';
@@ -58,7 +59,7 @@ async function readFiamSources(db: DataClient, accident: CaseDetailRow, victim: 
     db.from('clients').select(clientColumns).eq('id', accident.client_id).single(),
     db
       .from('organizations')
-      .select('name, legal_name, phone')
+      .select('name, legal_name, phone, prints_branding')
       .eq('id', accident.organization_id)
       .single(),
     accident.workplace_id
@@ -314,7 +315,7 @@ export function buildFiamFacts(sources: FiamSources) {
     : [accident.outside_address];
 
   const form: FiamContext = {
-    branding: true,
+    branding: printsBranding(organization),
     fiam: { ...fiam, number: '' },
     employer: { ...employer, head },
     choices: {
@@ -419,7 +420,7 @@ export function buildFiamFacts(sources: FiamSources) {
   };
 
   const annex: FiamAnnexContext = {
-    branding: true,
+    branding: printsBranding(organization),
     fiam,
     employer,
     choices: common,

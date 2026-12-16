@@ -17,6 +17,7 @@ import {
 import type { Context } from 'hono';
 
 import type { Database } from '../../database.types';
+import { printsBranding } from '../../lib/branding';
 import { contentDisposition } from '../../lib/content-disposition';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
@@ -418,15 +419,14 @@ async function libraryAnnexData(
   const { data, error } = await db
     .from('organizations')
     .select(
-      'legal_name, legal_representative_name, legal_representative_role, fire_safety_technician_name'
+      'legal_name, legal_representative_name, legal_representative_role, fire_safety_technician_name, prints_branding'
     )
     .eq('id', organizationId)
     .single();
   if (error) throw fromDatabaseError(error, 'read organization for an annex');
   const filled = (value: string | null) => value?.trim() || unfilledMark;
   return {
-    // Every plan carries the line for now (docs/document-branding.md).
-    branding: true,
+    branding: printsBranding(data),
     issueDate: printedDay(new Date()),
     provider: {
       legalName: filled(data.legal_name),

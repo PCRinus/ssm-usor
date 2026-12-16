@@ -1875,6 +1875,9 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   name in generated documents; emptying it sends `null`. Saving refreshes `/me`, so the
   account menu follows.
   The password form is under it.
+- `?setari=documente`: the switch for the SSM Ușor line in generated documents, over a sample of a
+  page's end. It saves at once. Owners change it; other members read the value, and on Start it
+  is on and locked, with a link to the plans ([document branding](document-branding.md)).
 - `?setari=ghiduri`: the [setup guide](#setup-guide) with its progress and **Arată ghidul**, which
   closes the window so that the guide is in sight. On an editor page, which never shows the guide,
   the button is off and says why.

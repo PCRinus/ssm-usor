@@ -62,7 +62,7 @@ function changeKind(current: BillingChoice, target: BillingChoice, inTrial: bool
 const proLosses = [
   `${billingPlans.profesional.members} utilizatori: Start are ${billingPlans.start.members}`,
   'fiecare coleg își vede doar clienții lui',
-  'documente fără marca SSM Ușor',
+  'opțiunea de a scoate marca SSM Ușor din documente: pe Start, documentele noi o poartă',
   'suport în aceeași zi lucrătoare',
 ];
 
@@ -165,7 +165,7 @@ function copyFor(kind: ChangeKind, current: BillingChoice, preview: BillingPrevi
     case 'upgrade':
       return {
         title: `Treci la ${targetName}?`,
-        lead: `${targetName} începe azi: ${stepLabel(target.step)}, ${billingPlans[target.plan].members} utilizatori, ${includes(target)}, fiecare coleg își vede clienții lui și documentele nu mai poartă marca SSM Ușor.`,
+        lead: `${targetName} începe azi: ${stepLabel(target.step)}, ${billingPlans[target.plan].members} utilizatori, ${includes(target)}, fiecare coleg își vede clienții lui și poți scoate marca SSM Ușor din documente, din Setări.`,
         rows: nowRows(),
         note: prorationNote,
         confirm: `Treci la ${targetName}`,

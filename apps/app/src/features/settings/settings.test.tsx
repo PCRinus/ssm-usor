@@ -186,6 +186,120 @@ describe('on a phone', () => {
   });
 });
 
+describe('the SSM Ușor line in documents', () => {
+  function mountBranding({
+    role = 'owner',
+    showsBranding = true,
+    canHideBranding = true,
+    access = 'full',
+    save = () => undefined,
+  }: {
+    role?: 'owner' | 'specialist';
+    showsBranding?: boolean;
+    canHideBranding?: boolean;
+    access?: 'full' | 'read_only';
+    save?: () => Response | undefined;
+  } = {}) {
+    installWidth(1280);
+    vi.stubGlobal('scrollTo', vi.fn());
+    const me = meRecord();
+    const saved: unknown[] = [];
+    mockApi((init, { pathname }) => {
+      if (pathname === '/me') {
+        return Response.json({
+          ...me,
+          membership: { ...me.membership!, role },
+          subscription: {
+            plan: 'start',
+            planChosen: true,
+            step: 250,
+            status: access === 'full' ? 'active' : 'canceled',
+            trialEndsAt: null,
+            accessUntil: null,
+            access,
+            deletesAt: null,
+          },
+        });
+      }
+      if (pathname !== '/organization/document-branding') return undefined;
+      if (init?.method !== 'PUT') return Response.json({ showsBranding, canHideBranding });
+      const body = JSON.parse(String(init.body)) as object;
+      saved.push(body);
+      return save() ?? Response.json({ ...body, canHideBranding });
+    });
+    mountApp(authFixture(makeSession()).client, '/actualizari?setari=documente');
+    return { saved, user: userEvent.setup() };
+  }
+  const brandingSwitch = () => screen.findByTestId<HTMLButtonElement>('settings-branding-switch');
+  const preview = () => screen.getByTestId('settings-branding-preview').getAttribute('aria-label');
+
+  it('lets the owner hide it, saved at once and shown on the sample', async () => {
+    const { saved, user } = mountBranding();
+    expect((await brandingSwitch()).getAttribute('aria-checked')).toBe('true');
+    expect(preview()).toBe('Exemplu de document cu rândul SSM Ușor în subsol');
+
+    await user.click(await brandingSwitch());
+    await waitFor(() => expect(saved).toEqual([{ showsBranding: false }]));
+    await waitFor(() =>
+      expect(preview()).toBe('Exemplu de document fără rândul SSM Ușor în subsol')
+    );
+    expect((await brandingSwitch()).getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('goes back and says so when the change is not saved', async () => {
+    const { user } = mountBranding({
+      save: () => Response.json({ error: 'internal', message: 'No.' }, { status: 500 }),
+    });
+    await user.click(await brandingSwitch());
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Nu am putut salva setarea. Verifică conexiunea și încearcă din nou.'
+    );
+    expect((await brandingSwitch()).getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('names the plan, not the connection, when the trial ended meanwhile', async () => {
+    const { user } = mountBranding({
+      save: () =>
+        Response.json(
+          { error: 'forbidden', message: 'No.', reason: 'branding_not_in_plan' },
+          { status: 403 }
+        ),
+    });
+    await user.click(await brandingSwitch());
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Rândul se poate scoate doar pe planul Profesional.'
+    );
+  });
+
+  it('is on and locked on Start, with the way to the plans', async () => {
+    mountBranding({ canHideBranding: false });
+    expect((await brandingSwitch()).disabled).toBe(true);
+    expect((await brandingSwitch()).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByTestId('settings-branding-plan').textContent).toBe(
+      'Disponibil pe Profesional'
+    );
+    expect(screen.getByRole('link', { name: 'Vezi planurile' }).getAttribute('href')).toContain(
+      '/organizatie/abonament/alege'
+    );
+  });
+
+  it('is locked while the account is read-only, without offering a plan', async () => {
+    mountBranding({ canHideBranding: false, access: 'read_only' });
+    expect((await brandingSwitch()).disabled).toBe(true);
+    expect(screen.getByTestId('settings-branding-read-only')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Vezi planurile' })).toBeNull();
+  });
+
+  it('shows a specialist the value and no switch', async () => {
+    mountBranding({ role: 'specialist', showsBranding: false });
+    expect((await screen.findByTestId('settings-branding-value')).textContent).toBe(
+      'Nu se afișează'
+    );
+    expect(screen.queryByTestId('settings-branding-switch')).toBeNull();
+    expect(screen.getByTestId('settings-branding-owner-only')).toBeTruthy();
+  });
+});
+
 describe('a page that asks before it is left', () => {
   const at = (pathname: string, search: object = {}) => ({ pathname, search });
 
@@ -203,6 +317,15 @@ describe('a page that asks before it is left', () => {
     expect(onlySettingsChange({ current: page, next: at(page.pathname) })).toBe(false);
     expect(
       onlySettingsChange({ current: page, next: at('/dashboard', { setari: 'profil' }) })
+    ).toBe(false);
+  });
+
+  it('asks when leaving the settings closes a dialog the address holds', () => {
+    expect(
+      onlySettingsChange({
+        current: at('/clienti', { import: true, setari: 'profil' }),
+        next: at('/clienti'),
+      })
     ).toBe(false);
   });
 });

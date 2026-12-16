@@ -1,10 +1,15 @@
-import { type HistoryState, linkOptions, type ParsedLocation } from '@tanstack/react-router';
+import {
+  deepEqual,
+  type HistoryState,
+  linkOptions,
+  type ParsedLocation,
+} from '@tanstack/react-router';
 import { z } from 'zod';
 
 import { keepEntry, keepOpener } from '@/app/opener';
 import { type ProfileFocus, profileFocus } from '@/features/missing-data/focus';
 
-export const settingsSections = ['profil', 'ghiduri'] as const;
+export const settingsSections = ['profil', 'documente', 'ghiduri'] as const;
 
 export type SettingsSection = (typeof settingsSections)[number];
 
@@ -33,7 +38,8 @@ export const settingsLink = (section: SettingsSection, field?: ProfileFocus) =>
 export const settingsSectionLink = (section: SettingsSection) =>
   linkOptions({ ...settingsLink(section), state: keepEntry, replace: true });
 
-// An editor asks before its page is left, and the settings only open over it.
+// An editor asks before its page is left, and the settings only open over it. Any other parameter
+// that changes along with them can still close the editor, such as the import dialog's `import`.
 export function onlySettingsChange({
   current,
   next,
@@ -41,8 +47,14 @@ export function onlySettingsChange({
   current: { pathname: string; search: object };
   next: { pathname: string; search: object };
 }) {
-  return current.pathname === next.pathname && (opensSettings(current) || opensSettings(next));
+  return (
+    current.pathname === next.pathname &&
+    (opensSettings(current) || opensSettings(next)) &&
+    deepEqual(pageSearch(current.search), pageSearch(next.search))
+  );
 }
+
+const pageSearch = (search: object) => ({ ...search, setari: undefined, camp: undefined });
 
 export const opensSettings = ({ search }: { search: object }) =>
   settingsSearch.parse(search).setari !== undefined;

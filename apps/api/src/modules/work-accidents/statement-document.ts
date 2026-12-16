@@ -7,6 +7,7 @@ import {
 
 import type { Database } from '../../database.types';
 import type { AdminClient } from '../../lib/admin-db';
+import { printsBranding } from '../../lib/branding';
 import { fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 import { sha256 } from '../../lib/hash';
@@ -59,6 +60,7 @@ export type LoadedStatement = StatementRow & {
     clients: Parameters<typeof caseFacts>[1];
   };
   organizationName: string;
+  branding: boolean;
 };
 
 export async function loadStatement(admin: AdminClient, statementId: string) {
@@ -71,11 +73,11 @@ export async function loadStatement(admin: AdminClient, statementId: string) {
   if (!data) throw new ApiError('not_found', 'This statement does not exist.');
   const organization = await admin
     .from('organizations')
-    .select('name')
+    .select('name, prints_branding')
     .eq('id', data.organization_id)
     .single();
   if (organization.error) throw fromDatabaseError(organization.error, 'read organization name');
-  const loaded = data as unknown as Omit<LoadedStatement, 'organizationName'>;
+  const loaded = data as unknown as Omit<LoadedStatement, 'organizationName' | 'branding'>;
   const teamIds = loaded.work_accident_cases.work_accident_commission_members.flatMap((member) =>
     member.user_id ? [member.user_id] : []
   );
@@ -90,7 +92,11 @@ export async function loadStatement(admin: AdminClient, statementId: string) {
       if (member.user_id) member.name = names.get(member.user_id) ?? member.name;
     }
   }
-  return { ...loaded, organizationName: organization.data.name };
+  return {
+    ...loaded,
+    organizationName: organization.data.name,
+    branding: printsBranding(organization.data),
+  };
 }
 
 export function blankDeclaredFields(row: LoadedStatement) {
@@ -121,7 +127,7 @@ export function statementContext(row: LoadedStatement): WorkAccidentDocumentCont
   const accident = row.work_accident_cases;
   const client = accident.clients;
   return {
-    branding: true,
+    branding: row.branding,
     organization: { legalName: row.organizationName },
     ...caseFacts(accident, client, accident.client_workplaces),
     victims: accident.work_accident_victims.map((victim) => {

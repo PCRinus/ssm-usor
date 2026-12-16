@@ -97,6 +97,7 @@ const appKeywords: Partial<Record<AppPageTo, readonly string[]>> = {
 
 const settingsKeywords: Record<SettingsSection, readonly string[]> = {
   profil: ['profilul meu', 'cont', 'parolă', 'titlu profesional'],
+  documente: ['marca ssm ușor', 'subsol', 'branding'],
   ghiduri: ['ghid de configurare'],
 };
 

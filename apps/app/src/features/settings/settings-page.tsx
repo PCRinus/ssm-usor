@@ -4,8 +4,8 @@ import { phoneBleed } from '@/components/page-spacing';
 import { SectionNav, SectionNavLink } from '@/components/section-nav';
 import { TabContent } from '@/components/tab-content';
 
-import { type SettingsSection, settingsSectionLink } from './settings-search';
-import { settingsGroups, settingsSectionCopy } from './settings-sections';
+import { type SettingsSection, settingsSectionLink, settingsSections } from './settings-search';
+import { settingsSectionCopy } from './settings-sections';
 
 export function SettingsPage({
   section,
@@ -22,22 +22,20 @@ export function SettingsPage({
     <div data-testid="settings-page">
       <h1 className="mb-5 text-3xl font-semibold tracking-tight">Setări</h1>
       <SectionNav label="Secțiunile setărilor" className={phoneBleed}>
-        {settingsGroups
-          .flatMap((group) => group.sections)
-          .map((key) => {
-            const { label, icon } = settingsSectionCopy[key];
-            return (
-              <SectionNavLink
-                key={key}
-                {...settingsSectionLink(key)}
-                data-testid="settings-section"
-                aria-current={key === section ? 'page' : undefined}
-                icon={icon}
-              >
-                {label}
-              </SectionNavLink>
-            );
-          })}
+        {settingsSections.map((key) => {
+          const { label, icon } = settingsSectionCopy[key];
+          return (
+            <SectionNavLink
+              key={key}
+              {...settingsSectionLink(key)}
+              data-testid="settings-section"
+              aria-current={key === section ? 'page' : undefined}
+              icon={icon}
+            >
+              {label}
+            </SectionNavLink>
+          );
+        })}
       </SectionNav>
       <TabContent>{children}</TabContent>
     </div>

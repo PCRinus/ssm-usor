@@ -8,6 +8,7 @@ import {
 } from '@ssm-usor/contracts';
 
 import { printedAddress } from '../../lib/address';
+import { printsBranding } from '../../lib/branding';
 import type { ServiceContractFacts } from './facts';
 
 // What the starter template of the service contract is merged with. The readiness check
@@ -39,8 +40,7 @@ export function buildServiceContractContext({
 }: ServiceContractFacts & { contract: ServiceContract }) {
   const activity = client.caen_code ? caenClassName(client.caen_code) : null;
   return {
-    // Every plan carries the line for now; the switch arrives with billing (docs/document-branding.md).
-    branding: true,
+    branding: printsBranding(organization),
     provider: {
       legalName: organization.legal_name,
       address: address(organization),

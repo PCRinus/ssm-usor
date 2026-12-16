@@ -161,6 +161,7 @@ const organization = {
   name: 'Siguranța Muncii',
   legal_name: 'Siguranța Muncii Consult S.R.L.',
   phone: '0722 000 222',
+  prints_branding: true,
 };
 const workplace = {
   name: 'Depozit Cluj',
@@ -215,6 +216,14 @@ const template = (type: string) =>
   );
 
 describe('the FIAM facts', () => {
+  it.each([true, false])('prints the SSM Ușor line as the organization says: %s', (prints) => {
+    const facts = buildFiamFacts(
+      sources({ organization: { ...organization, prints_branding: prints } })
+    );
+    expect(facts.form.branding).toBe(prints);
+    expect(facts.annex.branding).toBe(prints);
+  });
+
   it('fills the form from the case, the client, the worker and the answers', () => {
     const facts = buildFiamFacts(sources());
     expect(facts.form).toMatchObject({

@@ -107,6 +107,7 @@ type Handler = (init?: RequestInit, url?: URL) => Response | Promise<Response>;
 type Upstream =
   | 'membership'
   | 'organizations'
+  | 'offers'
   | 'clients'
   | 'employees'
   | 'workplaces'
@@ -120,6 +121,8 @@ function mockUpstream(handlers: Partial<Record<Upstream, Handler>>) {
       handlers.membership?.(init, url) ?? Response.json([membershipRow({ role: 'owner' })]),
     '/rest/v1/organizations': ({ init, url }) =>
       handlers.organizations?.(init, url) ?? Response.json(companyDetailsRow),
+    '/rest/v1/rpc/current_organization_has_offers': ({ init, url }) =>
+      handlers.offers?.(init, url) ?? Response.json(true),
     '/rest/v1/clients': ({ init, url }) =>
       handlers.clients?.(init, url) ?? Response.json(activeClient),
     '/rest/v1/employees': ({ init, url }) =>
@@ -239,6 +242,58 @@ describe('/organization/company-details', () => {
     expect(response.status).toBe(400);
     expect(apiErrorResponseSchema.parse(await response.json()).issues?.[0]?.path).toBe(path);
     expect(callsTo('/rest/v1/organizations')).toHaveLength(0);
+  });
+});
+
+describe('/organization/document-branding', () => {
+  const path = '/organization/document-branding';
+  const onPlan = (
+    hasChoice: boolean,
+    prints: boolean,
+    handlers: Parameters<typeof mockUpstream>[0] = {}
+  ) =>
+    mockUpstream({
+      organizations: (init) =>
+        Response.json(
+          init?.method === 'PATCH' ? { id: organizationId } : { prints_branding: prints }
+        ),
+      offers: () => Response.json(hasChoice),
+      ...handlers,
+    });
+
+  it('tells any member what the documents carry and whether the plan has the choice', async () => {
+    onPlan(true, false, {
+      membership: () => Response.json([membershipRow({ role: 'specialist' })]),
+    });
+    const response = await request(path);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ showsBranding: false, canHideBranding: true });
+  });
+
+  it("saves the owner's choice", async () => {
+    onPlan(true, true);
+    const response = await request(path, 'PUT', { showsBranding: false });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ showsBranding: false, canHideBranding: true });
+    expect(callsTo('/rest/v1/organizations', 'PATCH')[0]!.body).toEqual({
+      documents_show_branding: false,
+    });
+  });
+
+  it('refuses a plan without the choice, keeping what was chosen before', async () => {
+    onPlan(false, true);
+    const response = await request(path, 'PUT', { showsBranding: true });
+    expect(response.status).toBe(403);
+    expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('branding_not_in_plan');
+    expect(callsTo('/rest/v1/organizations', 'PATCH')).toHaveLength(0);
+  });
+
+  it('refuses a specialist', async () => {
+    onPlan(true, true, {
+      membership: () => Response.json([membershipRow({ role: 'specialist' })]),
+    });
+    expect((await request(path, 'PUT', { showsBranding: false })).status).toBe(403);
+    expect(callsTo('/rest/v1/organizations', 'PATCH')).toHaveLength(0);
   });
 });
 

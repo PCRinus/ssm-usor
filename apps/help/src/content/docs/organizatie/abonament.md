@@ -230,6 +230,8 @@ Pe un plan anual, cât timp plata pentru o schimbare se confirmă la bancă, o s
 
 Ofertele, cu contractele lor, fac parte din Profesional. După trecerea la Start, ofertele de până acum rămân de citit și de descărcat și le poți transforma în clienți, dar nu mai poți adăuga altele și nu le mai poți modifica (vezi [Ofertele](/clienti/#ofertele)).
 
+Tot din Profesional face parte și opțiunea de a scoate marca SSM Ușor din documente. După trecerea la Start, documentele generate de atunci înainte o poartă din nou; cele deja generate rămân cum sunt (vezi [Marca SSM Ușor din documente](/organizatie/setari/#marca-ssm-ușor-din-documente)).
+
 O schimbare programată pentru reînnoire apare pe pagină, cu data ei. O poți retrage cu **Renunță la schimbare**.
 
 ## Plata și facturile

@@ -5,11 +5,13 @@ import {
   createResponsiblePerson,
   createWorkplace,
   getClientDocumentDetails,
+  getDocumentBranding,
   getOrganizationAuthorizations,
   getOrganizationCompanyDetails,
   listResponsiblePersons,
   listWorkplaces,
   updateClientDocumentDetails,
+  updateDocumentBranding,
   updateOrganizationAuthorizations,
   updateOrganizationCompanyDetails,
   updateResponsiblePerson,
@@ -21,11 +23,13 @@ import {
   createResponsiblePersonRoute,
   createWorkplaceRoute,
   getClientDocumentDetailsRoute,
+  getDocumentBrandingRoute,
   getOrganizationAuthorizationsRoute,
   getOrganizationCompanyDetailsRoute,
   listResponsiblePersonsRoute,
   listWorkplacesRoute,
   updateClientDocumentDetailsRoute,
+  updateDocumentBrandingRoute,
   updateOrganizationAuthorizationsRoute,
   updateOrganizationCompanyDetailsRoute,
   updateResponsiblePersonRoute,
@@ -37,6 +41,8 @@ export const documentDataRouter = createRouter()
   .openapi(updateOrganizationCompanyDetailsRoute, updateOrganizationCompanyDetails)
   .openapi(getOrganizationAuthorizationsRoute, getOrganizationAuthorizations)
   .openapi(updateOrganizationAuthorizationsRoute, updateOrganizationAuthorizations)
+  .openapi(getDocumentBrandingRoute, getDocumentBranding)
+  .openapi(updateDocumentBrandingRoute, updateDocumentBranding)
   .openapi(getClientDocumentDetailsRoute, getClientDocumentDetails)
   .openapi(updateClientDocumentDetailsRoute, updateClientDocumentDetails)
   .openapi(listWorkplacesRoute, listWorkplaces)
