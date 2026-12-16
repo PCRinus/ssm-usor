@@ -1,5 +1,7 @@
 import { cuiWithoutVatPrefix, foldText } from '@ssm-usor/contracts';
 
+import { type EvidencePair, evidencePairs, type WorkplaceEvidence } from './workplace-evidence';
+
 export type Value = string | number | boolean | null;
 
 export interface ResultRow {
@@ -9,6 +11,7 @@ export interface ResultRow {
   // training date that disagree are one row with a wrong date, not one missed and one extra.
   // Null where two rows are never the same thing told apart by a value, as two posts.
   group: string | null;
+  workplaceEvidence?: WorkplaceEvidence;
   workplaceIndex?: number | null;
   values: Record<string, Value>;
 }
@@ -31,7 +34,12 @@ export interface Difference {
   got: Value;
 }
 
-export interface Comparison {
+export interface Comparison extends Score {
+  evidenceComparison?: Score & { pairs: EvidencePair[] };
+}
+
+export interface Score {
+  unresolvedWorkplaceLinks: Record<string, { rows: number; fields: Counts }>;
   sections: Record<string, Counts>;
   fields: Record<string, Counts>;
   totals: Counts;
@@ -111,51 +119,102 @@ function workplaceLinks(expected: Sections, got: Sections) {
       sites.set(left, right);
     }
   }
+  return { pairs, sites, sameEmployer: Boolean(employer && employer === readEmployer) };
+}
+
+export function compareSections(
+  expected: Sections,
+  got: Sections,
+  texts?: ReadonlyMap<string, string>
+): Comparison {
+  const { pairs, sites, sameEmployer } = workplaceLinks(expected, got);
+  const strict = scoreSections(expected, got, pairs, sites);
+  if (!sameEmployer || !texts?.size || !pairs.some(([left]) => left === null)) return strict;
+  const evidence = evidencePairs(expected.workplaces ?? [], got.workplaces ?? [], pairs, texts);
+  if (!evidence.length) return strict;
+
+  const linked = new Map(sites);
+  const paired = pairs.filter(
+    ([left, right]) =>
+      !evidence.some(({ expectedRow, readRow }) => left === expectedRow || right === readRow)
+  );
+  for (const { expectedRow, readRow } of evidence) {
+    paired.push([expectedRow, readRow]);
+    linked.set(expectedRow, readRow);
+  }
+  return {
+    ...strict,
+    evidenceComparison: { pairs: evidence, ...scoreSections(expected, got, paired, linked) },
+  };
+}
+
+function scoreSections(
+  expected: Sections,
+  got: Sections,
+  workplaces: [number | null, number | null][],
+  sites: Map<number, number>
+): Score {
+  const readSites = new Set(sites.values());
   const sameSite = (a: ResultRow, b: ResultRow) =>
     a.workplaceIndex != null &&
     b.workplaceIndex != null &&
     sites.get(a.workplaceIndex) === b.workplaceIndex;
-  return { pairs, sameSite };
-}
-
-export function compareSections(expected: Sections, got: Sections): Comparison {
-  const comparison: Comparison = {
+  const comparison: Score = {
+    unresolvedWorkplaceLinks: {},
     sections: {},
     fields: {},
     totals: noCounts(),
     score: null,
     differences: [],
   };
-  const { pairs: workplaces, sameSite } = workplaceLinks(expected, got);
   const names = [...new Set([...Object.keys(expected), ...Object.keys(got)])];
   for (const section of names) {
     const truth = expected[section] ?? [];
     const reading = got[section] ?? [];
     const counts = (comparison.sections[section] = noCounts());
     const bySite = section === 'fireEquipment' || section === 'fireInstallations';
+    const unresolved = (
+      row: ResultRow | undefined,
+      matched: ReadonlySet<number> | ReadonlyMap<number, number>
+    ) =>
+      row &&
+      (bySite || (section === 'responsiblePersons' && !empty(row.values.workplace))) &&
+      (row.workplaceIndex == null || !matched.has(row.workplaceIndex));
     const pairs =
       section === 'workplaces'
         ? workplaces
         : pairRows(truth, reading, bySite ? sameSite : undefined);
     for (const [truthIndex, readIndex] of pairs) {
-      const want = truthIndex === null ? {} : truth[truthIndex]!.values;
-      const have = readIndex === null ? {} : reading[readIndex]!.values;
+      const a = truthIndex === null ? undefined : truth[truthIndex];
+      const b = readIndex === null ? undefined : reading[readIndex];
+      const want = a?.values ?? {};
+      const have = b?.values ?? {};
+      const unlinked = unresolved(a, sites) || unresolved(b, readSites);
+      let countedLink = false;
       for (const field of [...new Set([...Object.keys(want), ...Object.keys(have)])]) {
         let outcome = outcomeOf(want[field], have[field]);
         if (
           field === 'workplace' &&
           (outcome === 'found' || outcome === 'wrong') &&
-          truthIndex !== null &&
-          readIndex !== null &&
-          truth[truthIndex]!.workplaceIndex !== undefined
+          a?.workplaceIndex !== undefined &&
+          b
         ) {
-          outcome = sameSite(truth[truthIndex]!, reading[readIndex]!) ? 'found' : 'wrong';
+          outcome = sameSite(a, b) ? 'found' : 'wrong';
         }
         if (!outcome) continue;
         counts[outcome]++;
         comparison.totals[outcome]++;
         (comparison.fields[`${section}.${field}`] ??= noCounts())[outcome]++;
         if (outcome !== 'found') {
+          if (unlinked && (bySite || field === 'workplace')) {
+            const links = (comparison.unresolvedWorkplaceLinks[section] ??= {
+              rows: 0,
+              fields: noCounts(),
+            });
+            if (!countedLink) links.rows++;
+            countedLink = true;
+            links.fields[outcome]++;
+          }
           comparison.differences.push({
             section,
             row: truthIndex ?? readIndex!,

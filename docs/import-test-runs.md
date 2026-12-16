@@ -175,6 +175,58 @@ confirm's code; the reason in the report is the run's own, never an error's mess
 quote the copy (`--show-values` prints the message on the terminal). One copy's failure does not
 stop the run, and the run exits with code 1 when any copy failed.
 
+## Unresolved workplace links
+
+The copy's score and the run summary always use the strict comparison above. For each affected
+section, the terminal and `comparison.unresolvedWorkplaceLinks` also show how many rows depend
+on a workplace the comparison could not link, and their field counts. These counts are already
+in the strict totals. An expected unit and a read unit at unpaired sites count as two rows.
+For responsible persons only the workplace field depends on that link. A missing unit at a
+paired workplace stays a content miss.
+
+For example, if fire equipment has 10 missed fields and 5 extra, and the unresolved links
+account for 5 missed and 5 extra, the other 5 misses are at paired workplaces. The unresolved
+rows alone cannot tell you whether the reading missed a unit or a responsible person.
+
+When the sources support an additional pair, the runner prints a second comparison for that
+copy and saves it under `comparison.evidenceComparison`. Its `pairs` give zero-based
+`expectedRow` and `readRow` workplace indexes. It compares all fields again, keeping the
+name wrong and checking the linked equipment, installations and responsible persons at the
+paired site. Any links still unresolved appear in that comparison too.
+
+The diagnostic considers only workplaces left unpaired by the strict comparison. It requires
+the same nonempty CUI ignoring the VAT prefix, the same registered office status and no
+conflicting street, locality or county. A name or street shared with another site rules out
+a pair, as does a quote naming another site. Sites attributed to another company or left out of the import still count when checking
+for competing names, streets and citations. They cannot form a pair. A site whose identity
+the reviewer edited cannot form an evidence pair either.
+
+Both workplaces must cite exactly one shared passage, with the same upload path and verbatim
+quote. The quote must occur once in the file's extracted text, contain at least 20 characters
+and four words, and include a complete multiword name of one of the sites after folding. A
+citation shared with another site, even one already paired, or competing shared passages
+rule out the pair. Without verifiable text, as on a scanned page, no pair is inferred.
+The diagnostic uses the copy already in memory and prints and saves no citations.
+
+For an in-memory benchmark, pass the extracted text by upload path as the third argument.
+Without that map the comparison still reports unresolved links. Use the runner's report
+when saving results, since the in-memory differences include values.
+
+```ts
+const result = compareSections(
+  confirmedClient(savedProposal, changes),
+  readClient(freshProposal),
+  new Map([[uploadPath, extractedText]])
+);
+console.log(result.score, result.unresolvedWorkplaceLinks, result.evidenceComparison?.score);
+```
+
+To exercise both comparisons with invented data and no model or Storage access, run
+
+```sh
+pnpm --filter @ssm-usor/api exec vitest run scripts/lib/import-test-run
+```
+
 ## The reading versions
 
 Each copy's line names its stored reading version and today's, `prompts (step model, …)`, so a

@@ -182,14 +182,34 @@ export function clientSections(payload: ClientImportPayload): Sections {
 export function confirmedClient(proposal: unknown, changes: unknown): Sections {
   const stored = storedProposal(proposal);
   if (!stored) throw new NoResultError('The copy keeps no client proposal.');
-  return clientSections(
-    toClientPayload({
-      proposal: stored.proposal,
-      changes: readChanges(changes, storedChanges),
-      intoExistingClient: false,
-      existing: noExistingRecords,
-    }).payload
-  );
+  const { payload } = toClientPayload({
+    proposal: stored.proposal,
+    changes: readChanges(changes, storedChanges),
+    intoExistingClient: false,
+    existing: noExistingRecords,
+  });
+  const result = clientSections(payload);
+  const included = new Set(payload.workplaces.map((row) => row.key));
+  const excluded = stored.proposal.workplaces
+    .filter((site) => !included.has(site.id))
+    .map(({ name, addressLine, sources }) => ({ name, addressLine, sources }));
+  for (const [index, row] of payload.workplaces.entries()) {
+    const sites = stored.proposal.workplaces.filter((site) => site.id === row.key);
+    if (sites.length !== 1) continue;
+    const site = sites[0]!;
+    result.workplaces![index]!.workplaceEvidence = {
+      sources: site.sources,
+      excluded,
+      eligible:
+        site.otherCompanyName === null &&
+        key(site.name) === key(row.name) &&
+        key(site.addressLine) === key(row.address_line) &&
+        key(site.locality) === key(row.locality) &&
+        key(site.countyCode) === key(row.county_code) &&
+        site.isRegisteredOffice === row.is_registered_office,
+    };
+  }
+  return result;
 }
 
 export function readClient(proposal: unknown): Sections {

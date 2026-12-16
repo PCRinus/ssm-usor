@@ -36,6 +36,8 @@ import {
   photoId,
   sheetPage,
   today,
+  workplaceQuote,
+  workshopReading,
 } from './test/fixtures';
 
 const exec = promisify(execFile);
@@ -118,7 +120,7 @@ function clientCopy(n: number, extraFiles: ImportCopyRecord['files'] = []) {
   return { record, files: { [`${fileId(n)}.docx`]: 'docx', [`${fileId(n)}.txt`]: decisionText } };
 }
 
-function fakeModel() {
+function fakeModel(read = clientReading) {
   const requests: CompletionRequest<unknown>[] = [];
   const outages = { reading: 0 };
   const model: ModelClient = {
@@ -151,8 +153,14 @@ function fakeModel() {
         };
       }
       if (request.answer.name === readingAnswer.name) {
-        const reading = clientReading();
-        for (const source of [...reading.facts, ...reading.workplaces, ...reading.jobPositions])
+        const reading = read();
+        for (const source of [
+          ...reading.facts,
+          ...reading.workplaces,
+          ...reading.jobPositions,
+          ...reading.fireEquipment,
+          ...reading.fireInstallations,
+        ])
           source.file = 'S1';
         return { value: reading as T, usage, cost: 0.01, attempts: 1 };
       }
@@ -277,6 +285,37 @@ describe('runTests', () => {
     ]);
     expect(await readdir(sandbox)).toEqual(['report.json']);
   });
+
+  it.each([false, true])(
+    'prints a separate diagnostic and saves both scores without evidence text (showValues %s)',
+    async (showValues) => {
+      const { model } = fakeModel(() => workshopReading('Atelier Arin'));
+      const { bucket, lines, run } = setUp({ yes: true, showValues }, { model: () => model });
+      const copy = clientCopy(1);
+      copy.record.proposal = clientProposal(workshopReading());
+      copy.record.changes = null;
+      copy.files[`${fileId(1)}.txt`] += '\n' + workplaceQuote;
+      bucket.keepImport(copy.record, copy.files);
+
+      const report = await run();
+      const text = await readFile(join(sandbox, 'report.json'), 'utf8');
+      const { comparison } = JSON.parse(text).cases[0];
+      expect(comparison.unresolvedWorkplaceLinks.fireEquipment.rows).toBe(2);
+      expect(comparison.evidenceComparison.pairs).toEqual([{ expectedRow: 0, readRow: 0 }]);
+      expect(comparison.evidenceComparison.differences).toEqual([
+        { section: 'workplaces', row: 0, field: 'name', outcome: 'wrong' },
+      ]);
+      expect(report!.summary.score).toBe(comparison.score);
+      expect(comparison.score).toBeLessThan(comparison.evidenceComparison.score);
+      expect(text).not.toMatch(/Atelier|Arin|Decizia|albastră|BRUTĂRIA/);
+      const output = lines.join('\n');
+      expect(output).toContain('unresolved workplace links in fireEquipment');
+      expect(output).toContain('diagnostic with source evidence');
+      expect(output).not.toMatch(/Decizia|albastră/);
+      if (!showValues) expect(output).not.toMatch(/Atelier|Arin/);
+      expect(bucket.reads.filter((name) => name.endsWith('.txt'))).toHaveLength(1);
+    }
+  );
 
   it('reads only the first copy with --trial, and prints what it spent', async () => {
     const { bucket, requests, lines, run } = setUp({ yes: true, trial: true });
