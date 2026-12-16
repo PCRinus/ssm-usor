@@ -24,7 +24,7 @@ export interface AuthClient extends SessionClient {
     options: CaptchaOptions
   ): Promise<{ error: AuthError | null }>;
   signUp(credentials: { email: string; password: string; options: CaptchaOptions }): Promise<{
-    data: { session: Session | null; user: { id: string } | null };
+    data: { session: Session | null };
     error: AuthError | null;
   }>;
   verifyOtp(params: {

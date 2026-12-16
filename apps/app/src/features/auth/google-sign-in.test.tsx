@@ -138,7 +138,8 @@ describe('Google callback', () => {
     expect(screen.getByTestId<HTMLInputElement>('onboarding-full-name').value).toBe(
       'Ioana Marinescu'
     );
-    expect(localStorage.getItem('ssm-usor.posthog-pending-events')).toBeNull();
+    expect(Object.keys(localStorage)).toEqual([]);
+    expect(Object.keys(sessionStorage)).toEqual([]);
   });
 
   it('returns to the invitation the sign-in started from', async () => {

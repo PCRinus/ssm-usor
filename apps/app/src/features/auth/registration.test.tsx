@@ -128,7 +128,8 @@ describe('register', () => {
       password: 'Parola123',
       options: { captchaToken: 'turnstile-token-1' },
     });
-    expect(localStorage.getItem('ssm-usor.posthog-pending-events')).toBeNull();
+    expect(Object.keys(localStorage)).toEqual([]);
+    expect(Object.keys(sessionStorage)).toEqual([]);
   });
 
   it('applies the password rules before calling Supabase', async () => {
@@ -149,7 +150,7 @@ describe('register', () => {
   it('says so when registration is switched off', async () => {
     const auth = authFixture();
     auth.client.signUp.mockResolvedValue({
-      data: { session: null, user: null },
+      data: { session: null },
       error: authError('signup_disabled'),
     });
     mountApp(auth.client, '/inregistrare');
@@ -259,7 +260,8 @@ describe('onboarding', () => {
       'Protect SSM SRL'
     );
     expect(savedDetails()).toEqual([]);
-    expect(localStorage.getItem('ssm-usor.posthog-pending-events')).toBeNull();
+    expect(Object.keys(localStorage)).toEqual([]);
+    expect(Object.keys(sessionStorage)).toEqual([]);
   });
 
   it('names the organization after the ANAF record and saves what ANAF gives', async () => {
@@ -594,7 +596,8 @@ describe('onboarding steps', () => {
     expect(profileUpdates()).toEqual([
       { fullName: 'Ana Popescu', professionalTitle: 'Inspector SSM' },
     ]);
-    expect(localStorage.getItem('ssm-usor.posthog-pending-events')).toBeNull();
+    expect(Object.keys(localStorage)).toEqual([]);
+    expect(Object.keys(sessionStorage)).toEqual([]);
   });
 
   it('shows a field error only on Continuă, and saves nothing when skipped', async () => {
