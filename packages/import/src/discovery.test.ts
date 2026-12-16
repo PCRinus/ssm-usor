@@ -513,7 +513,7 @@ describe('employer names repeated from the path', () => {
     expect(result.files[0]?.text).toContain('Din nou la client');
   });
 
-  it.each([null, label])(
+  it.each([null, label, client.legalName])(
     'restores the printed employer after a foreign section when its CUI returns with label %s',
     async (middle) => {
       const text = cover + page('Beta SRL') + page(client.cui) + own;
@@ -534,30 +534,33 @@ describe('employer names repeated from the path', () => {
     }
   );
 
-  it('resumes a foreign section by CUI only in the file that printed its name', async () => {
-    const target = { legalName: 'Arin SRL', cui: '11122232' };
-    const tail = page(client.cui) + own;
-    const result = await discoverEvidence(
-      [
-        { path, text: cover + page(target.legalName) + tail },
-        { path: 'Arin/Anexă.docx', text: tail },
-      ],
-      { provider, client: target },
-      async ([a, b, c, d, e, f]) => ({
-        files: [
-          passage(a!.passageId, client.legalName, client.cui),
-          passage(b!.passageId, target.legalName, target.cui),
-          passage(c!.passageId, null, client.cui),
-          passage(d!.passageId, label, null),
-          passage(e!.passageId, null, client.cui),
-          passage(f!.passageId, label, null),
+  it.each([null, client.legalName])(
+    'resumes a foreign section by CUI with label %s only in the file that printed its name',
+    async (middle) => {
+      const target = { legalName: 'Arin SRL', cui: '11122232' };
+      const tail = page(client.cui) + own;
+      const result = await discoverEvidence(
+        [
+          { path, text: cover + page(target.legalName) + tail },
+          { path: 'Arin/Anexă.docx', text: tail },
         ],
-      })
-    );
-    expect(result.files[0]?.text).not.toContain(own);
-    expect(result.files[0]?.text).toContain(target.legalName);
-    expect(result.files[1]?.text).toContain(own);
-  });
+        { provider, client: target },
+        async ([a, b, c, d, e, f]) => ({
+          files: [
+            passage(a!.passageId, client.legalName, client.cui),
+            passage(b!.passageId, target.legalName, target.cui),
+            passage(c!.passageId, middle, client.cui),
+            passage(d!.passageId, label, null),
+            passage(e!.passageId, middle, client.cui),
+            passage(f!.passageId, label, null),
+          ],
+        })
+      );
+      expect(result.files[0]?.text).not.toContain(own);
+      expect(result.files[0]?.text).toContain(target.legalName);
+      expect(result.files[1]?.text).toContain(own);
+    }
+  );
 
   it.each([null, label])(
     'keeps the printed name across a matching CUI with label %s',

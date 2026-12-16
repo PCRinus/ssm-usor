@@ -199,6 +199,7 @@ function passageEmployer(
   const name = owner.name ? companyWords(owner.name).join(' ') : '';
   if (
     name === employers.current ||
+    name === known ||
     (name.includes(' ') && containsWords(text.slice(passage.core.start, passage.core.end), name))
   ) {
     employers.current = name;
