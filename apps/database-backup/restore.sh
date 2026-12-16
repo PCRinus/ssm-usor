@@ -8,28 +8,41 @@ fi
 
 target=$(docker run --rm -d --network none --log-driver none \
   -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17-trixie)
-trap 'docker rm -f "$target" >/dev/null' EXIT
+trap 'docker rm -fv "$target" >/dev/null' EXIT
 
 stage='decrypt archive'
 trap 'echo "Recovery failed during $stage" >&2' ERR
 
-# An authenticated stream can still fail on its last chunk. Finish age before running pg_restore.
+# An authenticated stream can still fail on its last chunk. Finish age before executing any SQL.
 age --decrypt --identity "$2" "$1" 2>/dev/null |
-  docker exec -i "$target" sh -c 'umask 077; cat > /tmp/archive.dump'
+  docker exec -i "$target" sh -c 'umask 077; cat > /tmp/archive.sql'
 
 stage='start PostgreSQL'
 docker exec "$target" timeout 60 sh -c \
   'until pg_isready -q -h 127.0.0.1 -U postgres; do sleep 1; done'
 
 stage='create roles'
-docker exec -i "$target" psql -X -U postgres -v ON_ERROR_STOP=1 <"$3" >/dev/null 2>&1
+docker exec -i "$target" psql -X -U postgres -v ON_ERROR_STOP=1 <"$3" >/dev/null
 restore=(docker exec -i "$target" pg_restore -U postgres -d postgres --single-transaction)
 stage='create schema'
-"${restore[@]}" --section=pre-data <"$4" 2>/dev/null
+"${restore[@]}" --section=pre-data <"$4"
 stage='load data'
-"${restore[@]}" --data-only --no-owner --no-acl /tmp/archive.dump 2>/dev/null
-docker exec "$target" rm /tmp/archive.dump
+docker exec "$target" psql -Xq -U postgres --single-transaction -v ON_ERROR_STOP=1 \
+  -f /tmp/archive.sql >/dev/null 2>&1
+docker exec "$target" rm /tmp/archive.sql
 stage='apply constraints and policies'
-"${restore[@]}" --section=post-data <"$4" 2>/dev/null
+"${restore[@]}" --section=post-data <"$4"
+stage='verify disabled recording'
+docker exec -i "$target" psql -Xq -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+do $$
+begin
+  if to_regclass('private.file_backup_deployment') is not null then
+    if exists (select from private.file_backup_deployment) then
+      raise exception 'Recording enabled in restore';
+    end if;
+  end if;
+end;
+$$;
+SQL
 trap - EXIT
 echo "$target"

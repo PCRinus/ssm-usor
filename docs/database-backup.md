@@ -18,18 +18,20 @@ The drill builds the export image and starts synthetic PostgreSQL 17 on an inter
 network. It uses a fresh TLS certificate and age identity. It removes the source before
 restoring into a second PostgreSQL container with no network. It checks row access under a
 recreated role, constraints, sequence state, Auth records, exclusions and failure paths.
-It removes the containers, network and temporary files on exit. The fixture models two
+It removes the containers, anonymous database volumes, network and temporary files on exit. The fixture models two
 organizations. It does not run hosted Supabase Auth or the full application schema.
 
 ## What survives
 
-A single [pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html) reads a consistent
-snapshot in custom, data-only format. There is no separate Auth query at a later point.
+A repeatable-read transaction exports one [snapshot](https://www.postgresql.org/docs/17/app-pgdump.html#APP-PGDUMP-OPTIONS).
+`pg_dump` uses that snapshot for the application data. The same transaction reads three Auth
+views with [COPY](https://www.postgresql.org/docs/17/sql-copy.html). The encrypted payload
+is a plain SQL data script. PostgreSQL regenerates computed columns during restore.
 
 | Source                                              | Recovery                                                                                                                                                                                                                                                         |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `public`, `audit`, `private`                        | Tables and sequences, including signature evidence, encrypted signing identities, instructions, audit events and application settings. The export requires `public.signed_sheets` and `audit.events`. Review new schemas and tables before rollout.              |
-| `auth.users`, `auth.identities`, `auth.mfa_factors` | Complete rows, including account IDs, password hashes, metadata, possible pending verification fields and MFA secrets. Treat the archive as highly sensitive.                                                                                                    |
+| `auth.users`, `auth.identities`, `auth.mfa_factors` | All stored columns, including account IDs, password hashes, metadata, possible pending verification fields and MFA secrets. Treat the archive as highly sensitive.                                                                                               |
 | `supabase_migrations.schema_migrations`             | Migration history for comparison with the trusted schema. Do not execute SQL from restored rows.                                                                                                                                                                 |
 | Other Auth tables                                   | Excluded, including sessions, refresh tokens, challenges and one-time tokens. Invalidate outstanding verification and recovery flows before reconnecting Auth. Require fresh sign-in and verify MFA or arrange secure re-enrolment.                              |
 | Other schemas, large objects and Storage            | Excluded. No file bytes, bucket registrations, Storage object rows, Vault data or scheduler jobs. App rows can still contain import content, personal details and ID photo paths. Recover permitted files separately using the [inventory](backup-inventory.md). |
@@ -38,12 +40,15 @@ snapshot in custom, data-only format. There is no separate Auth query at a later
 The export excludes `private.file_backup_deployment`. Keep that table empty in the trusted
 restore schema and deny the export login access to it. Restoring a production snapshot must
 leave backup recording disabled, even when the file ledger contains pending versions.
+The restore fails and removes its target if the marker has any rows.
 
 ## Production configuration for a later rollout
 
 Only the named production environment has a cron (01:17 UTC), Container, required secrets and
-R2 binding. There is no HTTP entrypoint. The Worker selects the [EU jurisdiction](https://developers.cloudflare.com/containers/concepts/placement/)
-and uses a dedicated private EU R2 Standard bucket. Give the API and shared non-prod no bindings.
+R2 binding. There is no HTTP entrypoint. Both the Container's [placement constraint](https://developers.cloudflare.com/containers/concepts/placement/)
+and the Durable Object namespace specify the EU. The private R2 Standard bucket has EU jurisdiction.
+Wrangler warns that the default scheduling policy is deprecated. Check support before provisioning.
+Switching to Durable Object scheduling requires a different image and startup configuration. Give the API and shared non-prod no bindings.
 Check the deployed resource identities, bucket access and locks before activation. A bucket binding
 can modify objects. Use independent read-only recovery credentials and separate pruning authority.
 
@@ -52,10 +57,18 @@ can modify objects. Use independent read-only recovery credentials and separate 
   (including IPv6), PostgreSQL major version 17 and the project CA before activation.
   Supply the PEM certificate as `EXPORT_ROOT_CA` and the dedicated login's password as
   `EXPORT_PASSWORD`. The client verifies both the issuer and hostname.
-- Create `database_export` with CONNECT, schema USAGE, SELECT on the included tables and
-  sequences and BYPASSRLS for all organizations. Limit future grants to the selected scope.
-  Check inherited privileges, including PUBLIC and executable functions. No ownership,
-  write privileges, role management, service key or superuser password is needed.
+- Create a dedicated `database_export` login with CONNECT and BYPASSRLS. As the project
+  owner (`postgres`), apply [export-access.sql](../apps/database-backup/export-access.sql)
+  once to the production source. [Hosted Supabase restricts grants on auth](https://supabase.com/kb/troubleshooting/permission-errors-when-granting-custom-roles-access-to-the-auth-schema-9e32e7).
+  The owner creates three read-only projections in a separate schema outside the Data API.
+  Keep `export_auth` unexposed. Grant no role memberships, write privileges or blanket reads
+  such as `pg_read_all_data`. Review inherited PUBLIC grants and executable functions.
+- Before enabling the schedule, test as the exporter. It must read the three views and must
+  lack access to Auth sessions, refresh tokens, Storage objects, Vault secrets and the recording
+  switch. Run the exporter against an isolated source with matching grants. For each new table
+  or sequence in scope, include a reviewed SELECT grant in production deployment and verify a
+  dump. An inaccessible table fails the export. If Auth columns change, review them and
+  recreate the projections before resuming exports.
 - Generate an age X25519 identity offline. With a version that defaults to hybrid keys use
   `age-keygen -pq=false -o identity.txt`. Give the Worker only the single `age1…` public
   recipient from `age-keygen -y identity.txt` as `AGE_RECIPIENT`. Verify its fingerprint
@@ -64,12 +77,17 @@ can modify objects. Use independent read-only recovery credentials and separate 
   separately for `SIGNING_KEY_ENCRYPTION_KEY`, `SIGNING_CA_KEY`, `SIGNING_CA_CERT` and past certificates.
 
 The native tools pipe plaintext directly into age. Only ciphertext is spooled in the exporter.
-Both programs must finish successfully before upload. R2 checks the ciphertext SHA-256 on a
+All pipeline stages must finish successfully before upload. R2 checks the ciphertext SHA-256 on a
 create-only write to `database/v1/<scheduled UTC time>-<UUID>.dump.age`. The scheduled time
 identifies a run. Determine the actual recovery cutoff from the restored records. Measure disk use, the ten-minute dump timeout,
 the scheduled invocation budget and the single-PUT size limit with representative data.
 An aborted run must count as missing. Monitoring and thirty-day retention belong to PR 9.
 Never prune on a failed inventory or an unexplained loss.
+
+For a failed export, first check TLS and login with `psql -X -c 'select 1'` using the exporter's
+connection settings. Then run `psql -XqAt -v ON_ERROR_STOP=1 -f /export.sql >/dev/null` in a
+restricted diagnostic session with the same environment. Inspect errors locally. Never send
+query output or raw database diagnostics to logs or Discord.
 
 ## Restore beside the source
 
@@ -79,11 +97,20 @@ Never prune on a failed inventory or an unexplained loss.
    the public key can encrypt a replacement. Treat an untrusted dump as executable input.
 2. Prepare a reviewed, password-free `roles.sql` for the expected owners and grantees, using
    NOLOGIN for the drill. Build a matching empty schema from the release's migrations and
-   compatible Auth and Storage definitions in isolation. Save it with
-   `pg_dump -Fc --schema-only`. Include extensions, functions, grants and RLS policies.
-   Keep the schema and role inputs independently of the primary project. Verify the target
-   image supports every extension. The stock PostgreSQL drill image does not supply Supabase
-   services or provider-specific extensions.
+   compatible Auth and Storage definitions in isolation. Keep these inputs independently of
+   the primary project. For the stock PostgreSQL 17 drill target use this schema export from
+   the empty local Supabase project.
+
+   ```sh
+   pg_dump -Fc --schema-only --exclude-extension=supabase_vault \
+     -N vault -N 'graphql*' -N pgbouncer -N realtime -N export_auth > "$schema"
+   ```
+
+   Include every referenced owner and grantee. The isolated local rehearsal used a
+   `NOLOGIN SUPERUSER` role for `supabase_admin` solely in the disposable target.
+   Verify extensions, grants, RLS and ownership. Rebuild provider services separately.
+   Do not grant the hosted roles additional privileges.
+
 3. From the repository root, with the inputs outside the checkout, run
 
    ```sh
@@ -92,7 +119,8 @@ Never prune on a failed inventory or an unexplained loss.
    ```
 
    The script creates a fresh network-disabled container. It finishes decryption before
-   applying the trusted schema, data and post-data constraints. Failure removes the target.
+   applying the trusted schema, data and post-data constraints. Failures report the stage and remove the target and volume.
+   Diagnostics from trusted schema and role inputs stay on the operator's terminal.
    On success it prints only the container ID. Inspect the migration versions, owner and
    grants, Auth links, RLS as each organization, signatures and matching file digests.
    Confirm newer changes and independent deletion records before any selective recovery.
@@ -100,4 +128,5 @@ Never prune on a failed inventory or an unexplained loss.
 
 4. Record the latest point with both database evidence and available files. A nightly dump
    can lose a day of records. A thirty-day archive can outlive a superseded draft. Remove
-   the target with `docker rm -f "$target"` and dispose of local copies securely.
+   the target and its [anonymous volume](https://docs.docker.com/reference/cli/docker/container/rm/)
+   with `docker rm -fv "$target"` and dispose of local copies securely.

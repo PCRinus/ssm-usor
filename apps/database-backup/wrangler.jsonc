@@ -16,6 +16,7 @@
           "class_name": "DatabaseExport",
           "image": "./container/Dockerfile",
           "instance_type": "standard-1",
+          "constraints": { "jurisdiction": "eu" },
           "max_instances": 1,
         },
       ],

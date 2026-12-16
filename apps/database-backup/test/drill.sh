@@ -11,13 +11,23 @@ network=$(docker network create --internal "$image")
 cleanup() {
   set +e
   for id in "$source_id" "$exporter" "$target"; do
-    if [[ -n "$id" ]]; then docker rm -f "$id" >/dev/null; fi
+    if [[ -n "$id" ]]; then docker rm -fv "$id" >/dev/null; fi
   done
   docker network rm "$network" >/dev/null
   docker image rm "$image" >/dev/null
   rm -rf "$work"
 }
 trap cleanup EXIT
+remove_database() {
+  local volume
+  volume=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Name}}{{end}}{{end}}' "$1")
+  [[ -n "$volume" ]]
+  docker rm -fv "$1" >/dev/null
+  if docker volume inspect "$volume" >/dev/null 2>&1; then
+    echo 'Drill database volume was not removed' >&2
+    exit 1
+  fi
+}
 docker build -q -t "$image" container >/dev/null
 source_id=$(docker run --rm -d --network "$network" --network-alias source \
   -e POSTGRES_PASSWORD=synthetic-admin postgres:17-trixie bash -ec '
@@ -35,12 +45,10 @@ echo 'create role authenticated nologin;' > "$work/roles.sql"
 docker exec "$source_id" pg_dump -U postgres -Fc --schema-only > "$work/schema.dump"
 "${sql[@]}" <<'SQL'
 create role database_export login bypassrls password 'synthetic-password';
-grant usage on schema public, private, audit, auth, supabase_migrations to database_export;
-grant select on all tables in schema public, private, audit, supabase_migrations to database_export;
-revoke select on private.file_backup_deployment from database_export;
-grant select on auth.users, auth.identities, auth.mfa_factors to database_export;
-grant select on all sequences in schema public to database_export;
-insert into auth.users values (1,'canary@example.invalid','synthetic-hash');
+SQL
+"${sql[@]}" < export-access.sql
+"${sql[@]}" <<'SQL'
+insert into auth.users (id,email,encrypted_password) values (1,'canary@example.invalid','synthetic-hash');
 insert into auth.identities values (1,'email');
 insert into auth.mfa_factors values (1,'synthetic-factor');
 insert into auth.sessions values ('excluded');
@@ -97,16 +105,22 @@ PY
 [[ "$("${sql[@]}" -Atc 'select count(*) from private.file_backup_deployment')" == 1 ]]
 start_exporter
 request 200 > "$work/data.age"
-"${sql[@]}" -c 'revoke select on auth.users from database_export'
+"${sql[@]}" -c 'revoke select on public.signed_sheets from database_export'
 request 500
-"${sql[@]}" -c 'grant select on auth.users to database_export'
-docker rm -f "$exporter" >/dev/null
+"${sql[@]}" -c 'grant select on public.signed_sheets to database_export'
+"${sql[@]}" -c 'revoke select on export_auth.users from database_export'
+request 500
+"${sql[@]}" -c 'grant select on export_auth.users to database_export'
+"${sql[@]}" -c 'alter table auth.users add column extra text'
+request 500
+docker rm -fv "$exporter" >/dev/null
 EXPORT_ROOT_CA=untrusted start_exporter
 request 500
-docker rm -f "$exporter" >/dev/null
+docker rm -fv "$exporter" >/dev/null
 AGE_RECIPIENT=age1$(printf '%058d' 0) start_exporter
 request 500
-docker rm -f "$exporter" "$source_id" >/dev/null
+docker rm -fv "$exporter" >/dev/null
+remove_database "$source_id"
 exporter=
 source_id=
 
@@ -117,7 +131,7 @@ docker run --rm --network none "$image" age-keygen > "$work/wrong" 2>/dev/null
 head -c "$(( $(wc -c < "$work/data.age") - 1 ))" "$work/data.age" > "$work/truncated.age"
 expect_failure() {
   if target=$(restore "$1" "$2" 2>"$work/error"); then exit 1; fi
-  [[ "$(cat "$work/error")" == "Recovery failed during $3" ]]
+  [[ "$(tail -1 "$work/error")" == "Recovery failed during $3" ]]
 }
 expect_failure "$work/data.age" "$work/wrong" 'decrypt archive'
 expect_failure "$work/truncated.age" "$work/key" 'decrypt archive'
@@ -125,6 +139,10 @@ mv "$work/roles.sql" "$work/authenticated.sql"
 touch "$work/roles.sql"
 expect_failure "$work/data.age" "$work/key" 'create schema'
 mv "$work/authenticated.sql" "$work/roles.sql"
+
+echo 'insert into private.file_backup_deployment values (true);' |
+  age --encrypt -r "$AGE_RECIPIENT" > "$work/unsafe.age"
+expect_failure "$work/unsafe.age" "$work/key" 'verify disabled recording'
 
 target=$(restore "$work/data.age" "$work/key")
 [[ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$target")" == none ]]
@@ -146,4 +164,6 @@ select digest from public.signed_sheets;
 SQL
 )
 [[ "$actual" == $'canary@example.invalid|synthetic-hash|email|synthetic-factor\n0\n20261216\n42\n0\n1\n3\n0\n2\nsheet-a' ]]
+remove_database "$target"
+target=
 echo 'Encrypted export, isolated restore, access policies and failure checks passed.'

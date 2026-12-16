@@ -2,6 +2,7 @@ import hashlib
 import os
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -24,23 +25,11 @@ def export(output):
             "PGCONNECT_TIMEOUT": "15",
         }
         command = [
-            "pg_dump",
-            "--no-password",
-            "--format=custom",
-            "--data-only",
-            "--strict-names",
-            "--lock-wait-timeout=30s",
-            "--table=(public|audit|private).*",
-            "--exclude-table=private.file_backup_deployment",
-            "--table=public.signed_sheets",
-            "--table=audit.events",
-            "--table=auth.users",
-            "--table=auth.identities",
-            "--table=auth.mfa_factors",
-            "--table=supabase_migrations.schema_migrations",
+            "psql", "-XqAt", "--no-password", "-v", "ON_ERROR_STOP=1", "-f", "/export.sql"
         ]
         with subprocess.Popen(
-            command, env=connection, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+            command, env=connection, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            start_new_session=True,
         ) as dump:
             try:
                 subprocess.run(
@@ -56,7 +45,7 @@ def export(output):
                     raise RuntimeError("dump failed")
             finally:
                 if dump.poll() is None:
-                    dump.kill()
+                    os.killpg(dump.pid, signal.SIGKILL)
 
 
 class Handler(BaseHTTPRequestHandler):
