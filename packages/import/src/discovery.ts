@@ -172,7 +172,8 @@ interface Finding {
 const containsWords = (text: string, words: string) =>
   (' ' + foldText(text) + ' ').includes(' ' + words + ' ');
 
-type PrintedEmployers = { current: string | null; byCui: Map<string, string> };
+type PrintedName = { name: string; words: string };
+type PrintedEmployers = { current: PrintedName | null; byCui: Map<string, PrintedName> };
 
 // A folder label may be the only company name visible to the next sorting request.
 function passageEmployer(
@@ -183,27 +184,29 @@ function passageEmployer(
 ) {
   if (!owner) return null;
   const label = foldText(owner.name ?? '');
-  const known = owner.cui && employers.byCui.get(owner.cui);
-  if (known && (!label || known.split(' ').includes(label))) {
+  const known = owner.cui ? employers.byCui.get(owner.cui) : undefined;
+  if (known && (!label || known.words.split(' ').includes(label))) {
     employers.current = known;
-    return owner;
+    return { ...owner, name: known.name };
   }
   if (
     !owner.cui &&
-    employers.current?.split(' ').includes(label) &&
+    employers.current?.words.split(' ').includes(label) &&
     containsWords(passage.path, label) &&
     !containsWords(evidenceText(text, passage.ranges), label)
   )
     return null;
 
-  const name = owner.name ? companyWords(owner.name).join(' ') : '';
+  const words = owner.name ? companyWords(owner.name).join(' ') : '';
   if (
-    name === employers.current ||
-    name === known ||
-    (name.includes(' ') && containsWords(text.slice(passage.core.start, passage.core.end), name))
+    owner.name &&
+    (words === employers.current?.words ||
+      words === known?.words ||
+      (words.includes(' ') &&
+        containsWords(text.slice(passage.core.start, passage.core.end), words)))
   ) {
-    employers.current = name;
-    if (owner.cui) employers.byCui.set(owner.cui, name);
+    employers.current = { name: owner.name, words };
+    if (owner.cui) employers.byCui.set(owner.cui, employers.current);
   } else employers.current = null;
   return owner;
 }

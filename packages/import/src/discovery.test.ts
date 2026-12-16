@@ -566,16 +566,23 @@ describe('employer names repeated from the path', () => {
     'keeps the printed name across a matching CUI with label %s',
     async (middle) => {
       const result = await discoverEvidence(
-        [{ path, text: cover + page(client.cui) + own }],
-        { provider, client },
-        async ([a, b, c]) => ({
+        [
+          { path, text: cover + page(client.cui) + own },
+          { path: 'Decizie.docx', text: client.legalName },
+        ],
+        { provider },
+        async ([a, b, c, d]) => ({
           files: [
-            passage(a!.passageId, client.legalName, client.cui),
+            passage(a!.passageId, client.legalName, client.cui, false),
             passage(b!.passageId, middle, client.cui),
             passage(c!.passageId, label, null),
+            passage(d!.passageId, client.legalName, null),
           ],
         })
       );
+      expect(result.sorting.files[1]?.outcome).toBe('read');
+      expect(result.files[0]?.triage?.companyName).toBe(client.legalName);
+      expect(result.sorting.company).toEqual({ name: client.legalName, cui: client.cui });
       expect(result.files[0]?.excluded).toBeUndefined();
       expect(result.files[0]?.text).toContain(own);
     }
