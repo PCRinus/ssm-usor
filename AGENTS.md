@@ -50,11 +50,11 @@ Screenshots and sample imports run against non-prod, never production. A local `
 
 A pull request that changes a behaviour a help article describes (`apps/help/src/content/docs`) updates the article in the same pull request. An article's front matter lists the topics the app links to (`topics`: an `area.slug` id and the heading it sits under) and the ADRs and code paths it describes (`sources`, each matching a tracked file); neither is ever rendered. A heading a topic names is an ATX heading (`## …`), unique in its article. After changing topics or headings, run `pnpm generate:help-topics` and commit `packages/help-topics/src/topics.ts`; CI fails on a stale one and warns when a source changes without its article. Articles are written in Romanian for the specialist, name no files, endpoints, tables or libraries, and name the act and article behind a legal rule, which the pull request lists for Mircea to check. The design is in ADR 028 (`docs/architecture/adr-028-help-site.md`).
 
-<!-- intent-skills:start -->
-
 ## Blog posts
 
 A post or a rewording written outside the pipeline (`apps/marketing/src/content/blog`) follows the pipeline's own rules: read `packages/blog/prompts/writer.md` and `packages/blog/prompts/style.md` before writing, and reread the finished text against `style.md`, sentence by sentence. `pnpm --filter @ssm-usor/blog style <slug>` runs the pipeline's paid wording pass on a post. The legal review comes after the last change of wording. The design is in ADR 047 (`docs/architecture/adr-047-blog-and-drafting-pipeline.md`).
+
+<!-- intent-skills:start -->
 
 ## Skill Loading
 
