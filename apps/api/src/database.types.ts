@@ -11251,6 +11251,7 @@ export type Database = {
           claim_token: string;
           claim_until: string;
           manifest: Json;
+          organization_id: string;
           status: string;
         }[];
       };

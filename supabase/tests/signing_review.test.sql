@@ -1,5 +1,5 @@
 begin;
-select plan(87);
+select plan(88);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -182,6 +182,10 @@ select ok(not has_function_privilege('authenticated', 'public.finalize_signature
 savepoint disabled;
 set local role service_role;
 set local app.file_backup_recording = 'on';
+select throws_ok(
+  $$ select * from pg_temp.finalize_training(p_size => null) $$,
+  '23514', 'invalid_signed_file_size', 'a missing byte count fails even with recording disabled'
+);
 select results_eq($$ select * from pg_temp.finalize_training() $$,
   $$ values (true, null::uuid) $$, 'a session setting cannot enable recording for a successful signature');
 reset role;

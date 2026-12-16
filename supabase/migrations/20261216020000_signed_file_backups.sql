@@ -37,6 +37,9 @@ language plpgsql set search_path = '' as $$
 declare
   registered uuid;
 begin
+  if p_size_bytes is null or p_size_bytes not between 1 and 9007199254740991 then
+    raise exception 'invalid_signed_file_size' using errcode = '23514';
+  end if;
   if not exists (select from private.file_backup_deployment) then return null; end if;
 
   insert into private.file_backup_versions (
@@ -62,7 +65,7 @@ revoke all on function private.register_signed_file_backup(uuid, text, uuid, int
 
 create function public.dispatch_file_backups(p_limit integer)
 returns table (version_id uuid)
-language sql security definer set search_path = '' as $$
+language sql strict security definer set search_path = '' as $$
   with due as (
     select v.version_id from private.file_backup_versions v
     where exists (select from private.file_backup_deployment)
@@ -79,8 +82,9 @@ language sql security definer set search_path = '' as $$
 $$;
 
 create function public.claim_file_backup(p_version_id uuid)
-returns table (status text, claim_token uuid, claim_until timestamptz, manifest jsonb)
-language plpgsql security definer set search_path = '' as $$
+returns table (status text, claim_token uuid, claim_until timestamptz, organization_id uuid, manifest jsonb)
+-- A replay must serialize the same commit time even if a different session claims it.
+language plpgsql security definer set search_path = '' set timezone = 'UTC' as $$
 declare
   v private.file_backup_versions;
 begin
@@ -94,6 +98,7 @@ begin
     status := 'busy';
   else
     status := 'claimed';
+    organization_id := v.organization_id;
     claim_token := gen_random_uuid();
     claim_until := clock_timestamp() + interval '5 minutes';
     update private.file_backup_versions

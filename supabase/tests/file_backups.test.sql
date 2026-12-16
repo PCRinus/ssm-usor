@@ -1,5 +1,6 @@
 begin;
-select plan(21);
+select plan(24);
+set local timezone = 'UTC';
 
 select is_empty(
   $$ select r.rolname, t.relname
@@ -38,6 +39,7 @@ select throws_ok($$ select pg_temp.register(2, 12345, repeat('b', 64)) $$,
   'P0001', 'file_backup_version_mismatch', 'a competing digest cannot replace the registered one');
 select isnt(pg_temp.register(3), (select id from first_version), 'a later revision does not displace earlier history');
 
+select is_empty($$ select * from public.dispatch_file_backups(null) $$, 'a missing batch limit dispatches nothing');
 select results_eq($$ select version_id from public.dispatch_file_backups(1) $$,
   $$ select id from first_version $$, 'a bounded dispatch picks up the oldest commit');
 select results_eq($$ select version_id from public.dispatch_file_backups(1) $$,
@@ -51,6 +53,8 @@ select is_empty($$ select * from public.claim_file_backup(gen_random_uuid()) $$,
 create temp table first_claim as select * from public.claim_file_backup((select id from first_version));
 select ok((select status = 'claimed' and claim_token is not null and claim_until > clock_timestamp()
   from first_claim), 'a worker receives a fresh expiring claim');
+select is((select organization_id from first_claim), '11111111-0000-4000-8000-000000000001'::uuid,
+  'the copier can check the manifest against the ledger owner');
 select is((select manifest from first_claim), (
   select jsonb_build_object(
     'versionId', version_id, 'organizationId', '11111111-0000-4000-8000-000000000001',
@@ -69,7 +73,10 @@ select is_empty($$ select * from public.dispatch_file_backups(10) $$, 'dispatch 
 update private.file_backup_versions set claim_until = now() - interval '1 minute' where revision = 2;
 select is((select public.complete_file_backup(id, claim_token) from first_version, first_claim), false,
   'even before reassignment an expired worker cannot complete');
+set local timezone = 'Europe/Bucharest';
 create temp table next_claim as select * from public.claim_file_backup((select id from first_version));
+select is((select manifest from next_claim), (select manifest from first_claim),
+  'the manifest stays identical after reclaiming in a different time zone');
 select isnt((select claim_token from next_claim), (select claim_token from first_claim),
   'the replacement worker fences out its predecessor');
 select is((select public.complete_file_backup(id, claim_token) from first_version, first_claim), false,

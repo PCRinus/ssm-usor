@@ -26,6 +26,8 @@ Join a separate retirement event to the immutable manifest by `(organizationId, 
 
 ## Signed PDF publication
 
+This step covers publication by `finalize_signature`. PR 7 must also register the initial files and changes made without a signature, including filling or voiding training rows and refilling an examiner on a test sheet. A later signature can name any of those files as its input digest.
+
 Only the deployment owner can insert the single `true` row in `private.file_backup_deployment`. Both environments start empty. Keep the table empty in shared non-production and exclude its data from exports and restores. Production deployment must check the marker and worker configuration before connecting a producer. No request parameter, session setting or application role can enable recording.
 
 `finalize_signature` takes `p_size_bytes` alongside the evidence. It checks the candidate path against the updated document and returns one row with `committed` and a nullable `backup_version_id`. The ID is absent on a lost race or when recording is disabled. A retry of the original committed candidate returns the same ID even after the PDF advances. A replay never registers work. The producer can enqueue `{ versionId }` after a successful response with an ID. Keep that ID internal.
@@ -33,5 +35,5 @@ Only the deployment owner can insert the single `true` row in `private.file_back
 The following functions start with no grants to application roles. Grant dispatch and copy separately when wiring the worker. Validate nullable results at the boundary because generated function types omit SQL nullability.
 
 - `dispatch_file_backups(p_limit)` returns up to 1,000 due `version_id` rows, skipping active leases. Each selected version is eligible again in five minutes if delivery fails. Dispatch never marks it verified.
-- `claim_file_backup(p_version_id)` returns no row for an unknown ID or disabled deployment. Only `claimed` carries a five-minute `claim_token`, `claim_until` and a manifest for `fileBackupManifestSchema`. A `busy` delivery must leave the existing lease alone. A `verified` duplicate can be acknowledged.
+- `claim_file_backup(p_version_id)` returns no row for an unknown ID or disabled deployment. Only `claimed` carries a five-minute `claim_token`, `claim_until`, the ledger’s `organization_id` and a manifest for `fileBackupManifestSchema`. Compare the manifest’s owner to that column. The claim serializes commit time in UTC so retries produce identical manifests. A `busy` delivery must leave the existing lease alone. A `verified` duplicate can be acknowledged.
 - Call `complete_file_backup(p_version_id, p_claim_token)` only after verifying the object and manifest. A false result means the worker has no current lease. A new claim always gets a new token.
