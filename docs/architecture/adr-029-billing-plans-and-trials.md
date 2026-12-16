@@ -432,7 +432,7 @@ A bank can ask for 3-D Secure on a renewal charged without the client present. S
 What Stripe does was tried in the sandbox on 2026-12-16, on test clocks:
 
 - Confirming in the browser pays the invoice and makes the subscription active, on day 14.5 too, when the organization is already read-only.
-- Leaving the 3-D Secure page open or closing it changes nothing. Failing it takes the payment method off the intent (`requires_payment_method`, `payment_intent_authentication_failure`), and the same client secret no longer confirms anything. Charging the invoice again with the saved method brings back a payment to confirm, as often as needed. Stripe also does it itself at its next retry.
+- Leaving the 3-D Secure page open, or closing the browser on it, changes nothing. Failing it, or pressing cancel in it, takes the payment method off the intent (`requires_payment_method`, `payment_intent_authentication_failure`), and the same client secret no longer confirms anything. Charging the invoice again with the saved method brings back a payment to confirm, as often as needed. Stripe also does it itself at its next retry.
 - Another card pays the waiting invoice at once. Another card that also asks for 3-D Secure, like any charge that has to be confirmed, is answered with a card error, `invoice_payment_intent_requires_action`.
 - A saved Revolut Pay pays it with nothing asked, as long as the charge is off session. Charged with `off_session: false`, Revolut asks, and **turning the payment down in Revolut makes Stripe cancel the subscription at once** and mark the invoice uncollectible, whatever day it is. Failing 3-D Secure does the same only after the 14 days of retries.
 - Left alone, Stripe cancels the subscription between day 14.2 and day 16.

@@ -73,6 +73,7 @@ const otherApiErrorReasons = [
   'member_limit_reached',
   'missing_document_data',
   'missing_sheet_data',
+  'no_payment_to_confirm',
   'no_room_for_signature',
   'no_subscription',
   'not_canceling',
