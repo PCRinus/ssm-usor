@@ -17,6 +17,7 @@ export * from './admin-impersonation';
 export * from './admin-imports';
 export * from './admin-legislation';
 export * from './api-error-reasons';
+export * from './backups';
 export * from './banks';
 export * from './billing';
 export * from './caen';
