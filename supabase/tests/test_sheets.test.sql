@@ -1,5 +1,5 @@
 begin;
-select plan(42);
+select plan(43);
 
 -- Accounts: 1 the specialist, 2 a member of another organization, 3 Ion's participant, 4 Ana's
 -- participant, 5 the client administrator.
@@ -216,17 +216,19 @@ insert into public.signing_sessions (id, account_id, place, participant_id, chan
 insert into public.signing_session_items (session_id, position, request_id) values
   ('5e5e5e5e-0000-4000-8000-000000000001', 0, 'f0000000-0000-4000-8000-000000000001');
 
+insert into private.file_backup_deployment values (true);
+
 create or replace function pg_temp.sign_trainee(p_session uuid)
 returns boolean language sql as $$
-  select public.finalize_signature(
+  select committed from public.finalize_signature(
     'f0000000-0000-4000-8000-000000000001', '75757575-0000-4000-8000-000000000001', 2,
-    '11111111-0000-4000-8000-000000000001/test-sheets/ion/v3.pdf',
+    '11111111-0000-4000-8000-000000000001/test-sheets/c1c1c1c1-0000-4000-8000-000000000001/e1e1e1e1-0000-4000-8000-000000000001/7e7e7e7e-0000-4000-8000-000000000001/v3-abcde123.pdf',
     jsonb_build_object(
       'signer_account_id', 'dddddddd-0000-4000-8000-000000000001', 'signer_name', 'Popescu Ion',
       'slot', 'trainee', 'channel', 'email', 'address', 'ion@example.com', 'signed_at', now(),
       'digest_before', repeat('b', 64), 'digest_after', repeat('c', 64),
       'certificate_serial', '0a1b', 'signing_session_id', p_session
-    )
+    ), 12345
   );
 $$;
 
@@ -240,6 +242,11 @@ select results_eq(
 );
 select is(pg_temp.sign_trainee('5e5e5e5e-0000-4000-8000-000000000001'), true,
   'the trainee signs the test sheet through the session');
+select results_eq(
+  $$ select file_role, source_id, revision, sha256, size_bytes from private.file_backup_versions $$,
+  $$ values ('test-sheet', '75757575-0000-4000-8000-000000000001'::uuid, 3, repeat('c', 64), 12345::bigint) $$,
+  'the test sheet backup identifies the committed revision'
+);
 select results_eq(
   $$ select version, digest, certified_at is not null from public.test_sheets where id = '75757575-0000-4000-8000-000000000001' $$,
   $$ values (3, repeat('c', 64), true) $$, 'the first signature certifies the next version'

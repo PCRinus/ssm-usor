@@ -2107,10 +2107,12 @@ available. The session code remains spent. A new attempt requires a new code.
 
 **Publishing a signature.** For a training sheet, test sheet or ITM report, the API uploads
 the candidate under its own path. The service-only `finalize_signature` checks the request,
-the live row for a training record, and the previous version and digest. A lost version race
-returns false and the writer retries once with the newer PDF. The file reference, certification,
-any void notes, evidence and request settlement commit together. A lost response retries the
-same call once with the original digests and session, without signing again. The API removes
+the live row for a training record, the previous version and digest, and the candidate path.
+The API supplies the signed bytes’ length and SHA-256 from the same upload. A lost version race
+returns `committed = false` and the writer retries once with the newer PDF. The file reference,
+certification, any void notes, evidence, request settlement and, when enabled, the
+[backup version](backup-inventory.md#signed-pdf-publication) commit together. A lost response
+retries the same call once with the original digests and session, without signing again. The API removes
 a candidate after a confirmed rejection. When the outcome is uncertain, it keeps the file
 because the database may already reference it. This also applies to the evidence inserts
 that publish signing agreements and accident statements.

@@ -467,6 +467,7 @@ describe('the sheet moving on', () => {
         signedAt: new Date('2026-10-21T09:30:00.000Z'),
         digestBefore: signed.digestBefore,
         digestAfter: signed.digestAfter,
+        sizeBytes: 11,
       })
     );
     expect(signed.digestBefore).toBe(await sha256('%PDF v1'));

@@ -11245,6 +11245,16 @@ export type Database = {
         };
         Returns: undefined;
       };
+      claim_file_backup: {
+        Args: { p_version_id: string };
+        Returns: {
+          claim_token: string;
+          claim_until: string;
+          manifest: Json;
+          organization_id: string;
+          status: string;
+        }[];
+      };
       claim_sms_send: {
         Args: {
           p_allowance: number;
@@ -11281,6 +11291,10 @@ export type Database = {
         Returns: {
           error: true;
         } & 'the function public.closed_at with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache';
+      };
+      complete_file_backup: {
+        Args: { p_claim_token: string; p_version_id: string };
+        Returns: boolean;
       };
       complete_import_copy: {
         Args: { p_import_id: string; p_part?: Database['public']['Enums']['import_library_part'] };
@@ -11503,6 +11517,12 @@ export type Database = {
         Args: { p_job_position_id: string; p_suggestion_id: string };
         Returns: undefined;
       };
+      dispatch_file_backups: {
+        Args: { p_limit: number };
+        Returns: {
+          version_id: string;
+        }[];
+      };
       drop_import_proposals: { Args: Record<PropertyKey, never>; Returns: number };
       effective_user_id: { Args: Record<PropertyKey, never>; Returns: string };
       employee_client_search_name: {
@@ -11629,9 +11649,13 @@ export type Database = {
           p_path: string;
           p_request_id: string;
           p_row_id?: string;
+          p_size_bytes: number;
           p_version: number;
         };
-        Returns: boolean;
+        Returns: {
+          backup_version_id: string;
+          committed: boolean;
+        }[];
       };
       finish_test_attempt: {
         Args: { p_attempt_id: string; p_client_address?: unknown; p_user_agent?: string };

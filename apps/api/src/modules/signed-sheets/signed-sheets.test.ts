@@ -630,9 +630,11 @@ describe('applySignature', () => {
     version,
     path,
     digestAfter,
+    sizeBytes,
     signedAt,
     notedRows,
   }) => {
+    expect(sizeBytes).toBe(files.get(path)!.byteLength);
     const sheet = await ctx.store.sheet(documentId);
     if (!sheet || sheet.version !== version) return false;
     const after = await ctx.store.advance(sheet, {

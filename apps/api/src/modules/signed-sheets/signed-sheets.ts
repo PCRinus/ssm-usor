@@ -200,7 +200,7 @@ async function rewriteSheet(
       }
       return { ...(await rewrite(sheet, bytes)), notes };
     },
-    async advance(sheet, next, { path, digest }) {
+    async advance(sheet, next, { path, digest, sizeBytes }) {
       const notedRows = next.notes.map(({ row }) => row.id);
       if (next.signature) {
         const { finalize, rowId, signedAt } = next.signature;
@@ -208,6 +208,7 @@ async function rewriteSheet(
           documentId: sheet.id,
           version: sheet.version,
           path,
+          sizeBytes,
           digestBefore: sheet.digest,
           digestAfter: digest,
           signedAt,

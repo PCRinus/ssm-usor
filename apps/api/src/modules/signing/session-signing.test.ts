@@ -219,6 +219,7 @@ beforeEach(() => {
       };
       await finalize({
         ...result,
+        sizeBytes: 12345,
         documentId: id,
         version: result.version - 1,
         path: 'signed.pdf',
@@ -236,6 +237,7 @@ beforeEach(() => {
       };
       await finalize({
         ...result,
+        sizeBytes: 12345,
         documentId: id,
         version: result.version - 1,
         path: 'signed.pdf',
@@ -254,6 +256,7 @@ beforeEach(() => {
       };
       await finalize({
         ...result,
+        sizeBytes: 12345,
         documentId: result.sheetId,
         rowId: 'row1',
         notedRows: [],
@@ -854,7 +857,7 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
           : [requestRow(requestB, recordB)],
       '/rest/v1/profiles': () => [{ full_name: 'Ana Specialist' }],
       '/rest/v1/training_records': () => [recordRow],
-      '/rest/v1/rpc/finalize_signature': () => true,
+      '/rest/v1/rpc/finalize_signature': () => ({ committed: true, backup_version_id: null }),
       'DELETE /storage/v1/object/documents': () => [],
       '/rest/v1/employee_signing_agreements': () => [
         { employee_id: employeeId, state: 'generated' },
@@ -896,6 +899,7 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
     expect(evidence!.body).toMatchObject({
       p_request_id: requestA,
       p_document_id: 's1',
+      p_size_bytes: 12345,
       p_path: `${recordA}.pdf`,
       p_version: 2,
       p_row_id: 'row1',
@@ -1107,7 +1111,9 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
     let calls = 0;
     await signUpstream({
       'POST /rest/v1/rpc/finalize_signature': () =>
-        ++calls === 1 ? new Response(null, { status: 504 }) : true,
+        ++calls === 1
+          ? new Response(null, { status: 504 })
+          : { committed: true, backup_version_id: '989daab4-45f2-4c33-8c09-53f906536522' },
     });
     const body = signSessionResponseSchema.parse(
       await (await send(path, { code: '123456' })).json()
@@ -1141,6 +1147,19 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
       expect(callsTo('/storage/v1/object/documents', 'DELETE')).toHaveLength(0);
     }
   );
+
+  it('keeps the signed file when the replay conflicts with the backup ledger', async () => {
+    await signUpstream({
+      '/rest/v1/signing_session_items': () => [{ request_id: requestA }],
+      'POST /rest/v1/rpc/finalize_signature': () =>
+        Response.json({ code: 'PT500', message: 'file_backup_version_mismatch' }, { status: 500 }),
+    });
+    const body = signSessionResponseSchema.parse(
+      await (await send(path, { code: '123456' })).json()
+    );
+    expect(body.failed).toEqual([{ requestId: requestA, reason: 'signing_failed' }]);
+    expect(callsTo('/storage/v1/object/documents', 'DELETE')).toHaveLength(0);
+  });
 
   it('reports a request the database finds no longer pending when its evidence goes in', async () => {
     await signUpstream({

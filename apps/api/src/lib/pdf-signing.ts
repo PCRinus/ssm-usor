@@ -69,6 +69,7 @@ export type FinalizeSignature = (candidate: {
   documentId: string;
   version: number;
   path: string;
+  sizeBytes: number;
   digestBefore: string;
   digestAfter: string;
   signedAt: Date;
@@ -76,18 +77,16 @@ export type FinalizeSignature = (candidate: {
   notedRows?: string[];
 }) => Promise<boolean>;
 
+type PdfVersion = { path: string; digest: string; sizeBytes: number };
+
 export async function finalizePdfVersion<
   Row extends { id: string; version: number; digest: string; certified_at: string | null },
->(
-  row: Row,
-  { path, digest }: { path: string; digest: string },
-  signedAt: Date,
-  finalize: FinalizeSignature
-) {
+>(row: Row, { path, digest, sizeBytes }: PdfVersion, signedAt: Date, finalize: FinalizeSignature) {
   const committed = await finalize({
     documentId: row.id,
     version: row.version,
     path,
+    sizeBytes,
     digestBefore: row.digest,
     digestAfter: digest,
     signedAt,
@@ -123,7 +122,7 @@ export async function rewriteVersioned<
     unverified(row: Row): ApiError;
     rewrite(row: Row, bytes: Uint8Array): Promise<Next>;
     /** The row moved on, or null when another write moved it first. */
-    advance(row: Row, next: Next, change: { path: string; digest: string }): Promise<Row | null>;
+    advance(row: Row, next: Next, change: PdfVersion): Promise<Row | null>;
     busy(): ApiError;
   }
 ): Promise<{ before: Row; after: Row }> {
@@ -134,7 +133,11 @@ export async function rewriteVersioned<
     const next = await steps.rewrite(row, bytes);
     const path = steps.nextPathOf(row);
     await files.writeDocument(path, next.bytes, { replace: false });
-    const after = await steps.advance(row, next, { path, digest: await sha256(next.bytes) });
+    const after = await steps.advance(row, next, {
+      path,
+      digest: await sha256(next.bytes),
+      sizeBytes: next.bytes.byteLength,
+    });
     if (after) return { before: row, after };
     // An orphaned version costs storage, not correctness: no row points at it.
     await files.removeDocument(path).catch(() => undefined);

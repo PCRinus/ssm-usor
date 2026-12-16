@@ -276,15 +276,11 @@ async function rewriteTestSheet(
       return new ApiError('internal_error', 'The stored test sheet could not be verified.');
     },
     rewrite,
-    async advance(sheet, next, { path, digest }) {
+    async advance(sheet, next, file) {
       if (next.signature) {
-        return finalizePdfVersion(
-          sheet,
-          { path, digest },
-          next.signature.signedAt,
-          next.signature.finalize
-        );
+        return finalizePdfVersion(sheet, file, next.signature.signedAt, next.signature.finalize);
       }
+      const { path, digest } = file;
       const moved = await admin
         .from('test_sheets')
         .update({

@@ -2318,6 +2318,9 @@ For electronic signatures on training sheets, test sheets and ITM reports, the A
 both the previous version and digest match. The evidence insert runs in that transaction,
 so refusal rolls back the file reference too. The same request, signer, session and digest
 pair can acknowledge a committed write again without inserting another signature.
+When the deployment enables [backup recording](backup-inventory.md#signed-pdf-publication),
+`private.file_backup_versions` keeps each signed revision and its digest even after a later
+signature moves the current file reference. Its lifetime is independent of the source row.
 
 **The evidence and its request are one write.** A trigger locks the request (`for update`) while
 the evidence goes in and refuses it unless the request is `pending` (`SIG08`,
