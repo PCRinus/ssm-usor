@@ -136,7 +136,15 @@ export function ReviewSectionPage({
             <FireMeansSection context={context} />
           </>
         )}
-        {section === 'workplaces' && <WorkplacesSection context={context} />}
+        {section === 'workplaces' &&
+          (existing.workplaceFailure ? (
+            <LoadFailed {...existing.workplaceFailure} size="sm">
+              Nu am putut încărca punctele de lucru ale clientului. Reîncearcă pentru a le compara
+              cu cele din documente.
+            </LoadFailed>
+          ) : (
+            <WorkplacesSection context={context} />
+          ))}
         {section === 'job-positions' && <JobPositionsSection context={context} />}
         {section === 'responsible' && <ResponsibleSection context={context} />}
         {section === 'equipment' && <EquipmentSection context={context} />}

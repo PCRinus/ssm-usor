@@ -3415,6 +3415,8 @@ describe('suggested values', () => {
       workplaceListItem({
         id: '7c2e1d4a-5b6f-4a8e-9c0d-1e2f3a4b5c6d',
         name: 'Sediu',
+        locality: 'Sibiu',
+        countyCode: 'SB',
         addressLine: 'Str. Morilor nr. 14',
         isRegisteredOffice: true,
         officeHasActivity,
@@ -3425,6 +3427,33 @@ describe('suggested values', () => {
       addressLine: 'Str. Fabricii nr. 2',
       isRegisteredOffice: false,
       officeHasActivity: true,
+    });
+
+    it('saves the existing workplace or an explicit new site for a near match', async () => {
+      const detail = suggestedDetail({
+        intoExistingClient: true,
+        blockers: [{ path: 'workplaces.1.existingId', code: 'choice' }],
+      });
+      Object.assign(proposalOf(detail).workplaces[1]!, {
+        name: 'Punct de lucru Depozit Vest',
+        addressLine: null,
+      });
+      mockReview(detail, {
+        workplaces: [existingOffice(true), { ...depot, name: 'Punct de lucru Depozit Est' }],
+      });
+      mount('/workplaces');
+      const picker = await screen.findByRole('combobox', {
+        name: /Destinație pentru Punct de lucru Depozit Vest/,
+      });
+      expect((picker as HTMLSelectElement).value).toBe('');
+      await userEvent.selectOptions(picker, depot.id);
+      await waitFor(() =>
+        expect(savedChanges(0).changes.items['workplace-2']).toMatchObject({ existingId: depot.id })
+      );
+      await userEvent.selectOptions(picker, 'new');
+      await waitFor(() =>
+        expect(savedChanges(1).changes.items['workplace-2']).toMatchObject({ existingId: null })
+      );
     });
 
     it('takes nothing for the client’s own office that already has no activity', async () => {

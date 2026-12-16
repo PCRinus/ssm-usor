@@ -22,6 +22,7 @@ import {
   formatCui,
   type ImportBlocker,
   type ImportChanges,
+  importWorkplaceTarget,
   maxEquipmentDurationMonths,
   officeActivityPath,
   proposedUntickedReason,
@@ -32,7 +33,6 @@ import {
   type ResponsiblePersonRole,
   responsiblePersonRoleLabels,
   sameCompany,
-  sameName,
   smokingPlacePath,
   substancesStatePath,
   suggestedValuesPath,
@@ -688,6 +688,8 @@ export type ExistingWorkplace = {
   id: string;
   name: string;
   addressLine: string | null;
+  countyCode?: string | null;
+  locality?: string | null;
   isRegisteredOffice: boolean;
   officeHasActivity: boolean;
 };
@@ -706,22 +708,12 @@ export function linkedWorkplace(
   scope: ReviewScope
 ): ExistingWorkplace | null {
   if (!scope.existingClient) return null;
-  const chosen = changes.items[state.item.id]?.existingId;
-  if (chosen !== undefined) {
-    return scope.existingWorkplaces.find((workplace) => workplace.id === chosen) ?? null;
-  }
-  const address = isEmpty(state.values.addressLine)
-    ? null
-    : foldText(String(state.values.addressLine));
-  return (
-    scope.existingWorkplaces.find(
-      (workplace) =>
-        sameName(workplace.name, String(state.values.name ?? '')) ||
-        (address !== null &&
-          workplace.addressLine !== null &&
-          foldText(workplace.addressLine) === address)
-    ) ?? null
+  const id = importWorkplaceTarget(
+    state.values,
+    scope.existingWorkplaces,
+    changes.items[state.item.id]?.existingId
   );
+  return scope.existingWorkplaces.find((site) => site.id === id) ?? null;
 }
 
 // Into an existing client the review does not hold every value of its workplaces, so it asks
@@ -1227,6 +1219,8 @@ export function blockerLink(proposal: Proposal, changes: Changes, blocker: Block
       field === 'count'
         ? `Verifică numărul de bucăți pentru ${name}`
         : `Confirmă punctul de lucru pentru ${name}`;
+  } else if (list === 'workplaces' && field === 'existingId') {
+    text = `Alege destinația pentru ${name}`;
   } else if (list === 'workplaces' && field === 'isRegisteredOffice') {
     text = secondRegisteredOffice;
   } else if (blocker.code === 'choice') text = `Alege ${fieldText} pentru ${name}`;

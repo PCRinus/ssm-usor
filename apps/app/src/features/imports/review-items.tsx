@@ -14,6 +14,7 @@ import {
   fireInstallationKindLabels,
   fireInstallationKinds,
   foldText,
+  importWorkplaceTarget,
   responsiblePersonRoles,
   type StaffCategory,
   substancesStatePath,
@@ -23,6 +24,7 @@ import {
 } from '@ssm-usor/contracts';
 import { Badge } from '@ssm-usor/ui/components/badge';
 import { Button } from '@ssm-usor/ui/components/button';
+import { NativeSelect, NativeSelectOption } from '@ssm-usor/ui/components/native-select';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { Link } from '@tanstack/react-router';
 import {
@@ -444,7 +446,9 @@ function ItemRow({
         <>
           {!inactive && <ItemChoices state={state} context={context} />}
           {blockers
-            .filter((blocker) => blocker.code !== 'choice')
+            .filter(
+              (blocker) => blocker.code !== 'choice' && blocker.path !== `${prefix}.existingId`
+            )
             .map((blocker) => {
               const field = blocker.path.split('.')[2];
               return (
@@ -880,6 +884,62 @@ function AssemblyPoints({ context }: { context: ItemsContext }) {
   );
 }
 
+function WorkplaceDestination({ state, context }: { state: ItemState; context: ItemsContext }) {
+  const { existingWorkplaces: sites, changes, review } = context;
+  const chosen = changes.items[state.item.id]?.existingId;
+  const target = importWorkplaceTarget(state.values, sites, chosen);
+  const office =
+    state.values.isRegisteredOffice === true && sites.some((site) => site.isRegisteredOffice);
+  const name = itemName('workplaces', state.values);
+  return (
+    <div className="grid min-w-0 max-w-lg gap-1.5">
+      <label htmlFor={`destination-${state.item.id}`} className="font-medium text-foreground">
+        Destinație la client
+      </label>
+      <NativeSelect
+        id={`destination-${state.item.id}`}
+        aria-label={`Destinație pentru ${name}`}
+        aria-invalid={target === undefined}
+        value={target === undefined ? '' : (target ?? 'new')}
+        onChange={(event) => {
+          const id = event.target.value;
+          review.setItem(state.item.id, (current) => ({
+            ...current,
+            existingId: id === 'new' ? null : id,
+          }));
+        }}
+      >
+        <NativeSelectOption value="" disabled>
+          Alege punctul de lucru
+        </NativeSelectOption>
+        {sites.map((site) => (
+          <NativeSelectOption key={site.id} value={site.id}>
+            {[
+              site.name,
+              site.isRegisteredOffice ? 'sediu social' : null,
+              site.addressLine,
+              site.locality,
+              site.countyCode,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </NativeSelectOption>
+        ))}
+        {!office && (
+          <NativeSelectOption value="new">Adaugă un punct de lucru nou</NativeSelectOption>
+        )}
+      </NativeSelect>
+      {target === undefined && (
+        <RowNote tone="danger">
+          {office
+            ? 'Clientul are deja un sediu social. Verifică dacă este același sediu sau modifică datele propuse.'
+            : 'Alege unde se preiau datele și dotările. Dacă punctul de lucru lipsește din lista clientului, adaugă unul nou.'}
+        </RowNote>
+      )}
+    </div>
+  );
+}
+
 export function WorkplacesSection({ context }: { context: ItemsContext }) {
   const [editing, setEditing] = useState<ItemState | null>(null);
   const { proposal, changes } = context;
@@ -996,6 +1056,12 @@ export function WorkplacesSection({ context }: { context: ItemsContext }) {
                     </ReviewDatum>
                   )}
                 </dl>,
+                context.existingClient &&
+                  state.included &&
+                  (context.existingWorkplaces.length > 0 ||
+                    changes.items[state.item.id]?.existingId !== undefined) && (
+                    <WorkplaceDestination state={state} context={context} />
+                  ),
                 ...(inactive.has(state.item.id)
                   ? [
                       'Fără activitate la sediul social: nu primește nici fișă SU, nici mijloace de stingere.',
