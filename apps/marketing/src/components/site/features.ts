@@ -8,7 +8,8 @@ export type FeatureSlug =
   | 'portal-instruiri'
   | 'accidente-de-munca'
   | 'import-ai'
-  | 'legislatie';
+  | 'legislatie'
+  | 'radar';
 
 export interface FeatureMenuItem {
   slug: FeatureSlug;
@@ -78,6 +79,13 @@ export const featureGroups: FeatureMenuGroup[] = [
         title: 'Legislație urmărită zilnic',
         subtitle: 'Ce s-a schimbat și ce refaci.',
         mark: 'legislation',
+      },
+      {
+        slug: 'radar',
+        href: '/functionalitati/radar/',
+        title: 'Radar',
+        subtitle: 'Firme noi și angajări în zona ta.',
+        mark: 'radar',
       },
     ],
   },
@@ -152,11 +160,11 @@ export const featurePages: FeaturePageData[] = [
     slug: 'documente-ssm-su',
     href: '/functionalitati/documente-ssm-su/',
     name: 'Documentație SSM și SU',
-    seoTitle: 'Documentație SSM și SU din datele clientului | SSM Ușor',
+    seoTitle: 'Generare documente SSM și SU (PSI) în Word și PDF | SSM Ușor',
     seoDescription:
-      'Dosarul SSM și dosarul SU pornesc cu firma, posturile și lucrătorii clientului deja puse. Emiți documentele când sunt gata și le descarci în Word sau PDF.',
+      'Generezi documentația SSM și SU din datele clientului. Verifici câmpurile marcate, emiți documentele și descarci dosarul în format Word sau PDF.',
     h1: 'Dosarul SSM și SU, din datele clientului.',
-    lede: 'Documentele pornesc cu firma, posturile și lucrătorii clientului deja puse, iar tu completezi doar locurile marcate. Le emiți când sunt gata și descarci dosarul în Word sau PDF.',
+    lede: 'Generezi documentația SSM și SU (PSI) din datele clientului. Posturile și lucrătorii apar direct în documente. Completezi doar câmpurile marcate și descarci actele emise în Word sau PDF.',
     stage: {
       kind: 'browser',
       screen: 'documents',
@@ -237,11 +245,11 @@ export const featurePages: FeaturePageData[] = [
     slug: 'evaluare-riscuri',
     href: '/functionalitati/evaluare-riscuri/',
     name: 'Evaluare riscuri și bibliotecă',
-    seoTitle: 'Evaluare riscuri I.N.C.D.P.M. și bibliotecă SSM | SSM Ușor',
+    seoTitle: 'Evaluarea riscurilor profesionale prin metoda INCDPM | SSM Ușor',
     seoDescription:
-      'Fișa de evaluare pornește din biblioteca ta, după metoda I.N.C.D.P.M. București. Măsurile alese intră în planul de prevenire și protecție al clientului.',
-    h1: 'Un post evaluat o\u00a0dată, la fiecare client.',
-    lede: 'Fișa de evaluare pornește din biblioteca ta, după metoda I.N.C.D.P.M.\u00a0București, nu de la o foaie goală. Măsurile alese ajung apoi în planul de prevenire și protecție al clientului.',
+      'Adaptezi fișa de evaluare a riscurilor pentru fiecare post. Măsurile pe care le alegi intră în planul de prevenire și protecție al clientului.',
+    h1: 'Evaluarea riscurilor pe posturi.',
+    lede: 'Pentru fiecare client, adaptezi fișele de evaluare a riscurilor din biblioteca ta, după metoda INCDPM. Măsurile alese intră în planul de prevenire și protecție.',
     stage: {
       kind: 'browser',
       screen: 'riskLibrary',
@@ -324,11 +332,11 @@ export const featurePages: FeaturePageData[] = [
     slug: 'portal-instruiri',
     href: '/functionalitati/portal-instruiri/',
     name: 'Instruiri, teste și portal',
-    seoTitle: 'Instruiri SSM și SU, teste și semnături pe telefon | SSM Ușor',
+    seoTitle: 'Fișe de instruire SSM și SU semnate online | SSM Ușor',
     seoDescription:
-      'Lucrătorii intră în portal fără parolă, dau testul și semnează fișele de pe telefon. Tu semnezi alături, din aplicație, mai multe fișe cu un singur cod.',
-    h1: 'Instruiri și teste, semnate de pe telefon.',
-    lede: 'Lucrătorii intră în portal cu un cod, fără parolă și fără nimic de instalat, dau testul și semnează fișa. Tu semnezi alături, din aplicație, mai multe fișe cu un singur cod.',
+      'Lucrătorii dau testele SSM și SU în portal și semnează electronic fișele de instruire de pe telefon. Cu un singur cod poți semna mai multe fișe.',
+    h1: 'Fișe de instruire semnate online.',
+    lede: 'Lucrătorii dau testele SSM și SU în portal și semnează fișele de instruire de pe telefon, fără să instaleze nimic. Din aplicație poți semna cu un singur cod fișele mai multor lucrători.',
     stage: {
       kind: 'browser',
       screen: 'signatures',
@@ -422,11 +430,11 @@ export const featurePages: FeaturePageData[] = [
     slug: 'accidente-de-munca',
     href: '/functionalitati/accidente-de-munca/',
     name: 'Accidente de muncă',
-    seoTitle: 'Dosarul de accident de muncă, declarații și FIAM | SSM Ușor',
+    seoTitle: 'Dosarul de cercetare a accidentului de muncă | SSM Ușor',
     seoDescription:
-      'Știi din primul minut cine cercetează accidentul, după Legea nr. 319/2006 și H.G. nr. 1425/2006, cu declarații semnate din portal și opis complet.',
-    h1: 'Dosarul de accident, completat pas cu pas.',
-    lede: 'Știi din primul minut cine cercetează, după Legea\u00a0nr.\u00a0319/2006 și H.G.\u00a0nr.\u00a01425/2006, și vezi termenul fiecărui pas. Declarațiile vin semnate de pe telefon, iar actele intră în ordine în opisul dosarului.',
+      'Urmărești termenele pentru cercetarea accidentului de muncă, primești declarațiile semnate în portal și completezi FIAM cu datele din dosar.',
+    h1: 'Dosarul de cercetare a accidentului.',
+    lede: 'Vezi cine cercetează accidentul de muncă și ce termene ai de respectat. Victima și martorii semnează declarațiile pe telefon, iar aplicația completează FIAM cu datele din dosar.',
     stage: {
       kind: 'browser',
       screen: 'workAccidents',
@@ -508,11 +516,11 @@ export const featurePages: FeaturePageData[] = [
     slug: 'import-ai',
     href: '/functionalitati/import-ai/',
     name: 'Import AI din documente vechi',
-    seoTitle: 'Import AI din dosare SSM și fișe de instruire | SSM Ușor',
+    seoTitle: 'Digitalizare dosare SSM și fișe de instruire | SSM Ușor',
     seoDescription:
-      'Încarci documentația clientului și fotografiile fișelor de instruire, iar inteligența artificială îți propune firma, posturile și lucrătorii. Tu verifici și confirmi.',
-    h1: 'Aduci clienții din dosarele pe care le ai.',
-    lede: 'Încarci documentația unui client și fotografiile fișelor de instruire, iar inteligența artificială îți propune firma, posturile și lucrătorii. Nu se salvează nimic până nu verifici și confirmi.',
+      'Încarci dosare SSM în Word sau PDF și fotografii ale fișelor de instruire. Verifici datele citite de AI înainte să imporți lucrătorii și instruirile lor.',
+    h1: 'Imporți dosare SSM cu AI.',
+    lede: 'Încarci documente Word, PDF-uri și fotografii ale fișelor de instruire scrise de mână. Aplicația citește datele firmei, posturile și numele lucrătorilor. Le verifici înainte de import.',
     stage: {
       kind: 'import',
       label: 'Fișele de instruire de pe hârtie devin lista de lucrători din aplicație',
@@ -594,11 +602,11 @@ export const featurePages: FeaturePageData[] = [
     slug: 'legislatie',
     href: '/functionalitati/legislatie/',
     name: 'Legislație urmărită zilnic',
-    seoTitle: 'Legislație SSM și SU urmărită zilnic, cu diferențe | SSM Ușor',
+    seoTitle: 'Modificări legislative SSM și SU urmărite zilnic | SSM Ușor',
     seoDescription:
-      'Verificăm zilnic, pe Portalul Legislativ, actele citate în documentele tale, îți arătăm diferențele cuvânt cu cuvânt și la ce clienți refaci documentele.',
-    h1: 'Afli când se schimbă legea, nu la control.',
-    lede: 'Aplicația verifică zilnic, pe Portalul Legislativ, actele citate în documentele tale și îți arată cuvânt cu cuvânt ce s-a schimbat. Vezi apoi la ce clienți refaci documentele.',
+      'Compari textul vechi și cel nou al articolelor din legislația SSM și SU. Vezi pentru ce clienți trebuie să actualizezi documentele.',
+    h1: 'Ce se schimbă în legislație?',
+    lede: 'Aplicația verifică zilnic pe Portalul Legislativ actele citate în documentele tale de SSM și SU (PSI). Compari cele două versiuni ale articolului și vezi ce documente refaci pentru fiecare client.',
     stage: {
       kind: 'browser',
       screen: 'legislationDiff',
@@ -676,6 +684,92 @@ export const featurePages: FeaturePageData[] = [
       },
     ],
     related: ['documente-ssm-su', 'evaluare-riscuri'],
+  },
+  {
+    slug: 'radar',
+    href: '/functionalitati/radar/',
+    name: 'Radar',
+    seoTitle: 'Firme nou înființate pe județe | SSM Ușor',
+    seoDescription:
+      'Alegi județele în care lucrezi și vezi în Radar firmele înființate în ultimele 90 de zile. Poți pregăti o ofertă de servicii SSM și SU fără să copiezi datele firmei.',
+    h1: 'Găsești clienți în zona ta.',
+    lede: 'Radar îți arată firmele nou înființate și pe cele care angajează în apropiere. Pregătești oferta de servicii SSM și SU fără să copiezi datele firmei.',
+    stage: {
+      kind: 'browser',
+      screen: 'radar',
+      alt: 'Firme noi din județul Cluj, cu activitatea, distanța față de birou și datele de contact disponibile',
+    },
+    bandLabel: 'De la căutare la ofertă',
+    bandOrdered: true,
+    bandItems: [
+      {
+        mark: 'radar',
+        title: 'Cauți firme noi',
+        text: 'Alegi județele în care lucrezi și apeși „Firme noi”. Vezi doar firmele înregistrate în ultimele 90 de zile.',
+      },
+      {
+        mark: 'review',
+        title: 'Alegi cui îi faci o ofertă',
+        text: 'Vezi cu ce se ocupă firma, unde are sediul și cât de aproape e de biroul tău. Dacă a publicat un anunț de angajare, vezi și ce posturi oferă.',
+      },
+      {
+        mark: 'formats',
+        title: 'Începi oferta',
+        text: 'Apeși „Adaugă la Oferte”. Radar completează denumirea și CUI-ul firmei, plus adresa și datele de contact disponibile.',
+      },
+    ],
+    spotlight: {
+      kind: 'browser',
+      title: 'Cum filtrezi lista de firme?',
+      text: 'Alegi județele în care lucrezi și distanța față de birou. De exemplu, poți vedea pe hartă doar firmele aflate pe o rază de 30 km, chiar dacă sunt în județe diferite.',
+      points: [
+        'Alegi ce urmărești, de la firme noi la achiziții publice.',
+        'Poți schimba raza de căutare între 10 și 100 km.',
+        'Distanța se măsoară în linie dreaptă, din centrul localității în care ai biroul.',
+      ],
+      screen: 'radarZone',
+      alt: 'Zona și sursele din Radar, cu județul Cluj selectat și tipurile de semnale disponibile',
+    },
+    gridTitle: 'Ce afli din Radar?',
+    gridIntro:
+      'Dacă o firmă s-a înființat recent și deja angajează, vezi ambele informații pe același rând. Marcajul „Nou de la ultima vizită” îți arată ce a apărut între timp.',
+    gridItems: [
+      {
+        title: 'Firme nou înființate',
+        text: 'Vezi data înregistrării la ONRC și localitatea sediului. Când se cunoaște codul CAEN, vezi și activitatea principală.',
+      },
+      {
+        title: 'Anunțuri de angajare',
+        text: 'Dacă o firmă cu sediul în alt județ caută oameni în zona ta, vezi localitatea punctului de lucru și posturile anunțate la ANOFM.',
+      },
+      {
+        title: 'Primii angajați',
+        text: 'Vezi ce firme au declarat cel puțin un angajat în ultimul bilanț anual și niciunul în cel anterior.',
+      },
+      {
+        title: 'Achiziții publice',
+        text: 'Vezi ce instituții publice au cumpărat servicii SSM sau SU prin SEAP în ultimele 12 luni.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Cine poate folosi Radar?',
+        a: 'Doar administratorii organizației pot folosi Radar. Îl poți încerca în perioada de probă, apoi îl ai pe planurile Profesional și Enterprise.',
+      },
+      {
+        q: 'Găsesc un număr de telefon pentru fiecare firmă?',
+        a: 'Nu întotdeauna. Radar afișează telefonul, adresa de e-mail și site-ul când le găsește în surse publice. Poți căuta firma pe Google direct din listă.',
+      },
+      {
+        q: 'Cum știu dacă avem deja o ofertă pentru o firmă?',
+        a: 'Radar verifică firma după CUI. Dacă apare marcajul „În Oferte”, poți deschide oferta direct din listă. Vezi și dacă firma îți este deja client.',
+      },
+      {
+        q: 'Firma primește un mesaj când o adaug la Oferte?',
+        a: 'Nu. Radar salvează oferta în contul tău fără să trimită vreun mesaj firmei.',
+      },
+    ],
+    related: ['import-ai', 'documente-ssm-su'],
   },
 ];
 

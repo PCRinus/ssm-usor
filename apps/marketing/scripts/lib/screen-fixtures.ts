@@ -3,6 +3,7 @@ import {
   documentSetTypeKeys,
   nearestWorkAccidentDeadline,
   nextWorkAccidentStep,
+  type RadarListResponse,
   suggestWorkAccidentRoute,
   workAccidentStepStates,
 } from '@ssm-usor/contracts';
@@ -80,7 +81,7 @@ export function buildMeResponse() {
       state: 'ok',
     },
     employeesOverStep: null,
-    features: { offers: true, radar: false },
+    features: { offers: true, radar: true },
   };
 }
 
@@ -1762,5 +1763,60 @@ export function buildPortalFixtures() {
     studyCard,
     statementDetail,
     accidentDocuments,
+  };
+}
+
+export function buildRadar(): RadarListResponse {
+  const firms = [
+    ['Atelierul de Stejar SRL', 'Cluj-Napoca', 3, '3100', 'atelier'],
+    ['Pâinea din Deal SRL', 'Florești', 8, '1071', 'brutarie'],
+    ['Nord Instal Grup SRL', 'Apahida', 12, '4322', 'instal'],
+    ['Fir de In SRL', 'Baciu', 6, '1392', null],
+    ['Livadă și Livadă SRL', 'Turda', 28, '0124', null],
+  ] as const;
+  const items = firms.map(([name, locality, distanceKm, caenCode, email], index) => {
+    const registeredOn = `2026-12-0${9 - index}`;
+    return {
+      cui: String(59000120 + index),
+      name,
+      locality,
+      distanceKm,
+      legalForm: 'SRL',
+      countyCode: 'CJ',
+      addressLine: null,
+      position: null,
+      contacts: {
+        phone: null,
+        phoneSource: null,
+        phoneShared: false,
+        email: email && `${email}@example.com`,
+        emailSource: email ? 'onrc' : null,
+        website: null,
+        websiteSource: null,
+      },
+      signals: [
+        {
+          kind: 'firma_noua',
+          source: 'onrc',
+          sourceUrl: null,
+          strength: 2,
+          happenedOn: registeredOn,
+          facts: { registeredOn, caenCode },
+        },
+      ],
+      latestSignalOn: registeredOn,
+      isNew: index < 2,
+      existing: null,
+      dismissedAt: null,
+    } satisfies RadarListResponse['items'][number];
+  });
+  return {
+    items,
+    page: 1,
+    pageSize: 25,
+    total: items.length,
+    points: [],
+    settings: { countyCodes: ['CJ'], office: { lat: 46.77, lon: 23.59 }, disabledKinds: [] },
+    newSince: '2026-12-07T12:00:00Z',
   };
 }

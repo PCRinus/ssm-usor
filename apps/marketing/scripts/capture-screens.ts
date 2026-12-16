@@ -16,6 +16,7 @@ import {
   buildLegislationChangeDetail,
   buildMeResponse,
   buildPortalFixtures,
+  buildRadar,
   buildRiskLibrary,
   buildSignaturesList,
   buildWorkAccidentCase,
@@ -178,6 +179,9 @@ function appApiHandler(pathname: string, searchParams: URLSearchParams): unknown
   const leg = buildLegislationActs();
   const accident = buildWorkAccidentCase();
 
+  if (pathname === '/radar') return buildRadar();
+  if (pathname === '/radar/settings') return buildRadar().settings;
+  if (pathname === '/radar/visit') return {};
   if (pathname === '/me') return buildMeResponse();
   if (pathname === '/me/setup') {
     return {
@@ -406,6 +410,27 @@ const SHOTS: ShotSpec[] = [
     waitForTestId: 'risk-library',
     afterLoad: async (page) => {
       await page.getByText('Sudor electric și oxiacetilenic').waitFor({ state: 'visible' });
+    },
+  },
+  {
+    name: 'radar',
+    target: 'app',
+    path: '/radar',
+    viewport: { width: 1280, height: 900 },
+    waitForTestId: 'radar-page',
+    afterLoad: async (page) => {
+      await page.getByTestId('radar-row').first().waitFor({ state: 'visible' });
+    },
+  },
+  {
+    name: 'radar-zone',
+    target: 'app',
+    path: '/radar',
+    viewport: { width: 1280, height: 900 },
+    waitForTestId: 'radar-page',
+    afterLoad: async (page) => {
+      await page.getByTestId('radar-zone').click();
+      await page.getByTestId('radar-zone-dialog').waitFor({ state: 'visible' });
     },
   },
   {
