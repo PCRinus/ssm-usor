@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+source_id=
+exporter=
+target=
+work=$(mktemp -d)
+image="database-export-drill-$$-$RANDOM"
+network=$(docker network create --internal "$image")
+
+cleanup() {
+  set +e
+  for id in "$source_id" "$exporter" "$target"; do
+    if [[ -n "$id" ]]; then docker rm -f "$id" >/dev/null; fi
+  done
+  docker network rm "$network" >/dev/null
+  docker image rm "$image" >/dev/null
+  rm -rf "$work"
+}
+trap cleanup EXIT
+docker build -q -t "$image" container >/dev/null
+source_id=$(docker run --rm -d --network "$network" --network-alias source \
+  -e POSTGRES_PASSWORD=synthetic-admin postgres:17-trixie bash -ec '
+    openssl req -x509 -nodes -newkey rsa:2048 -days 1 -subj /CN=source \
+      -keyout /tmp/key -out /tmp/cert 2>/dev/null
+    chown postgres /tmp/key
+    chmod 600 /tmp/key
+    exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/tmp/cert -c ssl_key_file=/tmp/key')
+docker exec "$source_id" timeout 60 sh -c \
+  'until pg_isready -q -h 127.0.0.1 -U postgres; do sleep 1; done'
+sql=(docker exec -i "$source_id" psql -Xq -U postgres -v ON_ERROR_STOP=1)
+echo 'create role authenticated nologin;' > "$work/roles.sql"
+"${sql[@]}" < "$work/roles.sql"
+"${sql[@]}" < test/schema.sql
+docker exec "$source_id" pg_dump -U postgres -Fc --schema-only > "$work/schema.dump"
+"${sql[@]}" <<'SQL'
+create role database_export login bypassrls password 'synthetic-password';
+grant usage on schema public, private, audit, auth, supabase_migrations to database_export;
+grant select on all tables in schema public, private, audit, supabase_migrations to database_export;
+grant select on auth.users, auth.identities, auth.mfa_factors to database_export;
+grant select on all sequences in schema public to database_export;
+insert into auth.users values (1,'canary@example.invalid','synthetic-hash');
+insert into auth.identities values (1,'email');
+insert into auth.mfa_factors values (1,'synthetic-factor');
+insert into auth.sessions values ('excluded');
+insert into auth.refresh_tokens values ('excluded');
+insert into storage.objects values ('excluded');
+insert into public.signed_sheets (organization_id,signer,digest)
+  values (10,1,'sheet-a'), (20,1,'sheet-b');
+insert into audit.events values (1);
+insert into private.records values (42);
+insert into supabase_migrations.schema_migrations values ('20261216');
+SQL
+
+docker run --rm --network none "$image" age-keygen > "$work/key" 2>/dev/null
+export AGE_RECIPIENT EXPORT_ROOT_CA
+AGE_RECIPIENT=$(age-keygen -y "$work/key")
+EXPORT_ROOT_CA=$(docker exec "$source_id" cat /tmp/cert)
+start_exporter() {
+  exporter=$(docker run --rm -d --network "$network" -e PGHOST=source -e PGPASSWORD=synthetic-password \
+    -e EXPORT_ROOT_CA -e AGE_RECIPIENT "$image")
+}
+
+request() {
+  docker exec -i "$exporter" python3 - "$1" <<'PY'
+import hashlib, http.client, sys
+conn = http.client.HTTPConnection("localhost", 8080, timeout=20)
+conn.request("POST", "/export")
+response = conn.getresponse()
+data = response.read()
+assert response.status == int(sys.argv[1]), response.status
+assert b"canary" not in data and b"synthetic-" not in data
+if response.status == 200:
+    assert data.startswith(b"age-encryption.org/v1")
+    assert len(data) == int(response.getheader("X-Archive-Size"))
+    assert hashlib.sha256(data).hexdigest() == response.getheader("X-Archive-SHA256")
+    sys.stdout.buffer.write(data)
+else:
+    assert b"age-encryption" not in data
+PY
+  [[ -z "$(docker logs "$exporter" 2>&1)" ]]
+}
+
+start_exporter
+request 200 > "$work/data.age"
+"${sql[@]}" -c 'revoke select on auth.users from database_export'
+request 500
+"${sql[@]}" -c 'grant select on auth.users to database_export'
+docker rm -f "$exporter" >/dev/null
+EXPORT_ROOT_CA=untrusted start_exporter
+request 500
+docker rm -f "$exporter" >/dev/null
+AGE_RECIPIENT=age1$(printf '%058d' 0) start_exporter
+request 500
+docker rm -f "$exporter" "$source_id" >/dev/null
+exporter=
+source_id=
+
+restore() {
+  bash restore.sh "$1" "$2" "$work/roles.sql" "$work/schema.dump"
+}
+docker run --rm --network none "$image" age-keygen > "$work/wrong" 2>/dev/null
+head -c "$(( $(wc -c < "$work/data.age") - 1 ))" "$work/data.age" > "$work/truncated.age"
+expect_failure() {
+  if target=$(restore "$1" "$2" 2>"$work/error"); then exit 1; fi
+  [[ "$(cat "$work/error")" == "Recovery failed during $3" ]]
+}
+expect_failure "$work/data.age" "$work/wrong" 'decrypt archive'
+expect_failure "$work/truncated.age" "$work/key" 'decrypt archive'
+mv "$work/roles.sql" "$work/authenticated.sql"
+touch "$work/roles.sql"
+expect_failure "$work/data.age" "$work/key" 'create schema'
+mv "$work/authenticated.sql" "$work/roles.sql"
+
+target=$(restore "$work/data.age" "$work/key")
+[[ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$target")" == none ]]
+actual=$(docker exec -i "$target" psql -XqAt -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+select email, encrypted_password, provider, secret from auth.users u
+join auth.identities i on i.user_id=u.id join auth.mfa_factors f on f.user_id=u.id;
+select count(*) from (table auth.sessions union all table auth.refresh_tokens union all table storage.objects) t;
+select version from supabase_migrations.schema_migrations;
+select id from private.records;
+select sheet_id from audit.events;
+select nextval('public.signed_sheets_id_seq');
+select count(*) from pg_roles where rolname='database_export';
+select count(*) from pg_constraint where contype='f' and convalidated
+  and conrelid in ('public.signed_sheets'::regclass, 'audit.events'::regclass);
+set role authenticated;
+set app.organization_id='10';
+select digest from public.signed_sheets;
+SQL
+)
+[[ "$actual" == $'canary@example.invalid|synthetic-hash|email|synthetic-factor\n0\n20261216\n42\n1\n3\n0\n2\nsheet-a' ]]
+echo 'Encrypted export, isolated restore, access policies and failure checks passed.'

@@ -1,0 +1,20 @@
+{
+  "name": "@ssm-usor/database-backup",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "mkdir -p .wrangler && wrangler types .wrangler/env.d.ts --include-runtime=false && tsc --noEmit",
+    "test": "vitest run",
+    "test:restore": "bash test/drill.sh"
+  },
+  "dependencies": {
+    "@cloudflare/containers": "^0.3.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261128.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5",
+    "wrangler": "^4.172.1"
+  }
+}
