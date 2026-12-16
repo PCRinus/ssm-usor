@@ -1,6 +1,6 @@
 # ADR 055: Backups and recovery
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-16
 - Tracks [#726](https://github.com/PCRinus/ssm-usor/issues/726). Database point-in-time recovery is a separate decision in [#1520](https://github.com/PCRinus/ssm-usor/issues/1520).
 
@@ -12,7 +12,7 @@ Restoring PostgreSQL restores the references to Storage objects. A signed sheet 
 
 Keep Supabase as the primary store. Use Cloudflare Queues to tell a dedicated Worker which committed file versions to copy to a private R2 Standard bucket restricted to the EU. Keep the existing Cloudflare account and restrict backup resources and credentials to production. This keeps the file backup independent of the primary storage provider. A compromise of the Cloudflare account could still affect the application and its backups together. Keep the file inventories (manifests) portable so the backup destination can move to a separate account later.
 
-The first milestone is a signed training sheet recovered in an isolated project, with the original PDF digest, the signature evidence and the correct access permissions. This proposal covers recovery from failure. The separate question of electronic archiving remains in [#487](https://github.com/PCRinus/ssm-usor/issues/487).
+The first milestone is a signed training sheet recovered in an isolated project, with the original PDF digest, the signature evidence and the correct access permissions. This decision covers recovery from failure. The separate question of electronic archiving remains in [#487](https://github.com/PCRinus/ssm-usor/issues/487).
 
 ## Production only
 
@@ -63,13 +63,13 @@ Alert on a coverage gap, overdue copy, digest mismatch, exhausted retries, missi
 
 ## Retention and deletion
 
-Keep live records and their required signature history. Proposed windows are seven days after a draft is superseded and thirty days after other replacement or deletion. Never expire a live file because it was uploaded thirty days ago. Track retirement separately from immutable manifests. Use separate cleanup authority, suspend pruning on incomplete inventories or abnormal losses, and test the policy against bucket locks. Align account closure in [#638](https://github.com/PCRinus/ssm-usor/issues/638), database dumps, privacy notice and processing agreement before enabling pruning.
+Keep live records and their required signature history. Keep superseded drafts for seven days and other retired versions for thirty days after replacement or deletion. Never expire a live file because it was uploaded thirty days ago. Track retirement separately from immutable manifests. Use separate cleanup authority, suspend pruning on incomplete inventories or abnormal losses, and test the policy against bucket locks. Align account closure in [#638](https://github.com/PCRinus/ssm-usor/issues/638), database dumps, privacy notice and processing agreement before enabling pruning.
 
 The thirty-day read-only period after full access ends comes first. For a closed account, the backup deletion window starts when the source is actually deleted. Record deletions outside the database being restored so an older export cannot silently resurrect a closed account.
 
 ## Database recovery
 
-Run a nightly encrypted PostgreSQL export in a scheduled EU Cloudflare Container and store it in R2. The proposed retention window for exports is thirty days. A database export older than the available file history may support selective recovery only. Give the export job only the public encryption key. Keep the decryption key outside Cloudflare and follow the [signing key recovery instructions](../app-deployment.md). Document the recoverable schemas, roles, authentication, settings and exclusions. Measure the latest point recoverable with **both** matching database records and files. A nightly export can lose a day of records even if every PDF was copied immediately. Review [#1520](https://github.com/PCRinus/ssm-usor/issues/1520) before real signatures. Point-in-time recovery covers PostgreSQL. Independent exports also protect against losing access to the primary project.
+Run a nightly encrypted PostgreSQL export in a scheduled EU Cloudflare Container and store it in R2. Keep each export for thirty days. A database export older than the available file history may support selective recovery only. Give the export job only the public encryption key. Keep the decryption key outside Cloudflare and follow the [signing key recovery instructions](../app-deployment.md). Document the recoverable schemas, roles, authentication, settings and exclusions. Measure the latest point recoverable with **both** matching database records and files. A nightly export can lose a day of records even if every PDF was copied immediately. Review [#1520](https://github.com/PCRinus/ssm-usor/issues/1520) before real signatures. Point-in-time recovery covers PostgreSQL. Independent exports also protect against losing access to the primary project.
 
 ## Safe restoration
 
@@ -83,7 +83,7 @@ Each row is a separately testable pull request. Items with the same prerequisite
 
 | PR                                             | Depends on   | What the reviewer should reproduce or decide                                                                                                                       |
 | ---------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1. This ADR                                    | #1529 merged | Agree on the inventory, retention windows, recovery authority and first milestone.                                                                                 |
+| 1. This ADR                                    | #1529 merged | Record the approved inventory, retention windows, recovery authority and first milestone.                                                                          |
 | 2. Internal contracts                          | 1            | Reject a queue message containing a path, a foreign organization prefix, a temporary ID photo or a malformed digest.                                               |
 | 3. Database ledger and signing transactions    | 2            | Roll back rejected signatures, record a committed version once, reclaim an expired claim and preserve work across a failed enqueue.                                |
 | 4. File copier and recovery reader             | 2            | Using test adapters, deliver versions out of order, interrupt a write, detect corruption and recover the exact PDF independently of the primary database.          |
