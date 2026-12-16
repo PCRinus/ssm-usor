@@ -379,3 +379,32 @@ export function memoryBucket() {
     },
   };
 }
+
+export const workplaceName = 'Atelier de tehnică dentară Arin';
+export const workplaceQuote = `Secția albastră – ${workplaceName}`;
+
+export function workshopReading(name = workplaceName): Reading {
+  const site = {
+    ...clientReading().workplaces[1]!,
+    name,
+    addressLine: null,
+    locality: null,
+    quote: workplaceQuote,
+  };
+  const source = { workplace: name, file: site.file, quote: 'inventar', otherCompany: null };
+  return clientReading({
+    workplaces: [site],
+    fireEquipment: [
+      {
+        ...source,
+        room: null,
+        kind: 'extinguisher',
+        agent: 'powder',
+        capacity: 6,
+        wheeled: false,
+        count: 1,
+      },
+    ],
+    fireInstallations: [{ ...source, kind: 'detection_alarm', description: null }],
+  });
+}

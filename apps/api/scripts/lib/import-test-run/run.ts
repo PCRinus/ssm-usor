@@ -32,6 +32,7 @@ import {
   type Comparison,
   type Counts,
   noCounts,
+  type Score,
   scoreOf,
   type Sections,
 } from './compare';
@@ -89,12 +90,38 @@ interface CaseReport {
   reason: string | null;
   spent: { byModel: Partial<Record<ModelId, Spent>>; cost: number };
   imagesNotReadAgain: number;
-  comparison:
-    | (Omit<Comparison, 'differences'> & {
-        // Where the reading and the answer differ, without the values, which are client data.
-        differences: Omit<Comparison['differences'][number], 'expected' | 'got'>[];
-      })
-    | null;
+  comparison: ReturnType<typeof reportComparison> | null;
+}
+
+function reportScore({
+  sections,
+  fields,
+  totals,
+  score,
+  differences,
+  unresolvedWorkplaceLinks,
+}: Score) {
+  return {
+    sections,
+    fields,
+    totals,
+    score,
+    unresolvedWorkplaceLinks,
+    differences: differences.map(({ section, row, field, outcome }) => ({
+      section,
+      row,
+      field,
+      outcome,
+    })),
+  };
+}
+
+function reportComparison(comparison: Comparison) {
+  const evidence = comparison.evidenceComparison;
+  return {
+    ...reportScore(comparison),
+    evidenceComparison: evidence ? { pairs: evidence.pairs, ...reportScore(evidence) } : undefined,
+  };
 }
 
 export interface RunReport {
@@ -170,6 +197,14 @@ const percent = (score: number | null) =>
 
 const countsText = (counts: Counts) =>
   `found ${counts.found}, missed ${counts.missed}, wrong ${counts.wrong}, extra ${counts.extra}`;
+
+function printUnresolved(score: Score, print: RunDeps['print']) {
+  for (const [section, links] of Object.entries(score.unresolvedWorkplaceLinks)) {
+    print(
+      `    unresolved workplace links in ${section}: ${links.rows} ${links.rows === 1 ? 'row' : 'rows'} (${countsText(links.fields)})`
+    );
+  }
+}
 
 function expectedOf(testCase: TestCase, today: string): Sections {
   if (testCase.type === 'import') {
@@ -326,6 +361,11 @@ async function runCase(
   try {
     reading = await readAgain({
       testCase,
+      workplaceFiles: new Set(
+        expected.workplaces?.flatMap(
+          (row) => row.workplaceEvidence?.sources.map(({ file }) => file) ?? []
+        )
+      ),
       source: deps.source,
       context: deps.context,
       model: counted.client,
@@ -345,7 +385,11 @@ async function runCase(
   if (reading.failure !== null) return failed(reading.failure);
   let comparison: Comparison;
   try {
-    comparison = compareSections(expected, readOf(testCase, reading.proposal, deps.today));
+    comparison = compareSections(
+      expected,
+      readOf(testCase, reading.proposal, deps.today),
+      reading.sourceTexts
+    );
   } catch (error) {
     return failed(reasonOf(error, 'The new reading could not be compared.'));
   }
@@ -356,12 +400,29 @@ async function runCase(
     if (counts.found + counts.missed + counts.wrong + counts.extra === 0) continue;
     print(`    ${section}: ${percent(scoreOf(counts))} (${countsText(counts)})`);
   }
+  printUnresolved(comparison, print);
   if (options.showValues) {
     for (const difference of comparison.differences) {
       print(
         `      ${difference.outcome} ${difference.section}[${difference.row}].${difference.field}: ${JSON.stringify(difference.expected)} → ${JSON.stringify(difference.got)}`
       );
     }
+  }
+  const evidence = comparison.evidenceComparison;
+  if (evidence) {
+    print(
+      `  diagnostic with source evidence: additional workplace pairs ${evidence.pairs.length}, wrong names ${evidence.fields['workplaces.name']?.wrong ?? 0} · score ${percent(evidence.score)} (${countsText(evidence.totals)})`
+    );
+    for (const section of [
+      'workplaces',
+      'fireEquipment',
+      'fireInstallations',
+      'responsiblePersons',
+    ]) {
+      const counts = evidence.sections[section];
+      if (counts && scoreOf(counts) !== null) print(`    ${section}: ${countsText(counts)}`);
+    }
+    printUnresolved(evidence, print);
   }
   if (options.trial) {
     for (const [id, each] of counted.byModel) {
@@ -374,15 +435,7 @@ async function runCase(
     reason: null,
     spent,
     imagesNotReadAgain,
-    comparison: {
-      ...comparison,
-      differences: comparison.differences.map(({ section, row, field, outcome }) => ({
-        section,
-        row,
-        field,
-        outcome,
-      })),
-    },
+    comparison: reportComparison(comparison),
   };
 }
 

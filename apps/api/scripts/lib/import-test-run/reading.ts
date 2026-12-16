@@ -23,6 +23,7 @@ import {
   isTransient,
   type PipelineDeps,
 } from '../../../src/modules/imports/pipeline';
+import { loadPrepared } from '../../../src/modules/imports/pipeline-files';
 import { recordFailure, runStep } from '../../../src/modules/imports/queue';
 import type {
   ImportFileRow,
@@ -309,11 +310,13 @@ const afterReading = new Set<ImportMessage['type']>(['keep', 'ended', 'copy', 'l
 const maxSteps = 5_000;
 
 export interface CaseReading {
+  sourceTexts?: Map<string, string>;
   proposal: unknown;
   failure: string | null;
 }
 
 export interface ReadAgainInput {
+  workplaceFiles?: Set<string>;
   testCase: TestCase;
   source: CopySource;
   context: CaseContext;
@@ -432,7 +435,18 @@ export async function readAgain(input: ReadAgainInput): Promise<CaseReading> {
       }
     }
   }
-  return outcomeOf(state);
+  const result = outcomeOf(state);
+  if (!result.failure && input.workplaceFiles?.size) {
+    const texts = new Map<string, string>();
+    for (const path of input.workplaceFiles) {
+      const matches = files.filter((file) => file.upload_path === path);
+      if (matches.length !== 1 || matches[0]!.state !== 'read') continue;
+      const prepared = await loadPrepared(objects, matches[0]!).catch(() => null);
+      if (prepared?.text) texts.set(path, prepared.text);
+    }
+    result.sourceTexts = texts;
+  }
+  return result;
 }
 
 function firstMessage(testCase: TestCase): ImportMessage {
