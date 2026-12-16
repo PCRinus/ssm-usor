@@ -1571,7 +1571,7 @@ describe("an employee's knowledge tests", () => {
     });
     expect(requests('GET', `${trainingsPath}/proposal`)).toHaveLength(0);
     for (const key of requestLists) {
-      expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+      expect(queryClient.getQueryData(key)).toBeUndefined();
     }
   });
 });

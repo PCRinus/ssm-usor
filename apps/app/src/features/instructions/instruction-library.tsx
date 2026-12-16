@@ -279,9 +279,7 @@ export function InstructionLibrary({
           </LoadFailed>
         }
         empty={
-          // After a search is cleared, the placeholder is the old search's empty page, which would
-          // show the empty-tab message and a second write button until the real page lands.
-          modules.isPlaceholderData && !narrowed ? null : narrowed ? (
+          narrowed ? (
             <EmptyState
               icon={SearchX}
               title="Nicio instrucțiune nu se potrivește"

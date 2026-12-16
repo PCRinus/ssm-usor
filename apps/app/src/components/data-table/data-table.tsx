@@ -141,7 +141,10 @@ export function DataTable<TData extends RowData>({
         ? 'indeterminate'
         : false;
 
-  const pageEmpty = status === 'success' && table.getRowModel().rows.length === 0;
+  const rowless = table.getRowModel().rows.length === 0;
+  // The earlier answer having no rows says nothing about the list asked for now.
+  const loading = status === 'pending' || (status === 'success' && isPlaceholderData && rowless);
+  const pageEmpty = status === 'success' && !loading && rowless;
 
   // Outside the table: on a phone the column headers are wider than the screen, and the empty
   // state would be centred in that width, half out of view.
@@ -225,7 +228,7 @@ export function DataTable<TData extends RowData>({
           className={cn(
             'transition-opacity duration-150',
             // Delayed so a fast answer swaps the rows without a flicker.
-            isPlaceholderData && 'opacity-50 delay-150'
+            isPlaceholderData && !loading && 'opacity-50 delay-150'
           )}
         >
           {status === 'error' ? (
@@ -239,7 +242,7 @@ export function DataTable<TData extends RowData>({
                 <div className="sticky left-0 max-w-[100cqw] px-(--table-inset)">{error}</div>
               </TableCell>
             </TableRow>
-          ) : status === 'pending' ? (
+          ) : loading ? (
             Array.from({ length: skeletonRows }, (_, index) => (
               <TableRow key={index} className="hover:bg-transparent">
                 {selection && <TableCell className={cn(cellPadding, selectCell)} />}
@@ -359,7 +362,7 @@ export function DataTable<TData extends RowData>({
           )}
         </TableBody>
       </Table>
-      {status === 'success' && meta && onPageChange && noun && (
+      {status === 'success' && !loading && meta && onPageChange && noun && (
         <Pager meta={meta} noun={noun} disabled={isFetching} onPage={onPageChange} />
       )}
     </>

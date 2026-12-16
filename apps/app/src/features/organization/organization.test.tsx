@@ -819,7 +819,7 @@ describe('company details', () => {
     expect(requestsTo('/organization/company-details', 'PUT')).toHaveLength(0);
   });
 
-  it('marks the billing overview stale on save, so Abonament reads the VAT status afresh, without asking for it now', async () => {
+  it('forgets the billing overview on save, so Abonament reads the VAT status afresh, without asking for it now', async () => {
     mockApi();
     const runtime = mountCompany();
     const user = userEvent.setup();
@@ -831,7 +831,7 @@ describe('company details', () => {
     await user.click(screen.getByTestId('company-details-save'));
 
     expect(await screen.findByText('Datele firmei au fost salvate.')).toBeTruthy();
-    expect(runtime.queryClient.getQueryState(billingKey)?.isInvalidated).toBe(true);
+    expect(runtime.queryClient.getQueryData(billingKey)).toBeUndefined();
     expect(requestsTo('/billing')).toHaveLength(0);
   });
 

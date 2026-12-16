@@ -1,4 +1,4 @@
-import { createQueryClientDefaults } from '@ssm-usor/spa-runtime/query-client';
+import { createQueryClientDefaults, dropInvalidatedData } from '@ssm-usor/spa-runtime/query-client';
 import { MutationCache, QueryClient } from '@tanstack/react-query';
 
 import { getGetMeQueryKey, getGetMySetupGuideQueryKey, type SetupGuide } from '@/api/generated/api';
@@ -36,5 +36,5 @@ export function createQueryClient() {
     }),
     defaultOptions: createQueryClientDefaults(),
   });
-  return queryClient;
+  return dropInvalidatedData(queryClient);
 }
