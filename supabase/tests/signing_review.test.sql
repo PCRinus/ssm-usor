@@ -1,5 +1,5 @@
 begin;
-select plan(76);
+select plan(87);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -156,25 +156,48 @@ select signed_sheet_id, client_id, 'p3', training_record_id from public.signed_s
 create function pg_temp.finalize_training(
   p_version integer default 1, p_session text default '5e5e5e5e-0000-4000-8000-000000000002',
   p_before text default repeat('d', 64), p_after text default repeat('b', 64),
-  p_key text default 'p3'
-) returns boolean language sql as $$
-  select public.finalize_signature(
-    '9a9a9a9a-0000-4000-8000-000000000002', r.signed_sheet_id, p_version,
-    '11111111-0000-4000-8000-000000000001/sheets/ion-v2.pdf',
+  p_key text default 'p3', p_size bigint default 12345,
+  p_request uuid default '9a9a9a9a-0000-4000-8000-000000000002',
+  p_path text default '11111111-0000-4000-8000-000000000001/signed-sheets/c1c1c1c1-0000-4000-8000-000000000001/e1e1e1e1-0000-4000-8000-000000000001/ssm-1/v2-abcde123.pdf'
+) returns table (committed boolean, backup_version_id uuid) language sql as $$
+  select f.* from public.signed_sheet_rows r
+  join public.signature_requests q on q.id = p_request
+  join public.signing_sessions s on s.id = p_session::uuid
+  cross join lateral public.finalize_signature(
+    q.id, r.signed_sheet_id, p_version,
+    p_path,
     jsonb_build_object(
-      'signer_account_id', 'aaaaaaaa-0000-4000-8000-000000000002', 'signer_name', 'Semnatar',
-      'slot', 'trainer', 'channel', 'email', 'address', 'specialist-a@test', 'signed_at', now(),
+      'signer_account_id', q.signer_account_id, 'signer_name', 'Semnatar',
+      'slot', q.slot, 'channel', s.channel, 'address', s.address, 'signed_at', now(),
       'digest_before', p_before, 'digest_after', p_after, 'certificate_serial', '01AB',
       'client_ip', '127.0.0.1', 'user_agent', 'pgTAP', 'signing_session_id', p_session
-    ), r.id, array(select id from public.signed_sheet_rows where row_key = 'p2')
-  ) from public.signed_sheet_rows r where r.row_key = p_key;
+    ), p_size, r.id, array(select id from public.signed_sheet_rows where row_key = 'p2')
+  ) f where r.row_key = p_key;
 $$;
 
-select ok(not has_function_privilege('authenticated', 'public.finalize_signature(uuid,uuid,integer,text,jsonb,uuid,uuid[])', 'execute')
-  and not has_function_privilege('anon', 'public.finalize_signature(uuid,uuid,integer,text,jsonb,uuid,uuid[])', 'execute')
-  and has_function_privilege('service_role', 'public.finalize_signature(uuid,uuid,integer,text,jsonb,uuid,uuid[])', 'execute'),
+select ok(not has_function_privilege('authenticated', 'public.finalize_signature(uuid,uuid,integer,text,jsonb,bigint,uuid,uuid[])', 'execute')
+  and not has_function_privilege('anon', 'public.finalize_signature(uuid,uuid,integer,text,jsonb,bigint,uuid,uuid[])', 'execute')
+  and has_function_privilege('service_role', 'public.finalize_signature(uuid,uuid,integer,text,jsonb,bigint,uuid,uuid[])', 'execute'),
   'only the service can publish a signed version');
+savepoint disabled;
 set local role service_role;
+set local app.file_backup_recording = 'on';
+select results_eq($$ select * from pg_temp.finalize_training() $$,
+  $$ values (true, null::uuid) $$, 'a session setting cannot enable recording for a successful signature');
+reset role;
+select is_empty($$ select * from private.file_backup_versions $$, 'signing without configuration leaves no work');
+rollback to disabled;
+
+insert into private.file_backup_deployment values (true);
+set local role service_role;
+select throws_ok(
+  $$ select * from pg_temp.finalize_training(p_size => 0) $$,
+  '23514', null, 'invalid byte length rolls back the signature and its evidence'
+);
+select throws_ok(
+  $$ select * from pg_temp.finalize_training(p_path => '11111111-0000-4000-8000-000000000001/signed-sheets/c1c1c1c1-0000-4000-8000-000000000001/e1e1e1e1-0000-4000-8000-000000000001/ssm-2/v2-abcde123.pdf') $$,
+  'P0001', 'invalid_signed_file_path', 'a candidate from another sheet cannot be published'
+);
 select throws_ok(
   $$ select pg_temp.finalize_training(p_key => 'p1') $$,
   'SIG08', 'request_not_pending', 'a live row for another record cannot receive the signature'
@@ -183,8 +206,8 @@ select throws_ok(
   $$ select pg_temp.finalize_training(p_key => 'p2') $$,
   'SIG08', 'request_not_pending', 'the signer cannot use a row voided since the PDF was read'
 );
-select is(pg_temp.finalize_training(0), false, 'a stale version loses without signing the request');
-select is(pg_temp.finalize_training(p_before => repeat('f', 64)), false, 'the digest must match too');
+select is((select committed from pg_temp.finalize_training(0)), false, 'a stale version loses without signing the request');
+select is((select committed from pg_temp.finalize_training(p_before => repeat('f', 64))), false, 'the digest must match too');
 select throws_ok(
   $$ select pg_temp.finalize_training(p_session => '5e5e5e5e-0000-4000-8000-000000000005') $$,
   'SIG09', 'session_mismatch', 'the evidence trigger refuses an unverified session'
@@ -198,12 +221,17 @@ select results_eq(
 );
 select is((select void_noted_at from public.signed_sheet_rows where row_key = 'p2'),
   null, 'the void note on a rejected PDF still needs to be written');
-select is(pg_temp.finalize_training(), true, 'the same field can still be signed');
+reset role;
+select is_empty($$ select * from private.file_backup_versions $$, 'no refused or stale candidate was registered');
+set local role service_role;
+create temporary table published as select * from pg_temp.finalize_training();
+select ok((select committed and backup_version_id is not null from published), 'the same field can still be signed');
 select results_eq(
   $$ select row_key from public.signed_sheet_rows where void_noted_at is not null $$,
   $$ values ('p2'::text) $$, 'only the void note written on the committed PDF is acknowledged'
 );
-select is(pg_temp.finalize_training(), true, 'replaying the same commit recovers a lost response');
+select results_eq($$ select * from pg_temp.finalize_training() $$, $$ select * from published $$,
+  'replaying the same commit returns the original backup version');
 select throws_ok(
   $$ select pg_temp.finalize_training(p_after => repeat('e', 64)) $$,
   'SIG08', 'request_not_pending', 'a different PDF cannot replay a committed signature'
@@ -211,10 +239,44 @@ select throws_ok(
 select results_eq(
   $$ select s.version, s.storage_path, s.digest = e.digest_after from public.signed_sheets s
      cross join public.training_signatures e where s.id = '5d5d5d5d-0000-4000-8000-000000000001' $$,
-  $$ values (2, '11111111-0000-4000-8000-000000000001/sheets/ion-v2.pdf', true) $$,
+  $$ values (2, '11111111-0000-4000-8000-000000000001/signed-sheets/c1c1c1c1-0000-4000-8000-000000000001/e1e1e1e1-0000-4000-8000-000000000001/ssm-1/v2-abcde123.pdf', true) $$,
   'the PDF advances exactly once with the matching evidence'
 );
 reset role;
+select results_eq(
+  $$ select version_id, organization_id, file_role, source_id, revision, path, sha256, size_bytes
+     from private.file_backup_versions $$,
+  $$ select p.backup_version_id, s.organization_id, 'signed-sheet'::text, s.id, s.version, s.storage_path,
+       e.digest_after, 12345::bigint from published p, public.signed_sheets s, public.training_signatures e
+     where s.id = '5d5d5d5d-0000-4000-8000-000000000001' $$,
+  'exactly one obligation matches the published document and evidence'
+);
+select results_eq($$ select * from public.dispatch_file_backups(10) $$, $$ select backup_version_id from published $$,
+  'a commit whose enqueue was lost is ready for dispatch');
+savepoint competing_signer;
+set local role service_role;
+select results_eq(
+  $$ select * from pg_temp.finalize_training(
+    p_session => '5e5e5e5e-0000-4000-8000-000000000001', p_request => '9a9a9a9a-0000-4000-8000-000000000001',
+    p_after => repeat('e', 64)
+  ) $$, $$ values (false, null::uuid) $$, 'a second signer who read the old PDF loses the race'
+);
+select ok((select committed and backup_version_id <> (select backup_version_id from published)
+  from pg_temp.finalize_training(
+    p_session => '5e5e5e5e-0000-4000-8000-000000000001', p_request => '9a9a9a9a-0000-4000-8000-000000000001',
+    p_version => 2, p_before => repeat('b', 64), p_after => repeat('f', 64),
+    p_path => '11111111-0000-4000-8000-000000000001/signed-sheets/c1c1c1c1-0000-4000-8000-000000000001/e1e1e1e1-0000-4000-8000-000000000001/ssm-1/v3-abcde456.pdf'
+  )), 'the second signer can retry against the committed PDF');
+select results_eq($$ select * from pg_temp.finalize_training() $$, $$ select * from published $$,
+  'a delayed replay returns the earlier ID after the next signature');
+reset role;
+select results_eq(
+  $$ select revision, sha256 from private.file_backup_versions order by revision $$,
+  $$ values (2, repeat('b', 64)), (3, repeat('f', 64)) $$,
+  'only the two published versions survive the race and replay'
+);
+rollback to competing_signer;
+
 select results_eq(
   $$ select state, signing_session_id from public.signature_requests where id = '9a9a9a9a-0000-4000-8000-000000000002' $$,
   $$ values ('signed', '5e5e5e5e-0000-4000-8000-000000000002'::uuid) $$,

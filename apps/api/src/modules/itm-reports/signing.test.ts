@@ -291,6 +291,7 @@ describe('applyItmReportSignature', () => {
       documentId: signingId,
       version: 1,
       path: next,
+      sizeBytes: 11,
       digestBefore: first.digest,
       digestAfter: await sha256('%PDF signed'),
       signedAt: new Date('2027-01-09T10:00:00Z'),

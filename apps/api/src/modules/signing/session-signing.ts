@@ -492,6 +492,7 @@ function finalizeRequest(
       p_document_id: candidate.documentId,
       p_version: candidate.version,
       p_path: candidate.path,
+      p_size_bytes: candidate.sizeBytes,
       p_row_id: candidate.rowId,
       p_noted_rows: candidate.notedRows,
       p_evidence: {
@@ -510,10 +511,10 @@ function finalizeRequest(
       },
     };
     // A lost response can hide a commit. Retry the identical candidate, never sign it again.
-    let result = await admin.rpc('finalize_signature', args);
+    let result = await admin.rpc('finalize_signature', args).single();
     const uncertain = result.status === 0 || result.status >= 500;
     if (uncertain) {
-      result = await admin.rpc('finalize_signature', args);
+      result = await admin.rpc('finalize_signature', args).single();
     }
     if (result.error) {
       if (!uncertain && evidenceRejected(result.status, result.error.code)) {
@@ -523,8 +524,8 @@ function finalizeRequest(
       }
       throw fromDatabaseError(result.error, 'finalize signature');
     }
-    if (typeof result.data !== 'boolean') throw new ApiError('service_unavailable');
-    return result.data;
+    if (typeof result.data?.committed !== 'boolean') throw new ApiError('service_unavailable');
+    return result.data.committed;
   };
 }
 

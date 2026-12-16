@@ -84,7 +84,11 @@ describe('a signed file rewritten by version', () => {
         bytes: bytes(`${text(current)}+two`),
       })),
       advance: vi.fn<
-        (row: Row, next: unknown, change: { path: string; digest: string }) => Promise<Row | null>
+        (
+          row: Row,
+          next: unknown,
+          change: { path: string; digest: string; sizeBytes: number }
+        ) => Promise<Row | null>
       >(async () => advanced.shift() ?? null),
       busy: () => new ApiError('conflict', 'busy'),
     };
@@ -101,6 +105,7 @@ describe('a signed file rewritten by version', () => {
     expect(text(stored.get('v2-0.pdf')!)).toBe('one+two');
     expect(steps.advance.mock.calls[0]![2]).toEqual({
       path: 'v2-0.pdf',
+      sizeBytes: 7,
       digest: await sha256(bytes('one+two')),
     });
     expect(files.removeDocument).not.toHaveBeenCalled();

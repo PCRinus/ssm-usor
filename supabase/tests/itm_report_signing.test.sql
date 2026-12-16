@@ -1,5 +1,5 @@
 begin;
-select plan(43);
+select plan(44);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -214,17 +214,18 @@ select '5e5e5e5e-0000-4000-8000-000000000001', 0, id from public.signature_reque
 insert into public.signing_session_items (session_id, position, request_id)
 select '5e5e5e5e-0000-4000-8000-000000000002', 0, id from public.signature_requests where slot::text = 'legal_representative';
 
+insert into private.file_backup_deployment values (true);
+
 create or replace function pg_temp.sign(p_slot text, p_account uuid, p_session uuid, p_address text)
 returns boolean language sql as $$
-  select public.finalize_signature(
-    q.id, q.itm_report_signing_id, 1, '11111111-0000-4000-8000-000000000001/itm-reports/2026-1/r1-v2.pdf',
+  select committed from public.signature_requests q cross join lateral public.finalize_signature(
+    q.id, q.itm_report_signing_id, 1, '11111111-0000-4000-8000-000000000001/itm-reports/2026-1/' || q.itm_report_signing_id || '-v2-abcde123.pdf',
     jsonb_build_object(
       'signer_account_id', p_account, 'signer_name', 'Semnatar', 'slot', p_slot, 'channel', 'email',
       'address', p_address, 'signed_at', now(), 'digest_before', repeat('a', 64),
       'digest_after', repeat('c', 64), 'certificate_serial', '01', 'signing_session_id', p_session
-    )
+    ), 12345
   )
-  from public.signature_requests q
   where q.slot::text = p_slot and q.itm_report_signing_id is not null and q.state = 'pending';
 $$;
 
@@ -242,6 +243,12 @@ select results_eq(
 select lives_ok(
   $$ select pg_temp.sign('head_of_service', 'dddddddd-0000-4000-8000-000000000004', '5e5e5e5e-0000-4000-8000-000000000001', 'head@test') $$,
   'the head of the service signs'
+);
+select results_eq(
+  $$ select file_role, source_id, revision, sha256, size_bytes from private.file_backup_versions $$,
+  $$ select 'itm-report'::text, itm_report_signing_id, 2, digest_after, 12345::bigint
+     from public.itm_report_signatures $$,
+  'the ITM backup identifies the signing round and published PDF'
 );
 
 select results_eq(
