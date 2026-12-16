@@ -61,6 +61,17 @@ EXPORT_ROOT_CA=$(docker exec "$source_id" cat /tmp/cert)
 start_exporter() {
   exporter=$(docker run --rm -d --network "$network" -e PGHOST=source -e PGPASSWORD=synthetic-password \
     -e EXPORT_ROOT_CA -e AGE_RECIPIENT "$image")
+  docker exec -i "$exporter" timeout 15 python3 - <<'PYTHON'
+import http.client, time
+while True:
+    try:
+        conn = http.client.HTTPConnection("localhost", 8080, timeout=2)
+        conn.request("GET", "/")
+        assert conn.getresponse().status == 204
+        break
+    except ConnectionRefusedError:
+        time.sleep(0.1)
+PYTHON
 }
 
 request() {

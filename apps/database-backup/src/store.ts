@@ -13,6 +13,7 @@ export async function storeExport(
     !Number.isSafeInteger(size) ||
     size <= 0
   ) {
+    await archive.body?.cancel().catch(() => undefined);
     throw new Error('Database export failed');
   }
 

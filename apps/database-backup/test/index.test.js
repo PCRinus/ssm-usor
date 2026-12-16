@@ -89,6 +89,17 @@ describe('nightly database export', () => {
     expect(put).not.toHaveBeenCalled();
   });
 
+  it('releases the exporter on rejection without leaking cleanup errors', async () => {
+    const { env, fetch, put } = fixture();
+    const cancel = vi.fn(() => {
+      throw new Error('sensitive cleanup error');
+    });
+    fetch.mockResolvedValue(new Response(new ReadableStream({ cancel }), { status: 500 }));
+    await expect(worker.scheduled(event, env)).rejects.toThrow(/^Database export failed$/);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(put).not.toHaveBeenCalled();
+  });
+
   it('surfaces collisions, size mismatches and R2 failures', async () => {
     const { env, put } = fixture();
     put
