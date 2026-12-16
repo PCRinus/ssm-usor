@@ -493,6 +493,45 @@ describe('employer names repeated from the path', () => {
     expect(result.files[0]?.excluded).toHaveLength(1);
   });
 
+  it('keeps a sister company’s section excluded until the client is identified again', async () => {
+    const target = { legalName: 'Arin SRL', cui: '11122232' };
+    const text = page(target.legalName) + cover + page('Continuare străină') + 'Din nou la client';
+    const result = await discoverEvidence(
+      [{ path, text }],
+      { provider, client: target },
+      async ([a, b, c, d]) => ({
+        files: [
+          passage(a!.passageId, target.legalName, target.cui),
+          passage(b!.passageId, client.legalName, client.cui),
+          passage(c!.passageId, label, null),
+          passage(d!.passageId, null, target.cui),
+        ],
+      })
+    );
+    expect(result.files[0]?.excluded).toHaveLength(2);
+    expect(result.files[0]?.text).not.toContain('Continuare străină');
+    expect(result.files[0]?.text).toContain('Din nou la client');
+  });
+
+  it.each([null, label])(
+    'keeps the printed name across a matching CUI with label %s',
+    async (middle) => {
+      const result = await discoverEvidence(
+        [{ path, text: cover + page(client.cui) + own }],
+        { provider, client },
+        async ([a, b, c]) => ({
+          files: [
+            passage(a!.passageId, client.legalName, client.cui),
+            passage(b!.passageId, middle, client.cui),
+            passage(c!.passageId, label, null),
+          ],
+        })
+      );
+      expect(result.files[0]?.excluded).toBeUndefined();
+      expect(result.files[0]?.text).toContain(own);
+    }
+  );
+
   it('does not re-open an excluded section or carry an employer across files', async () => {
     const result = await discoverEvidence(
       [

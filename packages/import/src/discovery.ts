@@ -172,33 +172,37 @@ interface Finding {
 const containsWords = (text: string, words: string) =>
   (' ' + foldText(text) + ' ').includes(' ' + words + ' ');
 
+type PrintedEmployer = { name: string; cui: string | null };
+
 // A folder label may be the only company name visible to the next sorting request.
 function passageEmployer(
   owner: Company | null,
   passage: Passage,
   text: string,
-  established: Map<number, string>
+  established: Map<number, PrintedEmployer>
 ) {
   if (!owner) return null;
   const prior = established.get(passage.index);
   const label = foldText(owner.name ?? '');
+  const fragment = prior?.name.split(' ').includes(label);
+  if (owner.cui && owner.cui === prior?.cui && (!label || fragment)) return owner;
   if (
     !owner.cui &&
-    prior &&
-    label &&
-    !label.includes(' ') &&
-    prior.split(' ').includes(label) &&
+    fragment &&
     containsWords(passage.path, label) &&
     !containsWords(evidenceText(text, passage.ranges), label)
   )
     return null;
 
   const name = owner.name ? companyWords(owner.name).join(' ') : '';
-  if (name !== prior) {
-    if (name.includes(' ') && containsWords(text.slice(passage.core.start, passage.core.end), name))
-      established.set(passage.index, name);
-    else established.delete(passage.index);
-  }
+  if (name === prior?.name) {
+    if (owner.cui) prior.cui = owner.cui;
+  } else if (
+    name.includes(' ') &&
+    containsWords(text.slice(passage.core.start, passage.core.end), name)
+  ) {
+    established.set(passage.index, { name, cui: owner.cui });
+  } else established.delete(passage.index);
   return owner;
 }
 
@@ -295,7 +299,7 @@ export async function discoverEvidence(
     text: '',
   }));
   const findings = input.map((): Finding[] => []);
-  const established = new Map<number, string>();
+  const established = new Map<number, PrintedEmployer>();
   const missing = new Set<number>();
   let batch: Passage[] = [];
   let size = 0;
