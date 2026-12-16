@@ -1478,6 +1478,8 @@ describe('the card, the invoice email and the PDFs', () => {
       configuration: 'bpc_card',
       'flow_data[type]': 'payment_method_update',
       return_url: 'https://app.example.ro/organizatie/abonament',
+      'flow_data[after_completion][redirect][return_url]':
+        'https://app.example.ro/organizatie/abonament?metoda=salvata',
     });
   });
 
