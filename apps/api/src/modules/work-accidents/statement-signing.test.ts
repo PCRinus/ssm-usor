@@ -141,6 +141,28 @@ describe('the declarant’s signature', () => {
     expect(drawStatement).not.toHaveBeenCalled();
   });
 
+  it('keeps a possibly committed statement when the database gateway times out', async () => {
+    vi.mocked(loadStatement).mockResolvedValue(loadedStatement());
+    upstream({
+      'POST /rest/v1/work_accident_statement_signatures': () => new Response(null, { status: 504 }),
+    });
+    const signerName = 'Ioana Pătrașcu';
+    const digest = await statementDigest(c, { ...declarant, signerName });
+    await expect(
+      signStatement(c, identities, {
+        ...declarant,
+        signerName,
+        accountName: signerName,
+        digest,
+        session,
+        clientIp: null,
+        userAgent: null,
+      })
+    ).rejects.toThrow();
+    expect(files.writeStatementObject).toHaveBeenCalledOnce();
+    expect(files.removeStatementObjects).not.toHaveBeenCalled();
+  });
+
   it('names each attempt’s file apart, so a failed attempt leaves nothing in the way', async () => {
     vi.mocked(loadStatement).mockResolvedValue(loadedStatement());
     let attempts = 0;

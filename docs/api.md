@@ -2071,8 +2071,9 @@ fails is reported and the others go on. For a request: the request is read again
 an archived client, before the sheet is touched; the signer's identity is `identityFor(account,
 the account's own name)`; `placeRecord` gives the record its row, and `applySignature` signs the
 slot on it under the name and function the slot prints, the moment taken inside the sheet's write
-so that a write retried after losing a race signs at its own moment; the `training_signatures` row
-goes in right after, with the session's channel and address, the moment, both digests, the
+so that a write retried after losing a race signs at its own moment. `finalize_signature`
+publishes the new PDF and inserts the `training_signatures` row in one transaction, with
+the session's channel and address, the moment, both digests, the
 certificate's serial, the request's client address (`CF-Connecting-IP`, dropped when it is not an
 IP address) and user agent, and the database's checks on it make the request `signed` in the same
 write or refuse it (`request_not_pending`, `signer_not_of_client` when the signer has lost their
@@ -2089,9 +2090,19 @@ screen keeps warning. The failure reasons are `request_not_pending`, `agreement_
 `sheet_busy`, `slot_not_on_sheet` (the fire-safety sheet's verifier and admitter),
 `missing_sheet_data`, `row_locked`, the signer's `already_signed`, `locked_field`,
 `unknown_fields`, `cannot_certify` and `signer_refused`, `signer_unavailable`, `pdf_unavailable`,
-`template_missing`, and `signing_failed` for anything else, which is logged. A signature whose
-evidence cannot be written after the sheet took it leaves its field spent and its request as the
-database left it; only a void moves the record to a new row.
+`template_missing`, and `signing_failed` for anything else, which is logged.
+If the database rejects the evidence, the previous PDF stays current and the field stays
+available. The session code remains spent. A new attempt requires a new code.
+
+**Publishing a signature.** For a training sheet, test sheet or ITM report, the API uploads
+the candidate under its own path. The service-only `finalize_signature` checks the request,
+the live row for a training record, and the previous version and digest. A lost version race
+returns false and the writer retries once with the newer PDF. The file reference, certification,
+any void notes, evidence and request settlement commit together. A lost response retries the
+same call once with the original digests and session, without signing again. The API removes
+a candidate after a confirmed rejection. When the outcome is uncertain, it keeps the file
+because the database may already reference it. This also applies to the evidence inserts
+that publish signing agreements and accident statements.
 
 **The signed sheet's rows.** A sheet is drawn up at the first signature of an employee in a
 domain: the records from paper are printed as text in the first rows, as before, and every other

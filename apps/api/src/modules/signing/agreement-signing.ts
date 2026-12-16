@@ -18,7 +18,7 @@ import {
   renewalColumns,
   renewalOf,
 } from './agreement-state';
-import { sessionEvidence } from './evidence';
+import { evidenceRejected, sessionEvidence } from './evidence';
 import type { createSigningIdentities } from './identities';
 import type { SigningSession } from './signing-sessions';
 
@@ -258,7 +258,9 @@ export async function signAgreement(
     storage_path: path,
   });
   if (evidence.error) {
-    await ctx.files.removeDocument(path).catch(() => undefined);
+    if (evidenceRejected(evidence.status, evidence.error.code)) {
+      await ctx.files.removeDocument(path).catch(() => undefined);
+    }
     if (evidence.error.code === '23505') throw agreementNotAwaiting();
     console.error(`Agreement signature evidence failed: ${evidence.error.code ?? 'no code'}`);
     throw fromDatabaseError(evidence.error, 'agreement signature evidence');

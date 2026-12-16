@@ -5,6 +5,7 @@
 - Amended 2026-11-12 by [ADR 042](adr-042-paper-history-as-written.md): a paper row of the signed sheet reads _transcris; semnat pe hârtie_ and the sheet says where the signed original is; see the note below.
 - Amended 2026-11-24 by [ADR 046](adr-046-ssm-duties-for-job-descriptions.md): the annex to the regulament intern on the electronic signature becomes document 14 of the SSM pack, since 13 is now the SSM duties of the job descriptions, which every client gets. The worker's acknowledgement of those duties is the next document meant for this signing pipeline, together with a wider signing agreement.
 - Amended 2026-12-03 by [ADR 048](adr-048-risk-factor-sheets.md): that annex becomes document 15, since 14 is now the risk-factor sheets, which every client gets.
+- Amended 2026-12-16. A signature on a training sheet, test sheet or ITM report used to advance the PDF before the evidence insert. A refused insert then left the signature field occupied. Upload each candidate to its own path and [publish it with the evidence](../api.md#signatures) in one database transaction. A lost response can leave the outcome unknown, so retain the candidate in that case.
 
 ## Context
 

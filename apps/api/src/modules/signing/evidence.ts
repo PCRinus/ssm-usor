@@ -35,3 +35,9 @@ export function sessionEvidence({
     signing_session_id: session.id,
   };
 }
+
+// A timeout or gateway error can arrive after commit. Only discard an uploaded PDF
+// when PostgreSQL itself has rejected the write.
+export function evidenceRejected(status: number, code: string) {
+  return status >= 400 && status < 500 && /^[A-Z0-9]{5}$/.test(code);
+}

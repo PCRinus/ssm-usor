@@ -210,28 +210,57 @@ beforeEach(() => {
     .mockResolvedValue({} as never);
   vi.mocked(applyItmReportSignature)
     .mockReset()
-    .mockResolvedValue({
-      digestBefore: 'ee',
-      digestAfter: 'ff',
-      version: 3,
-      signedAt: new Date('2027-01-09T10:00:00Z'),
+    .mockImplementation(async (_deps, id, _slot, _signer, _sign, finalize) => {
+      const result = {
+        digestBefore: 'ee',
+        digestAfter: 'ff',
+        version: 3,
+        signedAt: new Date('2027-01-09T10:00:00Z'),
+      };
+      await finalize({
+        ...result,
+        documentId: id,
+        version: result.version - 1,
+        path: 'signed.pdf',
+      });
+      return result;
     });
   vi.mocked(applyTestSheetSignature)
     .mockReset()
-    .mockResolvedValue({
-      digestBefore: 'cc',
-      digestAfter: 'dd',
-      version: 2,
-      signedAt: new Date('2026-10-21T09:30:00Z'),
+    .mockImplementation(async (_deps, id, _slot, _signer, _sign, finalize) => {
+      const result = {
+        digestBefore: 'cc',
+        digestAfter: 'dd',
+        version: 2,
+        signedAt: new Date('2026-10-21T09:30:00Z'),
+      };
+      await finalize({
+        ...result,
+        documentId: id,
+        version: result.version - 1,
+        path: 'signed.pdf',
+      });
+      return result;
     });
   vi.mocked(applySignature)
     .mockReset()
-    .mockResolvedValue({
-      digestBefore: 'aa',
-      digestAfter: 'bb',
-      sheetId: 's1',
-      version: 3,
-      signedAt: new Date('2026-10-18T09:30:00Z'),
+    .mockImplementation(async (_deps, id, _slot, _signer, _sign, finalize) => {
+      const result = {
+        digestBefore: 'aa',
+        digestAfter: 'bb',
+        sheetId: 's1',
+        version: 3,
+        signedAt: new Date('2026-10-18T09:30:00Z'),
+      };
+      await finalize({
+        ...result,
+        documentId: result.sheetId,
+        rowId: 'row1',
+        notedRows: [],
+        version: result.version - 1,
+        path: `${id}.pdf`,
+      });
+      return result;
     });
   for (const mock of [
     ...Object.values(sheetFiles),
@@ -825,7 +854,8 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
           : [requestRow(requestB, recordB)],
       '/rest/v1/profiles': () => [{ full_name: 'Ana Specialist' }],
       '/rest/v1/training_records': () => [recordRow],
-      '/rest/v1/training_signatures': () => [],
+      '/rest/v1/rpc/finalize_signature': () => true,
+      'DELETE /storage/v1/object/documents': () => [],
       '/rest/v1/employee_signing_agreements': () => [
         { employee_id: employeeId, state: 'generated' },
       ],
@@ -861,29 +891,32 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
         jobTitle: 'Inspector SSM',
       },
     ]);
-    const [evidence] = callsTo('/rest/v1/training_signatures', 'POST');
+    const [evidence] = callsTo('/rest/v1/rpc/finalize_signature', 'POST');
     expect(evidence!.secret).toBe(true);
     expect(evidence!.body).toMatchObject({
-      organization_id: organizationId,
-      client_id: clientId,
-      training_record_id: recordA,
-      slot: 'trainer',
-      request_id: requestA,
-      method: 'electronic',
-      signer_account_id: user.id,
-      signer_name: 'Ana SPECIALIST',
-      signer_job_title: 'Inspector SSM',
-      channel: 'email',
-      address: 'ana@example.ro',
-      code_sent_at: expect.any(String),
-      code_verified_at: expect.any(String),
-      signed_at: '2026-10-18T09:30:00.000Z',
-      digest_before: 'aa',
-      digest_after: 'bb',
-      certificate_serial: '0a1b',
-      client_ip: '203.0.113.7',
-      user_agent: 'Firefox',
-      signing_session_id: sessionId,
+      p_request_id: requestA,
+      p_document_id: 's1',
+      p_path: `${recordA}.pdf`,
+      p_version: 2,
+      p_row_id: 'row1',
+      p_noted_rows: [],
+      p_evidence: {
+        slot: 'trainer',
+        signer_account_id: user.id,
+        signer_name: 'Ana SPECIALIST',
+        signer_job_title: 'Inspector SSM',
+        channel: 'email',
+        address: 'ana@example.ro',
+        code_sent_at: expect.any(String),
+        code_verified_at: expect.any(String),
+        signed_at: '2026-10-18T09:30:00.000Z',
+        digest_before: 'aa',
+        digest_after: 'bb',
+        certificate_serial: '0a1b',
+        client_ip: '203.0.113.7',
+        user_agent: 'Firefox',
+        signing_session_id: sessionId,
+      },
     });
     expect(callsTo('/rest/v1/signature_requests', 'PATCH')).toHaveLength(0);
   });
@@ -916,7 +949,6 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
           clients: { archived_at: null },
         },
       ],
-      '/rest/v1/test_sheet_signatures': () => [],
     });
 
     const response = await send(path, { code: '123456' });
@@ -937,29 +969,29 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
       'examiner',
       { certificatePem: 'CERT Ana Specialist', chainPem: ['CA'], name: 'Ana SPECIALIST' },
     ]);
-    const [record] = callsTo('/rest/v1/training_signatures', 'POST');
-    expect(record!.body).toMatchObject({ request_id: requestA, slot: 'trainer' });
-    const [sheet] = callsTo('/rest/v1/test_sheet_signatures', 'POST');
+    const [record, sheet] = callsTo('/rest/v1/rpc/finalize_signature', 'POST');
+    expect(record!.body).toMatchObject({ p_request_id: requestA, p_evidence: { slot: 'trainer' } });
     expect(sheet!.secret).toBe(true);
     expect(sheet!.body).toMatchObject({
-      organization_id: organizationId,
-      client_id: clientId,
-      test_sheet_id: testSheetId,
-      slot: 'examiner',
-      request_id: requestC,
-      method: 'electronic',
-      signer_account_id: user.id,
-      signer_name: 'Ana SPECIALIST',
-      signer_job_title: 'Inspector SSM',
-      channel: 'email',
-      address: 'ana@example.ro',
-      signed_at: '2026-10-21T09:30:00.000Z',
-      digest_before: 'cc',
-      digest_after: 'dd',
-      certificate_serial: '0a1b',
-      signing_session_id: sessionId,
+      p_request_id: requestC,
+      p_document_id: testSheetId,
+      p_path: 'signed.pdf',
+      p_version: 1,
+      p_evidence: {
+        slot: 'examiner',
+        signer_account_id: user.id,
+        signer_name: 'Ana SPECIALIST',
+        signer_job_title: 'Inspector SSM',
+        channel: 'email',
+        address: 'ana@example.ro',
+        signed_at: '2026-10-21T09:30:00.000Z',
+        digest_before: 'cc',
+        digest_after: 'dd',
+        certificate_serial: '0a1b',
+        signing_session_id: sessionId,
+      },
     });
-    expect(callsTo('/rest/v1/training_signatures', 'POST')).toHaveLength(1);
+    expect(callsTo('/rest/v1/rpc/finalize_signature', 'POST')).toHaveLength(2);
   });
 
   it("signs the organization's ITM report as its head of service, with evidence that names no client", async () => {
@@ -975,7 +1007,6 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
           slot: 'head_of_service',
         }),
       ],
-      '/rest/v1/itm_report_signatures': () => [],
     });
 
     const body = signSessionResponseSchema.parse(
@@ -989,23 +1020,26 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
       'head_of_service',
       { certificatePem: 'CERT Ana Specialist', chainPem: ['CA'], name: 'Ana Specialist' },
     ]);
-    const [evidence] = callsTo('/rest/v1/itm_report_signatures', 'POST');
+    const [evidence] = callsTo('/rest/v1/rpc/finalize_signature', 'POST');
     expect(evidence!.secret).toBe(true);
     expect(evidence!.body).toMatchObject({
-      organization_id: organizationId,
-      itm_report_signing_id: reportSigningId,
-      slot: 'head_of_service',
-      request_id: requestC,
-      signer_account_id: user.id,
-      signer_name: 'Ana Specialist',
-      signer_job_title: 'Conducătorul serviciului extern',
-      channel: 'email',
-      address: 'ana@example.ro',
-      signed_at: '2027-01-09T10:00:00.000Z',
-      digest_before: 'ee',
-      digest_after: 'ff',
-      certificate_serial: '0a1b',
-      signing_session_id: sessionId,
+      p_request_id: requestC,
+      p_document_id: reportSigningId,
+      p_path: 'signed.pdf',
+      p_version: 2,
+      p_evidence: {
+        slot: 'head_of_service',
+        signer_account_id: user.id,
+        signer_name: 'Ana Specialist',
+        signer_job_title: 'Conducătorul serviciului extern',
+        channel: 'email',
+        address: 'ana@example.ro',
+        signed_at: '2027-01-09T10:00:00.000Z',
+        digest_before: 'ee',
+        digest_after: 'ff',
+        certificate_serial: '0a1b',
+        signing_session_id: sessionId,
+      },
     });
     expect(evidence!.body).not.toHaveProperty('client_id');
     expect(placeRecord).not.toHaveBeenCalled();
@@ -1024,7 +1058,7 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
           slot: 'legal_representative',
         }),
       ],
-      'POST /rest/v1/itm_report_signatures': () =>
+      'POST /rest/v1/rpc/finalize_signature': () =>
         Response.json({ code: 'SIG05', message: 'signer_not_of_organization' }, { status: 400 }),
     });
 
@@ -1069,9 +1103,48 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
     expect(applyTestSheetSignature).not.toHaveBeenCalled();
   });
 
+  it('replays the same finalization after a lost response without signing twice', async () => {
+    let calls = 0;
+    await signUpstream({
+      'POST /rest/v1/rpc/finalize_signature': () =>
+        ++calls === 1 ? new Response(null, { status: 504 }) : true,
+    });
+    const body = signSessionResponseSchema.parse(
+      await (await send(path, { code: '123456' })).json()
+    );
+    expect(body.signed).toHaveLength(2);
+    const writes = callsTo('/rest/v1/rpc/finalize_signature', 'POST');
+    expect(writes).toHaveLength(3);
+    expect(writes[1]!.body).toEqual(writes[0]!.body);
+    expect(applySignature).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([400, 504])(
+    'retains the candidate after a timeout followed by HTTP %i',
+    async (status) => {
+      let calls = 0;
+      await signUpstream({
+        '/rest/v1/signing_session_items': () => [{ request_id: requestA }],
+        'POST /rest/v1/rpc/finalize_signature': () => {
+          if (++calls === 1 || status === 504) return new Response(null, { status: 504 });
+          return Response.json({ code: 'SIG08', message: 'request_not_pending' }, { status });
+        },
+      });
+
+      const body = signSessionResponseSchema.parse(
+        await (await send(path, { code: '123456' })).json()
+      );
+      expect(body.failed).toEqual([
+        { requestId: requestA, reason: status === 400 ? 'request_not_pending' : 'signing_failed' },
+      ]);
+      expect(calls).toBe(2);
+      expect(callsTo('/storage/v1/object/documents', 'DELETE')).toHaveLength(0);
+    }
+  );
+
   it('reports a request the database finds no longer pending when its evidence goes in', async () => {
     await signUpstream({
-      'POST /rest/v1/training_signatures': () =>
+      'POST /rest/v1/rpc/finalize_signature': () =>
         Response.json({ code: 'SIG08', message: 'request_not_pending' }, { status: 400 }),
     });
 
@@ -1082,6 +1155,11 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
     expect(body.failed).toEqual([
       { requestId: requestA, reason: 'request_not_pending' },
       { requestId: requestB, reason: 'request_not_pending' },
+    ]);
+    const removed = callsTo('/storage/v1/object/documents', 'DELETE');
+    expect(removed.map((call) => call.body)).toEqual([
+      { prefixes: [`${recordA}.pdf`] },
+      { prefixes: [`${recordB}.pdf`] },
     ]);
   });
 
@@ -1156,7 +1234,7 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
 
     expect(body.failed).toEqual([{ requestId: requestA, reason: 'sheet_busy' }]);
     expect(body.signed.map((each) => each.requestId)).toEqual([requestB]);
-    expect(callsTo('/rest/v1/training_signatures', 'POST')).toHaveLength(1);
+    expect(callsTo('/rest/v1/rpc/finalize_signature', 'POST')).toHaveLength(1);
   });
 
   it('skips a request no longer pending, and calls an unknown failure signing_failed', async () => {
@@ -1423,6 +1501,24 @@ describe('the signing agreement signed in a portal session', () => {
 
     expect(body.agreements[0]).toMatchObject({ signed: false, reason: 'signing_failed' });
     expect(sheetSigner.beginSignature).not.toHaveBeenCalled();
+  });
+
+  it('keeps the uploaded agreement if the response to the evidence insert is lost', async () => {
+    await agreementUpstream('employee', {});
+    await agreementUpstream(
+      'employee',
+      {},
+      {
+        'POST /rest/v1/agreement_signatures': () => new Response(null, { status: 504 }),
+      },
+      await employeeDigest()
+    );
+    const body = signSessionResponseSchema.parse(
+      await (await send(path, { code: '123456' })).json()
+    );
+    expect(body.agreements[0]).toMatchObject({ signed: false, reason: 'signing_failed' });
+    expect(sheetFiles.writeDocument).toHaveBeenCalledOnce();
+    expect(sheetFiles.removeDocument).not.toHaveBeenCalled();
   });
 
   it('reports an agreement the other session signed first, and removes its own copy', async () => {

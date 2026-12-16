@@ -18,7 +18,7 @@ import { arrayBufferOf, pdfSigningServices, signField } from '../../lib/pdf-sign
 import { printedDay, romanianDay } from '../../lib/romanian';
 import { checkToSign } from '../../lib/signed-attributes';
 import { getStatementAgreement } from '../signing/agreement-state';
-import { sessionEvidence } from '../signing/evidence';
+import { evidenceRejected, sessionEvidence } from '../signing/evidence';
 import type { createSigningIdentities } from '../signing/identities';
 import type { SigningSession } from '../signing/signing-sessions';
 import { effectiveCaseRoute, isStatementFormOutdated, statementFilerParty } from './commission';
@@ -340,9 +340,11 @@ export async function signStatement(
     }),
   });
   if (evidence.error) {
-    await files
-      .removeStatementObjects(attested ? [path, attested.path] : [path])
-      .catch(() => undefined);
+    if (evidenceRejected(evidence.status, evidence.error.code)) {
+      await files
+        .removeStatementObjects(attested ? [path, attested.path] : [path])
+        .catch(() => undefined);
+    }
     if (evidence.error.code === 'WAS06') throw statementAgreementRefusal('agreement_required');
     if (evidence.error.code === 'WAS08') throw statementFormOutdated();
     if (evidence.error.code === 'SIG05') throw statementAgreementRefusal('agreement_withdrawn');

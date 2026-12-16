@@ -2313,6 +2313,12 @@ their record through `(training_record_id, client_id)`, and a sheet row its shee
 | `marked_by`                                                                      | The member who marked a paper slot.                                                                                        |
 | `voided_at`, `void_reason`, `voided_by`                                          | Set together, once; `voided_by` from `auth.uid()`.                                                                         |
 
+For electronic signatures on training sheets, test sheets and ITM reports, the API calls
+`finalize_signature` (service role only). It advances the file reference by one version if
+both the previous version and digest match. The evidence insert runs in that transaction,
+so refusal rolls back the file reference too. The same request, signer, session and digest
+pair can acknowledge a committed write again without inserting another signature.
+
 **The evidence and its request are one write.** A trigger locks the request (`for update`) while
 the evidence goes in and refuses it unless the request is `pending` (`SIG08`,
 `request_not_pending`) and addressed to the signer (`SIG05`, `signer_not_addressed`). For an

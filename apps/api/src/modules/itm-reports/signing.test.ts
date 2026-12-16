@@ -241,6 +241,7 @@ describe('applyItmReportSignature', () => {
     ...overrides,
   });
   const sign = vi.fn(async () => new ArrayBuffer(8));
+  const finalize = vi.fn(async () => true);
   const apply = () =>
     applyItmReportSignature(
       {
@@ -255,7 +256,8 @@ describe('applyItmReportSignature', () => {
       signingId,
       'head_of_service',
       { certificatePem: 'CERT', chainPem: ['CA'], name: 'Ion Ionescu' },
-      sign
+      sign,
+      finalize
     );
 
   beforeEach(() => {
@@ -272,7 +274,6 @@ describe('applyItmReportSignature', () => {
     const first = await round();
     mock({
       'GET /rest/v1/itm_report_signings': () => [first],
-      'PATCH /rest/v1/itm_report_signings': ({ body }) => [{ ...first, ...(body as object) }],
     });
 
     const result = await apply();
@@ -286,18 +287,15 @@ describe('applyItmReportSignature', () => {
     });
     const [next] = files.writeDocument.mock.calls[0]!;
     expect(next).toMatch(new RegExp(`^${folder}${signingId}-v2-[0-9a-f]{8}\\.pdf$`));
-    const [advance] = callsTo('/rest/v1/itm_report_signings', 'PATCH');
-    expect(Object.fromEntries(advance!.url.searchParams)).toMatchObject({
-      id: `eq.${signingId}`,
-      version: 'eq.1',
-      voided_at: 'is.null',
+    expect(finalize).toHaveBeenCalledWith({
+      documentId: signingId,
+      version: 1,
+      path: next,
+      digestBefore: first.digest,
+      digestAfter: await sha256('%PDF signed'),
+      signedAt: new Date('2027-01-09T10:00:00Z'),
     });
-    expect(advance!.body).toEqual({
-      storage_path: next,
-      digest: await sha256('%PDF signed'),
-      version: 2,
-      certified_at: '2027-01-09T10:00:00.000Z',
-    });
+    expect(callsTo('/rest/v1/itm_report_signings', 'PATCH')).toHaveLength(0);
     expect(result).toMatchObject({
       digestBefore: first.digest,
       digestAfter: await sha256('%PDF signed'),
@@ -309,15 +307,12 @@ describe('applyItmReportSignature', () => {
     const later = await round({ certified_at: '2027-01-09T09:00:00+00:00' });
     mock({
       'GET /rest/v1/itm_report_signings': () => [later],
-      'PATCH /rest/v1/itm_report_signings': ({ body }) => [{ ...later, ...(body as object) }],
     });
 
     await apply();
 
     expect(signer.beginSignature.mock.calls[0]![1]).toMatchObject({ certify: false });
-    expect(callsTo('/rest/v1/itm_report_signings', 'PATCH')[0]!.body).not.toHaveProperty(
-      'certified_at'
-    );
+    expect(finalize).toHaveBeenCalledTimes(1);
   });
 
   it('signs nothing on a round voided since the request was issued', async () => {

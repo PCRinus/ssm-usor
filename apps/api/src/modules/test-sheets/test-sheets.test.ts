@@ -422,12 +422,14 @@ describe('the sheet moving on', () => {
     signer.finishSignature.mockResolvedValue(buffer('%PDF signed'));
     const sign = vi.fn(async () => new ArrayBuffer(64));
 
+    const finalize = vi.fn(async () => true);
     const signed = await applyTestSheetSignature(
       deps(),
       sheetId,
       'examiner',
       { certificatePem: 'CERT', chainPem: ['CA'], name: 'Dan MARIN' },
-      sign
+      sign,
+      finalize
     );
 
     expect(signer.fillFields.mock.calls[0]![1]).toEqual({
@@ -444,8 +446,15 @@ describe('the sheet moving on', () => {
       lockFields: ['test_examiner_name', 'test_examiner_job_title'],
       appearanceLines: ['Dan MARIN', 'semnat electronic', '21.10.2026'],
     });
-    const [move] = callsTo('/rest/v1/test_sheets', 'PATCH');
-    expect(move!.body).toMatchObject({ version: 2, certified_at: '2026-10-21T09:30:00.000Z' });
+    expect(finalize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        documentId: sheetId,
+        version: 1,
+        signedAt: new Date('2026-10-21T09:30:00.000Z'),
+        digestBefore: signed.digestBefore,
+        digestAfter: signed.digestAfter,
+      })
+    );
     expect(signed.digestBefore).toBe(await sha256('%PDF v1'));
     expect(signed.digestAfter).toBe(await sha256('%PDF signed'));
   });
@@ -468,7 +477,8 @@ describe('the sheet moving on', () => {
       sheetId,
       'trainee',
       { certificatePem: 'CERT', chainPem: ['CA'], name: 'Popescu Ion' },
-      async () => new ArrayBuffer(64)
+      async () => new ArrayBuffer(64),
+      async () => true
     );
 
     expect(signer.fillFields).not.toHaveBeenCalled();
@@ -477,7 +487,7 @@ describe('the sheet moving on', () => {
       certify: false,
       lockFields: [],
     });
-    expect(callsTo('/rest/v1/test_sheets', 'PATCH')[0]!.body).not.toHaveProperty('certified_at');
+    expect(callsTo('/rest/v1/test_sheets', 'PATCH')).toHaveLength(0);
   });
 
   it('tries once more on the newer bytes when another write moved the sheet on, then gives up', async () => {
