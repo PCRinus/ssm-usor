@@ -601,6 +601,33 @@ describe('proposeInstructions', () => {
     expect(await pairsToJudge(read, library)).toEqual([]);
   });
 
+  it('keeps only the warning if including a final chapter would exceed the body limit', async () => {
+    const title = 'Instrucțiuni de apărare împotriva incendiilor în depozit';
+    const endWords = 'Se verifică iluminatul de siguranță.';
+    const file = packFile('IPSU.docx', [
+      line(title),
+      article(80, endWords),
+      line('Capitolul VI. Dispoziții finale'),
+      article(81, 'x'.repeat(20_001)),
+    ]);
+    const read = readInstructionsAnswer('su', [file], {
+      instructions: [
+        {
+          file: file.path,
+          number: '2',
+          title,
+          category: 'premises_activity',
+          startWords: title,
+          endWords,
+        },
+      ],
+      positions: [],
+    });
+    const result = await proposeInstructions({ read, library: [], client });
+    expect(result.instructions[0]?.continuation).toBeUndefined();
+    expect(result.instructions[0]?.flags).toContainEqual({ kind: 'possible_continuation' });
+  });
+
   it('applies an instruction the pack holds twice to the posts that cite either copy', async () => {
     const twice = packFile('SSM/3.2._IPSSM.docx', [
       line(

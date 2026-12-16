@@ -280,7 +280,11 @@ export function instructionsQuality(
   for (const instruction of proposal.instructions) {
     const change = changes?.instructions[instruction.key];
     if (change?.included === false) counts.unticked++;
-    else if (change && definedBesides(change, 'included')) counts.changed++;
+    else if (
+      change &&
+      (change.ending === 'include' || definedBesides(change, 'included', 'ending'))
+    )
+      counts.changed++;
     else counts.kept++;
   }
   return { instructions: counts };

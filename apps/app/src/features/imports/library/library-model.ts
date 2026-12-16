@@ -5,7 +5,9 @@ import {
   instructionCategoriesByDomain,
   type InstructionCategory,
   type InstructionDomain,
+  type InstructionEnding,
   type InstructionsPart as PartName,
+  instructionWithEnding,
   isInstructionsPart,
   isOpenLibraryPartStatus,
   splitFlagMessages,
@@ -33,6 +35,7 @@ export type InstructionChange = {
   title?: string;
   category?: InstructionCategory;
   choice?: Choice;
+  ending?: InstructionEnding;
   posts?: string[];
   body?: InstructionBody;
 };
@@ -121,6 +124,7 @@ export type RowState = {
   included: boolean;
   choice: Choice | null;
   choicePicked: boolean;
+  ending: InstructionEnding;
   // Whether confirming takes the library's module as it is.
   usesLibrary: boolean;
   title: string;
@@ -131,20 +135,25 @@ export type RowState = {
 };
 
 export function rowState(
-  instruction: ProposedInstruction,
+  proposed: ProposedInstruction,
   change: InstructionChange | undefined,
   positionPosts: Record<string, string | null>
 ): RowState {
+  const instruction = instructionWithEnding(proposed, change?.ending);
   const choice = instruction.status === 'similar' ? (change?.choice ?? instruction.choice) : null;
   return {
     instruction,
     included: change?.included !== false,
     choice,
     choicePicked: change?.choice !== undefined,
+    ending: change?.ending,
     usesLibrary:
       instruction.status === 'identical' ||
       (instruction.status === 'similar' && choice !== 'add_new'),
-    title: change?.title ?? instruction.title,
+    title:
+      instruction.status === 'identical' && instruction.match
+        ? instruction.match.title
+        : (change?.title ?? instruction.title),
     category: change?.category ?? instruction.category,
     body: change?.body ?? instruction.body,
     posts: change?.posts ?? defaultPosts(instruction, positionPosts),
@@ -165,6 +174,7 @@ export function instructionPending(
   if (!row.included) return [];
   return [
     ...(titleTaken && !row.usesLibrary ? ['title'] : []),
+    ...(row.instruction.continuation && !row.ending ? ['finalul instrucțiunii'] : []),
     ...(row.instruction.status === 'similar' && !row.choicePicked ? ['ce primesc posturile'] : []),
     ...(row.posts.some((post) => postsById.has(post)) ? [] : ['posturile']),
   ];

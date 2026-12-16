@@ -2,9 +2,14 @@ import {
   capitalized,
   foldText,
   type InstructionBlock,
+  instructionBodySchema,
   type InstructionCategory,
+  type InstructionContinuation,
   type InstructionDomain,
+  type InstructionLocation,
+  instructionWithEnding,
   type SplitFlag,
+  textHash,
 } from '@ssm-usor/contracts';
 
 import { type ResolvedPosition, resolvePositions } from './instructions-citations';
@@ -13,11 +18,11 @@ import {
   type CutInstruction,
   cutInstructions,
   type InstructionsFile,
-  type SourceLocation,
   type UnreadInstruction,
 } from './instructions-cut';
 import {
   compareWithLibrary,
+  identicalOf,
   type LibraryChoice,
   type LibraryMatch,
   type LibraryModule,
@@ -45,8 +50,9 @@ export interface ProposedInstruction {
   articleCount: number;
   // The pack's number of each article, which the themes cite; null where it printed none.
   sourceNumbers: (number | null)[];
-  location: SourceLocation;
-  otherLocations?: SourceLocation[];
+  location: InstructionLocation;
+  continuation?: InstructionContinuation;
+  otherLocations?: InstructionLocation[];
   status: LibraryStatus;
   match: LibraryMatch | null;
   choice: LibraryChoice | null;
@@ -176,7 +182,9 @@ export async function proposeInstructions(input: ProposeInput): Promise<Instruct
       : position
   );
   const byKey = new Map(read.instructions.map((instruction) => [instruction.key, instruction]));
-  const instructions = compared.map((item): ProposedInstruction => {
+  const instructions: ProposedInstruction[] = [];
+  const library = input.library.filter((module) => module.domain === read.domain);
+  for (const item of compared) {
     const cut = byKey.get(item.key)!;
     const flags: InstructionFlag[] = [...cut.flags];
     if (
@@ -187,10 +195,18 @@ export async function proposeInstructions(input: ProposeInput): Promise<Instruct
     ) {
       flags.push({ kind: 'possible_continuation' });
     }
-    if (namesClient(cut.body, input.client.legalName)) {
+    const sourceNumbers = cut.articles.map((article) => article.sourceNumber);
+    const extended =
+      cut.continuation && !item.sameAs.length
+        ? instructionWithEnding({ ...cut, sourceNumbers }, 'include')
+        : null;
+    const offer = extended && instructionBodySchema.safeParse(extended.body).success;
+    if (namesClient(offer ? extended.body : cut.body, input.client.legalName)) {
       flags.push({ kind: 'client_name', name: input.client.legalName });
     }
-    return {
+    const full =
+      offer && library.length ? await identicalOf(await textHash(extended.body), library) : null;
+    instructions.push({
       key: item.key,
       file: cut.file,
       number: cut.number,
@@ -199,7 +215,14 @@ export async function proposeInstructions(input: ProposeInput): Promise<Instruct
       category: cut.category,
       body: cut.body,
       articleCount: cut.articles.length,
-      sourceNumbers: cut.articles.map((article) => article.sourceNumber),
+      sourceNumbers,
+      ...(offer && cut.continuation
+        ? {
+            continuation: full
+              ? { ...cut.continuation, fullMatch: { moduleId: full.id, title: full.title } }
+              : cut.continuation,
+          }
+        : {}),
       location: cut.location,
       ...(item.sameAs.length
         ? { otherLocations: item.sameAs.map((key) => byKey.get(key)!.location) }
@@ -216,7 +239,7 @@ export async function proposeInstructions(input: ProposeInput): Promise<Instruct
         .map((position) => position.key),
       flags,
       sameAs: item.sameAs,
-    };
-  });
+    });
+  }
   return { domain: read.domain, instructions, unread: read.unread, positions };
 }

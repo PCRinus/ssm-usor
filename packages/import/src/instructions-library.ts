@@ -263,9 +263,9 @@ export interface CompareInput {
   judged?: ReadonlyMap<string, boolean>;
 }
 
-async function identicalOf(item: Prepared, library: readonly LibraryModule[]) {
+export async function identicalOf(hash: string, library: readonly LibraryModule[]) {
   for (const module of library) {
-    if ((module.textHash ?? (await textHash(module.body))) === item.hash) return module;
+    if ((module.textHash ?? (await textHash(module.body))) === hash) return module;
   }
   return null;
 }
@@ -277,7 +277,7 @@ export async function similarityPairs(
   const trigramsOf = libraryTrigrams(library);
   const pairs: JudgePair[] = [];
   for (const item of await prepare(input.instructions)) {
-    if (await identicalOf(item, library)) continue;
+    if (await identicalOf(item.hash, library)) continue;
     const best = ranked(item, library, trigramsOf)[0];
     if (best && best.similarity >= judgedThreshold && best.similarity < similarThreshold) {
       pairs.push({
@@ -300,7 +300,7 @@ export async function compareWithLibrary(input: CompareInput): Promise<ComparedI
   const taken = new Set(input.library.map((module) => foldText(module.title)));
   const compared: ComparedInstruction[] = [];
   for (const item of await prepare(input.instructions)) {
-    const identical = await identicalOf(item, library);
+    const identical = await identicalOf(item.hash, library);
     const title = freeName(item.instruction.title, input.clientName, taken, titleMax);
     if (!identical) taken.add(foldText(title));
     const base = { key: item.instruction.key, title, sameAs: item.sameAs };

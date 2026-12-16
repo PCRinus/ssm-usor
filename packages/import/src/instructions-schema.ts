@@ -1,7 +1,9 @@
 import {
   instructionBlockSchema,
   instructionCategorySchema,
+  instructionContinuationSchema,
   instructionDomainSchema,
+  instructionLocationSchema,
 } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
@@ -77,14 +79,6 @@ const libraryMatch = z.object({
   differences: z.array(articleDifference),
 });
 
-const sourceLocation = z.object({
-  file: z.string(),
-  start: z.number(),
-  end: z.number(),
-  firstParagraph: z.number(),
-  lastParagraph: z.number(),
-});
-
 export const instructionsProposalSchema = z
   .object({
     domain: instructionDomainSchema,
@@ -99,8 +93,9 @@ export const instructionsProposalSchema = z
         body: z.object({ blocks: z.array(instructionBlockSchema) }),
         articleCount: z.number(),
         sourceNumbers: z.array(z.number().nullable()),
-        location: sourceLocation,
-        otherLocations: z.array(sourceLocation).optional(),
+        location: instructionLocationSchema,
+        continuation: instructionContinuationSchema.optional(),
+        otherLocations: z.array(instructionLocationSchema).optional(),
         status: z.enum(['identical', 'similar', 'new']),
         match: libraryMatch.nullable(),
         choice: z.enum(['use_existing', 'add_new']).nullable(),

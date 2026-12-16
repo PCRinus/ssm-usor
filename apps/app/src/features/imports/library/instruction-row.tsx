@@ -128,7 +128,11 @@ export function InstructionRow({
     : row.edited.body
       ? `${shownArticles}, modificate de tine`
       : `${shownArticles}, ca în document`;
-  const flags = flagLines(instruction.flags);
+  const { continuation } = instruction;
+  const last = continuation && continuation.articles[0]!.number - 1;
+  const flags = flagLines(
+    instruction.flags.filter((flag) => !continuation || flag.kind !== 'possible_continuation')
+  );
 
   const card = (toggle: ReactNode, open: boolean) => (
     <article
@@ -163,7 +167,11 @@ export function InstructionRow({
             >
               {row.title}
             </h3>
+            {open && instruction.status === 'identical' && (
+              <Tag tone="success">În biblioteca ta</Tag>
+            )}
             {open &&
+              instruction.status !== 'identical' &&
               (similar ? <Tag tone="warning">Asemănătoare</Tag> : <Tag tone="info">Nouă</Tag>)}
             {open && row.edited.body && <EditedTag>Modificată de tine</EditedTag>}
           </div>
@@ -190,6 +198,61 @@ export function InstructionRow({
 
       {open && (
         <>
+          {continuation && (
+            <DecisionRow
+              tone={ask(!row.ending)}
+              label="Finalul instrucțiunii"
+              testId="library-ending"
+              personal
+              below={
+                <div className="grid gap-3 text-sm">
+                  <div className="grid gap-1.5 rounded-lg border bg-card px-3 py-3 leading-relaxed wrap-anywhere">
+                    <p className="font-semibold">{continuation.heading}</p>
+                    {continuation.articles.map((article) => (
+                      <p key={article.number}>
+                        <strong className="font-semibold">Art. {article.number}.</strong>{' '}
+                        {article.text}
+                      </p>
+                    ))}
+                  </div>
+                  <Segmented
+                    name={id + '-ending'}
+                    label="Finalul instrucțiunii"
+                    options={[
+                      { value: 'include', label: 'Include capitolul' },
+                      { value: 'keep', label: `Încheie la art. ${last}` },
+                    ]}
+                    value={row.ending ?? null}
+                    disabled={!editable || row.edited.body}
+                    phone="stacked"
+                    testIdPrefix="library-ending"
+                    onPick={(value) => onChange((current) => withChange(current, 'ending', value))}
+                  />
+                  {editable && row.edited.body && (
+                    <p>
+                      Ca să schimbi finalul, {row.usesLibrary && 'alege „Cea din pachet”, '}deschide
+                      „Editează textul” și alege „Revino la textul din pachet”.
+                    </p>
+                  )}
+                </div>
+              }
+            >
+              <span>
+                După art. {last}, în document urmează acest capitol. Face parte din aceeași
+                instrucțiune?
+              </span>
+              {continuation.fullMatch ? (
+                <span>
+                  Dacă îl incluzi, folosim instrucțiunea „{continuation.fullMatch.title}” din
+                  bibliotecă.
+                </span>
+              ) : (
+                instruction.match && (
+                  <span>Dacă îl incluzi, adăugăm o instrucțiune separată în bibliotecă.</span>
+                )
+              )}
+            </DecisionRow>
+          )}
           {similar && instruction.match && (
             <>
               <DecisionRow
@@ -366,7 +429,7 @@ export function InstructionRow({
                   sources={instructionSources(instruction)}
                   onOpen={onSource}
                 />
-                {!row.usesLibrary && !readOnly && (
+                {!row.usesLibrary && !readOnly && (!continuation || row.ending) && (
                   <Button
                     type="button"
                     variant="outline"

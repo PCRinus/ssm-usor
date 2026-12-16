@@ -1,6 +1,14 @@
 import { textHash } from '@ssm-usor/contracts';
-import { type InstructionsProposal, type RisksProposal, toProposal } from '@ssm-usor/import';
+import {
+  type InstructionsProposal,
+  proposeInstructions,
+  readInstructionsAnswer,
+  readInstructionsDocx,
+  type RisksProposal,
+  toProposal,
+} from '@ssm-usor/import';
 import { emptyReading } from '@ssm-usor/import/testing';
+import { strToU8, zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ImportMessage } from '../../lib/env';
@@ -17,6 +25,7 @@ import {
   testUser as user,
   type UpstreamCall,
 } from '../../test/upstream';
+import { reviewedInstructions } from './instruction-review';
 import { riskReasons } from './library';
 
 const importId = '6f1e2d3c-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
@@ -383,6 +392,18 @@ describe('PUT /imports/{importId}/library-parts/{part}/changes', () => {
     });
   });
 
+  it('rejects a choice of ending when the reader offered none', async () => {
+    mockUpstream(({ url }) =>
+      url.pathname === '/rest/v1/import_library_parts' ? Response.json(partRow()) : undefined
+    );
+    const response = await request(`${parts}/instructions_ssm/changes`, 'PUT', {
+      version: 3,
+      changes: { instructions: { 'instruction-1': { ending: 'include' } } },
+    });
+    expect(response.status).toBe(400);
+    expect(callsTo('/rest/v1/rpc/save_import_library_part_changes')).toEqual([]);
+  });
+
   it('refuses a body that is not one', async () => {
     mockUpstream();
     const response = await request(`${parts}/instructions_ssm/changes`, 'PUT', {
@@ -392,6 +413,181 @@ describe('PUT /imports/{importId}/library-parts/{part}/changes', () => {
 
     expect(response.status).toBe(400);
   });
+});
+
+describe('a final chapter in a numbered Word endnote', () => {
+  const title = 'Instrucțiuni de apărare împotriva incendiilor pentru brutării';
+  const heading = 'Capitolul VI. Dispoziții finale';
+  const last = 'La plecare se verifică fiecare încăpere.';
+  const extra = [
+    'Se notează ora.',
+    'Se închide registrul.',
+    'Se predau cheile.',
+    'Se semnează fișa.',
+  ];
+  const w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const paragraph = (text: string, numbered = false) =>
+    `<w:p>${numbered ? '<w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr>' : ''}<w:r><w:t>${text}</w:t></w:r></w:p>`;
+  const file = {
+    path: 'IPSU.docx',
+    ...readInstructionsDocx(
+      zipSync({
+        'word/document.xml': strToU8(
+          `<w:document ${w}><w:body>${paragraph('Instrucțiuni proprii')}</w:body></w:document>`
+        ),
+        'word/numbering.xml': strToU8(
+          `<w:numbering ${w}><w:abstractNum w:abstractNumId="1"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="Art. %1."/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="1"/></w:num></w:numbering>`
+        ),
+        'word/endnotes.xml': strToU8(
+          `<w:endnotes ${w}><w:endnote w:id="1">${[
+            paragraph('Anexa nr. 2'),
+            paragraph(title),
+            ...Array.from({ length: 79 }, (_, i) =>
+              paragraph('Se verifică zona ' + (i + 1) + '.', true)
+            ),
+            paragraph(last, true),
+            paragraph(heading),
+            ...extra.map((text) => paragraph(text, true)),
+          ].join('')}</w:endnote></w:endnotes>`
+        ),
+      })
+    ),
+  };
+  const read = (endWords: string) =>
+    readInstructionsAnswer('su', [file], {
+      instructions: [
+        {
+          file: file.path,
+          number: '2',
+          title,
+          category: 'premises_activity',
+          startWords: 'Anexa nr. 2 ' + title,
+          endWords,
+        },
+      ],
+      positions: [],
+    });
+  it('reads the whole endnote past a split annex heading when no end quote matches', () => {
+    const result = read('Sfârșit neidentificat');
+    expect(result.unread).toEqual([]);
+    expect(result.instructions[0]?.articles).toHaveLength(84);
+    expect(result.instructions[0]?.flags).toEqual([{ kind: 'end_not_found' }]);
+  });
+
+  it.each([
+    { ending: 'keep', full: false },
+    { ending: 'include', full: false },
+    { ending: 'include', full: true },
+    { ending: 'keep', full: true },
+  ] as const)(
+    'saves and confirms $ending when the short text matches and the full match is $full',
+    async ({ ending, full }) => {
+      const short = read(last);
+      const complete = read(extra[3]!).instructions[0]!;
+      expect(complete.articles).toHaveLength(84);
+      const proposal = await proposeInstructions({
+        read: short,
+        library: [
+          {
+            domain: 'su',
+            id: tillModuleId,
+            category: 'premises_activity',
+            title: 'Brutării',
+            body: short.instructions[0]!.body,
+          },
+          ...(full
+            ? [
+                {
+                  domain: 'su' as const,
+                  id: ladderModuleId,
+                  category: 'premises_activity' as const,
+                  title: 'Brutării complet',
+                  body: complete.body,
+                },
+              ]
+            : []),
+        ],
+        client: { name: 'Meridian', legalName: 'Meridian SRL' },
+      });
+      const row = partRow({ part: 'instructions_su', proposal });
+      mockUpstream(({ url, body }) => {
+        if (url.pathname === '/rest/v1/imports') return Response.json(importRow());
+        if (url.pathname === '/rest/v1/import_library_parts')
+          return Response.json(url.searchParams.has('part') ? row : [row]);
+        if (
+          url.pathname === '/rest/v1/credit_entries' ||
+          url.pathname === '/rest/v1/instruction_modules'
+        )
+          return Response.json([]);
+        if (url.pathname === '/rest/v1/rpc/save_import_library_part_changes') {
+          Object.assign(row, { version: 4, changes: (body as { p_changes: unknown }).p_changes });
+          return Response.json(4);
+        }
+        if (url.pathname === '/rest/v1/rpc/apply_instruction_import')
+          return Response.json({ created: [], used: [], links: 1 });
+      });
+      const path = `${parts}/instructions_su`;
+      const unresolved = await request(path + '/confirm', 'POST', { version: 3 });
+      expect(unresolved.status).toBe(422);
+      expect(callsTo('/rest/v1/rpc/apply_instruction_import')).toEqual([]);
+      const changes = { instructions: { 'su-1': { ending, posts: [baker!.id] } } };
+      const saved = await request(path + '/changes', 'PUT', { version: 3, changes });
+      expect(saved.status).toBe(200);
+      const response = await request(parts);
+      const {
+        parts: [stored],
+      } = (await response.json()) as {
+        parts: [{ proposal: InstructionsProposal; changes: typeof changes }];
+      };
+      expect(stored.changes).toEqual(changes);
+      const candidate = stored.proposal.instructions[0]!;
+      expect(candidate).toMatchObject({
+        articleCount: 80,
+        status: 'identical',
+        continuation: {
+          heading,
+          articles: extra.map((text, i) => ({ number: 81 + i, text })),
+        },
+      });
+      const range = candidate.continuation!.location;
+      expect(file.text.slice(range.start, range.end)).toBe(
+        [heading, ...extra.map((text, i) => `Art. ${81 + i}. ${text}`)].join('\n')
+      );
+      const expected = ending === 'include' ? complete : short.instructions[0]!;
+      const [reviewed] = reviewedInstructions(stored.proposal, stored.changes, {});
+      expect(reviewed!.instruction.location).toEqual(expected.location);
+      expect(reviewed!.instruction.sourceNumbers).toEqual(
+        expected.articles.map((a) => a.sourceNumber)
+      );
+      expect(reviewed!.body).toEqual(expected.body);
+      const result = await request(path + '/confirm', 'POST', { version: 4 });
+      expect(result.status).toBe(200);
+      expect(callsTo('/rest/v1/rpc/apply_instruction_import')[0]!.body).toMatchObject({
+        p_expected_version: 4,
+        p_payload:
+          ending === 'include' && !full
+            ? {
+                create: [
+                  {
+                    body: complete.body,
+                    text_hash: await textHash(complete.body),
+                    job_position_ids: [bakerId],
+                  },
+                ],
+                use: [],
+              }
+            : {
+                create: [],
+                use: [
+                  {
+                    module_id: ending === 'include' ? ladderModuleId : tillModuleId,
+                    job_position_ids: [bakerId],
+                  },
+                ],
+              },
+      });
+    }
+  );
 });
 
 describe('POST /imports/{importId}/library-parts/{part}/confirm', () => {

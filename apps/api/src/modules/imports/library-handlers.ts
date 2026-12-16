@@ -360,9 +360,14 @@ function checkedChanges(
   proposal: InstructionsProposal | null,
   part: InstructionsPart
 ) {
-  const keys = new Set(proposal?.instructions.map((instruction) => instruction.key) ?? []);
+  const instructions = new Map(
+    proposal?.instructions.map((instruction) => [instruction.key, instruction]) ?? []
+  );
   const issues = Object.entries(changes.instructions).flatMap(([key, change]) => [
-    ...(keys.has(key) ? [] : [{ path: `changes.instructions.${key}`, message: 'unknown' }]),
+    ...(instructions.has(key) ? [] : [{ path: `changes.instructions.${key}`, message: 'unknown' }]),
+    ...(change.ending && !instructions.get(key)?.continuation
+      ? [{ path: `changes.instructions.${key}.ending`, message: 'no_continuation' }]
+      : []),
     ...(change.category && !categoryFitsDomain(change.category, instructionsPartDomains[part])
       ? [{ path: `changes.instructions.${key}.category`, message: 'other_domain' }]
       : []),
@@ -459,6 +464,10 @@ async function libraryPayload(
   const issues: { path: string; message: string }[] = [];
   for (const reviewed of reviewedInstructions(proposal, changes, positionPosts)) {
     const { instruction, references, choice, category, body } = reviewed;
+    if (instruction.continuation && !changes?.instructions[instruction.key]?.ending) {
+      issues.push({ path: `instructions.${instruction.key}.ending`, message: 'incomplete' });
+      continue;
+    }
     const jobPositionIds = [
       ...new Set(
         references.flatMap((reference) => {
@@ -491,11 +500,12 @@ async function libraryPayload(
       job_position_ids: jobPositionIds,
     });
   }
-  if (issues.some((issue) => issue.message === 'other_domain')) {
+  const incomplete = issues.filter((issue) => issue.message !== 'unknown');
+  if (incomplete.length > 0) {
     throw new ApiError(
       'unprocessable',
       'Some values still need a decision.',
-      issues.filter((issue) => issue.message === 'other_domain'),
+      incomplete,
       importErrorReasons.incomplete
     );
   }
