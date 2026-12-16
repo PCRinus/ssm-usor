@@ -31,6 +31,13 @@ Words:
 - Clichés: "pe ultima sută de metri", "ține cont", "asigură-te că", "nu lăsa la voia întâmplării", "în mod constant", "în mod corespunzător" (use the plain verb or say what is meant).
 - Filler intensifiers: cu adevărat, efectiv (when it adds nothing), extrem de, practic (as a filler), de fapt.
 
+Officialese and translated phrases. Read each sentence as if you said it to a colleague on the phone; reword the ones nobody would say:
+
+- A noun made from a verb, where a person does something: "neînrolarea în termen" → "dacă nu se înrolează la timp"; "verificarea căsuței continuă" → "verifică în continuare căsuța".
+- The law's wording where a plain verb says the same: "are obligația să pună la dispoziția inspectorilor" → "trebuie să le dea inspectorilor"; "obligația ar reveni tuturor angajatorilor" → "toți angajatorii trebuie să…". Keep a legal term when the reader will meet it on paper (proces-verbal, comunicare, plângere, contravenție).
+- An expression carried over from English or an office: "pune-ți un memento săptămânal pentru pagina…" → "uită-te o dată pe săptămână pe pagina…"; "agreați" → "stabiliți".
+- Conditionals in a chain in a post about a draft: "s-ar comunica și s-ar considera comunicat". Once the post has said that the text is a draft, use the present or the future. Name the draft in the first sentence of each section that describes it, so that no section passes for law in force, and not again in every sentence.
+
 Rhythm:
 
 - Paragraphs of different lengths. Not every paragraph needs a closing takeaway.
@@ -40,6 +47,8 @@ Rhythm:
 ## What good looks like
 
 Plain verbs, concrete subjects, the reader's own work. "Șeful locului de muncă face instructajul specific, individual, după cel introductiv general (art. 16)." rather than "Pentru această etapă, reține două lucruri: instructajul se face individual, iar cel care îl execută este șeful locului de muncă."
+
+"Uită-te o dată pe săptămână pe site-ul ministerului și în Monitorul Oficial." rather than "Pune-ți un memento săptămânal pentru pagina de transparență decizională a ministerului și pentru Monitorul Oficial."
 
 Leave a sentence alone when it already reads well. Fewer changes are better than a rewrite of every line.
 

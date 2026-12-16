@@ -52,6 +52,10 @@ A pull request that changes a behaviour a help article describes (`apps/help/src
 
 <!-- intent-skills:start -->
 
+## Blog posts
+
+A post or a rewording written outside the pipeline (`apps/marketing/src/content/blog`) follows the pipeline's own rules: read `packages/blog/prompts/writer.md` and `packages/blog/prompts/style.md` before writing, and reread the finished text against `style.md`, sentence by sentence. `pnpm --filter @ssm-usor/blog style <slug>` runs the pipeline's paid wording pass on a post. The legal review comes after the last change of wording. The design is in ADR 047 (`docs/architecture/adr-047-blog-and-drafting-pipeline.md`).
+
 ## Skill Loading
 
 Use the repository’s installed Intent. If it is unavailable, report the missing dependency instead of downloading a replacement.
