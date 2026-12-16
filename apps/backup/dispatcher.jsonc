@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ssm-usor-backup-dispatcher",
+  "main": "src/dispatcher.ts",
+  "compatibility_date": "2026-12-16",
+  "workers_dev": false,
+  "preview_urls": false,
+  "secrets": { "required": ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "DISPATCHER_TOKEN"] },
+  "queues": {
+    "producers": [{ "binding": "FILE_BACKUPS", "queue": "ssm-usor-backup" }],
+  },
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+}

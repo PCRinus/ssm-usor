@@ -1,6 +1,7 @@
 import type {
   CurrentUser,
   ExtractorService,
+  FileBackupMessage,
   ImportLibraryPart,
   InstructionsPart,
   MailService,
@@ -117,6 +118,7 @@ export type ApiEnv = {
     OBLIO_DOCUMENTS?: string;
     // Imports from documents (ADR 030), consumed by this same Worker.
     IMPORT_QUEUE?: ImportQueue;
+    FILE_BACKUPS?: { send(message: FileBackupMessage): Promise<unknown> };
     // Cloudflare AI Gateway, through which an import's files reach the models (ADR 030):
     // https://gateway.ai.cloudflare.com/v1/<account>/<gateway>, and a token with AI Gateway Run.
     AI_GATEWAY_URL?: string;

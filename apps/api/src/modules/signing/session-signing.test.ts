@@ -1107,6 +1107,23 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
     expect(applyTestSheetSignature).not.toHaveBeenCalled();
   });
 
+  it('never sends backup work outside production even with a queue bound', async () => {
+    await signUpstream({
+      'POST /rest/v1/rpc/finalize_signature': () => ({
+        committed: true,
+        backup_version_id: '989daab4-45f2-4c33-8c09-53f906536522',
+      }),
+    });
+    const enqueue = vi.fn();
+    const response = await send(
+      path,
+      { code: '123456' },
+      { ...signingEnv, ENVIRONMENT: 'non-prod', FILE_BACKUPS: { send: enqueue } }
+    );
+    expect(signSessionResponseSchema.parse(await response.json()).signed).toHaveLength(2);
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
   it('replays the same finalization after a lost response without signing twice', async () => {
     let calls = 0;
     await signUpstream({
@@ -1115,9 +1132,18 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
           ? new Response(null, { status: 504 })
           : { committed: true, backup_version_id: '989daab4-45f2-4c33-8c09-53f906536522' },
     });
-    const body = signSessionResponseSchema.parse(
-      await (await send(path, { code: '123456' })).json()
+    const enqueue = vi.fn().mockRejectedValue(new Error('queue unavailable'));
+    const response = await send(
+      path,
+      { code: '123456' },
+      { ...signingEnv, ENVIRONMENT: 'production', FILE_BACKUPS: { send: enqueue } }
     );
+    const json = await response.json();
+    expect(JSON.stringify(json)).not.toContain('989daab4');
+    expect(enqueue.mock.calls).toEqual(
+      Array(2).fill([{ versionId: '989daab4-45f2-4c33-8c09-53f906536522' }])
+    );
+    const body = signSessionResponseSchema.parse(json);
     expect(body.signed).toHaveLength(2);
     const writes = callsTo('/rest/v1/rpc/finalize_signature', 'POST');
     expect(writes).toHaveLength(3);

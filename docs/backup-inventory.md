@@ -37,3 +37,30 @@ The following functions start with no grants to application roles. Grant dispatc
 - `dispatch_file_backups(p_limit)` returns up to 1,000 due `version_id` rows, skipping active leases. Each selected version is eligible again in five minutes if delivery fails. Dispatch never marks it verified.
 - `claim_file_backup(p_version_id)` returns no row for an unknown ID or disabled deployment. Only `claimed` carries a five-minute `claim_token`, `claim_until`, the ledger’s `organization_id` and a manifest for `fileBackupManifestSchema`. Compare the manifest’s owner to that column. The claim serializes commit time in UTC so retries produce identical manifests. A `busy` delivery must leave the existing lease alone. A `verified` duplicate can be acknowledged.
 - Call `complete_file_backup(p_version_id, p_claim_token)` only after verifying the object and manifest. A false result means the worker has no current lease. A new claim always gets a new token.
+
+## Signed-sheet drill
+
+With Docker running, Node 24, pnpm and Python 3.13, from the repository root:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter '@ssm-usor/api^...' build
+pnpm --filter @ssm-usor/pdf setup:signer
+pnpm --filter @ssm-usor/backup drill
+```
+
+Leave ports 57430–57432 free. The drill creates a temporary Supabase project from migrations, reuses the signing review fixtures and runs the bundled Workers against local Queues and R2 in Miniflare. It uses only synthetic credentials, a throwaway CA and an in-process signer. It removes the project and files on exit. If killed, remove only the printed `backup-…` project with `pnpm exec supabase stop --project-id <id> --no-backup`.
+
+The trainee signs with the marker absent. The commit must return no ID and leave the ledger empty. The trainer then signs with recording enabled. Expect a simulated dead letter and a failed completion after both R2 writes. The drill deletes the source, advances the lease to expiry and invokes the five-minute dispatcher. The retry verifies the stored copy and a duplicate acknowledges it. Recovery reads the inventory independently and creates the missing file without overwriting adjacent data. The member read goes through the signed-sheet store with each organization's token. Only the owner in the correct organization gets the PDF. Both signatures must validate against the CA, accounts, certificate serials, names, fields, signing times and digest chain.
+
+## Production gates
+
+No provisioning or activation is part of the migration. Shared non-production gets no bindings or credentials. The production API deployment requires an explicit `BACKUP_PHASE` in the production GitHub environment. It checks the marker read-only, and never changes it.
+
+- `deferred` requires the marker to be absent. Use this before approval. No backup resources are needed.
+- `consumer` also requires the marker absent. After approval, provision the private EU Standard bucket `ssm-usor-backup-files` and queues `ssm-usor-backup` and `ssm-usor-backup-dead-letter`. Configure `BACKUP_COPIER_TOKEN` and deploy the consumer alone. Test the deployed consumer and DLQ with synthetic inputs before approving any producer. Record its live Cloudflare version UUID as `TESTED_COPIER_VERSION`.
+- `active` requires separate authorization for the deployment owner to install the marker, plus `BACKUP_DISPATCHER_TOKEN`. Both queues must already point at the tested copier, with 100% of traffic on that version. The dispatcher deploys before the API receives its send-only binding. Consumer changes and token rotations require a separately tested replacement and a new approved version. A release that does not select the API does not advance these phases.
+
+Use expiring, project-signed JWTs with distinct roles `file_backup_copier` and `file_backup_dispatcher` and the publishable key. Issue them outside the Workers and rotate before expiry. Neither Worker receives a signing key or a service-role key. The copier can read documents with active claims. Only the copier gets the R2 binding. Treat that binding as privileged and verify bucket protections before rollout. Keep recovery and pruning authority separate. A failed enqueue leaves the ledger due. The dispatcher sends at most 100 IDs per run. Exhausted messages log only the ID and leave the obligation available for dispatch and investigation.
+
+Still require approval for hosted credentials, resources, synthetic delivery and recovery checks, the disabled shared non-production smoke test and production activation. Verify hosted Storage role support, queue retry timing, credential rotation and access controls before connecting producers. Local results do not establish production coverage. Reconciliation, alerts and independent heartbeat, retention controls, independent key recovery and the full timed restore remain rollout gates under ADR 055.

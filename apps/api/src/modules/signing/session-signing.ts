@@ -1,5 +1,6 @@
 import type { RouteHandler } from '@hono/zod-openapi';
 import {
+  fileBackupMessageSchema,
   type ItmReportSignerSlot,
   itmReportSignerSlotLabels,
   signatureErrorReasons,
@@ -23,9 +24,10 @@ import {
   type DataClient,
   fromDatabaseError,
 } from '../../lib/db';
-import type { ApiEnv } from '../../lib/env';
+import { type ApiEnv, isProduction } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { adminFileStore } from '../../lib/files';
+import { later } from '../../lib/later';
 import { createPortalReadClient, type Participation, participationOf } from '../../lib/participant';
 import { createPdfConverter } from '../../lib/pdf';
 import { type FinalizeSignature, pdfSigningServices } from '../../lib/pdf-signing';
@@ -525,6 +527,22 @@ function finalizeRequest(
       throw fromDatabaseError(result.error, 'finalize signature');
     }
     if (typeof result.data?.committed !== 'boolean') throw new ApiError('service_unavailable');
+    const queue = c.env.FILE_BACKUPS;
+    if (result.data.committed && isProduction(c.env) && queue) {
+      const message = fileBackupMessageSchema.safeParse({
+        versionId: result.data.backup_version_id,
+      });
+      if (message.success) {
+        later(
+          c,
+          Promise.resolve()
+            .then(() => queue.send(message.data))
+            .catch(() => {
+              console.warn({ event: 'backup_enqueue_failed', versionId: message.data.versionId });
+            })
+        );
+      }
+    }
     return result.data.committed;
   };
 }

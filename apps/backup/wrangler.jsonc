@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ssm-usor-backup",
+  "main": "src/consumer.ts",
+  "compatibility_date": "2026-12-16",
+  "workers_dev": false,
+  "preview_urls": false,
+  "secrets": { "required": ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "COPIER_TOKEN"] },
+  "r2_buckets": [
+    { "binding": "FILES", "bucket_name": "ssm-usor-backup-files", "jurisdiction": "eu" },
+  ],
+  "queues": {
+    "consumers": [
+      {
+        "queue": "ssm-usor-backup",
+        "max_batch_size": 1,
+        "max_batch_timeout": 1,
+        "max_retries": 3,
+        "retry_delay": 310,
+        "dead_letter_queue": "ssm-usor-backup-dead-letter",
+      },
+      { "queue": "ssm-usor-backup-dead-letter", "max_batch_size": 10 },
+    ],
+  },
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+}
