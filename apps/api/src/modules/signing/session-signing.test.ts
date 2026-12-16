@@ -258,7 +258,7 @@ beforeEach(() => {
         rowId: 'row1',
         notedRows: [],
         version: result.version - 1,
-        path: 'signed.pdf',
+        path: `${id}.pdf`,
       });
       return result;
     });
@@ -855,6 +855,7 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
       '/rest/v1/profiles': () => [{ full_name: 'Ana Specialist' }],
       '/rest/v1/training_records': () => [recordRow],
       '/rest/v1/rpc/finalize_signature': () => true,
+      'DELETE /storage/v1/object/documents': () => [],
       '/rest/v1/employee_signing_agreements': () => [
         { employee_id: employeeId, state: 'generated' },
       ],
@@ -895,7 +896,7 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
     expect(evidence!.body).toMatchObject({
       p_request_id: requestA,
       p_document_id: 's1',
-      p_path: 'signed.pdf',
+      p_path: `${recordA}.pdf`,
       p_version: 2,
       p_row_id: 'row1',
       p_noted_rows: [],
@@ -1118,6 +1119,29 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
     expect(applySignature).toHaveBeenCalledTimes(2);
   });
 
+  it.each([400, 504])(
+    'retains the candidate after a timeout followed by HTTP %i',
+    async (status) => {
+      let calls = 0;
+      await signUpstream({
+        '/rest/v1/signing_session_items': () => [{ request_id: requestA }],
+        'POST /rest/v1/rpc/finalize_signature': () => {
+          if (++calls === 1 || status === 504) return new Response(null, { status: 504 });
+          return Response.json({ code: 'SIG08', message: 'request_not_pending' }, { status });
+        },
+      });
+
+      const body = signSessionResponseSchema.parse(
+        await (await send(path, { code: '123456' })).json()
+      );
+      expect(body.failed).toEqual([
+        { requestId: requestA, reason: status === 400 ? 'request_not_pending' : 'signing_failed' },
+      ]);
+      expect(calls).toBe(2);
+      expect(callsTo('/storage/v1/object/documents', 'DELETE')).toHaveLength(0);
+    }
+  );
+
   it('reports a request the database finds no longer pending when its evidence goes in', async () => {
     await signUpstream({
       'POST /rest/v1/rpc/finalize_signature': () =>
@@ -1131,6 +1155,11 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
     expect(body.failed).toEqual([
       { requestId: requestA, reason: 'request_not_pending' },
       { requestId: requestB, reason: 'request_not_pending' },
+    ]);
+    const removed = callsTo('/storage/v1/object/documents', 'DELETE');
+    expect(removed.map((call) => call.body)).toEqual([
+      { prefixes: [`${recordA}.pdf`] },
+      { prefixes: [`${recordB}.pdf`] },
     ]);
   });
 

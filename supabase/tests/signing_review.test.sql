@@ -1,5 +1,5 @@
 begin;
-select plan(72);
+select plan(76);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -149,9 +149,14 @@ select throws_ok(
   $$ select pg_temp.sign('9a9a9a9a-0000-4000-8000-000000000007', '5e5e5e5e-0000-4000-8000-000000000002') $$,
   'SIG09', 'session_mismatch', 'a session signs only the items it listed'
 );
+update public.signed_sheet_rows set voided_at = now() where row_key = 'p2';
+insert into public.signed_sheet_rows (signed_sheet_id, client_id, row_key, training_record_id)
+select signed_sheet_id, client_id, 'p3', training_record_id from public.signed_sheet_rows where row_key = 'p2';
+
 create function pg_temp.finalize_training(
   p_version integer default 1, p_session text default '5e5e5e5e-0000-4000-8000-000000000002',
-  p_before text default repeat('d', 64), p_after text default repeat('b', 64)
+  p_before text default repeat('d', 64), p_after text default repeat('b', 64),
+  p_key text default 'p3'
 ) returns boolean language sql as $$
   select public.finalize_signature(
     '9a9a9a9a-0000-4000-8000-000000000002', r.signed_sheet_id, p_version,
@@ -161,8 +166,8 @@ create function pg_temp.finalize_training(
       'slot', 'trainer', 'channel', 'email', 'address', 'specialist-a@test', 'signed_at', now(),
       'digest_before', p_before, 'digest_after', p_after, 'certificate_serial', '01AB',
       'client_ip', '127.0.0.1', 'user_agent', 'pgTAP', 'signing_session_id', p_session
-    ), r.id
-  ) from public.signed_sheet_rows r where r.row_key = 'p2';
+    ), r.id, array(select id from public.signed_sheet_rows where row_key = 'p2')
+  ) from public.signed_sheet_rows r where r.row_key = p_key;
 $$;
 
 select ok(not has_function_privilege('authenticated', 'public.finalize_signature(uuid,uuid,integer,text,jsonb,uuid,uuid[])', 'execute')
@@ -170,6 +175,14 @@ select ok(not has_function_privilege('authenticated', 'public.finalize_signature
   and has_function_privilege('service_role', 'public.finalize_signature(uuid,uuid,integer,text,jsonb,uuid,uuid[])', 'execute'),
   'only the service can publish a signed version');
 set local role service_role;
+select throws_ok(
+  $$ select pg_temp.finalize_training(p_key => 'p1') $$,
+  'SIG08', 'request_not_pending', 'a live row for another record cannot receive the signature'
+);
+select throws_ok(
+  $$ select pg_temp.finalize_training(p_key => 'p2') $$,
+  'SIG08', 'request_not_pending', 'the signer cannot use a row voided since the PDF was read'
+);
 select is(pg_temp.finalize_training(0), false, 'a stale version loses without signing the request');
 select is(pg_temp.finalize_training(p_before => repeat('f', 64)), false, 'the digest must match too');
 select throws_ok(
@@ -183,7 +196,13 @@ select results_eq(
   $$ values (1, '11111111-0000-4000-8000-000000000001/sheets/ion-ssm-1.pdf', repeat('d', 64), 'pending') $$,
   'rejected evidence rolls back the PDF and leaves the request ready to sign'
 );
+select is((select void_noted_at from public.signed_sheet_rows where row_key = 'p2'),
+  null, 'the void note on a rejected PDF still needs to be written');
 select is(pg_temp.finalize_training(), true, 'the same field can still be signed');
+select results_eq(
+  $$ select row_key from public.signed_sheet_rows where void_noted_at is not null $$,
+  $$ values ('p2'::text) $$, 'only the void note written on the committed PDF is acknowledged'
+);
 select is(pg_temp.finalize_training(), true, 'replaying the same commit recovers a lost response');
 select throws_ok(
   $$ select pg_temp.finalize_training(p_after => repeat('e', 64)) $$,
@@ -317,7 +336,7 @@ select results_eq(
   'and so do its requests, signed and pending'
 );
 select isnt(
-  (select voided_at from public.signed_sheet_rows where training_record_id = '7a7a7a7a-0000-4000-8000-000000000001'),
+  (select voided_at from public.signed_sheet_rows where row_key = 'p3'),
   null, 'and its row on the sheet is struck'
 );
 
