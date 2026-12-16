@@ -28,6 +28,10 @@ TanStack Router and Table ship skills inside their packages, matching the instal
 
 Before handing a feature of more than one pull request to builder agents, write down which parts depend on which, and start every part whose inputs exist at once, each agent in its own git worktree. Server and screens that meet at an API contract are not a reason to wait: write the contract (`packages/contracts` and the generated client) first, then build both sides side by side against it. Parts stay in sequence only where one truly needs the other's code. The parallel parts share one local Supabase: one agent at a time writes and applies migrations, and only after the busy sessions on this repository agree; nobody resets it. Generated files (`apps/api/src/database.types.ts`, the generated API client, help topics) are regenerated on each branch when the stack is put together, not merged by hand.
 
+## Branch names
+
+Name each new pull request branch `<type>/<short-description>`. Choose the type for the change, such as `feat/`, `fix/`, `docs/` or `chore/`, and use lowercase English words separated by hyphens. For a stack, reuse the feature name across branches, for example `feat/backup-ledger` and `feat/backup-copier`. If a tool creates a branch with a prefix like `t3/`, rename it locally before the first push. Leave branches with open pull requests in place.
+
 ## Commits
 
 Use Conventional Commits for every non-merge commit, including review fixes. Write `type(scope): description`, for example `fix(import): keep internal chapters when splitting instructions`. Reuse a lowercase scope from `git log --no-merges --oneline -- <paths>` when one fits. Otherwise use `type: description`. Describe the change in English, starting lowercase unless a name or acronym requires capitals, with no trailing period. The `commit-msg` hook checks the format and lists the allowed types in `.lefthook/commit-msg/conventional-commit.sh`.
