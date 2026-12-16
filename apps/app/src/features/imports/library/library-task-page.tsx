@@ -138,9 +138,12 @@ function TaskContent({
   const identical = allRows.filter(
     ({ instruction }) => instruction.status === 'identical' && !instruction.continuation
   );
-  const continuations = identical.filter(({ instruction }) =>
-    instruction.flags.some((flag) => flag.kind === 'possible_continuation')
-  );
+  const warnings = identical.flatMap(({ instruction }) => {
+    const flags = instruction.flags.filter(
+      (flag) => flag.kind === 'possible_continuation' || flag.kind === 'excluded_passage'
+    );
+    return flags.length ? [{ instruction, flags }] : [];
+  });
   const postsById = postsByReference(pickablePosts(posts, clientConfirmed));
   const titleOf = (key: string) => {
     const row = allRows.find(
@@ -279,13 +282,17 @@ function TaskContent({
                     ? 'Nu o adăugăm din nou: la confirmare, posturile primesc instrucțiunea pe care o ai.'
                     : 'Nu le adăugăm din nou: la confirmare, posturile primesc instrucțiunile pe care le ai.'}
                 </p>
-                {continuations.map(({ instruction }) => (
+                {warnings.map(({ instruction, flags }) => (
                   <Notice
                     key={instruction.key}
                     variant="warning"
                     title={instruction.match?.title ?? instruction.title}
                   >
-                    <p className="mb-2">{flagText({ kind: 'possible_continuation' })}</p>
+                    {flags.map((flag) => (
+                      <p key={flag.kind} className="mb-2">
+                        {flagText(flag)}
+                      </p>
+                    ))}
                     <SourceButton
                       outlined
                       label="Vezi în document"
@@ -378,7 +385,7 @@ function TaskContent({
             )}
 
             {rows.length === 0 ? (
-              continuations.length > 0 || proposal.unread.length > 0 ? null : (
+              warnings.length > 0 || proposal.unread.length > 0 ? null : (
                 <section
                   className="grid gap-1 rounded-xl border border-dashed bg-card px-5 py-6 text-center"
                   data-testid="library-nothing-new"

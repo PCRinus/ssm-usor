@@ -137,6 +137,39 @@ describe('a library part’s task page', () => {
     }
   );
 
+  it('shows an interrupted article even if the remaining text matches the library', async () => {
+    const file = 'Dosar/IPSSM.docx';
+    const instruction = {
+      key: 'ssm-1',
+      title: 'Recepția mărfurilor',
+      writtenTitle: 'Instrucțiuni privind recepția mărfurilor',
+      number: '2',
+      file,
+      location: { file },
+      category: 'work_activity',
+      articleCount: 1,
+      sourceNumbers: [4],
+      body: { blocks: [{ kind: 'article', paragraphs: ['Se verifică ambalajul.'] }] },
+      status: 'identical',
+      match: { title: 'Recepția mărfurilor', moduleId: 'mi' },
+      posts: [],
+      sameAs: [],
+      flags: [{ kind: 'excluded_passage' }],
+    };
+    mockParts([
+      {
+        ...instructions,
+        status: 'to_review',
+        proposal: { domain: 'ssm', instructions: [instruction], positions: [], unread: [] },
+      },
+    ]);
+    mount('instructiuni/ssm');
+    const notice = await screen.findByTestId('library-identical');
+    expect(notice.textContent).toContain('altă firmă');
+    expect(notice.textContent).toContain('Un articol poate fi incomplet');
+    expect(within(notice).getByRole('button', { name: 'Vezi în document' })).toBeTruthy();
+  });
+
   it('lets a reviewer assign and remove an existing instruction without disturbing other posts', async () => {
     const file = 'SSM/IPSSM.docx';
     const instruction = {

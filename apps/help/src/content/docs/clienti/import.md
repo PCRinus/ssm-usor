@@ -148,6 +148,8 @@ sources:
   - packages/import/src/reading.ts
   - packages/import/src/instructions-citations.ts
   - packages/import/src/instructions-cut.ts
+  - packages/import/src/instructions-docx.ts
+  - packages/import/src/docx.ts
   - packages/import/src/instructions-proposal.ts
   - apps/api/src/modules/imports/instruction-review.ts
   - apps/api/src/modules/imports/library-handlers.ts
@@ -263,6 +265,10 @@ Documentele încărcate rămân la client, în **Alte documente**, pe un rând �
 O instrucțiune poate apărea în orice capitol. Subcapitolele aceleiași activități rămân împreună, chiar dacă fiecare are în titlu „Instrucțiuni specifice”. De exemplu, o instrucțiune poate cuprinde mai multe secțiuni despre echipamentele folosite. Compară textul cu originalul, mai ales când provine dintr-o scanare sau când sfârșitul instrucțiunii e neclar. Adresa, punctul de adunare și programul de instruire care urmează după ultimul articol se verifică la client.
 
 La import, aplicația verifică separat și capitolele numerotate care indică în titlu activitatea și domeniul, SSM sau SU. Dacă găsește astfel o instrucțiune omisă la citire, ți-o propune pentru verificare. Apasă **Vezi în document** și verifică unde se termină ultimul articol, inclusiv rândurile de tabel care îi aparțin.
+
+Când un document Word cuprinde instrucțiuni pentru mai multe firme, aplicația folosește numerotarea automată din Word ca să țină alineatele aceluiași articol împreună. Lasă deoparte pasajele care par să țină de altă firmă. Dacă un astfel de pasaj începe sau se termină în mijlocul unui paragraf sau al unui rând de tabel, aplicația lasă deoparte întregul paragraf sau rând.
+
+Dacă un articol poate fi incomplet, vezi un avertisment chiar și când textul rămas coincide cu o instrucțiune din bibliotecă. Apasă **Vezi în document** și verifică unde încep și unde se termină regulile clientului. La o instrucțiune nouă poți completa textul cu **Editează textul** înainte să confirmi.
 
 Dacă un titlu de secțiune depășește 300 de caractere, îl poți vedea în **Editează textul** împărțit între cuvinte în două sau mai multe titluri consecutive. Textul se păstrează integral, iar numerotarea articolelor rămâne aceeași.
 

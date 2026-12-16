@@ -97,27 +97,24 @@ async function instructionsFile(
   inventory: Inventory
 ): Promise<InstructionsFile | null> {
   const word = file.mime_type === docxType ? file.storage_path : file.derived_path;
-  if (
-    !inventory[file.id]?.excluded &&
-    (file.mime_type === docxType || file.mime_type === 'application/msword')
-  ) {
+  if (file.mime_type === docxType || file.mime_type === 'application/msword') {
     if (!word) return null;
+    const excluded = inventory[file.id]?.excluded;
+    const scope = excluded?.length
+      ? { text: (await loadPrepared(deps.objects, file)).text, excluded }
+      : undefined;
     try {
-      const read = readInstructionsDocx(await deps.objects.read(word));
-      return { path: file.upload_path, paragraphs: read.paragraphs, text: read.text };
+      const read = readInstructionsDocx(await deps.objects.read(word), scope);
+      if (scope && !read.paragraphs.length) return null;
+      return { path: file.upload_path, ...read };
     } catch (error) {
       if (error instanceof DocxReadError) return null;
       throw error;
     }
   }
-  const { paragraphs, scannedParagraphs } = await instructionParagraphs(deps, file, inventory);
-  if (!paragraphs.length) return null;
-  return {
-    path: file.upload_path,
-    paragraphs,
-    scannedParagraphs,
-    text: paragraphs.map((p) => p.text).join('\n'),
-  };
+  const read = await instructionParagraphs(deps, file, inventory);
+  if (!read.paragraphs.length) return null;
+  return { path: file.upload_path, ...read, text: read.paragraphs.map((p) => p.text).join('\n') };
 }
 
 async function instructionParagraphs(
@@ -131,25 +128,44 @@ async function instructionParagraphs(
   );
   const paragraphs: { text: string }[] = [];
   const scannedParagraphs = new Map<number, string>();
-  const scoped = scopedText(text, inventory[file.id]?.excluded);
+  const excluded = inventory[file.id]?.excluded;
+  const gaps = new Set<number>();
   let offset = 0;
   for (const page of pages?.pages ?? [{ text, isScan: false, number: 1 }]) {
     if (page.isScan && !allowed.has(page.number)) continue;
     const label = pageLabel(file, page.number);
-    const body = page.isScan
-      ? (pages?.readings?.[label]?.instructionText ?? '')
-      : scoped.slice(offset, offset + page.text.length);
-    if (!page.isScan) offset += page.text.length + 2;
+    const body = page.isScan ? (pages?.readings?.[label]?.instructionText ?? '') : page.text;
     for (const line of body.split('\n')) {
+      if (!page.isScan) {
+        const start = offset;
+        offset += line.length + 1;
+        if (excluded?.some((range) => range.start < offset && range.end > start)) {
+          gaps.add(paragraphs.length);
+          continue;
+        }
+      }
       if (!line.trim()) continue;
       if (page.isScan) scannedParagraphs.set(paragraphs.length, label);
       paragraphs.push({ text: line.trim() });
     }
+    if (!page.isScan) offset++;
   }
-  return { paragraphs, scannedParagraphs };
+  return { paragraphs, scannedParagraphs, gaps };
+}
+
+function requestText(text: string, gaps?: Set<number>) {
+  if (!gaps?.size) return text;
+  return text
+    .split('\n')
+    .map((line, i) => (i && gaps.has(i) ? '…\n' + line : line))
+    .join('\n');
 }
 
 async function themesFile(deps: PipelineDeps, file: ImportFileRow, inventory: Inventory) {
+  if (inventory[file.id]?.excluded?.length) {
+    const read = await instructionsFile(deps, file, inventory);
+    return read ? { path: read.path, text: requestText(read.text, read.gaps) } : null;
+  }
   const { paragraphs } = await instructionParagraphs(deps, file, inventory);
   return paragraphs.length
     ? { path: file.upload_path, text: paragraphs.map((p) => p.text).join('\n') }
@@ -281,7 +297,10 @@ export async function readInstructions(
   try {
     requests = instructionRequests({
       domain,
-      instructions: instructions.map((file) => ({ path: file.path, text: file.text })),
+      instructions: instructions.map((file) => ({
+        path: file.path,
+        text: requestText(file.text, file.gaps),
+      })),
       themes,
       posts,
       client: client.legalName,
@@ -337,7 +356,9 @@ export async function readInstructions(
       proposal.instructions.some(
         (instruction) =>
           instruction.status !== 'identical' ||
-          instruction.flags.some((flag) => flag.kind === 'possible_continuation')
+          instruction.flags.some(
+            (flag) => flag.kind === 'possible_continuation' || flag.kind === 'excluded_passage'
+          )
       )
         ? 'to_review'
         : 'nothing_new',

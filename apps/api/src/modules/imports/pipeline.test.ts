@@ -2316,6 +2316,95 @@ describe('the own instructions', () => {
 
   const part = () => world.parts.get(`${importId}:instructions_ssm`)!;
 
+  it.each(['tail', 'middle'])(
+    'keeps printed numbers and flags the article interrupted by a foreign %s',
+    async (where) => {
+      const w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+      const paragraph = (text: string, numbered = false) =>
+        `<w:p>${numbered ? '<w:pPr><w:numPr><w:numId w:val="1"/></w:numPr></w:pPr>' : ''}<w:r><w:t>${text}</w:t></w:r></w:p>`;
+      const foreign = 'ATELIERUL INVENTAT S.R.L.';
+      const body = [
+        paragraph('BRUTĂRIA FICTIVĂ S.R.L.'.padEnd(11500, 'x')),
+        paragraph(tillHeading),
+        paragraph(tillFirst, true),
+        paragraph(tillEnd),
+        paragraph('CONTINUARE EXCLUSĂ'.padEnd(11500, 'x')),
+        paragraph(foreign, true),
+        ...(where === 'middle'
+          ? [
+              paragraph('Pasaj separat.'.padEnd(850, 'y')),
+              paragraph(grinderHeading),
+              paragraph(grinderEnd, true),
+            ]
+          : []),
+      ].join('');
+      const bytes = zipSync({
+        'word/document.xml': strToU8(`<w:document ${w}><w:body>${body}</w:body></w:document>`),
+        'word/numbering.xml': strToU8(
+          `<w:numbering ${w}><w:abstractNum w:abstractNumId="1"><w:lvl w:ilvl="0"><w:start w:val="4"/><w:numFmt w:val="decimal"/><w:lvlText w:val="Art. %1."/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="1"/></w:num></w:numbering>`
+        ),
+        'word/endnotes.xml': strToU8(
+          `<w:endnotes ${w}><w:endnote w:type="separator" w:id="-1">${paragraph('NOTĂ ASCUNSĂ')}</w:endnote></w:endnotes>`
+        ),
+      });
+      world.library = [
+        { ...till, body: { blocks: [{ kind: 'article', paragraphs: [tillFirst, tillEnd] }] } },
+      ];
+      model = (request) => {
+        if (request.name === 'import_sorting')
+          return {
+            files: [
+              sorting.files[0],
+              ...['P2', 'P3', ...(where === 'middle' ? ['P4'] : [])].map((passageId) => ({
+                ...sorting.files[1],
+                passageId,
+                clientBlocks: [],
+                ...(passageId === 'P3'
+                  ? { companyName: foreign, companyCui: '87654329' }
+                  : { companyCui: '12345674' }),
+              })),
+            ],
+          };
+        if (request.name === 'import_instructions_ssm')
+          return {
+            instructions:
+              where === 'middle'
+                ? [
+                    { ...instructions.instructions[1], endWords: 'Pasaj separat.' },
+                    instructions.instructions[0],
+                  ]
+                : [instructions.instructions[1]],
+            positions: [],
+          };
+        return defaultModel(request);
+      };
+      startWith([files[0]!, { ...packFiles[1]!, bytes }]);
+      await drain(deps());
+      const request = modelRequests.find((r) => r.name === 'import_instructions_ssm')!;
+      expect(request.text).toContain('Art. 4. ' + tillFirst + '\n' + tillEnd);
+      expect(part().status).toBe('to_review');
+      const proposal = instructionsProposalSchema.parse(part().proposal);
+      expect(proposal.instructions[0]).toMatchObject({
+        status: 'identical',
+        sourceNumbers: [4],
+        articleCount: 1,
+        body: world.library[0]!.body,
+        flags: expect.arrayContaining([{ kind: 'excluded_passage' }]),
+      });
+      expect(proposal.instructions[0]?.continuation).toBeUndefined();
+      for (const text of [request.text, JSON.stringify(proposal)]) {
+        expect(text).not.toContain('CONTINUARE EXCLUSĂ');
+        expect(text).not.toContain(foreign);
+        expect(text).not.toContain('NOTĂ ASCUNSĂ');
+      }
+      if (where === 'middle') {
+        expect(request.text).toContain(tillEnd + '\n…\nPasaj separat.');
+        expect(request.text).toContain('Art. 6. ' + grinderEnd);
+        expect(proposal.instructions[1]?.sourceNumbers).toEqual([6]);
+      }
+    }
+  );
+
   it('reads the instruction and its training citation from one file without duplicating its text', async () => {
     const mixed = {
       ...packFiles[1]!,

@@ -77,6 +77,22 @@ describe('InstructionRow', () => {
     );
   });
 
+  it('calls out a possible interruption even when no choices remain', () => {
+    render(
+      <Harness
+        instruction={proposed({ posts: ['theme-1'], flags: [{ kind: 'excluded_passage' }] })}
+        positionPosts={{ 'theme-1': 'position-1' }}
+      />
+    );
+    expect(screen.getByTestId('library-instruction-pending').textContent).toContain(
+      'Verifică textul în document'
+    );
+    expect(screen.getByTestId('library-instruction-flags').textContent).toContain(
+      'Un articol poate fi incomplet'
+    );
+    expect(screen.getByTestId('library-instruction').textContent).not.toContain('ca în document');
+  });
+
   it('renames in place and keeps the new title once saved', async () => {
     const user = userEvent.setup();
     const onChanged = vi.fn();
