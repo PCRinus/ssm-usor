@@ -2,10 +2,26 @@ import { z } from 'zod';
 
 import type { Copier } from './copy';
 
-export function supabase(
-  env: Pick<CopierBindings, 'SUPABASE_URL' | 'SUPABASE_PUBLISHABLE_KEY'>,
-  token: string
-) {
+export interface SupabaseEnv {
+  SUPABASE_URL: string;
+  SUPABASE_PUBLISHABLE_KEY: string;
+}
+
+export class BackupRequestError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function rejectResponse(response: Response, message: string): Promise<never> {
+  await response.body?.cancel().catch(() => undefined);
+  throw new BackupRequestError(message, response.status);
+}
+
+export function supabase(env: SupabaseEnv, token: string) {
   const headers = { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` };
   return {
     async rpc(name: string, args: Record<string, unknown>) {
@@ -15,7 +31,7 @@ export function supabase(
         body: JSON.stringify(args),
         redirect: 'manual',
       });
-      if (!response.ok) throw new Error('Ledger request failed');
+      if (!response.ok) return rejectResponse(response, 'Ledger request failed');
       return response.json();
     },
     async download(path: string) {
@@ -27,7 +43,8 @@ export function supabase(
           redirect: 'manual',
         }
       );
-      if (response.status !== 200 || !response.body) throw new Error('Source unavailable');
+      if (response.status !== 200 || !response.body)
+        return rejectResponse(response, 'Source unavailable');
       return response.body;
     },
   };
@@ -42,13 +59,13 @@ const claims = z
         organization_id: z.uuid(),
         claim_token: z.uuid(),
         claim_until: z.iso.datetime({ offset: true }),
-        manifest: z.object({}).passthrough(),
+        manifest: z.unknown(),
       }),
     ])
   )
   .max(1);
 
-export function source(env: CopierBindings): Omit<Copier, 'store'> {
+export function source(env: SupabaseEnv & { COPIER_TOKEN: string }): Omit<Copier, 'store'> {
   const db = supabase(env, env.COPIER_TOKEN);
   return {
     ledger: {

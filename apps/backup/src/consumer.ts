@@ -3,7 +3,12 @@ import { fileBackupMessageSchema } from '@ssm-usor/contracts';
 import { copyFileBackup } from './copy';
 import { r2 } from './r2';
 import { BackupIntegrityError } from './storage';
-import { source } from './supabase';
+import { BackupRequestError, source, type SupabaseEnv } from './supabase';
+
+interface CopierBindings extends SupabaseEnv {
+  FILES: R2Bucket;
+  COPIER_TOKEN: string;
+}
 
 export default {
   async queue(batch, env) {
@@ -24,6 +29,7 @@ export default {
         console.error({
           event: error instanceof BackupIntegrityError ? 'backup_mismatch' : 'backup_failed',
           versionId: parsed.data?.versionId,
+          status: error instanceof BackupRequestError ? error.status : undefined,
         });
         message.retry();
       }

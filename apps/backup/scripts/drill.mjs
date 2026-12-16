@@ -72,13 +72,7 @@ async function drill() {
   const copier = jwt('file_backup_copier'),
     dispatcher = jwt('file_backup_dispatcher');
   const files = adminFileStore({ ...env, SUPABASE_SECRET_KEY: SECRET_KEY });
-  const fixture = readFileSync('../../supabase/tests/signing_review.test.sql', 'utf8');
-  sql(
-    fixture.slice(
-      fixture.indexOf('insert into auth.users'),
-      fixture.indexOf('create or replace function pg_temp.act_as')
-    )
-  );
+  sql(readFileSync('scripts/sheet.sql', 'utf8'));
   sql(`
     insert into auth.users (id,email) values ('${outsider}','other@test');
     insert into public.organizations (id,name) values ('22222222-0000-4000-8000-000000000002','Org B');
@@ -261,6 +255,7 @@ async function drill() {
 }
 
 try {
+  console.log('Isolated Supabase project:', project);
   mkdirSync(join(dir, 'supabase'));
   cpSync('../../supabase/migrations', join(dir, 'supabase/migrations'), { recursive: true });
   writeFileSync(
@@ -284,6 +279,11 @@ enabled = false`
   );
   await drill();
 } finally {
-  cli('stop', '--no-backup', '--project-id', project);
+  try {
+    cli('stop', '--no-backup', '--project-id', project);
+  } catch {
+    console.error('Could not remove isolated project', project);
+    process.exitCode = 1;
+  }
   rmSync(dir, { recursive: true, force: true });
 }

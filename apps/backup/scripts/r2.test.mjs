@@ -20,12 +20,14 @@ it('streams a create-only R2 write and never publishes an interrupted body', asy
           const write=(key,text)=>store.createIfAbsent(key,new Blob([text]).stream(),text.length);
           await write('file','original');
           await write('file','replacement');
+          const failure = new Error('interrupted');
           const partial=new ReadableStream({
             start(controller) {controller.enqueue(new Uint8Array(1))},
-            pull(controller) {controller.error(new Error('interrupted'))},
+            pull(controller) {controller.error(failure)},
           });
           try {await store.createIfAbsent('broken',partial,2)}
-          catch {
+          catch (error) {
+            if (error !== failure) throw error;
             if (!(await store.get('broken'))) return new Response(await store.get('file'));
           }
           return new Response('partial write');

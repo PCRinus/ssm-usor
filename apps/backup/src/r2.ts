@@ -8,16 +8,23 @@ export function r2(bucket: R2Bucket): BackupStore {
     async createIfAbsent(key, body, sizeBytes) {
       const { readable, writable } = new FixedLengthStream(sizeBytes);
       const stop = new AbortController();
-      const pumping = body.pipeTo(writable, { signal: stop.signal });
+      let streamError: unknown;
+      const pumping = body.pipeTo(writable, { signal: stop.signal }).catch((error: unknown) => {
+        if (!stop.signal.aborted) streamError = error;
+      });
       try {
-        const put = bucket.put(key, readable, { onlyIf: new Headers({ 'If-None-Match': '*' }) });
-        const result = await Promise.race([put, pumping.then(() => put)]);
-        if (result) await pumping;
-      } finally {
+        const stored = await bucket.put(key, readable, {
+          onlyIf: new Headers({ 'If-None-Match': '*' }),
+        });
         // R2 can reject the condition before consuming the stream.
+        if (!stored) stop.abort();
+      } catch (error) {
         stop.abort();
-        await pumping.catch(() => undefined);
+        await pumping;
+        throw streamError ?? error;
       }
+      await pumping;
+      if (streamError) throw streamError;
     },
   };
 }

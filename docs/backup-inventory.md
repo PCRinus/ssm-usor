@@ -49,18 +49,33 @@ pnpm --filter @ssm-usor/pdf setup:signer
 pnpm --filter @ssm-usor/backup drill
 ```
 
-Leave ports 57430–57432 free. The drill creates a temporary Supabase project from migrations, reuses the signing review fixtures and runs the bundled Workers against local Queues and R2 in Miniflare. It uses only synthetic credentials, a throwaway CA and an in-process signer. It removes the project and files on exit. If killed, remove only the printed `backup-…` project with `pnpm exec supabase stop --project-id <id> --no-backup`.
+Leave ports 57430–57432 free. The drill creates a temporary Supabase project from migrations, seeds a synthetic sheet and two signature requests and runs the bundled Workers against local Queues and R2 in Miniflare. It uses only synthetic credentials, a throwaway CA and an in-process signer. It removes the project and files on exit. If killed, remove only the printed `backup-…` project with `pnpm exec supabase stop --project-id <id> --no-backup`.
 
 The trainee signs with the marker absent. The commit must return no ID and leave the ledger empty. The trainer then signs with recording enabled. Expect a simulated dead letter and a failed completion after both R2 writes. The drill deletes the source, advances the lease to expiry and invokes the five-minute dispatcher. The retry verifies the stored copy and a duplicate acknowledges it. Recovery reads the inventory independently and creates the missing file without overwriting adjacent data. The member read goes through the signed-sheet store with each organization's token. Only the owner in the correct organization gets the PDF. Both signatures must validate against the CA, accounts, certificate serials, names, fields, signing times and digest chain.
 
-## Production gates
+## Deployment boundary
 
-No provisioning or activation is part of the migration. Shared non-production gets no bindings or credentials. The production API deployment requires an explicit `BACKUP_PHASE` in the production GitHub environment. It checks the marker read-only, and never changes it.
+The migration grants separate roles to the dispatcher and copier. It leaves recording disabled.
+CI bundles both Workers in dry runs. No workflow deploys them or attaches a producer to the API.
+Signing without a binding still commits. A lost enqueue leaves the version due for dispatch.
 
-- `deferred` requires the marker to be absent. Use this before approval. No backup resources are needed.
-- `consumer` also requires the marker absent. After approval, provision the private EU Standard bucket `ssm-usor-backup-files` and queues `ssm-usor-backup` and `ssm-usor-backup-dead-letter`. Configure `BACKUP_COPIER_TOKEN` and deploy the consumer alone. Test the deployed consumer and DLQ with synthetic inputs before approving any producer. Record its live Cloudflare version UUID as `TESTED_COPIER_VERSION`.
-- `active` requires separate authorization for the deployment owner to install the marker, plus `BACKUP_DISPATCHER_TOKEN`. Both queues must already point at the tested copier, with 100% of traffic on that version. The dispatcher deploys before the API receives its send-only binding. Consumer changes and token rotations require a separately tested replacement and a new approved version. A release that does not select the API does not advance these phases.
+The dispatcher sends at most 100 IDs per run. A delivery during a lease retries. Exhausted
+deliveries log only the opaque ID and leave the ledger entry available for investigation.
+A failed dispatch becomes eligible after five minutes. A scheduler tick just before the deadline
+can defer the retry until the following tick.
 
-Use expiring, project-signed JWTs with distinct roles `file_backup_copier` and `file_backup_dispatcher` and the publishable key. Issue them outside the Workers and rotate before expiry. Neither Worker receives a signing key or a service-role key. The copier can read documents with active claims. Only the copier gets the R2 binding. Treat that binding as privileged and verify bucket protections before rollout. Keep recovery and pruning authority separate. A failed enqueue leaves the ledger due. The dispatcher sends at most 100 IDs per run. Exhausted messages log only the ID and leave the obligation available for dispatch and investigation.
+Before activation in PR 10, require these checks before applying production migrations.
 
-After the changes reach shared non-production, verify ordinary signing there with recording disabled. Hosted backup credentials, resources, delivery and recovery drills, and production activation require separate approval. Verify hosted Storage role support, queue retry timing, credential rotation and access controls before connecting producers. Local results do not establish production coverage. Reconciliation, alerts and independent heartbeat, retention controls, independent key recovery and the full timed restore remain rollout gates under ADR 055.
+- Verify the production project, private EU Standard bucket, queues, consumer version and
+  credentials. Fail deployment on missing configuration. Keep backup credentials and bindings
+  out of the API and shared non-production, except for the API's production send-only binding.
+- Deploy and test the consumer and dead-letter queue before connecting a producer. Use a
+  disposable project with synthetic data to exercise the enabled path. Use separately scoped,
+  expiring JWTs for `file_backup_copier` and `file_backup_dispatcher`. Neither role needs the
+  service key. Test token rotation and a replacement consumer without interrupting recording.
+- Bind the queue only in the validated production API bundle. Keep the dispatcher separate.
+  Verify bucket protections, an independent restore path and the rollback procedure before
+  installing the recording marker. Never give the API access to R2.
+
+After deployment verify ordinary signing on shared non-production with recording disabled.
+Hosted backup provisioning, credentials, drills and activation require separate approval.
