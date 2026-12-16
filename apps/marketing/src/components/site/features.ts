@@ -689,11 +689,11 @@ export const featurePages: FeaturePageData[] = [
     slug: 'radar',
     href: '/functionalitati/radar/',
     name: 'Radar',
-    seoTitle: 'Radar pentru firme care oferă servicii SSM și SU | SSM Ușor',
+    seoTitle: 'Firme nou înființate pe județe – Radar | SSM Ușor',
     seoDescription:
-      'Vezi ce firme s-au înființat recent și cine angajează în zona ta. Alege o firmă și pregătește o ofertă de servicii SSM și SU cu datele ei deja completate.',
+      'Alege județele în care lucrezi și vezi firmele înființate în ultimele 90 de zile. Începe o ofertă de servicii SSM și SU direct din Radar, cu datele firmei completate.',
     h1: 'Găsești clienți în zona ta.',
-    lede: 'Radar îți arată ce firme s-au înființat recent și cine angajează în apropiere. Pregătești oferta de servicii SSM și SU fără să copiezi datele firmei.',
+    lede: 'Radar îți arată firmele nou înființate și pe cele care angajează în apropiere. Pregătești oferta de servicii SSM și SU fără să copiezi datele firmei.',
     stage: {
       kind: 'browser',
       screen: 'radar',
@@ -720,8 +720,8 @@ export const featurePages: FeaturePageData[] = [
     ],
     spotlight: {
       kind: 'browser',
-      title: 'Cât de departe mergi la client?',
-      text: 'Dacă vrei să lucrezi la cel mult 30 km de birou, alegi distanța din filtre. Pe hartă vezi ce firme intră în această rază, chiar dacă sunt în județe diferite.',
+      title: 'Cum filtrezi lista de firme?',
+      text: 'Alegi județele în care lucrezi și distanța față de birou. De exemplu, poți vedea pe hartă doar firmele aflate pe o rază de 30 km, chiar dacă sunt în județe diferite.',
       points: [
         'Alegi ce urmărești, de la firme noi la achiziții publice.',
         'Poți schimba raza de căutare între 10 și 100 km.',
