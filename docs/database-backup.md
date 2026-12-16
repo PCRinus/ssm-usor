@@ -71,6 +71,14 @@ can modify objects. Use independent read-only recovery credentials and separate 
   or sequence in scope, include a reviewed SELECT grant in production deployment and verify a
   dump. An inaccessible table fails the export. If Auth columns change, review them and
   recreate the projections before resuming exports.
+- The views can prevent the provider from changing or dropping Auth columns. Before an
+  affected provider migration, suspend exports and check for dependencies. Remove only
+  `export_auth.users`, `export_auth.identities` and `export_auth.mfa_factors`, then the empty
+  `export_auth` schema. Stop if anything else depends on them. After the migration, review
+  the new columns, reapply the access script and verify a fresh export and isolated restore.
+- Update the exporter image digest and the age, PostgreSQL client and Python package pins
+  together when Debian publishes fixes. Repeat the drill using the refreshed image and an
+  archive produced with the prior toolchain before deployment.
 - Generate an age X25519 identity offline. With a version that defaults to hybrid keys use
   `age-keygen -pq=false -o identity.txt`. Give the Worker only the single `age1…` public
   recipient from `age-keygen -y identity.txt` as `AGE_RECIPIENT`. Verify its fingerprint
