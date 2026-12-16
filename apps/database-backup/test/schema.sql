@@ -4,7 +4,7 @@ create schema private;
 create schema storage;
 create schema supabase_migrations;
 create table auth.users (id int primary key, email text, normalized text generated always as (lower(email)) stored, encrypted_password text);
-create table auth.identities (user_id int references auth.users, provider text);
+create table auth.identities (user_id int references auth.users, provider text, extra text);
 create table auth.mfa_factors (user_id int references auth.users, secret text);
 create table auth.sessions (token text);
 create table auth.refresh_tokens (token text);

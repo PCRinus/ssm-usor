@@ -1,5 +1,6 @@
 begin isolation level repeatable read read only;
 set local statement_timeout = '10min';
+set local idle_in_transaction_session_timeout = 0;
 set local lock_timeout = '30s';
 -- COPY omits generated columns. A provider schema change must not shift the remaining fields.
 do $$
@@ -26,13 +27,16 @@ select pg_export_snapshot() as snapshot \gset
   do $$ begin raise exception 'Application dump failed'; end $$;
 \endif
 
-select 'COPY auth.users FROM stdin;';
+select format('COPY auth.users (%s) FROM stdin;', string_agg(quote_ident(attname), ', ' order by attnum))
+from pg_attribute where attrelid = 'export_auth.users'::regclass and attnum > 0 and not attisdropped;
 copy (select * from export_auth.users) to stdout;
 select '\.';
-select 'COPY auth.identities FROM stdin;';
+select format('COPY auth.identities (%s) FROM stdin;', string_agg(quote_ident(attname), ', ' order by attnum))
+from pg_attribute where attrelid = 'export_auth.identities'::regclass and attnum > 0 and not attisdropped;
 copy (select * from export_auth.identities) to stdout;
 select '\.';
-select 'COPY auth.mfa_factors FROM stdin;';
+select format('COPY auth.mfa_factors (%s) FROM stdin;', string_agg(quote_ident(attname), ', ' order by attnum))
+from pg_attribute where attrelid = 'export_auth.mfa_factors'::regclass and attnum > 0 and not attisdropped;
 copy (select * from export_auth.mfa_factors) to stdout;
 select '\.';
 commit;

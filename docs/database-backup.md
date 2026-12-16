@@ -26,7 +26,9 @@ organizations. It does not run hosted Supabase Auth or the full application sche
 A repeatable-read transaction exports one [snapshot](https://www.postgresql.org/docs/17/app-pgdump.html#APP-PGDUMP-OPTIONS).
 `pg_dump` uses that snapshot for the application data. The same transaction reads three Auth
 views with [COPY](https://www.postgresql.org/docs/17/sql-copy.html). The encrypted payload
-is a plain SQL data script. PostgreSQL regenerates computed columns during restore.
+is a plain SQL data script. The COPY headers name the source columns so reordered columns
+and new nullable fields in the target cannot shift values. PostgreSQL regenerates computed
+columns during restore.
 
 | Source                                              | Recovery                                                                                                                                                                                                                                                         |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -121,7 +123,12 @@ query output or raw database diagnostics to logs or Discord.
    The script creates a fresh network-disabled container. It finishes decryption before
    applying the trusted schema, data and post-data constraints. Failures report the stage and remove the target and volume.
    Diagnostics from trusted schema and role inputs stay on the operator's terminal.
-   On success it prints only the container ID. Inspect the migration versions, owner and
+   If loading the data fails, compare the target's schema version and Auth columns with the
+   archived COPY headers. To diagnose a trusted archive, repeat the isolated drill on the
+   encrypted recovery host with the data step's stderr directed to a private file (mode 0600).
+   Errors can include row data. Delete the file after inspection and keep it out of CI and chat.
+
+   On success the script prints only the container ID. Inspect the migration versions, owner and
    grants, Auth links, RLS as each organization, signatures and matching file digests.
    Confirm newer changes and independent deletion records before any selective recovery.
    Rebuild settings from the reviewed release and independent secrets before reactivation.

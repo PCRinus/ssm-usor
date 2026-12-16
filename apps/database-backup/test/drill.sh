@@ -44,6 +44,10 @@ echo 'create role authenticated nologin;' > "$work/roles.sql"
 "${sql[@]}" < test/schema.sql
 docker exec "$source_id" pg_dump -U postgres -Fc --schema-only > "$work/schema.dump"
 "${sql[@]}" <<'SQL'
+alter table auth.users rename column email to old_email;
+alter table auth.users rename column encrypted_password to email;
+alter table auth.users rename column old_email to encrypted_password;
+alter table auth.identities drop column extra;
 create role database_export login bypassrls password 'synthetic-password';
 SQL
 "${sql[@]}" < export-access.sql
@@ -147,7 +151,7 @@ expect_failure "$work/unsafe.age" "$work/key" 'verify disabled recording'
 target=$(restore "$work/data.age" "$work/key")
 [[ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$target")" == none ]]
 actual=$(docker exec -i "$target" psql -XqAt -U postgres -v ON_ERROR_STOP=1 <<'SQL'
-select email, encrypted_password, provider, secret from auth.users u
+select email, encrypted_password, provider, secret, extra is null, normalized=email from auth.users u
 join auth.identities i on i.user_id=u.id join auth.mfa_factors f on f.user_id=u.id;
 select count(*) from (table auth.sessions union all table auth.refresh_tokens union all table storage.objects) t;
 select version from supabase_migrations.schema_migrations;
@@ -163,7 +167,7 @@ set app.organization_id='10';
 select digest from public.signed_sheets;
 SQL
 )
-[[ "$actual" == $'canary@example.invalid|synthetic-hash|email|synthetic-factor\n0\n20261216\n42\n0\n1\n3\n0\n2\nsheet-a' ]]
+[[ "$actual" == $'canary@example.invalid|synthetic-hash|email|synthetic-factor|t|t\n0\n20261216\n42\n0\n1\n3\n0\n2\nsheet-a' ]]
 remove_database "$target"
 target=
 echo 'Encrypted export, isolated restore, access policies and failure checks passed.'
