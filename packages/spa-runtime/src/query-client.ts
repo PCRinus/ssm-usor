@@ -17,6 +17,8 @@ export function createQueryClientDefaults(): DefaultOptions {
 // React Query keeps invalidated data of a query nobody shows, and the next page to show it draws
 // that known-wrong data until the refetch lands. Without it, the page draws its loading state.
 // A query in flight is left alone: a route loader may be waiting for it.
+// The data is gone before `invalidateQueries` refetches, so `refetchType: 'all'` or `'inactive'`
+// finds nothing to fetch; call `refetchQueries` for a query nobody shows.
 export function dropInvalidatedData<T extends QueryClient>(queryClient: T): T {
   const cache = queryClient.getQueryCache();
   cache.subscribe(({ type, query }) => {

@@ -44,11 +44,13 @@ describe('invalidated data', () => {
 
   it('is dropped once its last viewer leaves, when it was only marked stale', async () => {
     const { queryClient, observe } = setup();
-    const leave = observe();
+    const leaveFirst = observe();
+    const leaveLast = observe();
 
     await queryClient.invalidateQueries({ queryKey, refetchType: 'none' });
+    leaveFirst();
     expect(queryClient.getQueryData(queryKey)).toBe('old');
-    leave();
+    leaveLast();
 
     expect(queryClient.getQueryData(queryKey)).toBeUndefined();
   });

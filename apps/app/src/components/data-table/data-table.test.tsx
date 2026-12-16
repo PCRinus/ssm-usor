@@ -100,6 +100,16 @@ describe('DataTable', () => {
     expect(screen.getByTestId('empty')).toBeTruthy();
   });
 
+  it('loads without a pager while a page past the last one is left', () => {
+    const { rerender } = render(<Table data={[]} total={50} isPlaceholderData />);
+    expect(screen.queryByTestId('data-table-page-empty')).toBeNull();
+    expect(screen.queryByText(/rânduri$/)).toBeNull();
+
+    rerender(<Table data={[]} total={50} />);
+    expect(screen.getByTestId('data-table-page-empty')).toBeTruthy();
+    expect(screen.getByText(/rânduri$/)).toBeTruthy();
+  });
+
   it('keeps the earlier rows in view while another page loads', () => {
     render(<Table isPlaceholderData />);
     expect(screen.getAllByTestId('row')).toHaveLength(2);
