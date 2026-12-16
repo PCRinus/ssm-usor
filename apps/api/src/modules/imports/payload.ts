@@ -712,20 +712,17 @@ function workplacesOf(ctx: PayloadContext) {
     for (const [field, column] of Object.entries(workplaceColumns)) {
       if (!empty(values[field])) row[column] = values[field];
     }
-    if (intoExistingClient) {
-      const match = importWorkplaceTarget(values, sites, change?.existingId);
-      if (match === undefined)
-        block(
-          `workplaces.${index}.existingId`,
-          change?.existingId ? 'unknown_reference' : 'choice'
-        );
-      if (match) {
-        row.id = match;
-        const replace = (change?.replace ?? []).flatMap((field) =>
-          workplaceColumns[field] ? [workplaceColumns[field]!] : []
-        );
-        if (replace.length) row.replace = replace;
-      }
+    const match = intoExistingClient
+      ? importWorkplaceTarget(values, sites, change?.existingId)
+      : null;
+    if (match === undefined)
+      block(`workplaces.${index}.existingId`, change?.existingId ? 'unknown_reference' : 'choice');
+    if (match) {
+      row.id = match;
+      const replace = (change?.replace ?? []).flatMap((field) =>
+        workplaceColumns[field] ? [workplaceColumns[field]!] : []
+      );
+      if (replace.length) row.replace = replace;
     }
     const own = row.id ? existing.workplaces.find((workplace) => workplace.id === row.id) : null;
     const writes = writesColumn(own, row);
@@ -758,7 +755,7 @@ function workplacesOf(ctx: PayloadContext) {
       item.suggested.officeHasActivity &&
       !item.officeHasActivity &&
       values.isRegisteredOffice === true &&
-      !row.id &&
+      match === null &&
       pointsBeside
     ) {
       const option = changes.fields[officeActivityPath(item.id)]?.option;
