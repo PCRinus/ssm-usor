@@ -155,7 +155,12 @@ const mount = (path = '/radar') => mountApp(authFixture(makeSession()).client, p
 
 const rowOf = async (name: string) => {
   const rows = await screen.findAllByTestId('radar-row');
-  const row = rows.find((each) => each.textContent?.includes(name));
+  const row = rows.find((each) =>
+    within(each)
+      .getByTestId('radar-row-name')
+      .textContent?.toLocaleUpperCase('ro')
+      .includes(name.toLocaleUpperCase('ro'))
+  );
   if (!row) throw new Error(`No row for ${name}`);
   return row;
 };
@@ -186,6 +191,8 @@ describe('Radar', () => {
   it('keeps the registration first and offers a company search when contacts are missing', async () => {
     const firm = item({
       name: 'NORD & SUD SRL',
+      position: { lat: 47.6514, lon: 26.2556, precision: 'locality' },
+      distanceKm: 0,
       contacts: { ...quiet.contacts, phone: null, phoneSource: null },
       signals: [
         {
@@ -202,13 +209,61 @@ describe('Radar', () => {
     mockApi({ list: () => Response.json(listOf([firm])) });
     mount();
     const row = await rowOf(firm.name);
-    expect(within(row).getByTestId('radar-row-sentence').textContent).toContain('Înregistrată');
-    expect(row.textContent).toContain('Nu am găsit un telefon sau un e-mail');
+    expect(within(row).getByTestId('radar-row-sentence').textContent).toMatch(/^Fabricarea pâinii/);
+    expect(row.textContent).toContain('Înregistrată pe 3 nov. 2026 la ONRC');
+    expect(row.textContent?.match(/3 nov. 2026/g)).toHaveLength(1);
+    expect(row.textContent).toContain('Încă un semnal');
+    expect(within(row).getByTestId('radar-row-locate').textContent).toBe('Rădăuți');
+    expect(row.textContent).toContain('Poziție aproximativă');
+    expect(row.textContent).toContain('Nu am găsit telefon sau e-mail');
     const search = within(row).getByRole('link', { name: 'Caută firma pe Google' });
     expect(new URL(search.getAttribute('href')!).searchParams.get('q')).toBe(
       'NORD & SUD SRL 41760933 Rădăuți contact'
     );
-    expect(within(row).queryByTestId('radar-row-phone-missing')).toBeNull();
+    expect(within(row).queryByTestId('radar-row-phone')).toBeNull();
+  });
+
+  it('keeps the registration date when the activity is unknown', async () => {
+    const firm = item({
+      signals: [
+        {
+          kind: 'firma_noua',
+          strength: 1,
+          source: 'onrc',
+          sourceUrl: null,
+          happenedOn: '2026-11-03',
+          facts: { registeredOn: '2026-11-03', caenCode: null },
+        },
+      ],
+    });
+    mockApi({ list: () => Response.json(listOf([firm])) });
+    mount();
+    const row = await rowOf(firm.name);
+    expect(within(row).queryByTestId('radar-row-sentence')).toBeNull();
+    expect(row.textContent).toContain('Înregistrată pe 3 nov. 2026 la ONRC');
+  });
+
+  it('shows only available contacts and keeps search beside an email and a website', async () => {
+    const firm = item({
+      contacts: {
+        ...item().contacts,
+        phone: null,
+        phoneSource: null,
+        website: 'https://brutaria.example',
+        websiteSource: 'onrc',
+      },
+    });
+    mockApi({ list: () => Response.json(listOf([firm])) });
+    mount();
+    const row = await rowOf(firm.name);
+    expect(within(row).getByTestId('radar-row-website').getAttribute('href')).toBe(
+      'https://brutaria.example/'
+    );
+    expect(within(row).getByTestId('radar-row-email').hasAttribute('data-replay-mask')).toBe(true);
+    expect(within(row).queryByTestId('radar-row-phone')).toBeNull();
+    expect(row.textContent).not.toContain('Telefon —');
+    expect(row.textContent).not.toContain('Nu am găsit');
+    expect(within(row).getByRole('link', { name: 'Caută firma pe Google' })).toBeTruthy();
   });
 
   it('attributes the mobile to ANAF and keeps the full number in the call link', async () => {
@@ -221,7 +276,7 @@ describe('Radar', () => {
     expect(within(row).getByTestId('radar-row-phone').getAttribute('href')).toBe(
       'tel:+40721000000'
     );
-    expect(row.textContent).not.toContain('mai multe organizații');
+    expect(row.textContent).not.toContain('Mai multe firme folosesc numărul');
   });
 
   it('flags a shared number without removing its call link', async () => {
@@ -231,7 +286,7 @@ describe('Radar', () => {
     mockApi({ list: () => Response.json(listOf([firm])) });
     mount();
     const row = await rowOf(firm.name);
-    expect(row.textContent).toContain('Număr comun mai multor organizații');
+    expect(row.textContent).toContain('Mai multe firme folosesc numărul');
     expect(row.textContent).not.toContain('Telefon declarat la ANAF');
     expect(within(row).getByTestId('radar-row-phone').getAttribute('href')).toBe('tel:0230520315');
   });
@@ -245,6 +300,15 @@ describe('Radar', () => {
       'Are 3 locuri de muncă libere pentru brutar, în Rădăuți.'
     );
     expect(within(row).getByTestId('radar-row-new').textContent).toBe('Nou de la ultima vizită');
+    expect(within(row).getByTestId('radar-row-name').textContent).toBe('Brutăria Bucovinei SRL');
+    const google = within(row).getByRole('link', { name: 'Caută firma pe Google' });
+    expect(new URL(google.getAttribute('href')!).searchParams.get('q')).toBe(
+      'BRUTĂRIA BUCOVINEI SRL 41760933 Rădăuți contact'
+    );
+    expect(google.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(google.getAttribute('target')).toBe('_blank');
+    expect(within(row).getByTestId('radar-row-locate').textContent).toBe('Rădăuți, 31 km');
+    expect(within(row).getByTestId('radar-row-phone').hasAttribute('data-replay-mask')).toBe(true);
     expect(row.textContent).toContain('Angajează');
     expect(row.textContent).toContain('31 km');
     expect(within(row).getByRole('link', { name: /ANOFM/ }).getAttribute('href')).toBe(
@@ -262,7 +326,9 @@ describe('Radar', () => {
     expect(within(other).getByTestId('radar-row-phone').getAttribute('href')).toBe(
       'tel:0230520315'
     );
-    expect(within(other).getByTestId('radar-row-email-missing').textContent).toBe('E-mail —');
+    expect(within(other).queryByTestId('radar-row-email')).toBeNull();
+    expect(other.textContent).not.toContain('E-mail —');
+    expect(within(other).getByRole('link', { name: 'Caută firma pe Google' })).toBeTruthy();
     expect(within(other).queryByTestId('radar-row-locate')).toBeNull();
 
     const consent = screen.getByTestId('radar-consent');
@@ -468,6 +534,7 @@ describe('Radar', () => {
 
     const row = await rowOf('BRUTĂRIA');
     expect(row.textContent).toContain('Ignorată la');
+    expect(within(row).getByRole('link', { name: 'Caută firma pe Google' })).toBeTruthy();
     expect(within(row).queryByTestId('radar-row-add')).toBeNull();
     expect(screen.queryByTestId('radar-consent')).toBeNull();
     expect(screen.queryByTestId('radar-filters')).toBeNull();

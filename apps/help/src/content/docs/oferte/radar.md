@@ -44,13 +44,16 @@ Radar face parte din planul Profesional, ca ofertele, și îl văd doar adminii 
 
 ## Ce îți arată Radar
 
-Fiecare rând este o organizație și arată:
+Fiecare organizație are un rând în listă. Sub **numele firmei** vezi de ce apare în Radar. La o firmă nouă vezi activitatea principală, dacă se cunoaște, și data înregistrării la ONRC. La o firmă care angajează vezi ce posturi oferă și, când se cunosc, câți angajați avea în ultimul bilanț, luna înființării și județul sediului, dacă diferă de cel în care se lucrează.
 
-- **numele** organizației;
-- **semnalul**, într-o propoziție: de exemplu „Are 3 locuri de muncă libere pentru dulgher, în Rădăuți.”. La un loc de muncă urmează, când se cunosc, câți angajați avea firma în ultimul bilanț, luna în care s-a înființat și județul sediului, dacă e altul decât cel în care se lucrează: „Avea 1 angajat în bilanțul pe 2025. Firmă înregistrată în martie 2025.”;
-- dedesubt, mai mic: „Nou de la ultima vizită”, când semnalul a apărut după ultima ta vizită în Radar, tipul semnalului, data lui, localitatea, distanța față de biroul tău și sursa, cu legătură la anunțul original când sursa o publică. La o firmă care angajează într-un punct de lucru din zona ta, dar are sediul în alt județ, localitatea și distanța sunt ale punctului de lucru;
-- **datele de contact**: telefonul, adresa de e-mail și site-ul. Dacă Radar nu găsește nici telefon, nici e-mail pentru o firmă nouă, poți folosi **Caută firma pe Google**. Căutarea include numele, CUI-ul și localitatea firmei;
-- butoanele **Adaugă la Oferte** și **Ignoră**.
+Mai găsești pe rândul fiecărei organizații următoarele informații și acțiuni.
+
+- **Data și sursa semnalului**. Apasă pe numele sursei ca să vezi anunțul original, când există o legătură către el.
+- **Localitatea și distanța** față de biroul tău. Dacă firma angajează în zona ta și are sediul în alt județ, vezi localitatea și distanța până la punctul de lucru.
+- **Datele de contact** pe care le-a găsit Radar. Apasă pe numărul de telefon ca să suni sau pe adresa de e-mail ca să scrii un mesaj. Poți deschide și site-ul organizației, dacă este disponibil.
+- **Adaugă la Oferte** și **Ignoră**.
+
+Poți folosi **Caută firma pe Google** pentru orice organizație, chiar dacă ai deja telefonul și adresa de e-mail. Căutarea se deschide într-o filă nouă și include numele, CUI-ul și localitatea, fără datele de contact.
 
 Mai întâi vezi organizațiile cu telefon sau e-mail, apoi firmele noi fără aceste date. În fiecare grup, Radar pune potențialii clienți înaintea celor pe care îi ai deja în Oferte sau în Clienții tăi.
 
@@ -110,7 +113,7 @@ Pe calculator, harta stă lângă listă; pe telefon alegi între **Listă** și
 
 Organizațiile apropiate se adună într-un cerc cu numărul lor; un clic pe cerc mărește harta acolo. Organizațiile din același punct, care nu se despart oricât ai mări, ți le arată pe nume. O organizație a cărei adresă exactă nu se cunoaște stă în centrul localității ei, cu un contur punctat, și rândul ei spune „Poziție aproximativă”; la fel un punct de lucru, care stă în centrul localității în care se lucrează. Biroul tău stă puțin deasupra și la dreapta locului lui, ca să nu acopere cercul cu organizațiile din centrul localității și nici să fie acoperit de el.
 
-**Arată pe hartă**, pe un rând, îi arată locul pe hartă. Un clic pe o organizație de pe hartă îi arată rândul în listă sau, pe telefon, sub hartă.
+În listă, apasă pe **numele localității** de lângă simbolul de poziție ca să vezi organizația pe hartă. Un clic pe o organizație de pe hartă îi arată rândul în listă sau, pe telefon, sub hartă.
 
 Dacă harta nu se încarcă, lista funcționează în continuare; **Reîncarcă harta** mai încearcă o dată.
 

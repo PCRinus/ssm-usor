@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-06
 - Amended 2026-12-15: [nearby new firms and shared phone numbers](#who-is-included), [production launch and scheduled imports](#the-feature-and-the-switch).
-- Amended 2026-12-16: [ANAF company mobiles and shared numbers](#company-phones-declared-to-anaf).
+- Amended 2026-12-16: [ANAF company mobiles and shared numbers](#company-phones-declared-to-anaf), [company rows and Google search](#what-radar-shows).
 - Builds on [ADR 007](adr-007-leads-and-service-contracts.md) (offers) and [ADR 029](adr-029-billing-plans-and-trials.md) (plan features).
 
 ## Context
@@ -25,6 +25,8 @@ Where the data can be read from was tested on 2026-12-06 from a GitHub runner: A
 ### What Radar shows
 
 A **Radar** page for owners: organisations in the provider's **zone** with at least one recent **signal** (_semnal_), each row with the organisation's name, locality, the signal as one plain sentence with its date and source, the contact data, and two actions: **Adaugă la Oferte** (creates an offer, ADR 007, with the contact filled in) and **Ignoră** (hides the organisation for this provider; undoable). An organisation that is already a client or an offer of the provider shows that instead of the first action.
+
+Amended 2026-12-16 with Mircea. Each row groups the name and activity with the signal date and source. The locality opens the map. Phone and e-mail have equal prominence, and missing channels leave no placeholders. Every organisation offers **Caută firma pe Google**, including those with contacts. Only a click opens a search for the original name, CUI, locality and the word `contact`. The search link omits contact details and sends no referrer.
 
 A map beside the list shows the same results, the zone and the provider's office. The layout is the canvas direction with the highest council score on 2026-12-06 (artifact `KJygSnHDjHVFLYLT3Hb1yH`).
 
