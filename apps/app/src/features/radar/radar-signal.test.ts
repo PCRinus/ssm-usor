@@ -31,7 +31,9 @@ const hiring = (
 describe('radarDisplayName', () => {
   it('softens uppercase words while retaining initials, numbers and mixed-case names', () => {
     expect(radarDisplayName('BRUTĂRIA BUCOVINEI S.R.L.')).toBe('Brutăria Bucovinei S.R.L.');
-    expect(radarDisplayName('SSM NORD-EST A1234 SRL')).toBe('SSM Nord-EST A1234 SRL');
+    expect(radarDisplayName('SSM NORD-EST A1234 SRL')).toBe('SSM Nord-Est A1234 SRL');
+    expect(radarDisplayName('BRUTĂRIA DE PE VALE SRL')).toBe('Brutăria de pe Vale SRL');
+    expect(radarDisplayName('LA POPESCU ȘI FIII S.A.')).toBe('La Popescu și Fiii S.A.');
     expect(radarDisplayName('eMag NORD SRL')).toBe('eMag NORD SRL');
   });
 });

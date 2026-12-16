@@ -240,7 +240,7 @@ function Location({
     !measured || (item.distanceKm === 0 && item.position?.precision === 'locality')
       ? null
       : item.distanceKm === null
-        ? 'Distanță necunoscută'
+        ? 'distanță necunoscută'
         : `${Math.round(item.distanceKm)} km`;
   const place = distance ? `${item.locality}, ${distance}` : item.locality;
   return (

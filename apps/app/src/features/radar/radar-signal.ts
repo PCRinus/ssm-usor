@@ -91,12 +91,16 @@ function purchaseSentence(signal: Extract<RadarSignal, { kind: 'achizitie' }>) {
   return `A cumpărat servicii ${domain} în ${monthYear.format(localDate(signal.happenedOn))}: ${facts.title.trim().replace(/\.+$/, '')}${value}.`;
 }
 
+const connectors = new Set(['CU', 'DE', 'DIN', 'ÎN', 'LA', 'PE', 'ȘI', 'ŞI', 'PENTRU', 'PRIN']);
+
 export function radarDisplayName(name: string) {
   if (name !== name.toLocaleUpperCase('ro')) return name;
-  return name.replace(
-    /(?<![\p{L}\d])\p{Lu}{4,}(?![\p{L}\d])/gu,
-    (word) => word.charAt(0) + word.slice(1).toLocaleLowerCase('ro')
-  );
+  return name.replace(/(?<![\p{L}\d])\p{Lu}+(?![\p{L}\d])/gu, (word, offset: number) => {
+    const lower = word.toLocaleLowerCase('ro');
+    if (connectors.has(word)) return offset === 0 ? word.charAt(0) + lower.slice(1) : lower;
+    if (word.length <= 3 && word !== 'EST' && word !== 'SUD') return word;
+    return word.charAt(0) + lower.slice(1);
+  });
 }
 
 export function radarSentence(signal: RadarSignal) {

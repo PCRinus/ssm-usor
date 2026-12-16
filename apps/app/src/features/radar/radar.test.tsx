@@ -329,6 +329,7 @@ describe('Radar', () => {
     expect(within(other).queryByTestId('radar-row-email')).toBeNull();
     expect(other.textContent).not.toContain('E-mail —');
     expect(within(other).getByRole('link', { name: 'Caută firma pe Google' })).toBeTruthy();
+    expect(other.textContent).toContain('Suceava, distanță necunoscută');
     expect(within(other).queryByTestId('radar-row-locate')).toBeNull();
 
     const consent = screen.getByTestId('radar-consent');
