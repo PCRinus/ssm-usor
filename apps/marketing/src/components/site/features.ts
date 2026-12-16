@@ -245,7 +245,7 @@ export const featurePages: FeaturePageData[] = [
     slug: 'evaluare-riscuri',
     href: '/functionalitati/evaluare-riscuri/',
     name: 'Evaluare riscuri și bibliotecă',
-    seoTitle: 'Evaluarea riscurilor profesionale – metoda INCDPM | SSM Ușor',
+    seoTitle: 'Evaluarea riscurilor profesionale prin metoda INCDPM | SSM Ușor',
     seoDescription:
       'Adaptezi fișa de evaluare a riscurilor pentru fiecare post. Măsurile pe care le alegi intră în planul de prevenire și protecție al clientului.',
     h1: 'Evaluarea riscurilor pe posturi.',
@@ -332,11 +332,11 @@ export const featurePages: FeaturePageData[] = [
     slug: 'portal-instruiri',
     href: '/functionalitati/portal-instruiri/',
     name: 'Instruiri, teste și portal',
-    seoTitle: 'Instruire SSM și SU – teste și semnare online | SSM Ușor',
+    seoTitle: 'Fișe de instruire SSM și SU semnate online | SSM Ușor',
     seoDescription:
-      'Lucrătorii dau testele SSM și SU în portal și semnează electronic fișele de instruire de pe telefon. Tu poți semna mai multe fișe cu un singur cod.',
+      'Lucrătorii dau testele SSM și SU în portal și semnează electronic fișele de instruire de pe telefon. Cu un singur cod poți semna mai multe fișe.',
     h1: 'Fișe de instruire semnate online.',
-    lede: 'Lucrătorii dau testele SSM și SU în portal și semnează fișele de instruire de pe telefon, fără să instaleze nimic. Tu semnezi mai multe fișe odată, cu un singur cod.',
+    lede: 'Lucrătorii dau testele SSM și SU în portal și semnează fișele de instruire de pe telefon, fără să instaleze nimic. Din aplicație poți semna cu un singur cod fișele mai multor lucrători.',
     stage: {
       kind: 'browser',
       screen: 'signatures',
@@ -430,11 +430,11 @@ export const featurePages: FeaturePageData[] = [
     slug: 'accidente-de-munca',
     href: '/functionalitati/accidente-de-munca/',
     name: 'Accidente de muncă',
-    seoTitle: 'Accidente de muncă – dosar de cercetare și FIAM | SSM Ușor',
+    seoTitle: 'Dosarul de cercetare a accidentului de muncă | SSM Ușor',
     seoDescription:
       'Urmărești termenele pentru cercetarea accidentului de muncă, primești declarațiile semnate în portal și completezi FIAM cu datele din dosar.',
-    h1: 'Dosarul de cercetare, pas cu pas.',
-    lede: 'În dosarul de cercetare a accidentului de muncă vezi termenul fiecărui pas. Victima și martorii semnează declarațiile pe telefon, iar aplicația completează FIAM cu datele din dosar.',
+    h1: 'Dosarul de cercetare a accidentului.',
+    lede: 'Vezi cine cercetează accidentul de muncă și ce termene ai de respectat. Victima și martorii semnează declarațiile pe telefon, iar aplicația completează FIAM cu datele din dosar.',
     stage: {
       kind: 'browser',
       screen: 'workAccidents',
@@ -520,7 +520,7 @@ export const featurePages: FeaturePageData[] = [
     seoDescription:
       'Încarci dosare SSM în Word sau PDF și fotografii ale fișelor de instruire. Verifici datele citite de AI înainte să imporți lucrătorii și instruirile lor.',
     h1: 'Imporți dosare SSM cu AI.',
-    lede: 'Încarci documente Word, PDF-uri și fotografii ale fișelor de instruire scrise de mână. Aplicația extrage datele firmei, posturile și lucrătorii. Tu verifici și confirmi importul.',
+    lede: 'Încarci documente Word, PDF-uri și fotografii ale fișelor de instruire scrise de mână. Aplicația citește datele firmei, posturile și numele lucrătorilor. Le verifici înainte de import.',
     stage: {
       kind: 'import',
       label: 'Fișele de instruire de pe hârtie devin lista de lucrători din aplicație',
@@ -604,7 +604,7 @@ export const featurePages: FeaturePageData[] = [
     name: 'Legislație urmărită zilnic',
     seoTitle: 'Modificări legislative SSM și SU urmărite zilnic | SSM Ușor',
     seoDescription:
-      'Vezi ce s-a schimbat în legislația SSM și SU, articol cu articol. Afli ce documente trebuie actualizate și pentru care dintre clienții tăi.',
+      'Compari textul vechi și cel nou al articolelor din legislația SSM și SU. Vezi pentru ce clienți trebuie să actualizezi documentele.',
     h1: 'Ce se schimbă în legislație?',
     lede: 'Aplicația verifică zilnic pe Portalul Legislativ actele citate în documentele tale de SSM și SU (PSI). Compari cele două versiuni ale articolului și vezi ce documente refaci pentru fiecare client.',
     stage: {
@@ -689,9 +689,9 @@ export const featurePages: FeaturePageData[] = [
     slug: 'radar',
     href: '/functionalitati/radar/',
     name: 'Radar',
-    seoTitle: 'Firme nou înființate pe județe – Radar | SSM Ușor',
+    seoTitle: 'Firme nou înființate pe județe | SSM Ușor',
     seoDescription:
-      'Alege județele în care lucrezi și vezi firmele înființate în ultimele 90 de zile. Începe o ofertă de servicii SSM și SU direct din Radar, cu datele firmei completate.',
+      'Alegi județele în care lucrezi și vezi în Radar firmele înființate în ultimele 90 de zile. Poți pregăti o ofertă de servicii SSM și SU fără să copiezi datele firmei.',
     h1: 'Găsești clienți în zona ta.',
     lede: 'Radar îți arată firmele nou înființate și pe cele care angajează în apropiere. Pregătești oferta de servicii SSM și SU fără să copiezi datele firmei.',
     stage: {
@@ -766,7 +766,7 @@ export const featurePages: FeaturePageData[] = [
       },
       {
         q: 'Firma primește un mesaj când o adaug la Oferte?',
-        a: 'Nu. Oferta rămâne în contul tău. Tu decizi dacă și cum contactezi firma.',
+        a: 'Nu. Radar salvează oferta în contul tău fără să trimită vreun mesaj firmei.',
       },
     ],
     related: ['import-ai', 'documente-ssm-su'],
