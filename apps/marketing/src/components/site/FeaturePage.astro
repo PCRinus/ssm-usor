@@ -25,7 +25,7 @@ const BandTag = feature.bandOrdered ? 'ol' : 'ul';
   <script slot="head" type="application/ld+json" set:html={structuredData} />
   <div class="wrap feat">
     <header class="fhero">
-      <h1>{feature.h1}</h1>
+      <h1 class:list={{ radar: feature.slug === 'radar' }}>{feature.h1}</h1>
       <p class="lede">{feature.lede}</p>
       <div class="act">
         <a
@@ -267,6 +267,11 @@ const BandTag = feature.bandOrdered ? 'ol' : 'ul';
   .fhero h1 {
     max-width: 16ch;
     margin-inline: auto;
+  }
+  @media (min-width: 761px) {
+    .fhero h1.radar {
+      max-width: none;
+    }
   }
   .act {
     display: flex;
