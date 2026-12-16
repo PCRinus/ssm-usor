@@ -381,12 +381,10 @@ export function PlanCard({
       const until = subscription!.accessUntil;
       status = `Plata e restantă.${until ? ` Ai acces complet până pe ${roDate(until)}.` : ''}`;
       if (owner && amounts) {
-        amount = {
-          label: 'De plată',
-          value: formatEuro(toConfirm?.totalCents ?? amounts.totalCents),
-          note: 'cu TVA',
-        };
-        rows = totalRows();
+        const due = toConfirm?.totalCents ?? amounts.totalCents;
+        amount = { label: 'De plată', value: formatEuro(due), note: 'cu TVA' };
+        // A renewal with extras on it comes to more than the rows of the plan add up to.
+        if (due === amounts.totalCents) rows = totalRows();
       }
       if (toConfirm) buttons.push(confirmButton('default'));
       buttons.push(cardButton, cancelButton);

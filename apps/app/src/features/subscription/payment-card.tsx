@@ -18,12 +18,14 @@ export function PaymentCard({
   owner,
   overdue,
   canAct,
+  busy,
   changingCard,
   onChangeCard,
 }: {
   owner: BillingOwner;
   overdue: boolean;
   canAct: boolean;
+  busy: boolean;
   changingCard: boolean;
   onChangeCard: () => void;
 }) {
@@ -77,7 +79,7 @@ export function PaymentCard({
           <Button
             variant="link"
             className="h-9 w-fit px-0 font-semibold has-[>svg]:px-0"
-            disabled={!canAct || changingCard}
+            disabled={!canAct || busy}
             onClick={onChangeCard}
           >
             {changingCard ? 'Se deschide…' : 'Schimbă metoda de plată'}

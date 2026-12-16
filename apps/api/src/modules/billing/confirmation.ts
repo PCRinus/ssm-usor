@@ -9,8 +9,8 @@ import { isStripeError } from './stripe';
 export const withPaymentIntents = { expand: ['payments.data.payment.payment_intent'] };
 
 const intentsOf = (invoice: Stripe.Invoice) =>
-  (invoice.payments?.data ?? []).flatMap(({ payment }) =>
-    payment.payment_intent && typeof payment.payment_intent === 'object'
+  (invoice.payments?.data ?? []).flatMap(({ payment, status }) =>
+    status !== 'canceled' && payment.payment_intent && typeof payment.payment_intent === 'object'
       ? [payment.payment_intent]
       : []
   );
@@ -45,6 +45,9 @@ export async function renewalToConfirm(stripe: Stripe, subscriptionId: string) {
   return null;
 }
 
+const nothingToConfirm = () =>
+  ApiError.conflict('no_payment_to_confirm', 'No renewal waits for a confirmation.');
+
 export async function startPaymentConfirmation(
   billing: StripeBilling,
   row: SubscriptionRow | null
@@ -55,8 +58,9 @@ export async function startPaymentConfirmation(
       ? await renewalToConfirm(stripe, row.stripe_subscription_id)
       : null;
   if (!invoice) {
-    throw ApiError.conflict('no_payment_to_confirm', 'No renewal waits for a confirmation.');
+    throw nothingToConfirm();
   }
+  let refusal: unknown = null;
   if (!waitsForPayer(invoice)) {
     try {
       // Not `off_session: false`, though the owner is here: Revolut would then ask for a payment it
@@ -64,12 +68,19 @@ export async function startPaymentConfirmation(
       await stripe.invoices.pay(invoice.id);
       return { clientSecret: null, intent: null };
     } catch (error) {
-      if (!asksForConfirmation(error)) throw error;
+      if (!asksForConfirmation(error)) {
+        // Stripe refuses this way an invoice that was paid or voided since it was read.
+        if (!isStripeError(error) || error.type !== 'StripeInvalidRequestError') throw error;
+        refusal = error;
+      }
     }
   }
-  const { confirmation_secret } = await stripe.invoices.retrieve(invoice.id, {
+  const { status, confirmation_secret } = await stripe.invoices.retrieve(invoice.id, {
     expand: ['confirmation_secret'],
   });
+  if (status === 'paid') return { clientSecret: null, intent: null };
+  if (status !== 'open') throw nothingToConfirm();
+  if (refusal) throw refusal;
   if (!confirmation_secret) {
     throw new Error(`Stripe invoice ${invoice.id} waits for a confirmation without a secret.`);
   }

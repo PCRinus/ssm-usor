@@ -235,6 +235,7 @@ function SubscriptionContent({
               owner={owner}
               overdue={subscription?.status === 'past_due' && !justPaid}
               canAct={canAct}
+              busy={busy !== null || justPaid}
               changingCard={busy === 'card'}
               onChangeCard={() => void changeCard()}
             />

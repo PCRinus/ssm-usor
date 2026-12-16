@@ -1267,11 +1267,17 @@ describe('a renewal that waits for the payer to confirm it', () => {
 
   function overdue(
     intent: Record<string, unknown>,
-    options: { access?: 'full' | 'read_only'; role?: 'owner' | 'specialist'; open?: unknown[] } = {}
+    options: {
+      access?: 'full' | 'read_only';
+      role?: 'owner' | 'specialist';
+      open?: unknown[];
+      payment?: 'open' | 'canceled';
+      user?: string;
+    } = {}
   ) {
     const fake = createFake({
       membership: {
-        user_id: owner.id,
+        user_id: options.user ?? owner.id,
         role: options.role ?? 'owner',
         access: options.access ?? 'full',
       },
@@ -1292,6 +1298,7 @@ describe('a renewal that waits for the payer to confirm it', () => {
       ...renewal,
       payments: stripeList([
         {
+          status: options.payment ?? 'open',
           payment: {
             type: 'payment_intent',
             payment_intent: { id: 'pi_1', object: 'payment_intent', ...intent },
@@ -1305,6 +1312,11 @@ describe('a renewal that waits for the payer to confirm it', () => {
   const overviewOf = async (response: Response) =>
     billingOverviewSchema.parse(await response.json());
   const confirm = () => request('POST', '/billing/payment-confirmation');
+  const refusedRequest = () =>
+    new Response(JSON.stringify({ error: { type: 'invalid_request_error', message: 'No' } }), {
+      status: 400,
+      headers: { 'content-type': 'application/json' },
+    });
 
   it('tells the owner what it costs, without the secret', async () => {
     for (const intent of [waiting, challengeFailed]) {
@@ -1327,6 +1339,27 @@ describe('a renewal that waits for the payer to confirm it', () => {
     expect(body.owner?.paymentToConfirm).toBeNull();
     expect(response.status).toBe(409);
     expect(await reasonOf(response)).toBe('no_payment_to_confirm');
+  });
+
+  it('is not one on a payment Stripe has canceled', async () => {
+    overdue(waiting, { payment: 'canceled' });
+
+    expect(await reasonOf(await confirm())).toBe('no_payment_to_confirm');
+  });
+
+  it('is not looked for on a subscription Stripe has ended before its webhook arrived', async () => {
+    const fake = overdue(waiting);
+    fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+      stripeSubscription({ status: 'canceled', choice: pro });
+    fake.stripe['POST /v1/invoices/create_preview'] = () => refusedRequest();
+
+    const response = await request('GET', '/billing');
+
+    expect(response.status).toBe(200);
+    expect((await overviewOf(response)).owner).toMatchObject({
+      paymentToConfirm: null,
+      nextPayment: null,
+    });
   });
 
   it('is not looked for while nothing is overdue', async () => {
@@ -1370,6 +1403,29 @@ describe('a renewal that waits for the payer to confirm it', () => {
     expect(await (await confirm()).json()).toEqual({ clientSecret: null, intent: null });
   });
 
+  it.each([
+    { status: 'paid', code: 200, body: { clientSecret: null, intent: null } },
+    { status: 'void', code: 409, body: { reason: 'no_payment_to_confirm' } },
+    { status: 'open', code: 422, body: { reason: 'stripe_refused' } },
+  ])('reads the invoice again when Stripe refuses to charge it: $status', async (then) => {
+    const fake = overdue(challengeFailed);
+    const before = fake.stripe['GET /v1/invoices/in_1Renewal']!;
+    let refused = false;
+    fake.stripe['GET /v1/invoices/in_1Renewal'] = (...call) => ({
+      ...(before(...call) as object),
+      ...(refused && { status: then.status, confirmation_secret: null }),
+    });
+    fake.stripe['POST /v1/invoices/in_1Renewal/pay'] = () => {
+      refused = true;
+      return refusedRequest();
+    };
+
+    const response = await confirm();
+
+    expect(response.status).toBe(then.code);
+    expect(await response.json()).toMatchObject(then.body);
+  });
+
   it('says so when that payment is refused', async () => {
     const fake = overdue(challengeFailed);
     fake.stripe['POST /v1/invoices/in_1Renewal/pay'] = () =>
@@ -1392,6 +1448,13 @@ describe('a renewal that waits for the payer to confirm it', () => {
 
   it('refuses a specialist', async () => {
     const fake = overdue(waiting, { role: 'specialist' });
+
+    expect((await confirm()).status).toBe(403);
+    expect(stripeCalls(fake)).toEqual([]);
+  });
+
+  it('refuses an admin impersonating the owner', async () => {
+    const fake = overdue(waiting, { user: 'someone-else' });
 
     expect((await confirm()).status).toBe(403);
     expect(stripeCalls(fake)).toEqual([]);

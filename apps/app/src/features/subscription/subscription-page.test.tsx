@@ -972,6 +972,10 @@ describe('a renewal that waits for the owner to confirm it', () => {
     });
   const secret = () => Response.json({ clientSecret: 'pi_1_secret_2', intent: 'payment' });
   const confirmRoute = 'POST /billing/payment-confirmation';
+  const changeMethod = () =>
+    within(screen.getByTestId('payment-card')).getByRole<HTMLButtonElement>('button', {
+      name: 'Schimbă metoda de plată',
+    });
 
   it('says so instead of a refusal, and turns into a paid plan once confirmed', async () => {
     let overview = waiting();
@@ -998,6 +1002,8 @@ describe('a renewal that waits for the owner to confirm it', () => {
     expect(screen.getByTestId('payment-card').textContent).toContain('De confirmat');
     expect(screen.getByTestId('subscription-change-card')).toBeTruthy();
 
+    expect(changeMethod().disabled).toBe(false);
+
     await userEvent.click(within(notice).getByTestId('notice-confirm'));
 
     expect(await screen.findByText('Plata a fost confirmată.')).toBeTruthy();
@@ -1005,6 +1011,7 @@ describe('a renewal that waits for the owner to confirm it', () => {
     expect((screen.getByTestId('subscription-confirm-payment') as HTMLButtonElement).disabled).toBe(
       true
     );
+    expect(changeMethod().disabled).toBe(true);
     webhookArrived = true;
     await waitFor(
       () => expect(screen.getByTestId('subscription-page').dataset.view).toBe('active'),

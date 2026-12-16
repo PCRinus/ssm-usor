@@ -184,7 +184,10 @@ async function stripeDetails(c: Context<ApiEnv>, billing: Billing, row: Subscrip
   let nextPayment: NonNullable<BillingOverview['owner']>['nextPayment'] = null;
   let smsOverageCents: number | null = null;
   let extrasInPreviewCents: number | null = null;
-  if (!subscription.cancel_at) {
+  // Our row stays `past_due` until the webhook arrives, and Stripe previews nothing for a
+  // subscription it has ended.
+  const ended = subscription.status === 'canceled';
+  if (!subscription.cancel_at && !ended) {
     const upcoming = await stripe.invoices.createPreview({ subscription: subscription.id });
     const smsPrice = stripeBilling.catalogue.priceIds.get(smsOverage.price.lookupKey);
     smsOverageCents = upcoming.lines.data
@@ -204,9 +207,9 @@ async function stripeDetails(c: Context<ApiEnv>, billing: Billing, row: Subscrip
     };
   }
 
-  const scheduled = await scheduledChoice(stripeBilling, subscription);
+  const scheduled = ended ? null : await scheduledChoice(stripeBilling, subscription);
   const toConfirm =
-    row.status === 'past_due' ? await renewalToConfirm(stripe, subscription.id) : null;
+    row.status === 'past_due' && !ended ? await renewalToConfirm(stripe, subscription.id) : null;
   return {
     paymentMethod,
     paymentToConfirm: toConfirm ? { totalCents: toConfirm.amount_remaining } : null,
