@@ -73,6 +73,7 @@ available as a required PR check, including on documentation-only changes.
 | `apps/mail/**`                                                                                                                            | Mail Worker                                           |
 | `apps/sms/**`                                                                                                                             | SMS Worker ([guide](sms.md))                          |
 | `apps/pdf/**`, `packages/contracts/src/pdf.ts`, `signer*.ts` and `extractor*.ts` in the same folder                                       | PDF Worker and its container images ([guide](pdf.md)) |
+| `apps/database-backup/**`                                                                                                                 | [Restore drill](database-backup.md) only              |
 | `apps/legislation/**`, `packages/legislation/**`, `packages/document-engine/**`                                                           | Legislation Worker                                    |
 | `packages/document-engine/package.json`, `tsconfig*.json` and `src/token-diff.ts` in the same folder                                      | SPA and admin app                                     |
 | `packages/document-engine/src/signing.ts`, `packages/document-engine/tools/import/signing.ro.json`                                        | SPA                                                   |

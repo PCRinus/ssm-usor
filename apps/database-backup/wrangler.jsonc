@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ssm-usor-database-backup",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-16",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+  "env": {
+    "production": {
+      "triggers": { "crons": ["17 1 * * *"] },
+      "vars": { "ENVIRONMENT": "production" },
+      "secrets": { "required": ["EXPORT_PASSWORD", "EXPORT_ROOT_CA", "AGE_RECIPIENT"] },
+      "containers": [
+        {
+          "class_name": "DatabaseExport",
+          "image": "./container/Dockerfile",
+          "instance_type": "standard-1",
+          "constraints": { "jurisdiction": "eu" },
+          "max_instances": 1,
+        },
+      ],
+      "durable_objects": {
+        "bindings": [{ "name": "EXPORTER", "class_name": "DatabaseExport" }],
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DatabaseExport"] }],
+      "r2_buckets": [
+        {
+          "binding": "ARCHIVES",
+          "bucket_name": "ssm-usor-database-backup-production",
+          "jurisdiction": "eu",
+        },
+      ],
+    },
+  },
+}

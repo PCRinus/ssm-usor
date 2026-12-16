@@ -42,6 +42,7 @@ The pnpm/Turborepo workspace contains:
 - `apps/api` — the Cloudflare Worker API;
 - `apps/mail` — the internal Worker that renders and sends email;
 - `apps/sms` — the internal Worker that sends text messages through Twilio ([guide](docs/sms.md));
+- `apps/database-backup` — the encrypted export and [isolated restore drill](docs/database-backup.md). No workflow deploys it.
 - `apps/pdf` — the internal Worker that turns a Word file into a PDF, with its container ([guide](docs/pdf.md));
 - `packages/contracts` — runtime schemas and shared transport types.
 - `packages/api-http` — the fetch adapter both SPAs' generated API clients call;
