@@ -72,7 +72,7 @@ export function verifiedStream(body: ReadableStream<Uint8Array>, manifest: FileB
       if (done) throw new BackupIntegrityError('Truncated file');
       remaining -= value.length;
       if (remaining < 0) {
-        await reader.cancel();
+        await reader.cancel().catch(() => undefined);
         throw new BackupIntegrityError('Oversized file');
       }
       hash.update(value);
@@ -86,7 +86,7 @@ export function verifiedStream(body: ReadableStream<Uint8Array>, manifest: FileB
         const next = await reader.read();
         if (next.done) break;
         if (next.value.length) {
-          await reader.cancel();
+          await reader.cancel().catch(() => undefined);
           throw new BackupIntegrityError('Oversized file');
         }
       }

@@ -5,7 +5,7 @@ import { type BackupLedger, type BackupStore, type Copier, copyFileBackup } from
 import { listFileBackups, recoverFileBackup } from './recovery';
 import { BackupIntegrityError, encodeManifest, manifestKey, objectKey } from './storage';
 
-const organizationId = '11111111-0000-4000-8000-000000000001';
+const organizationId = 'aaaa1111-0000-4000-8000-000000000001';
 const otherId = '22222222-0000-4000-8000-000000000002';
 const versionId = '33333333-0000-4000-8000-000000000003';
 const sourceId = '44444444-0000-4000-8000-000000000004';
@@ -78,7 +78,10 @@ function fixture() {
 
 async function inventory(store: MemoryStore, owner = organizationId) {
   const result = [];
-  for await (const manifest of listFileBackups(store, owner)) result.push(manifest);
+  for await (const entry of listFileBackups(store, owner)) {
+    if ('error' in entry) throw entry.error;
+    result.push(entry.manifest);
+  }
   return result;
 }
 
@@ -107,6 +110,17 @@ describe('committed identity', () => {
     expect(copier.store.files.size).toBe(0);
     expect(copier.ledger.complete).not.toHaveBeenCalled();
   });
+
+  it.each(['busy', 'verified'] as const)(
+    'reports a %s delivery without reading storage',
+    async (status) => {
+      const copier = fixture();
+      copier.ledger.claim.mockResolvedValue(status);
+      expect(await copyFileBackup(message, copier)).toBe(status);
+      expect(copier.openSource).not.toHaveBeenCalled();
+      expect(copier.ledger.complete).not.toHaveBeenCalled();
+    }
+  );
 
   it.each([
     { ...sheet, versionId: otherId },
@@ -157,6 +171,37 @@ describe('immutable copies', () => {
     expect(write).not.toHaveBeenCalled();
     expect(copier.ledger.complete).not.toHaveBeenCalled();
   });
+
+  it('cancels the source when the store rejects before accepting the body', async () => {
+    const copier = fixture();
+    const cancel = vi.fn();
+    copier.openSource.mockResolvedValue(new ReadableStream({ cancel }));
+    copier.store.createIfAbsent = async () => {
+      throw new Error('unavailable');
+    };
+    await expect(copyFileBackup(message, copier)).rejects.toThrow('unavailable');
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it.each([false, true])(
+    'preserves the integrity failure when cancellation fails (trailing chunk %s)',
+    async (trailing) => {
+      const copier = fixture();
+      copier.openSource.mockResolvedValue(
+        new ReadableStream({
+          start(controller) {
+            if (trailing) controller.enqueue(pdf);
+            controller.enqueue(new Uint8Array(pdf.length + 1));
+          },
+          cancel() {
+            throw new Error('cancel failed');
+          },
+        })
+      );
+      await expect(copyFileBackup(message, copier)).rejects.toThrow(BackupIntegrityError);
+      expect(copier.store.files.size).toBe(0);
+    }
+  );
 
   it('finishes after an interrupted manifest write and repeats without the source', async () => {
     const copier = fixture();
@@ -282,6 +327,34 @@ describe('recovery without the primary database', () => {
     await expect(copyFileBackup(message, copier)).rejects.toThrow('Missing object');
     expect(copier.openSource).toHaveBeenCalledOnce();
   });
+
+  it('reports damaged keys and keeps the remaining versions recoverable', async () => {
+    const copier = fixture();
+    const damaged = manifestKey({ ...sheet, versionId: otherId });
+    copier.store.files.set(damaged, encode('broken'));
+    await copyFileBackup(message, copier);
+    const entries = [];
+    for await (const entry of listFileBackups(copier.store, organizationId.toUpperCase()))
+      entries.push(entry);
+    expect(entries).toEqual([
+      { key: damaged, error: expect.any(BackupIntegrityError) },
+      { key: manifestKey(sheet), manifest: sheet },
+    ]);
+  });
+
+  it.each(['manifest', 'object'])(
+    'aborts staging before streaming a missing %s',
+    async (missing) => {
+      const copier = fixture();
+      await copyFileBackup(message, copier);
+      copier.store.files.delete(missing === 'manifest' ? manifestKey(sheet) : objectKey(sheet));
+      const abort = vi.fn();
+      await expect(
+        recoverFileBackup(copier.store, sheet, new WritableStream({ abort }))
+      ).rejects.toThrow(BackupIntegrityError);
+      expect(abort).toHaveBeenCalledOnce();
+    }
+  );
 
   it('rejects keys outside the requested organization before reading their contents', async () => {
     const store = new MemoryStore();

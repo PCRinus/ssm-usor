@@ -22,13 +22,13 @@ interface Claim {
 }
 
 export interface BackupLedger {
-  claim(versionId: string): Promise<Claim | null>;
+  claim(versionId: string): Promise<Claim | 'verified' | 'busy' | null>;
   // The ledger must atomically match the token and check expiry against its own clock.
   complete(versionId: string, token: string): Promise<boolean>;
 }
 
 export interface BackupStore extends BackupReader {
-  // Publish only on successful EOF, or cancel the stream if the key already exists.
+  // Publish only on successful EOF. Once locked, the adapter must cancel on any early exit.
   createIfAbsent(key: string, body: ReadableStream<Uint8Array>, sizeBytes: number): Promise<void>;
 }
 
@@ -42,6 +42,7 @@ export async function copyFileBackup(message: unknown, { ledger, openSource, sto
   const { versionId } = fileBackupMessageSchema.parse(message);
   const claim = await ledger.claim(versionId);
   if (!claim) return 'unclaimed';
+  if (typeof claim === 'string') return claim;
 
   const { token } = claim;
   const manifest = Object.freeze(fileBackupManifestSchema.parse(claim.manifest));
@@ -58,7 +59,13 @@ export async function copyFileBackup(message: unknown, { ledger, openSource, sto
   let object = await store.get(key);
   if (!object && !existing) {
     const source = await openSource(manifest);
-    await store.createIfAbsent(key, verifiedStream(source, manifest), manifest.sizeBytes);
+    const body = verifiedStream(source, manifest);
+    try {
+      await store.createIfAbsent(key, body, manifest.sizeBytes);
+    } catch (error) {
+      await body.cancel(error).catch(() => undefined);
+      throw error;
+    }
     object = await store.get(key);
   }
   if (!object) throw new BackupIntegrityError('Missing object');
