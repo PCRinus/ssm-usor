@@ -1,7 +1,7 @@
 ---
-title: 'SPV la Inspecția Muncii: ce pregătești pentru clienți'
-description: 'Ce prevede proiectul SPV-IM: înrolarea angajatorilor în 6 luni de la ordin, comunicarea în 5 zile lucrătoare, amenda și pașii pentru un serviciu extern.'
-lede: Afli ce s-ar schimba pentru clienții tăi și ce poți pune la punct cu ei înainte ca înrolarea să devină obligatorie.
+title: 'SPV la Inspecția Muncii: ce pregătești cu clienții'
+description: 'Cine va trebui să se înroleze în SPV-IM, în cât timp, ce amendă riscă și ce poți pregăti cu fiecare client înainte să apară ordonanța.'
+lede: Afli ce vrea să schimbe Ministerul Muncii și la ce trebuie să fie atenți clienții tăi.
 topic: noutati
 published: 2026-12-16
 sources:
@@ -28,72 +28,68 @@ image:
   sourceUrl: https://www.rawpixel.com/image/432083/free-photo-image-paperwork-table-office-home
 ---
 
-Dacă trece proiectul pus în consultare de Ministerul Muncii, clienții tăi care au salariați vor avea o căsuță electronică la Inspecția Muncii. Acolo vor primi procesele-verbale emise electronic, iar termenele vor începe să curgă chiar dacă nu a deschis nimeni mesajul.
+Dacă trece proiectul pus în consultare de Ministerul Muncii, clienții tăi care au salariați vor avea o căsuță electronică la Inspecția Muncii. Acolo vor primi procesele-verbale emise electronic, iar termenele vor curge chiar dacă nu deschide nimeni mesajul.
 
-Căsuța se numește Spațiul privat virtual al Inspecției Muncii, pe scurt SPV-IM. Apare într-un proiect de ordonanță de urgență care modifică Legea nr. 108/1999 și care a stat în consultare publică între **17 și 26 noiembrie 2026**.
+Căsuța se numește Spațiul privat virtual al Inspecției Muncii, pe scurt SPV-IM. Ministerul o propune printr-o ordonanță de urgență care ar modifica Legea nr. 108/1999, iar consultarea publică s-a încheiat pe 26 noiembrie 2026.
 
-**Proiectul nu este în vigoare.** Pe 16 decembrie 2026 nu am găsit ordonanța publicată, iar pe portalul legislativ Legea nr. 108/1999 nu cuprindea modificările. Textul final poate arăta altfel. Dacă nu scrie altceva, articolele citate mai departe sunt cele din Legea nr. 108/1999, așa cum ar arăta ea după modificare.
+**Deocamdată este doar un proiect.** Nici tu, nici clienții tăi nu trebuie să vă înrolați încă, iar textul se mai poate schimba până la adoptare.
 
 ## Ce este SPV-IM?
 
-Proiectul descrie un spațiu online prin care firmele și persoanele fizice pot trimite documente la Inspecția Muncii și pot primi documente de la ea. Sistemul oferă și dovada că documentul a fost trimis și primit (art. 6 alin. (3¹)–(3³)).
+Un spațiu online prin care firmele și persoanele fizice vor putea trimite documente la Inspecția Muncii și primi documente de la ea. Pentru fiecare document rămâne și dovada că a fost trimis și primit (art. 6 alin. (3¹)–(3³) din Legea nr. 108/1999, în forma propusă).
 
-Astăzi, inspectorii întocmesc documentele de control pe hârtie, iar angajatorii trimit la ITM notificările și comunicările pe hârtie sau prin e-mail. Așa descrie situația nota care însoțește proiectul.
+Acum, inspectorii fac actele de control pe hârtie, iar angajatorii trimit documentele la ITM tot pe hârtie sau prin e-mail.
 
-## Cine trebuie să se înroleze și până când?
+## Cine va trebui să se înroleze și până când?
 
-Proiectul cere ca toți **angajatorii** să se înroleze, fie că sunt persoane juridice sau persoane fizice. Au la dispoziție **6 luni de la intrarea în vigoare a ordinului** prin care ministrul muncii stabilește procedura (art. 21 alin. (3)). Ordinul trebuie aprobat în 90 de zile de la intrarea în vigoare a ordonanței (art. 6 alin. (3⁴)).
+Proiectul îi obligă pe toți **angajatorii**, persoane juridice sau fizice, să se înroleze. Întâi trebuie să apară ordinul prin care ministrul muncii stabilește procedura, în 90 de zile de când intră în vigoare ordonanța (art. 6 alin. (3⁴)). Abia când intră în vigoare și ordinul încep să curgă cele **6 luni** pentru înrolare (art. 21 alin. (3)).
 
-Deocamdată nu ai ce dată să treci în calendarul clienților: cele 6 luni încep abia după ce intră în vigoare ordinul.
+Deocamdată nu ai ce termen să treci în calendar.
 
 ![Schemă în trei pași: ordonanța intră în vigoare, ordinul ministrului se aprobă în 90 de zile, iar angajatorii se înrolează în 6 luni de la intrarea în vigoare a ordinului.](../../assets/blog/posts/spv-inspectia-muncii-1.svg 'De la ordonanță la înrolare, potrivit proiectului (art. 6 alin. (3⁴) și art. 21 alin. (3)).')
 
-Dacă ai și tu salariați, obligația se va aplica și serviciului tău extern, ca oricărui alt angajator.
+Dacă ai salariați, va trebui să te înrolezi și tu.
 
-## Ce amendă riscă un angajator care nu se înrolează?
+## Ce amendă riscă cine nu se înrolează?
 
-Dacă proiectul trece, amenda va fi între **5.000 și 10.000 de lei**. Legea o prevede deja pentru contravențiile de la art. 23 alin. (1), iar proiectul adaugă pe listă și angajatorul care nu se înrolează la termen.
+Dacă proiectul trece, amenda va fi **între 5.000 și 10.000 de lei**. Aceeași amendă o riscă deja, de exemplu, cine nu le dă inspectorilor la termen documentele cerute la control (art. 23 alin. (1) lit. c) din Legea nr. 108/1999). Proiectul îl trece pe listă și pe angajatorul care nu se înrolează la timp (lit. d)).
 
-Pe aceeași listă este deja și cel care nu le dă inspectorilor, până la termenul stabilit de ei, documentele și informațiile cerute pentru un control sau pentru cercetarea unui eveniment (art. 23 alin. (1) lit. c)).
+## De când curg termenele?
 
-## Când se consideră comunicat procesul-verbal?
+Clientul înrolat va primi prin SPV-IM procesul-verbal de control emis electronic. Potrivit proiectului, se consideră comunicat **în 5 zile lucrătoare de la trimitere** (art. 20¹ alin. (6)). La fel și procesul-verbal de contravenție (art. 20¹ alin. (7)). Nu scrie nicăieri că mesajul trebuie și deschis.
 
-Potrivit proiectului, procesul-verbal de control emis electronic ajunge la clientul înrolat prin SPV-IM și se consideră comunicat **în 5 zile lucrătoare de la trimitere** (art. 20¹ alin. (6)). La fel se întâmplă cu procesul-verbal de contravenție (art. 20¹ alin. (7)). Inspectorii vor putea emite în continuare și procese-verbale pe hârtie.
+La o amendă, clientul are **15 zile de la înmânare sau comunicare** ca să facă plângere (art. 31 alin. (1) din O.G. nr. 2/2001). Să zicem că la el un singur om se uită în SPV-IM, iar amenda vine când omul e în concediu. Când se întoarce, s-ar putea să fi trecut deja o parte din cele 15 zile.
 
-Textul spune „în termen de 5 zile lucrătoare”, dar nu lămurește dacă documentul se consideră comunicat în ultima zi sau mai devreme. Până se clarifică, numără de la data trimiterii, ca să nu riști să pierzi un termen.
-
-Proiectul nu cere ca mesajul să fi fost deschis, iar asta contează mai ales la amenzi. Legea în vigoare îi dă clientului **15 zile de la înmânare sau comunicare** ca să facă plângere împotriva procesului-verbal de contravenție (art. 31 alin. (1) din O.G. nr. 2/2001).
-
-Să zicem că la un client o singură persoană verifică SPV-IM, iar amenda vine când ea este în concediu. Dacă lipsește mai mult de 5 zile lucrătoare, la întoarcere s-ar putea să fi trecut deja o parte din cele 15 zile.
+Din proiect nu e clar dacă procesul-verbal se consideră comunicat abia la capătul celor 5 zile sau și mai devreme. Până se lămurește, numără din ziua în care a fost trimis, ca să nu pierzi niciun termen.
 
 Proiectul mai spune că:
 
-- procesul-verbal electronic se semnează cu semnătură electronică calificată și se poate încheia și când contravenientul nu este de față, fără să fie nevoie de un martor (art. 20¹ alin. (2) și (4));
-- inspectorul are cel mult **30 de zile** de la emitere ca să trimită procesul-verbal în SPV-IM (art. 20¹ alin. (8)).
+- inspectorul semnează procesul-verbal electronic cu semnătură electronică calificată și îl poate încheia fără martor, chiar dacă contravenientul nu e de față (art. 20¹ alin. (2) și (4));
+- are apoi cel mult **30 de zile** de la emitere ca să îl trimită în SPV-IM (art. 20¹ alin. (8)).
 
-Procesul-verbal poate ajunge deci și la câteva săptămâni după control. Spune-le clienților să verifice căsuța și după ce a plecat inspectorul.
+Un proces-verbal poate ajunge deci și la câteva săptămâni după control. Spune-le clienților să se uite în căsuță și după ce a plecat inspectorul. Vor exista în continuare și procese-verbale pe hârtie (art. 20¹ alin. (1)).
 
-## Documentele SSM cerute prin platformă
+## Cum se vor cere documentele la control?
 
-Cine este controlat trebuie și astăzi să le pună inspectorilor la dispoziție documentele și informațiile cerute (art. 21 din Legea nr. 108/1999). Proiectul adaugă că, pentru cei înrolați, documentele vor putea fi **cerute și trimise prin SPV-IM** (art. 21 alin. (2)).
+La control, clientul trebuie și acum să pună la dispoziția inspectorilor documentele cerute (art. 21 din Legea nr. 108/1999). Cu proiectul, cei înrolați vor putea primi cererea și trimite documentele **prin SPV-IM** (art. 21 alin. (2) din forma propusă).
 
-La un control pe SSM, clientul te sună probabil pe tine pentru fișele de instruire, evaluarea riscurilor sau instrucțiunile proprii. Dacă cererea vine în căsuța lui și nu o vede nimeni, afli prea târziu. Ține documentele la îndemână, ca să poți răspunde repede.
+Când are un control pe SSM, clientul te sună probabil pe tine pentru fișele de instruire, evaluarea riscurilor sau instrucțiunile proprii. Dacă cererea stă necitită în SPV-IM, afli prea târziu.
 
-## Ce nu spune încă proiectul
+## Ce nu știm încă
 
-Proiectul nu pomenește serviciile externe de prevenire și protecție. Nu știm încă dacă un client îți va putea da acces la contul lui, cum te va împuternici sau dacă vei avea un cont din care să-i vezi pe toți. Procedura și condițiile de comunicare vor fi stabilite prin ordinul ministrului (art. 6 alin. (3⁴)).
+Despre serviciile externe, proiectul nu spune nimic. Nu știm dacă un client îți va putea da acces la contul lui, dacă te va putea împuternici sau dacă vei avea un cont din care să-i vezi pe toți. Procedura o va stabili ministrul, prin ordin (art. 6 alin. (3⁴)).
 
-Nici despre raportul semestrial al serviciului extern nu scrie nimic, deci proiectul nu schimbă felul în care îl trimiți.
+Nici raportul semestrial al serviciului extern nu apare în proiect. Deocamdată îl trimiți la ITM ca până acum.
 
-Dacă un client te întreabă cine îi face înrolarea, spune-i că procedura nu a fost stabilită încă. Nu-i promite că o poți face tu în locul lui.
+Când un client te întreabă dacă îl înrolezi tu, spune-i că încă nu se știe cum se va face. Nu-i promite nimic până nu apare ordinul.
 
-## Ce poți face până apare ordonanța
+## Ce poți face de pe acum
 
-Câteva lucruri le poți pune la punct de pe acum cu fiecare client:
+Pune la punct câteva lucruri cu fiecare client:
 
-1. **Întreabă cine citește mesajele de la ITM** și cine îi ține locul când lipsește.
-2. **Stabilește cum ajung cererile la tine**: ce îți trimite clientul, unde și cât de repede.
-3. **Verifică dosarul SSM** al fiecărui client. Începe cu fișele de instruire nesemnate și cu documentele expirate.
-4. **Recitește contractul de prestări servicii.** Dacă vrei să te ocupi tu de mesajele din SPV-IM ale clientului, notează ce intră în serviciu și cine răspunde de termene. Semnează clauza abia după ce ordinul lămurește cum primești acces.
+1. **Întreabă cine citește mesajele de la ITM** și cine îi ține locul în concediu.
+2. **Stabilește cum ajung cererile la tine**: pe ce adresă ți le trimite clientul și cât de repede.
+3. **Verifică dosarul SSM.** Începe cu fișele de instruire nesemnate și cu documentele expirate.
+4. **Recitește contractul.** Dacă vrei să te ocupi tu de SPV-IM în locul clientului, gândește-te ce ai avea de făcut și cine răspunde dacă se pierde un termen. Nu semna nimic pe tema asta până nu apare ordinul.
 
-Uită-te o dată pe săptămână pe site-ul Ministerului Muncii, la „Transparență decizională”, și în Monitorul Oficial. Când apare ordinul, notează data la care intră în vigoare: dacă textul rămâne la fel, de atunci au clienții tăi 6 luni să se înroleze.
+Uită-te o dată pe săptămână pe site-ul Ministerului Muncii, la „Transparență decizională”, și în Monitorul Oficial. Când apare ordinul, notează data la care intră în vigoare: dacă ordonanța trece în forma de acum, de atunci au clienții tăi 6 luni să se înroleze.
