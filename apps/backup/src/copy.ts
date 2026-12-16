@@ -62,9 +62,8 @@ export async function copyFileBackup(message: unknown, { ledger, openSource, sto
     const body = verifiedStream(source, manifest);
     try {
       await store.createIfAbsent(key, body, manifest.sizeBytes);
-    } catch (error) {
-      await body.cancel(error).catch(() => undefined);
-      throw error;
+    } finally {
+      await body.cancel().catch(() => undefined);
     }
     object = await store.get(key);
   }

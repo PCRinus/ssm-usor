@@ -34,16 +34,17 @@ export async function readManifest(store: BackupReader, key: string) {
   if (!body) return null;
   const bytes = new Uint8Array(maxManifestBytes);
   let length = 0;
-  await body.pipeTo(
-    new WritableStream({
-      write(chunk) {
-        if (length + chunk.length > maxManifestBytes)
-          throw new BackupIntegrityError('Oversized manifest');
-        bytes.set(chunk, length);
-        length += chunk.length;
-      },
-    })
-  );
+  const reader = body.getReader();
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (length + value.length > maxManifestBytes) {
+      await reader.cancel().catch(() => undefined);
+      throw new BackupIntegrityError('Oversized manifest');
+    }
+    bytes.set(value, length);
+    length += value.length;
+  }
   try {
     const json = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
       bytes.subarray(0, length)

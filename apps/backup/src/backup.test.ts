@@ -203,6 +203,22 @@ describe('immutable copies', () => {
     }
   );
 
+  it('cancels the unread source after losing a create race', async () => {
+    const copier = fixture();
+    const cancel = vi.fn();
+    copier.openSource.mockResolvedValue(new ReadableStream({ cancel }));
+    const create = copier.store.createIfAbsent.bind(copier.store);
+    copier.store.createIfAbsent = async (key, body, size) => {
+      if (key === objectKey(sheet)) {
+        copier.store.files.set(key, pdf);
+        return;
+      }
+      await create(key, body, size);
+    };
+    expect(await copyFileBackup(message, copier)).toBe('verified');
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
   it('finishes after an interrupted manifest write and repeats without the source', async () => {
     const copier = fixture();
     const { store, ledger, openSource } = copier;
@@ -314,7 +330,9 @@ describe('recovery without the primary database', () => {
     expect(await recover(store, selected!)).toEqual(pdf);
     store.files.set(objectKey(sheet), replacement);
     const close = vi.fn();
-    const abort = vi.fn();
+    const abort = vi.fn(() => {
+      throw new Error('cleanup failed');
+    });
     await expect(
       recoverFileBackup(store, selected!, new WritableStream({ close, abort }))
     ).rejects.toThrow(BackupIntegrityError);
@@ -381,6 +399,21 @@ describe('recovery without the primary database', () => {
     const store = new MemoryStore();
     store.files.set(manifestKey(sheet), bytes);
     await expect(inventory(store)).rejects.toThrow(BackupIntegrityError);
+  });
+
+  it('reports the oversized manifest even when cancelling its stream fails', async () => {
+    const store = new MemoryStore();
+    store.files.set(manifestKey(sheet), pdf);
+    store.get = async () =>
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(new Uint8Array(65537));
+        },
+        cancel() {
+          throw new Error('cancel failed');
+        },
+      });
+    await expect(inventory(store)).rejects.toThrow('Oversized manifest');
   });
 
   it('rechecks the selected manifest before reading the object', async () => {
