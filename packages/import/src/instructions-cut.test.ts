@@ -38,6 +38,72 @@ const firstLine = (text: string) => text.split('\n')[0];
 const cutText = (location: { start: number; end: number }) =>
   ipssm.text.slice(location.start, location.end);
 
+describe('passage exclusions', () => {
+  const file = {
+    ...packFile(ipssm.path, [
+      line(grinderHeading),
+      article(4, 'Se verifică alimentarea.'),
+      line('Se notează ora.'),
+      line('Se consemnează rezultatul.'),
+      article(6, 'Regulă din altă secțiune.'),
+      line(tillHeading),
+      article(7, sharedEnding),
+    ]),
+    gaps: new Set([3]),
+  };
+  it.each([
+    'Se notează ora.',
+    '',
+    'Regulă din altă secțiune.',
+    'Se notează ora. Se consemnează rezultatul.',
+  ])('stops at a gap even for an end quote of "%s"', (endWords) => {
+    const cuts = cutInstructions('ssm', [file], [{ ...grinder, endWords }, till]);
+    expect(cuts.instructions.map((cut) => cut.articles.map((a) => a.sourceNumber))).toEqual([
+      [4],
+      [7],
+    ]);
+    expect(cuts.instructions[0]?.body.blocks).toEqual([
+      { kind: 'article', paragraphs: ['Se verifică alimentarea.', 'Se notează ora.'] },
+    ]);
+    expect(cuts.instructions[0]?.flags).toContainEqual({ kind: 'excluded_passage' });
+    expect(cuts.instructions[1]?.flags).toEqual([]);
+  });
+
+  it('warns without appending unquoted paragraphs of the interrupted article', () => {
+    const [cut] = cutInstructions(
+      'ssm',
+      [file],
+      [{ ...grinder, endWords: 'Se verifică alimentarea.' }]
+    ).instructions;
+    expect(cut?.location.lastParagraph).toBe(1);
+    expect(cut?.flags).toEqual([{ kind: 'excluded_passage' }]);
+  });
+
+  it('does not find the start of an instruction across a gap', () => {
+    const result = cutInstructions(
+      'ssm',
+      [file],
+      [entry('', 'Se notează ora. Se consemnează rezultatul.', '')]
+    );
+    expect(result.unread[0]?.reason).toBe('start_not_found');
+  });
+
+  it('does not offer a final chapter that ends at a gap', () => {
+    const partial = {
+      ...packFile(ipssm.path, [
+        line(grinderHeading),
+        article(4, sharedEnding),
+        line('Capitolul VI. Dispoziții finale'),
+        article(5, 'Se închide registrul.'),
+      ]),
+      gaps: new Set([4]),
+    };
+    const [cut] = cutInstructions('ssm', [partial], [grinder]).instructions;
+    expect(cut?.continuation).toBeUndefined();
+    expect(cut?.flags).toContainEqual({ kind: 'possible_continuation' });
+  });
+});
+
 describe('cutInstructions', () => {
   it('cuts each instruction from its heading, past the table of contents, to its last paragraph', () => {
     const { instructions, unread } = cutInstructions('ssm', [ipssm], [grinder, till, baker]);

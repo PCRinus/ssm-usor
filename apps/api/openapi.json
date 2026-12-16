@@ -22834,6 +22834,16 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "enum": ["excluded_passage"]
+                          }
+                        },
+                        "required": ["kind"]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "enum": ["client_name"]
                           },
                           "name": {

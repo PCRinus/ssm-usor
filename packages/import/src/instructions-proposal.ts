@@ -187,13 +187,12 @@ export async function proposeInstructions(input: ProposeInput): Promise<Instruct
   for (const item of compared) {
     const cut = byKey.get(item.key)!;
     const flags: InstructionFlag[] = [...cut.flags];
-    if (
-      !flags.some((flag) => flag.kind === 'possible_continuation') &&
-      item.sameAs.some((key) =>
-        byKey.get(key)!.flags.some((flag) => flag.kind === 'possible_continuation')
+    for (const kind of ['possible_continuation', 'excluded_passage'] as const) {
+      if (
+        !flags.some((flag) => flag.kind === kind) &&
+        item.sameAs.some((key) => byKey.get(key)!.flags.some((flag) => flag.kind === kind))
       )
-    ) {
-      flags.push({ kind: 'possible_continuation' });
+        flags.push({ kind });
     }
     const sourceNumbers = cut.articles.map((article) => article.sourceNumber);
     const extended =

@@ -51,12 +51,15 @@ export function textOf(node: XmlNode): string {
 
 export const squash = (text: string) => text.replace(/\s+/g, ' ').trim();
 
-function render(nodes: XmlNode[], lines: string[]) {
+type SourceRow = { node: XmlNode; text: string; hidden: boolean };
+
+function render(nodes: XmlNode[], lines: string[], rows?: SourceRow[], hidden = false) {
   for (const node of nodes) {
     const tag = tagOf(node);
     if (tag === 'w:p') {
       const text = squash(textOf(node));
       if (text) lines.push(text);
+      rows?.push({ node, text, hidden });
     } else if (tag === 'w:tbl') {
       for (const row of childrenOf(node).filter((child) => tagOf(child) === 'w:tr')) {
         const cells = childrenOf(row)
@@ -66,11 +69,15 @@ function render(nodes: XmlNode[], lines: string[]) {
             render(childrenOf(cell), inner);
             return inner.join(' / ').replace(/\|/g, '/');
           });
-        if (cells.some(Boolean)) lines.push(`| ${cells.join(' | ')} |`);
+        const text = cells.some(Boolean) ? `| ${cells.join(' | ')} |` : '';
+        if (text) lines.push(text);
+        rows?.push({ node: row, text, hidden });
       }
       lines.push('');
     } else if (tag !== '#text' && tag !== 'w:sectPr') {
-      render(childrenOf(node), lines);
+      const note = tag === 'w:footnote' || tag === 'w:endnote';
+      const type = (node[':@'] as Record<string, string> | undefined)?.['w:type'];
+      render(childrenOf(node), lines, rows, hidden || (note && !!type && type !== 'normal'));
     }
   }
 }
@@ -117,19 +124,26 @@ export function unzipDocx(bytes: Uint8Array, parts: RegExp): Record<string, Uint
 }
 
 export function docxToText(bytes: Uint8Array): string {
-  const files = unzipDocx(bytes, textPart);
-  const parts = Object.keys(files).sort(
-    (a, b) => partOrder(a) - partOrder(b) || a.localeCompare(b, 'en', { numeric: true })
-  );
+  return Array.from(docxBlocks(unzipDocx(bytes, textPart)), (block) => block.text).join('\n\n');
+}
+
+export function* docxBlocks(files: Record<string, Uint8Array>, withSources?: XMLParser) {
+  const parts = Object.keys(files)
+    .filter((name) => textPart.test(name))
+    .sort((a, b) => partOrder(a) - partOrder(b) || a.localeCompare(b, 'en', { numeric: true }));
   const seen = new Set<string>();
-  const blocks: string[] = [];
+
   for (const part of parts) {
     const lines: string[] = [];
-    render(parser.parse(strFromU8(files[part]!)) as XmlNode[], lines);
+    const rows: SourceRow[] = [];
+    render(
+      (withSources ?? parser).parse(strFromU8(files[part]!)) as XmlNode[],
+      lines,
+      withSources ? rows : undefined
+    );
     const block = lines.join('\n').trim();
     if (block === '' || seen.has(block)) continue;
     seen.add(block);
-    blocks.push(block);
+    yield { part, rows, text: block.replace(/\n{3,}/g, '\n\n') };
   }
-  return blocks.join('\n\n').replace(/\n{3,}/g, '\n\n');
 }

@@ -17,22 +17,20 @@ import {
 } from '@ssm-usor/contracts';
 
 import { roman } from './instruction-numbers';
-import type { DocxParagraph } from './instructions-docx';
+import type { DocxParagraph, InstructionsDocx } from './instructions-docx';
 import type { InstructionsAnswer } from './instructions-request';
 
-export interface InstructionsFile {
+export interface InstructionsFile extends InstructionsDocx {
   path: string;
-  // From `readInstructionsDocx`: line i of `text` is `paragraphs[i]`.
-  paragraphs: DocxParagraph[];
   scannedParagraphs?: Map<number, string>;
-  text: string;
 }
 
 export type CutFlag =
   | { kind: 'scan_transcript' }
   | { kind: 'end_not_found' }
   | { kind: 'end_extended' }
-  | { kind: 'possible_continuation' };
+  | { kind: 'possible_continuation' }
+  | { kind: 'excluded_passage' };
 
 export interface CutInstruction {
   key: string;
@@ -161,6 +159,7 @@ const headingFamilies = [
 interface Layout {
   words: Words;
   lineOfWord: number[];
+  sectionEnd: number[];
   contentsLines: boolean[];
   firstBodyHeading: number;
   // The family of the nearest instruction heading at or above each line; -1 below none.
@@ -184,11 +183,14 @@ function chapterKey(label: Chapter) {
 function markUnpagedContents(
   lines: string[],
   chapters: Layout['chapters'],
-  contentsLines: boolean[]
+  contentsLines: boolean[],
+  from: number,
+  to: number
 ) {
   const opening: { line: number; label: Chapter; hasText: boolean }[] = [];
   let labelled = false;
-  for (const [line, text] of lines.entries()) {
+  for (let line = from; line < to; line++) {
+    const text = lines[line]!;
     if (contentsLines[line] || /^(?:cuprins|tabla de materii)\b/iu.test(text.trim())) {
       labelled = true;
       continue;
@@ -217,7 +219,8 @@ function markUnpagedContents(
     return chapterKey(label) + ':' + subject;
   };
   const last = new Map<string, number>();
-  for (const [i, label] of chapters.entries()) {
+  for (let i = from; i < to; i++) {
+    const label = chapters[i];
     if (label && !contentsLines[i]) last.set(key(label), i);
   }
 
@@ -256,14 +259,25 @@ function layoutOf(file: InstructionsFile, starts: number[]): Layout {
     (line, i) => file.paragraphs[i]?.contents || tableOfContentsLine.test(line)
   );
   const chapters = lines.map(chapterOf);
-  const firstBodyHeading = markUnpagedContents(lines, chapters, contentsLines);
+  const sectionEnd = new Array<number>(lines.length);
+  let from = 0;
+  let firstBodyHeading = -1;
+  for (const to of [...(file.gaps ?? []), lines.length]) {
+    if (to <= from) continue;
+    const heading = markUnpagedContents(lines, chapters, contentsLines, from, to);
+    if (firstBodyHeading === -1) firstBodyHeading = heading;
+    sectionEnd.fill(to - 1, from, to);
+    from = to;
+  }
   const headingLines = headingFamilies.map((): number[] => []);
   const familyOver: number[] = [];
   lines.forEach((line, index) => {
     const family = contentsLines[index]
       ? -1
       : headingFamilies.findIndex((pattern) => pattern.test(line));
-    familyOver.push(family === -1 ? (familyOver[index - 1] ?? -1) : family);
+    familyOver.push(
+      family === -1 && !file.gaps?.has(index) ? (familyOver[index - 1] ?? -1) : family
+    );
     if (family !== -1) headingLines[family]!.push(index);
   });
   const lineOfWord: number[] = [];
@@ -275,6 +289,7 @@ function layoutOf(file: InstructionsFile, starts: number[]): Layout {
   return {
     words,
     lineOfWord,
+    sectionEnd,
     contentsLines,
     firstBodyHeading,
     familyOver,
@@ -289,7 +304,11 @@ function placesIn(layout: Layout, needle: string[]) {
   const key = needle.join(' ');
   let places = layout.places.get(key);
   if (!places) {
-    places = placesOf(layout.words.tokens, needle);
+    places = placesOf(layout.words.tokens, needle).filter(
+      (at) =>
+        layout.sectionEnd[layout.lineOfWord[at]!] ===
+        layout.sectionEnd[layout.lineOfWord[at + needle.length - 1]!]
+    );
     layout.places.set(key, places);
   }
   return places;
@@ -333,6 +352,7 @@ function lastStart(
 function opensAnotherBetween(layout: Layout, start: number, end: number) {
   const first = layout.lineOfWord[start]!;
   const last = layout.lineOfWord[end - 1]!;
+  if (layout.sectionEnd[first] !== layout.sectionEnd[last]) return true;
   if (last <= first + 1) return false;
   const own = layout.familyOver[first]!;
   const parent = layout.chapters[first];
@@ -488,6 +508,7 @@ function activityLimit(
 ) {
   let inner: number | null = null;
   for (let i = first + 1; i < file.paragraphs.length; i++) {
+    if (file.gaps?.has(i)) return i - 1;
     const row = file.paragraphs[i]!;
     if (printedArticle(row) !== null || row.table || listPoint(row, file.paragraphs[i - 1]!))
       continue;
@@ -503,7 +524,7 @@ function activityLimit(
       if (rank === 1 || (inner !== null && rank === inner + 1)) inner = rank;
       else if (rank >= outer) return i - 1;
     }
-    const following = file.paragraphs[i + 1];
+    const following = file.gaps?.has(i + 1) ? undefined : file.paragraphs[i + 1];
     if (startsDocument(row, following, parent, true)) return i - 1;
   }
   return file.paragraphs.length - 1;
@@ -518,6 +539,7 @@ function explicitActivities(
   let parent: Chapter | undefined;
   let parentEnd = -1;
   for (const [index, paragraph] of file.paragraphs.entries()) {
+    if (file.gaps?.has(index)) parent = undefined;
     if (contentsLines[index]) continue;
     const heading = paragraph.text;
     const current = chapterOf(heading);
@@ -682,6 +704,8 @@ function boundedEnd(item: Placed, domain: InstructionDomain) {
     }
     if (printed === null && first + lastNumberedArticleIndex(paragraphs.slice(first, at)) > end)
       return { lastLine: end, possibleContinuation: true };
+    if (at > documentEnd && !nextChapter && item.file.gaps?.has(at))
+      return { lastLine: end, possibleContinuation: false, interruptedArticle: true };
   }
   return { lastLine: end, possibleContinuation: false };
 }
@@ -742,7 +766,7 @@ function finalChapter(
 ): InstructionContinuation | undefined {
   const { file, limit, lineStarts } = item;
   const first = end + 1;
-  if (limit !== file.paragraphs.length - 1 || first >= limit) return;
+  if (limit !== file.paragraphs.length - 1 || first >= limit || file.gaps?.has(limit + 1)) return;
   const printed = printedArticle(previous)!;
   const row = file.paragraphs[first]!;
   const heading = chapterOf(row.text);
@@ -959,10 +983,16 @@ export function cutInstructions(
             ? last
             : null;
       }
+      limit = Math.min(limit, layout.sectionEnd[firstLine]!);
       if (next) limit = Math.min(limit, next.firstLine - 1);
       if (foreign) limit = Math.min(limit, foreign.firstLine - 1);
       let lastLine = quotedEnd ?? limit;
-      if (quotedEnd !== null && next && next.firstLine === limit + 1) {
+      if (
+        quotedEnd !== null &&
+        next &&
+        next.firstLine === limit + 1 &&
+        !file.gaps?.has(next.firstLine)
+      ) {
         lastLine =
           extendedEnd(file.paragraphs, firstLine, quotedEnd, next.firstLine, activity?.limit) ??
           quotedEnd;
@@ -985,7 +1015,10 @@ export function cutInstructions(
   const instructions: CutInstruction[] = [];
   for (const item of placed) {
     const { file, entry, firstLine, lineStarts: starts } = item;
-    const { lastLine, possibleContinuation, continuation } = boundedEnd(item, domain);
+    const { lastLine, possibleContinuation, continuation, interruptedArticle } = boundedEnd(
+      item,
+      domain
+    );
     const split = splitInstruction(file.paragraphs.slice(firstLine, lastLine + 1), {
       title: entry.title,
     });
@@ -1029,6 +1062,9 @@ export function cutInstructions(
         ...(file.scannedParagraphs &&
         Array.from(file.scannedParagraphs.keys()).some((at) => at >= firstLine && at <= lastLine)
           ? [{ kind: 'scan_transcript' as const }]
+          : []),
+        ...(interruptedArticle || file.gaps?.has(firstLine) || file.gaps?.has(lastLine + 1)
+          ? [{ kind: 'excluded_passage' as const }]
           : []),
         ...(possibleContinuation ? [{ kind: 'possible_continuation' as const }] : []),
         ...(item.quotedEnd === null || lastLine < item.lastLine

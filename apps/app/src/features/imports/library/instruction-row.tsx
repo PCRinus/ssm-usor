@@ -122,12 +122,15 @@ export function InstructionRow({
     );
   }
 
+  const interrupted = instruction.flags.some((flag) => flag.kind === 'excluded_passage');
   const shownArticles = articleCountLabel(articleCount(row.body)).toLowerCase();
   const textValue = row.usesLibrary
     ? 'Rămâne cel din biblioteca ta'
     : row.edited.body
       ? `${shownArticles}, modificate de tine`
-      : `${shownArticles}, ca în document`;
+      : interrupted
+        ? shownArticles
+        : `${shownArticles}, ca în document`;
   const { continuation } = instruction;
   const last = continuation && continuation.articles[0]!.number - 1;
   const flags = flagLines(
@@ -186,7 +189,13 @@ export function InstructionRow({
         {editable && (
           <div className="col-start-2 row-start-2 sm:col-start-3 sm:row-start-1">
             <PendingNote
-              line={pending.length > 0 ? pendingLine(pending) : null}
+              line={
+                pending.length > 0
+                  ? pendingLine(pending)
+                  : interrupted
+                    ? 'Verifică textul în document'
+                    : null
+              }
               testId="library-instruction-pending"
             />
           </div>

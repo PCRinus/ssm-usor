@@ -15189,6 +15189,9 @@ export type InstructionsProposalInstructionsItemFlagsItem =
       kind: 'possible_continuation';
     }
   | {
+      kind: 'excluded_passage';
+    }
+  | {
       kind: 'client_name';
       name: string;
     };

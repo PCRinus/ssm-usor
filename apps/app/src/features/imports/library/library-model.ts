@@ -323,6 +323,8 @@ export function flagText(flag: ProposedInstruction['flags'][number]) {
       return 'Text transcris dintr-o imagine. Compară fiecare articol cu pagina scanată înainte de confirmare.';
     case 'end_not_found':
       return 'Verifică în document unde se termină instrucțiunea și corectează textul dacă e nevoie.';
+    case 'excluded_passage':
+      return 'Am lăsat deoparte un pasaj care pare să țină de altă firmă. Un articol poate fi incomplet. Verifică instrucțiunea în document înainte să confirmi.';
     case 'possible_continuation':
       return 'În document urmează și alte puncte numerotate. Verifică dacă fac parte din instrucțiune înainte să confirmi.';
     case 'end_extended':

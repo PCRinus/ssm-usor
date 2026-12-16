@@ -1,7 +1,7 @@
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
-import { DocxReadError } from './docx';
+import { DocxReadError, docxToText } from './docx';
 import { cutInstructions } from './instructions-cut';
 import { readInstructionsDocx } from './instructions-docx';
 
@@ -61,6 +61,7 @@ function docx(options: {
   body: string;
   numbering?: string;
   styles?: string;
+  footer?: string;
   endnotes?: string;
   footnotes?: string;
 }) {
@@ -72,6 +73,8 @@ function docx(options: {
     ),
     'word/header1.xml': xml(`<w:hdr ${w}>${paragraph('BRUTĂRIA FICTIVĂ S.R.L.')}</w:hdr>`),
   };
+  if (options.footer)
+    parts['word/footer1.xml'] = xml(`<w:ftr ${w}>${paragraph(options.footer)}</w:ftr>`);
   if (options.numbering)
     parts['word/numbering.xml'] = xml(`<w:numbering ${w}>${options.numbering}</w:numbering>`);
   if (options.styles) parts['word/styles.xml'] = xml(`<w:styles ${w}>${options.styles}</w:styles>`);
@@ -86,6 +89,92 @@ function docx(options: {
 
 const labels = (bytes: Uint8Array) =>
   readInstructionsDocx(bytes).paragraphs.map((read) => read.numbered?.label ?? null);
+
+describe('a Word file with excluded passages', () => {
+  const numbered = (text: string) => paragraph(text, { numId: 1 });
+  const numbering = abstractNum(1, ...articles) + num(1, 1);
+  const title = 'Instrucțiuni proprii SSM pentru recepția mărfurilor';
+  const repeated = 'Se controlează ambalajul.';
+
+  it('uses the exact prepared occurrence, even around a header, an empty item, tables and notes', () => {
+    const bytes = docx({
+      numbering,
+      body: [
+        paragraph(title),
+        numbered(repeated),
+        numbered(''),
+        table(row(cell(numbered(repeated), paragraph('Prima verificare.')))),
+        numbered(repeated),
+        table(row(cell(paragraph('Date străine')), cell(numbered('Alt angajator')))),
+        numbered(repeated),
+      ].join(''),
+      endnotes: '<w:endnote w:id="1">' + numbered('Notă exclusă') + '</w:endnote>',
+      footnotes: '<w:footnote w:id="1">' + numbered('Notă păstrată') + '</w:footnote>',
+      footer: repeated,
+    });
+    const text = docxToText(bytes);
+    const start = text.indexOf(repeated, text.indexOf('Prima verificare.'));
+    const end = text.indexOf(repeated, start + repeated.length);
+    const read = readInstructionsDocx(bytes, {
+      text,
+      excluded: [
+        { start, end },
+        { start: text.indexOf('Notă exclusă'), end: text.indexOf('Notă păstrată') },
+      ],
+    });
+    expect(read.text.split('\n')).toEqual([
+      title,
+      'Art. 1. ' + repeated,
+      'Art. 3. ' + repeated,
+      'Prima verificare.',
+      'Art. 6. ' + repeated,
+      'Art. 1. Notă păstrată',
+    ]);
+    expect(read.gaps).toEqual(new Set([4, 5]));
+    expect(readInstructionsDocx(bytes).text).toContain('Notă exclusă');
+  });
+
+  it('omits a touched line or table row in full without renumbering later articles', () => {
+    const bytes = docx({
+      numbering,
+      body: [
+        numbered(repeated),
+        numbered('Înainte SECRET după'),
+        table(row(cell(numbered('Început')), cell(paragraph('ASCUNS')))),
+        numbered('Se verifică sigiliul.'),
+      ].join(''),
+    });
+    const text = docxToText(bytes);
+    const excluded = ['SECRET', 'ASCUNS'].map((token) => ({
+      start: text.indexOf(token),
+      end: text.indexOf(token) + token.length,
+    }));
+    const read = readInstructionsDocx(bytes, { text, excluded });
+    expect(read.text).toBe('Art. 1. ' + repeated + '\nArt. 4. Se verifică sigiliul.');
+    expect(read.gaps).toEqual(new Set([1]));
+  });
+
+  it('keeps hidden runs and arbitrary list template text out of a scoped reading', () => {
+    const bytes = docx({
+      numbering: abstractNum(1, { text: 'ALTĂ FIRMĂ SRL %1.' }) + num(1, 1),
+      body: numbered(repeated) + paragraph('ALTĂ FIRMĂ SRL'),
+      footnotes:
+        '<w:footnote w:id="1"><w:p><w:r><w:rPr><w:vanish/></w:rPr><w:t>Notă ascunsă</w:t></w:r></w:p></w:footnote>',
+    });
+    const text = docxToText(bytes);
+    const start = text.indexOf('ALTĂ FIRMĂ');
+    const read = readInstructionsDocx(bytes, { text, excluded: [{ start, end: start + 5 }] });
+    expect(read.text).toBe(repeated);
+    expect(read.gaps).toEqual(new Set([1]));
+  });
+
+  it('refuses to infer offsets from a repeated line when the prepared text differs', () => {
+    const bytes = docx({ numbering, body: numbered(repeated) + numbered(repeated) });
+    expect(() =>
+      readInstructionsDocx(bytes, { text: repeated, excluded: [{ start: 0, end: 3 }] })
+    ).toThrow(DocxReadError);
+  });
+});
 
 describe('readInstructionsDocx', () => {
   it('does not assign general rules to a contents entry with a Word tab before the page number', () => {
