@@ -96,6 +96,36 @@ describe('a Word file with excluded passages', () => {
   const title = 'Instrucțiuni proprii SSM pentru recepția mărfurilor';
   const repeated = 'Se controlează ambalajul.';
 
+  it('ignores exclusions confined to the header, note separator and footer', () => {
+    const bytes = docx({
+      numbering,
+      body: numbered(repeated),
+      endnotes: '<w:endnote w:id="1">' + paragraph('Notă păstrată') + '</w:endnote>',
+      footer: 'Subsol',
+    });
+    const text = docxToText(bytes);
+    const excluded = ['BRUTĂRIA FICTIVĂ S.R.L.', '—', 'Subsol'].map((token) => ({
+      start: text.indexOf(token),
+      end: text.indexOf(token) + token.length,
+    }));
+    const read = readInstructionsDocx(bytes, { text, excluded });
+    expect(read.text).toBe('Art. 1. ' + repeated + '\nNotă păstrată');
+    expect(read.gaps).toEqual(new Set());
+  });
+
+  it('still marks an excluded final paragraph before an unrelated footer', () => {
+    const bytes = docx({
+      numbering,
+      body: numbered(repeated) + paragraph('Final'),
+      footer: 'Subsol',
+    });
+    const text = docxToText(bytes);
+    const start = text.indexOf('Final');
+    const read = readInstructionsDocx(bytes, { text, excluded: [{ start, end: start + 5 }] });
+    expect(read.text).toBe('Art. 1. ' + repeated);
+    expect(read.gaps).toEqual(new Set([1]));
+  });
+
   it('uses the exact prepared occurrence, even around a header, an empty item, tables and notes', () => {
     const bytes = docx({
       numbering,

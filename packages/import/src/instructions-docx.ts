@@ -139,7 +139,6 @@ function scopedDocx(
   const paragraphs: DocxParagraph[] = [];
   const gaps = new Set<number>();
   let offset = 0;
-  let previousEnd = 0;
   const mismatch = () => new DocxReadError('The prepared Word text does not match the document.');
   for (const { part, rows, text } of docxBlocks(files, parser)) {
     if (offset) {
@@ -162,20 +161,18 @@ function scopedDocx(
       if (tagOf(row.node) === 'w:tr') renderRow(row.node, numbers, current);
       else render([row.node], numbers, current);
       if (!row.text || !current.length) continue;
-      if (hiddenRun(row.node)) {
+      if (
+        hiddenRun(row.node) ||
+        scope.excluded.some((range) => range.start < offset && range.end > start)
+      ) {
         gaps.add(paragraphs.length);
         continue;
       }
-      if (scope.excluded.some((range) => range.start < offset && range.end > start)) continue;
-      if (scope.excluded.some((range) => range.start < start && range.end > previousEnd))
-        gaps.add(paragraphs.length);
       paragraphs.push(...current);
-      previousEnd = offset;
     }
     if (offset !== limit) throw mismatch();
   }
   if (offset !== scope.text.length) throw mismatch();
-  if (scope.excluded.some((range) => range.end > previousEnd)) gaps.add(paragraphs.length);
   return { paragraphs, gaps, text: paragraphs.map(paragraphLine).join('\n') };
 }
 
