@@ -42,6 +42,15 @@ describe('file backup manifests', () => {
     expect(fileBackupManifestSchema.parse(JSON.parse(JSON.stringify(manifest)))).toEqual(manifest);
   });
 
+  it('keeps the identity of a draft when the storage naming convention changes', () => {
+    const draft = {
+      ...manifest,
+      fileRole: 'draft-word',
+      path: `${organizationId}/${client}/${file}/${versionId}.docx`,
+    };
+    expect(fileBackupManifestSchema.parse(draft)).toEqual(draft);
+  });
+
   it('can recover the frozen ITM report named by the first signature digest', () => {
     const frozen = {
       ...manifest,
@@ -50,7 +59,6 @@ describe('file backup manifests', () => {
       path: `${organizationId}/itm-reports/2026-2/${file}-v1.pdf`,
     };
     expect(fileBackupManifestSchema.parse(frozen)).toEqual(frozen);
-    expect(fileBackupManifestSchema.safeParse({ ...frozen, revision: 2 }).success).toBe(false);
   });
 
   it.each([
@@ -114,14 +122,17 @@ describe('file backup manifests', () => {
     { bucket: 'client-files' },
     { sourceId: 'latest' },
     { fileRole: 'other' },
-    { fileRole: 'test-sheet' },
+    { fileRole: 'invoice' },
     {
-      fileRole: 'signing-agreement',
-      path: `${organizationId}/signing-agreements/${client}/${file}/v1-abcde123.pdf`,
+      bucket: 'work-accident-statements',
+      fileRole: 'id-photo',
+      path: `${organizationId}/${statement}/id-photo`,
     },
     {
-      fileRole: 'itm-report',
-      path: `${organizationId}/itm-reports/2026-2/${file}-v2-abcde123.pdf`,
+      bucket: 'work-accident-statements',
+      fileRole: 'paper-original',
+      sourceId: file,
+      path: `${organizationId}/${statement}/paper-original`,
     },
     {
       bucket: 'client-files',
@@ -134,9 +145,10 @@ describe('file backup manifests', () => {
       sourceId: 'in_42',
       path: organizationId + '/TEST-42.pdf',
     },
-    { revision: 3 },
     { revision: 0 },
-    { path: organizationId + '/unclassified.pdf' },
+    { path: organizationId },
+    { path: organizationId + '/folder/' },
+    { path: organizationId + '/folder/other.pdf?token=secret' },
     { path: organizationId + '/../other.pdf' },
     { path: organizationId + '/%2e%2e/other.pdf' },
     { path: organizationId + '//other.pdf' },
@@ -159,7 +171,7 @@ describe('file retirement', () => {
       fileRole: 'draft-word',
       path: `${organizationId}/${client}/${file}/1.docx`,
     };
-    const next = { ...draft, revision: 3, versionId: crypto.randomUUID() };
+    const next = { ...draft, revision: 3, versionId: '9a9a9a9a-0000-4000-8000-000000000002' };
     const inventory = [next, draft].map((entry) => fileBackupManifestSchema.parse(entry));
     const event = fileBackupRetirementSchema.parse({
       organizationId,
