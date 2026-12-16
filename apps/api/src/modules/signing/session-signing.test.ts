@@ -1148,6 +1148,19 @@ describe('POST /me/signing-sessions/{sessionId}/sign', () => {
     }
   );
 
+  it('keeps the signed file when the replay conflicts with the backup ledger', async () => {
+    await signUpstream({
+      '/rest/v1/signing_session_items': () => [{ request_id: requestA }],
+      'POST /rest/v1/rpc/finalize_signature': () =>
+        Response.json({ code: 'PT500', message: 'file_backup_version_mismatch' }, { status: 500 }),
+    });
+    const body = signSessionResponseSchema.parse(
+      await (await send(path, { code: '123456' })).json()
+    );
+    expect(body.failed).toEqual([{ requestId: requestA, reason: 'signing_failed' }]);
+    expect(callsTo('/storage/v1/object/documents', 'DELETE')).toHaveLength(0);
+  });
+
   it('reports a request the database finds no longer pending when its evidence goes in', async () => {
     await signUpstream({
       'POST /rest/v1/rpc/finalize_signature': () =>

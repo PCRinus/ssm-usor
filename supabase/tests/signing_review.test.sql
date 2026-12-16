@@ -1,5 +1,5 @@
 begin;
-select plan(91);
+select plan(95);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -188,6 +188,8 @@ select throws_ok(
 );
 select results_eq($$ select * from pg_temp.finalize_training() $$,
   $$ values (true, null::uuid) $$, 'a session setting cannot enable recording for a successful signature');
+select results_eq($$ select * from pg_temp.finalize_training() $$,
+  $$ values (true, null::uuid) $$, 'a replay with recording disabled still succeeds without a backup ID');
 reset role;
 select is_empty($$ select * from private.file_backup_versions $$, 'signing without configuration leaves no work');
 rollback to disabled;
@@ -249,6 +251,16 @@ select throws_ok(
   '23514', 'invalid_signed_file_size', 'a replay cannot report a byte count outside the safe integer range'
 );
 select throws_ok(
+  $$ select * from pg_temp.finalize_training(p_size => 12346) $$,
+  'PT500', 'file_backup_version_mismatch', 'a plausible but different byte count cannot replay the backup'
+);
+select throws_ok(
+  $$ select * from pg_temp.finalize_training(p_path => replace(
+       (select storage_path from public.signed_sheets where id = '5d5d5d5d-0000-4000-8000-000000000001'),
+       'abcde123', 'abcde124')) $$,
+  'PT500', 'file_backup_version_mismatch', 'the original signature cannot acknowledge another upload'
+);
+select throws_ok(
   $$ select pg_temp.finalize_training(p_after => repeat('e', 64)) $$,
   'SIG08', 'request_not_pending', 'a different PDF cannot replay a committed signature'
 );
@@ -285,6 +297,10 @@ select ok((select committed and backup_version_id <> (select backup_version_id f
   )), 'the second signer can retry against the committed PDF');
 select results_eq($$ select * from pg_temp.finalize_training() $$, $$ select * from published $$,
   'a delayed replay returns the earlier ID after the next signature');
+select throws_ok(
+  $$ select * from pg_temp.finalize_training(p_version => 2) $$,
+  'PT500', 'file_backup_version_mismatch', 'a replay cannot claim the next signature''s revision'
+);
 reset role;
 select results_eq(
   $$ select revision, sha256 from private.file_backup_versions order by revision $$,

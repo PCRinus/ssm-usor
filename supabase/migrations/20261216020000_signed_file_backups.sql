@@ -186,11 +186,16 @@ begin
        select from public.itm_report_signatures
        where request_id = q.id and digest_after = e.digest_after and digest_before = e.digest_before
      ) then
-    select version_id into backup_version_id from private.file_backup_versions
-    where organization_id = q.organization_id and file_role = role_name
-      and source_id = p_document_id and revision = p_version + 1
-      and sha256 = e.digest_after and path = p_path and size_bytes = p_size_bytes
-      and exists (select from private.file_backup_deployment);
+    if exists (select from private.file_backup_deployment) then
+      select version_id into backup_version_id from private.file_backup_versions
+      where organization_id = q.organization_id and file_role = role_name
+        and source_id = p_document_id and revision = p_version + 1
+        and sha256 = e.digest_after and path = p_path and size_bytes = p_size_bytes;
+      if not found then
+        -- A 4xx tells the API to discard the upload, but this signature already committed.
+        raise sqlstate 'PT500' using message = 'file_backup_version_mismatch';
+      end if;
+    end if;
     committed := true;
     return next;
     return;
