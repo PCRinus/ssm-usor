@@ -42,6 +42,17 @@ describe('file backup manifests', () => {
     expect(fileBackupManifestSchema.parse(JSON.parse(JSON.stringify(manifest)))).toEqual(manifest);
   });
 
+  it('can recover the frozen ITM report named by the first signature digest', () => {
+    const frozen = {
+      ...manifest,
+      fileRole: 'itm-report',
+      revision: 1,
+      path: `${organizationId}/itm-reports/2026-2/${file}-v1.pdf`,
+    };
+    expect(fileBackupManifestSchema.parse(frozen)).toEqual(frozen);
+    expect(fileBackupManifestSchema.safeParse({ ...frozen, revision: 2 }).success).toBe(false);
+  });
+
   it.each([
     ['documents', 'test-sheet', `test-sheets/${client}/${file}/${sourceId}/v2-abcde123.pdf`],
     ['documents', 'signing-agreement', `signing-agreements/${client}/${file}/v2-abcde123.pdf`],
@@ -70,6 +81,7 @@ describe('file backup manifests', () => {
       ...manifest,
       bucket,
       fileRole,
+      revision: bucket === 'billing-invoices' || bucket === 'client-files' ? 1 : 2,
       sourceId: fileRole === 'invoice' ? 'in_42' : sourceId,
       path: organizationId + '/' + path,
     };
@@ -103,6 +115,25 @@ describe('file backup manifests', () => {
     { sourceId: 'latest' },
     { fileRole: 'other' },
     { fileRole: 'test-sheet' },
+    {
+      fileRole: 'signing-agreement',
+      path: `${organizationId}/signing-agreements/${client}/${file}/v1-abcde123.pdf`,
+    },
+    {
+      fileRole: 'itm-report',
+      path: `${organizationId}/itm-reports/2026-2/${file}-v2-abcde123.pdf`,
+    },
+    {
+      bucket: 'client-files',
+      fileRole: 'client-file',
+      path: `${organizationId}/${client}/${sourceId}.pdf`,
+    },
+    {
+      bucket: 'billing-invoices',
+      fileRole: 'invoice',
+      sourceId: 'in_42',
+      path: organizationId + '/TEST-42.pdf',
+    },
     { revision: 3 },
     { revision: 0 },
     { path: organizationId + '/unclassified.pdf' },

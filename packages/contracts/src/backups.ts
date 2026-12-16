@@ -39,11 +39,13 @@ const manifest = z.discriminatedUnion('bucket', [
   z.strictObject({
     ...metadata,
     bucket: z.literal('client-files'),
+    revision: z.literal(1),
     fileRole: z.enum(['client-file', 'accident-evidence']),
   }),
   z.strictObject({
     ...metadata,
     bucket: z.literal('billing-invoices'),
+    revision: z.literal(1),
     fileRole: z.literal('invoice'),
     sourceId: z.string().regex(/^[a-z]+_[A-Za-z0-9]+$/),
   }),
@@ -71,7 +73,7 @@ const documentPaths = {
   'itm-report': z.tuple([
     z.literal('itm-reports'),
     z.string().regex(/^\d{4}-[12]$/),
-    z.string().regex(/^[0-9a-f-]{36}-v[1-9]\d*-[0-9a-f]{8}\.pdf$/),
+    z.union([z.templateLiteral([uuid, '-v1.pdf']), z.templateLiteral([uuid, '-', signedPdf])]),
   ]),
   'evacuation-plan': z.tuple([
     uuid,
@@ -104,7 +106,13 @@ function validSourcePath({
       if (!documentPaths[fileRole].safeParse(parts).success) return false;
       if (fileRole === 'signed-sheet' || fileRole === 'test-sheet')
         return name.startsWith(`v${revision}-`);
-      if (fileRole === 'itm-report') return name.startsWith(`${sourceId}-v${revision}-`);
+      if (fileRole === 'signing-agreement')
+        return revision <= 2 && name.startsWith(`v${revision}-`);
+      // The frozen PDF is uploaded before the ITM signing record gets its ID.
+      if (fileRole === 'itm-report')
+        return revision === 1
+          ? name.endsWith('-v1.pdf')
+          : name.startsWith(`${sourceId}-v${revision}-`);
       if (fileRole === 'evacuation-plan') return parts[3] === sourceId;
       return true;
     case 'billing-invoices':
