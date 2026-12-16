@@ -140,7 +140,7 @@ export function SetupGuideProvider({
     doneCount,
     complete,
     view,
-    hiddenBecause,
+    hiddenBecause: hiddenBecause ?? (editorPage ? 'editor' : null),
     phone,
     isOwner: membership?.role === 'owner',
     pendingStep: changes.pendingStep,

@@ -98,9 +98,8 @@ export function useSavedToast() {
   // `returning`: the caller goes back to its opener right after, which may be the trip's start.
   return (message: string, { position, returning = false }: SavedToastOptions = {}) => {
     const wayBack = currentWayBack(session?.user.id);
-    const { pathname, search } = router.state.location;
-    const inSettings = opensSettings({ search });
-    if (!wayBack || !fixedHere(pathname, inSettings, wayBack)) {
+    const { location } = router.state;
+    if (!wayBack || !fixedHere(location.pathname, opensSettings(location), wayBack)) {
       toast.success(message, { position });
       return;
     }
@@ -112,7 +111,7 @@ export function useSavedToast() {
     }
     const back = () => {
       endWayBack();
-      if (inSettings) {
+      if (opensSettings(router.state.location)) {
         void navigate({ ...target, state: keepOpener, replace: true });
         return;
       }

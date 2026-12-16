@@ -847,6 +847,17 @@ describe('Setări', () => {
     );
   });
 
+  it('cannot show it over an editor, where the guide never shows', async () => {
+    mockGuideApi({ guide: founder });
+    mount('/clienti/client-one/documente-ssm/document-one?setari=ghiduri');
+
+    const show = await screen.findByTestId('settings-setup-guide-show');
+    expect((show as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('settings-setup-guide-hidden').textContent).toBe(
+      'Ghidul nu se arată pe pagina unui document sau a unui plan de evacuare.'
+    );
+  });
+
   it('shows a closed guide collapsed', async () => {
     mockGuideApi({ guide: { ...founder, closed: true } });
     mount('/dashboard?setari=ghiduri');

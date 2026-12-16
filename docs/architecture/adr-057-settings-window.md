@@ -16,7 +16,7 @@ Mircea chose a window over the page on a desktop, and a page with tabs on a phon
 - **One parameter.** `?setari=<section>` on the `_authenticated` layout says that the settings are open and where. It works over any page: `/clienti?status=archived&setari=profil`. There is no `/setari` and no `/profil`.
 - **Two views of it.** From 768 px up the shell draws a window over the page. Below that it draws the settings in the page's place, with the sections as tabs. The page stays mounted and hidden, so a text typed on it is still there afterwards.
 - **History.** Opening adds an entry, changing the section replaces it, and closing goes back to the page's own entry. An address opened directly with the settings open has no entry to go back to, so closing replaces it.
-- **Unsaved text.** The forms live above both views, so turning the phone or changing the section keeps what was typed. Every way out (the close button, Esc, a click outside, Back, a link) is a navigation, and one guard asks before it throws away a changed profile or a typed new password.
+- **Unsaved text.** The forms live above both views, so turning the phone or changing the section keeps what was typed. Every way out (the close button, Esc, a click outside, Back, a link) is a navigation, and one guard asks before it throws away a changed profile or a typed new password. Signing out, from the phone's menu or in another tab, does not ask.
 - **One way in.** Every link comes from `settingsLink(section, field?)`.
 
 ## Alternatives
@@ -27,4 +27,5 @@ Mircea chose a window over the page on a desktop, and a page with tabs on a phon
 ## Consequences
 
 - A page's own `useBlocker` has to let the settings open over it (`onlySettingsChange`), because the page is not left.
+- A wrong authenticator code during a password change goes to the code page without asking, since the session is no longer fully signed in, and an unsaved document under the window is lost. Only platform admins have a second factor today; this needs an answer before members can add one.
 - A dialog of the page that links into the settings closes itself first: on a phone it would stay on top of them.

@@ -716,7 +716,12 @@ export function AppShell() {
                   </ReportProblemContext>
                   {settingsSection && (
                     <Suspense fallback={null}>
-                      <SettingsView section={settingsSection} phone={phone} />
+                      {/* Keyed by the person: a password typed by one must not wait for the next. */}
+                      <SettingsView
+                        key={session?.user.id}
+                        section={settingsSection}
+                        phone={phone}
+                      />
                     </Suspense>
                   )}
                 </main>

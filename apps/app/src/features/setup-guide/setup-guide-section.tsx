@@ -12,6 +12,7 @@ import { totalSteps } from './steps';
 const hiddenReasons: Record<GuideHiddenReason, string> = {
   'read-only': 'Ghidul nu se arată cât contul e doar pentru citire.',
   impersonation: 'Ghidul nu se arată cât acționezi în locul unui admin.',
+  editor: 'Ghidul nu se arată pe pagina unui document sau a unui plan de evacuare.',
 };
 
 export function SetupGuideSection({ onReopened }: { onReopened?: () => void }) {

@@ -1,5 +1,5 @@
 import { withoutRetryWait } from '@ssm-usor/spa-runtime/testing/query-client';
-import { createMemoryHistory } from '@tanstack/react-router';
+import { createMemoryHistory, type RouterHistory } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
 
 import App from '@/app/App';
@@ -13,11 +13,15 @@ export { disposeRuntimes } from './runtimes';
 
 export const createTestQueryClient = () => withoutRetryWait(createQueryClient());
 
-export function mountApp(client: AuthClient | null, path = '/dashboard') {
+export function mountApp(
+  client: AuthClient | null,
+  path = '/dashboard',
+  history: RouterHistory = createMemoryHistory({ initialEntries: [path] })
+) {
   const runtime = createAppRuntime(
     client,
     createTestQueryClient(),
-    createMemoryHistory({ initialEntries: [path] }),
+    history,
     'http://localhost:8787'
   );
   runtimes.push(runtime);

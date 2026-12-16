@@ -1876,7 +1876,8 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   account menu follows.
   The password form is under it.
 - `?setari=ghiduri`: the [setup guide](#setup-guide) with its progress and **Arată ghidul**, which
-  closes the window so that the guide is in sight.
+  closes the window so that the guide is in sight. On an editor page, which never shows the guide,
+  the button is off and says why.
 
 "Setări" in the account menu opens the settings over the current page
 ([ADR 057](architecture/adr-057-settings-window.md)): `?setari=<section>` on the `_authenticated`

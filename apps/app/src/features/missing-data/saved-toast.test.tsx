@@ -118,6 +118,20 @@ describe('the way back offered after a save', () => {
     expect(router.history.location.state.__TSR_index).toBe(fixed + 1);
   });
 
+  it('keeps the page under the settings when they close before the way back is taken', async () => {
+    const router = renderTrip(keepOpener);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Completează' }));
+    const page = router.history.location;
+    await act(() => router.history.push(`${page.pathname}?setari=profil`));
+    await user.click(await screen.findByRole('button', { name: 'Salvează' }));
+    await act(() => router.history.back());
+    await user.click(await screen.findByRole('button', { name: 'Înapoi la generare' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(documentsPage));
+    expect(router.history.location.state.__TSR_index).toBe(page.state.__TSR_index + 1);
+  });
+
   it('offers no way back when the page goes back to where the fix started on its own', async () => {
     renderTrip(openedHere, true);
     const user = userEvent.setup();

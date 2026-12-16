@@ -41,9 +41,8 @@ export function onlySettingsChange({
   current: { pathname: string; search: object };
   next: { pathname: string; search: object };
 }) {
-  return current.pathname === next.pathname && sectionIn(current) !== sectionIn(next);
+  return current.pathname === next.pathname && (opensSettings(current) || opensSettings(next));
 }
 
-const sectionIn = ({ search }: { search: object }) => settingsSearch.parse(search).setari;
-
-export const opensSettings = (next: { search: object }) => sectionIn(next) !== undefined;
+export const opensSettings = ({ search }: { search: object }) =>
+  settingsSearch.parse(search).setari !== undefined;
