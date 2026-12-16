@@ -11,6 +11,7 @@ import { buildSigningAgreementData, signingTypeKeys } from '@ssm-usor/document-e
 import type { Context } from 'hono';
 
 import { printedAddress } from '../../lib/address';
+import { printsBranding } from '../../lib/branding';
 import { contentDisposition, fileNameWords } from '../../lib/content-disposition';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
@@ -232,7 +233,7 @@ export async function signingAgreementDocx(
   if (representativeMissing(client.data)) throw noRepresentative(client.data);
   const organization = await db
     .from('organizations')
-    .select('name, legal_name')
+    .select('name, legal_name, prints_branding')
     .eq('id', client.data.organization_id)
     .maybeSingle();
   if (organization.error) throw fromDatabaseError(organization.error, 'agreement provider');
@@ -247,8 +248,7 @@ export async function signingAgreementDocx(
   }
   const row = employee.data;
   const data = buildSigningAgreementData({
-    // Every plan carries the line for now (docs/document-branding.md).
-    branding: true,
+    branding: printsBranding(organization.data),
     client: {
       legalName: client.data.legal_name,
       cui: client.data.cui,

@@ -88,8 +88,10 @@ function dataChanged(
     document.decision_number,
     Object.keys(printed)
   );
+  // Branding is a setting of the organization, not data of the client: switching it, or a trial
+  // ending, must not mark every draft of every client as out of date.
   return Object.entries(printed).some(
-    ([name, value]) => stableJson(current[name]) !== stableJson(value)
+    ([name, value]) => name !== 'branding' && stableJson(current[name]) !== stableJson(value)
   );
 }
 

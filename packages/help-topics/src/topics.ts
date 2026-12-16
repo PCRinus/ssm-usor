@@ -1939,6 +1939,12 @@ export const helpTopics = {
     title: 'Abonamentul',
     heading: 'Extra',
   },
+  'organizatie.marca-documente': {
+    path: '/organizatie/setari/',
+    anchor: 'marca-ssm-ușor-din-documente',
+    title: 'Setările',
+    heading: 'Marca SSM Ușor din documente',
+  },
   'organizatie.perioada-de-proba': {
     path: '/organizatie/abonament/',
     anchor: 'perioada-de-probă',
@@ -2243,6 +2249,7 @@ export const helpArticles = [
   { path: '/organizatie/abonament/', title: 'Abonamentul' },
   { path: '/organizatie/echipa/', title: 'Echipa' },
   { path: '/organizatie/raport-itm/', title: 'Raportul semestrial pentru ITM' },
+  { path: '/organizatie/setari/', title: 'Setările' },
   { path: '/primii-pasi/', title: 'Bun venit în ajutorul SSM Ușor' },
   { path: '/primii-pasi/crearea-contului/', title: 'Crearea contului și a organizației' },
   { path: '/semnaturi/', title: 'Semnături' },

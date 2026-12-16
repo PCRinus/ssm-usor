@@ -10,6 +10,7 @@ import { useProfileForm } from '@/features/account/use-profile-form';
 import { useFocusRequest } from '@/features/missing-data/focus';
 import { SetupGuideSection } from '@/features/setup-guide/setup-guide-section';
 
+import { DocumentBrandingSection } from './document-branding-section';
 import { SettingsPage } from './settings-page';
 import { opensSettings, type SettingsSection } from './settings-search';
 import { SettingsWindow } from './settings-window';
@@ -44,6 +45,8 @@ export function Settings({ section, phone }: { section: SettingsSection; phone: 
   const content =
     section === 'ghiduri' ? (
       <SetupGuideSection onReopened={phone ? undefined : close} />
+    ) : section === 'documente' ? (
+      <DocumentBrandingSection />
     ) : me.isPending ? (
       <p role="status" data-testid="profile-loading">
         Se încarcă profilul…

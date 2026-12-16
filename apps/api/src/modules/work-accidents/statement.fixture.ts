@@ -29,6 +29,7 @@ export const loadedStatement = (overrides: Partial<LoadedStatement> = {}) =>
     outside_employer_name: null,
     page_count: null,
     organizationName: 'Siguranța Muncii E2E',
+    branding: true,
     employees: {
       first_name: 'Ioana',
       last_name: 'Pătrașcu',

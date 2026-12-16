@@ -8752,6 +8752,15 @@ export interface UpdateOrganizationAuthorizationsRequest {
   headOfServiceUserId?: string | null;
 }
 
+export interface DocumentBrandingResponse {
+  showsBranding: boolean;
+  canHideBranding: boolean;
+}
+
+export interface UpdateDocumentBrandingRequest {
+  showsBranding: boolean;
+}
+
 /**
  * @nullable
  */
@@ -40295,6 +40304,231 @@ export const useUpdateOrganizationAuthorizations = <
   TContext
 > => {
   return useMutation(getUpdateOrganizationAuthorizationsMutationOptions(options), queryClient);
+};
+
+export const getGetDocumentBrandingUrl = () => {
+  return `/organization/document-branding`;
+};
+
+/**
+ * Any member reads it. `showsBranding` is what the next document prints: always true on a plan without the choice, which `canHideBranding` says.
+ * @summary Read whether generated documents carry the SSM Ușor line
+ */
+export const getDocumentBranding = async (
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<DocumentBrandingResponse> => {
+  return apiFetch<DocumentBrandingResponse>(getGetDocumentBrandingUrl(), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetDocumentBrandingQueryKey = () => {
+  return [`/organization/document-branding`] as const;
+};
+
+export const getGetDocumentBrandingQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDocumentBranding>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDocumentBranding>>, TError, TData>>;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDocumentBrandingQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDocumentBranding>>> = ({ signal }) =>
+    getDocumentBranding({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDocumentBranding>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetDocumentBrandingQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDocumentBranding>>
+>;
+export type GetDocumentBrandingQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * Any member reads it. `showsBranding` is what the next document prints: always true on a plan without the choice, which `canHideBranding` says.
+ * @summary Read whether generated documents carry the SSM Ușor line
+ */
+export function useGetDocumentBranding<
+  TData = Awaited<ReturnType<typeof getDocumentBranding>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDocumentBranding>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDocumentBranding>>,
+          TError,
+          Awaited<ReturnType<typeof getDocumentBranding>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Any member reads it. `showsBranding` is what the next document prints: always true on a plan without the choice, which `canHideBranding` says.
+ * @summary Read whether generated documents carry the SSM Ușor line
+ */
+export function useGetDocumentBranding<
+  TData = Awaited<ReturnType<typeof getDocumentBranding>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDocumentBranding>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDocumentBranding>>,
+          TError,
+          Awaited<ReturnType<typeof getDocumentBranding>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Any member reads it. `showsBranding` is what the next document prints: always true on a plan without the choice, which `canHideBranding` says.
+ * @summary Read whether generated documents carry the SSM Ușor line
+ */
+export function useGetDocumentBranding<
+  TData = Awaited<ReturnType<typeof getDocumentBranding>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDocumentBranding>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Any member reads it. `showsBranding` is what the next document prints: always true on a plan without the choice, which `canHideBranding` says.
+ * @summary Read whether generated documents carry the SSM Ușor line
+ */
+export function useGetDocumentBranding<
+  TData = Awaited<ReturnType<typeof getDocumentBranding>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDocumentBranding>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetDocumentBrandingQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateDocumentBrandingUrl = () => {
+  return `/organization/document-branding`;
+};
+
+/**
+ * Owners only. Documents generated from then on follow it; the ones already generated keep their line. Answers 403 with `branding_not_in_plan` on a plan without the choice.
+ * @summary Show or hide the SSM Ușor line in generated documents
+ */
+export const updateDocumentBranding = async (
+  updateDocumentBrandingRequest: UpdateDocumentBrandingRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<DocumentBrandingResponse> => {
+  return apiFetch<DocumentBrandingResponse>(getUpdateDocumentBrandingUrl(), {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateDocumentBrandingRequest),
+  });
+};
+
+export const getUpdateDocumentBrandingMutationKey = () => ['updateDocumentBranding'] as const;
+
+export const getUpdateDocumentBrandingMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateDocumentBranding>>,
+    TError,
+    UpdateDocumentBrandingMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateDocumentBranding>>,
+  TError,
+  UpdateDocumentBrandingMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateDocumentBrandingMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateDocumentBranding>>,
+    UpdateDocumentBrandingMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateDocumentBranding(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateDocumentBrandingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateDocumentBranding>>
+>;
+export type UpdateDocumentBrandingMutationBody = UpdateDocumentBrandingRequest;
+export type UpdateDocumentBrandingMutationError = ErrorType<ApiErrorResponse>;
+export type UpdateDocumentBrandingMutationVariables = { data: UpdateDocumentBrandingRequest };
+
+/**
+ * Owners only. Documents generated from then on follow it; the ones already generated keep their line. Answers 403 with `branding_not_in_plan` on a plan without the choice.
+ * @summary Show or hide the SSM Ușor line in generated documents
+ */
+export const useUpdateDocumentBranding = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateDocumentBranding>>,
+      TError,
+      UpdateDocumentBrandingMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateDocumentBranding>>,
+  TError,
+  UpdateDocumentBrandingMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateDocumentBrandingMutationOptions(options), queryClient);
 };
 
 export const getGetClientDocumentDetailsUrl = (clientId: string) => {

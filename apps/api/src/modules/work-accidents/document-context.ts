@@ -15,6 +15,7 @@ import {
 } from '@ssm-usor/document-engine';
 
 import type { Database } from '../../database.types';
+import { printsBranding } from '../../lib/branding';
 import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
 import { romanianDay, romanianTime } from '../../lib/romanian';
 import { toWorkerFacts, workerFactColumns } from '../employees/worker-facts';
@@ -328,7 +329,11 @@ export async function loadWorkAccidentDocumentContext(
       )
       .eq('id', accident.client_id)
       .single(),
-    db.from('organizations').select('name, legal_name').eq('id', accident.organization_id).single(),
+    db
+      .from('organizations')
+      .select('name, legal_name, prints_branding')
+      .eq('id', accident.organization_id)
+      .single(),
     accident.workplace_id
       ? db
           .from('client_workplaces')
@@ -397,7 +402,7 @@ export async function loadWorkAccidentDocumentContext(
           : unnamedEmployer(soleEmployer)
         : caseEmployer;
   return {
-    branding: true,
+    branding: printsBranding(organization.data),
     organization: { legalName: organizationName },
     client: caseEmployer,
     route,

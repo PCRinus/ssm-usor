@@ -968,7 +968,7 @@ function documentUpstream(overrides: UpstreamRoutes = {}) {
       },
     ],
     '/rest/v1/organizations': () => [
-      { name: 'Prevenire Plus', legal_name: 'Prevenire Plus S.R.L.' },
+      { name: 'Prevenire Plus', legal_name: 'Prevenire Plus S.R.L.', prints_branding: false },
     ],
     '/rest/v1/document_templates': ({ url }) => {
       const type =
@@ -1129,6 +1129,7 @@ it('generates a new draft and preserves its fact snapshot when the worker change
   const response = await request(generate, 'POST', {});
   expect(response.status).toBe(200);
   expect(saved).toMatchObject({
+    branding: false,
     victimGroups: [
       {
         first: { occupation: 'Curier', childrenInCare: '0', age: '' },

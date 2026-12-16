@@ -372,7 +372,7 @@ export const compare = {
           label: 'Oferte și contracte pentru firmele care nu îți sunt încă clienți',
           cells: [false, true, true],
         },
-        { label: 'Documente fără marca SSM Ușor', cells: [false, true, true] },
+        { label: 'Poți scoate marca SSM Ușor din documente', cells: [false, true, true] },
       ],
     },
     {

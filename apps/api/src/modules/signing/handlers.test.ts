@@ -811,6 +811,22 @@ describe('the signing agreement', () => {
     expect(read!.secret).toBe(false);
   });
 
+  it.each([true, false])(
+    'carries the SSM Ușor line as the organization says: %s',
+    async (prints) => {
+      mockUpstream(
+        agreementUpstream({
+          '/rest/v1/organizations': () => [
+            { name: 'Protect', legal_name: null, prints_branding: prints },
+          ],
+        })
+      );
+      await request(agreementPath, {}, withConverter);
+      const text = documentText(new Uint8Array(convertDocx.mock.calls[0]![0]));
+      expect(text.includes('Document generat cu SSM Ușor')).toBe(prints);
+    }
+  );
+
   it('names the phone for an employee without an email, and refuses one with neither', async () => {
     mockUpstream(
       agreementUpstream({ '/rest/v1/employees': () => [{ ...employeeRow, email: null }] })

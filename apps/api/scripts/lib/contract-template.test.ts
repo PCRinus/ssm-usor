@@ -56,6 +56,7 @@ const facts: ServiceContractFacts = {
     vat_payer: false,
     fire_safety_technician_name: 'Ion IONESCU',
     fire_safety_technician_certificate: 'seria CT nr. 1234',
+    prints_branding: true,
   },
   contract: null,
 };

@@ -1,5 +1,6 @@
 import type { RouteHandler } from '@hono/zod-openapi';
 import {
+  brandingNotInPlanReason,
   type ClientDocumentDetails,
   isLegalRepresentative,
   normalizeCui,
@@ -19,6 +20,7 @@ import {
 } from '@ssm-usor/contracts';
 
 import type { Database } from '../../database.types';
+import { printsBranding } from '../../lib/branding';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
@@ -30,11 +32,13 @@ import type {
   createResponsiblePersonRoute,
   createWorkplaceRoute,
   getClientDocumentDetailsRoute,
+  getDocumentBrandingRoute,
   getOrganizationAuthorizationsRoute,
   getOrganizationCompanyDetailsRoute,
   listResponsiblePersonsRoute,
   listWorkplacesRoute,
   updateClientDocumentDetailsRoute,
+  updateDocumentBrandingRoute,
   updateOrganizationAuthorizationsRoute,
   updateOrganizationCompanyDetailsRoute,
   updateResponsiblePersonRoute,
@@ -254,6 +258,46 @@ function toDocumentDetails(row: DocumentDetailsRow): ClientDocumentDetails {
     trainingDayTo: row.training_day_to,
   };
 }
+
+async function readBranding(db: DataClient, organizationId: string) {
+  const [organization, plan] = await Promise.all([
+    db.from('organizations').select('prints_branding').eq('id', organizationId).single(),
+    db.rpc('current_organization_has_offers'),
+  ]);
+  if (organization.error) throw fromDatabaseError(organization.error, 'document branding');
+  if (plan.error) throw fromDatabaseError(plan.error, 'document branding plan');
+  return { showsBranding: printsBranding(organization.data), canHideBranding: plan.data };
+}
+
+export const getDocumentBranding: RouteHandler<typeof getDocumentBrandingRoute, ApiEnv> = async (
+  c
+) => c.json(await readBranding(createDataClient(c), c.get('membership').organizationId), 200);
+
+export const updateDocumentBranding: RouteHandler<
+  typeof updateDocumentBrandingRoute,
+  ApiEnv
+> = async (c) => {
+  const { showsBranding } = c.req.valid('json');
+  const { organizationId } = c.get('membership');
+  const db = createDataClient(c);
+  const { canHideBranding } = await readBranding(db, organizationId);
+  if (!canHideBranding) {
+    throw new ApiError(
+      'forbidden',
+      'Documents without the SSM Ușor line are part of the Profesional plan.',
+      undefined,
+      brandingNotInPlanReason
+    );
+  }
+  const { error } = await db
+    .from('organizations')
+    .update({ documents_show_branding: showsBranding })
+    .eq('id', organizationId)
+    .select('id')
+    .single();
+  if (error) throw fromDatabaseError(error, 'update document branding');
+  return c.json({ showsBranding, canHideBranding }, 200);
+};
 
 export const getClientDocumentDetails: RouteHandler<
   typeof getClientDocumentDetailsRoute,

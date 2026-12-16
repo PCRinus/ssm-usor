@@ -201,6 +201,20 @@ describe('ensureTestSheet', () => {
     expect(sheet?.storage_path).toBe(path);
   });
 
+  it.each([true, false])(
+    'carries the SSM Ușor line as the organization says: %s',
+    async (prints) => {
+      generationUpstream({
+        '/rest/v1/clients': () => [
+          { legal_name: 'Fabrica Sigma SRL', organizations: { prints_branding: prints } },
+        ],
+      });
+      await ensureTestSheet(deps(), resultId);
+      const text = documentText(convertForm.mock.calls[0]![0]);
+      expect(text.includes('Document generat cu SSM Ușor')).toBe(prints);
+    }
+  );
+
   it('draws a paper result nothing', async () => {
     generationUpstream({
       '/rest/v1/test_results': () => [resultRow({ source: 'paper', attempt_id: null })],

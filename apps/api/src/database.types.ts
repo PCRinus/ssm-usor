@@ -5304,6 +5304,7 @@ export type Database = {
           county_code: string | null;
           created_at: string;
           cui: string | null;
+          documents_show_branding: boolean;
           email: string | null;
           fire_safety_authorization: string | null;
           fire_safety_technician_certificate: string | null;
@@ -5330,8 +5331,9 @@ export type Database = {
           trade_register_number: string | null;
           updated_at: string;
           vat_payer: boolean;
+          prints_branding: boolean | null;
         };
-        ComputedFields: never;
+        ComputedFields: 'prints_branding';
         Insert: {
           address_line?: string | null;
           authorization_certificate_date?: string | null;
@@ -5341,6 +5343,7 @@ export type Database = {
           county_code?: string | null;
           created_at?: string;
           cui?: string | null;
+          documents_show_branding?: boolean;
           email?: string | null;
           fire_safety_authorization?: string | null;
           fire_safety_technician_certificate?: string | null;
@@ -5377,6 +5380,7 @@ export type Database = {
           county_code?: string | null;
           created_at?: string;
           cui?: string | null;
+          documents_show_branding?: boolean;
           email?: string | null;
           fire_safety_authorization?: string | null;
           fire_safety_technician_certificate?: string | null;
@@ -12203,6 +12207,15 @@ export type Database = {
           isOneToOne: false;
           isSetofReturn: true;
         };
+      };
+      prints_branding: {
+        Args: {
+          organization: Omit<
+            Database['public']['Tables']['organizations']['Row'],
+            Database['public']['Tables']['organizations']['ComputedFields']
+          >;
+        };
+        Returns: boolean;
       };
       radar_results: {
         Args: {

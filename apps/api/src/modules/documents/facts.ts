@@ -8,6 +8,7 @@ import {
   type ResponsiblePersonRole,
 } from '@ssm-usor/contracts';
 
+import { printsBranding } from '../../lib/branding';
 import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
 import { byRomanianName, romanianDay } from '../../lib/romanian';
 import { clientNotFound } from '../clients/lookup';
@@ -64,7 +65,7 @@ function sharedReads(db: DataClient, clientId: string, preparer: Preparer) {
     db
       .from('organizations')
       .select(
-        'legal_name, legal_representative_name, legal_representative_role, fire_safety_technician_name, fire_safety_technician_certificate, fire_safety_authorization, risk_evaluator_name, risk_evaluator_title, risk_evaluator_certificate, phone'
+        'legal_name, legal_representative_name, legal_representative_role, fire_safety_technician_name, fire_safety_technician_certificate, fire_safety_authorization, risk_evaluator_name, risk_evaluator_title, risk_evaluator_certificate, phone, prints_branding'
       )
       .eq('id', preparer.organizationId)
       .single(),
@@ -265,8 +266,7 @@ function sharedFactsOf([
     throw fromDatabaseError(openInvitations.error, 'document facts: participant invitations');
   }
   const shared = {
-    // Every plan carries the line for now; the switch arrives with billing (docs/document-branding.md).
-    branding: true,
+    branding: printsBranding(organization.data),
     clientArchived: client.data.archived_at !== null,
     organization: {
       legalName: organization.data.legal_name,

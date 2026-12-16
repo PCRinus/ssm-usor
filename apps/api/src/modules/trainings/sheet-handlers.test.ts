@@ -296,6 +296,21 @@ describe('GET /clients/{clientId}/employees/{employeeId}/training-sheets', () =>
 });
 
 describe('GET /clients/{clientId}/employees/{employeeId}/training-sheet', () => {
+  it.each([true, false])(
+    'carries the SSM Ușor line as the organization says: %s',
+    async (prints) => {
+      mockUpstream({
+        clients: () =>
+          Response.json([
+            { legal_name: 'S.C. CLIENT DEMO S.R.L.', organizations: { prints_branding: prints } },
+          ]),
+      });
+      await request(sheetPath('ssm'));
+      const text = documentText(new Uint8Array(convertDocx.mock.calls[0]![0]));
+      expect(text.includes('Document generat cu SSM Ușor')).toBe(prints);
+    }
+  );
+
   it('merges the newest template with the employee and their records, converts it and names the file', async () => {
     mockUpstream();
     const response = await request(sheetPath('ssm'));

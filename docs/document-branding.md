@@ -1,6 +1,6 @@
 # Branding generated documents
 
-Status: decided and built as a text footer; no PDF stamp  
+Status: decided and built as a text footer with a switch on Profesional; no PDF stamp  
 Date: 19 September 2026  
 Audience: founders, product, engineering
 
@@ -25,6 +25,20 @@ Decided with Mircea on 19 September 2026, after the exploration below.
   the line is one more paragraph at its end.
 - The footer sits inside the 20 mm bottom margin: 12 mm from the page edge to the footer, the
   line, then 4 mm to the text.
+
+The switch was decided on 16 December 2026 (#653):
+
+- **On by default, and off only where the plan allows it**: Profesional, Enterprise and the trial.
+  Start always prints the line.
+- **One setting per organization**, `organizations.documents_show_branding`, changed by owners
+  under Setări → Documente; every member sees it there. The computed field
+  `prints_branding` combines it with the plan, and every kind of document reads that one
+  (`apps/api/src/lib/branding.ts`), never the column.
+- **The choice survives a move to Start**: new documents carry the line again, and the choice is
+  back with Profesional.
+- **Documents already generated keep what they have.** A draft is not marked as out of date
+  because the setting or the plan changed, and the copies drawn from an issued document follow
+  that document.
 
 What follows is the exploration as written before the decision. Its recommendation of a PDF
 stamp was not taken.

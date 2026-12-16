@@ -68,6 +68,7 @@ const organizationRow: ServiceContractFacts['organization'] = {
   vat_payer: false,
   fire_safety_technician_name: 'Ion IONESCU',
   fire_safety_technician_certificate: 'seria CT nr. 1234',
+  prints_branding: true,
 };
 const contractRow = {
   contract_number: 51,
@@ -459,6 +460,17 @@ describe('POST /clients/{clientId}/service-contract/generate', () => {
           ? Response.json(byId)
           : Response.json(existing);
 
+  it('prints no SSM Ușor line for an organization that hides it', async () => {
+    mockUpstream({
+      documents: documents([], { ...documentRow, document_revisions: [] }),
+      organizations: () => Response.json({ ...organizationRow, prints_branding: false }),
+    });
+    expect((await generate()).status).toBe(200);
+    expect(callsTo('/rest/v1/document_revisions', 'POST')[0]!.body).toMatchObject({
+      data_snapshot: { branding: false },
+    });
+  });
+
   it('creates the contract as a document of the owners, with its first draft', async () => {
     mockUpstream({ documents: documents([], { ...documentRow, document_revisions: [] }) });
     const response = await generate();
@@ -476,7 +488,7 @@ describe('POST /clients/{clientId}/service-contract/generate', () => {
       created_by: user.id,
     });
     const revision = callsTo('/rest/v1/document_revisions', 'POST')[0]!.body as {
-      data_snapshot: { contract: { number: number } };
+      data_snapshot: { branding: boolean; contract: { number: number } };
     };
     expect(revision).toMatchObject({
       revision: 1,
@@ -491,6 +503,7 @@ describe('POST /clients/{clientId}/service-contract/generate', () => {
       'provider',
     ]);
     expect(revision.data_snapshot.contract.number).toBe(51);
+    expect(revision.data_snapshot.branding).toBe(true);
     expect(
       fetchMock.mock.calls.filter(
         ([input, init]) =>

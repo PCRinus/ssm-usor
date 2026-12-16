@@ -2118,6 +2118,17 @@ describe('POST /documents/{documentId}/regenerate', () => {
     });
   });
 
+  it('prints no SSM Ușor line for an organization that hides it', async () => {
+    mockUpstream({
+      ...ofType('cover_decisions'),
+      organizations: () => Response.json({ ...organizationRow, prints_branding: false }),
+    });
+    expect((await regenerate()).status).toBe(200);
+    expect(sentBody('/rest/v1/document_revisions', 0, 'PATCH').data_snapshot).toMatchObject({
+      branding: false,
+    });
+  });
+
   it('refuses a document for the gaps it prints, and names only those', async () => {
     mockUpstream({ ...gapsOutsideTheCover, ...ofType('decision_training') });
     const response = await regenerate();
@@ -2287,6 +2298,24 @@ describe('the risk evaluations', () => {
 });
 
 describe('"Date modificate"', () => {
+  it('does not mark the drafts made before the choice as out of date', async () => {
+    const draft = {
+      ...documentRow,
+      type_key: 'event_registers',
+      document_revisions: [
+        { ...documentRow.document_revisions[0]!, data_snapshot: { branding: true } },
+      ],
+    };
+    mockUpstream({
+      organizations: () => Response.json({ ...organizationRow, prints_branding: false }),
+      documents: () => Response.json([draft]),
+    });
+    const body = clientDocumentListResponseSchema.parse(
+      await (await request(`/clients/${clientId}/documents`)).json()
+    );
+    expect(body.items[0]!.draft!.dataChanged).toBe(false);
+  });
+
   const draftOf = (typeKey: string, snapshot: unknown, index = 0) => ({
     ...documentRow,
     id: `d0d0d0d0-0000-4000-8000-00000000000${index}`,

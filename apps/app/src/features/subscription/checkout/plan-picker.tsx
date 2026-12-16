@@ -24,7 +24,7 @@ const planCopy: Record<PaidPlan, { who: string; lines: string[] }> = {
     lines: [
       '10 utilizatori',
       'Fiecare coleg își vede clienții lui',
-      'Documente fără marca SSM Ușor',
+      'Poți scoate marca SSM Ușor din documente',
       'Suport în aceeași zi lucrătoare',
     ],
   },

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { keepEntry, keepOpener } from '@/app/opener';
 import { type ProfileFocus, profileFocus } from '@/features/missing-data/focus';
 
-export const settingsSections = ['profil', 'ghiduri'] as const;
+export const settingsSections = ['profil', 'documente', 'ghiduri'] as const;
 
 export type SettingsSection = (typeof settingsSections)[number];
 

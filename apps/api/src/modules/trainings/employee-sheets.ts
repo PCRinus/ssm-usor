@@ -9,6 +9,7 @@ import {
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
+import { printsBranding } from '../../lib/branding';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
@@ -47,7 +48,11 @@ export async function loadSheetFacts(
       .eq('id', employeeId)
       .eq('client_id', clientId)
       .maybeSingle(),
-    db.from('clients').select('legal_name').eq('id', clientId).maybeSingle(),
+    db
+      .from('clients')
+      .select('legal_name, organizations(prints_branding)')
+      .eq('id', clientId)
+      .maybeSingle(),
     db
       .from('client_workplaces')
       .select('id, name')
@@ -64,8 +69,7 @@ export async function loadSheetFacts(
   if (!employee.data || !client.data) throw noSuchEmployee();
   const row = employee.data;
   return {
-    // Every plan carries the line for now (docs/document-branding.md).
-    branding: true,
+    branding: printsBranding(client.data.organizations),
     client: { legalName: client.data.legal_name, activeWorkplaces: workplaces.data },
     employee: {
       lastName: row.last_name,

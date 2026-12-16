@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-16
 - Design: canvas https://claude.ai/artifact/9y1GeUwbR97wGFFU5t5WvS.
-- Later work: #653 (the switch for the SSM Ușor line) adds the section Documente.
+- The section Documente holds the switch for the SSM Ușor line (#653, [document branding](../document-branding.md)).
 
 ## Context
 
