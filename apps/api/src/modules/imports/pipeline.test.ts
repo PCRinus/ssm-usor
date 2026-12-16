@@ -2839,6 +2839,48 @@ describe('the risk evaluations', () => {
 
   const part = () => world.parts.get(`${importId}:risk_evaluations`)!;
 
+  it('keeps the assessment and neighboring passages when one risk tag brings in a large manual', async () => {
+    const manual = {
+      path: 'Dosar/Instructaj.docx',
+      mime: word,
+      bytes: docx([
+        'Pasaj despre prevenire.'.padEnd(11999, 'x'),
+        'Context învecinat.'.padEnd(11999, 'y'),
+        ...Array.from({ length: 68 }, () => 'Regulă fără legătură.'.padEnd(11999, 'z')),
+      ]),
+    };
+    let first = true;
+    model = (request) => {
+      if (request.name !== 'import_sorting') return packModel()(request);
+      return {
+        files: [...request.text.matchAll(/^=== FILE: (P\d+) ===\nSource name: (.+)$/gm)].map(
+          ([, passageId, path]) => {
+            if (path !== manual.path)
+              return { ...sorting.files.find((f) => f.path === path), passageId, clientBlocks: [] };
+            const purposes = first ? ['risks'] : [];
+            first = false;
+            return {
+              ...sorting.files[1],
+              kind: 'training_material',
+              carriesClientData: false,
+              purposes,
+              passageId,
+              clientBlocks: [],
+            };
+          }
+        ),
+      };
+    };
+    startWith([files[0]!, assessment, manual]);
+    await drain(deps());
+    expect(part().status).toBe('to_review');
+    const read = modelRequests.find((r) => r.name === 'import_risks')!;
+    expect(read.text).toContain('Pasaj despre prevenire.');
+    expect(read.text).toContain('Context învecinat.');
+    expect(read.text).not.toContain('Regulă fără legătură.');
+    expect(risksProposalSchema.parse(part().proposal).sheets[0]?.factors).toHaveLength(2);
+  });
+
   it('reads them once the client is ready, from files the client reading reads too', async () => {
     model = packModel();
     startWith([files[0]!, assessment]);

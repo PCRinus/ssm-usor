@@ -115,10 +115,11 @@ export async function sortImport(deps: PipelineDeps, importId: string) {
   const { sorting } = discovery;
   const inventory: Inventory = {};
   for (const [index, entry] of loaded.entries()) {
-    const { ranges, purposes, coverage, excluded } = discovery.files[index]!;
+    const { ranges, purposes, coverage, excluded, riskRanges } = discovery.files[index]!;
     const scans = entry.pages?.pages.filter((page) => page.isScan) ?? [];
     inventory[entry.file.id] = {
       ranges,
+      riskRanges,
       excluded,
       purposes,
       coverage:

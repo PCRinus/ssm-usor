@@ -108,6 +108,31 @@ describe('risksRequest', () => {
     ]);
   });
 
+  it('shortens only oversized input and preserves all row IDs for the answer and retyping', () => {
+    const manual = {
+      path: 'Instructaj.docx',
+      text: 'Pasaj relevant.\n' + 'Proză.\n'.repeat(20) + '| Tabel | Păstrat |',
+      riskRanges: [{ start: 0, end: 5 }],
+    };
+    const small = { ...input, files: [manual, assessment, plan] };
+    expect(risksRequest(small).messages[1]!.content).toContain('Proză.');
+    const large = {
+      ...small,
+      files: [
+        { ...manual, text: manual.text.replace('Proză.', 'x'.repeat(risksCharacters)) },
+        assessment,
+        plan,
+      ],
+    };
+    const prompt = risksRequest(large).messages[1]!;
+    expect(prompt.content).toContain('Pasaj relevant.');
+    expect(prompt.content).not.toContain('Proză.');
+    expect(prompt.content).toContain('R1 | Tabel | Păstrat |');
+    expect(prompt.content).toContain('R8 | MIJLOACE DE PRODUCŢIE');
+    expect(prompt.content).toContain('R40 | 1 | BRUTĂRIA DIN CURTE');
+    expect(retypeRequest(large, [{ heading: 'Brutar' }]).messages[1]).toEqual(prompt);
+  });
+
   it('refuses a pack above the cap, with its size', () => {
     const large = {
       files: [{ path: 'Mare.docx', text: 'a'.repeat(risksCharacters + 1) }],

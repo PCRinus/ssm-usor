@@ -276,18 +276,43 @@ export function risksMessages(input: RisksRequestInput, numbered = numberRows(in
   ] satisfies ChatMessage[];
 }
 
-function checkSize(files: readonly RisksTextFile[]) {
-  const characters = risksInputCharacters(files);
+function riskPassages(file: RisksTextFile): RisksTextFile {
+  const ranges = file.riskRanges;
+  if (!ranges?.length) return file;
+  const lines: string[] = [];
+  let offset = 0;
+  let index = 0;
+  let omitted = false;
+  for (const line of file.text.split('\n')) {
+    const start = offset;
+    offset += line.length + 1;
+    while (index < ranges.length && ranges[index]!.end <= start) index++;
+    const range = ranges[index];
+    // Row IDs run across the whole pack. Even an unrelated table must keep its place.
+    if (line.startsWith('| ') || (range && range.start < offset)) {
+      if (omitted) lines.push('…');
+      lines.push(line);
+      omitted = false;
+    } else omitted = true;
+  }
+  return { ...file, text: lines.join('\n') };
+}
+
+function requestFiles(files: RisksTextFile[]) {
+  if (risksInputCharacters(files) <= risksCharacters) return files;
+  const selected = files.map(riskPassages);
+  const characters = risksInputCharacters(selected);
   if (characters > risksCharacters) throw new RisksTooLargeError(characters);
+  return selected;
 }
 
 export function risksRequest(
   input: RisksRequestInput
 ): Omit<CompletionRequest<RisksAnswer>, 'metadata'> {
-  checkSize(input.files);
+  const files = requestFiles(input.files);
   return {
     model: risksModel,
-    messages: risksMessages(input),
+    messages: risksMessages({ ...input, files }),
     answer: risksAnswer,
     reasoningEffort: 'medium',
     maxCompletionTokens: risksOutputTokens,
@@ -347,13 +372,13 @@ export function retypeRequest(
   input: RisksRequestInput,
   sheets: readonly Pick<RetypeSheet, 'heading'>[]
 ): Omit<CompletionRequest<RetypedAnswer>, 'metadata'> {
-  checkSize(input.files);
-  const numbered = numberRows(input.files);
+  const files = requestFiles(input.files);
+  const numbered = numberRows(files);
   return {
     model: risksModel,
     messages: [
       { role: 'system', content: risksSystemPrompt },
-      filesMessage(input.files, numbered),
+      filesMessage(files, numbered),
       { role: 'system', content: retypeRulesPrompt },
       listMessage(
         'The sheets:',

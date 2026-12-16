@@ -402,7 +402,13 @@ async function risksFile(
   if (prepared.text.trim() === '' && scans.length === 0) return null;
   const scoped = scopedText(prepared.text, inventory[file.id]?.excluded);
   const text = file.mime_type === 'application/pdf' ? squeezeLayout(scoped) : scoped;
-  return { path: file.upload_path, text, ...(scans.length ? { scans } : {}) };
+  const word = file.mime_type === docxType || file.mime_type === 'application/msword';
+  return {
+    path: file.upload_path,
+    text,
+    riskRanges: word ? inventory[file.id]?.riskRanges : undefined,
+    ...(scans.length ? { scans } : {}),
+  };
 }
 
 // A sheet the library already has still writes its factors onto the client's sheets on confirm,
