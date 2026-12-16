@@ -4,6 +4,7 @@ import { links } from './copy';
 export type BillingPeriod = 'monthly' | 'annual';
 
 export interface PlanLine {
+  href?: string;
   text: string;
   /** Must occur in `text`; that part is shown in bold. */
   bold?: string;
@@ -75,6 +76,11 @@ export const start: SteppedPlan = {
   ],
 };
 
+const radarLine = {
+  text: 'Radar îți arată firmele noi din zonă',
+  href: '/functionalitati/radar/',
+};
+
 const profesionalUsers = 10;
 
 export const profesional: SteppedPlan = {
@@ -90,7 +96,7 @@ export const profesional: SteppedPlan = {
     { text: 'Tot ce include Start' },
     { text: `${profesionalUsers} utilizatori` },
     { text: 'Fiecare coleg își vede clienții lui' },
-    { text: 'Radar pentru a găsi clienți noi în zona ta' },
+    radarLine,
     { text: 'Oferte și contracte pentru clienți noi' },
     { text: 'Suport în aceeași zi lucrătoare' },
   ],
@@ -103,7 +109,8 @@ export const enterprise: QuotedPlan = {
   ask: 'Ofertă',
   askNote: 'după mărimea firmei tale',
   lines: [
-    { text: 'Tot ce include Profesional, inclusiv Radar' },
+    { text: 'Tot ce include Profesional' },
+    radarLine,
     { text: 'Oricâți lucrători și utilizatori' },
     { text: 'Te ajutăm să-ți aduci clienții' },
     { text: 'Autentificare cu contul firmei' },
@@ -358,7 +365,7 @@ export const compare = {
           cells: [true, true, true],
         },
         {
-          label: 'Radar pentru a găsi potențiali clienți în zona ta',
+          label: 'Radar pentru firme noi și angajatori care recrutează în zona ta',
           cells: [false, true, true],
         },
         {

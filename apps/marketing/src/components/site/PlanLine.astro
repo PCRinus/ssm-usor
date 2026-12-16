@@ -24,7 +24,9 @@ const at = line.bold ? line.text.indexOf(line.bold) : -1;
     <path d="M5 12.5l4.5 4.5L19 7.5"></path>
   </svg>
   <span>
-    {at < 0 ? (
+    {line.href ? (
+      <a href={line.href}>{line.text}</a>
+    ) : at < 0 ? (
       line.text
     ) : (
       <>
@@ -43,6 +45,14 @@ const at = line.bold ? line.text.indexOf(line.bold) : -1;
     gap: 10px;
     font-size: 16px;
     line-height: 1.45;
+  }
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  a:hover {
+    text-decoration-thickness: 2px;
   }
   svg {
     margin-top: 2px;

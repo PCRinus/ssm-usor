@@ -17,6 +17,7 @@ import {
   compare,
   type CompareRow,
   count,
+  enterprise,
   eur,
   extras,
   maxUsers,
@@ -306,13 +307,25 @@ describe('quote', () => {
 });
 
 describe('the copy', () => {
+  it('links to Radar only on plans that include it', () => {
+    const radar = '/functionalitati/radar/';
+    expect(start.lines.some((line) => line.href === radar)).toBe(false);
+    for (const plan of [profesional, enterprise]) {
+      expect(plan.lines.find((line) => line.href === radar)?.text).toContain('Radar');
+    }
+  });
+
   it('the comparison table follows the rules', () => {
     expect(cells('Lucrători la clienții tăi')).toEqual([
       '250, 500 sau 750',
       '500, 1.000, 1.500, 2.000, 3.000, 4.000 sau 5.000',
       'Peste 5.000',
     ]);
-    expect(cells('Radar pentru a găsi potențiali clienți în zona ta')).toEqual([false, true, true]);
+    expect(cells('Radar pentru firme noi și angajatori care recrutează în zona ta')).toEqual([
+      false,
+      true,
+      true,
+    ]);
     expect(cells('Utilizatori')).toEqual(['3', '10', 'Peste 10']);
     expect(cells('Coduri de semnare prin SMS, pe lună')?.slice(0, 2)).toEqual([
       'Unul la 5 lucrători: 50, 100 sau 150',
