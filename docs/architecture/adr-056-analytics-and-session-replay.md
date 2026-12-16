@@ -1,0 +1,74 @@
+# ADR 056: Measure business outcomes by default and let each person choose analytics and replay
+
+- Status: proposed
+- Date: 2026-12-16
+- Would amend [ADR 009](adr-009-problem-report-intake.md) on PostHog startup, identity, URLs and Support, and [ADR 022](adr-022-participants-and-the-portal.md) on the scope of the portal notice.
+- Related: [#179](https://github.com/PCRinus/ssm-usor/issues/179) for external members and [#1544](https://github.com/PCRinus/ssm-usor/issues/1544) for marketing cookies.
+
+## Context
+
+We need to know how many organizations reach their first document, even if nobody agrees to a recording. When a participant struggles to sign, seeing which button they pressed can help us improve the portal. These questions need different data.
+
+The [app](../../apps/app/src/app/observability/use-posthog-session.ts) and [portal](../../apps/portal/src/app/observability/use-posthog-session.ts) currently turn on PostHog capture after sign-in, identify people and start replay automatically for eligible sessions. The [app also saves events](../../apps/app/src/app/observability/posthog.ts) during registration and onboarding for later delivery. ADR 009 allowed automatic collection during private testing. The portal's required acknowledgement covers access to workplace records. It says nothing about volunteering for product research.
+
+## Proposed decision
+
+### Measure outcomes from work the service already does
+
+Keep essential operations and approved business metrics independent of browser consent. Start with server-side queries over committed records. Keep organization IDs inside the query when needed to deduplicate or calculate elapsed time. Publish aggregate results internally. Avoid another copy of member activity in PostHog.
+
+| Question                               | Default measure                                                                                                                        | Decision it informs            |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Do new organizations get started?      | Share of organizations that generate a first document within seven days of creation, using only cohorts with seven days of observation | Where to simplify setup        |
+| Do organizations keep using a feature? | Share of last month's organizations using the feature that complete the same operation again this month                                | Which workflows need follow-up |
+| Do trials convert?                     | Share of completed trials with a first paid subscription by trial end                                                                  | Whether to revisit the trial   |
+| Is signing reliable?                   | Server-side counts of attempts, completions and failures by bounded failure category                                                   | Which failures to investigate  |
+
+Define the source of truth, time window and retry handling for each measure before shipping it. A retried finalization counts as one completed signature. Exclude test and impersonated activity where identifiable. Combine or suppress breakdowns that could single out a person in a small organization. A count of one can still identify someone.
+
+Keep service health, latency, security and failure diagnostics available by default with the minimum fields needed. Use operation names, status classes and known error codes. Exclude request contents, raw URLs, identifiers and free-form errors from aggregate metrics. Keep security and [audit records](adr-033-audit-log.md) under their own access and retention rules. Browser exception capture stays optional. A failed metrics write must never fail a signature or another business operation.
+
+### Give each person two independent choices
+
+Offer **Analiza utilizării** and **Înregistrarea sesiunilor** separately after sign-in. Both start off. Explain each purpose and give accepting and declining equal prominence. Skip or decline either without losing functionality. Analytics allows approved interactions, page categories and sanitized browser errors. Replay allows masked recordings and only the technical events needed to deliver them. If the SDK cannot isolate a combination, leave the affected capability off. Never enable the other choice implicitly.
+
+- Members can decide after onboarding and revisit both choices in **Setări → Confidențialitate**. Registration, invitation acceptance, required terms and onboarding stay unchanged.
+- Participants can decide in the portal independently of **Am înțeles** on the mandatory notice. They can change their choices there at any time. Declining or ignoring the invitation leaves access, training, tests and signing unchanged. Employers and organizations cannot set or inspect a person's choices or view recordings.
+- Store the decision per account, application (app or portal) and purpose on the server. Record the notice version and time of each grant, refusal or withdrawal. Keep a refusal until the person changes it. A material expansion needs a fresh grant before the new collection starts.
+- Treat an unknown, unavailable or stale grant as off. Before permission, collect no optional events, create no analytics identifiers and queue nothing for later. Remove the app's pending-event buffer. Count completed signups from server records without reconstructing the visitor's journey.
+- On withdrawal, stop the affected capture immediately, discard unsent data for it and clear identifiers no longer needed. Propagate changes to open tabs and recheck on session resume. On logout, account or participation switch, or impersonation, stop capture and clear the previous context before any new session starts. Guard against an SDK load finishing after withdrawal. Keep optional capture off throughout impersonation and keep [the admin area](adr-038-admin-area.md) free of PostHog.
+
+### Keep support independent
+
+A member can always use **Raportează o problemă**. Open PostHog Support on request only if it can honor the current choices and keep reporter identity separate from routine analytics and recordings. Otherwise offer [contact@ssmusor.ro](mailto:contact@ssmusor.ro). Reporting never grants recording permission. The portal continues to direct participants to their provider.
+
+### Make recordings useful without exposing the people on screen
+
+Share the capture policy, sanitizers and recorder tests in `packages/observability`. Each application owns its eligible screens and copy. Use a session-scoped pseudonym for routine analytics and replay. Rotate it when the account or participation changes. Omit account IDs, names, email, phone, organization and client identities. Disable automatic enrichment that would reintroduce them. Keep recordings in the production EU PostHog project with access limited to authorized SSM Ușor staff for troubleshooting and product improvement. Prohibit employee evaluation and sharing recordings with customers. Use synthetic data and a separate project for testing.
+
+The [app's masker](../../apps/app/src/app/observability/replay-masking.ts) relies on authors marking names and allows some free text. The [portal](../../apps/portal/src/app/observability/posthog.ts) masks even button labels. In a synthetic test with the installed recorder, a portal file input emitted the selected filename. Test the serialized events, including changes after the first snapshot.
+
+| Content                                                                                  | What the reviewer should see              |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Static labels, instructions, loading states and fixed validation copy                    | Readable text such as **Semnează cu cod** |
+| A greeting containing a participant's name                                               | **Bun venit,** followed by a masked value |
+| Inputs, filenames, search terms, customer text, test answers and signature codes         | Masked, including after edits             |
+| Identity documents, accident statements, PDF previews, signature images and support chat | Excluded from replay                      |
+
+Allow reviewed static copy and controls. Mask unknown dynamic values by default. Split interpolated values from their labels and use CNP, phone and email detection as a second check. Apply the same restrictions to attributes, event properties, page titles, errors and network metadata. Use route templates without record IDs, query strings or fragments. Exclude signed links, request and response bodies, headers and console output. Stop recording before sensitive screens render and resume only on an eligible screen. Keep authentication, recovery and token-bearing pages outside capture.
+
+### Keep marketing separate
+
+Retain [cookieless measurement](../../apps/marketing/src/lib/analytics.ts) without profiles, replay or automatic interaction capture. Expand the acquisition dashboard with approved campaign codes, referring domains, landing pages, pricing ranges, tool completions and signup clicks. Strip raw query values and arbitrary text. Keep voluntary free-tool feedback separate. Count registrations independently inside the service. A signup click does not establish a completed registration. Never join a marketing visitor to a signed-in account.
+
+Assess browser access for each proposed event before enabling it. [#1544](https://github.com/PCRinus/ssm-usor/issues/1544) will evaluate a banner and persistent identifiers for returning visitors. This ADR leaves that decision open.
+
+## Consequences and release checks
+
+The server measures adoption across the customer base. Recordings explain friction among volunteers, whose behavior may differ from everyone else's. We give up reliable cross-day marketing attribution and the ability to search routine recordings by email. A shared implementation makes privacy fixes apply to both applications.
+
+[Issue #179](https://github.com/PCRinus/ssm-usor/issues/179) remains a release gate before the first external member. Disable today's automatic portal capture before any external participant signs in. Enable the optional portal features only after their own review and tests pass. Neither rollout depends on a marketing banner.
+
+1. Review each purpose and lawful basis, including whether small cohorts remain identifiable, who determines the purpose of portal research and whether participants can choose freely. Internal access limits disclosure. Identifiable work activity still falls under the [GDPR, Articles 4, 6 and 7](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng). Assess browser storage and access separately under [Romanian Law 506/2004, Article 4](https://dataprotection.ro/?page=Comunicat_Presa_26.06.2026) and the [EDPB guidance on device access](https://www.edpb.europa.eu/documents/guideline/guidelines-22023-on-technical-scope-of-art-53-of-eprivacy-directive_en). Review [voluntary consent in employment settings](https://www.edpb.europa.eu/system/files/2026-04/edpb-summary-consent_en.pdf) before offering portal replay.
+2. Test the four choice combinations, unanswered prompts, failed preference reads, withdrawal, shared devices and Support fallback. Inspect storage and outbound traffic with synthetic data. Verify that no pre-choice history is sent and no sensitive value survives in a recording, while static copy stays readable. Confirm that declining leaves business counts unchanged.
+3. Verify project access, deletion procedures and ADR 009 retention targets in PostHog. Keep replays for 30 days, events and errors for 12 months and resolved Support conversations for 12 months after resolution. Update the [privacy notice](../../apps/marketing/src/pages/confidentialitate.astro), [terms](../../apps/marketing/src/pages/termeni.astro) and portal wording to match the verified behavior before rollout.
