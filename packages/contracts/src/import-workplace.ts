@@ -52,8 +52,9 @@ export function importWorkplaceTarget(
       return undefined;
     return site.id;
   }
-  const labels = new Set(sources.map(({ quote }) => key(quote)).filter(Boolean));
-  return officeExists || sites.some((site) => similar(site) || labels.has(key(site.name)))
+  const labels = new Set(sources.map(({ quote }) => shortName(key(quote))).filter(Boolean));
+  return officeExists ||
+    sites.some((site) => similar(site) || labels.has(shortName(key(site.name))))
     ? undefined
     : null;
 }

@@ -34,6 +34,17 @@ describe('choosing a workplace for a client import', () => {
     expect(importWorkplaceTarget(saved, [saved], undefined, source)).toBe(saved.id);
   });
 
+  it.each([
+    ['Depozit Est', 'Punct de lucru: Depozit Est'],
+    ['Punct de lucru Depozit Est', 'Depozit Est'],
+  ])('asks when the complete quote differs from %s only by its workplace prefix', (name, quote) => {
+    expect(
+      importWorkplaceTarget({ name: 'Atelier ambalaje' }, [{ ...site, name }], undefined, [
+        { quote },
+      ])
+    ).toBeUndefined();
+  });
+
   it('allows the exact pair to disambiguate a namesake and a shared address', () => {
     const other = [
       { ...site, id: 'second', name: 'Magazin' },
