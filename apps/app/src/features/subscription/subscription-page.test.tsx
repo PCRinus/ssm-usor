@@ -1712,6 +1712,34 @@ describe('paying with Revolut Pay', () => {
     expect(screen.getByTestId('payment-card').textContent).not.toContain('Refuzat');
   });
 
+  it('follows an overdue payment that a method saved in the portal pays after the return', async () => {
+    let overview = overviewWith({
+      subscription: activeSubscription({ status: 'past_due', accessUntil: inDays(9) }),
+      owner: ownerPart(),
+    });
+    let reads = 0;
+    mockRoutes(
+      (_init, { pathname }) => {
+        if (pathname !== '/billing') return undefined;
+        reads += 1;
+        if (reads > 2) overview = overviewWith({ subscription: activeSubscription() });
+        return Response.json(overview);
+      },
+      { me: meFor({ role: 'owner', subscription: summaryOf(overview.subscription) }) }
+    );
+    const runtime = mountApp(
+      authFixture(makeSession()).client,
+      '/organizatie/abonament?metoda=salvata'
+    );
+
+    expect(await screen.findByText('Metoda de plată a fost salvată.')).toBeTruthy();
+    await waitFor(() => expect(runtime.router.state.location.searchStr).toBe(''));
+    await waitFor(
+      () => expect(screen.getByTestId('subscription-page').dataset.view).toBe('active'),
+      { timeout: 6000 }
+    );
+  });
+
   it('says so when the owner turned the payment down in Revolut', async () => {
     mockApi({ overview: overviewWith({ subscription: activeSubscription(), owner: ownerPart() }) });
     const runtime = mountApp(

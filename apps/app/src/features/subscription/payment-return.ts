@@ -19,15 +19,19 @@ const stripeReturnKeys = [
   'setup_intent_client_secret',
 ] as const;
 
+// `metoda` is our own, on the address Stripe's portal returns to once a payment method is saved.
+const returnKeys = [...stripeReturnKeys, 'metoda'] as const;
+
 const optionalText = z.string().optional().catch(undefined);
 
 export const paymentReturnSearch = Object.fromEntries(
-  stripeReturnKeys.map((key) => [key, optionalText])
-) as Record<(typeof stripeReturnKeys)[number], typeof optionalText>;
+  returnKeys.map((key) => [key, optionalText])
+) as Record<(typeof returnKeys)[number], typeof optionalText>;
 
-const withoutStripeReturn = Object.fromEntries(
-  stripeReturnKeys.map((key) => [key, undefined])
-) as Record<(typeof stripeReturnKeys)[number], undefined>;
+const withoutReturn = Object.fromEntries(returnKeys.map((key) => [key, undefined])) as Record<
+  (typeof returnKeys)[number],
+  undefined
+>;
 
 const route = getRouteApi('/_authenticated/organizatie/abonament/');
 
@@ -35,7 +39,7 @@ const route = getRouteApi('/_authenticated/organizatie/abonament/');
 const refreshAfterMs = [0, 3000, 8000, 15000];
 
 export function usePaymentOutcome() {
-  const { redirect_status: status } = route.useSearch();
+  const { redirect_status: status, metoda } = route.useSearch();
   const navigate = route.useNavigate();
   const { queryClient } = useApi();
   const handled = useRef(false);
@@ -64,21 +68,27 @@ export function usePaymentOutcome() {
   const failed = useCallback(() => void refreshAWhile(), [refreshAWhile]);
 
   useEffect(() => {
-    if (!status || handled.current) return;
+    if ((!status && !metoda) || handled.current) return;
     handled.current = true;
     void navigate({
       state: keepOpener,
       replace: true,
       resetScroll: false,
-      search: (prev) => ({ ...prev, ...withoutStripeReturn }),
+      search: (prev) => ({ ...prev, ...withoutReturn }),
     });
+    if (!status) {
+      toast.success('Metoda de plată a fost salvată.');
+      // An overdue payment is charged to it only when the webhook arrives, after the return.
+      void refreshAWhile();
+      return;
+    }
     if (status === 'failed') {
       toast.error('Plata nu a fost confirmată. Poți încerca din nou.');
       failed();
       return;
     }
     followPaid();
-  }, [status, navigate, followPaid, failed]);
+  }, [status, metoda, navigate, followPaid, failed, refreshAWhile]);
 
   return { settling, paid, failed };
 }

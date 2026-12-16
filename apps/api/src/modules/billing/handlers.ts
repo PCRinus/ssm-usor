@@ -389,7 +389,10 @@ export const createPortalSession: RouteHandler<typeof createPortalSessionRoute, 
     return_url: returnUrl,
     flow_data: {
       type: 'payment_method_update',
-      after_completion: { type: 'redirect', redirect: { return_url: returnUrl } },
+      after_completion: {
+        type: 'redirect',
+        redirect: { return_url: `${returnUrl}?metoda=salvata` },
+      },
     },
   });
   return c.json({ url: session.url } satisfies BillingPortalSession, 201);
