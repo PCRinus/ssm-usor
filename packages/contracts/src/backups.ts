@@ -87,10 +87,15 @@ function validSourcePath({
   return name.startsWith(fileRole) && /^-[0-9a-f]{8}\.pdf$/.test(name.slice(fileRole.length));
 }
 
-export const fileBackupManifestSchema = manifest.refine(validSourcePath, {
-  path: ['path'],
-  message: 'Invalid source path for this organization and file role.',
-});
+export const fileBackupManifestSchema = manifest
+  .refine(({ fileRole, revision }) => fileRole !== 'signing-agreement' || revision <= 2, {
+    path: ['revision'],
+    message: 'A signing agreement has only an employee and an employer signature.',
+  })
+  .refine(validSourcePath, {
+    path: ['path'],
+    message: 'Invalid source path for this organization and file role.',
+  });
 
 export type FileBackupManifest = z.infer<typeof fileBackupManifestSchema>;
 

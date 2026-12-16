@@ -51,6 +51,17 @@ describe('file backup manifests', () => {
     expect(fileBackupManifestSchema.parse(draft)).toEqual(draft);
   });
 
+  it('limits each agreement to the employee and employer signatures', () => {
+    const agreement = {
+      ...manifest,
+      fileRole: 'signing-agreement',
+      path: `${organizationId}/signing-agreements/${client}/${file}/v1-abcde123.pdf`,
+      revision: 1,
+    };
+    expect(fileBackupManifestSchema.parse(agreement)).toEqual(agreement);
+    expect(fileBackupManifestSchema.safeParse({ ...agreement, revision: 3 }).success).toBe(false);
+  });
+
   it('can recover the frozen ITM report named by the first signature digest', () => {
     const frozen = {
       ...manifest,
