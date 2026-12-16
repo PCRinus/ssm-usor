@@ -1768,54 +1768,73 @@ export function buildPortalFixtures() {
 
 export function buildRadar(): RadarListResponse {
   const firms = [
-    ['Atelierul de Stejar SRL', 'Cluj-Napoca', 3, '3100', 'atelier'],
-    ['Pâinea din Deal SRL', 'Florești', 8, '1071', 'brutarie'],
-    ['Nord Instal Grup SRL', 'Apahida', 12, '4322', 'instal'],
-    ['Fir de In SRL', 'Baciu', 6, '1392', null],
-    ['Livadă și Livadă SRL', 'Turda', 28, '0124', null],
+    [
+      'Atelierul de Stejar SRL',
+      'Cluj-Napoca',
+      3,
+      '3100',
+      'atelier',
+      '0742 ••• 816',
+      46.792,
+      23.611,
+    ],
+    ['Pâinea din Deal SRL', 'Florești', 8, '1071', null, '0264 ••• 327', 46.746, 23.49],
+    ['Fir de In SRL', 'Baciu', 6, '1392', 'firdein', null, 46.8, 23.528],
+    ['Nord Instal Grup SRL', 'Cluj-Napoca', 4, '4322', 'instal', '0728 ••• 459', 46.754, 23.639],
+    ['Livadă și Livadă SRL', 'Feleacu', 7, '0124', null, null, 46.713, 23.617],
+    ['Ceramica de Someș SRL', 'Cluj-Napoca', 5, '2341', null, null, 46.774, 23.658],
+    ['Brutăria din Apuseni SRL', 'Cluj-Napoca', 4, '1071', null, null, 46.748, 23.548],
+    ['Atelierul de Pânză SRL', 'Cluj-Napoca', 6, '1392', null, null, 46.818, 23.565],
+    ['Lemn și Formă SRL', 'Cluj-Napoca', 7, '3100', null, null, 46.794, 23.671],
   ] as const;
-  const items = firms.map(([name, locality, distanceKm, caenCode, email], index) => {
-    const registeredOn = `2026-12-0${9 - index}`;
-    return {
-      cui: String(59000120 + index),
-      name,
-      locality,
-      distanceKm,
-      legalForm: 'SRL',
-      countyCode: 'CJ',
-      addressLine: null,
-      position: null,
-      contacts: {
-        phone: null,
-        phoneSource: null,
-        phoneShared: false,
-        email: email && `${email}@example.com`,
-        emailSource: email ? 'onrc' : null,
-        website: null,
-        websiteSource: null,
-      },
-      signals: [
-        {
-          kind: 'firma_noua',
-          source: 'onrc',
-          sourceUrl: null,
-          strength: 2,
-          happenedOn: registeredOn,
-          facts: { registeredOn, caenCode },
+  const items = firms.map(
+    ([name, locality, distanceKm, caenCode, email, phone, lat, lon], index) => {
+      const registeredOn = `2026-12-0${9 - index}`;
+      return {
+        cui: String(59000120 + index),
+        name,
+        locality,
+        distanceKm,
+        legalForm: 'SRL',
+        countyCode: 'CJ',
+        addressLine: null,
+        position: { lat, lon, precision: 'exact' },
+        contacts: {
+          phone,
+          phoneSource: phone ? 'onrc' : null,
+          phoneShared: false,
+          email: email && `${email}@example.com`,
+          emailSource: email ? 'onrc' : null,
+          website: null,
+          websiteSource: null,
         },
-      ],
-      latestSignalOn: registeredOn,
-      isNew: index < 2,
-      existing: null,
-      dismissedAt: null,
-    } satisfies RadarListResponse['items'][number];
-  });
+        signals: [
+          {
+            kind: 'firma_noua',
+            source: 'onrc',
+            sourceUrl: null,
+            strength: 2,
+            happenedOn: registeredOn,
+            facts: { registeredOn, caenCode },
+          },
+        ],
+        latestSignalOn: registeredOn,
+        isNew: index < 2,
+        existing: null,
+        dismissedAt: null,
+      } satisfies RadarListResponse['items'][number];
+    }
+  );
   return {
     items,
     page: 1,
     pageSize: 25,
     total: items.length,
-    points: [],
+    points: items.map(({ cui, position, signals }) => ({
+      cui,
+      ...position,
+      kind: signals[0]!.kind,
+    })),
     settings: { countyCodes: ['CJ'], office: { lat: 46.77, lon: 23.59 }, disabledKinds: [] },
     newSince: '2026-12-07T12:00:00Z',
   };

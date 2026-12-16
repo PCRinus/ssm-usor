@@ -50,7 +50,7 @@ const BandTag = feature.bandOrdered ? 'ol' : 'ul';
     </header>
 
     {feature.stage.kind === 'browser' ? (
-      <div class:list={['stage', { wide: feature.stage.wide }]}>
+      <div class:list={['stage', { wide: feature.stage.wide, radar: feature.slug === 'radar' }]}>
         <BrowserFrame
           class:list={[
             'shot-frame',
@@ -60,7 +60,7 @@ const BandTag = feature.bandOrdered ? 'ol' : 'ul';
           alt={feature.stage.alt}
           address="app.ssmusor.ro"
           sizes="(max-width: 760px) 100vw, 1104px"
-          widths={[640, 960, 1280, 1440]}
+          widths={[640, 960, 1280, 1440, 2208]}
           eager
         />
       </div>
@@ -289,6 +289,9 @@ const BandTag = feature.bandOrdered ? 'ol' : 'ul';
     border-radius: 24px;
     background: var(--lime-soft);
     overflow: hidden;
+  }
+  .feat .stage.radar {
+    height: auto;
   }
   .stage > :global(.browser) {
     border-bottom: 0;
@@ -683,6 +686,9 @@ const BandTag = feature.bandOrdered ? 'ol' : 'ul';
       width: 125.22%;
       max-width: none;
       margin: -6.09% 0 0 -23.48%;
+    }
+    .stage.radar :global(.shot-frame.w1440 .shot) {
+      aspect-ratio: auto;
     }
     .istage {
       height: 560px;
