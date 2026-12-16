@@ -869,6 +869,7 @@ export const instructionLocationSchema = z.object({
 export type InstructionLocation = z.infer<typeof instructionLocationSchema>;
 
 export const instructionContinuationSchema = z.object({
+  fullMatch: z.object({ moduleId: z.string(), title: z.string() }).optional(),
   heading: z.string(),
   articles: z.array(z.object({ number: z.number(), text: z.string() })).min(1),
   location: instructionLocationSchema,
@@ -886,9 +887,9 @@ export function instructionWithEnding<
 >(instruction: T, ending: InstructionEnding) {
   const { continuation } = instruction;
   if (!continuation || ending !== 'include') return instruction;
-  const { heading, articles, location } = continuation;
+  const { heading, articles, location, fullMatch } = continuation;
   const sourceNumbers = [...instruction.sourceNumbers, ...articles.map((a) => a.number)];
-  // A library match compared only the shorter text.
+  // The original library comparison covers only the shorter text.
   return {
     ...instruction,
     body: {
@@ -901,9 +902,11 @@ export function instructionWithEnding<
     articleCount: sourceNumbers.length,
     sourceNumbers,
     location: { ...instruction.location, end: location.end, lastParagraph: location.lastParagraph },
-    status: 'new' as const,
+    status: fullMatch ? ('identical' as const) : ('new' as const),
     choice: null,
-    match: null,
+    match: fullMatch
+      ? { ...fullMatch, similarity: 1, decidedBy: 'hash' as const, differences: [] }
+      : null,
   };
 }
 

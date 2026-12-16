@@ -474,9 +474,14 @@ describe('a final chapter in a numbered Word endnote', () => {
     expect(result.instructions[0]?.flags).toEqual([{ kind: 'end_not_found' }]);
   });
 
-  it.each(['include', 'keep'] as const)(
-    'saves and confirms the chosen ending (%s) even when the first 80 articles match',
-    async (ending) => {
+  it.each([
+    { ending: 'keep', full: false },
+    { ending: 'include', full: false },
+    { ending: 'include', full: true },
+    { ending: 'keep', full: true },
+  ] as const)(
+    'saves and confirms $ending when the short text matches and the full match is $full',
+    async ({ ending, full }) => {
       const short = read(last);
       const complete = read(extra[3]!).instructions[0]!;
       expect(complete.articles).toHaveLength(84);
@@ -490,6 +495,17 @@ describe('a final chapter in a numbered Word endnote', () => {
             title: 'Brutării',
             body: short.instructions[0]!.body,
           },
+          ...(full
+            ? [
+                {
+                  domain: 'su' as const,
+                  id: ladderModuleId,
+                  category: 'premises_activity' as const,
+                  title: 'Brutării complet',
+                  body: complete.body,
+                },
+              ]
+            : []),
         ],
         client: { name: 'Meridian', legalName: 'Meridian SRL' },
       });
@@ -549,7 +565,7 @@ describe('a final chapter in a numbered Word endnote', () => {
       expect(callsTo('/rest/v1/rpc/apply_instruction_import')[0]!.body).toMatchObject({
         p_expected_version: 4,
         p_payload:
-          ending === 'include'
+          ending === 'include' && !full
             ? {
                 create: [
                   {
@@ -560,7 +576,15 @@ describe('a final chapter in a numbered Word endnote', () => {
                 ],
                 use: [],
               }
-            : { create: [], use: [{ module_id: tillModuleId, job_position_ids: [bakerId] }] },
+            : {
+                create: [],
+                use: [
+                  {
+                    module_id: ending === 'include' ? ladderModuleId : tillModuleId,
+                    job_position_ids: [bakerId],
+                  },
+                ],
+              },
       });
     }
   );

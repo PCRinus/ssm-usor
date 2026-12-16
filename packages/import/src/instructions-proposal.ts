@@ -9,6 +9,7 @@ import {
   type InstructionLocation,
   instructionWithEnding,
   type SplitFlag,
+  textHash,
 } from '@ssm-usor/contracts';
 
 import { type ResolvedPosition, resolvePositions } from './instructions-citations';
@@ -21,6 +22,7 @@ import {
 } from './instructions-cut';
 import {
   compareWithLibrary,
+  identicalOf,
   type LibraryChoice,
   type LibraryMatch,
   type LibraryModule,
@@ -180,7 +182,9 @@ export async function proposeInstructions(input: ProposeInput): Promise<Instruct
       : position
   );
   const byKey = new Map(read.instructions.map((instruction) => [instruction.key, instruction]));
-  const instructions = compared.map((item): ProposedInstruction => {
+  const instructions: ProposedInstruction[] = [];
+  const library = input.library.filter((module) => module.domain === read.domain);
+  for (const item of compared) {
     const cut = byKey.get(item.key)!;
     const flags: InstructionFlag[] = [...cut.flags];
     if (
@@ -200,7 +204,9 @@ export async function proposeInstructions(input: ProposeInput): Promise<Instruct
     if (namesClient(offer ? extended.body : cut.body, input.client.legalName)) {
       flags.push({ kind: 'client_name', name: input.client.legalName });
     }
-    return {
+    const full =
+      offer && library.length ? await identicalOf(await textHash(extended.body), library) : null;
+    instructions.push({
       key: item.key,
       file: cut.file,
       number: cut.number,
@@ -210,7 +216,13 @@ export async function proposeInstructions(input: ProposeInput): Promise<Instruct
       body: cut.body,
       articleCount: cut.articles.length,
       sourceNumbers,
-      ...(offer ? { continuation: cut.continuation } : {}),
+      ...(offer && cut.continuation
+        ? {
+            continuation: full
+              ? { ...cut.continuation, fullMatch: { moduleId: full.id, title: full.title } }
+              : cut.continuation,
+          }
+        : {}),
       location: cut.location,
       ...(item.sameAs.length
         ? { otherLocations: item.sameAs.map((key) => byKey.get(key)!.location) }
@@ -227,7 +239,7 @@ export async function proposeInstructions(input: ProposeInput): Promise<Instruct
         .map((position) => position.key),
       flags,
       sameAs: item.sameAs,
-    };
-  });
+    });
+  }
   return { domain: read.domain, instructions, unread: read.unread, positions };
 }

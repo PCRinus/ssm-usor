@@ -22550,6 +22550,18 @@
                 "continuation": {
                   "type": "object",
                   "properties": {
+                    "fullMatch": {
+                      "type": "object",
+                      "properties": {
+                        "moduleId": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["moduleId", "title"]
+                    },
                     "heading": {
                       "type": "string"
                     },

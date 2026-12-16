@@ -268,7 +268,7 @@ Dacă anexa începe cu numărul ei pe un rând și titlul instrucțiunii pe urm�
 
 Când ultimul capitol din document continuă numerotarea și articolele se pot delimita clar, îl poți citi direct la **Finalul instrucțiunii**, inclusiv când apare într-o notă de final în Word. De exemplu, dacă textul propus se oprește la articolul 80, iar în capitolul următor vezi articolele 81–84, alege **Include capitolul** dacă țin de aceeași instrucțiune sau **Încheie la art. 80** dacă nu țin de ea. Alegerea se salvează și e necesară pentru fiecare astfel de instrucțiune pe care o confirmi.
 
-Dacă incluzi capitolul, textul complet intră în bibliotecă separat, chiar dacă ai deja instrucțiunea mai scurtă. După alegere poți corecta textul din pachet cu **Editează textul**. Dacă l-ai modificat și vrei să schimbi finalul, alege mai întâi **Revino la textul din pachet** în editor. Vei pierde corecturile făcute în editor.
+Dacă incluzi capitolul și ai deja textul complet în bibliotecă, îl folosim pe acela. Dacă ai doar instrucțiunea mai scurtă, textul complet intră în bibliotecă separat. După alegere poți corecta textul din pachet cu **Editează textul**. Dacă l-ai modificat și vrei să schimbi finalul, alege mai întâi **Revino la textul din pachet** în editor. Vei pierde corecturile făcute în editor.
 
 Când numerotarea continuă, dar nu e clar ce articole urmează, primești un avertisment chiar și când textul coincide cu o instrucțiune din bibliotecă. Apasă **Vezi în document** și verifică dacă punctele următoare țin de aceeași activitate. La o instrucțiune nouă le poți adăuga cu **Editează textul**.
 

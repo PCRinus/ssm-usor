@@ -15094,6 +15094,11 @@ export type InstructionsProposalInstructionsItemLocation = {
   lastParagraph: number;
 };
 
+export type InstructionsProposalInstructionsItemContinuationFullMatch = {
+  moduleId: string;
+  title: string;
+};
+
 export type InstructionsProposalInstructionsItemContinuationArticlesItem = {
   number: number;
   text: string;
@@ -15108,6 +15113,7 @@ export type InstructionsProposalInstructionsItemContinuationLocation = {
 };
 
 export type InstructionsProposalInstructionsItemContinuation = {
+  fullMatch?: InstructionsProposalInstructionsItemContinuationFullMatch;
   heading: string;
   /** @minItems 1 */
   articles: InstructionsProposalInstructionsItemContinuationArticlesItem[];

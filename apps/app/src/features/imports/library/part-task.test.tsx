@@ -53,76 +53,89 @@ const mount = (page: string) =>
   mountApp(authFixture(makeSession()).client, `/clienti/import/${importId}/${page}`);
 
 describe('a library part’s task page', () => {
-  it('requires an ending for an included annex, shows the source text and saves either choice', async () => {
-    const file = 'IPSU.docx';
-    const instruction = {
-      key: 'su-1',
-      title: 'Brutării (Meridian)',
-      writtenTitle: 'Instrucțiuni pentru brutării',
-      number: '2',
-      file,
-      category: 'premises_activity',
-      location: { file },
-      articleCount: 1,
-      sourceNumbers: [80],
-      body: { blocks: [{ kind: 'article', paragraphs: ['Se verifică ușile.'] }] },
-      status: 'identical',
-      match: { title: 'Brutării', moduleId: 'mi' },
-      posts: [],
-      sameAs: [],
-      flags: [{ kind: 'possible_continuation' }],
-      continuation: {
-        heading: 'Capitolul VI. Dispoziții finale',
-        articles: [{ number: 81, text: 'Se notează ora în registru.' }],
+  it.each([false, true])(
+    'shows and saves the chosen ending (complete text in library: %s)',
+    async (full) => {
+      const file = 'IPSU.docx';
+      const instruction = {
+        key: 'su-1',
+        title: 'Brutării (Meridian)',
+        writtenTitle: 'Instrucțiuni pentru brutării',
+        number: '2',
+        file,
+        category: 'premises_activity',
         location: { file },
-      },
-    };
-    mockParts(
-      [
-        {
-          ...instructions,
-          part: 'instructions_su',
-          domain: 'su',
-          status: 'to_review',
-          proposal: { domain: 'su', instructions: [instruction], positions: [], unread: [] },
+        articleCount: 1,
+        sourceNumbers: [80],
+        body: { blocks: [{ kind: 'article', paragraphs: ['Se verifică ușile.'] }] },
+        status: 'identical',
+        match: { title: 'Brutării', moduleId: 'mi' },
+        posts: [],
+        sameAs: [],
+        flags: [{ kind: 'possible_continuation' }],
+        continuation: {
+          fullMatch: full
+            ? { moduleId: 'mi-full', title: 'Brutării cu dispoziții finale' }
+            : undefined,
+          heading: 'Capitolul VI. Dispoziții finale',
+          articles: [{ number: 81, text: 'Se notează ora în registru.' }],
+          location: { file },
         },
-      ],
-      [],
-      readyDetail({ status: 'confirmed' })
-    );
-    mount('instructiuni/su');
-    const end = await screen.findByTestId('library-ending');
-    expect(end.textContent).toContain('Capitolul VI. Dispoziții finale');
-    expect(end.textContent).toContain('Art. 81. Se notează ora în registru.');
-    const confirm = screen.getByTestId('library-confirm') as HTMLButtonElement;
-    expect(confirm.disabled).toBe(true);
-    expect(screen.queryByTestId('library-instruction-edit-body')).toBeNull();
-    const endpoint = `/imports/${importId}/library-parts/instructions_su/changes`;
-    await userEvent.click(screen.getByTestId('library-ending-include'));
-    expect(confirm.disabled).toBe(false);
-    expect(screen.getByTestId('library-instruction').textContent).toContain('2 articole');
-    expect(screen.getByTestId('library-instruction-edit-body')).toBeTruthy();
-    await waitFor(() =>
-      expect(bodyOf(endpoint, 'PUT')).toEqual({
-        version: 0,
-        changes: { instructions: { 'su-1': { ending: 'include' } } },
-      })
-    );
-    await userEvent.click(screen.getByTestId('library-instruction-edit-body'));
-    const articles = await screen.findAllByTestId('instruction-article-text');
-    expect((articles[1] as HTMLTextAreaElement).value).toBe('Se notează ora în registru.');
-    expect(screen.queryByTestId('library-body-reset')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Renunță' }));
-    await userEvent.click(screen.getByTestId('library-ending-keep'));
-    expect(confirm.disabled).toBe(false);
-    expect(screen.queryByTestId('library-instruction-edit-body')).toBeNull();
-    await waitFor(() =>
-      expect(bodyOf(endpoint, 'PUT', 1)).toEqual({
-        version: 1,
-        changes: { instructions: { 'su-1': { ending: 'keep' } } },
-      })
-    );
-  });
+      };
+      mockParts(
+        [
+          {
+            ...instructions,
+            part: 'instructions_su',
+            domain: 'su',
+            status: 'to_review',
+            proposal: { domain: 'su', instructions: [instruction], positions: [], unread: [] },
+          },
+        ],
+        [],
+        readyDetail({ status: 'confirmed' })
+      );
+      mount('instructiuni/su');
+      const end = await screen.findByTestId('library-ending');
+      expect(end.textContent).toContain('Capitolul VI. Dispoziții finale');
+      expect(end.textContent).toContain('Art. 81. Se notează ora în registru.');
+      const confirm = screen.getByTestId('library-confirm') as HTMLButtonElement;
+      expect(confirm.disabled).toBe(true);
+      expect(screen.queryByTestId('library-instruction-edit-body')).toBeNull();
+      const endpoint = `/imports/${importId}/library-parts/instructions_su/changes`;
+      await userEvent.click(screen.getByTestId('library-ending-include'));
+      expect(confirm.disabled).toBe(false);
+      expect(screen.getByTestId('library-instruction').textContent).toContain('2 articole');
+      await waitFor(() =>
+        expect(bodyOf(endpoint, 'PUT')).toEqual({
+          version: 0,
+          changes: { instructions: { 'su-1': { ending: 'include' } } },
+        })
+      );
+      if (full) {
+        expect(screen.getByTestId('library-instruction-title').textContent).toBe(
+          'Brutării cu dispoziții finale'
+        );
+        expect(screen.queryByTestId('library-instruction-edit-body')).toBeNull();
+        expect(end.textContent).not.toContain('instrucțiune separată');
+      } else {
+        await userEvent.click(screen.getByTestId('library-instruction-edit-body'));
+        const articles = await screen.findAllByTestId('instruction-article-text');
+        expect((articles[1] as HTMLTextAreaElement).value).toBe('Se notează ora în registru.');
+        expect(screen.queryByTestId('library-body-reset')).toBeNull();
+        await userEvent.click(screen.getByRole('button', { name: 'Renunță' }));
+      }
+      await userEvent.click(screen.getByTestId('library-ending-keep'));
+      expect(confirm.disabled).toBe(false);
+      expect(screen.queryByTestId('library-instruction-edit-body')).toBeNull();
+      await waitFor(() =>
+        expect(bodyOf(endpoint, 'PUT', 1)).toEqual({
+          version: 1,
+          changes: { instructions: { 'su-1': { ending: 'keep' } } },
+        })
+      );
+    }
+  );
 
   it('lets a reviewer assign and remove an existing instruction without disturbing other posts', async () => {
     const file = 'SSM/IPSSM.docx';
