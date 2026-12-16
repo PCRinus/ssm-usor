@@ -416,10 +416,16 @@ const SHOTS: ShotSpec[] = [
     name: 'radar',
     target: 'app',
     path: '/radar',
-    viewport: { width: 1280, height: 900 },
+    viewport: { width: 1440, height: 960 },
+    deviceScaleFactor: 2,
     waitForTestId: 'radar-page',
     afterLoad: async (page) => {
       await page.getByTestId('radar-row').first().waitFor({ state: 'visible' });
+      await page
+        .locator('[data-testid="radar-map-zone"]:enabled')
+        .waitFor({ state: 'visible', timeout: 15000 });
+      // MapLibre still loads tiles for the fitted bounds after enabling the controls.
+      await page.waitForTimeout(3000);
     },
   },
   {
@@ -702,7 +708,9 @@ async function main() {
       });
 
       try {
-        await page.goto(`${baseUrl}${shot.path}`, { waitUntil: 'networkidle' });
+        await page.goto(`${baseUrl}${shot.path}`, {
+          waitUntil: shot.name === 'radar' ? 'domcontentloaded' : 'networkidle',
+        });
         if (shot.waitForTestId) {
           await page.getByTestId(shot.waitForTestId).waitFor({ state: 'visible', timeout: 12_000 });
         }

@@ -697,7 +697,8 @@ export const featurePages: FeaturePageData[] = [
     stage: {
       kind: 'browser',
       screen: 'radar',
-      alt: 'Firme noi din județul Cluj, cu activitatea, distanța față de birou și datele de contact disponibile',
+      wide: true,
+      alt: 'Harta firmelor noi din zona Clujului, alături de lista cu activitatea, distanța față de birou și datele de contact ale fiecărei firme',
     },
     bandLabel: 'De la căutare la ofertă',
     bandOrdered: true,
