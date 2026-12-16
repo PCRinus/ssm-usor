@@ -2,6 +2,7 @@
 
 - Status: proposed
 - Date: 2026-10-22
+- Amended 2026-12-17 by [ADR 055](adr-055-backups-and-recovery.md). Both environments share the schema. Only production runs backup workloads.
 
 ## Context
 

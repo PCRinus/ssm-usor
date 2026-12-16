@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-16
+- Amends [ADR 025](adr-025-non-production-environment.md) for production-only backups.
 - Tracks [#726](https://github.com/PCRinus/ssm-usor/issues/726). Database point-in-time recovery is a separate decision in [#1520](https://github.com/PCRinus/ssm-usor/issues/1520).
 
 ## Why
@@ -10,7 +11,7 @@ Restoring PostgreSQL restores the references to Storage objects. A signed sheet 
 
 ## Decision
 
-Keep Supabase as the primary store. Use Cloudflare Queues to tell a dedicated Worker which committed file versions to copy to a private R2 Standard bucket restricted to the EU. Keep the existing Cloudflare account and restrict backup resources and credentials to production. This keeps the file backup independent of the primary storage provider. A compromise of the Cloudflare account could still affect the application and its backups together. Keep the file inventories (manifests) portable so the backup destination can move to a separate account later.
+Keep Supabase as the primary store. Use Cloudflare Queues to tell a dedicated Worker which committed file versions to copy to a private R2 Standard bucket restricted to the EU. Keep the existing Cloudflare account and restrict backup resources and credentials to production. This keeps the file backup independent of the primary storage provider. A compromise of the Cloudflare account or the deployment token shared by both environments could still affect the application and its backups together. A token that can replace the backup Worker can use its bindings. Keep the file inventories (manifests) portable so the backup destination can move to a separate account later.
 
 The first milestone is a signed training sheet recovered in an isolated project, with the original PDF digest, the signature evidence and the correct access permissions. This decision covers recovery from failure. The separate question of electronic archiving remains in [#487](https://github.com/PCRinus/ssm-usor/issues/487).
 
@@ -18,7 +19,9 @@ The first milestone is a signed training sheet recovered in an isolated project,
 
 This is an exception to the environment parity in [ADR 025](adr-025-non-production-environment.md). The shared non-production environment uses disposable test data. Recreate it from migrations and synthetic fixtures if needed. It has no recovery target. Never restore production records into it.
 
-Apply the same schema migrations in both environments. Only the production deployment enables backup recording. A non-production save or signature must succeed without backup configuration and leave no pending work or staged backup files. Skip backup queues, Workers, R2 buckets, export containers, scheduled checks, alerts, retention jobs and recovery access in non-production. Give it no production backup bindings or secrets. Fail a production deployment if required backup configuration is missing.
+Apply the same schema migrations in both environments. Recording starts disabled in both. Until activation, ordinary releases can ship the schema and API without backup configuration. Releasing this code does not provision resources or start recording.
+
+A non-production save or signature must succeed without backup configuration and leave no pending work or staged backup files. Skip backup queues, Workers, R2 buckets, export containers, scheduled checks, alerts, retention jobs and recovery access in non-production. Give it no production backup bindings or secrets. Only production can activate recording, with separate approval in step 10. From activation onward, fail deployments before applying migrations if required backup configuration is missing. Check that rollback targets support the deployed schema and recording state before rolling back.
 
 Keep PITR off in non-production. [Supabase Pro includes automatic daily database backups](https://supabase.com/docs/guides/platform/backups) independently of this design. Leave those provider-managed backups alone.
 
@@ -69,7 +72,7 @@ The thirty-day read-only period after full access ends comes first. For a closed
 
 ## Database recovery
 
-Run a nightly encrypted PostgreSQL export in a scheduled EU Cloudflare Container and store it in R2. Keep each export for thirty days. A database export older than the available file history may support selective recovery only. Give the export job only the public encryption key. Keep the decryption key outside Cloudflare and follow the [signing key recovery instructions](../app-deployment.md). Document the recoverable schemas, roles, authentication, settings and exclusions. Measure the latest point recoverable with **both** matching database records and files. A nightly export can lose a day of records even if every PDF was copied immediately. Review [#1520](https://github.com/PCRinus/ssm-usor/issues/1520) before real signatures. Point-in-time recovery covers PostgreSQL. Independent exports also protect against losing access to the primary project.
+Run a nightly encrypted PostgreSQL export in a scheduled EU Cloudflare Container and store it in R2. Keep each export for thirty days. A database export older than the available file history may support selective recovery only. Give the export job only the public encryption key. Keep the decryption key outside Cloudflare and follow the [signing key recovery instructions](../app-deployment.md#rotating-the-signing-keys). Document the recoverable schemas, roles, authentication, settings and exclusions. Measure the latest point recoverable with **both** matching database records and files. A nightly export can lose a day of records even if every PDF was copied immediately. Review [#1520](https://github.com/PCRinus/ssm-usor/issues/1520) before real signatures. Point-in-time recovery covers PostgreSQL. Independent exports also protect against losing access to the primary project.
 
 ## Safe restoration
 
@@ -79,7 +82,7 @@ Run a full recovery exercise before opening registration, every six months and a
 
 ## Implementation and review order
 
-Each row is a separately testable pull request. Items with the same prerequisites can proceed in parallel. Serialize migrations and shared deployment edits. These rollout steps apply to production. Start the consumer and test it before connecting the producer to the live queue.
+Each row is a separately testable pull request. Items with the same prerequisites can proceed in parallel. Serialize migrations and shared deployment edits. In step 10, verify the production configuration, deploy and test the consumer, connect the producer, then enable recording. Reconcile and verify coverage before declaring production protected. Use the measured recovery time and data loss to set recovery time and recovery point objectives before paid launch.
 
 | PR                                             | Depends on   | What the reviewer should reproduce or decide                                                                                                                       |
 | ---------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
