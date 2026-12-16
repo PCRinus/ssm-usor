@@ -10,9 +10,19 @@ Restoring PostgreSQL restores the references to Storage objects. A signed sheet 
 
 ## Decision
 
-Keep Supabase as the primary store. Use Cloudflare Queues to tell a dedicated Worker which committed file versions to copy to a private R2 Standard bucket restricted to the EU. Keep the existing Cloudflare account with separate resources and credentials per environment. This keeps the file backup independent of the primary storage provider. A compromise of the Cloudflare account could still affect the application and its backups together. Keep the file inventories (manifests) portable so the backup destination can move to a separate account later.
+Keep Supabase as the primary store. Use Cloudflare Queues to tell a dedicated Worker which committed file versions to copy to a private R2 Standard bucket restricted to the EU. Keep the existing Cloudflare account and restrict backup resources and credentials to production. This keeps the file backup independent of the primary storage provider. A compromise of the Cloudflare account could still affect the application and its backups together. Keep the file inventories (manifests) portable so the backup destination can move to a separate account later.
 
 The first milestone is a signed training sheet recovered in an isolated project, with the original PDF digest, the signature evidence and the correct access permissions. This proposal covers recovery from failure. The separate question of electronic archiving remains in [#487](https://github.com/PCRinus/ssm-usor/issues/487).
+
+## Production only
+
+This is an exception to the environment parity in [ADR 025](adr-025-non-production-environment.md). The shared non-production environment uses disposable test data. Recreate it from migrations and synthetic fixtures if needed. It has no recovery target. Never restore production records into it.
+
+Apply the same schema migrations in both environments. Only the production deployment enables backup recording. A non-production save or signature must succeed without backup configuration and leave no pending work or staged backup files. Skip backup queues, Workers, R2 buckets, export containers, scheduled checks, alerts, retention jobs and recovery access in non-production. Give it no production backup bindings or secrets. Fail a production deployment if required backup configuration is missing.
+
+Keep PITR off in non-production. [Supabase Pro includes automatic daily database backups](https://supabase.com/docs/guides/platform/backups) independently of this design. Leave those provider-managed backups alone.
+
+Exercise the enabled path in automated tests and on demand in a disposable, isolated environment with synthetic data and separate credentials. Tear down the drill resources afterwards. Test the disabled path on the shared non-production deployment.
 
 ## Which files to protect
 
@@ -29,7 +39,7 @@ Exclude the dedicated ID photo in [ADR 050](adr-050-work-accidents.md), transien
 
 Give each committed version a UUID. The same transaction that publishes the version records the obligation to back it up. For signatures, start with the transaction introduced in [#1529](https://github.com/PCRinus/ssm-usor/pull/1529). A rejected candidate creates no work. Replaying a successful commit creates no duplicate. Preserve every version in the signature chain, including earlier versions no longer named by the current sheet.
 
-Enqueue only the version ID after commit. A dispatcher retries pending work every five minutes, including commits whose queue publication failed. A dedicated Worker claims work with an expiring lease. It resolves the source from trusted records, checks the organization, reads the exact bytes and verifies the digest. Give the API no direct access to backups. Isolate the credentials for copying, restoration and pruning. Use synthetic data for non-production drills.
+Enqueue only the version ID after commit. A dispatcher retries pending work every five minutes, including commits whose queue publication failed. A dedicated Worker claims work with an expiring lease. It resolves the source from trusted records, checks the organization, reads the exact bytes and verifies the digest. Give the API no direct access to backups. Isolate the credentials for copying, restoration and pruning.
 
 Store the object and its manifest under separate keys derived from the organization and version IDs. Each manifest records the organization and version IDs, original bucket and path, byte count, content type, SHA-256 and commit time. Keep enough history outside the primary database to find the required version even if the primary database is lost. Verify both writes before marking a version protected. Duplicate delivery can acknowledge an existing verified copy. A mismatch stops the job and raises an alert. Delivery order never determines which version is current.
 
@@ -47,7 +57,7 @@ Declare production protected only after a complete pass verifies the object and 
 
 ## Detecting failures
 
-Aim to verify 99% of signed and issued files within five minutes of commit and 99% of other protected files within fifteen minutes. Alert when a pending copy reaches thirty minutes. These are initial operating targets to measure in non-production. A delay alarm measures the age of outstanding work. It cannot guarantee a recovery point.
+Aim to verify 99% of signed and issued files within five minutes of commit and 99% of other protected files within fifteen minutes. Alert when a pending copy reaches thirty minutes. Measure these initial targets in isolated drills and verify them in production. A delay alarm measures the age of outstanding work. It cannot guarantee a recovery point.
 
 Alert on a coverage gap, overdue copy, digest mismatch, exhausted retries, missing run or unexpected mass deletion. Send counts and opaque IDs to Discord. An independent monitor must detect a missing heartbeat even during a quiet day. Exercise a synthetic copy to test the consumer. Send exhausted jobs to a dead-letter queue and keep their ledger entries available for investigation and retry. A daily summary should report the oldest pending copy and the last successful export. Verify a sample of restored files every week.
 
@@ -69,19 +79,19 @@ Run a full recovery exercise before opening registration, every six months and a
 
 ## Implementation and review order
 
-Each row is a separately testable pull request. Items with the same prerequisites can proceed in parallel. Serialize migrations and shared deployment edits. Start the consumer and test it before connecting the producer to the live queue.
+Each row is a separately testable pull request. Items with the same prerequisites can proceed in parallel. Serialize migrations and shared deployment edits. These rollout steps apply to production. Start the consumer and test it before connecting the producer to the live queue.
 
-| PR                                                 | Depends on   | What the reviewer should reproduce or decide                                                                                                                       |
-| -------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1. This ADR                                        | #1529 merged | Agree on the inventory, retention windows, recovery authority and first milestone.                                                                                 |
-| 2. Internal contracts                              | 1            | Reject a queue message containing a path, a foreign organization prefix, a temporary ID photo or a malformed digest.                                               |
-| 3. Database ledger and signing transactions        | 2            | Roll back rejected signatures, record a committed version once, reclaim an expired claim and preserve work across a failed enqueue.                                |
-| 4. File copier and recovery reader                 | 2            | Using test adapters, deliver versions out of order, interrupt a write, detect corruption and recover the exact PDF independently of the primary database.          |
-| 5. Encrypted database export and restore           | 2            | Restore a synthetic export to an empty isolated project and verify which data and roles survive.                                                                   |
-| 6. Queue, dispatcher and non-production deployment | 3, 4         | Back up and recover a signed training sheet. Interrupt delivery and verify catch-up. Compare the digest against the signature evidence.                            |
-| 7. Other permanent files                           | 6            | Verify confirmed imports, uploads, invoices, issued records and accident files. Confirm the ID photo stays out.                                                    |
-| 8. Replacement and deletion races                  | 6            | Exercise rapid draft saves, replaced attachments, evacuation plans and deletion before delivery.                                                                   |
-| 9. Reconciliation, monitoring and retention        | 5, 7, 8      | Start with committed files and an empty ledger. Interrupt and repeat the scan during a live save. Verify one entry per version, no orphan copies and safe pruning. |
-| 10. Recovery drill and production rollout          | 9            | Prove a missing version blocks rollout. Verify complete coverage, independent key access and a timed restore that preserves newer work.                            |
+| PR                                             | Depends on   | What the reviewer should reproduce or decide                                                                                                                       |
+| ---------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. This ADR                                    | #1529 merged | Agree on the inventory, retention windows, recovery authority and first milestone.                                                                                 |
+| 2. Internal contracts                          | 1            | Reject a queue message containing a path, a foreign organization prefix, a temporary ID photo or a malformed digest.                                               |
+| 3. Database ledger and signing transactions    | 2            | Roll back rejected signatures, record a committed version once, reclaim an expired claim and preserve work across a failed enqueue.                                |
+| 4. File copier and recovery reader             | 2            | Using test adapters, deliver versions out of order, interrupt a write, detect corruption and recover the exact PDF independently of the primary database.          |
+| 5. Encrypted database export and restore       | 2            | Restore a synthetic export to an empty isolated project and verify which data and roles survive.                                                                   |
+| 6. Queue, dispatcher and environment isolation | 3, 4         | Prove non-prod signing creates no backup work. In an isolated drill, interrupt delivery, verify catch-up and recover a signed sheet with its matching digest.      |
+| 7. Other permanent files                       | 6            | Verify confirmed imports, uploads, invoices, issued records and accident files. Confirm the ID photo stays out.                                                    |
+| 8. Replacement and deletion races              | 6            | Exercise rapid draft saves, replaced attachments, evacuation plans and deletion before delivery.                                                                   |
+| 9. Reconciliation, monitoring and retention    | 5, 7, 8      | Start with committed files and an empty ledger. Interrupt and repeat the scan during a live save. Verify one entry per version, no orphan copies and safe pruning. |
+| 10. Recovery drill and production rollout      | 9            | Prove a missing version blocks rollout. Verify complete coverage, independent key access and a timed restore that preserves newer work.                            |
 
 Add the read-only admin view and customer recovery requests separately. The first release needs a tested operator recovery procedure. No restore button should have permission to replace production wholesale.
