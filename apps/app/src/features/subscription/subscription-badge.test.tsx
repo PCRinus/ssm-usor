@@ -185,10 +185,10 @@ describe('SubscriptionBar', () => {
     expect(screen.queryByTestId('subscription-bar-action')).toBeNull();
   });
 
-  it('sends the owner to the tab to update the card after a failed payment', async () => {
+  it('sends the owner to the tab to settle an overdue payment', async () => {
     await renderRouted(<SubscriptionBar subscription={pastDue} sms={null} isOwner canAct />);
     const action = await screen.findByTestId('subscription-bar-action');
-    expect(action.textContent).toBe('Actualizează metoda de plată');
+    expect(action.textContent).toBe('Rezolvă plata');
     expect(action.getAttribute('href')).toBe('/organizatie/abonament');
   });
 });

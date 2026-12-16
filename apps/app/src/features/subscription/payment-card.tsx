@@ -16,14 +16,16 @@ import { type BillingOwner, refreshBilling } from './use-billing';
 
 export function PaymentCard({
   owner,
-  refused,
+  overdue,
   canAct,
+  busy,
   changingCard,
   onChangeCard,
 }: {
   owner: BillingOwner;
-  refused: boolean;
+  overdue: boolean;
   canAct: boolean;
+  busy: boolean;
   changingCard: boolean;
   onChangeCard: () => void;
 }) {
@@ -63,16 +65,21 @@ export function PaymentCard({
               </span>
               <span className="text-[13px] text-muted-foreground">{label.detail}</span>
             </div>
-            {refused && (
-              <span className="rounded-full border border-destructive-border bg-destructive-soft px-2 py-0.5 text-xs font-semibold text-destructive-foreground">
-                Refuzat
-              </span>
-            )}
+            {overdue &&
+              (owner.paymentToConfirm ? (
+                <span className="rounded-full border border-warning-border bg-warning px-2 py-0.5 text-xs font-semibold text-warning-foreground">
+                  De confirmat
+                </span>
+              ) : (
+                <span className="rounded-full border border-destructive-border bg-destructive-soft px-2 py-0.5 text-xs font-semibold text-destructive-foreground">
+                  Refuzat
+                </span>
+              ))}
           </div>
           <Button
             variant="link"
             className="h-9 w-fit px-0 font-semibold has-[>svg]:px-0"
-            disabled={!canAct || changingCard}
+            disabled={!canAct || busy}
             onClick={onChangeCard}
           >
             {changingCard ? 'Se deschide…' : 'Schimbă metoda de plată'}

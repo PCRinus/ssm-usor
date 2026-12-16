@@ -17802,6 +17802,13 @@ export type BillingOverviewOwnerPaymentMethod =
     }
   | null;
 
+/**
+ * @nullable
+ */
+export type BillingOverviewOwnerPaymentToConfirm = {
+  totalCents: number;
+} | null;
+
 export type BillingOverviewOwnerScheduledChangePlan =
   (typeof BillingOverviewOwnerScheduledChangePlan)[keyof typeof BillingOverviewOwnerScheduledChangePlan];
 
@@ -17917,6 +17924,8 @@ export type BillingOverviewOwner = {
   /** @nullable */
   extrasInPreviewCents: number | null;
   paymentMethod: BillingOverviewOwnerPaymentMethod;
+  /** @nullable */
+  paymentToConfirm: BillingOverviewOwnerPaymentToConfirm;
   /** @nullable */
   invoiceEmail: string | null;
   /** @nullable */
@@ -52965,6 +52974,84 @@ export const useResumeSubscription = <TError = ErrorType<ApiErrorResponse>, TCon
   queryClient?: QueryClient
 ): UseMutationResult<Awaited<ReturnType<typeof resumeSubscription>>, TError, void, TContext> => {
   return useMutation(getResumeSubscriptionMutationOptions(options), queryClient);
+};
+
+export const getConfirmBillingPaymentUrl = () => {
+  return `/billing/payment-confirmation`;
+};
+
+/**
+ * The answer carries the payment secret for the browser to confirm; no secret means the payment went through without a confirmation. After a confirmation that failed, the payment is asked for again first, with the saved payment method. Refused with `no_payment_to_confirm` when no overdue renewal waits for one.
+ * @summary Confirm a renewal that waits for the payer's bank or Revolut
+ */
+export const confirmBillingPayment = async (
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<BillingCheckoutResponse> => {
+  return apiFetch<BillingCheckoutResponse>(getConfirmBillingPaymentUrl(), {
+    ...options,
+    method: 'POST',
+  });
+};
+
+export const getConfirmBillingPaymentMutationKey = () => ['confirmBillingPayment'] as const;
+
+export const getConfirmBillingPaymentMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof confirmBillingPayment>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof confirmBillingPayment>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getConfirmBillingPaymentMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof confirmBillingPayment>>,
+    void
+  > = () => {
+    return confirmBillingPayment(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ConfirmBillingPaymentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof confirmBillingPayment>>
+>;
+
+export type ConfirmBillingPaymentMutationError = ErrorType<ApiErrorResponse>;
+
+/**
+ * The answer carries the payment secret for the browser to confirm; no secret means the payment went through without a confirmation. After a confirmation that failed, the payment is asked for again first, with the saved payment method. Refused with `no_payment_to_confirm` when no overdue renewal waits for one.
+ * @summary Confirm a renewal that waits for the payer's bank or Revolut
+ */
+export const useConfirmBillingPayment = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof confirmBillingPayment>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<Awaited<ReturnType<typeof confirmBillingPayment>>, TError, void, TContext> => {
+  return useMutation(getConfirmBillingPaymentMutationOptions(options), queryClient);
 };
 
 export const getCreateBillingPortalSessionUrl = () => {

@@ -16,6 +16,7 @@ import { type ReactNode, useState } from 'react';
 
 import {
   changeSubscription,
+  confirmBillingPayment,
   createBillingPortalSession,
   resumeSubscription,
 } from '@/api/generated/api';
@@ -37,7 +38,7 @@ import { ExtrasCard } from './extras-card';
 import { InvoicesCard } from './invoices-card';
 import { leaveFor } from './leave';
 import { PaymentCard } from './payment-card';
-import { usePaymentReturn } from './payment-return';
+import { type PaymentOutcome, usePaymentOutcome } from './payment-return';
 import { type ActionsMode, PlanCard } from './plan-card';
 import { contactEmail, endedSentence, pricingUrl, roDate } from './subscription-copy';
 import { UsageCard } from './usage-card';
@@ -53,7 +54,7 @@ import {
 export function SubscriptionPage() {
   const me = useMe();
   const billing = useBilling();
-  usePaymentReturn();
+  const outcome = usePaymentOutcome();
 
   if (billing.isPending || !me.data) {
     return (
@@ -78,7 +79,12 @@ export function SubscriptionPage() {
   const isOwner = me.data.membership?.role === 'owner';
   const impersonating = Boolean(me.data.impersonation);
   return (
-    <SubscriptionContent overview={billing.data} isOwner={isOwner} impersonating={impersonating} />
+    <SubscriptionContent
+      overview={billing.data}
+      isOwner={isOwner}
+      impersonating={impersonating}
+      outcome={outcome}
+    />
   );
 }
 
@@ -86,10 +92,12 @@ function SubscriptionContent({
   overview,
   isOwner,
   impersonating,
+  outcome,
 }: {
   overview: BillingOverview;
   isOwner: boolean;
   impersonating: boolean;
+  outcome: PaymentOutcome;
 }) {
   const { request, queryClient } = useApi();
   const view = viewOf(overview.subscription);
@@ -101,10 +109,12 @@ function SubscriptionContent({
   const actionsMode: ActionsMode = canAct ? 'enabled' : isOwner ? 'disabled' : 'hidden';
   const [cancelling, setCancelling] = useState(false);
   const [changeTarget, setChangeTarget] = useState<BillingChoice | null>(null);
-  const [busy, setBusy] = useState<'resume' | 'card' | 'withdraw' | null>(null);
+  const [busy, setBusy] = useState<BusyWith | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function run(kind: 'resume' | 'card' | 'withdraw', action: () => Promise<void>) {
+  const justPaid = outcome.settling && subscription?.status === 'past_due';
+
+  async function run(kind: BusyWith, action: () => Promise<void>) {
     setError(null);
     setBusy(kind);
     try {
@@ -129,6 +139,29 @@ function SubscriptionContent({
       leaveFor(url);
     });
 
+  const confirmPayment = () =>
+    run('confirm', async () => {
+      try {
+        const { clientSecret } = await confirmBillingPayment(request);
+        if (clientSecret) {
+          const { confirmSavedPayment } = await import('./checkout/stripe');
+          const result = await confirmSavedPayment(clientSecret);
+          if (!result.ok) {
+            setError(
+              result.message ??
+                'Plata nu a fost confirmată. Încearcă din nou sau schimbă metoda de plată.'
+            );
+            outcome.failed();
+            return;
+          }
+        }
+        outcome.paid();
+      } catch (cause) {
+        outcome.failed();
+        throw cause;
+      }
+    });
+
   const withdrawScheduled = () =>
     run('withdraw', async () => {
       if (!choice) return;
@@ -141,6 +174,7 @@ function SubscriptionContent({
     ? noticeFor(overview, view, {
         resume,
         changeCard,
+        confirmPayment,
         busy: busy !== null,
       })
     : null;
@@ -152,7 +186,13 @@ function SubscriptionContent({
           Vezi abonamentul ca adminul organizației. Doar el îl poate schimba.
         </Notice>
       )}
-      {notice}
+      {justPaid ? (
+        <Notice variant="info" data-testid="subscription-notice" title="Plata a fost confirmată.">
+          Abonamentul se actualizează în câteva momente.
+        </Notice>
+      ) : (
+        notice
+      )}
       {(!owner || view !== 'active') && <EmployeesOverStepNotice />}
       {error && <Notice variant="destructive">{error}</Notice>}
 
@@ -168,7 +208,8 @@ function SubscriptionContent({
               switchInterval: setChangeTarget,
               withdrawScheduled: () => void withdrawScheduled(),
               changeCard: () => void changeCard(),
-              busy: busy !== null,
+              confirmPayment: () => void confirmPayment(),
+              busy: busy !== null || justPaid,
             }}
           />
           <UsageCard overview={overview} view={view} canAct={canAct} />
@@ -192,8 +233,9 @@ function SubscriptionContent({
           {owner ? (
             <PaymentCard
               owner={owner}
-              refused={subscription?.status === 'past_due'}
+              overdue={subscription?.status === 'past_due' && !justPaid}
               canAct={canAct}
+              busy={busy !== null || justPaid}
               changingCard={busy === 'card'}
               onChangeCard={() => void changeCard()}
             />
@@ -235,6 +277,8 @@ function SubscriptionContent({
   );
 }
 
+type BusyWith = 'resume' | 'card' | 'withdraw' | 'confirm';
+
 const extrasShown = new Set<SubscriptionView>([
   'trial',
   'trialChosen',
@@ -246,12 +290,18 @@ const extrasShown = new Set<SubscriptionView>([
 function noticeFor(
   overview: BillingOverview,
   view: SubscriptionView,
-  actions: { resume: () => Promise<void>; changeCard: () => Promise<void>; busy: boolean }
+  actions: {
+    resume: () => Promise<void>;
+    changeCard: () => Promise<void>;
+    confirmPayment: () => Promise<void>;
+    busy: boolean;
+  }
 ): ReactNode {
   const subscription = overview.subscription;
   const owner = overview.owner;
   const choice = currentChoice(subscription);
   if (!subscription || !owner) return null;
+  const toConfirm = owner.paymentToConfirm;
 
   const actionButton = (label: string, onClick: () => void, testId: string) => (
     <Button
@@ -270,6 +320,10 @@ function noticeFor(
       </Link>
     </Button>
   );
+
+  const confirmButton = () =>
+    actionButton('Confirmă plata', () => void actions.confirmPayment(), 'notice-confirm');
+  const whoAsks = owner.paymentMethod?.type === 'revolut_pay' ? 'Revolut' : 'Banca';
 
   switch (view) {
     case 'trialChosen': {
@@ -304,6 +358,22 @@ function noticeFor(
     }
     case 'pastDue': {
       const method = owner.paymentMethod;
+      if (toConfirm) {
+        return (
+          <Notice
+            variant="warning"
+            data-testid="subscription-notice"
+            title="Plata abonamentului așteaptă confirmarea ta."
+            action={confirmButton()}
+          >
+            {whoAsks} cere să confirmi plata de {formatEuro(toConfirm.totalCents)}, cu TVA. Poți și
+            să schimbi metoda de plată, iar plata se reîncearcă pe loc.
+            {subscription.accessUntil
+              ? ` Dacă plata nu reușește până pe ${roDate(subscription.accessUntil)}, contul trece în modul doar citire.`
+              : ''}
+          </Notice>
+        );
+      }
       return (
         <Notice
           variant="destructive"
@@ -332,6 +402,20 @@ function noticeFor(
       const end = subscription.cancelsAt ?? subscription.accessUntil;
       if (!end) return null;
       const overdue = subscription.status === 'past_due';
+      if (subscription.status === 'canceled') {
+        return (
+          <Notice
+            variant="warning"
+            data-testid="subscription-notice"
+            title="Abonamentul s-a încheiat, fiindcă ultima plată nu a fost încasată."
+            action={chooseLink('Reactivează abonamentul')}
+          >
+            Ai acces complet până pe {roDate(end)}. Dacă îl reactivezi până atunci, lucrezi fără
+            întrerupere. Altfel, contul rămâne {readOnlyDays} de zile doar pentru citire, până pe{' '}
+            {roDate(addDays(end, readOnlyDays))}, iar după aceea datele se șterg.
+          </Notice>
+        );
+      }
       return (
         <Notice
           variant={overdue ? 'warning' : 'info'}
@@ -343,9 +427,13 @@ function noticeFor(
           }
           action={actionButton('Reactivează', () => void actions.resume(), 'notice-resume')}
         >
-          {overdue ? 'Ultima plată nu a reușit. ' : ''}Până atunci lucrezi ca acum. Apoi contul
-          rămâne {readOnlyDays} de zile doar pentru citire, până pe{' '}
-          {roDate(addDays(end, readOnlyDays))}, iar după aceea datele se șterg.
+          {overdue
+            ? toConfirm
+              ? 'Ultima plată așteaptă confirmarea ta. '
+              : 'Ultima plată nu a reușit. '
+            : ''}
+          Până atunci lucrezi ca acum. Apoi contul rămâne {readOnlyDays} de zile doar pentru citire,
+          până pe {roDate(addDays(end, readOnlyDays))}, iar după aceea datele se șterg.
         </Notice>
       );
     }
@@ -363,18 +451,27 @@ function noticeFor(
               : 'Contul e doar pentru citire.'
           }
           action={
-            live
-              ? actionButton(
-                  'Schimbă metoda de plată',
-                  () => void actions.changeCard(),
-                  'notice-card'
-                )
-              : chooseLink(trialEnded ? 'Alege un plan' : 'Reactivează abonamentul')
+            toConfirm
+              ? confirmButton()
+              : live
+                ? actionButton(
+                    'Schimbă metoda de plată',
+                    () => void actions.changeCard(),
+                    'notice-card'
+                  )
+                : chooseLink(trialEnded ? 'Alege un plan' : 'Reactivează abonamentul')
           }
         >
           {endedSentence(subscription)} Vezi și descarci tot
-          {deletes ? `; după ${roDate(deletes)} datele se șterg` : ''}. Dacă{' '}
-          {trialEnded ? 'alegi un plan' : 'reactivezi'}, continui de unde ai rămas.
+          {deletes ? `; după ${roDate(deletes)} datele se șterg` : ''}.{' '}
+          {toConfirm
+            ? `${whoAsks} cere să confirmi plata de ${formatEuro(toConfirm.totalCents)}, cu TVA. După ce o confirmi`
+            : live
+              ? 'După ce plata reușește'
+              : trialEnded
+                ? 'Dacă alegi un plan'
+                : 'Dacă reactivezi'}
+          , continui de unde ai rămas.
         </Notice>
       );
     }

@@ -32,10 +32,12 @@ import { extrasStore } from '../extras/store';
 import { extrasView } from '../extras/view';
 import { smsUsageStore } from '../sms-usage/store';
 import { smsUsageOf } from '../sms-usage/usage';
+import { renewalToConfirm, startPaymentConfirmation } from './confirmation';
 import { employeesOverStepOf } from './employees-over-step';
 import type {
   cancelSubscriptionRoute,
   changeSubscriptionRoute,
+  confirmPaymentRoute,
   createPortalSessionRoute,
   createSubscriptionRoute,
   getBillingRoute,
@@ -182,7 +184,10 @@ async function stripeDetails(c: Context<ApiEnv>, billing: Billing, row: Subscrip
   let nextPayment: NonNullable<BillingOverview['owner']>['nextPayment'] = null;
   let smsOverageCents: number | null = null;
   let extrasInPreviewCents: number | null = null;
-  if (!subscription.cancel_at) {
+  // Our row stays `past_due` until the webhook arrives, and Stripe previews nothing for a
+  // subscription it has ended.
+  const ended = subscription.status === 'canceled';
+  if (!subscription.cancel_at && !ended) {
     const upcoming = await stripe.invoices.createPreview({ subscription: subscription.id });
     const smsPrice = stripeBilling.catalogue.priceIds.get(smsOverage.price.lookupKey);
     smsOverageCents = upcoming.lines.data
@@ -202,9 +207,12 @@ async function stripeDetails(c: Context<ApiEnv>, billing: Billing, row: Subscrip
     };
   }
 
-  const scheduled = await scheduledChoice(stripeBilling, subscription);
+  const scheduled = ended ? null : await scheduledChoice(stripeBilling, subscription);
+  const toConfirm =
+    row.status === 'past_due' && !ended ? await renewalToConfirm(stripe, subscription.id) : null;
   return {
     paymentMethod,
+    paymentToConfirm: toConfirm ? { totalCents: toConfirm.amount_remaining } : null,
     cancelAt: subscription.cancel_at ? fromSeconds(subscription.cancel_at) : null,
     nextPayment,
     smsOverageCents,
@@ -250,6 +258,7 @@ export const getBilling: RouteHandler<typeof getBillingRoute, ApiEnv> = async (c
       smsOverageCents: details?.smsOverageCents ?? null,
       extrasInPreviewCents: details?.extrasInPreviewCents ?? null,
       paymentMethod: details?.paymentMethod ?? null,
+      paymentToConfirm: details?.paymentToConfirm ?? null,
       invoiceEmail: row?.invoice_email ?? null,
       ownerEmail: email,
       scheduledChange: details?.scheduledChange ?? null,
@@ -350,6 +359,15 @@ export const resumeSubscriptionHandler: RouteHandler<
   const row = await loadSubscription(billing.db, billing.organizationId);
   await resumeSubscription(await withStripe(c, billing), row);
   return c.body(null, 204);
+};
+
+export const confirmPaymentHandler: RouteHandler<typeof confirmPaymentRoute, ApiEnv> = async (
+  c
+) => {
+  const billing = billingOf(c);
+  const row = await loadSubscription(billing.db, billing.organizationId);
+  const result = await startPaymentConfirmation(await withStripe(c, billing), row);
+  return c.json(result satisfies BillingCheckoutResponse, 200);
 };
 
 export const createPortalSession: RouteHandler<typeof createPortalSessionRoute, ApiEnv> = async (

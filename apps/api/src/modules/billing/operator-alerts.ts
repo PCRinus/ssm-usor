@@ -99,7 +99,7 @@ function paymentNextLines(next: PaymentNextStep, accessUntil: string | null) {
     case 'confirmation':
       return [
         `Banca cere ca clientul să confirme plata, iar Stripe nu o reîncearcă singur${until}.`,
-        'Ce faci: dacă plata nu e confirmată în câteva zile, ia legătura cu clientul; linkul de plată e pe factura din Stripe.',
+        'Ce faci: dacă plata nu e confirmată în câteva zile, ia legătura cu clientul; o confirmă din pagina Abonament.',
       ];
     case null:
       return [`Stripe nu reîncearcă plata${until}.`, 'Ce faci: ia legătura cu clientul.'];

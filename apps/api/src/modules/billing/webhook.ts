@@ -7,6 +7,7 @@ import { fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError, errorMessage } from '../../lib/errors';
 import { later } from '../../lib/later';
+import { asksForConfirmation, waitsForPayer, withPaymentIntents } from './confirmation';
 import { handleChargeRefunded, handleInvoicePaid } from './invoices';
 import { type BillingAlerts, billingAlerts, type PaymentNextStep } from './operator-alerts';
 import { type BillingPaymentNotices, billingPaymentNotices } from './payment-notices';
@@ -75,11 +76,7 @@ async function syncById(handling: Handling, subscriptionId: string, failedAt?: D
 }
 
 function nextStep(invoice: Stripe.Invoice): PaymentNextStep {
-  const waiting = invoice.payments?.data.some((entry) => {
-    const intent = entry.payment.payment_intent;
-    return typeof intent === 'object' && intent?.status === 'requires_action';
-  });
-  if (waiting) return 'confirmation';
+  if (waitsForPayer(invoice)) return 'confirmation';
   return invoice.next_payment_attempt ? 'retry' : null;
 }
 
@@ -113,7 +110,7 @@ async function paymentFailed(handling: Handling, invoice: Stripe.Invoice) {
   let invoiceRead: Promise<Stripe.Invoice | null> | null = null;
   const openInvoice = () =>
     (invoiceRead ??= stripe.invoices
-      .retrieve(invoice.id, { expand: ['payments.data.payment.payment_intent'] })
+      .retrieve(invoice.id, withPaymentIntents)
       .then((current) => (current.status === 'open' ? current : null)));
 
   handling.alerts.notify(async () => {
@@ -160,6 +157,14 @@ async function paymentActionRequired(handling: Handling, invoice: Stripe.Invoice
   });
 }
 
+// An invoice not attempted yet is one Stripe is about to charge itself. One that waits for the
+// payer's confirmation, or failed it, was attempted, though its `attempt_count` can still be 0. A
+// change's invoice at 0 waits in the owner's browser instead, where it may have been given up.
+const payableByNewMethod = (invoice: Stripe.Invoice) =>
+  invoice.billing_reason === 'subscription_update'
+    ? invoice.attempt_count > 0
+    : invoice.billing_reason !== 'subscription_create' && invoice.attempted;
+
 // Stripe's portal makes a new payment method the customer's default only, and the subscription's
 // own default, which the checkout set, would win over it: the subscription takes the new method
 // too, and an invoice left open by a failed renewal is paid with it at once (ADR 029). The method
@@ -194,10 +199,12 @@ async function defaultCardChanged(handling: Handling, changed: Stripe.Customer) 
     limit: 10,
   });
   for (const invoice of open.data) {
-    if (invoice.billing_reason === 'subscription_create' || invoice.attempt_count === 0) continue;
+    if (!payableByNewMethod(invoice)) continue;
     try {
       await stripe.invoices.pay(invoice.id, { payment_method: paymentMethod });
     } catch (error) {
+      // The owner confirms it on the Abonament tab; `invoice.payment_action_required` records it.
+      if (asksForConfirmation(error)) continue;
       // A declined card is the client's to fix; retrying the event would not change it.
       if (!isStripeError(error) || error.type !== 'StripeCardError') throw error;
       await recordChange(handling.db, row.organization_id, {

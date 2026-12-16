@@ -20,10 +20,12 @@ import {
 } from '@/test/billing-fixture';
 import { disposeRuntimes, mountApp } from '@/test/mount';
 
+import { confirmSavedPayment } from './checkout/stripe';
 import { leaveFor } from './leave';
 import { roDate } from './subscription-copy';
 
 vi.mock('./leave', () => ({ leaveFor: vi.fn() }));
+vi.mock('./checkout/stripe', () => ({ confirmSavedPayment: vi.fn() }));
 
 type Route = (init: RequestInit | undefined) => Response | Promise<Response>;
 type Owner = NonNullable<BillingOverview['owner']>;
@@ -61,6 +63,7 @@ const mount = () => mountApp(authFixture(makeSession()).client, '/organizatie/ab
 
 afterEach(() => {
   vi.mocked(leaveFor).mockClear();
+  vi.mocked(confirmSavedPayment).mockReset();
 });
 
 installFetchMock();
@@ -948,6 +951,178 @@ describe('the Abonament tab', () => {
   });
 });
 
+describe('a renewal that waits for the owner to confirm it', () => {
+  const visa = { type: 'card', brand: 'visa', last4: '3184', expMonth: 10, expYear: 2028 } as const;
+  const waiting = (
+    overrides: Parameters<typeof activeSubscription>[0] = {},
+    owner: Partial<Owner> = {}
+  ) =>
+    overviewWith({
+      subscription: activeSubscription({
+        status: 'past_due',
+        interval: 'month',
+        accessUntil: inDays(14),
+        ...overrides,
+      }),
+      owner: ownerPart({
+        paymentMethod: visa,
+        paymentToConfirm: { totalCents: 18029 },
+        ...owner,
+      }),
+    });
+  const secret = () => Response.json({ clientSecret: 'pi_1_secret_2', intent: 'payment' });
+  const confirmRoute = 'POST /billing/payment-confirmation';
+  const changeMethod = () =>
+    within(screen.getByTestId('payment-card')).getByRole<HTMLButtonElement>('button', {
+      name: 'Schimbă metoda de plată',
+    });
+
+  it('says so instead of a refusal, and turns into a paid plan once confirmed', async () => {
+    let overview = waiting();
+    let webhookArrived = false;
+    mockRoutes(
+      (init, { pathname }) => {
+        if (pathname === '/billing/payment-confirmation') return secret();
+        if (pathname === '/billing') {
+          if (webhookArrived) overview = overviewWith({ subscription: activeSubscription() });
+          return Response.json(overview);
+        }
+        return undefined;
+      },
+      { me: meFor({ role: 'owner', subscription: summaryOf(overview.subscription) }) }
+    );
+    vi.mocked(confirmSavedPayment).mockResolvedValue({ ok: true });
+    mount();
+
+    const notice = await screen.findByTestId('subscription-notice');
+    expect(notice.textContent).toContain('Plata abonamentului așteaptă confirmarea ta.');
+    expect(notice.textContent).toContain('Banca cere să confirmi plata de 180,29 €, cu TVA.');
+    expect(screen.getByTestId('subscription-page').textContent).not.toContain('a refuzat');
+    expect(screen.getByTestId('subscription-page').textContent).not.toContain('Reîncercăm');
+    expect(screen.getByTestId('payment-card').textContent).toContain('De confirmat');
+    expect(screen.getByTestId('subscription-change-card')).toBeTruthy();
+
+    expect(changeMethod().disabled).toBe(false);
+
+    await userEvent.click(within(notice).getByTestId('notice-confirm'));
+
+    expect(await screen.findByText('Plata a fost confirmată.')).toBeTruthy();
+    expect(confirmSavedPayment).toHaveBeenCalledWith('pi_1_secret_2');
+    expect((screen.getByTestId('subscription-confirm-payment') as HTMLButtonElement).disabled).toBe(
+      true
+    );
+    expect(changeMethod().disabled).toBe(true);
+    webhookArrived = true;
+    await waitFor(
+      () => expect(screen.getByTestId('subscription-page').dataset.view).toBe('active'),
+      { timeout: 5000 }
+    );
+    expect(screen.queryByTestId('subscription-notice')).toBeNull();
+  });
+
+  it('names Revolut as the one that asks', async () => {
+    mockApi({ overview: waiting({}, { paymentMethod: { type: 'revolut_pay' } }) });
+    mount();
+
+    expect((await screen.findByTestId('subscription-notice')).textContent).toContain(
+      'Revolut cere să confirmi plata'
+    );
+  });
+
+  it('keeps the way forward after a confirmation that failed, and says why', async () => {
+    mockApi({ overview: waiting(), routes: { [confirmRoute]: secret } });
+    vi.mocked(confirmSavedPayment).mockResolvedValue({
+      ok: false,
+      message: 'Nu vă putem autentifica metoda de plată.',
+    });
+    mount();
+
+    await userEvent.click(await screen.findByTestId('notice-confirm'));
+
+    expect(await screen.findByText('Nu vă putem autentifica metoda de plată.')).toBeTruthy();
+    expect((screen.getByTestId('notice-confirm') as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByText('Plata a fost confirmată.')).toBeNull();
+  });
+
+  it('asks nothing of the browser when the payment goes through without a confirmation', async () => {
+    mockApi({
+      overview: waiting(),
+      routes: { [confirmRoute]: () => Response.json({ clientSecret: null, intent: null }) },
+    });
+    mount();
+
+    await userEvent.click(await screen.findByTestId('notice-confirm'));
+
+    expect(await screen.findByText('Plata a fost confirmată.')).toBeTruthy();
+    expect(confirmSavedPayment).not.toHaveBeenCalled();
+  });
+
+  it('reads the subscription again when nothing is left to confirm', async () => {
+    mockApi({
+      overview: waiting(),
+      routes: {
+        [confirmRoute]: () =>
+          Response.json(
+            { error: 'conflict', reason: 'no_payment_to_confirm', message: 'None' },
+            { status: 409 }
+          ),
+      },
+    });
+    mount();
+    const button = await screen.findByTestId('notice-confirm');
+    const reads = requestsTo('/billing', 'GET').length;
+
+    await userEvent.click(button);
+
+    expect(await screen.findByText(/Nu mai e nicio plată de confirmat/)).toBeTruthy();
+    await waitFor(() => expect(requestsTo('/billing', 'GET').length).toBeGreaterThan(reads));
+  });
+
+  it('can still be confirmed while read-only', async () => {
+    mockApi({
+      overview: waiting({
+        accessUntil: inDays(-1),
+        access: 'read_only',
+        deletesAt: inDays(29),
+      }),
+      routes: { [confirmRoute]: secret },
+    });
+    vi.mocked(confirmSavedPayment).mockResolvedValue({ ok: true });
+    mount();
+
+    const notice = await screen.findByTestId('subscription-notice');
+    expect(notice.textContent).toContain('După ce o confirmi, continui de unde ai rămas.');
+    await userEvent.click(within(notice).getByTestId('notice-confirm'));
+    await waitFor(() => expect(confirmSavedPayment).toHaveBeenCalled());
+  });
+
+  it('can still be confirmed on a cancelled plan', async () => {
+    mockApi({ overview: waiting({ cancelsAt: inDays(14) }) });
+    mount();
+
+    expect((await screen.findByTestId('subscription-notice')).textContent).toContain(
+      'Ultima plată așteaptă confirmarea ta.'
+    );
+    expect(screen.getByTestId('subscription-resume')).toBeTruthy();
+    expect(screen.getByTestId('subscription-confirm-payment')).toBeTruthy();
+  });
+
+  it('leads to a new plan when Stripe ended the subscription over it, though full access still runs', async () => {
+    mockApi({ overview: waiting({ status: 'canceled' }, { paymentToConfirm: null }) });
+    mount();
+
+    const notice = await screen.findByTestId('subscription-notice');
+    expect(notice.textContent).toContain(
+      'Abonamentul s-a încheiat, fiindcă ultima plată nu a fost încasată.'
+    );
+    expect(
+      within(notice).getByRole('link', { name: 'Reactivează abonamentul' }).getAttribute('href')
+    ).toBe('/organizatie/abonament/alege');
+    expect(screen.queryByTestId('subscription-resume')).toBeNull();
+    expect(screen.getByTestId('plan-amount').textContent).not.toContain('ai plătit până');
+  });
+});
+
 describe('the signing codes by SMS on the Abonament tab', () => {
   const monthly = () => activeSubscription({ interval: 'month' });
   const paidWith = (sms: Parameters<typeof smsUsage>[0], owner: Owner | null = ownerPart()) =>
@@ -1518,6 +1693,23 @@ describe('paying with Revolut Pay', () => {
       )
     ).toBeTruthy();
     await waitFor(() => expect(runtime.router.state.location.searchStr).toBe(''));
+  });
+
+  it('shows no refusal while a renewal confirmed in Revolut waits for the subscription to follow', async () => {
+    mockApi({
+      overview: overviewWith({
+        subscription: activeSubscription({ status: 'past_due', accessUntil: inDays(9) }),
+        owner: ownerPart({ paymentMethod: { type: 'revolut_pay' } }),
+      }),
+    });
+    mountApp(
+      authFixture(makeSession()).client,
+      '/organizatie/abonament?payment_intent=pi_1&redirect_status=succeeded'
+    );
+
+    const notice = await screen.findByTestId('subscription-notice');
+    expect(notice.textContent).toContain('Plata a fost confirmată.');
+    expect(screen.getByTestId('payment-card').textContent).not.toContain('Refuzat');
   });
 
   it('says so when the owner turned the payment down in Revolut', async () => {

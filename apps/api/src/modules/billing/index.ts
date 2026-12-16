@@ -2,6 +2,7 @@ import { createRouter } from '../../router';
 import {
   cancelSubscriptionHandler,
   changeSubscriptionHandler,
+  confirmPaymentHandler,
   createPortalSession,
   createSubscriptionHandler,
   getBilling,
@@ -13,6 +14,7 @@ import {
 import {
   cancelSubscriptionRoute,
   changeSubscriptionRoute,
+  confirmPaymentRoute,
   createPortalSessionRoute,
   createSubscriptionRoute,
   getBillingRoute,
@@ -32,6 +34,7 @@ export const billingRouter = createRouter()
   .openapi(changeSubscriptionRoute, changeSubscriptionHandler)
   .openapi(cancelSubscriptionRoute, cancelSubscriptionHandler)
   .openapi(resumeSubscriptionRoute, resumeSubscriptionHandler)
+  .openapi(confirmPaymentRoute, confirmPaymentHandler)
   .openapi(createPortalSessionRoute, createPortalSession)
   .openapi(updateInvoiceEmailRoute, updateInvoiceEmail)
   .openapi(getInvoicePdfRoute, getInvoicePdf)
