@@ -1,7 +1,11 @@
 import { z } from 'zod';
 
 import { importChangePathPattern } from './import-change-paths';
-import { instructionBodySchema, instructionCategorySchema } from './instruction-body';
+import {
+  type InstructionBody,
+  instructionBodySchema,
+  instructionCategorySchema,
+} from './instruction-body';
 import { type InstructionDomain, instructionDomainSchema } from './instruction-modules';
 import { defaultPageSize, maxPageSize, pageSchema } from './list';
 import { preventionMeasureRequestSchema, workSystemComponentSchema } from './risk-evaluations';
@@ -838,6 +842,7 @@ export const instructionImportChangesSchema = z
             category: instructionCategorySchema.optional(),
             // A similar instruction: the library's module as it is, or the pack's as a new one.
             choice: z.enum(['use_existing', 'add_new']).optional(),
+            ending: z.enum(['keep', 'include']).optional(),
             // Every post it applies to, in place of those the training themes give.
             posts: z.array(postReference).max(500).optional(),
             // The text the member edited, in place of the one cut from the pack.
@@ -850,6 +855,57 @@ export const instructionImportChangesSchema = z
   .strict();
 
 export type InstructionImportChanges = z.infer<typeof instructionImportChangesSchema>;
+
+export type InstructionEnding = InstructionImportChanges['instructions'][string]['ending'];
+
+export const instructionLocationSchema = z.object({
+  file: z.string(),
+  start: z.number(),
+  end: z.number(),
+  firstParagraph: z.number(),
+  lastParagraph: z.number(),
+});
+
+export type InstructionLocation = z.infer<typeof instructionLocationSchema>;
+
+export const instructionContinuationSchema = z.object({
+  heading: z.string(),
+  articles: z.array(z.object({ number: z.number(), text: z.string() })).min(1),
+  location: instructionLocationSchema,
+});
+
+export type InstructionContinuation = z.infer<typeof instructionContinuationSchema>;
+
+export function instructionWithEnding<
+  T extends {
+    body: InstructionBody;
+    sourceNumbers: (number | null)[];
+    location: InstructionLocation;
+    continuation?: InstructionContinuation;
+  },
+>(instruction: T, ending: InstructionEnding) {
+  const { continuation } = instruction;
+  if (!continuation || ending !== 'include') return instruction;
+  const { heading, articles, location } = continuation;
+  const sourceNumbers = [...instruction.sourceNumbers, ...articles.map((a) => a.number)];
+  // A library match compared only the shorter text.
+  return {
+    ...instruction,
+    body: {
+      blocks: [
+        ...instruction.body.blocks,
+        { kind: 'heading' as const, text: heading },
+        ...articles.map((a) => ({ kind: 'article' as const, paragraphs: [a.text] })),
+      ],
+    },
+    articleCount: sourceNumbers.length,
+    sourceNumbers,
+    location: { ...instruction.location, end: location.end, lastParagraph: location.lastParagraph },
+    status: 'new' as const,
+    choice: null,
+    match: null,
+  };
+}
 
 /**
  * Folosește ce ai, Adaugă ca nouă: for a post's sheet similar to an entry. A post's new sheet always

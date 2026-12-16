@@ -4,7 +4,9 @@ import {
   type InstructionBlock,
   instructionBodySchema,
   type InstructionCategory,
+  type InstructionContinuation,
   type InstructionDomain,
+  type InstructionLocation,
   lastNumberedArticleIndex,
   maxInstructionArticles,
   maxInstructionCharacters,
@@ -26,15 +28,6 @@ export interface InstructionsFile {
   text: string;
 }
 
-export interface SourceLocation {
-  file: string;
-  // Offsets in the file's text, whole paragraphs.
-  start: number;
-  end: number;
-  firstParagraph: number;
-  lastParagraph: number;
-}
-
 export type CutFlag =
   | { kind: 'scan_transcript' }
   | { kind: 'end_not_found' }
@@ -47,7 +40,8 @@ export interface CutInstruction {
   number: string;
   title: string;
   category: InstructionCategory;
-  location: SourceLocation;
+  location: InstructionLocation;
+  continuation?: InstructionContinuation;
   body: { blocks: InstructionBlock[] };
   articles: SplitArticle[];
   flags: (SplitFlag | CutFlag)[];
@@ -623,7 +617,7 @@ function siteDetail(text: string) {
   );
 }
 
-function boundedEnd(item: Placed) {
+function boundedEnd(item: Placed, domain: InstructionDomain) {
   const {
     file: { paragraphs },
     firstLine: first,
@@ -632,9 +626,15 @@ function boundedEnd(item: Placed) {
     limit,
   } = item;
   const begin = first + 1;
+  const annexTitle =
+    quotedEnd === null &&
+    begin <= limit &&
+    /^anexa(?:\s+nr\.?)?\s*\d+\s*[.:–-]?$/iu.test(paragraphs[first]!.text.trim()) &&
+    instructionTitle.test(foldedLine(paragraphs[begin]!.text)) &&
+    !separateDomain(foldedLine(paragraphs[begin]!.text), domain);
   const subchapter = chapterOf(paragraphs[first]!.text);
   let documentEnd = limit;
-  for (let at = begin; at <= limit; at++) {
+  for (let at = annexTitle ? begin + 1 : begin; at <= limit; at++) {
     const following = at < limit ? paragraphs[at + 1] : undefined;
     if (
       startsDocument(paragraphs[at]!, following, subchapter, quotedEnd === null || at > quotedEnd)
@@ -660,7 +660,8 @@ function boundedEnd(item: Placed) {
     }
   }
   if (end === quotedEnd && end < documentEnd && finalArticle !== -1) {
-    const printed = printedArticle(paragraphs[first + finalArticle]!);
+    const previous = paragraphs[first + finalArticle]!;
+    const printed = printedArticle(previous);
     let at = end + 1;
     let nextChapter = false;
     for (; at <= documentEnd; at++) {
@@ -673,6 +674,10 @@ function boundedEnd(item: Placed) {
           lastLine: end,
           possibleContinuation:
             printed !== null && (next === printed + 1 || (nextChapter && next === 1)),
+          continuation:
+            nextChapter && printed !== null && next === printed + 1
+              ? finalChapter(item, end, previous, domain)
+              : undefined,
         };
     }
     if (printed === null && first + lastNumberedArticleIndex(paragraphs.slice(first, at)) > end)
@@ -727,6 +732,63 @@ interface Placed {
   quotedEnd: number | null;
   lastLine: number;
   limit: number;
+}
+
+function finalChapter(
+  item: Placed,
+  end: number,
+  previous: DocxParagraph,
+  domain: InstructionDomain
+): InstructionContinuation | undefined {
+  const { file, limit, lineStarts } = item;
+  const first = end + 1;
+  if (limit !== file.paragraphs.length - 1 || first >= limit) return;
+  const printed = printedArticle(previous)!;
+  const row = file.paragraphs[first]!;
+  const heading = chapterOf(row.text);
+  if (
+    !heading ||
+    heading.sub ||
+    row.table ||
+    row.numbered ||
+    siteDetail(foldedLine(heading.title)) ||
+    instructionHeading.test(heading.title) ||
+    separateDomain(foldedLine(row.text), domain)
+  )
+    return;
+  const tail = file.paragraphs.slice(first + 1);
+  if (
+    tail.some(
+      (p, i) =>
+        p.table ||
+        printedArticle(p) !== printed + i + 1 ||
+        p.numbered?.level !== previous.numbered?.level
+    )
+  )
+    return;
+  if (file.scannedParagraphs && [...file.scannedParagraphs.keys()].some((at) => at >= first))
+    return;
+  const split = splitInstruction(tail);
+  if (split.flags.length || split.articles.length !== tail.length) return;
+  const articles = split.body.blocks.flatMap((block, i) =>
+    block.kind === 'article' &&
+    block.paragraphs.length === 1 &&
+    split.articles[i]?.sourceNumber === printed + i + 1
+      ? [{ number: printed + i + 1, text: block.paragraphs[0]! }]
+      : []
+  );
+  if (articles.length !== tail.length) return;
+  return {
+    heading: row.text,
+    articles,
+    location: {
+      file: file.path,
+      start: lineStarts[first]!,
+      end: file.text.length,
+      firstParagraph: first,
+      lastParagraph: limit,
+    },
+  };
 }
 
 function splitLongHeading(block: InstructionBlock): InstructionBlock[] {
@@ -923,7 +985,7 @@ export function cutInstructions(
   const instructions: CutInstruction[] = [];
   for (const item of placed) {
     const { file, entry, firstLine, lineStarts: starts } = item;
-    const { lastLine, possibleContinuation } = boundedEnd(item);
+    const { lastLine, possibleContinuation, continuation } = boundedEnd(item, domain);
     const split = splitInstruction(file.paragraphs.slice(firstLine, lastLine + 1), {
       title: entry.title,
     });
@@ -945,6 +1007,10 @@ export function cutInstructions(
     }
     const end = lastLine + 1 < starts.length ? starts[lastLine + 1]! - 1 : file.text.length;
     instructions.push({
+      ...(continuation &&
+      split.articles.at(-1)!.sourceNumber === continuation.articles[0]!.number - 1
+        ? { continuation }
+        : {}),
       key: item.key,
       file: file.path,
       number: entry.number,

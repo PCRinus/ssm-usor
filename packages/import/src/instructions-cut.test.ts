@@ -1680,3 +1680,77 @@ describe('instruction body validation', () => {
     expect(cut(invalid).unread.map((item) => item.reason)).toEqual([reason]);
   });
 });
+
+describe('fire-safety annex ending', () => {
+  const opening = 'Anexa nr. 2';
+  const title = 'Instrucțiuni de apărare împotriva incendiilor în depozit';
+  const first = 'Se verifică iluminatul de siguranță.';
+  const chapter = 'Capitolul VI. Dispoziții finale';
+  const file = packFile('IPSU.docx', [
+    line(opening),
+    line(title),
+    article(80, first),
+    line(chapter),
+    article(81, 'Se consemnează verificările.'),
+  ]);
+  const read = (endWords: string, source = file) =>
+    cutInstructions(
+      'su',
+      [source],
+      [{ ...entry('2', opening, endWords), file: file.path, category: 'premises_activity' }]
+    );
+  it.each(['', 'Citat absent'])(
+    'reads articles past the annex label and title with an uncertain end (%s)',
+    (end) => {
+      const result = read(end);
+      expect(result.unread).toEqual([]);
+      expect(result.instructions[0]?.articles.map((a) => a.sourceNumber)).toEqual([80, 81]);
+      expect(result.instructions[0]?.flags).toEqual([{ kind: 'end_not_found' }]);
+      expect(result.instructions[0]?.location.firstParagraph).toBe(0);
+    }
+  );
+  it('offers the final printed articles separately from the quoted body', () => {
+    const [cut] = read(first).instructions;
+    expect(cut?.location.lastParagraph).toBe(2);
+    expect(cut?.continuation).toMatchObject({
+      heading: chapter,
+      articles: [{ number: 81, text: 'Se consemnează verificările.' }],
+    });
+  });
+  it('compares the printed levels even when the quote ends on a point under the last article', () => {
+    const quote = 'Seara se verifică ieșirile.';
+    const source = packFile(file.path, [
+      ...file.paragraphs.slice(0, 3),
+      point('a)', quote),
+      ...file.paragraphs.slice(3),
+    ]);
+    expect(read(quote, source).instructions[0]?.continuation?.articles[0]?.number).toBe(81);
+  });
+  it('still stops at the next title when the end is missing', () => {
+    const source = packFile(file.path, [
+      ...file.paragraphs,
+      line('Instrucțiuni de apărare împotriva incendiilor în birouri'),
+      article(1, 'Se predau cheile.'),
+    ]);
+    expect(read('', source).instructions[0]?.location.lastParagraph).toBe(4);
+  });
+  it.each([
+    [line(chapter), article(1, 'Numerotare nouă.')],
+    [line(chapter), article(81, 'Se verifică ușile.'), article(83, 'Lipsește un articol.')],
+    [line(chapter), article(81, 'Se verifică ușile.'), line('Anexa nr. 3')],
+    [
+      line(chapter),
+      article(81, 'Se verifică ușile.'),
+      line('Capitolul VII. Alte reguli'),
+      article(82, 'Se predau cheile.'),
+    ],
+    [line(chapter), line('Art. 81 din Legea nr. 1 se aplică.')],
+    [line('Capitolul VI. Norme SSM pentru birouri'), article(81, 'Se verifică ușile.')],
+    [line('Capitolul VI. Instrucțiuni specifice pentru birouri'), article(81, 'Se predau cheile.')],
+  ])('does not offer an ambiguous or unrelated ending (%#)', (...tail) => {
+    const source = packFile(file.path, [...file.paragraphs.slice(0, 3), ...tail]);
+    const [cut] = read(first, source).instructions;
+    expect(cut?.location.lastParagraph).toBe(2);
+    expect(cut?.continuation).toBeUndefined();
+  });
+});

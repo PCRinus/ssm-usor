@@ -346,10 +346,11 @@ describe('the quality of a part', () => {
         instructions: {
           one: { included: false },
           two: { title: 'Alt titlu' },
-          three: { included: true },
+          three: { included: true, ending: 'keep' },
+          four: { ending: 'include' },
         },
       })
-    ).toEqual({ instructions: { changed: 1, unticked: 1, kept: 2 } });
+    ).toEqual({ instructions: { changed: 2, unticked: 1, kept: 1 } });
     expect(instructionsQuality(proposal, null)).toEqual({
       instructions: { changed: 0, unticked: 0, kept: 4 },
     });

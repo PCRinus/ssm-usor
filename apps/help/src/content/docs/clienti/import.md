@@ -148,6 +148,9 @@ sources:
   - packages/import/src/reading.ts
   - packages/import/src/instructions-citations.ts
   - packages/import/src/instructions-cut.ts
+  - packages/import/src/instructions-proposal.ts
+  - apps/api/src/modules/imports/instruction-review.ts
+  - apps/api/src/modules/imports/library-handlers.ts
   - packages/import/src/risks-read.ts
   - packages/import/src/sorting.ts
   - packages/contracts/src/legal-forms.ts
@@ -261,7 +264,13 @@ La import, aplicația verifică separat și capitolele numerotate care indică �
 
 Dacă un titlu de secțiune depășește 300 de caractere, îl poți vedea în **Editează textul** împărțit între cuvinte în două sau mai multe titluri consecutive. Textul se păstrează integral, iar numerotarea articolelor rămâne aceeași.
 
-Dacă după textul preluat numerotarea continuă, primești un avertisment chiar și când textul coincide cu o instrucțiune din bibliotecă. Apasă **Vezi în document** și verifică dacă punctele următoare țin de aceeași activitate. Ele rămân în document. La o instrucțiune nouă le poți adăuga cu **Editează textul**.
+Dacă anexa începe cu numărul ei pe un rând și titlul instrucțiunii pe următorul, aplicația le citește împreună și când sfârșitul e neclar.
+
+Când ultimul capitol din document continuă numerotarea și articolele se pot delimita clar, îl poți citi direct la **Finalul instrucțiunii**, inclusiv când apare într-o notă de final în Word. De exemplu, dacă textul propus se oprește la articolul 80, iar în capitolul următor vezi articolele 81–84, alege **Include capitolul** dacă țin de aceeași instrucțiune sau **Încheie la art. 80** dacă nu țin de ea. Alegerea se salvează și e necesară pentru fiecare astfel de instrucțiune pe care o confirmi.
+
+Dacă incluzi capitolul, textul complet intră în bibliotecă separat, chiar dacă ai deja instrucțiunea mai scurtă. După alegere poți corecta textul din pachet cu **Editează textul**. Dacă l-ai modificat și vrei să schimbi finalul, alege mai întâi **Revino la textul din pachet** în editor. Vei pierde corecturile făcute în editor.
+
+Când numerotarea continuă, dar nu e clar ce articole urmează, primești un avertisment chiar și când textul coincide cu o instrucțiune din bibliotecă. Apasă **Vezi în document** și verifică dacă punctele următoare țin de aceeași activitate. La o instrucțiune nouă le poți adăuga cu **Editează textul**.
 
 O regulă care descrie ce trebuie să treci într-un registru rămâne în instrucțiune. Dacă după reguli urmează un tabel nominal sau un registru cu numele lucrătorilor, textul propus se oprește înainte de titlul lui.
 
@@ -279,7 +288,7 @@ Deschide **Vezi tematica**, apoi **Alege instrucțiunile** la postul respectiv. 
 
 Dacă postul din tematică nu are corespondent la client, alege postul potrivit la fiecare instrucțiune. Pentru cele din bibliotecă, deschide mai întâi **Vezi care e** sau **Vezi care sunt**.
 
-Ce ai deja în bibliotecă nu ți se cere din nou. Deasupra listei vezi câte sunt, de exemplu „7 instrucțiuni din pachet sunt deja în biblioteca ta”: la confirmare, posturile primesc instrucțiunea ta. Fiecare instrucțiune nouă sau asemănătoare are un card cu titlul ei și, pe rânduri, ce hotărăști pentru ea, fiecare rând cu butonul lui. Un rând care încă așteaptă o alegere e marcat cu galben, iar sus cardul îți spune ce mai ai de făcut, de exemplu „Mai ai de ales posturile”, sau „Gata de confirmat”. Rândurile sunt:
+Dacă textul e deja în bibliotecă și nu ai de ales finalul, nu ți se cere din nou. Deasupra listei vezi câte sunt, de exemplu „7 instrucțiuni din pachet sunt deja în biblioteca ta”: la confirmare, posturile primesc instrucțiunea ta. Fiecare instrucțiune nouă sau asemănătoare are un card cu titlul ei și, pe rânduri, ce hotărăști pentru ea, fiecare rând cu butonul lui. Un rând care încă așteaptă o alegere e marcat cu galben, iar sus cardul îți spune ce mai ai de făcut, de exemplu „Mai ai de ales posturile”, sau „Gata de confirmat”. Rândurile sunt:
 
 - **Titlul în bibliotecă**, pe care îl schimbi cu **Redenumește**. Titlul pierde începutul comun („Instrucțiuni proprii … privind”), iar unul scris numai cu majuscule e propus cu literă mare doar la început, cu prescurtări ca SSM, SU, PSI sau EIP păstrate; cel din pachet rămâne scris dedesubt, după „Din document”. Dacă ai deja o instrucțiune cu același titlu, SSM sau SU, sau dacă pachetul are două cu același titlu, propunerea adaugă numele clientului în paranteză, iar la nevoie și un număr. Titlul propus are cel mult 200 de caractere, cât primește biblioteca: unul mai lung e scurtat;
 - **Categoria**, pe care o schimbi cu **Schimbă categoria**;

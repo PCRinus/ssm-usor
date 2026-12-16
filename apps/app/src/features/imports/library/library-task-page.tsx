@@ -90,7 +90,7 @@ export function LibraryTaskPage({
 const confirmReasons: Record<string, string> = {
   ...partConfirmReasons({ these: 'instrucțiunile', one: 'o instrucțiune' }),
   [importErrorReasons.incomplete]:
-    'O categorie aleasă nu ține de acest domeniu. Alege din nou categoria instrucțiunii.',
+    'Verifică finalul și categoria fiecărei instrucțiuni înainte de confirmare.',
   [importErrorReasons.titleTaken]:
     'Biblioteca are deja o instrucțiune cu titlul ales. Schimbă titlurile marcate mai jos.',
 };
@@ -128,9 +128,16 @@ function TaskContent({
   const allRows = instructions.map((instruction) =>
     rowState(instruction, review.changes.instructions[instruction.key], part.positionPosts)
   );
-  const rows = allRows.filter((row) => row.instruction.status !== 'identical');
+  const rows = allRows.filter(
+    ({ instruction }) => instruction.status !== 'identical' || instruction.continuation
+  );
+  const pendingEnding = rows.find(
+    (row) => row.included && row.instruction.continuation && !row.ending
+  );
   const groups = assignmentGroups(allRows);
-  const identical = allRows.filter((row) => row.instruction.status === 'identical');
+  const identical = allRows.filter(
+    ({ instruction }) => instruction.status === 'identical' && !instruction.continuation
+  );
   const continuations = identical.filter(({ instruction }) =>
     instruction.flags.some((flag) => flag.kind === 'possible_continuation')
   );
@@ -465,7 +472,9 @@ function TaskContent({
                   {choicesCount > 0 && (
                     <ImportIssueBadge
                       tone="warning"
-                      onClick={() => pointToInstruction(choices[0]!.row.instruction.key)}
+                      onClick={() =>
+                        pointToInstruction((pendingEnding ?? choices[0]!.row).instruction.key)
+                      }
                     >
                       {choicesCount === 1
                         ? 'O alegere de verificat'
@@ -489,7 +498,12 @@ function TaskContent({
           {reviewable && clientConfirmed && (
             <Button
               data-testid="library-confirm"
-              disabled={confirming || review.conflict || Boolean(review.error || review.closed)}
+              disabled={
+                Boolean(pendingEnding) ||
+                confirming ||
+                review.conflict ||
+                Boolean(review.error || review.closed)
+              }
               onClick={() => void confirm()}
             >
               {confirming ? 'Se confirmă…' : 'Confirmă instrucțiunile'}

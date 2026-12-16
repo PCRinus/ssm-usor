@@ -2,8 +2,12 @@ import {
   capitalized,
   foldText,
   type InstructionBlock,
+  instructionBodySchema,
   type InstructionCategory,
+  type InstructionContinuation,
   type InstructionDomain,
+  type InstructionLocation,
+  instructionWithEnding,
   type SplitFlag,
 } from '@ssm-usor/contracts';
 
@@ -13,7 +17,6 @@ import {
   type CutInstruction,
   cutInstructions,
   type InstructionsFile,
-  type SourceLocation,
   type UnreadInstruction,
 } from './instructions-cut';
 import {
@@ -45,8 +48,9 @@ export interface ProposedInstruction {
   articleCount: number;
   // The pack's number of each article, which the themes cite; null where it printed none.
   sourceNumbers: (number | null)[];
-  location: SourceLocation;
-  otherLocations?: SourceLocation[];
+  location: InstructionLocation;
+  continuation?: InstructionContinuation;
+  otherLocations?: InstructionLocation[];
   status: LibraryStatus;
   match: LibraryMatch | null;
   choice: LibraryChoice | null;
@@ -187,7 +191,13 @@ export async function proposeInstructions(input: ProposeInput): Promise<Instruct
     ) {
       flags.push({ kind: 'possible_continuation' });
     }
-    if (namesClient(cut.body, input.client.legalName)) {
+    const sourceNumbers = cut.articles.map((article) => article.sourceNumber);
+    const extended =
+      cut.continuation && !item.sameAs.length
+        ? instructionWithEnding({ ...cut, sourceNumbers }, 'include')
+        : null;
+    const offer = extended && instructionBodySchema.safeParse(extended.body).success;
+    if (namesClient(offer ? extended.body : cut.body, input.client.legalName)) {
       flags.push({ kind: 'client_name', name: input.client.legalName });
     }
     return {
@@ -199,7 +209,8 @@ export async function proposeInstructions(input: ProposeInput): Promise<Instruct
       category: cut.category,
       body: cut.body,
       articleCount: cut.articles.length,
-      sourceNumbers: cut.articles.map((article) => article.sourceNumber),
+      sourceNumbers,
+      ...(offer ? { continuation: cut.continuation } : {}),
       location: cut.location,
       ...(item.sameAs.length
         ? { otherLocations: item.sameAs.map((key) => byKey.get(key)!.location) }

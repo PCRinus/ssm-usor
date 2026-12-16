@@ -14970,6 +14970,14 @@ export const InstructionsLibraryPartChangesInstructionsChoice = {
   add_new: 'add_new',
 } as const;
 
+export type InstructionsLibraryPartChangesInstructionsEnding =
+  (typeof InstructionsLibraryPartChangesInstructionsEnding)[keyof typeof InstructionsLibraryPartChangesInstructionsEnding];
+
+export const InstructionsLibraryPartChangesInstructionsEnding = {
+  keep: 'keep',
+  include: 'include',
+} as const;
+
 export type InstructionsProposalDomain =
   (typeof InstructionsProposalDomain)[keyof typeof InstructionsProposalDomain];
 
@@ -15086,6 +15094,26 @@ export type InstructionsProposalInstructionsItemLocation = {
   lastParagraph: number;
 };
 
+export type InstructionsProposalInstructionsItemContinuationArticlesItem = {
+  number: number;
+  text: string;
+};
+
+export type InstructionsProposalInstructionsItemContinuationLocation = {
+  file: string;
+  start: number;
+  end: number;
+  firstParagraph: number;
+  lastParagraph: number;
+};
+
+export type InstructionsProposalInstructionsItemContinuation = {
+  heading: string;
+  /** @minItems 1 */
+  articles: InstructionsProposalInstructionsItemContinuationArticlesItem[];
+  location: InstructionsProposalInstructionsItemContinuationLocation;
+};
+
 export type InstructionsProposalInstructionsItemOtherLocationsItem = {
   file: string;
   start: number;
@@ -15170,6 +15198,7 @@ export type InstructionsProposalInstructionsItem = {
   articleCount: number;
   sourceNumbers: (number | null)[];
   location: InstructionsProposalInstructionsItemLocation;
+  continuation?: InstructionsProposalInstructionsItemContinuation;
   otherLocations?: InstructionsProposalInstructionsItemOtherLocationsItem[];
   status: InstructionsProposalInstructionsItemStatus;
   /** @nullable */
@@ -15308,6 +15337,7 @@ export type InstructionsLibraryPartChangesInstructions = {
     title?: string;
     category?: InstructionsLibraryPartChangesInstructionsCategory;
     choice?: InstructionsLibraryPartChangesInstructionsChoice;
+    ending?: InstructionsLibraryPartChangesInstructionsEnding;
     /**
      * @maxItems 500
      * @items.minLength 1
@@ -16092,6 +16122,7 @@ export type SaveImportLibraryPartChangesRequestChanges =
             | 'installation_equipment'
             | 'hazardous_work';
           choice?: 'use_existing' | 'add_new';
+          ending?: 'keep' | 'include';
           /**
            * @maxItems 500
            * @items.minLength 1
@@ -48725,7 +48756,7 @@ export const getSaveImportLibraryPartChangesUrl = (
 };
 
 /**
- * Replaces the part's changes. An instructions part's are by the proposed instruction's key: `included` false leaves it out, `title`, `category` (one of the part's domain), `choice` for a similar instruction (`use_existing` or `add_new`), `posts` in place of those the themes give, and `body`, the text edited, held to the body's schema. The risk evaluations' are `sheets`, by the sheet's key (`RiskImportChanges`): `libraryName`, `library` (`use_existing` or `add_new`, only for a post's sheet similar to an entry: a post's new sheet always goes to the library and a client-level one never does), `posts`, `postChoices` and `existingChoice` (`append`, `replace`, `keep`), the three texts, and `factors` by the factor's key, a sheet's own or that of a plan row the reading placed on it (`unmatchedPlanRows[].sheet`), written only once `included` is true. Before the client is confirmed too. On the `version` the caller read, and answers the next. `400` for a key the proposal does not have, a category of the other domain, `library` for any other sheet, or another part's changes; `409` with `import_changed` when someone saved since, `import_part_not_ready` when the part is not `to_review` or `nothing_new`, `import_part_expired` 14 days after the client's confirmation.
+ * Replaces the part's changes. An instructions part's are by the proposed instruction's key: `included` false leaves it out, `title`, `category` (one of the part's domain), `choice` for a similar instruction (`use_existing` or `add_new`), `ending` for a proposed final chapter (`keep` or `include`), `posts` in place of those the themes give, and `body`, the text edited, held to the body's schema. The risk evaluations' are `sheets`, by the sheet's key (`RiskImportChanges`): `libraryName`, `library` (`use_existing` or `add_new`, only for a post's sheet similar to an entry: a post's new sheet always goes to the library and a client-level one never does), `posts`, `postChoices` and `existingChoice` (`append`, `replace`, `keep`), the three texts, and `factors` by the factor's key, a sheet's own or that of a plan row the reading placed on it (`unmatchedPlanRows[].sheet`), written only once `included` is true. Before the client is confirmed too. On the `version` the caller read, and answers the next. `400` for a key the proposal does not have, a category of the other domain, `library` for any other sheet, or another part's changes; `409` with `import_changed` when someone saved since, `import_part_not_ready` when the part is not `to_review` or `nothing_new`, `import_part_expired` 14 days after the client's confirmation.
  * @summary Save the member's review of a library part
  */
 export const saveImportLibraryPartChanges = async (
@@ -48793,7 +48824,7 @@ export type SaveImportLibraryPartChangesMutationVariables = {
 };
 
 /**
- * Replaces the part's changes. An instructions part's are by the proposed instruction's key: `included` false leaves it out, `title`, `category` (one of the part's domain), `choice` for a similar instruction (`use_existing` or `add_new`), `posts` in place of those the themes give, and `body`, the text edited, held to the body's schema. The risk evaluations' are `sheets`, by the sheet's key (`RiskImportChanges`): `libraryName`, `library` (`use_existing` or `add_new`, only for a post's sheet similar to an entry: a post's new sheet always goes to the library and a client-level one never does), `posts`, `postChoices` and `existingChoice` (`append`, `replace`, `keep`), the three texts, and `factors` by the factor's key, a sheet's own or that of a plan row the reading placed on it (`unmatchedPlanRows[].sheet`), written only once `included` is true. Before the client is confirmed too. On the `version` the caller read, and answers the next. `400` for a key the proposal does not have, a category of the other domain, `library` for any other sheet, or another part's changes; `409` with `import_changed` when someone saved since, `import_part_not_ready` when the part is not `to_review` or `nothing_new`, `import_part_expired` 14 days after the client's confirmation.
+ * Replaces the part's changes. An instructions part's are by the proposed instruction's key: `included` false leaves it out, `title`, `category` (one of the part's domain), `choice` for a similar instruction (`use_existing` or `add_new`), `ending` for a proposed final chapter (`keep` or `include`), `posts` in place of those the themes give, and `body`, the text edited, held to the body's schema. The risk evaluations' are `sheets`, by the sheet's key (`RiskImportChanges`): `libraryName`, `library` (`use_existing` or `add_new`, only for a post's sheet similar to an entry: a post's new sheet always goes to the library and a client-level one never does), `posts`, `postChoices` and `existingChoice` (`append`, `replace`, `keep`), the three texts, and `factors` by the factor's key, a sheet's own or that of a plan row the reading placed on it (`unmatchedPlanRows[].sheet`), written only once `included` is true. Before the client is confirmed too. On the `version` the caller read, and answers the next. `400` for a key the proposal does not have, a category of the other domain, `library` for any other sheet, or another part's changes; `409` with `import_changed` when someone saved since, `import_part_not_ready` when the part is not `to_review` or `nothing_new`, `import_part_expired` 14 days after the client's confirmation.
  * @summary Save the member's review of a library part
  */
 export const useSaveImportLibraryPartChanges = <
@@ -48827,7 +48858,7 @@ export const getConfirmImportLibraryPartUrl = (
 };
 
 /**
- * For the risk evaluations, in one transaction (`apply_risk_import`): creates the chosen library entries with their factors, measures, plan fields as defaults (a person named in one goes to the client only) and texts, creates each missing evaluation of the client, fills only its empty texts, and writes the reviewed factors, followed by the plan rows the member added as factors, onto each sheet's posts as the post's choice says, each pointing at the entry's factor it was added to or matched; it answers `createdProfileIds`, `evaluationIds` and `factors`. `409` with `evaluation_profile_name_taken` when a new entry's name is any entry's, archived ones included (with `issues` on `sheets.<key>.libraryName`); `422` with `import_incomplete` for a ticked factor without its component or classes (with `issues` on `sheets.<key>.factors.<key>`). For instructions, in one transaction (`apply_instruction_import`): creates a module with its first version for every new instruction and every similar one the member chose to add as new, takes the identical ones and the similar ones kept as they are, and applies each to its posts, skipping a post that applies it already, all as the member. Only after the client is confirmed: `409` with `import_client_unconfirmed` before (the app says "Confirmă întâi clientul"). The client import's own confirm never waits for its parts. `409` with `import_part_expired` 14 days after the client's confirmation, `import_part_not_ready`, `import_changed`, `instruction_title_taken` when a new module's title is an active module's (with `issues` on `instructions.<key>.title`), or `import_outdated` when a post or module the review named is gone. `422` with `import_incomplete` for a category of the other domain.
+ * For the risk evaluations, in one transaction (`apply_risk_import`): creates the chosen library entries with their factors, measures, plan fields as defaults (a person named in one goes to the client only) and texts, creates each missing evaluation of the client, fills only its empty texts, and writes the reviewed factors, followed by the plan rows the member added as factors, onto each sheet's posts as the post's choice says, each pointing at the entry's factor it was added to or matched; it answers `createdProfileIds`, `evaluationIds` and `factors`. `409` with `evaluation_profile_name_taken` when a new entry's name is any entry's, archived ones included (with `issues` on `sheets.<key>.libraryName`); `422` with `import_incomplete` for a ticked factor without its component or classes (with `issues` on `sheets.<key>.factors.<key>`). For instructions, in one transaction (`apply_instruction_import`): creates a module with its first version for every new instruction and every similar one the member chose to add as new, takes the identical ones and the similar ones kept as they are, and applies each to its posts, skipping a post that applies it already, all as the member. Only after the client is confirmed: `409` with `import_client_unconfirmed` before (the app says "Confirmă întâi clientul"). The client import's own confirm never waits for its parts. `409` with `import_part_expired` 14 days after the client's confirmation, `import_part_not_ready`, `import_changed`, `instruction_title_taken` when a new module's title is an active module's (with `issues` on `instructions.<key>.title`), or `import_outdated` when a post or module the review named is gone. `422` with `import_incomplete` for a category of the other domain or an included instruction with an undecided final chapter. Including the chapter creates a separate module even if the shorter text matched the library.
  * @summary Confirm a library part
  */
 export const confirmImportLibraryPart = async (
@@ -48897,7 +48928,7 @@ export type ConfirmImportLibraryPartMutationVariables = {
 };
 
 /**
- * For the risk evaluations, in one transaction (`apply_risk_import`): creates the chosen library entries with their factors, measures, plan fields as defaults (a person named in one goes to the client only) and texts, creates each missing evaluation of the client, fills only its empty texts, and writes the reviewed factors, followed by the plan rows the member added as factors, onto each sheet's posts as the post's choice says, each pointing at the entry's factor it was added to or matched; it answers `createdProfileIds`, `evaluationIds` and `factors`. `409` with `evaluation_profile_name_taken` when a new entry's name is any entry's, archived ones included (with `issues` on `sheets.<key>.libraryName`); `422` with `import_incomplete` for a ticked factor without its component or classes (with `issues` on `sheets.<key>.factors.<key>`). For instructions, in one transaction (`apply_instruction_import`): creates a module with its first version for every new instruction and every similar one the member chose to add as new, takes the identical ones and the similar ones kept as they are, and applies each to its posts, skipping a post that applies it already, all as the member. Only after the client is confirmed: `409` with `import_client_unconfirmed` before (the app says "Confirmă întâi clientul"). The client import's own confirm never waits for its parts. `409` with `import_part_expired` 14 days after the client's confirmation, `import_part_not_ready`, `import_changed`, `instruction_title_taken` when a new module's title is an active module's (with `issues` on `instructions.<key>.title`), or `import_outdated` when a post or module the review named is gone. `422` with `import_incomplete` for a category of the other domain.
+ * For the risk evaluations, in one transaction (`apply_risk_import`): creates the chosen library entries with their factors, measures, plan fields as defaults (a person named in one goes to the client only) and texts, creates each missing evaluation of the client, fills only its empty texts, and writes the reviewed factors, followed by the plan rows the member added as factors, onto each sheet's posts as the post's choice says, each pointing at the entry's factor it was added to or matched; it answers `createdProfileIds`, `evaluationIds` and `factors`. `409` with `evaluation_profile_name_taken` when a new entry's name is any entry's, archived ones included (with `issues` on `sheets.<key>.libraryName`); `422` with `import_incomplete` for a ticked factor without its component or classes (with `issues` on `sheets.<key>.factors.<key>`). For instructions, in one transaction (`apply_instruction_import`): creates a module with its first version for every new instruction and every similar one the member chose to add as new, takes the identical ones and the similar ones kept as they are, and applies each to its posts, skipping a post that applies it already, all as the member. Only after the client is confirmed: `409` with `import_client_unconfirmed` before (the app says "Confirmă întâi clientul"). The client import's own confirm never waits for its parts. `409` with `import_part_expired` 14 days after the client's confirmation, `import_part_not_ready`, `import_changed`, `instruction_title_taken` when a new module's title is an active module's (with `issues` on `instructions.<key>.title`), or `import_outdated` when a post or module the review named is gone. `422` with `import_incomplete` for a category of the other domain or an included instruction with an undecided final chapter. Including the chapter creates a separate module even if the shorter text matched the library.
  * @summary Confirm a library part
  */
 export const useConfirmImportLibraryPart = <

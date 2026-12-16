@@ -1,4 +1,8 @@
-import { foldText, type InstructionImportChanges } from '@ssm-usor/contracts';
+import {
+  foldText,
+  type InstructionImportChanges,
+  instructionWithEnding,
+} from '@ssm-usor/contracts';
 import type { InstructionsProposal, ProposedInstruction } from '@ssm-usor/import';
 
 import { storedProposal } from './import-queries';
@@ -30,9 +34,10 @@ export function reviewedInstructions(
   changes: InstructionImportChanges | null,
   positionPosts: Record<string, string | null>
 ) {
-  return proposal.instructions.flatMap((instruction) => {
-    const change = changes?.instructions[instruction.key] ?? {};
+  return proposal.instructions.flatMap((original) => {
+    const change = changes?.instructions[original.key] ?? {};
     if (change.included === false) return [];
+    const instruction = instructionWithEnding(original, change.ending);
     return [
       {
         instruction,
