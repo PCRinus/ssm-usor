@@ -305,4 +305,13 @@ describe('a page that asks before it is left', () => {
       onlySettingsChange({ current: page, next: at('/dashboard', { setari: 'profil' }) })
     ).toBe(false);
   });
+
+  it('asks when leaving the settings closes a dialog the address holds', () => {
+    expect(
+      onlySettingsChange({
+        current: at('/clienti', { import: true, setari: 'profil' }),
+        next: at('/clienti'),
+      })
+    ).toBe(false);
+  });
 });
