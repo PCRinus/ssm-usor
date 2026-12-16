@@ -569,6 +569,9 @@ export const billingOverviewSchema = z.object({
           z.object({ type: z.literal('revolut_pay') }),
         ])
         .nullable(),
+      // An overdue renewal that the payer's bank or Revolut asks to confirm, with VAT: Stripe does
+      // not retry one. Null when none waits, an overdue renewal that was refused included.
+      paymentToConfirm: z.object({ totalCents: cents }).nullable(),
       invoiceEmail: z.email().nullable(),
       // Where the invoices go while `invoiceEmail` is null.
       ownerEmail: z.email().nullable(),

@@ -62,6 +62,20 @@ export const stripeDown = () =>
     headers: { 'content-type': 'application/json', 'stripe-should-retry': 'false' },
   });
 
+// Stripe's answer to a charge that the payer's bank or Revolut asks to confirm: a card error, as a
+// refusal is.
+export const confirmationRequired = () =>
+  new Response(
+    JSON.stringify({
+      error: {
+        type: 'card_error',
+        code: 'invoice_payment_intent_requires_action',
+        message: 'The invoice payment requires additional action.',
+      },
+    }),
+    { status: 402, headers: { 'content-type': 'application/json' } }
+  );
+
 export function stripePrice(lookupKey: string) {
   const price = cataloguePrices.find((candidate) => candidate.lookupKey === lookupKey);
   return {

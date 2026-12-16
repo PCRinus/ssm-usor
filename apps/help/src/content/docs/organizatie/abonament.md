@@ -33,6 +33,7 @@ sources:
   - packages/contracts/src/billing.ts
   - packages/contracts/src/subscriptions.ts
   - apps/api/src/modules/billing/service.ts
+  - apps/api/src/modules/billing/confirmation.ts
   - apps/api/src/modules/billing/rules.ts
   - apps/api/src/modules/billing/entitlements.ts
   - apps/api/src/modules/sms-usage/notices.ts
@@ -247,6 +248,14 @@ Adminul organizației (și adresa setată la **Email pentru facturi**, dacă e d
 
 Cel mai repede rezolvi cu **Schimbă metoda de plată**: când salvezi o metodă de plată nouă, plata restantă se reîncearcă pe loc. Dacă plata nu reușește în cele 14 zile, contul devine doar pentru citire.
 
+Uneori banca nu refuză plata, ci cere să o confirmi tu, ca la o cumpărătură online. Atunci pagina spune că plata așteaptă confirmarea ta:
+
+1. Apasă **Confirmă plata**.
+2. Confirmă în fereastra băncii sau în aplicația Revolut.
+3. Așteaptă câteva momente, până se actualizează abonamentul.
+
+Dacă închizi fereastra sau confirmarea nu trece, apasă din nou **Confirmă plata** sau alege **Schimbă metoda de plată**. Dacă refuzi plata în aplicația Revolut, abonamentul se încheie pe loc. Îți rămân zilele de acces complet până la data de pe pagină, iar cu **Reactivează abonamentul** alegi din nou un plan.
+
 ## Anularea abonamentului
 
 **Anulează abonamentul** deschide o fereastră care îți arată ce urmează:
@@ -269,7 +278,7 @@ Un plan ales în perioada de probă înainte de 14 noiembrie 2026 se plătește 
 
 Contul devine doar pentru citire când proba se încheie fără un plan, când se încheie un abonament anulat sau după 14 zile de plată nereușită. Tu, colegii și clienții vedeți și descărcați tot, dar nimeni nu mai poate schimba nimic. Nu se mai trimit SMS-uri. Dacă salvezi ceva dintr-o pagină deschisă dinainte, salvarea nu trece, iar în cele mai multe ferestre mesajul este „Contul este doar pentru citire, așa că nu se mai pot face modificări.” Pagina **Abonament** arată data la care se șterg datele.
 
-Pagina **Abonament** funcționează și în acest timp. Cu **Alege un plan** sau **Reactivează abonamentul** plătești pe loc și contul revine imediat la acces complet, cu tot ce aveai. Dacă o plată de reînnoire e cea care nu a reușit, folosește **Schimbă metoda de plată**: plata se reîncearcă, iar după ce reușește contul revine la acces complet.
+Pagina **Abonament** funcționează și în acest timp. Cu **Alege un plan** sau **Reactivează abonamentul** plătești pe loc și contul revine imediat la acces complet, cu tot ce aveai. Dacă o plată de reînnoire e cea care nu a reușit, folosește **Confirmă plata**, dacă pagina o cere, sau **Schimbă metoda de plată**. După ce plata reușește, contul revine la acces complet.
 
 ## Ce văd colegii
 

@@ -26,12 +26,17 @@ function addDays(isoDate: string, days: number) {
   return date.toISOString().slice(0, 10);
 }
 
+type PaymentFailed = Extract<BillingPaymentNoticeProps, { kind: 'payment_failed' }>;
+
+const paidFor = ({ reason }: PaymentFailed) => (reason === 'change' ? 'modificarea' : 'reînnoirea');
+
+const outcome = ({ nextStep }: PaymentFailed) =>
+  nextStep === 'confirmation' ? 'așteaptă confirmarea ta' : 'nu a reușit';
+
 export function subject(props: BillingPaymentNoticeProps) {
   switch (props.kind) {
     case 'payment_failed':
-      return props.reason === 'change'
-        ? 'Plata pentru modificarea abonamentului SSM Ușor nu a reușit'
-        : 'Plata pentru reînnoirea abonamentului SSM Ușor nu a reușit';
+      return `Plata pentru ${paidFor(props)} abonamentului SSM Ușor ${outcome(props)}`;
     case 'payment_failed_reminder':
       return `Accesul complet în SSM Ușor se încheie pe ${printedDate(props.accessUntil)}`;
     case 'subscription_canceled_unpaid':
@@ -39,13 +44,10 @@ export function subject(props: BillingPaymentNoticeProps) {
   }
 }
 
-function nextStepParagraph(
-  nextStep: 'retry' | 'confirmation' | 'none',
-  accessUntil: string | null
-) {
+function nextStepParagraph({ nextStep, accessUntil }: PaymentFailed) {
   const lead =
     nextStep === 'confirmation'
-      ? 'Banca sau aplicația de plată cere confirmarea ta, iar această plată nu se reîncearcă automat.'
+      ? 'Fără confirmare, plata nu trece și nu se reîncearcă automat.'
       : nextStep === 'retry'
         ? 'Reîncercăm plata automat în zilele următoare.'
         : 'Această plată nu se mai reîncearcă automat.';
@@ -53,10 +55,32 @@ function nextStepParagraph(
   if (!accessUntil) return lead;
   const deadline = printedDate(accessUntil);
   const ending =
-    nextStep === 'retry'
-      ? `Contul rămâne cu acces complet până pe ${deadline} (14 zile de la prima plată nereușită); dacă plata nu reușește până atunci, contul trece în modul doar pentru citire.`
-      : `Contul rămâne cu acces complet până pe ${deadline} (14 zile de la prima plată nereușită); dacă plata nu este achitată până atunci, contul trece în modul doar pentru citire.`;
+    nextStep === 'confirmation'
+      ? `Contul rămâne cu acces complet până pe ${deadline} (14 zile de la prima încercare de plată); dacă nu o confirmi până atunci, contul trece în modul doar pentru citire.`
+      : nextStep === 'retry'
+        ? `Contul rămâne cu acces complet până pe ${deadline} (14 zile de la prima plată nereușită); dacă plata nu reușește până atunci, contul trece în modul doar pentru citire.`
+        : `Contul rămâne cu acces complet până pe ${deadline} (14 zile de la prima plată nereușită); dacă plata nu este achitată până atunci, contul trece în modul doar pentru citire.`;
   return `${lead} ${ending}`;
+}
+
+function whatToDo({ nextStep, reason, accessUntil }: PaymentFailed) {
+  if (nextStep === 'confirmation') {
+    return reason === 'change'
+      ? {
+          text: 'Deschide pagina Abonament și alege din nou modificarea: confirmi plata la ultimul pas.',
+          button: 'Deschide pagina Abonament',
+        }
+      : {
+          text: 'Deschide pagina Abonament și apasă „Confirmă plata”. Dacă vrei să plătești altfel, folosește „Schimbă metoda de plată”: când salvezi un card nou sau Revolut Pay, plata se reîncearcă pe loc.',
+          button: 'Confirmă plata',
+        };
+  }
+  return {
+    text: accessUntil
+      ? 'Cel mai repede rezolvi din pagina Abonament, cu „Schimbă metoda de plată”: când salvezi un card nou sau Revolut Pay, plata restantă se reîncearcă pe loc.'
+      : 'Poți actualiza metoda de plată din pagina Abonament, cu „Schimbă metoda de plată”.',
+    button: 'Actualizează metoda de plată',
+  };
 }
 
 export default function BillingPaymentNotice(props: BillingPaymentNoticeProps) {
@@ -65,29 +89,25 @@ export default function BillingPaymentNotice(props: BillingPaymentNoticeProps) {
 
   if (props.kind === 'payment_failed') {
     const amount = formatAmount(props.amountCents, props.currency);
-    const what =
-      props.reason === 'change' ? 'modificarea abonamentului' : 'reînnoirea abonamentului';
+    const waits = props.nextStep === 'confirmation';
+    const todo = whatToDo(props);
     const preview = props.accessUntil
-      ? `Plata de ${amount} nu a reușit. Ai acces complet până pe ${printedDate(props.accessUntil)}.`
-      : `Plata de ${amount} pentru ${organizationName} nu a reușit. Actualizează metoda de plată din Abonament.`;
+      ? `Plata de ${amount} ${outcome(props)}. Ai acces complet până pe ${printedDate(props.accessUntil)}.`
+      : `Plata de ${amount} pentru ${organizationName} ${outcome(props)}. ${waits ? 'O rezolvi' : 'Actualizează metoda de plată'} din Abonament.`;
 
     return (
       <Layout preview={preview} reason={reason}>
-        <Title>
-          {props.reason === 'change'
-            ? 'Plata pentru modificarea abonamentului nu a reușit'
-            : 'Plata pentru reînnoirea abonamentului nu a reușit'}
-        </Title>
+        <Title>{`Plata pentru ${paidFor(props)} abonamentului ${outcome(props)}`}</Title>
         <Paragraph>
-          {`Plata de ${amount} (cu TVA) pentru ${what} organizației ${organizationName} nu a putut fi încasată.`}
+          {`Plata de ${amount} (cu TVA) pentru ${paidFor(props)} abonamentului organizației ${organizationName} ${
+            waits
+              ? 'nu a trecut încă: banca sau aplicația de plată cere să o confirmi.'
+              : 'nu a putut fi încasată.'
+          }`}
         </Paragraph>
-        <Paragraph>{nextStepParagraph(props.nextStep, props.accessUntil)}</Paragraph>
-        <Paragraph>
-          {props.accessUntil
-            ? 'Cel mai repede rezolvi din pagina Abonament, cu „Schimbă metoda de plată”: când salvezi un card nou sau Revolut Pay, plata restantă se reîncearcă pe loc.'
-            : 'Poți actualiza metoda de plată din pagina Abonament, cu „Schimbă metoda de plată”.'}
-        </Paragraph>
-        <Action href={subscriptionUrl}>Actualizează metoda de plată</Action>
+        <Paragraph>{nextStepParagraph(props)}</Paragraph>
+        <Paragraph>{todo.text}</Paragraph>
+        <Action href={subscriptionUrl}>{todo.button}</Action>
         <FallbackLink href={subscriptionUrl} />
       </Layout>
     );
@@ -109,10 +129,11 @@ export default function BillingPaymentNotice(props: BillingPaymentNoticeProps) {
           existente, dar nu se mai pot face modificări și nu se mai trimit SMS-uri.
         </Paragraph>
         <Paragraph>
-          Ca să nu pierzi accesul complet, intră în pagina Abonament și folosește „Schimbă metoda de
+          Ca să nu pierzi accesul complet, intră în pagina Abonament. Dacă banca cere să confirmi
+          plata, găsești acolo butonul „Confirmă plata”. Altfel, folosește „Schimbă metoda de
           plată”: imediat ce salvezi o metodă de plată validă, plata restantă se reîncearcă pe loc.
         </Paragraph>
-        <Action href={subscriptionUrl}>Actualizează metoda de plată</Action>
+        <Action href={subscriptionUrl}>Rezolvă plata</Action>
         <FallbackLink href={subscriptionUrl} />
       </Layout>
     );
@@ -129,7 +150,7 @@ export default function BillingPaymentNotice(props: BillingPaymentNoticeProps) {
     >
       <Title>Abonamentul a fost anulat după plăți nereușite</Title>
       <Paragraph>
-        {`Abonamentul organizației ${organizationName} a fost anulat automat după ce reîncercările de plată nu au reușit.`}
+        {`Abonamentul organizației ${organizationName} a fost anulat automat, fiindcă plata restantă nu a fost încasată.`}
       </Paragraph>
       <Paragraph>{readOnlyPeriod}</Paragraph>
       <Paragraph>

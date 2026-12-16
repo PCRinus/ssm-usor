@@ -39,6 +39,7 @@ const reasonMessages: Record<string, string> = {
   not_canceling: 'Abonamentul nu mai este anulat. Reîncarcă pagina.',
   unchanged: 'Abonamentul are deja această alegere.',
   pdf_pending: 'Factura se pregătește încă. Încearcă din nou peste câteva minute.',
+  no_payment_to_confirm: 'Nu mai e nicio plată de confirmat. Am actualizat pagina.',
   card_declined: 'Banca a refuzat cardul. Încearcă din nou sau folosește alt card.',
   stripe_unset: 'Plata nu este disponibilă acum. Încearcă din nou mai târziu.',
   extras_pending_payment:

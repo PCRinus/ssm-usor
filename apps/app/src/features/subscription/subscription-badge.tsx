@@ -177,8 +177,8 @@ function SubscriptionDetails({
     lines = [`Proba continuă până pe ${roDate(chosen)}. Prima plată e în aceeași zi.`];
   } else if (subscription.status === 'past_due') {
     lines = [
-      'Plata abonamentului nu a reușit. Reîncercăm automat.',
-      `Dacă nu reușește, contul trece în modul doar citire${subscription.accessUntil ? ` pe ${roDate(subscription.accessUntil)}` : ''}.`,
+      'Plata abonamentului e restantă.',
+      `Dacă rămâne așa, contul trece în modul doar citire${subscription.accessUntil ? ` pe ${roDate(subscription.accessUntil)}` : ''}.`,
     ];
   } else if (subscription.accessUntil) {
     lines = [

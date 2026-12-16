@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { apiRequest } from '../../test/request';
 import { stubFetch } from '../../test/upstream';
 import {
+  confirmationRequired,
   createFake,
   env,
   type Fake,
@@ -323,10 +324,12 @@ describe('GET /billing', () => {
       object: 'customer',
       invoice_settings: { default_payment_method: null },
     });
+    fake.stripe['GET /v1/invoices'] = () => stripeList([]);
 
     const body = billingOverviewSchema.parse(await (await request('GET', '/billing')).json());
 
     expect(body.subscription).toMatchObject({ status: 'past_due', cancelsAt: retriesEnd });
+    expect(body.owner?.paymentToConfirm).toBeNull();
   });
 });
 
@@ -1241,6 +1244,157 @@ describe('cancelling and resuming', () => {
     const response = await request('POST', '/billing/subscription/resume');
 
     expect(await reasonOf(response)).toBe('not_canceling');
+  });
+});
+
+describe('a renewal that waits for the payer to confirm it', () => {
+  const waiting = { status: 'requires_action', last_payment_error: null };
+  const challengeFailed = {
+    status: 'requires_payment_method',
+    last_payment_error: { code: 'payment_intent_authentication_failure' },
+  };
+  const declined = {
+    status: 'requires_payment_method',
+    last_payment_error: { code: 'card_declined' },
+  };
+  const renewal = {
+    id: 'in_1Renewal',
+    object: 'invoice',
+    status: 'open',
+    billing_reason: 'subscription_cycle',
+    amount_remaining: 18029,
+  };
+
+  function overdue(
+    intent: Record<string, unknown>,
+    options: { access?: 'full' | 'read_only'; role?: 'owner' | 'specialist'; open?: unknown[] } = {}
+  ) {
+    const fake = createFake({
+      membership: {
+        user_id: owner.id,
+        role: options.role ?? 'owner',
+        access: options.access ?? 'full',
+      },
+    });
+    const ends = now() + (options.access === 'read_only' ? -1 : 9) * day;
+    fake.tables.subscriptions!.push(
+      paidRow(pro, { status: 'past_due', access_until: new Date(ends * 1000).toISOString() })
+    );
+    fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+      stripeSubscription({ status: 'past_due', choice: pro, cancelAt: now() + 28 * day });
+    fake.stripe['GET /v1/customers/cus_1Test'] = () => ({
+      id: 'cus_1Test',
+      object: 'customer',
+      invoice_settings: { default_payment_method: null },
+    });
+    fake.stripe['GET /v1/invoices'] = () => stripeList(options.open ?? [renewal]);
+    fake.stripe['GET /v1/invoices/in_1Renewal'] = () => ({
+      ...renewal,
+      payments: stripeList([
+        {
+          payment: {
+            type: 'payment_intent',
+            payment_intent: { id: 'pi_1', object: 'payment_intent', ...intent },
+          },
+        },
+      ]),
+      confirmation_secret: { type: 'payment_intent', client_secret: 'pi_1_secret_2' },
+    });
+    return fake;
+  }
+  const overviewOf = async (response: Response) =>
+    billingOverviewSchema.parse(await response.json());
+  const confirm = () => request('POST', '/billing/payment-confirmation');
+
+  it('tells the owner what it costs, without the secret', async () => {
+    for (const intent of [waiting, challengeFailed]) {
+      overdue(intent);
+
+      const response = await request('GET', '/billing');
+      const text = await response.clone().text();
+
+      expect((await overviewOf(response)).owner?.paymentToConfirm).toEqual({ totalCents: 18029 });
+      expect(text).not.toContain('secret');
+    }
+  });
+
+  it('is not one the bank refused', async () => {
+    overdue(declined);
+
+    const body = await overviewOf(await request('GET', '/billing'));
+    const response = await confirm();
+
+    expect(body.owner?.paymentToConfirm).toBeNull();
+    expect(response.status).toBe(409);
+    expect(await reasonOf(response)).toBe('no_payment_to_confirm');
+  });
+
+  it('is not looked for while nothing is overdue', async () => {
+    const fake = overdue(waiting);
+    row(fake).status = 'active';
+
+    const body = await overviewOf(await request('GET', '/billing'));
+    const response = await confirm();
+
+    expect(body.owner?.paymentToConfirm).toBeNull();
+    expect(await reasonOf(response)).toBe('no_payment_to_confirm');
+    expect(stripeCalls(fake).some((call) => call.url.pathname.startsWith('/v1/invoices/in_'))).toBe(
+      false
+    );
+  });
+
+  it('hands the owner the secret, also while read-only, without charging again', async () => {
+    const fake = overdue(waiting, { access: 'read_only' });
+
+    const response = await confirm();
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ clientSecret: 'pi_1_secret_2', intent: 'payment' });
+    expect(stripeWrites(fake, '/v1/invoices/in_1Renewal/pay')).toEqual([]);
+  });
+
+  it('asks for the payment again after a confirmation that failed, off session as a renewal is', async () => {
+    const fake = overdue(challengeFailed);
+    fake.stripe['POST /v1/invoices/in_1Renewal/pay'] = () => confirmationRequired();
+
+    const response = await confirm();
+
+    expect(await response.json()).toEqual({ clientSecret: 'pi_1_secret_2', intent: 'payment' });
+    expect(stripeWrites(fake, '/v1/invoices/in_1Renewal/pay')).toEqual([{}]);
+  });
+
+  it('has nothing left to confirm when that payment goes through', async () => {
+    const fake = overdue(challengeFailed);
+    fake.stripe['POST /v1/invoices/in_1Renewal/pay'] = () => ({ ...renewal, status: 'paid' });
+
+    expect(await (await confirm()).json()).toEqual({ clientSecret: null, intent: null });
+  });
+
+  it('says so when that payment is refused', async () => {
+    const fake = overdue(challengeFailed);
+    fake.stripe['POST /v1/invoices/in_1Renewal/pay'] = () =>
+      new Response(
+        JSON.stringify({ error: { type: 'card_error', code: 'card_declined', message: 'No' } }),
+        { status: 402, headers: { 'content-type': 'application/json' } }
+      );
+
+    const response = await confirm();
+
+    expect(response.status).toBe(422);
+    expect(await reasonOf(response)).toBe('card_declined');
+  });
+
+  it('leaves out a plan change that waits in the browser', async () => {
+    overdue(waiting, { open: [{ ...renewal, billing_reason: 'subscription_update' }] });
+
+    expect(await reasonOf(await confirm())).toBe('no_payment_to_confirm');
+  });
+
+  it('refuses a specialist', async () => {
+    const fake = overdue(waiting, { role: 'specialist' });
+
+    expect((await confirm()).status).toBe(403);
+    expect(stripeCalls(fake)).toEqual([]);
   });
 });
 

@@ -1,6 +1,6 @@
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { getRouteApi } from '@tanstack/react-router';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 
 import { useApi } from '@/api/use-api';
@@ -31,14 +31,37 @@ const withoutStripeReturn = Object.fromEntries(
 
 const route = getRouteApi('/_authenticated/organizatie/abonament/');
 
-// The webhook that activates the subscription can land a little after the owner does.
+// Stripe's webhook, which moves the subscription, can land a little after the payment's outcome.
 const refreshAfterMs = [0, 3000, 8000, 15000];
 
-export function usePaymentReturn() {
+export function usePaymentOutcome() {
   const { redirect_status: status } = route.useSearch();
   const navigate = route.useNavigate();
   const { queryClient } = useApi();
   const handled = useRef(false);
+  const [settling, setSettling] = useState(status !== undefined && status !== 'failed');
+
+  const refreshAWhile = useCallback(async () => {
+    let waited = 0;
+    for (const at of refreshAfterMs) {
+      await new Promise((resolve) => setTimeout(resolve, at - waited));
+      waited = at;
+      await refreshBilling(queryClient);
+    }
+  }, [queryClient]);
+
+  const followPaid = useCallback(() => {
+    toast.success('Plata a fost confirmată. Abonamentul se actualizează în câteva momente.');
+    void refreshAWhile().finally(() => setSettling(false));
+  }, [refreshAWhile]);
+  const paid = () => {
+    setSettling(true);
+    followPaid();
+  };
+
+  // A payment turned down in Revolut, or a confirmation that fails late, makes Stripe cancel the
+  // subscription, so a failure is followed as long as a payment is.
+  const failed = useCallback(() => void refreshAWhile(), [refreshAWhile]);
 
   useEffect(() => {
     if (!status || handled.current) return;
@@ -51,17 +74,12 @@ export function usePaymentReturn() {
     });
     if (status === 'failed') {
       toast.error('Plata nu a fost confirmată. Poți încerca din nou.');
-      void refreshBilling(queryClient);
+      failed();
       return;
     }
-    toast.success('Plata a fost confirmată. Abonamentul se actualizează în câteva momente.');
-    void (async () => {
-      let waited = 0;
-      for (const at of refreshAfterMs) {
-        await new Promise((resolve) => setTimeout(resolve, at - waited));
-        waited = at;
-        await refreshBilling(queryClient);
-      }
-    })();
-  }, [status, navigate, queryClient]);
+    followPaid();
+  }, [status, navigate, followPaid, failed]);
+
+  return { settling, paid, failed };
 }
+export type PaymentOutcome = ReturnType<typeof usePaymentOutcome>;

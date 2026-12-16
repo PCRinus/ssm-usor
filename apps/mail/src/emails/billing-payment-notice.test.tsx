@@ -43,7 +43,30 @@ describe('billing payment notice', () => {
     }
   });
 
-  it('tells the customer when a plan-change payment needs bank or app confirmation instead of automatic retries', async () => {
+  it('asks for the confirmation a renewal waits for, with the button that leads to it', async () => {
+    const email = await sendNotice({
+      ...base,
+      kind: 'payment_failed',
+      reason: 'renewal',
+      amountCents: 18029,
+      currency: 'eur',
+      accessUntil: '2026-12-25',
+      nextStep: 'confirmation',
+    });
+
+    expect(email.subject).toBe(
+      'Plata pentru reînnoirea abonamentului SSM Ușor așteaptă confirmarea ta'
+    );
+    for (const body of [email.html, email.text]) {
+      expect(body).toContain('nu a trecut încă: banca sau aplicația de plată cere să o confirmi.');
+      expect(body).toContain('dacă nu o confirmi până atunci, contul trece în modul doar pentru');
+      expect(body).toContain('apasă „Confirmă plata”');
+      expect(body).not.toContain('nu a reușit');
+      expect(body).not.toContain('Actualizează metoda de plată');
+    }
+  });
+
+  it('sends a plan change that waits for a confirmation back to the change', async () => {
     const email = await sendNotice({
       ...base,
       kind: 'payment_failed',
@@ -54,14 +77,12 @@ describe('billing payment notice', () => {
       nextStep: 'confirmation',
     });
 
-    expect(email.subject).toBe('Plata pentru modificarea abonamentului SSM Ușor nu a reușit');
+    expect(email.subject).toBe(
+      'Plata pentru modificarea abonamentului SSM Ușor așteaptă confirmarea ta'
+    );
     for (const body of [email.html, email.text]) {
-      expect(body).toContain(
-        'Plata de 47,19 € (cu TVA) pentru modificarea abonamentului organizației Prevenire Plus SRL nu a putut fi încasată.'
-      );
-      expect(body).toContain(
-        'Banca sau aplicația de plată cere confirmarea ta, iar această plată nu se reîncearcă automat.'
-      );
+      expect(body).toContain('alege din nou modificarea: confirmi plata la ultimul pas.');
+      expect(body).not.toContain('„Confirmă plata”');
     }
   });
 
@@ -98,7 +119,9 @@ describe('billing payment notice', () => {
         'Ai acces complet până pe 25.12.2026, după care contul trece în modul doar pentru citire.'
       );
       expect(body).toContain('nu se mai pot face modificări și nu se mai trimit SMS-uri');
-      expect(body).toContain('Actualizează metoda de plată');
+      expect(body).toContain('Dacă banca cere să confirmi plata');
+      expect(body).toContain('„Schimbă metoda de plată”');
+      expect(body).toContain('Rezolvă plata');
       expect(body).toContain('https://app.ssmusor.ro/organizatie/abonament');
     }
   });
@@ -113,7 +136,7 @@ describe('billing payment notice', () => {
     expect(email.subject).toBe('Abonamentul SSM Ușor a fost anulat după plăți nereușite');
     for (const body of [email.html, email.text]) {
       expect(body).toContain(
-        'Abonamentul organizației Prevenire Plus SRL a fost anulat automat după ce reîncercările de plată nu au reușit.'
+        'Abonamentul organizației Prevenire Plus SRL a fost anulat automat, fiindcă plata restantă nu a fost încasată.'
       );
       expect(body).toContain('25.12.2026');
       expect(body).toContain('timp de 30 de zile (până pe 24.01.2027)');

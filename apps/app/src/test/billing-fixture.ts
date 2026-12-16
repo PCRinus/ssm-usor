@@ -157,6 +157,7 @@ export const ownerPart = (overrides: Partial<Owner> = {}): Owner => ({
   smsOverageCents: null,
   extrasInPreviewCents: null,
   paymentMethod: null,
+  paymentToConfirm: null,
   invoiceEmail: null,
   ownerEmail: 'ana@protectconsult.test',
   scheduledChange: null,

@@ -85,7 +85,7 @@ export function endedSentence({ status, accessUntil }: SubscriptionSummary) {
     case 'canceled':
       return `Abonamentul s-a încheiat${on}.`;
     case 'past_due':
-      return `Plata abonamentului nu a reușit, iar accesul complet s-a încheiat${on}.`;
+      return `Plata abonamentului a rămas restantă, iar accesul complet s-a încheiat${on}.`;
     case 'active':
       return `Accesul complet s-a încheiat${on}.`;
   }
@@ -111,7 +111,7 @@ export function barFor(subscription: SubscriptionSummary, now = new Date()): Bar
         subscription.status === 'trialing'
           ? 'Proba s-a încheiat.'
           : subscription.status === 'past_due'
-            ? 'Plata nu a reușit.'
+            ? 'Plata e restantă.'
             : 'Abonamentul s-a încheiat.',
       detail: `Vezi și descarci tot${deletes}; apoi datele se șterg.`,
       closable: false,
@@ -121,9 +121,9 @@ export function barFor(subscription: SubscriptionSummary, now = new Date()): Bar
     const until = subscription.accessUntil ? ` pe ${roDate(subscription.accessUntil)}` : '';
     return {
       kind: 'pastDue',
-      lead: 'Plata abonamentului nu a reușit.',
-      short: 'Plata nu a reușit.',
-      detail: `Dacă nu reușește, contul trece în modul doar citire${until}.`,
+      lead: 'Plata abonamentului e restantă.',
+      short: 'Plata e restantă.',
+      detail: `Dacă rămâne așa, contul trece în modul doar citire${until}.`,
       closable: false,
     };
   }
@@ -148,8 +148,7 @@ export interface OwnerAction {
 
 export function ownerActionFor(subscription: SubscriptionSummary): OwnerAction {
   const ended = subscription.access === 'read_only';
-  if (subscription.status === 'past_due')
-    return { label: 'Actualizează metoda de plată', urgent: true };
+  if (subscription.status === 'past_due') return { label: 'Rezolvă plata', urgent: true };
   if (subscription.status === 'trialing' && !subscription.planChosen) {
     return { label: 'Alege un plan', urgent: true };
   }

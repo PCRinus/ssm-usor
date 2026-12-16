@@ -35,6 +35,7 @@ export interface PlanActions {
   switchInterval: (target: BillingChoice) => void;
   withdrawScheduled: () => void;
   changeCard: () => void;
+  confirmPayment: () => void;
   busy: boolean;
 }
 
@@ -126,9 +127,23 @@ export function PlanCard({
       Anulează abonamentul
     </Button>
   );
+  const toConfirm = owner?.paymentToConfirm ?? null;
+  const confirmButton = (variant: 'default' | 'outline') => (
+    <Button
+      key="confirm"
+      variant={variant}
+      className="h-10 font-semibold"
+      disabled={disabled}
+      data-testid="subscription-confirm-payment"
+      onClick={actions.confirmPayment}
+    >
+      Confirmă plata
+    </Button>
+  );
   const cardButton = (
     <Button
       key="card"
+      variant={toConfirm ? 'outline' : 'default'}
       className="h-10 font-semibold"
       disabled={disabled}
       data-testid="subscription-change-card"
@@ -300,13 +315,16 @@ export function PlanCard({
     case 'canceling': {
       const end = subscription!.cancelsAt ?? subscription!.accessUntil ?? now.toISOString();
       const overdue = subscription!.status === 'past_due';
+      // Stripe can end a subscription over a payment while the 14 days still run.
+      const ended = subscription!.status === 'canceled';
+      const unpaid = overdue || ended;
       chip = { label: 'Anulat', tone: 'warning' };
-      status = overdue
-        ? `Nu se mai reînnoiește, iar ultima plată nu a reușit. Ai acces complet până pe ${roDate(end)}.`
+      status = unpaid
+        ? `Nu se mai reînnoiește, iar ultima plată nu a fost încasată. Ai acces complet până pe ${roDate(end)}.`
         : `Nu se mai reînnoiește. Ai acces complet până pe ${roDate(end)}.`;
       if (owner) {
         // Extras stop while a payment is overdue, so nothing more is promised then.
-        const extras = overdue ? [] : extrasLines(overview.extras);
+        const extras = unpaid ? [] : extrasLines(overview.extras);
         const extrasCents = extras.reduce((sum, line) => sum + line.amountCents, 0);
         const billedAt = monthEnd && new Date(monthEnd) < new Date(end) ? monthEnd : end;
         amount =
@@ -319,11 +337,11 @@ export function PlanCard({
             : {
                 label: 'Următoarea plată',
                 value: 'Niciuna',
-                note: overdue
+                note: unpaid
                   ? `acces complet până pe ${roDate(end)}`
                   : `ai plătit până pe ${roDate(end)}`,
               };
-        rows = overdue
+        rows = unpaid
           ? (amounts?.lines.map((line) => ({
               label: line.label,
               value: formatEuro(line.amountCents),
@@ -333,7 +351,7 @@ export function PlanCard({
             : [];
         if (extrasCents > 0) extraRows = extrasRows(extras, billedAt);
         const extrasOn = overview.extras.sms.enabled || overview.extras.credits.enabled;
-        if (!overdue && extrasOn) {
+        if (!unpaid && extrasOn) {
           note =
             choice?.interval === 'year'
               ? `Extra rămâne pornit până pe ${roDate(end)} și se facturează lunar. Ce folosești în ultima lună vine pe o factură din ${roDate(end)}.`
@@ -341,16 +359,21 @@ export function PlanCard({
         }
       }
       buttons.push(
-        <Button
-          key="resume"
-          className="h-10 font-semibold"
-          disabled={disabled}
-          data-testid="subscription-resume"
-          onClick={actions.resume}
-        >
-          Reactivează
-        </Button>
+        ended ? (
+          chooseLink('Reactivează abonamentul')
+        ) : (
+          <Button
+            key="resume"
+            className="h-10 font-semibold"
+            disabled={disabled}
+            data-testid="subscription-resume"
+            onClick={actions.resume}
+          >
+            Reactivează
+          </Button>
+        )
       );
+      if (overdue && toConfirm) buttons.push(confirmButton('outline'));
       if (overdue) buttons.push(cardButton);
       break;
     }
@@ -358,9 +381,14 @@ export function PlanCard({
       const until = subscription!.accessUntil;
       status = `Plata e restantă.${until ? ` Ai acces complet până pe ${roDate(until)}.` : ''}`;
       if (owner && amounts) {
-        amount = { label: 'De plată', value: formatEuro(amounts.totalCents), note: 'cu TVA' };
+        amount = {
+          label: 'De plată',
+          value: formatEuro(toConfirm?.totalCents ?? amounts.totalCents),
+          note: 'cu TVA',
+        };
         rows = totalRows();
       }
+      if (toConfirm) buttons.push(confirmButton('default'));
       buttons.push(cardButton, cancelButton);
       break;
     }
@@ -382,6 +410,7 @@ export function PlanCard({
           note: left > 1 ? `peste ${daysLeftLabel(left)}` : left === 1 ? 'mâine' : 'azi',
         };
       }
+      if (toConfirm) buttons.push(confirmButton('default'));
       buttons.push(
         live
           ? cardButton

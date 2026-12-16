@@ -9,6 +9,7 @@ import { recordChange } from './store';
 import {
   accountId,
   billingWebhook,
+  confirmationRequired,
   createFake,
   discordPosts,
   env,
@@ -1391,6 +1392,7 @@ describe('POST /billing/stripe-webhook', () => {
             object: 'invoice',
             status: 'open',
             billing_reason: 'subscription_cycle',
+            attempted: true,
             attempt_count: 2,
           },
         ]);
@@ -1460,6 +1462,7 @@ describe('POST /billing/stripe-webhook', () => {
             object: 'invoice',
             status: 'open',
             billing_reason: 'subscription_cycle',
+            attempted: true,
             attempt_count: 1,
           },
           {
@@ -1467,6 +1470,7 @@ describe('POST /billing/stripe-webhook', () => {
             object: 'invoice',
             status: 'open',
             billing_reason: 'subscription_cycle',
+            attempted: true,
             attempt_count: 2,
           },
         ]);
@@ -1493,6 +1497,75 @@ describe('POST /billing/stripe-webhook', () => {
         { stripe_event: 'evt_card', stripe_invoice: 'in_1OpenA' },
         { stripe_event: 'evt_card', stripe_invoice: 'in_1OpenB' },
       ]);
+    });
+
+    const openInvoice = (id: string, overrides: Record<string, unknown> = {}) => ({
+      id,
+      object: 'invoice',
+      status: 'open',
+      billing_reason: 'subscription_cycle',
+      attempted: true,
+      attempt_count: 0,
+      next_payment_attempt: null,
+      ...overrides,
+    });
+
+    function savingANewMethod(invoices: unknown[]) {
+      const fake = createFake();
+      fake.tables.subscriptions!.push(
+        paidRow(pro, { status: 'past_due', access_until: new Date().toISOString() })
+      );
+      fake.stripe['GET /v1/customers/cus_1Test'] = () => currentCustomer('pm_new');
+      fake.stripe['POST /v1/subscriptions/sub_1Test'] = () =>
+        stripeSubscription({ status: 'past_due', choice: pro });
+      fake.stripe['GET /v1/invoices'] = () => stripeList(invoices);
+      return fake;
+    }
+    const newMethodSaved = cardEvent({ invoice_settings: { default_payment_method: 'pm_old' } });
+    const charged = (fake: Fake) =>
+      fake.calls
+        .map((call) => call.url.pathname)
+        .filter((path) => path.endsWith('/pay') && path.startsWith('/v1/invoices/'));
+
+    it('pays a renewal that waited for a confirmation, which Stripe counts as no attempt', async () => {
+      const fake = savingANewMethod([openInvoice('in_1Waiting')]);
+      fake.stripe['POST /v1/invoices/in_1Waiting/pay'] = () => ({
+        id: 'in_1Waiting',
+        object: 'invoice',
+        status: 'paid',
+      });
+
+      const response = await deliver(newMethodSaved);
+
+      expect(response.status).toBe(200);
+      expect(stripeWrites(fake, '/v1/invoices/in_1Waiting/pay')).toEqual([
+        { payment_method: 'pm_new' },
+      ]);
+    });
+
+    it('leaves alone the invoice Stripe is about to charge itself, a change waiting in the browser and a first payment', async () => {
+      const fake = savingANewMethod([
+        openInvoice('in_1Finalized', { attempted: false, next_payment_attempt: now() + 60 }),
+        openInvoice('in_1Change', { billing_reason: 'subscription_update' }),
+        openInvoice('in_1First', { billing_reason: 'subscription_create', attempt_count: 1 }),
+      ]);
+
+      const response = await deliver(newMethodSaved);
+
+      expect(response.status).toBe(200);
+      expect(charged(fake)).toEqual([]);
+    });
+
+    it('takes a new method that asks for a confirmation itself as neither a failure nor a refusal', async () => {
+      const fake = savingANewMethod([openInvoice('in_1WaitingA'), openInvoice('in_1WaitingB')]);
+      fake.stripe['POST /v1/invoices/in_1WaitingA/pay'] = confirmationRequired;
+      fake.stripe['POST /v1/invoices/in_1WaitingB/pay'] = confirmationRequired;
+
+      const response = await deliver(newMethodSaved);
+
+      expect(response.status).toBe(200);
+      expect(charged(fake)).toHaveLength(2);
+      expect(changes(fake).some((row) => row.change === 'card_payment_declined')).toBe(false);
     });
   });
 
@@ -1862,7 +1935,7 @@ describe('POST /billing/stripe-webhook', () => {
             [
               'De plată: 180,29 EUR',
               `Banca cere ca clientul să confirme plata, iar Stripe nu o reîncearcă singur; acces complet până la ${until}.`,
-              'Ce faci: dacă plata nu e confirmată în câteva zile, ia legătura cu clientul; linkul de plată e pe factura din Stripe.',
+              'Ce faci: dacă plata nu e confirmată în câteva zile, ia legătura cu clientul; o confirmă din pagina Abonament.',
             ].join('\n')
           ),
         ]);
@@ -2127,6 +2200,21 @@ describe('POST /billing/stripe-webhook', () => {
         expect(
           fake.calls.filter((call) => call.url.pathname === '/v1/invoices/in_1Open')
         ).toHaveLength(1);
+      });
+
+      it('emails and posts a renewal that waits for a confirmation once, though another method asks for one too', async () => {
+        const fake = createFake();
+        fake.tables.subscriptions!.push(paidRow(pro));
+        fake.stripe['GET /v1/invoices/in_1Open'] = () => unpaidInvoice('requires_action', null);
+        fake.stripe['GET /v1/subscriptions/sub_1Test'] = () =>
+          stripeSubscription({ status: 'past_due', choice: pro });
+        const { bindings, sent } = withMail(alerting);
+
+        await deliver(failed('evt_first_method'), bindings);
+        await deliver(failed('evt_second_method'), bindings);
+
+        expect(sent).toHaveLength(1);
+        expect(discordPosts(fake)).toHaveLength(1);
       });
 
       it('emails a failed plan change without pending_update and omits accessUntil while active', async () => {

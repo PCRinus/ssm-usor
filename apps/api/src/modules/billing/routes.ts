@@ -181,6 +181,26 @@ export const resumeSubscriptionRoute = createRoute({
   },
 });
 
+export const confirmPaymentRoute = createRoute({
+  method: 'post',
+  path: '/billing/payment-confirmation',
+  operationId: 'confirmBillingPayment',
+  summary: "Confirm a renewal that waits for the payer's bank or Revolut",
+  description:
+    'The answer carries the payment secret for the browser to confirm; no secret means the payment went through without a confirmation. After a confirmation that failed, the payment is asked for again first, with the saved payment method. Refused with `no_payment_to_confirm` when no overdue renewal waits for one.',
+  security: bearerSecurity,
+  middleware: ownerMiddleware,
+  responses: {
+    200: checkoutResponse,
+    422: {
+      description: 'The payment was declined instead of asking for a confirmation; see `reason`',
+      content: errorContent,
+    },
+    ...conflictResponse,
+    ...ownerOnlyErrors,
+  },
+});
+
 export const createPortalSessionRoute = createRoute({
   method: 'post',
   path: '/billing/portal-session',
