@@ -32,7 +32,7 @@ Only the deployment owner can insert the single `true` row in `private.file_back
 
 `finalize_signature` takes `p_size_bytes` alongside the evidence. It checks the candidate path against the updated document and returns one row with `committed` and a nullable `backup_version_id`. The ID is absent on a lost race or when recording is disabled. A retry of the original committed candidate returns the same ID even after the PDF advances. With recording enabled, a missing or conflicting ledger entry fails the replay and preserves the signed file. A replay never registers work. The producer can enqueue `{ versionId }` after a successful response with an ID. Keep that ID internal.
 
-The following functions start with no grants to application roles. Grant dispatch and copy separately when wiring the worker. Validate nullable results at the boundary because generated function types omit SQL nullability.
+The dispatcher and copier have separate grants. Neither the API nor user roles can call the following functions. Validate nullable results at the boundary because generated function types omit SQL nullability.
 
 - `dispatch_file_backups(p_limit)` returns up to 1,000 due `version_id` rows, skipping active leases. Each selected version is eligible again in five minutes if delivery fails. Dispatch never marks it verified.
 - `claim_file_backup(p_version_id)` returns no row for an unknown ID or disabled deployment. Only `claimed` carries a five-minute `claim_token`, `claim_until`, the ledger’s `organization_id` and a manifest for `fileBackupManifestSchema`. Compare the manifest’s owner to that column. The claim serializes commit time in UTC so retries produce identical manifests. A `busy` delivery must leave the existing lease alone. A `verified` duplicate can be acknowledged.
@@ -64,7 +64,7 @@ deliveries log only the opaque ID and leave the ledger entry available for inves
 A failed dispatch becomes eligible after five minutes. A scheduler tick just before the deadline
 can defer the retry until the following tick.
 
-Before activation in PR 10, require these checks before applying production migrations.
+PR 10 must run the following checks before it applies production migrations or activates recording.
 
 - Verify the production project, private EU Standard bucket, queues, consumer version and
   credentials. Fail deployment on missing configuration. Keep backup credentials and bindings

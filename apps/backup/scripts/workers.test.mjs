@@ -41,6 +41,38 @@ it.each([
   );
 });
 
+it('retries a mismatched claim and reports an integrity failure', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const organizationId = '11111111-0000-4000-8000-000000000001';
+  vi.stubGlobal('fetch', async () =>
+    Response.json([
+      {
+        status: 'claimed',
+        claim_token: crypto.randomUUID(),
+        claim_until: '2026-12-16T08:35:00Z',
+        organization_id: organizationId,
+        manifest: {
+          organizationId,
+          versionId: '22222222-0000-4000-8000-000000000002',
+          sourceId: crypto.randomUUID(),
+          fileRole: 'signed-sheet',
+          revision: 2,
+          bucket: 'documents',
+          path: organizationId + '/sheet.pdf',
+          sha256: 'a'.repeat(64),
+          sizeBytes: 120,
+          contentType: 'application/pdf',
+          committedAt: '2026-12-16T08:30:00Z',
+        },
+      },
+    ])
+  );
+  const message = await deliver({ versionId });
+  expect(message.retry).toHaveBeenCalledOnce();
+  expect(message.ack).not.toHaveBeenCalled();
+  expect(log).toHaveBeenCalledWith({ event: 'backup_mismatch', versionId, status: undefined });
+});
+
 it('cancels a denied response and only logs the status and opaque ID', async () => {
   const cancel = vi.fn();
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
