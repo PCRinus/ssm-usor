@@ -7,7 +7,7 @@ if [[ $# != 4 ]]; then
 fi
 
 target=$(docker run --rm -d --network none --log-driver none \
-  -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17-trixie)
+  -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17-trixie@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49)
 trap 'docker rm -fv "$target" >/dev/null' EXIT
 
 stage='decrypt archive'

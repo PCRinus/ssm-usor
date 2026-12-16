@@ -30,7 +30,7 @@ remove_database() {
 }
 docker build -q -t "$image" container >/dev/null
 source_id=$(docker run --rm -d --network "$network" --network-alias source \
-  -e POSTGRES_PASSWORD=synthetic-admin postgres:17-trixie bash -ec '
+  -e POSTGRES_PASSWORD=synthetic-admin postgres:17-trixie@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49 bash -ec '
     openssl req -x509 -nodes -newkey rsa:2048 -days 1 -subj /CN=source \
       -keyout /tmp/key -out /tmp/cert 2>/dev/null
     chown postgres /tmp/key
