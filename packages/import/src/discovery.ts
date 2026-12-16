@@ -1,4 +1,4 @@
-import { sameCompany } from './match';
+import { companyWords, foldText, sameCompany } from './match';
 import { type ExistingClient, type ProviderIdentity, sourceId } from './prompts';
 import {
   type Company,
@@ -169,6 +169,39 @@ interface Finding {
   ranges: Range[];
 }
 
+const containsWords = (text: string, words: string) =>
+  (' ' + foldText(text) + ' ').includes(' ' + words + ' ');
+
+// A folder label may be the only company name visible to the next sorting request.
+function passageEmployer(
+  owner: Company | null,
+  passage: Passage,
+  text: string,
+  established: Map<number, string>
+) {
+  if (!owner) return null;
+  const prior = established.get(passage.index);
+  const label = foldText(owner.name ?? '');
+  if (
+    !owner.cui &&
+    prior &&
+    label &&
+    !label.includes(' ') &&
+    prior.split(' ').includes(label) &&
+    containsWords(passage.path, label) &&
+    !containsWords(evidenceText(text, passage.ranges), label)
+  )
+    return null;
+
+  const name = owner.name ? companyWords(owner.name).join(' ') : '';
+  if (name !== prior) {
+    if (name.includes(' ') && containsWords(text.slice(passage.core.start, passage.core.end), name))
+      established.set(passage.index, name);
+    else established.delete(passage.index);
+  }
+  return owner;
+}
+
 function attribution(owner: Company | null, target: Company) {
   if (owner?.cui && target.cui) return owner.cui === target.cui;
   if (owner?.name && target.name) return sameCompany(owner.name, target.name);
@@ -262,6 +295,7 @@ export async function discoverEvidence(
     text: '',
   }));
   const findings = input.map((): Finding[] => []);
+  const established = new Map<number, string>();
   const missing = new Set<number>();
   let batch: Passage[] = [];
   let size = 0;
@@ -284,10 +318,11 @@ export async function discoverEvidence(
       const match = byId.get(passage.passageId);
       if (match) {
         const triage = fileTriageSchema.parse({ ...match, path: passage.path });
+        const text = input[passage.index]!.text;
         const finding = {
           triage,
-          owner: employerOf(triage, identity.provider),
-          ranges: clientRanges(passage, match.clientBlocks, input[passage.index]!.text),
+          owner: passageEmployer(employerOf(triage, identity.provider), passage, text, established),
+          ranges: clientRanges(passage, match.clientBlocks, text),
           core: passage.core,
         };
         findings[passage.index]!.push(finding);

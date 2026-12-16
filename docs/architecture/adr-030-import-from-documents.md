@@ -230,3 +230,7 @@ The 600,000-character ceiling now applies to each client text request. Keep file
 ## Amendment of 2026-12-16 on matching existing workplaces
 
 The review and confirmation use the same destination for a proposed workplace. A member can choose an existing site or explicitly create a new one, subject to the single registered office rule. Without a choice, compare all active sites by exact folded name and street address. When both match, require a unique intersection. A single exact match on one field is enough only when the other known location fields and office status agree. A tie, conflicting evidence, a stale choice or a similar name alone requires a decision before confirmation. This includes a name shortened by dropping “Punct de lucru”. A new, unrelated site can be added directly. Equipment and installations follow the chosen workplace key.
+
+## Amendment of 2026-12-16 on employer names in upload paths
+
+A later sorting request can see the folder name without the document's cover. Keep the last employer across requests for the same file when a later label has no CUI and consists of one word from both the path and an earlier multiword company name printed in that file. The word must be absent from the passage, including its overlap and any repeated table heading. Treat that label like an unnamed continuation before selecting the file's employer. A printed name or a CUI still counts as evidence, and a continuation of a foreign section stays foreign. This rule does not compare employers across files or change the handling of scans.
