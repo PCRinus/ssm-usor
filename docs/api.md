@@ -1239,12 +1239,20 @@ distinct, `subscriptions.invoice_email`: once per failed renewal or change invoi
 webhook's guards and `invoices.retrieve` call with `operator-alerts`, never failing the webhook
 response, and awaited by the hourly retry cron), once when Stripe cancels a subscription with
 `cancellation_details.reason === 'payment_failed'`, and once per `(subscription, accessUntilDay)`
-from the daily cron (`scheduledPaymentFailedReminders`) while `status = 'past_due'` and
+from the morning cron (`scheduledPaymentFailedReminders`) while `status = 'past_due'` and
 `access_until` is within the next three days. Each email is claimed atomically by a `customer_notified` row in `subscription_changes` unique on
 `details.notice_key` and released when nothing was delivered or no recipient exists (a later
-Stripe retry re-attempts a retrying `payment_failed` email and the next daily cron re-attempts a
+Stripe retry re-attempts a retrying `payment_failed` email and the next morning cron re-attempts a
 reminder; a failed send for a non-retried failure or cancellation after the webhook answered `200`
 stays logged alongside the operator alert and is not automatically replayed).
+
+`modules/billing/access-notices.ts` emails the owner alone (`MAIL.sendAccessNotice`) from the same
+morning cron, at 07:03 UTC in production and 07:33 in non-prod: 7 days and 1 day before a trial
+without a plan ends, in Romanian calendar days, and once when such a trial or a `canceled`
+subscription has left the organization read-only, with the day its data is deleted. `past_due` rows,
+cancellations already told of by `canceled_unpaid:<subscription id>` and access that ended more than
+7 days ago are left out. The claim is the same, with the organization and the day access ends in its
+key.
 
 An hourly cron (`modules/billing/event-retries.ts`, at `:17` in production and `:47` in non-prod)
 picks up up to 25 live rows of `stripe_events` (`processed_at` and `given_up_at` null, at least an

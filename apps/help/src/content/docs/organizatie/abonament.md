@@ -40,8 +40,10 @@ sources:
   - apps/api/src/modules/billing/usage-notices.ts
   - apps/api/src/modules/billing/employees-over-step-notices.ts
   - apps/api/src/modules/billing/payment-notices.ts
+  - apps/api/src/modules/billing/access-notices.ts
   - apps/mail/src/emails/employees-over-step-notice.tsx
   - apps/mail/src/emails/billing-payment-notice.tsx
+  - apps/mail/src/emails/access-notice.tsx
   - supabase/migrations/20261117120000_employees_over_step.sql
   - apps/mail/src/emails/sms-usage-notice.tsx
   - apps/mail/src/emails/extras-notice.tsx
@@ -80,6 +82,8 @@ Prețurile din aplicație sunt fără TVA, la care se adaugă TVA de 21 %. Total
 Un cont nou începe cu 14 zile de probă, fără card. În acest timp ai tot ce include **Profesional**: până la 5.000 de lucrători la clienți și 10 utilizatori, plus 300 de credite AI pentru toată perioada de probă (vezi [Creditele AI](#creditele-ai)). Singura diferență: în perioada de probă nu se trimit SMS-uri. Codurile de conectare și de semnare pleacă pe email, iar un lucrător fără adresă de email nu poate fi invitat până alegi un plan.
 
 Insigna planului arată câte zile mai ai. În ultima săptămână apare și o bandă deasupra paginii, pe care o poți închide până a doua zi; în ultima zi nu se mai închide.
+
+Cât timp nu ai ales un plan, adminul organizației primește și câte un email cu 7 zile și cu o zi înainte de sfârșitul probei.
 
 Poți alege un plan oricând în perioada de probă. Plătești atunci, iar plata încheie perioada de probă: zilele de probă rămase nu se păstrează. De la plată ai tot ce include treapta aleasă: codurile de semnare prin SMS și creditele AI ale lunii, plus creditele AI de bun venit (vezi [Creditele AI](#creditele-ai)). Insigna arată de atunci numele planului, iar banda probei nu mai apare.
 
@@ -277,6 +281,8 @@ Un plan ales în perioada de probă înainte de 14 noiembrie 2026 se plătește 
 ## Contul doar pentru citire
 
 Contul devine doar pentru citire când proba se încheie fără un plan, când se încheie un abonament anulat sau după 14 zile de plată nereușită. Tu, colegii și clienții vedeți și descărcați tot, dar nimeni nu mai poate schimba nimic. Nu se mai trimit SMS-uri. Dacă salvezi ceva dintr-o pagină deschisă dinainte, salvarea nu trece, iar în cele mai multe ferestre mesajul este „Contul este doar pentru citire, așa că nu se mai pot face modificări.” Pagina **Abonament** arată data la care se șterg datele.
+
+Când se încheie proba sau un abonament anulat, adminul organizației primește un email care îl anunță că de acum contul e doar pentru citire și în ce zi se șterg datele. Vine de obicei în dimineața următoare și nu pleacă la adresa de la **Email pentru facturi**.
 
 Pagina **Abonament** funcționează și în acest timp. Cu **Alege un plan** sau **Reactivează abonamentul** plătești pe loc și contul revine imediat la acces complet, cu tot ce aveai. Dacă o plată de reînnoire e cea care nu a reușit, folosește **Confirmă plata**, dacă pagina o cere, sau **Schimbă metoda de plată**. După ce plata reușește, contul revine la acces complet.
 

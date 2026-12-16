@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { billingPaymentNoticeEmailSchema } from './mail';
+import { accessNoticeEmailSchema, billingPaymentNoticeEmailSchema } from './mail';
 
 const base = {
   to: 'olga@exemplu.example',
@@ -61,5 +61,32 @@ describe('billingPaymentNoticeEmailSchema', () => {
         accessUntil: '2026-12-25T10:00:00Z',
       })
     ).toThrow();
+  });
+});
+
+describe('accessNoticeEmailSchema', () => {
+  const trialEnding = {
+    ...base,
+    kind: 'trial_ending',
+    daysLeft: 0,
+    endsOn: '2026-12-23',
+    readOnlyDays: 30,
+  };
+  const readOnly = {
+    ...base,
+    kind: 'read_only',
+    ended: 'trial',
+    endedOn: '2026-12-23',
+    deletesOn: '2027-01-22',
+  };
+
+  it('accepts a trial ending and a read-only account', () => {
+    expect(accessNoticeEmailSchema.parse(trialEnding)).toEqual(trialEnding);
+    expect(accessNoticeEmailSchema.parse(readOnly)).toEqual(readOnly);
+  });
+
+  it('rejects a trial already over and a read-only account without a deletion day', () => {
+    expect(() => accessNoticeEmailSchema.parse({ ...trialEnding, daysLeft: -1 })).toThrow();
+    expect(() => accessNoticeEmailSchema.parse({ ...readOnly, deletesOn: null })).toThrow();
   });
 });

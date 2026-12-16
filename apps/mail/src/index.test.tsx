@@ -1,6 +1,7 @@
 import type { MailReceipt } from '@ssm-usor/contracts/mail';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import AccessNotice from './emails/access-notice';
 import BillingPaymentNotice from './emails/billing-payment-notice';
 import EmployeesOverStepNotice from './emails/employees-over-step-notice';
 import ExtrasNotice from './emails/extras-notice';
@@ -409,6 +410,33 @@ const cases: { method: keyof Mail; send: (mail: Mail) => Promise<MailReceipt>; e
             currency="eur"
             accessUntil="2026-12-25"
             nextStep="retry"
+            subscriptionUrl="https://app.ssmusor.ro/organizatie/abonament"
+          />
+        ),
+      },
+    },
+    {
+      method: 'sendAccessNotice',
+      send: (mail) =>
+        mail.sendAccessNotice({
+          to,
+          kind: 'read_only',
+          organizationName: 'Prevenire Plus SRL',
+          ended: 'trial',
+          endedOn: '2026-12-23',
+          deletesOn: '2027-01-22',
+          subscriptionUrl: 'https://app.ssmusor.ro/organizatie/abonament',
+        }),
+      email: {
+        to,
+        subject: 'Contul tău SSM Ușor este acum doar pentru citire',
+        body: (
+          <AccessNotice
+            kind="read_only"
+            organizationName="Prevenire Plus SRL"
+            ended="trial"
+            endedOn="2026-12-23"
+            deletesOn="2027-01-22"
             subscriptionUrl="https://app.ssmusor.ro/organizatie/abonament"
           />
         ),

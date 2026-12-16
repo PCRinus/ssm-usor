@@ -3,6 +3,7 @@ import { WorkerEntrypoint } from 'cloudflare:workers';
 import { createAdminApp } from './admin-app';
 import { createApp } from './app';
 import type { ApiEnv } from './lib/env';
+import { scheduledAccessNotices } from './modules/billing/access-notices';
 import { scheduledEmployeesOverStep } from './modules/billing/employees-over-step-notices';
 import { scheduledStripeEventRetries } from './modules/billing/event-retries';
 import { scheduledPaymentFailedReminders } from './modules/billing/payment-notices';
@@ -19,6 +20,7 @@ const adminApp = createAdminApp();
 // Matches apps/api/wrangler.jsonc (production and non-prod).
 const hourlyStripeRetryCrons = new Set(['17 * * * *', '47 * * * *']);
 const dailyCrons = new Set(['41 2 * * *', '11 3 * * *']);
+const morningCrons = new Set(['3 7 * * *', '33 7 * * *']);
 
 // Reached only by the admin Worker's service binding, never from the internet (ADR 038).
 export class Admin extends WorkerEntrypoint<ApiEnv['Bindings']> {
@@ -48,10 +50,15 @@ export default {
           scheduledImportCleanUp(env),
           scheduledOverageReports(env),
           scheduledEmployeesOverStep(env),
-          scheduledPaymentFailedReminders(env),
           scheduledBlockReports(env),
           scheduledIdPhotoDeletion(env),
         ])
+      );
+      return;
+    }
+    if (morningCrons.has(controller.cron)) {
+      context.waitUntil(
+        Promise.allSettled([scheduledPaymentFailedReminders(env), scheduledAccessNotices(env)])
       );
       return;
     }
