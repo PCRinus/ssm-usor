@@ -205,9 +205,8 @@ describe('a registered office with no activity', () => {
     expect([...inactiveOffices(office(), picked('other-office'), into([other]))]).toEqual([
       'workplace-1',
     ]);
-    expect([...inactiveOffices(office(), picked(null), into([own(true)]))]).toEqual([
-      'workplace-1',
-    ]);
+    expect(officeActivityStates(office(), picked(null), into([own(true)]))).toEqual([]);
+    expect([...inactiveOffices(office(), picked(null), into([]))]).toEqual(['workplace-1']);
   });
 });
 

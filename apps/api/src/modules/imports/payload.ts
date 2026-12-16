@@ -6,6 +6,7 @@ import {
   type ImportBlocker,
   type ImportChanges,
   importedTrainingInterval,
+  importWorkplaceTarget,
   maxEquipmentDurationMonths,
   offeredTrainingInterval,
   officeActivityPath,
@@ -56,6 +57,8 @@ export interface ExistingRecords {
     id: string;
     name: string;
     address_line: string | null;
+    locality?: string | null;
+    county_code?: string | null;
     is_registered_office?: boolean;
     office_has_activity?: boolean;
   } & Partial<Record<string, unknown>>)[];
@@ -675,7 +678,7 @@ const writesColumn = (existing: Row | null | undefined, row: Row) => (column: st
   empty(existing?.[column]) || ((row.replace as string[] | undefined) ?? []).includes(column);
 
 function workplacesOf(ctx: PayloadContext) {
-  const { changes, existing, intoExistingClient, block, quality, included, existingRow } = ctx;
+  const { changes, existing, intoExistingClient, block, quality, included } = ctx;
   const workplaceKeys = new Set<string>();
   // By the proposal's workplace id, and by the client's own id for an existing office.
   const inactiveOffices = new Set<string>();
@@ -694,6 +697,14 @@ function workplacesOf(ctx: PayloadContext) {
     .slice(1)) {
     block(`workplaces.${index}.isRegisteredOffice`, 'invalid');
   }
+  const sites = existing.workplaces.map((site) => ({
+    id: site.id,
+    name: site.name,
+    addressLine: site.address_line,
+    locality: site.locality,
+    countyCode: site.county_code,
+    isRegisteredOffice: site.is_registered_office,
+  }));
   const workplaces = includedWorkplaces.map(({ item, index, values }) => {
     workplaceKeys.add(item.id);
     const change = changes.items[item.id];
@@ -701,25 +712,17 @@ function workplacesOf(ctx: PayloadContext) {
     for (const [field, column] of Object.entries(workplaceColumns)) {
       if (!empty(values[field])) row[column] = values[field];
     }
-    const chosen = existingRow(existing.workplaces, change?.existingId, `workplaces.${index}`);
-    if (intoExistingClient) {
-      const match =
-        chosen !== undefined
-          ? chosen
-          : (existing.workplaces.find(
-              (workplace) =>
-                sameName(workplace.name, String(values.name)) ||
-                (workplace.address_line !== null &&
-                  !empty(values.addressLine) &&
-                  foldText(workplace.address_line) === foldText(String(values.addressLine)))
-            )?.id ?? null);
-      if (match) {
-        row.id = match;
-        const replace = (change?.replace ?? []).flatMap((field) =>
-          workplaceColumns[field] ? [workplaceColumns[field]!] : []
-        );
-        if (replace.length) row.replace = replace;
-      }
+    const match = intoExistingClient
+      ? importWorkplaceTarget(values, sites, change?.existingId)
+      : null;
+    if (match === undefined)
+      block(`workplaces.${index}.existingId`, change?.existingId ? 'unknown_reference' : 'choice');
+    if (match) {
+      row.id = match;
+      const replace = (change?.replace ?? []).flatMap((field) =>
+        workplaceColumns[field] ? [workplaceColumns[field]!] : []
+      );
+      if (replace.length) row.replace = replace;
     }
     const own = row.id ? existing.workplaces.find((workplace) => workplace.id === row.id) : null;
     const writes = writesColumn(own, row);
@@ -752,7 +755,7 @@ function workplacesOf(ctx: PayloadContext) {
       item.suggested.officeHasActivity &&
       !item.officeHasActivity &&
       values.isRegisteredOffice === true &&
-      !row.id &&
+      match === null &&
       pointsBeside
     ) {
       const option = changes.fields[officeActivityPath(item.id)]?.option;

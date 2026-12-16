@@ -196,6 +196,7 @@ export function useExistingValues(detail: ImportDetail) {
       positions: [],
       substanceNames: [],
       workplaces: [] as ExistingWorkplace[],
+      workplaceFailure: null,
       positionsFailed: false,
       positionsError: null,
       positionsRetrying: false,
@@ -214,6 +215,13 @@ export function useExistingValues(detail: ImportDetail) {
       positions.isSuccess &&
       !substances.isPending &&
       !workplaces.isPending,
+    workplaceFailure: workplaces.isError
+      ? {
+          error: workplaces.error,
+          busy: workplaces.isFetching,
+          onRetry: () => void workplaces.refetch(),
+        }
+      : null,
     positionsFailed: positions.isError,
     positionsError: positions.error,
     positionsRetrying: positions.isFetching,
@@ -228,6 +236,8 @@ export function useExistingValues(detail: ImportDetail) {
       id: workplace.id,
       name: workplace.name,
       addressLine: workplace.addressLine,
+      countyCode: workplace.countyCode,
+      locality: workplace.locality,
       isRegisteredOffice: workplace.isRegisteredOffice,
       officeHasActivity: workplace.officeHasActivity,
     })),

@@ -1532,7 +1532,7 @@ describe('toClientPayload', () => {
 
     expect(blockers).toEqual(
       expect.arrayContaining([
-        { path: 'workplaces.0', code: 'unknown_reference' },
+        { path: 'workplaces.0.existingId', code: 'unknown_reference' },
         { path: 'jobPositions.0', code: 'unknown_reference' },
       ])
     );
@@ -1967,6 +1967,108 @@ describe('one count of the means per workplace', () => {
       review(different, { 'equipment-2': { values: { workplace: 'workplace-1', capacity: 6 } } })
         .blockers
     ).toHaveLength(2);
+  });
+});
+
+describe('workplace matching for an existing client', () => {
+  const east = {
+    id: '00000000-0000-4000-8000-000000000001',
+    name: 'Punct de lucru Depozit Est',
+    address_line: 'Str. Est 1',
+    is_registered_office: false,
+  };
+  const west = {
+    ...east,
+    id: '00000000-0000-4000-8000-000000000002',
+    name: 'Punct de lucru Depozit Vest',
+    address_line: 'Str. Vest 2',
+  };
+  const map = (
+    workplaces: ExistingRecords['workplaces'],
+    addressLine: string | null,
+    existingId?: string | null,
+    name = west.name
+  ) => {
+    const proposal = proposalOf(
+      emptyReading({
+        facts: reading().facts,
+        workplaces: [{ ...reading().workplaces[1]!, name, addressLine }],
+        fireEquipment: [
+          {
+            ...quoted(fire),
+            workplace: name,
+            room: 'Hol',
+            kind: 'extinguisher',
+            agent: 'powder',
+            capacity: 6,
+            wheeled: false,
+            count: 2,
+          },
+        ],
+      })
+    );
+    return toClientPayload({
+      proposal,
+      changes: { fields: {}, items: { 'workplace-1': { existingId } } },
+      intoExistingClient: true,
+      existing: { ...noExistingRecords, workplaces },
+    });
+  };
+  const choice = { path: 'workplaces.0.existingId', code: 'choice' };
+  it.each([
+    [east, west],
+    [west, east],
+  ])('links the exact site ahead of a similar one regardless of order (%s)', (a, b) => {
+    const { payload, blockers } = map([a, b], west.address_line);
+    expect(blockers).toEqual([]);
+    expect(payload.workplaces[0]?.id).toBe(west.id);
+    expect(payload.fire_equipment.map((u) => u.workplace_key)).toEqual([
+      'workplace-1',
+      'workplace-1',
+    ]);
+  });
+  it('requires a decision for a fuzzy name, an abbreviated name, competing matches and a shared address', () => {
+    expect(map([east], null).blockers).toContainEqual(choice);
+    expect(map([east], null, undefined, 'Depozit Est').blockers).toContainEqual(choice);
+    expect(map([east, west], east.address_line).blockers).toContainEqual(choice);
+    expect(
+      map(
+        [east, { ...west, address_line: east.address_line }],
+        east.address_line,
+        undefined,
+        'Magazin'
+      ).blockers
+    ).toContainEqual(choice);
+    expect(
+      map([east, { ...west, name: east.name }], null, undefined, east.name).blockers
+    ).toContainEqual(choice);
+    expect(map([west], east.address_line).blockers).toContainEqual(choice);
+  });
+  it.each(['Depozit Vest', 'Punct de lucru Depozit Vest Nord'])(
+    'asks when another name (%s) competes with the exact address',
+    (name) => {
+      const other = { ...west, name };
+      for (const sites of [
+        [east, other],
+        [other, east],
+      ]) {
+        expect(map(sites, east.address_line).blockers).toEqual([choice]);
+        expect(map(sites, east.address_line, other.id).payload.workplaces[0]?.id).toBe(other.id);
+      }
+    }
+  );
+
+  it('respects manual choices and rejects a stale target', () => {
+    const chosen = map([east, west], west.address_line, east.id);
+    expect(chosen.payload.workplaces[0]?.id).toBe(east.id);
+    expect(chosen.blockers).toEqual([]);
+    const fresh = map([east], null, null);
+    expect(fresh.payload.workplaces[0]).not.toHaveProperty('id');
+    expect(fresh.blockers).toEqual([]);
+    expect(map([east], null, west.id).blockers).toContainEqual({
+      path: 'workplaces.0.existingId',
+      code: 'unknown_reference',
+    });
   });
 });
 
@@ -2514,6 +2616,24 @@ describe('suggested values', () => {
     const office = (payload: { workplaces: Record<string, unknown>[] }) =>
       payload.workplaces.find((row) => row.key === 'workplace-1')!;
 
+    it('waits for the office destination before asking about activity', () => {
+      const current = {
+        ...noExistingRecords,
+        client: {},
+        workplaces: [
+          {
+            id: '00000000-0000-4000-8000-000000000001',
+            name: 'Sediu',
+            address_line: 'Altă adresă',
+            is_registered_office: true,
+          },
+        ],
+      };
+      const { blockers } = mapped({}, {}, current, officeProposal);
+      expect(blockers).toContainEqual({ path: 'workplaces.0.existingId', code: 'choice' });
+      expect(blockers).not.toContainEqual({ path: 'officeActivity.workplace-1', code: 'choice' });
+    });
+
     it('blocks confirming until the suggestion is kept or rejected', () => {
       const { payload, blockers } = mapped({}, {}, null, officeProposal);
 
@@ -2691,9 +2811,17 @@ describe('suggested values', () => {
         ],
       };
       const choices = { 'assemblyPoints.workplace-1': { option: 0 } };
-      expect(mapped(choices, {}, client, proposal).blockers).toEqual([]);
+      const existingId = client.workplaces[0]!.id;
+      expect(mapped(choices, { 'workplace-1': { existingId } }, client, proposal).blockers).toEqual(
+        []
+      );
       expect(
-        mapped(choices, { 'workplace-1': { replace: ['countyCode'] } }, client, proposal).blockers
+        mapped(
+          choices,
+          { 'workplace-1': { existingId, replace: ['countyCode'] } },
+          client,
+          proposal
+        ).blockers
       ).toEqual([{ path: 'workplaces.0.countyCode', code: 'invalid' }]);
     });
 

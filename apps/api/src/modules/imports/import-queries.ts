@@ -185,7 +185,7 @@ export async function existingRecords(db: DataClient, clientId: string): Promise
       db
         .from('client_workplaces')
         .select(
-          'id, name, county_code, address_line, is_registered_office, office_has_activity, kind, floor_area_m2, assembly_point, extinguisher_norm, combustible_materials, ignition_sources, fire_risk_equipment, specific_measures'
+          'id, name, county_code, locality, address_line, is_registered_office, office_has_activity, kind, floor_area_m2, assembly_point, extinguisher_norm, combustible_materials, ignition_sources, fire_risk_equipment, specific_measures'
         )
         .eq('client_id', clientId)
         .is('archived_at', null),
