@@ -205,6 +205,13 @@ function markUnpagedContents(
     if (text.trim()) opening[opening.length - 1]!.hasText = true;
   }
   if (!opening.length) return -1;
+  if (
+    labelled &&
+    to < lines.length &&
+    opening.at(-1)!.line === to - 1 &&
+    opening.every((h) => !h.hasText)
+  )
+    return -1;
   if (opening.length === 1) return opening[0]!.line;
 
   // Chapter numbers can restart inside an activity. Its own heading needs a
@@ -678,7 +685,11 @@ function boundedEnd(item: Placed, domain: InstructionDomain) {
       (uncertain && paragraph.table && registerRow(paragraph)) ||
       (uncertain && finalArticle !== -1 && headingLike(paragraph) && !listMarker.test(text))
     ) {
-      return { lastLine: at - 1, possibleContinuation: false };
+      return {
+        lastLine: at - 1,
+        possibleContinuation: false,
+        interruptedArticle: at === documentEnd && item.file.gaps?.has(at + 1) && !!chapterOf(text),
+      };
     }
   }
   if (end === quotedEnd && end < documentEnd && finalArticle !== -1) {
@@ -704,7 +715,7 @@ function boundedEnd(item: Placed, domain: InstructionDomain) {
     }
     if (printed === null && first + lastNumberedArticleIndex(paragraphs.slice(first, at)) > end)
       return { lastLine: end, possibleContinuation: true };
-    if (at > documentEnd && !nextChapter && item.file.gaps?.has(at))
+    if (at > documentEnd && item.file.gaps?.has(at))
       return { lastLine: end, possibleContinuation: false, interruptedArticle: true };
   }
   return { lastLine: end, possibleContinuation: false };

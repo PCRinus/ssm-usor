@@ -113,21 +113,31 @@ function renderNotes(root: XmlNode[], numbering: Numbering, out: DocxParagraph[]
 type Scope = { text: string; excluded: NonNullable<Evidence['excluded']> };
 
 // Word list templates may contain arbitrary text that discovery never saw.
-const listLabel =
-  /^(?:(?:art(?:icolul)?|(?:sub)?capitolul)\.? *)?(?:[\d.() –—:-]+|[ivxlcdm.() ]+|[a-z][.)]?|[•▪◦])$/iu;
+const listPrefix =
+  /^(?:art(?:icol(?:ul)?)?|capitolul|subcapitolul|cap|pct|anexa|sec[țţt]iunea|i\.?p\.?s\.?(?:s\.?m|u))\.?[\p{Zs}\t]*/iu;
+const listLabel = /^(?:[\d.()\p{Zs}–—:-]+|[ivxlcdm.()\p{Zs}]+|(?:\d+\.)?[a-z][.)]?|[•▪◦➢✓§])$/iu;
 
 function scopedNumbers(numbers: Numbering): Numbering {
   return {
     next(paragraph) {
       const printed = numbers.next(paragraph);
-      return printed && listLabel.test(printed.label) ? printed : undefined;
+      return printed && listLabel.test(printed.label.replace(listPrefix, '')) ? printed : undefined;
     },
   };
 }
 
 function hiddenRun(node: XmlNode): boolean {
-  if (tagOf(node) === 'w:vanish')
-    return !['0', 'false', 'off'].includes(attributeOf(node, 'w:val') ?? '');
+  if (tagOf(node) === 'mc:Fallback') return false;
+  if (tagOf(node) === 'w:r') {
+    const properties = childOf(node, 'w:rPr');
+    const hidden = properties && childOf(properties, 'w:vanish');
+    if (
+      hidden &&
+      !['0', 'false', 'off'].includes(attributeOf(hidden, 'w:val') ?? '') &&
+      textOf(node).trim()
+    )
+      return true;
+  }
   return childrenOf(node).some(hiddenRun);
 }
 

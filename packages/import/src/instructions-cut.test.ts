@@ -88,6 +88,57 @@ describe('passage exclusions', () => {
     expect(result.unread[0]?.reason).toBe('start_not_found');
   });
 
+  it.each([sharedEnding, ''])(
+    'warns when only a chapter heading precedes a gap (end %s)',
+    (endWords) => {
+      const partial = {
+        ...packFile(ipssm.path, [
+          line('Reguli la recepție'),
+          article(1, 'Se verifică ambalajul.'),
+          article(2, sharedEnding),
+          line('Capitolul II. Reguli finale'),
+        ]),
+        gaps: new Set([4]),
+      };
+      const [cut] = cutInstructions(
+        'ssm',
+        [partial],
+        [entry('', 'Reguli la recepție', endWords)]
+      ).instructions;
+      expect(cut?.flags).toContainEqual({ kind: 'excluded_passage' });
+      expect(cut?.location.lastParagraph).toBe(2);
+      expect(cut?.continuation).toBeUndefined();
+    }
+  );
+
+  it('finds the body after a gap following an unpaged contents list', () => {
+    const first = 'Subcapitolul XIII.I. Recepția mărfurilor la magazin';
+    const second = 'Subcapitolul XIII.II. Ambalarea produselor la magazin';
+    const partial = {
+      ...packFile(ipssm.path, [
+        line('Cuprins'),
+        line(first),
+        line(second),
+        line(first),
+        article(1, 'Se verifică ambalajul.'),
+        article(2, 'Se notează ora.'),
+        line(second),
+        article(3, 'Se controlează banda.'),
+      ]),
+      gaps: new Set([3]),
+    };
+    const cuts = cutInstructions(
+      'ssm',
+      [partial],
+      [entry('XIII.I', first, ''), entry('XIII.II', second, 'Se controlează banda.')]
+    );
+    expect(cuts.unread).toEqual([]);
+    expect(cuts.instructions.map((cut) => cut.articles.map((a) => a.sourceNumber))).toEqual([
+      [1, 2],
+      [3],
+    ]);
+  });
+
   it('does not offer a final chapter that ends at a gap', () => {
     const partial = {
       ...packFile(ipssm.path, [

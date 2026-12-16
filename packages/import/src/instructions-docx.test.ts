@@ -184,6 +184,60 @@ describe('a Word file with excluded passages', () => {
     expect(read.gaps).toEqual(new Set([1]));
   });
 
+  it('keeps visible articles with hidden paragraph marks, index fields or old formatting', () => {
+    const hidden = '<w:rPr><w:vanish/></w:rPr>';
+    const mark = numbered('Prima regulă.').replace('</w:pPr>', hidden + '</w:pPr>');
+    const index = numbered('A doua regulă.').replace(
+      '</w:p>',
+      `<w:r>${hidden}<w:instrText> XE "index" </w:instrText></w:r></w:p>`
+    );
+    const changed = numbered('Ultima regulă.').replace(
+      '<w:r>',
+      `<w:r><w:rPr><w:rPrChange>${hidden}</w:rPrChange></w:rPr>`
+    );
+    const bytes = docx({
+      numbering,
+      body: paragraph(title) + mark + table(row(cell(index))) + changed + paragraph('Exclus'),
+    });
+    const text = docxToText(bytes);
+    const read = readInstructionsDocx(bytes, {
+      text,
+      excluded: [{ start: text.indexOf('Exclus'), end: text.length }],
+    });
+    expect(read.text.split('\n')).toEqual([
+      title,
+      'Art. 1. Prima regulă.',
+      'Art. 2. A doua regulă.',
+      'Art. 3. Ultima regulă.',
+    ]);
+    expect(read.gaps).toEqual(new Set([4]));
+  });
+
+  it.each([
+    'Art.\u00a0%1.',
+    'Articol %1',
+    'Cap. %1',
+    'Pct. %1',
+    'Anexa %1',
+    'Secțiunea %1',
+    'I.P.S.S.M. %1.',
+    '%1.a)',
+    '➢',
+    '✓',
+    '§',
+  ])('keeps the Word label %s when a passage is excluded', (format) => {
+    const bytes = docx({
+      numbering: abstractNum(1, { text: format }) + num(1, 1),
+      body: numbered(repeated) + paragraph('Exclus'),
+    });
+    const text = docxToText(bytes);
+    const read = readInstructionsDocx(bytes, {
+      text,
+      excluded: [{ start: text.indexOf('Exclus'), end: text.length }],
+    });
+    expect(read.paragraphs[0]?.numbered?.label).toBe(format.replace('%1', '1'));
+  });
+
   it('keeps hidden runs and arbitrary list template text out of a scoped reading', () => {
     const bytes = docx({
       numbering: abstractNum(1, { text: 'ALTĂ FIRMĂ SRL %1.' }) + num(1, 1),
