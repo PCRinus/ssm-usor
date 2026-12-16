@@ -679,6 +679,18 @@ describe('the client’s own workplace a proposed one is written into', () => {
     ).toBeNull();
   });
 
+  it('leaves the destination undecided when the document names an existing site', () => {
+    const state = sediu({ name: 'Atelier ambalaje' });
+    state.item.sources = [{ file: 'Anexă.docx', quote: 'Punct de lucru: Depozit Est' }];
+    const site = {
+      ...own,
+      name: 'Punct de lucru Depozit Est',
+      addressLine: null,
+      isRegisteredOffice: false,
+    };
+    expect(linkedWorkplace(state, noChanges, intoClient([site]))).toBeUndefined();
+  });
+
   it('is the one the member picked, or none when they picked a new one', () => {
     const picked = (existingId: string | null) => changesOf({}, { 'workplace-1': { existingId } });
     const other = { ...own, id: 'other', name: 'Depozit', addressLine: null };

@@ -713,7 +713,7 @@ function workplacesOf(ctx: PayloadContext) {
       if (!empty(values[field])) row[column] = values[field];
     }
     const match = intoExistingClient
-      ? importWorkplaceTarget(values, sites, change?.existingId)
+      ? importWorkplaceTarget(values, sites, change?.existingId, item.sources)
       : null;
     if (match === undefined)
       block(`workplaces.${index}.existingId`, change?.existingId ? 'unknown_reference' : 'choice');

@@ -711,7 +711,8 @@ export function linkedWorkplace(
   const id = importWorkplaceTarget(
     state.values,
     scope.existingWorkplaces,
-    changes.items[state.item.id]?.existingId
+    changes.items[state.item.id]?.existingId,
+    state.item.sources
   );
   return id === null ? null : scope.existingWorkplaces.find((site) => site.id === id);
 }

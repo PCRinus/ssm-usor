@@ -887,7 +887,7 @@ function AssemblyPoints({ context }: { context: ItemsContext }) {
 function WorkplaceDestination({ state, context }: { state: ItemState; context: ItemsContext }) {
   const { existingWorkplaces: sites, changes, review } = context;
   const chosen = changes.items[state.item.id]?.existingId;
-  const target = importWorkplaceTarget(state.values, sites, chosen);
+  const target = importWorkplaceTarget(state.values, sites, chosen, state.item.sources);
   const office =
     state.values.isRegisteredOffice === true && sites.some((site) => site.isRegisteredOffice);
   const name = itemName('workplaces', state.values);
