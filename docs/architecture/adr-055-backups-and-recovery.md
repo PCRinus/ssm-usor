@@ -35,11 +35,21 @@ Store the object and its manifest under separate keys derived from the organizat
 
 Draft saves, regenerated files and replacement attachments can overwrite a path. A plan save can remove the previous PDF immediately. Keep the exact committed source available until verification, using a distinct immutable object per write or an immutable staging copy. Trigger on successful generation or save. Opening or closing an unchanged draft creates no work. A test must save A and B before the consumer runs, then deliver B first and prove that both versions can be recovered. An object listing alone cannot distinguish a committed file from a failed upload.
 
+## Proving coverage at rollout and every night
+
+Enable transactional recording on every protected write path first. Then run the same full reconciliation at rollout and every night. Take a consistent snapshot of the committed records in the inventory above and record its cutoff. Writes that commit after the snapshot enter the ledger through their own transactions.
+
+Build the expected set independently of the ledger. Follow committed database references and the digests in signature evidence, including earlier signed versions. Where only a digest survives, look for a match within that document’s own storage folder. A bucket listing alone never authorizes a copy. An unreferenced upload, a rejected signature candidate or an excluded file stays out.
+
+For each missing ledger entry, secure an immutable source and register the version through the normal backup path. Use the same unique key as the writer, scoped to the organization, source record, file role and committed revision. Concurrent registration and repeat scans must reuse the same version ID. Recheck mutable sources before registration. If the bytes changed or disappeared, report a gap and leave it unresolved until the exact version is accounted for.
+
+Declare production protected only after a complete pass verifies the object and manifest for every required version through the cutoff. An empty queue is insufficient. Report the last verified cutoff, counts and unresolved gaps. A partial scan or failed verification blocks rollout and suspends pruning.
+
 ## Detecting failures
 
 Aim to verify 99% of signed and issued files within five minutes of commit and 99% of other protected files within fifteen minutes. Alert when a pending copy reaches thirty minutes. These are initial operating targets to measure in non-production. A delay alarm measures the age of outstanding work. It cannot guarantee a recovery point.
 
-Reconcile committed versions, outstanding work and backup inventory nightly. Alert on an overdue copy, digest mismatch, exhausted retries, missing run or unexpected mass deletion. Send counts and opaque IDs to Discord. An independent monitor must detect a missing heartbeat even during a quiet day. Exercise a synthetic copy to test the consumer. Send exhausted jobs to a dead-letter queue and keep their ledger entries available for investigation and retry. A daily summary should report the oldest pending copy and the last successful export. Verify a sample of restored files every week.
+Alert on a coverage gap, overdue copy, digest mismatch, exhausted retries, missing run or unexpected mass deletion. Send counts and opaque IDs to Discord. An independent monitor must detect a missing heartbeat even during a quiet day. Exercise a synthetic copy to test the consumer. Send exhausted jobs to a dead-letter queue and keep their ledger entries available for investigation and retry. A daily summary should report the oldest pending copy and the last successful export. Verify a sample of restored files every week.
 
 ## Retention and deletion
 
@@ -61,17 +71,17 @@ Run a full recovery exercise before opening registration, every six months and a
 
 Each row is a separately testable pull request. Items with the same prerequisites can proceed in parallel. Serialize migrations and shared deployment edits. Start the consumer and test it before connecting the producer to the live queue.
 
-| PR                                                 | Depends on   | What the reviewer should reproduce or decide                                                                                                                               |
-| -------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. This ADR                                        | #1529 merged | Agree on the inventory, retention windows, recovery authority and first milestone.                                                                                         |
-| 2. Internal contracts                              | 1            | Reject a queue message containing a path, a foreign organization prefix, a temporary ID photo or a malformed digest.                                                       |
-| 3. Database ledger and signing transactions        | 2            | Roll back rejected signatures, record a committed version once, reclaim an expired claim and preserve work across a failed enqueue.                                        |
-| 4. File copier and recovery reader                 | 2            | Using test adapters, deliver versions out of order, interrupt a write, detect corruption and recover the exact PDF independently of the primary database.                  |
-| 5. Encrypted database export and restore           | 2            | Restore a synthetic export to an empty isolated project and verify which data and roles survive.                                                                           |
-| 6. Queue, dispatcher and non-production deployment | 3, 4         | Back up and recover a signed training sheet. Interrupt delivery and verify catch-up. Compare the digest against the signature evidence.                                    |
-| 7. Other permanent files                           | 6            | Verify confirmed imports, uploads, invoices, issued records and accident files. Confirm the ID photo stays out.                                                            |
-| 8. Replacement and deletion races                  | 6            | Exercise rapid draft saves, replaced attachments, evacuation plans and deletion before delivery.                                                                           |
-| 9. Reconciliation, monitoring and retention        | 5, 7, 8      | Simulate a missing run, interrupted copy, accidental mass delete and ordinary expiry. Confirm the alert and safe cleanup behaviour.                                        |
-| 10. Recovery drill and production rollout          | 9            | Restore the database and matching files together, measure the loss window, verify independent key access and prove that newer customer work survives a selective recovery. |
+| PR                                                 | Depends on   | What the reviewer should reproduce or decide                                                                                                                       |
+| -------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. This ADR                                        | #1529 merged | Agree on the inventory, retention windows, recovery authority and first milestone.                                                                                 |
+| 2. Internal contracts                              | 1            | Reject a queue message containing a path, a foreign organization prefix, a temporary ID photo or a malformed digest.                                               |
+| 3. Database ledger and signing transactions        | 2            | Roll back rejected signatures, record a committed version once, reclaim an expired claim and preserve work across a failed enqueue.                                |
+| 4. File copier and recovery reader                 | 2            | Using test adapters, deliver versions out of order, interrupt a write, detect corruption and recover the exact PDF independently of the primary database.          |
+| 5. Encrypted database export and restore           | 2            | Restore a synthetic export to an empty isolated project and verify which data and roles survive.                                                                   |
+| 6. Queue, dispatcher and non-production deployment | 3, 4         | Back up and recover a signed training sheet. Interrupt delivery and verify catch-up. Compare the digest against the signature evidence.                            |
+| 7. Other permanent files                           | 6            | Verify confirmed imports, uploads, invoices, issued records and accident files. Confirm the ID photo stays out.                                                    |
+| 8. Replacement and deletion races                  | 6            | Exercise rapid draft saves, replaced attachments, evacuation plans and deletion before delivery.                                                                   |
+| 9. Reconciliation, monitoring and retention        | 5, 7, 8      | Start with committed files and an empty ledger. Interrupt and repeat the scan during a live save. Verify one entry per version, no orphan copies and safe pruning. |
+| 10. Recovery drill and production rollout          | 9            | Prove a missing version blocks rollout. Verify complete coverage, independent key access and a timed restore that preserves newer work.                            |
 
 Add the read-only admin view and customer recovery requests separately. The first release needs a tested operator recovery procedure. No restore button should have permission to replace production wholesale.
