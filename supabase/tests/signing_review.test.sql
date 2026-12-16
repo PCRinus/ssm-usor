@@ -1,5 +1,5 @@
 begin;
-select plan(88);
+select plan(91);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -236,6 +236,18 @@ select results_eq(
 );
 select results_eq($$ select * from pg_temp.finalize_training() $$, $$ select * from published $$,
   'replaying the same commit returns the original backup version');
+select throws_ok(
+  $$ select * from pg_temp.finalize_training(p_size => null) $$,
+  '23514', 'invalid_signed_file_size', 'a replay needs the byte count'
+);
+select throws_ok(
+  $$ select * from pg_temp.finalize_training(p_size => 0) $$,
+  '23514', 'invalid_signed_file_size', 'a replay cannot report an empty file'
+);
+select throws_ok(
+  $$ select * from pg_temp.finalize_training(p_size => 9007199254740992) $$,
+  '23514', 'invalid_signed_file_size', 'a replay cannot report a byte count outside the safe integer range'
+);
 select throws_ok(
   $$ select pg_temp.finalize_training(p_after => repeat('e', 64)) $$,
   'SIG08', 'request_not_pending', 'a different PDF cannot replay a committed signature'

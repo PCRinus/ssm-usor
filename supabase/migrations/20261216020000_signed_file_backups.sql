@@ -12,6 +12,7 @@ create table private.file_backup_versions (
   revision integer not null check (revision > 0),
   path text not null check (split_part(path, '/', 1) = organization_id::text),
   sha256 text not null check (sha256 ~ '^[0-9a-f]{64}$'),
+  -- The Worker must read the byte count as an exact JavaScript number (Number.MAX_SAFE_INTEGER).
   size_bytes bigint not null check (size_bytes between 1 and 9007199254740991),
   committed_at timestamptz not null default clock_timestamp(),
   dispatch_at timestamptz not null default clock_timestamp(),
@@ -37,9 +38,6 @@ language plpgsql set search_path = '' as $$
 declare
   registered uuid;
 begin
-  if p_size_bytes is null or p_size_bytes not between 1 and 9007199254740991 then
-    raise exception 'invalid_signed_file_size' using errcode = '23514';
-  end if;
   if not exists (select from private.file_backup_deployment) then return null; end if;
 
   insert into private.file_backup_versions (
@@ -157,6 +155,9 @@ declare
   role_name text;
   path_prefix text;
 begin
+  if p_size_bytes is null or p_size_bytes not between 1 and 9007199254740991 then
+    raise exception 'invalid_signed_file_size' using errcode = '23514';
+  end if;
   e := jsonb_populate_record(null::public.training_signatures, p_evidence);
   -- Editing an ITM report locks its round before voiding the requests.
   perform from public.itm_report_signings g
