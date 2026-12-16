@@ -37,6 +37,7 @@ docker exec "$source_id" pg_dump -U postgres -Fc --schema-only > "$work/schema.d
 create role database_export login bypassrls password 'synthetic-password';
 grant usage on schema public, private, audit, auth, supabase_migrations to database_export;
 grant select on all tables in schema public, private, audit, supabase_migrations to database_export;
+revoke select on private.file_backup_deployment from database_export;
 grant select on auth.users, auth.identities, auth.mfa_factors to database_export;
 grant select on all sequences in schema public to database_export;
 insert into auth.users values (1,'canary@example.invalid','synthetic-hash');
@@ -49,6 +50,7 @@ insert into public.signed_sheets (organization_id,signer,digest)
   values (10,1,'sheet-a'), (20,1,'sheet-b');
 insert into audit.events values (1);
 insert into private.records values (42);
+insert into private.file_backup_deployment values (true);
 insert into supabase_migrations.schema_migrations values ('20261216');
 SQL
 
@@ -81,6 +83,7 @@ PY
   [[ -z "$(docker logs "$exporter" 2>&1)" ]]
 }
 
+[[ "$("${sql[@]}" -Atc 'select count(*) from private.file_backup_deployment')" == 1 ]]
 start_exporter
 request 200 > "$work/data.age"
 "${sql[@]}" -c 'revoke select on auth.users from database_export'
@@ -120,6 +123,7 @@ join auth.identities i on i.user_id=u.id join auth.mfa_factors f on f.user_id=u.
 select count(*) from (table auth.sessions union all table auth.refresh_tokens union all table storage.objects) t;
 select version from supabase_migrations.schema_migrations;
 select id from private.records;
+select count(*) from private.file_backup_deployment;
 select sheet_id from audit.events;
 select nextval('public.signed_sheets_id_seq');
 select count(*) from pg_roles where rolname='database_export';
@@ -130,5 +134,5 @@ set app.organization_id='10';
 select digest from public.signed_sheets;
 SQL
 )
-[[ "$actual" == $'canary@example.invalid|synthetic-hash|email|synthetic-factor\n0\n20261216\n42\n1\n3\n0\n2\nsheet-a' ]]
+[[ "$actual" == $'canary@example.invalid|synthetic-hash|email|synthetic-factor\n0\n20261216\n42\n0\n1\n3\n0\n2\nsheet-a' ]]
 echo 'Encrypted export, isolated restore, access policies and failure checks passed.'

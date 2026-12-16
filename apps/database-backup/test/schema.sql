@@ -13,6 +13,7 @@ create table supabase_migrations.schema_migrations (version text primary key);
 create table public.signed_sheets (id bigint generated always as identity primary key,
   organization_id int, signer int references auth.users, digest text);
 create table audit.events (sheet_id bigint references public.signed_sheets);
+create table private.file_backup_deployment (enabled boolean primary key check (enabled));
 create table private.records (id int primary key);
 
 alter table public.signed_sheets enable row level security;

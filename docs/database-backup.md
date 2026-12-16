@@ -35,6 +35,10 @@ snapshot in custom, data-only format. There is no separate Auth query at a later
 | Other schemas, large objects and Storage            | Excluded. No file bytes, bucket registrations, Storage object rows, Vault data or scheduler jobs. App rows can still contain import content, personal details and ID photo paths. Recover permitted files separately using the [inventory](backup-inventory.md). |
 | DDL, roles and external settings                    | Supplied independently. No role credentials, memberships, grants, policies, triggers, extensions, database configuration, JWT keys, OAuth settings, hooks or provider secrets are recreated from the data dump.                                                  |
 
+The export excludes `private.file_backup_deployment`. Keep that table empty in the trusted
+restore schema and deny the export login access to it. Restoring a production snapshot must
+leave backup recording disabled, even when the file ledger contains pending versions.
+
 ## Production configuration for a later rollout
 
 Only the named production environment has a cron (01:17 UTC), Container, required secrets and

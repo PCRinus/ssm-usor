@@ -31,6 +31,7 @@ def export(output):
             "--strict-names",
             "--lock-wait-timeout=30s",
             "--table=(public|audit|private).*",
+            "--exclude-table=private.file_backup_deployment",
             "--table=public.signed_sheets",
             "--table=audit.events",
             "--table=auth.users",
