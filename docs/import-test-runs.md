@@ -186,7 +186,7 @@ paired workplace stays a content miss.
 
 For example, if fire equipment has 10 missed fields and 5 extra, and the unresolved links
 account for 5 missed and 5 extra, the other 5 misses are at paired workplaces. The unresolved
-rows alone cannot tell you whether the reading missed a unit.
+rows alone cannot tell you whether the reading missed a unit or a responsible person.
 
 When the sources support an additional pair, the runner prints a second comparison for that
 copy and saves it under `comparison.evidenceComparison`. Its `pairs` give zero-based
@@ -197,8 +197,9 @@ paired site. Any links still unresolved appear in that comparison too.
 The diagnostic considers only workplaces left unpaired by the strict comparison. It requires
 the same nonempty CUI ignoring the VAT prefix, the same registered office status and no
 conflicting street, locality or county. A name or street shared with another site rules out
-a pair, as does a quote naming another site. The diagnostic skips sites attributed to another
-company or whose identity the review changed.
+a pair, as does a quote naming another site. Sites attributed to another company or left out of the import still count when checking
+for competing names, streets and citations. They cannot form a pair. A site whose identity
+the reviewer edited cannot form an evidence pair either.
 
 Both workplaces must cite exactly one shared passage, with the same upload path and verbatim
 quote. The quote must occur once in the file's extracted text, contain at least 20 characters

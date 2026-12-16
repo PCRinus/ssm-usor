@@ -189,12 +189,17 @@ export function confirmedClient(proposal: unknown, changes: unknown): Sections {
     existing: noExistingRecords,
   });
   const result = clientSections(payload);
+  const included = new Set(payload.workplaces.map((row) => row.key));
+  const excluded = stored.proposal.workplaces
+    .filter((site) => !included.has(site.id))
+    .map(({ name, addressLine, sources }) => ({ name, addressLine, sources }));
   for (const [index, row] of payload.workplaces.entries()) {
     const sites = stored.proposal.workplaces.filter((site) => site.id === row.key);
     if (sites.length !== 1) continue;
     const site = sites[0]!;
     result.workplaces![index]!.workplaceEvidence = {
       sources: site.sources,
+      excluded,
       eligible:
         site.otherCompanyName === null &&
         key(site.name) === key(row.name) &&

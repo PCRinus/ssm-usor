@@ -439,6 +439,54 @@ describe('workplace source evidence', () => {
     }
   );
 
+  it.each(['unticked', 'foreign'] as const)(
+    'checks shared passages even when the competing site is %s',
+    (excluded) => {
+      const quote = workplaceName + ' – Depozit Beta Grup';
+      const build = (name: string) => {
+        const proposal = clientProposal(workshopReading(name));
+        proposal.workplaces[0]!.sources = [{ file, quote }];
+        return proposal;
+      };
+      const a = build(workplaceName);
+      const b = build('Depozit Beta Grup');
+      if (excluded === 'unticked') {
+        a.workplaces.push({ ...b.workplaces[0]!, id: 'another' });
+      } else {
+        b.workplaces.push({ ...a.workplaces[0]!, id: 'another', otherCompanyName: 'Beta SRL' });
+      }
+      const left = confirmedClient(
+        a,
+        excluded === 'unticked' ? { fields: {}, items: { another: { included: false } } } : null
+      );
+      const right = readClient(b);
+      expect(left.workplaces).toHaveLength(1);
+      expect(right.workplaces).toHaveLength(1);
+      const result = compareSections(left, right, new Map([[file, quote]]));
+      expect(result.sections.fireEquipment).toMatchObject({ missed: 5, extra: 5 });
+      expect(result.evidenceComparison).toBeUndefined();
+    }
+  );
+
+  it.each(['citation', 'name', 'street'])(
+    'rejects a competing %s from an excluded workplace',
+    (reason) => {
+      const a = clientProposal(workshopReading());
+      const excluded = {
+        ...clientProposal().workplaces[0]!,
+        id: 'another',
+        otherCompanyName: 'Beta SRL',
+      };
+      if (reason === 'citation') excluded.sources = [{ file, quote: workplaceQuote }];
+      if (reason === 'name') excluded.name = 'Secția albastră';
+      if (reason === 'street') a.workplaces[0]!.addressLine = excluded.addressLine;
+      a.workplaces.push(excluded);
+      const left = readClient(a);
+      expect(left.workplaces).toHaveLength(1);
+      expect(compareSections(left, reading(), texts).evidenceComparison).toBeUndefined();
+    }
+  );
+
   it('rejects a reviewed rename and looks up evidence by id after an exclusion', () => {
     const saved = workshopReading();
     saved.workplaces.unshift(clientReading().workplaces[0]!);
