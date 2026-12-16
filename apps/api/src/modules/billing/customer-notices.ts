@@ -31,4 +31,7 @@ export async function releaseCustomerNotice(db: AdminClient, claimId: number) {
   if (error) throw fromDatabaseError(error, 'billing customer notice release');
 }
 
-export const canceledUnpaidKey = (subscriptionId: string) => `canceled_unpaid:${subscriptionId}`;
+// Two emails can tell of one ended subscription, the unpaid cancellation's and the read-only one's:
+// they share this key, so whichever claims it first is the only one sent.
+export const subscriptionEndedKey = (subscriptionId: string) =>
+  `subscription_ended:${subscriptionId}`;

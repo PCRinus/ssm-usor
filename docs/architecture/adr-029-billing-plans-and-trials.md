@@ -457,12 +457,12 @@ An owner who did not open the app never heard that the trial was ending, or that
 
 **They go to the organization's owner only**, never to `subscriptions.invoice_email`: only the owner can choose a plan.
 
-**Days are Romanian calendar days**, as on the Abonament page. A reminder goes out when it is due and unsent, not only on its exact day, and only the most urgent one, so a missed run delays a reminder and never sends two together; the text states the days really left, "azi" included. Each is claimed as the payment emails are, by a `customer_notified` row unique on `details ->> 'notice_key'`, released when the send fails. The key carries the organization and the day access ends, so a trial extended by the operator gets its reminders again. Testers' trials get the same emails.
+**Days are Romanian calendar days**, as on the Abonament page. A reminder goes out when it is due and unsent, not only on its exact day, and only the most urgent one, so a missed run delays a reminder and never sends two together; the text states the days really left, "azi" included. Each is claimed as the payment emails are, by a `customer_notified` row unique on `details ->> 'notice_key'`, released when the send fails. A trial's key carries the organization and the day access ends, so a trial extended by the operator gets its reminders again. Testers' trials get the same emails.
 
 **Who gets no read-only email:**
 
 - a `past_due` organization: Stripe cancels the subscription about a day after access ends, and the email about the unpaid cancellation is sent then;
-- a cancelled subscription whose unpaid cancellation was already told of. If that email was never delivered, this one covers it, so it says that the subscription ended and not who ended it;
+- a cancelled subscription whose unpaid cancellation was already told of. Both emails claim the same key, which names the subscription, so only one of them is ever sent. If that email was never delivered, this one covers it, so it says that the subscription ended and not who ended it;
 - an `active` row whose cancellation webhook is late, until the webhook arrives;
 - an account whose access ended more than 7 days ago. That is enough for a few missed runs, and keeps the first run from writing to accounts that lapsed long before.
 

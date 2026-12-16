@@ -5,7 +5,11 @@ import { fromDatabaseError } from '../../lib/db';
 import { type ApiEnv, subscriptionUrl } from '../../lib/env';
 import { errorMessage } from '../../lib/errors';
 import { romanianDay } from '../../lib/romanian';
-import { canceledUnpaidKey, claimCustomerNotice, releaseCustomerNotice } from './customer-notices';
+import {
+  claimCustomerNotice,
+  releaseCustomerNotice,
+  subscriptionEndedKey,
+} from './customer-notices';
 import { deletesAtOf } from './rules';
 import type { SubscriptionRow } from './store';
 import { noticeRecipient } from './usage-notices';
@@ -27,8 +31,7 @@ type Content<Email> = Email extends unknown
 
 export type AccessNotice = {
   name: 'trial_ending_7' | 'trial_ending_1' | 'read_only';
-  // The Romanian day full access ends or ended: part of the key, so an extended trial and a later
-  // subscription get their own notices.
+  // The Romanian day full access ends or ended.
   day: string;
   content: Content<AccessNoticeEmail>;
 };
@@ -68,33 +71,27 @@ export function accessNoticeDue(row: AccessRow, now: Date): AccessNotice | null 
   };
 }
 
-async function toldOfUnpaidCancellation(db: AdminClient, row: AccessRow) {
-  if (row.status !== 'canceled' || !row.stripe_subscription_id) return false;
-  const { data, error } = await db
-    .from('subscription_changes')
-    .select('id')
-    .eq('organization_id', row.organization_id)
-    .eq('change', 'customer_notified')
-    .contains('details', { notice_key: canceledUnpaidKey(row.stripe_subscription_id) })
-    .limit(1);
-  if (error) throw fromDatabaseError(error, 'unpaid cancellation notice');
-  return data.length > 0;
-}
+// The day is in a trial's key, so an extended trial gets its notices again.
+const noticeKey = (row: AccessRow, notice: AccessNotice) =>
+  row.status === 'canceled' && row.stripe_subscription_id
+    ? subscriptionEndedKey(row.stripe_subscription_id)
+    : `${notice.name}:${row.organization_id}:${notice.day}`;
 
 async function deliver(
   env: ApiEnv['Bindings'],
   db: AdminClient,
   mail: MailService,
-  organizationId: string,
+  row: AccessRow,
   notice: AccessNotice
 ): Promise<'sent' | 'duplicate'> {
+  const organizationId = row.organization_id;
   const claimId = await claimCustomerNotice(db, {
     organizationId,
     source: 'cron',
     details: {
       notice: notice.name,
       access_until_day: notice.day,
-      notice_key: `${notice.name}:${organizationId}:${notice.day}`,
+      notice_key: noticeKey(row, notice),
     },
   });
   if (claimId === null) return 'duplicate';
@@ -142,11 +139,7 @@ export async function sendAccessNotices(
     const notice = accessNoticeDue(row, now);
     if (!notice) continue;
     try {
-      if (notice.name === 'read_only' && (await toldOfUnpaidCancellation(db, row))) {
-        result.skipped += 1;
-        continue;
-      }
-      const outcome = await deliver(env, db, mail, row.organization_id, notice);
+      const outcome = await deliver(env, db, mail, row, notice);
       if (outcome === 'sent') result.sent += 1;
       else result.skipped += 1;
     } catch (failure) {

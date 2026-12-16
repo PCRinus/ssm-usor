@@ -5,7 +5,11 @@ import { fromDatabaseError } from '../../lib/db';
 import { type ApiEnv, subscriptionUrl } from '../../lib/env';
 import { errorMessage } from '../../lib/errors';
 import { romanianDay } from '../../lib/romanian';
-import { canceledUnpaidKey, claimCustomerNotice, releaseCustomerNotice } from './customer-notices';
+import {
+  claimCustomerNotice,
+  releaseCustomerNotice,
+  subscriptionEndedKey,
+} from './customer-notices';
 import { ownerEmail } from './store';
 
 export const reminderLeadMs = 3 * 86_400_000;
@@ -76,7 +80,7 @@ function claimDetails(notice: BillingPaymentNotice) {
       return {
         notice: notice.kind,
         stripe_subscription: notice.subscriptionId,
-        notice_key: canceledUnpaidKey(notice.subscriptionId),
+        notice_key: subscriptionEndedKey(notice.subscriptionId),
       };
   }
 }

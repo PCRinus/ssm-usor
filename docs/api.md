@@ -1249,10 +1249,11 @@ stays logged alongside the operator alert and is not automatically replayed).
 `modules/billing/access-notices.ts` emails the owner alone (`MAIL.sendAccessNotice`) from the same
 morning cron, at 07:03 UTC in production and 07:33 in non-prod: 7 days and 1 day before a trial
 without a plan ends, in Romanian calendar days, and once when such a trial or a `canceled`
-subscription has left the organization read-only, with the day its data is deleted. `past_due` rows,
-cancellations already told of by `canceled_unpaid:<subscription id>` and access that ended more than
-7 days ago are left out. The claim is the same, with the organization and the day access ends in its
-key.
+subscription has left the organization read-only, with the day its data is deleted. `past_due` rows
+and access that ended more than 7 days ago are left out. The claim is the same, with the organization
+and the day access ends in a trial's key. A `canceled` subscription's key is
+`subscription_ended:<subscription id>`, the one the unpaid cancellation email claims too, so only one
+of the two is sent.
 
 An hourly cron (`modules/billing/event-retries.ts`, at `:17` in production and `:47` in non-prod)
 picks up up to 25 live rows of `stripe_events` (`processed_at` and `given_up_at` null, at least an

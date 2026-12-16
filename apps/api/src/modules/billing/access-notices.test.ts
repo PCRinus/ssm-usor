@@ -265,7 +265,7 @@ describe('sendAccessNotices', () => {
       change: 'customer_notified',
       details: {
         notice: 'subscription_canceled_unpaid',
-        notice_key: 'canceled_unpaid:sub_1Test',
+        notice_key: 'subscription_ended:sub_1Test',
       },
     });
     const { run, sent } = withMail();
@@ -273,9 +273,13 @@ describe('sendAccessNotices', () => {
     expect(await run()).toEqual({ sent: 0, skipped: 1, failed: 0 });
 
     const details = fake.tables.subscription_changes![0]!.details as Record<string, unknown>;
-    details.notice_key = 'canceled_unpaid:sub_earlier';
+    details.notice_key = 'subscription_ended:sub_earlier';
     expect(await run()).toEqual({ sent: 1, skipped: 0, failed: 0 });
     expect(sent).toEqual([expect.objectContaining({ kind: 'read_only', ended: 'subscription' })]);
+    expect(fake.tables.subscription_changes![1]!.details).toMatchObject({
+      notice: 'read_only',
+      notice_key: 'subscription_ended:sub_1Test',
+    });
   });
 
   it('gives nothing to an organization without a subscription or one that lapsed long ago', async () => {

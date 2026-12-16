@@ -2330,7 +2330,7 @@ describe('POST /billing/stripe-webhook', () => {
             details: {
               notice: 'subscription_canceled_unpaid',
               stripe_subscription: 'sub_1Test',
-              notice_key: 'canceled_unpaid:sub_1Test',
+              notice_key: 'subscription_ended:sub_1Test',
             },
           }),
         ]);
