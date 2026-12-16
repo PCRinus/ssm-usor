@@ -37,8 +37,12 @@ The switch was decided on 16 December 2026 (#653):
 - **The choice survives a move to Start**: new documents carry the line again, and the choice is
   back with Profesional.
 - **Documents already generated keep what they have.** A draft is not marked as out of date
-  because the setting or the plan changed, and the copies drawn from an issued document follow
-  that document.
+  because the setting or the plan changed. A sheet drawn for one worker from an issued document,
+  for the occupational physician or to acknowledge duties, is a new file and follows the setting
+  of today; the typed copy of a signed accident statement follows what was signed.
+- **A code sent before a switch is refused after it.** The signing agreement and the accident
+  statement are signed only if they still read as when the code was sent, and the line is part of
+  that; the person asks for a new code.
 
 What follows is the exploration as written before the decision. Its recommendation of a PDF
 stamp was not taken.

@@ -380,6 +380,7 @@ describe('the acknowledgement sheet', () => {
     upstream({
       '/rest/v1/employee_duty_acknowledgement_states': () => [issuedState],
       '/rest/v1/document_revisions': () => [{ data_snapshot: snapshot }],
+      '/rest/v1/organizations': () => [{ prints_branding: true }],
       '/rest/v1/document_templates': () => [
         {
           type_key: 'duties_acknowledgement',
@@ -415,6 +416,23 @@ describe('the acknowledgement sheet', () => {
     expect(text).toContain('Am primit, am citit și am înțeles');
     expect(text).not.toContain('{');
   });
+
+  it.each([true, false])(
+    'prints the SSM Ușor line as the organization has it today (%s), not as document 13 did',
+    async (prints) => {
+      mockUpstream(
+        sheetUpstream({
+          '/rest/v1/organizations': () => [{ prints_branding: prints }],
+          '/rest/v1/document_revisions': () => [
+            { data_snapshot: { ...snapshot, branding: !prints } },
+          ],
+        })
+      );
+      const response = await request(`${basePath}/sheet/word`);
+      const text = documentText(new Uint8Array(await response.arrayBuffer()));
+      expect(text.includes('Document generat cu SSM Ușor')).toBe(prints);
+    }
+  );
 
   it('converts it to a PDF', async () => {
     mockUpstream(sheetUpstream());

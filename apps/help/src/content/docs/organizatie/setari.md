@@ -25,7 +25,7 @@ Dacă închizi setările cu un nume schimbat sau cu o parolă nouă scrisă și 
 Documentele generate au în subsol, cu litere mici, rândul „Document generat cu SSM Ușor · ssmusor.ro”. Pe planul **Profesional** și în perioada de probă îl poți scoate: în **Setări**, la **Documente**, oprește **Afișează rândul SSM Ușor în subsolul documentelor**. Setarea se salvează pe loc, iar sub ea vezi cum arată subsolul.
 
 - Setarea e una pentru toată organizația și o schimbă doar adminul organizației. Ceilalți membri văd dacă rândul se afișează.
-- Se aplică documentelor generate de atunci înainte: documentația SSM și SU, contractul de prestări servicii, fișele de instruire și de test, documentele dosarelor de accident.
+- Se aplică documentelor generate de atunci înainte: documentația SSM și SU, contractul de prestări servicii, fișele de instruire și de test, fișa pentru medicina muncii, fișa de luare la cunoștință a atribuțiilor, documentele dosarelor de accident.
 - Documentele deja generate rămân cum sunt. La o ciornă poți folosi **Generează din nou** din meniul ei, dar atunci pierzi ce ai modificat în ea.
 
 Pe planul **Start** rândul se afișează mereu. Dacă treci de la Profesional la Start, documentele generate după aceea îl au din nou, iar când revii pe Profesional se aplică iar alegerea ta.

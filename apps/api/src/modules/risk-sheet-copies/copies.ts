@@ -14,6 +14,7 @@ import {
 
 import type { Database } from '../../database.types';
 import { printedAddress } from '../../lib/address';
+import { printsBranding } from '../../lib/branding';
 import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 import { clientNotFound } from '../clients/lookup';
@@ -33,6 +34,7 @@ const clientColumns =
   'legal_name, legal_representative_name, legal_representative_role, county_code, locality, address_line, contact_phone, caen_code';
 
 export type IssuedSheets = {
+  branding: boolean;
   /** As it is today: whoever represents the employer now signs the copy. */
   client: Pick<
     Database['public']['Tables']['clients']['Row'],
@@ -61,7 +63,11 @@ type Place = {
 
 export async function loadIssuedSheets(db: DataClient, clientId: string): Promise<IssuedSheets> {
   const [client, workplaces, document] = await Promise.all([
-    db.from('clients').select(`${clientColumns}, archived_at`).eq('id', clientId).maybeSingle(),
+    db
+      .from('clients')
+      .select(`${clientColumns}, archived_at, organizations(prints_branding)`)
+      .eq('id', clientId)
+      .maybeSingle(),
     db
       .from('client_workplaces')
       .select('id, name, is_registered_office, office_has_activity')
@@ -91,8 +97,9 @@ export async function loadIssuedSheets(db: DataClient, clientId: string): Promis
   if (document.error) throw fromDatabaseError(document.error, 'issued risk-factor sheets');
   if (!client.data) throw clientNotFound();
   const revision = document.data?.document_revisions[0];
-  const { archived_at, ...today } = client.data;
+  const { archived_at, organizations, ...today } = client.data;
   return {
+    branding: printsBranding(organizations),
     client: today,
     archived: archived_at !== null,
     workplaces: workplaces.data.map((row) => ({
@@ -244,10 +251,11 @@ export function copiesData(
   workers: readonly WorkerRow[],
   { exam, withRequest }: { exam: MedicalExam; withRequest?: boolean }
 ) {
-  const { branding, issueDate, provider, specialist } = sheets.issued!.snapshot;
+  const { issueDate, provider, specialist } = sheets.issued!.snapshot;
   const { client } = sheets;
   return buildRiskSheetCopies({
-    issued: { branding, issueDate, provider, specialist },
+    branding: sheets.branding,
+    issued: { issueDate, provider, specialist },
     client: {
       legalName: client.legal_name,
       representativeName: client.legal_representative_name!,

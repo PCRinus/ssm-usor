@@ -1,4 +1,4 @@
-import type { DocumentBranding } from '@ssm-usor/contracts';
+import { brandingNotInPlanReason, type DocumentBranding } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Skeleton } from '@ssm-usor/ui/components/skeleton';
 import { Switch } from '@ssm-usor/ui/components/switch';
@@ -11,6 +11,7 @@ import {
   useGetDocumentBranding,
   useUpdateDocumentBranding,
 } from '@/api/generated/api';
+import { apiErrorReason } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { openedHere } from '@/app/opener';
 import { LoadFailed } from '@/components/load-failed';
@@ -82,17 +83,25 @@ function BrandingChoice({ saved }: { saved: DocumentBranding }) {
             generate rămân cum sunt.
           </p>
           {!owner ? (
-            <p data-testid="settings-branding-owner-only" className="text-muted-foreground">
+            <p
+              id={`${id}-why`}
+              data-testid="settings-branding-owner-only"
+              className="text-muted-foreground"
+            >
               Doar adminul organizației poate schimba setarea.
             </p>
           ) : readOnly ? (
-            <p data-testid="settings-branding-read-only" className="text-muted-foreground">
+            <p
+              id={`${id}-why`}
+              data-testid="settings-branding-read-only"
+              className="text-muted-foreground"
+            >
               Setarea nu se poate schimba cât contul e doar pentru citire.
             </p>
           ) : (
             !saved.canHideBranding && (
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
-                <span data-testid="settings-branding-plan" className="font-medium">
+                <span id={`${id}-why`} data-testid="settings-branding-plan" className="font-medium">
                   Disponibil pe Profesional
                 </span>
                 <Button asChild variant="secondary" size="sm">
@@ -103,10 +112,12 @@ function BrandingChoice({ saved }: { saved: DocumentBranding }) {
               </div>
             )
           )}
-          {update.isError && (
+          {update.isError && saved.canHideBranding && (
             <p role="alert" className="text-destructive">
-              {commonFailure(update.error) ??
-                'Nu am putut salva setarea. Verifică conexiunea și încearcă din nou.'}
+              {apiErrorReason(update.error) === brandingNotInPlanReason
+                ? 'Rândul se poate scoate doar pe planul Profesional.'
+                : (commonFailure(update.error) ??
+                  'Nu am putut salva setarea. Verifică conexiunea și încearcă din nou.')}
             </p>
           )}
         </div>
@@ -115,7 +126,7 @@ function BrandingChoice({ saved }: { saved: DocumentBranding }) {
             data-testid="settings-branding-switch"
             className="max-sm:self-start"
             aria-labelledby={`${id}-label`}
-            aria-describedby={`${id}-about`}
+            aria-describedby={`${id}-about ${id}-why`}
             checked={shows}
             disabled={readOnly || !saved.canHideBranding}
             onCheckedChange={(showsBranding) =>

@@ -323,6 +323,30 @@ describe('GET …/risk-factor-sheet/word and /pdf', () => {
     expect(text).toContain('în funcția: Operator la mașini-unelte');
   });
 
+  it.each([true, false])(
+    'prints the SSM Ușor line as the organization has it today (%s), not as document 14 did',
+    async (prints) => {
+      mockUpstream(
+        upstream({
+          '/rest/v1/clients': () => [{ ...clientRow, organizations: { prints_branding: prints } }],
+          '/rest/v1/client_documents': () => [
+            {
+              document_revisions: [
+                {
+                  ...issuedDocument.document_revisions[0],
+                  data_snapshot: { ...snapshot, branding: !prints },
+                },
+              ],
+            },
+          ],
+        })
+      );
+      const response = await apiRequest(`${copyPath}/word?exam=hiring`, {});
+      const text = plain(await response.arrayBuffer());
+      expect(text.includes('Document generat cu SSM Ușor')).toBe(prints);
+    }
+  );
+
   it("ticks „nu” for a worker who does not commute, and names a worker's place without one", async () => {
     const welder = {
       ...employeeRow,

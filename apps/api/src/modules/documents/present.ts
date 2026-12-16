@@ -11,8 +11,8 @@ import {
 } from '@ssm-usor/contracts';
 import { eventRegisterAnnexes } from '@ssm-usor/document-engine';
 
+import { printedDataChanged } from '../../lib/branding';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
-import { stableJson } from '../../lib/json';
 import { loadEventRegisterRows } from '../work-accidents/registers';
 import { documentApplies } from './context';
 import { loadDocumentFacts, loadFirePeriodRecords, type StoredDocumentFacts } from './facts';
@@ -88,11 +88,7 @@ function dataChanged(
     document.decision_number,
     Object.keys(printed)
   );
-  // Branding is a setting of the organization, not data of the client: switching it, or a trial
-  // ending, must not mark every draft of every client as out of date.
-  return Object.entries(printed).some(
-    ([name, value]) => name !== 'branding' && stableJson(current[name]) !== stableJson(value)
-  );
+  return printedDataChanged(printed, current);
 }
 
 /**

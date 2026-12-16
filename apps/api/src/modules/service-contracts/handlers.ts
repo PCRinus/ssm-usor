@@ -1,6 +1,7 @@
 import type { RouteHandler } from '@hono/zod-openapi';
 import { serviceContractConflictReasons, type ServiceContractResponse } from '@ssm-usor/contracts';
 
+import { printedDataChanged } from '../../lib/branding';
 import {
   archivedClientError,
   createDataClient,
@@ -11,7 +12,6 @@ import {
 import { type ApiEnv, appOrigin } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { createFileStore } from '../../lib/files';
-import { stableJson } from '../../lib/json';
 import { requireOffersFor } from '../../lib/offers';
 import { sentColumns } from '../../lib/partial-update';
 import { createToken, hashToken } from '../../lib/tokens';
@@ -54,16 +54,14 @@ async function respond(db: DataClient, clientId: string): Promise<ServiceContrac
   const missing = missingServiceContractData(facts);
   // What the draft printed against what it would print now. Only the names it printed count,
   // and a draft that was uploaded printed none.
-  const current: Record<string, unknown> | null =
+  const current =
     facts.contract && missing.length === 0
       ? buildServiceContractContext({ ...facts, contract: facts.contract })
       : null;
   const draftOutdated =
     current !== null &&
     draftSnapshot !== null &&
-    Object.entries(draftSnapshot as Record<string, unknown>).some(
-      ([name, printed]) => stableJson(current[name]) !== stableJson(printed)
-    );
+    printedDataChanged(draftSnapshot as Record<string, unknown>, current);
   return {
     contract: facts.contract,
     suggestedNumber: suggested,

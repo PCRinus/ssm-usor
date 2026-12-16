@@ -1,7 +1,12 @@
 import type { BillingChoice, BillingOverview } from '@ssm-usor/contracts';
 import type { QueryClient } from '@tanstack/react-query';
 
-import { getGetBillingQueryKey, getGetMeQueryKey, useGetBilling } from '@/api/generated/api';
+import {
+  getGetBillingQueryKey,
+  getGetDocumentBrandingQueryKey,
+  getGetMeQueryKey,
+  useGetBilling,
+} from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 
 export type BillingSubscription = NonNullable<BillingOverview['subscription']>;
@@ -18,12 +23,14 @@ export function useBilling({ refetchOnWindowFocus = true } = {}) {
 export const billingPreviewKey = ['billing-preview'] as const;
 
 // The plan badge and the bars read the subscription from the account, so both refresh; a
-// preview priced against the subscription before the change is stale too.
+// preview priced against the subscription before the change is stale too, and so is whether the
+// plan lets the SSM Ușor line be hidden.
 export function refreshBilling(queryClient: QueryClient) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: getGetBillingQueryKey() }),
     queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() }),
     queryClient.invalidateQueries({ queryKey: billingPreviewKey }),
+    queryClient.invalidateQueries({ queryKey: getGetDocumentBrandingQueryKey() }),
   ]);
 }
 

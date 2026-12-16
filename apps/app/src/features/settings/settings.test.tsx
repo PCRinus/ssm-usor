@@ -257,6 +257,20 @@ describe('the SSM Ușor line in documents', () => {
     expect((await brandingSwitch()).getAttribute('aria-checked')).toBe('true');
   });
 
+  it('names the plan, not the connection, when the trial ended meanwhile', async () => {
+    const { user } = mountBranding({
+      save: () =>
+        Response.json(
+          { error: 'forbidden', message: 'No.', reason: 'branding_not_in_plan' },
+          { status: 403 }
+        ),
+    });
+    await user.click(await brandingSwitch());
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Rândul se poate scoate doar pe planul Profesional.'
+    );
+  });
+
   it('is on and locked on Start, with the way to the plans', async () => {
     mountBranding({ canHideBranding: false });
     expect((await brandingSwitch()).disabled).toBe(true);

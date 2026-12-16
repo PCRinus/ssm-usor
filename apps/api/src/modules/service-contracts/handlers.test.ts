@@ -574,6 +574,12 @@ describe('POST /clients/{clientId}/service-contract/generate', () => {
     });
     expect(await draftOutdated()).toBe(true);
 
+    mockUpstream({
+      documents: () => Response.json(generated),
+      organizations: () => Response.json([{ ...organizationRow, prints_branding: false }]),
+    });
+    expect(await draftOutdated()).toBe(false);
+
     mockUpstream({ documents: () => Response.json([{ ...documentRow }]) });
     const uploaded = serviceContractResponseSchema.parse(await (await request()).json());
     expect(uploaded.document?.draft?.revision).toBe(1);

@@ -28,7 +28,6 @@ const radiologySheet = buildRiskFactorSheet({
 });
 
 export const issued: RiskSheetCopiesFacts['issued'] = {
-  branding: true,
   issueDate: '19.01.2026',
   provider: { legalName: 'S.C. SERVICIU EXTERN DEMO S.R.L.' },
   specialist: { name: 'Ana IONESCU', professionalTitle: 'Evaluator de risc SSM' },
@@ -70,6 +69,7 @@ export const longNamed: RiskSheetWorker = {
 
 export const copiesOf = (exam: MedicalExam | null, ...workers: RiskSheetWorker[]) =>
   buildRiskSheetCopies({
+    branding: true,
     issued,
     client,
     request: exam && { exam, caenCode: '4322' },

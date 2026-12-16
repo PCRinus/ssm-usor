@@ -33,9 +33,9 @@ export type RiskSheetWorker = {
 };
 
 export type RiskSheetCopiesFacts = {
+  branding: boolean;
   /** What the issued document 14 printed. */
   issued: {
-    branding: boolean;
     issueDate: string;
     provider: { legalName: string };
     specialist: { name: string; professionalTitle: string };
@@ -111,8 +111,15 @@ function birthLine({ birthDate, cnp }: RiskSheetWorker) {
 const workplaceOf = ({ sheet, workplace }: RiskSheetWorker) =>
   (sheet.buildings.length > 1 && workplace) || sheet.place;
 
-export function buildRiskSheetCopies({ issued, client, request, workers }: RiskSheetCopiesFacts) {
+export function buildRiskSheetCopies({
+  branding,
+  issued,
+  client,
+  request,
+  workers,
+}: RiskSheetCopiesFacts) {
   return {
+    branding,
     ...issued,
     client: {
       legalName: client.legalName,
