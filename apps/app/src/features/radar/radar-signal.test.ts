@@ -1,7 +1,14 @@
 import type { RadarSignal } from '@ssm-usor/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { mailHref, radarSentence, safeWebUrl, telHref, websiteLabel } from './radar-signal';
+import {
+  mailHref,
+  radarDisplayName,
+  radarSentence,
+  safeWebUrl,
+  telHref,
+  websiteLabel,
+} from './radar-signal';
 
 const base = { happenedOn: '2026-11-12', sourceUrl: null, strength: 1 } as const;
 
@@ -19,6 +26,16 @@ const hiring = (
     offerId: 1,
     ...facts,
   },
+});
+
+describe('radarDisplayName', () => {
+  it('softens uppercase words while retaining initials, numbers and mixed-case names', () => {
+    expect(radarDisplayName('BRUTĂRIA BUCOVINEI S.R.L.')).toBe('Brutăria Bucovinei S.R.L.');
+    expect(radarDisplayName('SSM NORD-EST A1234 SRL')).toBe('SSM Nord-Est A1234 SRL');
+    expect(radarDisplayName('BRUTĂRIA DE PE VALE SRL')).toBe('Brutăria de pe Vale SRL');
+    expect(radarDisplayName('LA POPESCU ȘI FIII S.A.')).toBe('La Popescu și Fiii S.A.');
+    expect(radarDisplayName('eMag NORD SRL')).toBe('eMag NORD SRL');
+  });
 });
 
 describe('radarSentence', () => {
@@ -80,7 +97,7 @@ describe('radarSentence', () => {
     );
   });
 
-  it('gives a new firm’s registration day and its activity', () => {
+  it('shows the activity alone for a new firm and omits it when unknown', () => {
     expect(
       radarSentence({
         ...base,
@@ -88,7 +105,7 @@ describe('radarSentence', () => {
         source: 'onrc',
         facts: { registeredOn: '2026-10-03', caenCode: '1071' },
       })
-    ).toMatch(/^Înregistrată la 3 octombrie 2026, activitate: fabricarea pâinii/);
+    ).toMatch(/^Fabricarea pâinii/);
     expect(
       radarSentence({
         ...base,
@@ -96,7 +113,7 @@ describe('radarSentence', () => {
         source: 'onrc',
         facts: { registeredOn: '2026-10-03', caenCode: null },
       })
-    ).toBe('Înregistrată la 3 octombrie 2026.');
+    ).toBeNull();
   });
 
   it('compares the staff of two balance sheets, starting from none', () => {

@@ -1,8 +1,7 @@
 import { Button } from '@ssm-usor/ui/components/button';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { Link } from '@tanstack/react-router';
-import { Check, Globe, Mail, MapPin, Phone, Plus, Radar, Search } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Check, Globe, Mail, MapPin, Phone, Plus, Search, TriangleAlert } from 'lucide-react';
 
 import type { RadarListResponseItemsItem } from '@/api/generated/api';
 import { replayMask } from '@/app/observability/replay-masking';
@@ -11,7 +10,7 @@ import { formatDate, formatDay } from '@/lib/dates';
 
 import {
   mailHref,
-  radarKindIcons,
+  radarDisplayName,
   radarKindLabels,
   radarSentence,
   radarSourceLabels,
@@ -37,23 +36,10 @@ export interface RadarRowProps {
   measured: boolean;
   selected: boolean;
   state: RadarRowState;
-  phone: boolean;
   onLocate: (cui: string) => void;
   onAdd: (item: RadarRowItem) => void;
   onIgnore: (item: RadarRowItem) => void;
   onRestore: (item: RadarRowItem) => void;
-}
-
-const dot = <span aria-hidden="true">&nbsp;· </span>;
-
-function Separated({ parts }: { parts: ReactNode[] }) {
-  const shown = parts.filter(Boolean);
-  return shown.map((part, index) => (
-    <span key={index}>
-      {index > 0 && dot}
-      {part}
-    </span>
-  ));
 }
 
 function ContactLine({
@@ -62,73 +48,81 @@ function ContactLine({
   value,
   href,
   testId,
+  note,
 }: {
   icon: typeof Phone;
   label: string;
-  value: string | null;
-  href: string | null;
+  value: string;
+  href: string;
   testId: string;
+  note?: string;
 }) {
-  if (!value || !href) {
-    return (
-      <span className="inline-flex items-center gap-1.5" data-testid={`${testId}-missing`}>
-        <Icon className="size-3.5 text-muted-foreground" aria-hidden="true" />
-        {label} <span className="text-muted-foreground">—</span>
-      </span>
-    );
-  }
   const external = href.startsWith('http');
   return (
     <a
       href={href}
       data-testid={testId}
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-      className="inline-flex max-w-full min-w-0 items-center gap-1.5 underline decoration-border underline-offset-4 hover:decoration-foreground"
+      className="group/contact flex min-h-11 max-w-full items-center gap-2.5 @xl:min-h-9"
       {...replayMask}
     >
-      <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <span className="sr-only">{label}: </span>
-      <span className="min-w-0 [overflow-wrap:anywhere]">{value}</span>
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary group-hover/contact:bg-section-tab-hover">
+        <Icon className="size-4" aria-hidden="true" />
+      </span>
+      <span className="min-w-0">
+        <span className="sr-only">{label}: </span>
+        <span
+          className={cn(
+            'block underline-offset-4 group-hover/contact:underline',
+            external
+              ? 'underline decoration-border'
+              : 'text-base leading-[21px] font-semibold tabular-nums'
+          )}
+        >
+          {value}
+        </span>
+        {note && (
+          <span className="block text-[13px] leading-[18px] text-muted-foreground">{note}</span>
+        )}
+      </span>
     </a>
   );
 }
 
 function Contacts({ item }: { item: RadarRowItem }) {
   const { contacts } = item;
+  const phone = contacts.phone && telHref(contacts.phone);
+  const email = contacts.email && mailHref(contacts.email);
   const website = safeWebUrl(contacts.website);
-  const fromAnaf = contacts.phone && contacts.phoneSource === 'anaf';
   return (
-    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1" data-testid="radar-row-contacts">
-      {!contacts.phone && !contacts.email ? (
-        <>
-          <span className="text-muted-foreground">Nu am găsit un telefon sau un e-mail</span>
-          <a
-            href={`https://www.google.com/search?q=${encodeURIComponent(`${item.name} ${item.cui} ${item.locality} contact`)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 font-medium underline underline-offset-2"
-          >
-            <Search className="size-3.5" aria-hidden="true" />
-            Caută firma pe Google
-          </a>
-        </>
-      ) : (
-        <>
-          <ContactLine
-            icon={Phone}
-            label="Telefon"
-            value={contacts.phone && formatPhone(contacts.phone)}
-            href={contacts.phone && telHref(contacts.phone)}
-            testId="radar-row-phone"
-          />
-          <ContactLine
-            icon={Mail}
-            label="E-mail"
-            value={contacts.email}
-            href={contacts.email && mailHref(contacts.email)}
-            testId="radar-row-email"
-          />
-        </>
+    <div className="flex min-w-0 flex-col items-start gap-1.5" data-testid="radar-row-contacts">
+      {!phone && !email && (
+        <span className="text-muted-foreground">Nu am găsit telefon sau e-mail</span>
+      )}
+      {phone && contacts.phone && (
+        <ContactLine
+          icon={Phone}
+          label="Telefon"
+          value={formatPhone(contacts.phone)}
+          href={phone}
+          testId="radar-row-phone"
+          note={contacts.phoneSource === 'anaf' ? 'Telefon declarat la ANAF' : undefined}
+        />
+      )}
+      {phone && contacts.phoneShared && (
+        <span className="flex items-start gap-1.5 text-[13px] leading-[18px] text-warning-foreground">
+          <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          Mai multe firme folosesc numărul
+        </span>
+      )}
+      {email && contacts.email && (
+        <ContactLine
+          icon={Mail}
+          label="E-mail"
+          value={contacts.email}
+          href={email}
+          testId="radar-row-email"
+        />
       )}
       {website && (
         <ContactLine
@@ -138,16 +132,6 @@ function Contacts({ item }: { item: RadarRowItem }) {
           href={website}
           testId="radar-row-website"
         />
-      )}
-      {(fromAnaf || contacts.phoneShared) && (
-        <span className="basis-full text-[13px] text-muted-foreground">
-          <Separated
-            parts={[
-              fromAnaf && 'Telefon declarat la ANAF',
-              contacts.phoneShared && 'Număr comun mai multor organizații',
-            ]}
-          />
-        </span>
       )}
     </div>
   );
@@ -161,18 +145,17 @@ function Actions({
   item,
   tab,
   state,
-  phone,
   onAdd,
   onIgnore,
   onRestore,
-}: Pick<RadarRowProps, 'item' | 'tab' | 'state' | 'phone' | 'onAdd' | 'onIgnore' | 'onRestore'>) {
-  const wide = phone ? 'h-11 w-full' : undefined;
+}: Pick<RadarRowProps, 'item' | 'tab' | 'state' | 'onAdd' | 'onIgnore' | 'onRestore'>) {
+  const button = 'h-11 w-full font-semibold @xl:h-9 @xl:w-auto';
   if (tab === 'ignored') {
     return (
-      <div className={cn('mt-3 flex flex-wrap gap-2', phone && 'grid')}>
+      <div className="grid gap-2 @xl:flex @xl:flex-wrap @xl:justify-end">
         <Button
           variant="secondary"
-          className={wide}
+          className={button}
           disabled={state.kind === 'restoring'}
           data-testid="radar-row-restore"
           onClick={() => onRestore(item)}
@@ -188,16 +171,16 @@ function Actions({
     <>
       {existing && (
         <p
-          className="mt-3 inline-flex items-center gap-1.5 font-medium text-success-foreground"
+          className="mb-2 inline-flex items-center gap-1.5 font-semibold text-success-foreground"
           data-testid="radar-row-existing"
         >
           <Check className="size-4" aria-hidden="true" />
           {existing.stage === 'lead' ? 'În Oferte' : 'Este clientul tău'}
         </p>
       )}
-      <div className={cn('mt-3 flex flex-wrap gap-2', phone && 'grid')}>
+      <div className="grid gap-2 @xl:flex @xl:flex-wrap @xl:justify-end">
         {existing ? (
-          <Button asChild variant="secondary" className={wide}>
+          <Button asChild variant="secondary" className={button}>
             {existing.stage === 'lead' ? (
               <Link
                 to="/oferte/$leadId"
@@ -219,7 +202,7 @@ function Actions({
         ) : (
           <Button
             variant="secondary"
-            className={wide}
+            className={button}
             disabled={busy}
             data-testid="radar-row-add"
             onClick={() => onAdd(item)}
@@ -230,7 +213,7 @@ function Actions({
         )}
         <Button
           variant="bordered"
-          className={wide}
+          className={button}
           disabled={busy}
           data-testid="radar-row-ignore"
           onClick={() => onIgnore(item)}
@@ -247,108 +230,130 @@ function Actions({
   );
 }
 
-export function RadarRow(props: RadarRowProps) {
-  const { item, tab, measured, selected, onLocate } = props;
+function Location({
+  item,
+  measured,
+  selected,
+  onLocate,
+}: Pick<RadarRowProps, 'item' | 'measured' | 'selected' | 'onLocate'>) {
+  const distance =
+    !measured || (item.distanceKm === 0 && item.position?.precision === 'locality')
+      ? null
+      : item.distanceKm === null
+        ? 'distanță necunoscută'
+        : `${Math.round(item.distanceKm)} km`;
+  const place = distance ? `${item.locality}, ${distance}` : item.locality;
+  return (
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 @xl:flex-col @xl:items-end @xl:gap-y-0.5 @xl:text-right">
+      {item.position ? (
+        <button
+          type="button"
+          data-testid="radar-row-locate"
+          aria-label={`${place} — Arată pe hartă: ${item.name}`}
+          className="inline-flex min-h-8 items-center gap-1.5 text-left font-semibold underline decoration-input underline-offset-3 hover:decoration-foreground @xl:min-h-6 @xl:text-right"
+          onClick={() => onLocate(item.cui)}
+        >
+          <MapPin className="size-4 shrink-0" aria-hidden="true" />
+          {place}
+        </button>
+      ) : (
+        <span>{place}</span>
+      )}
+      {selected && <span className="text-[13px]">Pe hartă</span>}
+      {item.position?.precision === 'locality' && (
+        <span className="text-[13px] leading-[18px] text-muted-foreground">
+          Poziție aproximativă
+        </span>
+      )}
+      <a
+        href={`https://www.google.com/search?q=${encodeURIComponent(`${item.name} ${item.cui} ${item.locality} contact`)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-8 items-center gap-1.5 underline decoration-input underline-offset-3 hover:decoration-foreground @xl:mt-1 @xl:min-h-7"
+      >
+        <Search className="size-4 shrink-0" aria-hidden="true" />
+        Caută firma pe Google
+      </a>
+    </div>
+  );
+}
+
+function Signal({ item, tab }: Pick<RadarRowProps, 'item' | 'tab'>) {
   const [signal, ...others] = item.signals;
-  const Icon = signal ? radarKindIcons[signal.kind] : Radar;
   const sourceUrl = safeWebUrl(signal?.sourceUrl ?? null);
-  const distance = !measured
-    ? null
-    : item.distanceKm === null
-      ? 'Distanță necunoscută'
-      : `${Math.round(item.distanceKm)} km`;
+  const description = signal && radarSentence(signal);
+  const registered = signal?.kind === 'firma_noua' ? signal.facts.registeredOn : null;
+  const source = signal && radarSourceLabels[signal.source];
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <h3
+        className="text-[17px] leading-[23px] font-semibold tracking-tight text-pretty"
+        data-testid="radar-row-name"
+      >
+        {radarDisplayName(item.name)}
+      </h3>
+      {description && (
+        <p className="leading-[21px] text-pretty" data-testid="radar-row-sentence">
+          {description}
+        </p>
+      )}
+      <p className="text-muted-foreground">
+        {registered ? 'Înregistrată pe ' : signal && `${radarKindLabels[signal.kind]} · `}
+        {formatDate(registered ?? signal?.happenedOn ?? item.latestSignalOn)}
+        {source && (registered ? ' la ' : ' · ')}
+        {sourceUrl ? (
+          <a
+            href={sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-3"
+          >
+            {source}
+          </a>
+        ) : (
+          source
+        )}
+      </p>
+      {tab === 'seen' && item.isNew && (
+        <p className="text-[13px] text-muted-foreground" data-testid="radar-row-new">
+          Nou de la ultima vizită
+        </p>
+      )}
+      {others.length > 0 && (
+        <p className="text-[13px] text-muted-foreground">
+          {others.length === 1 ? 'Încă un semnal: ' : 'Alte semnale: '}
+          {others
+            .map((other) => `${radarKindLabels[other.kind]}, ${formatDate(other.happenedOn)}`)
+            .join('; ')}
+        </p>
+      )}
+      {tab === 'ignored' && item.dismissedAt && (
+        <p className="text-[13px] text-muted-foreground">
+          Ignorată la {formatDay(item.dismissedAt)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function RadarRow(props: RadarRowProps) {
   return (
     <div
-      data-selected={selected || undefined}
+      data-selected={props.selected || undefined}
       className={cn(
-        'grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-3 px-(--table-inset) py-4 text-sm whitespace-normal',
-        selected && 'bg-muted/60 shadow-[inset_2px_0_0_var(--brand-forest)]'
+        '@container px-(--table-inset) py-5 text-sm whitespace-normal [overflow-wrap:anywhere]',
+        props.selected && 'bg-muted/60 shadow-[inset_2px_0_0_var(--brand-forest)]'
       )}
     >
-      <span
-        aria-hidden="true"
-        className="grid size-8 place-items-center rounded-[10px] bg-secondary text-foreground"
-      >
-        <Icon className="size-4" />
-      </span>
-      <div className="min-w-0">
-        <p className="leading-5 font-semibold" data-testid="radar-row-name">
-          {item.name}
-        </p>
-        {signal && (
-          <p className="mt-1 leading-5" data-testid="radar-row-sentence">
-            {radarSentence(signal)}
-          </p>
-        )}
-        <p className="mt-1 text-[13px] leading-[18px] text-muted-foreground">
-          <Separated
-            parts={[
-              tab === 'seen' && item.isNew && (
-                <span className="whitespace-nowrap" data-testid="radar-row-new">
-                  Nou de la ultima vizită
-                </span>
-              ),
-              signal && radarKindLabels[signal.kind],
-              <span className="whitespace-nowrap">
-                {formatDate(signal?.happenedOn ?? item.latestSignalOn)}
-              </span>,
-              <span className="whitespace-nowrap">{item.locality}</span>,
-              distance && <span className="whitespace-nowrap">{distance}</span>,
-              item.position?.precision === 'locality' && (
-                <span className="whitespace-nowrap">Poziție aproximativă</span>
-              ),
-              item.position &&
-                (selected ? (
-                  <span className="inline-flex items-center gap-0.5 font-medium whitespace-nowrap text-foreground">
-                    <MapPin className="size-3.5" aria-hidden="true" />
-                    Pe hartă
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    data-testid="radar-row-locate"
-                    aria-label={`Arată pe hartă: ${item.name}`}
-                    className="font-medium whitespace-nowrap text-foreground underline underline-offset-2"
-                    onClick={() => onLocate(item.cui)}
-                  >
-                    Arată pe hartă
-                  </button>
-                )),
-              signal && (
-                <span>
-                  Sursa:{' '}
-                  {sourceUrl ? (
-                    <a
-                      href={sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline underline-offset-2"
-                    >
-                      {radarSourceLabels[signal.source]}
-                    </a>
-                  ) : (
-                    radarSourceLabels[signal.source]
-                  )}
-                </span>
-              ),
-            ]}
-          />
-        </p>
-        {others.length > 0 && (
-          <p className="mt-1 text-[13px] leading-[18px] text-muted-foreground">
-            {others.length === 1 ? 'Încă un semnal: ' : 'Alte semnale: '}
-            {others
-              .map((other) => `${radarKindLabels[other.kind]}, ${formatDate(other.happenedOn)}`)
-              .join('; ')}
-          </p>
-        )}
-        {tab === 'ignored' && item.dismissedAt && (
-          <p className="mt-1 text-[13px] leading-[18px] text-muted-foreground">
-            Ignorată la {formatDay(item.dismissedAt)}
-          </p>
-        )}
-        <Contacts item={item} />
-        <Actions {...props} />
+      <div className="grid gap-x-5 gap-y-2 @xl:grid-cols-[minmax(0,1fr)_minmax(11rem,32%)] @xl:items-start">
+        <Signal item={props.item} tab={props.tab} />
+        <Location {...props} />
+      </div>
+      <div className="mt-4 grid gap-4 @xl:grid-cols-[minmax(0,1fr)_auto] @xl:items-center">
+        <Contacts item={props.item} />
+        <div className="min-w-0 @xl:max-w-72 @xl:text-right">
+          <Actions {...props} />
+        </div>
       </div>
     </div>
   );
