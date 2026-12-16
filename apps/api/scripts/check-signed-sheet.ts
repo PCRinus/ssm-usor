@@ -10,6 +10,7 @@ import type { Context } from 'hono';
 
 import { adminClient } from '../src/lib/admin-db';
 import type { ApiEnv } from '../src/lib/env';
+import type { FinalizeSignature } from '../src/lib/pdf-signing';
 import { checkToSign } from '../src/lib/signed-attributes';
 import {
   applySignature,
@@ -51,6 +52,25 @@ const env: ApiEnv['Bindings'] = {
 };
 const c = { env, req: { raw: new Request('http://localhost/') } } as unknown as Context<ApiEnv>;
 const ctx = signedSheetContext(c);
+const finalize: FinalizeSignature = async ({
+  documentId,
+  version,
+  path,
+  digestAfter,
+  signedAt,
+  notedRows,
+}) => {
+  const sheet = await ctx.store.sheet(documentId);
+  if (!sheet || sheet.version !== version) return false;
+  const after = await ctx.store.advance(sheet, {
+    storagePath: path,
+    digest: digestAfter,
+    certifiedAt: sheet.certifiedAt ?? signedAt.toISOString(),
+  });
+  if (after) await ctx.store.markVoidNoted(notedRows ?? [], signedAt.toISOString());
+  return Boolean(after);
+};
+
 const db = adminClient(env);
 
 function certificates() {
@@ -291,7 +311,7 @@ try {
     [workplace, 'admitter', trainer],
     [supplementary, 'trainee', trainee],
   ] as const) {
-    const result = await applySignature(ctx, id, slot, person, checked(person));
+    const result = await applySignature(ctx, id, slot, person, checked(person), finalize);
     console.log(
       `signed ${slot} -> v${result.version} ${result.digestBefore.slice(0, 8)} -> ${result.digestAfter.slice(0, 8)}`
     );
@@ -305,7 +325,7 @@ try {
   await voidRow(ctx, periodic);
   const corrected = await placeRecord(ctx, periodic);
   console.log(`voided p row, corrected record on ${corrected.rowKey}`);
-  await applySignature(ctx, periodic, 'trainee', trainee, checked(trainee));
+  await applySignature(ctx, periodic, 'trainee', trainee, checked(trainee), finalize);
 
   const single = (await currentSheetPdf(ctx, employee.id, 'ssm'))!.pdf;
   writeFileSync(join(out, 'ssm-1.pdf'), single);
@@ -334,8 +354,8 @@ try {
 
   const fire = await record(employee, 'su', 'periodic', '2026-04-10');
   await placeRecord(ctx, fire);
-  await applySignature(ctx, fire, 'trainee', trainee, checked(trainee));
-  await applySignature(ctx, fire, 'trainer', trainer, checked(trainer));
+  await applySignature(ctx, fire, 'trainee', trainee, checked(trainee), finalize);
+  await applySignature(ctx, fire, 'trainer', trainer, checked(trainer), finalize);
   const firePdf = (await currentSheetPdf(ctx, employee.id, 'su'))!.pdf;
   writeFileSync(join(out, 'su-1.pdf'), firePdf);
   const fireValidations = await ctx.signer!.validate(new Uint8Array(firePdf).buffer, [chain]);

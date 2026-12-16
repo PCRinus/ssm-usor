@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '../../lib/errors';
 import type { PdfConverter } from '../../lib/pdf';
+import type { FinalizeSignature } from '../../lib/pdf-signing';
 import { type TrainingSheetData, transcriptionLine } from '../trainings/sheet';
 import type { SheetTrainingRecord } from './form';
 import { sheetFacts, sheetRecord, sheetResult } from './form.fixture';
@@ -624,6 +625,25 @@ describe('voidRow', () => {
 });
 
 describe('applySignature', () => {
+  const finalize: FinalizeSignature = async ({
+    documentId,
+    version,
+    path,
+    digestAfter,
+    signedAt,
+    notedRows,
+  }) => {
+    const sheet = await ctx.store.sheet(documentId);
+    if (!sheet || sheet.version !== version) return false;
+    const after = await ctx.store.advance(sheet, {
+      storagePath: path,
+      digest: digestAfter,
+      certifiedAt: sheet.certifiedAt ?? signedAt.toISOString(),
+    });
+    if (after) await ctx.store.markVoidNoted(notedRows ?? [], signedAt.toISOString());
+    return Boolean(after);
+  };
+
   const trainee = {
     certificatePem: '-----BEGIN CERTIFICATE-----',
     chainPem: ['-----BEGIN CERTIFICATE----- CA'],
@@ -638,7 +658,7 @@ describe('applySignature', () => {
     const record = add(sheetRecord('periodic', '2026-04-03'));
     const placed = await placeRecord(ctx, record.id);
 
-    const result = await applySignature(ctx, record.id, 'trainee', trainee, sign);
+    const result = await applySignature(ctx, record.id, 'trainee', trainee, sign, finalize);
 
     const [, options] = signer.beginSignature.mock.calls[0]!;
     expect(options).toMatchObject({
@@ -658,7 +678,7 @@ describe('applySignature', () => {
     expect(sheet.certifiedAt).toBe('2026-10-18T10:00:00.000Z');
     expect(await stored(sheet)).toMatch(/\|begin p1_sig_trainee\|signed r\|\|s over attributes/);
 
-    await applySignature(ctx, record.id, 'trainer', trainee, sign);
+    await applySignature(ctx, record.id, 'trainer', trainee, sign, finalize);
     expect(signer.beginSignature.mock.calls[1]![1]).toMatchObject({
       field: 'p1_sig_trainer',
       certify: false,
@@ -672,7 +692,7 @@ describe('applySignature', () => {
       })
     );
     await placeRecord(ctx, record.id);
-    await applySignature(ctx, record.id, 'admitter', trainee, sign);
+    await applySignature(ctx, record.id, 'admitter', trainee, sign, finalize);
     expect(signer.beginSignature.mock.calls[0]![1]).toMatchObject({
       field: 'adm_sig',
       lockFields: expect.arrayContaining(['h2_material', 'adm_name']),
@@ -687,7 +707,7 @@ describe('applySignature', () => {
     let minute = 0;
     ctx.now = () => new Date(Date.UTC(2026, 9, 18, 10, minute++));
 
-    const result = await applySignature(ctx, record.id, 'trainee', trainee, sign);
+    const result = await applySignature(ctx, record.id, 'trainee', trainee, sign, finalize);
 
     expect(sign).toHaveBeenCalledTimes(2);
     const moments = signer.beginSignature.mock.calls.map(([, options]) => options.signedAt);
@@ -700,7 +720,9 @@ describe('applySignature', () => {
     const record = add(sheetRecord('periodic', '2026-04-03'));
     const placed = await placeRecord(ctx, record.id);
     memory.raceAdvances = 2;
-    await expect(applySignature(ctx, record.id, 'trainee', trainee, sign)).rejects.toMatchObject({
+    await expect(
+      applySignature(ctx, record.id, 'trainee', trainee, sign, finalize)
+    ).rejects.toMatchObject({
       reason: 'sheet_busy',
     });
     expect((await ctx.store.sheet(placed.sheet.id))!.version).toBe(placed.sheet.version);
@@ -709,11 +731,15 @@ describe('applySignature', () => {
   it('refuses a slot the form has no signature for, and a record without a row', async () => {
     const fire = add(sheetRecord('periodic', '2026-04-03', { domain: 'su' }));
     await placeRecord(ctx, fire.id);
-    await expect(applySignature(ctx, fire.id, 'verifier', trainee, sign)).rejects.toMatchObject({
+    await expect(
+      applySignature(ctx, fire.id, 'verifier', trainee, sign, finalize)
+    ).rejects.toMatchObject({
       reason: 'slot_not_on_sheet',
     });
     const unplaced = add(sheetRecord('periodic', '2026-05-03', { domain: 'su' }));
-    await expect(applySignature(ctx, unplaced.id, 'trainee', trainee, sign)).rejects.toMatchObject({
+    await expect(
+      applySignature(ctx, unplaced.id, 'trainee', trainee, sign, finalize)
+    ).rejects.toMatchObject({
       reason: 'record_not_on_sheet',
     });
     expect(sign).not.toHaveBeenCalled();
@@ -724,7 +750,9 @@ describe('applySignature', () => {
     const record = add(sheetRecord('periodic', '2026-04-03'));
     const placed = await placeRecord(ctx, record.id);
     files.set(placed.sheet.storagePath, encode('tampered'));
-    await expect(applySignature(ctx, record.id, 'trainee', trainee, sign)).rejects.toMatchObject({
+    await expect(
+      applySignature(ctx, record.id, 'trainee', trainee, sign, finalize)
+    ).rejects.toMatchObject({
       code: 'internal_error',
     });
   });

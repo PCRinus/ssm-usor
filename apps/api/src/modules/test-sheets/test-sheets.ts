@@ -22,6 +22,8 @@ import { createAdminFileStore } from '../../lib/files';
 import { sha256 } from '../../lib/hash';
 import {
   arrayBufferOf,
+  finalizePdfVersion,
+  type FinalizeSignature,
   type PdfSigningServices,
   pdfSigningServices,
   rewriteVersioned,
@@ -246,7 +248,7 @@ async function rewriteTestSheet(
   rewrite: (
     sheet: TestSheetRow,
     bytes: Uint8Array
-  ) => Promise<{ bytes: Uint8Array; certify?: string }>
+  ) => Promise<{ bytes: Uint8Array; signature?: { finalize: FinalizeSignature; signedAt: Date } }>
 ): Promise<{ before: TestSheetRow; after: TestSheetRow }> {
   const { admin, sheets } = deps;
   return rewriteVersioned(sheets.files, {
@@ -271,13 +273,20 @@ async function rewriteTestSheet(
     },
     rewrite,
     async advance(sheet, next, { path, digest }) {
+      if (next.signature) {
+        return finalizePdfVersion(
+          sheet,
+          { path, digest },
+          next.signature.signedAt,
+          next.signature.finalize
+        );
+      }
       const moved = await admin
         .from('test_sheets')
         .update({
           storage_path: path,
           digest,
           version: sheet.version + 1,
-          ...(next.certify && !sheet.certified_at ? { certified_at: next.certify } : {}),
         })
         .eq('id', sheet.id)
         .eq('version', sheet.version)
@@ -327,7 +336,8 @@ export async function applyTestSheetSignature(
   sheetId: string,
   slot: TestSheetSignerSlot,
   signer: TestSheetSigner,
-  sign: (toSign: ArrayBuffer, prepared: ArrayBuffer) => Promise<ArrayBuffer>
+  sign: (toSign: ArrayBuffer, prepared: ArrayBuffer) => Promise<ArrayBuffer>,
+  finalize: FinalizeSignature
 ) {
   const service = need(deps.sheets.signer, signerUnavailable);
   let signedAt = deps.sheets.now();
@@ -360,7 +370,7 @@ export async function applyTestSheetSignature(
         },
         sign
       ),
-      certify: signedAt.toISOString(),
+      signature: { finalize, signedAt },
     };
   });
   return {

@@ -1,5 +1,5 @@
 begin;
-select plan(42);
+select plan(43);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -215,13 +215,15 @@ insert into public.signing_session_items (session_id, position, request_id)
 select '5e5e5e5e-0000-4000-8000-000000000002', 0, id from public.signature_requests where slot::text = 'legal_representative';
 
 create or replace function pg_temp.sign(p_slot text, p_account uuid, p_session uuid, p_address text)
-returns void language sql as $$
-  insert into public.itm_report_signatures (
-    organization_id, itm_report_signing_id, slot, request_id, signer_account_id, signer_name,
-    channel, address, digest_before, digest_after, certificate_serial, signing_session_id
+returns boolean language sql as $$
+  select public.finalize_signature(
+    q.id, q.itm_report_signing_id, 1, '11111111-0000-4000-8000-000000000001/itm-reports/2026-1/r1-v2.pdf',
+    jsonb_build_object(
+      'signer_account_id', p_account, 'signer_name', 'Semnatar', 'slot', p_slot, 'channel', 'email',
+      'address', p_address, 'signed_at', now(), 'digest_before', repeat('a', 64),
+      'digest_after', repeat('c', 64), 'certificate_serial', '01', 'signing_session_id', p_session
+    )
   )
-  select q.organization_id, q.itm_report_signing_id, q.slot, q.id, p_account, 'Semnatar',
-         'email', p_address, repeat('a', 64), repeat('c', 64), '01', p_session
   from public.signature_requests q
   where q.slot::text = p_slot and q.itm_report_signing_id is not null and q.state = 'pending';
 $$;
@@ -229,6 +231,12 @@ $$;
 select throws_ok(
   $$ select pg_temp.sign('head_of_service', 'dddddddd-0000-4000-8000-000000000004', '5e5e5e5e-0000-4000-8000-000000000002', 'specialist@test') $$,
   'SIG09', 'session_mismatch', 'a signature needs the signer''s own session'
+);
+
+select results_eq(
+  $$ select version, digest, certified_at is null from public.itm_report_signings
+     where organization_id = '11111111-0000-4000-8000-000000000001' $$,
+  $$ values (1, repeat('a', 64), true) $$, 'a rejected signature leaves the ITM report untouched'
 );
 
 select lives_ok(
@@ -248,10 +256,10 @@ select throws_ok(
   'SIG06', null, 'the evidence is written once'
 );
 
-select lives_ok(
-  $$ update public.itm_report_signings set version = version + 1, digest = repeat('c', 64), certified_at = now()
+select results_eq(
+  $$ select version, digest, certified_at is not null from public.itm_report_signings
      where organization_id = '11111111-0000-4000-8000-000000000001' $$,
-  'each signature is a new version of the file'
+  $$ values (2, repeat('c', 64), true) $$, 'the signature and the new version commit together'
 );
 
 select throws_ok(

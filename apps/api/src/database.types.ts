@@ -11617,6 +11617,18 @@ export type Database = {
           part: Database['public']['Enums']['import_library_part'];
         }[];
       };
+      finalize_signature: {
+        Args: {
+          p_document_id: string;
+          p_evidence: Json;
+          p_noted_rows?: string[];
+          p_path: string;
+          p_request_id: string;
+          p_row_id?: string;
+          p_version: number;
+        };
+        Returns: boolean;
+      };
       finish_test_attempt: {
         Args: { p_attempt_id: string; p_client_address?: unknown; p_user_agent?: string };
         Returns: {

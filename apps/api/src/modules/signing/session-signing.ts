@@ -25,9 +25,10 @@ import {
 } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
+import { adminFileStore } from '../../lib/files';
 import { createPortalReadClient, type Participation, participationOf } from '../../lib/participant';
 import { createPdfConverter } from '../../lib/pdf';
-import { pdfSigningServices } from '../../lib/pdf-signing';
+import { type FinalizeSignature, pdfSigningServices } from '../../lib/pdf-signing';
 import { checkToSign } from '../../lib/signed-attributes';
 import { createSigner } from '../../lib/signer';
 import { applyItmReportSignature } from '../itm-reports/signing';
@@ -53,7 +54,7 @@ import {
   offersRenewal,
   renewalColumns,
 } from './agreement-state';
-import { sessionEvidence } from './evidence';
+import { evidenceRejected, sessionEvidence } from './evidence';
 import { createSigningIdentities } from './identities';
 import {
   printedSlot,
@@ -476,27 +477,59 @@ const signedWith =
     return signing.identities.signWithIdentity(identity, toSign);
   };
 
-const evidenceOf = (
+function finalizeRequest(
+  c: Context<ApiEnv>,
+  request: RequestForSigning,
   signing: Signing,
   identity: { certificateSerial: string },
   name: string,
-  result: { signedAt: Date; digestBefore: string; digestAfter: string }
-) =>
-  sessionEvidence({
-    session: signing.session,
-    signer: { accountId: signing.session.accountId, name },
-    certificateSerial: identity.certificateSerial,
-    signedAt: result.signedAt,
-    digestBefore: result.digestBefore,
-    digestAfter: result.digestAfter,
-    clientIp: signing.clientIp,
-    userAgent: signing.userAgent,
-  });
+  jobTitle: string | null
+): FinalizeSignature {
+  const admin = createLastingAdminClient(c);
+  return async (candidate) => {
+    const args = {
+      p_request_id: request.id,
+      p_document_id: candidate.documentId,
+      p_version: candidate.version,
+      p_path: candidate.path,
+      p_row_id: candidate.rowId,
+      p_noted_rows: candidate.notedRows,
+      p_evidence: {
+        slot: request.slot,
+        signer_job_title: jobTitle,
+        ...sessionEvidence({
+          session: signing.session,
+          signer: { accountId: signing.session.accountId, name },
+          certificateSerial: identity.certificateSerial,
+          signedAt: candidate.signedAt,
+          digestBefore: candidate.digestBefore,
+          digestAfter: candidate.digestAfter,
+          clientIp: signing.clientIp,
+          userAgent: signing.userAgent,
+        }),
+      },
+    };
+    // A lost response can hide a commit. Retry the identical candidate, never sign it again.
+    let result = await admin.rpc('finalize_signature', args);
+    const uncertain = result.status === 0 || result.status >= 500;
+    if (uncertain) {
+      result = await admin.rpc('finalize_signature', args);
+    }
+    if (result.error) {
+      if (!uncertain && evidenceRejected(result.status, result.error.code)) {
+        await adminFileStore(c.env)
+          .removeDocument(candidate.path)
+          .catch(() => undefined);
+      }
+      throw fromDatabaseError(result.error, 'finalize signature');
+    }
+    if (typeof result.data !== 'boolean') throw new ApiError('service_unavailable');
+    return result.data;
+  };
+}
 
 type RequestForSigning = {
   id: string;
-  organization_id: string;
-  client_id: string | null;
   training_record_id: string | null;
   test_sheet_id: string | null;
   itm_report_signing_id: string | null;
@@ -514,7 +547,7 @@ async function signRequest(c: Context<ApiEnv>, requestId: string, signing: Signi
   const request = await admin
     .from('signature_requests')
     .select(
-      'id, organization_id, client_id, training_record_id, test_sheet_id, itm_report_signing_id, slot, state, signer_account_id'
+      'id, training_record_id, test_sheet_id, itm_report_signing_id, slot, state, signer_account_id'
     )
     .eq('id', requestId)
     .maybeSingle();
@@ -537,7 +570,7 @@ async function signItmReportRequest(
   const slot = request.slot as ItmReportSignerSlot;
   const signingId = request.itm_report_signing_id!;
   const identity = await signing.identities.identityFor(session.accountId, signing.accountName);
-  const result = await applyItmReportSignature(
+  await applyItmReportSignature(
     { admin, sheets: pdfSigningServices(c) },
     signingId,
     slot,
@@ -546,31 +579,22 @@ async function signItmReportRequest(
       chainPem: signing.identities.chainPem,
       name: signing.accountName,
     },
-    signedWith(signing, identity)
+    signedWith(signing, identity),
+    finalizeRequest(
+      c,
+      request,
+      signing,
+      identity,
+      signing.accountName,
+      itmReportSignerSlotLabels[slot]
+    )
   );
-
-  const evidence = await admin.from('itm_report_signatures').insert({
-    organization_id: request.organization_id,
-    itm_report_signing_id: signingId,
-    slot,
-    request_id: request.id,
-    signer_job_title: itmReportSignerSlotLabels[slot],
-    ...evidenceOf(signing, identity, signing.accountName, result),
-  });
-  if (evidence.error) {
-    // As on a sheet row: the field is spent, and the request stays as the database left it.
-    console.error(
-      `ITM report signature evidence failed for ${signingId} v${result.version}: ${evidence.error.code ?? 'no code'} ${evidence.error.message ?? ''}`
-    );
-    throw fromDatabaseError(evidence.error, 'itm report signature evidence');
-  }
   return { employeeId: null };
 }
 
 async function signRecordRequest(c: Context<ApiEnv>, request: RequestForSigning, signing: Signing) {
   const admin = createLastingAdminClient(c);
   const { session } = signing;
-  const requestId = request.id;
   const recordId = request.training_record_id!;
   const slot = request.slot as SignerSlot;
   const record = await admin
@@ -588,32 +612,14 @@ async function signRecordRequest(c: Context<ApiEnv>, request: RequestForSigning,
   const ctx = signedSheetContext(c);
   const identity = await signing.identities.identityFor(session.accountId, signing.accountName);
   await placeRecord(ctx, recordId);
-  const result = await applySignature(
+  await applySignature(
     ctx,
     recordId,
     slot,
     { certificatePem: identity.certificatePem, chainPem: signing.identities.chainPem, ...printed },
-    signedWith(signing, identity)
+    signedWith(signing, identity),
+    finalizeRequest(c, request, signing, identity, printed.name, printed.jobTitle || null)
   );
-
-  const evidence = await admin.from('training_signatures').insert({
-    organization_id: request.organization_id,
-    client_id: request.client_id!,
-    training_record_id: recordId,
-    slot,
-    request_id: requestId,
-    method: 'electronic',
-    signer_job_title: printed.jobTitle || null,
-    ...evidenceOf(signing, identity, printed.name, result),
-  });
-  if (evidence.error) {
-    // The sheet carries a signature without evidence and its field is spent: the request stays
-    // as the database left it, and only a void moves the record to a fresh row.
-    console.error(
-      `Training signature evidence failed for sheet ${result.sheetId} v${result.version}: ${evidence.error.code ?? 'no code'} ${evidence.error.message ?? ''}`
-    );
-    throw fromDatabaseError(evidence.error, 'training signature evidence');
-  }
   return { employeeId: row.employee_id };
 }
 
@@ -644,7 +650,7 @@ async function signTestSheetRequest(
   if (!printed.name) throw requestNotPending();
 
   const identity = await signing.identities.identityFor(session.accountId, signing.accountName);
-  const result = await applyTestSheetSignature(
+  await applyTestSheetSignature(
     testSheetDeps(c),
     request.test_sheet_id!,
     slot,
@@ -653,26 +659,9 @@ async function signTestSheetRequest(
       chainPem: signing.identities.chainPem,
       name: printed.name,
     },
-    signedWith(signing, identity)
+    signedWith(signing, identity),
+    finalizeRequest(c, request, signing, identity, printed.name, printed.jobTitle || null)
   );
-
-  const evidence = await admin.from('test_sheet_signatures').insert({
-    organization_id: request.organization_id,
-    client_id: request.client_id!,
-    test_sheet_id: request.test_sheet_id!,
-    slot,
-    request_id: request.id,
-    method: 'electronic',
-    signer_job_title: printed.jobTitle || null,
-    ...evidenceOf(signing, identity, printed.name, result),
-  });
-  if (evidence.error) {
-    // As on a sheet row: the field is spent, and the request stays as the database left it.
-    console.error(
-      `Test sheet signature evidence failed for ${request.test_sheet_id} v${result.version}: ${evidence.error.code ?? 'no code'} ${evidence.error.message ?? ''}`
-    );
-    throw fromDatabaseError(evidence.error, 'test sheet signature evidence');
-  }
   return { employeeId: sheet.employee_id };
 }
 

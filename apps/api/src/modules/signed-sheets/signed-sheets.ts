@@ -21,6 +21,7 @@ import { ApiError, failureLabel } from '../../lib/errors';
 import { sha256 } from '../../lib/hash';
 import {
   arrayBufferOf,
+  type FinalizeSignature,
   type PdfSigningServices,
   pdfSigningServices,
   rewriteVersioned,
@@ -151,7 +152,11 @@ async function forget(ctx: SignedSheetContext, path: string) {
   }
 }
 
-type Rewrite = { bytes: Uint8Array; changes?: Omit<SheetChanges, 'storagePath' | 'digest'> };
+type Rewrite = {
+  bytes: Uint8Array;
+  signature?: { finalize: FinalizeSignature; signedAt: Date; rowId: string };
+  changes?: Omit<SheetChanges, 'storagePath' | 'digest'>;
+};
 
 const notesToWrite = (sheet: StoredSheet, rows: StoredRow[]) =>
   rows.flatMap((row) => {
@@ -196,16 +201,36 @@ async function rewriteSheet(
       return { ...(await rewrite(sheet, bytes)), notes };
     },
     async advance(sheet, next, { path, digest }) {
+      const notedRows = next.notes.map(({ row }) => row.id);
+      if (next.signature) {
+        const { finalize, rowId, signedAt } = next.signature;
+        const committed = await finalize({
+          documentId: sheet.id,
+          version: sheet.version,
+          path,
+          digestBefore: sheet.digest,
+          digestAfter: digest,
+          signedAt,
+          rowId,
+          notedRows,
+        });
+        return committed
+          ? {
+              ...sheet,
+              storagePath: path,
+              digest,
+              version: sheet.version + 1,
+              certifiedAt: sheet.certifiedAt ?? signedAt.toISOString(),
+            }
+          : null;
+      }
       const after = await ctx.store.advance(sheet, {
         ...next.changes,
         storagePath: path,
         digest,
       });
       if (after) {
-        await ctx.store.markVoidNoted(
-          next.notes.map(({ row }) => row.id),
-          ctx.now().toISOString()
-        );
+        await ctx.store.markVoidNoted(notedRows, ctx.now().toISOString());
       }
       return after;
     },
@@ -694,7 +719,8 @@ export async function applySignature(
   recordId: string,
   slot: SheetSignerSlot,
   signer: SheetSigner,
-  sign: (toSign: ArrayBuffer, prepared: ArrayBuffer) => Promise<ArrayBuffer>
+  sign: (toSign: ArrayBuffer, prepared: ArrayBuffer) => Promise<ArrayBuffer>,
+  finalize: FinalizeSignature
 ): Promise<{
   digestBefore: string;
   digestAfter: string;
@@ -734,7 +760,7 @@ export async function applySignature(
     );
     return {
       bytes: signed,
-      changes: { certifiedAt: sheet.certifiedAt ?? signedAt.toISOString() },
+      signature: { finalize, signedAt, rowId: live.id },
     };
   });
   return {

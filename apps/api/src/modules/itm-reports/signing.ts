@@ -18,7 +18,13 @@ import type { DataClient } from '../../lib/db';
 import { fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 import { sha256 } from '../../lib/hash';
-import { type PdfSigningServices, rewriteVersioned, signField } from '../../lib/pdf-signing';
+import {
+  finalizePdfVersion,
+  type FinalizeSignature,
+  type PdfSigningServices,
+  rewriteVersioned,
+  signField,
+} from '../../lib/pdf-signing';
 import { toIso } from '../../lib/timestamps';
 import { memberSigners } from '../signing/signers';
 import { toItmReportDocument } from './compute';
@@ -293,7 +299,8 @@ export async function applyItmReportSignature(
   signingId: string,
   slot: ItmReportSignerSlot,
   signer: { certificatePem: string; chainPem: string[]; name: string },
-  sign: (toSign: ArrayBuffer, prepared: ArrayBuffer) => Promise<ArrayBuffer>
+  sign: (toSign: ArrayBuffer, prepared: ArrayBuffer) => Promise<ArrayBuffer>,
+  finalize: FinalizeSignature
 ) {
   const { admin, sheets } = deps;
   const service = sheets.signer;
@@ -338,29 +345,10 @@ export async function applyItmReportSignature(
           },
           sign
         ),
-        certify: signedAt.toISOString(),
+        signedAt,
       };
     },
-    async advance(round, next, { path, digest }) {
-      const moved = await admin
-        .from('itm_report_signings')
-        .update({
-          storage_path: path,
-          digest,
-          version: round.version + 1,
-          ...(round.certified_at ? {} : { certified_at: next.certify }),
-        })
-        .eq('id', round.id)
-        .eq('version', round.version)
-        .is('voided_at', null)
-        .select(roundColumns)
-        .maybeSingle();
-      if (moved.error) {
-        await sheets.files.removeDocument(path).catch(() => undefined);
-        throw fromDatabaseError(moved.error, 'advance itm report signing');
-      }
-      return moved.data as RoundRow | null;
-    },
+    advance: (round, next, file) => finalizePdfVersion(round, file, next.signedAt, finalize),
     busy: roundBusy,
   });
   return {

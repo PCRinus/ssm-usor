@@ -1,5 +1,5 @@
 begin;
-select plan(40);
+select plan(42);
 
 -- Accounts: 1 the specialist, 2 a member of another organization, 3 Ion's participant, 4 Ana's
 -- participant, 5 the client administrator.
@@ -217,17 +217,16 @@ insert into public.signing_session_items (session_id, position, request_id) valu
   ('5e5e5e5e-0000-4000-8000-000000000001', 0, 'f0000000-0000-4000-8000-000000000001');
 
 create or replace function pg_temp.sign_trainee(p_session uuid)
-returns void language sql as $$
-  insert into public.test_sheet_signatures (
-    organization_id, client_id, test_sheet_id, slot, request_id, method, signer_account_id,
-    signer_name, channel, address, code_sent_at, code_verified_at, digest_before, digest_after,
-    certificate_serial, signing_session_id
-  )
-  values (
-    '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001',
-    '75757575-0000-4000-8000-000000000001', 'trainee', 'f0000000-0000-4000-8000-000000000001',
-    'electronic', 'dddddddd-0000-4000-8000-000000000001', 'Popescu Ion', 'email', 'ion@example.com',
-    now(), now(), repeat('b', 64), repeat('c', 64), '0a1b', p_session
+returns boolean language sql as $$
+  select public.finalize_signature(
+    'f0000000-0000-4000-8000-000000000001', '75757575-0000-4000-8000-000000000001', 2,
+    '11111111-0000-4000-8000-000000000001/test-sheets/ion/v3.pdf',
+    jsonb_build_object(
+      'signer_account_id', 'dddddddd-0000-4000-8000-000000000001', 'signer_name', 'Popescu Ion',
+      'slot', 'trainee', 'channel', 'email', 'address', 'ion@example.com', 'signed_at', now(),
+      'digest_before', repeat('b', 64), 'digest_after', repeat('c', 64),
+      'certificate_serial', '0a1b', 'signing_session_id', p_session
+    )
   );
 $$;
 
@@ -235,10 +234,15 @@ select throws_ok(
   $$ select pg_temp.sign_trainee('5e5e5e5e-0000-4000-8000-000000000002') $$,
   'SIG09', 'session_mismatch', 'a signature needs a session that lists its request'
 );
-
-select lives_ok(
-  $$ select pg_temp.sign_trainee('5e5e5e5e-0000-4000-8000-000000000001') $$,
-  'the trainee signs the test sheet through the session'
+select results_eq(
+  $$ select version, digest, certified_at is null from public.test_sheets where id = '75757575-0000-4000-8000-000000000001' $$,
+  $$ values (2, repeat('b', 64), true) $$, 'a refusal leaves the prior version uncertified'
+);
+select is(pg_temp.sign_trainee('5e5e5e5e-0000-4000-8000-000000000001'), true,
+  'the trainee signs the test sheet through the session');
+select results_eq(
+  $$ select version, digest, certified_at is not null from public.test_sheets where id = '75757575-0000-4000-8000-000000000001' $$,
+  $$ values (3, repeat('c', 64), true) $$, 'the first signature certifies the next version'
 );
 
 select results_eq(

@@ -65,6 +65,44 @@ export async function signField(
   );
 }
 
+export type FinalizeSignature = (candidate: {
+  documentId: string;
+  version: number;
+  path: string;
+  digestBefore: string;
+  digestAfter: string;
+  signedAt: Date;
+  rowId?: string;
+  notedRows?: string[];
+}) => Promise<boolean>;
+
+export async function finalizePdfVersion<
+  Row extends { id: string; version: number; digest: string; certified_at: string | null },
+>(
+  row: Row,
+  { path, digest }: { path: string; digest: string },
+  signedAt: Date,
+  finalize: FinalizeSignature
+) {
+  const committed = await finalize({
+    documentId: row.id,
+    version: row.version,
+    path,
+    digestBefore: row.digest,
+    digestAfter: digest,
+    signedAt,
+  });
+  return committed
+    ? {
+        ...row,
+        storage_path: path,
+        version: row.version + 1,
+        digest,
+        certified_at: row.certified_at ?? signedAt.toISOString(),
+      }
+    : null;
+}
+
 /**
  * Writes to one signed file are serialized by its version: each makes the next version from the
  * current bytes, checked against their digest, and moves the row on only if nobody else did

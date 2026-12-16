@@ -1,5 +1,5 @@
 begin;
-select plan(64);
+select plan(72);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -149,10 +149,53 @@ select throws_ok(
   $$ select pg_temp.sign('9a9a9a9a-0000-4000-8000-000000000007', '5e5e5e5e-0000-4000-8000-000000000002') $$,
   'SIG09', 'session_mismatch', 'a session signs only the items it listed'
 );
-select lives_ok(
-  $$ select pg_temp.sign('9a9a9a9a-0000-4000-8000-000000000002', '5e5e5e5e-0000-4000-8000-000000000002') $$,
-  'the API writes the evidence of a listed request with its verified session'
+create function pg_temp.finalize_training(
+  p_version integer default 1, p_session text default '5e5e5e5e-0000-4000-8000-000000000002',
+  p_before text default repeat('d', 64), p_after text default repeat('b', 64)
+) returns boolean language sql as $$
+  select public.finalize_signature(
+    '9a9a9a9a-0000-4000-8000-000000000002', r.signed_sheet_id, p_version,
+    '11111111-0000-4000-8000-000000000001/sheets/ion-v2.pdf',
+    jsonb_build_object(
+      'signer_account_id', 'aaaaaaaa-0000-4000-8000-000000000002', 'signer_name', 'Semnatar',
+      'slot', 'trainer', 'channel', 'email', 'address', 'specialist-a@test', 'signed_at', now(),
+      'digest_before', p_before, 'digest_after', p_after, 'certificate_serial', '01AB',
+      'client_ip', '127.0.0.1', 'user_agent', 'pgTAP', 'signing_session_id', p_session
+    ), r.id
+  ) from public.signed_sheet_rows r where r.row_key = 'p2';
+$$;
+
+select ok(not has_function_privilege('authenticated', 'public.finalize_signature(uuid,uuid,integer,text,jsonb,uuid,uuid[])', 'execute')
+  and not has_function_privilege('anon', 'public.finalize_signature(uuid,uuid,integer,text,jsonb,uuid,uuid[])', 'execute')
+  and has_function_privilege('service_role', 'public.finalize_signature(uuid,uuid,integer,text,jsonb,uuid,uuid[])', 'execute'),
+  'only the service can publish a signed version');
+set local role service_role;
+select is(pg_temp.finalize_training(0), false, 'a stale version loses without signing the request');
+select is(pg_temp.finalize_training(p_before => repeat('f', 64)), false, 'the digest must match too');
+select throws_ok(
+  $$ select pg_temp.finalize_training(p_session => '5e5e5e5e-0000-4000-8000-000000000005') $$,
+  'SIG09', 'session_mismatch', 'the evidence trigger refuses an unverified session'
 );
+select results_eq(
+  $$ select s.version, s.storage_path, s.digest, q.state::text from public.signed_sheets s
+     cross join public.signature_requests q where s.id = '5d5d5d5d-0000-4000-8000-000000000001'
+     and q.id = '9a9a9a9a-0000-4000-8000-000000000002' $$,
+  $$ values (1, '11111111-0000-4000-8000-000000000001/sheets/ion-ssm-1.pdf', repeat('d', 64), 'pending') $$,
+  'rejected evidence rolls back the PDF and leaves the request ready to sign'
+);
+select is(pg_temp.finalize_training(), true, 'the same field can still be signed');
+select is(pg_temp.finalize_training(), true, 'replaying the same commit recovers a lost response');
+select throws_ok(
+  $$ select pg_temp.finalize_training(p_after => repeat('e', 64)) $$,
+  'SIG08', 'request_not_pending', 'a different PDF cannot replay a committed signature'
+);
+select results_eq(
+  $$ select s.version, s.storage_path, s.digest = e.digest_after from public.signed_sheets s
+     cross join public.training_signatures e where s.id = '5d5d5d5d-0000-4000-8000-000000000001' $$,
+  $$ values (2, '11111111-0000-4000-8000-000000000001/sheets/ion-v2.pdf', true) $$,
+  'the PDF advances exactly once with the matching evidence'
+);
+reset role;
 select results_eq(
   $$ select state, signing_session_id from public.signature_requests where id = '9a9a9a9a-0000-4000-8000-000000000002' $$,
   $$ values ('signed', '5e5e5e5e-0000-4000-8000-000000000002'::uuid) $$,
