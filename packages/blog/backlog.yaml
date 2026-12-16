@@ -217,3 +217,89 @@
     - act: hg-580-2000
       portalId: 23188
       articles: ['art. 7', 'art. 8', 'art. 11']
+
+# No source here asks for a separate risk assessor's certificate or names a method: the assessment
+# is one of the prevention activities of H.G. 1425/2006 art. 15, done by whoever art. 14 and
+# art. 16–19 let do them. PL-x 83/2026, before the Chamber in December 2026, would change Legea
+# 319/2006 on this topic: check whether it passed before merging the post.
+- slug: evaluarea-riscurilor-ssm
+  topic: ssm
+  phrase: evaluarea riscurilor SSM
+  related:
+    - cine poate face evaluarea riscurilor SSM
+    - evaluarea riscurilor SSM model
+    - când se revizuiește evaluarea riscurilor
+    - amendă lipsă evaluare de risc
+  reader: An employer of any size who needs a risk assessment and wants to know who may do it and whether the one they have is still good. Secondary, an SSM specialist in an external service who does the assessment for client companies.
+  outcome: That every employer must have a written risk assessment, who may do it (the employer in a small company under conditions, a designated worker, an internal service or an external one) and with what training, that the employer stays responsible when an external service does it, what it must look at for each workplace, the five situations in which it must be revised, what comes out of it, and the fine for not having one.
+  outline:
+    - who must have a risk assessment
+    - who may do it, by the size of the company and its activity
+    - what it looks at, workplace by workplace, sensitive groups included
+    - the five situations in which it must be revised
+    - what follows from it, the measures and the prevention and protection plan
+    - the fine, and who answers when an external service did the work
+  sources:
+    - act: lege-319-2006
+      portalId: 73772
+      articles: ['art. 6', 'art. 7', 'art. 8', 'art. 9', 'art. 12', 'art. 17', 'art. 39']
+    - act: hg-1425-2006
+      portalId: 76337
+      articles:
+        ['art. 14–23', 'art. 28', 'art. 46', 'art. 47', 'art. 49–50', 'art. 56', 'anexa nr. 5']
+
+# Annex 7 is the plan's form, which the portal gives as a drawn table: its columns are the
+# minimum content art. 46 (4) asks for.
+- slug: planul-de-prevenire-si-protectie
+  topic: ssm
+  phrase: planul de prevenire și protecție
+  related:
+    - plan de prevenire și protecție SSM model
+    - ce conține planul de prevenire și protecție
+    - cine semnează planul de prevenire și protecție
+    - când se revizuiește planul de prevenire și protecție
+  reader: An employer who has to have the plan, sign it and carry it out. Secondary, an SSM specialist in an external service who writes the plan for client companies.
+  outcome: What the plan is and how it follows from the risk assessment, what it must hold at least (the columns of annex 7), who writes it, who has to be consulted and who signs it, when it must be revised, how to keep it alive with a deadline and a person for each measure, and the fine for not having one.
+  outline:
+    - what the plan is for and how it follows from the risk assessment
+    - what it must hold, column by column
+    - who writes it, who is consulted (workers, their representatives or the CSSM) and who signs it
+    - the three situations in which it must be revised
+    - how to follow it through the year, measure by measure
+    - the fine for a missing plan
+  sources:
+    - act: lege-319-2006
+      portalId: 73772
+      articles: ['art. 6', 'art. 7', 'art. 12', 'art. 13', 'art. 18', 'art. 39']
+    - act: hg-1425-2006
+      portalId: 76337
+      articles: ['art. 14–15', 'art. 46', 'art. 56', 'art. 67', 'art. 69', 'anexa nr. 7']
+
+# Annex 1, the examinations for each risk, has no text on the portal, so the post can say that it
+# sets how often the periodic examination is done but not the intervals. PL-x 83/2026, before the
+# Chamber in December 2026, would add to Legea 319/2006 an article on contesting the sheet and have
+# H.G. 355/2007 amended: check whether it passed before merging the post.
+- slug: fisa-de-aptitudine-medicina-muncii
+  topic: ssm
+  phrase: fișa de aptitudine
+  related:
+    - fișa de aptitudine medicina muncii
+    - apt condiționat medicina muncii
+    - inapt temporar medicina muncii
+    - contestație fișă de aptitudine
+  reader: An employer, or the person who handles staff papers for them, who sends people to the occupational physician and receives the sheet. Secondary, an SSM specialist in an external service who checks the sheets at client companies.
+  outcome: When the medical examination is required (hiring, periodic, after a break), what the employer fills in before it and who pays, what each of the four results means (apt, apt condiționat, inapt temporar, inapt) and what the employer has to take into account, who gets and who keeps the sheet, how the worker can contest it and by when, and the fine for employing someone without the examination.
+  outline:
+    - when the sheet is required, at hiring, periodically and when work is resumed
+    - what the employer prepares and pays for
+    - the four results and what "apt condiționat" asks of the employer
+    - who gets a copy and who keeps it
+    - contesting the result (who, where, within 7 working days, and the commission)
+    - the fine
+  sources:
+    - act: hg-355-2007
+      portalId: 82130
+      articles: ['art. 5–25', 'art. 30–39', 'anexa nr. 5']
+    - act: lege-319-2006
+      portalId: 73772
+      articles: ['art. 13', 'art. 24', 'art. 25', 'art. 39']
