@@ -1,8 +1,8 @@
 # ADR 056: Measure business outcomes by default and let each person choose analytics and replay
 
-- Status: proposed
-- Date: 2026-12-16
-- Would amend [ADR 009](adr-009-problem-report-intake.md) on PostHog startup, identity, URLs and Support, and [ADR 022](adr-022-participants-and-the-portal.md) on the scope of the portal notice.
+- Status: accepted
+- Date: 2026-12-17
+- Amends [ADR 009](adr-009-problem-report-intake.md) on PostHog startup, identity, URLs and Support, and [ADR 022](adr-022-participants-and-the-portal.md) on the scope of the portal notice.
 - Related: [#179](https://github.com/PCRinus/ssm-usor/issues/179) for external members and [#1544](https://github.com/PCRinus/ssm-usor/issues/1544) for marketing cookies.
 
 ## Context
@@ -11,7 +11,7 @@ We need to know how many organizations reach their first document, even if nobod
 
 The [app](../../apps/app/src/app/observability/use-posthog-session.ts) and [portal](../../apps/portal/src/app/observability/use-posthog-session.ts) currently turn on PostHog capture after sign-in, identify people and start replay automatically for eligible sessions. The [app also saves events](../../apps/app/src/app/observability/posthog.ts) during registration and onboarding for later delivery. ADR 009 allowed automatic collection during private testing. The portal's required acknowledgement covers access to workplace records. It says nothing about volunteering for product research.
 
-## Proposed decision
+## Decision
 
 ### Measure outcomes from work the service already does
 
@@ -36,7 +36,8 @@ Offer **Analiza utilizării** and **Înregistrarea sesiunilor** separately after
 - Participants can decide in the portal independently of **Am înțeles** on the mandatory notice. They can change their choices there at any time. Declining or ignoring the invitation leaves access, training, tests and signing unchanged. Employers and organizations cannot set or inspect a person's choices or view recordings.
 - Store the decision per account, application (app or portal) and purpose on the server. Record the notice version and time of each grant, refusal or withdrawal. Keep a refusal until the person changes it. A material expansion needs a fresh grant before the new collection starts.
 - Treat an unknown, unavailable or stale grant as off. Before permission, collect no optional events, create no analytics identifiers and queue nothing for later. Remove the app's pending-event buffer. Count completed signups from server records without reconstructing the visitor's journey.
-- On withdrawal, stop the affected capture immediately, discard unsent data for it and clear identifiers no longer needed. Propagate changes to open tabs and recheck on session resume. On logout, account or participation switch, or impersonation, stop capture and clear the previous context before any new session starts. Guard against an SDK load finishing after withdrawal. Keep optional capture off throughout impersonation and keep [the admin area](adr-038-admin-area.md) free of PostHog.
+- When someone withdraws consent, immediately stop collecting and sending data for that purpose.
+- Keep optional capture off during impersonation and keep [the admin area](adr-038-admin-area.md) free of PostHog.
 
 ### Keep support independent
 
