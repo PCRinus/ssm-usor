@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   scheduledOverageReports: vi.fn(() => Promise.resolve()),
   scheduledEmployeesOverStep: vi.fn(() => Promise.resolve()),
   scheduledPaymentFailedReminders: vi.fn(() => Promise.resolve()),
+  scheduledAccessNotices: vi.fn(() => Promise.resolve()),
   scheduledBlockReports: vi.fn(() => Promise.resolve()),
   scheduledIdPhotoDeletion: vi.fn(() => Promise.resolve()),
   scheduledStripeEventRetries: vi.fn(() => Promise.resolve()),
@@ -29,6 +30,9 @@ vi.mock('./modules/billing/employees-over-step-notices', () => ({
 }));
 vi.mock('./modules/billing/payment-notices', () => ({
   scheduledPaymentFailedReminders: mocks.scheduledPaymentFailedReminders,
+}));
+vi.mock('./modules/billing/access-notices', () => ({
+  scheduledAccessNotices: mocks.scheduledAccessNotices,
 }));
 vi.mock('./modules/extras/reporting', () => ({
   scheduledBlockReports: mocks.scheduledBlockReports,
@@ -56,7 +60,7 @@ function runCron(cron: string) {
 
 function readConfiguredCrons() {
   const raw = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
-  return [...raw.matchAll(/"crons":\s*\[([^\]]+)\]/g)].flatMap((match) =>
+  return [...raw.matchAll(/"crons":\s*\[([^\]]+)\]/g)].map((match) =>
     [...match[1]!.matchAll(/"([^"]+)"/g)].map((entry) => entry[1]!)
   );
 }
@@ -65,44 +69,45 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+type Job = keyof typeof mocks;
+
+const nightlyJobs: Job[] = [
+  'scheduledImportCleanUp',
+  'scheduledOverageReports',
+  'scheduledEmployeesOverStep',
+  'scheduledBlockReports',
+  'scheduledIdPhotoDeletion',
+];
+
 describe('Worker scheduled cron dispatch', () => {
-  it('runs only Stripe event retries on the hourly crons configured in wrangler.jsonc', async () => {
-    const crons = readConfiguredCrons();
-    const hourly = crons.filter((cron) => cron.endsWith(' * * * *'));
-    expect(hourly).toEqual(['17 * * * *', '47 * * * *']);
-
-    for (const cron of hourly) {
-      vi.clearAllMocks();
-      await runCron(cron);
-
-      expect(mocks.scheduledStripeEventRetries).toHaveBeenCalledTimes(1);
-      expect(mocks.scheduledImportCleanUp).not.toHaveBeenCalled();
-      expect(mocks.scheduledOverageReports).not.toHaveBeenCalled();
-      expect(mocks.scheduledEmployeesOverStep).not.toHaveBeenCalled();
-      expect(mocks.scheduledPaymentFailedReminders).not.toHaveBeenCalled();
-      expect(mocks.scheduledBlockReports).not.toHaveBeenCalled();
-      expect(mocks.scheduledIdPhotoDeletion).not.toHaveBeenCalled();
-    }
+  it('has the same three crons in production and non-prod, at other minutes', () => {
+    expect(readConfiguredCrons()).toEqual([
+      ['41 2 * * *', '3 7 * * *', '17 * * * *'],
+      ['11 3 * * *', '33 7 * * *', '47 * * * *'],
+    ]);
   });
 
-  it('runs only the daily jobs on the daily crons configured in wrangler.jsonc', async () => {
-    const crons = readConfiguredCrons();
-    const daily = crons.filter((cron) => !cron.endsWith(' * * * *'));
-    expect(daily).toEqual(['41 2 * * *', '11 3 * * *']);
+  it.each<{ name: string; position: number; jobs: Job[] }>([
+    { name: 'nightly', position: 0, jobs: nightlyJobs },
+    {
+      name: 'morning',
+      position: 1,
+      jobs: ['scheduledPaymentFailedReminders', 'scheduledAccessNotices'],
+    },
+    { name: 'hourly', position: 2, jobs: ['scheduledStripeEventRetries'] },
+  ])(
+    'runs only the $name jobs on the $name crons of wrangler.jsonc',
+    async ({ position, jobs }) => {
+      for (const crons of readConfiguredCrons()) {
+        vi.clearAllMocks();
+        await runCron(crons[position]!);
 
-    for (const cron of daily) {
-      vi.clearAllMocks();
-      await runCron(cron);
-
-      expect(mocks.scheduledStripeEventRetries).not.toHaveBeenCalled();
-      expect(mocks.scheduledImportCleanUp).toHaveBeenCalledTimes(1);
-      expect(mocks.scheduledOverageReports).toHaveBeenCalledTimes(1);
-      expect(mocks.scheduledEmployeesOverStep).toHaveBeenCalledTimes(1);
-      expect(mocks.scheduledPaymentFailedReminders).toHaveBeenCalledTimes(1);
-      expect(mocks.scheduledBlockReports).toHaveBeenCalledTimes(1);
-      expect(mocks.scheduledIdPhotoDeletion).toHaveBeenCalledTimes(1);
+        const ran = (Object.keys(mocks) as Job[]).filter((job) => mocks[job].mock.calls.length > 0);
+        expect(ran.sort()).toEqual([...jobs].sort());
+        for (const job of jobs) expect(mocks[job]).toHaveBeenCalledTimes(1);
+      }
     }
-  });
+  );
 
   it('warns and runs nothing for an unknown cron expression', async () => {
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});

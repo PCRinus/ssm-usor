@@ -203,7 +203,7 @@ describe('EvacuationPlanEditor interactions', () => {
     fireEvent.change(companyInput, { target: { value: 'S.C. ALT NUME S.R.L.' } });
     expect(redoBtn.disabled).toBe(true);
     expect(changes[changes.length - 1]?.meta.companyName).toBe('S.C. ALT NUME S.R.L.');
-  }, 15_000);
+  });
 
   it('does not rotate selection on Cmd+R or Ctrl+R, only on bare R', () => {
     const initial = createStarterPlan('birou_parter');
@@ -361,7 +361,7 @@ describe('EvacuationPlanEditor interactions', () => {
     fireEvent.pointerUp(wallEl, { button: 0, clientX: 180, clientY: 500 });
     expect(container.querySelector('[data-wall-end="w1:1"]')).not.toBeNull();
     expect(container.querySelector('[data-wall-end="w1:2"]')).not.toBeNull();
-  }, 15_000);
+  });
 
   it('collapses and expands left and right desktop rails and formats OS-aware shortcuts', () => {
     expect(detectIsMac({ userAgentData: { platform: 'macOS' } })).toBe(true);

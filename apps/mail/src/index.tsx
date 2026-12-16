@@ -1,4 +1,6 @@
 import {
+  type AccessNoticeEmail,
+  accessNoticeEmailSchema,
   type BillingPaymentNoticeEmail,
   billingPaymentNoticeEmailSchema,
   type EmployeesOverStepNoticeEmail,
@@ -38,6 +40,7 @@ import {
 } from '@ssm-usor/contracts/mail';
 import { WorkerEntrypoint } from 'cloudflare:workers';
 
+import AccessNotice, { subject as accessNoticeSubject } from './emails/access-notice';
 import BillingPaymentNotice, {
   subject as billingPaymentNoticeSubject,
 } from './emails/billing-payment-notice';
@@ -243,6 +246,16 @@ export class Mail extends WorkerEntrypoint<MailEnv> implements MailService {
       to,
       subject: billingPaymentNoticeSubject(notice),
       body: <BillingPaymentNotice {...notice} />,
+    });
+  }
+
+  async sendAccessNotice(input: AccessNoticeEmail): Promise<MailReceipt> {
+    const { to, ...notice } = accessNoticeEmailSchema.parse(input);
+
+    return sendEmail(this.env, {
+      to,
+      subject: accessNoticeSubject(notice),
+      body: <AccessNotice {...notice} />,
     });
   }
 }

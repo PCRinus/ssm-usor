@@ -87,9 +87,10 @@ batch, since a message can wait minutes on a model, runs at most 10 at once, and
 way. The last delivery records the client, the file or the import as failed itself. An import
 message whose invocation ran out of memory or time cannot, so after its last delivery it goes to
 the dead-letter queue, whose consumer records the failure. `wrangler dev` runs the queues locally, so `pnpm dev` and
-`pnpm dev:local` need nothing more. The API Worker has two cron triggers: a daily cron for import
+`pnpm dev:local` need nothing more. The API Worker has three cron triggers: a daily cron for import
 clean-up, unreported SMS/credit overages, employee-step notices, and ID-photo deletion (`41 2 * * *`
-in production, `11 3 * * *` in non-prod), and an hourly cron (`17 * * * *` in production,
+in production, `11 3 * * *` in non-prod), a morning cron for the emails about failed payments, ending
+trials and read-only accounts (`3 7 * * *` in production, `33 7 * * *` in non-prod), and an hourly cron (`17 * * * *` in production,
 `47 * * * *` in non-prod) that retries unprocessed Stripe webhook events and alerts on stuck ones.
 Start with the official template if the custom-token UI or the first deployment rejects the minimal
 set, then tighten the token after deployment is working.

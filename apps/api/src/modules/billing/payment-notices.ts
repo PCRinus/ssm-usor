@@ -5,6 +5,11 @@ import { fromDatabaseError } from '../../lib/db';
 import { type ApiEnv, subscriptionUrl } from '../../lib/env';
 import { errorMessage } from '../../lib/errors';
 import { romanianDay } from '../../lib/romanian';
+import {
+  claimCustomerNotice,
+  releaseCustomerNotice,
+  subscriptionEndedKey,
+} from './customer-notices';
 import { ownerEmail } from './store';
 
 export const reminderLeadMs = 3 * 86_400_000;
@@ -75,31 +80,17 @@ function claimDetails(notice: BillingPaymentNotice) {
       return {
         notice: notice.kind,
         stripe_subscription: notice.subscriptionId,
-        notice_key: `canceled_unpaid:${notice.subscriptionId}`,
+        notice_key: subscriptionEndedKey(notice.subscriptionId),
       };
   }
 }
 
-async function claim(db: AdminClient, notice: BillingPaymentNotice) {
-  const { data, error } = await db
-    .from('subscription_changes')
-    .insert({
-      organization_id: notice.organizationId,
-      source: notice.kind === 'payment_failed_reminder' ? 'cron' : 'stripe',
-      change: 'customer_notified',
-      details: claimDetails(notice),
-    })
-    .select('id')
-    .single();
-  if (error?.code === '23505') return null;
-  if (error) throw fromDatabaseError(error, 'billing customer notice claim');
-  return data.id;
-}
-
-async function release(db: AdminClient, claimId: number) {
-  const { error } = await db.from('subscription_changes').delete().eq('id', claimId);
-  if (error) throw fromDatabaseError(error, 'billing customer notice release');
-}
+const claim = (db: AdminClient, notice: BillingPaymentNotice) =>
+  claimCustomerNotice(db, {
+    organizationId: notice.organizationId,
+    source: notice.kind === 'payment_failed_reminder' ? 'cron' : 'stripe',
+    details: claimDetails(notice),
+  });
 
 function emailPayload(
   notice: BillingPaymentNotice,
@@ -165,7 +156,7 @@ async function deliver(
       console.error(
         `Billing notice ${notice.kind} for ${notice.organizationId} has no recipient or organization name.`
       );
-      await release(db, claimId).catch(() => {
+      await releaseCustomerNotice(db, claimId).catch(() => {
         console.error(`Billing notice ${notice.kind} for ${notice.organizationId} stays claimed.`);
       });
       return 'unaddressed';
@@ -189,13 +180,13 @@ async function deliver(
     // Keep the claim if at least one recipient received the email so retries do not duplicate it;
     // release only when nothing was delivered.
     if (delivered > 0) return 'sent';
-    await release(db, claimId).catch(() => {
+    await releaseCustomerNotice(db, claimId).catch(() => {
       console.error(`Billing notice ${notice.kind} for ${notice.organizationId} stays claimed.`);
     });
     return 'failed';
   } catch (error) {
     if (delivered === 0) {
-      await release(db, claimId).catch(() => {
+      await releaseCustomerNotice(db, claimId).catch(() => {
         console.error(`Billing notice ${notice.kind} for ${notice.organizationId} stays claimed.`);
       });
     }

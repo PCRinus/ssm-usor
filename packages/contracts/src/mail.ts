@@ -282,6 +282,37 @@ export const billingPaymentNoticeEmailSchema = z.discriminatedUnion('kind', [
 
 export type BillingPaymentNoticeEmail = z.infer<typeof billingPaymentNoticeEmailSchema>;
 
+const accessNoticeBase = {
+  to: z.email(),
+  organizationName: z.string().trim().min(2).max(200),
+  /** The Abonament tab in the SPA. */
+  subscriptionUrl: z.url(),
+};
+
+/**
+ * Tells an organization's owner that its trial is about to end without a plan, or that the
+ * account became read-only and when its data is deleted (ADR 029).
+ */
+export const accessNoticeEmailSchema = z.discriminatedUnion('kind', [
+  z.object({
+    ...accessNoticeBase,
+    kind: z.literal('trial_ending'),
+    // Romanian calendar days until `endsOn`: 0 when the trial ends later today.
+    daysLeft: z.int().min(0).max(7),
+    endsOn: z.iso.date(),
+    readOnlyDays: z.int().min(1),
+  }),
+  z.object({
+    ...accessNoticeBase,
+    kind: z.literal('read_only'),
+    ended: z.enum(['trial', 'subscription']),
+    endedOn: z.iso.date(),
+    deletesOn: z.iso.date(),
+  }),
+]);
+
+export type AccessNoticeEmail = z.infer<typeof accessNoticeEmailSchema>;
+
 /** `id` is the provider's message id, or null when the email was only logged. */
 export type MailReceipt = { id: string | null };
 
@@ -308,4 +339,5 @@ export interface MailService {
   sendEmployeesOverStepNotice(input: EmployeesOverStepNoticeEmail): Promise<MailReceipt>;
   sendExtrasNotice(input: ExtrasNoticeEmail): Promise<MailReceipt>;
   sendBillingPaymentNotice(input: BillingPaymentNoticeEmail): Promise<MailReceipt>;
+  sendAccessNotice(input: AccessNoticeEmail): Promise<MailReceipt>;
 }

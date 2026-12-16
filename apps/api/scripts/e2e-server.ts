@@ -69,6 +69,8 @@ const mail: MailService = {
       to,
       `${subscriptionUrl} kind=${kind} accessUntil=${accessUntil ?? 'none'}`
     ),
+  sendAccessNotice: ({ to, kind, subscriptionUrl }) =>
+    record('access-notice', to, `${subscriptionUrl} kind=${kind}`),
   sendStatementRequest: ({ to, portalUrl }) => record('statement-request', to, portalUrl),
   sendStatementCorrection: ({ to, caseUrl }) => record('statement-correction', to, caseUrl),
 };

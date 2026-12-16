@@ -10,6 +10,7 @@
 - Amended 2026-11-14, [below](#amendment-2026-11-14-welcome-credits-fixed-at-the-first-payment): the welcome credits are the step's at the first payment and never change after it; moving up no longer adds the difference.
 - Amended 2026-12-02, [below](#amendment-2026-12-02-revolut-pay): Revolut Pay is offered beside the card, and the setup script owns the account's default payment methods.
 - Amended 2026-12-16, [below](#amendment-2026-12-16-confirming-a-renewal): a renewal that waits for the payer's confirmation is confirmed on the Abonament tab, and a new payment method pays it too.
+- Amended 2026-12-16, [below](#amendment-2026-12-16-trial-and-read-only-emails): the owner gets an email 7 days and 1 day before a trial ends without a plan, and one when the account becomes read-only; the 3-day trial email is dropped.
 
 ## Context
 
@@ -122,7 +123,7 @@ Each plan's margin with everything used, from the costs measured by 2026-10-31 (
 
 ### Cancelling and ending an account
 
-Cancelling stops the renewal; the plan runs to the end of the period paid and nothing is refunded, monthly or annual. The account then becomes read-only for 30 days and is deleted, the same as a trial that ends. Reminders go out at 30, 7 and 1 days before the deletion.
+Cancelling stops the renewal; the plan runs to the end of the period paid and nothing is refunded, monthly or annual. The account then becomes read-only for 30 days and is deleted, the same as a trial that ends. Reminders go out at 30, 7 and 1 days before the deletion. (Amended 2026-12-16: the first is the email sent when the account becomes read-only, see [below](#amendment-2026-12-16-trial-and-read-only-emails); the other two come with the deletion job, #638.)
 
 The export comes first. "Exportă tot" is an owner's tab in the organization pages (next to Echipă, Date firmă, Abilitări), linked from the cancellation step and from the read-only banner, never part of the main screens. It builds one archive in the background and emails a link: per client, the issued documents in PDF and Word, the signed sheets as signed PDFs with their signature record, test results, the employee register as a spreadsheet, the service contract and the uploaded files. Today's per-client download leaves the signed copies out by design (#440); the export does not.
 
@@ -161,7 +162,7 @@ The seller's identity (name, CUI, registry number, invoice series, Stripe accoun
 8. Oblio: the invoice on payment, the storno on refund, the `TEST` proformas on non-prod.
 9. The Abonament tab, as designed on Mircea's design canvas, approved 2026-10-27 (a private Claude artifact, so the decisions it settled are written in this ADR; the pull requests that build the tab carry screenshots): status and next payment, usage against limits with the SMS counter, choosing and changing the plan with the Payment Element, packs, cancelling, the email for invoices, the link to Stripe's portal, the invoices with our PDF copy, the members' view. The plan badge's popover leads there ("Alege un plan" instead of "Scrie-ne ca să continui"). A help article for it.
 10. Usage and limits: the counts, the banners and emails, the one-month block on adding employees. SMS: none of any kind during a trial unless the tester switch is on, every kind to +40 only, the count of signing codes on the subscription's month, metered signing codes past the allowance, the safety cap with its fallback to email and the owner's raise, the meter with the real count and the bar from 80 %. Credits ([ADR 030](adr-030-import-from-documents.md#usage-is-counted-in-credits)): the allowances and a ledger, the welcome gift at the first payment, the charge of an import's known part when it starts and of each scanned page as it is found, with the balance allowed below zero by 150 at most and made up from the next month, the usage line in the upload dialogs, the refusal when credits run out, and the credits meter. The hard stop at the chosen plan's allowance between choosing a plan and the first payment. The tester switch in place of "with SMS", and the two manual workflows that add credits and signing codes. (Amended 2026-10-31 with the SMS and credit rules above.)
-11. The emails: trial ending (7, 3, 1 days), payment failed, a payment waiting for the client's confirmation, a card about to expire, read-only and the deletion countdown, limits passed, signing codes at 80 %, at 100 % and at the safety cap, to the owner.
+11. The emails: trial ending (7, 3, 1 days; 7 and 1 since the [amendment of 2026-12-16](#amendment-2026-12-16-trial-and-read-only-emails)), payment failed, a payment waiting for the client's confirmation, a card about to expire, read-only and the deletion countdown, limits passed, signing codes at 80 %, at 100 % and at the safety cap, to the owner.
 12. "Exportă tot", the per-client handover link, "Anunță participanții", and the deletion job.
 13. The two Profesional lines already sold: "Fiecare coleg își vede clienții lui" and "Documente fără marca SSM Ușor".
 14. The site: the FAQ and table changes above, a credits row in the comparison table, a short point on credits in the Terms with a new terms version (to the lawyer with #629), the pricing buttons turned to sign-up (`pricingCta` in `pricing.ts`), the header's "Creează un cont" linked, Stripe and Oblio named in the privacy policy.
@@ -418,7 +419,7 @@ Stripe's own customer emails remain switched off in both accounts (receipts, fin
 The API now sends three Romanian emails through the mail Worker (`sendBillingPaymentNotice`) to the organization's owner and, when `subscriptions.invoice_email` is set and differs case-insensitively from the owner's email, to that address too:
 
 - **Payment failed** (on `invoice.payment_failed`, sharing the webhook's guards and its single `invoices.retrieve` call with `operator-alerts`): names what failed (renewal or plan/step change), the amount due with VAT, whether Stripe retries automatically or bank/app confirmation is needed, the Romanian calendar day full access ends (14 days from the first failure while `past_due`), and a link to **Abonament** to update the payment method. Skips `subscription_create` (handled in the browser), browser-confirmed `pending_update` changes, and invoices already paid when re-read from Stripe. Sent once per Stripe invoice, never per Stripe retry.
-- **Reminder before access becomes read-only** (daily Worker cron): selects `subscriptions` with `status = 'past_due'`, a `stripe_subscription_id`, and `access_until` within the next three days (still in the future), reminding the recipient that full access ends on that day and the account becomes read-only, with a link to **Abonament**. Sent once per `(stripe_subscription_id, accessUntilDay)`.
+- **Reminder before access becomes read-only** (daily Worker cron; since 2026-12-16 the morning one, [below](#amendment-2026-12-16-trial-and-read-only-emails)): selects `subscriptions` with `status = 'past_due'`, a `stripe_subscription_id`, and `access_until` within the next three days (still in the future), reminding the recipient that full access ends on that day and the account becomes read-only, with a link to **Abonament**. Sent once per `(stripe_subscription_id, accessUntilDay)`.
 - **Subscription canceled after failed retries** (on `customer.subscription.updated` / `.deleted` when `cancellation_details.reason === 'payment_failed'`): states that the subscription was canceled after retries failed, that the account stays read-only for 30 days after full access ends and is then deleted (matching the Terms and the Abonament help article), and how to subscribe again from **Abonament**. Owner-initiated cancellations do not send this email.
 
 Each notice is claimed atomically before sending with a `customer_notified` row in `subscription_changes` unique on `details ->> 'notice_key'` (`subscription_changes_customer_notice_once`), so concurrent `.updated`/`.deleted` deliveries or Stripe retries send once. Webhook emails run after the response (`waitUntil`, and are awaited by the hourly event-retry cron) and never fail or delay webhook acknowledgement. If no recipient is reached or no recipient exists, the claim is released: for a failed payment that Stripe retries, the next `invoice.payment_failed` tries again, and for reminders, the next daily cron tries again; for a failed payment without retries or a cancellation, a failed send after the webhook already answered `200` stays in the Worker's log (alongside the operator's Discord alert) and is not automatically replayed.
@@ -444,3 +445,27 @@ What Stripe does was tried in the sandbox on 2026-12-16, on test clocks:
 **When Stripe has cancelled early**, the organization keeps the rest of its 14 days of full access. The tab then leads to choosing a plan again; **Reactivează** would have tried to resume a subscription that no longer exists.
 
 **The emails.** For a payment that waits for a confirmation, the payment-failed email now says so in its subject and title, and its button leads to the tab to confirm. The reminder names both ways out. The bar above the pages and the plan badge know only that the subscription is past due, so they say that the payment is overdue, not that it was refused.
+
+## Amendment 2026-12-16: trial and read-only emails
+
+An owner who did not open the app never heard that the trial was ending, or that the account had become read-only. The API now sends three Romanian emails through the mail Worker (`sendAccessNotice`):
+
+- **The trial ends in 7 days**, then **in 1 day**: for a trial without a chosen plan that still has full access. They give the end date, say that choosing a plan charges at once and ends the trial, and what follows without one.
+- **The account is now read-only**: after a trial that ended without a plan, or a subscription that was cancelled and reached its end. It names the day the data is deleted, `readOnlyDays` after access ended, so it is also the 30-day deletion notice of "Cancelling and ending an account".
+
+**There is no 3-day email.** The 7, 3 and 1 of the order of work were written when a trial lasted 30 days; it now lasts 14.
+
+**They go to the organization's owner only**, never to `subscriptions.invoice_email`: only the owner can choose a plan.
+
+**Days are Romanian calendar days**, as on the Abonament page. A reminder goes out when it is due and unsent, not only on its exact day, and only the most urgent one, so a missed run delays a reminder and never sends two together; the text states the days really left, "azi" included. Each is claimed as the payment emails are, by a `customer_notified` row unique on `details ->> 'notice_key'`, released when the send fails. A trial's key carries the organization and the day access ends, so a trial extended by the operator gets its reminders again. Testers' trials get the same emails.
+
+**Who gets no read-only email:**
+
+- a `past_due` organization: Stripe cancels the subscription about a day after access ends, and the email about the unpaid cancellation is sent then;
+- a cancelled subscription whose unpaid cancellation was already told of. Both emails claim the same key, which names the subscription, so only one of them is ever sent. If that email was never delivered, this one covers it, so it says that the subscription ended and not who ended it;
+- an `active` row whose cancellation webhook is late, until the webhook arrives;
+- an account whose access ended more than 7 days ago. That is enough for a few missed runs, and keeps the first run from writing to accounts that lapsed long before.
+
+**A morning cron** sends them, at 07:03 UTC in production and 07:33 in non-prod: 9 in the morning in Romania in winter, 10 in summer. The nightly jobs run before 5 in the morning there, no hour for an email. The payment-failed reminder moved to it too.
+
+The reminders 7 days and 1 day before the deletion are left to the deletion job (#638): until something deletes the data, they would announce a deletion that does not happen.
