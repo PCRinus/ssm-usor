@@ -129,9 +129,10 @@ export default function BillingPaymentNotice(props: BillingPaymentNoticeProps) {
           existente, dar nu se mai pot face modificări și nu se mai trimit SMS-uri.
         </Paragraph>
         <Paragraph>
-          Ca să nu pierzi accesul complet, intră în pagina Abonament. Dacă banca cere să confirmi
-          plata, găsești acolo butonul „Confirmă plata”. Altfel, folosește „Schimbă metoda de
-          plată”: imediat ce salvezi o metodă de plată validă, plata restantă se reîncearcă pe loc.
+          Ca să nu pierzi accesul complet, intră în pagina Abonament. Dacă banca sau aplicația de
+          plată cere să confirmi plata, găsești acolo butonul „Confirmă plata”. Altfel, folosește
+          „Schimbă metoda de plată”: imediat ce salvezi o metodă de plată validă, plata restantă se
+          reîncearcă pe loc.
         </Paragraph>
         <Action href={subscriptionUrl}>Rezolvă plata</Action>
         <FallbackLink href={subscriptionUrl} />

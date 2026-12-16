@@ -119,7 +119,7 @@ describe('billing payment notice', () => {
         'Ai acces complet până pe 25.12.2026, după care contul trece în modul doar pentru citire.'
       );
       expect(body).toContain('nu se mai pot face modificări și nu se mai trimit SMS-uri');
-      expect(body).toContain('Dacă banca cere să confirmi plata');
+      expect(body).toContain('Dacă banca sau aplicația de plată cere să confirmi plata');
       expect(body).toContain('„Schimbă metoda de plată”');
       expect(body).toContain('Rezolvă plata');
       expect(body).toContain('https://app.ssmusor.ro/organizatie/abonament');
