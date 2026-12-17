@@ -367,6 +367,26 @@ the current file or advance the cutoff on the strength of a returned ID. Resolvi
 history and signature evidence, hashing Storage bytes and verifying R2 coverage belong
 to the scanner and verifier.
 
+### Resolving sheet history
+
+Give `resolveSheetHistory` in `apps/backup/src/sheet-history.ts` every snapshot row for one
+organization, role and sheet or signing round, across all pages. Supply the complete set of
+scoped candidates. Call `measureSheetCandidate(metadata, body)` with the Storage `object_id`,
+`bucket`, `path`, `content_type`, `size_bytes` and optional `sha256`. It hashes the stream
+through EOF, checks the exact length and compares any supplied digest. A failed read or
+incomplete listing must stop the pass.
+
+The resolver checks the current path and digest and honors signed-sheet audit paths. Each
+signature must identify exactly one consecutive pair by both digests in the same version
+prefix. An unsigned change can separate pairs on a training or test sheet. An ITM round
+requires a signature for every transition. A historical revision needs an audit path or a
+matched signature. Unrelated uploads provide no evidence.
+
+Success returns measured `versions` by snapshot position and `signatures` linking each
+signature position and ID to its input and output positions. Failure returns a `gap` and
+the affected position when known, with no partial registration results. The trusted
+registration step must still recheck ownership, evidence and Storage object identity.
+
 ## Signed-sheet drill
 
 With Docker running, Node 24, pnpm and Python 3.13, from the repository root:
