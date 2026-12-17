@@ -504,6 +504,37 @@ Record `verifiedCutoff` only when non-null. Alerts can use the counts and snapsh
 with up to ten `gapPositions`. The result covers only the supplied snapshot. It cannot
 establish completeness of the wider inventory, cover later writes or authorize pruning.
 
+### Running reconciliation
+
+Call `await reconcileSnapshot(env, snapshotId, reader)` from `apps/backup/src/reconcile.ts`
+in a trusted operator process. Supply the project's `SUPABASE_URL`, its
+`SUPABASE_PUBLISHABLE_KEY` and an expiring `RECONCILER_TOKEN` for `file_backup_reconciler`.
+The runner checks the token's role and expiry before use. Supabase authenticates it
+and enforces the grants. Keep the service key out of this process. Supply an independent
+read-only `BackupReader` whose `get(key)` streams the complete backup or returns null
+for an absent key. Read errors must throw.
+
+Save a lowercase UUID before the first call. Reuse it after an interruption, a lost
+response or a pending copy. Each attempt starts from position one of the same capture
+and measures the sources again. Snapshot rows and measurements must fit in memory.
+The runner checks every obligation position, including nulls for signatures. It skips
+existing files and complete groups. If any sheet version is missing, it submits the
+whole proven group together. The normal dispatcher delivers pending copies.
+
+The runner reads the obligations again and verifies the independent copies. It returns
+`snapshotId`, `status` and `verifiedCutoff`. Only `verified` carries a non-null cutoff.
+Keep that UTC string exactly as returned, including fractional seconds.
+
+- `disabled` means capture returned null because recording is off.
+- `failed` means the pass stopped, for example on an interrupted page or an uncertain
+  registration. A registration may already have committed.
+- `incomplete` and `verified` include `itemCount`, `verifiedVersions`, `errors` and up to
+  ten `gapPositions`. Investigate gaps, including unavailable originals after a later
+  save. A newer revision cannot stand in for the captured one.
+
+Use a fresh UUID to include later commits. The runner makes one pass. It never polls,
+activates recording, persists a cutoff or removes data.
+
 ## Signed-sheet drill
 
 With Docker running, Node 24, pnpm and Python 3.13, from the repository root:

@@ -1,0 +1,417 @@
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
+import type { FileBackupManifest } from '@ssm-usor/contracts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type { SnapshotObligation } from './coverage';
+import type { SnapshotItem } from './measure-snapshot';
+import { reconcileSnapshot } from './reconcile';
+import { encodeMetadata, manifestKey, objectKey, retirementKey } from './storage';
+
+const id = (n: number) => '90000000-0000-4000-8000-' + String(n).padStart(12, '0');
+const organizationId = id(1);
+const snapshotId = id(2);
+const cutoff = '2026-12-17T10:00:00.123456+00:00';
+const header = { id: snapshotId, cutoff, item_count: 4, unknown_buckets: [] };
+const prefix = organizationId + '/itm-reports/2026-1/' + id(3) + '-v';
+const draft = organizationId + '/' + id(4) + '/' + id(5) + '/1-' + 'a'.repeat(32) + '.pdf';
+const contentType = 'application/pdf';
+const pdf = (position: number) => '%PDF-1.7\nSynthetic ' + position + '\n%%EOF';
+const digest = (position: number) => bytesToHex(sha256(new TextEncoder().encode(pdf(position))));
+
+function token(role: string, exp = Math.floor(Date.now() / 1000) + 600) {
+  const part = (data: object) => btoa(JSON.stringify(data)).replace(/=+$/, '');
+  return part({ alg: 'HS256', typ: 'JWT' }) + '.' + part({ role, exp }) + '.test';
+}
+
+const env = {
+  SUPABASE_URL: 'https://db.example.test',
+  SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+  RECONCILER_TOKEN: token('file_backup_reconciler'),
+};
+const failed = { status: 'failed', snapshotId, verifiedCutoff: null };
+const verified = {
+  status: 'verified',
+  snapshotId,
+  verifiedCutoff: cutoff,
+  itemCount: 4,
+  verifiedVersions: 3,
+  errors: 0,
+  gapPositions: [],
+};
+
+function fixture() {
+  const base = {
+    snapshot_id: snapshotId,
+    organization_id: organizationId,
+    bucket: 'documents',
+    source_id: id(3),
+    file_role: 'itm-report',
+    version_prefix: prefix,
+    content_type: contentType,
+    size_bytes: null,
+    signature_id: null,
+    digest_before: null,
+    gap: null,
+    path: null,
+  };
+  const items: SnapshotItem[] = [
+    {
+      ...base,
+      kind: 'file',
+      position: 1,
+      revision: 1,
+      file_role: 'draft-pdf',
+      source_id: id(6),
+      path: draft,
+      sha256: digest(1),
+      version_prefix: null,
+    },
+    { ...base, kind: 'history', position: 2, revision: 1, sha256: null },
+    {
+      ...base,
+      kind: 'signature',
+      position: 3,
+      revision: null,
+      signature_id: id(7),
+      digest_before: digest(2),
+      sha256: digest(4),
+    },
+    {
+      ...base,
+      kind: 'file',
+      position: 4,
+      revision: 2,
+      path: prefix + '2-deadbeef.pdf',
+      sha256: digest(4),
+      version_prefix: null,
+    },
+  ];
+  const paths = new Map([
+    [1, draft],
+    [2, prefix + '1.pdf'],
+    [4, prefix + '2-deadbeef.pdf'],
+  ]);
+  const copies = new Map<string, string>();
+  const reader = {
+    async get(key: string) {
+      const file = copies.get(key);
+      return file === undefined ? null : new Blob([file]).stream();
+    },
+  };
+  const ledger = new Map<number, SnapshotObligation>();
+  function register(position: number) {
+    const manifest: FileBackupManifest = {
+      versionId: id(20 + position),
+      organizationId,
+      sourceId: position === 1 ? id(6) : id(3),
+      fileRole: position === 1 ? 'draft-pdf' : 'itm-report',
+      revision: position === 4 ? 2 : 1,
+      bucket: 'documents',
+      path: paths.get(position)!,
+      contentType,
+      sizeBytes: pdf(position).length,
+      sha256: digest(position),
+      committedAt: '2026-12-17T10:00:00.123457+00:00',
+    };
+    if (!ledger.has(position))
+      ledger.set(position, { manifest, verifiedAt: null, retirement: null });
+    return { item_position: position, version_id: manifest.versionId };
+  }
+  function deliver() {
+    for (const [position, row] of ledger) {
+      copies.set(manifestKey(row.manifest), encodeMetadata(row.manifest));
+      copies.set(objectKey(row.manifest), pdf(position));
+      row.verifiedAt = '2026-12-17T10:01:00.000001+00:00';
+    }
+  }
+
+  const downloads = new Map([...paths].map(([n, path]) => [path, () => new Response(pdf(n))]));
+  const rpc: Record<string, (args: Record<string, unknown>) => unknown> = {
+    capture_file_backup_snapshot: () => header,
+    file_backup_snapshot_page: ({ p_after }) => items.slice(Number(p_after), Number(p_after) + 2),
+    snapshot_sheet_paths: ({ p_after }) =>
+      p_after === null
+        ? { paths: [paths.get(2)], next: paths.get(2) }
+        : { paths: [paths.get(4)], next: null },
+    snapshot_object_metadata: ({ p_path }) => {
+      const position = [...paths].find(([, path]) => path === p_path)![0];
+      return {
+        object_id: id(10 + position),
+        bucket: 'documents',
+        path: p_path,
+        content_type: contentType,
+        size_bytes: pdf(position).length,
+      };
+    },
+    snapshot_file_obligations: ({ p_after }) =>
+      items.slice(Number(p_after), Number(p_after) + 2).map(({ position }) => ({
+        position,
+        obligation: ledger.get(position) ?? null,
+      })),
+    register_snapshot_file: () => register(1).version_id,
+    register_snapshot_sheet: () => [register(4), register(2)],
+  };
+  const post = vi.fn((name: string, args: Record<string, unknown>) =>
+    Response.json(rpc[name]!(args))
+  );
+  const fetch = vi.fn(async (url: string, init: RequestInit) => {
+    const path = new URL(url).pathname;
+    if (init.method === 'POST')
+      return post(path.slice('/rest/v1/rpc/'.length), JSON.parse(String(init.body)));
+    return downloads.get(path.slice('/storage/v1/object/authenticated/documents/'.length))!();
+  });
+  vi.stubGlobal('fetch', fetch);
+  return {
+    run: () => reconcileSnapshot(env, snapshotId, reader),
+    reader,
+    ledger,
+    copies,
+    register,
+    deliver,
+    downloads,
+    rpc,
+    post,
+    fetch,
+    items,
+  };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('reconcileSnapshot', () => {
+  it('stops at a disabled capture and rejects an invalid ID or credentials before sending them', async () => {
+    const { run, rpc, reader, fetch } = fixture();
+    for (const credentials of [
+      { RECONCILER_TOKEN: token('service_role') },
+      { RECONCILER_TOKEN: token('file_backup_reconciler', 1) },
+      { SUPABASE_PUBLISHABLE_KEY: 'sb_secret_test' },
+    ])
+      expect(await reconcileSnapshot({ ...env, ...credentials }, snapshotId, reader)).toEqual(
+        failed
+      );
+    expect(await reconcileSnapshot(env, draft, reader)).toEqual({ ...failed, snapshotId: null });
+    expect(fetch).not.toHaveBeenCalled();
+    rpc.capture_file_backup_snapshot = () => null;
+    expect(await run()).toEqual({ status: 'disabled', snapshotId, verifiedCutoff: null });
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it('registers measured files and a complete paged signature chain, then waits for independent copies', async () => {
+    const { run, post, fetch, deliver, ledger } = fixture();
+    expect(await run()).toEqual({
+      ...verified,
+      status: 'incomplete',
+      verifiedCutoff: null,
+      verifiedVersions: 0,
+      errors: 3,
+      gapPositions: [1, 2, 4],
+    });
+    expect(post).toHaveBeenCalledWith('capture_file_backup_snapshot', { p_id: snapshotId });
+    expect(post).toHaveBeenCalledWith('file_backup_snapshot_page', {
+      p_id: snapshotId,
+      p_after: 2,
+      p_limit: 2,
+    });
+    expect(post).toHaveBeenCalledWith('snapshot_sheet_paths', {
+      p_id: snapshotId,
+      p_prefix: prefix,
+      p_after: prefix + '1.pdf',
+    });
+    expect(post).toHaveBeenCalledWith('snapshot_object_metadata', {
+      p_id: snapshotId,
+      p_bucket: 'documents',
+      p_path: draft,
+    });
+    expect(post).toHaveBeenCalledWith('register_snapshot_file', {
+      p_snapshot_id: snapshotId,
+      p_position: 1,
+      p_object_id: id(11),
+      p_size_bytes: pdf(1).length,
+      p_content_type: contentType,
+      p_sha256: digest(1),
+    });
+    expect(post).toHaveBeenCalledWith('register_snapshot_sheet', {
+      p_resolution: {
+        ok: true,
+        snapshot_id: snapshotId,
+        organization_id: organizationId,
+        file_role: 'itm-report',
+        source_id: id(3),
+        versions: [2, 4].map((position, i) => ({
+          position,
+          revision: i + 1,
+          bucket: 'documents',
+          path: ledger.get(position)!.manifest.path,
+          content_type: contentType,
+          size_bytes: pdf(position).length,
+          object_id: id(10 + position),
+          sha256: digest(position),
+        })),
+        signatures: [{ position: 3, signature_id: id(7), before_position: 2, after_position: 4 }],
+      },
+    });
+    expect(post.mock.calls.filter(([name]) => name === 'snapshot_file_obligations')).toHaveLength(
+      4
+    );
+    for (const [url, init] of fetch.mock.calls) {
+      expect(url.startsWith(env.SUPABASE_URL + '/')).toBe(true);
+      expect(init.headers).toMatchObject({
+        apikey: env.SUPABASE_PUBLISHABLE_KEY,
+        Authorization: 'Bearer ' + env.RECONCILER_TOKEN,
+      });
+      expect(init.redirect).toBe('manual');
+      if (init.method !== 'POST') expect(init.cache).toBe('no-store');
+    }
+    deliver();
+    post.mockClear();
+    expect(await run()).toEqual(verified);
+    expect(post.mock.calls.some(([name]) => name.startsWith('register_'))).toBe(false);
+  });
+
+  it('resumes the same capture after losing a registration response without replaying the committed file', async () => {
+    const { run, rpc, register, post, deliver } = fixture();
+    rpc.register_snapshot_file = () => {
+      register(1);
+      throw new Error(draft);
+    };
+    expect(await run()).toEqual(failed);
+    expect(await run()).toMatchObject({ status: 'incomplete', verifiedCutoff: null });
+    expect(post.mock.calls.filter(([name]) => name === 'register_snapshot_file')).toHaveLength(1);
+    deliver();
+    expect(await run()).toEqual(verified);
+  });
+
+  it('verifies a superseded draft only with its original bytes and matching post-capture retirement', async () => {
+    const { run, ledger, copies, deliver } = fixture();
+    await run();
+    const row = ledger.get(1)!;
+    row.retirement = {
+      organizationId,
+      versionId: row.manifest.versionId,
+      reason: 'replaced',
+      retiredAt: '2026-12-17T10:00:00.123458+00:00',
+    };
+    deliver();
+    expect(await run()).toMatchObject({ verifiedCutoff: null, gapPositions: [1] });
+    copies.set(retirementKey(row.retirement), encodeMetadata(row.retirement));
+    expect(await run()).toEqual(verified);
+    copies.set(objectKey(row.manifest), pdf(9));
+    expect(await run()).toMatchObject({ verifiedCutoff: null, gapPositions: [1] });
+  });
+
+  it('refuses a newer save returned in place of the captured draft on the second ledger read', async () => {
+    const { run, ledger, rpc, register, deliver } = fixture();
+    [1, 2, 4].forEach(register);
+    deliver();
+    const read = rpc.snapshot_file_obligations!;
+    let passes = 0;
+    rpc.snapshot_file_obligations = (args) => {
+      if (args.p_after === 0 && ++passes === 2) {
+        const row = ledger.get(1)!;
+        row.manifest = {
+          ...row.manifest,
+          bucket: 'documents',
+          fileRole: 'draft-pdf',
+          versionId: id(90),
+          revision: 2,
+          path: draft.replace('a'.repeat(32), 'b'.repeat(32)),
+        };
+        deliver();
+      }
+      return read(args);
+    };
+    expect(await run()).toEqual(failed);
+    expect(passes).toBe(2);
+  });
+
+  it('rejects missing signature evidence and interrupted listings without registering a partial group', async () => {
+    const { run, items, ledger, rpc } = fixture();
+    items[2]!.digest_before = digest(99);
+    expect(await run()).toMatchObject({ verifiedCutoff: null, gapPositions: [1, 2, 3, 4] });
+    items[2]!.digest_before = digest(2);
+    rpc.snapshot_sheet_paths = () => ({
+      paths: [prefix + '1.pdf'],
+      next: prefix + '2-deadbeef.pdf',
+    });
+    expect(await run()).toMatchObject({ verifiedCutoff: null, gapPositions: [1, 2, 3, 4] });
+    expect([...ledger.keys()]).toEqual([1]);
+  });
+
+  it('rejects partial, redirected, truncated and cached source downloads even after delivery', async () => {
+    const { run, downloads, deliver } = fixture();
+    await run();
+    deliver();
+    const responses: ResponseInit[] = [
+      { status: 206 },
+      { status: 302 },
+      { headers: { 'Content-Range': 'bytes 0-5/100' } },
+      { headers: { 'Content-Length': '1' } },
+      { headers: { 'CF-Cache-Status': 'HIT' } },
+      { headers: { 'Cache-Status': 'ExampleCache; hit' } },
+      { headers: { Age: '10' } },
+    ];
+    for (const init of responses) {
+      downloads.set(draft, () => new Response(pdf(1), init));
+      expect(await run()).toMatchObject({ verifiedCutoff: null, gapPositions: [1] });
+    }
+    downloads.set(draft, () => new Response(pdf(1).slice(1)));
+    expect(await run()).toMatchObject({ verifiedCutoff: null, gapPositions: [1] });
+  });
+
+  it('refuses partial registrations and lost or misplaced obligations, including on the final read', async () => {
+    const { run, rpc, register, ledger, deliver } = fixture();
+    register(2);
+    rpc.register_snapshot_sheet = () => [register(4)];
+    expect(await run()).toEqual(failed);
+    deliver();
+    expect(await run()).toEqual(verified);
+    const original = rpc.snapshot_file_obligations!;
+    for (const bad of [
+      null,
+      [],
+      [{ position: 2, obligation: null }],
+      [{ position: 1, obligation: ledger.get(2) }],
+      [{ position: 1, obligation: { ...ledger.get(1), extra: draft } }],
+    ]) {
+      let reads = 0;
+      rpc.snapshot_file_obligations = (args) => (++reads === 3 ? bad : original(args));
+      expect(await run()).toEqual(failed);
+    }
+    rpc.snapshot_file_obligations = original;
+    ledger.delete(1);
+    rpc.register_snapshot_file = () => id(21);
+    expect(await run()).toEqual(failed);
+  });
+
+  it('withholds the cutoff on an unknown bucket, invalid header or truncated snapshot', async () => {
+    const { run, rpc, fetch } = fixture();
+    for (const bad of [
+      { id: id(90) },
+      { cutoff: '2026-12-17T11:00:00+01:00' },
+      { item_count: null },
+    ]) {
+      rpc.capture_file_backup_snapshot = () => ({ ...header, ...bad });
+      expect(await run()).toEqual(failed);
+    }
+    expect(fetch).toHaveBeenCalledTimes(3);
+    rpc.capture_file_backup_snapshot = () => ({
+      ...header,
+      item_count: 0,
+      unknown_buckets: [draft],
+    });
+    expect(await run()).toEqual({
+      ...verified,
+      status: 'incomplete',
+      itemCount: 0,
+      verifiedVersions: 0,
+      errors: 1,
+      verifiedCutoff: null,
+    });
+    rpc.capture_file_backup_snapshot = () => header;
+    rpc.file_backup_snapshot_page = () => [];
+    expect(await run()).toEqual(failed);
+  });
+});

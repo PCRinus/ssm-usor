@@ -12,26 +12,27 @@ import { BackupIntegrityError, measureSource, sourceMetadataSchema } from './sto
 
 type Bucket = FileBackupManifest['bucket'];
 
-export interface SnapshotItem {
-  snapshot_id: string;
-  position: number;
-  kind: 'file' | 'history' | 'signature';
-  organization_id: string;
-  bucket: string;
-  file_role: string;
-  source_id: string | null;
-  revision: number | null;
-  path: string | null;
-  sha256: string | null;
-  size_bytes: number | null;
-  content_type: string | null;
-  signature_id: string | null;
-  digest_before: string | null;
-  version_prefix: string | null;
-  gap: string | null;
-}
-
 const uuid = z.uuid().lowercase();
+export const snapshotItemSchema = z.strictObject({
+  snapshot_id: uuid,
+  position: z.int().positive(),
+  kind: z.enum(['file', 'history', 'signature']),
+  organization_id: uuid,
+  bucket: z.string(),
+  file_role: z.string(),
+  source_id: z.string().nullable(),
+  revision: z.int().nullable(),
+  path: z.string().nullable(),
+  sha256: z.string().nullable(),
+  size_bytes: z.int().nullable(),
+  content_type: z.string().nullable(),
+  signature_id: uuid.nullable(),
+  digest_before: z.string().nullable(),
+  version_prefix: z.string().nullable(),
+  gap: z.string().nullable(),
+});
+export type SnapshotItem = z.infer<typeof snapshotItemSchema>;
+
 const digest = z.string().regex(/^[0-9a-f]{64}$/);
 type Metadata = z.infer<typeof sourceMetadataSchema>;
 
@@ -42,7 +43,7 @@ export interface SnapshotSource {
     cursor: string | null
   ): Promise<{ paths: readonly string[]; next: string | null }>;
   metadata(bucket: Bucket, path: string): Promise<Metadata | null>;
-  open(object: Readonly<Metadata>): Promise<ReadableStream<Uint8Array> | null>;
+  open(object: Readonly<Metadata & { bucket: Bucket }>): Promise<ReadableStream<Uint8Array> | null>;
 }
 
 const pdf = 'application/pdf';
@@ -189,7 +190,7 @@ async function readObject<B extends Bucket>(
       : object.content_type !== content_type)
   )
     throw new BackupIntegrityError('Unexpected source');
-  const body = await source.open(object);
+  const body = await source.open({ ...object, bucket });
   if (!body) throw new BackupIntegrityError('Missing source');
   const measured = await measureSource({ ...object, bucket }, body);
   const latest = await source.metadata(bucket, path);

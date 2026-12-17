@@ -32,19 +32,37 @@ export function supabase(env: SupabaseEnv, token: string) {
         body: JSON.stringify(args),
         redirect: 'manual',
       });
-      if (!response.ok) return rejectResponse(response, 'Ledger request failed');
+      if (response.status !== 200 || response.redirected)
+        return rejectResponse(response, 'Ledger request failed');
       return response.json();
     },
-    async download(bucket: FileBackupManifest['bucket'], path: string) {
+    async download(bucket: FileBackupManifest['bucket'], path: string, size?: number) {
       const key = path.split('/').map(encodeURIComponent).join('/');
       const response = await fetch(
         `${env.SUPABASE_URL}/storage/v1/object/authenticated/${bucket}/${key}`,
         {
-          headers,
+          headers: {
+            ...headers,
+            'Cache-Control': 'no-cache, no-store',
+            'Accept-Encoding': 'identity',
+          },
           redirect: 'manual',
+          cache: 'no-store',
         }
       );
-      if (response.status !== 200 || !response.body)
+      const cache = response.headers.get('cf-cache-status');
+      const length = response.headers.get('content-length');
+      if (
+        response.status !== 200 ||
+        response.redirected ||
+        !response.body ||
+        response.headers.has('content-range') ||
+        (size !== undefined && length !== null && length !== String(size)) ||
+        /;\s*hit\b/i.test(response.headers.get('cache-status') ?? '') ||
+        response.headers.has('age') ||
+        (cache !== null && !/^(miss|dynamic|bypass|none)$/i.test(cache)) ||
+        /hit|stale/i.test(response.headers.get('x-cache') ?? '')
+      )
         return rejectResponse(response, 'Source unavailable');
       return response.body;
     },
@@ -89,7 +107,7 @@ export function source(env: SupabaseEnv & { COPIER_TOKEN: string }): Omit<Copier
       },
     },
     openSource(manifest) {
-      return db.download(manifest.bucket, manifest.path);
+      return db.download(manifest.bucket, manifest.path, manifest.sizeBytes);
     },
   };
 }
