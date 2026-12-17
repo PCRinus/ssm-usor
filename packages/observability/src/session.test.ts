@@ -29,11 +29,14 @@ let session: CaptureSession;
 
 const keepQuiet = (event: Event) => event.preventDefault();
 
-// Fake timers pass in steps, with room between them for the compression the recorder awaits.
+const realTimeout = setTimeout;
+
+// Fake timers pass in steps, with room between them for the compression the recorder awaits. It
+// runs off the main thread, so on a busy machine a turn of the loop is not enough: it needs time.
 async function pass(milliseconds = 10_000) {
   for (let spent = 0; spent < milliseconds; spent += 500) {
     await vi.advanceTimersByTimeAsync(500);
-    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => realTimeout(resolve, 5));
   }
 }
 
