@@ -259,19 +259,26 @@ async function drill() {
     await files.writeBillingInvoice(shared, before);
     await files.writeClientFile(shared, first, 'application/pdf');
     await files.writeStatementObject(statement, signed, 'application/pdf');
-    for (const [role, sourceId, sourceBucket, key, bytes] of [
-      ['invoice', 're_123', 'billing-invoices', shared, before],
-      ['client-file', randomUUID(), 'client-files', shared, first],
-      ['typed-copy', statementId, 'work-accident-statements', statement, signed],
-    ]) {
+    const image = readFileSync('../app/public/brand/favicon.png');
+    const imagePath = organizationId + '/evidence.png';
+    await files.writeClientFile(imagePath, image, 'image/png');
+    const sources = [
+      ['invoice', 're_123', 'billing-invoices', shared, before, 'application/pdf'],
+      ['client-file', randomUUID(), 'client-files', shared, first, 'application/pdf'],
+      ['typed-copy', statementId, 'work-accident-statements', statement, signed, 'application/pdf'],
+      ['accident-evidence', randomUUID(), 'client-files', imagePath, image, 'image/png'],
+    ];
+    for (const [role, sourceId, , key, bytes, type] of sources) {
       const id =
         sql(`select private.register_file_backup('${organizationId}', '${role}', '${sourceId}',
-        1, '${key}', '${digest(bytes)}', ${bytes.length}, 'application/pdf')`);
+        1, '${key}', '${digest(bytes)}', ${bytes.length}, '${type}')`);
       assert.equal((await deliver(id)).explicitAcks.length, 1);
-      const inventory = await Array.fromAsync(listFileBackups(store, organizationId));
-      const entry = inventory.find((item) => item.manifest?.versionId === id).manifest;
+    }
+    const inventory = await Array.fromAsync(listFileBackups(store, organizationId));
+    for (const [, sourceId, sourceBucket, key, bytes, type] of sources) {
+      const entry = inventory.find((item) => item.manifest?.sourceId === sourceId).manifest;
       assert.equal(entry.bucket, sourceBucket);
-      assert.equal(entry.sourceId, sourceId);
+      assert.equal(entry.contentType, type);
       const recovered = [];
       await recoverFileBackup(
         store,

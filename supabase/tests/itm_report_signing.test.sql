@@ -37,7 +37,7 @@ $$;
 
 create or replace function pg_temp.start(p_updated_at timestamptz, p_path text, p_requests jsonb, p_by uuid default 'aaaaaaaa-0000-4000-8000-000000000001', p_digest text default repeat('a', 64))
 returns uuid language sql as $$
-  select backup_version_id from (select md5(p_path)::uuid as id) candidate
+  select backup_version_id from (select ('f1f1f1f1-0000-4000-8000-' || left(md5(p_path), 12))::uuid as id) candidate
   cross join lateral public.start_itm_report_signing(
     '11111111-0000-4000-8000-000000000001', p_by, 2026::smallint, 1::smallint, p_updated_at,
     '{"rows":[]}'::jsonb, replace(p_path, split_part(p_path, '/', 4), candidate.id || '-v1.pdf'), p_digest,

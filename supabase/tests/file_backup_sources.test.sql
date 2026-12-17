@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(18);
 
 create function pg_temp.register(
   role_name text, source text, name text, mime text default 'application/pdf', rev integer default 1
@@ -32,6 +32,17 @@ select throws_ok($$ select pg_temp.register('paper-original','77777777-0000-4000
 select throws_ok($$ select pg_temp.register('signed','77777777-0000-4000-8000-000000000002',
   '22222222-0000-4000-8000-000000000001/work-accidents/33333333-0000-4000-8000-000000000001/statements/77777777-0000-4000-8000-000000000001/signed-1234abcd.pdf') $$,
   '23514', null, 'a different statement cannot claim this PDF');
+
+select throws_ok($$ select pg_temp.register('client-file','not-a-uuid','file.jpg') $$,
+  '23514', null, 'a malformed source ID is a constraint violation');
+select throws_ok($$ select pg_temp.register('client-file','77777777-0000-0000-0000-000000000001','file.jpg') $$,
+  '23514', null, 'source UUIDs have a valid version and variant');
+select throws_ok($$ select pg_temp.register('signed','77777777-0000-4000-8000-000000000001',
+  'wrong/work-accidents/33333333-0000-4000-8000-000000000001/statements/77777777-0000-4000-8000-000000000001/signed-1234abcd.pdf') $$,
+  '23514', null, 'a statement needs a client ID');
+select throws_ok($$ select pg_temp.register('signed','77777777-0000-4000-8000-000000000001',
+  '22222222-0000-4000-8000-000000000001/work-accidents/wrong/statements/77777777-0000-4000-8000-000000000001/signed-1234abcd.pdf') $$,
+  '23514', null, 'a statement needs a case ID');
 
 create temp table sources as
 select role_name, expected_bucket, source, mime, pg_temp.register(role_name, source, name, mime) as id

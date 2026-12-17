@@ -1,3 +1,10 @@
+create function private.is_backup_uuid(value text)
+returns boolean language sql immutable strict set search_path = '' as $$
+  select value ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+    or value in ('00000000-0000-0000-0000-000000000000', 'ffffffff-ffff-ffff-ffff-ffffffffffff');
+$$;
+revoke all on function private.is_backup_uuid from public, anon, authenticated, service_role;
+
 -- Stripe invoice and refund IDs are text. All other sources keep their canonical UUID spelling.
 alter table private.file_backup_versions
   alter column source_id type text using source_id::text,
@@ -17,7 +24,7 @@ alter table private.file_backup_versions
   ) stored not null,
   add constraint file_backup_source_identity check (
     case when file_role = 'invoice' then source_id ~ '^[a-z]+_[A-Za-z0-9]+$'
-         else source_id::uuid::text = source_id end
+         else private.is_backup_uuid(source_id) end
   ),
   add constraint file_backup_revision check (
     case when file_role in ('client-file', 'accident-evidence', 'invoice') then revision = 1
@@ -28,7 +35,9 @@ alter table private.file_backup_versions
   -- Storage access follows a claim, so exclude temporary ID photos before granting the lease.
   add constraint file_backup_statement_path check (
     bucket <> 'work-accident-statements' or (
-      split_part(path, '/', 6) = source_id
+      private.is_backup_uuid(split_part(path, '/', 2))
+      and private.is_backup_uuid(split_part(path, '/', 4))
+      and split_part(path, '/', 6) = source_id
       and path ~ ('^[^/]+/[^/]+/work-accidents/[^/]+/statements/[^/]+/' ||
         case when file_role = 'paper-original' then 'paper-original'
              else file_role || '-[0-9a-f]{8}\.pdf' end || '$')
@@ -150,12 +159,36 @@ begin
   where organization_id = p_organization_id and file_role = p_file_role
     and source_id = p_source_id::text and revision = p_revision and path = p_path;
   if not found then return null; end if;
-  if stored.sha256 is distinct from p_digest or stored.size_bytes is distinct from p_size_bytes then
+  if stored.sha256 is distinct from p_digest or stored.size_bytes is distinct from p_size_bytes
+     or stored.content_type <> 'application/pdf' then
     raise exception 'file_backup_version_mismatch';
   end if;
   return stored.version_id;
 end;
 $$;
+
+-- A 4xx tells the API to discard the upload. Once evidence exists, even a missing
+-- ledger entry must preserve the signed PDF. An unsigned candidate can simply lose a race.
+create function private.committed_signature_backup(
+  p_organization_id uuid, p_file_role text, p_source_id uuid, p_revision integer,
+  p_path text, p_digest text, p_size_bytes bigint
+) returns uuid
+language plpgsql set search_path = '' as $$
+declare
+  registered uuid;
+begin
+  if not exists (select from private.file_backup_deployment) then return null; end if;
+  select version_id into registered from private.file_backup_versions
+  where organization_id = p_organization_id and file_role = p_file_role
+    and source_id = p_source_id::text and revision = p_revision and path = p_path
+    and sha256 = p_digest and size_bytes = p_size_bytes and content_type = 'application/pdf';
+  if not found then
+    raise sqlstate 'PT500' using message = 'file_backup_version_mismatch';
+  end if;
+  return registered;
+end;
+$$;
+revoke all on function private.committed_signature_backup from public, anon, authenticated, service_role;
 
 create or replace function public.finalize_signature(
   p_request_id uuid,
@@ -207,16 +240,9 @@ begin
        select from public.itm_report_signatures
        where request_id = q.id and digest_after = e.digest_after and digest_before = e.digest_before
      ) then
-    if exists (select from private.file_backup_deployment) then
-      select version_id into backup_version_id from private.file_backup_versions
-      where organization_id = q.organization_id and file_role = role_name
-        and source_id = p_document_id::text and revision = p_version + 1
-        and sha256 = e.digest_after and path = p_path and size_bytes = p_size_bytes;
-      if not found then
-        -- A 4xx tells the API to discard the upload, but this signature already committed.
-        raise sqlstate 'PT500' using message = 'file_backup_version_mismatch';
-      end if;
-    end if;
+    backup_version_id := private.committed_signature_backup(
+      q.organization_id, role_name, p_document_id, p_version + 1, p_path, e.digest_after, p_size_bytes
+    );
     committed := true;
     return next;
     return;

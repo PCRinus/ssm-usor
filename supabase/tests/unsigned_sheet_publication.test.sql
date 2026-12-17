@@ -22,7 +22,7 @@ create function pg_temp.publish(
   size_bytes bigint default 1000, prior text default null, folder integer default null
 ) returns table (committed boolean, backup_version_id uuid) language sql as $$
   select committed, backup_version_id from public.publish_signed_sheet(
-    md5('sheet-' || seq)::uuid, revision,
+    ('f1f1f1f1-0000-4000-8000-' || left(md5('sheet-' || seq), 12))::uuid, revision,
     '11111111-0000-4000-8000-000000000001/signed-sheets/c1c1c1c1-0000-4000-8000-000000000001/e1e1e1e1-0000-4000-8000-000000000001/ssm-'
       || coalesce(folder, seq) || '/v' || revision || '-' || nonce || '.pdf',
     repeat(revision::text, 64), size_bytes, (revision - 1)::smallint,
@@ -73,7 +73,7 @@ select throws_ok($$ select * from pg_temp.publish(2, 2, size_bytes => 999) $$,
   'P0001', 'file_backup_version_mismatch', 'a conflicting replay cannot change the byte count');
 select results_eq(
   $$ select revision, sha256, size_bytes, path from private.file_backup_versions
-     where file_role = 'signed-sheet' and source_id = md5('sheet-2')::uuid::text order by revision $$,
+     where file_role = 'signed-sheet' and source_id = ('f1f1f1f1-0000-4000-8000-' || left(md5('sheet-2'), 12))::uuid::text order by revision $$,
   $$ select 1, repeat('1', 64), 1000::bigint, replace(storage_path, '/v2-', '/v1-') from public.signed_sheets where sequence = 2
      union all select version, digest, 1111::bigint, storage_path from public.signed_sheets where sequence = 2 $$,
   'both committed paths and digests survive the rewrite'
