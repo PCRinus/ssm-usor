@@ -94,7 +94,40 @@ it('counts gaps despite retries and pairs the newest schedule with its last uplo
     [{ prefix: 'database/v1/' }],
     [{ prefix: 'database/v1/', cursor: 'opaque' }],
   ]);
-  expect(store.head).toHaveBeenCalledTimes(7);
+  expect(store.head).toHaveBeenCalledTimes(5);
+});
+
+it('ignores manual runs for scheduled coverage and verifies at most one attempt per due night plus the latest', async () => {
+  const manual = {
+    ...archive(0),
+    key: archive(0).key.replace('01:17', '01:21'),
+    uploaded: new Date('2027-01-01T01:23:00Z'),
+  };
+  const old = Array.from({ length: 60 }, (_, i) => archive(66 - i));
+  const store = bucket(page([...old, ...week, manual]));
+  expect(await readExportHealth(store, asOf)).toEqual({
+    status: 'healthy',
+    missingRuns: 0,
+    latestScheduledAt: '2027-01-01T01:21:00.000Z',
+    latestUploadedAt: manual.uploaded.toISOString(),
+  });
+  expect(store.head).toHaveBeenCalledTimes(8);
+  expect(
+    (await readExportHealth(bucket(page([...week.slice(0, -1), manual])), asOf)).missingRuns
+  ).toBe(1);
+});
+
+it('counts deliveries in the scheduled minute and defers uploads just after the observation', async () => {
+  const delayed = { ...archive(0), key: archive(0).key.replace('.000Z', '.250Z') };
+  const earlier = week.slice(0, -1);
+  expect((await readExportHealth(bucket(page([...earlier, delayed])), asOf)).status).toBe(
+    'healthy'
+  );
+  const incoming = { ...delayed, uploaded: new Date('2027-01-01T01:47:00.001Z') };
+  expect(await readExportHealth(bucket(page([...earlier, incoming])), asOf)).toMatchObject({
+    status: 'missing',
+    missingRuns: 1,
+  });
 });
 
 it('distinguishes an empty bucket from unavailable evidence', async () => {
@@ -135,7 +168,6 @@ it.each([
 
 it.each([
   { key: archive(0).key.replace('v1', 'v2') },
-  { key: archive(0).key.replace('01:17', '01:18') },
   { key: archive(0).key.replace('01-01', '02-30') },
   { key: archive(0).key.replace('-4000-', '-1000-') },
   { key: archive(0).key + '.tmp' },
@@ -143,7 +175,7 @@ it.each([
   { size: 1.5 },
   { uploaded: new Date(NaN) },
   { uploaded: new Date('2027-01-01T01:16:59Z') },
-  { uploaded: new Date('2027-01-01T01:47:00.001Z') },
+  { uploaded: new Date('2027-01-01T01:47:05.001Z') },
   archive(-1),
 ])('refuses invalid evidence %# even alongside valid runs', async (changes) => {
   const store = bucket(page([...week.slice(0, -1), { ...archive(0), ...changes }]));

@@ -274,12 +274,41 @@ describe('assessBackupHealth', () => {
     }
   });
 
+  it('reports positive loss evidence even across a stale baseline', () => {
+    const stale = { ...baseline, observedAt: '2026-12-17T09:44:00Z' };
+    for (const [sample, issue] of [
+      [{ ...quiet, deletionCount: 100 }, 'mass_deletion'],
+      [{ ...quiet, versionCount: 99 }, 'counters_rewound'],
+    ] as const)
+      expect(assessBackupHealth(sample, stale, now)).toMatchObject({
+        abnormalLoss: true,
+        reasons: [issue],
+      });
+    expect(assessBackupHealth(quiet, stale, now).abnormalLoss).toBeNull();
+  });
+
+  it('tolerates clock skew on receipt and clamps concurrent writes to age zero', () => {
+    const concurrent = '2026-12-17T10:00:00.123457Z';
+    const sample = {
+      ...quiet,
+      pendingCopies: 1,
+      oldestPendingAt: concurrent,
+      pendingMarkers: 1,
+      oldestMarkerAt: concurrent,
+    };
+    expect(assessBackupHealth(sample, baseline, '2026-12-17T09:59:55.123456Z')).toMatchObject({
+      reasons: [],
+      oldestCopyAgeMs: 0,
+      oldestMarkerAgeMs: 0,
+    });
+  });
+
   it('requires a valid UTC clock, a fresh observation and an earlier baseline within fifteen minutes', () => {
     const previous = { ...baseline, observedAt: '2026-12-17T09:45:00.123456Z' };
     expect(assessBackupHealth(quiet, previous, now).abnormalLoss).toBe(false);
     for (const [asOf, observedAt, reason] of [
       ['2026-12-17T11:00:00+01:00', baseline.observedAt, 'invalid_clock'],
-      ['2026-12-17T10:00:00.123455Z', baseline.observedAt, 'future_observation'],
+      ['2026-12-17T09:59:55.123455Z', baseline.observedAt, 'future_observation'],
       ['2026-12-17T10:05:00.123457Z', baseline.observedAt, 'stale_observation'],
       [now, now, 'unordered_samples'],
       [now, '2026-12-17T10:00:00.123457Z', 'unordered_samples'],
@@ -299,7 +328,7 @@ describe('assessBackupHealth', () => {
       { pendingMarkers: 1.5 },
       { pendingCopies: '0' },
       { observedAt: '2026-02-31T10:00:00Z' },
-      { oldestMarkerAt: '2026-12-17T10:00:00.123457Z', pendingMarkers: 1 },
+      { oldestMarkerAt: '2026-12-17T10:00:05.123457Z', pendingMarkers: 1 },
       { oldestRemovalAt: '2026-12-17T10:00:00.1234567Z', pendingRemovals: 1 },
       { oldestPendingAt: now },
       { oldestMarkerAt: now },

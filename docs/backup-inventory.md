@@ -731,8 +731,9 @@ suspended. Keep credentials and response bodies out of logs.
 
 For a five-minute poll, call `assessBackupHealth(observation, baseline, asOf)` with the
 independent monitor's current UTC time. Use the complete earlier observation saved
-outside the primary infrastructure. Reject future observations, observations older
-than five minutes and samples more than fifteen minutes apart. Preserve microseconds.
+outside the primary infrastructure. Allow up to five seconds of clock skew between
+the monitor and the database. A write just after the observation timestamp has age
+zero. Reject observations older than five minutes. Preserve microseconds.
 
 - Check `reasons` for delays of thirty minutes or more. The three ages measure whole
   milliseconds at `observedAt` since commit, retirement or deferred removal request.
@@ -742,11 +743,13 @@ than five minutes and samples more than fifteen minutes apart. Preserve microsec
   heartbeat, consumer, coverage and export checks.
 - `abnormalLoss` is true if either cumulative count fell, or if new deletions reached
   100, or reached both ten and 10% of the previous version count. Replacements
-  do not count as deletions. Missing or unusable evidence gives null. Only an
-  explicit false clears this one check for a retention preview.
+  do not count as deletions. An earlier baseline over fifteen minutes old can still
+  reveal a rewind or a deletion burst, but it cannot clear this check. Other missing
+  or unusable evidence gives null. Only an explicit false clears the loss check.
 
-An operator must verify and establish the first baseline. Advance it only after
-all checks pass. After an incident, keep the previous evidence until an operator
+An operator must verify and establish the first baseline. Advance it only when
+the loss check returns false, independently of delay and export alarms. After a
+loss incident, keep the previous evidence until an operator
 investigates and clears the incident. Never automatically replace a stale baseline.
 These functions do not schedule checks, persist evidence or send alerts.
 

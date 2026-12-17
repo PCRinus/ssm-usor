@@ -106,14 +106,19 @@ Call `readExportHealth(bucket, asOf)` in `apps/backup/src/export-health.ts` with
 scoped read-only R2 access and the monitor's current UTC ISO timestamp. A run becomes due at
 01:47 UTC, allowing 30 minutes from 01:17 for startup, the ten-minute dump and upload.
 `missingRuns` counts gaps in the last seven due nights, including nights before first rollout.
-Alert on `missing` or `unavailable`. A complete week gives `healthy`.
+Count starts in the 01:17 UTC minute. A manual export outside that minute can be
+the latest upload but cannot fill a missed night. Alert on `missing` or `unavailable`.
+A complete week gives `healthy`.
 
 `latestScheduledAt` names the newest observed schedule, even during grace. `latestUploadedAt`
 is the latest upload for that schedule. Retries count once. Both times are null for an empty
 listing. An incomplete list, inconsistent metadata or read error gives `unavailable` with
 all three values null. The reader lists the full `database/v1/` prefix and rejects more than
-1,000 objects, empty archives and future timestamps. It checks each object against HEAD,
-requiring a 32-byte R2 SHA-256 and matching it against the listing when present.
+1,000 objects and empty archives. An upload up to five seconds ahead of the monitor
+clock waits for the next check. Larger discrepancies invalidate the observation.
+The reader checks the newest attempt for each due night and the latest run against HEAD,
+at most eight reads. It requires a 32-byte R2 SHA-256 and matches it against the
+listing when present.
 
 This trusts the writer, clock and R2 metadata. It cannot detect silent omissions outside the
 seven nights, prove encryption or establish a recovery cutoff. It reads no archive bytes

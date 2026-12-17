@@ -21,6 +21,7 @@ const observation = z.strictObject({
 
 export type BackupHealthObservation = z.infer<typeof observation>;
 
+const clockSkew = 5_000_000n;
 const minute = 60_000_000n;
 const priorityDeadline = 5n * minute;
 const otherDeadline = 15n * minute;
@@ -70,7 +71,7 @@ function validate(input: unknown) {
     [sample.pendingRemovals, sample.oldestRemovalAt],
   ] as const) {
     if (pending > sample.versionCount || (pending === 0) !== (oldest === null)) return null;
-    if (oldest !== null && micros(oldest) > observed) return null;
+    if (oldest !== null && micros(oldest) > observed + clockSkew) return null;
   }
   return consistentCopies(sample) ? sample : null;
 }
@@ -115,12 +116,12 @@ function assessLoss(
   if (!previous) return { abnormalLoss: null, reason: 'invalid_baseline' };
   const gap = micros(sample.observedAt) - micros(previous.observedAt);
   if (gap <= 0n) return { abnormalLoss: null, reason: 'unordered_samples' };
-  if (gap > 15n * minute) return { abnormalLoss: null, reason: 'stale_baseline' };
   const deleted = sample.deletionCount - previous.deletionCount;
   if (sample.versionCount < previous.versionCount || deleted < 0)
     return { abnormalLoss: true, reason: 'counters_rewound' };
   if (deleted >= 100 || (deleted >= 10 && deleted * 10 >= previous.versionCount))
     return { abnormalLoss: true, reason: 'mass_deletion' };
+  if (gap > 15n * minute) return { abnormalLoss: null, reason: 'stale_baseline' };
   return { abnormalLoss: false };
 }
 
@@ -135,7 +136,7 @@ export function assessBackupHealth(input: unknown, baseline: unknown, asOf: stri
   else if (!sample) reasons.push(input == null ? 'missing_observation' : 'invalid_observation');
   else {
     const age = micros(asOf) - micros(sample.observedAt);
-    if (age < 0n) reasons.push('future_observation');
+    if (age < -clockSkew) reasons.push('future_observation');
     if (age > 5n * minute) reasons.push('stale_observation');
   }
   if (!sample || reasons.length)
@@ -156,7 +157,7 @@ export function assessBackupHealth(input: unknown, baseline: unknown, asOf: stri
     if (oldest === null) return null;
     const age = observed - micros(oldest);
     if (age >= overdue) reasons.push(reason);
-    return Number(age / 1000n);
+    return Math.max(0, Number(age / 1000n));
   }
   const oldestCopyAgeMs = pendingAge(sample.oldestPendingAt, 'copy_overdue');
   const oldestMarkerAgeMs = pendingAge(sample.oldestMarkerAt, 'marker_overdue');

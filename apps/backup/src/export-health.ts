@@ -6,6 +6,7 @@ const prefix = 'database/v1/';
 const archiveKey =
   /^database\/v1\/(.{24})-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\.dump\.age$/;
 const day = 86_400_000;
+const clockSkew = 5000;
 const grace = 30 * 60_000;
 const nights = 7;
 
@@ -76,36 +77,51 @@ export async function readExportHealth(bucket: Archives, asOf: string) {
   try {
     const now = Date.parse(utc.parse(asOf));
     if (!Number.isFinite(now)) throw new Error('Invalid clock');
-    const runs = new Map<number, number>();
+    const due = lastSchedule(now - grace);
+    const runs = new Map<number, R2Object>();
+    let latest: R2Object | undefined;
+    let latestTime = -Infinity;
     for await (const object of listArchives(bucket)) {
       const time = archiveKey.exec(object.key)?.[1];
       if (!time || !(object.uploaded instanceof Date)) throw new Error('Invalid archive metadata');
       const scheduled = Date.parse(time);
       const uploaded = object.uploaded.getTime();
       if (
-        new Date(lastSchedule(scheduled)).toISOString() !== time ||
+        new Date(scheduled).toISOString() !== time ||
         !Number.isSafeInteger(object.size) ||
         object.size <= 0 ||
         !Number.isFinite(uploaded) ||
         uploaded < scheduled ||
-        uploaded > now ||
-        !matchesHead(object, await bucket.head(object.key))
+        uploaded > now + clockSkew
       )
         throw new Error('Invalid archive evidence');
-      runs.set(scheduled, Math.max(runs.get(scheduled) ?? uploaded, uploaded));
+      if (uploaded > now) continue;
+      if (
+        !latest ||
+        scheduled > latestTime ||
+        (scheduled === latestTime && uploaded > latest.uploaded.getTime())
+      ) {
+        latest = object;
+        latestTime = scheduled;
+      }
+
+      const slot = lastSchedule(scheduled);
+      if (slot > due || slot <= due - nights * day || scheduled - slot >= 60_000) continue;
+      const previous = runs.get(slot);
+      if (!previous || uploaded > previous.uploaded.getTime()) runs.set(slot, object);
     }
 
-    const due = lastSchedule(now - grace);
-    let missingRuns = 0;
-    for (let i = 0; i < nights; i++) {
-      if (!runs.has(due - i * day)) missingRuns++;
+    const selected = new Set(runs.values());
+    if (latest) selected.add(latest);
+    for (const object of selected) {
+      if (!matchesHead(object, await bucket.head(object.key))) throw new Error('Archive changed');
     }
-    const latest = [...runs].at(-1);
+    const missingRuns = nights - runs.size;
     return {
       status: missingRuns ? 'missing' : 'healthy',
       missingRuns,
-      latestScheduledAt: latest ? new Date(latest[0]).toISOString() : null,
-      latestUploadedAt: latest ? new Date(latest[1]).toISOString() : null,
+      latestScheduledAt: latest ? new Date(latestTime).toISOString() : null,
+      latestUploadedAt: latest ? latest.uploaded.toISOString() : null,
     } as const;
   } catch {
     return {
