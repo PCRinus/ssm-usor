@@ -526,6 +526,15 @@ describe('retention dry run', () => {
     expect(store.files).toEqual(original);
   });
 
+  it('rejects an invalid preview date before reading any files', async () => {
+    const store = { get: vi.fn() };
+    const scan = { ...verified, versions: [{ manifest: sheet, retirement: deleted }] };
+    await expect(dryRunRetention(store, scan, new Date(NaN))).rejects.toThrow(
+      'Invalid preview date'
+    );
+    expect(store.get).not.toHaveBeenCalled();
+  });
+
   it('never rounds a fractional retirement time down to an earlier deadline', async () => {
     const copier = fixture();
     const retirement = { ...deleted, retiredAt: '2027-01-01T08:00:00.123456Z' };

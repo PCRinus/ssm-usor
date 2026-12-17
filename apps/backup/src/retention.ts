@@ -47,6 +47,7 @@ export async function dryRunRetention(store: BackupReader, scan: RetentionScan, 
   if (scan.coverage !== 'verified' || scan.abnormalLoss !== false) return candidates;
 
   const now = asOf.getTime();
+  if (!Number.isFinite(now)) throw new RangeError('Invalid preview date');
   for (const expected of scan.versions) {
     const manifest = await recoverFileBackup(store, expected.manifest, new WritableStream());
     const stored = await readRetirement(store, manifest);
