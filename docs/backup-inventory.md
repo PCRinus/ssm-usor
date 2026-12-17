@@ -2,6 +2,8 @@
 
 [ADR 055](architecture/adr-055-backups-and-recovery.md) defines coverage. The writer and the independent scan identify a committed file by `(organizationId, fileRole, sourceId, revision)`. The ledger assigns one `versionId` to that tuple. A repeated registration must agree on the committed bytes. Only `versionId` travels on the queue.
 
+Use the [operator recovery procedure](backup-recovery.md) to rehearse a restore, establish the latest recoverable point and decide whether to proceed or roll back.
+
 The immutable manifest keeps both identities. The role determines the source relation, including for files that share a bucket or a path.
 
 | File role                                             | Source ID                                                                 | Revision                                                                                                                                       |

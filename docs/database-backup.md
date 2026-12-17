@@ -47,7 +47,9 @@ fixture assumes complete knowledge of the uploads and later deletion. A maximum 
 timestamp cannot establish a live snapshot cutoff. This run measures neither hosted
 service recovery nor operational key custody. It uses no hosted Auth, R2 or full app
 schema. Run the separate [signed-sheet drill](backup-inventory.md#signed-sheet-drill)
-for real PDF signatures, their evidence and member access.
+for real PDF signatures, their evidence and member access. Use the
+[operator recovery procedure](backup-recovery.md) to record a full exercise and
+decide whether the restored data can be used.
 
 ## What survives
 
