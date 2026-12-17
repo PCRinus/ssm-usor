@@ -81,6 +81,7 @@ export function AgreementPdfButton({
     return (
       <FileLinkButton
         variant="outline"
+        data-replay-copy
         data-testid="agreement-pdf"
         className={cn('h-10 w-fit', className)}
         link={link}
@@ -95,6 +96,7 @@ export function AgreementPdfButton({
       <Button
         type="button"
         variant="outline"
+        data-replay-copy
         data-testid="agreement-pdf"
         className="h-10 w-fit"
         disabled={busy}
@@ -107,7 +109,11 @@ export function AgreementPdfButton({
         )}
         <Trans>Deschide PDF</Trans>
       </Button>
-      {failure && <Notice variant="destructive">{i18n._(failure)}</Notice>}
+      {failure && (
+        <Notice variant="destructive">
+          <span data-replay-copy>{i18n._(failure)}</span>
+        </Notice>
+      )}
     </div>
   );
 }

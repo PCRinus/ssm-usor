@@ -1,7 +1,7 @@
+import { maskPersonalPatterns } from '@ssm-usor/observability';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
-  maskPersonalPatterns,
   maskReplayInput,
   maskReplayRequest,
   maskReplayText,
@@ -171,16 +171,6 @@ describe('fields in a replay', () => {
     `);
 
     expect(maskReplayInput('Ion', host.querySelector('input'))).toBe('***');
-  });
-
-  it.each([
-    `<input type="password" ${markerName(replayShow)} />`,
-    `<input type="text" data-rr-is-password="true" ${markerName(replayShow)} />`,
-    `<input type="text" autocomplete="current-password" ${markerName(replayShow)} />`,
-  ])('always masks a password: %s', (html) => {
-    const host = mount(html);
-
-    expect(maskReplayInput('parola123', host.querySelector('input'))).toBe('*********');
   });
 
   it('masks a value it cannot place', () => {

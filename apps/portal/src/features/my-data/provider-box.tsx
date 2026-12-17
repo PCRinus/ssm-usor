@@ -17,7 +17,7 @@ export function ProviderBox({
       data-testid={testId}
       className="grid gap-1.5 rounded-xl bg-muted px-5 py-4 text-sm leading-relaxed"
     >
-      <h2 id="provider-box-title" className="font-semibold">
+      <h2 data-replay-copy id="provider-box-title" className="font-semibold">
         <Trans>Ceva nu e corect?</Trans>
       </h2>
       {lead && <p className="text-muted-foreground">{lead}</p>}

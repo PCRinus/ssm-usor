@@ -121,7 +121,12 @@ function AdministratorOwnData({ participantId }: { participantId: string }) {
   return data.data ? (
     <MyDataSummary data={data.data} />
   ) : (
-    <Link to="/datele-mele" data-testid="home-my-data" className={`${cardClass} p-4 font-medium`}>
+    <Link
+      data-replay-copy
+      to="/datele-mele"
+      data-testid="home-my-data"
+      className={`${cardClass} p-4 font-medium`}
+    >
       <Trans>Datele mele</Trans>
     </Link>
   );
@@ -146,10 +151,11 @@ function MyDataSummary({ data }: { data: PortalEmployeeDataResponse }) {
       className={`${cardClass} grid gap-3 px-4 py-4 sm:px-5`}
     >
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="home-my-data-title" className="text-base font-semibold">
+        <h2 data-replay-copy id="home-my-data-title" className="text-base font-semibold">
           <Trans>Datele mele</Trans>
         </h2>
         <Link
+          data-replay-copy
           to="/datele-mele"
           data-testid="home-my-data"
           className="text-sm font-medium underline-offset-4 hover:underline"
@@ -186,7 +192,7 @@ function EmployeesCard({ participantId }: { participantId: string }) {
       className={`${cardClass} grid gap-3.5 px-4 py-4 transition-colors hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:px-5`}
     >
       <span className="flex items-center justify-between gap-2">
-        <span className="text-base font-semibold sm:text-[1.0625rem]">
+        <span data-replay-copy className="text-base font-semibold sm:text-[1.0625rem]">
           <Trans>Lucrători</Trans>
         </span>
         <ChevronRight aria-hidden="true" className="size-5 text-muted-foreground" />

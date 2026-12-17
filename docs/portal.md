@@ -205,7 +205,7 @@ browser flows start, not `pnpm dev`'s. To sign in by hand, point the hooks at 87
 ## PostHog
 
 The portal reports to the app's EU PostHog project with the same `VITE_POSTHOG_PROJECT_TOKEN`,
-through the same proxy and with the same masking (`src/app/observability/posthog.ts`). Locally
+through the same proxy (`src/app/observability/posthog.ts`). Locally
 it is optional, as in the app ([App](app.md#local-configuration)); without the token no PostHog
 code loads.
 
@@ -214,8 +214,21 @@ with `name` (the chosen participation's), `email` or `phone` (the sign-in addres
 events under the chosen client as group type `client`, and registers `participant_kind` and
 `organization_name` on every event. The provider's organization id stays out of PostHog
 because `/portal/me` does not send it. Page views, clicks, unhandled errors, failed API calls
-(`api_request_failed`) and sessions are captured; replays mask all text, inputs and element
-attributes. There is no Support widget. Sign-out resets the identity and stops recording.
+(`api_request_failed`) and sessions are captured. Replay masks text by default.
+Only the direct text of elements marked `data-replay-copy` is readable. Mark reviewed interface
+copy such as navigation, headings, field labels and actions. Leave personal values in unmarked
+elements, including inside a marked label. Page headers opt in only where both title and
+description are fixed. The home page title, for example, is the participant's name.
+
+A test shows its question and all offered options, including the organization's own wording.
+The shared patterns mask recognizable CNPs, phone numbers and emails. They cannot recognize
+arbitrary names. The checkbox covers the option, stays out of replay and autocapture, and drives
+the visible check and highlight through CSS. The portal disables heatmaps and
+replay pointer movements because positions over a blocked checkbox can give away the selection. The result screen is excluded from both replay and click autocapture.
+
+Both applications use [the shared replay policy](../packages/observability/src/replay.ts) for
+file inputs, hidden fields, labels and links. Static assets and layout attributes stay visible.
+There is no Support widget. Sign-out resets the identity and stops recording.
 
 ## New builds and an outdated portal
 

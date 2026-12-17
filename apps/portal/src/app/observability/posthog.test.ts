@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { loadPostHog, maskReplayAttribute } from './posthog';
+import { loadPostHog, maskPortalText } from './posthog';
 
 const { sdk } = vi.hoisted(() => ({ sdk: { loaded: [] as string[] } }));
 vi.mock('posthog-js', () => ({
@@ -24,7 +24,21 @@ afterEach(() => {
 });
 
 describe('session replay', () => {
-  it('starts PostHog with its recorder already defined and only some attributes masked', async () => {
+  it('only shows reviewed text on the marked element, with personal identifiers removed', () => {
+    const label = document.createElement('p');
+    label.setAttribute('data-replay-copy', '');
+    const name = document.createElement('span');
+    label.append(name);
+
+    expect(maskPortalText('Contul meu', label)).toBe('Contul meu');
+    expect(maskPortalText('Ana Pop', name)).toBe('*** ***');
+    expect(maskPortalText('Cod 123456')).toBe('*** ******');
+    expect(maskPortalText('Sună la 0721 234 567 sau scrie la ana@example.org', label)).toBe(
+      'Sună la **** *** *** sau scrie la ***************'
+    );
+  });
+
+  it('loads the recorder with the shared file and attribute protections', async () => {
     vi.stubEnv('VITE_POSTHOG_PROJECT_TOKEN', 'phc_test');
     const client = await loadPostHog();
 
@@ -35,40 +49,22 @@ describe('session replay', () => {
     expect(client?.init).toHaveBeenCalledWith(
       'phc_test',
       expect.objectContaining({
+        capture_heatmaps: false,
         session_recording: expect.objectContaining({
           maskTextSelector: '*',
-          maskAttributeFn: maskReplayAttribute,
+          maskTextFn: maskPortalText,
+          sampling: { mousemove: false },
+          maskAllInputs: false,
+          maskInputOptions: expect.objectContaining({ file: true, hidden: true, text: true }),
+          maskAttributeFn: expect.any(Function),
         }),
       })
     );
-    expect(vi.mocked(client!.init).mock.calls[0]![1]!.session_recording).not.toHaveProperty(
-      'maskAllElementAttributes'
-    );
-  });
-
-  it.each([
-    ['title', 'Ion Pop'],
-    ['alt', 'Sigla Brutăria Popescu SRL'],
-    ['aria-label', 'Semnează fișa lui Ion Pop'],
-    ['placeholder', 'Ion Pop'],
-    ['value', '0722 123 456'],
-  ])('masks %s, which can carry a name', (name, value) => {
-    expect(maskReplayAttribute(name, value)).toBe('*'.repeat(value.length));
-  });
-
-  it.each([
-    ['class', 'flex items-center gap-3 border-b bg-card'],
-    ['style', '--header-height: 4rem;'],
-    ['role', 'dialog'],
-    ['data-state', 'open'],
-    ['href', '/semneaza'],
-    ['src', '/brand/logo.svg'],
-  ])('keeps %s %s, which the replay needs to look like the page', (name, value) => {
-    expect(maskReplayAttribute(name, value)).toBe(value);
-  });
-
-  it('masks an address outside the portal', () => {
-    const value = 'https://api.ssmusor.ro/files/download?name=Fi%C8%99a%20Ion%20Pop.pdf';
-    expect(maskReplayAttribute('href', value)).toBe('*'.repeat(value.length));
+    const recorder = vi.mocked(client!.init).mock.calls[0]![1]!.session_recording!;
+    expect(recorder).not.toHaveProperty('maskAllElementAttributes');
+    const field = document.createElement('input');
+    field.type = 'file';
+    expect(recorder.maskInputFn!('Ion.pdf', field)).toBe('*******');
+    expect(recorder.maskAttributeFn!('value', 'Ion.pdf', field)).toBe('*******');
   });
 });

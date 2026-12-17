@@ -67,10 +67,16 @@ function OutdatedDialog({ outdated }: { outdated: OutdatedState }) {
           {locked ? <Hourglass className="size-5" /> : <RotateCw className="size-5" />}
         </span>
         <div className="grid gap-2">
-          <DialogTitle className="text-[1.3125rem] leading-tight font-bold tracking-tight sm:text-[1.375rem]">
+          <DialogTitle
+            data-replay-copy
+            className="text-[1.3125rem] leading-tight font-bold tracking-tight sm:text-[1.375rem]"
+          >
             {locked ? t`Actualizarea nu s-a încheiat încă` : t`Pagina trebuie reîncărcată`}
           </DialogTitle>
-          <DialogDescription className="text-[0.9375rem] leading-relaxed text-foreground/85 sm:text-base">
+          <DialogDescription
+            data-replay-copy
+            className="text-[0.9375rem] leading-relaxed text-foreground/85 sm:text-base"
+          >
             {locked ? (
               <Trans>
                 Portalul se actualizează chiar acum și durează de obicei un minut sau două. Poți
@@ -83,6 +89,7 @@ function OutdatedDialog({ outdated }: { outdated: OutdatedState }) {
         </div>
         <Reassurance context={context} />
         <Button
+          data-replay-copy
           data-testid="reload-dialog-action"
           className="mt-1 h-12 w-full rounded-xl text-base font-semibold"
           disabled={locked}
@@ -179,7 +186,7 @@ function SafeLine({ tone, children }: { tone: 'success' | 'muted'; children: Rea
       )}
     >
       <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-      <span>{children}</span>
+      <span data-replay-copy>{children}</span>
     </p>
   );
 }

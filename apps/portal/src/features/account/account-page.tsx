@@ -21,6 +21,7 @@ export function AccountPage() {
   return (
     <Page testId="account-page">
       <PageHeader
+        replayCopy
         title={t`Contul meu`}
         description={t`Adresa cu care intri în portal și clientul pe care îl vezi.`}
       />
@@ -38,6 +39,7 @@ export function AccountPage() {
                 participations.length > 1 && (
                   <Link
                     to="/alege"
+                    data-replay-copy
                     data-testid="account-switch"
                     className="inline-flex min-h-11 items-center px-2 text-sm font-medium underline underline-offset-4"
                   >
@@ -55,7 +57,7 @@ export function AccountPage() {
               <span data-testid="account-provider">{participation.organizationName}</span>
             </Row>
             <div data-testid="account-language" className="flex items-center gap-3 py-2">
-              <dt className="flex-1 text-sm text-muted-foreground">
+              <dt data-replay-copy className="flex-1 text-sm text-muted-foreground">
                 <Trans>Limba</Trans>
               </dt>
               <dd>
@@ -70,7 +72,7 @@ export function AccountPage() {
             className={`${cardClass} flex min-h-14 items-center gap-3 px-4 font-medium transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:px-5`}
           >
             <ShieldCheck aria-hidden="true" className="size-5 text-muted-foreground" />
-            <span className="flex-1">
+            <span data-replay-copy className="flex-1">
               <Trans>Cum folosim datele tale</Trans>
             </span>
             <ChevronRight aria-hidden="true" className="size-5 text-muted-foreground" />
@@ -94,7 +96,9 @@ function Row({
   return (
     <div className="flex items-center gap-3 py-3.5">
       <div className="grid min-w-0 flex-1 gap-0.5">
-        <dt className="text-sm text-muted-foreground">{label}</dt>
+        <dt data-replay-copy className="text-sm text-muted-foreground">
+          {label}
+        </dt>
         <dd>{children}</dd>
       </div>
       {action}

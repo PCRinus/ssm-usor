@@ -2,6 +2,7 @@ import '@/test/api-mock';
 
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { record } from 'posthog-js/rrweb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -17,6 +18,7 @@ import {
   useListPortalResponsiblePersons,
   useListPortalTrainingRecords,
 } from '@/api/generated/api';
+import { portalReplay } from '@/app/observability/posthog';
 import {
   disposeRuntimes,
   employeeData,
@@ -434,6 +436,19 @@ describe('Instruiri', () => {
 });
 
 describe('Datele mele', () => {
+  it('keeps the form labels readable in replay without employee or medical details', async () => {
+    mountPortal(signedIn(), '/datele-mele');
+    await screen.findByTestId('my-data');
+    const events: unknown[] = [];
+    const stop = record({ ...portalReplay, emit: (event) => events.push(event) });
+    stop?.();
+
+    const replay = JSON.stringify(events);
+    expect(replay).toContain('Nume și prenume');
+    expect(replay).toContain('Grupa sanguină');
+    expect(replay).not.toMatch(/Pop Ana|M-17|Atelierul din Lugoj|Timișoara|Rh pozitiv/);
+  });
+
   it('shows the identification data as the sheets print it and who corrects it', async () => {
     mountPortal(signedIn(), '/datele-mele');
 

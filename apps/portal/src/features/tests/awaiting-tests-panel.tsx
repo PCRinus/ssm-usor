@@ -23,7 +23,11 @@ export function AwaitingTestsPanel({ participantId }: { participantId: string })
       data-testid="home-tests"
       className={cn(cardClass, 'grid gap-2 border-primary/25 px-4 pt-4 pb-2 sm:px-5 sm:pt-5')}
     >
-      <h2 id="home-tests-title" className="text-base font-semibold sm:text-[1.0625rem]">
+      <h2
+        data-replay-copy
+        id="home-tests-title"
+        className="text-base font-semibold sm:text-[1.0625rem]"
+      >
         <Trans>Teste</Trans>
       </h2>
       <ul className="-mx-2 grid divide-y">

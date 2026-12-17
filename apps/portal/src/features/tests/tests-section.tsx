@@ -36,13 +36,15 @@ export function TestsSection({
       data-testid="training-tests"
       className={cn('grid gap-2.5 lg:gap-3.5', className)}
     >
-      <SectionLabel id="training-tests-title">{t`Testele tale`}</SectionLabel>
+      <SectionLabel replayCopy id="training-tests-title">{t`Testele tale`}</SectionLabel>
       {tests.isError ? (
         <Notice variant="destructive" data-testid="training-tests-error">
-          <Trans>Nu am putut verifica testele. Reîncarcă pagina.</Trans>
+          <span data-replay-copy>
+            <Trans>Nu am putut verifica testele. Reîncarcă pagina.</Trans>
+          </span>
         </Notice>
       ) : !tests.data ? (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p data-replay-copy role="status" className="text-sm text-muted-foreground">
           <Trans>Se verifică…</Trans>
         </p>
       ) : (
@@ -126,6 +128,7 @@ function DomainTests({
           <Link
             to="/instruiri/test/$domain/$test"
             params={{ domain, test: awaiting }}
+            data-replay-copy
             data-testid={`training-test-open-${domain}`}
           >
             {inProgress?.test === awaiting ? t`Continuă testul` : t`Susține testul`}

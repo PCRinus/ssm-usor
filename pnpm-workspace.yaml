@@ -20,6 +20,7 @@ catalog:
   '@lingui/react': 6.12.0
   '@lingui/vite-plugin': 6.12.0
   libphonenumber-js: 1.13.14
+  posthog-js: 1.455.4
 
 # miniflare (under wrangler) and @scalar/json-magic (under orval) pin undici 7.29.1 exactly, which
 # has open advisories. Drop this once neither resolves to 7.29.1.

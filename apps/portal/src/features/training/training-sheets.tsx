@@ -47,10 +47,14 @@ export function TrainingSheets({ title, access, records, failed, className }: Tr
       data-testid="training-sheets"
       className={cn('grid gap-2.5 lg:gap-3.5', className)}
     >
-      <SectionLabel id="training-sheets-title">{title}</SectionLabel>
+      <SectionLabel replayCopy id="training-sheets-title">
+        {title}
+      </SectionLabel>
       {failed ? (
         <Notice variant="destructive" data-testid="training-sheets-error">
-          <Trans>Nu am putut verifica fișele. Reîncarcă pagina.</Trans>
+          <span data-replay-copy>
+            <Trans>Nu am putut verifica fișele. Reîncarcă pagina.</Trans>
+          </span>
         </Notice>
       ) : (
         trainingDomains.map((domain) => (
@@ -136,12 +140,13 @@ function TrainingSheetCard({
         )}
       </div>
       {!sheet || records === undefined ? (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p data-replay-copy role="status" className="text-sm text-muted-foreground">
           <Trans>Se verifică…</Trans>
         </p>
       ) : openable && storedSequence !== null ? (
         <div className="flex gap-2">
           <FileLinkButton
+            data-replay-copy
             data-testid={`training-sheet-${domain}-open`}
             className="h-10 flex-1 px-3.5 whitespace-nowrap"
             link={storedOpen}
@@ -156,7 +161,7 @@ function TrainingSheetCard({
             link={storedDownload}
           >
             <FileDown aria-hidden="true" className="lg:hidden" />
-            <span aria-hidden="true" className="hidden lg:inline">
+            <span data-replay-copy aria-hidden="true" className="hidden lg:inline">
               <Trans>Descarcă</Trans>
             </span>
           </FileLinkButton>
@@ -164,6 +169,7 @@ function TrainingSheetCard({
       ) : openable ? (
         <div className="flex gap-2">
           <Button
+            data-replay-copy
             data-testid={`training-sheet-${domain}-open`}
             className="h-10 flex-1 px-3.5 whitespace-nowrap"
             disabled={busy !== null}
@@ -185,7 +191,7 @@ function TrainingSheetCard({
             ) : (
               <FileDown aria-hidden="true" className="lg:hidden" />
             )}
-            <span aria-hidden="true" className="hidden lg:inline">
+            <span data-replay-copy aria-hidden="true" className="hidden lg:inline">
               <Trans>Descarcă</Trans>
             </span>
           </Button>

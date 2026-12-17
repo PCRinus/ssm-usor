@@ -21,6 +21,7 @@ export function SignOutButton({ className }: { className?: string }) {
     <div className={cn('grid gap-3', className)}>
       <Button
         variant="outline"
+        data-replay-copy
         data-testid="sign-out"
         className="h-12 w-full"
         disabled={busy}

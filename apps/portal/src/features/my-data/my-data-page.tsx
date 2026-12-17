@@ -20,6 +20,7 @@ export function MyDataPage() {
   return (
     <Page testId="my-data-page">
       <PageHeader
+        replayCopy
         title={t`Datele mele`}
         description={t`Ce tipăresc fișele tale de instruire, așa cum le ține angajatorul.`}
       />
@@ -138,7 +139,7 @@ function DataCard({
       className={`${cardClass} grid gap-3 px-4 py-4 sm:gap-3.5 sm:px-5.5 sm:py-5`}
     >
       <div className="grid gap-0.5">
-        <h2 id={id} className="text-[0.9375rem] font-semibold sm:text-base">
+        <h2 data-replay-copy id={id} className="text-[0.9375rem] font-semibold sm:text-base">
           {title}
         </h2>
         {description && (

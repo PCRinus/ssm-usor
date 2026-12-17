@@ -2085,8 +2085,9 @@ and is mounted by `AppShell`, which owns its open state and sends `search_opened
   with a controlled selection that returns to the first row whenever the rows change.
 - **The term.** It lives only in the box's state; the box never puts it in the address or in
   analytics. The row to a list opens that list's own search, whose term is in the address as on
-  every list. Analytics masks `q` in the addresses it sends (`withPrivateAddressPartsMasked`), and
-  session recordings in every address, link and request (`maskSearchTerm`). Each opening mounts a fresh body. From `searchMinLength` characters, `useSearchRecords` asks
+  every list. Analytics masks `q` in the addresses it sends (`withPrivateAddressPartsMasked`).
+  Recordings mask links in full except for static assets. They mask `q` in page and request
+  URLs (`maskSearchTerm`). Each opening mounts a fresh body. From `searchMinLength` characters, `useSearchRecords` asks
   `GET /search` 200 ms after the last keystroke and keeps the previous results while it loads.
   Pages and help are matched in the browser at any length (`match.ts`: folded with `searchTerms`,
   every term against the label or a written keyword, a term of one or two letters only at a word's

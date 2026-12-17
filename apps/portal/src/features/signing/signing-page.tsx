@@ -138,7 +138,7 @@ function StepHeader({ step }: { step: Step['kind'] }) {
   return (
     <div className="grid gap-4">
       <SigningSteps labels={steps.map((each) => each.label)} current={current} />
-      <PageHeader title={titles[step]} />
+      <PageHeader replayCopy title={titles[step]} />
     </div>
   );
 }
@@ -184,11 +184,11 @@ function ChooseStep({
   if (items.length === 0) {
     return (
       <div data-testid="signing-nothing" className="grid gap-4">
-        <p className="text-[0.9375rem] leading-relaxed text-foreground/80">
+        <p data-replay-copy className="text-[0.9375rem] leading-relaxed text-foreground/80">
           <Trans>Nimic nu mai așteaptă semnătura ta.</Trans>
         </p>
         <Button asChild variant="outline" className="h-12 sm:w-fit">
-          <Link to="/">
+          <Link data-replay-copy to="/">
             <Trans>Înapoi la Acasă</Trans>
           </Link>
         </Button>
@@ -251,7 +251,7 @@ function ChooseStep({
 
   return (
     <form className="grid gap-5" noValidate onSubmit={(event) => void send(event)}>
-      <p className="text-[0.9375rem] leading-relaxed text-foreground/80">
+      <p data-replay-copy className="text-[0.9375rem] leading-relaxed text-foreground/80">
         <Trans>
           Bifează ce vrei să semnezi. Îți trimitem un cod, iar codul semnează doar ce ai bifat.
         </Trans>
@@ -290,15 +290,18 @@ function ChooseStep({
       ) : (
         failure && (
           <Notice variant="destructive" data-testid="signing-send-error">
-            {i18n._(failure.message)}
-            {secondsLeft > 0 && ' '}
-            {secondsLeft > 0 && t`Poți cere altul în ${secondsLeft} s.`}
+            <span data-replay-copy>
+              {i18n._(failure.message)}
+              {secondsLeft > 0 && ' '}
+              {secondsLeft > 0 && t`Poți cere altul în ${secondsLeft} s.`}
+            </span>
           </Notice>
         )
       )}
       <div className="grid gap-2">
         <Button
           type="submit"
+          data-replay-copy
           data-testid="signing-send"
           className="h-12 w-full text-base sm:w-fit sm:px-8"
           disabled={
@@ -421,7 +424,10 @@ function CodeStep({
             })}
           </p>
           <details data-testid="signing-code-items" className="group text-sm">
-            <summary className="flex min-h-11 cursor-pointer items-center font-medium">
+            <summary
+              data-replay-copy
+              className="flex min-h-11 cursor-pointer items-center font-medium"
+            >
               <Trans>Ce semnează codul</Trans>
             </summary>
             <ul className={cn(cardClass, 'divide-y overflow-hidden')}>
@@ -549,7 +555,7 @@ function ResultStep({
       </ul>
       <div className="grid gap-2 sm:flex">
         <Button asChild className="h-12 text-base sm:px-6">
-          <Link to="/" data-testid="signing-home">
+          <Link data-replay-copy to="/" data-testid="signing-home">
             <Trans>Înapoi la Acasă</Trans>
           </Link>
         </Button>
@@ -557,6 +563,7 @@ function ResultStep({
           <Button
             type="button"
             variant="outline"
+            data-replay-copy
             data-testid="signing-again"
             className="h-12"
             onClick={() =>
@@ -568,7 +575,7 @@ function ResultStep({
         ) : (
           participation.employeeId !== null && (
             <Button asChild variant="outline" className="h-12">
-              <Link to="/instruiri" data-testid="signing-trainings">
+              <Link to="/instruiri" data-replay-copy data-testid="signing-trainings">
                 <Trans>Vezi instruirile</Trans>
               </Link>
             </Button>

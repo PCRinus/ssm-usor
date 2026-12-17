@@ -37,11 +37,13 @@ export function SmsRefusalNotice({
       data-testid={testId}
       data-reason={refusal.reason}
       title={
-        again ? (
-          <Trans>Nu îți putem trimite un cod nou acum.</Trans>
-        ) : (
-          <Trans>Nu îți putem trimite codul acum.</Trans>
-        )
+        <span data-replay-copy>
+          {again ? (
+            <Trans>Nu îți putem trimite un cod nou acum.</Trans>
+          ) : (
+            <Trans>Nu îți putem trimite codul acum.</Trans>
+          )}
+        </span>
       }
       className="sm:[&>svg]:translate-y-0.5 sm:[&>svg]:self-start"
     >
@@ -67,7 +69,7 @@ export function SmsRefusalNotice({
           )}
         </p>
         {!again && (
-          <p className="text-sm opacity-85">
+          <p data-replay-copy className="text-sm opacity-85">
             <Trans>Ce ai bifat rămâne aici și te așteaptă.</Trans>
           </p>
         )}

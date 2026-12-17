@@ -150,6 +150,7 @@ function PhotoReader({
       />
       <div className="flex flex-wrap gap-2">
         <Button
+          data-replay-copy
           type="button"
           variant="secondary"
           className="max-sm:w-full"
@@ -166,6 +167,7 @@ function PhotoReader({
         </Button>
         {!busy && (
           <Button
+            data-replay-copy
             type="button"
             variant="ghost"
             className="max-sm:w-full"
@@ -190,6 +192,7 @@ function PhotoReader({
       )}
       {!exhausted && (
         <p
+          data-replay-copy
           data-testid="statement-id-reads-remaining"
           className="mt-1.5 text-xs text-muted-foreground"
         >

@@ -38,11 +38,13 @@ export function PageGrid({ className, children }: { className?: string; children
 
 export function PageHeader({
   eyebrow,
+  replayCopy,
   title,
   description,
   children,
 }: {
   eyebrow?: ReactNode;
+  replayCopy?: boolean;
   title: ReactNode;
   description?: ReactNode;
   children?: ReactNode;
@@ -50,20 +52,40 @@ export function PageHeader({
   return (
     <header className="grid gap-1">
       {eyebrow && <p className="text-sm text-muted-foreground">{eyebrow}</p>}
-      <h1 className="text-[1.625rem] leading-tight font-semibold tracking-tight break-words sm:text-3xl">
+      <h1
+        data-replay-copy={replayCopy || undefined}
+        className="text-[1.625rem] leading-tight font-semibold tracking-tight break-words sm:text-3xl"
+      >
         {title}
       </h1>
       {description && (
-        <p className="text-[0.9375rem] leading-relaxed text-muted-foreground">{description}</p>
+        <p
+          data-replay-copy={replayCopy || undefined}
+          className="text-[0.9375rem] leading-relaxed text-muted-foreground"
+        >
+          {description}
+        </p>
       )}
       {children}
     </header>
   );
 }
 
-export function SectionLabel({ id, children }: { id?: string; children: ReactNode }) {
+export function SectionLabel({
+  id,
+  children,
+  replayCopy,
+}: {
+  id?: string;
+  children: ReactNode;
+  replayCopy?: boolean;
+}) {
   return (
-    <h2 id={id} className="text-[0.8125rem] font-semibold text-muted-foreground">
+    <h2
+      data-replay-copy={replayCopy || undefined}
+      id={id}
+      className="text-[0.8125rem] font-semibold text-muted-foreground"
+    >
       {children}
     </h2>
   );
@@ -71,7 +93,12 @@ export function SectionLabel({ id, children }: { id?: string; children: ReactNod
 
 export function PageLoading() {
   return (
-    <p role="status" data-testid="page-loading" className="py-8 text-muted-foreground">
+    <p
+      role="status"
+      data-replay-copy
+      data-testid="page-loading"
+      className="py-8 text-muted-foreground"
+    >
       <Trans>Se încarcă…</Trans>
     </p>
   );
@@ -80,10 +107,10 @@ export function PageLoading() {
 export function PageFailed({ onRetry }: { onRetry: () => void }) {
   return (
     <div data-testid="page-error" className="grid gap-4 py-8">
-      <p role="alert">
+      <p data-replay-copy role="alert">
         <Trans>Nu am putut încărca pagina. Verifică conexiunea la internet.</Trans>
       </p>
-      <Button variant="outline" className="h-12 sm:w-fit" onClick={onRetry}>
+      <Button data-replay-copy variant="outline" className="h-12 sm:w-fit" onClick={onRetry}>
         <Trans>Încearcă din nou</Trans>
       </Button>
     </div>

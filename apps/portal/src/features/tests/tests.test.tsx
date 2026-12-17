@@ -3,6 +3,7 @@ import '@/test/api-mock';
 import { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { EventType, IncrementalSource, MouseInteractions, record } from 'posthog-js/rrweb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -19,6 +20,7 @@ import {
   useGetPortalTestStudyCard,
 } from '@/api/generated/api';
 import { ApiHttpError } from '@/api/http';
+import { portalReplay } from '@/app/observability/posthog';
 import { openOutdatedDialog, resetReloadStore } from '@/features/reload/reload-store';
 import {
   disposeRuntimes,
@@ -516,6 +518,43 @@ describe('the study card', () => {
 });
 
 describe('the sitting', () => {
+  it('replays question and option copy without the participant’s selection', async () => {
+    const user = await openSitting();
+    const events: unknown[] = [];
+    const interactions: IncrementalSource[] = [];
+    const stop = record({
+      ...portalReplay,
+      blockClass: 'ph-no-capture',
+      emit(event) {
+        events.push(event);
+        if (event.type !== EventType.IncrementalSnapshot) return;
+        const { data } = event;
+        if (
+          data.source === IncrementalSource.MouseMove ||
+          data.source === IncrementalSource.TouchMove ||
+          data.source === IncrementalSource.Input ||
+          (data.source === IncrementalSource.MouseInteraction &&
+            data.type !== MouseInteractions.Blur)
+        ) {
+          interactions.push(data.source);
+        }
+      },
+    });
+    try {
+      await user.click(option('Varianta B'));
+      expect(option('Varianta B')).toHaveProperty('checked', true);
+      record.takeFullSnapshot();
+      expect(interactions).toEqual([]);
+      const replay = JSON.stringify(events);
+      expect(replay).toContain('Întrebarea 1: ce faci la locul de muncă?');
+      expect(replay).toContain('Varianta B');
+      expect(replay).toContain('Continuă');
+      expect(replay).not.toMatch(/isChecked|data-checked|"checked":true/);
+    } finally {
+      stop?.();
+    }
+  });
+
   it('holds Continuă until an option is chosen, and saves the answer before moving on', async () => {
     const user = await openSitting();
     expect(screen.getByTestId('test-counter').textContent).toBe('1 din 10');
@@ -526,11 +565,9 @@ describe('the sitting', () => {
 
     await user.click(screen.getAllByTestId('test-option')[2]!);
     await user.click(option('Varianta A'));
-    expect(screen.getAllByTestId('test-option').map((row) => row.dataset.checked)).toEqual([
-      'true',
-      'false',
-      'true',
-    ]);
+    expect(option('Varianta A')).toHaveProperty('checked', true);
+    expect(option('Varianta B')).toHaveProperty('checked', false);
+    expect(option('Varianta C')).toHaveProperty('checked', true);
     await user.click(screen.getByTestId('test-next'));
 
     expect(answerPortalTestAttempt).toHaveBeenCalledWith(
@@ -624,6 +661,9 @@ describe('the sitting', () => {
     expect(within(result).getByRole('heading', { level: 1 }).textContent).toBe(
       'Ai promovat testul'
     );
+    expect(
+      screen.getByTestId('test-score').closest('[data-no-replay].ph-no-capture')
+    ).not.toBeNull();
     expect(screen.getByTestId('test-score').textContent).toBe('7 din 10 răspunsuri corecte');
     expect(screen.getByTestId('test-result-trainings').getAttribute('href')).toBe('/instruiri');
     expect(screen.getByTestId('test-result-sheet').textContent).toBe(
@@ -712,6 +752,9 @@ describe('the result', () => {
     expect(within(result).getByRole('heading', { level: 1 }).textContent).toBe(
       'Nu ai promovat de data aceasta'
     );
+    expect(
+      screen.getByTestId('test-score').closest('[data-no-replay].ph-no-capture')
+    ).not.toBeNull();
     expect(screen.getByTestId('test-score').textContent).toBe('5 din 10 răspunsuri corecte');
     const mistakes = screen.getAllByTestId('test-mistake');
     expect(mistakes).toHaveLength(2);

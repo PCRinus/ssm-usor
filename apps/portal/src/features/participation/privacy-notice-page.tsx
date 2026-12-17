@@ -11,6 +11,7 @@ export function PrivacyNoticePage() {
   return (
     <Page testId="privacy-notice-page">
       <PageHeader
+        replayCopy
         title={t`Cum folosim datele tale`}
         description={t`Ce ți-am spus la prima intrare în portal.`}
       />

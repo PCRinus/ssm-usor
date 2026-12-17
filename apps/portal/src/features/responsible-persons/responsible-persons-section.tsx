@@ -17,7 +17,7 @@ export function ResponsiblePersonsSection({ participantId }: { participantId: st
       data-testid="responsible-persons"
       className="grid gap-3"
     >
-      <h2 id="responsible-persons-title" className="text-base font-semibold">
+      <h2 data-replay-copy id="responsible-persons-title" className="text-base font-semibold">
         <Trans>Persoane responsabile</Trans>
       </h2>
       {persons.isPending ? (
@@ -26,6 +26,7 @@ export function ResponsiblePersonsSection({ participantId }: { participantId: st
         <PageFailed onRetry={() => void persons.refetch()} />
       ) : persons.data.items.length === 0 ? (
         <p
+          data-replay-copy
           data-testid="responsible-persons-empty"
           className="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground"
         >

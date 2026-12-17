@@ -30,26 +30,37 @@ export function SignaturesPanel({ participation }: { participation: Participatio
         data-testid="home-todo"
         className="grid gap-1.5 rounded-xl border border-dashed border-input px-4.5 py-4 sm:gap-2 sm:px-5.5 sm:py-5"
       >
-        <h2 id="todo-title" className="text-base font-semibold sm:text-[1.0625rem]">
+        <h2
+          data-replay-copy
+          id="todo-title"
+          className="text-base font-semibold sm:text-[1.0625rem]"
+        >
           <Trans>Semnături</Trans>
         </h2>
         {isPending ? (
-          <p role="status" className="text-sm text-muted-foreground">
+          <p data-replay-copy role="status" className="text-sm text-muted-foreground">
             <Trans>Se verifică…</Trans>
           </p>
         ) : isError ? (
-          <p className="text-sm leading-relaxed text-foreground/80 sm:text-[0.9375rem]">
+          <p
+            data-replay-copy
+            className="text-sm leading-relaxed text-foreground/80 sm:text-[0.9375rem]"
+          >
             <Trans>Nu am putut verifica ce ai de semnat.</Trans>{' '}
             <button
               type="button"
               className="font-medium underline underline-offset-4"
+              data-replay-copy
               onClick={refetch}
             >
               <Trans>Încearcă din nou</Trans>
             </button>
           </p>
         ) : (
-          <p className="text-sm leading-relaxed text-foreground/80 sm:text-[0.9375rem]">
+          <p
+            data-replay-copy
+            className="text-sm leading-relaxed text-foreground/80 sm:text-[0.9375rem]"
+          >
             <Trans>
               Nimic de semnat deocamdată. Când o instruire va avea nevoie de semnătura ta, apare
               aici.
@@ -75,7 +86,11 @@ export function SignaturesPanel({ participation }: { participation: Participatio
       className={cn(cardClass, 'grid gap-3.5 border-primary/25 px-4 py-4 sm:px-5 sm:py-5')}
     >
       <div className="flex items-center gap-2.5">
-        <h2 id="todo-title" className="text-base font-semibold sm:text-[1.0625rem]">
+        <h2
+          data-replay-copy
+          id="todo-title"
+          className="text-base font-semibold sm:text-[1.0625rem]"
+        >
           <Trans>Semnături</Trans>
         </h2>
         <span
@@ -114,7 +129,7 @@ export function SignaturesPanel({ participation }: { participation: Participatio
         </p>
       )}
       <Button asChild className="h-12 w-full text-base sm:w-fit sm:px-6">
-        <Link to="/semneaza" data-testid="home-sign">
+        <Link to="/semneaza" data-replay-copy data-testid="home-sign">
           <PenLine aria-hidden="true" />
           {t`Semnează (${count})`}
         </Link>
