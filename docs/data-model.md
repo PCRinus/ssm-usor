@@ -1574,6 +1574,7 @@ deleting the first.
 | `mime_type`            | PDF, JPEG, PNG, `.docx`, `.doc`, `.xlsx` or `.xls`, by a check constraint.                  |
 | `size_bytes`, `sha256` | 1 byte to 25 MiB, and the SHA-256 of the content in hex.                                    |
 | `storage_path`         | Generated as `<organization>/<client>/<id>.<extension>` from the type; unique.              |
+| `ready_at`             | Publication time of an ordinary upload. Null while reserved and for import folder files.    |
 | `uploaded_by`          | The signed-in user, the platform admin during an impersonation; null once the account goes. |
 | `employee_id`          | Optional: the employee of the same client the file is about (ADR 021); set at upload only.  |
 
@@ -1599,12 +1600,16 @@ secret key passes the second check, not the first.
 
 The files live in the private `client-files` bucket, which accepts the same seven types up to
 25 MiB, the size an employee import takes a sheet at (ADR 032). No character of a user's file
-name reaches a path. The row comes first: the read policy asks `is_readable_client_file_path`,
-true for a path a row the caller can see names;
-the upload and delete policies ask `is_writable_client_file_path`, which also wants the caller
-to be the uploader or an owner and the client to be active. There is no update policy, so an
-object is never replaced. Supabase's database backups do not include these files, and unlike a
-generated document they exist nowhere else.
+name reaches a path. A member reserves an ordinary upload under the insert policy. A
+restrictive policy hides it until publication, including from the uploader. The Storage
+read policy uses the same visibility through `is_readable_client_file_path`. Only the API
+writes and removes these objects. The accident evidence policies cover separate paths.
+
+`publish_client_file` checks the audited actor, effective membership, client, employee,
+reservation and Storage object before setting `ready_at`. Only the service can call it.
+`delete_client_file` checks the member through `is_writable_client_file_path` and returns
+a path for removal only when no unverified version needs it. The deletion trigger also
+covers direct row deletion and the archived-client sweep. See the [backup inventory](backup-inventory.md).
 
 A client file can come from an import from documents ([ADR 030](architecture/adr-030-import-from-documents.md)):
 `import_id` names the import whose folder it belongs to, and `import_path` the folders it sat in

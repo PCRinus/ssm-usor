@@ -889,14 +889,18 @@ the content is not that type. The content check reads the first bytes of a PDF, 
 or an old Office file, and looks for `word/document.xml` or `xl/workbook.xml` in a `.docx` or
 `.xlsx`, which also passes as an old Office file when it is password-protected. A specialist
 asking for `ownersOnly` gets `403`, and a lead's file is for owners only whatever is asked.
-The row is written first, then the file at the path the row names; a file that cannot be
-stored takes its row back.
+The member reserves a hidden row. The API stores the validated bytes once and publishes the
+row with the returned Storage object ID. Lists, counts and download links include ordinary
+uploads only after publication. On failure, the API discards the upload only if it can
+delete the still-pending reservation.
 
 `PATCH` takes `name` and `note` (`null` or an empty string clears the note). `PUT
 …/owners-only` takes `{ ownersOnly }`, from an owner; for a lead's file it answers `409` with
 `client_file_lead_owners_only`, the database's `CFL01`. `PATCH` and `DELETE` by anyone but the
 uploader or an owner answer `403`, and a file the caller cannot see, or one under another
-client, `404`. `DELETE` removes the stored file and then the row; there is no recycle bin.
+client, `404`. `DELETE` removes the row first and releases the stored file for removal once
+any required backup has been verified. There is no recycle bin. Existing signed links
+can remain valid until expiry while the object is retained.
 Every write under an archived client answers `409` with `client_archived`, asked first by the
 upload and the delete, which touch files; the list and the download link still answer.
 

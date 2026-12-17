@@ -27,8 +27,8 @@ insert into public.document_revisions (id, document_id, organization_id, revisio
    '11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000002/dddddddd-0000-4000-8000-000000000001/2.docx',
    null, null);
 
-insert into public.client_files (id, organization_id, client_id, name, original_file_name, mime_type, size_bytes, sha256, owners_only, uploaded_by) values
-  ('ffffffff-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'cccccccc-0000-4000-8000-000000000002', 'Ofertă', 'oferta.pdf', 'application/pdf', 10, repeat('a', 64), true, 'aaaaaaaa-0000-4000-8000-000000000001');
+insert into public.client_files (ready_at, id, organization_id, client_id, name, original_file_name, mime_type, size_bytes, sha256, owners_only, uploaded_by) values
+  (now(), 'ffffffff-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'cccccccc-0000-4000-8000-000000000002', 'Ofertă', 'oferta.pdf', 'application/pdf', 10, repeat('a', 64), true, 'aaaaaaaa-0000-4000-8000-000000000001');
 
 insert into public.client_owner_notes (client_id, organization_id, body) values ('cccccccc-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000001', 'Sunat.');
 
@@ -238,7 +238,7 @@ select ok(
 
 select ok(
   not public.is_writable_client_file_path((select storage_path from public.client_files where id = 'ffffffff-0000-4000-8000-000000000001')),
-  'Start writes or removes no file of a lead in Storage'
+  'Start refuses deletion of a lead file'
 );
 
 select results_eq(
@@ -285,7 +285,7 @@ select ok(
 
 select ok(
   public.is_writable_client_file_path((select storage_path from public.client_files where id = 'ffffffff-0000-4000-8000-000000000001')),
-  'Profesional writes the files of a lead'
+  'Profesional allows deletion of a lead file'
 );
 
 select * from finish();

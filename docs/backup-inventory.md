@@ -64,6 +64,26 @@ After deleting the source rows, `delete_archived_client` checks the complete set
 - A separate cleanup role must check the deployment, claim, ownership, live references and outstanding versions again before removal. A missing source before verification is a gap. A removal request never authorizes backup pruning.
 - Keep removed keys out of circulation. Writers and reconciliation must serialize registration with deletion through the owning row or an equivalent reservation and reject stale registrations.
 
+## Ordinary client and employee uploads
+
+The API chooses a fresh UUID and reserves a hidden `client_files` row as the member. It
+writes once using the service key. `publish_client_file` locks the reservation and checks
+the API's SHA-256, type, length and path against it, plus the returned object ID, path,
+type and length against Storage. The transaction sets `ready_at` and registers
+`client-file` revision 1. Replay returns the original ID. A lost response permits removal
+only if a conditional delete of the pending row succeeds. The dispatcher can recover a
+committed version after a missed enqueue.
+
+Scan ordinary uploads with `import_id is null and ready_at is not null`. A confirmed
+import still has its own copy step. Its rows remain visible under the import rules
+and need separate per-file publication before activation. Accident evidence has its own
+rows and policies.
+
+Deleting a row retires its registered version and defers removal if verification is
+outstanding. The member loses row and Storage access at commit. Only an unheld path
+returned by `delete_client_file` goes to immediate removal. A new reservation cannot
+reuse an existing object or a registered identity.
+
 ## Billing PDFs
 
 A paid invoice, test proforma or full refund gets its own immutable candidate in `billing-invoices`. The webhook and scheduled retry both use `publish_billing_invoice_pdf`. The invoice row lock selects one candidate. A concurrent loser removes only its own upload. A lost response preserves the upload and leaves any committed obligation due for dispatch. The original invoice and its reversal have different source IDs. Reconciliation must inspect the stored `pdf_path` on each issued row.

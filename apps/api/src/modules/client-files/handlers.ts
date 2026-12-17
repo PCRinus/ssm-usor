@@ -8,10 +8,12 @@ import {
 import type { Context } from 'hono';
 
 import type { Database } from '../../database.types';
+import { createLastingAdminClient } from '../../lib/admin-db';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
-import { createFileStore } from '../../lib/files';
+import { backupProducer } from '../../lib/file-backups';
+import { adminFileStore, createFileStore } from '../../lib/files';
 import { sha256 } from '../../lib/hash';
 import { requireOffersFor } from '../../lib/offers';
 import { sentColumns } from '../../lib/partial-update';
@@ -201,32 +203,67 @@ export const uploadClientFile: RouteHandler<typeof uploadClientFileRoute, ApiEnv
     throw new ApiError('forbidden', 'Only an owner keeps a file for owners only.');
   }
   if (query.employeeId) await requireEmployee(db, clientId, query.employeeId);
-  const stem = splitFileName(query.fileName).stem.trim().slice(0, 200).trim();
-  const { data: row, error } = await db
-    .from('client_files')
-    .insert({
-      organization_id: c.get('membership').organizationId,
-      client_id: clientId,
-      employee_id: query.employeeId ?? null,
-      name: query.name ?? (stem || query.fileName.slice(0, 200)),
-      note: query.note || null,
-      owners_only: asked || client.stage === 'lead',
-      original_file_name: query.fileName,
-      mime_type: type,
-      size_bytes: bytes.length,
-      sha256: await sha256(bytes),
-      uploaded_by: c.get('user').id,
-    })
-    .select(fileColumns)
-    .single();
-  if (error) throw fromDatabaseError(error, 'record client file');
+  const { stem, extension } = splitFileName(query.fileName);
+  const { organizationId, userId } = c.get('membership');
+  const admin = createLastingAdminClient(c);
+  const store = adminFileStore(c.env);
+  const id = crypto.randomUUID();
+  const path = `${organizationId}/${client.id}/${id}.${extension === 'jpeg' ? 'jpg' : extension}`;
+  const digest = await sha256(bytes);
+  const { error } = await db.from('client_files').insert({
+    id,
+    organization_id: organizationId,
+    client_id: client.id,
+    employee_id: query.employeeId ?? null,
+    name: query.name ?? (stem.trim().slice(0, 200).trim() || query.fileName.slice(0, 200)),
+    note: query.note || null,
+    owners_only: asked || client.stage === 'lead',
+    original_file_name: query.fileName,
+    mime_type: type,
+    size_bytes: bytes.length,
+    sha256: digest,
+    uploaded_by: c.get('user').id,
+  });
+  if (error) throw fromDatabaseError(error, 'reserve client file');
+
+  let objectId: string | undefined;
   try {
-    await createFileStore(c).writeClientFile(row.storage_path, bytes, type);
+    objectId = await store.writeClientFile(path, bytes, type);
+    const published = await admin
+      .rpc('publish_client_file', {
+        p_organization_id: organizationId,
+        p_client_id: client.id,
+        p_file_id: id,
+        p_member_id: userId,
+        p_object_id: objectId,
+        p_path: path,
+        p_sha256: digest,
+        p_size_bytes: bytes.length,
+        p_mime_type: type,
+      })
+      .single();
+    if (published.error) throw fromDatabaseError(published.error, 'publish client file');
+    if (published.data.backup_version_id) backupProducer(c)(published.data.backup_version_id);
   } catch (failure) {
-    await db.from('client_files').delete().eq('id', row.id);
+    try {
+      // A lost response can hide a commit. Only a delete that wins the row lock while
+      // the reservation is still pending authorizes discarding this upload.
+      const discarded = await admin
+        .from('client_files')
+        .delete()
+        .eq('storage_path', path)
+        .is('import_id', null)
+        .is('ready_at', null)
+        .select('id')
+        .maybeSingle();
+      if (discarded.error) throw fromDatabaseError(discarded.error, 'discard pending client file');
+      if (discarded.data && objectId) await store.removeClientFile(path);
+    } catch {
+      console.warn('Pending client file cleanup failed');
+    }
     throw failure;
   }
-  return c.json({ file: await present(c, db, row) }, 201);
+  return c.json({ file: await present(c, db, await findFile(db, client.id, id)) }, 201);
 };
 
 export const updateClientFile: RouteHandler<typeof updateClientFileRoute, ApiEnv> = async (c) => {
@@ -289,8 +326,19 @@ export const deleteClientFile: RouteHandler<typeof deleteClientFileRoute, ApiEnv
   const file = await findFile(db, clientId, fileId);
   requireChangeable(c, file);
   await requireOffersFor(db, await requireWritableClient(db, clientId));
-  await createFileStore(c).removeClientFile(file.storage_path);
-  const { error } = await db.from('client_files').delete().eq('id', fileId);
+  const store = adminFileStore(c.env);
+  const { data, error } = await db
+    .rpc('delete_client_file', {
+      p_client_id: clientId,
+      p_file_id: fileId,
+    })
+    .maybeSingle();
   if (error) throw fromDatabaseError(error, 'delete client file');
+  if (!data) throw new ApiError('not_found', 'This file does not exist under this client.');
+  if (data.remove_path === file.storage_path) {
+    await store.removeClientFile(file.storage_path).catch(() => {
+      console.warn('Deleted client file left in Storage');
+    });
+  }
   return c.body(null, 204);
 };

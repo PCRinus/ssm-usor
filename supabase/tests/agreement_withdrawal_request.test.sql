@@ -26,11 +26,11 @@ insert into public.employees (id, organization_id, client_id, job_position_id, l
   ('e1e1e1e1-0000-4000-8000-000000000005', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'b1b1b1b1-0000-4000-8000-000000000001', 'Dinu', 'Radu', 'Sudor', '2020-03-01', 'radu@example.com'),
   ('e1e1e1e1-0000-4000-8000-000000000006', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'b1b1b1b1-0000-4000-8000-000000000001', 'Vasile', 'Elena', 'Sudor', '2020-03-01', 'elena@example.com');
 
-insert into public.client_files (id, organization_id, client_id, name, original_file_name, mime_type, size_bytes, sha256, uploaded_by) values
-  ('f1f1f1f1-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'Act adițional semnat', 'act.pdf', 'application/pdf', 10, repeat('a', 64), 'aaaaaaaa-0000-4000-8000-000000000001'),
-  ('f1f1f1f1-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'Cerere Popescu', 'cerere-1.pdf', 'application/pdf', 10, repeat('b', 64), 'aaaaaaaa-0000-4000-8000-000000000001'),
-  ('f1f1f1f1-0000-4000-8000-000000000003', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'Cerere Ionescu', 'cerere-2.pdf', 'application/pdf', 10, repeat('c', 64), 'aaaaaaaa-0000-4000-8000-000000000001'),
-  ('f1f1f1f1-0000-4000-8000-000000000004', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000002', 'Cerere altui client', 'cerere-3.pdf', 'application/pdf', 10, repeat('d', 64), 'aaaaaaaa-0000-4000-8000-000000000001');
+insert into public.client_files (ready_at, id, organization_id, client_id, name, original_file_name, mime_type, size_bytes, sha256, uploaded_by) values
+  (now(), 'f1f1f1f1-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'Act adițional semnat', 'act.pdf', 'application/pdf', 10, repeat('a', 64), 'aaaaaaaa-0000-4000-8000-000000000001'),
+  (now(), 'f1f1f1f1-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'Cerere Popescu', 'cerere-1.pdf', 'application/pdf', 10, repeat('b', 64), 'aaaaaaaa-0000-4000-8000-000000000001'),
+  (now(), 'f1f1f1f1-0000-4000-8000-000000000003', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'Cerere Ionescu', 'cerere-2.pdf', 'application/pdf', 10, repeat('c', 64), 'aaaaaaaa-0000-4000-8000-000000000001'),
+  (now(), 'f1f1f1f1-0000-4000-8000-000000000004', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000002', 'Cerere altui client', 'cerere-3.pdf', 'application/pdf', 10, repeat('d', 64), 'aaaaaaaa-0000-4000-8000-000000000001');
 
 insert into public.employee_signing_agreements (employee_id, organization_id, client_id, state, generated_at, signed_at, client_file_id, storage_path, employee_signed_at, employer_signed_at) values
   ('e1e1e1e1-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'signed_on_paper', '2026-10-01 09:00+03', '2026-10-02 12:00+03', 'f1f1f1f1-0000-4000-8000-000000000001', null, null, null),

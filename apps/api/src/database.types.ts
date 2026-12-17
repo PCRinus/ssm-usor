@@ -544,6 +544,7 @@ export type Database = {
           organization_id: string;
           original_file_name: string;
           owners_only: boolean;
+          ready_at: string | null;
           sha256: string;
           size_bytes: number;
           storage_path: string;
@@ -566,6 +567,7 @@ export type Database = {
           organization_id: string;
           original_file_name: string;
           owners_only?: boolean;
+          ready_at?: string | null;
           sha256: string;
           size_bytes: number;
           storage_path?: never;
@@ -587,6 +589,7 @@ export type Database = {
           organization_id?: string;
           original_file_name?: string;
           owners_only?: boolean;
+          ready_at?: string | null;
           sha256?: string;
           size_bytes?: number;
           storage_path?: never;
@@ -11513,6 +11516,12 @@ export type Database = {
           path: string;
         }[];
       };
+      delete_client_file: {
+        Args: { p_client_id: string; p_file_id: string };
+        Returns: {
+          remove_path: string;
+        }[];
+      };
       dismiss_risk_sheet_suggestion: {
         Args: { p_job_position_id: string; p_suggestion_id: string };
         Returns: undefined;
@@ -12259,6 +12268,22 @@ export type Database = {
         Returns: {
           backup_version_id: string;
           stored_path: string;
+        }[];
+      };
+      publish_client_file: {
+        Args: {
+          p_client_id: string;
+          p_file_id: string;
+          p_member_id: string;
+          p_mime_type: string;
+          p_object_id: string;
+          p_organization_id: string;
+          p_path: string;
+          p_sha256: string;
+          p_size_bytes: number;
+        };
+        Returns: {
+          backup_version_id: string;
         }[];
       };
       publish_signed_sheet: {

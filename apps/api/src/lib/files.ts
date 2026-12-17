@@ -156,15 +156,14 @@ function fileStore(
       return data.signedUrl;
     },
 
-    /** The row must exist first, the policy checks it; a client file is never replaced. */
     async writeClientFile(path: string, bytes: Uint8Array, contentType: string) {
-      const { error } = await storage
+      const { data, error } = await storage
         .from(clientFilesBucket)
         .upload(path, bytes, { contentType, upsert: false });
       if (error) throw fileError('write client file', error);
+      return data.id;
     },
 
-    /** Before the row is deleted: the policy follows it. */
     async removeClientFile(path: string) {
       const { error } = await storage.from(clientFilesBucket).remove([path]);
       if (error) throw fileError('remove client file', error);

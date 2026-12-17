@@ -1,5 +1,5 @@
 begin;
-select plan(43);
+select plan(44);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -53,6 +53,12 @@ select lives_ok(
   'a specialist uploads a file for a client'
 );
 
+select is_empty($$ select from public.client_files $$, 'a reservation stays out of member lists and counts');
+
+reset role;
+update public.client_files set ready_at = now() where id = 'f0000000-0000-4000-8000-000000000001';
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-000000000001');
+
 select is(
   pg_temp.path_of('f0000000-0000-4000-8000-000000000001'),
   '11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000001/f0000000-0000-4000-8000-000000000001.pdf',
@@ -65,11 +71,15 @@ select is(
   'recorded as theirs'
 );
 
-select lives_ok(
+select throws_ok(
   $$ insert into storage.objects (bucket_id, name) values ('client-files',
      '11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000001/f0000000-0000-4000-8000-000000000001.pdf') $$,
-  'and stores its object where the row says'
+  '42501', null, 'even the uploader cannot supply bytes directly'
 );
+
+reset role;
+insert into storage.objects (bucket_id, name) values ('client-files', pg_temp.path_of('f0000000-0000-4000-8000-000000000001'));
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-000000000001');
 
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name) values ('client-files',
@@ -154,11 +164,16 @@ select lives_ok(
   'an owner uploads a file for owners only'
 );
 
-select lives_ok(
+select throws_ok(
   $$ insert into storage.objects (bucket_id, name) values ('client-files',
      '11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000001/f0000000-0000-4000-8000-000000000002.xlsx') $$,
-  'with its object'
+  '42501', null, 'an owner cannot supply bytes for a pending file either'
 );
+
+reset role;
+update public.client_files set ready_at = now() where id = 'f0000000-0000-4000-8000-000000000002';
+insert into storage.objects (bucket_id, name) values ('client-files', pg_temp.path_of('f0000000-0000-4000-8000-000000000002'));
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001');
 
 select throws_ok(
   $$ insert into public.client_files (organization_id, client_id, name, original_file_name, mime_type, size_bytes, sha256)
@@ -175,6 +190,10 @@ select lives_ok(
        'Ofertă', 'Ofertă.pdf', 'application/pdf', 10, repeat('d', 64), true) $$,
   'as the owner uploads it'
 );
+
+reset role;
+update public.client_files set ready_at = now() where id = 'f0000000-0000-4000-8000-000000000003';
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001');
 
 select throws_ok(
   $$ update public.client_files set owners_only = false where id = 'f0000000-0000-4000-8000-000000000003' $$,
@@ -254,9 +273,13 @@ select lives_ok(
   'a specialist uploads a photo'
 );
 
+reset role;
+update public.client_files set ready_at = now() where id = 'f0000000-0000-4000-8000-000000000004';
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-000000000001');
+
 select ok(
   public.is_writable_client_file_path('11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000003/f0000000-0000-4000-8000-000000000004.jpg'),
-  'whose object they may remove'
+  'which they may delete through the app'
 );
 
 select results_eq(
@@ -320,6 +343,10 @@ select lives_ok(
        'eeeeeeee-0000-4000-8000-000000000001', 'Fișă de instruire', 'fisa.jpg', 'image/jpeg', 700, repeat('a', 64)) $$,
   'a file belongs to an employee of its client'
 );
+
+reset role;
+update public.client_files set ready_at = now() where id = 'f0000000-0000-4000-8000-000000000005';
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-000000000001');
 
 select throws_ok(
   $$ insert into public.client_files (organization_id, client_id, employee_id, name, original_file_name, mime_type, size_bytes, sha256)

@@ -4,7 +4,7 @@ import {
   clientFileResponseSchema,
 } from '@ssm-usor/contracts';
 import PizZip from 'pizzip';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiRequest, testAccessToken } from '../../test/request';
 import {
@@ -14,12 +14,18 @@ import {
   stubFetch,
   testEnv,
   testOrganizationId as organizationId,
+  testSecretKey,
   testUser as user,
   type UpstreamCall,
   upstreamCalls,
 } from '../../test/upstream';
 
-const env = testEnv({ CORS_ORIGINS: 'http://localhost:5173, https://app.ssmusor.ro' });
+const objectId = 'be526230-f225-466a-8fd2-fb3282e5ad68';
+const versionId = 'e83fb2ed-3f5d-4c48-b986-dc7cdbc96f0f';
+const env = testEnv({
+  SUPABASE_SECRET_KEY: testSecretKey,
+  CORS_ORIGINS: 'http://localhost:5173, https://app.ssmusor.ro',
+});
 
 const colleagueId = '6f1e2d3c-4b5a-4968-8776-655443322110';
 
@@ -69,13 +75,24 @@ let role: 'owner' | 'specialist' = 'specialist';
 let offers = true;
 
 function mockUpstream(
-  handlers: { clients?: Handler; employees?: Handler; files?: Handler; storage?: Handler } = {}
+  handlers: {
+    clients?: Handler;
+    employees?: Handler;
+    files?: Handler;
+    storage?: Handler;
+    publish?: Handler;
+    remove?: Handler;
+  } = {}
 ) {
+  let reserved: Record<string, unknown> | undefined;
   const storage = (call: UpstreamCall) =>
     handlers.storage?.(call) ??
     (call.method === 'DELETE'
       ? Response.json([])
-      : Response.json({ Key: call.url.pathname.slice('/storage/v1/object/'.length) }));
+      : Response.json({
+          Id: objectId,
+          Key: call.url.pathname.slice('/storage/v1/object/'.length),
+        }));
   mockSignedInUpstream({
     '/rest/v1/rpc/current_membership': () => [membershipRow({ role })],
     '/rest/v1/clients': (call) => handlers.clients?.(call) ?? [clientRow],
@@ -90,24 +107,28 @@ function mockUpstream(
       if (custom) return custom;
       const sentRow = call.body as Record<string, unknown>;
       if (call.method === 'POST') {
-        return Response.json(
-          {
-            ...ownFile,
-            ...sentRow,
-            storage_path: pathOf(ownFileId, 'pdf'),
-            created_at: ownFile.created_at,
-            updated_at: ownFile.updated_at,
-          },
-          { status: 201 }
-        );
+        reserved = sentRow;
+        return new Response(null, { status: 201 });
       }
+      if (reserved && call.method === 'GET') return [{ ...ownFile, ...reserved }];
       if (call.method === 'PATCH') return Response.json([{ ...ownFile, ...sentRow }]);
-      if (call.method === 'DELETE') return new Response(null, { status: 204 });
+      if (call.method === 'DELETE') return [{ id: reserved?.id }];
       const id = call.url.searchParams.get('id');
       if (id === `eq.${ownFileId}`) return Response.json([ownFile]);
       if (id === `eq.${colleagueFileId}`) return Response.json([colleagueFile]);
       return Response.json([ownFile, colleagueFile]);
     },
+    '/rest/v1/rpc/publish_client_file': (call) =>
+      handlers.publish?.(call) ?? [{ backup_version_id: null }],
+    '/rest/v1/rpc/delete_client_file': (call) =>
+      handlers.remove?.(call) ?? [
+        {
+          remove_path:
+            (call.body as { p_file_id: string }).p_file_id === ownFileId
+              ? ownFile.storage_path
+              : colleagueFile.storage_path,
+        },
+      ],
     '/storage/v1/object/sign/client-files': ({ body }) =>
       (body as { paths: string[] }).paths.map((path) => ({
         error: null,
@@ -115,7 +136,7 @@ function mockUpstream(
         signedURL: `/object/sign/client-files/${path}?token=t`,
       })),
     '/storage/v1/object/client-files': storage,
-    [`/storage/v1/object/client-files/${pathOf(ownFileId, 'pdf')}`]: storage,
+    '/storage/v1/object/client-files/*': storage,
   });
 }
 
@@ -128,7 +149,7 @@ const storageCalls = (method: string) =>
 const request = (path: string, method = 'GET', body?: unknown) =>
   apiRequest(path, { method, body }, env);
 
-const upload = (query: Record<string, string>, bytes: Uint8Array) =>
+const upload = (query: Record<string, string>, bytes: Uint8Array, bindings = env) =>
   apiRequest(
     `/clients/${clientId}/files?${new URLSearchParams(query).toString()}`,
     {
@@ -136,7 +157,7 @@ const upload = (query: Record<string, string>, bytes: Uint8Array) =>
       headers: { 'Content-Type': 'application/octet-stream' },
       body: new Blob([bytes as BlobPart]),
     },
-    env
+    bindings
   );
 
 const reasonOf = async (response: Response) =>
@@ -331,12 +352,37 @@ describe('POST /clients/{clientId}/files', () => {
       employee_id: null,
     });
     expect(row.sha256).toMatch(/^[0-9a-f]{64}$/);
-    const [stored] = callsTo(`/storage/v1/object/client-files/${pathOf(ownFileId, 'pdf')}`, 'POST');
-    expect(stored).toBeDefined();
+    const path = pathOf(file.id, 'pdf');
+    expect(row.id).toBe(file.id);
+    expect(callsTo('/rest/v1/client_files', 'POST')[0]!.secret).toBe(false);
+    const [stored] = callsTo(`/storage/v1/object/client-files/${path}`, 'POST');
+    expect(stored!.secret).toBe(true);
+    expect(stored!.headers.get('x-upsert')).toBe('false');
+    expect(stored!.init?.body).toEqual(pdf);
+    const [published] = callsTo('/rest/v1/rpc/publish_client_file');
+    expect(published!.headers.get('x-audit-actor')).toBe(user.id);
+    expect(published!.headers.get('apikey')).toBe(testSecretKey);
+    expect(published!.body).toEqual({
+      p_organization_id: organizationId,
+      p_client_id: clientId,
+      p_file_id: file.id,
+      p_member_id: user.id,
+      p_object_id: objectId,
+      p_path: path,
+      p_sha256: row.sha256,
+      p_size_bytes: pdf.length,
+      p_mime_type: row.mime_type,
+    });
     const order = upstreamCalls().map(({ method, url }) => `${method} ${url.pathname}`);
     expect(order.indexOf(`POST ${stored!.url.pathname}`)).toBeGreaterThan(
       order.indexOf('POST /rest/v1/client_files')
     );
+    expect(order.indexOf('POST /rest/v1/rpc/publish_client_file')).toBeGreaterThan(
+      order.indexOf(`POST ${stored!.url.pathname}`)
+    );
+    const [read] = callsTo('/rest/v1/client_files', 'GET');
+    expect(read!.secret).toBe(false);
+    expect(read!.url.searchParams.get('id')).toBe(`eq.${file.id}`);
   });
 
   it('takes the name and the note given with the upload', async () => {
@@ -514,8 +560,59 @@ describe('POST /clients/{clientId}/files', () => {
     });
     expect((await upload({ fileName: 'oferta.pdf' }, pdf)).status).toBe(503);
     const [removed] = callsTo('/rest/v1/client_files', 'DELETE');
-    expect(removed!.url.searchParams.get('id')).toBe(`eq.${ownFileId}`);
+    const row = callsTo('/rest/v1/client_files', 'POST')[0]!.body as { id: string };
+    expect(removed!.url.searchParams.get('storage_path')).toBe(`eq.${pathOf(row.id, 'pdf')}`);
+    expect(removed!.url.searchParams.get('ready_at')).toBe('is.null');
+    expect(removed!.url.searchParams.get('import_id')).toBe('is.null');
+    expect(callsTo('/rest/v1/rpc/publish_client_file')).toHaveLength(0);
+    expect(storageCalls('DELETE')).toHaveLength(0);
   });
+
+  it.each(['production', 'non-prod'] as const)(
+    'enqueues only a committed version in production (%s)',
+    async (environment) => {
+      const send = vi.fn(async () => {});
+      mockUpstream({
+        publish: () => {
+          expect(send).not.toHaveBeenCalled();
+          return Response.json({ backup_version_id: versionId });
+        },
+      });
+      const response = await upload({ fileName: 'scan.png', employeeId }, png, {
+        ...env,
+        ENVIRONMENT: environment,
+        FILE_BACKUPS: { send },
+      });
+      expect(response.status).toBe(201);
+      expect(await response.text()).not.toContain(versionId);
+      expect(send.mock.calls).toEqual(environment === 'production' ? [[{ versionId }]] : []);
+    }
+  );
+
+  it.each([true, false])(
+    'discards bytes only after winning deletion of the pending row (won %s)',
+    async (won) => {
+      const send = vi.fn(async () => {});
+      mockUpstream({
+        publish: () => {
+          throw new Error('no response');
+        },
+        files: ({ method }) =>
+          method === 'DELETE' ? Response.json(won ? [{ id: ownFileId }] : []) : undefined,
+      });
+      const response = await upload({ fileName: 'scan.pdf' }, pdf, {
+        ...env,
+        ENVIRONMENT: 'production',
+        FILE_BACKUPS: { send },
+      });
+      expect(response.status).toBe(503);
+      expect(send).not.toHaveBeenCalled();
+      const [cleanup] = callsTo('/rest/v1/client_files', 'DELETE');
+      expect(cleanup!.url.searchParams.get('ready_at')).toBe('is.null');
+      expect(cleanup!.headers.get('x-audit-actor')).toBe(user.id);
+      expect(storageCalls('DELETE')).toHaveLength(won ? 1 : 0);
+    }
+  );
 });
 
 describe('PATCH /clients/{clientId}/files/{fileId}', () => {
@@ -599,15 +696,31 @@ describe('PUT /clients/{clientId}/files/{fileId}/owners-only', () => {
 describe('DELETE /clients/{clientId}/files/{fileId}', () => {
   const remove = (fileId: string) => request(`/clients/${clientId}/files/${fileId}`, 'DELETE');
 
-  it('removes the stored file, then the row', async () => {
+  it('deletes as the member before removing the released object with the service key', async () => {
     mockUpstream();
     expect((await remove(ownFileId)).status).toBe(204);
     const [object] = callsTo('/storage/v1/object/client-files', 'DELETE');
     expect(object!.body).toEqual({ prefixes: [pathOf(ownFileId, 'pdf')] });
     const order = upstreamCalls().map(({ method, url }) => `${method} ${url.pathname}`);
-    expect(order.indexOf('DELETE /rest/v1/client_files')).toBeGreaterThan(
-      order.indexOf('DELETE /storage/v1/object/client-files')
+    const [deleted] = callsTo('/rest/v1/rpc/delete_client_file');
+    expect(deleted!.secret).toBe(false);
+    expect(deleted!.body).toEqual({ p_client_id: clientId, p_file_id: ownFileId });
+    expect(object!.secret).toBe(true);
+    expect(order.indexOf('DELETE /storage/v1/object/client-files')).toBeGreaterThan(
+      order.indexOf('POST /rest/v1/rpc/delete_client_file')
     );
+  });
+
+  it('leaves a held source to the copier', async () => {
+    mockUpstream({ remove: () => Response.json([{ remove_path: null }]) });
+    expect((await remove(ownFileId)).status).toBe(204);
+    expect(storageCalls('DELETE')).toHaveLength(0);
+  });
+
+  it('does not remove any bytes after losing a deletion race', async () => {
+    mockUpstream({ remove: () => Response.json([]) });
+    expect((await remove(ownFileId)).status).toBe(404);
+    expect(storageCalls('DELETE')).toHaveLength(0);
   });
 
   it("refuses a specialist a colleague's file", async () => {
@@ -630,7 +743,7 @@ describe('DELETE /clients/{clientId}/files/{fileId}', () => {
     expect(response.status).toBe(409);
     expect(await reasonOf(response)).toBe('client_archived');
     expect(storageCalls('DELETE')).toHaveLength(0);
-    expect(callsTo('/rest/v1/client_files', 'DELETE')).toHaveLength(0);
+    expect(callsTo('/rest/v1/rpc/delete_client_file')).toHaveLength(0);
   });
 });
 
@@ -656,7 +769,7 @@ describe('the files of a lead on a plan without offers', () => {
     const response = await request(`/clients/${clientId}/files/${ownFileId}`, 'DELETE');
     expect(response.status).toBe(403);
     expect(storageCalls('DELETE')).toHaveLength(0);
-    expect(callsTo('/rest/v1/client_files', 'DELETE')).toHaveLength(0);
+    expect(callsTo('/rest/v1/rpc/delete_client_file')).toHaveLength(0);
   });
 
   it('keeps every file of a client open', async () => {
