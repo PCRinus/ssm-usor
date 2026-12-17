@@ -211,8 +211,13 @@ code loads.
 
 PostHog starts in `ParticipantGate`, so never on `/sign-in`, and follows the participant's stored
 choices from `/portal/me` through the same shared session as the app. What each combination sends
-and stores is in [App](app.md#local-configuration). The session's pseudonym also changes with the
-chosen participation. PostHog receives no name, address, phone number, client or organization.
+and stores is in [App](app.md#local-configuration). With either choice on, events and recordings
+carry the account: the Supabase user id as distinct id, and a person with `name` (the chosen
+participation's), `email` or `phone` (the sign-in address). With analytics on, events are grouped
+under the chosen client as group type `client` (with its name and `organization_name`), and carry
+`participant_kind` and `organization_name`. The provider's organization id stays out of PostHog
+because `/portal/me` does not send it. PostHog's device and session ids are also renewed when the
+chosen participation changes.
 Replay masks text by default.
 Only the direct text of elements marked `data-replay-copy` is readable. Mark reviewed interface
 copy such as navigation, headings, field labels and actions. Leave personal values in unmarked
@@ -227,7 +232,7 @@ replay pointer movements because positions over a blocked checkbox can give away
 
 Both applications use [the shared replay policy](../packages/observability/src/replay.ts) for
 file inputs, hidden fields, labels and links. Static assets and layout attributes stay visible.
-There is no Support widget. Sign-out stops capture and forgets the pseudonym.
+There is no Support widget. Sign-out stops capture and clears what PostHog stored in the tab.
 
 ## New builds and an outdated portal
 

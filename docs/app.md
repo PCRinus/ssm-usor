@@ -19,17 +19,28 @@ from `/me` and hands them to the capture session both applications share
 and during impersonation, the SDK is not loaded, or stops where it runs already. A change in
 **Setări → Confidențialitate** takes effect without a reload, both ways.
 
-| Analytics | Replay | PostHog receives                                                                                           | The tab's session storage holds              |
-| --------- | ------ | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| on        | on     | Page views, clicks and submits, named events, unhandled errors, web vitals and the masked recording        | The pseudonym and the SDK's ids and settings |
-| on        | off    | The same without the recording                                                                             | The same                                     |
-| off       | on     | The recording (`$snapshot`) with its request names and timings, and the request for the project's settings | The same                                     |
-| off       | off    | Nothing                                                                                                    | Nothing                                      |
+| Analytics | Replay | PostHog receives                                                                                                                                                                                      |
+| --------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| on        | on     | Page views, clicks and submits, named events, unhandled errors, web vitals and the masked recording, all under the account, with the person's properties and the organization as group `organization` |
+| on        | off    | The same without the recording                                                                                                                                                                        |
+| off       | on     | The recording (`$snapshot`) under the account, with its request names and timings; one `$set` with the person's properties; and the request for the project's settings                                |
+| off       | off    | Nothing                                                                                                                                                                                               |
 
-Events and recordings carry a random pseudonym of the session, never the account. It changes, with
-PostHog's own device and session ids, at sign-out, when both choices go off and when the account
-changes. `before_send` reduces every address to its route (`/clienti/:id`, without query or
-fragment), removes the page title and keeps the message only of errors the browser raises itself.
+With either choice on, the tab's session storage holds PostHog's ids, the account id, the person's
+and the organization's properties, the address the session began at, and the SDK's settings. With
+both off it holds nothing.
+
+Events and recordings carry the account: the distinct id is the Supabase user id, set as identified
+from the first event, so no anonymous id is merged into the person. The person has `name`, `email`,
+`role` and `organization_id`: PostHog names a person by `email` or `name`, not by `$email`. With analytics on, events also carry the group `organization` (its id, with its
+name as a group property). With the recording alone, the only event besides the recording is the
+`$set` that creates the person and names them, reduced to the token, the distinct id and those
+properties: PostHog lists a recording under the person whose distinct id it carries, and finds that
+person by email once the `$set` has named them. PostHog's device and session ids are renewed at
+sign-out, when both choices go off and when the account changes, so two accounts on one device are
+never joined. `before_send` reduces every other address to its route (`/clienti/:id`, without query
+or fragment), removes the page title and keeps the message only of errors the browser raises
+itself.
 A request that failed and waits for its retry is never sent once its choice was withdrawn or the
 person changed, also when the choice is granted again meanwhile: each request carries the grant it
 was made under. A request already on its way cannot be recalled. Web vitals are the exception to
@@ -44,14 +55,15 @@ includes the route, method, status, and timing but excludes headers and bodies.
 client of its own (`src/app/observability/support.ts`), loaded on the first report, or at start
 while a conversation is open, so its answers reach the sidebar's badge. That client captures
 nothing and sends the member's name, email and signed account id with the messages. Its widget
-keeps the conversation's ids in `localStorage` until sign-out. It shares no id with the routine session, so a report leads to no recording. A new report
+keeps the conversation's ids in `localStorage` until sign-out. It shares no session or device id
+with the routine session, so a report carries no link to a recording, though both carry the account
+id, under which the member's recordings can be found when they allowed them. A new report
 also carries the full address of the page it was written on. Sign-out closes the conversation on
 the device.
 
 In each EU PostHog project, enable Error Tracking, Session Replay, and Support, and turn on
 "Discard client IP data": PostHog's servers add the IP address and its location to every event, the
-SDK has no option against it, and an office address would tie the pseudonyms of one organization
-together. Enable the Support
+SDK has no option against it. Enable the Support
 widget for the app domain and set its greeting, button text, and new-ticket email notification in
 the dashboard. Configure replay sampling to 100% for the pilot, and review product retention and
 deletion settings before external users join. The floating PostHog launcher is hidden because the

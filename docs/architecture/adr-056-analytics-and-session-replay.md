@@ -103,17 +103,42 @@ A default that is on is not consent. It is acceptable only while every account w
 
 ### What building the capture session found
 
-- **All four combinations can be isolated.** With replay alone, `before_send` lets only `$snapshot` through. The request for the project's settings is the one technical request beside it.
+- **All four combinations can be isolated.** With replay alone, `before_send` lets through `$snapshot` and, since the amendment of 2026-12-18, the `$set` that names the person the recording belongs to. The request for the project's settings is the one technical request beside them.
 - **Web vitals cannot be switched off and on again in an open page**, because their observers cannot be removed. They start when PostHog's code first loads with analytics on, and stay off until the next page load after a withdrawal or on a page that loaded with the recording alone.
 - **The project's settings can switch on collection the client has no option to refuse**, console logs among them, whose requests pass no `before_send`. Each arrives as a script fetched from PostHog, so the client fetches none.
 - **A failed request waits up to 45 minutes for its retry and cannot be taken back.** Each request carries the grant it was made under and is refused on its way out once that grant ended, also after the choice is granted again or another person signed in.
 - **PostHog's servers add the IP address and its location to every event.** Only the project setting "Discard client IP data" stops it; verify it in both projects before rollout, with the settings of release check 3.
-- **A plain `reset()` keeps PostHog's device id**, which would join two accounts on one device. Each pseudonym starts with a new one.
+- **A plain `reset()` keeps PostHog's device id**, which would join two accounts on one device. Each account, and each new grant after both choices were off, starts with a new one.
 - **The Support chat can honor the choices, on a separate client.** On the routine client it sends the recording's address next to the reporter's name, and verifying the reporter ties the account id to the routine session. It also sends the full address of the page with each new report, which the SDK offers no way to reduce.
-- **The pseudonym does not hide what a recording shows.** The app's menu and organization page mask the member's organization, but client names, and documents that quote the organization, are readable wherever they are not marked. A recording can still be traced to a customer.
+- **A recording can be traced to a customer by what it shows**: client names, and documents that quote the organization, are readable wherever they are not marked. Since the amendment of 2026-12-18 it carries the account anyway.
 
 ### When it ends
 
 Before the registration link is public and the waitlist email goes out, set the default to off and build the prompt. [#1631](https://github.com/PCRinus/ssm-usor/issues/1631), which carries what is left of [#179](https://github.com/PCRinus/ssm-usor/issues/179), tracks both.
 
 Release check 1 still has to be done for the portal, the review of voluntary consent in an employment setting included, before real workers are recorded.
+
+## Amendment 2026-12-18: capture is tied to the account
+
+Mircea decided that the analytics and recordings of a person who allowed them carry their account, so that they can be found by name and email.
+
+### What changes
+
+- **No pseudonym.** The session-scoped pseudonym under "Make recordings useful without exposing the people on screen", the rule there to omit account IDs, names, email, phone, organization and client identities, and the sentence "We give up … the ability to search routine recordings by email" no longer apply.
+- **With a grant, capture runs as the account.** The distinct id is the account's user id, identified from the first event, so no anonymous history is merged into it. The person has the name and email; in the app also the role and organization id, and events are grouped under the organization; on the portal also the phone number, and events are grouped under the chosen client with its provider's name and carry the participant's kind.
+- **With the recording alone**, the recording carries the account as its distinct id, and one `$set` names the person, so that PostHog lists the recording under them and finds it by email. Nothing else of that event leaves: no address, page, organization or client.
+- **The app's menu and organization page show the member's organization in recordings again.** They masked it only to keep the pseudonym from being traced.
+
+### Why
+
+The owner has to find the recording of a person who agreed, to help them. A pseudonym made that impossible.
+
+### What does not change
+
+- Capture follows the two choices live. Nothing is loaded, stored or sent while the choices load, after a failed read, with both refused or during impersonation. A withdrawal stops collecting and sending at once.
+- The four combinations stay separable.
+- Two accounts on one device are never joined: PostHog's ids are renewed when the account changes, at sign-out and when both choices go off, and what PostHog stored in the tab is cleared then.
+- Masking, excluded screens, address templates, the removal of page titles, the error-message rule and the retention targets apply as written above.
+- The Support chat keeps a client of its own and shares no session or device id with the routine session.
+
+[#1631](https://github.com/PCRinus/ssm-usor/issues/1631) still carries release check 1 for the portal. It now also covers recordings of workers identified by name, email or phone.
