@@ -1720,10 +1720,8 @@ export type Database = {
           document_id: string;
           docx_path: string | null;
           docx_sha256: string | null;
-          draft_object_id: string | null;
           draft_save: number;
           draft_sha256: string | null;
-          draft_size_bytes: number | null;
           duty_fingerprints: Json | null;
           edited_at: string | null;
           edited_by: string | null;
@@ -1731,8 +1729,6 @@ export type Database = {
           id: string;
           issued_at: string | null;
           issued_by: string | null;
-          issued_pdf_object_id: string | null;
-          issued_pdf_size_bytes: number | null;
           organization_id: string;
           pdf_path: string | null;
           pdf_sha256: string | null;
@@ -1750,10 +1746,8 @@ export type Database = {
           document_id: string;
           docx_path?: string | null;
           docx_sha256?: string | null;
-          draft_object_id?: string | null;
           draft_save?: number;
           draft_sha256?: string | null;
-          draft_size_bytes?: number | null;
           duty_fingerprints?: Json | null;
           edited_at?: string | null;
           edited_by?: string | null;
@@ -1761,8 +1755,6 @@ export type Database = {
           id?: string;
           issued_at?: string | null;
           issued_by?: string | null;
-          issued_pdf_object_id?: string | null;
-          issued_pdf_size_bytes?: number | null;
           organization_id: string;
           pdf_path?: string | null;
           pdf_sha256?: string | null;
@@ -1779,10 +1771,8 @@ export type Database = {
           document_id?: string;
           docx_path?: string | null;
           docx_sha256?: string | null;
-          draft_object_id?: string | null;
           draft_save?: number;
           draft_sha256?: string | null;
-          draft_size_bytes?: number | null;
           duty_fingerprints?: Json | null;
           edited_at?: string | null;
           edited_by?: string | null;
@@ -1790,8 +1780,6 @@ export type Database = {
           id?: string;
           issued_at?: string | null;
           issued_by?: string | null;
-          issued_pdf_object_id?: string | null;
-          issued_pdf_size_bytes?: number | null;
           organization_id?: string;
           pdf_path?: string | null;
           pdf_sha256?: string | null;

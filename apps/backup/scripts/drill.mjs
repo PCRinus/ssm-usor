@@ -8,8 +8,10 @@ import { setTimeout } from 'node:timers/promises';
 
 import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
 
+import { adminClient } from '../../api/src/lib/admin-db.ts';
 import { createDataClient } from '../../api/src/lib/db.ts';
 import { adminFileStore } from '../../api/src/lib/files.ts';
+import { publishDraft } from '../../api/src/modules/documents/publication.ts';
 import { supabaseSheetStore } from '../../api/src/modules/signed-sheets/store.ts';
 import { currentSheetPdf } from '../../api/src/modules/signed-sheets/stored.ts';
 import { r2 } from '../src/r2.ts';
@@ -71,7 +73,8 @@ async function drill() {
   }
   const copier = jwt('file_backup_copier'),
     dispatcher = jwt('file_backup_dispatcher');
-  const files = adminFileStore({ ...env, SUPABASE_SECRET_KEY: SECRET_KEY });
+  const adminEnv = { ...env, SUPABASE_SECRET_KEY: SECRET_KEY };
+  const files = adminFileStore(adminEnv);
   sql(readFileSync('scripts/sheet.sql', 'utf8'));
   sql(`
     insert into auth.users (id,email) values ('${outsider}','other@test');
@@ -253,6 +256,59 @@ async function drill() {
       'Recovered PDF and evidence verified, adjacent file preserved, second organization denied'
     );
 
+    async function checkRecovery(entry, bytes) {
+      const recovered = [];
+      await recoverFileBackup(
+        store,
+        entry,
+        new WritableStream({
+          write(chunk) {
+            recovered.push(chunk);
+          },
+        })
+      );
+      assert.deepEqual(Buffer.concat(recovered), bytes);
+    }
+
+    const draftDocumentId = randomUUID();
+    sql(`insert into public.client_documents (id, organization_id, client_id, type_key, title, document_group)
+      values ('${draftDocumentId}', '${organizationId}', '${clientId}', 'decision_training', 'Decizie', 'documentation_set')`);
+    const db = adminClient(adminEnv, undefined, { id: owner, platformAdmin: false });
+    const queued = [];
+    const saves = ['1.1_decision_training', '1.3_decision_first_aid'].map((name) =>
+      readFileSync(`../../packages/document-engine/templates/${name}.docx`)
+    );
+    let draft;
+    for (const bytes of saves) {
+      const id = await publishDraft(
+        { publisher: () => ({ db, storage: files, enqueue: (id) => queued.push(id) }) },
+        { userId: owner, createdBy: owner, organizationId },
+        { documentId: draftDocumentId, clientId, revision: 1, draft },
+        {},
+        bytes
+      );
+      if (draft) assert.equal(id, draft.id);
+      draft = (
+        await db
+          .from('document_revisions')
+          .select('id,docx_path')
+          .eq('id', id)
+          .single()
+          .throwOnError()
+      ).data;
+    }
+    assert.equal(queued.length, 2);
+    for (const id of queued.toReversed()) assert.equal((await deliver(id)).explicitAcks.length, 1);
+    const drafts = await Array.fromAsync(listFileBackups(store, organizationId));
+    for (const [index, id] of queued.entries()) {
+      const entry = drafts.find((item) => item.manifest?.versionId === id).manifest;
+      assert.equal(entry.sourceId, draft.id);
+      assert.equal(entry.fileRole, 'draft-word');
+      assert.equal(entry.revision, index + 1);
+      await checkRecovery(entry, saves[index]);
+    }
+    console.log('Recovered both saves of one draft after delivering the newer version first');
+
     const statementId = randomUUID();
     const uploadId = randomUUID();
     const shared = `${organizationId}/in_123-${uploadId}.pdf`;
@@ -291,17 +347,7 @@ async function drill() {
       const entry = inventory.find((item) => item.manifest?.sourceId === sourceId).manifest;
       assert.equal(entry.bucket, sourceBucket);
       assert.equal(entry.contentType, type);
-      const recovered = [];
-      await recoverFileBackup(
-        store,
-        entry,
-        new WritableStream({
-          write(chunk) {
-            recovered.push(chunk);
-          },
-        })
-      );
-      assert.deepEqual(Buffer.concat(recovered), bytes);
+      await checkRecovery(entry, bytes);
       await assert.rejects(reader.download(sourceBucket, key));
     }
     console.log('Recovered all four source buckets, including different bytes at the same path');

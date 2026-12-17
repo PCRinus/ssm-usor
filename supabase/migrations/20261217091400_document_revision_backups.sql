@@ -1,11 +1,7 @@
 alter table public.document_revisions
   drop constraint document_revisions_pdf_path_matches_docx,
   add column draft_save integer not null default 1 check (draft_save > 0),
-  add column draft_sha256 text check (draft_sha256 ~ '^[0-9a-f]{64}$'),
-  add column draft_size_bytes integer check (draft_size_bytes > 0),
-  add column draft_object_id uuid,
-  add column issued_pdf_size_bytes integer check (issued_pdf_size_bytes > 0),
-  add column issued_pdf_object_id uuid;
+  add column draft_sha256 text check (draft_sha256 ~ '^[0-9a-f]{64}$');
 
 create index file_backup_document_path_idx on private.file_backup_versions (path)
   where bucket = 'documents';
@@ -258,7 +254,9 @@ declare
   mime text := case when word then 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
                     else 'application/pdf' end;
 begin
-  perform from storage.objects o where o.bucket_id = 'documents' and o.name = path and o.id = object_id
+  -- A privileged cleanup must wait until keep_document_source can see this publication.
+  perform from storage.objects o where o.bucket_id = 'documents' and o.name = path
+    and (object_id is null or o.id = object_id)
     and o.metadata ->> 'mimetype' = mime and o.metadata ->> 'size' = bytes::text
     and bytes > 0 and digest ~ '^[0-9a-f]{64}$'
     and path ~ ('^' || d.organization_id || '/' || d.client_id || '/' || d.id || '/' || n
@@ -304,6 +302,8 @@ declare
   actor uuid;
   word boolean := d.type_key <> 'accident_dossier';
   candidate_path text := coalesce(candidate.docx_path, candidate.pdf_path);
+  upload_id uuid := (p_draft ->> 'draft_object_id')::uuid;
+  upload_size integer := (p_draft ->> 'draft_size_bytes')::integer;
   mime text;
 begin
   select coalesce(actor_id, p_member_id) into actor from audit.current_actor();
@@ -319,22 +319,20 @@ begin
     ))
   then raise sqlstate 'DOC02'; end if;
 
-  if num_nonnulls(candidate.docx_path, candidate.pdf_path) <> 1
+  if upload_id is null or num_nonnulls(candidate.docx_path, candidate.pdf_path) <> 1
     or word <> (candidate.docx_path is not null) or candidate_path = p_expected_path
     or exists (select from private.file_backup_versions v where v.bucket = 'documents' and v.path = candidate_path)
   then raise sqlstate '23514'; end if;
-  mime := private.check_revision_file(d, candidate.revision, word, candidate_path, candidate.draft_object_id,
-    candidate.draft_size_bytes, candidate.draft_sha256);
+  mime := private.check_revision_file(d, candidate.revision, word, candidate_path,
+    upload_id, upload_size, candidate.draft_sha256);
   if previous.id is null then
     insert into public.document_revisions (
       organization_id, document_id, revision, created_by, template_version_id, generation_id,
-      data_snapshot, duty_fingerprints, edited_at, edited_by, docx_path, pdf_path,
-      draft_object_id, draft_size_bytes, draft_sha256
+      data_snapshot, duty_fingerprints, edited_at, edited_by, docx_path, pdf_path, draft_sha256
     ) values (
       d.organization_id, d.id, candidate.revision, actor, candidate.template_version_id, candidate.generation_id,
       candidate.data_snapshot, candidate.duty_fingerprints, candidate.edited_at, candidate.edited_by,
-      candidate.docx_path, candidate.pdf_path, candidate.draft_object_id, candidate.draft_size_bytes,
-      candidate.draft_sha256
+      candidate.docx_path, candidate.pdf_path, candidate.draft_sha256
     ) returning id, draft_save into revision_id, candidate.draft_save;
   else
     if candidate.edited_at is not null then
@@ -349,7 +347,6 @@ begin
       data_snapshot = candidate.data_snapshot, duty_fingerprints = candidate.duty_fingerprints,
       edited_at = candidate.edited_at, edited_by = candidate.edited_by,
       docx_path = candidate.docx_path, pdf_path = candidate.pdf_path,
-      draft_object_id = candidate.draft_object_id, draft_size_bytes = candidate.draft_size_bytes,
       draft_sha256 = candidate.draft_sha256, draft_save = draft_save + 1
     where id = previous.id returning id, draft_save into revision_id, candidate.draft_save;
     perform private.retire_document_draft(previous);
@@ -357,7 +354,7 @@ begin
   end if;
   backup_version_id := private.register_file_backup(d.organization_id,
     case when word then 'draft-word' else 'draft-pdf' end, revision_id::text, candidate.draft_save,
-    candidate_path, candidate.draft_sha256, candidate.draft_size_bytes, mime);
+    candidate_path, candidate.draft_sha256, upload_size, mime);
   return next;
 end;
 $$;
@@ -382,19 +379,18 @@ begin
   if not found then raise sqlstate 'DOC01'; end if;
   if r.status <> 'draft' or coalesce(r.docx_path, r.pdf_path) is distinct from p_expected_path
     then raise sqlstate 'DOC02'; end if;
-  if (r.draft_sha256, r.draft_size_bytes) is distinct from (p_sha256, p_size_bytes) then
+  if r.draft_sha256 is distinct from p_sha256 then
     raise exception 'draft_content_mismatch' using errcode = '23514';
   end if;
   mime := private.check_revision_file(d, r.revision, r.docx_path is not null, p_expected_path,
-    r.draft_object_id, p_size_bytes, p_sha256);
+    null, p_size_bytes, p_sha256);
   if r.docx_path is null then
     if p_pdf is not null then raise sqlstate '23514'; end if;
     issued_path := r.pdf_path;
     pdf_digest := p_sha256;
     pdf_size := p_size_bytes;
-    pdf_object := r.draft_object_id;
   elsif p_pdf is not null then
-    if exists (select from private.file_backup_versions where bucket = 'documents' and path = issued_path)
+    if pdf_object is null or exists (select from private.file_backup_versions where bucket = 'documents' and path = issued_path)
       then raise sqlstate '23514'; end if;
     perform private.check_revision_file(d, r.revision, false, issued_path, pdf_object, pdf_size, pdf_digest);
   end if;
@@ -404,8 +400,7 @@ begin
   update public.document_revisions set status = 'issued', issued_at = now(),
     issued_by = (select actor_id from audit.current_actor()),
     docx_sha256 = case when r.docx_path is not null then p_sha256 end,
-    pdf_path = issued_path, pdf_sha256 = pdf_digest,
-    issued_pdf_size_bytes = pdf_size, issued_pdf_object_id = pdf_object
+    pdf_path = issued_path, pdf_sha256 = pdf_digest
   where id = r.id;
   perform private.retire_document_draft(r);
   if r.docx_path is not null then

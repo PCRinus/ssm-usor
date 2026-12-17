@@ -67,6 +67,8 @@ select throws_ok($$ select pg_temp.store(50) $$,'42501',null,'members cannot upl
 select pg_temp.service();
 select throws_ok($$ delete from public.document_revisions $$,'42501',null,'even service deletes go through a transaction');
 select pg_temp.store(n) from unnest(array[50,51,52,53,54,55,60,61,70,71,72]) n;
+select throws_ok($$ select pg_temp.save(50,null,'{"draft_object_id":null}') $$,
+  '23514',null,'a new draft must identify the uploaded object');
 select throws_ok($$ select pg_temp.save(50,null,'{"draft_size_bytes":9}') $$,'23514',null,'reject a wrong length');
 select throws_ok($$ select pg_temp.save(50,null,'{"draft_sha256":"a"}') $$,'23514',null,'reject a malformed hash');
 select throws_ok($$ select pg_temp.save(50,null,jsonb_build_object('draft_object_id',pg_temp.key(51))) $$,
@@ -91,6 +93,13 @@ select throws_ok($$ select pg_temp.issue(52,60) $$,'DOC02',null,'a PDF rendered 
 select throws_ok($$ select public.issue_document_revision(pg_temp.key(1),
   (select id from public.document_revisions),pg_temp.path(53),repeat('c',64),8) $$,
   '23514',null,'issued bytes must agree with the committed draft');
+select throws_ok($$ select public.issue_document_revision(pg_temp.key(1),
+  (select id from public.document_revisions),pg_temp.path(53),repeat('b',64),9) $$,
+  '23514',null,'issuance checks the source length against Storage');
+select throws_ok($$ select public.issue_document_revision(pg_temp.key(1),
+  (select id from public.document_revisions),pg_temp.path(53),repeat('b',64),8,
+  jsonb_build_object('path',pg_temp.path(60),'size',8,'sha256',repeat('c',64))) $$,
+  '23514',null,'a converted PDF must identify the new upload');
 select pg_temp.member();
 select results_eq($$ select name from storage.objects where bucket_id = 'documents' $$,
   $$ select pg_temp.path(53) $$,'only the current file is visible, including after a lost race');

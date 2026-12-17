@@ -176,13 +176,12 @@ Scan `document_revisions` by organization and revision UUID. The document's disp
 revision number belongs to its filename. The backup identity uses `draft_save` for the
 draft role, starting at 1 and advancing even while recording is disabled. A revision
 has one source format throughout its life. Word drafts name `docx_path`, numbered
-accident dossiers name `pdf_path`. Check the file against `draft_object_id`,
-`draft_sha256` and `draft_size_bytes`.
+accident dossiers name `pdf_path`. Check the draft bytes against `draft_sha256`.
+Measure the length and verify the media type against Storage for every file.
 
 For both issued and superseded rows, each issued role has publication number 1.
-Match Word against the source object and length and `docx_sha256`. For a PDF use
-`issued_pdf_object_id`, `issued_pdf_size_bytes` and `pdf_sha256`. A dossier reuses
-its draft PDF. A Word revision can issue without a converter. Missing metadata or
+Match Word files against `docx_sha256` and PDFs against `pdf_sha256`. A dossier
+reuses its draft PDF. A Word revision can issue without a converter. Missing metadata or
 bytes need investigation. A filename alone cannot establish publication.
 
 The API hashes and measures the exact bytes it uploads to fresh paths. Publication
@@ -234,6 +233,8 @@ pnpm --filter @ssm-usor/backup drill
 Leave ports 57430–57432 free. The drill creates a temporary Supabase project from migrations, seeds a synthetic sheet and two signature requests and runs the bundled Workers against local Queues and R2 in Miniflare. It uses only synthetic credentials, a throwaway CA and an in-process signer. It removes the project and files on exit. If killed, remove only the printed `backup-…` project with `pnpm exec supabase stop --project-id <id> --no-backup`.
 
 The trainee signs with the marker absent. The commit must return no ID and leave the ledger empty. The trainer then signs with recording enabled. Expect a simulated dead letter and a failed completion after both R2 writes. The drill deletes the source, advances the lease to expiry and invokes the five-minute dispatcher. The retry verifies the stored copy and a duplicate acknowledges it. Recovery reads the inventory independently and creates the missing file without overwriting adjacent data. The member read goes through the signed-sheet store with each organization's token. Only the owner in the correct organization gets the PDF. Both signatures must validate against the CA, accounts, certificate serials, names, fields, signing times and digest chain.
+
+The drill saves two different Word files to the same draft before delivering either version. It delivers the second save first and recovers both files byte for byte from R2.
 
 The same drill publishes a synthetic invoice through the billing transaction and registers client and statement objects directly in the ledger. It recovers each through the queue and verifies distinct bytes at an identical path in `billing-invoices` and `client-files`. This checks transport and access control independently of the writers.
 

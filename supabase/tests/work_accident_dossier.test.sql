@@ -36,10 +36,8 @@ $$;
 create function pg_temp.reserve(n int, rev int) returns void language sql security definer as $$
   insert into storage.objects (id,bucket_id,name,metadata) values (pg_temp.key(100+n),'documents',
     pg_temp.dossier_path(rev),'{"mimetype":"application/pdf","size":100}');
-  insert into public.document_revisions (id, organization_id, document_id, revision, pdf_path,
-    draft_object_id,draft_size_bytes,draft_sha256)
-  values (pg_temp.key(n), pg_temp.key(10), pg_temp.key(50), rev, pg_temp.dossier_path(rev),
-    pg_temp.key(100+n),100,repeat('a',64));
+  insert into public.document_revisions (id, organization_id, document_id, revision, pdf_path, draft_sha256)
+  values (pg_temp.key(n), pg_temp.key(10), pg_temp.key(50), rev, pg_temp.dossier_path(rev),repeat('a',64));
 $$;
 
 insert into auth.users (id, email, raw_app_meta_data)

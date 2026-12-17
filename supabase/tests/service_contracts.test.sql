@@ -60,7 +60,7 @@ select lives_ok($$ select public.publish_document_draft('aaaaaaaa-0000-4000-8000
 select ok(not has_table_privilege('authenticated','public.document_revisions','insert'),
   'the owner cannot bypass publication');
 create function pg_temp.issue(member uuid) returns void language sql as $$
-  select public.issue_document_revision(member, id, docx_path, draft_sha256, draft_size_bytes)
+  select public.issue_document_revision(member, id, docx_path, draft_sha256, 1)
   from public.document_revisions where document_id = 'dddddddd-0000-4000-8000-000000000001';
 $$;
 set local role authenticated;
