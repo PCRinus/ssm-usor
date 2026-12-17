@@ -102,7 +102,9 @@ export async function interruptReconciliation({ env, sql, bucket, publish }) {
       errors: 1,
       gapPositions: [Number(position)],
     });
+    assert.equal((await scan(snapshotId)).verifiedCutoff, originalCutoff);
     await bucket.put(key, copy);
+    assert.equal((await scan(later)).verifiedCutoff, cutoff(later));
     console.log('Verified both cutoffs, excluded the orphan and blocked coverage after R2 loss');
   }
 

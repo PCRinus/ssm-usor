@@ -603,8 +603,9 @@ signing times and digest chain.
 
 Reconciliation must now verify two versions at the original cutoff and three in a
 fresh snapshot. The ledger keeps the same three IDs and R2 holds only their objects
-and manifests. Removing the trainer's R2 object must block coverage even though the
-ledger still marks it verified. The drill restores the object before continuing.
+and manifests. Removing the trainer's R2 object must block the later cutoff even though
+the ledger still marks it verified. The earlier snapshot must still verify both of its
+versions. Restoring the missing object must let the later snapshot verify again.
 
 The drill saves two different Word files to the same draft before delivering either version. It delivers the second save first and recovers both files byte for byte from R2.
 
