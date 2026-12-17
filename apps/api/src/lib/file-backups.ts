@@ -15,15 +15,18 @@ export function scheduleFileBackup(
   schedule: (work: Promise<unknown>) => void,
   versionId: string | null
 ) {
+  const work = sendFileBackup(env, versionId);
+  if (work) schedule(work);
+}
+
+export function sendFileBackup(env: ApiEnv['Bindings'], versionId: string | null) {
   const queue = env.FILE_BACKUPS;
   if (!versionId || !isProduction(env) || !queue) return;
   const message = fileBackupMessageSchema.safeParse({ versionId });
   if (!message.success) return;
-  schedule(
-    Promise.resolve()
-      .then(() => queue.send(message.data))
-      .catch(() => {
-        console.warn({ event: 'backup_enqueue_failed', versionId });
-      })
-  );
+  return Promise.resolve()
+    .then(() => queue.send(message.data))
+    .catch(() => {
+      console.warn({ event: 'backup_enqueue_failed', versionId });
+    });
 }

@@ -290,6 +290,7 @@ function memoryStore(state: CaseState, context: CaseContext): ImportStore {
     employeeImportClient: async () => emptyEmployeeClient,
     keepPageImage: async () => {},
     folderCopies: unused('copy a folder'),
+    publishCopy: unused('publish a copy'),
     markCopied: unused('copy a folder'),
     uncopiedImports: unused('clean up'),
     failStalled: unused('clean up'),
@@ -382,6 +383,7 @@ export async function readAgain(input: ReadAgainInput): Promise<CaseReading> {
   const queue: ImportMessage[] = [];
   const deps: PipelineDeps = {
     store: memoryStore(state, input.context),
+    enqueueBackup: unused('enqueue backup'),
     objects,
     copies: {
       list: unused('list copies'),

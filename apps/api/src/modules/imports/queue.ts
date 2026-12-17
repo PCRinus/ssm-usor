@@ -7,6 +7,7 @@ import { alertSender } from '../../lib/alerts';
 import { timedFetch } from '../../lib/db';
 import type { ApiEnv, ImportMessage } from '../../lib/env';
 import { createExtractor } from '../../lib/extractor';
+import { sendFileBackup } from '../../lib/file-backups';
 import { adminFileStore } from '../../lib/files';
 import { lookupCompany } from '../companies/anaf';
 import { blocksReporter } from '../extras/reporting';
@@ -101,6 +102,7 @@ export function pipelineDeps(env: ApiEnv['Bindings']): PipelineDeps {
   const files = adminFileStore(env);
   const admin = adminClient(env);
   return {
+    enqueueBackup: (versionId) => sendFileBackup(env, versionId),
     store: importStore(admin, { blocksBought: blocksReporter(env) }),
     objects: {
       read: files.readImportObject,

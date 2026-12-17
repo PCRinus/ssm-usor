@@ -1575,7 +1575,7 @@ deleting the first.
 | `mime_type`            | PDF, JPEG, PNG, `.docx`, `.doc`, `.xlsx` or `.xls`, by a check constraint.                  |
 | `size_bytes`, `sha256` | 1 byte to 25 MiB, and the SHA-256 of the content in hex.                                    |
 | `storage_path`         | Generated as `<organization>/<client>/<id>.<extension>` from the type; unique.              |
-| `ready_at`             | Publication time of an ordinary upload. Null while reserved and for import folder files.    |
+| `ready_at`             | Publication time of the verified upload or import destination. Null while reserved.         |
 | `uploaded_by`          | The signed-in user, the platform admin during an impersonation; null once the account goes. |
 | `employee_id`          | Optional: the employee of the same client the file is about (ADR 021); set at upload only.  |
 
@@ -1837,11 +1837,12 @@ out, since `client-files` does not take HEIC. A set-aside file is still in the f
 marks it "necitit" from its import file's `state`. Each import file gets its `client_file_id`,
 and the import is confirmed with its client, `confirmed_by` and `quality`.
 
-The Worker copies each `source_path` in `imports` to its `target_path` in `client-files`.
-It verifies the length and SHA-256 of every destination against its source, including
-duplicates, before setting `files_copied_at`. Daily cleanup queues incomplete folders again.
-`import_folder_copies(import)` lists the same copies again, under the caller's policies, for a
-copy that was interrupted. For an employee import it lists each file it made, from the
+The Worker takes up to 100 unpublished files from `pending_import_copies`. It copies each
+`source_path` in `imports` to its `target_path` in `client-files` and verifies both objects.
+`publish_import_file` checks the mapping in `import_folder_copies` and the destination in Storage.
+It records the verified length and SHA-256, sets `ready_at` and registers any backup obligation
+in one transaction. `complete_import_folder_copy` sets `files_copied_at` only after all destinations
+are ready. A retry resumes with pending files. For an employee import it lists each file it made, from the
 photograph's converted JPEG, the page's image (`<id>.page-<n>.jpg`) or the PDF as it is.
 
 **Confirming an employee import.** `apply_employee_import(import, expected version, payload)`

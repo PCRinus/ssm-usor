@@ -74,10 +74,8 @@ type and length against Storage. The transaction sets `ready_at` and registers
 only if a conditional delete of the pending row succeeds. The dispatcher can recover a
 committed version after a missed enqueue.
 
-Scan ordinary uploads with `import_id is null and ready_at is not null`. A confirmed
-import still has its own copy step. Its rows remain visible under the import rules
-and need separate per-file publication before activation. Accident evidence has its own
-rows and policies.
+Scan `client_files` with `ready_at is not null` for both ordinary uploads and confirmed imports.
+Accident evidence has its own rows and policies.
 
 Deleting a row retires its registered version and defers removal if verification is
 outstanding. The member loses row and Storage access at commit. Only an unheld path
@@ -86,6 +84,21 @@ reuse an existing object or a registered identity. Reconciliation must report st
 hidden reservations and orphaned Storage objects separately. Losing a reservation
 or upload response, or failing to remove an unheld source after deletion, can leave
 one behind. An orphan is never a committed file.
+
+## Confirmed import copies
+
+Confirmation reserves one hidden destination per client file. The Worker checks SHA-256
+and length on the source and on the immutable destination, even after a duplicate.
+A retry after an uncertain copy checks the destination again. Only the service can
+publish it. Each successful publication registers revision 1 under the destination UUID,
+including when one photograph supplies several employees. Temporary sources and
+improvement copies are excluded.
+
+The Worker asks for the first 100 pending destinations each time. It can resume after
+a partial failure without recopying verified files or skipping rows deleted between
+deliveries. A lost enqueue leaves the obligation due for dispatch. The folder completion
+time permits later cleanup of the temporary sources and cannot establish individual
+publication.
 
 ## Billing PDFs
 

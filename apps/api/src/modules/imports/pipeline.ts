@@ -60,6 +60,7 @@ export interface ImportCopyObjects {
 
 export interface PipelineDeps {
   store: ImportStore;
+  enqueueBackup(versionId: string): Promise<unknown> | undefined;
   objects: ImportObjects;
   copies: ImportCopyObjects;
   extractor: ExtractorService | null;

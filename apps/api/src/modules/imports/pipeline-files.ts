@@ -499,19 +499,24 @@ async function finishScan(deps: PipelineDeps, row: ImportRow, file: ImportFileRo
 
 export async function copyFolder(deps: PipelineDeps, importId: string) {
   const row = await deps.store.getImport(importId);
-  if (!row || row.status !== 'confirmed' || row.files_copied_at) return;
+  if (!row || row.status !== 'confirmed' || row.files_copied_at) return true;
   const copies = await deps.store.folderCopies(importId);
   const batchSize = 4;
   for (let start = 0; start < copies.length; start += batchSize) {
     const batch = copies.slice(start, start + batchSize);
     const files = await Promise.allSettled(
-      batch.map(({ source_path, target_path }) =>
-        deps.objects.copyToClient(source_path, target_path)
-      )
+      batch.map(async (copy) => {
+        const file = await deps.objects.copyToClient(copy.source_path, copy.target_path);
+        const version = await deps.store.publishCopy(importId, copy, file);
+        if (version) await deps.enqueueBackup(version);
+      })
     );
     for (const file of files) {
       if (file.status === 'rejected') throw file.reason;
     }
   }
-  await deps.store.markCopied(importId);
+  if (await deps.store.markCopied(importId)) return true;
+  if (!copies.length) throw new Error('Missing import copy source');
+  await requireQueue(deps).send({ type: 'copy', importId });
+  return false;
 }

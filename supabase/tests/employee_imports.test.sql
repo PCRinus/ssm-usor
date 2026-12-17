@@ -1,5 +1,5 @@
 begin;
-select plan(54);
+select plan(57);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -568,6 +568,26 @@ select results_eq(
      ) as v (p) order by p $$,
   'the copy job copies the converted photographs and the pages'' images into each employee''s file, and the PDF into the client''s'
 );
+
+savepoint verified_pages;
+insert into private.file_backup_deployment values (true);
+insert into storage.objects (bucket_id, name, metadata)
+select 'client-files', f.storage_path, jsonb_build_object('size', f.size_bytes, 'mimetype', f.mime_type)
+from public.client_files f where f.import_id = '10000000-0000-4000-8000-000000000001';
+select is((select count(distinct public.publish_import_file(
+    f.import_id, f.id, c.source_path, c.target_path, f.sha256, f.size_bytes))
+  from public.pending_import_copies('10000000-0000-4000-8000-000000000001') c
+  join public.client_files f on f.id = c.client_file_id), 7::bigint,
+  'a shared photograph, converted images and PDF pages each publish by permanent destination');
+select is_empty(
+  $$ select from private.file_backup_versions v
+     left join public.client_files f on v.source_id = f.id::text and v.path = f.storage_path
+     where f.ready_at is null or v.file_role <> 'client-file' or v.bucket <> 'client-files' $$,
+  'temporary import sources are excluded'
+);
+select ok(public.complete_import_folder_copy('10000000-0000-4000-8000-000000000001'),
+  'the confirmed employee folder completes after publication');
+rollback to verified_pages;
 
 select is(
   (select jsonb_array_length(result -> 'files') from applied),

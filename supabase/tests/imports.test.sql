@@ -1,5 +1,5 @@
 begin;
-select plan(120);
+select plan(137);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -575,6 +575,82 @@ select results_eq(
   $$ values ('designated_places', 'Curtea interioară', array['Rumeguș'], false, 2, 'Atelier, Birou', 1) $$,
   'its fire-safety facts and means, a room being where a unit stands'
 );
+
+select is_empty(
+  $$ select from public.client_files where import_id = '10000000-0000-4000-8000-000000000001' $$,
+  'confirmation cannot expose an unverified destination'
+);
+select pg_temp.act_as_postgres();
+select is_empty(
+  $$ select from pg_roles r cross join pg_proc p
+     where r.rolname in ('anon','authenticated','file_backup_copier','file_backup_dispatcher')
+       and p.proname in ('pending_import_copies','publish_import_file','complete_import_folder_copy')
+       and has_function_privilege(r.oid,p.oid,'execute') $$,
+  'members and backup workers cannot publish imports'
+);
+create temp table destinations as
+select c.*, f.import_id, f.mime_type, f.size_bytes from public.pending_import_copies('10000000-0000-4000-8000-000000000001') c
+join public.client_files f on f.id = c.client_file_id;
+select is((select count(*) from destinations), 3::bigint, 'all three destinations start pending');
+grant select on destinations to service_role;
+create function pg_temp.publish_copy(
+  digest text default repeat('e',64), source text default null, bytes integer default 222
+) returns uuid language sql as $$
+  select public.publish_import_file(import_id, client_file_id, coalesce(source,source_path), target_path, digest, bytes)
+  from destinations where mime_type = 'application/pdf';
+$$;
+select throws_ok($$ select pg_temp.publish_copy() $$, '23514', 'import_object_mismatch',
+  'a reservation without an object is not a publication');
+insert into storage.objects (bucket_id, name, metadata)
+select 'client-files', target_path, jsonb_build_object('size', size_bytes,'mimetype',mime_type) from destinations;
+savepoint publishing;
+insert into private.file_backup_deployment values (true);
+update storage.objects set metadata = jsonb_set(metadata, '{size}', '222')
+where name = (select target_path from destinations where mime_type = 'application/pdf') and bucket_id = 'client-files';
+set local role service_role;
+select throws_ok($$ select pg_temp.publish_copy(source => 'foreign.pdf') $$,
+  '23514','invalid_import_destination','a different source cannot publish this copy');
+select throws_ok($$ select pg_temp.publish_copy(bytes => 1024) $$,
+  '23514','import_object_mismatch','the actual destination length wins over the declared length');
+reset role;
+alter table private.file_backup_versions add constraint refuse_import check (false);
+select throws_ok($$ select pg_temp.publish_copy() $$,'23514',null,'registration failure rolls back publication');
+alter table private.file_backup_versions drop constraint refuse_import;
+select is_empty($$ select from public.client_files where ready_at is not null and import_id is not null $$,
+  'a failed registration exposes no destination');
+set local role service_role;
+select pg_temp.publish_copy() as published_version \gset
+select is(pg_temp.publish_copy(), :'published_version'::uuid, 'an exact retry returns the original ID');
+select throws_ok($$ select pg_temp.publish_copy(repeat('f',64)) $$,
+  '23514','import_copy_mismatch','a replay cannot replace the published bytes');
+select is((select count(*) from public.pending_import_copies('10000000-0000-4000-8000-000000000001')), 2::bigint,
+  'a resumed delivery skips published files');
+select ok(not public.complete_import_folder_copy('10000000-0000-4000-8000-000000000001'),
+  'partial publication does not release the transient source folder');
+reset role;
+select results_eq(
+  $$ select v.source_id, v.revision, v.path, v.size_bytes, v.sha256, f.size_bytes, f.sha256
+     from private.file_backup_versions v join public.client_files f on f.id::text = v.source_id
+     where v.file_role = 'client-file' and f.ready_at is not null $$,
+  $$ select client_file_id::text, 1, target_path, 222::bigint, repeat('e',64), 222, repeat('e',64)
+     from destinations where mime_type = 'application/pdf' $$,
+  'the permanent destination and ledger share the verified facts'
+);
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-000000000001');
+select is((select count(*) from public.client_files where import_id = '10000000-0000-4000-8000-000000000001'),
+  1::bigint,'members can see the first verified file before the folder finishes');
+rollback to publishing;
+set local role service_role;
+select is_empty(
+  $$ select from destinations where public.publish_import_file(import_id, client_file_id, source_path,
+      target_path, repeat('e',64), size_bytes) is not null $$,
+  'disabled publication finishes every destination without returning a backup ID'
+);
+select ok(public.complete_import_folder_copy('10000000-0000-4000-8000-000000000001'),
+  'the complete folder can release its transient sources');
+reset role;
+select is_empty($$ select from private.file_backup_versions $$, 'disabled imports create no obligations');
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-000000000001');
 
 select results_eq(
   $$ select cf.name, cf.original_file_name, cf.mime_type, cf.size_bytes, cf.import_path, cf.uploaded_by

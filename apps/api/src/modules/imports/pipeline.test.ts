@@ -136,6 +136,7 @@ class World {
   files = new Map<string, ImportFileRow & Record<string, unknown>>();
   objects = new Map<string, Uint8Array>();
   clientFiles = new Map<string, Uint8Array>();
+  publishedFiles = new Set<string>();
   pageImages = new Map<string, { sizeBytes: number; sha256: string }>();
   usage: { fileId: string | null; step: string; input: number; cost: number }[] = [];
   sent: { id: string; body: ImportMessage; attempts: number; delaySeconds?: number }[] = [];
@@ -381,13 +382,24 @@ class World {
       },
       folderCopies: async () =>
         [...this.files.values()]
-          .filter((file) => file.state !== 'other_company' && file.state !== 'failed')
+          .filter(
+            (file) =>
+              file.state !== 'other_company' &&
+              file.state !== 'failed' &&
+              !this.publishedFiles.has(file.id)
+          )
           .map((file) => ({
+            client_file_id: file.id,
             source_path: file.storage_path,
             target_path: `${organizationId}/client/${file.id}`,
           })),
+      publishCopy: async (_, copy) => {
+        this.publishedFiles.add(copy.client_file_id);
+        return null;
+      },
       markCopied: async (id) => {
         this.imports.get(id)!.files_copied_at = '2026-10-28T10:00:00Z';
+        return true;
       },
       uncopiedImports: async () =>
         [...this.imports.values()]
@@ -639,6 +651,7 @@ function completion(content: unknown) {
 function deps(overrides: Partial<PipelineDeps> = {}): PipelineDeps {
   return {
     store: world.store(),
+    enqueueBackup: vi.fn(),
     objects: {
       read: async (path) => {
         const bytes = world.objects.get(path);
@@ -1244,6 +1257,7 @@ describe('the import queue', () => {
 
     expect(outcomes).toEqual([{ type: 'copy', outcome: 'ack', attempts: lastDelivery }]);
     expect(world.clientFiles.size).toBe(2);
+    expect(world.publishedFiles.size).toBe(2);
     expect(world.imports.get(importId)!.files_copied_at).toBeNull();
 
     world.failCopyAfter = null;
@@ -1254,6 +1268,7 @@ describe('the import queue', () => {
     expect(world.imports.get(importId)!.files_copied_at).toBeNull();
     await drain(deps());
     expect(world.clientFiles.size).toBe(4);
+    expect(world.publishedFiles.size).toBe(4);
     expect(world.imports.get(importId)!.files_copied_at).not.toBeNull();
   });
 });

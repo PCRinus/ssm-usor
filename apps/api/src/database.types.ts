@@ -11303,6 +11303,7 @@ export type Database = {
         Args: { p_import_id: string; p_part?: Database['public']['Enums']['import_library_part'] };
         Returns: string;
       };
+      complete_import_folder_copy: { Args: { p_import_id: string }; Returns: boolean };
       copy_risk_factors: {
         Args: { p_evaluation_id: string; p_from_evaluation_id: string };
         Returns: number;
@@ -12204,6 +12205,14 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      pending_import_copies: {
+        Args: { p_import_id: string };
+        Returns: {
+          client_file_id: string;
+          source_path: string;
+          target_path: string;
+        }[];
+      };
       portal_material: {
         Args: {
           p_domain: Database['public']['Enums']['training_domain'];
@@ -12284,6 +12293,17 @@ export type Database = {
         Returns: {
           backup_version_id: string;
         }[];
+      };
+      publish_import_file: {
+        Args: {
+          p_file_id: string;
+          p_import_id: string;
+          p_sha256: string;
+          p_size_bytes: number;
+          p_source_path: string;
+          p_target_path: string;
+        };
+        Returns: string;
       };
       publish_signed_sheet: {
         Args: {

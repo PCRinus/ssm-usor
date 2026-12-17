@@ -18,19 +18,28 @@ const env = testEnv({ SUPABASE_SECRET_KEY: testSecretKey });
 const source = '/storage/v1/object/sign/imports';
 const target = '/storage/v1/object/sign/client-files';
 const copy = '/storage/v1/object/copy';
+const publish = '/rest/v1/rpc/publish_import_file';
+const complete = '/rest/v1/rpc/complete_import_folder_copy';
 const duplicate = () => Response.json({ statusCode: '409', message: 'Duplicate' }, { status: 400 });
 
-function folder(overrides: UpstreamRoutes = {}, count = 1) {
+function folder(overrides: UpstreamRoutes = {}, count = 1, bindings = env) {
   const copies = Array.from({ length: count }, (_, i) => ({
+    client_file_id: 'file-' + i,
     source_path: `org/import/${i}.pdf`,
     target_path: `org/client/${i}.pdf`,
   }));
   routeUpstream(overrides, {
     'GET /rest/v1/imports': () => [{ status: 'confirmed', files_copied_at: null }],
-    '/rest/v1/rpc/import_folder_copies': ({ url }) => {
-      const offset = Number(url.searchParams.get('offset'));
-      return copies.slice(offset, offset + 1000);
+    '/rest/v1/rpc/pending_import_copies': () => copies.slice(0, 100),
+    [publish]: ({ body }) => {
+      const index = copies.findIndex(
+        (item) => item.client_file_id === (body as { p_file_id: string }).p_file_id
+      );
+      if (index < 0) throw new Error('Republished file');
+      copies.splice(index, 1);
+      return null;
     },
+    [complete]: () => copies.length === 0,
     'POST /storage/v1/object/sign/*': ({ url }) => ({
       signedURL: url.pathname.slice('/storage/v1'.length) + '?token=private',
     }),
@@ -38,9 +47,11 @@ function folder(overrides: UpstreamRoutes = {}, count = 1) {
     [`GET ${source}/*`]: () => new Response('abc'),
     [`GET ${target}/*`]: () => new Response('abc'),
   });
-  const deps = pipelineDeps(env);
-  const markCopied = vi.spyOn(deps.store, 'markCopied').mockResolvedValue();
-  return { run: () => copyFolder(deps, 'import'), markCopied, objects: deps.objects };
+  const deps = pipelineDeps(bindings);
+  const markCopied = vi.spyOn(deps.store, 'markCopied');
+  const next = vi.fn().mockResolvedValue(undefined);
+  deps.queue = { send: next, sendBatch: vi.fn() };
+  return { run: () => copyFolder(deps, 'import'), markCopied, objects: deps.objects, next };
 }
 
 function stream(bytes: number, cancel = vi.fn()) {
@@ -104,15 +115,47 @@ describe('confirmed import copies', () => {
     });
   });
 
-  it('checks destinations beyond the first thousand rows before completing a folder', async () => {
-    const { run, markCopied, objects } = folder({}, 1001);
-    const verify = vi.spyOn(objects, 'copyToClient').mockImplementation(async (_, path) => {
-      if (path === 'org/client/1000.pdf') throw new Error('mismatch');
-      return { sha256: 'a'.repeat(64), sizeBytes: 3 };
-    });
-    await expect(run()).rejects.toThrow('mismatch');
+  it('queues a bounded continuation and resumes with the unverified files', async () => {
+    const { run, next, objects } = folder({}, 1001);
+    const verify = vi
+      .spyOn(objects, 'copyToClient')
+      .mockResolvedValue({ sha256: 'a'.repeat(64), sizeBytes: 3 });
+    for (let i = 0; i < 10; i++) expect(await run()).toBe(false);
+    expect(next).toHaveBeenCalledTimes(10);
+    expect(next).toHaveBeenLastCalledWith({ type: 'copy', importId: 'import' });
+    expect(await run()).toBe(true);
     expect(verify).toHaveBeenCalledTimes(1001);
+    expect(callsTo(publish)).toHaveLength(1001);
+  });
+
+  it.each(['production', 'non-prod'])(
+    'sends the committed backup ID only in production (%s)',
+    async (environment) => {
+      const versionId = crypto.randomUUID();
+      const send = vi.fn().mockRejectedValue(new Error('queue down'));
+      const { run } = folder({ [publish]: () => versionId, [complete]: () => true }, 1, {
+        ...env,
+        ENVIRONMENT: environment,
+        FILE_BACKUPS: { send },
+      });
+      expect(await run()).toBe(true);
+      expect(callsTo(publish)[0]?.body).toEqual({
+        p_import_id: 'import',
+        p_file_id: 'file-0',
+        p_source_path: 'org/import/0.pdf',
+        p_target_path: 'org/client/0.pdf',
+        p_sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+        p_size_bytes: 3,
+      });
+      expect(send.mock.calls).toEqual(environment === 'production' ? [[{ versionId }]] : []);
+    }
+  );
+
+  it('keeps both objects and leaves the folder pending if publication is inconclusive', async () => {
+    const { run, markCopied } = folder({ [publish]: () => new Response(null, { status: 504 }) });
+    await expect(run()).rejects.toThrow();
     expect(markCopied).not.toHaveBeenCalled();
+    expect(callsTo('/storage/v1/object/client-files', 'DELETE')).toHaveLength(0);
   });
 
   it('rejects a truncated source even if the destination has the same prefix', async () => {
@@ -190,9 +233,11 @@ describe('confirmed import copies', () => {
     );
     await expect(run()).rejects.toMatchObject({ diagnosticCode: 'storage.copy_mismatch' });
     expect(markCopied).not.toHaveBeenCalled();
+    expect(callsTo(publish)).toHaveLength(4);
     mismatch = false;
     await run();
     expect(markCopied).toHaveBeenCalledExactlyOnceWith('import');
+    expect(callsTo(publish)).toHaveLength(5);
     for (const path of [`${source}/org/import/4.pdf`, `${target}/org/client/4.pdf`]) {
       expect(callsTo(path, 'POST')).toHaveLength(2);
       const downloads = callsTo(path, 'GET');
