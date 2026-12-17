@@ -52,7 +52,7 @@ export function supabase(env: SupabaseEnv, token: string) {
         (name === 'register_snapshot_file' || name === 'register_snapshot_sheet')
       ) {
         // PostgREST reports a NOWAIT refusal as HTTP 500. Other server errors may hide a commit.
-        const error: unknown = await response.json();
+        const error: unknown = await response.json().catch(() => null);
         if (
           response.status === 400
             ? snapshotRefusal.safeParse(error).success
@@ -85,7 +85,8 @@ export function supabase(env: SupabaseEnv, token: string) {
           cache: 'no-store',
         }
       );
-      const cache = response.headers.get('cf-cache-status');
+      const cache = response.headers.get('cf-cache-status')?.toLowerCase();
+      const age = response.headers.get('age');
       const length = response.headers.get('content-length');
       if (
         response.status !== 200 ||
@@ -95,8 +96,8 @@ export function supabase(env: SupabaseEnv, token: string) {
         (size !== undefined && length !== null && length !== String(size)) ||
         (requireFresh &&
           (/;\s*hit\b/i.test(response.headers.get('cache-status') ?? '') ||
-            response.headers.has('age') ||
-            (cache !== null && !/^(miss|dynamic|bypass|none)$/i.test(cache)) ||
+            (age !== null && !(age === '0' && cache === 'miss')) ||
+            (cache !== undefined && !/^(miss|dynamic|bypass|none)$/.test(cache)) ||
             /hit|stale/i.test(response.headers.get('x-cache') ?? '')))
       )
         return rejectResponse(response, 'Source unavailable');

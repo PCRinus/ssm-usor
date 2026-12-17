@@ -45,7 +45,9 @@ export async function copyFileBackup(message: unknown, { ledger, openSource, sto
   if (typeof claim === 'string') return claim;
 
   const { token } = claim;
-  const manifest = Object.freeze(fileBackupManifestSchema.parse(claim.manifest));
+  const parsed = fileBackupManifestSchema.safeParse(claim.manifest);
+  if (!parsed.success) throw new BackupIntegrityError('Invalid claim manifest');
+  const manifest = Object.freeze(parsed.data);
   if (manifest.versionId !== versionId || manifest.organizationId !== claim.organizationId) {
     throw new BackupIntegrityError('Claim mismatch');
   }

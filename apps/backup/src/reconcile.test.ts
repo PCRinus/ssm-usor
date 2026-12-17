@@ -7,6 +7,7 @@ import type { SnapshotObligation } from './coverage';
 import type { SnapshotItem } from './measure-snapshot';
 import { reconcileSnapshot } from './reconcile';
 import { encodeMetadata, manifestKey, objectKey, retirementKey } from './storage';
+import { BackupRequestError, supabase } from './supabase';
 
 const id = (n: number) => '90000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const organizationId = id(1);
@@ -415,7 +416,7 @@ describe('reconcileSnapshot', () => {
   });
 
   it('requires a fresh response for invoices with no independent digest', async () => {
-    const { run, items, downloads, rpc, post, fetch } = fixture();
+    const { run, items, downloads, rpc, post, fetch, register, ledger, deliver } = fixture();
     const path = organizationId + '/in_Test-' + id(30) + '.pdf';
     Object.assign(items[0]!, {
       bucket: 'billing-invoices',
@@ -435,11 +436,46 @@ describe('reconcileSnapshot', () => {
             size_bytes: pdf(1).length,
           }
         : read(args);
+    rpc.register_snapshot_file = () => {
+      const { version_id } = register(1);
+      const entry = ledger.get(1)!;
+      entry.manifest = {
+        ...entry.manifest,
+        bucket: 'billing-invoices',
+        fileRole: 'invoice',
+        sourceId: 'in_Test',
+        path,
+        revision: 1,
+      };
+      return version_id;
+    };
     downloads.set(path, () => new Response(pdf(1), { headers: { 'CF-Cache-Status': 'HIT' } }));
     expect(await run()).toMatchObject({ status: 'incomplete', verifiedCutoff: null });
     expect(post.mock.calls.some(([name]) => name === 'register_snapshot_file')).toBe(false);
     const url = fetch.mock.calls.find(([url]) => url.includes(path))![0];
     expect(new URL(url).searchParams.get('cacheNonce')).toBeTruthy();
+    downloads.set(
+      path,
+      () => new Response(pdf(1), { headers: { 'CF-Cache-Status': 'MISS', Age: '0' } })
+    );
+    expect(await run()).toMatchObject({ status: 'incomplete', verifiedCutoff: null });
+    deliver();
+    expect(await run()).toEqual(verified);
+    expect(post).toHaveBeenCalledWith(
+      'register_snapshot_file',
+      expect.objectContaining({
+        p_position: 1,
+        p_sha256: digest(1),
+        p_size_bytes: pdf(1).length,
+      })
+    );
+  });
+
+  it('preserves the error type on a non-JSON registration failure', async () => {
+    const { fetch } = fixture();
+    fetch.mockResolvedValueOnce(new Response('gateway failure', { status: 500 }));
+    const db = supabase(env, env.RECONCILER_TOKEN);
+    await expect(db.rpc('register_snapshot_file', {})).rejects.toBeInstanceOf(BackupRequestError);
   });
 
   it('rejects partial, redirected and truncated source downloads even after delivery', async () => {

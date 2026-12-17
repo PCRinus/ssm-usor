@@ -59,7 +59,10 @@ After deleting the source rows, `delete_archived_client` checks the complete set
 ### Retirement markers and recovery
 
 The dedicated Worker in `apps/backup/src/retirements.ts` exports a `scheduled` handler.
-Invoke it once per batch. Its configuration has no trigger, queue or public route.
+Each invocation processes up to ten batches of ten markers. It stops after a short
+batch and handles one marker at a time. Its configuration has no trigger, queue or
+public route.
+
 Supply `FILES`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and an expiring
 `RETIREMENT_TOKEN` for `file_backup_retirement_writer`. Supabase grants that role
 only the two delivery RPCs. It cannot read primary files, change copy status or
@@ -79,10 +82,12 @@ release deferred removals. The API and other backup roles cannot call these RPCs
   permits `complete_file_backup_retirement(p_version_id, p_claim_token)`. A current
   lease records `marker_verified_at`. An interrupted completion either committed or
   leaves the event due after expiry. An identical marker is safe to replay.
+- A failed claim logs `retirement_claim_failed` and the HTTP status when available.
+  Check the writer credentials and service health before retrying.
 - A conflict leaves the existing marker untouched. Investigate `retirement_mismatch`
-  and `retirement_failed` by version ID. The handler waits for the other events before
-  reporting failure. Successful acknowledgements stand. Marker delivery alone cannot
-  prove coverage or authorize pruning.
+  and `retirement_failed` by version ID. The handler continues with other events
+  before reporting individual failures. Successful acknowledgements stand.
+  Marker delivery alone cannot prove coverage or authorize pruning.
 
 During isolated recovery, call `readRetirement(reader, { organizationId, versionId })` from
 `apps/backup/src/storage.ts` before making a restored record live. Apply retirements even when
@@ -590,8 +595,9 @@ whole proven group together. The normal dispatcher delivers pending copies.
 The copier verifies the claimed digest and length even when Storage serves a cached
 response. The scanner can also check cached bytes against a committed digest or a
 signature. Invoices have no independent source digest. For those measurements the
-scanner requests a fresh URL and rejects responses marked as cached. Check the hosted
-Storage cache behavior before activation. A nonce alone cannot prove freshness.
+scanner requests a fresh URL and rejects reported cache hits. An Age header is accepted
+only for an explicit Cloudflare miss with age zero. Check hosted Storage cache behavior
+before activation. A nonce alone cannot prove freshness.
 
 If any version lacks an obligation, the runner reads the ledger again after the
 registration pass and checks that every previously seen or returned ID still matches.
@@ -678,7 +684,8 @@ A failed dispatch becomes eligible after five minutes. A scheduler tick just bef
 deadline can defer the retry until the following tick.
 
 The copier logs `backup_mismatch` and retries a failed integrity check, including a digest
-mismatch. Other copy errors log `backup_failed` and retry without an immediate alert.
+mismatch or a malformed claimed manifest. Other copy errors log `backup_failed` and
+retry without an immediate alert.
 The dead-letter consumer logs `backup_dead_letter` and acknowledges each exhausted
 delivery. It leaves the ledger entry available for investigation and retry.
 
@@ -686,7 +693,8 @@ After processing a batch, the copier sends one Discord alert for integrity failu
 exhausted deliveries. It counts deliveries and samples up to ten distinct version UUIDs
 from valid queue messages. Malformed dead letters count without contributing an ID.
 An absent or blank webhook disables alerts, including in the local drill. A failed post
-is logged and dropped without changing acknowledgements or retries.
+is logged and dropped without changing acknowledgements or retries. Persistent failures
+can alert again on subsequent deliveries and on the dead-letter queue.
 
 PR 10 must run the following checks before it applies production migrations or activates recording.
 

@@ -84,6 +84,25 @@ it('retries a mismatched claim and reports an integrity failure without a webhoo
   expect(log).toHaveBeenCalledWith({ event: 'backup_mismatch', versionId, status: undefined });
 });
 
+it('alerts immediately on a malformed claimed manifest without leaking its contents', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const claim = await claimed(versionId).json();
+  claim[0].manifest.sha256 = 'private content';
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(claim))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }));
+  vi.stubGlobal('fetch', fetch);
+  const [message] = await deliverBatch([{ versionId }], { DISCORD_BACKUP_WEBHOOK: webhook });
+  expect(message.retry).toHaveBeenCalledOnce();
+  expect(log).toHaveBeenCalledWith({ event: 'backup_mismatch', versionId, status: undefined });
+  expect(fetch).toHaveBeenCalledTimes(2);
+  const [url, init] = fetch.mock.calls[1];
+  expect(url).toBe(webhook);
+  expect(init.body).toContain(versionId);
+  expect(init.body).not.toContain('private content');
+});
+
 it('alerts once for a bad digest and a mismatched claim, excluding ordinary retries', async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   const second = crypto.randomUUID();

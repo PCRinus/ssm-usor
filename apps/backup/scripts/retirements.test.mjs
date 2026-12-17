@@ -53,7 +53,8 @@ function fixture(rows) {
     expect(init.headers.Authorization).toBe('Bearer ' + env.RETIREMENT_TOKEN);
     expect(init.redirect).toBe('manual');
     const rpc = env.SUPABASE_URL + '/rest/v1/rpc/';
-    if (url === rpc + 'claim_file_backup_retirements') return Response.json(rows);
+    if (url === rpc + 'claim_file_backup_retirements')
+      return Response.json(typeof rows === 'function' ? rows() : rows);
     expect(url).toBe(rpc + 'complete_file_backup_retirement');
     return complete(JSON.parse(init.body));
   });
@@ -150,4 +151,25 @@ it('rejects misconfigured credentials and oversized or interrupted claims withou
   fetch.mockRejectedValueOnce(new Error('secret request detail'));
   await expect(run()).rejects.toThrow('Retirement claim failed');
   expect(objects.size).toBe(0);
+});
+
+it('drains full batches up to a bounded limit and stops at the last short batch', async () => {
+  const backlog = Array.from({ length: 113 }, claim);
+  const next = vi.fn(() => backlog.splice(0, 10));
+  const { run, complete, objects } = fixture(next);
+  await run();
+  expect(next).toHaveBeenCalledTimes(10);
+  expect(complete).toHaveBeenCalledTimes(100);
+  expect(objects.size).toBe(100);
+  await run();
+  expect(next).toHaveBeenCalledTimes(12);
+  expect(complete).toHaveBeenCalledTimes(113);
+  expect(objects.size).toBe(113);
+});
+
+it('reports a claim HTTP status without logging credentials or the response body', async () => {
+  const { run, fetch, log } = fixture([]);
+  fetch.mockResolvedValueOnce(new Response('private response', { status: 401 }));
+  await expect(run()).rejects.toThrow('Retirement claim failed');
+  expect(log.mock.calls).toEqual([[{ event: 'retirement_claim_failed', status: 401 }]]);
 });

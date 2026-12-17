@@ -14,7 +14,11 @@ export async function interruptReconciliation({ env, sql, bucket, publish }) {
       .split('\n')
       .filter(Boolean);
   const cutoff = (id) =>
-    JSON.parse(sql(`select to_json(cutoff) from private.file_backup_snapshots where id = '${id}'`));
+    JSON.parse(
+      sql(
+        `set timezone = 'UTC'; select to_json(cutoff) from private.file_backup_snapshots where id = '${id}'`
+      )
+    );
 
   assert.deepEqual(await scan(snapshotId), {
     status: 'disabled',
