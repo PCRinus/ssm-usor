@@ -283,6 +283,49 @@ permits later cleanup of the temporary sources and cannot establish individual p
 
 A paid invoice, test proforma or full refund gets its own immutable candidate in `billing-invoices`. The webhook and scheduled retry both use `publish_billing_invoice_pdf`. The invoice row lock selects one candidate. A concurrent loser removes only its own upload. A lost response preserves the upload and leaves any committed obligation due for dispatch. The original invoice and its reversal have different source IDs. Reconciliation must inspect the stored `pdf_path` on each issued row.
 
+## Reconciliation snapshot
+
+The database owner calls `private.capture_file_backup_snapshot(p_id uuid)` in a fresh
+READ COMMITTED statement. Choose a UUID before sending the request. With the deployment
+marker absent, capture returns null and paging returns no rows. Neither function grants
+access to Storage. No application or worker role can call them.
+
+The header in `private.file_backup_snapshots` and all items commit together. The
+`visibility` field records the PostgreSQL snapshot used for every source and the bucket
+list. The UTC instant `cutoff` is the start of the calling statement, a conservative time
+for reporting. A commit between that instant and snapshot acquisition may be included.
+A writer still in flight at acquisition belongs to transactional recording. Never filter
+on a writer's timestamp to reconstruct visibility. The scan reads no ledger or object rows.
+
+Retry the same ID after interruption, even after losing the commit response. The first
+successful capture wins. Start a new ID to observe later commits. Read `item_count` and
+`unknown_buckets` from the header and call `private.file_backup_snapshot_page(id, after, limit)`
+with `after` initially zero and a positive limit up to 1,000. Persist the last processed
+`position` with the results. Positions are contiguous from one within a snapshot only.
+Require every position through `item_count` and investigate a missing header, early end or
+unknown bucket. The bucket list excludes known temporary, improvement and template buckets.
+
+Rows count evidence, so several rows can describe one version.
+
+- `file` holds a published reference, including the current PDF of each signing round.
+  An issued invoice awaiting its PDF is a gap. Stored invoices need a measured hash.
+  Null lengths need measurement and paper originals need their media type checked.
+- `history` reserves each earlier revision through the current version minus one.
+  A signed sheet's audit event can supply the committed path, including an unsigned fill.
+  Without a path the revision stays unresolved until matched to evidence.
+- `signature` preserves one electronic signature ID and its consecutive input
+  (`digest_before`) and output (`sha256`) without guessing a revision. A training
+  signature belongs to the row with the same record and void timestamp. A live
+  signature matches a live row. A missing or ambiguous sheet leaves a gap.
+  Scope matches to organization, role, source ID and the exact `version_prefix`.
+  Append the decimal revision and `-<8 lowercase hex digits>.pdf`. ITM revision one
+  uses `1.pdf` and the prefix already includes the signing round ID.
+
+Any `gap`, missing match, ambiguity or contradiction blocks coverage. A prefix, counter
+or listing alone never proves publication. A later pass must verify bytes and evidence,
+recheck live ownership before registration and verify independent backup coverage.
+These tables retain snapshots until explicit cleanup. Capturing one never authorizes pruning.
+
 ## Signed-sheet drill
 
 With Docker running, Node 24, pnpm and Python 3.13, from the repository root:

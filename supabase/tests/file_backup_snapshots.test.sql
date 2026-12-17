@@ -1,0 +1,219 @@
+begin;
+select no_plan();
+
+create function pg_temp.k(n integer) returns uuid language sql immutable as $$
+  select ('9b000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
+$$;
+
+select is_empty(
+  $$ select rolname from pg_roles where rolname in
+       ('anon','authenticated','service_role','file_backup_copier','file_backup_dispatcher') and (
+       has_function_privilege(oid, 'private.capture_file_backup_snapshot(uuid)', 'execute')
+       or has_function_privilege(oid, 'private.file_backup_snapshot_page(uuid,bigint,integer)', 'execute')
+       or has_table_privilege(oid, 'private.file_backup_snapshots', 'select,insert,update,delete,truncate')
+       or has_table_privilege(oid, 'private.file_backup_snapshot_items', 'select,insert,update,delete,truncate')) $$,
+  'application and worker credentials cannot scan or change the inventory'
+);
+
+-- Synthetic source rows include broken relationships a writer would reject.
+set local session_replication_role = replica;
+insert into public.client_documents (id, organization_id, client_id, type_key, title, document_group, work_accident_case_id)
+values (pg_temp.k(10), pg_temp.k(1), pg_temp.k(2), 'decision_training', 'Decizie', 'documentation_set', null),
+       (pg_temp.k(11), pg_temp.k(1), pg_temp.k(2), 'accident_dossier', 'Dosar', 'other', pg_temp.k(3));
+
+create function pg_temp.doc(d integer, n integer, ext text) returns text language sql as $$
+  select pg_temp.k(1) || '/' || pg_temp.k(2) || '/' || pg_temp.k(d) || '/' || n || '-' || repeat('a',32) || '.' || ext;
+$$;
+insert into public.document_revisions (id, organization_id, document_id, revision, status, issued_at, superseded_at,
+  docx_path, docx_sha256, pdf_path, pdf_sha256, draft_save, draft_sha256)
+values
+  (pg_temp.k(20), pg_temp.k(1), pg_temp.k(10), 1, 'superseded', now(), now(),
+   pg_temp.doc(10,1,'docx'), repeat('a',64), pg_temp.doc(10,1,'pdf'), repeat('b',64), 5, null),
+  (pg_temp.k(21), pg_temp.k(1), pg_temp.k(10), 2, 'issued', now(), null,
+   pg_temp.doc(10,2,'docx'), repeat('c',64), null, null, 2, null),
+  (pg_temp.k(22), pg_temp.k(1), pg_temp.k(10), 3, 'draft', null, null,
+   pg_temp.doc(10,3,'docx'), null, null, null, 7, repeat('d',64)),
+  (pg_temp.k(23), pg_temp.k(1), pg_temp.k(11), 1, 'issued', now(), null,
+   null, null, pg_temp.doc(11,1,'pdf'), repeat('e',64), 2, null),
+  (pg_temp.k(24), pg_temp.k(1), pg_temp.k(11), 2, 'draft', null, null,
+   null, null, pg_temp.doc(11,2,'pdf'), null, 4, repeat('f',64));
+insert into public.document_signed_copies (revision_id, organization_id, document_id, storage_path, sha256, source)
+select pg_temp.k(19+n), pg_temp.k(1), pg_temp.k(10), pg_temp.doc(10,n,'signed.pdf'), repeat('b',64), 'client'
+from generate_series(1,2) n;
+insert into public.document_signed_copy_counts values (pg_temp.k(20), 3), (pg_temp.k(23), 2);
+
+insert into public.client_evacuation_plans (id,organization_id,client_id,workplace_id,scene,pdf_path,version,pdf_sha256)
+select pg_temp.k(n), pg_temp.k(1), pg_temp.k(2), pg_temp.k(4),
+  '{"version":1,"meta":{"levelTitle":"Etaj","paperFormat":"A4"},"postingPoints":[]}',
+  pg_temp.k(1) || '/' || pg_temp.k(2) || '/evacuation-plans/' || pg_temp.k(4) || '/' || pg_temp.k(n)
+    || '/' || gen_random_uuid() || '.pdf', 6, case when n=30 then repeat('c',64) end
+from generate_series(30,31) n;
+
+insert into public.client_files (id,organization_id,client_id,name,original_file_name,mime_type,size_bytes,sha256,ready_at,import_id)
+select pg_temp.k(n), pg_temp.k(1), pg_temp.k(2), 'Fișă', 'Fisa.jpg', 'image/jpeg', 123, repeat('b',64),
+  case when n < 42 then now() end, case when n % 2 = 1 then pg_temp.k(5) end
+from generate_series(40,43) n;
+insert into public.work_accident_evidence_files (id,organization_id,client_id,case_id,original_file_name,explanation,
+  mime_type,size_bytes,sha256,ready_at,replaces_id)
+select pg_temp.k(n), pg_temp.k(1), pg_temp.k(2), pg_temp.k(3), 'Scena.png', 'Locul accidentului', 'image/png',
+  150, repeat('c',64), case when n < 46 then now() end, case when n=45 then pg_temp.k(44) end
+from generate_series(44,46) n;
+
+insert into public.billing_invoices (stripe_invoice_id, organization_id, stripe_account, kind, amount_cents, currency,
+  issued_at, oblio_series, oblio_number, oblio_link, pdf_path)
+select invoice, pg_temp.k(1), 'acct_Test', 'invoice', 100, 'eur', now(), 'SSM', invoice, 'https://example.test/1',
+  case when invoice <> 'in_Missing' then pg_temp.k(1) || '/' || invoice || '-' || gen_random_uuid() || '.pdf' end
+from unnest(array['in_Missing','in_Stored']) invoice;
+
+insert into public.employee_signing_agreement_renewals
+  (organization_id,client_id,employee_id,text_version,storage_path,employee_signed_at)
+values (pg_temp.k(1),pg_temp.k(2),pg_temp.k(6),2,
+  pg_temp.k(1) || '/signing-agreements/' || pg_temp.k(2) || '/' || pg_temp.k(6) || '/v1-1234ffff.pdf',now());
+insert into public.agreement_signatures (id,organization_id,client_id,employee_id,party,signer_account_id,signer_name,
+  channel,address,code_sent_at,code_verified_at,digest_before,digest_after,certificate_serial,signing_session_id,storage_path)
+select pg_temp.k(50+n), pg_temp.k(1), pg_temp.k(2), pg_temp.k(6), party, pg_temp.k(7), 'Ion', 'email',
+  'test@example.test', now(), now(), repeat('a',64), repeat('b',64), '01', gen_random_uuid(),
+  pg_temp.k(1) || '/signing-agreements/' || pg_temp.k(2) || '/' || pg_temp.k(6) || '/v' || version || '-1234567' || n || '.pdf'
+from (values (1,'employee',1),(2,'employer',2),(3,'employee',2)) f(n,party,version);
+
+create function pg_temp.statement_file(n int, name text) returns text language sql as $$
+  select pg_temp.k(1) || '/' || pg_temp.k(2) || '/work-accidents/' || pg_temp.k(3) || '/statements/' || pg_temp.k(n) || '/' || name;
+$$;
+insert into public.work_accident_statements (id,organization_id,client_id,case_id,employee_id,role,state,
+  signed_at,filed_at,signed_pdf_path,typed_copy_path,id_photo_path,voided_at,void_reason)
+values (pg_temp.k(60),pg_temp.k(1),pg_temp.k(2),pg_temp.k(3),pg_temp.k(6),'witness','voided',now(),now(),
+  pg_temp.statement_file(60,'attested-original-11223344.pdf'), pg_temp.statement_file(60,'typed-copy-11223344.pdf'),
+  pg_temp.statement_file(60,'id-photo'), now(), 'Corectare');
+insert into public.work_accident_statements (id,organization_id,client_id,case_id,employee_id,role,state,signed_at,signed_pdf_path)
+values (pg_temp.k(62),pg_temp.k(1),pg_temp.k(2),pg_temp.k(3),pg_temp.k(6),'witness','signed',now(),
+  pg_temp.statement_file(62,'signed-12345678.pdf'));
+insert into public.work_accident_statement_signatures (organization_id,client_id,case_id,statement_id,party,document,
+  storage_path,printed_data,signer_account_id,signer_name,channel,address,code_sent_at,code_verified_at,digest_before,
+  digest_after,certificate_serial,signing_session_id,attested_original_path,attested_original_digest)
+select pg_temp.k(1),pg_temp.k(2),pg_temp.k(3),pg_temp.k(60),party,doc,pg_temp.statement_file(60,name),'{}',
+  pg_temp.k(7),'Ion','email','test@example.test',now(),now(),repeat('0',64),repeat(digit,64),'01',gen_random_uuid(),
+  case when doc = 'typed_copy' then pg_temp.statement_file(60,'attested-original-11223344.pdf') end,
+  case when doc = 'typed_copy' then repeat('3',64) end
+from (values ('declarant','statement','signed-12345678.pdf','1'),
+  ('commission_member','typed_copy','typed-copy-11223344.pdf','2')) f(party,doc,name,digit);
+insert into public.work_accident_statements (id,organization_id,client_id,case_id,employee_id,role,state,
+  paper_received_at,paper_original_path,paper_sha256)
+values (pg_temp.k(61),pg_temp.k(1),pg_temp.k(2),pg_temp.k(3),pg_temp.k(6),'witness','on_paper',
+  now(),pg_temp.statement_file(61,'paper-original-' || repeat('a',32)),repeat('4',64));
+
+create function pg_temp.prefix(n int) returns text language sql as $$
+  select pg_temp.k(1) || '/signed-sheets/' || pg_temp.k(2) || '/' || pg_temp.k(6) || '/ssm-' || n || '/v';
+$$;
+insert into public.signed_sheets (id,organization_id,client_id,employee_id,domain,sequence,storage_path,digest,version,row_capacity)
+select pg_temp.k(70+n),pg_temp.k(1),pg_temp.k(2),pg_temp.k(6),'ssm',n,pg_temp.prefix(n) || '3-12345678.pdf',
+  repeat('c',64),3,17 from generate_series(1,2) n;
+insert into audit.events (action,table_name,row_id,organization_id,details,source)
+values ('insert','signed_sheets',pg_temp.k(71),pg_temp.k(1),jsonb_build_object(
+  'version',jsonb_build_array(null,1),'storage_path',jsonb_build_array(null,pg_temp.prefix(1) || '1-11223344.pdf')),'api');
+insert into public.signed_sheet_rows (signed_sheet_id,client_id,training_record_id,row_key,voided_at)
+values (pg_temp.k(71),pg_temp.k(2),pg_temp.k(73),'p1',now()), (pg_temp.k(72),pg_temp.k(2),pg_temp.k(73),'p1',null);
+insert into public.training_signatures (id,organization_id,client_id,training_record_id,slot,request_id,method,
+  signer_account_id,signer_name,channel,address,code_sent_at,code_verified_at,digest_before,digest_after,
+  certificate_serial,signing_session_id,voided_at,void_reason)
+select pg_temp.k(n),pg_temp.k(1),pg_temp.k(2),pg_temp.k(rec),'trainee',gen_random_uuid(),'electronic',
+  pg_temp.k(7),'Ion','email','test@example.test',now(),now(),repeat('a',64),repeat('b',64),'01',gen_random_uuid(),
+  case when n=74 then now() end, case when n=74 then 'Corectare' end
+from (values (74,73),(75,73),(76,77)) f(n,rec);
+
+insert into public.test_sheets (id,organization_id,client_id,employee_id,test_result_id,storage_path,digest,version)
+values (pg_temp.k(80),pg_temp.k(1),pg_temp.k(2),pg_temp.k(6),pg_temp.k(81),
+  pg_temp.k(1) || '/test-sheets/' || pg_temp.k(2) || '/' || pg_temp.k(6) || '/' || pg_temp.k(81) || '/v3-12345678.pdf',
+  repeat('c',64),3);
+insert into public.test_sheet_signatures (organization_id,client_id,test_sheet_id,slot,request_id,method,signer_account_id,
+  signer_name,channel,address,code_sent_at,code_verified_at,digest_before,digest_after,certificate_serial,signing_session_id)
+values (pg_temp.k(1),pg_temp.k(2),pg_temp.k(80),'trainee',gen_random_uuid(),'electronic',pg_temp.k(7),'Ion',
+  'email','test@example.test',now(),now(),repeat('a',64),repeat('b',64),'01',gen_random_uuid());
+insert into public.itm_report_signings (id,organization_id,itm_report_id,year,half,round,storage_path,digest,version,voided_at,void_reason)
+values (pg_temp.k(90),pg_temp.k(1),pg_temp.k(91),2026,1,1,
+  pg_temp.k(1) || '/itm-reports/2026-1/' || pg_temp.k(90) || '-v2-12345678.pdf',repeat('b',64),2,now(),'restarted');
+insert into public.itm_report_signatures (organization_id,itm_report_signing_id,slot,request_id,signer_account_id,
+  signer_name,channel,address,code_sent_at,code_verified_at,digest_before,digest_after,certificate_serial,signing_session_id)
+values (pg_temp.k(1),pg_temp.k(90),'head_of_service',gen_random_uuid(),pg_temp.k(7),'Ion',
+  'email','test@example.test',now(),now(),repeat('a',64),repeat('b',64),'01',gen_random_uuid());
+
+insert into storage.buckets (id,name) values ('unclassified','unclassified');
+insert into storage.objects (bucket_id,name) values ('unclassified','new'), ('documents',pg_temp.prefix(1) || '2-deadbeef.pdf'),
+  ('work-accident-statements',pg_temp.statement_file(60,'id-photo')), ('imports','temporary'),
+  ('import-copies','improvement'), ('document-templates','template');
+set local session_replication_role = origin;
+
+select is(private.capture_file_backup_snapshot(pg_temp.k(100)), null::uuid, 'no scan while disabled');
+select is_empty($$select from private.file_backup_snapshots$$, 'disabled leaves no run');
+insert into private.file_backup_deployment values (true);
+select is(private.capture_file_backup_snapshot(pg_temp.k(100)), pg_temp.k(100), 'capture with an empty ledger');
+create temp view snapshot as select * from private.file_backup_snapshot_page(pg_temp.k(100),0,1000);
+select is_empty($$select from private.file_backup_versions$$, 'capture registers nothing');
+select is((select unknown_buckets from private.file_backup_snapshots), array['unclassified'], 'review only the new bucket');
+select is_empty($$select from snapshot where bucket = 'unclassified' or path like '%id-photo%' or path like '%deadbeef%'$$,
+  'an object listing cannot authorize reads');
+grant file_backup_copier to postgres;
+set local role file_backup_copier;
+select count(*) as visible from storage.objects where bucket_id = 'unclassified' \gset
+reset role;
+select is(:visible,0,'review does not give the copier access');
+select results_eq($$select source_id, file_role, revision from snapshot where gap is null and kind = 'file' order by 1,2$$,
+  $$select pg_temp.k(n)::text, role, rev from (values
+    (20,'issued-pdf',1),(20,'issued-word',1),(20,'signed-copy',3),(21,'issued-word',1),(22,'draft-word',7),
+    (23,'issued-pdf',1),(24,'draft-pdf',4),(30,'evacuation-plan',6),(40,'client-file',1),(41,'client-file',1),
+    (44,'accident-evidence',1),(45,'accident-evidence',1),(51,'signing-agreement',1),(52,'signing-agreement',2),
+    (60,'attested-original',1),(60,'signed',1),(60,'typed-copy',1),(61,'paper-original',1),
+    (71,'signed-sheet',3),(72,'signed-sheet',3),(80,'test-sheet',3),(90,'itm-report',2)) f(n,role,rev)
+    union all select 'in_Stored','invoice',1 order by 1,2$$,
+  'all permanent file identities, including superseded revisions, received copies and completed imports only');
+select results_eq($$select file_role, sha256 from snapshot where bucket = 'work-accident-statements' and gap is null order by 1$$,
+  $$values ('attested-original',repeat('3',64)),('paper-original',repeat('4',64)),
+    ('signed',repeat('1',64)),('typed-copy',repeat('2',64))$$, 'filing and voiding preserve each original');
+select results_eq($$select distinct size_bytes,content_type from snapshot where file_role = 'client-file'$$,
+  $$values (123::bigint,'image/jpeg')$$, 'retain byte counts and media types where known');
+select results_eq($$select file_role,gap from snapshot where gap is not null order by 1,2$$,
+  $$values ('evacuation-plan','invalid_digest'),('invoice','missing_reference'),('signed','missing_reference'),
+    ('signed-copy','missing_revision'),
+    ('signed-sheet','unresolved_sheet'),('signing-agreement','invalid_reference'),
+    ('signing-agreement','missing_signature')$$,
+  'missing counters, missing files, unbound evidence and inconsistent metadata stay visible');
+select results_eq($$select source_id,version_prefix from snapshot where kind='signature'
+    and digest_before=repeat('a',64) and sha256=repeat('b',64) and gap is null order by 1$$,
+  $$values (pg_temp.k(71)::text,pg_temp.prefix(1)), (pg_temp.k(72)::text,pg_temp.prefix(2)),
+    (pg_temp.k(80)::text,pg_temp.k(1) || '/test-sheets/' || pg_temp.k(2) || '/' || pg_temp.k(6) || '/' || pg_temp.k(81) || '/v'),
+    (pg_temp.k(90)::text,pg_temp.k(1) || '/itm-reports/2026-1/' || pg_temp.k(90) || '-v')$$,
+  'equal before and after pairs remain scoped to their sheets and ITM rounds');
+select is((select source_id from snapshot where signature_id=pg_temp.k(74)),pg_temp.k(71)::text,
+  'a correction does not move the voided signature to the continuation');
+select is((select path from snapshot where kind='history' and path is not null),pg_temp.prefix(1) || '1-11223344.pdf',
+  'a committed historical path survives even without a remaining digest');
+select is((select count(*) from snapshot),(select item_count from private.file_backup_snapshots),'the header counts all evidence');
+select is((select count(*) from snapshot where kind='history' and path is null),6::bigint,
+  'every earlier revision without a path still awaits evidence');
+select is_empty($$select from snapshot where kind='history' and version_prefix is null$$,
+  'even unresolved versions have a constrained owner prefix');
+
+insert into public.organizations (id,name) values (pg_temp.k(8),'Another organization');
+insert into public.billing_invoices (stripe_invoice_id, organization_id, stripe_account, kind, amount_cents, currency,
+  issued_at, oblio_series, oblio_number, oblio_link, pdf_path)
+select 'in_A' || n, pg_temp.k(8), 'acct_Test', 'invoice', 100, 'eur', now(), 'SSM', n, 'https://example.test/2',
+  pg_temp.k(8) || '/in_A' || n || '-' || gen_random_uuid() || '.pdf' from generate_series(1,1001) n;
+select is(private.capture_file_backup_snapshot(pg_temp.k(101)),pg_temp.k(101),'capture more than one page');
+create temp table first_page as select * from private.file_backup_snapshot_page(pg_temp.k(101),0,10000);
+select is((select max(position) from first_page),1000::bigint,'the first page is capped at 1000');
+delete from public.billing_invoices where organization_id = pg_temp.k(8);
+select is(private.capture_file_backup_snapshot(pg_temp.k(101)),pg_temp.k(101),'retry the same run after deletion');
+select results_eq($$select * from private.file_backup_snapshot_page(pg_temp.k(101),0,1000)$$,
+  $$select * from first_page order by position$$,'replaying a page returns the same positions and files');
+select results_eq(
+  $$select source_id from (select * from first_page union all
+    select * from private.file_backup_snapshot_page(pg_temp.k(101),1000,1000)) p
+    where organization_id = pg_temp.k(8) order by 1$$,
+  $$select 'in_A' || n from generate_series(1,1001) n order by 1$$,'resume sees every deleted file exactly once');
+select is(private.capture_file_backup_snapshot(pg_temp.k(102)),pg_temp.k(102),'start a fresh run');
+select is_empty($$select from private.file_backup_snapshot_page(pg_temp.k(102),0,1000)
+  where organization_id = pg_temp.k(8)$$,'a fresh snapshot observes the deletion');
+delete from private.file_backup_deployment;
+select is_empty($$select from private.file_backup_snapshot_page(pg_temp.k(101),0,1000)$$,
+  'without the marker even saved results cannot be paged');
+select * from finish();
+rollback;
