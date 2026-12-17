@@ -21,9 +21,13 @@ import { loadedStatement } from './statement.fixture';
 import { drawStatement, loadStatement, statementContext } from './statement-document';
 import { signStatement, statementDigest } from './statement-signing';
 
+const publication = '/rest/v1/rpc/finalize_statement_signature';
+const committed = { committed: true, backup_version_id: null, attested_backup_version_id: null };
+const objectId = crypto.randomUUID();
+const attestedObjectId = crypto.randomUUID();
 const files = {
   readStatementObject: vi.fn<(path: string) => Promise<Uint8Array>>(),
-  writeStatementObject: vi.fn<(path: string, bytes: Uint8Array, type: string) => Promise<void>>(),
+  writeStatementObject: vi.fn<(path: string, bytes: Uint8Array, type: string) => Promise<string>>(),
   removeStatementObjects: vi.fn<(paths: string[]) => Promise<void>>(),
 };
 const signer = {
@@ -104,7 +108,9 @@ afterEach(() => vi.useRealTimers());
 
 beforeEach(async () => {
   vi.clearAllMocks();
-  files.writeStatementObject.mockResolvedValue(undefined);
+  files.writeStatementObject.mockImplementation(async (path) =>
+    path.includes('/attested-original-') ? attestedObjectId : objectId
+  );
   files.removeStatementObjects.mockResolvedValue(undefined);
   pdf.convertForm.mockResolvedValue(await formPdf([fields.declarant, fields.attestation]));
   vi.mocked(drawStatement).mockImplementation(async (_admin, _read, context) => ({
@@ -144,7 +150,7 @@ describe('the declarant’s signature', () => {
   it('keeps a possibly committed statement when the database gateway times out', async () => {
     vi.mocked(loadStatement).mockResolvedValue(loadedStatement());
     upstream({
-      'POST /rest/v1/work_accident_statement_signatures': () => new Response(null, { status: 504 }),
+      [publication]: () => new Response(null, { status: 504 }),
     });
     const signerName = 'Ioana Pătrașcu';
     const digest = await statementDigest(c, { ...declarant, signerName });
@@ -167,9 +173,9 @@ describe('the declarant’s signature', () => {
     vi.mocked(loadStatement).mockResolvedValue(loadedStatement());
     let attempts = 0;
     upstream({
-      'POST /rest/v1/work_accident_statement_signatures': () => {
+      [publication]: () => {
         attempts += 1;
-        return attempts === 1 ? databaseError('57014', 'canceling statement') : [];
+        return attempts === 1 ? databaseError('57014', 'canceling statement') : committed;
       },
     });
     const digest = await statementDigest(c, { ...declarant, signerName: 'Ioana Pătrașcu' });
@@ -192,8 +198,19 @@ describe('the declarant’s signature', () => {
     const [retried] = files.writeStatementObject.mock.calls[1]!;
     expect(fileName(retried)).toMatch(/^signed-[0-9a-f]{8}\.pdf$/);
     expect(retried).not.toBe(failed);
-    const evidence = callsTo('/rest/v1/work_accident_statement_signatures', 'POST');
-    expect((evidence[1]!.body as { storage_path: string }).storage_path).toBe(retried);
+    const evidence = callsTo(publication, 'POST');
+    const bytes = files.writeStatementObject.mock.calls[1]![1];
+    expect(evidence[1]!.body).toMatchObject({
+      p_session_digest: digest,
+      p_evidence: {
+        storage_path: retried,
+        object_id: objectId,
+        size_bytes: bytes.byteLength,
+        digest_after: await sha256(bytes),
+        attested_original_size_bytes: null,
+        attested_original_object_id: null,
+      },
+    });
   });
 
   it('refuses to draw a statement with an annex 14 box left blank', async () => {
@@ -211,7 +228,7 @@ describe('filing a statement signed in the portal', () => {
   const filing = { statementId: loadedStatement().id, party: 'commission_member' as const };
   const signed = loadedStatement({ state: 'signed', form: 'commission' });
 
-  async function signedOriginal() {
+  async function signedOriginal(routes: UpstreamRoutes = {}) {
     const bytes = await formPdf([fields.declarant, fields.attestation, fields.attestationDate]);
     const digestAfter = await sha256(bytes);
     vi.mocked(loadStatement).mockResolvedValue(signed);
@@ -224,10 +241,106 @@ describe('filing a statement signed in the portal', () => {
           storage_path: `${signed.storage_prefix}/signed-0a1b2c3d.pdf`,
         },
       ],
-      'POST /rest/v1/work_accident_statement_signatures': () => [],
+      [publication]: () => committed,
+      ...routes,
     });
     files.readStatementObject.mockResolvedValue(bytes);
   }
+
+  async function fileStatement(context = c) {
+    const signerName = 'Daniela Popescu';
+    const digest = await statementDigest(context, { ...filing, signerName });
+    return signStatement(context, identities, {
+      ...filing,
+      signerName,
+      accountName: signerName,
+      digest,
+      session: { ...session, place: 'app' },
+      clientIp: null,
+      userAgent: null,
+    });
+  }
+
+  it.each(['production', 'non-prod'] as const)(
+    'retries both PDFs together and sends only committed version IDs in %s',
+    async (environment) => {
+      const copy = crypto.randomUUID();
+      const attestation = crypto.randomUUID();
+      const send = vi.fn().mockRejectedValue(new Error('queue unavailable'));
+      let attempts = 0;
+      await signedOriginal({
+        [publication]: () =>
+          ++attempts === 1
+            ? new Response(null, { status: 504 })
+            : { committed: true, backup_version_id: copy, attested_backup_version_id: attestation },
+      });
+      const context = {
+        env: { ...c.env, ENVIRONMENT: environment, FILE_BACKUPS: { send } },
+        get: (name: string) => (name === 'user' ? { id: session.accountId } : undefined),
+      } as unknown as Context<ApiEnv>;
+      await fileStatement(context);
+      const writes = callsTo(publication, 'POST');
+      expect(writes).toHaveLength(2);
+      expect(writes[1]!.body).toEqual(writes[0]!.body);
+      expect(writes[1]!.headers.get('x-audit-actor')).toBe(session.accountId);
+      expect(files.writeStatementObject).toHaveBeenCalledTimes(2);
+      const [copyPath, copyBytes] = files.writeStatementObject.mock.calls[0]!;
+      const [originalPath, originalBytes] = files.writeStatementObject.mock.calls[1]!;
+      expect(writes[0]!.body).toMatchObject({
+        p_evidence: {
+          storage_path: copyPath,
+          object_id: objectId,
+          size_bytes: copyBytes.byteLength,
+          digest_after: await sha256(copyBytes),
+          attested_original_path: originalPath,
+          attested_original_object_id: attestedObjectId,
+          attested_original_size_bytes: originalBytes.byteLength,
+          attested_original_digest: await sha256(originalBytes),
+        },
+      });
+      expect(files.removeStatementObjects).not.toHaveBeenCalled();
+      expect(send.mock.calls).toEqual(
+        environment === 'production' ? [[{ versionId: copy }], [{ versionId: attestation }]] : []
+      );
+    }
+  );
+
+  it('keeps both files if a rejection follows an inconclusive request', async () => {
+    let calls = 0;
+    await signedOriginal({
+      [publication]: () =>
+        ++calls === 1
+          ? new Response(null, { status: 504 })
+          : databaseError('WAS03', 'statement_not_awaiting'),
+    });
+    expect(await reasonOf(fileStatement())).toBe('statement_not_awaiting');
+    expect(calls).toBe(2);
+    expect(files.removeStatementObjects).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['WAS08', 'statement_form_outdated'],
+    ['WAS09', 'statement_changed'],
+    ['WAS03', 'statement_not_awaiting'],
+  ])('discards only the rejected filing attempt on %s', async (code, reason) => {
+    await signedOriginal({ [publication]: () => databaseError(code, reason) });
+    expect(await reasonOf(fileStatement())).toBe(reason);
+    expect(files.removeStatementObjects).toHaveBeenCalledWith(
+      files.writeStatementObject.mock.calls.map(([path]) => path)
+    );
+  });
+
+  it('discards just its own copy when the attestation upload fails', async () => {
+    await signedOriginal();
+    files.writeStatementObject
+      .mockResolvedValueOnce(objectId)
+      .mockRejectedValueOnce(new Error('duplicate'));
+    await expect(fileStatement()).rejects.toThrow('duplicate');
+    expect(files.removeStatementObjects).toHaveBeenCalledWith([
+      files.writeStatementObject.mock.calls[0]![0],
+    ]);
+    expect(callsTo(publication, 'POST')).toHaveLength(0);
+  });
 
   it.each([
     ['2026-12-05T21:59:59Z', '2026-12-05', '05.12.2026', '2026-12-05T22:00:01Z'],
@@ -293,7 +406,7 @@ describe('filing a statement signed in the portal', () => {
           storage_path: `${minorSigned.storage_prefix}/signed-0a1b2c3d.pdf`,
         },
       ],
-      'POST /rest/v1/work_accident_statement_signatures': () => [],
+      [publication]: () => committed,
     });
     files.readStatementObject.mockResolvedValue(bytes);
     pdf.convertForm.mockResolvedValue(await formPdf([fields.member]));
@@ -313,8 +426,10 @@ describe('filing a statement signed in the portal', () => {
       clientIp: null,
       userAgent: null,
     });
-    const [evidence] = callsTo('/rest/v1/work_accident_statement_signatures', 'POST');
-    expect(evidence!.body).toMatchObject({ party: 'statement_taker', document: 'typed_copy' });
+    const [evidence] = callsTo(publication, 'POST');
+    expect(evidence!.body).toMatchObject({
+      p_evidence: { party: 'statement_taker', document: 'typed_copy' },
+    });
 
     const outdated = loadedStatement({
       state: 'signed',
@@ -345,7 +460,7 @@ describe('the art. 134 declaration', () => {
   it('keeps the form and Bucharest date from the code request when signed after midnight', async () => {
     vi.mocked(loadStatement).mockResolvedValue(declaration);
     pdf.convertForm.mockResolvedValue(await formPdf([fields.declarant]));
-    upstream({ 'POST /rest/v1/work_accident_statement_signatures': () => [] });
+    upstream({ [publication]: () => committed });
     const codeSentAt = new Date('2026-12-08T21:58:00Z');
     const signedAt = new Date('2026-12-08T22:01:00Z');
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -370,9 +485,10 @@ describe('the art. 134 declaration', () => {
     const types = vi.mocked(drawStatement).mock.calls.map(([, , , type]) => type);
     expect(new Set(types)).toEqual(new Set(['accident_medical_declaration']));
     expect(signer.prepareSheet).toHaveBeenCalledWith(expect.anything(), [fields.declarant]);
-    const [evidence] = callsTo('/rest/v1/work_accident_statement_signatures', 'POST');
-    const printed = (evidence!.body as { printed_data: { statement: Record<string, unknown> } })
-      .printed_data.statement;
+    const [evidence] = callsTo(publication, 'POST');
+    const printed = (
+      evidence!.body as { p_evidence: { printed_data: { statement: Record<string, unknown> } } }
+    ).p_evidence.printed_data.statement;
     expect(printed.declarant).toMatchObject({
       lastName: 'Pătrașcu',
       cnp: null,
@@ -381,7 +497,7 @@ describe('the art. 134 declaration', () => {
       fatherFirstName: null,
     });
     expect(printed.takenOn).toBe('2026-12-08');
-    expect(evidence!.body).toMatchObject({ signed_at: signedAt.toISOString() });
+    expect(evidence!.body).toMatchObject({ p_evidence: { signed_at: signedAt.toISOString() } });
   });
 
   it('is never filed by a commission member', async () => {

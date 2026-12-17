@@ -12,17 +12,19 @@ import { type AdminClient, createLastingAdminClient } from '../../lib/admin-db';
 import { archivedClientError, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
+import { backupProducer } from '../../lib/file-backups';
 import { adminFileStore } from '../../lib/files';
 import { sha256 } from '../../lib/hash';
 import { arrayBufferOf, pdfSigningServices, signField } from '../../lib/pdf-signing';
 import { printedDay, romanianDay } from '../../lib/romanian';
 import { checkToSign } from '../../lib/signed-attributes';
 import { getStatementAgreement } from '../signing/agreement-state';
-import { evidenceRejected, sessionEvidence } from '../signing/evidence';
+import { sessionEvidence } from '../signing/evidence';
 import type { createSigningIdentities } from '../signing/identities';
+import { publishPdf } from '../signing/pdf-publication';
 import type { SigningSession } from '../signing/signing-sessions';
 import { effectiveCaseRoute, isStatementFormOutdated, statementFilerParty } from './commission';
-import { statementFormOutdated } from './errors';
+import { statementFormOutdated, workAccidentDatabaseError } from './errors';
 import {
   blankDeclaredFields,
   copyContext,
@@ -308,50 +310,81 @@ export async function signStatement(
   );
 
   const path = `${row.storage_prefix}/${isOriginal ? 'signed' : 'typed-copy'}-${attempt}.pdf`;
-  await files.writeStatementObject(path, signed, 'application/pdf');
+  const objectId = await files.writeStatementObject(path, signed, 'application/pdf');
+  let attestedObjectId: string | null = null;
   if (attested) {
     try {
-      await files.writeStatementObject(attested.path, attested.bytes, 'application/pdf');
+      attestedObjectId = await files.writeStatementObject(
+        attested.path,
+        attested.bytes,
+        'application/pdf'
+      );
     } catch (error) {
       await files.removeStatementObjects([path]).catch(() => undefined);
       throw error;
     }
   }
-  const evidence = await admin.from('work_accident_statement_signatures').insert({
-    organization_id: row.organization_id,
-    client_id: row.client_id,
-    case_id: row.case_id,
-    statement_id: row.id,
-    party,
-    document: party === 'declarant' ? 'statement' : 'typed_copy',
-    storage_path: path,
-    attested_original_path: attested?.path ?? null,
-    attested_original_digest: attested?.digest ?? null,
-    printed_data: document.printed as unknown as NonNullable<Json>,
-    ...sessionEvidence({
-      session,
-      signer: { accountId: session.accountId, name: input.signerName },
-      certificateSerial: identity.certificateSerial,
-      signedAt,
-      digestBefore: await sha256(before),
-      digestAfter: await sha256(signed),
-      clientIp: input.clientIp,
-      userAgent: input.userAgent,
-    }),
-  });
-  if (evidence.error) {
-    if (evidenceRejected(evidence.status, evidence.error.code)) {
-      await files
-        .removeStatementObjects(attested ? [path, attested.path] : [path])
-        .catch(() => undefined);
-    }
-    if (evidence.error.code === 'WAS06') throw statementAgreementRefusal('agreement_required');
-    if (evidence.error.code === 'WAS08') throw statementFormOutdated();
-    if (evidence.error.code === 'SIG05') throw statementAgreementRefusal('agreement_withdrawn');
-    if (evidence.error.code === 'WAS03' || evidence.error.code === '23505') {
-      throw statementNotAwaiting();
-    }
-    console.error(`Statement signature evidence failed: ${evidence.error.code ?? 'no code'}`);
-    throw fromDatabaseError(evidence.error, 'statement signature evidence');
-  }
+  const args = {
+    p_session_digest: digest,
+    p_route: effectiveCaseRoute(row.work_accident_cases),
+    p_expected_statement: {
+      state: row.state,
+      requested_at: row.requested_at,
+      statement_text: row.statement_text,
+      parent_one_first_name: row.parent_one_first_name,
+      parent_two_first_name: row.parent_two_first_name,
+      id_document_type: row.id_document_type,
+      id_document_series: row.id_document_series,
+      id_document_number: row.id_document_number,
+      id_document_issuer: row.id_document_issuer,
+      id_document_issued_on: row.id_document_issued_on,
+      declared_details: row.declared_details,
+      missing_worker_fields: row.missing_worker_fields,
+      page_count: row.page_count,
+      paper_original_path: row.paper_original_path,
+      paper_received_at: row.paper_received_at,
+      signed_pdf_path: row.signed_pdf_path,
+    },
+    p_evidence: {
+      object_id: objectId,
+      size_bytes: signed.byteLength,
+      attested_original_object_id: attestedObjectId,
+      attested_original_size_bytes: attested?.bytes.byteLength ?? null,
+      organization_id: row.organization_id,
+      client_id: row.client_id,
+      case_id: row.case_id,
+      statement_id: row.id,
+      party,
+      document: party === 'declarant' ? 'statement' : 'typed_copy',
+      storage_path: path,
+      attested_original_path: attested?.path ?? null,
+      attested_original_digest: attested?.digest ?? null,
+      printed_data: document.printed as unknown as NonNullable<Json>,
+      ...sessionEvidence({
+        session,
+        signer: { accountId: session.accountId, name: input.signerName },
+        certificateSerial: identity.certificateSerial,
+        signedAt,
+        digestBefore: await sha256(before),
+        digestAfter: await sha256(signed),
+        clientIp: input.clientIp,
+        userAgent: input.userAgent,
+      }),
+    },
+  };
+  const enqueue = backupProducer(c);
+  const result = await publishPdf(
+    (error) => {
+      if (error.code === 'WAS06') return statementAgreementRefusal('agreement_required');
+      if (error.code === 'SIG05') return statementAgreementRefusal('agreement_withdrawn');
+      if (error.code === 'WAS09') return statementChanged();
+      if (error.code === 'WAS03' || error.code === '23505') return statementNotAwaiting();
+      return workAccidentDatabaseError(error, 'statement signature evidence');
+    },
+    () => admin.rpc('finalize_statement_signature', args).single(),
+    enqueue,
+    () => files.removeStatementObjects(attested ? [path, attested.path] : [path])
+  );
+  if (!result) throw new ApiError('service_unavailable');
+  if (result.attested_backup_version_id) enqueue(result.attested_backup_version_id);
 }

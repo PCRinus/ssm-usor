@@ -100,6 +100,33 @@ deletion retire the deleted files and keep any unverified bytes for the copier. 
 loses access when the row goes away. A failed immediate removal can leave an orphan for
 reconciliation. Neither orphaned objects nor unfinished reservations establish publication.
 
+### Electronic statement signatures
+
+Scan `work_accident_statement_signatures` by statement ID, including voided statements.
+Each document has a single immutable evidence row. A correction starts a new statement,
+so each digital role has revision 1.
+
+- The declarant publishes `signed`, including for an art. 134 declaration. Read
+  `storage_path`, `digest_after` and `size_bytes` from the `statement` evidence.
+- The filer publishes `typed-copy` from those fields on the `typed_copy` evidence.
+  For an electronic original, the same row also publishes `attested-original` from
+  `attested_original_path`, `attested_original_digest` and `attested_original_size_bytes`.
+  Filing changes the statement's current PDF but keeps the declarant's PDF live.
+- Filing a paper statement publishes only the typed copy. The paper upload has its
+  own writer. Never register the temporary `id-photo`.
+
+The API hashes and measures the signer's PDF bytes and uploads each to a fresh path
+without overwriting. The service-only `finalize_statement_signature` checks the returned
+object IDs, paths, PDF type and lengths against Storage. It locks the case and statement,
+checks the session and the statement fields used for rendering, and commits the audited
+evidence, state change and registrations together. A prepared deletion blocks publication.
+
+After commit, enqueue each returned ID separately. Retry the identical request after an
+uncertain response and keep both uploads even if that retry fails. A replay requires
+matching evidence and, with recording enabled, matching ledger entries. Only a definitive
+first rejection permits discarding the attempted files. Unreferenced uploads left by an
+interrupted request need reconciliation.
+
 ### Deleting an accident case
 
 An owner first calls `prepare_work_accident_delete`. This locks the case against new
@@ -120,7 +147,7 @@ Deleting a statement retires all four statement roles by statement ID. Deleting 
 revision retires its draft, issued and signed-copy roles by revision ID. These triggers
 run on actual row deletion, including an archived-client sweep, even for missing objects.
 A key under the folder with no matching source row can be held without retiring its
-version. Statement and document writers still need to register their own publications
+version. The paper-original and document writers still need to register their publications
 under the case lock and reject a case already in deletion.
 
 ## Confirmed import copies

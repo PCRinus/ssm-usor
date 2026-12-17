@@ -372,10 +372,11 @@ function fileStore(
 
     /** The row must exist first; the policy follows its state. */
     async writeStatementObject(path: string, bytes: Uint8Array, contentType: string) {
-      const { error } = await storage
+      const { data, error } = await storage
         .from(workAccidentStatementsBucket)
         .upload(path, bytes, { contentType, upsert: false });
       if (error) throw fileError('write accident statement file', error);
+      return data.id;
     },
 
     async writeStatementIdPhoto(path: string, bytes: Uint8Array, contentType: string) {

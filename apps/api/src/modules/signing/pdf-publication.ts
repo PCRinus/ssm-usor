@@ -1,4 +1,4 @@
-import type { PostgrestSingleResponse } from '@supabase/supabase-js';
+import type { PostgrestError, PostgrestSingleResponse } from '@supabase/supabase-js';
 
 import { fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
@@ -8,7 +8,7 @@ import { evidenceRejected } from './evidence';
 export async function publishPdf<
   T extends { committed: boolean; backup_version_id: string | null; sheet?: { id: string } | null },
 >(
-  operation: string,
+  operation: string | ((error: PostgrestError) => ApiError),
   publish: () => PromiseLike<PostgrestSingleResponse<T>>,
   enqueue?: EnqueueBackup,
   discard?: () => Promise<void>,
@@ -28,7 +28,9 @@ export async function publishPdf<
     if (!uncertain && evidenceRejected(result.status, result.error.code)) {
       await discard?.().catch(() => undefined);
     }
-    throw fromDatabaseError(result.error, operation);
+    throw typeof operation === 'string'
+      ? fromDatabaseError(result.error, operation)
+      : operation(result.error);
   }
   // A later sheet revision can hide a successful unsigned write when recording is off.
   // Signature evidence survives that race, so a negative finalization replay is conclusive.
