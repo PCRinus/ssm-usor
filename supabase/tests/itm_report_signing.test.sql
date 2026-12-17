@@ -109,7 +109,7 @@ select lives_ok(
 );
 
 select results_eq(
-  $$ select source_id, revision, path, sha256, size_bytes from private.file_backup_versions $$,
+  $$ select source_id::uuid, revision, path, sha256, size_bytes from private.file_backup_versions $$,
   $$ select id, 1, storage_path, digest, 12000::bigint from public.itm_report_signings $$,
   'freezing the report registers the exact first PDF'
 );
@@ -256,7 +256,7 @@ select lives_ok(
   'the head of the service signs'
 );
 select results_eq(
-  $$ select file_role, source_id, revision, sha256, size_bytes from private.file_backup_versions order by revision $$,
+  $$ select file_role, source_id::uuid, revision, sha256, size_bytes from private.file_backup_versions order by revision $$,
   $$ select 'itm-report'::text, itm_report_signing_id, 1, digest_before, 12000::bigint from public.itm_report_signatures
      union all select 'itm-report', itm_report_signing_id, 2, digest_after, 12345::bigint from public.itm_report_signatures $$,
   'the signing round keeps both sides of the signature'

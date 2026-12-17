@@ -73,7 +73,7 @@ select throws_ok($$ select * from pg_temp.publish(2, 2, size_bytes => 999) $$,
   'P0001', 'file_backup_version_mismatch', 'a conflicting replay cannot change the byte count');
 select results_eq(
   $$ select revision, sha256, size_bytes, path from private.file_backup_versions
-     where file_role = 'signed-sheet' and source_id = md5('sheet-2')::uuid order by revision $$,
+     where file_role = 'signed-sheet' and source_id = md5('sheet-2')::uuid::text order by revision $$,
   $$ select 1, repeat('1', 64), 1000::bigint, replace(storage_path, '/v2-', '/v1-') from public.signed_sheets where sequence = 2
      union all select version, digest, 1111::bigint, storage_path from public.signed_sheets where sequence = 2 $$,
   'both committed paths and digests survive the rewrite'

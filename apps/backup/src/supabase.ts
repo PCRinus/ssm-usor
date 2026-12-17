@@ -1,3 +1,4 @@
+import type { FileBackupManifest } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
 import type { Copier } from './copy';
@@ -34,10 +35,10 @@ export function supabase(env: SupabaseEnv, token: string) {
       if (!response.ok) return rejectResponse(response, 'Ledger request failed');
       return response.json();
     },
-    async download(path: string) {
+    async download(bucket: FileBackupManifest['bucket'], path: string) {
       const key = path.split('/').map(encodeURIComponent).join('/');
       const response = await fetch(
-        `${env.SUPABASE_URL}/storage/v1/object/authenticated/documents/${key}`,
+        `${env.SUPABASE_URL}/storage/v1/object/authenticated/${bucket}/${key}`,
         {
           headers,
           redirect: 'manual',
@@ -88,8 +89,7 @@ export function source(env: SupabaseEnv & { COPIER_TOKEN: string }): Omit<Copier
       },
     },
     openSource(manifest) {
-      if (manifest.bucket !== 'documents') throw new Error('Unsupported source');
-      return db.download(manifest.path);
+      return db.download(manifest.bucket, manifest.path);
     },
   };
 }

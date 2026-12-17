@@ -24,6 +24,12 @@ Issuing a document retires each current draft file as `replaced` in the same tra
 
 Join a separate retirement event to the immutable manifest by `(organizationId, versionId)`. Its reason and retirement time apply only to that version. A missing manifest is a gap. Delivery order and the latest object at a path cannot establish which revision is current. Required signature history stays live across later signatures.
 
+## Source registration
+
+Inside the publication transaction, a trusted writer calls `private.register_file_backup` with the organization, role, source ID, revision, path, SHA-256, byte count and content type. UUIDs use canonical text. Invoice and refund IDs keep their original spelling. The role determines the bucket. A second registration for the same identity must match all file metadata. An absent deployment marker returns no ID and creates no work.
+
+The copier can read a Storage object only while the matching bucket **and** path have a live lease. It validates the claim against the manifest contract before reading. Supporting a role in the ledger does not connect its writer. Each writer must still prove that it published those bytes.
+
 ## Signed PDF publication
 
 The first PDF of each training sheet, test sheet and ITM signing round can become the input to a signature. The same applies to a training row fill or void and an examiner refill. The API uploads each candidate once to its own path in `documents`. It sends the SHA-256 and length of those bytes to `publish_signed_sheet`, `publish_test_sheet` or `start_itm_report_signing`. Each function registers the file in the transaction that publishes it. A rewrite must match the preceding version and digest. Signatures still publish exclusively through `finalize_signature`.
@@ -54,6 +60,8 @@ pnpm --filter @ssm-usor/backup drill
 Leave ports 57430–57432 free. The drill creates a temporary Supabase project from migrations, seeds a synthetic sheet and two signature requests and runs the bundled Workers against local Queues and R2 in Miniflare. It uses only synthetic credentials, a throwaway CA and an in-process signer. It removes the project and files on exit. If killed, remove only the printed `backup-…` project with `pnpm exec supabase stop --project-id <id> --no-backup`.
 
 The trainee signs with the marker absent. The commit must return no ID and leave the ledger empty. The trainer then signs with recording enabled. Expect a simulated dead letter and a failed completion after both R2 writes. The drill deletes the source, advances the lease to expiry and invokes the five-minute dispatcher. The retry verifies the stored copy and a duplicate acknowledges it. Recovery reads the inventory independently and creates the missing file without overwriting adjacent data. The member read goes through the signed-sheet store with each organization's token. Only the owner in the correct organization gets the PDF. Both signatures must validate against the CA, accounts, certificate serials, names, fields, signing times and digest chain.
+
+The same drill registers synthetic objects for the other three buckets directly in the ledger. It recovers each through the queue and verifies distinct bytes at an identical path in `billing-invoices` and `client-files`. This checks transport and access control independently of the writers.
 
 ## Deployment boundary
 

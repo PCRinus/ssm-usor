@@ -109,7 +109,7 @@ async function drill() {
   assert.equal(result.committed, true);
   const versionId = result.backup_version_id;
   const reader = supabase(env, copier);
-  await assert.rejects(reader.download(path));
+  await assert.rejects(reader.download('documents', path));
   await assert.rejects(reader.rpc('dispatch_file_backups', { p_limit: 1 }));
   await assert.rejects(
     supabase(env, dispatcher).rpc('claim_file_backup', { p_version_id: versionId })
@@ -160,14 +160,17 @@ async function drill() {
     ]);
     assert.equal(dlq.explicitAcks.length, 1);
     assert.equal(sql('select claim_until is null from private.file_backup_versions'), 't');
-    const deliver = () =>
+    const deliver = (id = versionId) =>
       consumer.queue(queue, [
-        { id: randomUUID(), timestamp: new Date(), attempts: 1, body: { versionId } },
+        { id: randomUUID(), timestamp: new Date(), attempts: 1, body: { versionId: id } },
       ]);
     assert.equal((await deliver()).retryMessages.length, 1);
     assert.ok(interrupted);
-    assert.equal(digest(await new Response(await reader.download(path)).bytes()), digest(signed));
-    await assert.rejects(reader.download(path.replace('v3-', 'v2-')));
+    assert.equal(
+      digest(await new Response(await reader.download('documents', path)).bytes()),
+      digest(signed)
+    );
+    await assert.rejects(reader.download('documents', path.replace('v3-', 'v2-')));
     await files.removeDocument(path);
     await assert.rejects(files.readDocument(path));
     sql("update private.file_backup_versions set claim_until=now()-interval '1 minute'");
@@ -211,7 +214,7 @@ async function drill() {
       })
     );
     assert.equal(digest(await files.readDocument(beside)), digest(before));
-    await assert.rejects(reader.download(path));
+    await assert.rejects(reader.download('documents', path));
     const read = (sub) =>
       currentSheetPdf(
         {
@@ -249,6 +252,40 @@ async function drill() {
     console.log(
       'Recovered PDF and evidence verified, adjacent file preserved, second organization denied'
     );
+
+    const statementId = randomUUID();
+    const shared = organizationId + '/INV-001.pdf';
+    const statement = `${organizationId}/${clientId}/work-accidents/${randomUUID()}/statements/${statementId}/typed-copy-1234abcd.pdf`;
+    await files.writeBillingInvoice(shared, before);
+    await files.writeClientFile(shared, first, 'application/pdf');
+    await files.writeStatementObject(statement, signed, 'application/pdf');
+    for (const [role, sourceId, sourceBucket, key, bytes] of [
+      ['invoice', 're_123', 'billing-invoices', shared, before],
+      ['client-file', randomUUID(), 'client-files', shared, first],
+      ['typed-copy', statementId, 'work-accident-statements', statement, signed],
+    ]) {
+      const id =
+        sql(`select private.register_file_backup('${organizationId}', '${role}', '${sourceId}',
+        1, '${key}', '${digest(bytes)}', ${bytes.length}, 'application/pdf')`);
+      assert.equal((await deliver(id)).explicitAcks.length, 1);
+      const inventory = await Array.fromAsync(listFileBackups(store, organizationId));
+      const entry = inventory.find((item) => item.manifest?.versionId === id).manifest;
+      assert.equal(entry.bucket, sourceBucket);
+      assert.equal(entry.sourceId, sourceId);
+      const recovered = [];
+      await recoverFileBackup(
+        store,
+        entry,
+        new WritableStream({
+          write(chunk) {
+            recovered.push(chunk);
+          },
+        })
+      );
+      assert.deepEqual(Buffer.concat(recovered), bytes);
+      await assert.rejects(reader.download(sourceBucket, key));
+    }
+    console.log('Recovered all four source buckets, including different bytes at the same path');
   } finally {
     await mf.dispose();
   }

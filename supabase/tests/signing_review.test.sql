@@ -272,7 +272,7 @@ select results_eq(
 );
 reset role;
 select results_eq(
-  $$ select version_id, organization_id, file_role, source_id, revision, path, sha256, size_bytes
+  $$ select version_id, organization_id, file_role, source_id::uuid, revision, path, sha256, size_bytes
      from private.file_backup_versions $$,
   $$ select p.backup_version_id, s.organization_id, 'signed-sheet'::text, s.id, s.version, s.storage_path,
        e.digest_after, 12345::bigint from published p, public.signed_sheets s, public.training_signatures e

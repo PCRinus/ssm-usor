@@ -20,12 +20,12 @@ select is_empty(
 
 insert into private.file_backup_deployment values (true);
 insert into private.file_backup_versions
-  (organization_id, file_role, source_id, revision, path, sha256, size_bytes)
+  (organization_id, file_role, source_id, revision, path, sha256, size_bytes, content_type)
 select '11111111-0000-4000-8000-000000000001', 'signed-sheet', '77777777-0000-4000-8000-000000000001',
-  revision, '11111111-0000-4000-8000-000000000001/sheet-' || revision || '.pdf', repeat('a',64), 100
+  revision, '11111111-0000-4000-8000-000000000001/sheet-' || revision || '.pdf', repeat('a',64), 100, 'application/pdf'
 from generate_series(1,2) revision;
 insert into storage.objects (bucket_id, name)
-select bucket, path from private.file_backup_versions cross join unnest(array['documents','client-files']) bucket;
+select b, path from private.file_backup_versions cross join unnest(array['documents','client-files']) b;
 
 grant file_backup_copier to postgres;
 set local role file_backup_copier;

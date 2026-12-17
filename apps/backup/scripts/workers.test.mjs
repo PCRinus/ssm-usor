@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import consumer from '../src/consumer.ts';
 import dispatcher from '../src/dispatcher.ts';
+import { source } from '../src/supabase.ts';
 
 const versionId = 'c1c1c1c1-0000-4000-8000-000000000001';
 const env = { SUPABASE_URL: 'https://db.example.test', SUPABASE_PUBLISHABLE_KEY: 'test' };
@@ -111,3 +112,21 @@ it('sends only version IDs from a bounded dispatcher query', async () => {
   );
   expect(sendBatch).toHaveBeenCalledWith([{ body: { versionId }, contentType: 'json' }]);
 });
+
+it.each(['documents', 'billing-invoices', 'client-files', 'work-accident-statements'])(
+  'uses the claimed %s bucket when opening a source',
+  async (bucket) => {
+    const fetch = vi.fn(async () => new Response('bytes'));
+    vi.stubGlobal('fetch', fetch);
+    const path = versionId + '/a/file.pdf';
+    const body = await source({ ...env, COPIER_TOKEN: 'copier' }).openSource({ bucket, path });
+    expect(await new Response(body).text()).toBe('bytes');
+    expect(fetch).toHaveBeenCalledWith(
+      env.SUPABASE_URL + '/storage/v1/object/authenticated/' + bucket + '/' + path,
+      expect.objectContaining({
+        redirect: 'manual',
+        headers: expect.objectContaining({ Authorization: 'Bearer copier' }),
+      })
+    );
+  }
+);
