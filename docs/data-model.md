@@ -2057,6 +2057,23 @@ with its SHA-256, and never when it is for owners only. The API marks the copies
 locks the import's row and refuses (`IMP01`) once the import is no longer `uploading`, or a copy
 was dropped or moved on by the start.
 
+## Analytics choices
+
+`analytics_choices` holds what each account chose about usage analytics and session replay
+([ADR 056](architecture/adr-056-analytics-and-session-replay.md)): `account_id` (deleted with the
+account), `application` (`app` or `portal`), `purpose` (`analytics` or `replay`), `granted`,
+`notice_version` and `chosen_at`. Every grant, refusal and withdrawal is a row and none is ever
+changed; the highest `id` per account, application and purpose is in force. No row means the person
+never chose. The table has no organization, so nobody's membership or standing matters to it.
+
+A person reads their own rows only, by `auth.uid()` and not `effective_user_id()`, so an
+impersonating admin sees only their own. `my_analytics_choices(application)` returns the rows in force.
+`set_analytics_choice(application, purpose, granted, notice_version)` is the only way to write:
+it checks the session (`SES01`), adds a row unless the same answer under the same notice is in
+force, and returns the rows in force. The secret key has no privilege on the table or the
+functions, so neither the admin area nor the portal's secret-key reads can show a choice. The
+table is its own history and is left out of the audit log.
+
 ## Profiles
 
 `profiles` names a user: `full_name`, plus `terms_version` and `terms_accepted_at` for people
