@@ -103,6 +103,7 @@ function monitor({
     startedAt: now,
     loss: [],
     checkpoint: async () => {},
+    beforeDelivery: () => {},
   });
 }
 
@@ -450,7 +451,7 @@ describe('local operator', () => {
     });
     const recovery = await poll(third);
     expect(payload().content).toContain('Backup recovered');
-    const times = ['2026-12-17T09:59:59Z', now, future];
+    const times = ['2026-12-17T09:59:59Z', now, now, future];
     expect(await poll(now, {}, { now: () => times.shift() })).toMatchObject({
       checkedAt: now,
       issues: [],
@@ -596,10 +597,86 @@ describe('local operator', () => {
     expect(rpc).toHaveBeenCalledTimes(1);
   });
 
-  it('refuses to send if the clock goes back during evidence collection', async () => {
+  it.each([seed.observedAt, null])(
+    'persists a rewind even if the next clock reading is %s',
+    async (badTime) => {
+      await bootstrapBackupMonitor(directory, seed, first);
+      await poll(first);
+      const previous = await saved();
+      const times = [second, badTime];
+      await expect(
+        poll(second, { versionCount: 940 }, { now: () => times.shift() })
+      ).rejects.toThrow();
+      expect(await saved()).toEqual({ ...previous, loss: ['counters_rewound'] });
+      expect(discord).toHaveBeenCalledOnce();
+      expect(await poll(third)).toMatchObject({
+        issues: ['counters_rewound'],
+        delivery: 'sent',
+        nextBaseline: null,
+      });
+      expect(payload().content).toContain('Backup alarm');
+    }
+  );
+
+  it('keeps a mass deletion seen before the first heartbeat even if the clock throws', async () => {
     await bootstrapBackupMonitor(directory, seed, first);
-    const times = [first, seed.observedAt];
-    await expect(poll(first, {}, { now: () => times.shift() })).rejects.toThrow();
+    const clock = vi
+      .fn(() => {
+        throw new Error(privateData);
+      })
+      .mockReturnValueOnce(first);
+    await expect(
+      poll(first, { deletionCount: seed.deletionCount + 100 }, { now: clock })
+    ).rejects.toThrow('Backup monitor run failed');
+    expect(await saved()).toEqual({
+      baseline: seed,
+      completedAt: null,
+      receipt: null,
+      loss: ['mass_deletion'],
+    });
+    expect(discord).not.toHaveBeenCalled();
+    expect(await poll(second)).toMatchObject({
+      issues: ['mass_deletion', 'heartbeat_missing'],
+      nextBaseline: null,
+      delivery: 'sent',
+    });
+  });
+
+  it('accepts a receipt completed while the evidence was being read', async () => {
+    await bootstrapBackupMonitor(directory, seed, first);
+    await poll(first);
+    let at = second;
+    const finished = '2026-12-17T09:50:01.000Z';
+    const result = await poll(
+      second,
+      {},
+      {
+        now: () => at,
+        readSyntheticCopy: async () => {
+          at = finished;
+          return { ...probe, checkedAt: finished };
+        },
+      }
+    );
+    expect(result).toMatchObject({ checkedAt: finished, issues: [] });
+  });
+
+  it('refuses to post after a clock rollback during evidence reads and permits another poll', async () => {
+    await bootstrapBackupMonitor(directory, seed, first);
+    let at = first;
+    await expect(
+      poll(
+        first,
+        {},
+        {
+          now: () => at,
+          readSyntheticCopy: async () => {
+            at = seed.observedAt;
+            return null;
+          },
+        }
+      )
+    ).rejects.toThrow();
     expect(discord).not.toHaveBeenCalled();
     expect(await checkBackupHeartbeat(directory, second)).toBe('missing');
     await expect(poll(second)).resolves.toMatchObject({ delivery: 'sent' });
@@ -607,8 +684,12 @@ describe('local operator', () => {
 
   it('blocks automatic retries after a clock rollback during delivery', async () => {
     await bootstrapBackupMonitor(directory, seed, first);
-    const times = [first, first, seed.observedAt];
-    await expect(poll(first, {}, { now: () => times.shift() })).rejects.toThrow();
+    let at = first;
+    discord.mockImplementationOnce(async () => {
+      at = seed.observedAt;
+      return new Response(null, { status: 204 });
+    });
+    await expect(poll(first, {}, { now: () => at })).rejects.toThrow();
     await expect(poll(second)).rejects.toThrow();
     expect(await checkBackupHeartbeat(directory, second)).toBe('missing');
     expect(discord).toHaveBeenCalledTimes(1);

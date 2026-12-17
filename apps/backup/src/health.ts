@@ -112,7 +112,7 @@ export const healthReasons = [
 
 type Reason = (typeof healthReasons)[number];
 
-function assessLoss(
+export function assessLoss(
   sample: BackupHealthObservation,
   baseline: unknown
 ): { abnormalLoss: boolean | null; reason?: Reason } {

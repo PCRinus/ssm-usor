@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { readExportHealth } from './export-health';
 import {
   assessBackupHealth,
+  assessLoss,
   healthReasons,
   InvalidBackupObservation,
   micros,
@@ -140,6 +141,12 @@ async function post(url: string | undefined, content: string) {
   }).send({ content });
 }
 
+async function monitorTime(source: BackupMonitor, previous: string) {
+  const at = utc.safeParse(await read(() => source.now())).data;
+  if (!at || micros(at) < micros(previous)) throw new Error('Invalid monitor clock');
+  return at;
+}
+
 export async function monitorBackups(
   source: BackupMonitor,
   run: {
@@ -148,30 +155,29 @@ export async function monitorBackups(
     completedAt: string | null;
     receipt: unknown;
     loss: readonly (typeof lossIssues)[number][];
+    beforeDelivery(): void;
     checkpoint(loss: readonly (typeof lossIssues)[number][]): Promise<void>;
   }
 ) {
   const observation = await readBackupHealth(source.ledger).catch((error: unknown) =>
     error instanceof InvalidBackupObservation ? error : null
   );
-  const checkedAt = utc.safeParse(await read(() => source.now())).data;
-  if (!checkedAt || micros(checkedAt) < micros(run.startedAt))
-    throw new Error('Invalid monitor clock');
-  const now = micros(checkedAt);
-  const health = assessBackupHealth(observation, run.baseline, checkedAt);
   const sample = observation instanceof InvalidBackupObservation ? null : observation;
-  const held = lossIssues.filter(
-    (code) => run.loss.includes(code) || health.reasons.includes(code)
-  );
+  const loss = sample && assessLoss(sample, run.baseline).reason;
+  const held = lossIssues.filter((code) => run.loss.includes(code) || code === loss);
   await run.checkpoint(held);
 
+  const readingAt = await monitorTime(source, run.startedAt);
   const [latest, lastCutoff, copy, restored, exports] = await Promise.all([
     read(() => source.readReconciliation()),
     read(() => source.readVerifiedCutoff()),
     read(() => source.readSyntheticCopy()),
     read(() => source.readRestoreSample()),
-    readExportHealth(source.archives, checkedAt),
+    readExportHealth(source.archives, readingAt),
   ]);
+  const checkedAt = await monitorTime(source, readingAt);
+  const now = micros(checkedAt);
+  const health = assessBackupHealth(observation, run.baseline, checkedAt);
   const issues: Issue[] = [...new Set([...held, ...health.reasons])];
   if (!hasRecentHeartbeat(run.completedAt, now)) issues.push('heartbeat_missing');
   if (exports.status !== 'healthy') issues.push(`exports_${exports.status}`);
@@ -222,6 +228,7 @@ export async function monitorBackups(
     `Coverage errors: ${counts?.errors ?? 'unknown'}`,
     `Last verified cutoff: ${cutoff && micros(cutoff) <= now ? cutoff : 'unknown'}`,
   ].join('\n');
+  run.beforeDelivery();
   if (!(await post(source.webhook, content)))
     return { ...result, delivery: 'failed', receipt: null } as const;
   return { ...result, delivery: 'sent', receipt: { sentAt: checkedAt, issues } } as const;

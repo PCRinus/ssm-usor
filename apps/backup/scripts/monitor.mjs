@@ -95,7 +95,7 @@ export async function runBackupMonitor(directory, source) {
     const path = await statePath(directory);
     const lock = path + '.lock';
     const file = await open(lock, 'wx', 0o600);
-    let started = false;
+    let keepLock = false;
     try {
       const previous = await readState(path);
       const startedAt = utc.parse(source.now());
@@ -106,8 +106,8 @@ export async function runBackupMonitor(directory, source) {
         ...previous,
         startedAt,
         async checkpoint(loss) {
-          started = true;
           if (loss.length === previous.loss.length) return;
+          keepLock = true;
           // Keep the lock across both renames. A killed poll must retain the alarm
           // without acknowledging a post or advancing the heartbeat.
           const pending = path + '.pending';
@@ -118,10 +118,15 @@ export async function runBackupMonitor(directory, source) {
           });
           await rename(pending, path);
           await syncDirectory(directory);
+          keepLock = false;
+        },
+        beforeDelivery() {
+          keepLock = true;
         },
       });
       const completedAt = utc.parse(source.now());
       if (micros(completedAt) < micros(result.checkedAt)) throw new Error('Clock moved back');
+      keepLock = true;
       await file.writeFile(
         JSON.stringify({
           baseline: result.nextBaseline ?? previous.baseline,
@@ -137,7 +142,7 @@ export async function runBackupMonitor(directory, source) {
     } finally {
       await file.close();
       // Once a post is possible, an interrupted commit needs operator inspection before retry.
-      if (!started) await unlink(lock);
+      if (!keepLock) await unlink(lock);
     }
   } catch {
     throw new Error('Backup monitor run failed');

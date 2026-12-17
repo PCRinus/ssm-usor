@@ -690,7 +690,8 @@ for an absent key. Read errors must throw.
 Save a lowercase UUID before the first call. Reuse it after an interruption, a lost
 response or a pending copy. Each attempt starts from position one of the same capture
 and measures the sources again. Snapshot rows and measurements must fit in memory.
-The runner checks every obligation position, including nulls for signatures. It skips
+Each obligation page has a 15-second deadline. The runner checks every position,
+including nulls for signatures. It skips
 existing files and complete groups. If any sheet version is missing, it submits the
 whole proven group together. The normal dispatcher delivers pending copies.
 
@@ -839,8 +840,8 @@ attempt even on failure.
   copy started within 26 hours and checked between its start and the monitor time.
   `readRestoreSample()` returns `{ status, checkedAt, checked, failures }`. Require
   a verified, nonempty sample with zero failures within eight days.
-- The runner keeps the previous successful `receipt` separately from loss codes. With
-  a valid clock each message includes the summary. A healthy run sends once per
+- The runner keeps the previous successful `receipt` separately from loss codes.
+  Each message includes the summary. A healthy run sends once per
   UTC day. Unchanged alarms repeat after one hour. Changed codes and recovery
   send immediately. A missing, malformed or future receipt cannot suppress a send.
 
@@ -871,8 +872,12 @@ poll interval. Alert independently on rejection, timeout or failed delivery. A c
 poll records its finish time even on an alarm or failed post. Only a successful post
 replaces the receipt. A counter rewind or mass deletion freezes the baseline and stays
 in subsequent reports even if the post failed and the counters recovered. The runner
-persists new loss codes before it reads other evidence or sends a report. That write
-leaves the previous baseline, receipt and heartbeat intact.
+compares ledger counters and persists new loss codes before checking the local clock
+again or reading other evidence. That write leaves the previous baseline, receipt and
+heartbeat intact. The runner checks the clock again after collecting evidence so it
+can accept receipts completed during the poll. If the clock moves back before delivery,
+the poll fails without posting and can retry. A rollback during delivery leaves the
+lock in place for inspection.
 
 From `apps/backup`, have a separate supervisor run
 `node --import tsx scripts/monitor.mjs /absolute/private/directory` even on quiet days.
