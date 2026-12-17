@@ -119,29 +119,25 @@ async function uploadEvidence(
   const admin = createLastingAdminClient(c);
   const store = adminFileStore(c.env);
   const digest = await sha256(bytes);
-  const reserve = () =>
-    db
-      .from('work_accident_evidence_files')
-      .insert({
-        organization_id: organizationId,
-        client_id: clientId,
-        case_id: caseId,
-        replaces_id: replacesId,
-        original_file_name: query.fileName,
-        explanation: query.explanation,
-        dossier_section: query.dossierSection ?? replaced?.dossier_section ?? null,
-        purpose,
-        report_number: reportNumber,
-        report_received_on: reportReceivedOn,
-        mime_type: type,
-        sha256: digest,
-        size_bytes: bytes.length,
-      })
-      .select('*')
-      .single();
-  const attempt = await reserve();
-  // Archived-client deletion can deadlock with this insert. PostgreSQL rolls back the deadlock victim.
-  const { data: file, error } = attempt.error?.code === '40P01' ? await reserve() : attempt;
+  const { data: file, error } = await db
+    .from('work_accident_evidence_files')
+    .insert({
+      organization_id: organizationId,
+      client_id: clientId,
+      case_id: caseId,
+      replaces_id: replacesId,
+      original_file_name: query.fileName,
+      explanation: query.explanation,
+      dossier_section: query.dossierSection ?? replaced?.dossier_section ?? null,
+      purpose,
+      report_number: reportNumber,
+      report_received_on: reportReceivedOn,
+      mime_type: type,
+      sha256: digest,
+      size_bytes: bytes.length,
+    })
+    .select('*')
+    .single();
   if (error) throw workAccidentDatabaseError(error, 'reserve accident evidence');
   try {
     const path = evidencePath(file);

@@ -598,37 +598,6 @@ it('reserves a new evidence version and exposes it only after the object upload'
   });
 });
 
-it.each([
-  { code: '40P01', failures: 1, reservations: 2, status: 201 },
-  { code: '40P01', failures: 2, reservations: 2, status: 409 },
-  { code: 'WAC05', failures: 1, reservations: 1, status: 409 },
-  { code: 'timeout', failures: 1, reservations: 1, status: 503 },
-])(
-  'reserves evidence after $failures × $code with $reservations attempts',
-  async ({ code, failures, reservations, status }) => {
-    let attempts = 0;
-    evidenceUpload(file, {
-      [evidenceRows]: () => {
-        if (++attempts > failures) return Response.json({ ...file, ready_at: null });
-        return code === 'timeout' ? new Response(null, { status: 504 }) : dbError(code);
-      },
-    });
-    const response = await apiRequest(
-      `${path}/evidence?fileName=Nota.pdf&explanation=Rampa`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/octet-stream' },
-        body: new Blob(['%PDF-1.7']),
-      },
-      env
-    );
-    expect(response.status).toBe(status);
-    expect(attempts).toBe(reservations);
-    expect(callsTo(`${storage}/${file.storage_path}`)).toHaveLength(status === 201 ? 1 : 0);
-    expect(callsTo(publishEvidence)).toHaveLength(status === 201 ? 1 : 0);
-  }
-);
-
 it.each([true, false])(
   'discards an uncertain upload only if pending deletion wins (%s)',
   async (won) => {

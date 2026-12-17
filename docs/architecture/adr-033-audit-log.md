@@ -111,6 +111,8 @@ The impersonation row is the evidence, so the admin no longer controls it. The a
 
 `delete_archived_client` writes one `client_deleted` event for the run, before deleting anything. The event names the client's id, organization, legal name and CUI, and the account that asked for the deletion. The legal name and CUI identify the company, and nothing else will identify it once its row is gone. The function then sets `audit.suppressed` for its own transaction, so the thousands of rows it deletes under the client record nothing, and clears it before returning. The setting is honoured only outside a user's or anon's request. PostgREST runs no `SET`, and no function exposed to a user sets it.
 
+During the same deletion, accident records need a separate exception to their normal deletion rules. Disabling those triggers with `ALTER TABLE` deadlocked with evidence writes for unrelated clients. The delete triggers now check the target client, the calling role and the deletion function's owner. Only matching deletes get the exception. Inserts, updates, backup retirement and foreign keys still run. Keep this scope when changing `delete_archived_client`.
+
 ## What is not stored
 
 - **The values of personal fields,** before or after: not the CNP, birth date, address, blood group, Rh, name, email, phone, notes, a file's name or contents, or a signature's IP, browser or code address. The log says that `cnp` changed on an employee, who changed it and when, never what it was or became. pgTAP checks that no event holds a CNP or a blood group that was written.

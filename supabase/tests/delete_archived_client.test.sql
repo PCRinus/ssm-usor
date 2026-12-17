@@ -1,5 +1,5 @@
 begin;
-select plan(60);
+select plan(63);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 select v.id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', v.email, '', now(), '{"provider":"email"}', '{}', now(), now()
@@ -270,6 +270,15 @@ select is(
   'the employee''s agreement is signed electronically by both parties'
 );
 
+savepoint forged_delete;
+set local role service_role;
+set local app.deleting_archived_client = 'c1c1c1c1-0000-4000-8000-000000000001';
+select throws_ok(
+  $$ delete from public.work_accident_statement_signatures where statement_id = pg_temp.accident_key(2) $$,
+  'SIG06', null, 'a direct service delete cannot bypass signature protection by setting the client ID'
+);
+rollback to forged_delete;
+
 update public.clients set archived_at = now()
 where id in ('c1c1c1c1-0000-4000-8000-000000000001', 'c3c3c3c3-0000-4000-8000-000000000003');
 
@@ -374,6 +383,17 @@ set local role service_role;
 create temp table removable as
 select * from public.delete_archived_client('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001');
 reset role;
+
+select is_empty(
+  $$ select from pg_locks
+     where pid = pg_backend_pid() and mode in ('ShareLock', 'ShareRowExclusiveLock', 'ExclusiveLock', 'AccessExclusiveLock')
+       and relation in ('public.work_accident_cases'::regclass, 'public.work_accident_evidence_files'::regclass,
+         'public.work_accident_sending_files'::regclass, 'public.work_accident_statements'::regclass,
+         'public.work_accident_statement_signatures'::regclass) $$,
+  'deleting a client holds no table lock that blocks unrelated accident writes'
+);
+select is(nullif(current_setting('app.deleting_archived_client', true), ''), null::text,
+  'the exception ends when the deletion returns');
 
 select is_empty($$ select from public.clients where id = 'c1c1c1c1-0000-4000-8000-000000000001' $$,
   'pending copies do not keep the client visible');
