@@ -136,9 +136,16 @@ verified copy receipt belongs to the old bucket. Start a new generation only for
 replacement project. A selective recovery uses the current project's normal writers.
 
 1. **Freeze the old project.** Pause writers, queues, schedules, exports and deployments.
-   Drain transactions and jobs. Preserve pending sources, queues, dead letters, monitor
-   state, the original encrypted archive, roles and schema. Make both old buckets
-   read-only and preserve their retention dates. Never send old jobs to a new project.
+   Drain in-flight transactions and jobs. Preserve pending sources, queues, dead letters,
+   monitor state, the original encrypted archive, roles and schema.
+   If the old project is reachable and trusted, identify outstanding removals before
+   making its file bucket read-only. With explicit incident approval, run only the
+   pending copies and retirement markers needed for those requests. Verify both before
+   allowing [guarded primary removal](backup-inventory.md#deferred-primary-removal).
+   Save the completion evidence independently and stop those workers. Keep ordinary
+   writes and pruning paused. If the drain is unsafe or incomplete, preserve the
+   sources and stop. Make both old buckets read-only, retaining their expiry dates.
+   Never send old jobs to a new project.
 2. **Reconcile the isolated replacement.** Check its project ID and schema release.
    Require no other writers and an empty `private.file_backup_deployment`. Complete
    the [joint recovery checks](#find-the-latest-provable-recovery-point) through the
@@ -156,8 +163,8 @@ replacement project. A selective recovery uses the current project's normal writ
    reservation, including later reservations. Stop on a live reference or key collision.
    Never replay an old delete against replacement Storage.
    - For a proven old removal, clear the stale claim and use the completion time for
-     the exact project, key and object version. If the original is reachable, settle
-     outstanding requests there under its normal deletion safeguards and approval.
+     the exact project, key and object version captured during the freeze. Never
+     reopen a sealed bucket to finish a removal.
    - If the old project is permanently lost, verify its loss independently. Require
      the original deletion evidence, a complete replacement listing without that key,
      no live references and an approved incident record. On the replacement only,
@@ -223,8 +230,12 @@ requires the full isolated exercise above.
 ## Decide whether to proceed
 
 - **Before first activation** require the [deployment checks](backup-inventory.md#deployment-boundary),
-  independent key recovery and a successful full isolated exercise. Verify production backup configuration, test the consumer and dead-letter handling, then connect the producer. On failure
-  disconnect any new producer, leave recording off and revert only to a release compatible
+  independent key recovery and a successful full isolated exercise. Record the first
+  [generation and bucket pair](#resume-backups-after-a-full-restore) outside the project.
+  Test that the independent checksum record authenticates a trial archive before
+  decryption. Verify production configuration, test the consumer and dead-letter
+  handling, then connect the producer. On failure disconnect any new producer,
+  leave recording off and revert only to a release compatible
   with the applied schema. Verify shared non-production still signs without backup work.
 - **At activation** follow the [writer pause and drain](backup-inventory.md#reconciliation-snapshot)
   to install the recording marker and capture the first snapshot.

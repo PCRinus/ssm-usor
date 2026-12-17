@@ -988,6 +988,8 @@ is logged and dropped without changing acknowledgements or retries.
 
 Follow the [deployment checks](ci-cd.md#first-file-publication-cutover) for migrations with recording disabled. Before activating recording, run these additional production checks.
 
+- Verify the [generation record](backup-recovery.md#resume-backups-after-a-full-restore)
+  pairs the file and archive buckets. Test independent checksum capture and verification.
 - Verify the production project, private EU Standard bucket, queues, consumer version and
   credentials. Fail deployment on missing configuration. Keep backup credentials and bindings
   out of the API and shared non-production, except for the API's production send-only binding.
