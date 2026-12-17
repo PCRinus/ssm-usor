@@ -31,7 +31,7 @@ Dacă închizi setările cu un nume schimbat sau cu o parolă nouă scrisă și 
 În **Setări**, la **Confidențialitate**, alegi ce poate vedea echipa SSM Ușor ca să îmbunătățească aplicația. Sunt două alegeri separate:
 
 - **Analiza utilizării**: ce pagini deschizi, ce butoane apeși și ce erori tehnice apar;
-- **Înregistrarea sesiunilor**: ce s-a întâmplat pe ecranul tău, ca să aflăm unde se blochează oamenii. Numele persoanelor și datele lor personale sunt ascunse, la fel și ce scrii în câmpuri, în afară de datele de lucru ale organizației, de exemplu firmele client, posturile și instrucțiunile. Înregistrările le vede doar echipa SSM Ușor și se păstrează 30 de zile. Nu evaluăm pe nimeni după ele și nu le arătăm organizației tale sau clienților ei.
+- **Înregistrarea sesiunilor**: ce s-a întâmplat pe ecranul tău, ca să aflăm unde se blochează oamenii. Ascundem numele persoanelor, datele lor personale și ce scrii în câmpuri. Rămân vizibile datele de lucru ale organizației, de exemplu firmele client, posturile și instrucțiunile, cu textul pe care îl scrii în ele. Înregistrările le vede doar echipa SSM Ușor și se păstrează 30 de zile. Nu evaluăm pe nimeni după ele și nu le arătăm organizației tale sau clienților ei.
 
 Cât timp testăm aplicația, amândouă sunt pornite până le oprești. Le poți opri sau porni oricând, alegerea se salvează pe loc și nimic altceva nu se schimbă în aplicație. Poți folosi în continuare și **Raportează o problemă**.
 

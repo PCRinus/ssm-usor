@@ -2116,8 +2116,8 @@ msgid "semnezi la „Admite la lucru”"
 msgstr "semnezi la „Admite la lucru”"
 
 #: src/features/participation/privacy-notice.tsx
-msgid "Separat de aceste evidențe, echipa SSM Ușor vede ce pagini și butoane folosești și ce erori tehnice apar. Poate și să revadă ce s-a întâmplat pe ecranul tău, cu numele, datele personale și ce scrii ascunse. Așa află unde se blochează oamenii. Cât timp testăm portalul, amândouă sunt pornite până le oprești. O poți face oricând din <0>Contul meu</0>, la <1>Confidențialitate</1>, iar portalul merge la fel."
-msgstr "Separat de aceste evidențe, echipa SSM Ușor vede ce pagini și butoane folosești și ce erori tehnice apar. Poate și să revadă ce s-a întâmplat pe ecranul tău, cu numele, datele personale și ce scrii ascunse. Așa află unde se blochează oamenii. Cât timp testăm portalul, amândouă sunt pornite până le oprești. O poți face oricând din <0>Contul meu</0>, la <1>Confidențialitate</1>, iar portalul merge la fel."
+msgid "Separat de aceste evidențe, echipa SSM Ușor vede ce pagini și butoane folosești și ce erori tehnice apar. Mai poate să revadă ce s-a întâmplat pe ecranul tău, cu numele, datele personale și ce scrii ascunse. Așa află unde se blochează oamenii. Cât timp testăm portalul, amândouă sunt pornite până le oprești. O poți face oricând din <0>Contul meu</0>, la <1>Confidențialitate</1>, iar portalul merge la fel."
+msgstr "Separat de aceste evidențe, echipa SSM Ușor vede ce pagini și butoane folosești și ce erori tehnice apar. Mai poate să revadă ce s-a întâmplat pe ecranul tău, cu numele, datele personale și ce scrii ascunse. Așa află unde se blochează oamenii. Cât timp testăm portalul, amândouă sunt pornite până le oprești. O poți face oricând din <0>Contul meu</0>, la <1>Confidențialitate</1>, iar portalul merge la fel."
 
 #: src/features/work-accidents/statement-form.tsx
 msgid "Seria"

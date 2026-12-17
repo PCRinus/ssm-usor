@@ -2116,7 +2116,7 @@ msgid "semnezi la „Admite la lucru”"
 msgstr "you sign under \"Admits to work\""
 
 #: src/features/participation/privacy-notice.tsx
-msgid "Separat de aceste evidențe, echipa SSM Ușor vede ce pagini și butoane folosești și ce erori tehnice apar. Poate și să revadă ce s-a întâmplat pe ecranul tău, cu numele, datele personale și ce scrii ascunse. Așa află unde se blochează oamenii. Cât timp testăm portalul, amândouă sunt pornite până le oprești. O poți face oricând din <0>Contul meu</0>, la <1>Confidențialitate</1>, iar portalul merge la fel."
+msgid "Separat de aceste evidențe, echipa SSM Ușor vede ce pagini și butoane folosești și ce erori tehnice apar. Mai poate să revadă ce s-a întâmplat pe ecranul tău, cu numele, datele personale și ce scrii ascunse. Așa află unde se blochează oamenii. Cât timp testăm portalul, amândouă sunt pornite până le oprești. O poți face oricând din <0>Contul meu</0>, la <1>Confidențialitate</1>, iar portalul merge la fel."
 msgstr "Apart from these records, the SSM Ușor team sees which pages and buttons you use and which technical errors occur. It can also play back what happened on your screen, with names, personal data and what you type hidden. This shows the team where people get stuck. While we are testing the portal, both are on until you turn them off. You can do that at any time in <0>My account</0>, under <1>Privacy</1>, and the portal works the same."
 
 #: src/features/work-accidents/statement-form.tsx
