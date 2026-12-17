@@ -11736,6 +11736,7 @@ export type Database = {
           part: Database['public']['Enums']['import_library_part'];
         }[];
       };
+      file_backup_health: { Args: Record<PropertyKey, never>; Returns: Json };
       file_backup_snapshot_page: {
         Args: { p_after: number; p_id: string; p_limit: number };
         Returns: Json;

@@ -670,6 +670,24 @@ Keep that UTC string exactly as returned, including fractional seconds.
 Use a fresh UUID to include later commits. The runner makes one pass. It never polls,
 activates recording, persists a cutoff or removes data.
 
+## File backup health
+
+Use a separate expiring JWT for `file_backup_monitor` to call `file_backup_health()`.
+The role can read aggregates only. Without the deployment marker the RPC returns
+SQL null. Otherwise one statement snapshot reports UTC `observedAt` and cumulative
+counts of all versions and deletions. Replacements never count as deletions.
+
+Pending work includes leased items. Age starts at commit for unverified copies
+(including retired versions), retirement for unverified markers and request time
+for unresolved removals. Each oldest timestamp is null when its count is zero.
+`overdueCopies` counts pending copies at least thirty minutes old.
+
+`priority` uses five minutes for all sheet, ITM report, agreement, issued Word and PDF,
+signed copy, statement and invoice versions, including unsigned versions in those
+roles. `other` uses fifteen minutes. Each `due` count includes deadlines in
+`(observedAt - 24 hours, observedAt]`, even for pending copies. `onTime` counts
+those verified by their deadline. Coverage and loss detection need independent evidence.
+
 ## Signed-sheet drill
 
 With Docker running, Node 24, pnpm and Python 3.13, from the repository root:
@@ -728,7 +746,7 @@ both PDFs byte for byte.
 
 ## Deployment boundary
 
-The migrations grant separate roles to the dispatcher, copier, retirement writer, reconciler and primary cleanup Worker. Recording starts disabled.
+The migrations grant separate roles to the dispatcher, copier, retirement writer, reconciler, monitor and primary cleanup Worker. Recording starts disabled.
 CI bundles all four Workers in dry runs. No workflow deploys them or attaches a producer to the API.
 Signing without a binding still commits. A lost enqueue leaves the version due for dispatch.
 
@@ -761,7 +779,7 @@ PR 10 must run the following checks before it applies production migrations or a
 - Deploy and test the consumer and dead-letter queue before connecting a producer. Use a
   disposable project with synthetic data to exercise the enabled path. Use separately scoped,
   expiring JWTs for `file_backup_copier`, `file_backup_dispatcher`, `file_backup_retirement_writer`,
-  `file_backup_reconciler` and `file_removal_worker`.
+  `file_backup_reconciler`, `file_backup_monitor` and `file_removal_worker`.
   None needs the service key. Test token rotation and a replacement consumer without
   interrupting recording.
 - Bind the queue only in the validated production API bundle. Keep the dispatcher separate.
