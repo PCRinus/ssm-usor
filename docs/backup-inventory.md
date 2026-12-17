@@ -686,6 +686,34 @@ roles. `other` uses fifteen minutes. Each `due` count includes deadlines in
 `(observedAt - 24 hours, observedAt]`, even for pending copies. `onTime` counts
 those verified by their deadline. Coverage and loss detection need independent evidence.
 
+### Checking ledger health
+
+Call `await readBackupHealth(env)` from `apps/backup/src/health.ts` with `SUPABASE_URL`,
+`SUPABASE_PUBLISHABLE_KEY` and an expiring `MONITOR_TOKEN` for `file_backup_monitor`.
+Treat a null observation or failed request as unavailable and keep retention
+suspended. Keep credentials and response bodies out of logs.
+
+For a five-minute poll, call `assessBackupHealth(observation, baseline, asOf)` with the
+independent monitor's current UTC time. Use the complete earlier observation saved
+outside the primary infrastructure. Reject future observations, observations older
+than five minutes and samples more than fifteen minutes apart. Preserve microseconds.
+
+- Check `reasons` for delays of thirty minutes or more. The three ages measure whole
+  milliseconds at `observedAt` since commit, retirement or deferred removal request.
+  Null means no pending work in that queue when the observation is valid and fresh.
+- `priorityGoalMet` and `otherGoalMet` each require 99% verified by the deadline.
+  A cohort with no deadlines returns null. A quiet day still needs independent
+  heartbeat, consumer, coverage and export checks.
+- `abnormalLoss` is true if either cumulative count fell, or if new deletions reached
+  100, or reached both ten and 10% of the previous version count. Replacements
+  do not count as deletions. Missing or unusable evidence gives null. Only an
+  explicit false clears this one check for a retention preview.
+
+An operator must verify and establish the first baseline. Advance it only after
+all checks pass. After an incident, keep the previous evidence until an operator
+investigates and clears the incident. Never automatically replace a stale baseline.
+These functions do not schedule checks, persist evidence or send alerts.
+
 ## Signed-sheet drill
 
 With Docker running, Node 24, pnpm and Python 3.13, from the repository root:
