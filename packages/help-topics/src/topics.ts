@@ -1909,6 +1909,12 @@ export const helpTopics = {
     title: 'Abonamentul',
     heading: 'Ce văd colegii',
   },
+  'organizatie.confidentialitate': {
+    path: '/organizatie/setari/',
+    anchor: 'analiza-utilizării-și-înregistrarea-sesiunilor',
+    title: 'Setările',
+    heading: 'Analiza utilizării și înregistrarea sesiunilor',
+  },
   'organizatie.consum': {
     path: '/organizatie/abonament/',
     anchor: 'cât-folosești',

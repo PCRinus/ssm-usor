@@ -200,6 +200,17 @@ describe('recent items', () => {
     expect(() => saveRecentItems(userId, [client('a')])).not.toThrow();
   });
 
+  it('lose the privacy choices while an admin acts as a member', () => {
+    const ref = { scope: 'settings', section: 'confidentialitate' } as const;
+    const access = { isOwner: true, features: undefined };
+    const labels = (impersonating: boolean) =>
+      buildPagesRegistry({ ...access, impersonating }).map((page) => page.label);
+    expect(labels(false)).toContain('Confidențialitate');
+    expect(labels(true)).not.toContain('Confidențialitate');
+    expect(resolvePageRef(ref, access)?.label).toBe('Confidențialitate');
+    expect(resolvePageRef(ref, { ...access, impersonating: true })).toBeUndefined();
+  });
+
   it('find a recent page again only while the member may still see it', () => {
     expect(
       resolvePageRef({ scope: 'app', to: '/oferte' }, { isOwner: false, features: undefined })

@@ -1,24 +1,41 @@
 ---
 title: Setările
-description: Ce găsești în Setări și cum scoți marca SSM Ușor din subsolul documentelor generate.
+description: Ce găsești în Setări, cum oprești analiza utilizării și înregistrarea sesiunilor și cum scoți marca SSM Ușor din documente.
 topics:
+  - id: organizatie.confidentialitate
+    heading: Analiza utilizării și înregistrarea sesiunilor
   - id: organizatie.marca-documente
     heading: Marca SSM Ușor din documente
 sources:
+  - docs/architecture/adr-056-analytics-and-session-replay.md
   - docs/architecture/adr-057-settings-window.md
   - docs/document-branding.md
   - apps/app/src/features/settings/settings-sections.ts
+  - apps/app/src/features/settings/analytics-choices-section.tsx
   - apps/app/src/features/settings/document-branding-section.tsx
+  - apps/portal/src/features/account/analytics-choices-section.tsx
   - apps/api/src/lib/branding.ts
 ---
 
-Setările se deschid din meniul contului tău, aflat în partea de jos a meniului lateral, cu **Setări**. Pe calculator apar într-o fereastră peste pagina pe care ești, iar pe telefon sunt o pagină cu taburi. Au trei secțiuni:
+Setările se deschid din meniul contului tău, aflat în partea de jos a meniului lateral, cu **Setări**. Pe calculator apar într-o fereastră peste pagina pe care ești, iar pe telefon sunt o pagină cu taburi. Au patru secțiuni:
 
 - **Profil**: numele tău, titlul profesional și parola;
+- **Confidențialitate**: ce poate vedea echipa SSM Ușor când folosești aplicația;
 - **Documente**: marca SSM Ușor din documentele generate, pentru toată organizația;
 - **Ghiduri**: ghidul de configurare, pe care îl poți arăta din nou dacă l-ai închis.
 
 Dacă închizi setările cu un nume schimbat sau cu o parolă nouă scrisă și nesalvată, aplicația te întreabă înainte să le piardă.
+
+## Analiza utilizării și înregistrarea sesiunilor
+
+În **Setări**, la **Confidențialitate**, alegi ce poate vedea echipa SSM Ușor ca să îmbunătățească aplicația. Sunt două alegeri separate:
+
+- **Analiza utilizării**: ce pagini deschizi, ce butoane apeși și ce erori tehnice apar;
+- **Înregistrarea sesiunilor**: ce s-a întâmplat pe ecranul tău, ca să aflăm unde se blochează oamenii. Numele persoanelor și datele lor personale sunt ascunse, la fel și ce scrii în câmpuri, în afară de datele de lucru ale organizației, de exemplu firmele client, posturile și instrucțiunile. Înregistrările le vede doar echipa SSM Ușor și se păstrează 30 de zile. Nu evaluăm pe nimeni după ele și nu le arătăm organizației tale sau clienților ei.
+
+Cât timp testăm aplicația, amândouă sunt pornite până le oprești. Le poți opri sau porni oricând, alegerea se salvează pe loc și nimic altceva nu se schimbă în aplicație. Poți folosi în continuare și **Raportează o problemă**.
+
+Alegerea e doar a ta: adminul organizației și colegii nu o văd și nu o pot schimba. Lucrătorii și reprezentanții firmelor client au aceleași două alegeri în portal, în **Contul meu**, la **Confidențialitate**. Nici tu, nici angajatorul lor nu le vedeți și nu le puteți schimba.
 
 ## Marca SSM Ușor din documente
 

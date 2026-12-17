@@ -14,7 +14,7 @@ import { visibleOrganizationSections } from '@/features/organization/organizatio
 import {
   settingsLink,
   type SettingsSection,
-  settingsSections,
+  visibleSettingsSections,
 } from '@/features/settings/settings-search';
 import { settingsSectionCopy } from '@/features/settings/settings-sections';
 
@@ -69,6 +69,7 @@ export interface SearchPage {
 export interface Access {
   isOwner: boolean;
   features: MeResponseFeatures | undefined;
+  impersonating?: boolean;
 }
 
 export interface PagesContext extends Access {
@@ -97,6 +98,7 @@ const appKeywords: Partial<Record<AppPageTo, readonly string[]>> = {
 
 const settingsKeywords: Record<SettingsSection, readonly string[]> = {
   profil: ['profilul meu', 'cont', 'parolă', 'titlu profesional'],
+  confidentialitate: ['analiza utilizării', 'înregistrarea sesiunilor', 'GDPR'],
   documente: ['marca ssm ușor', 'subsol', 'branding'],
   ghiduri: ['ghid de configurare'],
 };
@@ -133,7 +135,7 @@ function appPage(to: AppPageTo, label: string, icon: LucideIcon, context?: strin
   };
 }
 
-function appPages({ isOwner, features }: Access): SearchPage[] {
+function appPages({ isOwner, features, impersonating }: Access): SearchPage[] {
   const pages: SearchPage[] = [];
   for (const group of navigation) {
     for (const entry of group.entries) {
@@ -152,11 +154,11 @@ function appPages({ isOwner, features }: Access): SearchPage[] {
   for (const section of visibleOrganizationSections(isOwner)) {
     pages.push(appPage(section.to, section.label, section.icon, 'Organizație'));
   }
-  pages.push(appPage('/actualizari', 'Actualizări', Megaphone), ...settingsPages());
+  pages.push(appPage('/actualizari', 'Actualizări', Megaphone), ...settingsPages(impersonating));
   return pages;
 }
 
-function settingsPages(): SearchPage[] {
+function settingsPages(impersonating = false): SearchPage[] {
   return [
     {
       id: 'settings',
@@ -167,7 +169,7 @@ function settingsPages(): SearchPage[] {
       link: settingsLink('profil'),
       ref: { scope: 'settings' },
     },
-    ...settingsSections.map((section): SearchPage => ({
+    ...visibleSettingsSections(impersonating).map((section): SearchPage => ({
       id: `settings:${section}`,
       ...settingsSectionCopy[section],
       context: 'Setări',
@@ -227,7 +229,7 @@ export function resolvePageRef(ref: PageRef, access: Access): SearchPage | undef
     case 'app':
       return appPages(access).find((page) => page.link.to === ref.to);
     case 'settings':
-      return settingsPages().find(
+      return settingsPages(access.impersonating).find(
         (page) => page.ref.scope === 'settings' && page.ref.section === ref.section
       );
     case 'client':

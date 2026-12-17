@@ -9,9 +9,13 @@ import { z } from 'zod';
 import { keepEntry, keepOpener } from '@/app/opener';
 import { type ProfileFocus, profileFocus } from '@/features/missing-data/focus';
 
-export const settingsSections = ['profil', 'documente', 'ghiduri'] as const;
+export const settingsSections = ['profil', 'confidentialitate', 'documente', 'ghiduri'] as const;
 
 export type SettingsSection = (typeof settingsSections)[number];
+
+// An admin acting as a member would read and change their own privacy choices, not the member's.
+export const visibleSettingsSections = (impersonating: boolean): readonly SettingsSection[] =>
+  settingsSections.filter((section) => !impersonating || section !== 'confidentialitate');
 
 // `camp` is not the pages' own `focus`: the page under the settings still reads that one.
 export const settingsSearch = z.object({
