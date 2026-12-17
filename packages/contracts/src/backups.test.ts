@@ -89,7 +89,6 @@ describe('file backup manifests', () => {
     ['client-files', 'client-file', `${client}/${sourceId}.pdf`],
     ['client-files', 'accident-evidence', `${client}/work-accidents/${file}/${sourceId}`],
     ['billing-invoices', 'invoice', 'TEST-42.pdf'],
-    ['work-accident-statements', 'paper-original', statement + '/paper-original'],
     ...['signed', 'typed-copy', 'attested-original'].map((role) => [
       'work-accident-statements',
       role,
@@ -105,6 +104,33 @@ describe('file backup manifests', () => {
       path: organizationId + '/' + path,
     };
     expect(fileBackupManifestSchema.parse(record)).toEqual(record);
+  });
+
+  const paper = {
+    ...manifest,
+    bucket: 'work-accident-statements',
+    fileRole: 'paper-original',
+    revision: 1,
+    contentType: 'image/jpeg',
+    path: `${organizationId}/${statement}/paper-original-0123456789abcdef0123456789abcdef`,
+  };
+
+  it('accepts a single paper original at its immutable upload path', () => {
+    expect(fileBackupManifestSchema.parse(paper)).toEqual(paper);
+  });
+
+  it.each([
+    { revision: 2 },
+    { sourceId: file },
+    { contentType: 'image/svg+xml' },
+    { sizeBytes: 26214401 },
+    { path: `${organizationId}/${statement}/id-photo` },
+    { path: `${organizationId}/${statement}/paper-original` },
+    { path: `${paper.path}/id-photo` },
+    { path: paper.path.slice(0, -1) },
+    { path: paper.path + '.pdf' },
+  ])('rejects invalid paper original metadata %o', (changes) => {
+    expect(fileBackupManifestSchema.safeParse({ ...paper, ...changes }).success).toBe(false);
   });
 
   it.each([
@@ -138,12 +164,6 @@ describe('file backup manifests', () => {
       bucket: 'work-accident-statements',
       fileRole: 'id-photo',
       path: `${organizationId}/${statement}/id-photo`,
-    },
-    {
-      bucket: 'work-accident-statements',
-      fileRole: 'paper-original',
-      sourceId: file,
-      path: `${organizationId}/${statement}/paper-original`,
     },
     {
       bucket: 'client-files',

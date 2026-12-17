@@ -152,23 +152,19 @@ test('issues a numbered dossier, records its sending and preserves the sent PDF 
       .select('id, storage_prefix')
       .single();
     if (paper.error) throw paper.error;
-    const statementRoot = paper.data.storage_prefix;
-    const paperOriginal = `${statementRoot}/paper-original`;
-    const typedCopy = `${statementRoot}/typed-copy-0a1b2c3d.pdf`;
-    const bucket = admin.storage.from('work-accident-statements');
-    const original = await bucket.upload(paperOriginal, pdf, { contentType: 'application/pdf' });
-    if (original.error) throw original.error;
-    const copy = await bucket.upload(typedCopy, pdf, { contentType: 'application/pdf' });
-    if (copy.error) throw copy.error;
+    const original = await call(
+      `${casePath}/statements/${paper.data.id}/paper-original?fileName=declaratie.pdf`,
+      'PUT',
+      pdf,
+      'application/octet-stream'
+    );
+    expect(original.status(), await original.text()).toBe(200);
+    const typedCopy = `${paper.data.storage_prefix}/typed-copy-0a1b2c3d.pdf`;
+    const uploaded = await admin.storage
+      .from('work-accident-statements')
+      .upload(typedCopy, pdf, { contentType: 'application/pdf' });
+    if (uploaded.error) throw uploaded.error;
     const signedAt = new Date().toISOString();
-    const savedPaper = await admin
-      .from('work_accident_statements')
-      .update({
-        paper_original_path: paperOriginal,
-        paper_received_at: signedAt,
-      })
-      .eq('id', paper.data.id);
-    if (savedPaper.error) throw savedPaper.error;
     const sessionId = randomUUID();
     const session = await admin.from('signing_sessions').insert({
       id: sessionId,
@@ -192,9 +188,9 @@ test('issues a numbered dossier, records its sending and preserves the sent PDF 
       .rpc('finalize_statement_signature', {
         p_session_digest: 'a'.repeat(64),
         p_route: 'commission',
-        p_expected_statement: { state: 'on_paper', paper_original_path: paperOriginal },
+        p_expected_statement: { state: 'on_paper' },
         p_evidence: {
-          object_id: copy.data.id,
+          object_id: uploaded.data.id,
           size_bytes: pdf.byteLength,
           organization_id: organizationId,
           client_id: clientId,

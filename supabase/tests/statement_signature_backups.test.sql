@@ -44,7 +44,7 @@ values (pg_temp.key(70), 0, pg_temp.key(60), 'declarant', repeat('a', 64)),
 insert into storage.objects (id, bucket_id, name, metadata)
 select pg_temp.key(n), 'work-accident-statements', pg_temp.path(file), jsonb_build_object('size', n, 'mimetype', 'application/pdf')
 from (values (80, 'signed-aaaaaaaa.pdf'), (81, 'typed-copy-bbbbbbbb.pdf'),
-  (82, 'attested-original-bbbbbbbb.pdf'), (83, 'id-photo'), (84, 'paper-original'),
+  (82, 'attested-original-bbbbbbbb.pdf'), (83, 'id-photo'), (84, 'paper-original-0123456789abcdef0123456789abcdef'),
   (85, 'signed-cccccccc.pdf')) as objects(n, file);
 
 create function pg_temp.publish(kind text, changes jsonb default '{}')
@@ -98,13 +98,24 @@ rollback to disabled;
 
 insert into private.file_backup_deployment values (true);
 savepoint paper;
-update public.work_accident_statements set state = 'on_paper', paper_original_path = pg_temp.path('paper-original'),
-  paper_received_at = now();
+update public.work_accident_statements set state = 'on_paper';
 select pg_temp.service(1);
+select throws_ok($$ select public.publish_statement_paper_original(
+  pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), pg_temp.key(60), pg_temp.key(1),
+  pg_temp.key(83), pg_temp.path('id-photo'), repeat('9',64), 83, 'application/pdf'
+) $$, '23514', null, 'the ID photo cannot become a paper original even with matching metadata');
+select backup_version_id as paper_id from public.publish_statement_paper_original(
+  pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), pg_temp.key(60), pg_temp.key(1),
+  pg_temp.key(84), pg_temp.path('paper-original-0123456789abcdef0123456789abcdef'), repeat('9',64), 84, 'application/pdf'
+) \gset
 select lives_ok($$ select pg_temp.publish('paper') $$, 'a paper statement still gets its certified copy');
+select is((select backup_version_id from public.publish_statement_paper_original(
+  pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), pg_temp.key(60), pg_temp.key(1),
+  pg_temp.key(84), pg_temp.path('paper-original-0123456789abcdef0123456789abcdef'), repeat('9',64), 84, 'application/pdf'
+)), :'paper_id'::uuid, 'the original still replays after filing');
 reset role;
-select results_eq($$ select file_role from private.file_backup_versions $$, $$ values ('typed-copy') $$,
-  'certification publishes only the typed copy for a paper original');
+select results_eq($$ select file_role from private.file_backup_versions order by file_role $$,
+  $$ values ('paper-original'), ('typed-copy') $$, 'certification adds only the typed copy');
 rollback to paper;
 
 savepoint deleting;
@@ -198,7 +209,7 @@ set constraints all immediate;
 update public.clients set archived_at = now();
 select results_eq($$ select path from public.delete_archived_client(pg_temp.key(10),pg_temp.key(20))
   where bucket = 'work-accident-statements' order by path $$,
-  $$ values (pg_temp.path('id-photo')), (pg_temp.path('paper-original')), (pg_temp.path('signed-cccccccc.pdf')) $$,
+  $$ values (pg_temp.path('id-photo')), (pg_temp.path('paper-original-0123456789abcdef0123456789abcdef')), (pg_temp.path('signed-cccccccc.pdf')) $$,
   'only the photo and uncommitted objects can be removed immediately');
 select is((select count(*) from private.file_backup_retirements where reason = 'deleted'), 3::bigint,
   'archived deletion retires each digital role');

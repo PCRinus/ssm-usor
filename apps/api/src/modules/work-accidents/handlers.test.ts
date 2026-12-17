@@ -1468,7 +1468,9 @@ it.each(['paper', 'certified paper', 'digital'] as const)(
           state: 'in_dossier',
           role: 'witness',
           outside_name: 'Ioana Petrescu',
-          paper_original_path: digital ? null : `${statementPrefix}/paper-original`,
+          paper_original_path: digital
+            ? null
+            : `${statementPrefix}/paper-original-0123456789abcdef0123456789abcdef`,
           signed_pdf_path: digital ? `${statementPrefix}/signed.pdf` : null,
           signature_evidence_path: null,
           typed_copy_path: `${statementPrefix}/typed-copy.pdf`,
@@ -1979,7 +1981,7 @@ it('dates a paper medical declaration by the day its original came back', async 
             signed_at: null,
             requested_at: '2026-12-03T09:00:00Z',
             signed_pdf_path: null,
-            paper_original_path: 'invented/paper-original',
+            paper_original_path: 'invented/paper-original-0123456789abcdef0123456789abcdef',
             paper_received_at: '2026-12-04T15:00:00Z',
           },
         ],

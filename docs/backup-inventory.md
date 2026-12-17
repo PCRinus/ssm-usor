@@ -128,6 +128,26 @@ matching evidence and, with recording enabled, matching ledger entries. Only a d
 first rejection permits discarding the attempted files. Unreferenced uploads left by an
 interrupted request need reconciliation.
 
+### Paper originals
+
+Scan `work_accident_statements` with a non-null `paper_original_path`, including filed and
+voided statements and medical declarations. Use the statement ID and `paper-original`
+revision 1. Check `paper_object_id`, `paper_sha256`, `paper_size_bytes` and `paper_mime_type`
+against the object and its bytes. A correction requires a new statement.
+
+The API validates the file, hashes those bytes and uploads them without overwrite to
+`paper-original-<32 lowercase hex digits>` in the statement folder. Each attempt has a
+fresh name. Storage locks the case against deletion during insertion. Only the published
+original is visible to members. The service-only `publish_statement_paper_original`
+checks the audited actor, effective membership, writable client, open case and statement
+under lock. It matches the Storage ID, path, length and media type, then saves the receipt
+time and file metadata and registers the version in the same transaction.
+
+Retry an uncertain publication with the same arguments. A replay returns the same
+version ID even after filing. Enqueue only that ID after commit. Only a definitive first
+rejection permits removing the attempted object. Interrupted uploads and inconclusive
+retries can leave private candidates for reconciliation. They never block a fresh upload.
+
 ### Deleting an accident case
 
 An owner first calls `prepare_work_accident_delete`. This locks the case against new
@@ -148,8 +168,8 @@ Deleting a statement retires all four statement roles by statement ID. Deleting 
 revision retires its draft, issued and signed-copy roles by revision ID. These triggers
 run on actual row deletion, including an archived-client sweep, even for missing objects.
 A key under the folder with no matching source row can be held without retiring its
-version. The paper-original and document writers still need to register their publications
-under the case lock and reject a case already in deletion.
+version. The document writers still need to register their publications under the case lock
+and reject a case already in deletion.
 
 ## Confirmed import copies
 

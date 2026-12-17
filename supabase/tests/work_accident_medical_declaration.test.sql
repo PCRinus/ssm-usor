@@ -56,10 +56,18 @@ set state = 'voided', voided_at = now(), voided_by = pg_temp.key(1), void_reason
 where id = pg_temp.key(61);
 select lives_ok($$ select pg_temp.declaration(62, 40, 'on_paper') $$,
   'a voided declaration makes room for another');
-update public.work_accident_statements
-set paper_original_path = storage_prefix || '/paper-original', paper_received_at = now()
-where id = pg_temp.key(62);
-
+reset role;
+insert into storage.objects (bucket_id, name, metadata)
+select 'work-accident-statements', storage_prefix || '/paper-original-0123456789abcdef0123456789abcdef',
+  '{"size":8,"mimetype":"application/pdf"}'::jsonb from public.work_accident_statements where id = pg_temp.key(62);
+set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true),
+  set_config('request.headers', json_build_object('x-audit-actor', pg_temp.key(1))::text, true);
+select public.publish_statement_paper_original(s.organization_id, s.client_id, s.case_id, s.id,
+  pg_temp.key(1), o.id, o.name, repeat('a',64), 8, 'application/pdf')
+from public.work_accident_statements s join storage.objects o
+  on o.name = s.storage_prefix || '/paper-original-0123456789abcdef0123456789abcdef'
+where s.id = pg_temp.key(62);
 reset role;
 select set_config('request.jwt.claims', '', true);
 insert into public.signing_sessions (id, account_id, channel, address, code_hash, place, participant_id, verified_at)

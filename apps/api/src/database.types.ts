@@ -9717,8 +9717,12 @@ export type Database = {
           outside_employer_name: string | null;
           outside_name: string | null;
           page_count: number | null;
+          paper_mime_type: string | null;
+          paper_object_id: string | null;
           paper_original_path: string | null;
           paper_received_at: string | null;
+          paper_sha256: string | null;
+          paper_size_bytes: number | null;
           parent_one_first_name: string | null;
           parent_two_first_name: string | null;
           requested_at: string;
@@ -9762,8 +9766,12 @@ export type Database = {
           outside_employer_name?: string | null;
           outside_name?: string | null;
           page_count?: number | null;
+          paper_mime_type?: string | null;
+          paper_object_id?: string | null;
           paper_original_path?: string | null;
           paper_received_at?: string | null;
+          paper_sha256?: string | null;
+          paper_size_bytes?: number | null;
           parent_one_first_name?: string | null;
           parent_two_first_name?: string | null;
           requested_at?: string;
@@ -9806,8 +9814,12 @@ export type Database = {
           outside_employer_name?: string | null;
           outside_name?: string | null;
           page_count?: number | null;
+          paper_mime_type?: string | null;
+          paper_object_id?: string | null;
           paper_original_path?: string | null;
           paper_received_at?: string | null;
+          paper_sha256?: string | null;
+          paper_size_bytes?: number | null;
           parent_one_first_name?: string | null;
           parent_two_first_name?: string | null;
           requested_at?: string;
@@ -12359,6 +12371,24 @@ export type Database = {
           backup_version_id: string;
           committed: boolean;
           sheet: Database['public']['Tables']['signed_sheets']['Row'];
+        }[];
+      };
+      publish_statement_paper_original: {
+        Args: {
+          p_case_id: string;
+          p_client_id: string;
+          p_member_id: string;
+          p_mime_type: string;
+          p_object_id: string;
+          p_organization_id: string;
+          p_path: string;
+          p_sha256: string;
+          p_size_bytes: number;
+          p_statement_id: string;
+        };
+        Returns: {
+          backup_version_id: string;
+          committed: boolean;
         }[];
       };
       publish_test_sheet: {

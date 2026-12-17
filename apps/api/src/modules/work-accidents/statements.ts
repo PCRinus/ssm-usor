@@ -11,11 +11,13 @@ import {
 import type { Context } from 'hono';
 
 import type { Database } from '../../database.types';
-import { createAdminClient } from '../../lib/admin-db';
+import { createAdminClient, createLastingAdminClient } from '../../lib/admin-db';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
 import { type ApiEnv, portalOrigin } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
-import { createFileStore } from '../../lib/files';
+import { backupProducer } from '../../lib/file-backups';
+import { adminFileStore, createFileStore } from '../../lib/files';
+import { sha256 } from '../../lib/hash';
 import { collator } from '../../lib/romanian';
 import { checkedClientFileType } from '../client-files/file-type';
 import { requireWritableClient } from '../clients/lookup';
@@ -27,6 +29,7 @@ import {
   renewalColumns,
   statementAgreementStanding,
 } from '../signing/agreement-state';
+import { publishPdf } from '../signing/pdf-publication';
 import { addressHint } from '../signing/session-signing';
 import { contactOf, signerContact } from '../signing/signers';
 import { smsRefusalError, smsSenderOf } from '../sms-usage/sender';
@@ -632,21 +635,31 @@ export const uploadPaperOriginal: RouteHandler<typeof uploadPaperOriginalRoute, 
   if (row.state !== 'on_paper' || row.paper_original_path) throw notAwaiting();
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   const type = checkedClientFileType(fileName, bytes);
-  const path = `${row.storage_prefix}/paper-original`;
-  const store = createFileStore(c);
-  await store.writeStatementObject(path, bytes, type);
-  const { data, error } = await db
-    .from('work_accident_statements')
-    .update({ paper_original_path: path, paper_received_at: new Date().toISOString() })
-    .eq('id', row.id)
-    .eq('state', 'on_paper')
-    .is('paper_original_path', null)
-    .select('id')
-    .maybeSingle();
-  if (error || !data) {
-    await store.removeStatementObjects([path]).catch(() => undefined);
-    throw error ? workAccidentDatabaseError(error, 'record paper original') : notAwaiting();
-  }
+  const { organizationId, userId } = c.get('membership');
+  const admin = createLastingAdminClient(c);
+  const store = adminFileStore(c.env);
+  const path = `${row.storage_prefix}/paper-original-${crypto.randomUUID().replaceAll('-', '')}`;
+  const digest = await sha256(bytes);
+  const objectId = await store.writeStatementObject(path, bytes, type);
+  const args = {
+    p_organization_id: organizationId,
+    p_client_id: address.clientId,
+    p_case_id: address.caseId,
+    p_statement_id: row.id,
+    p_member_id: userId,
+    p_object_id: objectId,
+    p_path: path,
+    p_sha256: digest,
+    p_size_bytes: bytes.byteLength,
+    p_mime_type: type,
+  };
+  const result = await publishPdf(
+    (error) => workAccidentDatabaseError(error, 'record paper original'),
+    () => admin.rpc('publish_statement_paper_original', args).single(),
+    backupProducer(c),
+    () => store.removeStatementObjects([path])
+  );
+  if (!result) throw notAwaiting();
   return c.json(await statementsResponse(c, db, address, effectiveCaseRoute(accident)), 200);
 };
 

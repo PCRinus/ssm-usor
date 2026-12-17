@@ -70,10 +70,6 @@ insert into public.work_accident_statements
 values
   (pg_temp.key(61), pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), pg_temp.key(32), 'witness', 'on_paper',
     pg_temp.key(2), 'Declarație pe hârtie.', 1);
-update public.work_accident_statements
-set paper_original_path = storage_prefix || '/paper-original', paper_received_at = now()
-where id = pg_temp.key(61);
-
 insert into storage.objects (bucket_id, name)
 values
   ('work-accident-statements', pg_temp.prefix(60) || '/id-photo'),
@@ -102,6 +98,19 @@ select is((select array_agg(name) from storage.objects where bucket_id = 'work-a
   array[pg_temp.prefix(62) || '/id-photo'],
   'a commission member sees the commission ID photo but not the minor statement ID photo requested by someone else');
 
+select pg_temp.act_as(null);
+insert into storage.objects (bucket_id, name, metadata)
+select 'work-accident-statements', storage_prefix || '/paper-original-0123456789abcdef0123456789abcdef',
+  '{"size":8,"mimetype":"application/pdf"}'::jsonb from public.work_accident_statements where id = pg_temp.key(61);
+set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true),
+  set_config('request.headers', json_build_object('x-audit-actor', pg_temp.key(2))::text, true);
+select public.publish_statement_paper_original(s.organization_id, s.client_id, s.case_id, s.id,
+  pg_temp.key(2), o.id, o.name, repeat('a',64), 8, 'application/pdf')
+from public.work_accident_statements s join storage.objects o
+  on o.name = s.storage_prefix || '/paper-original-0123456789abcdef0123456789abcdef'
+where s.id = pg_temp.key(61);
+reset role;
 select pg_temp.act_as(null);
 
 select throws_ok(

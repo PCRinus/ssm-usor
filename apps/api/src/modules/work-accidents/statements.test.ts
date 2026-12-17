@@ -8,10 +8,12 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import type { Database } from '../../database.types';
+import { sha256 } from '../../lib/hash';
 import { apiRequest } from '../../test/request';
 import { plainTrial } from '../../test/sms';
 import {
   callsTo,
+  databaseError,
   membershipRow,
   mockUpstream,
   stubFetch,
@@ -20,6 +22,7 @@ import {
   testSecretKey,
   testUser,
   type UpstreamCall,
+  upstreamCalls,
   type UpstreamRoutes,
 } from '../../test/upstream';
 
@@ -332,6 +335,115 @@ it('marks a signed statement as formOutdated when the case changed route', async
   expect(body.statements[0]!.formOutdated).toBe(true);
 });
 
+const paperUpload = `${base}/${statementId}/paper-original?fileName=scan.jpg`;
+const publishPaper = '/rest/v1/rpc/publish_statement_paper_original';
+const bucket = '/storage/v1/object/work-accident-statements';
+const scan = new Uint8Array([0xff, 0xd8, 0xff, 0, 0x80, 0x42]);
+const objectId = '9b700000-0000-4000-8000-000000000011';
+const versionId = '9b700000-0000-4000-8000-000000000012';
+const paperRow = statement({ state: 'on_paper', signed_pdf_path: null, id_photo_path: null });
+const uploads = () =>
+  upstreamCalls().filter(
+    ({ url, method }) => method === 'POST' && url.pathname.startsWith(`${bucket}/`)
+  );
+
+function uploadScan(publish: UpstreamRoutes[string], send = vi.fn(async () => {})) {
+  upstream(() => [paperRow], {
+    [`POST ${bucket}/*`]: ({ url }) => ({ Id: objectId, Key: url.pathname }),
+    [publishPaper]: publish,
+    [`DELETE ${bucket}`]: () => [],
+  });
+  return apiRequest(
+    paperUpload,
+    { method: 'PUT', body: scan },
+    { ...env, ENVIRONMENT: 'production', FILE_BACKUPS: { send } }
+  );
+}
+
+it('replays the same scan after a lost response and queues only its committed ID', async () => {
+  const send = vi.fn(async () => {});
+  const response = await uploadScan(() => {
+    expect(send).not.toHaveBeenCalled();
+    return callsTo(publishPaper).length === 1
+      ? new Response(null, { status: 504 })
+      : { committed: true, backup_version_id: versionId };
+  }, send);
+  expect(response.status).toBe(200);
+  expect(await response.text()).not.toContain(versionId);
+  expect(send.mock.calls).toEqual([[{ versionId }]]);
+  expect(uploads()).toHaveLength(1);
+  const [upload] = uploads();
+  expect(upload?.secret).toBe(true);
+  expect(upload?.headers.get('x-upsert')).toBe('false');
+  expect(upload?.headers.get('content-type')).toBe('image/jpeg');
+  expect(upload?.init?.body).toEqual(scan);
+  const path = upload!.url.pathname.slice(bucket.length + 1);
+  expect(path).toMatch(new RegExp(`^${prefix}/paper-original-[0-9a-f]{32}$`));
+  const attempts = callsTo(publishPaper);
+  expect(attempts).toHaveLength(2);
+  for (const attempt of attempts) {
+    expect(attempt.secret).toBe(true);
+    expect(attempt.headers.get('x-audit-actor')).toBe(testUser.id);
+    expect(attempt.body).toEqual({
+      p_organization_id: organizationId,
+      p_client_id: clientId,
+      p_case_id: caseId,
+      p_statement_id: statementId,
+      p_member_id: testUser.id,
+      p_object_id: objectId,
+      p_path: path,
+      p_sha256: await sha256(scan),
+      p_size_bytes: scan.byteLength,
+      p_mime_type: 'image/jpeg',
+    });
+  }
+  expect(callsTo(bucket, 'DELETE')).toHaveLength(0);
+  expect(callsTo(statements, 'PATCH')).toHaveLength(0);
+});
+
+it.each([true, false])(
+  'only discards a definitive first rejection (lost response: %s)',
+  async (lost) => {
+    const send = vi.fn(async () => {});
+    const response = await uploadScan(
+      () =>
+        lost && callsTo(publishPaper).length === 1
+          ? new Response(null, { status: 504 })
+          : databaseError('WAS03', 'statement_not_awaiting'),
+      send
+    );
+    expect(response.status).toBe(409);
+    expect(await reasonOf(response)).toBe('statement_not_awaiting');
+    expect(send).not.toHaveBeenCalled();
+    const path = uploads()[0]!.url.pathname.slice(bucket.length + 1);
+    expect(callsTo(bucket, 'DELETE').map(({ body }) => body)).toEqual(
+      lost ? [] : [{ prefixes: [path] }]
+    );
+  }
+);
+
+it('a lost Storage response leaves the next upload a fresh key, even with recording off', async () => {
+  upstream(() => [paperRow], { [`POST ${bucket}/*`]: () => new Response(null, { status: 504 }) });
+  expect((await request(paperUpload, 'PUT', scan)).status).toBeGreaterThanOrEqual(500);
+  expect(callsTo(publishPaper)).toHaveLength(0);
+  const send = vi.fn(async () => {});
+  expect(
+    (await uploadScan(() => ({ committed: true, backup_version_id: null }), send)).status
+  ).toBe(200);
+  expect(send).not.toHaveBeenCalled();
+  expect(new Set(uploads().map(({ url }) => url.pathname)).size).toBe(2);
+  expect(callsTo(bucket, 'DELETE')).toHaveLength(0);
+});
+
+it('rejects invalid bytes or an existing original before writing to Storage', async () => {
+  upstream(() => [paperRow]);
+  expect((await request(paperUpload, 'PUT', '%PDF-1.7')).status).toBe(400);
+  upstream(() => [{ ...paperRow, paper_original_path: 'already-filed' }]);
+  expect((await request(paperUpload, 'PUT', scan)).status).toBe(409);
+  expect(uploads()).toHaveLength(0);
+  expect(callsTo(publishPaper)).toHaveLength(0);
+});
+
 it.each([
   ['id_photo', 'image/jpeg', 'act-de-identitate.jpg'],
   ['id_photo', 'image/png', 'act-de-identitate.png'],
@@ -345,7 +457,7 @@ it.each([
   'downloads %s with the extension of its stored %s object',
   async (kind, contentType, expectedFileName) => {
     const row = statement({
-      paper_original_path: `${prefix}/paper-original`,
+      paper_original_path: `${prefix}/paper-original-0123456789abcdef0123456789abcdef`,
       id_photo_path: `${prefix}/id-photo`,
     });
     const path = kind === 'id_photo' ? row.id_photo_path! : row.paper_original_path!;

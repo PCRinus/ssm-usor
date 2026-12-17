@@ -370,7 +370,6 @@ function fileStore(
     readStatementObject: (path: string) =>
       read(workAccidentStatementsBucket, path, 'read accident statement file'),
 
-    /** The row must exist first; the policy follows its state. */
     async writeStatementObject(path: string, bytes: Uint8Array, contentType: string) {
       const { data, error } = await storage
         .from(workAccidentStatementsBucket)

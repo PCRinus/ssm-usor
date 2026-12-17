@@ -41,7 +41,7 @@ values (pg_temp.key(60), pg_temp.key(10), pg_temp.key(50), 1, pg_temp.document_p
 
 insert into storage.objects (bucket_id, name) values
   ('work-accident-statements', pg_temp.statement_path(40, 'id-photo')),
-  ('work-accident-statements', pg_temp.statement_path(40, 'paper-original')),
+  ('work-accident-statements', pg_temp.statement_path(40, 'paper-original-0123456789abcdef0123456789abcdef')),
   ('work-accident-statements', pg_temp.statement_path(40, 'typed-copy-12345678.pdf')),
   ('work-accident-statements', pg_temp.statement_path(41, 'signed-aaaaaaaa.pdf')),
   ('documents', pg_temp.document_path('1.pdf')),
@@ -84,7 +84,7 @@ insert into private.file_backup_versions
 select pg_temp.key(10), role, pg_temp.key(source)::text, revision, path, repeat('a',64), 8, 'application/pdf',
   case when verified then now() end
 from (values
-  ('paper-original', 40, 1, pg_temp.statement_path(40, 'paper-original'), false),
+  ('paper-original', 40, 1, pg_temp.statement_path(40, 'paper-original-0123456789abcdef0123456789abcdef'), false),
   ('typed-copy', 40, 1, pg_temp.statement_path(40, 'typed-copy-12345678.pdf'), false),
   ('signed', 40, 1, pg_temp.statement_path(40, 'signed-bbbbbbbb.pdf'), false),
   ('attested-original', 40, 1, pg_temp.statement_path(40, 'attested-original-cccccccc.pdf'), false),
@@ -105,7 +105,7 @@ select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 set constraints all immediate;
 update public.clients set archived_at = now();
 select is((select count(*) from public.delete_archived_client(pg_temp.key(10), pg_temp.key(20))
-  where path in (pg_temp.statement_path(40, 'paper-original'), pg_temp.document_path('1.pdf'))),
+  where path in (pg_temp.statement_path(40, 'paper-original-0123456789abcdef0123456789abcdef'), pg_temp.document_path('1.pdf'))),
   0::bigint, 'archived deletion also holds unverified statements and documents');
 select is((select count(*) from private.file_backup_retirements where reason = 'deleted'), 7::bigint,
   'archived deletion retires statement and revision roles even when protection triggers are disabled');
@@ -172,7 +172,7 @@ select results_eq(
        ('documents', pg_temp.document_path('1.pdf')),
        ('documents', pg_temp.document_path('old/copy.pdf')),
        ('work-accident-statements', pg_temp.statement_path(40, 'typed-copy-12345678.pdf')),
-       ('work-accident-statements', pg_temp.statement_path(40, 'paper-original')),
+       ('work-accident-statements', pg_temp.statement_path(40, 'paper-original-0123456789abcdef0123456789abcdef')),
        ('work-accident-statements', pg_temp.statement_path(41, 'signed-aaaaaaaa.pdf'))
      ) v order by 1, 2 $$, 'one hold per key covers unleased, expired, shared, old and prefix-only sources');
 select is_empty($$ select from private.file_backup_retirements where reason = 'deleted' $$,

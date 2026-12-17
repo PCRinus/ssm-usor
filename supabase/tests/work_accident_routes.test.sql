@@ -69,13 +69,23 @@ values ('9b600000-0000-4000-8000-000000000001', '9b200000-0000-4000-8000-0000000
 select throws_ok($$
   update public.work_accident_cases set ending = 'declaration_archived', closed_at = now() where id = pg_temp.the('declaration') $$,
   'WAC04', null, 'a paper declaration that has not come back does not count');
+reset role;
+insert into storage.objects (bucket_id, name, metadata)
+select 'work-accident-statements', storage_prefix || '/paper-original-0123456789abcdef0123456789abcdef',
+  '{"size":8,"mimetype":"application/pdf"}'::jsonb from public.work_accident_statements where id = '9b600000-0000-4000-8000-000000000001';
+set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true),
+  set_config('request.headers', json_build_object('x-audit-actor', '9b100000-0000-4000-8000-000000000002')::text, true);
+select public.publish_statement_paper_original(s.organization_id, s.client_id, s.case_id, s.id,
+  '9b100000-0000-4000-8000-000000000002', o.id, o.name, repeat('a',64), 8, 'application/pdf')
+from public.work_accident_statements s join storage.objects o
+  on o.name = s.storage_prefix || '/paper-original-0123456789abcdef0123456789abcdef'
+where s.id = '9b600000-0000-4000-8000-000000000001';
+reset role;
 select pg_temp.act_as('9b100000-0000-4000-8000-000000000002');
-update public.work_accident_statements set paper_original_path = storage_prefix || '/paper-original',
-  paper_received_at = '2026-12-08 09:30:00+02'
-where id = '9b600000-0000-4000-8000-000000000001';
-select is((select paper_received_at from public.work_accident_statements
+select ok((select paper_received_at between now() and clock_timestamp() from public.work_accident_statements
     where id = '9b600000-0000-4000-8000-000000000001'),
-  '2026-12-08 09:30:00+02'::timestamptz, 'a member reads the date the paper declaration came back');
+  'a member reads the date the paper declaration came back');
 select public.delete_work_accident_evidence('9b300000-0000-4000-8000-000000000001', pg_temp.the('declaration'),
   '9b500000-0000-4000-8000-000000000001');
 select throws_ok($$
