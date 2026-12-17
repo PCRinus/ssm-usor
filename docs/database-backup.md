@@ -34,11 +34,22 @@ Expect a consistent point of **2026-12-16 01:12:00.123456 UTC**, the last public
 this fixed export. Before writing to an in-memory destination, the drill reads every
 manifest and verifies all four PDFs through EOF. It restores one lost upload, keeps
 newer work at the second path and honors the 01:30 UTC deletion marker for the third.
-The fourth PDF
-survives in the independent listing, but its database row is missing. Count one lost
+The fourth PDF survives in the independent listing, but its database row is missing. Count one lost
 record and leave that file unpublished. A missing, unreadable or conflicting manifest,
 missing object, same-size substitution, missing expected deletion marker or marker
-for a different version must prevent all writes.
+for a different version must prevent all writes. An unexpected retirement also blocks
+recovery. Retrying the deletion at 01:40 against a disposable copy of the old inventory
+must fail because the first marker is immutable.
+
+The [resumption exercise](backup-recovery.md#resume-backups-after-a-full-restore)
+withholds the disputed upload and removes the deleted row from the isolated target.
+Only the recovered PDF enters the fresh ledger before a new upload at 01:41 UTC.
+The real copier verifies both PDFs under new IDs in a separate file inventory.
+The target stays offline. A restricted exporter runs the same SQL over a local socket
+and pipes the dump into age. The drill removes that database, restores the second
+archive and requires exactly two matching rows, two ledger entries, recording disabled
+and both PDFs recoverable from the new generation alone. The old inventory and newer
+work must remain byte-for-byte unchanged.
 
 The fixture models the [ledger lookup](backup-recovery.md#find-the-latest-provable-recovery-point)
 for one file role. The operator joins ready uploads to private versions by tenant,
@@ -50,10 +61,10 @@ recovery. Real client upload paths are immutable. Check later deletions and curr
 work before releasing any data.
 
 One shell timer measures the successful isolated restore, access checks and file
-verification, including process startup. It excludes the separate fault cases and
-teardown. Detection and operator delay are unmeasured. Record them separately in a
-staffed exercise. The tiny local
-fixture assumes complete knowledge of the uploads and later deletion. A maximum row
+verification, including process startup. It excludes the separate fault cases, resumption
+and teardown. Detection and operator delay are unmeasured. Record them separately in a
+staffed exercise. The fixture uses local files for buckets, simulated claims and
+a minimal ledger. It assumes complete knowledge of the uploads and later deletion. A maximum row
 timestamp cannot establish a live snapshot cutoff. This run measures neither hosted
 service recovery nor operational key custody. It uses no hosted Auth, R2 or full app
 schema. Run the separate [signed-sheet drill](backup-inventory.md#signed-sheet-drill)

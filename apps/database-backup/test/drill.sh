@@ -129,17 +129,20 @@ where f.organization_id = '10000000-0000-4000-8000-000000000001' and f.ready_at 
 SQL
 }
 files() {
-  (cd ../backup && node --import tsx ../database-backup/test/files.mjs "$work/files.json" "$@")
+  (cd ../backup && node --import tsx ../database-backup/test/files.mjs "$work" "$@")
 }
 
+register_uploads="insert into private.file_backup_versions
+  (organization_id, file_role, source_id, revision, path, sha256, size_bytes, committed_at)
+  select organization_id, 'client-file', id::text, 1, storage_path, sha256, size_bytes,
+    ready_at + interval '123456 microseconds'
+  from public.client_files where ready_at is not null
+    and exists (select from private.file_backup_deployment)
+  on conflict do nothing"
 publish_uploads() {
   "${sql[@]}" -1 -c 'copy public.client_files
     (id, organization_id, client_id, sha256, size_bytes, ready_at) from stdin with (format csv)' \
-    -c "insert into private.file_backup_versions
-      (organization_id, file_role, source_id, revision, path, sha256, size_bytes, committed_at)
-      select organization_id, 'client-file', id::text, 1, storage_path, sha256, size_bytes,
-        ready_at + interval '123456 microseconds'
-      from public.client_files where ready_at is not null on conflict do nothing"
+    -c "$register_uploads"
 }
 files seed > "$work/uploads.csv"
 head -n 3 "$work/uploads.csv" | publish_uploads
@@ -148,6 +151,7 @@ start_exporter
 request 200 > "$work/data.age"
 tail -n 1 "$work/uploads.csv" | publish_uploads
 file_evidence "$source_id" | files archive
+cp "$work/original.json" "$work/sealed.json"
 "${sql[@]}" -c 'revoke select on public.signed_sheets from database_export'
 request 500
 "${sql[@]}" -c 'grant select on public.signed_sheets to database_export'
@@ -173,7 +177,7 @@ restore() {
 docker run --rm --network none "$image" age-keygen > "$work/wrong" 2>/dev/null
 head -c "$(( $(wc -c < "$work/data.age") - 1 ))" "$work/data.age" > "$work/truncated.age"
 expect_failure() {
-  if target=$(restore "$1" "$2" 2>"$work/error"); then exit 1; fi
+  if target=$(restore "$1" "$2" 2>"$work/error"); then fail 'restore unexpectedly succeeded'; fi
   [[ "$(tail -1 "$work/error")" == "Recovery failed during $3" ]] || fail 'unexpected restore failure stage'
 }
 expect_failure "$work/data.age" "$work/wrong" 'decrypt archive'
@@ -220,6 +224,48 @@ SQL
   files recover < "$work/restored.json"
 }
 files faults < "$work/restored.json"
+
+sql=(docker exec -i "$target" psql -Xq -U postgres -v ON_ERROR_STOP=1)
+read -r changed deleted < "$work/withhold"
+"${sql[@]}" -1 -v changed="$changed" -v deleted="$deleted" -f - <<'SQL'
+delete from public.client_files where id in (:'changed', :'deleted');
+do $$
+begin
+  if exists (select from private.file_backup_deployment)
+    or (select count(*) from public.client_files) <> 1
+    or (select count(*) from private.file_backup_versions) <> 3 then
+    raise exception 'Unexpected recovery scope';
+  end if;
+  delete from private.file_backup_versions where file_role = 'client-file'
+    and organization_id = '10000000-0000-4000-8000-000000000001';
+  if exists (select from private.file_backup_versions) then
+    raise exception 'Old ledger entries remain';
+  end if;
+end;
+$$;
+SQL
+"${sql[@]}" -c 'insert into private.file_backup_deployment values (true)'
+"${sql[@]}" -c "$register_uploads"
+[[ "$("${sql[@]}" -Atc 'select count(*) from private.file_backup_versions')" == 1 ]] || fail 'survivor not registered'
+files new | publish_uploads
+file_evidence "$target" | files backup
+
+"${sql[@]}" -c 'create role database_export login bypassrls'
+"${sql[@]}" < export-access.sql
+docker exec -i -e PGUSER=database_export -e PGDATABASE=postgres "$target" \
+  psql -XqAt -v ON_ERROR_STOP=1 -f - < container/export.sql |
+  age --encrypt -r "$AGE_RECIPIENT" > "$work/fresh.age"
+remove_database "$target"
+target=
+target=$(restore "$work/fresh.age" "$work/key")
+[[ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$target")" == none ]] || fail 'second restore target is not isolated'
+actual=$(docker exec "$target" psql -XqAt -U postgres -v ON_ERROR_STOP=1 -c '
+  select count(*) from public.client_files;
+  select count(*) from private.file_backup_versions;
+  select count(*) from private.file_backup_deployment;')
+[[ "$actual" == $'2\n2\n0' ]] || fail 'unexpected second restore inventory'
+file_evidence "$target" | files restore-again
+cmp "$work/sealed.json" "$work/original.json" || fail 'original generation changed'
 remove_database "$target"
 target=
 echo 'Encrypted export, isolated restore, access policies and failure checks passed.'
