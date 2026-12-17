@@ -95,10 +95,10 @@ including when one photograph supplies several employees. Temporary sources and
 improvement copies are excluded.
 
 The invitation list uses the employee links established at confirmation. It does not expose
-pending files. The Worker tries all of the first 100 pending destinations in each delivery
-before reporting a failure. It can resume after
-a partial failure without recopying verified files or skipping rows deleted between
-deliveries. A lost enqueue leaves the obligation due for dispatch. The folder completion
+pending files. Each delivery tries up to 100 pending destinations in file ID order.
+A transient failure retries the page even if another file failed permanently.
+After retries run out, or if all failures are permanent, the Worker continues past the
+last attempted ID. Daily cleanup starts again at the first unpublished file. A lost enqueue leaves the obligation due for dispatch. The folder completion
 time permits later cleanup of the temporary sources and cannot establish individual
 publication.
 

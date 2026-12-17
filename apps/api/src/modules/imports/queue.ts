@@ -71,7 +71,7 @@ export const importMessageSchema = z.discriminatedUnion('type', [
     progress: z.int().min(0).optional(),
   }),
   z.object({ type: z.literal('check'), importId }),
-  z.object({ type: z.literal('copy'), importId }),
+  z.object({ type: z.literal('copy'), importId, afterId: z.uuid().optional() }),
   z.object({ type: z.literal('ended'), importId, part: z.enum(importLibraryParts).optional() }),
   z.object({
     type: z.literal('keep'),
@@ -128,7 +128,12 @@ export function pipelineDeps(env: ApiEnv['Bindings']): PipelineDeps {
   };
 }
 
-export function runStep(deps: PipelineDeps, message: ImportMessage, messageId: string) {
+export function runStep(
+  deps: PipelineDeps,
+  message: ImportMessage,
+  messageId: string,
+  canRetry = true
+) {
   switch (message.type) {
     case 'prepare':
       return prepareFile(deps, message.importId, message.fileId);
@@ -145,7 +150,7 @@ export function runStep(deps: PipelineDeps, message: ImportMessage, messageId: s
     case 'check':
       return checkImport(deps, message.importId);
     case 'copy':
-      return copyFolder(deps, message.importId);
+      return copyFolder(deps, message.importId, message.afterId, canRetry);
     case 'ended':
       return importEnded(deps, message.importId, message.part ?? null);
     case 'keep':
@@ -254,7 +259,7 @@ export async function consumeImportBatch(
     }
     const body = parsed.data;
     try {
-      await runStep(deps, body, message.id);
+      await runStep(deps, body, message.id, message.attempts < lastDelivery);
       message.ack();
     } catch (error) {
       console.error(

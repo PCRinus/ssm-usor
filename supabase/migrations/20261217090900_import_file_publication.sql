@@ -27,7 +27,6 @@ begin
 end;
 $$;
 
--- Page from the remaining destinations. An offset would skip files as concurrent workers finish.
 create function public.pending_import_copies(p_import_id uuid)
 returns table(client_file_id uuid, source_path text, target_path text)
 language sql stable set search_path = '' as $$
@@ -36,9 +35,7 @@ language sql stable set search_path = '' as $$
   join public.client_files f on f.id = c.client_file_id
   join public.imports i on i.id = f.import_id and i.client_id = f.client_id
   where i.id = p_import_id and i.status = 'confirmed' and i.files_copied_at is null
-    and f.ready_at is null
-  order by c.client_file_id
-  limit 100;
+    and f.ready_at is null;
 $$;
 
 create function public.publish_import_file(

@@ -497,10 +497,17 @@ async function finishScan(deps: PipelineDeps, row: ImportRow, file: ImportFileRo
   await deps.store.updateFile(file.id, { state: 'read', reason: null }, 'prepared');
 }
 
-export async function copyFolder(deps: PipelineDeps, importId: string) {
+export async function copyFolder(
+  deps: PipelineDeps,
+  importId: string,
+  afterId?: string,
+  canRetry = true
+) {
   const row = await deps.store.getImport(importId);
   if (!row || row.status !== 'confirmed' || row.files_copied_at) return true;
-  const copies = await deps.store.folderCopies(importId);
+  const pageSize = 100;
+  const pending = await deps.store.folderCopies(importId, pageSize + 1, afterId);
+  const copies = pending.slice(0, pageSize);
   const batchSize = 4;
   let failure: PromiseRejectedResult | undefined;
   for (let start = 0; start < copies.length; start += batchSize) {
@@ -512,11 +519,22 @@ export async function copyFolder(deps: PipelineDeps, importId: string) {
         if (version) await deps.enqueueBackup(version);
       })
     );
-    failure ??= files.find((file) => file.status === 'rejected');
+    for (const file of files) {
+      if (file.status === 'rejected' && (!failure || isTransient(file.reason))) failure = file;
+    }
+  }
+  // Retrying and advancing together would fork the chain on every outage.
+  if (failure && canRetry && isTransient(failure.reason)) throw failure.reason;
+  if (pending.length > pageSize) {
+    await requireQueue(deps).send({
+      type: 'copy',
+      importId,
+      afterId: copies[pageSize - 1]!.client_file_id,
+    });
   }
   if (failure) throw failure.reason;
+  if (pending.length > pageSize) return false;
   if (await deps.store.markCopied(importId)) return true;
-  if (!copies.length) throw new Error('Missing import copy source');
-  await requireQueue(deps).send({ type: 'copy', importId });
+  if (!afterId) throw new Error('Missing import copy source');
   return false;
 }

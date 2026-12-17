@@ -135,7 +135,7 @@ export interface ImportStore {
     page: number,
     image: { sizeBytes: number; sha256: string }
   ): Promise<void>;
-  folderCopies(importId: string): Promise<FolderCopy[]>;
+  folderCopies(importId: string, limit: number, afterId?: string): Promise<FolderCopy[]>;
   publishCopy(
     importId: string,
     copy: FolderCopy,
@@ -379,8 +379,13 @@ export function importStore(admin: AdminClient, hooks?: CreditsHooks): ImportSto
       if (error) throw fromDatabaseError(error, 'keep import page image');
     },
 
-    async folderCopies(importId) {
-      const { data, error } = await admin.rpc('pending_import_copies', { p_import_id: importId });
+    async folderCopies(importId, limit, afterId) {
+      const query = admin
+        .rpc('pending_import_copies', { p_import_id: importId })
+        .order('client_file_id')
+        .limit(limit);
+      if (afterId) query.gt('client_file_id', afterId);
+      const { data, error } = await query;
       if (error) throw fromDatabaseError(error, 'list pending import copies');
       return data;
     },

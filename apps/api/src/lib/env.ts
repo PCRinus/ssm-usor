@@ -41,7 +41,7 @@ export type ImportMessage =
     }
   | { type: 'read'; importId: string; waits: number; progress?: number }
   | { type: 'check'; importId: string }
-  | { type: 'copy'; importId: string }
+  | { type: 'copy'; importId: string; afterId?: string }
   | { type: 'ended'; importId: string; part?: ImportLibraryPart }
   | { type: 'keep'; importId: string; part?: ImportLibraryPart; offset?: number }
   | {
