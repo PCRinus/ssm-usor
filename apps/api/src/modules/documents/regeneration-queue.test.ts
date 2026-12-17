@@ -177,6 +177,33 @@ describe('the regeneration queue consumer', () => {
     }
   );
 
+  it('reports an unavailable document in Romanian without retrying', async () => {
+    mockUpstream();
+    regenerate.mockRejectedValueOnce(publicationError({ code: 'DOC01', message: 'unavailable' }));
+    const delivered = message();
+    await consume(delivered);
+    expect(records()).toMatchObject([
+      { p_status: 'failed', p_detail: 'Documentul nu mai este disponibil.' },
+    ]);
+    expect(delivered.ack).toHaveBeenCalledOnce();
+  });
+
+  it('tries to close a queued item if its final lookup fails', async () => {
+    mockUpstream({ item: () => new Response(null, { status: 500 }) });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const first = message();
+    await consume(first);
+    expect(first.retry).toHaveBeenCalledOnce();
+    expect(records()).toEqual([]);
+    const last = message(lastDelivery);
+    await consume(last);
+    expect(regenerate).not.toHaveBeenCalled();
+    expect(records()).toMatchObject([
+      { p_job_id: jobId, p_client_id: clientId, p_status: 'failed' },
+    ]);
+    expect(last.ack).toHaveBeenCalledOnce();
+  });
+
   it('does not retry unrelated conflicts', async () => {
     mockUpstream();
     regenerate.mockRejectedValueOnce(new ApiError('conflict', 'No template'));

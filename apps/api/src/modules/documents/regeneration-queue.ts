@@ -74,10 +74,6 @@ export async function consumeRegenerationBatch(
   }
 }
 
-/**
- * Throws only for what another delivery may get past; everything else ends as the item's
- * status. On the last delivery nothing is left to get past, so that ends as `failed` too.
- */
 export async function regenerateQueuedClient(
   admin: AdminClient,
   files: FileStore,
@@ -92,7 +88,11 @@ export async function regenerateQueuedClient(
     .eq('job_id', jobId)
     .eq('client_id', clientId)
     .maybeSingle();
-  if (item.error) throw fromDatabaseError(item.error, 'read regeneration item');
+  if (item.error) {
+    if (!lastAttempt) throw fromDatabaseError(item.error, 'read regeneration item');
+    // The database only records outcomes for items still queued, even after a lost response.
+    return recordItem(admin, jobId, clientId, 'failed', details.unavailable);
+  }
   // No item: its job was taken back because it could not be queued.
   if (!item.data || item.data.status !== 'queued' || !item.data.regeneration_jobs) return;
   const job = item.data.regeneration_jobs;
@@ -182,6 +182,7 @@ function failureDetail(error: unknown) {
   if (error instanceof ApiError) {
     if (error.reason === 'missing_document_data') return details.missingData;
     if (error.reason === clientConflictReasons.clientArchived) return details.archived;
+    if (error.code === 'not_found') return 'Documentul nu mai este disponibil.';
     if (error.code === 'service_unavailable') return details.unavailable;
   }
   return `Regenerarea a eșuat: ${errorMessage(error, 'unknown error')}`.slice(0, 1000);

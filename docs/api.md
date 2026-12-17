@@ -2609,9 +2609,11 @@ last delivery. Only the specialist can decide to replace those edits on the clie
 The consumer uses the same generation path as `POST /documents/{documentId}/regenerate`,
 with the member who started the job as the specialist. It publishes a new draft file and
 leaves any issued revision in force. Missing data or a refused document fails the item at
-once. An unreachable database or Storage is retried at 30-second intervals and fails the
-item on the last delivery.
-Without the secret key there is nothing to read with, and the queue retries.
+once. The queue retries an unreachable database or Storage at 30-second intervals.
+On the last delivery the consumer tries to record a failure even if it could not read
+the item. The database updates only queued items. If the final write also fails or
+the secret key is unavailable, the item can remain queued. After one hour the job
+stops blocking another regeneration of the same type.
 
 ## Imports from documents
 
