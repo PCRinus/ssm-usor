@@ -18,9 +18,10 @@ non-production or give it backup access. Follow the setup and cleanup in each dr
   `pnpm --filter @ssm-usor/database-backup test:restore`. Check isolated restore after source
   removal, role restrictions, exclusions and rejection of a wrong key and a truncated archive.
   Compare the [timed result](database-backup.md#reading-the-rehearsal-result) with the
-  fixture's known point of 2026-12-16 01:12 UTC. Require three verified PDFs, the newer
-  change intact and the deleted file absent. All five fault cases must leave the
-  destination unchanged. Record the measured duration separately from response time.
+  fixture's known point of 2026-12-16 01:12 UTC. Require three verified PDFs, one lost row
+  for the later PDF, the newer change intact and the deleted file absent. All five fault
+  cases must leave the destination unchanged. Record the measured duration separately
+  from response time.
 - On a disposable local Supabase with migrations applied, run `pnpm supabase:test` for the
   [tenant](../supabase/tests/tenancy_rls.test.sql) and
   [client file](../supabase/tests/client_files.test.sql) policies.
@@ -46,20 +47,42 @@ both loss of the primary project and a selective restore beside the newer work.
 3. Derive required versions from restored committed rows, audit history and signature evidence
    using the [inventory](backup-inventory.md). Exclude ID photos, transient imports, improvement
    copies, deployment templates and uncommitted uploads even if paths survive. Stop on unknown
-   buckets or file kinds. Match organization, role, source, revision and version ID to each
-   manifest. Check bucket, path, type, length and SHA-256 against the available evidence.
-   Use [`recoverFileBackup`](../apps/backup/src/recovery.ts) to verify the entire stream.
-   Stage privately and create a new file only on successful close.
+   buckets or file kinds. Keep recording disabled. The live snapshot RPCs require the
+   marker. Instead, use an authorized read-only session on the isolated restore in UTC.
+   Match organization, role, source and revision to `private.file_backup_versions`.
+   Use `private.file_backup_obligation(v, null) -> 'manifest'` for the matched ledger
+   row `v`, preserving the exact UTC spelling and precision of `committedAt`. Compare
+   version ID, bucket, path, type, length and SHA-256 with the independent evidence.
+   Enumerate the complete organization prefix with [`listFileBackups`](../apps/backup/src/recovery.ts).
+   Investigate every unreadable entry or unmatched manifest. A copy made after the
+   export cannot supply a missing database row. Count the loss separately and leave
+   the file unpublished. Use `recoverFileBackup` to verify each required stream through
+   EOF. Stage privately and create a new file only on successful close.
 4. Check [retirement markers](backup-inventory.md#retirement-markers-and-recovery) and
-   independent deletion and account closure records through the present. Apply later deletions
-   and keep superseded versions out of live use. A missing marker cannot prove an account or
-   file is live. Check current memberships and restrictions before granting access. Block
-   release on conflicting or incomplete evidence.
-5. For each [training sheet signature](backup-inventory.md#resolving-sheet-history), hash the
-   original input and output PDFs and compare with `training_signatures.digest_before` and
-   `digest_after`. Use the [signer](pdf.md#signer) with the historical trust roots. Check
-   integrity, trust, permitted changes, field, account, name, certificate serial and signing
-   time as in the [drill](../apps/backup/scripts/drill.mjs). Never use a merged reading copy.
+   independent deletion and account closure records through the present. A missing
+   marker cannot prove an account or file is live. Check current memberships and
+   restrictions before granting access. Block release on conflicting or incomplete
+   evidence.
+
+   - For `deleted`, honor the deletion even if it happened after the export. Never
+     restore access to a closed account.
+   - For `replaced`, preserve the newer work. If the export contains V1 and a later
+     replacement V2 has no surviving database row, retain V1 only as evidence for
+     the earlier point. Report V2 as lost from the database, even if its PDF survives.
+     Withhold that record from live use until the replacement can be reconciled or
+     an explicitly approved selective recovery creates a separate copy. A replacement
+     marker alone cannot rule out a later deletion.
+
+5. For electronic [training sheets, test sheets and ITM reports](backup-inventory.md#resolving-sheet-history),
+   verify each adjacent input and output digest against `training_signatures`,
+   `test_sheet_signatures` or `itm_report_signatures`. Check agreement PDFs against
+   `agreement_signatures` for the correct party and revision. For [accident statements](backup-inventory.md#electronic-statement-signatures),
+   check each signed document against `work_accident_statement_signatures`, including
+   the separate attested original digest when present. For every electronic signature,
+   use the [signer](pdf.md#signer) with historical trust roots. Check integrity,
+   trust, permitted changes, field, account, name, certificate serial and signing
+   time against the applicable evidence as in the [drill](../apps/backup/scripts/drill.mjs).
+   Never use a merged reading copy.
 6. Invalidate outstanding Auth flows and require fresh sign-in and MFA where applicable.
    As an authorized member, open the original sheet and download the upload through the app.
    Hash both again. Confirm another organization's member cannot see either record or obtain

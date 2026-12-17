@@ -120,11 +120,17 @@ files() {
   (cd ../backup && node --import tsx ../database-backup/test/files.mjs "$work/files.json" "$@")
 }
 
-files archive | "${sql[@]}" -c 'copy public.client_files
-  (id, organization_id, version_id, path, sha256, size_bytes, ready_at) from stdin with (format csv)'
+publish_uploads() {
+  "${sql[@]}" -c 'copy public.client_files
+    (id, organization_id, version_id, path, sha256, size_bytes, ready_at) from stdin with (format csv)'
+}
+files seed > "$work/uploads.csv"
+head -n 3 "$work/uploads.csv" | publish_uploads
 [[ "$("${sql[@]}" -Atc 'select count(*) from private.file_backup_deployment')" == 1 ]]
 start_exporter
 request 200 > "$work/data.age"
+tail -n 1 "$work/uploads.csv" | publish_uploads
+file_evidence "$source_id" | files archive
 "${sql[@]}" -c 'revoke select on public.signed_sheets from database_export'
 request 500
 "${sql[@]}" -c 'grant select on public.signed_sheets to database_export'

@@ -101,8 +101,10 @@ help:
   - 'packages/design-tokens/**'
   - 'apps/help/**'
 database_backup:
+  - *shared
   - 'apps/database-backup/**'
-  - '.github/workflows/pull-request.yml'
+  - 'apps/backup/**'
+  - 'packages/contracts/**'
 # Schema and configuration changes deploy to the hosted Supabase project from main. Both
 # deployments do nothing when there is nothing to apply, so the workflow files select them
 # too: a run that failed because of the workflow is then retried by the commit that fixes it.

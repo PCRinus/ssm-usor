@@ -25,20 +25,23 @@ volumes, network and temporary files on exit.
 
 ### Reading the rehearsal result
 
-The fixture has three synthetic PDF uploads in one organization. The test saves their manifests
-and bytes outside PostgreSQL. It runs the file reader with the backup workspace's
-`tsx` dependency. The restored rows supply the version IDs, owner, paths, lengths,
-SHA-256 digests and publication times. The other organization sees none of those rows.
-`recoverFileBackup` must verify every manifest and byte stream before the test publishes
-anything to an in-memory destination.
+The fixture publishes three synthetic PDFs for one organization, takes the database
+export, then publishes a fourth at 01:13 UTC. It saves all four manifests and files
+outside PostgreSQL. The other organization sees none of the uploads. The test uses
+the backup workspace's `tsx` dependency to run the real recovery library.
 
-Expect a consistent point of **2026-12-16 01:12 UTC**, the last publication in this
-fixed, ordered fixture. The drill restores one lost upload, leaves newer work at the
-second path untouched and applies a separate deletion marker from 01:30 UTC to the
-third. It also checks that a missing or conflicting manifest, missing object, same-size
-corruption or missing expected deletion marker blocks the whole recovery without writes.
-The isolated database still contains the historical rows. Never make them live without
-checking independent deletion coverage and current work.
+Expect a consistent point of **2026-12-16 01:12 UTC**, the last publication included in
+this fixed export. The drill verifies the three matching files through EOF before
+writing to an in-memory destination. It restores one lost upload, keeps newer work at
+the second path and honors the 01:30 UTC deletion marker for the third. The fourth PDF
+survives in the independent listing, but its database row is missing. Count one lost
+record and leave that file unpublished. A missing or conflicting manifest, missing
+object, same-size substitution or missing expected deletion marker must prevent all writes.
+
+The fixture puts the version ID on the upload row and uses its publication time for
+the manifest. It does not exercise the production [ledger lookup](backup-recovery.md#find-the-latest-provable-recovery-point),
+where each version has its own commit timestamp. The isolated database still contains
+historical rows. Check later deletions and current work before releasing any data.
 
 The timer starts just before the successful isolated restore and ends after the database,
 access and file checks, before fault injection and teardown. Detection and operator
