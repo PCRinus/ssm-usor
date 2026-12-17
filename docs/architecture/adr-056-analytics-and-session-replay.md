@@ -74,3 +74,35 @@ The server measures adoption across the customer base. Recordings explain fricti
 1. Review each purpose and lawful basis, including whether small cohorts remain identifiable, who determines the purpose of portal research and whether participants can choose freely. Internal access limits disclosure. Identifiable work activity still falls under the [GDPR, Articles 4, 6 and 7](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng). Assess browser storage and access separately under [Romanian Law 506/2004, Article 4](https://dataprotection.ro/?page=Comunicat_Presa_26.06.2026) and the [EDPB guidance on device access](https://www.edpb.europa.eu/documents/guideline/guidelines-22023-on-technical-scope-of-art-53-of-eprivacy-directive_en). Review [voluntary consent in employment settings](https://www.edpb.europa.eu/system/files/2026-04/edpb-summary-consent_en.pdf) before offering portal replay.
 2. Test the four choice combinations, unanswered prompts, failed preference reads, withdrawal, shared devices and Support fallback. Inspect storage and outbound traffic with synthetic data. Verify that no pre-choice history is sent and no sensitive value survives in a recording, while static copy stays readable. Confirm that declining leaves business counts unchanged.
 3. Verify project access, deletion procedures and ADR 009 retention targets in PostHog. Keep replays for 30 days, events and errors for 12 months and resolved Support conversations for 12 months after resolution. Update the [privacy notice](../../apps/marketing/src/pages/confidentialitate.astro), [terms](../../apps/marketing/src/pages/termeni.astro) and portal wording to match the verified behavior before rollout.
+
+## Amendment 2026-12-17: on by default during the testing phase
+
+Mircea decided that while the service is tested, both choices are on for anyone who has not answered, in the app and on the portal. Each person can turn either off in a **Confidențialitate** section.
+
+### What changes
+
+- **An unanswered choice counts as granted.** The default is one constant, `analyticsGrantedByDefault` in `packages/contracts/src/analytics-choices.ts`. The API sends it with the choices, so a tab left open on an older build follows a change of the default at its next read.
+- **No prompt yet.** The prompt after onboarding and its counterpart on the portal are not built now.
+- **The portal's section comes now**, together with the app's in **Setări**, instead of after the portal's own review. Today's automatic portal capture then follows the person's choice instead of being disabled outright.
+
+### Why
+
+Only testers we invited use production, and we want the recordings of the tester round: they show where people get stuck before the first clients do. Without a prompt, a default that is off would yield none.
+
+A default that is on is not consent. It is acceptable only while every account was invited as a tester.
+
+### What does not change
+
+- A choice that is still loading or could not be read is off. A read that fails after an earlier one succeeded is off too.
+- A refusal wins over the default, and stays until the person changes it, whatever notice version it was given under.
+- A grant given under an earlier notice version no longer counts once the version is raised. Raise `currentAnalyticsNoticeVersion` only for a material expansion.
+- The two purposes stay independent, per account and per application. Every grant, refusal and withdrawal is kept with its notice version and time.
+- Capture is off during impersonation, whatever the choices say.
+- Only the person can read or set their choices. The organization's owner, the employer, the provider and the admin area cannot. The API's secret key has no access to them in the database.
+- Masking, excluded screens, session-scoped pseudonyms and the retention targets apply as written above.
+
+### When it ends
+
+Before the registration link is public and the waitlist email goes out, set the default to off and build the prompt. The reminder issue that carries what is left of [#179](https://github.com/PCRinus/ssm-usor/issues/179) tracks both.
+
+Release check 1 still has to be done for the portal, the review of voluntary consent in an employment setting included, before real workers are recorded.
