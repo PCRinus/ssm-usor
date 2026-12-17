@@ -102,16 +102,33 @@ time for `asOf`. Supply the unmodified result of [running reconciliation](#runni
 as `report`. The report gives counts. The caller must independently supply the identities
 and the complete history in `inventory`.
 
+Use a separately provisioned database login with only the `file_backup_inventory_reader`
+role. This role cannot log in or be assumed through the API. Over an authenticated,
+encrypted connection, run one read-only statement with `psql -XqAt -v ON_ERROR_STOP=1`
+and the verified report's UUID in the `snapshot_id` variable. Pipe stdout directly to the
+trusted process. Never display or log the records.
+
+```sql
+select entry from private.file_backup_retention_inventory(:'snapshot_id'::uuid) order by position;
+```
+
+The statement reads the capture, counts and ledger in one PostgreSQL snapshot. Require a
+`header` at zero, `itemCount` consecutive `position` entries from one, then `versionCount`
+`version` entries in ascending version UUID order. Wait for successful process exit.
+No rows means unavailable, even for an empty ledger. A disabled or missing capture,
+unknown bucket, gap, missing copy verification or unconfirmed retirement marker blocks
+the stream. A valid empty inventory still has a header.
+
 - Take `snapshotId` and `cutoff` from the same capture. Build `snapshotVersionIds` in
   position order from the final verified obligations. Supply each file or history ID and
-  an explicit null for each signature. Check the full page sequence against the header.
+  an explicit null for each signature. Check the full sequence against the header.
   Registration can follow capture, so never reconstruct membership by comparing commit
   times to the cutoff.
 - Supply `versions` from a consistent, complete ledger read across **all** organizations.
   For every version, even one retired before capture, supply `manifest`, `verifiedAt` and
   the first `retirement` (explicit null while live). Require independent totals
   `versionCount` and `retirementCount` from that read. Do not derive them from the rows
-  received or the bucket. Abort on a failed or incomplete page.
+  received or the bucket. Abort on a failed or incomplete stream.
 - Supply `abnormalLoss` from an independent loss check. Only an explicit false permits a
   preview. If that check is unavailable, keep retention suspended.
 
@@ -130,9 +147,9 @@ concurrent work settles.
 Only replaced drafts qualify after seven full days. Other retirements require thirty.
 The preview holds the inventory in memory and never removes anything. Two listings
 cannot guarantee a consistent snapshot during writes or detect matching omissions in
-untrusted inputs. Integration still requires a trusted reader for the complete ledger
-and its totals, separately provisioned read access and independent loss monitoring. Any future
-pruning requires fresh checks under separate authority and the safeguards in ADR 055.
+untrusted inputs. Integration still requires separately provisioned read access and
+independent loss monitoring. Any future pruning requires fresh checks under separate
+authority and the safeguards in ADR 055.
 
 ### Deferred primary removal
 
