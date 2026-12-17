@@ -193,7 +193,7 @@ it.each([
   ['restoreSample', { ...sample, status: 'failed' }, 'restore_unverified'],
   ['restoreSample', { ...sample, checked: 11 }, 'restore_unverified'],
   ['exports', { ...today, checkedAt: '2026-12-17T09:55:00Z' }, 'exports_unavailable'],
-  ['exports', { ...today, checkedAt: future }, 'exports_unavailable'],
+  ['exports', { ...today, checkedAt: '2026-12-17T10:00:05.123001Z' }, 'exports_unavailable'],
   ['exports', { ...today, latestUploadedAt: null }, 'exports_unavailable'],
   ['exports', { ...today, latestUploadedAt: '2026-12-17T01:15:00Z' }, 'exports_unavailable'],
   ['exports', { ...today, missingRuns: 7 }, 'exports_unavailable'],
@@ -444,4 +444,38 @@ it('accepts verified empty coverage without relaxing the weekly sample', async (
   expect(payload().content).toContain('restore_unverified');
   expect(payload().content).not.toContain('coverage_unavailable');
   expect(payload().content).toContain('Verified versions: 0');
+});
+
+it.each([true, false])(
+  'alerts on renewed loss after clearance even across failed delivery (%s)',
+  async (fail) => {
+    advance(5, { deletionCount: 10 });
+    await monitor.poll();
+    expect(saved.loss).toEqual(['mass_deletion']);
+    advance(6);
+    monitor.approveBaseline(
+      { ...baseline, observedAt: new Date().toISOString(), deletionCount: 10 },
+      ['mass_deletion']
+    );
+    advance(10, { deletionCount: 20 });
+    if (fail) {
+      discord.mockRejectedValueOnce(new Error(privateData));
+      await expect(monitor.poll()).rejects.toThrow('Backup monitor poll failed');
+      monitor = restart();
+      advance(15, { deletionCount: 20 });
+    }
+    await monitor.poll();
+    expect(discord).toHaveBeenCalledTimes(fail ? 3 : 2);
+    expect(payload().content).toContain('Backup alarm');
+    expect(payload().content).toContain('mass_deletion');
+    advance(20, { deletionCount: 20 });
+    await monitor.poll();
+    expect(discord).toHaveBeenCalledTimes(fail ? 3 : 2);
+  }
+);
+
+it('allows a five second export reader clock lead', async () => {
+  receipts.exports.checkedAt = '2026-12-17T10:00:05.123Z';
+  await monitor.poll();
+  expect(saved.receipt.issues).toEqual([]);
 });

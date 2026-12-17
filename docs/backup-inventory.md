@@ -859,7 +859,8 @@ including microseconds. The trusted check runner supplies these five fields.
   Require one to ten verified files, zero failures and an age of at most eight days.
 - `exports` holds the result of [readExportHealth](database-backup.md#observing-nightly-exports)
   using separate read-only archive access. Refresh it on demand or more frequently
-  than every five minutes. It must cover the latest due night even at 01:47 UTC.
+  than every five minutes. Allow up to five seconds of clock lead. Require the latest
+  due night even at 01:47 UTC.
 
 The Worker allows 15 seconds for the ledger and ten for the feed. A failed feed
 raises one `evidence_unavailable` alarm. Check access and the independent runner.
@@ -885,7 +886,8 @@ operator-only Durable Object binding to `BackupMonitor`, call
 Pass an empty array for setup or a stale baseline. For clearance, name every held
 code in order, `counters_rewound` then `mass_deletion` if both apply. Use an
 observation newer than the last poll and baseline, at most five minutes old.
-Retry with fresh evidence if a poll intervenes. Keep the binding out of the API
+Retry with fresh evidence if a poll intervenes. Clearing a loss forces a new
+notification on the next successful poll, even if the same loss code recurs. Keep the binding out of the API
 and check producers. Never automate approval or expose the method over HTTP.
 
 Point `HEARTBEAT_URL` at a secret HTTPS success URL on an independent service such

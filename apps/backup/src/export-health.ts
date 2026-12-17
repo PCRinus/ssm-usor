@@ -150,7 +150,7 @@ export function parseExportReceipt(value: unknown, now: bigint) {
   const checked = micros(report.checkedAt);
   const due = lastSchedule(Number(now / 1000n) - grace);
   if (
-    checked > now ||
+    checked > now + BigInt(clockSkew) * 1000n ||
     now - checked > 300_000_000n ||
     lastSchedule(Date.parse(report.checkedAt) - grace) !== due
   )

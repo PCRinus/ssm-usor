@@ -67,7 +67,7 @@ interface Bindings extends SupabaseEnv {
 const state = z.strictObject({
   baseline: z.unknown().transform(parseBackupHealth).refine(Boolean).nullable(),
   loss: z.array(z.enum(lossIssues)).max(lossIssues.length),
-  receipt: deliveryReceipt.nullable(),
+  receipt: z.union([deliveryReceipt, z.literal('cleared')]).nullable(),
   checkedAt: utc.nullable(),
 });
 
@@ -178,7 +178,12 @@ export class BackupMonitor extends DurableObject<Bindings> {
       (previousAt && micros(baseline.observedAt) <= micros(previousAt))
     )
       throw new Error('Backup baseline refused');
-    this.ctx.storage.kv.put('state', { ...previous, baseline, loss: [] });
+    this.ctx.storage.kv.put('state', {
+      ...previous,
+      baseline,
+      loss: [],
+      receipt: previous.loss.length ? 'cleared' : previous.receipt,
+    });
   }
 
   poll() {
@@ -223,9 +228,10 @@ export class BackupMonitor extends DurableObject<Bindings> {
     const baseline = !held.length && health.abnormalLoss === false ? sample : previous.baseline;
     const next = { baseline, loss: held, checkedAt, receipt: previous.receipt };
     this.ctx.storage.kv.put('state', next);
-    const prior = previous.receipt?.issues ?? [];
-    const changed = prior.join() !== issues.join();
-    const summary = previous.receipt?.sentAt.slice(0, 10) !== checkedAt.slice(0, 10);
+    const { receipt } = previous;
+    const changed = receipt === 'cleared' || (receipt?.issues ?? []).join() !== issues.join();
+    const summary =
+      receipt !== 'cleared' && receipt?.sentAt.slice(0, 10) !== checkedAt.slice(0, 10);
     if (changed || summary) {
       const current =
         issues.includes('stale_observation') || issues.includes('future_observation')
