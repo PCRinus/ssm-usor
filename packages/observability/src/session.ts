@@ -36,7 +36,14 @@ export const withoutProjectExtras = {
   disable_product_tours: true,
   disable_surveys: true,
   enable_recording_console_log: false,
+  // What the client has no option to refuse, console logs among them, arrives as a script fetched
+  // from /static/ once the project switches it on, and its requests pass no before_send. Every
+  // script in use is imported, so none is fetched.
+  disable_external_dependency_loading: true,
 } as const;
+
+const purposeOf = (batchKey: string | undefined): CapturePurpose =>
+  batchKey === 'recordings' ? 'replay' : 'analytics';
 
 async function loadSdk() {
   const [{ default: posthog }] = await Promise.all([
@@ -73,6 +80,10 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
   let running = nothing;
   let lastPage: string | null = null;
   let webVitals = false;
+  // A failed request waits up to 45 minutes for its retry, and the SDK offers no way to take it
+  // back. Each request carries the grant it was made under, so one that outlived a withdrawal or
+  // a change of person is refused on its way out, even after the choice is granted again.
+  const grant: Record<CapturePurpose, number> = { analytics: 0, replay: 0 };
 
   function beforeSend(event: CaptureResult | null) {
     if (!event) return null;
@@ -104,6 +115,8 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
       });
     }
     const before = running;
+    if (before.analytics && !allowed.analytics) grant.analytics += 1;
+    if (before.replay && !allowed.replay) grant.replay += 1;
     running = allowed;
     posthog.set_config(configFor(allowed));
     if (allowed.replay && !before.replay) posthog.startSessionRecording(true);
@@ -115,6 +128,8 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
   function stop(posthog: PostHog) {
     if (!running.analytics && !running.replay) return;
     running = nothing;
+    grant.analytics += 1;
+    grant.replay += 1;
     posthog.set_config(configFor(nothing));
   }
 
@@ -158,15 +173,31 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
       // The support chat runs on a client of its own, so a report never meets this session.
       disable_conversations: true,
       error_tracking: { exception_steps: { enabled: false } },
-      session_recording: { ...recording, maskCapturedNetworkRequestFn: replayRequestTemplate },
+      session_recording: {
+        ...recording,
+        // The project can switch canvas recording on, and a canvas holds what no mask reaches.
+        captureCanvas: { recordCanvas: false },
+        maskCapturedNetworkRequestFn: replayRequestTemplate,
+      },
     });
+    const capture = posthog.capture.bind(posthog);
+    posthog.capture = (name, properties, options) => {
+      const batchKey = options?._batchKey ?? 'events';
+      return capture(name, properties, {
+        ...options,
+        _batchKey: `${batchKey}@${grant[purposeOf(batchKey)]}`,
+      });
+    };
     // Every request the SDK makes passes this check on its way out, failed ones waiting to be
     // retried included. It offers no other way to drop those.
     const { rateLimiter } = posthog;
     const limited = rateLimiter.isServerRateLimited.bind(rateLimiter);
-    rateLimiter.isServerRateLimited = (batchKey) => {
+    rateLimiter.isServerRateLimited = (stamped) => {
+      const [batchKey, madeUnder] = stamped?.split('@') ?? [];
       if (batchKey === 'remote_config') return !pseudonym || limited(batchKey);
-      return !allowed[batchKey === 'recordings' ? 'replay' : 'analytics'] || limited(batchKey);
+      const purpose = purposeOf(batchKey);
+      if (madeUnder !== undefined && Number(madeUnder) !== grant[purpose]) return true;
+      return !allowed[purpose] || limited(batchKey);
     };
     return posthog;
   }

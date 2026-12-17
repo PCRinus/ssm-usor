@@ -24,6 +24,7 @@ const remoteConfig = {
   hasFeatureFlags: true,
   supportedCompression: ['gzip', 'gzip-js'],
   conversations: { enabled: true, widgetEnabled: true, token: 'conversations-token' },
+  logs: { captureConsoleLogs: true },
 };
 
 async function gunzip(bytes: Uint8Array<ArrayBuffer>) {

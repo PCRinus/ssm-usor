@@ -5,7 +5,7 @@ interface Pseudonym {
   owner: string;
 }
 
-let current: Pseudonym | null = null;
+let current: (Pseudonym & { scope: string }) | null = null;
 
 function stored(): Pseudonym | null {
   try {
@@ -15,8 +15,9 @@ function stored(): Pseudonym | null {
   }
 }
 
-// Enough to notice, after a reload, that the account or participation changed. Sixteen bits salted
-// with the pseudonym match far too many accounts to name one, so storage holds no account id.
+// Enough to notice, after a reload, that the account or participation changed, without the account
+// id in storage. Only someone who reads the tab's storage and already holds a list of account ids
+// could test them against it.
 function ownerMark(id: string, scope: string) {
   let hash = 0x811c9dc5;
   for (const character of `${id}/${scope}`) {
@@ -30,16 +31,20 @@ function ownerMark(id: string, scope: string) {
 // browser offers no randomUUID, as on a page not served over HTTPS; capture then stays off.
 export function sessionPseudonym(accountId: string, participationId = ''): string | null {
   const scope = `${accountId}/${participationId}`;
-  const kept = current ?? stored();
+  if (current?.scope === scope) return current.id;
+  // Only a reloaded page relies on the mark, which two accounts can share: the page that made the
+  // pseudonym knows whose it is.
+  const kept = current ? null : stored();
   if (kept && kept.owner === ownerMark(kept.id, scope)) {
-    current = kept;
+    current = { ...kept, scope };
     return kept.id;
   }
   if (typeof crypto.randomUUID !== 'function') return null;
   const id = crypto.randomUUID();
-  current = { id, owner: ownerMark(id, scope) };
+  const owner = ownerMark(id, scope);
+  current = { id, owner, scope };
   try {
-    sessionStorage.setItem(storageKey, JSON.stringify(current));
+    sessionStorage.setItem(storageKey, JSON.stringify({ id, owner } satisfies Pseudonym));
   } catch {
     // Storage refused by the browser: the pseudonym then lasts until the page is reloaded.
   }

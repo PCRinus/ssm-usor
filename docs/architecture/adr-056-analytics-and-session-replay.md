@@ -104,7 +104,10 @@ A default that is on is not consent. It is acceptable only while every account w
 ### What building the capture session found
 
 - **All four combinations can be isolated.** With replay alone, `before_send` lets only `$snapshot` through. The request for the project's settings is the one technical request beside it.
-- **Web vitals cannot be switched off and on again in an open page**, because their observers cannot be removed. They start only with a page that loads with analytics on, and stay off until the next load after a withdrawal.
+- **Web vitals cannot be switched off and on again in an open page**, because their observers cannot be removed. They start when PostHog's code first loads with analytics on, and stay off until the next page load after a withdrawal or on a page that loaded with the recording alone.
+- **The project's settings can switch on collection the client has no option to refuse**, console logs among them, whose requests pass no `before_send`. Each arrives as a script fetched from PostHog, so the client fetches none.
+- **A failed request waits up to 45 minutes for its retry and cannot be taken back.** Each request carries the grant it was made under and is refused on its way out once that grant ended, also after the choice is granted again or another person signed in.
+- **PostHog's servers add the IP address and its location to every event.** Only the project setting "Discard client IP data" stops it, which is release check 3's to verify.
 - **A plain `reset()` keeps PostHog's device id**, which would join two accounts on one device. Each pseudonym starts with a new one.
 - **The Support chat can honor the choices, on a separate client.** On the routine client it sends the recording's address next to the reporter's name, and verifying the reporter ties the account id to the routine session. It also sends the full address of the page with each new report, which the SDK offers no way to reduce.
 - **The pseudonym does not hide what a recording shows.** The app's menu and organization page mask the member's organization, but client names, and documents that quote the organization, are readable wherever they are not marked. A recording can still be traced to a customer.

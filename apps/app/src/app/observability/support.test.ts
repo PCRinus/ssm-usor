@@ -81,4 +81,6 @@ it('opens with everything refused, apart from the routine session, and forgets o
   await waitFor(() => expect(client!.get_distinct_id()).not.toBe(accountId));
   expect(client!.config).not.toHaveProperty('identity_hash');
   expect(hasConversation()).toBe(false);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(storedKeys()).not.toContain('ph_conv_phc_test');
 });

@@ -222,6 +222,36 @@ describe('withdrawal', () => {
     if (!retried) expect(outbound.sent).toHaveLength(sent);
   });
 
+  it.each([
+    ['the choice is granted again', ana],
+    ['another person takes the tab', ion],
+  ])('a request that failed before a withdrawal stays unsent when %s', async (_, next) => {
+    await begin(analyticsOnly);
+    outbound.respondWith(() => new Response('', { status: 500 }));
+    session.capture('search_opened', {});
+    await vi.advanceTimersByTimeAsync(10);
+    session.follow(none, ana);
+    await vi.advanceTimersByTimeAsync(1_000);
+    outbound.respondWith(() => Response.json({ status: 1 }));
+    const sent = outbound.sent.length;
+    session.follow(analyticsOnly, next);
+    await pass(60_000);
+    leave();
+    const after = outbound.sent.slice(sent);
+    expect(after.filter(({ url }) => url.includes('retry_count'))).toEqual([]);
+    expect(after.some(({ body }) => body.includes('search_opened'))).toBe(false);
+    expect(after.some(({ body }) => body.includes('$pageview'))).toBe(true);
+  });
+
+  it('fetches no script and sends no console line when the project switches logs on', async () => {
+    await begin(both);
+    console.warn('Angajatul Pop Ana nu are fișă');
+    await pass();
+    leave();
+    expect(outbound.sent.filter(({ url }) => /\/static\/|\/logs/.test(url))).toEqual([]);
+    expect(document.querySelector('script[src*="/static/"]')).toBeNull();
+  });
+
   it('stops while the choices are read again', async () => {
     await begin(both);
     session.follow(null, null);

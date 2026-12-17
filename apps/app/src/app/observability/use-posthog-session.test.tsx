@@ -42,7 +42,6 @@ describe('what the session may capture', () => {
   it('follows the choices, live', async () => {
     const runtime = mount(meResponse);
     await waitFor(() => expect(apply).toHaveBeenLastCalledWith(on, account));
-    // Nothing before the choices were read.
     expect(apply.mock.calls[0]).toEqual([null, null]);
 
     const choose = (analyticsChoices: MeResponse['analyticsChoices']) =>

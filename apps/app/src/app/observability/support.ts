@@ -22,8 +22,8 @@ async function load(token: string) {
     import('posthog-js/dist/conversations'),
   ]);
   // A client of its own: the chat sends the session id and the recording's address of the client it
-  // runs on, next to the reporter's name (ADR 056). It stays opted out and keeps its ids in memory,
-  // so only what the member writes leaves.
+  // runs on, next to the reporter's name (ADR 056). This one stays opted out and never records, so
+  // a report carries only the reporter, what they wrote and the page they wrote it on.
   return posthog.init(
     token,
     {
@@ -73,6 +73,14 @@ export function hasConversation() {
   }
 }
 
+function forgetConversation() {
+  try {
+    localStorage.removeItem(conversationKey);
+  } catch {
+    // Nothing was stored where storage is refused.
+  }
+}
+
 export function stopSupport() {
   reporters++;
   void loading
@@ -80,13 +88,11 @@ export function stopSupport() {
       client.conversations.hide();
       client.clearIdentity();
       client.reset(true);
+      // The reset starts a widget session of its own and stores it.
+      forgetConversation();
     })
     .catch(() => {});
-  try {
-    localStorage.removeItem(conversationKey);
-  } catch {
-    // Nothing was stored where storage is refused.
-  }
+  forgetConversation();
 }
 
 export async function openSupportChat(client: PostHog): Promise<boolean> {

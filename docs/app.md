@@ -30,20 +30,28 @@ Events and recordings carry a random pseudonym of the session, never the account
 PostHog's own device and session ids, at sign-out, when both choices go off and when the account
 changes. `before_send` reduces every address to its route (`/clienti/:id`, without query or
 fragment), removes the page title and keeps the message only of errors the browser raises itself.
-Anything waiting to be sent when a choice is withdrawn is dropped. Web vitals are the exception to
-turning on live: their observers cannot be removed, so after analytics was off they wait for the
-next page load. The replay masks text, input values, and element attributes; network recording
+A request that failed and waits for its retry is never sent once its choice was withdrawn or the
+person changed, also when the choice is granted again meanwhile: each request carries the grant it
+was made under. A request already on its way cannot be recalled. Web vitals are the exception to
+turning on live: they start when PostHog's code first loads with analytics on, and their observers
+cannot be removed, so after analytics was off, or on a page that loaded with the recording alone,
+they wait for the next page load. The client fetches none of PostHog's optional scripts
+(`disable_external_dependency_loading`), so a product switched on in the project's settings, console
+logs for one, does not start by itself. The replay masks text, input values, and element attributes; network recording
 includes the route, method, status, and timing but excludes headers and bodies.
 
 **Raportează o problemă** opens the Support chat whatever the choices. The chat runs on a PostHog
 client of its own (`src/app/observability/support.ts`), loaded on the first report, or at start
 while a conversation is open, so its answers reach the sidebar's badge. That client captures
-nothing, keeps its ids in memory and sends the member's name, email and signed account id with the
-messages. It shares no id with the routine session, so a report leads to no recording. A new report
+nothing and sends the member's name, email and signed account id with the messages. Its widget
+keeps the conversation's ids in `localStorage` until sign-out. It shares no id with the routine session, so a report leads to no recording. A new report
 also carries the full address of the page it was written on. Sign-out closes the conversation on
 the device.
 
-In each EU PostHog project, enable Error Tracking, Session Replay, and Support. Enable the Support
+In each EU PostHog project, enable Error Tracking, Session Replay, and Support, and turn on
+"Discard client IP data": PostHog's servers add the IP address and its location to every event, the
+SDK has no option against it, and an office address would tie the pseudonyms of one organization
+together. Enable the Support
 widget for the app domain and set its greeting, button text, and new-ticket email notification in
 the dashboard. Configure replay sampling to 100% for the pilot, and review product retention and
 deletion settings before external users join. The floating PostHog launcher is hidden because the
