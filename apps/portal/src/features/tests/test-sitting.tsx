@@ -112,9 +112,12 @@ export function TestSitting({
   return (
     <div className="grid gap-6" data-testid="test-sitting" data-index={index}>
       <div className="grid gap-3">
-        <h1 className="text-sm font-medium text-muted-foreground">{title}</h1>
+        <h1 data-replay-copy className="text-sm font-medium text-muted-foreground">
+          {title}
+        </h1>
         <div className="grid gap-2">
           <p
+            data-replay-copy
             data-testid="test-counter"
             className="text-[0.9375rem] font-semibold tabular-nums"
             aria-live="polite"
@@ -136,23 +139,19 @@ export function TestSitting({
         </div>
       </div>
 
-      <div
-        role="group"
-        aria-labelledby={questionId}
-        data-no-replay
-        className="ph-no-capture grid gap-4"
-      >
+      <div role="group" aria-labelledby={questionId} className="grid gap-4">
         <div className="grid gap-1.5">
           <h2
             id={questionId}
             ref={headingRef}
             tabIndex={-1}
+            data-replay-copy
             data-testid="test-question"
             className="text-[1.1875rem] leading-snug font-semibold tracking-tight break-words outline-none sm:text-xl"
           >
             {question.text}
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p data-replay-copy className="text-sm text-muted-foreground">
             <Trans>Pot fi corecte unul sau mai multe răspunsuri.</Trans>
           </p>
         </div>
@@ -163,29 +162,29 @@ export function TestSitting({
               <li key={`${question.questionId}-${at}`}>
                 <label
                   data-testid="test-option"
-                  data-checked={checked}
                   className={cn(
-                    'flex min-h-14 cursor-pointer items-start gap-3.5 rounded-xl border bg-card px-4 py-3.5 transition-colors has-[:disabled]:cursor-default has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50 sm:px-5',
-                    checked ? 'border-primary bg-accent/60' : 'hover:bg-muted/50'
+                    'relative flex min-h-14 cursor-pointer items-start gap-3.5 rounded-xl border bg-card px-4 py-3.5 transition-colors has-[:disabled]:cursor-default has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50 sm:px-5',
+                    'has-[:checked]:border-primary has-[:checked]:bg-accent/60 hover:not-has-[:checked]:bg-muted/50'
                   )}
                 >
                   <input
                     type="checkbox"
-                    className="sr-only"
+                    data-no-replay
+                    className="ph-no-capture peer absolute inset-0 z-10 size-full cursor-pointer opacity-0"
                     checked={checked}
                     disabled={busy}
                     onChange={() => toggle(at)}
                   />
                   <span
                     aria-hidden="true"
-                    className={cn(
-                      'mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border border-input bg-card',
-                      checked && 'border-primary bg-primary text-primary-foreground'
-                    )}
+                    className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border border-input bg-card peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:[&>svg]:visible"
                   >
-                    {checked && <Check className="size-4" />}
+                    <Check className="invisible size-4" />
                   </span>
-                  <span className="min-w-0 flex-1 text-[0.9375rem] leading-relaxed break-words">
+                  <span
+                    data-replay-copy
+                    className="min-w-0 flex-1 text-[0.9375rem] leading-relaxed break-words"
+                  >
                     {option.text}
                   </span>
                 </label>
@@ -203,6 +202,7 @@ export function TestSitting({
 
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 sm:flex sm:justify-between">
         <Button
+          data-replay-copy
           variant="outline"
           data-testid="test-back"
           className="h-12 px-5 text-base"
@@ -212,6 +212,7 @@ export function TestSitting({
           <Trans>Înapoi</Trans>
         </Button>
         <Button
+          data-replay-copy
           data-testid={last ? 'test-submit' : 'test-next'}
           className="h-12 text-base sm:px-8"
           disabled={busy || chosen.length === 0}

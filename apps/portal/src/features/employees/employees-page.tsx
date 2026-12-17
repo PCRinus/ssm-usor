@@ -19,6 +19,7 @@ export function EmployeesPage() {
   return (
     <Page testId="employees-page">
       <PageHeader
+        replayCopy
         eyebrow={participation.clientName}
         title={t`Lucrători`}
         description={t`Stadiul instruirii fiecărui lucrător; deschide unul pentru instruirile și fișele lui.`}

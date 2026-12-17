@@ -47,14 +47,15 @@ A member can always use **Raportează o problemă**. Open PostHog Support on req
 
 Share the capture policy, sanitizers and recorder tests in `packages/observability`. Each application owns its eligible screens and copy. Use a session-scoped pseudonym for routine analytics and replay. Rotate it when the account or participation changes. Omit account IDs, names, email, phone, organization and client identities. Disable automatic enrichment that would reintroduce them. Keep recordings in the production EU PostHog project with access limited to authorized SSM Ușor staff for troubleshooting and product improvement. Prohibit employee evaluation and sharing recordings with customers. Use synthetic data and a separate project for testing.
 
-The [app's masker](../../apps/app/src/app/observability/replay-masking.ts) relies on authors marking names and allows some free text. The [portal](../../apps/portal/src/app/observability/posthog.ts) masks even button labels. In a synthetic test with the installed recorder, a portal file input emitted the selected filename. Test the serialized events, including changes after the first snapshot.
+The [app's masker](../../apps/app/src/app/observability/replay-masking.ts) relies on authors marking names and allows some free text. The [portal](../../apps/portal/src/app/observability/posthog.ts) shows reviewed interface copy and masks other text by default. In a synthetic test with the installed recorder, a portal file input emitted the selected filename. Test the serialized events, including changes after the first snapshot.
 
-| Content                                                                                  | What the reviewer should see              |
-| ---------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Static labels, instructions, loading states and fixed validation copy                    | Readable text such as **Semnează cu cod** |
-| A greeting containing a participant's name                                               | **Bun venit,** followed by a masked value |
-| Inputs, filenames, search terms, customer text, test answers and signature codes         | Masked, including after edits             |
-| Identity documents, accident statements, PDF previews, signature images and support chat | Excluded from replay                      |
+| Content                                                                                            | What the reviewer should see                        |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Static labels, instructions, loading states and fixed validation copy                              | Readable text such as **Semnează cu cod**           |
+| A greeting containing a participant's name                                                         | **Bun venit,** followed by a masked value           |
+| Test questions and offered choices, including organization-authored text                           | Readable, with CNP, phone and email patterns masked |
+| Inputs, filenames, search terms, other customer text, selected answers, scores and signature codes | Masked, including after edits                       |
+| Identity documents, accident statements, PDF previews, signature images and support chat           | Excluded from replay                                |
 
 Allow reviewed static copy and controls. Mask unknown dynamic values by default. Split interpolated values from their labels and use CNP, phone and email detection as a second check. Apply the same restrictions to attributes, event properties, page titles, errors and network metadata. Use route templates without record IDs, query strings or fragments. Exclude signed links, request and response bodies, headers and console output. Stop recording before sensitive screens render and resume only on an eligible screen. Keep authentication, recovery and token-bearing pages outside capture.
 

@@ -10,7 +10,7 @@ const M = legalEntity.filled ? 'span' : 'mark';
 <LegalPage
   title="Politica de confidențialitate"
   description="Cum prelucrează SSM Ușor datele personale ale vizitatorilor, ale furnizorilor și ale lucrătorilor clienților lor."
-  updated="16 decembrie 2026"
+  updated="17 decembrie 2026"
 >
   {!legalEntity.filled && (
     <p class="note">
@@ -195,10 +195,11 @@ const M = legalEntity.filled ? 'span' : 'mark';
       pentru paginile accesate, clicuri, erori JavaScript, detalii tehnice despre cererile eșuate și
       înregistrări ale sesiunii. Le asociem cu numele persoanei, cu adresa de email sau numărul de
       telefon cu care s-a conectat, cu firma client și cu serviciul extern, ca să putem diagnostica
-      probleme și îmbunătăți portalul. În înregistrări mascăm conținutul text, câmpurile introduse
-      și atributele elementelor care pot conține date personale, așa că datele de pe fișe nu ajung
-      în ele, iar adresele URL ale portalului nu conțin nume. Portalul nu folosește asistența
-      PostHog. Temei: interesul legitim de a menține și îmbunătăți serviciul.
+      probleme și îmbunătăți portalul. În înregistrări se văd unele texte din interfață, întrebările
+      din teste și variantele de răspuns, inclusiv cele scrise de prestator. Mascăm datele din fișe,
+      valorile introduse și codurile de semnare. În redarea sesiunii nu apar bifele tale sau ecranul
+      cu rezultatul testului. Portalul nu folosește asistența PostHog. Temei: interesul legitim de a
+      menține și îmbunătăți serviciul.
     </li>
   </ul>
   <p>

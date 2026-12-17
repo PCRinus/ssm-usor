@@ -39,7 +39,10 @@ export function Fact({ label, children }: { label: ReactNode; children: ReactNod
         columns && 'sm:flex-col sm:justify-start sm:gap-0.5'
       )}
     >
-      <dt className={cn('shrink-0 text-muted-foreground', columns && 'sm:text-[0.8125rem]')}>
+      <dt
+        data-replay-copy
+        className={cn('shrink-0 text-muted-foreground', columns && 'sm:text-[0.8125rem]')}
+      >
         {label}
       </dt>
       <dd className={cn('min-w-0 text-right font-medium break-words', columns && 'sm:text-left')}>

@@ -1,7 +1,7 @@
+import { maskPersonalPatterns } from '@ssm-usor/observability';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
-  maskPersonalPatterns,
   maskReplayInput,
   maskReplayRequest,
   maskReplayText,

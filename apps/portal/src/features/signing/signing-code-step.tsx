@@ -49,6 +49,7 @@ export function SigningSteps({
       {labels.map((label, index) => (
         <li
           key={label}
+          data-replay-copy
           aria-current={index === current ? 'step' : undefined}
           className={cn(
             'flex flex-1 flex-col gap-1.5 text-xs font-medium text-muted-foreground',
@@ -176,7 +177,7 @@ export function SigningCodeStep({
         className="grid gap-1.5 text-[0.9375rem] leading-relaxed"
         data-testid="signing-code-sent"
       >
-        <p>
+        <p data-replay-copy>
           {session.channel === 'sms' ? (
             <Trans>
               Am trimis un cod prin SMS la{' '}
@@ -209,7 +210,7 @@ export function SigningCodeStep({
       )}
       <form className="grid gap-5" noValidate onSubmit={(event) => void sign(event)}>
         <div className="grid gap-2">
-          <Label htmlFor="signing-code">
+          <Label data-replay-copy htmlFor="signing-code">
             <Trans>Codul de semnare</Trans>
           </Label>
           <CodeInput
@@ -250,6 +251,7 @@ export function SigningCodeStep({
         {!spent && (
           <Button
             type="submit"
+            data-replay-copy
             data-testid="signing-sign"
             className="h-12 w-full text-base"
             disabled={signing}
@@ -282,6 +284,7 @@ export function SigningCodeStep({
         <Button
           type="button"
           variant={spent ? 'default' : 'outline'}
+          data-replay-copy
           data-testid="signing-resend"
           className={cn('h-12 w-full', spent && 'text-base')}
           disabled={secondsLeft > 0 || resend.busy || signing}
@@ -293,6 +296,7 @@ export function SigningCodeStep({
         <Button
           type="button"
           variant="ghost"
+          data-replay-copy
           data-testid="signing-back"
           className="h-12 w-full"
           disabled={signing}

@@ -1,7 +1,21 @@
-import { replayPrivacy } from '@ssm-usor/observability';
+import { maskPersonalPatterns, replayPrivacy } from '@ssm-usor/observability';
 import type { PostHog } from 'posthog-js';
 
 let clientPromise: Promise<PostHog | null> | null = null;
+
+// A heading can be a participant's name. Only the marked element's own text is reviewed.
+export function maskPortalText(text: string, element?: Element | null) {
+  return element?.hasAttribute('data-replay-copy')
+    ? maskPersonalPatterns(text)
+    : text.replace(/\S/g, '*');
+}
+
+export const portalReplay = {
+  ...replayPrivacy(),
+  maskTextFn: maskPortalText,
+  // rrweb still reports pointer positions over blocked checkboxes, revealing the answer.
+  sampling: { mousemove: false as const },
+};
 
 export function loadPostHog(): Promise<PostHog | null> {
   const token = import.meta.env.VITE_POSTHOG_PROJECT_TOKEN?.trim();
@@ -38,7 +52,7 @@ export function loadPostHog(): Promise<PostHog | null> {
         // The project's Support widget is the app's; a participant asks their provider instead.
         disable_conversations: true,
         enable_recording_console_log: false,
-        session_recording: replayPrivacy(),
+        session_recording: portalReplay,
       });
       return posthog;
     })

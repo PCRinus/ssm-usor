@@ -77,6 +77,7 @@ export function StudyCard({
             </Notice>
           )}
           <Button
+            data-replay-copy
             data-testid="test-start"
             className="h-12 w-full text-base sm:w-fit sm:px-8"
             disabled={starting}

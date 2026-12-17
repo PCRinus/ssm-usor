@@ -156,6 +156,7 @@ function KnowledgeTestFlow({
       <div className="grid gap-3">
         <Link
           to="/instruiri"
+          data-replay-copy
           data-testid="test-page-trainings"
           className="-ml-1 inline-flex min-h-10 w-fit items-center gap-1 rounded-md px-1 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
         >
@@ -163,6 +164,7 @@ function KnowledgeTestFlow({
           <Trans>Instruiri</Trans>
         </Link>
         <PageHeader
+          replayCopy
           title={title}
           description={t`Citește ce trebuie să știi, apoi răspunde la întrebări, câte una pe ecran.`}
         />

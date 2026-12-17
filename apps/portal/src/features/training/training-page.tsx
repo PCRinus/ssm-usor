@@ -19,6 +19,7 @@ export function TrainingPage() {
   return (
     <Page testId="training-page">
       <PageHeader
+        replayCopy
         title={t`Instruirile tale`}
         description={t`Fiecare instruire la care ai participat, cea mai recentă prima. Fișele adună aceste rânduri.`}
       />

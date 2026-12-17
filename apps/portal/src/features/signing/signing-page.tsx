@@ -138,7 +138,7 @@ function StepHeader({ step }: { step: Step['kind'] }) {
   return (
     <div className="grid gap-4">
       <SigningSteps labels={steps.map((each) => each.label)} current={current} />
-      <PageHeader title={titles[step]} />
+      <PageHeader replayCopy title={titles[step]} />
     </div>
   );
 }

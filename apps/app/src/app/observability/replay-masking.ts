@@ -1,3 +1,5 @@
+import { maskPersonalPatterns } from '@ssm-usor/observability';
+
 const maskAttribute = 'data-replay-mask';
 const shapeAttribute = 'data-replay-shape';
 const showAttribute = 'data-replay-show';
@@ -72,20 +74,6 @@ export function shapeOf(text: string) {
 }
 
 const asterisks = (text: string) => text.replace(/\S/g, '*');
-
-// The edges refuse a digit across one separator, so a longer number, such as an IBAN or a
-// document number, is never masked in part.
-const personalPatterns = [
-  /(?<!\d[ -]?)[1-9](?:[ -]?\d){12}(?![ -]?\d)/g,
-  /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu,
-  /(?<![\d+/])(?:(?:\+|00)40[ .\-/]?(?:\(0\)[ .\-/]?)?|\(0|0)[237](?:[ .\-/)]{0,2}\d){8}(?![ .\-/]?\d)/g,
-];
-
-// Names have no pattern; the markers carry them. This catches a CNP, an email address or a
-// phone number that shows where no marker was placed.
-export function maskPersonalPatterns(text: string) {
-  return personalPatterns.reduce((masked, pattern) => masked.replace(pattern, asterisks), text);
-}
 
 // A shadow root holds PostHog's own support chat, whose messages can say anything.
 function outsideTheDocument(element: Element) {

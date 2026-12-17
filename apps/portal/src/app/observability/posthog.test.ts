@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { loadPostHog } from './posthog';
+import { loadPostHog, maskPortalText } from './posthog';
 
 const { sdk } = vi.hoisted(() => ({ sdk: { loaded: [] as string[] } }));
 vi.mock('posthog-js', () => ({
@@ -24,6 +24,20 @@ afterEach(() => {
 });
 
 describe('session replay', () => {
+  it('only shows reviewed text on the marked element, with personal identifiers removed', () => {
+    const label = document.createElement('p');
+    label.setAttribute('data-replay-copy', '');
+    const name = document.createElement('span');
+    label.append(name);
+
+    expect(maskPortalText('Contul meu', label)).toBe('Contul meu');
+    expect(maskPortalText('Ana Pop', name)).toBe('*** ***');
+    expect(maskPortalText('Cod 123456')).toBe('*** ******');
+    expect(maskPortalText('Sună la 0721 234 567 sau scrie la ana@example.org', label)).toBe(
+      'Sună la **** *** *** sau scrie la ***************'
+    );
+  });
+
   it('loads the recorder with the shared file and attribute protections', async () => {
     vi.stubEnv('VITE_POSTHOG_PROJECT_TOKEN', 'phc_test');
     const client = await loadPostHog();
@@ -37,6 +51,8 @@ describe('session replay', () => {
       expect.objectContaining({
         session_recording: expect.objectContaining({
           maskTextSelector: '*',
+          maskTextFn: maskPortalText,
+          sampling: { mousemove: false },
           maskAllInputs: false,
           maskInputOptions: expect.objectContaining({ file: true, hidden: true, text: true }),
           maskAttributeFn: expect.any(Function),

@@ -40,6 +40,7 @@ export function LanguageSwitch({
           <button
             key={locale}
             type="button"
+            data-replay-copy
             lang={locale}
             aria-label={name}
             aria-pressed={active}
