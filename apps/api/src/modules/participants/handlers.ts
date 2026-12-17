@@ -19,6 +19,7 @@ import {
   clientIsLeadError,
   createDataClient,
   type DataClient,
+  everyRow,
   fromDatabaseError,
 } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
@@ -263,19 +264,23 @@ export const listImportPortalInvitees: RouteHandler<
       .eq('kind', 'employees')
       .eq('status', 'confirmed')
       .maybeSingle(),
-    db
-      .rpc('import_portal_invitees', { p_client_id: clientId, p_import_ids: [importId] })
-      .order('last_name')
-      .order('first_name')
-      .order('employee_id'),
+    everyRow(
+      (from, to) =>
+        db
+          .rpc('import_portal_invitees', { p_client_id: clientId, p_import_ids: [importId] })
+          .order('last_name')
+          .order('first_name')
+          .order('employee_id')
+          .range(from, to),
+      'portal invitees'
+    ),
     portalStandings(db, clientId),
   ]);
   if (found.error) throw fromDatabaseError(found.error, 'portal invitees import');
-  if (employees.error) throw fromDatabaseError(employees.error, 'portal invitees');
   if (!found.data) {
     throw new ApiError('not_found', 'No confirmed employee import of this client has this id.');
   }
-  const items: ImportInvitee[] = employees.data.map((row) => ({
+  const items: ImportInvitee[] = employees.map((row) => ({
     employeeId: row.employee_id,
     lastName: row.last_name,
     firstName: row.first_name,

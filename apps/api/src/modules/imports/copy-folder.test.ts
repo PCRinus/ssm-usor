@@ -210,15 +210,24 @@ describe('confirmed import copies', () => {
   });
 
   it.each([
-    ['GET /rest/v1/imports', 'PGRST003'],
-    ['/rest/v1/rpc/pending_import_copies', '57014'],
-    [publish, '40P01'],
-    [complete, '53300'],
-  ])('retries %s after database error %s', async (route, code) => {
-    const { deliver, next } = folder({ [route]: () => databaseError(code, 'database busy', 500) });
+    ['/rest/v1/rpc/pending_import_copies', 'PGRST000', 503],
+    [publish, 'PGRST001', 503],
+    [complete, 'PGRST002', 503],
+    ['GET /rest/v1/imports', 'PGRST003', 504],
+    ['/rest/v1/rpc/pending_import_copies', '57014', 500],
+    [publish, '40P01', 500],
+    [complete, '53300', 503],
+    [publish, '57P01', 500],
+  ] as const)('bounds retries for %s after database error %s', async (route, code, status) => {
+    const { deliver, next } = folder({
+      [route]: () => databaseError(code, 'database busy', status),
+    });
     const first = await deliver();
     expect(first.retry).toHaveBeenCalledOnce();
     expect(first.ack).not.toHaveBeenCalled();
+    const last = await deliver(first.body, lastDelivery);
+    expect(last.retry).not.toHaveBeenCalled();
+    expect(last.ack).toHaveBeenCalledOnce();
     expect(next).not.toHaveBeenCalled();
   });
 

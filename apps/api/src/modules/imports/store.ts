@@ -180,10 +180,21 @@ export class ImportLimitError extends Error {
   }
 }
 
+const transientDatabaseCodes = new Set([
+  '57014',
+  '40P01',
+  '53300',
+  '57P01',
+  'PGRST000',
+  'PGRST001',
+  'PGRST002',
+  'PGRST003',
+]);
+
 // Only reads and idempotent publications can safely retry an uncertain database response.
 function replayableImportError(error: PostgrestError, context: string) {
   const failure = fromDatabaseError(error, context);
-  if (!['57014', '40P01', '53300', 'PGRST003'].includes(error.code)) return failure;
+  if (!transientDatabaseCodes.has(error.code)) return failure;
   const retry = new ApiError('service_unavailable');
   retry.diagnosticCode = failure.diagnosticCode;
   return retry;

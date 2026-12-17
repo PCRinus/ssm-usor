@@ -1024,6 +1024,22 @@ describe('GET /clients/{clientId}/imports/{importId}/portal-invitees', () => {
     expect(found?.url.searchParams.get('status')).toBe('eq.confirmed');
   });
 
+  it('includes invitees past the first database page', async () => {
+    const employees = Array.from({ length: 1001 }, (_, index) =>
+      row('e1e1e1e1-0000-4000-8000-' + String(index).padStart(12, '0'), 'Coman')
+    );
+    mockUpstream({ employees: () => Response.json(employees.splice(0, 1000)) });
+    const response = await request(invitees);
+    expect(response.status).toBe(200);
+    const { items } = (await response.json()) as { items: unknown[] };
+    expect(items).toHaveLength(1001);
+    expect(
+      callsTo('/rest/v1/rpc/import_portal_invitees').map(({ url }) =>
+        url.searchParams.get('offset')
+      )
+    ).toEqual(['0', '1000']);
+  });
+
   it('answers 404 for an import that is not a confirmed employee import of the client', async () => {
     mockUpstream({ imports: () => Response.json(null), employees: () => Response.json([]) });
     expect((await request(invitees)).status).toBe(404);
