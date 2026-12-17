@@ -107,7 +107,7 @@ function fileStore(
     if (error || !data) throw fileError('sign import file for verification', error);
     const response = await fetchFile(data.signedUrl, {
       headers: { 'Accept-Encoding': 'identity' },
-      redirect: 'error',
+      redirect: 'manual',
     }).catch(() => {
       throw fileError('download import file', null);
     });

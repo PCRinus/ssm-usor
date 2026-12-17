@@ -147,6 +147,7 @@ describe('confirmed import copies', () => {
     ['short', () => new Response('ab')],
     ['overlong', () => new Response('abcd')],
     ['wrong digest', () => new Response('abd')],
+    ['redirected', () => Response.redirect('https://example.test/other.pdf')],
     ['partial', () => new Response('abc', { status: 206 })],
     ['failed', () => new Response('abc', { status: 503 })],
     ['truncated', () => new Response('abc', { headers: { 'Content-Length': '4' } })],
@@ -205,6 +206,7 @@ describe('confirmed import copies', () => {
         const downloads = callsTo(path, 'GET');
         expect(new Set(downloads.map(({ url }) => url.href)).size).toBe(2);
         expect(downloads.every(({ secret }) => !secret)).toBe(true);
+        expect(downloads.every(({ init }) => init?.redirect === 'manual')).toBe(true);
       }
     }
   );
