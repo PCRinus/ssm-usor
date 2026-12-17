@@ -3,7 +3,7 @@ import '@/test/api-mock';
 import { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { record } from 'posthog-js/rrweb';
+import { EventType, IncrementalSource, MouseInteractions, record } from 'posthog-js/rrweb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -521,14 +521,30 @@ describe('the sitting', () => {
   it('replays question and option copy without the participant’s selection', async () => {
     const user = await openSitting();
     const events: unknown[] = [];
+    const interactions: IncrementalSource[] = [];
     const stop = record({
       ...portalReplay,
       blockClass: 'ph-no-capture',
-      emit: (event) => events.push(event),
+      emit(event) {
+        events.push(event);
+        if (event.type !== EventType.IncrementalSnapshot) return;
+        const { data } = event;
+        if (
+          data.source === IncrementalSource.MouseMove ||
+          data.source === IncrementalSource.TouchMove ||
+          data.source === IncrementalSource.Input ||
+          (data.source === IncrementalSource.MouseInteraction &&
+            data.type !== MouseInteractions.Blur)
+        ) {
+          interactions.push(data.source);
+        }
+      },
     });
     try {
       await user.click(option('Varianta B'));
       expect(option('Varianta B')).toHaveProperty('checked', true);
+      record.takeFullSnapshot();
+      expect(interactions).toEqual([]);
       const replay = JSON.stringify(events);
       expect(replay).toContain('Întrebarea 1: ce faci la locul de muncă?');
       expect(replay).toContain('Varianta B');
@@ -645,7 +661,9 @@ describe('the sitting', () => {
     expect(within(result).getByRole('heading', { level: 1 }).textContent).toBe(
       'Ai promovat testul'
     );
-    expect(screen.getByTestId('test-score').closest('[data-no-replay]')).not.toBeNull();
+    expect(
+      screen.getByTestId('test-score').closest('[data-no-replay].ph-no-capture')
+    ).not.toBeNull();
     expect(screen.getByTestId('test-score').textContent).toBe('7 din 10 răspunsuri corecte');
     expect(screen.getByTestId('test-result-trainings').getAttribute('href')).toBe('/instruiri');
     expect(screen.getByTestId('test-result-sheet').textContent).toBe(
@@ -734,7 +752,9 @@ describe('the result', () => {
     expect(within(result).getByRole('heading', { level: 1 }).textContent).toBe(
       'Nu ai promovat de data aceasta'
     );
-    expect(screen.getByTestId('test-score').closest('[data-no-replay]')).not.toBeNull();
+    expect(
+      screen.getByTestId('test-score').closest('[data-no-replay].ph-no-capture')
+    ).not.toBeNull();
     expect(screen.getByTestId('test-score').textContent).toBe('5 din 10 răspunsuri corecte');
     const mistakes = screen.getAllByTestId('test-mistake');
     expect(mistakes).toHaveLength(2);

@@ -37,10 +37,10 @@ export function AgreementSection({ participation }: { participation: Participati
       className={cn(cardClass, 'grid gap-3 px-4 py-4 sm:px-5')}
     >
       <div className="grid gap-1">
-        <h2 id="agreement-title" className="font-semibold">
+        <h2 data-replay-copy id="agreement-title" className="font-semibold">
           <Trans>Actul adițional privind semnarea electronică</Trans>
         </h2>
-        <p className="text-sm leading-relaxed text-muted-foreground">
+        <p data-replay-copy className="text-sm leading-relaxed text-muted-foreground">
           <Trans>
             Actul adițional la contractul de muncă prin care accepți să semnezi în portal fișele de
             instruire și declarațiile date în cercetarea unui eveniment.
@@ -55,6 +55,7 @@ export function AgreementSection({ participation }: { participation: Participati
               <Link
                 to="/semneaza"
                 search={{ acord: employeeId }}
+                data-replay-copy
                 data-testid="account-agreement-sign"
               >
                 <PenLine aria-hidden="true" />

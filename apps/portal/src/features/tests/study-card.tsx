@@ -120,7 +120,11 @@ function MaterialRow({
 
   if (!material || apiErrorReason(link.error) === testErrorReasons.materialNotIssued) {
     return (
-      <p data-testid="test-material-missing" className="text-sm leading-relaxed text-foreground/80">
+      <p
+        data-replay-copy
+        data-testid="test-material-missing"
+        className="text-sm leading-relaxed text-foreground/80"
+      >
         {domain === 'ssm'
           ? t`Materialul de instruire nu este emis încă; îl găsești aici după ce îl emite specialistul.`
           : t`Instrucțiunile proprii SU nu sunt emise încă; le găsești aici după ce le emite specialistul.`}

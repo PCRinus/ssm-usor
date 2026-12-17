@@ -109,7 +109,11 @@ export function AgreementPdfButton({
         )}
         <Trans>Deschide PDF</Trans>
       </Button>
-      {failure && <Notice variant="destructive">{i18n._(failure)}</Notice>}
+      {failure && (
+        <Notice variant="destructive">
+          <span data-replay-copy>{i18n._(failure)}</span>
+        </Notice>
+      )}
     </div>
   );
 }

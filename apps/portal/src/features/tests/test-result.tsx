@@ -38,7 +38,7 @@ export function TestResult({
       <div
         ref={resultRef}
         tabIndex={-1}
-        className="grid gap-6 outline-none"
+        className="ph-no-capture grid gap-6 outline-none"
         data-no-replay
         data-testid="test-result"
         data-passed="true"
@@ -76,7 +76,7 @@ export function TestResult({
     <div
       ref={resultRef}
       tabIndex={-1}
-      className="grid gap-6 outline-none"
+      className="ph-no-capture grid gap-6 outline-none"
       data-no-replay
       data-testid="test-result"
       data-passed="false"
