@@ -1,12 +1,13 @@
 # Nightly database recovery
 
 [ADR 055](architecture/adr-055-backups-and-recovery.md) sets the recovery and retention rules.
-This is the database part of the drill. Nothing in the deployment workflows starts it.
+This local drill joins an encrypted database restore to file recovery. Nothing in the deployment workflows starts it.
 Do not provision or connect a live source as part of this test.
 
 ## Reproduce the drill
 
-Use a local Docker engine, Bash, age and age-keygen. From the repository root run
+Use a local Docker engine, Bash, age, age-keygen, Node 24 and pnpm with the workspace
+dependencies installed. From the repository root run
 
 ```sh
 pnpm --filter @ssm-usor/database-backup typecheck
@@ -14,12 +15,39 @@ pnpm --filter @ssm-usor/database-backup test
 pnpm --filter @ssm-usor/database-backup test:restore
 ```
 
-The drill builds the export image and starts synthetic PostgreSQL 17 on an internal Docker
-network. It uses a fresh TLS certificate and age identity. It removes the source before
-restoring into a second PostgreSQL container with no network. It checks row access under a
-recreated role, constraints, sequence state, Auth records, exclusions and failure paths.
-It removes the containers, anonymous database volumes, network and temporary files on exit. The fixture models two
-organizations. It does not run hosted Supabase Auth or the full application schema.
+The drill builds the contracts and export image and starts synthetic PostgreSQL 17 on
+an internal Docker network. It uses a fresh TLS certificate and age identity. Only the
+public recipient reaches the exporter. The drill removes the source before restoring
+into a second PostgreSQL container with no network. It checks rejection of a wrong
+identity and a truncated archive, row access for two organizations, constraints, sequence
+state, Auth records and exclusions. It removes the containers, anonymous database
+volumes, network and temporary files on exit.
+
+### Reading the rehearsal result
+
+The fixture has three text uploads in one organization. The test saves their manifests
+and bytes outside PostgreSQL. It runs the file reader with the backup workspace's
+`tsx` dependency. The restored rows supply the version IDs, owner, paths, lengths,
+SHA-256 digests and publication times. The other organization sees none of those rows.
+`recoverFileBackup` must verify every manifest and byte stream before the test publishes
+anything to an in-memory destination.
+
+Expect a consistent point of **2026-12-16 01:12 UTC**, the last publication in this
+fixed, ordered fixture. The drill restores one lost upload, leaves newer work at the
+second path untouched and applies a separate deletion marker from 01:30 UTC to the
+third. It also checks that a missing or conflicting manifest, missing object, same-size
+corruption or missing expected deletion marker blocks the whole recovery without writes.
+The isolated database still contains the historical rows. Never make them live without
+checking independent deletion coverage and current work.
+
+The timer starts just before the successful isolated restore and ends after the database,
+access and file checks, before fault injection and teardown. Detection and operator
+delay are unmeasured. Record them separately in a staffed exercise. The tiny local
+fixture assumes complete knowledge of the uploads and later deletion. A maximum row
+timestamp cannot establish a live snapshot cutoff. This run measures neither hosted
+service recovery nor operational key custody. It uses no hosted Auth, R2 or full app
+schema. Run the separate [signed-sheet drill](backup-inventory.md#signed-sheet-drill)
+for real PDF signatures, their evidence and member access.
 
 ## What survives
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+pnpm --filter @ssm-usor/contracts build
 umask 077
 source_id=
 exporter=
@@ -59,7 +60,17 @@ insert into auth.sessions values ('excluded');
 insert into auth.refresh_tokens values ('excluded');
 insert into storage.objects values ('excluded');
 insert into public.signed_sheets (organization_id,signer,digest)
-  values (10,1,'sheet-a'), (20,1,'sheet-b');
+  values ('10000000-0000-4000-8000-000000000001',1,'sheet-a'),
+         ('20000000-0000-4000-8000-000000000002',1,'sheet-b');
+insert into public.client_files (id, organization_id, version_id, path, sha256, size_bytes, ready_at)
+select gen_random_uuid(), owner, gen_random_uuid(), owner || '/' || body || '.txt',
+       encode(sha256(convert_to(body, 'UTF8')), 'hex'), octet_length(body), ready_at
+from (values
+  ('upload-1', timestamptz '2026-12-16 01:10:00Z'),
+  ('upload-2', timestamptz '2026-12-16 01:11:00Z'),
+  ('upload-3', timestamptz '2026-12-16 01:12:00Z')
+) uploads(body, ready_at)
+cross join (values ('10000000-0000-4000-8000-000000000001'::uuid)) tenant(owner);
 insert into audit.events values (1);
 insert into private.records values (42);
 insert into private.file_backup_deployment values (true);
@@ -106,9 +117,21 @@ PY
   [[ -z "$(docker logs "$exporter" 2>&1)" ]]
 }
 
+file_evidence() {
+  docker exec -i "$1" psql -XqAt -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+set role authenticated;
+set app.organization_id='10000000-0000-4000-8000-000000000001';
+select json_agg(f order by ready_at) from public.client_files f;
+SQL
+}
+files() {
+  (cd ../backup && node --import tsx ../database-backup/test/files.mjs "$work/files.json" "$@")
+}
+
 [[ "$("${sql[@]}" -Atc 'select count(*) from private.file_backup_deployment')" == 1 ]]
 start_exporter
 request 200 > "$work/data.age"
+file_evidence "$source_id" | files archive
 "${sql[@]}" -c 'revoke select on public.signed_sheets from database_export'
 request 500
 "${sql[@]}" -c 'grant select on public.signed_sheets to database_export'
@@ -148,6 +171,7 @@ echo 'insert into private.file_backup_deployment values (true);' |
   age --encrypt -r "$AGE_RECIPIENT" > "$work/unsafe.age"
 expect_failure "$work/unsafe.age" "$work/key" 'verify disabled recording'
 
+started=$(node -p 'process.hrtime.bigint().toString()')
 target=$(restore "$work/data.age" "$work/key")
 [[ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$target")" == none ]]
 actual=$(docker exec -i "$target" psql -XqAt -U postgres -v ON_ERROR_STOP=1 <<'SQL'
@@ -163,11 +187,15 @@ select count(*) from pg_roles where rolname='database_export';
 select count(*) from pg_constraint where contype='f' and convalidated
   and conrelid in ('public.signed_sheets'::regclass, 'audit.events'::regclass);
 set role authenticated;
-set app.organization_id='10';
+set app.organization_id='10000000-0000-4000-8000-000000000001';
 select digest from public.signed_sheets;
+set app.organization_id='20000000-0000-4000-8000-000000000002';
+select digest from public.signed_sheets;
+select count(*) from public.client_files;
 SQL
 )
-[[ "$actual" == $'canary@example.invalid|synthetic-hash|email|synthetic-factor|t|t\n0\n20261216\n42\n0\n1\n3\n0\n2\nsheet-a' ]]
+[[ "$actual" == $'canary@example.invalid|synthetic-hash|email|synthetic-factor|t|t\n0\n20261216\n42\n0\n1\n3\n0\n2\nsheet-a\nsheet-b\n0' ]]
+file_evidence "$target" | files recover "$started"
 remove_database "$target"
 target=
 echo 'Encrypted export, isolated restore, access policies and failure checks passed.'

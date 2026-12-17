@@ -11,12 +11,19 @@ create table auth.refresh_tokens (token text);
 create table storage.objects (name text);
 create table supabase_migrations.schema_migrations (version text primary key);
 create table public.signed_sheets (id bigint generated always as identity primary key,
-  organization_id int, signer int references auth.users, digest text);
+  organization_id uuid, signer int references auth.users, digest text);
+create table public.client_files (
+  id uuid primary key, organization_id uuid not null, version_id uuid unique not null,
+  path text unique not null, sha256 text not null, size_bytes int not null, ready_at timestamptz not null
+);
 create table audit.events (sheet_id bigint references public.signed_sheets);
 create table private.file_backup_deployment (enabled boolean primary key check (enabled));
 create table private.records (id int primary key);
 
 alter table public.signed_sheets enable row level security;
 create policy organization on public.signed_sheets for select to authenticated
-  using (organization_id = current_setting('app.organization_id')::int);
-grant select on public.signed_sheets to authenticated;
+  using (organization_id = current_setting('app.organization_id')::uuid);
+alter table public.client_files enable row level security;
+create policy organization on public.client_files for select to authenticated
+  using (organization_id = current_setting('app.organization_id')::uuid);
+grant select on public.signed_sheets, public.client_files to authenticated;
