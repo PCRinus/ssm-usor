@@ -825,8 +825,8 @@ Supply asynchronous readers for independently held evidence, scoped to this
 environment. Preserve the original UTC timestamp strings and return the latest
 attempt even on failure.
 
-- `readBaseline()` returns the complete prior ledger observation. Establish it manually
-  as above. `readHeartbeat()` returns the previous monitor run's UTC timestamp. A gap
+- The runner supplies the prior ledger observation, held incidents and the UTC
+  completion time of the previous poll from private state. A gap
   over fifteen minutes raises an alarm. Watch for silence independently outside the
   Workers and the monitor itself. A stopped process cannot send its own alarm.
   A heartbeat only establishes liveness.
@@ -838,7 +838,7 @@ attempt even on failure.
   copy started within 26 hours and checked between its start and the monitor time.
   `readRestoreSample()` returns `{ status, checkedAt, checked, failures }`. Require
   a verified, nonempty sample with zero failures within eight days.
-- `readLastDelivery()` returns only the previous successful `receipt` or null. With
+- The runner keeps the previous successful `receipt` separately from loss codes. With
   a valid clock each message includes the summary. A healthy run sends once per
   UTC day. Unchanged alarms repeat after one hour. Changed codes and recovery
   send immediately. A missing, malformed or future receipt cannot suppress a send.
@@ -864,12 +864,14 @@ It creates `monitor.json` (0600) exclusively. The first poll reports a missing h
 
 Every five minutes call `await runBackupMonitor(directory, source)` once. Supply the
 ledger, archives, webhook, synchronized UTC clock and the readers for reconciliation,
-cutoff, synthetic copy and restore evidence. The runner supplies the other three readers.
+cutoff, synthetic copy and restore evidence. The runner supplies the saved state.
 Supervise each invocation in its own process with a hard timeout shorter than the
 poll interval. Alert independently on rejection, timeout or failed delivery. A completed
 poll records its finish time even on an alarm or failed post. Only a successful post
 replaces the receipt. A counter rewind or mass deletion freezes the baseline and stays
-in subsequent reports even if the post failed and the counters recovered.
+in subsequent reports even if the post failed and the counters recovered. The runner
+persists new loss codes before it reads other evidence or sends a report. That write
+leaves the previous baseline, receipt and heartbeat intact.
 
 From `apps/backup`, have a separate supervisor run
 `node --import tsx scripts/monitor.mjs /absolute/private/directory` even on quiet days.
@@ -880,9 +882,11 @@ Supervise the host separately since a local check cannot detect its own outage.
 
 A poll holds `monitor.json.lock` through delivery and renames it over the state file
 after flushing the update. Never break a live lock. After interruption, stop polling,
-confirm the process has exited and preserve both files privately. Check Discord and
-the ledger before moving a stranded lock aside. A post may have succeeded without
-a recorded receipt.
+confirm the process has exited and preserve all files privately. If a
+`monitor.json.pending` checkpoint remains, treat it as an unresolved loss. Investigate
+and reconcile before a fresh bootstrap. Otherwise check the saved loss codes, Discord
+and the ledger before moving a stranded lock aside. Resume from the saved state.
+A post may have succeeded without a recorded receipt.
 Investigate stale or lost state and reconcile any loss before clearing an incident.
 To clear it explicitly, archive the directory and bootstrap a fresh one with newly
 verified counts. Never automate this reset. No schedule or service is installed.

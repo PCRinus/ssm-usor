@@ -81,20 +81,29 @@ function source(overrides = {}) {
       list: async () => ({ objects: archives, truncated: false, delimitedPrefixes: [] }),
       head: async (key) => archives.find((o) => o.key === key),
     },
-    readBaseline: async () => baseline,
-    readHeartbeat: async () => '2026-12-17T09:45:00.123456Z',
     readReconciliation: async () => verified,
     readVerifiedCutoff: async () => cutoff,
     readSyntheticCopy: async () => probe,
     readRestoreSample: async () => sample,
-    readLastDelivery: async () => null,
     webhook,
     ...overrides,
   };
 }
 
-function monitor(overrides) {
-  return monitorBackups(source(overrides));
+function monitor({
+  previous = baseline,
+  completedAt = '2026-12-17T09:45:00.123456Z',
+  receipt = null,
+  ...overrides
+} = {}) {
+  return monitorBackups(source(overrides), {
+    baseline: previous,
+    completedAt,
+    receipt,
+    startedAt: now,
+    loss: [],
+    checkpoint: async () => {},
+  });
 }
 
 function payload() {
@@ -120,7 +129,7 @@ afterEach(() => {
 
 it('accepts inclusive freshness limits and sends one bounded summary per UTC day', async () => {
   const sent = await monitor({
-    readLastDelivery: async () => ({ sentAt: '2026-12-16T23:59:59Z', issues: [] }),
+    receipt: { sentAt: '2026-12-16T23:59:59Z', issues: [] },
   });
   expect(sent).toEqual({
     checkedAt: now,
@@ -143,16 +152,16 @@ it('accepts inclusive freshness limits and sends one bounded summary per UTC day
     'Coverage errors: 0',
   ])
     expect(payload().content).toContain(field);
-  const again = await monitor({ readLastDelivery: async () => sent.receipt });
+  const again = await monitor({ receipt: sent.receipt });
   expect(again).toMatchObject({ delivery: 'suppressed', receipt: null, nextBaseline: observation });
   expect(discord).toHaveBeenCalledTimes(1);
   expect(rpc).toHaveBeenCalledTimes(2);
 });
 
 it.each([
-  ['readHeartbeat', '2026-12-17T09:45:00.123455Z', 'heartbeat_missing'],
-  ['readHeartbeat', future, 'heartbeat_missing'],
-  ['readHeartbeat', null, 'heartbeat_missing'],
+  ['completedAt', '2026-12-17T09:45:00.123455Z', 'heartbeat_missing'],
+  ['completedAt', future, 'heartbeat_missing'],
+  ['completedAt', null, 'heartbeat_missing'],
   ['readVerifiedCutoff', null, 'cutoff_unverified'],
   ['readVerifiedCutoff', now, 'cutoff_unverified'],
   ['readReconciliation', null, 'coverage_unavailable'],
@@ -182,13 +191,13 @@ it.each([
   ['readRestoreSample', { ...sample, checked: 0 }, 'restore_unverified'],
   ['readRestoreSample', { ...sample, failures: 1 }, 'restore_unverified'],
   ['readRestoreSample', { ...sample, status: 'failed' }, 'restore_unverified'],
-  ['readBaseline', null, 'missing_baseline'],
+  ['previous', null, 'missing_baseline'],
 ])('rejects unusable %s evidence %j', async (reader, value, issue) => {
-  const result = await monitor({ [reader]: async () => value });
+  const result = await monitor({ [reader]: reader.startsWith('read') ? async () => value : value });
   expect(result).toMatchObject({
     issues: [issue],
     delivery: 'sent',
-    nextBaseline: reader === 'readBaseline' ? null : observation,
+    nextBaseline: reader === 'previous' ? null : observation,
   });
   expect(JSON.stringify([result, payload(), console.error.mock.calls])).not.toContain(privateData);
 });
@@ -235,7 +244,7 @@ it('bounds a stalled ledger read without suppressing the other alarms', async ()
         signal.addEventListener('abort', () => reject(signal.reason), { once: true });
       })
   );
-  const result = await monitor({ readHeartbeat: async () => null });
+  const result = await monitor({ completedAt: null });
   expect(timer).toHaveBeenCalledWith(15_000);
   expect(result).toMatchObject({
     issues: ['missing_observation', 'heartbeat_missing'],
@@ -248,12 +257,12 @@ it('reports each failure independently, even when adapters throw or reject', asy
   rpc.mockRejectedValueOnce(new Error(privateData));
   const result = await monitor({
     archives: { list: unavailable },
-    readHeartbeat: unavailable,
+    completedAt: null,
     readReconciliation: unavailable,
     readVerifiedCutoff: unavailable,
     readSyntheticCopy: async () => unavailable(),
     readRestoreSample: unavailable,
-    readLastDelivery: unavailable,
+    receipt: null,
   });
   expect(result.issues).toEqual([
     'missing_observation',
@@ -273,7 +282,7 @@ it('can advance loss evidence during a target miss but freezes it across a rewin
   rpc.mockResolvedValueOnce(Response.json(delayed));
   expect(await monitor()).toMatchObject({ issues: ['other_target_missed'], nextBaseline: delayed });
   const previous = { ...baseline, versionCount: 101, observedAt: '2026-12-17T09:40:00Z' };
-  expect(await monitor({ readBaseline: async () => previous })).toMatchObject({
+  expect(await monitor({ previous })).toMatchObject({
     issues: ['counters_rewound'],
     nextBaseline: null,
   });
@@ -302,10 +311,10 @@ it('combines loss, delay and missing nights even with a fresh heartbeat', async 
 });
 
 it('suppresses only the same alarm for less than an hour, allowing changes and recovery', async () => {
-  const alarm = { readBaseline: async () => null };
+  const alarm = { previous: null };
   const { receipt } = await monitor(alarm);
   const previous = {
-    readLastDelivery: async () => ({ ...receipt, sentAt: '2026-12-17T09:00:00.123457Z' }),
+    receipt: { ...receipt, sentAt: '2026-12-17T09:00:00.123457Z' },
   };
   expect(await monitor({ ...alarm, ...previous })).toMatchObject({
     delivery: 'suppressed',
@@ -317,7 +326,7 @@ it('suppresses only the same alarm for less than an hour, allowing changes and r
   for (const sentAt of ['2026-12-17T09:00:00.123456Z', future, privateData]) {
     const retry = await monitor({
       ...alarm,
-      readLastDelivery: async () => ({ ...receipt, sentAt }),
+      receipt: { ...receipt, sentAt },
     });
     expect(retry.delivery).toBe('sent');
   }
@@ -339,10 +348,9 @@ it('keeps the loss comparison independent of failed webhook delivery', async () 
   expect(discord).toHaveBeenCalledTimes(4);
 });
 
-it('cannot issue a receipt on an invalid clock', async () => {
-  const result = await monitor({ now: unavailable });
-  expect(result).toMatchObject({ issues: ['invalid_clock'], receipt: null, nextBaseline: null });
-  expect(payload().content).not.toContain(privateData);
+it('refuses to send or issue a receipt on an invalid clock', async () => {
+  await expect(monitor({ now: unavailable })).rejects.toThrow('Invalid monitor clock');
+  expect(discord).not.toHaveBeenCalled();
 });
 
 it('never reports stale pending work as current', async () => {
@@ -354,12 +362,12 @@ it('never reports stale pending work as current', async () => {
 
 it('retries a failed alarm and ignores malformed suppression state', async () => {
   const alarm = {
-    readHeartbeat: async () => null,
-    readLastDelivery: async () => ({
+    completedAt: null,
+    receipt: {
       sentAt: now,
       issues: ['heartbeat_missing'],
       error: privateData,
-    }),
+    },
   };
   discord.mockRejectedValueOnce(new Error(privateData));
   expect(await monitor(alarm)).toMatchObject({ delivery: 'failed', receipt: null });
@@ -499,6 +507,46 @@ describe('local operator', () => {
     expect((await saved()).baseline.observedAt).toBe(first);
   });
 
+  it('records a rewind before waiting for other evidence or posting', async () => {
+    await bootstrapBackupMonitor(directory, seed, first);
+    const previous = await poll(first);
+    const reading = Promise.withResolvers();
+    const release = Promise.withResolvers();
+    const pending = poll(
+      second,
+      { versionCount: 940 },
+      {
+        readSyntheticCopy: async () => {
+          reading.resolve();
+          await release.promise;
+          return { ...probe, checkedAt: second };
+        },
+      }
+    );
+    await reading.promise;
+    try {
+      expect(await saved()).toEqual({
+        baseline: previous.nextBaseline,
+        loss: ['counters_rewound'],
+        receipt: previous.receipt,
+        completedAt: first,
+      });
+      expect(discord).toHaveBeenCalledOnce();
+    } finally {
+      release.resolve();
+      await pending;
+    }
+  });
+
+  it('blocks recovery from an interrupted loss checkpoint even after the lock is moved', async () => {
+    await bootstrapBackupMonitor(directory, seed, first);
+    await poll(first);
+    await writeFile(path + '.pending', '{', { mode: 0o600 });
+    await expect(poll(second)).rejects.toThrow('Backup monitor run failed');
+    expect(await checkBackupHeartbeat(directory, second)).toBe('missing');
+    expect(discord).toHaveBeenCalledOnce();
+  });
+
   it('excludes a second writer through delivery and exposes only completed state', async () => {
     await bootstrapBackupMonitor(directory, seed, first);
     const sending = Promise.withResolvers();
@@ -554,6 +602,7 @@ describe('local operator', () => {
     await expect(poll(first, {}, { now: () => times.shift() })).rejects.toThrow();
     expect(discord).not.toHaveBeenCalled();
     expect(await checkBackupHeartbeat(directory, second)).toBe('missing');
+    await expect(poll(second)).resolves.toMatchObject({ delivery: 'sent' });
   });
 
   it('blocks automatic retries after a clock rollback during delivery', async () => {

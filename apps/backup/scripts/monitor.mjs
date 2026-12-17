@@ -45,10 +45,13 @@ async function readState(path) {
   const stat = await lstat(path);
   if (!stat.isFile() || !privateToOperator(stat) || stat.nlink !== 1 || stat.size > 8192)
     throw new Error('Invalid monitor file');
+  const pending = await lstat(path + '.pending').catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  if (pending) throw new Error('Unresolved loss checkpoint');
   const previous = state.parse(JSON.parse(await readFile(path, 'utf8')));
   const { baseline, completedAt, receipt, loss } = previous;
   if (
-    (!completedAt && loss.length) ||
     new Set(loss).size !== loss.length ||
     lossIssues.some((code) => receipt?.issues.includes(code) && !loss.includes(code)) ||
     (receipt && (!completedAt || micros(receipt.sentAt) > micros(completedAt))) ||
@@ -85,7 +88,7 @@ export async function bootstrapBackupMonitor(
 
 /**
  * @param {string} directory
- * @param {Omit<import('../src/monitor.ts').BackupMonitor, 'readBaseline' | 'readHeartbeat' | 'readLastDelivery'>} source
+ * @param {import('../src/monitor.ts').BackupMonitor} source
  */
 export async function runBackupMonitor(directory, source) {
   try {
@@ -99,23 +102,24 @@ export async function runBackupMonitor(directory, source) {
       if (micros(startedAt) <= micros(previous.completedAt ?? previous.baseline.observedAt))
         throw new Error('Clock did not advance');
 
-      started = true;
-      const result = await monitorBackups(
-        {
-          ledger: source.ledger,
-          archives: source.archives,
-          webhook: source.webhook,
-          now: () => source.now(),
-          readReconciliation: () => source.readReconciliation(),
-          readVerifiedCutoff: () => source.readVerifiedCutoff(),
-          readSyntheticCopy: () => source.readSyntheticCopy(),
-          readRestoreSample: () => source.readRestoreSample(),
-          readBaseline: async () => previous.baseline,
-          readHeartbeat: async () => previous.completedAt,
-          readLastDelivery: async () => previous.receipt,
+      const result = await monitorBackups(source, {
+        ...previous,
+        startedAt,
+        async checkpoint(loss) {
+          started = true;
+          if (loss.length === previous.loss.length) return;
+          // Keep the lock across both renames. A killed poll must retain the alarm
+          // without acknowledging a post or advancing the heartbeat.
+          const pending = path + '.pending';
+          await writeFile(pending, JSON.stringify({ ...previous, loss }), {
+            flag: 'wx',
+            mode: 0o600,
+            flush: true,
+          });
+          await rename(pending, path);
+          await syncDirectory(directory);
         },
-        { startedAt, loss: previous.loss }
-      );
+      });
       const completedAt = utc.parse(source.now());
       if (micros(completedAt) < micros(result.checkedAt)) throw new Error('Clock moved back');
       await file.writeFile(

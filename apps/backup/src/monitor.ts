@@ -80,13 +80,10 @@ type Read = () => Promise<unknown>;
 export interface BackupMonitor {
   ledger: Parameters<typeof readBackupHealth>[0];
   archives: Parameters<typeof readExportHealth>[0];
-  readBaseline: Read;
-  readHeartbeat: Read;
   readReconciliation: Read;
   readVerifiedCutoff: Read;
   readSyntheticCopy: Read;
   readRestoreSample: Read;
-  readLastDelivery: Read;
   now(): string;
   webhook?: string;
 }
@@ -145,43 +142,38 @@ async function post(url: string | undefined, content: string) {
 
 export async function monitorBackups(
   source: BackupMonitor,
-  run?: { startedAt: string; loss: readonly (typeof lossIssues)[number][] }
-) {
-  const [observation, baseline, heartbeat, latest, lastCutoff, copy, restored, sent] =
-    await Promise.all([
-      readBackupHealth(source.ledger).catch((error: unknown) =>
-        error instanceof InvalidBackupObservation ? error : null
-      ),
-      read(() => source.readBaseline()),
-      read(() => source.readHeartbeat()),
-      read(() => source.readReconciliation()),
-      read(() => source.readVerifiedCutoff()),
-      read(() => source.readSyntheticCopy()),
-      read(() => source.readRestoreSample()),
-      read(() => source.readLastDelivery()),
-    ]);
-  const checkedAt = utc.safeParse(await read(() => source.now())).data;
-  if (run && (!checkedAt || micros(checkedAt) < micros(run.startedAt)))
-    throw new Error('Invalid monitor clock');
-  if (!checkedAt) {
-    const posted = await post(source.webhook, '**Backup alarm**\ninvalid_clock');
-    return {
-      checkedAt: null,
-      issues: ['invalid_clock'],
-      receipt: null,
-      delivery: posted ? 'sent' : 'failed',
-      nextBaseline: null,
-    } as const;
+  run: {
+    startedAt: string;
+    baseline: unknown;
+    completedAt: string | null;
+    receipt: unknown;
+    loss: readonly (typeof lossIssues)[number][];
+    checkpoint(loss: readonly (typeof lossIssues)[number][]): Promise<void>;
   }
+) {
+  const observation = await readBackupHealth(source.ledger).catch((error: unknown) =>
+    error instanceof InvalidBackupObservation ? error : null
+  );
+  const checkedAt = utc.safeParse(await read(() => source.now())).data;
+  if (!checkedAt || micros(checkedAt) < micros(run.startedAt))
+    throw new Error('Invalid monitor clock');
   const now = micros(checkedAt);
-  const exports = await readExportHealth(source.archives, checkedAt);
-  const health = assessBackupHealth(observation, baseline, checkedAt);
+  const health = assessBackupHealth(observation, run.baseline, checkedAt);
   const sample = observation instanceof InvalidBackupObservation ? null : observation;
   const held = lossIssues.filter(
-    (code) => run?.loss.includes(code) || health.reasons.includes(code)
+    (code) => run.loss.includes(code) || health.reasons.includes(code)
   );
+  await run.checkpoint(held);
+
+  const [latest, lastCutoff, copy, restored, exports] = await Promise.all([
+    read(() => source.readReconciliation()),
+    read(() => source.readVerifiedCutoff()),
+    read(() => source.readSyntheticCopy()),
+    read(() => source.readRestoreSample()),
+    readExportHealth(source.archives, checkedAt),
+  ]);
   const issues: Issue[] = [...new Set([...held, ...health.reasons])];
-  if (!hasRecentHeartbeat(heartbeat, now)) issues.push('heartbeat_missing');
+  if (!hasRecentHeartbeat(run.completedAt, now)) issues.push('heartbeat_missing');
   if (exports.status !== 'healthy') issues.push(`exports_${exports.status}`);
 
   const report = coverage.safeParse(latest).data;
@@ -205,7 +197,7 @@ export async function monitorBackups(
   if (!fresh(restore.safeParse(restored).data?.checkedAt, now, weekly))
     issues.push('restore_unverified');
 
-  const title = notificationTitle(issues, sent, checkedAt);
+  const title = notificationTitle(issues, run.receipt, checkedAt);
   const result = {
     checkedAt,
     issues,
