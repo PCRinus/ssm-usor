@@ -32,13 +32,15 @@ The copier can read a Storage object only while the matching bucket **and** path
 
 ## Signed PDF publication
 
-The first PDF of each training sheet, test sheet and ITM signing round can become the input to a signature. The same applies to a training row fill or void and an examiner refill. The API uploads each candidate once to its own path in `documents`. It sends the SHA-256 and length of those bytes to `publish_signed_sheet`, `publish_test_sheet` or `start_itm_report_signing`. Each function registers the file in the transaction that publishes it. A rewrite must match the preceding version and digest. Signatures still publish exclusively through `finalize_signature`.
+The first PDF of each training sheet, test sheet and ITM signing round can become the input to a signature. The same applies to a training row fill or void and an examiner refill. The API uploads each candidate once to its own path in `documents`. It sends the SHA-256 and length of those bytes to `publish_signed_sheet`, `publish_test_sheet` or `start_itm_report_signing`. Each function registers the file in the transaction that publishes it. A rewrite must match the preceding version and digest. Signatures on these PDFs publish through `finalize_signature`.
 
 The API creates the sheet or round UUID before publication and reuses the full request on transport failure. A replay returns the original backup ID even if a later version is current. An inconclusive response leaves the uploaded file intact. Only a confirmed loser or rejection on the first attempt permits cleanup. The dispatcher can pick up a committed version even if the API never receives its ID.
 
 Only the deployment owner can insert the single `true` row in `private.file_backup_deployment`. Both environments start empty. Keep the table empty in shared non-production and exclude its data from exports and restores. Production deployment must check the marker and worker configuration before connecting a producer. No request parameter, session setting or application role can enable recording.
 
 `finalize_signature` takes `p_size_bytes` alongside the evidence. It checks the candidate path against the updated document and returns one row with `committed` and a nullable `backup_version_id`. The ID is absent on a lost race or when recording is disabled. A retry of the original committed candidate returns the same ID even after the PDF advances. With recording enabled, a missing or conflicting ledger entry fails the replay and preserves the signed file. A replay never registers work. The producer can enqueue `{ versionId }` after a successful response with an ID. Keep that ID internal.
+
+For agreements, the API calls `finalize_agreement_signature` with the evidence and signed PDF byte count. Only the service can call it. The evidence triggers check the signer and session and settle the agreement or renewal in the transaction that registers the version. An exact replay matches the immutable signature by path, including its byte count even when recording is disabled. With recording enabled it must also match the original ledger entry. A missing entry is a gap for reconciliation.
 
 The dispatcher and copier have separate grants. Neither the API nor user roles can call the following functions. Validate nullable results at the boundary because generated function types omit SQL nullability.
 

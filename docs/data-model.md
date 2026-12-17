@@ -2377,16 +2377,18 @@ recorded, whatever the request's day (ADR 023).
 
 `agreement_signatures` is the evidence of one party's signature on an agreement, written once:
 `employee_id` (restricting the agreement's and the employee's deletion), `party` (`employee` or
-`employer`, one row each by a unique key), the signer's account and printed name, the code's
+`employer`), the text version, the signer's account and printed name, the code's
 `channel`, `address`, `code_sent_at` and `code_verified_at`, `signed_at`, both digests of the file,
-the certificate serial, `client_ip`, `user_agent`, the `signing_session_id` and `storage_path`, the
-file this signature produced, all required but the client's. The path starts with the
+the certificate serial, `client_ip`, `user_agent`, the `signing_session_id` and the signed file's
+unique `storage_path` and `size_bytes`. Each party signs a renewal in a new file under a new
+signature ID. The path starts with the
 organization (`agreement_signatures_path_in_organization`, not valid: older rows name files under
 `signing-agreements/`, as do the agreements they settled). Before the insert a trigger locks the
-agreement and requires it `generated` and awaiting this party, the employee's evidence existing
-before the employer's (`SIG10`, `agreement_not_awaiting`); the signer to be the employee's own
-active participant for `employee` and an active client administrator of the client for `employer`
-(`SIG10`, `agreement_signer_not_party`); and the session as for a training signature (`SIG09`).
+agreement. The agreement or its renewal must await this party, with employee evidence in place
+before the employer signs (`SIG10`, `agreement_not_awaiting`). The signer must be the employee's
+own active participant for `employee` and an active client administrator of the client for
+`employer` (`SIG10`, `agreement_signer_not_party`). The trigger checks the session as for a
+training signature (`SIG09`).
 After the insert a trigger moves the agreement on: `storage_path` and `employee_signed_at`, or
 `storage_path`, `employer_signed_at`, `signed_at` and `signed_electronically`. Any update, delete
 or truncate raises `SIG06`. Members read their organization's and signers their own; nobody but

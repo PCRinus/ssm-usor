@@ -1,8 +1,8 @@
-import type { SigningAgreementParty, SigningAgreementState } from '@ssm-usor/contracts';
+import type { SigningAgreementParty } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
 import { type AdminClient, createLastingAdminClient } from '../../lib/admin-db';
-import { archivedClientError, fromDatabaseError } from '../../lib/db';
+import { archivedClientError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { sha256 } from '../../lib/hash';
@@ -18,8 +18,9 @@ import {
   renewalColumns,
   renewalOf,
 } from './agreement-state';
-import { evidenceRejected, sessionEvidence } from './evidence';
+import { sessionEvidence } from './evidence';
 import type { createSigningIdentities } from './identities';
+import { backupProducer, publishPdf } from './pdf-publication';
 import type { SigningSession } from './signing-sessions';
 
 export const agreementSignatureFields = {
@@ -137,7 +138,7 @@ export async function signAgreement(
   c: Context<ApiEnv>,
   identities: Awaited<ReturnType<typeof createSigningIdentities>>,
   input: AgreementSigning
-): Promise<SigningAgreementState> {
+): Promise<void> {
   const { clientId, employeeId, party, signer, session } = input;
   const admin = createLastingAdminClient(c);
   const read = await admin
@@ -225,52 +226,32 @@ export async function signAgreement(
   const path = `${client.organization_id}/signing-agreements/${clientId}/${employeeId}/v${version}-${crypto.randomUUID().slice(0, 8)}.pdf`;
   await ctx.files.writeDocument(path, signed, { replace: false });
 
-  if (!row) {
-    const recorded = await admin.from('employee_signing_agreements').insert({
-      employee_id: employeeId,
-      client_id: clientId,
+  const args = {
+    p_size_bytes: signed.byteLength,
+    p_evidence: {
       organization_id: client.organization_id,
-      state: 'generated',
-    });
-    // A member recorded it meanwhile: the evidence's check decides whether it still awaits.
-    if (recorded.error && recorded.error.code !== '23505') {
-      await ctx.files.removeDocument(path).catch(() => undefined);
-      throw fromDatabaseError(recorded.error, 'record signing agreement');
-    }
-  }
-
-  const evidence = await admin.from('agreement_signatures').insert({
-    organization_id: client.organization_id,
-    client_id: clientId,
-    employee_id: employeeId,
-    party,
-    text_version: textVersion,
-    ...sessionEvidence({
-      session,
-      signer,
-      certificateSerial: identity.certificateSerial,
-      signedAt,
-      digestBefore: await sha256(before),
-      digestAfter: await sha256(signed),
-      clientIp: input.clientIp,
-      userAgent: input.userAgent,
-    }),
-    storage_path: path,
-  });
-  if (evidence.error) {
-    if (evidenceRejected(evidence.status, evidence.error.code)) {
-      await ctx.files.removeDocument(path).catch(() => undefined);
-    }
-    if (evidence.error.code === '23505') throw agreementNotAwaiting();
-    console.error(`Agreement signature evidence failed: ${evidence.error.code ?? 'no code'}`);
-    throw fromDatabaseError(evidence.error, 'agreement signature evidence');
-  }
-
-  const settled = await admin
-    .from('employee_signing_agreements')
-    .select('state')
-    .eq('employee_id', employeeId)
-    .maybeSingle();
-  if (settled.error || !settled.data) throw new ApiError('service_unavailable');
-  return settled.data.state as SigningAgreementState;
+      client_id: clientId,
+      employee_id: employeeId,
+      party,
+      text_version: textVersion,
+      ...sessionEvidence({
+        session,
+        signer,
+        certificateSerial: identity.certificateSerial,
+        signedAt,
+        digestBefore: await sha256(before),
+        digestAfter: await sha256(signed),
+        clientIp: input.clientIp,
+        userAgent: input.userAgent,
+      }),
+      storage_path: path,
+    },
+  };
+  const result = await publishPdf(
+    'finalize agreement signature',
+    () => admin.rpc('finalize_agreement_signature', args).single(),
+    backupProducer(c),
+    () => ctx.files.removeDocument(path)
+  );
+  if (!result) throw agreementNotAwaiting();
 }

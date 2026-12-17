@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
+import { sha256 } from '../../lib/hash';
 import { apiRequest } from '../../test/request';
 import {
   callsTo,
@@ -1405,7 +1406,10 @@ describe('the signing agreement signed in a portal session', () => {
         url.searchParams.get('select') === 'employee_id,state'
           ? [{ employee_id: employeeId, state: agreement.state ?? 'generated' }]
           : [agreementRow(agreement)],
-      'POST /rest/v1/agreement_signatures': () => [],
+      'POST /rest/v1/rpc/finalize_agreement_signature': () => ({
+        committed: true,
+        backup_version_id: null,
+      }),
       '/rest/v1/work_accident_statements': () => [],
       ...overrides,
     });
@@ -1426,7 +1430,17 @@ describe('the signing agreement signed in a portal session', () => {
     await agreementUpstream('employee', {});
     await agreementUpstream('employee', {}, {}, await employeeDigest());
 
-    const response = await send(path, { code: '123456' });
+    const enqueue = vi.fn();
+    const response = await send(
+      path,
+      { code: '123456' },
+      {
+        ...signingEnv,
+        ENVIRONMENT: 'production',
+        FILE_BACKUPS: { send: enqueue },
+      }
+    );
+    expect(enqueue).not.toHaveBeenCalled();
 
     expect(response.status).toBe(200);
     expect(signSessionResponseSchema.parse(await response.json()).agreements).toEqual([
@@ -1455,21 +1469,24 @@ describe('the signing agreement signed in a portal session', () => {
       )
     );
     expect(new TextDecoder().decode(bytes)).toBe('%PDF signed');
-    const [evidence] = callsTo('/rest/v1/agreement_signatures', 'POST');
+    const [evidence] = callsTo('/rest/v1/rpc/finalize_agreement_signature', 'POST');
     expect(evidence!.secret).toBe(true);
     expect(evidence!.body).toMatchObject({
-      employee_id: employeeId,
-      client_id: clientId,
-      party: 'employee',
-      signer_account_id: user.id,
-      signer_name: 'Popescu Ion',
-      channel: 'sms',
-      address: '+40722000101',
-      certificate_serial: '0a1b',
-      signing_session_id: sessionId,
-      digest_before: expect.stringMatching(/^[0-9a-f]{64}$/),
-      digest_after: expect.stringMatching(/^[0-9a-f]{64}$/),
-      storage_path: written,
+      p_size_bytes: bytes.byteLength,
+      p_evidence: {
+        employee_id: employeeId,
+        client_id: clientId,
+        party: 'employee',
+        signer_account_id: user.id,
+        signer_name: 'Popescu Ion',
+        channel: 'sms',
+        address: '+40722000101',
+        certificate_serial: '0a1b',
+        signing_session_id: sessionId,
+        digest_before: expect.stringMatching(/^[0-9a-f]{64}$/),
+        digest_after: await sha256(bytes),
+        storage_path: written,
+      },
     });
     expect(callsTo('/rest/v1/employee_signing_agreements', 'PATCH')).toHaveLength(0);
   });
@@ -1482,7 +1499,6 @@ describe('the signing agreement signed in a portal session', () => {
         url.searchParams.get('select')?.includes('storage_path')
           ? []
           : [{ employee_id: employeeId, state: 'generated' }],
-      'POST /rest/v1/employee_signing_agreements': () => [],
       '/rest/v1/employees': () => [
         { ...employeeRow()[0], clients: { organization_id: organizationId, archived_at: null } },
       ],
@@ -1496,16 +1512,17 @@ describe('the signing agreement signed in a portal session', () => {
     expect(signSessionResponseSchema.parse(await response.json()).agreements).toEqual([
       { employeeId, party: 'employee', signed: true, reason: null, agreementState: 'generated' },
     ]);
-    const [recorded] = callsTo('/rest/v1/employee_signing_agreements', 'POST');
-    expect(recorded!.secret).toBe(true);
-    expect(recorded!.body).toEqual({
-      employee_id: employeeId,
-      client_id: clientId,
-      organization_id: organizationId,
-      state: 'generated',
+    expect(callsTo('/rest/v1/employee_signing_agreements', 'POST')).toHaveLength(0);
+    const [evidence] = callsTo('/rest/v1/rpc/finalize_agreement_signature', 'POST');
+    expect(evidence!.secret).toBe(true);
+    expect(evidence!.body).toMatchObject({
+      p_evidence: {
+        party: 'employee',
+        employee_id: employeeId,
+        client_id: clientId,
+        organization_id: organizationId,
+      },
     });
-    const [evidence] = callsTo('/rest/v1/agreement_signatures', 'POST');
-    expect(evidence!.body).toMatchObject({ party: 'employee', organization_id: organizationId });
     const client = callsTo('/rest/v1/employees').find((call) =>
       call.url.searchParams.get('select')?.startsWith('clients!employees_client_id_fkey(')
     );
@@ -1557,8 +1574,13 @@ describe('the signing agreement signed in a portal session', () => {
         expect.stringMatching(/^\d{2}\.\d{2}\.\d{4}$/),
       ],
     });
-    const [evidence] = callsTo('/rest/v1/agreement_signatures', 'POST');
-    expect(evidence!.body).toMatchObject({ party: 'employer', storage_path: expect.any(String) });
+    const [evidence] = callsTo('/rest/v1/rpc/finalize_agreement_signature', 'POST');
+    const [written, bytes] = sheetFiles.writeDocument.mock.calls[0]!;
+    expect(written).toMatch(/\/v2-[0-9a-f]{8}\.pdf$/);
+    expect(evidence!.body).toMatchObject({
+      p_size_bytes: bytes.byteLength,
+      p_evidence: { party: 'employer', storage_path: written, digest_after: await sha256(bytes) },
+    });
   });
 
   it('refuses the employer a stored file that is not the one the employee signed', async () => {
@@ -1577,23 +1599,86 @@ describe('the signing agreement signed in a portal session', () => {
     expect(sheetSigner.beginSignature).not.toHaveBeenCalled();
   });
 
-  it('keeps the uploaded agreement if the response to the evidence insert is lost', async () => {
-    await agreementUpstream('employee', {});
+  it('replays the same renewal after a timeout and sends only the committed ID even if the queue fails', async () => {
+    const employeeCopy = new TextEncoder().encode('%PDF renewed by employee');
+    const digest = await sha256(employeeCopy);
+    const versionId = '989daab4-45f2-4c33-8c09-53f906536522';
+    let attempts = 0;
     await agreementUpstream(
-      'employee',
-      {},
+      'client_administrator',
       {
-        'POST /rest/v1/agreement_signatures': () => new Response(null, { status: 504 }),
+        state: 'signed_electronically',
+        text_version: 1,
+        storage_path: 'original.pdf',
+        employee_signing_agreement_renewals: {
+          text_version: 2,
+          storage_path: 'renewal.pdf',
+          employee_signed_at: '2026-10-18T08:00:00Z',
+        },
       },
-      await employeeDigest()
+      {
+        'GET /rest/v1/agreement_signatures': () => [{ digest_after: digest }],
+        'POST /rest/v1/rpc/finalize_agreement_signature': () =>
+          ++attempts === 1
+            ? new Response(null, { status: 504 })
+            : { committed: true, backup_version_id: versionId },
+      },
+      digest
     );
-    const body = signSessionResponseSchema.parse(
-      await (await send(path, { code: '123456' })).json()
+    sheetFiles.readDocument.mockResolvedValue(employeeCopy);
+    const enqueue = vi.fn().mockRejectedValue(new Error('queue unavailable'));
+    const response = await send(
+      path,
+      { code: '123456' },
+      {
+        ...signingEnv,
+        ENVIRONMENT: 'production',
+        FILE_BACKUPS: { send: enqueue },
+      }
     );
-    expect(body.agreements[0]).toMatchObject({ signed: false, reason: 'signing_failed' });
+    const json = await response.json();
+    expect(JSON.stringify(json)).not.toContain(versionId);
+    expect(signSessionResponseSchema.parse(json).agreements[0]).toMatchObject({ signed: true });
+    expect(sheetFiles.readDocument).toHaveBeenCalledWith('renewal.pdf');
     expect(sheetFiles.writeDocument).toHaveBeenCalledOnce();
     expect(sheetFiles.removeDocument).not.toHaveBeenCalled();
+    const writes = callsTo('/rest/v1/rpc/finalize_agreement_signature', 'POST');
+    expect(writes).toHaveLength(2);
+    expect(writes[0]!.body).toMatchObject({ p_evidence: { party: 'employer', text_version: 2 } });
+    expect(writes[1]!.body).toEqual(writes[0]!.body);
+    expect(enqueue.mock.calls).toEqual([[{ versionId }]]);
   });
+
+  it.each([504, 400])(
+    'keeps the uploaded agreement after a lost response and a %i retry',
+    async (status) => {
+      let calls = 0;
+      await agreementUpstream('employee', {});
+      await agreementUpstream(
+        'employee',
+        {},
+        {
+          'POST /rest/v1/rpc/finalize_agreement_signature': () =>
+            ++calls === 1
+              ? new Response(null, { status: 504 })
+              : Response.json({ code: 'SIG10', message: 'agreement_not_awaiting' }, { status }),
+        },
+        await employeeDigest()
+      );
+      const enqueue = vi.fn();
+      const response = await send(
+        path,
+        { code: '123456' },
+        { ...signingEnv, ENVIRONMENT: 'production', FILE_BACKUPS: { send: enqueue } }
+      );
+      const body = signSessionResponseSchema.parse(await response.json());
+      expect(body.agreements[0]).toMatchObject({ signed: false });
+      expect(calls).toBe(2);
+      expect(enqueue).not.toHaveBeenCalled();
+      expect(sheetFiles.writeDocument).toHaveBeenCalledOnce();
+      expect(sheetFiles.removeDocument).not.toHaveBeenCalled();
+    }
+  );
 
   it('reports an agreement the other session signed first, and removes its own copy', async () => {
     await agreementUpstream('employee', {});
@@ -1601,7 +1686,7 @@ describe('the signing agreement signed in a portal session', () => {
       'employee',
       {},
       {
-        'POST /rest/v1/agreement_signatures': () =>
+        'POST /rest/v1/rpc/finalize_agreement_signature': () =>
           Response.json({ code: 'SIG10', message: 'agreement_not_awaiting' }, { status: 400 }),
       },
       await employeeDigest()
