@@ -6,8 +6,8 @@
   "scripts": {
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run && pnpm run deploy:dry-run",
-    "deploy:dry-run": "wrangler deploy --dry-run --outdir .wrangler/copier && wrangler deploy --dry-run --config dispatcher.jsonc --outdir .wrangler/dispatcher && wrangler deploy --dry-run --config retirements.jsonc --outdir .wrangler/retirements && wrangler deploy --dry-run --config cleanup.jsonc --outdir .wrangler/cleanup",
+    "test": "vitest run && pnpm run deploy:dry-run && node scripts/monitor-runtime.mjs",
+    "deploy:dry-run": "wrangler deploy --dry-run --outdir .wrangler/copier && wrangler deploy --dry-run --config dispatcher.jsonc --outdir .wrangler/dispatcher && wrangler deploy --dry-run --config retirements.jsonc --outdir .wrangler/retirements && wrangler deploy --dry-run --config cleanup.jsonc --outdir .wrangler/cleanup && wrangler deploy --dry-run --config monitor.jsonc --outdir .wrangler/monitor",
     "drill:cleanup": "node --import tsx scripts/cleanup.mjs",
     "drill": "pnpm run deploy:dry-run && node --import tsx scripts/drill.mjs"
   },

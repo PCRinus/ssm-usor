@@ -6,7 +6,10 @@ export function backupWebhook(url: string | undefined, what: string) {
     async fetcher(input, init) {
       try {
         const response = await fetch(input, { ...init, redirect: 'manual' });
-        if (response.redirected) throw new Error();
+        if (response.redirected) {
+          await response.body?.cancel();
+          throw new Error();
+        }
         return response;
       } catch {
         // The Discord helper logs exception messages, which could contain the webhook URL.

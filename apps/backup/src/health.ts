@@ -101,8 +101,6 @@ export const healthReasons = [
   'copy_overdue',
   'marker_overdue',
   'removal_overdue',
-  'priority_target_missed',
-  'other_target_missed',
 ] as const;
 
 type Reason = (typeof healthReasons)[number];
@@ -164,8 +162,6 @@ export function assessBackupHealth(input: unknown, baseline: unknown, asOf: stri
   const oldestRemovalAgeMs = pendingAge(sample.oldestRemovalAt, 'removal_overdue');
   const priorityGoalMet = meetsGoal(sample.priority);
   const otherGoalMet = meetsGoal(sample.other);
-  if (priorityGoalMet === false) reasons.push('priority_target_missed');
-  if (otherGoalMet === false) reasons.push('other_target_missed');
   return {
     reasons,
     abnormalLoss,

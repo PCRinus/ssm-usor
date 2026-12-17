@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { assessBackupHealth, type BackupHealthObservation, readBackupHealth } from './health';
+import { micros } from './time';
 
 const now = '2026-12-17T10:00:00.123456+00:00';
 const quiet: BackupHealthObservation = {
@@ -139,7 +140,7 @@ describe('assessBackupHealth', () => {
         other: priorityMet ? missed : met,
       };
       expect(assessBackupHealth(sample, baseline, now)).toMatchObject({
-        reasons: [priorityMet ? 'other_target_missed' : 'priority_target_missed'],
+        reasons: [],
         priorityGoalMet: priorityMet,
         otherGoalMet: !priorityMet,
         abnormalLoss: false,
@@ -154,13 +155,7 @@ describe('assessBackupHealth', () => {
 
   it('reports all delays at exactly thirty minutes even without a baseline', () => {
     expect(assessBackupHealth(backlog, null, now)).toEqual({
-      reasons: [
-        'missing_baseline',
-        'copy_overdue',
-        'marker_overdue',
-        'removal_overdue',
-        'priority_target_missed',
-      ],
+      reasons: ['missing_baseline', 'copy_overdue', 'marker_overdue', 'removal_overdue'],
       abnormalLoss: null,
       oldestCopyAgeMs: 1_800_000,
       oldestMarkerAgeMs: 1_800_000,
@@ -188,8 +183,6 @@ describe('assessBackupHealth', () => {
       'copy_overdue',
       'marker_overdue',
       'removal_overdue',
-      'priority_target_missed',
-      'other_target_missed',
     ]);
     expect(result.abnormalLoss).toBe(true);
     expect(JSON.stringify(result)).not.toContain(String(total));
@@ -206,7 +199,10 @@ describe('assessBackupHealth', () => {
         oldestPendingAt,
         [group]: { due: 100, onTime: 98 },
       };
-      expect(assessBackupHealth(sample, baseline, now).reasons).toEqual([`${group}_target_missed`]);
+      expect(assessBackupHealth(sample, baseline, now)).toMatchObject({
+        reasons: [],
+        [`${group}GoalMet`]: false,
+      });
     }
   });
 
@@ -271,7 +267,7 @@ describe('assessBackupHealth', () => {
       const result = assessBackupHealth(sample, { ...baseline, deletionCount: 1 }, now);
       expect(result.abnormalLoss).toBe(true);
       expect(result.reasons).toContain('counters_rewound');
-      expect(result.reasons).toContain('priority_target_missed');
+      expect(result.priorityGoalMet).toBe(false);
     }
   });
 
@@ -370,4 +366,9 @@ describe('assessBackupHealth', () => {
       });
     }
   });
+});
+
+it('compares database instants across offsets and rejects finer precision', () => {
+  expect(micros('2026-12-17T12:00:00.000001+02:00') - micros('2026-12-17T10:00:00Z')).toBe(1n);
+  expect(() => micros('2026-12-17T10:00:00.0000001Z')).toThrow(RangeError);
 });

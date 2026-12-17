@@ -1,4 +1,6 @@
-import { utc } from './time';
+import { z } from 'zod';
+
+import { micros, utc } from './time';
 
 type Archives = Pick<R2Bucket, 'list' | 'head'>;
 
@@ -118,7 +120,8 @@ export async function readExportHealth(bucket: Archives, asOf: string) {
     }
     const missingRuns = nights - runs.size;
     return {
-      status: missingRuns ? 'missing' : 'healthy',
+      status: runs.has(due) ? 'healthy' : 'missing',
+      checkedAt: asOf,
       missingRuns,
       latestScheduledAt: latest ? new Date(latestTime).toISOString() : null,
       latestUploadedAt: latest ? latest.uploaded.toISOString() : null,
@@ -131,4 +134,36 @@ export async function readExportHealth(bucket: Archives, asOf: string) {
       latestUploadedAt: null,
     } as const;
   }
+}
+
+const exportReceipt = z.strictObject({
+  checkedAt: utc,
+  status: z.enum(['missing', 'healthy']),
+  missingRuns: z.int().min(0).max(nights),
+  latestScheduledAt: utc.nullable(),
+  latestUploadedAt: utc.nullable(),
+});
+
+export function parseExportReceipt(value: unknown, now: bigint) {
+  const report = exportReceipt.safeParse(value).data;
+  if (!report) return null;
+  const checked = micros(report.checkedAt);
+  const due = lastSchedule(Number(now / 1000n) - grace);
+  if (
+    checked > now ||
+    now - checked > 300_000_000n ||
+    lastSchedule(Date.parse(report.checkedAt) - grace) !== due
+  )
+    return null;
+  const { latestScheduledAt, latestUploadedAt, missingRuns, status } = report;
+  if (latestScheduledAt === null || latestUploadedAt === null)
+    return latestScheduledAt === latestUploadedAt && missingRuns === nights && status === 'missing'
+      ? report
+      : null;
+  const scheduled = Date.parse(latestScheduledAt);
+  const uploaded = micros(latestUploadedAt);
+  if (micros(latestScheduledAt) > uploaded || uploaded > checked) return null;
+  if (status === 'healthy') return missingRuns < nights && scheduled >= due ? report : null;
+  const latestIsDueRun = scheduled >= due && scheduled < due + 60_000;
+  return missingRuns > 0 && !latestIsDueRun ? report : null;
 }

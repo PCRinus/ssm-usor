@@ -835,88 +835,72 @@ all three versions, then loses the earlier PDF and expects one failure.
 
 ### Independent backup reports
 
-The [local operator runner](#local-monitor-state) calls `monitorBackups` from
-`apps/backup/src/monitor.ts` outside the backup Workers. Use isolated rehearsal
-credentials for drills. Keep shared non-production disconnected.
+The scheduled Worker in `apps/backup/monitor.jsonc` has no public route, active trigger
+or bucket binding. At activation, run it every five minutes in production only.
+Give it the [aggregate ledger credentials](#checking-ledger-health), its own
+`DISCORD_BACKUP_WEBHOOK`, the read-only evidence credentials and a separate heartbeat
+URL. Keep subrequest tracing off. Never give it a service key, access to primary files,
+a recovery key or the ability to write check results. Keep the independent checks
+running on quiet days. A poll reads their results without starting those jobs.
 
-Supply the scoped [ledger reader](#checking-ledger-health) settings as `ledger`, the
-read-only [database archive](database-backup.md#observing-nightly-exports) listing and
-HEAD adapter as `archives`, a dedicated Discord `webhook` and an independent UTC clock
-`now()`. Keep network traces off. The ledger request times out after 15 seconds.
-Bound other reads and the whole run at the caller.
-Supply asynchronous readers for independently held evidence, scoped to this
-environment. Preserve the original UTC timestamp strings and return the latest
-attempt even on failure.
+Serve one private HTTPS JSON document per environment at `EVIDENCE_URL`. Give the
+monitor an `EVIDENCE_TOKEN` that permits only GET of that document via Bearer
+authentication. Disable caching, reject redirects and return HTTP 200 with at most
+16 KiB of UTF-8 JSON. Keep the latest attempt even on failure. Preserve UTC strings
+including microseconds. The trusted check runner supplies these five fields.
 
-- The runner supplies the prior ledger observation, held incidents and the UTC
-  completion time of the previous poll from private state. A gap
-  over fifteen minutes raises an alarm. Watch for silence independently outside the
-  Workers and the monitor itself. A stopped process cannot send its own alarm.
-  A heartbeat only establishes liveness.
-- `readReconciliation()` returns the unmodified latest `reconcileSnapshot` result.
-  `readVerifiedCutoff()` returns the last verified cutoff, retained across failed passes.
-  Require a complete verified pass with that exact cutoff in the last 26 hours.
-  Signature positions can make the item count larger than the version count.
-- `readSyntheticCopy()` returns `{ status, startedAt, checkedAt }`. Require a verified
-  copy started within 26 hours and checked between its start and the monitor time.
-  `readRestoreSample()` returns `{ status, checkedAt, checked, failures }`. Require
-  a verified, nonempty sample with zero failures within eight days.
-- The runner keeps the previous successful `receipt` separately from loss codes.
-  Each message includes the summary. A healthy run sends once per
-  UTC day. Unchanged alarms repeat after one hour. Changed codes and recovery
-  send immediately. A missing, malformed or future receipt cannot suppress a send.
+- `reconciliation` holds the latest [reconciliation result](#running-reconciliation).
+  `verifiedCutoff` retains the last verified cutoff across failed attempts. A complete
+  pass must match it exactly and be at most 26 hours old.
+- `syntheticCopy` holds the [ordinary upload receipt](#checking-a-copy-on-a-quiet-day).
+  The upload must have started within 26 hours and passed verification between
+  its start and the current time. Keep its private descriptor out of this feed.
+- `restoreSample` holds the [weekly recovery receipt](#weekly-recovery-sample).
+  Require one to ten verified files, zero failures and an age of at most eight days.
+- `exports` holds the result of [readExportHealth](database-backup.md#observing-nightly-exports)
+  using separate read-only archive access. Refresh it on demand or more frequently
+  than every five minutes. It must cover the latest due night even at 01:47 UTC.
 
-Inspect `issues` and `delivery` separately. Store only non-null replacements. The
-`receipt` holds the run time as `sentAt` and its issue codes after a successful post.
-A failed send leaves the receipt unchanged. Investigate delivery failures independently.
-Save `nextBaseline` only when present. A valid loss comparison can advance it during
-unrelated delivery, export and delay alarms. Invalid or stale observations and unresolved
-loss never advance it. Keep the heartbeat separate from both. Reports expose counts,
-times and the snapshot UUID, with no gap positions. No result authorizes pruning.
+The Worker allows 15 seconds for the ledger and ten for the feed. A failed feed
+raises one `evidence_unavailable` alarm. Check access and the independent runner.
+Investigate overdue queues, missing checks, failed coverage or the latest missed
+export immediately. The first message each UTC day includes the summary, even
+during an incident. Historical export gaps and five- and fifteen-minute targets
+appear in the summary. Only changed alarm codes or recovery prompt another post.
+A failed post leaves the last delivered codes intact for the next poll. An
+interruption after Discord accepts a post can duplicate it. No report authorizes pruning.
 
-### Local monitor state
+### Baseline and independent heartbeat
 
-Use Node with `--import tsx` and `apps/backup/scripts/monitor.mjs`. Give one operator
-account a dedicated directory (0700) on a trusted local filesystem outside the checkout.
-Keep a separate directory per environment. Protect and rotate the monitor token, archive
-credentials and webhook separately from state. Keep state across credential rotations.
+One SQLite-backed Durable Object named `backups` holds the baseline, loss codes and
+delivery receipt. Overlapping ticks share one poll. A counter rewind or mass deletion
+freezes the baseline and is saved before reading any other evidence. A restart, a
+counter rebound or failed post cannot clear it. Preserve this object across releases
+and credential rotations. Investigate missing state as a potential loss.
 
-Independently verify the counts and scope of a fresh `readBackupHealth` observation.
-Call `await bootstrapBackupMonitor(directory, observation)` once within five minutes.
-It creates `monitor.json` (0600) exclusively. The first poll reports a missing heartbeat.
+For initial setup, after a stale baseline or after investigating and reconciling a
+loss, independently verify a new full `readBackupHealth` observation. From a private
+operator-only Durable Object binding to `BackupMonitor`, call
+`await MONITOR.getByName('backups').approveBaseline(observation, expectedLoss)`.
+Pass an empty array for setup or a stale baseline. For clearance, name every held
+code in order, `counters_rewound` then `mass_deletion` if both apply. Use an
+observation newer than the last poll and baseline, at most five minutes old.
+Retry with fresh evidence if a poll intervenes. Keep the binding out of the API
+and check producers. Never automate approval or expose the method over HTTP.
 
-Every five minutes call `await runBackupMonitor(directory, source)` once. Supply the
-ledger, archives, webhook, synchronized UTC clock and the readers for reconciliation,
-cutoff, synthetic copy and restore evidence. The runner supplies the saved state.
-Supervise each invocation in its own process with a hard timeout shorter than the
-poll interval. Alert independently on rejection, timeout or failed delivery. A completed
-poll records its finish time even on an alarm or failed post. Only a successful post
-replaces the receipt. A counter rewind or mass deletion freezes the baseline and stays
-in subsequent reports even if the post failed and the counters recovered. The runner
-compares ledger counters and persists new loss codes before checking the local clock
-again or reading other evidence. That write leaves the previous baseline, receipt and
-heartbeat intact. The runner checks the clock again after collecting evidence so it
-can accept receipts completed during the poll. If the clock moves back before delivery,
-the poll fails without posting and can retry. A rollback during delivery leaves the
-lock in place for inspection.
+Point `HEARTBEAT_URL` at a secret HTTPS success URL on an independent service such
+as Healthchecks.io, or an equivalent receiver in front of Gatus. Accept an empty
+POST and reply 2xx without redirect within five seconds. Alert separately after
+15 minutes of silence and notify on recovery. Test silence before activation.
+The ping follows durable state and successful delivery of any due post, including
+an alarm. It certifies monitor liveness only. A failed poll or Discord delivery
+sends no ping. The receiver gets no check results, IDs or credentials for other services.
 
-From `apps/backup`, have a separate supervisor run
-`node --import tsx scripts/monitor.mjs /absolute/private/directory` even on quiet days.
-This read-only check needs no network or credentials. It prints `live` and exits zero
-for a completion at most fifteen minutes old. Alert through an independent channel on
-`missing`, nonzero exit or silence. The check rejects missing, invalid or future evidence.
-Supervise the host separately since a local check cannot detect its own outage.
-
-A poll holds `monitor.json.lock` through delivery and renames it over the state file
-after flushing the update. Never break a live lock. After interruption, stop polling,
-confirm the process has exited and preserve all files privately. If a
-`monitor.json.pending` checkpoint remains, treat it as an unresolved loss. Investigate
-and reconcile before a fresh bootstrap. Otherwise check the saved loss codes, Discord
-and the ledger before moving a stranded lock aside. Resume from the saved state.
-A post may have succeeded without a recorded receipt.
-Investigate stale or lost state and reconcile any loss before clearing an incident.
-To clear it explicitly, archive the directory and bootstrap a fresh one with newly
-verified counts. Never automate this reset. No schedule or service is installed.
+Run `pnpm --filter @ssm-usor/backup test` locally. The Miniflare rehearsal restarts
+the bundled monitor after a simulated Discord 500, then checks the scheduled handler
+reports the held loss after counters recover. It uses synthetic data and mocked
+outbound requests. Activation still requires a trusted evidence feed, operator access,
+a schedule and independent heartbeat monitoring.
 
 ## Signed-sheet drill
 
@@ -991,7 +975,7 @@ both PDFs byte for byte.
 ## Deployment boundary
 
 The migrations grant separate roles to the dispatcher, copier, retirement writer, reconciler, monitor and primary cleanup Worker. Recording starts disabled.
-CI bundles all four Workers in dry runs. No workflow deploys them or attaches a producer to the API.
+CI bundles all five Workers in dry runs. No workflow deploys them or attaches a producer to the API.
 Signing without a binding still commits. A lost enqueue leaves the version due for dispatch.
 
 The dispatcher sends at most 100 IDs per run. A delivery during a lease retries.
@@ -1016,8 +1000,8 @@ PR 10 must run the following checks before it applies production migrations or a
 - Verify the production project, private EU Standard bucket, queues, consumer version and
   credentials. Fail deployment on missing configuration. Keep backup credentials and bindings
   out of the API and shared non-production, except for the API's production send-only binding.
-- Require a dedicated, nonblank `DISCORD_BACKUP_WEBHOOK` secret on the production copier
-  only. Keep subrequest tracing off to protect the URL. Verify both alert types with
+- Require a dedicated, nonblank `DISCORD_BACKUP_WEBHOOK` secret on each of the production copier
+  and monitor. Keep subrequest tracing off to protect the URL. Verify both alert types with
   synthetic deliveries before connecting a producer. Check that alerts and logs omit
   paths, credentials and request or response bodies.
 - Deploy and test the consumer and dead-letter queue before connecting a producer. Use a

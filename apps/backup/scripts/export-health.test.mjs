@@ -4,7 +4,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
 import { expect, it, vi } from 'vitest';
 
-import { readExportHealth } from '../src/export-health.ts';
+import { parseExportReceipt, readExportHealth } from '../src/export-health.ts';
 
 const asOf = '2027-01-01T01:47:00Z';
 const unavailable = {
@@ -29,6 +29,7 @@ function archive(daysAgo, attempt = 1) {
 
 const week = [6, 5, 4, 3, 2, 1, 0].map((n) => archive(n));
 const latest = {
+  checkedAt: asOf,
   latestScheduledAt: '2027-01-01T01:17:00.000Z',
   latestUploadedAt: '2027-01-01T01:18:00.000Z',
 };
@@ -48,7 +49,9 @@ function bucket(...pages) {
 it('checks seven due nights at the grace boundary across the UTC year change', async () => {
   const yesterday = page([archive(7), ...week.slice(0, -1)]);
   const before = await readExportHealth(bucket(yesterday), '2027-01-01T01:46:59.999Z');
+  expect(parseExportReceipt(before, BigInt(Date.parse(asOf)) * 1000n)).toBeNull();
   expect(before).toEqual({
+    checkedAt: '2027-01-01T01:46:59.999Z',
     status: 'healthy',
     missingRuns: 0,
     latestScheduledAt: '2026-12-31T01:17:00.000Z',
@@ -56,6 +59,7 @@ it('checks seven due nights at the grace boundary across the UTC year change', a
   });
   expect(await readExportHealth(bucket(yesterday), asOf)).toEqual({
     ...before,
+    checkedAt: asOf,
     status: 'missing',
     missingRuns: 1,
   });
@@ -69,7 +73,8 @@ it('checks seven due nights at the grace boundary across the UTC year change', a
 it('reports an early success during grace without dropping the oldest due night', async () => {
   expect(await readExportHealth(bucket(page(week)), '2027-01-01T01:19:00Z')).toEqual({
     ...latest,
-    status: 'missing',
+    checkedAt: '2027-01-01T01:19:00Z',
+    status: 'healthy',
     missingRuns: 1,
   });
 });
@@ -87,7 +92,7 @@ it('counts gaps despite retries and pairs the newest schedule with its last uplo
   expect(await readExportHealth(store, asOf)).toEqual({
     ...latest,
     latestUploadedAt: last.uploaded.toISOString(),
-    status: 'missing',
+    status: 'healthy',
     missingRuns: 2,
   });
   expect(store.list.mock.calls).toEqual([
@@ -106,15 +111,18 @@ it('ignores manual runs for scheduled coverage and verifies at most one attempt 
   const old = Array.from({ length: 60 }, (_, i) => archive(66 - i));
   const store = bucket(page([...old, ...week, manual]));
   expect(await readExportHealth(store, asOf)).toEqual({
+    checkedAt: asOf,
     status: 'healthy',
     missingRuns: 0,
     latestScheduledAt: '2027-01-01T01:21:00.000Z',
     latestUploadedAt: manual.uploaded.toISOString(),
   });
   expect(store.head).toHaveBeenCalledTimes(8);
-  expect(
-    (await readExportHealth(bucket(page([...week.slice(0, -1), manual])), asOf)).missingRuns
-  ).toBe(1);
+  const missed = await readExportHealth(bucket(page([...week.slice(0, -1), manual])), asOf);
+  expect(parseExportReceipt(missed, BigInt(Date.parse(asOf)) * 1000n)).toMatchObject({
+    status: 'missing',
+    missingRuns: 1,
+  });
 });
 
 it('counts deliveries in the scheduled minute and defers uploads just after the observation', async () => {
@@ -133,6 +141,7 @@ it('counts deliveries in the scheduled minute and defers uploads just after the 
 it('distinguishes an empty bucket from unavailable evidence', async () => {
   expect(await readExportHealth(bucket(page([])), asOf)).toEqual({
     ...unavailable,
+    checkedAt: asOf,
     status: 'missing',
     missingRuns: 7,
   });
@@ -146,7 +155,7 @@ it('accepts a final empty page without overlooking a missing night', async () =>
     expect(await readExportHealth(store, asOf)).toEqual({
       ...latest,
       missingRuns,
-      status: missingRuns ? 'missing' : 'healthy',
+      status: 'healthy',
     });
   }
 });
@@ -256,7 +265,9 @@ it('reads the original export schedule from local R2', { timeout: 15_000 }, asyn
     const {
       objects: [object],
     } = await store.list();
-    expect(await readExportHealth(store, new Date().toISOString())).toEqual({
+    const checkedAt = new Date().toISOString();
+    expect(await readExportHealth(store, checkedAt)).toEqual({
+      checkedAt,
       status: 'missing',
       missingRuns: 7,
       latestScheduledAt: '2020-01-01T01:17:00.000Z',

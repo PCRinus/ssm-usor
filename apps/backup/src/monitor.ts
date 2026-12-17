@@ -1,15 +1,18 @@
+import { DurableObject } from 'cloudflare:workers';
 import { z } from 'zod';
 
 import { backupWebhook } from './alerts';
-import { readExportHealth } from './export-health';
+import { parseExportReceipt } from './export-health';
 import {
   assessBackupHealth,
   assessLoss,
   healthReasons,
   InvalidBackupObservation,
+  parseBackupHealth,
   readBackupHealth,
 } from './health';
 import { coverageReportSchema } from './reports';
+import type { SupabaseEnv } from './supabase';
 import { micros, utc } from './time';
 
 const minute = 60_000_000n;
@@ -17,11 +20,11 @@ const hour = 60n * minute;
 const daily = 26n * hour;
 const weekly = 8n * 24n * hour;
 
-export const lossIssues = ['counters_rewound', 'mass_deletion'] as const;
+const lossIssues = ['counters_rewound', 'mass_deletion'] as const;
 
 const issue = z.enum([
   ...healthReasons,
-  'heartbeat_missing',
+  'evidence_unavailable',
   'exports_missing',
   'exports_unavailable',
   'coverage_unavailable',
@@ -33,7 +36,7 @@ const issue = z.enum([
   'restore_unverified',
 ]);
 type Issue = z.infer<typeof issue>;
-export const deliveryReceipt = z.strictObject({
+const deliveryReceipt = z.strictObject({
   sentAt: utc,
   issues: z.array(issue).max(issue.options.length),
 });
@@ -42,30 +45,9 @@ const synthetic = z.strictObject({ status: z.literal('verified'), startedAt: utc
 const restore = z.strictObject({
   status: z.literal('verified'),
   checkedAt: utc,
-  checked: z.int().positive(),
+  checked: z.int().positive().max(10),
   failures: z.literal(0),
 });
-
-type Read = () => Promise<unknown>;
-
-export interface BackupMonitor {
-  ledger: Parameters<typeof readBackupHealth>[0];
-  archives: Parameters<typeof readExportHealth>[0];
-  readReconciliation: Read;
-  readVerifiedCutoff: Read;
-  readSyntheticCopy: Read;
-  readRestoreSample: Read;
-  now(): string;
-  webhook?: string;
-}
-
-async function read<T>(source: () => T | Promise<T>) {
-  try {
-    return await source();
-  } catch {
-    return null;
-  }
-}
 
 function fresh(at: string | undefined, now: bigint, limit: bigint) {
   if (!at) return false;
@@ -73,117 +55,216 @@ function fresh(at: string | undefined, now: bigint, limit: bigint) {
   return age >= 0n && age <= limit;
 }
 
-export function hasRecentHeartbeat(heartbeat: unknown, now: bigint) {
-  return fresh(utc.safeParse(heartbeat).data, now, 15n * minute);
+interface Bindings extends SupabaseEnv {
+  MONITOR: DurableObjectNamespace<BackupMonitor>;
+  MONITOR_TOKEN: string;
+  EVIDENCE_URL: string;
+  EVIDENCE_TOKEN: string;
+  DISCORD_BACKUP_WEBHOOK: string;
+  HEARTBEAT_URL: string;
 }
 
-function notificationTitle(issues: Issue[], sent: unknown, checkedAt: string) {
-  const receipt = deliveryReceipt.safeParse(sent).data;
-  const now = micros(checkedAt);
-  const previous = receipt && micros(receipt.sentAt) <= now ? receipt : null;
-  if (issues.length) {
-    if (
-      previous &&
-      previous.issues.join() === issues.join() &&
-      now - micros(previous.sentAt) < hour
-    )
+const state = z.strictObject({
+  baseline: z.unknown().transform(parseBackupHealth).refine(Boolean).nullable(),
+  loss: z.array(z.enum(lossIssues)).max(lossIssues.length),
+  receipt: deliveryReceipt.nullable(),
+  checkedAt: utc.nullable(),
+});
+
+function https(url: string) {
+  const target = new URL(url);
+  if (target.protocol !== 'https:' || target.username || target.password) throw new Error();
+  return url;
+}
+
+async function evidence(env: Bindings) {
+  try {
+    if (!env.EVIDENCE_TOKEN.trim()) return null;
+    const response = await fetch(https(env.EVIDENCE_URL), {
+      headers: { Authorization: `Bearer ${env.EVIDENCE_TOKEN}` },
+      redirect: 'manual',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (response.status !== 200 || response.redirected || !response.body) {
+      await response.body?.cancel();
       return null;
-    return 'Backup alarm';
+    }
+    const bytes = new Uint8Array(16_384);
+    let used = 0;
+    for await (const chunk of response.body) {
+      if (used + chunk.length > bytes.length) return null;
+      bytes.set(chunk, used);
+      used += chunk.length;
+    }
+    const body = new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, used));
+    return z.record(z.string(), z.unknown()).parse(JSON.parse(body));
+  } catch {
+    return null;
   }
-  if (previous?.issues.length) return 'Backup recovered';
-  if (previous?.sentAt.slice(0, 10) === checkedAt.slice(0, 10)) return null;
-  return 'Daily backup summary';
 }
 
-async function monitorTime(source: BackupMonitor, previous: string) {
-  const at = utc.safeParse(await read(() => source.now())).data;
-  if (!at || micros(at) < micros(previous)) throw new Error('Invalid monitor clock');
-  return at;
+async function heartbeat(url: string) {
+  const response = await fetch(https(url), {
+    method: 'POST',
+    redirect: 'manual',
+    signal: AbortSignal.timeout(5000),
+  });
+  await response.body?.cancel();
+  if (!response.ok || response.redirected) throw new Error();
 }
 
-export async function monitorBackups(
-  source: BackupMonitor,
-  run: {
-    startedAt: string;
-    baseline: unknown;
-    completedAt: string | null;
-    receipt: unknown;
-    loss: readonly (typeof lossIssues)[number][];
-    beforeDelivery(): void;
-    checkpoint(loss: readonly (typeof lossIssues)[number][]): Promise<void>;
+function goal(met: boolean | null, cohort?: { due: number; onTime: number }) {
+  if (!cohort) return 'unknown';
+  if (met === null) return 'none due';
+  return `${cohort.onTime}/${cohort.due} on time (${met ? 'met' : 'missed'})`;
+}
+
+function assessReceipts(receipts: Record<string, unknown> | null, now: bigint) {
+  const issues: Issue[] = [];
+  const exports = parseExportReceipt(receipts?.exports, now);
+  const report = coverageReportSchema.safeParse(receipts?.reconciliation).data;
+  const cutoff = utc.safeParse(receipts?.verifiedCutoff).data;
+  const probe = synthetic.safeParse(receipts?.syntheticCopy).data;
+  const restored = restore.safeParse(receipts?.restoreSample).data;
+  if (!receipts) issues.push('evidence_unavailable');
+  else {
+    if (!exports) issues.push('exports_unavailable');
+    else if (exports.status === 'missing') issues.push('exports_missing');
+    if (!report) issues.push('coverage_unavailable');
+    else if (report.status !== 'verified') issues.push(`coverage_${report.status}`);
+    if (
+      !fresh(cutoff, now, daily) ||
+      (report?.status === 'verified' && report.verifiedCutoff !== cutoff)
+    )
+      issues.push('cutoff_unverified');
+    if (
+      !probe ||
+      !fresh(probe.startedAt, now, daily) ||
+      micros(probe.checkedAt) < micros(probe.startedAt) ||
+      micros(probe.checkedAt) > now
+    )
+      issues.push('synthetic_unverified');
+    if (!fresh(restored?.checkedAt, now, weekly)) issues.push('restore_unverified');
   }
-) {
-  const observation = await readBackupHealth(source.ledger).catch((error: unknown) =>
-    error instanceof InvalidBackupObservation ? error : null
-  );
-  const sample = observation instanceof InvalidBackupObservation ? null : observation;
-  const loss = sample && assessLoss(sample, run.baseline).reason;
-  const held = lossIssues.filter((code) => run.loss.includes(code) || code === loss);
-  await run.checkpoint(held);
-
-  const readingAt = await monitorTime(source, run.startedAt);
-  const [latest, lastCutoff, copy, restored, exports] = await Promise.all([
-    read(() => source.readReconciliation()),
-    read(() => source.readVerifiedCutoff()),
-    read(() => source.readSyntheticCopy()),
-    read(() => source.readRestoreSample()),
-    readExportHealth(source.archives, readingAt),
-  ]);
-  const checkedAt = await monitorTime(source, readingAt);
-  const now = micros(checkedAt);
-  const health = assessBackupHealth(observation, run.baseline, checkedAt);
-  const issues: Issue[] = [...new Set([...held, ...health.reasons])];
-  if (!hasRecentHeartbeat(run.completedAt, now)) issues.push('heartbeat_missing');
-  if (exports.status !== 'healthy') issues.push(`exports_${exports.status}`);
-
-  const report = coverageReportSchema.safeParse(latest).data;
-  const cutoff = utc.safeParse(lastCutoff).data;
-  if (!report) issues.push('coverage_unavailable');
-  else if (report.status !== 'verified') issues.push(`coverage_${report.status}`);
-  if (
-    !fresh(cutoff, now, daily) ||
-    (report?.status === 'verified' && report.verifiedCutoff !== cutoff)
-  )
-    issues.push('cutoff_unverified');
-
-  const probe = synthetic.safeParse(copy).data;
-  if (
-    !probe ||
-    !fresh(probe.startedAt, now, daily) ||
-    micros(probe.checkedAt) < micros(probe.startedAt) ||
-    micros(probe.checkedAt) > now
-  )
-    issues.push('synthetic_unverified');
-  if (!fresh(restore.safeParse(restored).data?.checkedAt, now, weekly))
-    issues.push('restore_unverified');
-
-  const title = notificationTitle(issues, run.receipt, checkedAt);
-  const result = {
-    checkedAt,
-    issues,
-    nextBaseline: !held.length && health.abnormalLoss === false ? sample : null,
-  };
-  if (!title) return { ...result, delivery: 'suppressed', receipt: null } as const;
-
-  const current =
-    health.reasons.includes('stale_observation') || health.reasons.includes('future_observation')
-      ? null
-      : sample;
-  const counts = report && 'errors' in report ? report : null;
-  const content = [
-    `**${title}** · ${checkedAt}`,
-    ...issues,
-    `Pending copies: ${current?.pendingCopies ?? 'unknown'}`,
-    `Oldest pending copy: ${current ? (current.oldestPendingAt ?? 'none') : 'unknown'}`,
-    `Last export uploaded: ${exports.latestUploadedAt ?? 'unknown'}`,
-    `Missing exports: ${exports.missingRuns ?? 'unknown'}`,
-    `Snapshot: ${report?.snapshotId ?? 'unknown'}`,
-    `Verified versions: ${counts?.verifiedVersions ?? 'unknown'}`,
-    `Coverage errors: ${counts?.errors ?? 'unknown'}`,
-    `Last verified cutoff: ${cutoff && micros(cutoff) <= now ? cutoff : 'unknown'}`,
-  ].join('\n');
-  run.beforeDelivery();
-  if (!(await backupWebhook(source.webhook, 'A backup report').send({ content })))
-    return { ...result, delivery: 'failed', receipt: null } as const;
-  return { ...result, delivery: 'sent', receipt: { sentAt: checkedAt, issues } } as const;
+  return { issues, exports, report, cutoff };
 }
+
+export class BackupMonitor extends DurableObject<Bindings> {
+  #running?: Promise<void>;
+
+  #load() {
+    const saved = this.ctx.storage.kv.get('state');
+    if (saved === undefined) return { baseline: null, loss: [], receipt: null, checkedAt: null };
+    const parsed = state.safeParse(saved);
+    if (!parsed.success) throw new Error('Invalid monitor state');
+    return parsed.data;
+  }
+
+  approveBaseline(observation: unknown, expectedLoss: string[]) {
+    const previous = this.#load();
+    const baseline = parseBackupHealth(observation);
+    const previousAt = previous.baseline?.observedAt;
+    if (
+      this.#running ||
+      !baseline ||
+      !fresh(baseline.observedAt, BigInt(Date.now()) * 1000n, 5n * minute) ||
+      previous.loss.length !== expectedLoss.length ||
+      previous.loss.some((code, index) => expectedLoss[index] !== code) ||
+      (previousAt &&
+        !previous.loss.length &&
+        assessLoss(baseline, previous.baseline).reason !== 'stale_baseline') ||
+      (previous.checkedAt && micros(baseline.observedAt) <= micros(previous.checkedAt)) ||
+      (previousAt && micros(baseline.observedAt) <= micros(previousAt))
+    )
+      throw new Error('Backup baseline refused');
+    this.ctx.storage.kv.put('state', { ...previous, baseline, loss: [] });
+  }
+
+  poll() {
+    this.#running ??= this.#run()
+      .catch(() => {
+        throw new Error('Backup monitor poll failed');
+      })
+      .finally(() => {
+        this.#running = undefined;
+      });
+    return this.#running;
+  }
+
+  async #run() {
+    const previous = this.#load();
+    const started = Date.now();
+    https(this.env.SUPABASE_URL);
+    const observation = await readBackupHealth(this.env).catch((error: unknown) =>
+      error instanceof InvalidBackupObservation ? error : null
+    );
+    const sample = observation instanceof InvalidBackupObservation ? null : observation;
+    const loss = sample && assessLoss(sample, previous.baseline).reason;
+    const held = lossIssues.filter((code) => previous.loss.includes(code) || code === loss);
+    if (held.length > previous.loss.length) {
+      this.ctx.storage.kv.put('state', { ...previous, loss: held });
+      await this.ctx.storage.sync();
+    }
+
+    const receipts = await evidence(this.env);
+    const checkedAt = new Date().toISOString();
+    const now = micros(checkedAt);
+    if (Date.parse(checkedAt) < started || (previous.checkedAt && now < micros(previous.checkedAt)))
+      throw new Error('Invalid monitor clock');
+    const health = assessBackupHealth(observation, previous.baseline, checkedAt);
+    const issues: Issue[] = [...held];
+    for (const reason of health.reasons) {
+      if (!issues.includes(reason) && !(held.length && reason === 'stale_baseline'))
+        issues.push(reason);
+    }
+    const checks = assessReceipts(receipts, now);
+    issues.push(...checks.issues);
+    const baseline = !held.length && health.abnormalLoss === false ? sample : previous.baseline;
+    const next = { baseline, loss: held, checkedAt, receipt: previous.receipt };
+    this.ctx.storage.kv.put('state', next);
+    const prior = previous.receipt?.issues ?? [];
+    const changed = prior.join() !== issues.join();
+    const summary = previous.receipt?.sentAt.slice(0, 10) !== checkedAt.slice(0, 10);
+    if (changed || summary) {
+      const current =
+        issues.includes('stale_observation') || issues.includes('future_observation')
+          ? null
+          : sample;
+      const { exports, report, cutoff } = checks;
+      const counts = report && 'errors' in report ? report : null;
+
+      const title = issues.length ? 'Backup alarm' : 'Backup recovered';
+      const content = [
+        `**${changed ? title : 'Daily backup summary'}** · ${checkedAt}`,
+        ...issues,
+        ...(held.length ? ['Investigate ledger loss before approving a new baseline.'] : []),
+        `Pending copies: ${current?.pendingCopies ?? 'unknown'}`,
+        `Oldest pending copy: ${current ? (current.oldestPendingAt ?? 'none') : 'unknown'}`,
+        `99% in 5 minutes: ${goal(health.priorityGoalMet, current?.priority)}`,
+        `99% in 15 minutes: ${goal(health.otherGoalMet, current?.other)}`,
+        `Last export uploaded: ${exports?.latestUploadedAt ?? 'unknown'}`,
+        `Missing exports (7 nights): ${exports?.missingRuns ?? 'unknown'}`,
+        `Snapshot: ${report?.snapshotId ?? 'unknown'}`,
+        `Verified versions: ${counts?.verifiedVersions ?? 'unknown'}`,
+        `Coverage errors: ${counts?.errors ?? 'unknown'}`,
+        `Last verified cutoff: ${cutoff && micros(cutoff) <= now ? cutoff : 'unknown'}`,
+      ].join('\n');
+      if (
+        !(await backupWebhook(https(this.env.DISCORD_BACKUP_WEBHOOK), 'A backup report').send({
+          content,
+        }))
+      )
+        throw new Error('Backup notification failed');
+      this.ctx.storage.kv.put('state', { ...next, receipt: { sentAt: checkedAt, issues } });
+    }
+    await this.ctx.storage.sync();
+    await heartbeat(this.env.HEARTBEAT_URL);
+  }
+}
+
+export default {
+  async scheduled(_event, env) {
+    await env.MONITOR.getByName('backups').poll();
+  },
+} satisfies ExportedHandler<Bindings>;
