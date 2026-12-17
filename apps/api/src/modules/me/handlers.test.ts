@@ -1,5 +1,7 @@
 import {
   type AccessLevel,
+  analyticsChoicesSchema,
+  analyticsGrantedByDefault,
   meResponseSchema,
   profileSchema,
   supportIdentitySchema,
@@ -9,6 +11,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { accessTokenAt } from '../../lib/access-token.fixture';
 import { apiRequest, testAccessToken } from '../../test/request';
 import {
+  callsTo,
+  databaseError,
   fetchMock,
   membershipRow,
   mockUpstream as mockSignedInUpstream,
@@ -64,10 +68,13 @@ function mockUpstream({
     full_name: string | null;
     email: string;
   } | null,
+  choices = () => Response.json([]),
 } = {}) {
   mockSignedInUpstream({
     'PATCH /rest/v1/impersonations': () => new Response(null, { status: 204 }),
     '/rest/v1/rpc/current_impersonation': () => Response.json(impersonation),
+    '/rest/v1/rpc/my_analytics_choices': choices,
+    '/rest/v1/rpc/set_analytics_choice': choices,
     '/rest/v1/rpc/organization_member_list': () =>
       impersonated
         ? Response.json({ user_id: targetMemberId, ...impersonated })
@@ -170,6 +177,11 @@ describe('GET /me', () => {
       creditsThisMonth: null,
       employeesOverStep: null,
       features: { offers: true, radar: true },
+      analyticsChoices: {
+        grantedByDefault: analyticsGrantedByDefault,
+        analytics: null,
+        replay: null,
+      },
     });
   });
 
@@ -375,6 +387,11 @@ describe('GET /me', () => {
       creditsThisMonth: null,
       employeesOverStep: null,
       features: null,
+      analyticsChoices: {
+        grantedByDefault: analyticsGrantedByDefault,
+        analytics: null,
+        replay: null,
+      },
     });
   });
 
@@ -454,6 +471,90 @@ describe('GET /me', () => {
 
     expect(meResponseSchema.parse(await response.json()).impersonation).toBeNull();
     expect(upstreamPaths()).not.toContain('/rest/v1/rpc/current_impersonation');
+  });
+});
+
+const replayRefused = {
+  purpose: 'replay',
+  granted: false,
+  notice_version: '2026-12-17',
+  chosen_at: '2026-12-18T09:00:00.123456+00:00',
+};
+const choicesAfterRefusal = {
+  grantedByDefault: analyticsGrantedByDefault,
+  analytics: null,
+  replay: { granted: false, noticeVersion: '2026-12-17', chosenAt: '2026-12-18T09:00:00.123Z' },
+};
+
+describe("the caller's analytics choices", () => {
+  const choose = (purpose: string, body: object, token?: string) =>
+    request(
+      `/me/analytics-choices/${purpose}`,
+      { method: 'PUT', body: JSON.stringify(body) },
+      env,
+      token
+    );
+
+  it('tells a stored refusal from a purpose never answered', async () => {
+    mockUpstream({ choices: () => Response.json([replayRefused]) });
+
+    const me = meResponseSchema.parse(await (await request('/me')).json());
+
+    expect(me.analyticsChoices).toEqual(choicesAfterRefusal);
+    const [read] = callsTo('/rest/v1/rpc/my_analytics_choices');
+    expect(read?.body).toEqual({ p_application: 'app' });
+    expect(read?.headers.get('Authorization')).toBe(`Bearer ${testAccessToken}`);
+  });
+
+  it('answers null instead of the default, or a failed page, when they cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockUpstream({ choices: () => databaseError('57014', 'canceling statement', 500) });
+
+    const response = await request('/me');
+
+    expect(response.status).toBe(200);
+    expect(meResponseSchema.parse(await response.json()).analyticsChoices).toBeNull();
+  });
+
+  it('saves a choice for the app, with the notice shown, and answers both', async () => {
+    mockUpstream({ choices: () => Response.json([replayRefused]) });
+
+    const response = await choose('replay', { granted: false, noticeVersion: '2026-12-17' });
+
+    expect(response.status).toBe(200);
+    expect(analyticsChoicesSchema.parse(await response.json())).toEqual(choicesAfterRefusal);
+    expect(callsTo('/rest/v1/rpc/set_analytics_choice')[0]?.body).toEqual({
+      p_application: 'app',
+      p_purpose: 'replay',
+      p_granted: false,
+      p_notice_version: '2026-12-17',
+    });
+  });
+
+  it('asks for no membership, so a read-only organization does not stop it', async () => {
+    mockUpstream({ subscription: trialRow, access: 'read_only' });
+
+    const response = await choose('analytics', { granted: false, noticeVersion: '2026-12-17' });
+
+    expect(response.status).toBe(200);
+    expect(upstreamPaths()).not.toContain('/rest/v1/rpc/current_membership');
+  });
+
+  it.each([
+    ['support', { granted: true, noticeVersion: '2026-12-17' }],
+    ['replay', { granted: 'yes', noticeVersion: '2026-12-17' }],
+    ['replay', { granted: true }],
+    ['replay', { granted: true, noticeVersion: 'latest' }],
+  ])('refuses %s with %o', async (purpose, body) => {
+    mockUpstream();
+    expect((await choose(purpose, body)).status).toBe(400);
+    expect(callsTo('/rest/v1/rpc/set_analytics_choice')).toEqual([]);
+  });
+
+  it('answers 401 once the session has ended', async () => {
+    mockUpstream({ choices: () => databaseError('SES01', 'session_ended') });
+    const response = await choose('replay', { granted: true, noticeVersion: '2026-12-17' });
+    expect(response.status).toBe(401);
   });
 });
 

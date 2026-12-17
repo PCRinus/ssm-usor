@@ -27,6 +27,7 @@ import {
   mockQuery,
   mountPortal,
   participation,
+  portalMe,
   readySheets,
   recordSlot,
   stubEmployeePortal,
@@ -139,9 +140,10 @@ describe('Acasă', () => {
   });
 
   it('shows a client administrator the employees with how many are due and overdue', async () => {
-    mockQuery(useGetPortalMe, {
-      participations: [participation({ kind: 'client_administrator', employeeId: null })],
-    });
+    mockQuery(
+      useGetPortalMe,
+      portalMe(participation({ kind: 'client_administrator', employeeId: null }))
+    );
     const employee = (id: string, ssm: string, su: string) => ({
       id,
       lastName: 'Pop',
@@ -171,9 +173,10 @@ describe('Acasă', () => {
   });
 
   it("shows a client administrator the client's responsible persons with their roles", async () => {
-    mockQuery(useGetPortalMe, {
-      participations: [participation({ kind: 'client_administrator', employeeId: null })],
-    });
+    mockQuery(
+      useGetPortalMe,
+      portalMe(participation({ kind: 'client_administrator', employeeId: null }))
+    );
     mockQuery(useListPortalResponsiblePersons, {
       items: [
         {
@@ -197,9 +200,10 @@ describe('Acasă', () => {
   });
 
   it('says when the client has designated nobody yet', async () => {
-    mockQuery(useGetPortalMe, {
-      participations: [participation({ kind: 'client_administrator', employeeId: null })],
-    });
+    mockQuery(
+      useGetPortalMe,
+      portalMe(participation({ kind: 'client_administrator', employeeId: null }))
+    );
     mockQuery(useListPortalResponsiblePersons, { items: [] });
     mountPortal(signedIn(), '/');
 
@@ -537,12 +541,13 @@ describe('Contul meu', () => {
   });
 
   it('offers to switch the client when there are several', async () => {
-    mockQuery(useGetPortalMe, {
-      participations: [
+    mockQuery(
+      useGetPortalMe,
+      portalMe(
         participation(),
-        participation({ participantId: '6f0c3e43-0c1b-4f4b-8a1e-000000000002' }),
-      ],
-    });
+        participation({ participantId: '6f0c3e43-0c1b-4f4b-8a1e-000000000002' })
+      )
+    );
     localStorage.setItem('ssm-usor.portal.participant.user-1', participation().participantId);
     mountPortal(signedIn(), '/contul-meu');
 
@@ -560,9 +565,10 @@ describe('Contul meu', () => {
 
 describe('Lucrători', () => {
   beforeEach(() => {
-    mockQuery(useGetPortalMe, {
-      participations: [participation({ kind: 'client_administrator', employeeId: null })],
-    });
+    mockQuery(
+      useGetPortalMe,
+      portalMe(participation({ kind: 'client_administrator', employeeId: null }))
+    );
     mockQuery(useListPortalClientEmployees, {
       items: [
         {
@@ -672,7 +678,7 @@ describe('Lucrători', () => {
   });
 
   it('keeps an employee out of the administrator pages', async () => {
-    mockQuery(useGetPortalMe, { participations: [participation()] });
+    mockQuery(useGetPortalMe, portalMe(participation()));
     const runtime = mountPortal(signedIn(), '/angajati');
     expect(await screen.findByTestId('portal-home')).toBeTruthy();
     expect(runtime.router.state.location.pathname).toBe('/');

@@ -1,8 +1,11 @@
-import { createRoute } from '@hono/zod-openapi';
+import { createRoute, z } from '@hono/zod-openapi';
 import {
+  analyticsChoicesSchema,
+  analyticsPurposeSchema,
   meResponseSchema,
   pendingInvitationListResponseSchema,
   profileSchema,
+  setAnalyticsChoiceRequestSchema,
   supportIdentitySchema,
   updateProfileRequestSchema,
 } from '@ssm-usor/contracts';
@@ -89,6 +92,40 @@ export const updateProfileRoute = createRoute({
       content: { 'application/json': { schema: profileSchema.meta({ id: 'ProfileResponse' }) } },
     },
     400: { description: 'Invalid request body', content: errorContent },
+    ...authErrors,
+  },
+});
+
+export const setMyAnalyticsChoiceRoute = createRoute({
+  method: 'put',
+  path: '/me/analytics-choices/{purpose}',
+  operationId: 'setMyAnalyticsChoice',
+  summary: 'Grant, refuse or withdraw usage analytics or session replay in the app',
+  description:
+    "Each change is kept with its notice version and time (ADR 056); sending the choice in force again changes nothing. Needs no membership and works while the organization is read-only. Always the caller's own choice, during an impersonation too.",
+  security: bearerSecurity,
+  middleware: [requireAuth] as const,
+  request: {
+    params: z.object({ purpose: analyticsPurposeSchema }),
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: setAnalyticsChoiceRequestSchema.meta({ id: 'SetAnalyticsChoiceRequest' }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Both choices for the app, as `GET /me` gives them',
+      content: {
+        'application/json': {
+          schema: analyticsChoicesSchema.meta({ id: 'AnalyticsChoicesResponse' }),
+        },
+      },
+    },
+    400: { description: 'Unknown purpose or invalid request body', content: errorContent },
     ...authErrors,
   },
 });

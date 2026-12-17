@@ -1,5 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
+  analyticsChoicesSchema,
+  analyticsPurposeSchema,
   fileLinkResponseSchema,
   missingSheetDataResponseSchema,
   portalClientEmployeesResponseSchema,
@@ -10,6 +12,7 @@ import {
   portalResponsiblePersonsResponseSchema,
   portalTrainingRecordsResponseSchema,
   portalTrainingSheetsSchema,
+  setAnalyticsChoiceRequestSchema,
   trainingDomainSchema,
   trainingSheetSequenceQuerySchema,
 } from '@ssm-usor/contracts';
@@ -106,6 +109,43 @@ export const getPortalMeRoute = createRoute({
       description: 'The participations, never empty',
       content: { 'application/json': { schema: portalMeSchema.meta({ id: 'PortalMeResponse' }) } },
     },
+    ...authErrors,
+    403: participantErrors[403],
+  },
+});
+
+// Not under a participation: the choice is the account's, whichever client is open.
+export const setPortalAnalyticsChoiceRoute = createRoute({
+  method: 'put',
+  path: '/portal/analytics-choices/{purpose}',
+  operationId: 'setPortalAnalyticsChoice',
+  tags,
+  summary: 'Grant, refuse or withdraw usage analytics or session replay on the portal',
+  description:
+    'Each change is kept with its notice version and time (ADR 056); sending the choice in force again changes nothing. One choice for all the participations of the account, open to all of them while their organizations are read-only.',
+  security: bearerSecurity,
+  middleware: [requireAuth, requireParticipant] as const,
+  request: {
+    params: z.object({ purpose: analyticsPurposeSchema }),
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: setAnalyticsChoiceRequestSchema.meta({ id: 'SetAnalyticsChoiceRequest' }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Both choices for the portal, as `GET /portal/me` gives them',
+      content: {
+        'application/json': {
+          schema: analyticsChoicesSchema.meta({ id: 'AnalyticsChoicesResponse' }),
+        },
+      },
+    },
+    400: { description: 'Unknown purpose or invalid request body', content: errorContent },
     ...authErrors,
     403: participantErrors[403],
   },

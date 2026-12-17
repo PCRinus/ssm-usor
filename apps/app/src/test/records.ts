@@ -36,6 +36,7 @@ export const meResponse = {
     organization: { id: organizationId, name: 'Prevent SSM Consult' },
     role: 'owner',
   },
+  analyticsChoices: { grantedByDefault: true, analytics: null, replay: null },
 } satisfies MeResponse;
 
 export function meRecord(overrides: Partial<MeResponse> = {}): MeResponse {

@@ -10,6 +10,7 @@ import type { Context } from 'hono';
 
 import type { Database } from '../../database.types';
 import { createAdminClient } from '../../lib/admin-db';
+import { readAnalyticsChoices, saveAnalyticsChoice } from '../../lib/analytics-choices';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
 import { type ApiEnv, radarEnabled } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
@@ -27,6 +28,7 @@ import type {
   endMyImpersonationRoute,
   listMyInvitationsRoute,
   meRoute,
+  setMyAnalyticsChoiceRoute,
   supportIdentityRoute,
   updateProfileRoute,
 } from './routes';
@@ -113,10 +115,11 @@ export const getMe: RouteHandler<typeof meRoute, ApiEnv> = async (c) => {
   const user = c.get('user');
   const db = createDataClient(c);
 
-  const [profile, membership, row] = await Promise.all([
+  const [profile, membership, row, analyticsChoices] = await Promise.all([
     db.from('profiles').select(profileColumns).eq('user_id', user.id).maybeSingle(),
     db.rpc('current_membership'),
     currentImpersonation(c),
+    readAnalyticsChoices(db, 'app'),
   ]);
   if (profile.error) throw fromDatabaseError(profile.error, 'me profile');
   if (membership.error) throw fromDatabaseError(membership.error, 'me membership');
@@ -187,6 +190,7 @@ export const getMe: RouteHandler<typeof meRoute, ApiEnv> = async (c) => {
           ? null
           : { offers: offers.data, radar: offers.data && radarEnabled(c.env) },
       ...usage,
+      analyticsChoices,
     } satisfies MeResponse,
     200
   );
@@ -256,6 +260,19 @@ export const updateProfile: RouteHandler<typeof updateProfileRoute, ApiEnv> = as
   if (titled.error) throw fromDatabaseError(titled.error, 'profile title');
   return c.json(toProfile(titled.data), 200);
 };
+
+export const setMyAnalyticsChoice: RouteHandler<typeof setMyAnalyticsChoiceRoute, ApiEnv> = async (
+  c
+) =>
+  c.json(
+    await saveAnalyticsChoice(
+      createDataClient(c),
+      'app',
+      c.req.valid('param').purpose,
+      c.req.valid('json')
+    ),
+    200
+  );
 
 export const listMyInvitations: RouteHandler<typeof listMyInvitationsRoute, ApiEnv> = async (c) => {
   const { data, error } = await createDataClient(c).rpc('my_open_invitations');

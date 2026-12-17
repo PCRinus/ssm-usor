@@ -17,6 +17,7 @@ import {
   mockQuery,
   mountPortal,
   participation,
+  portalMe,
 } from '@/test/portal';
 
 const posthog = vi.hoisted(() => ({
@@ -40,7 +41,7 @@ vi.mock('./posthog', async (importOriginal) => ({
 
 beforeEach(() => {
   Object.values(posthog).forEach((mock) => mock.mockReset());
-  mockQuery(useGetPortalMe, { participations: [participation()] });
+  mockQuery(useGetPortalMe, portalMe(participation()));
   mockQuery(useGetPortalSigningAgreementState, { agreement: null, unavailable: null });
   mockQuery(useListPortalSignatureRequests, { items: [] });
   mockQuery(useListPortalSigningAgreements, { items: [] });

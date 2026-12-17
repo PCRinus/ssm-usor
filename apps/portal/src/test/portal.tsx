@@ -9,6 +9,7 @@ import { vi } from 'vitest';
 
 import {
   type PortalEmployeeDataResponse,
+  type PortalMeResponse,
   type PortalMeResponseParticipationsItem,
   type PortalTestsResponse,
   type PortalTrainingRecordsResponse,
@@ -166,8 +167,15 @@ export function readySheets(
   return { ssm: sheet(overrides.ssm), su: sheet(overrides.su) };
 }
 
+export const portalMe = (
+  ...participations: PortalMeResponseParticipationsItem[]
+): PortalMeResponse => ({
+  participations,
+  analyticsChoices: { grantedByDefault: true, analytics: null, replay: null },
+});
+
 export function stubEmployeePortal() {
-  mockQuery(useGetPortalMe, { participations: [participation()] });
+  mockQuery(useGetPortalMe, portalMe(participation()));
   mockQuery(useListPortalSignatureRequests, { items: [] });
   mockQuery(useListPortalClientSignatureRequests, { items: [] });
   mockQuery(useListPortalSigningAgreements, { items: [] });

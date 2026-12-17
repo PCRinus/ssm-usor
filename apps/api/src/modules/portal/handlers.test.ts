@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 
 import {
+  analyticsChoicesSchema,
+  analyticsGrantedByDefault,
   portalEmployeeDataSchema,
   portalMeSchema,
   portalResponsiblePersonsResponseSchema,
@@ -13,6 +15,7 @@ import type { ApiEnv } from '../../lib/env';
 import { apiRequest, testAccessToken } from '../../test/request';
 import {
   callsTo,
+  databaseError,
   fetchMock,
   routeUpstream,
   signedInUserRoutes,
@@ -237,6 +240,7 @@ const upstreamDefaults = {
   participations: () => Response.json([employeeParticipation, administratorParticipation]),
   notice: () => Response.json(true),
   language: () => Response.json(true),
+  choices: () => Response.json([]),
   employees: () => Response.json([employeeRow]),
   records: () => Response.json([recordRow]),
   testResults: (url: URL): Response => {
@@ -296,6 +300,8 @@ function mockUpstream(overrides: Partial<typeof upstreamDefaults> = {}) {
       '/rest/v1/rpc/current_participations': () => upstream.participations(),
       '/rest/v1/rpc/record_participant_notice': () => upstream.notice(),
       '/rest/v1/rpc/set_participant_language': () => upstream.language(),
+      '/rest/v1/rpc/my_analytics_choices': () => upstream.choices(),
+      '/rest/v1/rpc/set_analytics_choice': () => upstream.choices(),
       '/rest/v1/employees': () => upstream.employees(),
       '/rest/v1/training_records': () => upstream.records(),
       '/rest/v1/test_results': ({ url }) => upstream.testResults(url),
@@ -349,6 +355,7 @@ describe('requireParticipant', () => {
     expect(order).toEqual([
       '/rest/v1/rpc/accept_participant_invitations',
       '/rest/v1/rpc/current_participations',
+      '/rest/v1/rpc/my_analytics_choices',
     ]);
     expect(callsTo('/rest/v1/rpc/current_participations')[0]?.headers.get('Authorization')).toBe(
       `Bearer ${testAccessToken}`
@@ -408,6 +415,78 @@ describe('GET /portal/me', () => {
       },
     ]);
     expect(JSON.stringify(body)).not.toContain(organizationId);
+  });
+});
+
+describe("the participant's analytics choices", () => {
+  const replayGranted = {
+    purpose: 'replay',
+    granted: true,
+    notice_version: '2026-12-17',
+    chosen_at: '2026-12-18T09:00:00+00:00',
+  };
+  const choices = {
+    grantedByDefault: analyticsGrantedByDefault,
+    analytics: null,
+    replay: { granted: true, noticeVersion: '2026-12-17', chosenAt: '2026-12-18T09:00:00.000Z' },
+  };
+  const choose = (body: object) => request('/portal/analytics-choices/replay', body, 'PUT');
+
+  it('come with the participations, as chosen for the portal', async () => {
+    mockUpstream({ choices: () => Response.json([replayGranted]) });
+
+    const body = portalMeSchema.parse(await (await request('/portal/me')).json());
+
+    expect(body.analyticsChoices).toEqual(choices);
+    const [read] = callsTo('/rest/v1/rpc/my_analytics_choices');
+    expect(read?.body).toEqual({ p_application: 'portal' });
+    expect(read?.secret).toBe(false);
+  });
+
+  it('are null when they cannot be read, and the portal still opens', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockUpstream({ choices: () => databaseError('57014', 'canceling statement', 500) });
+
+    const response = await request('/portal/me');
+
+    expect(response.status).toBe(200);
+    expect(portalMeSchema.parse(await response.json()).analyticsChoices).toBeNull();
+  });
+
+  it.each(['employee', 'client_administrator'])(
+    'are saved for an %s whose provider is read-only',
+    async (kind) => {
+      mockUpstream({
+        participations: () =>
+          Response.json([
+            {
+              ...(kind === 'employee' ? employeeParticipation : administratorParticipation),
+              access: 'read_only',
+            },
+          ]),
+        choices: () => Response.json([replayGranted]),
+      });
+
+      const response = await choose({ granted: true, noticeVersion: '2026-12-17' });
+
+      expect(response.status).toBe(200);
+      expect(analyticsChoicesSchema.parse(await response.json())).toEqual(choices);
+      expect(callsTo('/rest/v1/rpc/set_analytics_choice')[0]?.body).toEqual({
+        p_application: 'portal',
+        p_purpose: 'replay',
+        p_granted: true,
+        p_notice_version: '2026-12-17',
+      });
+    }
+  );
+
+  it('are refused to an account that is no participant', async () => {
+    mockUpstream({ participations: () => Response.json([]) });
+
+    const response = await choose({ granted: false, noticeVersion: '2026-12-17' });
+
+    expect(response.status).toBe(403);
+    expect(callsTo('/rest/v1/rpc/set_analytics_choice')).toEqual([]);
   });
 });
 

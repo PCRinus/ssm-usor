@@ -10,6 +10,7 @@ import { fetchMock, installFetchMock, mockApi, requestsTo } from '@/test/api';
 import { authFixture, makeSession, withFactor } from '@/test/auth-fixture';
 import { quietSummary } from '@/test/dashboard-fixture';
 import { disposeRuntimes, mountApp } from '@/test/mount';
+import { meResponse } from '@/test/records';
 
 import { identityPage } from './identity';
 import { impersonationRefusedMessage, wordingRefusalHere } from './refusal';
@@ -52,6 +53,7 @@ function actingAs(
       targetName,
     },
     subscription: null,
+    analyticsChoices: meResponse.analyticsChoices,
   };
 }
 
@@ -62,6 +64,7 @@ function himself({ organization = true } = {}): MeResponse {
     membership: organization ? { organization: ownOrganization, role: 'owner' } : null,
     impersonation: null,
     subscription: null,
+    analyticsChoices: meResponse.analyticsChoices,
   };
 }
 

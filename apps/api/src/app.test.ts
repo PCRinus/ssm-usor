@@ -1,4 +1,9 @@
-import { apiErrorResponseSchema, apiHealthSchema, meResponseSchema } from '@ssm-usor/contracts';
+import {
+  analyticsGrantedByDefault,
+  apiErrorResponseSchema,
+  apiHealthSchema,
+  meResponseSchema,
+} from '@ssm-usor/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from './app';
@@ -16,6 +21,7 @@ const user = { id: '0f7c8d96-479c-47b3-b49e-01f4555a0221', email: 'admin@example
 function mockAccount() {
   routeUpstream({
     '/rest/v1/rpc/current_membership': () => Response.json([]),
+    '/rest/v1/rpc/my_analytics_choices': () => Response.json([]),
     '/rest/v1/*': () => Response.json(null),
   });
 }
@@ -85,6 +91,11 @@ describe('API routes', () => {
         creditsThisMonth: null,
         employeesOverStep: null,
         features: null,
+        analyticsChoices: {
+          grantedByDefault: analyticsGrantedByDefault,
+          analytics: null,
+          replay: null,
+        },
       })
     );
     expect(response.headers.get('Set-Cookie')).toBeNull();

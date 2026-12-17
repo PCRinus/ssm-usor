@@ -18,6 +18,7 @@ import {
   listPortalResponsiblePersons,
   listPortalTrainingRecords,
   recordPortalNotice,
+  setPortalAnalyticsChoice,
   setPortalLanguage,
 } from './handlers';
 import {
@@ -34,6 +35,7 @@ import {
   listPortalResponsiblePersonsRoute,
   listPortalTrainingRecordsRoute,
   recordPortalNoticeRoute,
+  setPortalAnalyticsChoiceRoute,
   setPortalLanguageRoute,
 } from './routes';
 import { readPortalStatementId } from './statement-id-read';
@@ -75,6 +77,7 @@ import {
 
 export const portalRouter = createRouter()
   .openapi(getPortalMeRoute, getPortalMe)
+  .openapi(setPortalAnalyticsChoiceRoute, setPortalAnalyticsChoice)
   .openapi(recordPortalNoticeRoute, recordPortalNotice)
   .openapi(setPortalLanguageRoute, setPortalLanguage)
   .openapi(listPortalTrainingRecordsRoute, listPortalTrainingRecords)

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { analyticsChoicesSchema } from './analytics-choices';
 import { commuteMeanSchema } from './commute-means';
 import { responsiblePersonRoleSchema } from './document-data';
 import {
@@ -328,6 +329,9 @@ export type PortalParticipation = z.infer<typeof portalParticipationSchema>;
 /** Never empty: an account without participations is answered 403. */
 export const portalMeSchema = z.object({
   participations: z.array(portalParticipationSchema).min(1),
+  // Null when they could not be read, which counts as refused; a purpose that is null inside was
+  // never answered.
+  analyticsChoices: analyticsChoicesSchema.nullable(),
 });
 
 export type PortalMe = z.infer<typeof portalMeSchema>;
