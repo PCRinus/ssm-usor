@@ -134,10 +134,7 @@ export interface ImportStore {
     image: { sizeBytes: number; sha256: string }
   ): Promise<void>;
   folderCopies(importId: string): Promise<{ source_path: string; target_path: string }[]>;
-  markCopied(
-    importId: string,
-    files: { targetPath: string; sha256: string; sizeBytes: number }[]
-  ): Promise<void>;
+  markCopied(importId: string): Promise<void>;
   uncopiedImports(confirmedBefore: string): Promise<string[]>;
   failStalled(reasons: { stalled: string; left: string }): Promise<string[]>;
   failStalledLibraryParts(reasons: {

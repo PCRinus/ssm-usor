@@ -3,7 +3,6 @@ import { createHash } from 'node:crypto';
 import { maxClientFileBytes } from '@ssm-usor/contracts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { sha256 } from '../../lib/hash';
 import {
   callsTo,
   routeUpstream,
@@ -89,18 +88,14 @@ beforeEach(() => {
 
 describe('confirmed import copies', () => {
   it('streams both objects up to the client file limit without buffering them', async () => {
-    const { run, markCopied } = folder({
+    const { objects } = folder({
       [`GET ${source}/*`]: () => stream(maxClientFileBytes),
       [`GET ${target}/*`]: () => stream(maxClientFileBytes),
     });
-    await run();
-    expect(markCopied).toHaveBeenCalledWith('import', [
-      {
-        targetPath: 'org/client/0.pdf',
-        sha256: '394c345f0b0c63ee652627a62eed069244d35c4d5134e4f07d4eabb51afda47e',
-        sizeBytes: maxClientFileBytes,
-      },
-    ]);
+    await expect(objects.copyToClient('org/import/0.pdf', 'org/client/0.pdf')).resolves.toEqual({
+      sha256: '394c345f0b0c63ee652627a62eed069244d35c4d5134e4f07d4eabb51afda47e',
+      sizeBytes: maxClientFileBytes,
+    });
     expect(callsTo(copy)[0]?.body).toMatchObject({
       bucketId: 'imports',
       sourceKey: 'org/import/0.pdf',
@@ -111,10 +106,9 @@ describe('confirmed import copies', () => {
 
   it('checks destinations beyond the first thousand rows before completing a folder', async () => {
     const { run, markCopied, objects } = folder({}, 1001);
-    const digest = await sha256('abc');
     const verify = vi.spyOn(objects, 'copyToClient').mockImplementation(async (_, path) => {
       if (path === 'org/client/1000.pdf') throw new Error('mismatch');
-      return { sha256: digest, sizeBytes: 3 };
+      return { sha256: 'a'.repeat(64), sizeBytes: 3 };
     });
     await expect(run()).rejects.toThrow('mismatch');
     expect(verify).toHaveBeenCalledTimes(1001);
@@ -192,15 +186,7 @@ describe('confirmed import copies', () => {
       expect(markCopied).not.toHaveBeenCalled();
       mismatch = false;
       await run();
-      const digest = await sha256('abc');
-      expect(markCopied).toHaveBeenCalledExactlyOnceWith(
-        'import',
-        Array.from({ length: 5 }, (_, i) => ({
-          targetPath: `org/client/${i}.pdf`,
-          sha256: digest,
-          sizeBytes: 3,
-        }))
-      );
+      expect(markCopied).toHaveBeenCalledExactlyOnceWith('import');
       for (const path of [`${source}/org/import/4.pdf`, `${target}/org/client/4.pdf`]) {
         expect(callsTo(path, 'POST')).toHaveLength(2);
         const downloads = callsTo(path, 'GET');
