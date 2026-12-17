@@ -11292,6 +11292,17 @@ export type Database = {
         };
         Returns: undefined;
       };
+      claim_deferred_file_removals: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          bucket: string;
+          claim_token: string;
+          object_id: string;
+          object_version: string;
+          organization_id: string;
+          path: string;
+        }[];
+      };
       claim_file_backup: {
         Args: { p_version_id: string };
         Returns: {

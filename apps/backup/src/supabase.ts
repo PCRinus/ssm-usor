@@ -112,7 +112,7 @@ export const utc = z.iso
 export function scopedSupabase(
   env: SupabaseEnv,
   jwt: string,
-  role: 'file_backup_reconciler' | 'file_backup_retirement_writer'
+  role: 'file_backup_reconciler' | 'file_backup_retirement_writer' | 'file_removal_worker'
 ) {
   z.string().startsWith('sb_publishable_').parse(env.SUPABASE_PUBLISHABLE_KEY);
   const token = z.jwt().parse(jwt);

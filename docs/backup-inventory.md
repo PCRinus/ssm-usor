@@ -96,14 +96,57 @@ rechecks the markers, manifests and bytes. A verification error rejects the enti
 It reports replaced drafts after seven days and other retirements after thirty days.
 It never removes anything.
 
+### Deferred primary removal
+
+Use the internal Worker in `apps/backup/src/cleanup.ts` with `SUPABASE_URL`,
+`SUPABASE_PUBLISHABLE_KEY` and an expiring `REMOVAL_TOKEN` for `file_removal_worker`.
+It has no route, schedule, queue, service key or R2 binding. Invoke its `scheduled`
+handler once per batch. Only primary objects already withheld for copying qualify.
+The seven- and thirty-day windows apply to backup copies, which this Worker cannot touch.
+
+- At ledger insertion, pin the current Storage UUID and version if the length and
+  media type match. An unpinned version cannot authorize removal. A deferral reserves
+  the exact bucket and path permanently. Publication, reconciliation, uploads and
+  deferral serialize on that key in READ COMMITTED transactions. Recording off still
+  preserves reservations. An ordinary Storage batch skips a deferred key even if a
+  previous listing released it.
+- `claim_deferred_file_removals()` takes no arguments and returns up to ten rows.
+  Each contains `organization_id`, `bucket`, `path`, `object_id`, `object_version`
+  and a fresh five-minute `claim_token`. Parallel calls skip locked requests.
+  With the deployment marker absent there are no claims or removals.
+- The private bucket must have versioning disabled and exactly one current object at
+  the key. Every ledger entry there must agree on the organization, source, digest,
+  Storage identity, size and type. Each needs a verified copy, retirement and verified
+  retirement marker. A live reference, including a reservation or signature evidence,
+  blocks cleanup. Historical sheet and agreement PDFs wait for client deletion.
+  Invoices, ITM reports, temporary photos and keys without obligations stay out.
+- Issue one Storage DELETE for the claimed path with `versionId` set to the pinned
+  version. Send the UUID in `x-removal-object` and the lease in `x-removal-claim`.
+  Keep request headers, paths and subrequest traces out of logs. Storage needs SELECT
+  for DELETE RETURNING. Both policies permit only the single-object delete operation.
+  No download, signing, listing, upload, overwrite or batch removal is authorized.
+- Storage rolls back its permission check and performs the actual deletion under
+  elevated authority. A database trigger locks the request, checks the deployment,
+  lease and eligibility again and records `removed_at` with the deletion. The request
+  remains as a reservation. Losing a response after commit requires no acknowledgement.
+  Before commit, a failed call leaves work available after expiry. A missing object
+  never counts as success. Investigate it as a gap, especially before verification.
+  The receipt proves Storage metadata removal. Physical byte reclamation is internal
+  to the provider and can follow the commit.
+
+Run `pnpm --filter @ssm-usor/backup drill:cleanup` with Docker and ports 59240–59242
+free. The disposable project uses synthetic uploads and simulated verification receipts.
+It tests scoped JWTs, concurrent claims, a lost marker after the permission check,
+expiry, response loss and key reuse. If interrupted, remove only the printed
+`cleanup-…` project using `pnpm exec supabase stop --project-id <id> --no-backup`.
+
 ### Remaining work before activation
 
 - Drain pre-activation writers before the [first reconciliation snapshot](#reconciliation-snapshot).
 - Keep the production marker in place once recording begins. A deletion with recording off produces no retirement or deferred removal. Reinstalling the marker cannot recreate either event. Reconciliation must flag missing sources and block pruning until the gaps are resolved.
 - Check that each writer records retirement. Holding bytes alone does not establish a retirement date.
 - Schedule and monitor the retirement writer in production, measure its backlog and reconcile the markers against independent coverage.
-- A separate cleanup role must check the deployment, claim, ownership, live references and outstanding versions again before removal. A missing source before verification is a gap. A removal request never authorizes backup pruning.
-- Keep removed keys out of circulation. Writers and reconciliation must serialize registration with deletion through the owning row or an equivalent reservation and reject stale registrations.
+- Verify the Storage operation, version targeting, header forwarding and trigger behavior on the deployment target before enabling cleanup. Monitor unresolved requests and missing sources separately. Keep every new reference writer in the reservation and live-reference checks.
 
 ## Ordinary client and employee uploads
 
@@ -623,8 +666,8 @@ both PDFs byte for byte.
 
 ## Deployment boundary
 
-The migrations grant separate roles to the dispatcher, copier, retirement writer and reconciler. Recording starts disabled.
-CI bundles all three Workers in dry runs. No workflow deploys them or attaches a producer to the API.
+The migrations grant separate roles to the dispatcher, copier, retirement writer, reconciler and primary cleanup Worker. Recording starts disabled.
+CI bundles all four Workers in dry runs. No workflow deploys them or attaches a producer to the API.
 Signing without a binding still commits. A lost enqueue leaves the version due for dispatch.
 
 The dispatcher sends at most 100 IDs per run. A delivery during a lease retries.
@@ -653,8 +696,8 @@ PR 10 must run the following checks before it applies production migrations or a
   paths, credentials and request or response bodies.
 - Deploy and test the consumer and dead-letter queue before connecting a producer. Use a
   disposable project with synthetic data to exercise the enabled path. Use separately scoped,
-  expiring JWTs for `file_backup_copier`, `file_backup_dispatcher`, `file_backup_retirement_writer`
-  and `file_backup_reconciler`.
+  expiring JWTs for `file_backup_copier`, `file_backup_dispatcher`, `file_backup_retirement_writer`,
+  `file_backup_reconciler` and `file_removal_worker`.
   None needs the service key. Test token rotation and a replacement consumer without
   interrupting recording.
 - Bind the queue only in the validated production API bundle. Keep the dispatcher separate.
