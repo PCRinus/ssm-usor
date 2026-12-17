@@ -800,7 +800,8 @@ credentials for drills. Keep shared non-production disconnected.
 Supply the scoped [ledger reader](#checking-ledger-health) settings as `ledger`, the
 read-only [database archive](database-backup.md#observing-nightly-exports) listing and
 HEAD adapter as `archives`, a dedicated Discord `webhook` and an independent UTC clock
-`now()`. Keep network traces off. Bound each read and the whole run at the caller.
+`now()`. Keep network traces off. The ledger request times out after 15 seconds.
+Bound other reads and the whole run at the caller.
 Supply asynchronous readers for independently held evidence, scoped to this
 environment. Preserve the original UTC timestamp strings and return the latest
 attempt even on failure.

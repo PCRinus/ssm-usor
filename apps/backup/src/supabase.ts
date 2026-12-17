@@ -43,11 +43,12 @@ async function rejectResponse(response: Response, message: string): Promise<neve
 export function supabase(env: SupabaseEnv, token: string) {
   const headers = { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` };
   return {
-    async rpc(name: string, args: Record<string, unknown>) {
+    async rpc(name: string, args: Record<string, unknown>, signal?: AbortSignal) {
       const response = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${name}`, {
         method: 'POST',
         headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify(args),
+        signal,
         redirect: 'manual',
       });
       if (

@@ -66,6 +66,7 @@ describe('readBackupHealth', () => {
             'Content-Type': 'application/json',
           },
           body: '{}',
+          signal: expect.any(AbortSignal),
           redirect: 'manual',
         },
       ],

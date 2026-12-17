@@ -2,7 +2,13 @@ import { discordWebhook } from '@ssm-usor/discord';
 import { z } from 'zod';
 
 import { readExportHealth } from './export-health';
-import { assessBackupHealth, healthReasons, micros, readBackupHealth } from './health';
+import {
+  assessBackupHealth,
+  healthReasons,
+  InvalidBackupObservation,
+  micros,
+  readBackupHealth,
+} from './health';
 import { utc } from './supabase';
 
 const minute = 60_000_000n;
@@ -141,9 +147,11 @@ export async function monitorBackups(
   source: BackupMonitor,
   run?: { startedAt: string; loss: readonly (typeof lossIssues)[number][] }
 ) {
-  const [sample, baseline, heartbeat, latest, lastCutoff, copy, restored, sent] = await Promise.all(
-    [
-      read(() => readBackupHealth(source.ledger)),
+  const [observation, baseline, heartbeat, latest, lastCutoff, copy, restored, sent] =
+    await Promise.all([
+      readBackupHealth(source.ledger).catch((error: unknown) =>
+        error instanceof InvalidBackupObservation ? error : null
+      ),
       read(() => source.readBaseline()),
       read(() => source.readHeartbeat()),
       read(() => source.readReconciliation()),
@@ -151,8 +159,7 @@ export async function monitorBackups(
       read(() => source.readSyntheticCopy()),
       read(() => source.readRestoreSample()),
       read(() => source.readLastDelivery()),
-    ]
-  );
+    ]);
   const checkedAt = utc.safeParse(await read(() => source.now())).data;
   if (run && (!checkedAt || micros(checkedAt) < micros(run.startedAt)))
     throw new Error('Invalid monitor clock');
@@ -168,7 +175,8 @@ export async function monitorBackups(
   }
   const now = micros(checkedAt);
   const exports = await readExportHealth(source.archives, checkedAt);
-  const health = assessBackupHealth(sample, baseline, checkedAt);
+  const health = assessBackupHealth(observation, baseline, checkedAt);
+  const sample = observation instanceof InvalidBackupObservation ? null : observation;
   const held = lossIssues.filter(
     (code) => run?.loss.includes(code) || health.reasons.includes(code)
   );

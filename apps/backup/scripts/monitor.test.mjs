@@ -219,6 +219,31 @@ it('reports counts alone for gaps and keeps the previous cutoff visible after a 
   expect(JSON.stringify([result, payload()])).not.toContain('98765');
 });
 
+it('distinguishes an inconsistent ledger from a missing response without reporting its data', async () => {
+  rpc.mockResolvedValueOnce(Response.json({ ...observation, deletionCount: 101 }));
+  const result = await monitor();
+  expect(result).toMatchObject({ issues: ['invalid_observation'], nextBaseline: null });
+  expect(payload().content).toContain('Pending copies: unknown');
+});
+
+it('bounds a stalled ledger read without suppressing the other alarms', async () => {
+  const timeout = AbortSignal.timeout.bind(AbortSignal);
+  const timer = vi.spyOn(AbortSignal, 'timeout').mockImplementationOnce(() => timeout(1));
+  rpc.mockImplementationOnce(
+    (_, { signal }) =>
+      new Promise((_, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      })
+  );
+  const result = await monitor({ readHeartbeat: async () => null });
+  expect(timer).toHaveBeenCalledWith(15_000);
+  expect(result).toMatchObject({
+    issues: ['missing_observation', 'heartbeat_missing'],
+    delivery: 'sent',
+    nextBaseline: null,
+  });
+});
+
 it('reports each failure independently, even when adapters throw or reject', async () => {
   rpc.mockRejectedValueOnce(new Error(privateData));
   const result = await monitor({

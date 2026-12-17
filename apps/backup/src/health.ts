@@ -76,17 +76,19 @@ export function parseBackupHealth(input: unknown) {
   return consistentCopies(sample) ? sample : null;
 }
 
+export class InvalidBackupObservation extends Error {}
+
 export async function readBackupHealth(env: SupabaseEnv & { MONITOR_TOKEN: string }) {
   try {
     const db = scopedSupabase(env, env.MONITOR_TOKEN, 'file_backup_monitor');
-    const result = await db.rpc('file_backup_health', {});
+    const result = await db.rpc('file_backup_health', {}, AbortSignal.timeout(15_000));
     if (result === null) return null;
     const sample = parseBackupHealth(result);
     if (sample) return sample;
   } catch {
     throw new Error('Backup health read failed');
   }
-  throw new Error('Invalid backup health observation');
+  throw new InvalidBackupObservation('Invalid backup health observation');
 }
 
 export const healthReasons = [
