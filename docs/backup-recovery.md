@@ -22,9 +22,10 @@ non-production or give it backup access. Follow the setup and cleanup in each dr
   matches to restored rows, one lost row for the later PDF, the newer change intact and
   the deleted file absent. All seven fault cases must leave the destination unchanged.
   Record the measured duration separately from response time.
-- With a disposable Supabase project running and its migrations applied, set
-  `drill_root` to the absolute directory containing its `supabase/` folder. Confirm
-  the project ID and ports belong to this drill. Run the full pgTAP suite with
+- Set `drill_root` to the absolute directory containing the disposable project's
+  `supabase/` folder. Include this release's `supabase/tests/` and `supabase/migrations/`
+  there. Confirm the running project ID and ports belong to this drill and that the
+  migrations are applied. Run the full pgTAP suite with
   `pnpm exec supabase test db --workdir "${drill_root:?}"`, including the
   [tenant](../supabase/tests/tenancy_rls.test.sql) and
   [client file](../supabase/tests/client_files.test.sql) policies.
@@ -32,11 +33,9 @@ non-production or give it backup access. Follow the setup and cleanup in each dr
 These fixtures do not prove hosted recovery. For the full exercise, record known commits
 on either side of the export. Include a signed sheet and a completed upload, then edit one
 record and delete another. Save the expected revisions and hashes independently. Rehearse
-both loss of the primary project and a selective restore beside the newer work.
-Change a record after approving a test preview. Confirm the recovery tool refuses
-the stale preview without writing. Repeat with a later signature whose manifest
-survives without the corresponding row. Confirm the earlier sheet stays unavailable
-for signing.
+loss of the primary project and restore into isolation alongside the newer work.
+Include a later signature whose manifest survives without the corresponding row.
+Confirm the earlier sheet stays unavailable for signing.
 
 ## Find the latest provable recovery point
 
@@ -60,18 +59,23 @@ for signing.
    Use `private.file_backup_obligation(v, null) -> 'manifest'` for the matched ledger
    row `v`, preserving the exact UTC spelling and precision of `committedAt`. Compare
    version ID, bucket, path, type, length and SHA-256 with the independent evidence.
-   For a full recovery, page through all of `files/` using
-   [`r2Inventory(bucket).listPage`](../apps/backup/src/r2.ts) with a read-only binding.
-   Start at a null cursor and follow `next` until null. Stop on missing, repeated or
+
+   On the isolated operator host, use independent R2 credentials limited to reading
+   and listing the backup objects. Verify these permissions before recovery. A Worker
+   bucket binding can modify objects even when the adapter exposes only reads.
+   For a full recovery, list every key under `files/` recursively. Follow each
+   continuation until the listing confirms completion. Stop on missing, repeated or
    malformed pages. Compare every organization prefix with the restored organizations
-   and independent records. Investigate tenants created after the export. For a customer
-   request, stay within the authorized organization. For each in-scope organization,
+   and independent records.
+   Investigate tenants created after the export. For a customer request, stay within
+   the authorized organization. For each in-scope organization,
    supply [`listFileBackups`](../apps/backup/src/recovery.ts) with a reader that iterates
    every page under its manifest prefix.
    Investigate every unreadable entry or unmatched manifest. A copy made after the
    export cannot supply a missing database row. Count the loss separately and leave
    the file unpublished. Use `recoverFileBackup` to verify each required stream through
    EOF. Stage privately and create a new file only on successful close.
+
 4. Check [retirement markers](backup-inventory.md#retirement-markers-and-recovery) and
    independent deletion and account closure records through the present. A missing
    marker cannot prove an account or file is live. Check current memberships and
@@ -119,6 +123,12 @@ be established, record it as unknown.
 
 ## Recover one customer's work
 
+The tool to preview and apply a customer restore is still pending. Before allowing
+customer restores, rehearse a concurrent edit on synthetic data. Approve a preview,
+change the target record and confirm the tool refuses the stale preview without
+writing. This test applies only to customer restores. Initial backup activation
+requires the isolated operator exercise above.
+
 1. Verify the current organization owner's authorization. Record the reason, organization,
    affected records, versions and requested point privately. Never rewind the shared project.
 2. Preview only that scope against current state. Show proposed additions, conflicts,
@@ -136,14 +146,14 @@ be established, record it as unknown.
 4. Recover alongside current work. Compare newer rows and file hashes before and after.
    Confirm the deleted record stays absent and repeat the access checks.
    On failure, withhold access and isolate only the additions after checking for intervening
-   writes. Audit the operator, reason, owner approval, MFA time, scope, changes and outcome,
-   including refusals. Keep the audit outside the database being recovered.
+   writes. Add the operator, reason, owner approval, scope, changes and outcome to the
+   independent audit, including refusals. Keep it outside the database being recovered.
 
 ## Decide whether to proceed
 
 - **Before first activation** require the [deployment checks](backup-inventory.md#deployment-boundary),
-  independent key recovery and a successful full rehearsal. Verify configuration before
-  migrations, test the consumer and dead-letter handling, then connect the producer. On failure
+  independent key recovery and a successful isolated operator exercise. Verify configuration
+  before migrations, test the consumer and dead-letter handling, then connect the producer. On failure
   disconnect any new producer, leave recording off and revert only to a release compatible
   with the applied schema. Verify shared non-production still signs without backup work.
 - **At activation** follow the [writer pause and drain](backup-inventory.md#reconciliation-snapshot)
