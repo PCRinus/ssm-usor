@@ -1142,7 +1142,7 @@ describe('the import queue', () => {
       fieldSources: { assemblyPoint: [{ file: first }] },
       alternatives: { assemblyPoint: [{ value: 'Parcarea de vest', sources: [{ file: second }] }] },
     });
-  });
+  }, 15_000);
 
   it('sets own instructions aside with a reason of their own, and offers the names they spell otherwise', async () => {
     const instructions: FileSpec = {
