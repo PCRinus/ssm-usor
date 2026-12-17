@@ -7,6 +7,11 @@ select ok(not rolcanlogin and not rolbypassrls and not rolsuper and not rolcreat
   and not pg_has_role('authenticator', oid, 'member'), 'the reader cannot log in, escalate or serve API requests')
 from pg_roles r where rolname = 'file_backup_inventory_reader';
 
+select ok(has_schema_privilege('file_backup_inventory_reader','backup_inventory','usage')
+  and not has_schema_privilege('file_backup_inventory_reader','backup_inventory','create')
+  and not has_schema_privilege('file_backup_inventory_reader','private','usage'),
+  'the inventory login can use only its dedicated entry point outside the private schema');
+
 select is_empty(
   $$ select relname from pg_class where relnamespace in ('public'::regnamespace,'private'::regnamespace,'storage'::regnamespace)
      and relkind in ('r','p','v','m','f') and (
@@ -15,30 +20,30 @@ select is_empty(
   'no direct table or column privileges'
 );
 select results_eq(
-  $$ select oid::regprocedure from pg_proc where (pronamespace = 'private'::regnamespace
+  $$ select oid::regprocedure from pg_proc where (pronamespace = 'backup_inventory'::regnamespace
        or (pronamespace = 'public'::regnamespace and prosecdef))
      and has_function_privilege('file_backup_inventory_reader',oid,'execute') $$,
-  $$ select 'private.file_backup_retention_inventory(uuid)'::regprocedure $$,
+  $$ select 'backup_inventory.file_backup_retention_inventory(uuid)'::regprocedure $$,
   'only the inventory can elevate the reader, including default grants'
 );
 select is_empty(
   $$ select rolname from pg_roles where rolname in ('anon','authenticated','service_role','authenticator',
-       'file_backup_copier','file_backup_dispatcher','file_backup_reconciler','file_backup_retirement_writer','file_removal_worker')
-     and has_function_privilege(oid,'private.file_backup_retention_inventory(uuid)','execute') $$,
+       'file_backup_copier','file_backup_dispatcher','file_backup_reconciler','file_backup_retirement_writer','file_removal_worker','file_backup_monitor')
+     and has_function_privilege(oid,'backup_inventory.file_backup_retention_inventory(uuid)','execute') $$,
   'application and worker credentials cannot read the full ledger'
 );
 select ok(provolatile = 's' and prosecdef and proconfig @> array['search_path=""','TimeZone=UTC'],
   'the definer reads one statement snapshot with an empty search path and UTC timestamps')
-from pg_proc where oid = 'private.file_backup_retention_inventory(uuid)'::regprocedure;
+from pg_proc where oid = 'backup_inventory.file_backup_retention_inventory(uuid)'::regprocedure;
 
 create function pg_temp.k(n integer) returns uuid language sql immutable as $$
   select ('9b000000-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid;
 $$;
-create temp view scan as select * from private.file_backup_retention_inventory(pg_temp.k(1));
+create temp view scan as select * from backup_inventory.file_backup_retention_inventory(pg_temp.k(1));
 insert into private.file_backup_snapshots values (pg_temp.k(1),'2026-12-17 11:00:00.123456+02',pg_current_snapshot(),'{}',0);
 select is_empty('select * from scan','disabled recording hides even a retained snapshot');
 insert into private.file_backup_deployment values (true);
-select is_empty('select * from private.file_backup_retention_inventory(pg_temp.k(2))','a missing capture yields no header');
+select is_empty('select * from backup_inventory.file_backup_retention_inventory(pg_temp.k(2))','a missing capture yields no header');
 select is((select entry from scan), jsonb_build_object('kind','header','snapshotId',pg_temp.k(1),
   'cutoff','2026-12-17T09:00:00.123456+00:00','itemCount',0,'versionCount',0,'retirementCount',0),
   'an empty capture and ledger still have a header');
@@ -81,7 +86,7 @@ update private.file_backup_retirements set marker_claim_token = null, marker_ver
 
 grant file_backup_inventory_reader to postgres;
 set local role file_backup_inventory_reader;
-create temp table streamed as select * from private.file_backup_retention_inventory('9b000000-0000-4000-8000-000000000001');
+create temp table streamed as select * from backup_inventory.file_backup_retention_inventory('9b000000-0000-4000-8000-000000000001');
 reset role;
 select results_eq($$ select position, entry from streamed order by position $$, format($$
   select 0::bigint, jsonb_build_object('kind','header','snapshotId',pg_temp.k(1),'cutoff','2026-12-17T09:00:00.123456+00:00',

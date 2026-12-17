@@ -16,6 +16,7 @@ const asOf = '2027-02-01T00:00:00Z';
 const suspended = { status: 'suspended' };
 
 beforeEach(() => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.stubEnv('PGHOST', 'db.invalid');
   vi.stubEnv('PGPORT', '5432');
   vi.stubEnv('PGDATABASE', 'example');
@@ -27,6 +28,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
   vi.resetAllMocks();
 });
 
@@ -136,10 +138,15 @@ it('reads one scoped statement, then verifies every page and returns only expire
   expect(options.stdio).toEqual(['pipe', 'pipe', 'ignore']);
   expect(options.env.PGPASSWORD).toBeUndefined();
   expect(options.env.PGSSLMODE).toBe('verify-full');
-  expect(options.env.PGOPTIONS).toContain('default_transaction_read_only=on');
-  expect(options.env.PGOPTIONS).toContain('role=file_backup_inventory_reader');
+  expect(options.env.PGOPTIONS).toBeUndefined();
+  expect(options.env.PGCONNECT_TIMEOUT).toBe('15');
+  expect(options.env.PGGSSENCMODE).toBe('disable');
   expect(child.query).toBe(
-    `select entry from private.file_backup_retention_inventory('${snapshotId}'::uuid) order by position;\n`
+    `begin read only;
+set local role file_backup_inventory_reader;
+select entry from backup_inventory.file_backup_retention_inventory('${snapshotId}'::uuid) order by position;
+commit;
+`
   );
 });
 
@@ -161,6 +168,9 @@ it('refuses incomplete or injected inputs before starting psql', async () => {
   expect(await previewRetention(reader, report, false, '2027-02-01')).toEqual(suspended);
   expect(await previewRetention({}, report, false, asOf)).toEqual(suspended);
   expect(await previewRetention({ ...reader, delete: vi.fn() }, report, false, asOf)).toEqual(
+    suspended
+  );
+  expect(await previewRetention(reader, report, false, '2027-01-01T00:00:00.123455Z')).toEqual(
     suspended
   );
   vi.stubEnv('PGHOST', '/tmp');
@@ -273,4 +283,35 @@ it('suspends when stored bytes disagree with the complete stream', async () => {
   files.set(objectKey(rows.at(-1).obligation.manifest), 'bad');
   expect(await previewRetention(reader, report, false, asOf)).toEqual(suspended);
   expect(reader.listPage).toHaveBeenCalledOnce();
+});
+
+it('checks retired history even when the capture has no live positions', async () => {
+  const { reader, report, rows } = fixture(1);
+  psql(output([{ ...rows[0], itemCount: 0 }, rows[2]]));
+  expect(
+    await previewRetention(
+      { ...reader, label: 'inventory' },
+      { ...report, itemCount: 0 },
+      false,
+      asOf
+    )
+  ).toEqual({
+    status: 'verified',
+    candidates: [rows[2].obligation.retirement],
+  });
+});
+
+it('waits for exit after a rejected stream and logs only the failed stage', async () => {
+  const { reader, report } = fixture();
+  const child = psql('private data\n');
+  const closed = vi.fn();
+  child.on('close', closed);
+  expect(await previewRetention(reader, report, false, asOf)).toEqual(suspended);
+  expect(closed).toHaveBeenCalledOnce();
+  psql('', 2);
+  expect(await previewRetention(reader, report, false, asOf)).toEqual(suspended);
+  expect(console.error.mock.calls).toEqual([
+    [{ event: 'retention_suspended', stage: 'stream' }],
+    [{ event: 'retention_suspended', stage: 'process' }],
+  ]);
 });

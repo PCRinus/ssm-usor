@@ -4,8 +4,8 @@ import { finished } from 'node:stream/promises';
 
 import { z } from 'zod';
 
-import { dryRunRetention } from '../src/retention.ts';
-import { fileObligationSchema, utc } from '../src/supabase.ts';
+import { dryRunRetention, precedes } from '../src/retention.ts';
+import { utc } from '../src/supabase.ts';
 
 const uuid = z.uuid().lowercase();
 const count = z.int().nonnegative();
@@ -31,12 +31,6 @@ const position = z.strictObject({
   position: z.int().positive(),
   versionId: uuid.nullable(),
 });
-const version = z.strictObject({
-  kind: z.literal('version'),
-  obligation: fileObligationSchema.extend({ verifiedAt: utc }),
-});
-const inventoryReader = z.strictObject({ get: z.function(), listPage: z.function() });
-
 /** @param {AsyncIterable<Uint8Array>} stdout */
 async function* entries(stdout) {
   const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -74,7 +68,9 @@ async function inventory(stdout, report) {
       if (row.position !== snapshotVersionIds.length + 1) throw new Error('Unexpected position');
       snapshotVersionIds.push(row.versionId);
     } else {
-      const { obligation } = version.parse(entry);
+      if (entry.kind !== 'version' || Object.keys(entry).length !== 2)
+        throw new Error('Invalid inventory row');
+      const { obligation } = entry;
       if (
         versions.length >= totals.versionCount ||
         obligation.manifest.versionId <= (versions.at(-1)?.manifest.versionId ?? '')
@@ -113,11 +109,20 @@ const connection = z.object({
  */
 export async function previewRetention(reader, report, abnormalLoss, asOf) {
   let child;
+  let closed;
+  let stage = 'input';
   try {
     const verified = verifiedReport.parse(report);
-    utc.parse(asOf);
-    if (abnormalLoss !== false) return { status: 'suspended' };
-    inventoryReader.parse(reader);
+    if (precedes(utc.parse(asOf), verified.verifiedCutoff) || abnormalLoss !== false)
+      throw new Error('Unsafe preview');
+    if (
+      typeof reader?.get !== 'function' ||
+      typeof reader?.listPage !== 'function' ||
+      'delete' in reader
+    )
+      throw new Error('Invalid reader');
+
+    stage = 'connection';
 
     child = spawn('psql', ['-XqAt', '-w', '-v', 'ON_ERROR_STOP=1'], {
       env: {
@@ -125,26 +130,39 @@ export async function previewRetention(reader, report, abnormalLoss, asOf) {
         PGSSLMODE: 'verify-full',
         PGGSSENCMODE: 'disable',
         PGCLIENTENCODING: 'UTF8',
-        PGOPTIONS: '-c default_transaction_read_only=on -c role=file_backup_inventory_reader',
+        PGCONNECT_TIMEOUT: '15',
       },
       stdio: ['pipe', 'pipe', 'ignore'],
       timeout: 300_000,
       killSignal: 'SIGKILL',
     });
-    const closed = once(child, 'close');
+    closed = once(child, 'close');
     const sent = finished(child.stdin);
     child.stdin.end(
-      `select entry from private.file_backup_retention_inventory('${verified.snapshotId}'::uuid) order by position;\n`
+      `begin read only;
+set local role file_backup_inventory_reader;
+select entry from backup_inventory.file_backup_retention_inventory('${verified.snapshotId}'::uuid) order by position;
+commit;
+`
     );
+    stage = 'stream';
     const [scan, [code, signal]] = await Promise.all([
       inventory(child.stdout, verified),
       closed,
       sent,
     ]);
-    if (code !== 0 || signal !== null || child.killed) return { status: 'suspended' };
-    return await dryRunRetention(reader, verified, { ...scan, abnormalLoss }, asOf);
+    if (code !== 0 || signal !== null || child.killed) {
+      stage = 'process';
+      throw new Error('Inventory process failed');
+    }
+    stage = 'verification';
+    const result = await dryRunRetention(reader, verified, { ...scan, abnormalLoss }, asOf);
+    if (result.status === 'verified') return result;
   } catch {
     child?.kill('SIGKILL');
-    return { status: 'suspended' };
+    const exit = await closed?.catch(() => null);
+    if (closed && (!exit || (exit[0] !== 0 && exit[1] !== 'SIGKILL'))) stage = 'process';
   }
+  console.error({ event: 'retention_suspended', stage });
+  return { status: 'suspended' };
 }
