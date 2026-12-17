@@ -115,7 +115,7 @@ export function EmployeeProcessing({
             {filesText}
           </span>
         </ReadingHeader>
-        <div className="mx-auto grid w-full min-w-0 max-w-[824px] gap-[18px] sm:mt-3">
+        <div className="grid min-w-0 gap-[18px] sm:mt-3">
           <SheetReading
             detail={detail}
             files={files}

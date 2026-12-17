@@ -402,12 +402,7 @@ export function ProcessingView({ detail, back }: { detail: ImportDetail; back: R
           Propunerea e gata de verificat.
         </Notice>
       )}
-      <div
-        className={cn(
-          'grid min-w-0 gap-6',
-          running && 'mx-auto w-full max-w-[824px] gap-[18px] sm:mt-3'
-        )}
-      >
+      <div className={cn('grid min-w-0 gap-6', running && 'gap-[18px] sm:mt-3')}>
         {running && (
           <ClientReading
             detail={detail}
