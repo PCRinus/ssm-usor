@@ -19,7 +19,7 @@ import { publishPlan, removePlan } from '../../api/src/modules/evacuation-plans/
 import { readPlan } from '../../api/src/modules/evacuation-plans/rows.ts';
 import { supabaseSheetStore } from '../../api/src/modules/signed-sheets/store.ts';
 import { currentSheetPdf } from '../../api/src/modules/signed-sheets/stored.ts';
-import { readExportHealth } from '../src/export-health.ts';
+import { runVerification } from '../src/checks.ts';
 import { r2 } from '../src/r2.ts';
 import { listFileBackups, recoverFileBackup } from '../src/recovery.ts';
 import { objectKey } from '../src/storage.ts';
@@ -362,15 +362,41 @@ async function drill() {
     );
 
     const reports = await verifyCoverage(manifest);
-    const syntheticCopy = await exerciseSyntheticCopy(adminEnv, reconciler, bucket, dispatch);
     const namespace = await mf.getDurableObjectNamespace('MONITOR', 'monitor');
     const monitor = namespace.get(namespace.idFromName('backups'));
     const archives = await mf.getR2Bucket('ARCHIVES', 'copier');
-    await monitor.record({
-      ...reports,
-      syntheticCopy,
-      exports: await readExportHealth(archives, new Date().toISOString()),
-    });
+    const pinned = {
+      synthetic: true,
+      organizationId: randomUUID(),
+      clientId: randomUUID(),
+      userId: randomUUID(),
+    };
+    const { get, head } = r2(bucket);
+    const verification = await runVerification(
+      {
+        env: reconciler,
+        reader: { get, head },
+        archives: { list: (options) => archives.list(options), head: (key) => archives.head(key) },
+        monitor,
+        synthetic: {
+          target: pinned,
+          account: { scope: pinned, upload: assert.fail, release: assert.fail },
+        },
+      },
+      {
+        mode: 'nightly',
+        snapshotId: randomUUID(),
+        previousVerifiedCutoff: reports.reconciliation.verifiedCutoff,
+      }
+    );
+    assert.equal(verification.status, 'failed');
+    assert.equal(verification.results.exports.status, 'missing');
+    assert.equal(verification.copySource, 'publication');
+    assert.equal(verification.results.restoreSample.checked, 3);
+    assert.equal(verification.results.restoreSample.status, 'verified');
+    assert.deepEqual(verification.unsubmitted, {});
+    const delivery = await exerciseSyntheticCopy(adminEnv, reconciler, bucket, dispatch);
+    await monitor.record({ delivery });
     await monitor.poll();
     assert.deepEqual(messages[0].split('\n').slice(1, 3), ['missing_baseline', 'exports_missing']);
     assert.match(messages[0], /Verified versions: 3/);

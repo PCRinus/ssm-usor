@@ -65,7 +65,7 @@ const today = {
 };
 const receipts = {
   reconciliation: verified,
-  syntheticCopy: probe,
+  delivery: probe,
   restoreSample: sample,
   exports: today,
 };
@@ -117,7 +117,7 @@ function advance(minutes, changes = {}, refresh = true) {
   if (!refresh) return;
   monitor.record({
     reconciliation: { ...verified, verifiedCutoff: now },
-    syntheticCopy: { ...probe, startedAt: observedAt, checkedAt: observedAt },
+    delivery: { ...probe, startedAt: observedAt, checkedAt: observedAt },
     restoreSample: { ...sample, checkedAt: now },
     exports: { ...today, checkedAt: observedAt },
   });
@@ -204,11 +204,11 @@ it.each([
   ['reconciliation', { ...verified, verifiedVersions: 4 }, 'coverage_unavailable'],
   ['reconciliation', { ...verified, snapshotId: privateData }, 'coverage_unavailable'],
   ['reconciliation', { ...verified, path: privateData }, 'coverage_unavailable'],
-  ['syntheticCopy', null, 'synthetic_unverified'],
-  ['syntheticCopy', { ...probe, checkedAt: future }, 'synthetic_unverified'],
-  ['syntheticCopy', { ...probe, startedAt: now, checkedAt: cutoff }, 'synthetic_unverified'],
-  ['syntheticCopy', { ...probe, status: 'failed' }, 'synthetic_unverified'],
-  ['syntheticCopy', { ...probe, file: privateData }, 'synthetic_unverified'],
+  ['delivery', null, 'delivery_unverified'],
+  ['delivery', { ...probe, checkedAt: future }, 'delivery_unverified'],
+  ['delivery', { ...probe, startedAt: now, checkedAt: cutoff }, 'delivery_unverified'],
+  ['delivery', { ...probe, status: 'failed' }, 'delivery_unverified'],
+  ['delivery', { ...probe, file: privateData }, 'delivery_unverified'],
   ['restoreSample', { ...sample, checkedAt: future }, 'restore_unverified'],
   ['restoreSample', { ...sample, checked: 0 }, 'restore_unverified'],
   ['restoreSample', { ...sample, failures: 1 }, 'restore_unverified'],
@@ -250,18 +250,18 @@ it('keeps the nightly export check until the next deadline while other results e
     Response.json({ ...baseline, observedAt: at.toISOString() })
   );
   await monitor.poll();
-  expect(issues()).toEqual(['cutoff_unverified', 'synthetic_unverified', 'restore_unverified']);
+  expect(issues()).toEqual(['cutoff_unverified', 'delivery_unverified', 'restore_unverified']);
 });
 
 it('reports every check as unverified until its first result', async () => {
   saved.delete('reconciliations');
-  for (const key of ['syntheticCopy', 'restoreSample', 'exports']) saved.delete(key);
+  for (const key of ['delivery', 'restoreSample', 'exports']) saved.delete(key);
   await monitor.poll();
   expect(issues()).toEqual([
     'exports_unavailable',
     'coverage_unavailable',
     'cutoff_unverified',
-    'synthetic_unverified',
+    'delivery_unverified',
     'restore_unverified',
   ]);
   expect(payload().content).toContain('Reconciliations: none');
@@ -335,9 +335,9 @@ it('announces latest missed export, changed issues, recovery and only one summar
   expect(issues()).toEqual(['exports_missing']);
   advance(75);
   const at = new Date().toISOString();
-  monitor.record({ syntheticCopy: { startedAt: at, checkedAt: at, status: 'failed' } });
+  monitor.record({ delivery: { startedAt: at, checkedAt: at, status: 'failed' } });
   await monitor.poll();
-  expect(issues()).toEqual(['synthetic_unverified']);
+  expect(issues()).toEqual(['delivery_unverified']);
   advance(80);
   await monitor.poll();
   expect(payload().content).toContain('Backup recovered');
@@ -557,7 +557,7 @@ it('accepts verified empty coverage without relaxing the weekly sample', async (
 it('allows check jobs and the database a five second clock lead', async () => {
   monitor.record({
     reconciliation: { ...verified, verifiedCutoff: ahead },
-    syntheticCopy: { ...probe, checkedAt: ahead },
+    delivery: { ...probe, checkedAt: ahead },
     restoreSample: { ...sample, checkedAt: ahead },
     exports: { ...today, checkedAt: ahead },
   });
@@ -628,7 +628,7 @@ it('does not recover when an earlier snapshot is verified after a newer gap', as
   monitor.record({
     ...receipts,
     reconciliation: earlier,
-    syntheticCopy: { ...probe, startedAt: now },
+    delivery: { ...probe, startedAt: now },
     restoreSample: { ...sample, checkedAt: now },
   });
   const gap = {
@@ -675,7 +675,7 @@ it.each([now, '2026-12-17T10:00:01Z'])(
         capturedAt: cutoff,
         startedAt: later,
       },
-      syntheticCopy: { ...probe, startedAt: later, checkedAt: later, status: 'failed' },
+      delivery: { ...probe, startedAt: later, checkedAt: later, status: 'failed' },
       restoreSample: { ...sample, checkedAt: later, status: 'failed', failures: 1 },
       exports: {
         ...today,
@@ -691,13 +691,13 @@ it.each([now, '2026-12-17T10:00:01Z'])(
       ...receipts,
       reconciliation: { ...verified, startedAt: now },
       restoreSample: { ...sample, checkedAt: now },
-      syntheticCopy: { ...probe, startedAt: now },
+      delivery: { ...probe, startedAt: now },
     });
     await monitor.poll();
     expect(issues()).toEqual([
       'exports_missing',
       'coverage_failed',
-      'synthetic_unverified',
+      'delivery_unverified',
       'restore_unverified',
     ]);
   }
@@ -744,7 +744,7 @@ it('requires a new approval for even one more deletion during a mass deletion', 
 
 it('ignores expired successes delivered after newer valid checks', async () => {
   const old = {
-    syntheticCopy: { ...probe, startedAt: expired },
+    delivery: { ...probe, startedAt: expired },
     restoreSample: { ...sample, checkedAt: '2026-12-09T10:00:00.122999Z' },
     exports: { ...today, checkedAt: '2026-12-17T01:46:59Z' },
   };
@@ -755,24 +755,24 @@ it('ignores expired successes delivered after newer valid checks', async () => {
   monitor.record(old);
   ledger.mockResolvedValueOnce(Response.json({ ...observation, observedAt: ahead }));
   await monitor.poll();
-  expect(issues()).toEqual(['exports_unavailable', 'synthetic_unverified', 'restore_unverified']);
+  expect(issues()).toEqual(['exports_unavailable', 'delivery_unverified', 'restore_unverified']);
 });
 
 it('does not hide malformed results behind a fast producer clock', async () => {
   const fast = {
     reconciliation: { ...verified, startedAt: ahead, verifiedCutoff: ahead },
-    syntheticCopy: { ...probe, startedAt: ahead, checkedAt: ahead },
+    delivery: { ...probe, startedAt: ahead, checkedAt: ahead },
     restoreSample: { ...sample, checkedAt: ahead },
     exports: { ...today, checkedAt: ahead },
   };
   monitor.record(fast);
-  monitor.record({ reconciliation: null, syntheticCopy: null, restoreSample: null, exports: null });
+  monitor.record({ reconciliation: null, delivery: null, restoreSample: null, exports: null });
   monitor.record(fast);
   await monitor.poll();
   expect(issues()).toEqual([
     'exports_unavailable',
     'coverage_unavailable',
-    'synthetic_unverified',
+    'delivery_unverified',
     'restore_unverified',
   ]);
 });

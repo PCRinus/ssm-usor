@@ -11,10 +11,10 @@ import {
 import { z } from 'zod';
 
 import type { ReconcilerEnv } from './reconcile';
-import { verifyStoredVersion } from './retention';
-import type { BackupReader } from './storage';
+import { type StoredVersion, verifyStoredVersion } from './retention';
+import { BackupIntegrityError, type BackupReader, objectKey, verifiedStream } from './storage';
 import { fileObligationSchema, scopedSupabase } from './supabase';
-import { precedes } from './time';
+import { micros, precedes } from './time';
 
 const uuid = z.uuid().lowercase();
 const tenant = z.strictObject({
@@ -24,7 +24,7 @@ const tenant = z.strictObject({
   userId: uuid,
 });
 
-type SyntheticTenant = z.infer<typeof tenant>;
+export type SyntheticTenant = z.infer<typeof tenant>;
 
 const publication = z.strictObject({
   status: z.literal('published'),
@@ -39,6 +39,9 @@ type Publication = z.infer<typeof publication>;
 
 const lifetime = 26 * 60 * 60_000;
 const databaseClockSkew = 60_000;
+const inUse = 60 * 60_000;
+// Ten deletions between two polls can open a mass deletion incident.
+const maxReleases = 5;
 
 function matchesTarget(target: SyntheticTenant, scope: SyntheticTenant) {
   return (
@@ -53,7 +56,12 @@ export interface SyntheticUploader {
   upload(path: string, init: RequestInit): Promise<Response>;
 }
 
-export interface SyntheticCopyReceipt {
+export interface SyntheticAccount extends SyntheticUploader {
+  // Resolves when the file is already gone. Throws when it may still be live.
+  release(file: { organizationId: string; clientId: string; fileId: string }): Promise<void>;
+}
+
+export interface DeliveryReceipt {
   status: 'verified' | 'failed';
   startedAt: string;
   checkedAt: string;
@@ -188,7 +196,7 @@ export async function verifySyntheticCopy(
   input: unknown,
   env: ReconcilerEnv,
   reader: BackupReader
-): Promise<SyntheticCopyReceipt> {
+): Promise<DeliveryReceipt> {
   const evidence = publication.safeParse(input).data;
   const startedAt = evidence?.startedAt ?? new Date().toISOString();
   const verified =
@@ -198,4 +206,54 @@ export async function verifySyntheticCopy(
   const finished = new Date();
   const status = verified && current(startedAt, finished.getTime()) ? 'verified' : 'failed';
   return { status, startedAt, checkedAt: finished.toISOString() };
+}
+
+async function isSyntheticCopy(reader: BackupReader, { manifest }: StoredVersion) {
+  const body = await reader.get(objectKey(manifest));
+  if (!body) throw new BackupIntegrityError('Missing synthetic copy');
+  const text = await new Response(verifiedStream(body, manifest)).text();
+  const nonce = /^% Synthetic backup check ([0-9a-f-]{36})$/m.exec(text)?.[1];
+  return nonce !== undefined && bytesToHex(sha256(syntheticPdf(nonce))) === manifest.sha256;
+}
+
+export async function releaseSyntheticCopies(
+  target: SyntheticTenant,
+  account: SyntheticAccount,
+  reader: BackupReader,
+  inventory: readonly (StoredVersion & { verifiedAt: string | null })[]
+) {
+  const scope = tenant.safeParse(target).data;
+  const authenticated = tenant.safeParse(account.scope).data;
+  if (!scope || !authenticated || !matchesTarget(scope, authenticated))
+    return { released: 0, failures: 1 };
+  const { organizationId, clientId } = scope;
+  const sizeBytes = syntheticPdf(crypto.randomUUID()).byteLength;
+  const copies = inventory
+    .filter(
+      ({ manifest, verifiedAt, retirement }) =>
+        verifiedAt &&
+        !retirement &&
+        manifest.organizationId === organizationId &&
+        manifest.fileRole === 'client-file' &&
+        manifest.path === `${organizationId}/${clientId}/${manifest.sourceId}.pdf` &&
+        manifest.sizeBytes === sizeBytes
+    )
+    .sort((a, b) => Number(micros(a.manifest.committedAt) - micros(b.manifest.committedAt)));
+  // On a quiet project the newest copy may be the only live file for the next restore sample.
+  copies.pop();
+
+  const settled = new Date(Date.now() - inUse).toISOString();
+  let released = 0;
+  let failures = 0;
+  for (const copy of copies) {
+    if (released + failures === maxReleases || !precedes(copy.manifest.committedAt, settled)) break;
+    try {
+      if (!(await isSyntheticCopy(reader, copy))) continue;
+      await account.release({ organizationId, clientId, fileId: copy.manifest.sourceId });
+      released++;
+    } catch {
+      failures++;
+    }
+  }
+  return { released, failures };
 }

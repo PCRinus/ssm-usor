@@ -15,7 +15,7 @@ import type { reconcileSnapshot } from './reconcile';
 import { coverageReportSchema } from './reports';
 import type { verifyRestoreSample } from './restore-sample';
 import { type SupabaseEnv, tokenExpiry } from './supabase';
-import type { SyntheticCopyReceipt } from './synthetic-copy';
+import type { DeliveryReceipt } from './synthetic-copy';
 import { micros, precedes, utc } from './time';
 
 const hour = 3_600_000_000n;
@@ -40,12 +40,12 @@ const issue = z.enum([
   'coverage_failed',
   'coverage_incomplete',
   'cutoff_unverified',
-  'synthetic_unverified',
+  'delivery_unverified',
   'restore_unverified',
 ]);
 type Issue = z.infer<typeof issue>;
 
-const synthetic = z.strictObject({ status: z.literal('verified'), startedAt: utc, checkedAt: utc });
+const delivery = z.strictObject({ status: z.literal('verified'), startedAt: utc, checkedAt: utc });
 const restore = z.strictObject({
   status: z.literal('verified'),
   checkedAt: utc,
@@ -79,7 +79,7 @@ const reconciliations = z.strictObject({
 
 interface CheckResults {
   reconciliation?: Awaited<ReturnType<typeof reconcileSnapshot>>;
-  syntheticCopy?: SyntheticCopyReceipt;
+  delivery?: DeliveryReceipt;
   restoreSample?: Awaited<ReturnType<typeof verifyRestoreSample>>;
   exports?: Awaited<ReturnType<typeof readExportHealth>>;
 }
@@ -97,8 +97,8 @@ function fresh(at: string, now: bigint, limit: bigint) {
   return age >= -clockSkew && age <= limit;
 }
 
-function parseSynthetic(value: unknown, now: bigint) {
-  const receipt = synthetic.safeParse(value).data;
+function parseDelivery(value: unknown, now: bigint) {
+  const receipt = delivery.safeParse(value).data;
   return receipt &&
     fresh(receipt.startedAt, now, daily) &&
     fresh(receipt.checkedAt, now, daily) &&
@@ -174,7 +174,7 @@ export class BackupMonitor extends DurableObject<Bindings> {
     const { kv } = this.ctx.storage;
     const receivedAt = new Date().toISOString();
     const now = micros(receivedAt);
-    const save = (key: 'syntheticCopy' | 'restoreSample' | 'exports', receipt: unknown) => {
+    const save = (key: 'delivery' | 'restoreSample' | 'exports', receipt: unknown) => {
       const times = checkTimes.safeParse(results[key]).data;
       const valid =
         times &&
@@ -194,8 +194,7 @@ export class BackupMonitor extends DurableObject<Bindings> {
       }
       kv.put(key, { at, checkedAt, receipt });
     };
-    if (results.syntheticCopy !== undefined)
-      save('syntheticCopy', parseSynthetic(results.syntheticCopy, now));
+    if (results.delivery !== undefined) save('delivery', parseDelivery(results.delivery, now));
     if (results.restoreSample !== undefined)
       save('restoreSample', parseRestore(results.restoreSample, now));
     if (results.exports !== undefined) save('exports', parseExportReceipt(results.exports, now));
@@ -256,8 +255,7 @@ export class BackupMonitor extends DurableObject<Bindings> {
       (report?.status === 'verified' && report.verifiedCutoff !== cutoff)
     )
       issues.push('cutoff_unverified');
-    if (!parseSynthetic(this.#check('syntheticCopy')?.receipt, now))
-      issues.push('synthetic_unverified');
+    if (!parseDelivery(this.#check('delivery')?.receipt, now)) issues.push('delivery_unverified');
     if (!parseRestore(this.#check('restoreSample')?.receipt, now))
       issues.push('restore_unverified');
     return { issues, exports, report, cutoff, runs };

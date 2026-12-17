@@ -73,11 +73,11 @@ let mf = start();
 try {
   let stub = stubFor(await mf.getDurableObjectNamespace('MONITOR'));
   const startedAt = new Date().toISOString();
-  await stub.record({ syntheticCopy: { status: 'verified', startedAt, checkedAt: startedAt } });
+  await stub.record({ delivery: { status: 'verified', startedAt, checkedAt: startedAt } });
   await stub.poll();
   assert.match(messages[0], /missing_baseline/);
   assert.match(messages[0], /coverage_unavailable/);
-  assert.doesNotMatch(messages[0], /synthetic_unverified/);
+  assert.doesNotMatch(messages[0], /delivery_unverified/);
   assert.equal(pings, 1);
   const [, approval] = /APPROVED_INCIDENT to `(.+)`/.exec(messages[0]);
   await mf.dispose();
@@ -86,7 +86,7 @@ try {
   stub = stubFor(await mf.getDurableObjectNamespace('MONITOR'));
   await stub.poll();
   assert.doesNotMatch(messages[1], /missing_baseline/);
-  assert.doesNotMatch(messages[1], /synthetic_unverified/);
+  assert.doesNotMatch(messages[1], /delivery_unverified/);
   count = 9;
   discordStatus = 500;
   await assert.rejects(stub.poll(), /Backup monitor poll failed/);
