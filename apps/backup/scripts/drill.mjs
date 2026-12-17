@@ -21,6 +21,7 @@ import { currentSheetPdf } from '../../api/src/modules/signed-sheets/stored.ts';
 import { r2 } from '../src/r2.ts';
 import { listFileBackups, recoverFileBackup } from '../src/recovery.ts';
 import { supabase } from '../src/supabase.ts';
+import { interruptReconciliation } from './reconciliation.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'backup-drill-'));
 const project = 'backup-' + randomUUID().slice(0, 18);
@@ -79,12 +80,15 @@ async function drill() {
     dispatcher = jwt('file_backup_dispatcher');
   const adminEnv = { ...env, SUPABASE_SECRET_KEY: SECRET_KEY };
   const files = adminFileStore(adminEnv);
-  sql(readFileSync('scripts/sheet.sql', 'utf8'));
+  const original = path.replace('v3-abcde123', 'v1-00000000');
+  await files.writeDocument(original, before, { replace: false });
+  sql(`\\set original_path ${original}
+    \\set original_digest ${digest(before)}
+    ${readFileSync('scripts/sheet.sql', 'utf8')}`);
   sql(`
     insert into auth.users (id,email) values ('${outsider}','other@test');
     insert into public.organizations (id,name) values ('22222222-0000-4000-8000-000000000002','Org B');
     insert into public.organization_members (user_id,organization_id,role) values ('${outsider}','22222222-0000-4000-8000-000000000002','owner');
-    update public.signed_sheets set digest='${digest(before)}' where employee_id='${employeeId}';
   `);
   async function publish(revision, name, serial, input, bytes) {
     const candidate = path.replace('v3-', 'v' + revision + '-');
@@ -111,16 +115,7 @@ async function drill() {
   });
   assert.equal(sql('select count(*) from private.file_backup_versions'), '0');
   console.log('Disabled signing produced no ID or ledger row');
-  sql('insert into private.file_backup_deployment values(true)');
-  const result = await publish(3, 'Ana Specialist', trainer, first, signed);
-  assert.equal(result.committed, true);
-  const versionId = result.backup_version_id;
-  const reader = supabase(env, copier);
-  await assert.rejects(reader.download('documents', path));
-  await assert.rejects(reader.rpc('dispatch_file_backups', { p_limit: 1 }));
-  await assert.rejects(
-    supabase(env, dispatcher).rpc('claim_file_backup', { p_version_id: versionId })
-  );
+  await files.writeDocument(path.replace('v3-abcde123', 'v2-deadbeef'), signed, { replace: false });
   let interrupted = false;
   const queue = 'ssm-usor-backup';
   const mf = new Miniflare(
@@ -161,12 +156,28 @@ async function drill() {
     })
   );
   try {
+    const bucket = await mf.getR2Bucket('FILES', 'copier');
+    const { versionId, verifyCoverage } = await interruptReconciliation({
+      env: { ...env, RECONCILER_TOKEN: jwt('file_backup_reconciler') },
+      sql,
+      bucket,
+      publish: () => publish(3, 'Ana Specialist', trainer, first, signed),
+    });
+    const reader = supabase(env, copier);
+    await assert.rejects(reader.download('documents', path));
+    await assert.rejects(reader.rpc('dispatch_file_backups', { p_limit: 1 }));
+    await assert.rejects(
+      supabase(env, dispatcher).rpc('claim_file_backup', { p_version_id: versionId })
+    );
     const consumer = await mf.getWorker('copier');
     const dlq = await consumer.queue(queue + '-dead-letter', [
       { id: randomUUID(), timestamp: new Date(), attempts: 1, body: { versionId } },
     ]);
     assert.equal(dlq.explicitAcks.length, 1);
-    assert.equal(sql('select claim_until is null from private.file_backup_versions'), 't');
+    assert.equal(
+      sql('select bool_and(claim_until is null) from private.file_backup_versions'),
+      't'
+    );
     const deliver = (id = versionId) =>
       consumer.queue(queue, [
         { id: randomUUID(), timestamp: new Date(), attempts: 1, body: { versionId: id } },
@@ -180,22 +191,24 @@ async function drill() {
     await assert.rejects(reader.download('documents', path.replace('v3-', 'v2-')));
     await files.removeDocument(path);
     await assert.rejects(files.readDocument(path));
-    sql("update private.file_backup_versions set claim_until=now()-interval '1 minute'");
+    sql(
+      "update private.file_backup_versions set claim_until=now()-interval '1 minute' where claim_until is not null"
+    );
     assert.equal((await (await mf.getWorker('dispatcher')).scheduled()).outcome, 'ok');
-    const verified = () => sql('select verified_at is not null from private.file_backup_versions');
+    const verified = () =>
+      sql('select bool_and(verified_at is not null) from private.file_backup_versions');
     for (let i = 0; i < 30 && verified() !== 't'; i++) await setTimeout(200);
     assert.equal(verified(), 't');
     assert.equal((await deliver()).explicitAcks.length, 1);
     console.log('Interrupted completion recovered through the scheduled dispatcher and queue');
-    const bucket = await mf.getR2Bucket('FILES', 'copier');
     const store = {
       ...r2(bucket),
       async *list(prefix) {
         for (const obj of (await bucket.list({ prefix })).objects) yield obj.key;
       },
     };
-    const [{ manifest }] = await Array.fromAsync(listFileBackups(store, organizationId));
-    assert.equal(manifest.versionId, versionId);
+    const sheets = await Array.fromAsync(listFileBackups(store, organizationId));
+    const { manifest } = sheets.find((item) => item.manifest?.versionId === versionId);
     const evidence = JSON.parse(
       sql('select json_agg(e order by slot) from public.training_signatures e')
     );
@@ -259,6 +272,8 @@ async function drill() {
     console.log(
       'Recovered PDF and evidence verified, adjacent file preserved, second organization denied'
     );
+
+    await verifyCoverage(manifest);
 
     async function checkRecovery(entry, bytes) {
       const recovered = [];

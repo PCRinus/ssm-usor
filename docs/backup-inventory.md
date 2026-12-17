@@ -580,7 +580,31 @@ pnpm --filter @ssm-usor/backup drill
 
 Leave ports 57430–57432 free. The drill creates a temporary Supabase project from migrations, seeds a synthetic sheet and two signature requests and runs the bundled Workers against local Queues and R2 in Miniflare. It uses only synthetic credentials, a throwaway CA and an in-process signer. It removes the project and files on exit. If killed, remove only the printed `backup-…` project with `pnpm exec supabase stop --project-id <id> --no-backup`.
 
-The trainee signs with the marker absent. The commit must return no ID and leave the ledger empty. The trainer then signs with recording enabled. Expect a simulated dead letter and a failed completion after both R2 writes. The drill deletes the source, advances the lease to expiry and invokes the five-minute dispatcher. The retry verifies the stored copy and a duplicate acknowledges it. Recovery reads the inventory independently and creates the missing file without overwriting adjacent data. The member read goes through the signed-sheet store with each organization's token. Only the owner in the correct organization gets the PDF. Both signatures must validate against the CA, accounts, certificate serials, names, fields, signing times and digest chain.
+The trainee signs with the marker absent. The commit must return no ID, the ledger must
+stay empty and reconciliation must report `disabled`. The drill also uploads an
+unreferenced candidate in the same sheet folder.
+
+With recording enabled, the reconciler reads the snapshot through PostgREST and measures
+the original and the trainee's PDF in Storage. After registration commits, the trainer
+signs before the reconciler receives its response. The drill drops that response.
+Retrying the same snapshot must find the original two versions still pending. The
+trainer's transaction records the third version independently.
+
+Expect a simulated dead letter and a failed completion after both R2 writes for the
+trainer's PDF. The drill deletes that source, expires the lease and invokes the
+five-minute dispatcher. The Worker copies the earlier versions and verifies the stored
+third copy. A duplicate delivery acknowledges it.
+
+Recovery reads the inventory independently and creates the missing file without
+overwriting adjacent data. The member read goes through the signed-sheet store with each
+organization's token. Only the owner in the correct organization gets the PDF. Both
+signatures must validate against the CA, accounts, certificate serials, names, fields,
+signing times and digest chain.
+
+Reconciliation must now verify two versions at the original cutoff and three in a
+fresh snapshot. The ledger keeps the same three IDs and R2 holds only their objects
+and manifests. Removing the trainer's R2 object must block coverage even though the
+ledger still marks it verified. The drill restores the object before continuing.
 
 The drill saves two different Word files to the same draft before delivering either version. It delivers the second save first and recovers both files byte for byte from R2.
 

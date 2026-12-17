@@ -46,7 +46,7 @@ insert into public.signing_session_items (session_id, position, request_id) valu
   ('5e5e5e5e-0000-4000-8000-000000000002', 0, '9a9a9a9a-0000-4000-8000-000000000002');
 
 insert into public.signed_sheets (id, organization_id, client_id, employee_id, domain, storage_path, digest, row_capacity, certified_at) values
-  ('5d5d5d5d-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'e1e1e1e1-0000-4000-8000-000000000001', 'ssm', '11111111-0000-4000-8000-000000000001/signed-sheets/c1c1c1c1-0000-4000-8000-000000000001/e1e1e1e1-0000-4000-8000-000000000001/ssm-1/v1-00000000.pdf', repeat('d', 64), 17, null);
+  ('5d5d5d5d-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'e1e1e1e1-0000-4000-8000-000000000001', 'ssm', :'original_path', :'original_digest', 17, null);
 
 insert into public.signed_sheet_rows (signed_sheet_id, client_id, row_key, training_record_id) values
   ('5d5d5d5d-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'p1', '7a7a7a7a-0000-4000-8000-000000000001');
