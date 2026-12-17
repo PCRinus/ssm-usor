@@ -34,7 +34,11 @@ export function useContractFileActions({
   const generate = useGenerateServiceContract({ request });
   const issue = useIssueDocument({ request });
   const remove = useDeleteDocumentDraft({ request });
-  const attachSigned = useAttachDocumentSignedCopy({ request });
+  // The old link can already point at a removed file while the contract reloads.
+  const attachSigned = useAttachDocumentSignedCopy({
+    request,
+    mutation: { onSettled: () => refresh() },
+  });
   const confirmSigned = useConfirmDocumentSignedCopy({ request });
   const removeSigned = useRemoveDocumentSignedCopy({ request });
   const { printing, print } = usePrint();
@@ -100,7 +104,6 @@ export function useContractFileActions({
     setError(null);
     try {
       await attachSigned.mutateAsync({ documentId: documentId!, data: file });
-      await refresh();
       toast.success('Exemplarul semnat a fost atașat.');
     } catch (cause) {
       setError(
@@ -108,7 +111,6 @@ export function useContractFileActions({
           ? 'Exemplarul semnat trebuie să fie un PDF de cel mult 15 MB. Dacă ai o fotografie a contractului, salveaz-o ca PDF.'
           : 'Nu am putut atașa exemplarul semnat. Verifică conexiunea și încearcă din nou.'
       );
-      await refresh();
     }
   }
 

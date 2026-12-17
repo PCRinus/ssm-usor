@@ -88,7 +88,7 @@ const details = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-type Route = (init: RequestInit | undefined) => Response;
+type Route = (init: RequestInit | undefined) => Response | Promise<Response>;
 
 function mockApi(
   routes: Partial<
@@ -714,8 +714,15 @@ describe('the signed copy', () => {
 
   it('refreshes the download after replacing a signed PDF on the same revision', async () => {
     let source = 'first';
+    let finishRefresh!: () => void;
+    const refreshed = new Promise<void>((resolve) => {
+      finishRefresh = resolve;
+    });
     mockApi({
-      get: () => Response.json(state({ document: issued(true) })),
+      get: async () => {
+        if (source === 'second') await refreshed;
+        return Response.json(state({ document: issued(true) }));
+      },
       attach: () => {
         source = 'second';
         return Response.json({ document: issued(true) });
@@ -735,6 +742,11 @@ describe('the signed copy', () => {
       screen.getByTestId('contract-signed-input'),
       new File(['%PDF-1.7 replacement'], 'contract.pdf', { type: 'application/pdf' })
     );
+    await waitFor(() =>
+      expect(requestsTo(`/clients/${leadId}/service-contract`, 'GET')).toHaveLength(2)
+    );
+    await waitFor(() => expect(href()).toBeNull());
+    finishRefresh();
     expect(await screen.findByText('Exemplarul semnat a fost atașat.')).toBeTruthy();
     await waitFor(() => expect(href()).toContain('second'));
   });
