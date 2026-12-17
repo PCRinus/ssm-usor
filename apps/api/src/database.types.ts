@@ -12958,6 +12958,13 @@ export type Database = {
           statement_id: string;
         }[];
       };
+      work_accident_objects_to_remove: {
+        Args: { p_case_id: string; p_client_id: string };
+        Returns: {
+          document_paths: string[];
+          statement_paths: string[];
+        }[];
+      };
       work_accident_training_sheet_copies: {
         Args: { p_case_id: string };
         Returns: {

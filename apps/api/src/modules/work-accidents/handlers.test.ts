@@ -145,6 +145,7 @@ const saveCase = '/rest/v1/rpc/save_work_accident';
 const saveStep = '/rest/v1/rpc/save_work_accident_step';
 const saveSending = '/rest/v1/rpc/add_work_accident_sending';
 const sendings = '/rest/v1/work_accident_sendings';
+const objectsToRemove = '/rest/v1/rpc/work_accident_objects_to_remove';
 const prepareDelete = '/rest/v1/rpc/prepare_work_accident_delete';
 const replaceCommission = '/rest/v1/rpc/replace_work_accident_commission';
 const storage = '/storage/v1/object/client-files';
@@ -946,24 +947,18 @@ it('summarizes statements with their declarant and dates, without statement cont
   );
 });
 
-it('empties the statement folder and the case documents before deleting the case', async () => {
+it('removes only the authorized statement and document paths before deleting the case', async () => {
   const folder = `${organizationId}/${clientId}`;
   const statements = `${folder}/work-accidents/${caseId}/statements`;
-  const statementObject = `${statements}/${statementId}/signed.pdf`;
+  const statementObject = `${statements}/${statementId}/id-photo`;
   const documentObject = `${folder}/${documentId}/rev-1.docx`;
   upstream({
     [prepareDelete]: () => [file, { ...file, id: replacementId }],
     [deleteEvidence]: () => [file.storage_path],
-    '/rest/v1/client_documents': () => [{ id: documentId }],
-    '/storage/v1/object/list/work-accident-statements': ({ body }) => {
-      const prefix = (body as { prefix: string }).prefix;
-      return prefix === statements
-        ? [{ name: statementId, id: null }]
-        : [{ name: 'signed.pdf', id: 'o1', metadata: { size: 1 } }];
-    },
-    '/storage/v1/object/list/documents': () => [
-      { name: 'rev-1.docx', id: 'o2', metadata: { size: 1 } },
-    ],
+    [objectsToRemove]: () => ({
+      statement_paths: [statementObject],
+      document_paths: [documentObject],
+    }),
     'DELETE /storage/v1/object/work-accident-statements': () => [],
     'DELETE /storage/v1/object/documents': () => [],
     'DELETE /storage/v1/object/client-files': () => [],
@@ -976,17 +971,47 @@ it('empties the statement folder and the case documents before deleting the case
     p_pending_only: false,
   });
   expect(callsTo(storage)[0]?.body).toEqual({ prefixes: [file.storage_path] });
-  const documents = callsTo('/rest/v1/client_documents')[0]!.url.searchParams;
-  expect(documents.get('work_accident_case_id')).toBe(`eq.${caseId}`);
-  expect(documents.get('client_id')).toBe(`eq.${clientId}`);
-  expect(callsTo('/storage/v1/object/work-accident-statements')[0]?.body).toEqual({
-    prefixes: [statementObject],
+  expect(callsTo(objectsToRemove)[0]).toMatchObject({
+    secret: false,
+    body: { p_client_id: clientId, p_case_id: caseId },
   });
-  expect(callsTo('/storage/v1/object/documents')[0]?.body).toEqual({ prefixes: [documentObject] });
+  expect(callsTo('/storage/v1/object/work-accident-statements')[0]).toMatchObject({
+    secret: true,
+    body: { prefixes: [statementObject] },
+  });
+  expect(callsTo('/storage/v1/object/documents')[0]).toMatchObject({
+    secret: true,
+    body: { prefixes: [documentObject] },
+  });
   const order = upstreamCalls().map(({ method, url }) => `${method} ${url.pathname}`);
   expect(order.indexOf(`DELETE ${getRows}`)).toBeGreaterThan(
     order.indexOf('DELETE /storage/v1/object/documents')
   );
+});
+
+it('rechecks the remaining case objects after a partial Storage failure', async () => {
+  const document = `${organizationId}/${clientId}/${documentId}/1.pdf`;
+  const photo = `${organizationId}/${clientId}/work-accidents/${caseId}/statements/${statementId}/id-photo`;
+  let retry = false;
+  upstream({
+    [prepareDelete]: () => [],
+    [objectsToRemove]: () => ({
+      statement_paths: retry ? [] : [photo],
+      document_paths: [document],
+    }),
+    'DELETE /storage/v1/object/work-accident-statements': () => [],
+    'DELETE /storage/v1/object/documents': () => (retry ? [] : dbError('unavailable')),
+    [deleteEvidence]: () => [],
+    [getRows]: () => [{ id: caseId }],
+  });
+  expect((await request(path, 'DELETE')).status).toBe(503);
+  expect(callsTo(deleteEvidence)).toHaveLength(0);
+  expect(callsTo(getRows, 'DELETE')).toHaveLength(0);
+  retry = true;
+  expect((await request(path, 'DELETE')).status).toBe(204);
+  expect(callsTo(objectsToRemove)).toHaveLength(2);
+  expect(callsTo('/storage/v1/object/work-accident-statements')).toHaveLength(1);
+  expect(callsTo('/storage/v1/object/documents')).toHaveLength(2);
 });
 
 const caseDocumentsPath = `${path}/documents`;

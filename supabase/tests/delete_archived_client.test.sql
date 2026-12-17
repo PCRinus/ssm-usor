@@ -382,8 +382,9 @@ select is((select count(*) from audit.events where action = 'client_deleted'
 select set_eq(
   $$ select version_id from private.file_backup_retirements where reason = 'deleted' $$,
   $$ select version_id from history
-     union all select version_id from private.file_backup_versions where file_role = 'client-file' $$,
-  'the client file and all signature versions retire, even the absent PDF'
+     union all select version_id from private.file_backup_versions
+     where file_role in ('client-file', 'signed', 'draft-word', 'issued-word') $$,
+  'client files, statements, document revisions and all signature versions retire, even the absent PDF'
 );
 select is_empty(
   $$ select from removable join private.file_backup_versions using (bucket, path) where verified_at is null $$,

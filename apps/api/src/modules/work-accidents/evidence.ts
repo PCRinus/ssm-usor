@@ -4,13 +4,12 @@ import {
   romanianCalendarDay,
   uploadWorkAccidentEvidenceQuerySchema,
   workAccidentMinorReportFileTypes,
-  workAccidentStatementsBucket,
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 import type { z } from 'zod';
 
 import { createLastingAdminClient } from '../../lib/admin-db';
-import { createDataClient, type DataClient, everyRow } from '../../lib/db';
+import { createDataClient, type DataClient } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError, failureLabel } from '../../lib/errors';
 import { backupProducer } from '../../lib/file-backups';
@@ -221,31 +220,16 @@ export const deleteWorkAccident: RouteHandler<typeof deleteWorkAccidentRoute, Ap
   const { clientId, caseId } = c.req.valid('param');
   const db = createDataClient(c);
   await requireWritableClient(db, clientId, { lead: 'refused' });
-  const { error: prepared } = await db.rpc('prepare_work_accident_delete', {
-    p_client_id: clientId,
-    p_case_id: caseId,
-  });
+  const ids = { p_client_id: clientId, p_case_id: caseId };
+  const { error: prepared } = await db.rpc('prepare_work_accident_delete', ids);
   if (prepared) throw workAccidentDatabaseError(prepared, 'prepare accident deletion');
-  const documents = await everyRow(
-    (from, to) =>
-      db
-        .from('client_documents')
-        .select('id')
-        .eq('client_id', clientId)
-        .eq('work_accident_case_id', caseId)
-        .order('id')
-        .range(from, to),
-    'list accident documents to delete'
-  );
+  const { data: paths, error: listing } = await db
+    .rpc('work_accident_objects_to_remove', ids)
+    .single();
+  if (listing) throw workAccidentDatabaseError(listing, 'list accident objects to delete');
   const store = createAdminFileStore(c);
-  const clientFolder = `${c.get('membership').organizationId}/${clientId}`;
-  await store.removeWorkAccidentFolder(
-    workAccidentStatementsBucket,
-    `${clientFolder}/work-accidents/${caseId}/statements`
-  );
-  for (const { id } of documents) {
-    await store.removeWorkAccidentFolder('documents', `${clientFolder}/${id}`);
-  }
+  await store.removeStatementObjects(paths.statement_paths);
+  await store.removeClientObjects('documents', paths.document_paths);
   await removeEvidence(c, { clientId, caseId });
   const { data, error } = await db
     .from('work_accident_cases')

@@ -59,7 +59,7 @@ After deleting the source rows, `delete_archived_client` checks the complete set
 ### Remaining work before activation
 
 - Keep the production marker in place once recording begins. A deletion with recording off produces no retirement or deferred removal. Reinstalling the marker cannot recreate either event. Reconciliation must flag missing sources and block pruning until the gaps are resolved.
-- Connect retirement to each remaining writer as it lands, including documents, signed copies, plans and accident files. Holding bytes alone does not establish a retirement date.
+- Connect retirement to each remaining writer as it lands, including replacements of drafts, signed copies and plans. Holding bytes alone does not establish a retirement date.
 - Verify an immutable R2 marker for each retirement using `fileBackupRetirementSchema`. Restore must consult markers newer than the database export.
 - A separate cleanup role must check the deployment, claim, ownership, live references and outstanding versions again before removal. A missing source before verification is a gap. A removal request never authorizes backup pruning.
 - Keep removed keys out of circulation. Writers and reconciliation must serialize registration with deletion through the owning row or an equivalent reservation and reject stale registrations.
@@ -99,6 +99,29 @@ Replacing a file keeps its predecessor live. Individual, whole-case and archived
 deletion retire the deleted files and keep any unverified bytes for the copier. The member
 loses access when the row goes away. A failed immediate removal can leave an orphan for
 reconciliation. Neither orphaned objects nor unfinished reservations establish publication.
+
+### Deleting an accident case
+
+An owner first calls `prepare_work_accident_delete`. This locks the case against new
+writes and refuses a case with recorded communication or statement signatures.
+`work_accident_objects_to_remove` locks the prepared case and lists the objects under
+its statement folder and each of its document folders. It returns two arrays in one row
+so the REST row limit cannot cut off a large case. The API removes only those keys,
+including any ID photo, before removing evidence and deleting the case as the owner.
+
+Any unverified version at the same bucket and path holds the object, including earlier
+names and keys no current row identifies. With recording enabled, the list transaction
+records deferred removals. A retry lists the remaining objects again. The final delete
+refuses ordinary leftovers but accepts deferred keys even if verification finished in the
+meantime. Without the deployment marker, unverified objects stay in place without
+scheduling cleanup. Direct statement deletion still requires an empty folder.
+
+Deleting a statement retires all four statement roles by statement ID. Deleting a document
+revision retires its draft, issued and signed-copy roles by revision ID. These triggers
+run on actual row deletion, including an archived-client sweep, even for missing objects.
+A key under the folder with no matching source row can be held without retiring its
+version. Statement and document writers still need to register their own publications
+under the case lock and reject a case already in deletion.
 
 ## Confirmed import copies
 

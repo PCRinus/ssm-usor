@@ -402,17 +402,6 @@ function fileStore(
       if (error || !data) throw fileError('sign accident statement link', error);
       return data.signedUrl;
     },
-
-    async removeWorkAccidentFolder(
-      bucket: typeof documentsBucket | typeof workAccidentStatementsBucket,
-      folder: string
-    ) {
-      const objects = await listAll(bucket, folder, 'list accident objects to delete');
-      await removeObjects(
-        bucket,
-        objects.map(({ path }) => path)
-      );
-    },
   };
 }
 

@@ -403,7 +403,8 @@ under the organization, `<organization>/<import>/` in `imports`), since a sheet'
 and no row names them. The sweep also covers each statement folder in `work-accident-statements`.
 It returns `(bucket, path)` only for objects the API can remove through Storage. Any unverified
 backup version holds its source. With recording enabled, the transaction records deferred
-removals and retirement of the deleted signature history ([ADR 055](architecture/adr-055-backups-and-recovery.md)).
+removals and retires the deleted signature history, client files, accident evidence,
+statements and document revisions ([ADR 055](architecture/adr-055-backups-and-recovery.md)).
 
 ### Leads
 
