@@ -4,16 +4,19 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/outbound.ts"
   },
   "scripts": {
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
+  "dependencies": {
+    "posthog-js": "catalog:"
+  },
   "devDependencies": {
     "jsdom": "^31.0.1",
-    "posthog-js": "catalog:",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5"
   }

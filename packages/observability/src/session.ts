@@ -1,0 +1,235 @@
+import type { CaptureResult, PostHog, PostHogConfig } from 'posthog-js';
+
+import type { CapturePurpose } from './capture';
+import { privateEvent, replayRequestTemplate } from './private-event';
+import { forgetSessionPseudonym, sessionPseudonym } from './pseudonym';
+
+export type AllowedCapture = Record<CapturePurpose, boolean>;
+
+export interface CaptureSubject {
+  accountId: string;
+  participationId?: string;
+}
+
+interface CaptureSessionOptions {
+  token: string | undefined;
+  recording: NonNullable<PostHogConfig['session_recording']>;
+}
+
+const nothing: AllowedCapture = { analytics: false, replay: false };
+
+export const postHogHosts = {
+  // PostHog's managed proxy on our domain: Firefox's tracking protection blocks PostHog's own hosts.
+  api_host: 'https://e.ssmusor.ro',
+  ui_host: 'https://eu.posthog.com',
+  defaults: '2026-05-30',
+} as const;
+
+// The project can switch each of these on from its settings, unless the client refuses.
+export const withoutProjectExtras = {
+  advanced_disable_feature_flags: true,
+  capture_dead_clicks: false,
+  // Heatmaps collect coordinates independently of replay, even on blocked answer inputs.
+  capture_heatmaps: false,
+  capture_pageleave: false,
+  capture_pageview: false,
+  disable_product_tours: true,
+  disable_surveys: true,
+  enable_recording_console_log: false,
+} as const;
+
+async function loadSdk() {
+  const [{ default: posthog }] = await Promise.all([
+    import('posthog-js'),
+    // Content blockers refuse the scripts PostHog would fetch from /static/, and the SDK fetches
+    // none whose code is already defined.
+    import('posthog-js/dist/posthog-recorder'),
+    import('posthog-js/dist/exception-autocapture'),
+    import('posthog-js/dist/web-vitals-with-attribution'),
+  ]);
+  return posthog;
+}
+
+function clearStored(token: string) {
+  for (const name of ['localStorage', 'sessionStorage'] as const) {
+    try {
+      const storage = window[name];
+      for (const key of Object.keys(storage)) {
+        // The support chat keeps its own conversation, which no choice covers.
+        if (key.includes(token) && !key.startsWith('ph_conv_')) storage.removeItem(key);
+      }
+    } catch {
+      // Nothing was stored where storage is refused.
+    }
+  }
+}
+
+export function createCaptureSession({ token, recording }: CaptureSessionOptions) {
+  let allowed = nothing;
+  let subject: CaptureSubject | null = null;
+  let pseudonym: string | null = null;
+  let client: PostHog | null = null;
+  let loading = false;
+  let running = nothing;
+  let lastPage: string | null = null;
+  let webVitals = false;
+
+  function beforeSend(event: CaptureResult | null) {
+    if (!event) return null;
+    if (event.event === '$snapshot') return allowed.replay ? event : null;
+    if (!allowed.analytics || (event.event === '$web_vitals' && !webVitals)) return null;
+    return privateEvent(event);
+  }
+
+  function configFor({ analytics, replay }: AllowedCapture) {
+    return {
+      autocapture: analytics && { dom_event_allowlist: ['click', 'submit'] },
+      capture_exceptions: {
+        capture_unhandled_errors: analytics,
+        capture_unhandled_rejections: analytics,
+        capture_console_errors: false,
+      },
+      capture_performance: { web_vitals: analytics && webVitals, network_timing: replay },
+      disable_session_recording: !replay,
+      opt_out_capturing_by_default: !analytics && !replay,
+    } satisfies Partial<PostHogConfig>;
+  }
+
+  function start(posthog: PostHog, distinctId: string) {
+    if (posthog.get_distinct_id() !== distinctId) {
+      // A plain reset keeps the device id, which would join two accounts on one device.
+      posthog.reset({
+        resetDeviceID: true,
+        bootstrap: { distinctID: distinctId, isIdentifiedID: false },
+      });
+    }
+    const before = running;
+    running = allowed;
+    posthog.set_config(configFor(allowed));
+    if (allowed.replay && !before.replay) posthog.startSessionRecording(true);
+    if (!allowed.analytics) lastPage = null;
+    else if (!before.analytics) page(window.location.href);
+  }
+
+  // `allowed` is already off here, so what the recorder flushes while stopping goes nowhere.
+  function stop(posthog: PostHog) {
+    if (!running.analytics && !running.replay) return;
+    running = nothing;
+    posthog.set_config(configFor(nothing));
+  }
+
+  function forget() {
+    lastPage = null;
+    forgetSessionPseudonym();
+    if (token) clearStored(token);
+  }
+
+  function init(posthog: PostHog) {
+    webVitals = allowed.analytics;
+    posthog.init(token!, {
+      ...postHogHosts,
+      ...withoutProjectExtras,
+      ...configFor(allowed),
+      // Nothing may be captured before the session has its pseudonym.
+      autocapture: false,
+      disable_session_recording: true,
+      before_send: beforeSend,
+      mask_all_element_attributes: true,
+      mask_all_text: true,
+      // Turns identify, alias and group into no-ops and keeps events off person profiles.
+      person_profiles: 'never',
+      persistence: 'sessionStorage',
+      opt_out_persistence_by_default: true,
+      // The SDK keeps the address a session began at in the tab's storage. It can drop a search term
+      // or a payment secret from it, but not the record ids; those go when an event leaves.
+      disable_capture_url_hashes: true,
+      mask_personal_data_properties: true,
+      custom_personal_data_properties: [
+        'q',
+        'payment_intent_client_secret',
+        'setup_intent_client_secret',
+      ],
+      save_campaign_params: false,
+      save_referrer: false,
+      // An event waiting for its batch, or for the browser to compress it, would still leave after
+      // a withdrawal.
+      request_batching: false,
+      disable_compression: true,
+      // The support chat runs on a client of its own, so a report never meets this session.
+      disable_conversations: true,
+      error_tracking: { exception_steps: { enabled: false } },
+      session_recording: { ...recording, maskCapturedNetworkRequestFn: replayRequestTemplate },
+    });
+    // Every request the SDK makes passes this check on its way out, failed ones waiting to be
+    // retried included. It offers no other way to drop those.
+    const { rateLimiter } = posthog;
+    const limited = rateLimiter.isServerRateLimited.bind(rateLimiter);
+    rateLimiter.isServerRateLimited = (batchKey) => {
+      if (batchKey === 'remote_config') return !pseudonym || limited(batchKey);
+      return !allowed[batchKey === 'recordings' ? 'replay' : 'analytics'] || limited(batchKey);
+    };
+    return posthog;
+  }
+
+  async function load() {
+    if (loading || !token) return;
+    loading = true;
+    try {
+      const posthog = await loadSdk();
+      // The choice, or the person, may have changed while the code was loading.
+      if (!pseudonym) return;
+      client = init(posthog);
+      start(client, pseudonym);
+    } catch {
+      // Without its code PostHog stays off; the next change of the choices tries again.
+    } finally {
+      loading = false;
+    }
+  }
+
+  // Null while the choices load: nothing runs, but the pseudonym stays for a reloaded page to
+  // continue its session under.
+  function follow(next: AllowedCapture | null, nextSubject: CaptureSubject | null) {
+    if (!next) {
+      allowed = nothing;
+      pseudonym = null;
+      if (client) stop(client);
+      return;
+    }
+    const sameSubject =
+      subject?.accountId === nextSubject?.accountId &&
+      subject?.participationId === nextSubject?.participationId;
+    if (!sameSubject) {
+      allowed = nothing;
+      if (client) stop(client);
+      lastPage = null;
+      subject = nextSubject;
+    }
+    const wanted = token && (next.analytics || next.replay);
+    pseudonym =
+      subject && wanted ? sessionPseudonym(subject.accountId, subject.participationId) : null;
+    allowed = pseudonym ? { ...next } : nothing;
+    if (!allowed.analytics) webVitals = false;
+
+    if (!pseudonym) {
+      if (client) stop(client);
+      forget();
+    } else if (client) start(client, pseudonym);
+    else void load();
+  }
+
+  function capture(event: string, properties?: Record<string, unknown>) {
+    if (running.analytics && allowed.analytics) client?.capture(event, properties);
+  }
+
+  function page(href: string) {
+    const address = new URL(href, window.location.origin).href;
+    if (!running.analytics || address === lastPage) return;
+    lastPage = address;
+    capture('$pageview', { $current_url: address });
+  }
+
+  return { follow, capture, page, stop: () => follow(nothing, null) };
+}
+
+export type CaptureSession = ReturnType<typeof createCaptureSession>;
