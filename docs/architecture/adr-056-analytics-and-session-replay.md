@@ -103,6 +103,6 @@ A default that is on is not consent. It is acceptable only while every account w
 
 ### When it ends
 
-Before the registration link is public and the waitlist email goes out, set the default to off and build the prompt. The reminder issue that carries what is left of [#179](https://github.com/PCRinus/ssm-usor/issues/179) tracks both.
+Before the registration link is public and the waitlist email goes out, set the default to off and build the prompt. [#1631](https://github.com/PCRinus/ssm-usor/issues/1631), which carries what is left of [#179](https://github.com/PCRinus/ssm-usor/issues/179), tracks both.
 
 Release check 1 still has to be done for the portal, the review of voluntary consent in an employment setting included, before real workers are recorded.
