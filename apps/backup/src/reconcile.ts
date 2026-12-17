@@ -24,7 +24,7 @@ import {
 } from './supabase';
 
 type Database = ReturnType<typeof scopedSupabase>;
-type ReconcilerEnv = SupabaseEnv & { RECONCILER_TOKEN: string };
+export type ReconcilerEnv = SupabaseEnv & { RECONCILER_TOKEN: string };
 
 const uuid = z.uuid().lowercase();
 const capture = snapshotHeaderSchema.omit({ visibility: true }).extend({ cutoff: utc }).strict();

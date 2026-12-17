@@ -227,7 +227,7 @@ one behind. An orphan is never a committed file.
 
 ### Checking a copy on a quiet day
 
-Use `const check = await publishSyntheticCopy(target, uploader)` from
+Use `await publishSyntheticCopy(target, uploader)` from
 `apps/backup/src/synthetic-copy.ts`
 only after an operator provisions a synthetic organization, an active synthetic
 client and a dedicated ordinary member with access only to that organization.
@@ -244,18 +244,32 @@ redirects. Never supply an admin, impersonation or service credential. The ordin
 file upload publishes a unique PDF through the ledger and queue. A lost response
 can still leave a committed file.
 
-Keep the returned function in memory. After allowing time for delivery, call
-`await check(reader)` once with a separate read-only R2 adapter. Its `list(prefix)`
-must yield all manifest keys under the requested organization prefix across all
-pages. Its `get(key)` must stream the full object, return null for absence and
-throw on read failure. Bound both adapters' running time. The check requires one
-fresh manifest for the returned file ID, the exact client path, locally measured
-length and SHA-256, recovery through EOF and no retirement marker.
+If publication returns `failed`, save that receipt immediately. For `published`,
+save the exact JSON descriptor in private operator storage, scoped to this
+environment and protected against modification. It holds the start time, pinned
+scope, nonce, file ID, byte count and SHA-256. Never log the descriptor, send it to
+Discord or expose it to the monitor. Keep request tracing off. A lost descriptor
+requires a new upload.
 
-Give the independent monitor only `{ status, startedAt, checkedAt }`. Pending,
-missing or conflicting evidence fails the check. A lost run needs a fresh upload.
-Expire evidence 26 hours after the start even if checked later. Keep paths, bodies
-and errors out of logs. This code schedules no work and deletes nothing.
+Allow time for delivery. A later process can call
+`await verifySyntheticCopy(target, descriptor, env, reader)` with the independently
+pinned target and parsed JSON. Use the same scoped `env` as
+[reconciliation](#running-reconciliation). The verifier rebuilds the PDF from the nonce
+and checks its length and digest. The read-only `synthetic_file_obligation` RPC
+requires the recording marker, organization, client, file ID, SHA-256 and length.
+Only the reconciler can look up the verified, unretired client PDF at that exact
+path. Pending, missing or conflicting evidence fails the check.
+
+Give the verifier a separate read-only R2 adapter with only `get(key)`. Stream the
+full object, return null for absence and throw on read failure. Bound all adapters'
+running time. Verification reads the matching manifest, recovers the bytes through
+EOF and checks that the retirement marker is absent. It never lists the bucket.
+Database UTC timestamps can differ from the operator clock by up to one minute.
+The 26-hour lifetime still runs from the original operator start time.
+
+Give the independent monitor only the latest `{ status, startedAt, checkedAt }`
+receipt, including failures. Keep paths, bodies and errors out of logs. This code
+schedules no work and deletes nothing.
 After verification or investigation, remove test files through the synthetic
 client's ordinary file flow. Until then they stay live. Deletion starts the normal
 thirty-day retirement window and counts toward loss monitoring. A successful
@@ -446,10 +460,11 @@ A paid invoice, test proforma or full refund gets its own immutable candidate in
 Use an expiring JWT for `file_backup_reconciler` with the publishable key. Only the
 authenticator assumes this dedicated role. Keep its credentials separate from the API,
 dispatcher and copier. It has no direct access to private tables and cannot claim,
-verify, retire or remove a version.
+verify, retire or remove a version. Its [quiet-day lookup](#checking-a-copy-on-a-quiet-day)
+works independently of the snapshot.
 
 POST JSON to the public RPCs below in separate READ COMMITTED requests. Without the
-deployment marker all seven return null, even for an existing snapshot. Treat null
+deployment marker all seven snapshot RPCs return null, even for an existing snapshot. Treat null
 as unavailable. Choose a UUID before calling `capture_file_backup_snapshot(p_id uuid)`.
 It calls the private capture function and returns `id`, `cutoff`, `item_count` and
 `unknown_buckets`.
@@ -920,11 +935,13 @@ trainer's PDF is missing and verify again after restoration.
 With no other copies pending, a dedicated specialist signs in to the disposable project.
 The quiet-day probe posts a unique PDF to the in-process API through the ordinary
 client-file upload route. The publication transaction must leave a ready file and a
-pending obligation. The probe must fail before dispatch and verify after the scheduled
-dispatcher and copier run. The drill compares the R2 bytes with the request body, flips
-one bit without changing the length and requires a failed receipt. Restoring the original
-bytes must make the same check pass again. The drill invokes the checks directly and
-sends no notifications. It does not test hosted delivery or scheduling.
+pending obligation. The drill serializes the private descriptor and reloads it on each
+check. The scoped reconciler lookup and read-only R2 check must fail before dispatch
+and verify after the dispatcher and copier run. The drill compares the R2 bytes with
+the request body, flips one bit without changing the length and requires a failed
+receipt. Restoring the original bytes must make the same check pass again. The drill
+invokes the checks directly and sends no notifications. It does not test hosted
+delivery or scheduling.
 
 The drill saves two different Word files to the same draft before delivering either version. It delivers the second save first and recovers both files byte for byte from R2.
 

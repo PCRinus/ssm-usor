@@ -6,14 +6,14 @@ import {
   clientContract,
   clientContractHeader,
   clientFileResponseSchema,
-  type FileBackupManifest,
   uploadClientFileQuerySchema,
 } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
-import { listFileBackups } from './recovery';
+import type { ReconcilerEnv } from './reconcile';
 import { precedes, verifyStoredVersion } from './retention';
-import { utc } from './supabase';
+import type { BackupReader } from './storage';
+import { fileObligationSchema, scopedSupabase } from './supabase';
 
 const uuid = z.uuid().lowercase();
 const tenant = z.strictObject({
@@ -24,7 +24,28 @@ const tenant = z.strictObject({
 });
 
 type SyntheticTenant = z.infer<typeof tenant>;
-type Inventory = Parameters<typeof listFileBackups>[0];
+
+const publication = z.strictObject({
+  status: z.literal('published'),
+  startedAt: z.iso.datetime({ precision: 3 }),
+  scope: tenant,
+  nonce: z.uuidv4().lowercase(),
+  fileId: uuid,
+  sizeBytes: z.int().positive(),
+  digest: z.string().regex(/^[0-9a-f]{64}$/),
+});
+type Publication = z.infer<typeof publication>;
+
+const lifetime = 26 * 60 * 60_000;
+const databaseClockSkew = 60_000;
+
+function matchesTarget(target: SyntheticTenant, scope: SyntheticTenant) {
+  return (
+    target.organizationId === scope.organizationId &&
+    target.clientId === scope.clientId &&
+    target.userId === scope.userId
+  );
+}
 
 export interface SyntheticUploader {
   scope: SyntheticTenant;
@@ -54,15 +75,10 @@ function syntheticPdf(nonce: string) {
   );
 }
 
-async function publish(target: SyntheticTenant, uploader: SyntheticUploader) {
-  const { organizationId, clientId, userId } = tenant.parse(target);
-  const scope = tenant.parse(uploader.scope);
-  if (
-    scope.organizationId !== organizationId ||
-    scope.clientId !== clientId ||
-    scope.userId !== userId
-  )
-    return null;
+async function upload(target: SyntheticTenant, uploader: SyntheticUploader) {
+  const scope = tenant.parse(target);
+  if (!matchesTarget(scope, tenant.parse(uploader.scope))) return null;
+  const { clientId, userId } = scope;
 
   const nonce = crypto.randomUUID();
   const fileName = `synthetic-backup-${nonce}.pdf`;
@@ -100,50 +116,81 @@ async function publish(target: SyntheticTenant, uploader: SyntheticUploader) {
     file.sizeBytes !== sizeBytes
   )
     return null;
-  return { organizationId, clientId, fileId: file.id, sizeBytes, digest };
-}
-
-type Publication = NonNullable<Awaited<ReturnType<typeof publish>>>;
-
-async function verify(reader: Inventory, publication: Publication, startedAt: string) {
-  const { organizationId, clientId, fileId, sizeBytes, digest } = publication;
-  let match: FileBackupManifest | undefined;
-  for await (const entry of listFileBackups(reader, organizationId)) {
-    if ('error' in entry) return null;
-    const { manifest } = entry;
-    if (manifest.sourceId !== fileId) continue;
-    if (
-      match ||
-      manifest.organizationId !== organizationId ||
-      manifest.bucket !== 'client-files' ||
-      manifest.fileRole !== 'client-file' ||
-      manifest.path !== `${organizationId}/${clientId}/${fileId}.pdf` ||
-      manifest.contentType !== 'application/pdf' ||
-      manifest.sizeBytes !== sizeBytes ||
-      manifest.sha256 !== digest ||
-      precedes(utc.parse(manifest.committedAt), startedAt) ||
-      precedes(new Date().toISOString(), manifest.committedAt)
-    )
-      return null;
-    match = manifest;
-  }
-  if (!match) return null;
-  await verifyStoredVersion(reader, { manifest: match, retirement: null });
-  return match.committedAt;
+  return { scope, nonce, fileId: file.id, sizeBytes, digest };
 }
 
 export async function publishSyntheticCopy(target: SyntheticTenant, uploader: SyntheticUploader) {
   const startedAt = new Date().toISOString();
-  const publication = await publish(target, uploader).catch(() => null);
-  return async (reader: Inventory): Promise<SyntheticCopyReceipt> => {
-    const committedAt =
-      publication && (await verify(reader, publication, startedAt).catch(() => null));
-    const checkedAt = new Date().toISOString();
-    const age = Date.parse(checkedAt) - Date.parse(startedAt);
-    const status =
-      committedAt && !precedes(checkedAt, committedAt) && age <= 26 * 60 * 60_000
-        ? 'verified'
-        : 'failed';
-    return { status, startedAt, checkedAt };
-  };
+  const file = await upload(target, uploader).catch(() => null);
+  if (!file) return { status: 'failed', startedAt, checkedAt: new Date().toISOString() } as const;
+  return { status: 'published', startedAt, ...file } as const satisfies Publication;
+}
+
+async function verify(
+  env: ReconcilerEnv,
+  reader: BackupReader,
+  target: SyntheticTenant,
+  evidence: Publication
+) {
+  const { scope, startedAt, fileId, nonce, digest, sizeBytes } = evidence;
+  if (!matchesTarget(tenant.parse(target), scope)) return false;
+  const body = syntheticPdf(nonce);
+  if (body.byteLength !== sizeBytes || bytesToHex(sha256(body)) !== digest) return false;
+
+  const { organizationId, clientId } = scope;
+  const db = scopedSupabase(env, env.RECONCILER_TOKEN, 'file_backup_reconciler');
+  const obligation = fileObligationSchema.parse(
+    await db.rpc('synthetic_file_obligation', {
+      p_organization_id: organizationId,
+      p_client_id: clientId,
+      p_file_id: fileId,
+      p_sha256: digest,
+      p_size_bytes: sizeBytes,
+    })
+  );
+  const { manifest, verifiedAt, retirement } = obligation;
+  if (
+    !verifiedAt ||
+    retirement ||
+    manifest.organizationId !== organizationId ||
+    manifest.sourceId !== fileId ||
+    manifest.bucket !== 'client-files' ||
+    manifest.fileRole !== 'client-file' ||
+    manifest.revision !== 1 ||
+    manifest.path !== `${organizationId}/${clientId}/${fileId}.pdf` ||
+    manifest.contentType !== 'application/pdf' ||
+    manifest.sizeBytes !== sizeBytes ||
+    manifest.sha256 !== digest ||
+    precedes(
+      manifest.committedAt,
+      new Date(Date.parse(startedAt) - databaseClockSkew).toISOString()
+    ) ||
+    precedes(verifiedAt, manifest.committedAt) ||
+    precedes(new Date(Date.now() + databaseClockSkew).toISOString(), verifiedAt)
+  )
+    return false;
+  await verifyStoredVersion(reader, obligation);
+  return true;
+}
+
+function current(startedAt: string, now: number) {
+  const age = now - Date.parse(startedAt);
+  return age >= 0 && age <= lifetime;
+}
+
+export async function verifySyntheticCopy(
+  target: SyntheticTenant,
+  input: unknown,
+  env: ReconcilerEnv,
+  reader: BackupReader
+): Promise<SyntheticCopyReceipt> {
+  const evidence = publication.safeParse(input).data;
+  const startedAt = evidence?.startedAt ?? new Date().toISOString();
+  const verified =
+    evidence &&
+    current(startedAt, Date.now()) &&
+    (await verify(env, reader, target, evidence).catch(() => false));
+  const finished = new Date();
+  const status = verified && current(startedAt, finished.getTime()) ? 'verified' : 'failed';
+  return { status, startedAt, checkedAt: finished.toISOString() };
 }

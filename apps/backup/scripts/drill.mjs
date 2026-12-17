@@ -23,7 +23,7 @@ import { r2 } from '../src/r2.ts';
 import { listFileBackups, recoverFileBackup } from '../src/recovery.ts';
 import { objectKey } from '../src/storage.ts';
 import { supabase } from '../src/supabase.ts';
-import { publishSyntheticCopy } from '../src/synthetic-copy.ts';
+import { publishSyntheticCopy, verifySyntheticCopy } from '../src/synthetic-copy.ts';
 import { interruptReconciliation } from './reconciliation.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'backup-drill-'));
@@ -61,7 +61,7 @@ const path = `${organizationId}/signed-sheets/${clientId}/${employeeId}/ssm-1/v3
 const owner = 'aaaaaaaa-0000-4000-8000-000000000001';
 const outsider = 'bbbbbbbb-0000-4000-8000-000000000001';
 
-async function verifySyntheticCopy(adminEnv, reader, bucket, dispatch) {
+async function exerciseSyntheticCopy(adminEnv, reconciler, bucket, dispatch) {
   const credentials = { email: 'probe@example.test', password: randomUUID() };
   const { auth } = adminClient(adminEnv);
   const created = await auth.admin.createUser({ ...credentials, email_confirm: true });
@@ -74,8 +74,14 @@ async function verifySyntheticCopy(adminEnv, reader, bucket, dispatch) {
   const probe = { synthetic: true, organizationId, clientId, userId };
   let uploaded;
   let status;
-  const check = await publishSyntheticCopy(probe, {
-    scope: { ...probe, userId: login.data.user.id },
+  const scope = JSON.parse(
+    sql(`select json_build_object('synthetic', true, 'userId', m.user_id,
+    'organizationId', m.organization_id, 'clientId', c.id)
+    from public.organization_members m join public.clients c using (organization_id)
+    where m.user_id = '${login.data.user.id}'`)
+  );
+  const publication = await publishSyntheticCopy(probe, {
+    scope,
     async upload(path, init) {
       assert.equal(path.split('?')[0], `/clients/${clientId}/files`);
       uploaded = Buffer.from(init.body);
@@ -89,22 +95,26 @@ async function verifySyntheticCopy(adminEnv, reader, bucket, dispatch) {
     },
   });
   assert.equal(status, 201);
+  assert.equal(publication.status, 'published');
+  const saved = JSON.stringify(publication);
+  const check = () =>
+    verifySyntheticCopy(probe, JSON.parse(saved), reconciler, { get: r2(bucket).get });
   const probeId = sql(`select v.version_id from private.file_backup_versions v
     join public.client_files f on f.id::text = v.source_id
     where v.file_role = 'client-file' and v.verified_at is null and f.ready_at is not null
       and f.uploaded_by = '${userId}'`);
   assert.ok(probeId);
-  assert.equal((await check(reader)).status, 'failed');
+  assert.equal((await check()).status, 'failed');
   await dispatch();
-  assert.equal((await check(reader)).status, 'verified');
+  assert.equal((await check()).status, 'verified');
   const key = objectKey({ organizationId, versionId: probeId });
   const stored = Buffer.from(await (await bucket.get(key)).arrayBuffer());
   assert.deepEqual(stored, uploaded);
   stored[0] ^= 1;
   await bucket.put(key, stored);
-  assert.equal((await check(reader)).status, 'failed');
+  assert.equal((await check()).status, 'failed');
   await bucket.put(key, uploaded);
-  assert.equal((await check(reader)).status, 'verified');
+  assert.equal((await check()).status, 'verified');
   console.log(
     'Verified a synthetic client upload through the dispatcher and rejected same-size corruption'
   );
@@ -209,8 +219,9 @@ async function drill() {
   );
   try {
     const bucket = await mf.getR2Bucket('FILES', 'copier');
+    const reconciler = { ...env, RECONCILER_TOKEN: jwt('file_backup_reconciler') };
     const { versionId, verifyCoverage } = await interruptReconciliation({
-      env: { ...env, RECONCILER_TOKEN: jwt('file_backup_reconciler') },
+      env: reconciler,
       sql,
       bucket,
       publish: () => publish(3, 'Ana Specialist', trainer, first, signed),
@@ -332,7 +343,7 @@ async function drill() {
 
     await verifyCoverage(manifest);
 
-    await verifySyntheticCopy(adminEnv, store, bucket, dispatch);
+    await exerciseSyntheticCopy(adminEnv, reconciler, bucket, dispatch);
 
     async function checkRecovery(entry, bytes) {
       const recovered = [];

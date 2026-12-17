@@ -375,12 +375,13 @@ select ok(pg_has_role('authenticator','file_backup_reconciler','member') and not
 create temp view endpoints as
   select oid, proname from pg_proc where pronamespace = 'public'::regnamespace and proname in (
     'capture_file_backup_snapshot','file_backup_snapshot_page','snapshot_sheet_paths','snapshot_object_metadata',
-    'register_snapshot_file','register_snapshot_sheet','snapshot_file_obligations');
+    'register_snapshot_file','register_snapshot_sheet','snapshot_file_obligations','synthetic_file_obligation');
 select results_eq($$select proname from pg_proc where pronamespace = 'public'::regnamespace and prosecdef
     and has_function_privilege('file_backup_reconciler',oid,'execute') order by 1$$,
   $$select proname from endpoints order by 1$$,'only reconciliation RPCs can run with owner privileges');
 select is_empty($$select r.rolname, e.proname from pg_roles r cross join endpoints e
-  where r.rolname in ('anon','authenticated','service_role','file_backup_copier','file_backup_dispatcher')
+  where r.rolname in ('anon','authenticated','service_role','file_backup_copier','file_backup_dispatcher',
+    'file_backup_retirement_writer','file_backup_inventory_reader','file_backup_monitor','file_removal_worker')
     and (pg_has_role(r.oid,'file_backup_reconciler','member') or has_function_privilege(r.oid,e.oid,'execute'))$$,
   'API and other backup roles cannot assume the role or use any reconciliation RPC');
 

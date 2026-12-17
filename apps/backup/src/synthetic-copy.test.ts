@@ -8,8 +8,18 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import api from '../../api/openapi.json';
 import { copyFileBackup } from './copy';
-import { encodeMetadata, manifestKey, objectKey, retirementKey } from './storage';
-import { publishSyntheticCopy, type SyntheticUploader } from './synthetic-copy';
+import {
+  type BackupReader,
+  encodeMetadata,
+  manifestKey,
+  objectKey,
+  retirementKey,
+} from './storage';
+import {
+  publishSyntheticCopy,
+  type SyntheticUploader,
+  verifySyntheticCopy,
+} from './synthetic-copy';
 
 const target = {
   synthetic: true,
@@ -22,21 +32,30 @@ const startedAt = '2026-12-17T10:00:00.000Z';
 const checkedAt = '2026-12-17T10:05:00.000Z';
 const failed = { status: 'failed', startedAt, checkedAt };
 const verified = { ...failed, status: 'verified' };
+const immediateFailure = { ...failed, checkedAt: startedAt };
+const part = (data: object) => btoa(JSON.stringify(data)).replace(/=+$/, '');
+const env = {
+  SUPABASE_URL: 'https://db.invalid',
+  SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+  RECONCILER_TOKEN:
+    part({ alg: 'HS256', typ: 'JWT' }) +
+    '.' +
+    part({ role: 'file_backup_reconciler', exp: Date.parse('2026-12-20T00:00:00Z') / 1000 }) +
+    '.test',
+};
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(startedAt);
 });
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
 function fixture(overrides: Partial<ClientFile> = {}) {
   const files = new Map<string, Blob>();
   const store = {
-    async *list(prefix: string) {
-      for (const key of files.keys()) if (key.startsWith(prefix)) yield key;
-    },
     get: vi.fn(async (key: string) => files.get(key)?.stream() ?? null),
     async createIfAbsent(key: string, body: ReadableStream<Uint8Array>) {
       if (!files.has(key)) files.set(key, await new Response(body).blob());
@@ -91,10 +110,18 @@ function fixture(overrides: Partial<ClientFile> = {}) {
     return Response.json({ file }, { status: 201 });
   });
   const uploader = { scope: target, upload };
+  const rpc = vi.fn<typeof fetch>(async () =>
+    Response.json({ manifest, verifiedAt: checkedAt, retirement: null })
+  );
+  vi.stubGlobal('fetch', rpc);
   async function publish() {
-    const check = await publishSyntheticCopy(target, uploader);
+    const published = await publishSyntheticCopy(target, uploader);
+    if (published.status !== 'published') throw new Error('Unexpected publication failure');
+    const saved = JSON.stringify(published);
     vi.setSystemTime(checkedAt);
-    return { check, manifest, pdf };
+    const check = (reader: BackupReader = store) =>
+      verifySyntheticCopy(target, JSON.parse(saved), env, reader);
+    return { published, check, manifest, pdf };
   }
   async function copy() {
     const result = await copyFileBackup(
@@ -111,11 +138,11 @@ function fixture(overrides: Partial<ClientFile> = {}) {
     expect(result).toBe('verified');
     store.get.mockClear();
   }
-  return { uploader, publish, copy, files, store };
+  return { uploader, publish, copy, files, store, rpc };
 }
 
 it('posts the app upload contract once and verifies only after the normal copy arrives', async () => {
-  const { uploader, publish, copy, store } = fixture();
+  const { uploader, publish, copy, store, rpc } = fixture();
   const { check, manifest, pdf } = await publish();
   const [path, init] = uploader.upload.mock.calls[0]!;
   const route = '/clients/{clientId}/files';
@@ -144,11 +171,22 @@ it('posts the app upload contract once and verifies only after the normal copy a
   });
   expect(pdf.size).toBeLessThan(1024);
   expect(await pdf.text()).toMatch(/^%PDF-1\.4\n[\s\S]*%%EOF\n$/);
-  expect(await check(store)).toEqual(failed);
+  rpc.mockResolvedValueOnce(Response.json(null));
+  expect(await check()).toEqual(failed);
+  expect(store.get).not.toHaveBeenCalled();
   await copy();
-  expect(await check(store)).toEqual(verified);
+  expect(await check()).toEqual(verified);
+  expect(rpc).toHaveBeenCalledTimes(2);
+  const [endpoint, request] = rpc.mock.calls[1]!;
+  expect(endpoint).toBe(env.SUPABASE_URL + '/rest/v1/rpc/synthetic_file_obligation');
+  expect(JSON.parse(String(request?.body))).toEqual({
+    p_organization_id: organizationId,
+    p_client_id: clientId,
+    p_file_id: manifest.sourceId,
+    p_sha256: manifest.sha256,
+    p_size_bytes: pdf.size,
+  });
   expect(store.get.mock.calls.flat()).toEqual([
-    manifestKey(manifest),
     manifestKey(manifest),
     objectKey(manifest),
     retirementKey(manifest),
@@ -174,12 +212,11 @@ it.each([
   { clientId: '../other' },
 ])('refuses mismatched or unapproved scope before upload (%o)', async (change) => {
   const { uploader, store } = fixture();
-  const check = await publishSyntheticCopy(target, {
+  const result = await publishSyntheticCopy(target, {
     ...uploader,
     scope: Object.assign({}, target, change),
   });
-  vi.setSystemTime(checkedAt);
-  expect(await check(store)).toEqual(failed);
+  expect(result).toEqual(immediateFailure);
   expect(uploader.upload).not.toHaveBeenCalled();
   expect(store.get).not.toHaveBeenCalled();
 });
@@ -194,24 +231,19 @@ it.each([
   { sha256: '0'.repeat(64) },
   { sizeBytes: 1 },
 ] satisfies Partial<ClientFile>[])('rejects a conflicting upload receipt (%o)', async (change) => {
-  const { publish, store } = fixture(change);
-  const { check } = await publish();
-  const list = vi.fn(store.list);
-  expect(await check({ ...store, list })).toEqual(failed);
-  expect(list).not.toHaveBeenCalled();
+  const { uploader, rpc } = fixture(change);
+  expect(await publishSyntheticCopy(target, uploader)).toEqual(immediateFailure);
+  expect(rpc).not.toHaveBeenCalled();
 });
 
 it('contains upload failures, redirects and malformed responses', async () => {
-  const { uploader, store } = fixture();
+  const { uploader } = fixture();
   uploader.upload
     .mockRejectedValueOnce(new Error('private request details'))
     .mockResolvedValueOnce(new Response('private response', { status: 307 }))
     .mockResolvedValueOnce(Response.json({}, { status: 201 }));
   for (let i = 0; i < 3; i++) {
-    vi.setSystemTime(startedAt);
-    const check = await publishSyntheticCopy(target, uploader);
-    vi.setSystemTime(checkedAt);
-    expect(await check(store)).toEqual(failed);
+    expect(await publishSyntheticCopy(target, uploader)).toEqual(immediateFailure);
   }
 });
 
@@ -229,30 +261,98 @@ it.each([
   const { publish, store, files } = fixture();
   const { check, manifest } = await publish();
   files.set(manifestKey(manifest), new Blob([encodeMetadata({ ...manifest, ...change })]));
-  expect(await check(store)).toEqual(failed);
+  expect(await check()).toEqual(failed);
   expect(store.get).toHaveBeenCalledTimes(1);
 });
 
-it('never reads another organization even if the listing returns a foreign key', async () => {
-  const { publish, store } = fixture();
-  const { check, manifest } = await publish();
-  const list = vi.fn(async function* () {
-    yield manifestKey({ ...manifest, organizationId: crypto.randomUUID() });
-  });
-  expect(await check({ ...store, list })).toEqual(failed);
-  expect(list).toHaveBeenCalledWith(`files/${organizationId}/manifests/`);
+it('rejects invalid or altered private evidence before any lookup', async () => {
+  const { publish, rpc, store } = fixture();
+  const { published } = await publish();
+  for (const change of [
+    { status: 'verified' },
+    { extra: 'private' },
+    { scope: { ...target, userId: crypto.randomUUID() } },
+    { scope: { ...target, clientId: crypto.randomUUID() } },
+    { scope: { ...target, organizationId: crypto.randomUUID() } },
+    { scope: { ...target, synthetic: false } },
+    { scope: { ...target, extra: true } },
+    { fileId: '../other' },
+    { nonce: crypto.randomUUID() },
+    { digest: '0'.repeat(64) },
+    { sizeBytes: published.sizeBytes + 1 },
+    { startedAt: '2026-12-17T11:00:00.000+01:00' },
+    { startedAt: '2026-12-17T10:05:00.001Z' },
+  ]) {
+    const receipt = await verifySyntheticCopy(target, { ...published, ...change }, env, store);
+    expect(receipt.status).toBe('failed');
+    expect(Object.keys(receipt).sort()).toEqual(['checkedAt', 'startedAt', 'status']);
+  }
+  expect(rpc).not.toHaveBeenCalled();
   expect(store.get).not.toHaveBeenCalled();
 });
 
-it('fails on an interrupted listing or a read error after the last expected byte', async () => {
+it('requires a valid scoped credential and verified, live, matching ledger evidence', async () => {
+  const { publish, store, rpc } = fixture();
+  const { check, published, manifest } = await publish();
+  expect(
+    await verifySyntheticCopy(target, published, { ...env, RECONCILER_TOKEN: '' }, store)
+  ).toEqual(failed);
+  expect(rpc).not.toHaveBeenCalled();
+  const obligation = { manifest, verifiedAt: checkedAt, retirement: null };
+  for (const change of [
+    { verifiedAt: null },
+    { verifiedAt: startedAt },
+    { verifiedAt: '2026-12-17T10:06:00.000001Z' },
+    { verifiedAt: '2026-12-17T11:05:00+01:00' },
+    {
+      retirement: {
+        organizationId,
+        versionId: manifest.versionId,
+        reason: 'deleted',
+        retiredAt: checkedAt,
+      },
+    },
+    ...[
+      { sourceId: crypto.randomUUID() },
+      { organizationId: crypto.randomUUID() },
+      { fileRole: 'accident-evidence' },
+      { path: organizationId + '/different.pdf' },
+      { sha256: '0'.repeat(64) },
+      { sizeBytes: 123 },
+      { contentType: 'image/png' },
+      { committedAt: '2026-12-17T09:58:59.999999Z' },
+      { committedAt: '2026-12-17T11:00:00+01:00' },
+    ].map((fields) => ({ manifest: { ...manifest, ...fields } })),
+  ]) {
+    rpc.mockResolvedValueOnce(Response.json({ ...obligation, ...change }));
+    expect(await check()).toEqual(failed);
+  }
+  rpc.mockRejectedValueOnce(new Error('private rpc details'));
+  expect(await check()).toEqual(failed);
+  expect(store.get).not.toHaveBeenCalled();
+});
+
+it('allows a minute of database skew without extending the monitor lifetime', async () => {
+  const { publish, rpc, copy } = fixture();
+  const { check, manifest } = await publish();
+  manifest.committedAt = '2026-12-17T09:59:00.000Z';
+  await copy();
+  rpc.mockResolvedValueOnce(
+    Response.json({
+      manifest,
+      verifiedAt: '2026-12-17T10:06:00.000Z',
+      retirement: null,
+    })
+  );
+  expect(await check()).toEqual(verified);
+  vi.setSystemTime('2026-12-18T12:00:00.000Z');
+  expect((await check()).status).toBe('verified');
+});
+
+it('fails on a read error after the last expected byte', async () => {
   const { publish, store, copy } = fixture();
   const { check, manifest, pdf } = await publish();
   await copy();
-  const list = async function* () {
-    yield manifestKey(manifest);
-    throw new Error('private listing details');
-  };
-  expect(await check({ ...store, list })).toEqual(failed);
   const bytes = new Uint8Array(await pdf.arrayBuffer());
   const get = async (key: string) => {
     if (key !== objectKey(manifest)) return store.get(key);
@@ -268,21 +368,21 @@ it('fails on an interrupted listing or a read error after the last expected byte
   expect(await check({ ...store, get })).toEqual(failed);
 });
 
-it('fails on missing, corrupted or extended bytes, retirement and duplicate manifests', async () => {
+it('fails on missing, corrupted or extended bytes and retirement, ignoring unrelated keys', async () => {
   const { publish, store, files } = fixture();
   const { check, manifest, pdf } = await publish();
   files.set(manifestKey(manifest), new Blob([encodeMetadata(manifest)]));
-  expect(await check(store)).toEqual(failed);
+  expect(await check()).toEqual(failed);
   for (const body of [
     new Blob([new Uint8Array(pdf.size)]),
     pdf.slice(1),
     new Blob([pdf, 'extra']),
   ]) {
     files.set(objectKey(manifest), body);
-    expect(await check(store)).toEqual(failed);
+    expect(await check()).toEqual(failed);
   }
   files.set(objectKey(manifest), pdf);
-  expect(await check(store)).toEqual(verified);
+  expect(await check()).toEqual(verified);
   const retired = {
     organizationId,
     versionId: manifest.versionId,
@@ -290,23 +390,26 @@ it('fails on missing, corrupted or extended bytes, retirement and duplicate mani
     retiredAt: checkedAt,
   } as const;
   files.set(retirementKey(manifest), new Blob([encodeMetadata(retired)]));
-  expect(await check(store)).toEqual(failed);
+  expect(await check()).toEqual(failed);
   files.delete(retirementKey(manifest));
   const duplicate = { ...manifest, versionId: crypto.randomUUID() };
   files.set(objectKey(duplicate), pdf);
   files.set(manifestKey(duplicate), new Blob(['unreadable']));
-  expect(await check(store)).toEqual(failed);
-  files.set(manifestKey(duplicate), new Blob([encodeMetadata(duplicate)]));
   store.get.mockClear();
-  expect(await check(store)).toEqual(failed);
-  expect(store.get).not.toHaveBeenCalledWith(objectKey(manifest));
+  expect(await check()).toEqual(verified);
+  expect(store.get).not.toHaveBeenCalledWith(manifestKey(duplicate));
 });
 
 it('cannot refresh an expired run by rereading its intact copy', async () => {
-  const { publish, store, copy } = fixture();
-  const { check } = await publish();
+  const { publish, copy, rpc, store } = fixture();
+  const { check, manifest } = await publish();
   await copy();
   const expired = '2026-12-18T12:00:00.001Z';
-  vi.setSystemTime(expired);
-  expect(await check(store)).toEqual({ ...failed, checkedAt: expired });
+  const get = async (key: string) => {
+    if (key === retirementKey(manifest)) vi.setSystemTime(expired);
+    return store.get(key);
+  };
+  expect(await check({ get })).toEqual({ ...failed, checkedAt: expired });
+  expect(await check()).toEqual({ ...failed, checkedAt: expired });
+  expect(rpc).toHaveBeenCalledTimes(1);
 });

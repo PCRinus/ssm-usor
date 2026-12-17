@@ -13054,6 +13054,16 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      synthetic_file_obligation: {
+        Args: {
+          p_client_id: string;
+          p_file_id: string;
+          p_organization_id: string;
+          p_sha256: string;
+          p_size_bytes: number;
+        };
+        Returns: Json;
+      };
       test_options_are_valid: { Args: { p_options: Json }; Returns: boolean };
       test_participant: {
         Args: { p_participant_id: string };
