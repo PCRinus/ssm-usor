@@ -2114,8 +2114,8 @@ certification, any void notes, evidence, request settlement and, when enabled, t
 [backup version](backup-inventory.md#signed-pdf-publication) commit together. A lost response
 retries the same call once with the original digests and session, without signing again. The API removes
 a candidate after a confirmed rejection. When the outcome is uncertain, it keeps the file
-because the database may already reference it. This also applies to the evidence inserts
-that publish signing agreements and accident statements.
+because the database may already reference it. The same cleanup rule applies to signing
+agreements and accident statements.
 
 **The signed sheet's rows.** A sheet is drawn up at the first signature of an employee in a
 domain: the records from paper are printed as text in the first rows, as before, and every other
@@ -2143,9 +2143,11 @@ it is given (a paper copy keeps them blank). The employee signs first: the agree
 as on demand, its digest compared with the one the session item kept (`agreement_changed` when
 it differs), converted with `convertForm`, the two fields made signature fields by
 `prepareSheet`, and `sig_employee` signed with `certify: true` and nothing locked; the file is stored at
-`{organizationId}/signing-agreements/{clientId}/{employeeId}/v1-{nonce}.pdf` in the documents bucket and the
-`agreement_signatures` row written with it as `storage_path`, which moves the agreement on in the
-database. The administrator then signs `sig_employer` on that file, whose digest must match the
+`{organizationId}/signing-agreements/{clientId}/{employeeId}/v1-{nonce}.pdf` in the documents bucket.
+For either party the API calls `finalize_agreement_signature` with the evidence, path and signed
+byte count. The evidence, agreement state and any backup obligation commit together. After a lost
+response the API retries once with the same arguments and keeps the file if the result is uncertain.
+The administrator then signs `sig_employer` on that file, whose digest must match the
 employee's evidence and the session item, without certifying, into `v2-{nonce}.pdf`; the evidence
 makes the agreement `signed_electronically`. Each party's appearance prints the participation's
 name; the certificate names the account. The database's checks on the evidence settle two sessions

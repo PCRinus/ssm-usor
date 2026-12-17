@@ -23,7 +23,6 @@ export type Database = {
           signer_account_id: string;
           signer_name: string;
           signing_session_id: string;
-          size_bytes: number | null;
           storage_path: string;
           text_version: number;
           user_agent: string | null;
@@ -48,7 +47,6 @@ export type Database = {
           signer_account_id: string;
           signer_name: string;
           signing_session_id: string;
-          size_bytes?: number | null;
           storage_path: string;
           text_version?: number;
           user_agent?: string | null;
@@ -72,7 +70,6 @@ export type Database = {
           signer_account_id?: string;
           signer_name?: string;
           signing_session_id?: string;
-          size_bytes?: number | null;
           storage_path?: string;
           text_version?: number;
           user_agent?: string | null;

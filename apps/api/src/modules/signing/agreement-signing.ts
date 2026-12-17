@@ -253,5 +253,5 @@ export async function signAgreement(
     backupProducer(c),
     () => ctx.files.removeDocument(path)
   );
-  if (!result) throw agreementNotAwaiting();
+  if (!result) throw new ApiError('service_unavailable');
 }

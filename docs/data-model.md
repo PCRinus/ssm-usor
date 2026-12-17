@@ -2380,8 +2380,8 @@ recorded, whatever the request's day (ADR 023).
 `employer`), the text version, the signer's account and printed name, the code's
 `channel`, `address`, `code_sent_at` and `code_verified_at`, `signed_at`, both digests of the file,
 the certificate serial, `client_ip`, `user_agent`, the `signing_session_id` and the signed file's
-unique `storage_path` and `size_bytes`. Each party signs a renewal in a new file under a new
-signature ID. The path starts with the
+unique `storage_path`. Each party signs a renewal in a new file under a new signature ID.
+The path starts with the
 organization (`agreement_signatures_path_in_organization`, not valid: older rows name files under
 `signing-agreements/`, as do the agreements they settled). Before the insert a trigger locks the
 agreement. The agreement or its renewal must await this party, with employee evidence in place
@@ -2391,8 +2391,9 @@ own active participant for `employee` and an active client administrator of the 
 training signature (`SIG09`).
 After the insert a trigger moves the agreement on: `storage_path` and `employee_signed_at`, or
 `storage_path`, `employer_signed_at`, `signed_at` and `signed_electronically`. Any update, delete
-or truncate raises `SIG06`. Members read their organization's and signers their own; nobody but
-the secret key writes.
+or truncate raises `SIG06`. Members read their organization's signatures and signers their own.
+The service writes evidence only through `finalize_agreement_signature`, which also registers
+the signed PDF when backup recording is enabled.
 
 **The evidence columns participants cannot read.** On `training_signatures` and
 `agreement_signatures`, `authenticated` has `SELECT` on the columns that say who signed what and

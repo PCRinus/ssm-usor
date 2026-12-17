@@ -1,5 +1,5 @@
 begin;
-select plan(36);
+select plan(43);
 
 create function pg_temp.key(n integer) returns uuid language sql immutable as $$
   select ('a2e00000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
@@ -64,8 +64,12 @@ select results_eq($$ select * from pg_temp.sign(50) $$, $$ values (true, null::u
   'the first signature commits without an ID when disabled');
 select results_eq($$ select * from pg_temp.sign(50) $$, $$ values (true, null::uuid) $$,
   'the disabled replay returns no ID');
-select throws_ok($$ select * from pg_temp.sign(50, '{}', 2000) $$,
-  'PT500', 'agreement_signature_mismatch', 'a replay must match size even when disabled');
+select throws_ok($$ select * from pg_temp.sign(50, '{}', null) $$,
+  '23514', 'invalid_signed_file_size', 'a disabled replay still requires a size');
+select throws_ok($$ select * from pg_temp.sign(50, '{}', 0) $$,
+  '23514', 'invalid_signed_file_size', 'an empty replay is refused');
+select throws_ok($$ select * from pg_temp.sign(50, '{}', 9007199254740992) $$,
+  '23514', 'invalid_signed_file_size', 'an unsafe size is refused on replay');
 reset role;
 select is_empty($$ select from private.file_backup_versions $$, 'disabled signing creates no work');
 insert into private.file_backup_deployment values (true);
@@ -75,6 +79,11 @@ select is_empty($$ select from private.file_backup_versions $$, 'the missing ent
 rollback to disabled;
 
 insert into private.file_backup_deployment values (true);
+savepoint archived;
+update public.clients set archived_at = now() where id = pg_temp.key(20);
+select throws_ok($$ select * from pg_temp.sign(50) $$,
+  'CLA01', null, 'archiving between upload and publication blocks a new signature');
+rollback to archived;
 set local role service_role;
 select throws_ok($$ select * from pg_temp.sign(56) $$,
   'SIG09', 'session_mismatch', 'the evidence trigger still rejects an unverified session');
@@ -87,6 +96,10 @@ select throws_ok($$ select * from pg_temp.sign(50, jsonb_build_object('storage_p
   '23514', 'invalid_signed_file_path', 'an adjacent employee folder is refused');
 select throws_ok($$ select * from pg_temp.sign(50, '{"digest_after":"invalid"}') $$,
   '23514', 'invalid_signed_file_digest', 'an invalid digest is refused');
+select throws_ok($$ select * from pg_temp.sign(50, '{"digest_before":null}') $$,
+  '23514', 'invalid_signed_file_digest', 'the input digest is required');
+select throws_ok($$ select * from pg_temp.sign(50, '{"digest_after":null}') $$,
+  '23514', 'invalid_signed_file_digest', 'the signed digest is required');
 reset role;
 select is_empty($$ select from public.employee_signing_agreements $$, 'rejections leave no generated agreement');
 select is_empty($$ select from private.file_backup_versions $$, 'rejections leave no work');
@@ -145,10 +158,15 @@ select throws_ok($$ select * from pg_temp.sign(51, jsonb_build_object('signing_s
   'PT500', 'agreement_signature_mismatch', 'a different session cannot claim a committed path');
 select throws_ok($$ select * from pg_temp.sign(50, jsonb_build_object('storage_path', pg_temp.candidate(54)->>'storage_path')) $$,
   'SIG10', 'agreement_not_awaiting', 'a replay cannot move to another path');
+select throws_ok($$ select * from pg_temp.sign(50, '{}', 2000) $$,
+  'PT500', 'file_backup_version_mismatch', 'a changed size cannot authorize deleting a registered PDF');
 update private.file_backup_versions set size_bytes = 1235 where version_id = (select backup_version_id from published where n = 52);
 select throws_ok($$ select * from pg_temp.sign(52) $$,
   'PT500', 'file_backup_version_mismatch', 'a conflicting ledger entry fails closed');
 select is((select count(*) from private.file_backup_versions), 4::bigint, 'retries and refusals create no duplicates');
 
+update public.clients set archived_at = now() where id = pg_temp.key(20);
+select results_eq($$ select * from pg_temp.sign(53) $$, $$ select committed, backup_version_id from published where n = 53 $$,
+  'archiving does not invalidate a committed replay');
 select * from finish();
 rollback;

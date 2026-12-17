@@ -1,7 +1,3 @@
--- A replay must match the byte count even when there is no backup ledger entry.
-alter table public.agreement_signatures
-  add column size_bytes bigint check (size_bytes between 1 and 9007199254740991);
-
 create function public.finalize_agreement_signature(p_evidence jsonb, p_size_bytes bigint)
 returns table (committed boolean, backup_version_id uuid)
 language plpgsql security definer set search_path = '' as $$
@@ -10,10 +6,17 @@ declare
   prior public.agreement_signatures;
   agreement public.employee_signing_agreements;
   revision_number integer;
+  archived boolean;
 begin
+  perform private.check_sheet_file_size(p_size_bytes);
   e := jsonb_populate_record(null::public.agreement_signatures, p_evidence);
-  e.size_bytes := p_size_bytes;
   revision_number := case e.party when 'employee' then 1 when 'employer' then 2 end;
+
+  -- Archived-client deletion locks the client and disables evidence triggers before
+  -- touching the agreement. Taking these locks in reverse order can deadlock a first signature.
+  select archived_at is not null into archived from public.clients
+  where id = e.client_id and organization_id = e.organization_id for share;
+  lock table public.agreement_signatures in row exclusive mode;
 
   -- Serialize retries with the evidence trigger, including two first signatures racing
   -- before a member has recorded the agreement.
@@ -41,23 +44,24 @@ begin
     end if;
     backup_version_id := private.committed_signature_backup(
       prior.organization_id, 'signing-agreement', prior.id, revision_number,
-      prior.storage_path, prior.digest_after, prior.size_bytes
+      prior.storage_path, prior.digest_after, p_size_bytes
     );
     committed := true;
     return next;
     return;
   end if;
 
+  if archived then
+    raise exception 'An archived client is not changed.' using errcode = 'CLA01';
+  end if;
   if e.storage_path is null or revision_number is null or e.storage_path !~ format(
     '^%s/signing-agreements/%s/%s/v%s-[0-9a-f]{8}\.pdf$',
     e.organization_id, e.client_id, e.employee_id, revision_number
   ) then
     raise exception 'invalid_signed_file_path' using errcode = '23514';
   end if;
-  if e.size_bytes is null or e.size_bytes not between 1 and 9007199254740991 then
-    raise exception 'invalid_signed_file_size' using errcode = '23514';
-  end if;
-  if e.digest_before !~ '^[0-9a-f]{64}$' or e.digest_after !~ '^[0-9a-f]{64}$' then
+  if e.digest_before is null or e.digest_after is null
+     or e.digest_before !~ '^[0-9a-f]{64}$' or e.digest_after !~ '^[0-9a-f]{64}$' then
     raise exception 'invalid_signed_file_digest' using errcode = '23514';
   end if;
   if exists (
@@ -85,16 +89,16 @@ begin
   insert into public.agreement_signatures (
     organization_id, client_id, employee_id, party, text_version, signer_account_id, signer_name,
     channel, address, signed_at, digest_before, digest_after, certificate_serial, client_ip,
-    user_agent, signing_session_id, storage_path, size_bytes
+    user_agent, signing_session_id, storage_path
   ) values (
     e.organization_id, e.client_id, e.employee_id, e.party, e.text_version, e.signer_account_id,
     e.signer_name, e.channel, e.address, e.signed_at, e.digest_before, e.digest_after,
-    e.certificate_serial, e.client_ip, e.user_agent, e.signing_session_id, e.storage_path, e.size_bytes
+    e.certificate_serial, e.client_ip, e.user_agent, e.signing_session_id, e.storage_path
   ) returning * into e;
 
   backup_version_id := private.register_file_backup(
     e.organization_id, 'signing-agreement', e.id::text, revision_number,
-    e.storage_path, e.digest_after, e.size_bytes, 'application/pdf'
+    e.storage_path, e.digest_after, p_size_bytes, 'application/pdf'
   );
   committed := true;
   return next;
