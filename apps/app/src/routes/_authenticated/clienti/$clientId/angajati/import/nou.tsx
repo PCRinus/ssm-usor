@@ -6,7 +6,7 @@ import { EmployeeUploadPage } from '@/features/imports/employees/employee-upload
 const clientRoute = getRouteApi('/_authenticated/clienti/$clientId');
 
 export const Route = createFileRoute('/_authenticated/clienti/$clientId/angajati/import/nou')({
-  staticData: { title: 'Lucrători din fișe', fullPage: true },
+  staticData: { importUpload: true, title: 'Lucrători din fișe', fullPage: true },
   validateSearch: z.object({ found: z.literal(true).optional().catch(undefined) }),
   component: UploadSheets,
 });

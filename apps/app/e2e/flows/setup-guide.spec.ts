@@ -37,10 +37,12 @@ test('a new organization’s owner follows the guide to the first client, closes
   await step(page, 'client').getByTestId('setup-step-action-0').click();
   await expect(page).toHaveURL(/\/clienti\/import\/nou$/);
   await expect(page.getByTestId('import-upload-page')).toBeVisible();
+  await expect(guide(page)).toBeHidden();
   await page.getByTestId('page-back').click();
   await expect(page.getByTestId('import-upload-page')).toBeHidden();
   await expect(page).toHaveURL(/\/clienti$/);
 
+  await expect(guide(page)).toHaveAttribute('data-view', 'expanded');
   await step(page, 'client').getByTestId('setup-step-action-1').click();
   await expect(page).toHaveURL(/\/clienti\/nou$/);
   await page.getByTestId('client-cui').fill('1590082');

@@ -188,6 +188,8 @@ Citirea documentelor și a fotografiilor se socotește în credite AI. Un credit
 
 La prima plată primești, o singură dată, creditele AI de bun venit, ca să-ți aduci toți clienții în aplicație: 10 pentru fiecare lucrător al treptei, cel mult 10.000. Ele nu expiră și se folosesc după cele ale lunii. Dacă treci pe o treaptă mai mare sau de la Start la Profesional, primești pe loc diferența de credite a lunii; creditele de bun venit rămân cele primite la prima plată.
 
+Dacă ai deschis ghidul de configurare, acesta se ascunde cât timp alegi și încarci fișierele. Reapare când ieși de pe pagina de încărcare.
+
 Pe pagina de încărcare, la **Credite AI**, vezi estimarea pentru fișierele alese. La documentele unui client, intervalul include și ce am putea găsi în ele. Dacă alegi PDF-uri, vezi costul de pornire. Numărul paginilor scanate îl aflăm abia la citire.
 
 Deschide **Detalii despre credite** ca să vezi câte credite mai ai din cele ale lunii și din cadoul de bun venit. Dacă adminul a pornit creditele AI extra, detaliile se deschid automat. Adminul vede și câte credite mai poate folosi până la plafon. Câte mai ai vezi oricând și pe pagina **Abonament**, în bara creditelor (vezi [Creditele AI](/organizatie/abonament/#creditele-ai)).

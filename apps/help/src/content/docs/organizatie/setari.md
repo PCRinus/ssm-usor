@@ -7,6 +7,7 @@ topics:
 sources:
   - docs/architecture/adr-057-settings-window.md
   - docs/document-branding.md
+  - apps/app/src/features/setup-guide/setup-guide-section.tsx
   - apps/app/src/features/settings/settings-sections.ts
   - apps/app/src/features/settings/document-branding-section.tsx
   - apps/api/src/lib/branding.ts
@@ -16,7 +17,7 @@ Setările se deschid din meniul contului tău, aflat în partea de jos a meniulu
 
 - **Profil**: numele tău, titlul profesional și parola;
 - **Documente**: marca SSM Ușor din documentele generate, pentru toată organizația;
-- **Ghiduri**: ghidul de configurare, pe care îl poți arăta din nou dacă l-ai închis.
+- **Ghiduri**: ghidul de configurare, pe care îl poți arăta din nou dacă l-ai închis. Dacă alegi fișiere pentru un import, ieși mai întâi de pe pagina de încărcare.
 
 Dacă închizi setările cu un nume schimbat sau cu o parolă nouă scrisă și nesalvată, aplicația te întreabă înainte să le piardă.
 

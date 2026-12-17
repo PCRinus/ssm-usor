@@ -307,12 +307,7 @@ export function UploadPage({
                 withPages={reading.pdfs > 0}
               />
             )}
-            <div
-              className={cn(
-                'sticky bottom-0 z-10 -mx-5 grid gap-2 border-t bg-card px-5 py-3 sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10 @4xl:static @4xl:m-0 @4xl:border-none @4xl:bg-transparent @4xl:p-0',
-                empty && '@4xl:hidden'
-              )}
-            >
+            <div className="sticky bottom-0 z-10 -mx-5 grid gap-2 border-t bg-card px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10 @4xl:static @4xl:m-0 @4xl:border-none @4xl:bg-transparent @4xl:p-0">
               <UploadProgress
                 phase={form.phase}
                 onRetry={form.retry}
@@ -324,7 +319,7 @@ export function UploadPage({
                   {empty ? 'Niciun fișier ales' : `${count} · ${cost}`}
                 </p>
               )}
-              <div className="flex gap-2">
+              <div className={cn('flex gap-2', empty && '@4xl:hidden')}>
                 <Button
                   type="button"
                   variant="bordered"

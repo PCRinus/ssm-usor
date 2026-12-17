@@ -271,6 +271,26 @@ describe('an upload that fails after the import was created', () => {
     expect(within(page).getByTestId('employee-upload-submit')).toHaveProperty('disabled', false);
   });
 
+  it('keeps the error when another import takes the last selected sheet', async () => {
+    let taken = false;
+    mockUpload({
+      found: () => (taken ? { items: [], total: 0 } : foundOf([1])),
+      addFound: () => {
+        taken = true;
+        return refused('import_no_found_sheets');
+      },
+    });
+    const page = await openUpload('employees-start-found');
+    await within(page).findByTestId('employee-upload-chosen');
+    await userEvent.click(within(page).getByTestId('employee-upload-submit'));
+    const error = await within(page).findByTestId('import-upload-error');
+    expect(error.textContent).toContain(
+      'Fotografiile găsite în documentație nu mai sunt disponibile'
+    );
+    expect(within(page).queryByTestId('employee-upload-chosen')).toBeNull();
+    expect(within(page).getByTestId('employee-upload-submit')).toHaveProperty('disabled', true);
+  });
+
   it('drops the sheets another import took meanwhile and sends only the rest', async () => {
     let taken = false;
     mockUpload({

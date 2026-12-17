@@ -5,7 +5,7 @@ import { ImportUploadPage } from '@/features/imports/import-upload-page';
 const clientRoute = getRouteApi('/_authenticated/clienti/$clientId');
 
 export const Route = createFileRoute('/_authenticated/clienti/$clientId/import')({
-  staticData: { title: 'Importă documentația', fullPage: true },
+  staticData: { importUpload: true, title: 'Importă documentația', fullPage: true },
   component: UploadDocuments,
 });
 

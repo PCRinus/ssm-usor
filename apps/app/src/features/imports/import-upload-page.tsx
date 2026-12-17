@@ -45,7 +45,6 @@ const formats = ['PDF', 'DOC', 'DOCX', 'JPG', 'PNG', 'HEIC'];
 export function ImportUploadPage({ client }: { client?: ImportClient }) {
   const navigate = useNavigate();
   const employeesBlocked = useEmployeesBlocked();
-  const [dismissed, setDismissed] = useState<string[]>([]);
   const form = useUploadForm({
     kind: 'client',
     clientId: client?.id,
@@ -65,21 +64,24 @@ export function ImportUploadPage({ client }: { client?: ImportClient }) {
 
   const zipNotices = [
     ...selection.archives.map((name) => ({
+      field: 'archives' as const,
       name,
       testId: 'import-archive-refused',
       text: 'nu se poate deschide aici. Dezarhivează-l și trage folderul aici.',
     })),
     ...selection.brokenZips.map((name) => ({
+      field: 'brokenZips' as const,
       name,
       testId: 'import-zip-broken',
       text: 'nu s-a putut deschide. Dezarhivează-l și trage folderul aici.',
     })),
     ...selection.largeZips.map((name) => ({
+      field: 'largeZips' as const,
       name,
       testId: 'import-zip-large',
       text: `e prea mare pentru un singur import, care ia cel mult ${importLimits.client.files} de fișiere și 100 MB. Dezarhivează-l și împarte documentele în mai multe importuri.`,
     })),
-  ].filter((notice) => !dismissed.includes(notice.name));
+  ];
 
   return (
     <UploadPage
@@ -149,7 +151,12 @@ export function ImportUploadPage({ client }: { client?: ImportClient }) {
               variant="ghost"
               size="icon-sm"
               aria-label="Închide mesajul"
-              onClick={() => setDismissed((current) => [...current, notice.name])}
+              onClick={() =>
+                form.setChosen((current) => ({
+                  ...current,
+                  [notice.field]: current[notice.field].filter((name) => name !== notice.name),
+                }))
+              }
             >
               <X aria-hidden="true" />
             </Button>
@@ -332,7 +339,7 @@ function ChosenList({
                       Deschisă: {filesLabel(row.files.length)}
                     </span>
                   )}
-                  {removable && (
+                  {removable && !search && (
                     <Button
                       type="button"
                       size="icon-sm"

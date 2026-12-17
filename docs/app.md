@@ -1878,7 +1878,7 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   page's end. It saves at once. Owners change it; other members read the value, and on Start it
   is on and locked, with a link to the plans ([document branding](document-branding.md)).
 - `?setari=ghiduri`: the [setup guide](#setup-guide) with its progress and **Arată ghidul**, which
-  closes the window so that the guide is in sight. On an editor page, which never shows the guide,
+  closes the window so that the guide is in sight. On editor and import upload pages,
   the button is off and says why.
 
 "Setări" in the account menu opens the settings over the current page
@@ -1911,9 +1911,9 @@ field labels of `missing`, and the notes of a done step (_Făcut de <owner>_ for
 _Gata_ among several owners).
 
 - `SetupGuideProvider`, in the shell, holds the query, the guide's size and the actions. It hides
-  the guide on `editorPage` routes, while access is read-only, during an impersonation, without
+  the guide on `editorPage` and `importUpload` routes, while access is read-only, during an impersonation, without
   a membership and once `finished`, and holds it back while the releases load or the update
-  dialog shows. While read-only or impersonating it does not ask for the guide at all, except in
+  dialog shows. During upload, read-only access or impersonation it does not ask for the guide at all, except in
   Setări → Ghiduri. A response that does not parse as the contract, or lacks one of the fifteen steps or
   repeats one, keeps it hidden.
 - Three views: expanded (372 px at the bottom right, the four groups as an accordion with the

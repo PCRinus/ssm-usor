@@ -171,6 +171,31 @@ describe('starting an import from the client list', () => {
     expect(within(page).getByTestId('import-upload-submit')).toHaveProperty('disabled', true);
   });
 
+  it('keeps the whole-folder removal hidden while search filters its contents', async () => {
+    mockImportApi();
+    const page = await openUpload();
+    choose([zip({ 'Plan.docx': 'one', 'Decizie.docx': 'two' }), word()]);
+    const list = await within(page).findByTestId('import-chosen');
+    const remove = { name: 'Scoate dosar-ssm-spicul-auriu.zip' };
+    expect(within(list).getByRole('button', remove)).toBeTruthy();
+    await userEvent.type(within(list).getByRole('searchbox'), 'plan');
+    expect(within(list).queryByRole('button', remove)).toBeNull();
+    expect(within(list).getByRole('button', { name: 'Scoate Plan.docx' })).toBeTruthy();
+  });
+
+  it('shows the archive warning again after clearing the selection and choosing it again', async () => {
+    mockImportApi();
+    const page = await openUpload();
+    const archive = new File(['rar'], 'acte.rar');
+    choose([word(), archive]);
+    const warning = await within(page).findByTestId('import-archive-refused');
+    await userEvent.click(within(warning).getByRole('button', { name: 'Închide mesajul' }));
+    expect(within(page).queryByTestId('import-archive-refused')).toBeNull();
+    await userEvent.click(within(page).getByRole('button', { name: 'Scoate toate' }));
+    choose([archive]);
+    expect(await within(page).findByTestId('import-archive-refused')).toBeTruthy();
+  });
+
   it('shows what a zip holds and what is set aside, then hashes, registers, uploads and starts', async () => {
     mockImportApi();
     const runtime = mountApp(authFixture(makeSession()).client, '/clienti');
