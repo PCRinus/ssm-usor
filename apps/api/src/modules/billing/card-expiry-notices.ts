@@ -41,8 +41,10 @@ export function cardExpiryNoticeDue(
     subscription.status === 'active' &&
     !subscription.cancel_at &&
     !subscription.cancel_at_period_end &&
+    !subscription.pause_collection &&
     subscription.collection_method !== 'send_invoice';
-  if (!chargedAgain) return null;
+  const planItem = planItemOf(subscription);
+  if (!chargedAgain || !planItem) return null;
   const method = chargedMethodOf(subscription);
   if (method?.type !== 'card') return null;
 
@@ -56,7 +58,7 @@ export function cardExpiryNoticeDue(
       last4: method.last4,
       daysLeft,
       expiresOn,
-      renewsOn: romanianDay(new Date(planItemOf(subscription)!.current_period_end * 1000)),
+      renewsOn: romanianDay(new Date(planItem.current_period_end * 1000)),
     },
   };
 }

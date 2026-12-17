@@ -329,7 +329,6 @@ export const cardExpiringEmailSchema = z.object({
   expiresOn: z.iso.date(),
   /** The plan's next renewal, before or after the card expires. */
   renewsOn: z.iso.date(),
-  /** The Abonament tab in the SPA. */
   subscriptionUrl: z.url(),
 });
 

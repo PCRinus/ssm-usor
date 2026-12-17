@@ -143,6 +143,12 @@ describe('cardExpiryNoticeDue', () => {
     { name: 'a trial', overrides: { status: 'trialing' } },
     { name: 'an ended subscription', overrides: { status: 'canceled' } },
     { name: 'invoices paid by hand', overrides: { collection_method: 'send_invoice' } },
+    { name: 'a paused collection', overrides: { pause_collection: { behavior: 'void' } } },
+    { name: 'a subscription without a plan item', overrides: { items: { data: [] } } },
+    {
+      name: 'a customer Stripe did not expand',
+      overrides: { default_payment_method: null, customer: 'cus_1Test' },
+    },
     { name: 'Revolut Pay', overrides: { default_payment_method: revolutPay } },
     { name: 'a replaced card', overrides: { default_payment_method: card(2030, 5) } },
     {
