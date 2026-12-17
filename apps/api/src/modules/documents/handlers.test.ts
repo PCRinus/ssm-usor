@@ -3543,6 +3543,18 @@ describe('PUT /documents/{documentId}/draft/file', () => {
     ]);
   });
 
+  it.each([409, 500])(
+    'keeps the candidate on HTTP %i even with a DOC02 payload',
+    async (status) => {
+      mockUpstream({
+        documents: withDraft,
+        publish: () => Response.json({ code: 'DOC02', message: 'changed' }, { status }),
+      });
+      expect((await save(docx)).ok).toBe(false);
+      expect(calls('/storage/v1/object/documents', 'DELETE')).toHaveLength(0);
+    }
+  );
+
   it('keeps the candidate and the previous save when the publication response is lost', async () => {
     mockUpstream({
       documents: withDraft,

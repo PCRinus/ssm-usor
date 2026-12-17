@@ -12,6 +12,7 @@ import { ApiError, errorMessage } from '../../lib/errors';
 import { sendFileBackup } from '../../lib/file-backups';
 import { adminFileStore, type FileStore } from '../../lib/files';
 import { regenerateDraft } from './generate';
+import { DraftChanged } from './publication';
 import type { Actor } from './rows';
 
 // The consumer's `max_retries` in wrangler.jsonc plus one: the delivery the queue gives up after.
@@ -31,6 +32,7 @@ const details = {
   notBehind: 'Documentul nu mai este în urmă.',
   editedDraft:
     'Ciorna are modificări făcute de mână, pe care regenerarea le-ar pierde. Regenerează documentul din pagina clientului.',
+  changed: 'Documentul s-a schimbat în timpul regenerării. Regenerează-l din pagina clientului.',
   noRequester: 'Membrul care a pornit regenerarea nu mai are cont.',
   // The page shows the codes as rows instead, when the item has them.
   missingData:
@@ -102,7 +104,8 @@ export async function regenerateQueuedClient(
 
   if (!job.requested_by) return record('failed', details.noRequester);
 
-  const readBehind = async () => {
+  // A prior delivery or a manual save may have changed the draft since the job was queued.
+  const pendingDocument = async () => {
     const { data, error } = await admin
       .from('documents_behind')
       .select('document_id, edited_draft')
@@ -110,12 +113,20 @@ export async function regenerateQueuedClient(
       .eq('client_id', clientId)
       .eq('type_key', job.type_key)
       .maybeSingle();
-    if (error) throw fromDatabaseError(error, 'document behind of a client');
-    return data;
+    if (error) {
+      if (!lastAttempt) throw fromDatabaseError(error, 'document behind of a client');
+      await record('failed', details.unavailable);
+      return;
+    }
+    // Only the specialist can decide to discard a hand edit (ADR 005).
+    if (!data || data.edited_draft) {
+      await record('skipped', data ? details.editedDraft : details.notBehind);
+      return;
+    }
+    return data.document_id;
   };
-  const behind = await readBehind();
-  if (!behind) return record('skipped', details.notBehind);
-  if (behind.edited_draft) return record('skipped', details.editedDraft);
+  const documentId = await pendingDocument();
+  if (!documentId) return;
 
   const actor: Actor = {
     userId: job.requested_by,
@@ -127,14 +138,14 @@ export async function regenerateQueuedClient(
       admin,
       { ...files, publisher: () => ({ db: admin, storage: files, enqueue, jobId }) },
       actor,
-      behind.document_id!,
+      documentId,
       {}
     );
   } catch (error) {
-    if (error instanceof ApiError && error.code === 'conflict' && !error.reason) {
-      const current = await readBehind();
-      if (!current) return record('skipped', details.notBehind);
-      if (current.edited_draft) return record('skipped', details.editedDraft);
+    if (error instanceof DraftChanged) {
+      if (!(await pendingDocument())) return;
+      if (!lastAttempt) throw error;
+      return record('failed', details.changed);
     }
     if (transient(error) && !lastAttempt) throw error;
     return record('failed', failureDetail(error), missingOf(error));

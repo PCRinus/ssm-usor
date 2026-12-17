@@ -140,6 +140,51 @@ describe('the regeneration queue consumer', () => {
     }
   );
 
+  it('retries a changed draft that is still behind and finishes in Romanian on the last delivery', async () => {
+    mockUpstream();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    regenerate.mockRejectedValue(publicationError({ code: 'DOC02', message: 'changed' }));
+    const first = message();
+    await consume(first);
+    expect(first.retry).toHaveBeenCalledOnce();
+    expect(records()).toEqual([]);
+    const last = message(lastDelivery);
+    await consume(last);
+    expect(last.ack).toHaveBeenCalledOnce();
+    expect(records()).toMatchObject([
+      { p_status: 'failed', p_detail: expect.stringContaining('Documentul s-a schimbat') },
+    ]);
+  });
+
+  it.each([1, 2])(
+    'records a failure when draft lookup %i fails on the last delivery',
+    async (failAt) => {
+      let reads = 0;
+      mockUpstream({
+        behind: () =>
+          ++reads === failAt
+            ? new Response(null, { status: 500 })
+            : Response.json({ document_id: documentId, edited_draft: false }),
+      });
+      regenerate.mockRejectedValueOnce(publicationError({ code: 'DOC02', message: 'changed' }));
+      const last = message(lastDelivery);
+      await consume(last);
+      expect(last.ack).toHaveBeenCalledOnce();
+      expect(last.retry).not.toHaveBeenCalled();
+      expect(records()).toMatchObject([
+        { p_status: 'failed', p_detail: expect.stringContaining('Un serviciu nu a răspuns') },
+      ]);
+    }
+  );
+
+  it('does not retry unrelated conflicts', async () => {
+    mockUpstream();
+    regenerate.mockRejectedValueOnce(new ApiError('conflict', 'No template'));
+    await consume(message());
+    expect(callsTo('/rest/v1/documents_behind')).toHaveLength(1);
+    expect(records()).toMatchObject([{ p_status: 'failed' }]);
+  });
+
   it('leaves a client already recorded as it is when the message comes again', async () => {
     mockUpstream({ item: () => Response.json(itemRow('done')) });
     const delivered = message(2);

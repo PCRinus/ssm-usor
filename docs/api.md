@@ -379,8 +379,8 @@ lead has no other form for; a number used twice in a year answers `409` with
 `POST …/service-contract/generate` merges the starter template
 ([document engine](document-engine.md)) with the context of
 `modules/service-contracts/context.ts` and writes the result as the contract's draft, through
-the same code that regenerates a document of the set: a draft is overwritten, hand edits
-included, and beside an issued contract the next revision starts. The document is created as
+the same code that regenerates a document of the set. A fresh file replaces the draft,
+including hand edits. An issued contract gets a new draft for its next revision. The document is created as
 `other` and `owners_only` the first time. `409` with `missing_contract_data` names what is
 missing, `template_missing` says that no template is registered, and an archived client is
 refused before anything is read. The response's `draftOutdated` says that the draft would now
@@ -2603,7 +2603,8 @@ The consumer (`queue` in `src/index.ts`, `modules/documents/regeneration-queue.t
 client per message with the secret key. It leaves completed items alone. It checks whether the
 document is still behind at delivery and again if a concurrent change prevents publication.
 An item is `skipped` if another save brought the document up to date or the specialist edited
-the draft by hand. Only the specialist can decide to replace those edits on the client page.
+the draft by hand. A changed document that still needs regeneration is retried up to the
+last delivery. Only the specialist can decide to replace those edits on the client page.
 
 The consumer uses the same generation path as `POST /documents/{documentId}/regenerate`,
 with the member who started the job as the specialist. It publishes a new draft file and

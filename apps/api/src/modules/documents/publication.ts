@@ -46,9 +46,15 @@ export async function uploadRevisionFile(
   return { path, id, sha256: digest, size: bytes.byteLength };
 }
 
+export class DraftChanged extends ApiError {
+  constructor() {
+    super('conflict', 'This draft has changed.');
+  }
+}
+
 export function publicationError(error: { code: string; message: string }) {
   if (error.code === 'DOC01') return new ApiError('not_found', 'This draft no longer exists.');
-  if (error.code === 'DOC02') return new ApiError('conflict', 'This draft has changed.');
+  if (error.code === 'DOC02') return new DraftChanged();
   if (error.code === 'WAC07') {
     return ApiError.conflict(
       'dossier_stale',
