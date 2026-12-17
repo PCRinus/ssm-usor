@@ -195,7 +195,8 @@ It sends failures too. Keep this job separate from the API and copier.
   returned `next` privately per generation, even on failure. Serialize runs.
   Omit the saved state at rollout, during recovery and for a full rehearsal.
   The job reads all files when the last verified full scan is missing or at
-  least 30 days old. A failed sample forces a full scan on the next run.
+  least 29½ days old so a slightly earlier start still triggers it on night 30.
+  A failed sample forces a full scan on the next run.
   Save the job’s `scanMode`, `copySource` and results with the activation
   evidence. The monitor’s status alone cannot establish that a scan was full.
 - A recent, live publication outside the test organization can prove delivery.
@@ -203,6 +204,8 @@ It sends failures too. Keep this job separate from the API and copier.
   even if a subsequent test upload succeeds. Otherwise, when no delivery from
   the last hour qualifies, the job exercises the ordinary upload path. That
   leaves at least 25 hours of the 26-hour window for the next nightly check.
+  Before activation, measure the longest full scan plus the upload wait.
+  Check that both fit before the previous delivery evidence expires.
 - Investigate a failed run. Retry any `unsubmitted` results with their original
   timestamps through the [monitor binding](#independent-backup-reports).
   Inspect cleanup failures separately. For incomplete coverage, retry the same

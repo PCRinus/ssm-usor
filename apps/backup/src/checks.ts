@@ -17,8 +17,9 @@ import {
 import { micros, precedes, utc } from './time';
 
 const day = 86_400_000;
-// A nightly run that starts a little earlier than last week's must still find the sample due.
+// A nightly run can start slightly earlier than the previous capture or sample.
 const restoreInterval = 6.5 * day;
+const fullInterval = 29.5 * day;
 const pollInterval = 30_000;
 // Covers a lost queue message and the five-minute dispatch that replaces it.
 const maxPolls = 40;
@@ -128,7 +129,7 @@ export async function runVerification(deps: VerificationDeps, run: VerificationR
   const previousCutoff = pastTime(run.previousVerifiedCutoff);
   const fullVerifiedAt = pastTime(run.fullVerifiedAt);
   const scanMode =
-    previousCutoff && fullVerifiedAt && Date.now() - Date.parse(fullVerifiedAt) < 30 * day
+    previousCutoff && fullVerifiedAt && Date.now() - Date.parse(fullVerifiedAt) < fullInterval
       ? 'nightly'
       : 'full';
   const reconciliation =

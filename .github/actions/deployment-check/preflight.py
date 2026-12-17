@@ -114,12 +114,12 @@ def check(stage):
         sys.exit("Recording is active. This release has no verified backup infrastructure or producer.")
     if not isinstance(state["applied"], list):
         sys.exit("Cannot establish file publication migration history.")
+    if "20261217092300" in state["applied"] and state["removal_ready"] is not True:
+        sys.exit("The API requires the scheduled file removal function. Check the applied schema.")
     if not required.issubset(state["applied"]):
         if stage != "migrate":
             sys.exit("The API requires the complete file publication schema.")
         cutover(remote, storage["has_jobs"])
-    elif state["removal_ready"] is not True:
-        sys.exit("The API requires the scheduled file removal function. Check the applied schema.")
 
 
 if __name__ == "__main__":

@@ -556,10 +556,10 @@ it('keeps the original when a synthetic backup has been damaged since the scan',
   expect(release).not.toHaveBeenCalled();
 });
 
-it('checks all bytes again after 30 days and keeps the full scan due until it passes', async () => {
+it('retries the full scan due on night 30 even if the prior capture ran late', async () => {
   const { addReal, run } = fixture();
   addReal('2026-12-17T01:30:00.000Z');
-  const fullVerifiedAt = '2026-11-17T02:00:00.000Z';
+  const fullVerifiedAt = '2026-11-17T02:01:00.000Z';
   vi.mocked(reconcileSnapshot).mockResolvedValueOnce({
     status: 'failed',
     startedAt: now,

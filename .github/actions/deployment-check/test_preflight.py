@@ -101,6 +101,18 @@ class Deployment(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "removal"):
                 self.run_check(stage, *([sql_result(CATALOG)] if stage == "migrate" else []), old)
 
+    def test_old_cleanup_schema_blocks_a_partial_retry_before_maintenance(self):
+        old = dict(COMPLETE, applied=[v for v in VERSIONS if v < "20261217093200"], removal_ready=False)
+        with self.assertRaisesRegex(SystemExit, "removal"):
+            self.run_check("migrate", sql_result(CATALOG), sql_result(old), Mock(status=200))
+
+    def test_signing_release_can_enter_maintenance_before_cleanup_exists(self):
+        signing = dict(COMPLETE, applied=VERSIONS[:3], removal_ready=None)
+        self.run_check(
+            "migrate", sql_result(CATALOG), sql_result(signing), maintenance(),
+            sql_result({"idle": True}), sql_result({"drained": True}),
+        )
+
     def test_cutover_refusals(self):
         first = sql_result(dict(CATALOG, ledger=False))
         for reason, responses in [
