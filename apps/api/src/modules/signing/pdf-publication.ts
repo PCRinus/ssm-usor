@@ -1,30 +1,17 @@
-import { fileBackupMessageSchema } from '@ssm-usor/contracts';
 import type { PostgrestSingleResponse } from '@supabase/supabase-js';
 import type { Context } from 'hono';
 
 import { fromDatabaseError } from '../../lib/db';
-import { type ApiEnv, isProduction } from '../../lib/env';
+import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
+import { sendFileBackup } from '../../lib/file-backups';
 import { later } from '../../lib/later';
 import { evidenceRejected } from './evidence';
 
 export type EnqueueBackup = (versionId: string) => void;
 
 export function backupProducer(c: Context<ApiEnv>): EnqueueBackup {
-  return (versionId) => {
-    const queue = c.env.FILE_BACKUPS;
-    if (!isProduction(c.env) || !queue) return;
-    const message = fileBackupMessageSchema.safeParse({ versionId });
-    if (!message.success) return;
-    later(
-      c,
-      Promise.resolve()
-        .then(() => queue.send(message.data))
-        .catch(() => {
-          console.warn({ event: 'backup_enqueue_failed', versionId });
-        })
-    );
-  };
+  return (versionId) => later(c, sendFileBackup(c.env, versionId));
 }
 
 export async function publishPdf<

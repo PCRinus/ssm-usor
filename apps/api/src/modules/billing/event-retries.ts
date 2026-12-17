@@ -196,6 +196,7 @@ export async function retryUnprocessedStripeEvents(
           event,
           alerts,
           notices,
+          scheduleLater: collectLater,
           delivery: { eventId: event.id, redelivered: true },
         });
         const done = await db

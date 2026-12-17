@@ -186,8 +186,8 @@ issued it. `subtotal_cents` is the amount without VAT the document prints, writt
 lines as sent, a line sent with its VAT counting the value Oblio splits from it (ADR 029). A storno
 takes its original's, negated; it is null before issue and on invoices issued before it was kept,
 until `pnpm invoice-subtotals:backfill` fills them. `pdf_path` is our copy of Oblio's PDF in the private `billing-invoices` bucket
-(`<organization id>/<series>-<number>.pdf`), downloaded once after issue; the bucket has no
-policies, so the file is reachable only through the API's signed link. Only the owner reads
+(`<organization id>/<Stripe invoice or refund id>-<upload UUID>.pdf`). The API signs a short-lived
+download link for the owner. A backup worker can read the object during its copy lease. Only the owner reads
 the organization's rows, as the invoices are the owner's (ADR 029); only the secret key writes.
 
 ## Platform admins and impersonation

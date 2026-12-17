@@ -254,23 +254,35 @@ async function drill() {
     );
 
     const statementId = randomUUID();
-    const shared = organizationId + '/INV-001.pdf';
+    const uploadId = randomUUID();
+    const shared = `${organizationId}/in_123-${uploadId}.pdf`;
     const statement = `${organizationId}/${clientId}/work-accidents/${randomUUID()}/statements/${statementId}/typed-copy-1234abcd.pdf`;
     await files.writeBillingInvoice(shared, before);
+    await assert.rejects(files.writeBillingInvoice(shared, first));
+    const invoice = sql(`
+      insert into public.billing_invoices (stripe_invoice_id, organization_id, stripe_account, kind,
+        amount_cents, currency, issued_at, oblio_series, oblio_number, oblio_link)
+      values ('in_123', '${organizationId}', 'acct_Test', 'invoice', 100, 'eur', now(),
+        'SSM', '1', 'https://example.test/1');
+      select backup_version_id from public.publish_billing_invoice_pdf(
+        '${organizationId}', 'in_123', '${uploadId}', '${digest(before)}', ${before.length}
+      )`);
     await files.writeClientFile(shared, first, 'application/pdf');
     await files.writeStatementObject(statement, signed, 'application/pdf');
     const image = readFileSync('../app/public/brand/favicon.png');
     const imagePath = organizationId + '/evidence.png';
     await files.writeClientFile(imagePath, image, 'image/png');
     const sources = [
-      ['invoice', 're_123', 'billing-invoices', shared, before, 'application/pdf'],
+      ['invoice', 'in_123', 'billing-invoices', shared, before, 'application/pdf'],
       ['client-file', randomUUID(), 'client-files', shared, first, 'application/pdf'],
       ['typed-copy', statementId, 'work-accident-statements', statement, signed, 'application/pdf'],
       ['accident-evidence', randomUUID(), 'client-files', imagePath, image, 'image/png'],
     ];
     for (const [role, sourceId, , key, bytes, type] of sources) {
       const id =
-        sql(`select private.register_file_backup('${organizationId}', '${role}', '${sourceId}',
+        role === 'invoice'
+          ? invoice
+          : sql(`select private.register_file_backup('${organizationId}', '${role}', '${sourceId}',
         1, '${key}', '${digest(bytes)}', ${bytes.length}, '${type}')`);
       assert.equal((await deliver(id)).explicitAcks.length, 1);
     }

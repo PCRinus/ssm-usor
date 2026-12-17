@@ -31,6 +31,7 @@ type Handling = {
   event: Stripe.Event;
   alerts: BillingAlerts;
   notices: BillingPaymentNotices;
+  scheduleLater: (work: Promise<unknown>) => void;
   delivery: { eventId: string; redelivered: boolean };
 };
 
@@ -290,7 +291,17 @@ export async function stripeWebhook(c: Context<ApiEnv>) {
     const alerts = billingAlerts(c.env, db, scheduleLater);
     const notices = billingPaymentNotices(c.env, db, scheduleLater);
     const delivery = { eventId: event.id, redelivered: claimed === 'retry' };
-    await handleEvent({ env: c.env, db, access, catalogue, event, alerts, notices, delivery });
+    await handleEvent({
+      env: c.env,
+      db,
+      access,
+      catalogue,
+      event,
+      alerts,
+      notices,
+      delivery,
+      scheduleLater,
+    });
   } catch (error) {
     const message = errorMessage(error);
     console.error(`Stripe event ${event.id} (${event.type}) failed: ${message}`);

@@ -1502,7 +1502,9 @@ describe('the card, the invoice email and the PDFs', () => {
     fake.tables.billing_invoices!.push({
       stripe_invoice_id: 'in_1Paid',
       organization_id: organizationId,
-      pdf_path: `${organizationId}/SSMUSOR-0001.pdf`,
+      oblio_series: 'SSMUSOR',
+      oblio_number: '0001',
+      pdf_path: `${organizationId}/in_1Paid-3db7fe52-4991-40d0-9264-7c6f79a6f033.pdf`,
     });
 
     const response = await request('GET', '/billing/invoices/in_1Paid/pdf');

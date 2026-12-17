@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../../app';
 import { adminClient } from '../../lib/admin-db';
+import { sha256 } from '../../lib/hash';
 import { romanianDay } from '../../lib/romanian';
 import { stubFetch } from '../../test/upstream';
 import { recordChange } from './store';
@@ -795,11 +796,71 @@ describe('POST /billing/stripe-webhook', () => {
           subtotal_cents: 14900,
           oblio_series: 'SSMUSOR',
           oblio_number: '0001',
-          pdf_path: `${organizationId}/SSMUSOR-0001.pdf`,
+          pdf_path: fake.uploads[0]!.path,
         }),
       ]);
-      expect(fake.uploads.map((upload) => upload.path)).toEqual([
-        `${organizationId}/SSMUSOR-0001.pdf`,
+      expect(fake.uploads).toHaveLength(1);
+      const publication = fake.calls.find(
+        (call) => call.url.pathname === '/rest/v1/rpc/publish_billing_invoice_pdf'
+      )!;
+      const args = JSON.parse(publication.body!) as { p_upload_id: string };
+      expect(args).toEqual({
+        p_organization_id: organizationId,
+        p_stripe_invoice_id: 'in_1Paid',
+        p_upload_id: expect.any(String),
+        p_sha256: await sha256('%PDF-'),
+        p_size_bytes: 5,
+      });
+      expect(fake.uploads[0]!.path).toBe(`${organizationId}/in_1Paid-${args.p_upload_id}.pdf`);
+    });
+
+    it.each(['production', 'non-prod'])(
+      'schedules only the committed backup ID in %s',
+      async (environment) => {
+        const fake = createFake();
+        paying(fake);
+        const versionId = crypto.randomUUID();
+        const send = vi.fn().mockRejectedValue(new Error('queue down'));
+        fake.invoicePublication = () =>
+          Response.json({
+            stored_path: fake.uploads[0]!.path,
+            backup_version_id: versionId,
+          });
+        const response = await deliver(paidEvent, {
+          ...env,
+          ENVIRONMENT: environment,
+          FILE_BACKUPS: { send },
+        });
+        expect(response.status).toBe(200);
+        expect(send.mock.calls).toEqual(environment === 'production' ? [[{ versionId }]] : []);
+      }
+    );
+
+    it.each([
+      new Response(null, { status: 504 }),
+      Response.json({ stored_path: 'wrong.pdf', backup_version_id: null }),
+    ])('retains the upload after an inconclusive publication (%#)', async (answer) => {
+      const fake = createFake();
+      paying(fake);
+      fake.invoicePublication = () => answer;
+      const response = await deliver(paidEvent);
+      expect(response.status).toBeGreaterThanOrEqual(500);
+      expect(fake.uploads).toHaveLength(1);
+      expect(fake.calls.some((call) => call.method === 'DELETE')).toBe(false);
+      expect(fake.tables.stripe_events![0]!.processed_at).toBeNull();
+    });
+
+    it('discards only the losing upload after a concurrent publication', async () => {
+      const fake = createFake();
+      paying(fake);
+      const winner = `${organizationId}/in_1Paid-${crypto.randomUUID()}.pdf`;
+      fake.invoicePublication = () =>
+        Response.json({ stored_path: winner, backup_version_id: null });
+      expect((await deliver(paidEvent)).status).toBe(200);
+      expect(fake.uploads[0]!.path).not.toBe(winner);
+      const removed = fake.calls.filter((call) => call.method === 'DELETE');
+      expect(removed.map((call) => JSON.parse(call.body!))).toEqual([
+        { prefixes: [fake.uploads[0]!.path] },
       ]);
     });
 
@@ -1016,7 +1077,7 @@ describe('POST /billing/stripe-webhook', () => {
         expect.objectContaining({
           kind: 'proforma',
           oblio_series: 'TEST',
-          pdf_path: `${organizationId}/TEST-0007.pdf`,
+          pdf_path: fake.uploads[0]!.path,
         }),
       ]);
     });
@@ -1054,7 +1115,7 @@ describe('POST /billing/stripe-webhook', () => {
 
       expect(oblioWrites(fake, '/api/docs/invoice')).toEqual([]);
       expect(fake.tables.billing_invoices![0]).toMatchObject({
-        pdf_path: `${organizationId}/SSMUSOR-0001.pdf`,
+        pdf_path: fake.uploads[0]!.path,
       });
       expect(fake.tables.billing_invoices![0]!.subtotal_cents).toBeUndefined();
     });
@@ -1263,7 +1324,7 @@ describe('POST /billing/stripe-webhook', () => {
         amount_cents: -18029,
         subtotal_cents: -14900,
         oblio_number: '0002',
-        pdf_path: `${organizationId}/SSMUSOR-0002.pdf`,
+        pdf_path: expect.stringContaining(`${organizationId}/re_1Refund-`),
       });
     });
 

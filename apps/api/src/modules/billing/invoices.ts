@@ -1,10 +1,14 @@
 import { catalogueProducts } from '@ssm-usor/contracts';
 import type Stripe from 'stripe';
+import { z } from 'zod';
 
 import type { AdminClient } from '../../lib/admin-db';
+import { fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError, errorMessage } from '../../lib/errors';
+import { sendFileBackup } from '../../lib/file-backups';
 import { adminFileStore } from '../../lib/files';
+import { sha256 } from '../../lib/hash';
 import { creditsStore } from '../credits/store';
 import { grantWelcomeGift } from '../credits/usage';
 import { createOblioClient, type OblioClient, type OblioDocument, OblioRefused } from './oblio';
@@ -46,6 +50,7 @@ export type InvoiceDeps = {
   access: StripeAccess;
   catalogue: StripeCatalogue;
   alerts: BillingAlerts;
+  scheduleLater: (work: Promise<unknown>) => void;
   // The Stripe event being handled, and whether an earlier delivery of it failed.
   delivery: { eventId: string; redelivered: boolean };
   oblio?: OblioClient;
@@ -207,31 +212,44 @@ function paymentReference(invoice: Stripe.Invoice) {
 
 const safe = (part: string) => part.replace(/[^A-Za-z0-9_-]/g, '');
 
-export function pdfPath(
-  organizationId: string,
-  document: Pick<OblioDocument, 'seriesName' | 'number'>
-) {
-  return `${organizationId}/${safe(document.seriesName)}-${safe(document.number)}.pdf`;
+export function invoiceFileName(series: string, number: string) {
+  return `${safe(series)}-${safe(number)}.pdf`;
 }
 
 async function storePdf(deps: InvoiceDeps, row: InvoiceRow) {
   if (row.pdf_path || !row.oblio_link || !row.oblio_series || !row.oblio_number) return row;
   const response = await (deps.fetch ?? fetch)(row.oblio_link);
   const type = response.headers.get('content-type') ?? '';
-  if (!response.ok || !type.includes('pdf')) {
+  if (!response.ok || type.split(';')[0]?.trim().toLowerCase() !== 'application/pdf') {
+    await response.body?.cancel().catch(() => undefined);
     throw new Error(
       `Oblio's link for ${row.stripe_invoice_id} answered ${response.status} ${type}.`
     );
   }
-  const path = pdfPath(row.organization_id, {
-    seriesName: row.oblio_series,
-    number: row.oblio_number,
-  });
-  await adminFileStore(deps.env).writeBillingInvoice(
-    path,
-    new Uint8Array(await response.arrayBuffer())
-  );
-  return updateInvoice(deps.db, row.stripe_invoice_id, { pdf_path: path });
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.length === 0) throw new Error('Empty invoice PDF');
+  const uploadId = crypto.randomUUID();
+  const prefix = `${row.organization_id}/${row.stripe_invoice_id}-`;
+  const path = `${prefix}${uploadId}.pdf`;
+  const files = adminFileStore(deps.env);
+  await files.writeBillingInvoice(path, bytes);
+  const { data, error } = await deps.db
+    .rpc('publish_billing_invoice_pdf', {
+      p_organization_id: row.organization_id,
+      p_stripe_invoice_id: row.stripe_invoice_id,
+      p_upload_id: uploadId,
+      p_sha256: await sha256(bytes),
+      p_size_bytes: bytes.byteLength,
+    })
+    .single();
+  // A lost response can hide a committed invoice. Only a confirmed winner at another path permits deletion.
+  if (error) throw fromDatabaseError(error, 'publish billing invoice PDF');
+  if (!z.templateLiteral([prefix, z.uuid(), '.pdf']).safeParse(data?.stored_path).success) {
+    throw new ApiError('service_unavailable');
+  }
+  if (data.stored_path !== path) await files.removeBillingInvoice(path).catch(() => undefined);
+  if (data.backup_version_id) deps.scheduleLater(sendFileBackup(deps.env, data.backup_version_id));
+  return { ...row, pdf_path: data.stored_path };
 }
 
 const issued = (document: OblioDocument) => ({

@@ -194,13 +194,14 @@ function fileStore(
       return links;
     },
 
-    /** The bucket has no policies: only the secret key's store reaches it. */
     async writeBillingInvoice(path: string, bytes: Uint8Array) {
       const { error } = await storage
         .from(billingInvoicesBucket)
-        .upload(path, bytes, { contentType: 'application/pdf', upsert: true });
+        .upload(path, bytes, { contentType: 'application/pdf', upsert: false });
       if (error) throw fileError('write billing invoice', error);
     },
+
+    removeBillingInvoice: (path: string) => removeObjects(billingInvoicesBucket, [path]),
 
     async billingInvoiceLink(path: string, fileName: string, expiresInSeconds = 60) {
       const { data, error } = await storage

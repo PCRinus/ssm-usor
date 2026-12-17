@@ -38,6 +38,7 @@ export type Fake = {
   stripe: Record<string, StripeRoute>;
   oblio: Record<string, (call: Call) => unknown>;
   discord: (call: Call) => Response | Promise<Response>;
+  invoicePublication?: (call: Call) => Response;
   beforeDatabase?: (call: Call) => Promise<void> | void;
   calls: Call[];
   uploads: { path: string; bytes: number }[];
@@ -527,10 +528,27 @@ export function createFake(overrides: Partial<Fake> = {}): Fake {
       const path = url.pathname.replace('/storage/v1/object/sign/billing-invoices/', '');
       return json({ signedURL: `/object/sign/billing-invoices/${path}?token=signed` });
     }
+    if (url.pathname === '/storage/v1/object/billing-invoices' && method === 'DELETE') {
+      return json([]);
+    }
     if (url.pathname.startsWith('/storage/v1/object/billing-invoices/')) {
+      if (headers.get('x-upsert') !== 'false')
+        throw new Error('Invoice upload must be create-only');
       const path = url.pathname.replace('/storage/v1/object/billing-invoices/', '');
       fake.uploads.push({ path, bytes: 0 });
       return json({ Key: `billing-invoices/${path}` });
+    }
+    if (url.pathname === '/rest/v1/rpc/publish_billing_invoice_pdf') {
+      if (fake.invoicePublication) return fake.invoicePublication(call);
+      const { p_stripe_invoice_id, p_upload_id } = JSON.parse(body ?? '{}') as {
+        p_stripe_invoice_id: string;
+        p_upload_id: string;
+      };
+      const row = fake.tables.billing_invoices!.find(
+        (invoice) => invoice.stripe_invoice_id === p_stripe_invoice_id
+      )!;
+      row.pdf_path ??= `${organizationId}/${p_stripe_invoice_id}-${p_upload_id}.pdf`;
+      return json({ stored_path: row.pdf_path, backup_version_id: null });
     }
     if (url.pathname === '/rest/v1/rpc/claim_stripe_event') {
       const {

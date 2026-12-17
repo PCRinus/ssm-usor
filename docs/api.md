@@ -1217,7 +1217,9 @@ credits then follow the step paid for. `invoice.paid` above zero adds a `billing
 `oblio-documents.ts` (`OBLIO_DOCUMENTS=invoice`: series `SSMUSOR` to the email for invoices or
 the first owner's; anything else: a `TEST` proforma to the fixed test client, never emailed),
 stores its series, number and link, then downloads the PDF into `billing-invoices` at
-`<organization_id>/<series>-<number>.pdf`. Each step checks what is done, so a retried event
+`<organization_id>/<stripe_invoice_id>-<upload_uuid>.pdf`. The first successful publication
+sets the path and registers the exact bytes for backup when recording is enabled. The owner
+downloads the PDF as `<series>-<number>.pdf`. Each step checks what is done, so a retried event
 issues nothing twice. Lines are named from the catalogue (Stripe's descriptions are English);
 a prorated credit is a negative quantity. `charge.refunded` for a whole charge issues a storno
 of the original invoice, stored as a negative row keyed by the refund id with `storno_of`, or

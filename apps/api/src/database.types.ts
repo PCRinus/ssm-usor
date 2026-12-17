@@ -12248,6 +12248,19 @@ export type Database = {
         };
         Returns: boolean;
       };
+      publish_billing_invoice_pdf: {
+        Args: {
+          p_organization_id: string;
+          p_sha256: string;
+          p_size_bytes: number;
+          p_stripe_invoice_id: string;
+          p_upload_id: string;
+        };
+        Returns: {
+          backup_version_id: string;
+          stored_path: string;
+        }[];
+      };
       publish_signed_sheet: {
         Args: {
           p_digest: string;

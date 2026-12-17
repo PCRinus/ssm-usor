@@ -171,8 +171,19 @@ describe('retryUnprocessedStripeEvents', () => {
       data: [{ seriesName: 'SSMUSOR', number: '0001', total: '180.2800' }],
     });
 
-    const result = await retryUnprocessedStripeEvents(alerting, { now: clock });
+    const versionId = crypto.randomUUID();
+    const send = vi.fn().mockResolvedValue(undefined);
+    fake.invoicePublication = () =>
+      Response.json({
+        stored_path: fake.uploads[0]!.path,
+        backup_version_id: versionId,
+      });
+    const result = await retryUnprocessedStripeEvents(
+      { ...alerting, FILE_BACKUPS: { send } },
+      { now: clock }
+    );
 
+    expect(send.mock.calls).toEqual([[{ versionId }]]);
     expect(result).toEqual({ processed: 1, failed: 0, skipped: 0, expired: 0, alerted: 0 });
     expect(oblioWrites(fake, '/api/docs/invoice')).toHaveLength(1);
     expect(rowOf(fake, 'evt_paid1')).toMatchObject({

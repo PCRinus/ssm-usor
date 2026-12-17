@@ -34,6 +34,7 @@ import { smsUsageStore } from '../sms-usage/store';
 import { smsUsageOf } from '../sms-usage/usage';
 import { renewalToConfirm, startPaymentConfirmation } from './confirmation';
 import { employeesOverStepOf } from './employees-over-step';
+import { invoiceFileName } from './invoices';
 import type {
   cancelSubscriptionRoute,
   changeSubscriptionRoute,
@@ -424,11 +425,11 @@ export const getInvoicePdf: RouteHandler<typeof getInvoicePdfRoute, ApiEnv> = as
   if (!row || row.organization_id !== billing.organizationId) {
     throw new ApiError('not_found', 'No such invoice.');
   }
-  if (!row.pdf_path) {
+  if (!row.pdf_path || !row.oblio_series || !row.oblio_number) {
     throw ApiError.conflict('pdf_pending', 'The PDF of this invoice is not stored yet.');
   }
   const expiresInSeconds = 60;
-  const fileName = row.pdf_path.split('/').pop()!;
+  const fileName = invoiceFileName(row.oblio_series, row.oblio_number);
   const url = await adminFileStore(c.env, c.req.raw.signal).billingInvoiceLink(
     row.pdf_path,
     fileName,
