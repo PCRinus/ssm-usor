@@ -540,6 +540,27 @@ describe('who the session belongs to', () => {
     );
   });
 
+  it('starts apart after a reload into another participation of the account', async () => {
+    await begin(both, { ...ana, participationId: 'one' });
+    use();
+    await pass();
+    const first = await outbound.events();
+    reload();
+    await loadPage();
+    session.follow(null, null);
+    const { group, properties, ...chooser } = ana;
+    await begin(both, { ...chooser, participationId: 'two' });
+    use();
+    await pass();
+    const second = (await outbound.events()).slice(first.length);
+    expectNewSession(first, second);
+    const sent = JSON.stringify(second);
+    for (const text of [group!.properties.name!, properties!.participant_kind!, '$groups']) {
+      expect(JSON.stringify(first)).toContain(text);
+      expect(sent).not.toContain(text);
+    }
+  });
+
   it('starts apart after a reload signed in as another account', async () => {
     await begin(both);
     use();

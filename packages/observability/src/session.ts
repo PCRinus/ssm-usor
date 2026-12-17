@@ -86,8 +86,10 @@ function clearStored(token: string) {
 export function createCaptureSession({ token, recording }: CaptureSessionOptions) {
   let allowed = nothing;
   let subject: CaptureSubject | null = null;
-  // The account PostHog's ids belong to, which a reloaded page reads from the tab's storage.
+  // Whose session PostHog's ids belong to, account and participation, which a reloaded page reads
+  // from the tab's storage. The SDK keeps only the account there.
   let runningAs: string | null = null;
+  const scopeKey = `capture-scope-${token}`;
   let identified: string | null = null;
   let client: PostHog | null = null;
   let loading = false;
@@ -145,15 +147,21 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
   }
 
   function start(posthog: PostHog, current: CaptureSubject) {
-    if (runningAs !== current.accountId) {
+    const scope = `${current.accountId}/${current.participationId ?? ''}`;
+    if (runningAs !== scope) {
       // A plain reset keeps the device id, which would join two accounts on one device. Identified
       // from the start, the person has no anonymous id to merge, and identify sends only a $set.
       posthog.reset({
         resetDeviceID: true,
         bootstrap: { distinctID: current.accountId, isIdentifiedID: true },
       });
-      runningAs = current.accountId;
+      runningAs = scope;
       identified = null;
+      try {
+        sessionStorage.setItem(scopeKey, scope);
+      } catch {
+        // Where storage is refused, a reloaded page starts a session of its own.
+      }
     }
     const before = running;
     if (before.analytics && !allowed.analytics) grant.analytics += 1;
@@ -247,7 +255,12 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
       if (madeUnder !== undefined && Number(madeUnder) !== grant[purpose]) return true;
       return !permits(purpose) || limited(purpose === 'identity' ? 'events' : batchKey);
     };
-    runningAs = posthog.get_distinct_id();
+    try {
+      const scope = sessionStorage.getItem(scopeKey);
+      runningAs = scope?.startsWith(`${posthog.get_distinct_id()}/`) ? scope : null;
+    } catch {
+      runningAs = null;
+    }
     return posthog;
   }
 

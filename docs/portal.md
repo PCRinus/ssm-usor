@@ -217,7 +217,7 @@ participation's), `email` or `phone` (the sign-in address). With analytics on, e
 under the chosen client as group type `client` (with its name and `organization_name`), and carry
 `participant_kind` and `organization_name`. The provider's organization id stays out of PostHog
 because `/portal/me` does not send it. PostHog's device and session ids are also renewed when the
-chosen participation changes.
+chosen participation changes, in an open page or across a reload.
 Replay masks text by default.
 Only the direct text of elements marked `data-replay-copy` is readable. Mark reviewed interface
 copy such as navigation, headings, field labels and actions. Leave personal values in unmarked

@@ -19,15 +19,16 @@ from `/me` and hands them to the capture session both applications share
 and during impersonation, the SDK is not loaded, or stops where it runs already. A change in
 **Setări → Confidențialitate** takes effect without a reload, both ways.
 
-| Analytics | Replay | PostHog receives                                                                                                                                                                                      |
-| --------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| on        | on     | Page views, clicks and submits, named events, unhandled errors, web vitals and the masked recording, all under the account, with the person's properties and the organization as group `organization` |
-| on        | off    | The same without the recording                                                                                                                                                                        |
-| off       | on     | The recording (`$snapshot`) under the account, with its request names and timings; one `$set` with the person's name and email; and the request for the project's settings                            |
-| off       | off    | Nothing                                                                                                                                                                                               |
+| Analytics | Replay | PostHog receives                                                                                                                                                                                                      |
+| --------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| on        | on     | Page views, clicks and submits, named events, unhandled errors, web vitals and the masked recording, all under the account, with the person's properties and the organization as group `organization`                 |
+| on        | off    | The same without the recording                                                                                                                                                                                        |
+| off       | on     | The recording (`$snapshot`) under the account, with its request names and timings; a `$set` with the person's name and email, sent on each page load and when they change; and the request for the project's settings |
+| off       | off    | Nothing                                                                                                                                                                                                               |
 
-With either choice on, the tab's session storage holds PostHog's ids, the account id, the person's
-and the organization's properties, the address the session began at, and the SDK's settings. With
+With either choice on, the tab's session storage holds PostHog's ids, the account id (and on the
+portal the chosen participation), the person's and the organization's properties, the address the
+session began at, and the SDK's settings. With
 both off it holds nothing.
 
 Events and recordings carry the account: the distinct id is the Supabase user id, set as identified
@@ -37,7 +38,9 @@ and `organization_id`; events then carry the group `organization` too (its id, w
 group property). The `$set` that creates and names the person leaves in one shape whatever the
 choices: the token, the distinct id and those properties, nothing of the page. PostHog lists a
 recording under the person whose distinct id it carries, and finds that person by email once the
-`$set` has named them. A `$set` made with analytics, which holds the role and organization, goes
+`$set` has named them. With analytics on, PostHog's servers also keep on the person what they
+derive from the events (browser, system, first and latest page as route templates), and withdrawing
+analytics leaves on the person what was already set. A `$set` made with analytics, which holds the role and organization, goes
 with the analytics grant, so a retry of it never leaves after analytics is withdrawn. PostHog's device and session ids are renewed at
 sign-out, when both choices go off and when the account changes, so two accounts on one device are
 never joined. `before_send` reduces every other address to its route (`/clienti/:id`, without query
