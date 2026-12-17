@@ -16,6 +16,7 @@ import {
 } from './downloads';
 import { generateClientDocuments as generate, regenerateDocument as regenerate } from './generate';
 import { listClientDocuments as list } from './present';
+import { revisionFiles } from './publication';
 import { loadDocumentReadiness } from './readiness';
 import {
   listDocumentsBehind as listBehind,
@@ -92,7 +93,7 @@ export const generateClientDocuments: RouteHandler<
   const { clientId } = c.req.valid('param');
   const result = await generate(
     createDataClient(c),
-    createFileStore(c),
+    revisionFiles(c),
     actorOf(c),
     clientId,
     c.req.valid('json'),
@@ -164,7 +165,7 @@ export const regenerateDocument: RouteHandler<typeof regenerateDocumentRoute, Ap
   const { documentId } = c.req.valid('param');
   const document = await regenerate(
     createDataClient(c),
-    createFileStore(c),
+    revisionFiles(c),
     actorOf(c),
     documentId,
     c.req.valid('json')
@@ -176,7 +177,7 @@ export const issueDocument: RouteHandler<typeof issueDocumentRoute, ApiEnv> = as
   const { documentId } = c.req.valid('param');
   const document = await issue(
     createDataClient(c),
-    createFileStore(c),
+    revisionFiles(c),
     actorOf(c),
     documentId,
     // No body at all is an empty one.
@@ -192,7 +193,7 @@ export const startDocumentDraft: RouteHandler<typeof startDocumentDraftRoute, Ap
   const { documentId } = c.req.valid('param');
   const document = await startDraftFromIssued(
     createDataClient(c),
-    createFileStore(c),
+    revisionFiles(c),
     actorOf(c),
     documentId
   );
@@ -203,7 +204,7 @@ export const deleteDocumentDraft: RouteHandler<typeof deleteDocumentDraftRoute, 
   c
 ) => {
   const { documentId } = c.req.valid('param');
-  await deleteDraft(createDataClient(c), createFileStore(c), documentId);
+  await deleteDraft(createDataClient(c), revisionFiles(c), actorOf(c), documentId);
   return c.body(null, 204);
 };
 
@@ -216,7 +217,7 @@ export const saveDocumentDraftFile: RouteHandler<
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   const document = await saveDraftFile(
     createDataClient(c),
-    createFileStore(c),
+    revisionFiles(c),
     actorOf(c),
     documentId,
     bytes

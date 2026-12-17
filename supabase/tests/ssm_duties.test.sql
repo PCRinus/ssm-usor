@@ -49,9 +49,9 @@ select throws_ok(
 );
 
 select ok(
-  has_column_privilege('authenticated', 'public.document_revisions', 'duty_fingerprints', 'UPDATE')
-    and has_column_privilege('authenticated', 'public.document_revisions', 'duty_fingerprints', 'INSERT'),
-  'a member writes the fingerprints when generating 13 and when generating its draft again'
+  not has_column_privilege('authenticated', 'public.document_revisions', 'duty_fingerprints', 'UPDATE')
+    and not has_column_privilege('authenticated', 'public.document_revisions', 'duty_fingerprints', 'INSERT'),
+  'fingerprints are committed only through draft publication'
 );
 
 select * from finish();

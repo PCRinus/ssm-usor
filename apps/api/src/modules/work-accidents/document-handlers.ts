@@ -5,10 +5,11 @@ import { contentDisposition } from '../../lib/content-disposition';
 import { createDataClient } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
-import { createAdminFileStore, createFileStore } from '../../lib/files';
+import { createAdminFileStore } from '../../lib/files';
 import { createPdfConverter, requirePdfConverter } from '../../lib/pdf';
 import { requireClient } from '../clients/lookup';
 import { documentDownloadLink, documentWordFile, printDocument } from '../documents/downloads';
+import { revisionFiles } from '../documents/publication';
 import {
   deleteDraft,
   issueDocument,
@@ -57,7 +58,7 @@ async function caseScope(
   const db = createDataClient(c);
   return {
     db,
-    files: createFileStore(c),
+    files: revisionFiles(c),
     actor: {
       userId: c.get('membership').userId,
       organizationId: c.get('membership').organizationId,
@@ -184,7 +185,7 @@ export const saveWorkAccidentDocumentWord: RouteHandler<
   );
   await assertCaseDocumentsWritable(db, accident);
   const bytes = new Uint8Array(await c.req.arrayBuffer());
-  await saveDraftFile(db, files, actor, document.id, bytes, revision.id);
+  await saveDraftFile(db, files, actor, document.id, bytes, { document, revision });
   return c.json(
     { document: presentCaseDocument(await readCaseDocument(db, accident, document.id), true) },
     200
@@ -240,7 +241,10 @@ export const issueWorkAccidentDocument: RouteHandler<
   ) {
     throw workAccidentChanged();
   }
-  await issueDocument(db, files, actor, document.id, input, createPdfConverter(c), revision.id);
+  await issueDocument(db, files, actor, document.id, input, createPdfConverter(c), {
+    document,
+    revision,
+  });
   return c.json(
     { document: presentCaseDocument(await readCaseDocument(db, accident, document.id), true) },
     200
@@ -251,9 +255,12 @@ export const discardWorkAccidentDocumentDraft: RouteHandler<
   typeof discardWorkAccidentDocumentDraftRoute,
   ApiEnv
 > = async (c) => {
-  const { db, files, accident, document, revision } = await caseRevision(c, c.req.valid('param'));
+  const { db, files, actor, accident, document, revision } = await caseRevision(
+    c,
+    c.req.valid('param')
+  );
   await assertCaseDocumentsWritable(db, accident);
-  await deleteDraft(db, files, document.id, revision.id);
+  await deleteDraft(db, files, actor, document.id, { document, revision });
   return c.body(null, 204);
 };
 
@@ -266,7 +273,7 @@ export const startWorkAccidentDocumentDraft: RouteHandler<
     c.req.valid('param')
   );
   await assertCaseDocumentsWritable(db, accident);
-  await startDraftFromIssued(db, files, actor, document.id, revision.id);
+  await startDraftFromIssued(db, files, actor, document.id, { document, revision });
   return c.json(
     { document: presentCaseDocument(await readCaseDocument(db, accident, document.id), true) },
     200

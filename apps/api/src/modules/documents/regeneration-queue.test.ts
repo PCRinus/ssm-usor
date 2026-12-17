@@ -75,7 +75,8 @@ describe('the regeneration queue consumer', () => {
     await consume(delivered);
 
     expect(regenerate).toHaveBeenCalledOnce();
-    const [, , actor, regenerated, request] = regenerate.mock.calls[0]!;
+    const [admin, files, actor, regenerated, request] = regenerate.mock.calls[0]!;
+    expect(files.publisher()).toMatchObject({ db: admin, jobId });
     expect(actor).toEqual({ userId: requesterId, organizationId, createdBy: requesterId });
     expect(regenerated).toBe(documentId);
     expect(request).toEqual({});

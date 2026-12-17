@@ -175,6 +175,15 @@ function fileStore(
     readWorkAccidentStatement: (path: string, maxBytes: number) =>
       read(workAccidentStatementsBucket, path, 'read accident statement', maxBytes),
 
+    async writeRevisionFile(path: string, bytes: Uint8Array) {
+      const { data, error } = await storage.from(documentsBucket).upload(path, bytes, {
+        contentType: path.endsWith('.pdf') ? 'application/pdf' : docxType,
+        upsert: false,
+      });
+      if (error || !data.id) throw fileError('write document revision', error);
+      return data.id;
+    },
+
     async writeDocument(path: string, bytes: Uint8Array, options: { replace: boolean }) {
       const { error } = await storage.from(documentsBucket).upload(path, bytes, {
         contentType: path.endsWith('.pdf') ? 'application/pdf' : docxType,

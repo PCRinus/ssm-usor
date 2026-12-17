@@ -454,6 +454,7 @@ const reasonOf = async (response: Response) =>
 const victimRows = '/rest/v1/work_accident_victims';
 const saveRpc = '/rest/v1/rpc/save_work_accident_fiam';
 const caseDocumentRows = '/rest/v1/client_documents';
+const publishDraft = '/rest/v1/rpc/publish_document_draft';
 const caseRevisionRows = '/rest/v1/document_revisions';
 const storedDraft = {
   id: revisionId,
@@ -621,7 +622,10 @@ describe('the FIAM documents', () => {
       'GET /storage/v1/object/sign/document-templates/*': ({ url }) =>
         new Response(template(url.pathname.split('/').at(-1)!.replace('.docx', ''))),
       'GET /storage/v1/object/sign/documents/*': () => new Response(template('work_accident_fiam')),
-      'POST /storage/v1/object/documents/*': () => ({ Key: 'documents/saved.docx' }),
+      'POST /storage/v1/object/documents/*': () => ({
+        Id: 'object-id',
+        Key: 'documents/saved.docx',
+      }),
       [`POST ${caseDocumentRows}`]: () => {
         exists = true;
         return [{ id: documentId }];
@@ -635,9 +639,9 @@ describe('the FIAM documents', () => {
               },
             ]
           : [],
-      [`POST ${caseRevisionRows}`]: ({ body }) => {
-        saved = (body as { data_snapshot: unknown }).data_snapshot;
-        return [{ id: revisionId }];
+      [publishDraft]: ({ body }) => {
+        saved = (body as { p_draft: { data_snapshot: unknown } }).p_draft.data_snapshot;
+        return [{ revision_id: revisionId }];
       },
       ...overrides,
     });
@@ -676,7 +680,10 @@ describe('the FIAM documents', () => {
       [caseRevisionRows]: () => [
         { ...storedDraft, client_documents: storedFiam, document_signed_copies: null },
       ],
-      '/rest/v1/rpc/issue_document_revision': () => null,
+      '/rest/v1/rpc/issue_document_revision': () => ({
+        word_backup_version_id: null,
+        pdf_backup_version_id: null,
+      }),
     });
     const issue = `${path}/documents/${documentId}/revisions/${revisionId}/issue`;
     const refused = await request(issue, 'POST', {});

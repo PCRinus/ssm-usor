@@ -33,7 +33,7 @@ returns void language sql as $$
     pg_temp.key(p_case), pg_temp.key(p_victim), pg_temp.key(p_statement));
 $$;
 create function pg_temp.document_path(n integer) returns text language sql immutable as $$
-  select pg_temp.key(1) || '/' || pg_temp.key(2) || '/' || pg_temp.key(n) || '/1.docx';
+  select pg_temp.key(1) || '/' || pg_temp.key(2) || '/' || pg_temp.key(n) || '/1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.docx';
 $$;
 
 select pg_temp.document(10, 'decision_training');

@@ -14,6 +14,7 @@ import { unzipSync } from 'fflate';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ApiEnv } from '../../lib/env';
+import { sha256 } from '../../lib/hash';
 import { apiRequest } from '../../test/request';
 import {
   callsTo,
@@ -23,6 +24,7 @@ import {
   stubFetch,
   testEnv,
   testOrganizationId as organizationId,
+  testSecretKey,
   testUser as user,
   type UpstreamCall,
   upstreamCalls,
@@ -114,7 +116,10 @@ vi.mock('@ssm-usor/document-engine', async (importOriginal) => {
   };
 });
 
-const env = testEnv({ CORS_ORIGINS: 'http://localhost:5173, https://app.ssmusor.ro' });
+const env = testEnv({
+  SUPABASE_SECRET_KEY: testSecretKey,
+  CORS_ORIGINS: 'http://localhost:5173, https://app.ssmusor.ro',
+});
 const clientId = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
 
 const organizationRow = {
@@ -413,6 +418,7 @@ type Upstream =
   | 'generations'
   | 'templates'
   | 'revisions'
+  | 'publish'
   | 'issue'
   | 'file'
   | 'upload'
@@ -444,10 +450,18 @@ const confirmedCopy = {
   uploaded_at: '2026-09-21T11:00:00+00:00',
 };
 
+const publication = '/rest/v1/rpc/publish_document_draft';
+const drafts = () =>
+  callsTo(publication, 'POST').map(
+    ({ body }) => (body as { p_draft: Record<string, unknown> }).p_draft
+  );
 function mockUpstream(handlers: Partial<Record<Upstream, Handler>> = {}) {
   const signedLink = ({ url }: UpstreamCall) =>
     Response.json({ signedURL: `${url.pathname.slice('/storage/v1'.length)}?token=t` });
   mockSignedInUpstream({
+    [publication]: () =>
+      handlers.publish?.() ??
+      Response.json({ revision_id: revisionId, backup_version_id: null, remove_path: null }),
     '/rest/v1/rpc/current_membership': () => Response.json([membershipRow({ role: 'owner' })]),
     'POST /storage/v1/object/sign/*': signedLink,
     'POST /storage/v1/object/sign/document-templates/*': signedLink,
@@ -458,7 +472,7 @@ function mockUpstream(handlers: Partial<Record<Upstream, Handler>> = {}) {
       handlers.file?.(init, url) ?? new Response(new Uint8Array([1, 2, 3])),
     'DELETE /storage/v1/object/documents*': () => Response.json([]),
     '/storage/v1/object/documents*': ({ init, url }) =>
-      handlers.upload?.(init, url) ?? Response.json({ Key: 'documents/x' }),
+      handlers.upload?.(init, url) ?? Response.json({ Id: 'object-id', Key: 'documents/x' }),
     '/rest/v1/rpc/current_organization_has_offers': () =>
       handlers.offers?.() ?? Response.json(true),
     '/rest/v1/rpc/active_test_questions': ({ init, url }) =>
@@ -506,8 +520,11 @@ function mockUpstream(handlers: Partial<Record<Upstream, Handler>> = {}) {
       handlers.moduleVersions?.(init, url) ?? Response.json([]),
     '/rest/v1/document_signed_copies': ({ init, url }) =>
       handlers.signedCopies?.(init, url) ?? new Response(null, { status: 201 }),
+    '/rest/v1/rpc/delete_document_draft': () =>
+      Response.json({ remove_path: revisionRow.docx_path }),
     '/rest/v1/rpc/issue_document_revision': ({ init, url }) =>
-      handlers.issue?.(init, url) ?? new Response(null, { status: 204 }),
+      handlers.issue?.(init, url) ??
+      Response.json({ word_backup_version_id: null, pdf_backup_version_id: null }),
     '/rest/v1/client_documents': ({ init, url, method }) => {
       if (method === 'GET' && isConditionalDocumentsRead(url)) {
         return handlers.conditionalDocuments?.() ?? Response.json([]);
@@ -1329,7 +1346,7 @@ describe('POST /clients/{clientId}/documents/generate', () => {
     });
     expect((await generate()).status).toBe(201);
     expect(merged[0]?.client).toMatchObject({ legalName: 'S.C.\u00a0PIPETECH\u00a0S.R.L.' });
-    expect(sentBody('/rest/v1/document_revisions', 0).data_snapshot).toEqual({
+    expect(drafts()[0]!.data_snapshot).toEqual({
       client: printedClient,
     });
   });
@@ -1365,13 +1382,13 @@ describe('POST /clients/{clientId}/documents/generate', () => {
     expect(documents).toContainEqual(
       expect.objectContaining({ type_key: 'control_report', decision_number: null })
     );
-    const revisions = [0, 1].map((index) => sentBody('/rest/v1/document_revisions', index));
+    const revisions = drafts();
     expect(revisions).toContainEqual(
       expect.objectContaining({
         template_version_id: 'v2',
         generation_id: generationId,
         revision: 1,
-        docx_path: `${organizationId}/${clientId}/${documentId}/1.docx`,
+        docx_path: expect.stringMatching(/\/1-[0-9a-f]{32}\.docx$/),
         data_snapshot: { client: printedClient, decisionNumber: 5 },
       })
     );
@@ -1462,8 +1479,8 @@ describe('POST /clients/{clientId}/documents/generate', () => {
     expect(await generateWith('undecided')).toEqual(['control_report']);
     expect(await generateWith('none')).toContain('risk_zones_record');
     expect(
-      calls('/rest/v1/document_revisions', 'POST').map(
-        ({ body }) => (body as { data_snapshot: Record<string, unknown> }).data_snapshot.riskZones
+      drafts().map(
+        (body) => (body as { data_snapshot: Record<string, unknown> }).data_snapshot.riskZones
       )
     ).toContainEqual({ state: 'none', listed: false, none: true, zones: [] });
   });
@@ -1484,7 +1501,7 @@ describe('POST /clients/{clientId}/documents/generate', () => {
         init?.method === 'POST' ? Response.json({ id: documentId }) : Response.json([]),
     });
     expect((await generate()).status).toBe(201);
-    const { data_snapshot } = sentBody('/rest/v1/document_revisions', 0, 'POST') as {
+    const { data_snapshot } = drafts()[0]! as {
       data_snapshot: { riskFactorSheets: { sheets: { positionId: string }[] } };
     };
     expect(data_snapshot.riskFactorSheets.sheets.map((sheet) => sheet.positionId)).toEqual([
@@ -1530,8 +1547,8 @@ describe('POST /clients/{clientId}/documents/generate', () => {
         init?.method === 'POST' ? Response.json({ id: documentId }) : Response.json([]),
     });
     expect((await generate()).status).toBe(201);
-    const revisions = calls('/rest/v1/document_revisions', 'POST').map(
-      ({ body }) =>
+    const revisions = drafts().map(
+      (body) =>
         body as {
           data_snapshot: { dutyAnnexes?: { positionId: string }[] };
           duty_fingerprints: unknown;
@@ -1651,7 +1668,7 @@ describe('POST /clients/{clientId}/documents/generate', () => {
     expect((await generate()).status).toBe(503);
   });
 
-  it('takes the revision back when its file cannot be stored', async () => {
+  it('does not publish when the file cannot be stored', async () => {
     mockUpstream({
       documents: (init) =>
         init?.method === 'POST' ? Response.json({ id: documentId }) : Response.json([]),
@@ -1660,7 +1677,7 @@ describe('POST /clients/{clientId}/documents/generate', () => {
     });
     const response = await generate();
     expect(response.status).toBe(503);
-    expect(calls('/rest/v1/document_revisions', 'DELETE')).toHaveLength(1);
+    expect(drafts()).toHaveLength(0);
   });
 
   it('validates the date and the first number', async () => {
@@ -1987,7 +2004,7 @@ describe('POST /documents/{documentId}/regenerate', () => {
   const oneDocument = (revisions: unknown[]) => () =>
     Response.json({ ...documentRow, document_revisions: revisions });
 
-  it('overwrites the draft in place, keeping the date and the decision number', async () => {
+  it('replaces the draft file, keeping the date and the decision number', async () => {
     mockUpstream({ documents: oneDocument([revisionRow]) });
     const response = await regenerate();
     expect(response.status).toBe(200);
@@ -1996,8 +2013,8 @@ describe('POST /documents/{documentId}/regenerate', () => {
       issue_date: '2026-01-19',
       first_decision_number: 3,
     });
-    expect(calls('/rest/v1/document_revisions', 'POST')).toHaveLength(0);
-    expect(sentBody('/rest/v1/document_revisions', 0, 'PATCH')).toEqual({
+    expect(sentBody(publication).p_expected_path).toBe(revisionRow.docx_path);
+    expect(drafts()[0]!).toMatchObject({
       template_version_id: 'v2',
       generation_id: generationId,
       data_snapshot: { client: printedClient, decisionNumber: 3 },
@@ -2006,8 +2023,8 @@ describe('POST /documents/{documentId}/regenerate', () => {
       edited_by: null,
     });
     const [upload] = calls('/storage/v1/object/documents/', 'POST');
-    expect(upload!.url.pathname).toContain(`${documentId}/1.docx`);
-    expect(upload!.headers.get('x-upsert')).toBe('true');
+    expect(upload!.url.pathname).toMatch(/\/1-[0-9a-f]{32}\.docx$/);
+    expect(upload!.headers.get('x-upsert')).toBe('false');
   });
 
   it('starts revision 2 next to an issued revision, with a new date when given', async () => {
@@ -2015,20 +2032,20 @@ describe('POST /documents/{documentId}/regenerate', () => {
     const response = await regenerate({ issueDate: '2026-03-01' });
     expect(response.status).toBe(200);
     expect(sentBody('/rest/v1/document_generations')).toMatchObject({ issue_date: '2026-03-01' });
-    expect(sentBody('/rest/v1/document_revisions')).toMatchObject({
+    expect(drafts()[0]!).toMatchObject({
       revision: 2,
-      docx_path: `${organizationId}/${clientId}/${documentId}/2.docx`,
+      docx_path: expect.stringMatching(/\/2-[0-9a-f]{32}\.docx$/),
     });
-    expect(calls('/rest/v1/document_revisions', 'PATCH')).toHaveLength(0);
+    expect(sentBody(publication).p_expected_path).toBeUndefined();
   });
 
-  it('takes the new revision back when its file cannot be stored', async () => {
+  it('does not publish when the file cannot be stored', async () => {
     mockUpstream({
       documents: oneDocument([issuedRevision]),
       upload: () => Response.json({ message: 'down' }, { status: 500 }),
     });
     expect((await regenerate()).status).toBeGreaterThanOrEqual(500);
-    expect(calls('/rest/v1/document_revisions', 'DELETE')).toHaveLength(1);
+    expect(drafts()).toHaveLength(0);
   });
 
   it('asks for a date when the document was never generated', async () => {
@@ -2106,7 +2123,7 @@ describe('POST /documents/{documentId}/regenerate', () => {
     mockUpstream({ ...gapsOutsideTheCover, ...ofType('cover_decisions') });
     const response = await regenerate();
     expect(response.status).toBe(200);
-    expect(sentBody('/rest/v1/document_revisions', 0, 'PATCH').data_snapshot).toEqual({
+    expect(drafts()[0]!.data_snapshot).toEqual({
       branding: true,
       client: printedClient,
       provider: {
@@ -2124,7 +2141,7 @@ describe('POST /documents/{documentId}/regenerate', () => {
       organizations: () => Response.json({ ...organizationRow, prints_branding: false }),
     });
     expect((await regenerate()).status).toBe(200);
-    expect(sentBody('/rest/v1/document_revisions', 0, 'PATCH').data_snapshot).toMatchObject({
+    expect(drafts()[0]!.data_snapshot).toMatchObject({
       branding: false,
     });
   });
@@ -2137,7 +2154,7 @@ describe('POST /documents/{documentId}/regenerate', () => {
     expect(body.reason).toBe('missing_document_data');
     expect(body.missing).toEqual(['client.trainingSchedule', 'responsible.workplace_manager']);
     expect(calls('/rest/v1/document_generations', 'POST')).toHaveLength(0);
-    expect(calls('/rest/v1/document_revisions', 'PATCH')).toHaveLength(0);
+    expect(drafts()).toHaveLength(0);
   });
 
   it('refuses the record of risk zones while the client has not decided, and nothing else', async () => {
@@ -2202,7 +2219,7 @@ describe('POST /documents/{documentId}/regenerate', () => {
     const refused = await regenerate();
     expect(refused.status).toBe(409);
     expect(apiErrorResponseSchema.parse(await refused.json()).missing).toEqual(['fire.equipment']);
-    expect(calls('/rest/v1/document_revisions', 'PATCH')).toHaveLength(0);
+    expect(drafts()).toHaveLength(0);
 
     mockUpstream(register);
     expect((await regenerate()).status).toBe(200);
@@ -2248,7 +2265,7 @@ describe('the risk evaluations', () => {
       documents: () => Response.json(materialDocument(null)),
     });
     expect((await request(`/documents/${materialId}/regenerate`, 'POST', {})).status).toBe(200);
-    const snapshot = sentBody('/rest/v1/document_revisions', 0, 'PATCH').data_snapshot as {
+    const snapshot = drafts()[0]!.data_snapshot as {
       riskAssessment: { evaluations: { name: string; factorCount: number }[] };
       unitRisks: { risk: string }[];
     };
@@ -2340,11 +2357,7 @@ describe('"Date modificate"', () => {
       documents: () => Response.json(draftOf(typeKey, null)),
     });
     expect((await request(`/documents/${documentId}/regenerate`, 'POST', {})).status).toBe(200);
-    return sentBody(
-      '/rest/v1/document_revisions',
-      calls('/rest/v1/document_revisions', 'PATCH').length - 1,
-      'PATCH'
-    ).data_snapshot;
+    return drafts().at(-1)!.data_snapshot;
   };
   const dataChanged = async (
     typeKeys: string[],
@@ -2516,7 +2529,7 @@ describe('the training themes', () => {
       riskEvaluations: () => Response.json(evaluationsOf(shuffledPositions())),
     });
     expect((await regenerate()).status).toBe(200);
-    const { themes } = sentBody('/rest/v1/document_revisions', 0, 'PATCH').data_snapshot as {
+    const { themes } = drafts()[0]!.data_snapshot as {
       themes: { positions: { name: string }[] };
     };
     expect(themes.positions.map((position) => position.name)).toEqual(postNames);
@@ -2535,7 +2548,7 @@ describe('the training themes', () => {
       `in.(${annexedVersion.id})`
     );
 
-    const { themes } = sentBody('/rest/v1/document_revisions', 0, 'PATCH').data_snapshot as {
+    const { themes } = drafts()[0]!.data_snapshot as {
       themes: Record<string, unknown>;
     };
     expect(themes).toEqual({
@@ -2579,7 +2592,7 @@ describe('the training themes', () => {
   it('are out of date once the own instructions, a position or the schedule change', async () => {
     mockUpstream({ ...withOwnInstructions, documents: () => Response.json(themesDocument(null)) });
     await regenerate();
-    const snapshot = sentBody('/rest/v1/document_revisions', 0, 'PATCH').data_snapshot;
+    const snapshot = drafts()[0]!.data_snapshot;
 
     const dataChanged = async (changes: Partial<Record<Upstream, Handler>>) => {
       mockUpstream({
@@ -2674,10 +2687,7 @@ describe('the training themes', () => {
     const created = [0, 1, 2].map((index) => sentBody('/rest/v1/client_documents', index).type_key);
     expect(created.slice(0, 2).sort()).toEqual(['control_report', 'own_instructions']);
     expect(created[2]).toBe('training_themes');
-    const snapshots = [0, 1, 2].map(
-      (index) =>
-        sentBody('/rest/v1/document_revisions', index).data_snapshot as { themes?: unknown }
-    );
+    const snapshots = drafts().map(({ data_snapshot }) => data_snapshot as { themes?: unknown });
     expect(snapshots.slice(0, 2).map((snapshot) => snapshot.themes)).toEqual([
       undefined,
       undefined,
@@ -2718,8 +2728,31 @@ describe('POST /documents/{documentId}/issue', () => {
     expect(sentBody('/rest/v1/rpc/issue_document_revision')).toEqual({
       p_revision_id: revisionId,
       // sha256 of the three bytes the storage mock serves.
-      p_docx_sha256: '039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81',
+      p_expected_path: revisionRow.docx_path,
+      p_size_bytes: 3,
+      p_member_id: user.id,
+      p_sha256: '039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81',
     });
+  });
+
+  it('queues just the returned version IDs after issuance', async () => {
+    const send = vi.fn(async () => {});
+    const word = crypto.randomUUID();
+    const pdf = crypto.randomUUID();
+    mockUpstream({
+      documents: () => Response.json(documentRow),
+      issue: () => {
+        expect(send).not.toHaveBeenCalled();
+        return Response.json({ word_backup_version_id: word, pdf_backup_version_id: pdf });
+      },
+    });
+    const response = await apiRequest(
+      `/documents/${documentId}/issue`,
+      { method: 'POST' },
+      { ...env, ENVIRONMENT: 'production', FILE_BACKUPS: { send } }
+    );
+    expect(response.status).toBe(200);
+    expect(send.mock.calls).toEqual([[{ versionId: word }], [{ versionId: pdf }]]);
   });
 
   it('issues nothing for an archived client, before reading the file', async () => {
@@ -2778,6 +2811,18 @@ describe('POST /documents/{documentId}/issue', () => {
       }
     );
 
+  it('keeps both files after an inconclusive issuance response', async () => {
+    mockUpstream({
+      documents: () => Response.json(documentRow),
+      issue: () => new Response(null, { status: 504 }),
+    });
+    expect((await issueWith(async () => pdfBytes.slice().buffer)).status).toBeGreaterThanOrEqual(
+      500
+    );
+    expect(calls('/storage/v1/object/documents/', 'POST')).toHaveLength(1);
+    expect(calls('/storage/v1/object/documents', 'DELETE')).toHaveLength(0);
+  });
+
   it('makes the PDF first, stores it beside the Word file, and issues both', async () => {
     mockUpstream({
       documents: () => Response.json({ ...documentRow, document_revisions: [revisionRow] }),
@@ -2790,12 +2835,15 @@ describe('POST /documents/{documentId}/issue', () => {
 
     expect(new Uint8Array(convertDocx.mock.calls[0]![0])).toEqual(new Uint8Array([1, 2, 3]));
     const [stored] = calls('/storage/v1/object/documents/', 'POST');
-    expect(stored!.url.pathname).toContain(`${documentId}/1.pdf`);
+    expect(stored!.url.pathname).toMatch(/\/1-[a-f0-9]{32}\.pdf$/);
     expect(stored!.headers.get('content-type')).toContain('application/pdf');
     const sent = sentBody('/rest/v1/rpc/issue_document_revision');
-    expect(sent.p_pdf_path).toBe(`${organizationId}/${clientId}/${documentId}/1.pdf`);
-    expect(sent.p_pdf_sha256).toMatch(/^[0-9a-f]{64}$/);
-    expect(sent.p_pdf_sha256).not.toBe(sent.p_docx_sha256);
+    expect(sent.p_pdf).toEqual({
+      path: stored!.url.pathname.split('/documents/')[1],
+      id: 'object-id',
+      sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
+      size: pdfBytes.length,
+    });
   });
 
   it('renders each module version the snapshot names as an annex of its own, in one PDF', async () => {
@@ -2933,7 +2981,7 @@ describe('POST /documents/{documentId}/issue', () => {
     );
     expect(local.status).toBe(200);
     expect(convertDocx).not.toHaveBeenCalled();
-    expect(sentBody('/rest/v1/rpc/issue_document_revision').p_pdf_path).toBeUndefined();
+    expect(sentBody('/rest/v1/rpc/issue_document_revision').p_pdf).toBeUndefined();
   });
 
   it('asks before issuing a file that still has text to fill in', async () => {
@@ -2999,9 +3047,9 @@ describe('POST /documents/{documentId}/draft', () => {
     expect(response.status).toBe(200);
     clientDocumentResponseSchema.parse(await response.json());
 
-    expect(sentBody('/rest/v1/document_revisions')).toMatchObject({
+    expect(drafts()[0]!).toMatchObject({
       revision: 2,
-      docx_path: `${organizationId}/${clientId}/${documentId}/2.docx`,
+      docx_path: expect.stringMatching(/\/2-[0-9a-f]{32}\.docx$/),
       template_version_id: 'v2',
       generation_id: generationId,
       data_snapshot: issued.data_snapshot,
@@ -3012,7 +3060,7 @@ describe('POST /documents/{documentId}/draft', () => {
     const [read] = calls('/storage/v1/object/sign/documents/', 'POST');
     expect(String(read!.url)).toContain(issued.docx_path);
     const [written] = calls('/storage/v1/object/documents/', 'POST');
-    expect(String(written!.url)).toContain('/2.docx');
+    expect(String(written!.url)).toMatch(/\/2-[0-9a-f]{32}\.docx$/);
     expect(new Uint8Array(await new Response(written!.init?.body).arrayBuffer())).toEqual(file);
     expect(calls('/rest/v1/document_generations', 'POST')).toHaveLength(0);
   });
@@ -3033,7 +3081,7 @@ describe('POST /documents/{documentId}/draft', () => {
       documents: () => Response.json({ ...documentRow, document_revisions: [] }),
     });
     expect((await start()).status).toBe(409);
-    expect(calls('/rest/v1/document_revisions', 'POST')).toHaveLength(0);
+    expect(drafts()).toHaveLength(0);
   });
 
   it('starts nothing for an archived client, before reading the file', async () => {
@@ -3043,7 +3091,7 @@ describe('POST /documents/{documentId}/draft', () => {
     });
     expect((await start()).status).toBe(409);
     expect(calls('/storage/v1/object/sign/documents/', 'POST')).toHaveLength(0);
-    expect(calls('/rest/v1/document_revisions', 'POST')).toHaveLength(0);
+    expect(drafts()).toHaveLength(0);
   });
 
   it('refuses document 13, which is only regenerated', async () => {
@@ -3057,17 +3105,17 @@ describe('POST /documents/{documentId}/draft', () => {
     expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe(
       'document_not_editable'
     );
-    expect(calls('/rest/v1/document_revisions', 'POST')).toHaveLength(0);
+    expect(drafts()).toHaveLength(0);
   });
 
-  it('removes the revision again when the file cannot be stored', async () => {
+  it('does not publish when the file cannot be stored', async () => {
     mockUpstream({
       documents: issuedDocument,
       revisions,
       upload: () => Response.json({ message: 'down' }, { status: 500 }),
     });
     expect((await start()).status).toBeGreaterThanOrEqual(500);
-    expect(calls('/rest/v1/document_revisions', 'DELETE')).toHaveLength(1);
+    expect(drafts()).toHaveLength(0);
   });
 });
 
@@ -3266,7 +3314,7 @@ describe('the signed copy of an issued revision', () => {
     expect(calls('/rest/v1/document_signed_copies', 'POST')).toHaveLength(0);
   });
 
-  it('removes the file, then the row, and refuses when there is none', async () => {
+  it('removes only the file released by the deletion transaction, and refuses when there is none', async () => {
     mockUpstream({
       documents: () =>
         Response.json({
@@ -3294,10 +3342,10 @@ describe('DELETE /documents/{documentId}/draft', () => {
     });
     expect((await remove()).status).toBe(409);
     expect(calls('/storage/v1/object/documents', 'DELETE')).toHaveLength(0);
-    expect(calls('/rest/v1/document_revisions', 'DELETE')).toHaveLength(0);
+    expect(callsTo('/rest/v1/rpc/delete_document_draft')).toHaveLength(0);
   });
 
-  it('removes the file, then the row', async () => {
+  it('removes only the file released by the deletion transaction', async () => {
     mockUpstream({
       documents: () => Response.json({ ...documentRow, document_revisions: [revisionRow] }),
     });
@@ -3305,8 +3353,10 @@ describe('DELETE /documents/{documentId}/draft', () => {
     expect(response.status).toBe(204);
     const [file] = calls('/storage/v1/object/documents', 'DELETE');
     expect(file!.body).toEqual({ prefixes: [revisionRow.docx_path] });
-    const [row] = calls('/rest/v1/document_revisions', 'DELETE');
-    expect(row!.url.searchParams.get('id')).toBe(`eq.${revisionId}`);
+    expect(sentBody('/rest/v1/rpc/delete_document_draft')).toMatchObject({
+      p_revision_id: revisionId,
+      p_expected_path: revisionRow.docx_path,
+    });
   });
 
   it('refuses when there is no draft, so an issued revision is never touched', async () => {
@@ -3315,7 +3365,7 @@ describe('DELETE /documents/{documentId}/draft', () => {
     });
     expect((await remove()).status).toBe(409);
     expect(calls('/storage/v1/object/documents', 'DELETE')).toHaveLength(0);
-    expect(calls('/rest/v1/document_revisions', 'DELETE')).toHaveLength(0);
+    expect(callsTo('/rest/v1/rpc/delete_document_draft')).toHaveLength(0);
   });
 });
 
@@ -3342,19 +3392,80 @@ describe('PUT /documents/{documentId}/draft/file', () => {
     );
   const withDraft = () => Response.json({ ...documentRow, document_revisions: [revisionRow] });
 
-  it('writes the bytes over the draft and marks it as edited by the caller', async () => {
+  it('publishes the bytes as a new save and marks it as edited by the caller', async () => {
     mockUpstream({ documents: withDraft });
     const response = await save(docx);
     expect(response.status).toBe(200);
     expect(clientDocumentResponseSchema.parse(await response.json()).document.id).toBe(documentId);
 
     const [upload] = calls('/storage/v1/object/documents/', 'POST');
-    expect(upload!.url.pathname).toContain(`${documentId}/1.docx`);
-    expect(upload!.headers.get('x-upsert')).toBe('true');
-    const patch = sentBody('/rest/v1/document_revisions', 0, 'PATCH');
+    expect(upload!.url.pathname).toMatch(/\/1-[0-9a-f]{32}\.docx$/);
+    expect(upload!.headers.get('x-upsert')).toBe('false');
+    const patch = drafts()[0]!;
     expect(patch.edited_by).toBe(user.id);
     expect(Date.parse(String(patch.edited_at))).not.toBeNaN();
-    expect(Object.keys(patch).sort()).toEqual(['edited_at', 'edited_by']);
+    expect(patch).toMatchObject({
+      id: revisionId,
+      draft_object_id: 'object-id',
+      draft_size_bytes: docx.length,
+      draft_sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
+    });
+  });
+
+  it('publishes the trusted upload and queues only its committed ID', async () => {
+    const send = vi.fn(async () => {});
+    const versionId = crypto.randomUUID();
+    mockUpstream({
+      documents: withDraft,
+      publish: () => {
+        expect(send).not.toHaveBeenCalled();
+        return Response.json({
+          revision_id: revisionId,
+          backup_version_id: versionId,
+          remove_path: null,
+        });
+      },
+    });
+    const response = await apiRequest(
+      `/documents/${documentId}/draft/file`,
+      {
+        method: 'PUT',
+        body: docx,
+        headers: {
+          'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        },
+      },
+      { ...env, ENVIRONMENT: 'production', FILE_BACKUPS: { send } }
+    );
+    expect(response.status).toBe(200);
+    const [upload] = calls('/storage/v1/object/documents/', 'POST');
+    expect(upload!.secret).toBe(true);
+    expect(callsTo(publication)[0]).toMatchObject({
+      secret: true,
+      body: {
+        p_member_id: user.id,
+        p_expected_path: revisionRow.docx_path,
+        p_draft: {
+          docx_path: upload!.url.pathname.split('/documents/')[1],
+          draft_size_bytes: docx.length,
+          draft_sha256: await sha256(docx),
+        },
+      },
+    });
+    expect(send.mock.calls).toEqual([[{ versionId }]]);
+    expect(calls('/storage/v1/object/documents', 'DELETE')).toHaveLength(0);
+  });
+
+  it('keeps the candidate and the previous save when the publication response is lost', async () => {
+    mockUpstream({
+      documents: withDraft,
+      publish: () => {
+        throw new TypeError('lost response');
+      },
+    });
+    expect((await save(docx)).status).toBeGreaterThanOrEqual(500);
+    expect(drafts()).toHaveLength(1);
+    expect(calls('/storage/v1/object/documents', 'DELETE')).toHaveLength(0);
   });
 
   it('writes nothing over the draft of an archived client', async () => {
@@ -3364,7 +3475,7 @@ describe('PUT /documents/{documentId}/draft/file', () => {
     });
     expect((await save(docx)).status).toBe(409);
     expect(calls('/storage/v1/object/documents')).toHaveLength(0);
-    expect(calls('/rest/v1/document_revisions', 'PATCH')).toHaveLength(0);
+    expect(drafts()).toHaveLength(0);
   });
 
   it('refuses what is not a Word document, before touching anything', async () => {
@@ -3377,7 +3488,7 @@ describe('PUT /documents/{documentId}/draft/file', () => {
       expect((await save(body)).status).toBe(400);
     }
     expect(calls('/storage/v1/object/documents/', 'POST')).toHaveLength(0);
-    expect(calls('/rest/v1/document_revisions', 'PATCH')).toHaveLength(0);
+    expect(drafts()).toHaveLength(0);
   });
 
   it("refuses the editor's changes to document 13, which is only regenerated", async () => {
@@ -3743,9 +3854,7 @@ describe('the fire-safety set', () => {
     for (const document of documents) {
       expect(document).toMatchObject({ document_group: 'fire_safety_set', decision_number: null });
     }
-    const snapshots = [0, 1].map(
-      (index) => sentBody('/rest/v1/document_revisions', index).data_snapshot
-    );
+    const snapshots = drafts().map(({ data_snapshot }) => data_snapshot);
     expect(snapshots).toContainEqual(printedFireSafety);
     expect(snapshots).toContainEqual({ client: printedClient, branding: true });
   });
@@ -3916,8 +4025,8 @@ describe('the fire-safety set', () => {
       const documents = calls('/rest/v1/client_documents', 'POST').map((_, index) =>
         sentBody('/rest/v1/client_documents', index)
       );
-      const cover = calls('/rest/v1/document_revisions', 'POST')
-        .map((_, index) => sentBody('/rest/v1/document_revisions', index).data_snapshot)
+      const cover = drafts()
+        .map(({ data_snapshot }) => data_snapshot)
         .find(
           (snapshot) =>
             snapshot && typeof snapshot === 'object' && 'installationRegister' in snapshot
@@ -4096,7 +4205,7 @@ describe('the fire-safety set', () => {
       usedNames: ['fire'],
     });
     expect((await generate('fire_safety')).status).toBe(201);
-    const snapshot = sentBody('/rest/v1/document_revisions').data_snapshot;
+    const snapshot = drafts()[0]!.data_snapshot;
 
     const changed = async (changes: Partial<Record<Upstream, Handler>>) => {
       mockUpstream({
@@ -4256,7 +4365,7 @@ describe('the fire-safety set', () => {
       issue_date: '2026-01-19',
       first_decision_number: null,
     });
-    expect(sentBody('/rest/v1/document_revisions', 0, 'PATCH')).toMatchObject({
+    expect(drafts()[0]!).toMatchObject({
       template_version_id: 'f1',
       data_snapshot: printedFireSafety,
     });
@@ -4331,7 +4440,7 @@ describe('the fire-safety set', () => {
     });
     const response = await request(`/documents/${fireDocumentId}/regenerate`, 'POST', {});
     expect(response.status).toBe(200);
-    expect(sentBody('/rest/v1/document_revisions', 0, 'PATCH')).toMatchObject({
+    expect(drafts()[0]!).toMatchObject({
       template_version_id: 'f1',
       data_snapshot: printedFireSafety,
     });
@@ -4352,7 +4461,7 @@ describe('the fire-safety set', () => {
       missing: stageTwoCodes,
     });
     expect(calls('/rest/v1/document_generations', 'POST')).toHaveLength(0);
-    expect(calls('/rest/v1/document_revisions', 'PATCH')).toHaveLength(0);
+    expect(drafts()).toHaveLength(0);
   });
 
   it('refuses a document that prints the fire object while a listed substance is incomplete', async () => {
@@ -4368,7 +4477,7 @@ describe('the fire-safety set', () => {
       reason: 'missing_document_data',
       missing: ['fire.substances'],
     });
-    expect(calls('/rest/v1/document_revisions', 'PATCH')).toHaveLength(0);
+    expect(drafts()).toHaveLength(0);
   });
 
   it('marks a draft for the fire gaps as generating it again would refuse it', async () => {
@@ -4530,7 +4639,7 @@ describe('the fire-safety set', () => {
         documents: () => Response.json(themesDocument(null)),
       });
       expect((await request(`/documents/${themesId}/regenerate`, 'POST', {})).status).toBe(200);
-      const { fireThemes } = sentBody('/rest/v1/document_revisions', 0, 'PATCH').data_snapshot as {
+      const { fireThemes } = drafts()[0]!.data_snapshot as {
         fireThemes: { categories: { posts: string[] }[] };
       };
       expect(fireThemes.categories.flatMap((category) => category.posts)).toEqual(postNames);
@@ -4561,9 +4670,8 @@ describe('the fire-safety set', () => {
       );
       expect(created.slice(0, 2).sort()).toEqual(['fire_own_instructions', 'fire_registers']);
       expect(created[2]).toBe('fire_training_themes');
-      const snapshots = [0, 1, 2].map(
-        (index) =>
-          sentBody('/rest/v1/document_revisions', index).data_snapshot as Record<string, unknown>
+      const snapshots = drafts().map(
+        ({ data_snapshot }) => data_snapshot as Record<string, unknown>
       );
       expect(snapshots.slice(0, 2).map((snapshot) => 'fireThemes' in snapshot)).toEqual([
         false,
@@ -4615,7 +4723,7 @@ describe('the fire-safety set', () => {
     it('are out of date once the IPSU is generated again, and no other fire-safety document is', async () => {
       mockUpstream({ ...withIpsu, documents: () => Response.json(themesDocument(null)) });
       expect((await request(`/documents/${themesId}/regenerate`, 'POST', {})).status).toBe(200);
-      const snapshot = sentBody('/rest/v1/document_revisions', 0, 'PATCH').data_snapshot;
+      const snapshot = drafts()[0]!.data_snapshot;
       expect(snapshot).toHaveProperty('fireThemes');
 
       const dataChanged = async (changes: Partial<Record<Upstream, Handler>>) => {
@@ -4694,9 +4802,9 @@ describe('the fire-safety set', () => {
         sentBody('/rest/v1/client_documents', index)
       );
     const snapshots = () =>
-      calls('/rest/v1/document_revisions', 'POST').map(
-        (_, index) =>
-          sentBody('/rest/v1/document_revisions', index).data_snapshot as {
+      drafts().map(
+        ({ data_snapshot }) =>
+          data_snapshot as {
             fire?: { annualReport?: { periodTitle: string } };
           }
       );
@@ -4762,9 +4870,9 @@ describe('the fire-safety set', () => {
         period: 20252,
       });
       expect(response.status).toBe(201);
-      const [report] = calls('/rest/v1/document_revisions', 'POST').map(
-        (_, index) =>
-          sentBody('/rest/v1/document_revisions', index).data_snapshot as {
+      const [report] = drafts().map(
+        ({ data_snapshot }) =>
+          data_snapshot as {
             fire: { annualReport: { trainingRecords: { text: string }[] } };
           }
       );
@@ -4937,7 +5045,7 @@ describe('the document a change answers with', () => {
       ),
       issue: () => {
         done = true;
-        return new Response(null, { status: 204 });
+        return Response.json({ word_backup_version_id: null, pdf_backup_version_id: null });
       },
     });
   };
@@ -5001,7 +5109,7 @@ describe('the document a change answers with', () => {
           : Response.json({ template_version_id: 'v2', edited_at: null, edited_by: null }),
       upload: () => {
         written = true;
-        return Response.json({ Key: 'documents/x' });
+        return Response.json({ Id: 'object-id', Key: 'documents/x' });
       },
     });
     expect((await request(`/documents/${documentId}/draft`, 'POST')).status).toBe(200);

@@ -176,10 +176,10 @@ select throws_ok(
   'a member cannot create a document in another organization'
 );
 
-select lives_ok(
+select throws_ok(
   $$ update public.document_revisions set data_snapshot = '{"client":{"legalName":"Client of A"}}', edited_at = now()
      where id = 'e1e1e1e1-0000-4000-8000-000000000001' $$,
-  'a member saves a draft'
+  '42501', null, 'a member cannot bypass draft publication'
 );
 
 select throws_ok(
@@ -190,16 +190,16 @@ select throws_ok(
   'a member cannot issue by updating the row'
 );
 
-select lives_ok(
+select throws_ok(
   $$ insert into storage.objects (bucket_id, name) values ('documents',
      '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/d1d1d1d1-0000-4000-8000-000000000001/1.docx') $$,
-  'a member uploads the file of their draft'
+  '42501', null, 'members cannot overwrite their draft in Storage'
 );
 
-select lives_ok(
+select throws_ok(
   $$ insert into storage.objects (bucket_id, name) values ('documents',
      '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/d1d1d1d1-0000-4000-8000-000000000001/1.pdf') $$,
-  'a member uploads the PDF of their draft, which issuing is about to lock'
+  '42501', null, 'members cannot upload the PDF for issuance'
 );
 
 select throws_ok(
@@ -233,107 +233,76 @@ select throws_ok(
   'a member cannot write a template file'
 );
 
-select throws_ok(
-  $$ select public.issue_document_revision('e2e2e2e2-0000-4000-8000-000000000001', repeat('c', 64)) $$,
-  'DOC01',
-  null,
-  'a member cannot issue a revision of another organization'
-);
+select pg_temp.act_as_postgres();
+create function pg_temp.path(n int, ext text) returns text language sql as $$
+  select '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/d1d1d1d1-0000-4000-8000-000000000001/'
+    || n || '-' || repeat('a',32) || '.' || ext;
+$$;
+insert into storage.objects (bucket_id, name, metadata)
+select 'documents', pg_temp.path(n, ext), jsonb_build_object('size', 3, 'mimetype',
+  case when ext = 'pdf' then 'application/pdf'
+       else 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' end)
+from (values (1, 'docx'), (1, 'pdf'), (2, 'docx')) f(n,ext);
 
-select throws_ok(
-  $$ select public.issue_document_revision('e1e1e1e1-0000-4000-8000-000000000001', repeat('c', 64),
-       '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/d1d1d1d1-0000-4000-8000-000000000001/other.pdf', repeat('e', 64)) $$,
-  '23514',
-  null,
-  'the PDF lives beside the Word file, under its name'
-);
+create function pg_temp.draft(n int) returns jsonb language sql as $$
+  select jsonb_build_object('document_id','d1d1d1d1-0000-4000-8000-000000000001','revision',n,
+    'docx_path',name,'draft_object_id',id,'draft_size_bytes',3,'draft_sha256',repeat('c',64))
+  from storage.objects where name = pg_temp.path(n,'docx');
+$$;
+create function pg_temp.issue(n int, pdf jsonb default null) returns void language sql as $$
+  select public.issue_document_revision('aaaaaaaa-0000-4000-8000-000000000001', id,
+    pg_temp.path(n,'docx'),repeat('c',64),3,pdf)
+  from public.document_revisions where document_id = 'd1d1d1d1-0000-4000-8000-000000000001' and revision = n;
+$$;
 
-select lives_ok(
-  $$ select public.issue_document_revision('e1e1e1e1-0000-4000-8000-000000000001', repeat('c', 64),
-       '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/d1d1d1d1-0000-4000-8000-000000000001/1.pdf', repeat('e', 64)) $$,
-  'a member issues their draft, with its PDF'
-);
-
+set local role service_role;
+set local request.headers = '{"x-audit-actor":"aaaaaaaa-0000-4000-8000-000000000001"}';
+select public.publish_document_draft('aaaaaaaa-0000-4000-8000-000000000001',
+  pg_temp.draft(1) || jsonb_build_object('id',id,'data_snapshot','{"client":{"legalName":"Client of A"}}'::jsonb), docx_path)
+from public.document_revisions where id = 'e1e1e1e1-0000-4000-8000-000000000001';
+select throws_ok($$ select public.issue_document_revision('aaaaaaaa-0000-4000-8000-000000000001',
+  'e2e2e2e2-0000-4000-8000-000000000001', 'foreign', repeat('c',64),3) $$,
+  'DOC01', null, 'a member cannot issue a revision of another organization');
+select throws_ok($$ select pg_temp.issue(1, '{"path":"other.pdf"}') $$,
+  '23514', null, 'issuance requires an uploaded PDF from this revision');
+select lives_ok($$ select pg_temp.issue(1,
+  jsonb_build_object('path',name,'id',id,'sha256',repeat('e',64),'size',3))
+  from storage.objects where name = pg_temp.path(1,'pdf') $$,
+  'a member issues their draft with its PDF');
 select results_eq(
-  $$ select status::text, docx_sha256 = repeat('c', 64), pdf_sha256 = repeat('e', 64), right(pdf_path, 6), issued_by
-     from public.document_revisions where id = 'e1e1e1e1-0000-4000-8000-000000000001' $$,
-  $$ values ('issued', true, true, '/1.pdf', 'aaaaaaaa-0000-4000-8000-000000000001'::uuid) $$,
-  'issuing records both hashes and who issued'
-);
+  $$ select status::text, docx_sha256 = repeat('c',64), pdf_sha256 = repeat('e',64),
+    pdf_path = pg_temp.path(1,'pdf'), issued_by from public.document_revisions
+    where id = 'e1e1e1e1-0000-4000-8000-000000000001' $$,
+  $$ values ('issued', true, true, true, 'aaaaaaaa-0000-4000-8000-000000000001'::uuid) $$,
+  'issuing records both hashes and who issued');
+select throws_ok($$ select pg_temp.issue(1) $$, 'DOC02', null, 'a revision cannot issue twice');
 
-select throws_ok(
-  $$ select public.issue_document_revision('e1e1e1e1-0000-4000-8000-000000000001', repeat('d', 64)) $$,
-  'DOC02',
-  null,
-  'an issued revision cannot be issued again'
-);
-
-update public.document_revisions set data_snapshot = '{}' where id = 'e1e1e1e1-0000-4000-8000-000000000001';
-delete from public.document_revisions where id = 'e1e1e1e1-0000-4000-8000-000000000001';
-
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001', '{"provider":"email"}');
 select results_eq(
   $$ select data_snapshot->'client'->>'legalName' from public.document_revisions
      where id = 'e1e1e1e1-0000-4000-8000-000000000001' $$,
-  $$ values ('Client of A') $$,
-  'a member can neither change nor delete an issued revision'
-);
+  $$ values ('Client of A') $$, 'issuance retains the snapshot');
+update storage.objects set metadata = '{"forged": true}' where bucket_id = 'documents';
+select ok((select metadata->>'size' = '3' from storage.objects where name = pg_temp.path(1,'docx')),
+  'a member cannot replace the file of an issued revision');
+select ok((select metadata->>'size' = '3' from storage.objects where name = pg_temp.path(1,'pdf')),
+  'nor its PDF');
+select is((select count(*)::int from storage.objects where bucket_id = 'documents'), 2,
+  'a member reads only the issued file and its PDF');
 
--- Issuing locks the file too: the policy no longer matches it, so this touches nothing.
--- Deleting is refused the same way, but Storage forbids direct SQL deletes to everyone, so
--- that policy is exercised through the Storage API by the API's tests.
-update storage.objects set metadata = '{"size": 1}' where name = '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/d1d1d1d1-0000-4000-8000-000000000001/1.docx';
-
-select results_eq(
-  $$ select metadata is null from storage.objects where name = '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/d1d1d1d1-0000-4000-8000-000000000001/1.docx' $$,
-  $$ values (true) $$,
-  'a member cannot replace the file of an issued revision'
-);
-
-update storage.objects set metadata = '{"forged": true}'
-where name = '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/d1d1d1d1-0000-4000-8000-000000000001/1.pdf';
-
-select results_eq(
-  $$ select metadata is null from storage.objects where name = '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/d1d1d1d1-0000-4000-8000-000000000001/1.pdf' $$,
-  $$ values (true) $$,
-  'nor the PDF of an issued revision'
-);
-
-select is(
-  (select count(*)::int from storage.objects where bucket_id = 'documents'),
-  2,
-  'a member still reads the issued file and its PDF'
-);
-
--- A correction is a new revision; issuing it supersedes the earlier one.
-select lives_ok(
-  $$ insert into public.document_revisions (id, organization_id, document_id, revision, docx_path, created_by)
-     values ('e1e1e1e1-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000001', 'd1d1d1d1-0000-4000-8000-000000000001', 2,
-       '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/d1d1d1d1-0000-4000-8000-000000000001/2.docx',
-       'aaaaaaaa-0000-4000-8000-000000000001') $$,
-  'a member drafts a correction of an issued document'
-);
-
-select lives_ok(
-  $$ select public.issue_document_revision('e1e1e1e1-0000-4000-8000-000000000002', repeat('e', 64)) $$,
-  'a member issues the correction'
-);
-
+set local role service_role;
+select lives_ok($$ select public.publish_document_draft('aaaaaaaa-0000-4000-8000-000000000001',
+  pg_temp.draft(2)) $$, 'a member drafts a correction');
+select lives_ok($$ select pg_temp.issue(2) $$, 'a member issues the correction');
 select results_eq(
   $$ select revision, status::text, superseded_at is not null from public.document_revisions
      where document_id = 'd1d1d1d1-0000-4000-8000-000000000001' order by revision $$,
   $$ values (1, 'superseded', true), (2, 'issued', false) $$,
-  'issuing a correction supersedes the earlier revision'
-);
-
--- The secret key -------------------------------------------------------------------------------
+  'issuing a correction supersedes the earlier revision');
 select pg_temp.act_as_postgres();
-
 select throws_ok(
-  $$ update public.document_revisions set data_snapshot = '{}' where id = 'e1e1e1e1-0000-4000-8000-000000000002' $$,
-  'DOC03',
-  null,
-  'an issued revision refuses changes even without row-level security'
-);
+  $$ update public.document_revisions set data_snapshot = '{}' where status = 'issued' $$,
+  'DOC03', null, 'an issued revision refuses changes even without row-level security');
 
 -- An account without an organization ------------------------------------------------------------
 select pg_temp.act_as('cccccccc-0000-4000-8000-000000000001', '{"provider":"email"}');

@@ -243,7 +243,7 @@ insert into public.client_documents (id, organization_id, client_id, type_key, t
 select pg_temp.accident_key(3), organization_id, client_id, 'accident_statement', 'Declarație', 'other', case_id, id
 from public.work_accident_statements where id = pg_temp.accident_key(2);
 insert into public.document_revisions (organization_id, document_id, revision, docx_path)
-select organization_id, id, 1, organization_id || '/' || client_id || '/' || id || '/1.docx'
+select organization_id, id, 1, organization_id || '/' || client_id || '/' || id || '/1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.docx'
 from public.client_documents where id = pg_temp.accident_key(3);
 
 insert into public.work_accident_evidence_files
@@ -463,7 +463,7 @@ select results_eq(
     ('client-files', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/cf000000-0000-4000-8000-000000000002.jpg'),
     ('client-files', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/cf000000-0000-4000-8000-000000000003.pdf'),
     ('client-files', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/work-accidents/9a000000-0000-4000-8000-000000000001/9a000000-0000-4000-8000-000000000004'),
-    ('documents', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/9a000000-0000-4000-8000-000000000003/1.docx'),
+    ('documents', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/9a000000-0000-4000-8000-000000000003/1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.docx'),
     ('documents', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/d0d0d0d0-0000-4000-8000-000000000001/1.docx'),
     ('documents', '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/d0d0d0d0-0000-4000-8000-000000000001/1.pdf'),
     ('documents', '11111111-0000-4000-8000-000000000001/signed-sheets/c1c1c1c1-0000-4000-8000-000000000001/e1e1e1e1-0000-4000-8000-000000000001/ssm-1/v2-c.pdf'),

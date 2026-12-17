@@ -59,7 +59,7 @@ After deleting the source rows, `delete_archived_client` checks the complete set
 ### Remaining work before activation
 
 - Keep the production marker in place once recording begins. A deletion with recording off produces no retirement or deferred removal. Reinstalling the marker cannot recreate either event. Reconciliation must flag missing sources and block pruning until the gaps are resolved.
-- Connect retirement to each remaining writer as it lands, including replacements of drafts, signed copies and plans. Holding bytes alone does not establish a retirement date.
+- Connect retirement to each remaining writer as it lands, including replacements of signed copies and plans. Holding bytes alone does not establish a retirement date.
 - Verify an immutable R2 marker for each retirement using `fileBackupRetirementSchema`. Restore must consult markers newer than the database export.
 - A separate cleanup role must check the deployment, claim, ownership, live references and outstanding versions again before removal. A missing source before verification is a gap. A removal request never authorizes backup pruning.
 - Keep removed keys out of circulation. Writers and reconciliation must serialize registration with deletion through the owning row or an equivalent reservation and reject stale registrations.
@@ -168,8 +168,35 @@ Deleting a statement retires all four statement roles by statement ID. Deleting 
 revision retires its draft, issued and signed-copy roles by revision ID. These triggers
 run on actual row deletion, including an archived-client sweep, even for missing objects.
 A key under the folder with no matching source row can be held without retiring its
-version. The document writers still need to register their publications under the case lock
-and reject a case already in deletion.
+version. Document revisions publish under the case lock and reject a prepared deletion.
+
+## Document revisions
+
+Scan `document_revisions` by organization and revision UUID. The document's displayed
+revision number belongs to its filename. The backup identity uses `draft_save` for the
+draft role, starting at 1 and advancing even while recording is disabled. A revision
+has one source format throughout its life. Word drafts name `docx_path`, numbered
+accident dossiers name `pdf_path`. Check the file against `draft_object_id`,
+`draft_sha256` and `draft_size_bytes`.
+
+For both issued and superseded rows, each issued role has publication number 1.
+Match Word against the source object and length and `docx_sha256`. For a PDF use
+`issued_pdf_object_id`, `issued_pdf_size_bytes` and `pdf_sha256`. A dossier reuses
+its draft PDF. A Word revision can issue without a converter. Missing metadata or
+bytes need investigation. A filename alone cannot establish publication.
+
+The API hashes and measures the exact bytes it uploads to fresh paths. Publication
+checks the Storage ID, path, length and media type. Generation, regeneration,
+hand edits and copies of an issued revision use `publish_document_draft`. Queued
+regeneration must still be due and the draft untouched. Issuance rechecks the
+original bytes against the locked draft and publishes any converted PDF alongside it.
+A replacement or issue retires the preceding draft in that same transaction.
+Issuance leaves the reused file live. Discard and replacement release only unheld
+paths. Pending sources wait for verification, including through case or client deletion.
+
+The API enqueues only returned version IDs. If a response is lost, the dispatcher
+can recover the work. Failed or interrupted writes and failed cleanup can leave
+private objects for reconciliation. The signed attachment has its own writer.
 
 ## Confirmed import copies
 

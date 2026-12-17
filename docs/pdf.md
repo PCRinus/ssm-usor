@@ -82,12 +82,11 @@ Issuing reads the draft's Word file and, for either set's own instructions (`own
 or `fire_own_instructions`, no other type), the bodies of the module versions its snapshot
 annexes (`annexes[].versionId`, read from `instruction_module_versions`), renders each as an
 annex of its own with that set's annex template and the same snapshot
-([document engine](document-engine.md#instruction-modules)), converts them into one PDF, writes it beside the file
-(`…/<revision>.pdf`) while the revision is still a draft, which is what lets the storage
-policies accept it, and then calls `issue_document_revision` with both hashes. From then on
-neither file can be written. When the conversion fails nothing is issued: `503` with the
-reason `pdf_unavailable`, and the person tries again. A PDF left behind by an issuing that
-failed afterwards is overwritten by the next one and removed with the draft.
+([document engine](document-engine.md#instruction-modules)), and converts them into one PDF.
+The service uploads it once under a fresh `<revision>-<nonce>.pdf` name and calls
+`issue_document_revision` with the original Word path and metadata for both files.
+If the draft changed during conversion, issuance fails and the candidate stays private.
+A failed conversion returns `503` with `pdf_unavailable`. Neither failure changes the draft.
 
 Printing goes through a PDF too, so that paper matches the file. An issued revision that has
 a PDF prints that PDF. Anything else, a draft or what the editor shows with its unsaved edits,

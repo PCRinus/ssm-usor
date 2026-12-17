@@ -18,12 +18,19 @@ import { requireWritableClient } from '../clients/lookup';
 import { renderSnapshotAnnexes } from './annexes';
 import { presentChanged } from './present';
 import {
+  publicationError,
+  publishDraft,
+  removeReleasedFile,
+  type RevisionFiles,
+  uploadRevisionFile,
+} from './publication';
+import {
   type Actor,
+  type DocumentRow,
   draftOf,
   issuedOf,
   nextRevision,
   readDocument,
-  type Tables,
   wordPathOf,
 } from './rows';
 
@@ -33,6 +40,8 @@ async function requireActiveClient(db: DataClient, clientId: string) {
   await requireOffersFor(db, await requireWritableClient(db, clientId));
 }
 
+type CaseRevision = { document: DocumentRow; revision: { id: string } };
+
 function requireCaseRevisionAddress(
   document: { work_accident_case_id?: string | null },
   revisionId?: string
@@ -41,52 +50,6 @@ function requireCaseRevisionAddress(
     throw new ApiError('not_found', 'Work accident documents are changed through their case.');
   }
 }
-
-type RevisionFields = Omit<
-  Tables['document_revisions']['Insert'],
-  'organization_id' | 'document_id' | 'revision' | 'docx_path' | 'pdf_path' | 'created_by'
->;
-
-/**
- * The row before the file: the storage policies only accept the file of a draft revision. A
- * revision without a file is worse than no revision, so the row goes when the file cannot be
- * written.
- */
-export async function addRevision(
-  db: DataClient,
-  files: FileStore,
-  actor: Actor,
-  target: { documentId: string; clientId: string; revision: number },
-  fields: RevisionFields,
-  bytes: Uint8Array,
-  format: 'docx' | 'pdf' = 'docx'
-) {
-  const path = `${actor.organizationId}/${target.clientId}/${target.documentId}/${target.revision}.${format}`;
-  const revision = await db
-    .from('document_revisions')
-    .insert({
-      organization_id: actor.organizationId,
-      document_id: target.documentId,
-      revision: target.revision,
-      ...fields,
-      ...(format === 'docx' ? { docx_path: path } : { pdf_path: path }),
-      created_by: actor.createdBy,
-    })
-    .select('id')
-    .single();
-  if (revision.error) throw fromDatabaseError(revision.error, 'create document revision');
-  try {
-    // Replacing covers a file left behind by a revision that was deleted without it.
-    await files.writeDocument(path, bytes, { replace: true });
-  } catch (error) {
-    await db.from('document_revisions').delete().eq('id', revision.data.id);
-    throw error;
-  }
-  return revision.data.id;
-}
-
-// The PDF lives beside the Word file, under its name; the database holds them to that.
-const pdfPathOf = (docxPath: string) => docxPath.replace(/\.docx$/, '.pdf');
 
 /**
  * Whether the file still reads the mark a person was meant to replace. Asked of the file
@@ -108,14 +71,15 @@ function hasUnfilledText(bytes: Uint8Array) {
  */
 export async function issueDocument(
   db: DataClient,
-  files: FileStore,
+  files: RevisionFiles,
   actor: Actor,
   documentId: string,
   input: IssueDocumentRequest = {},
   pdf: PdfConverter | null = null,
-  expectedRevisionId?: string
+  expected?: CaseRevision
 ) {
-  const document = await readDocument(db, documentId);
+  const document = expected?.document ?? (await readDocument(db, documentId));
+  const expectedRevisionId = expected?.revision.id;
   requireCaseRevisionAddress(document, expectedRevisionId);
   const draft = draftOf(document);
   if (!draft || (expectedRevisionId && draft.id !== expectedRevisionId)) {
@@ -131,41 +95,32 @@ export async function issueDocument(
       `The draft still reads "${unfilledMark}". Fill it in, or issue it as it is with acceptUnfilled.`
     );
   }
-  const hash = await sha256(bytes);
-  // The PDF is made from these same bytes and stored while the revision is still a draft,
-  // which is what lets the policies accept it; issuing then locks both files at once. When
-  // it cannot be made, nothing is issued: a set with some PDFs missing is worse than a
-  // second try.
-  let pdfFile: { path: string; hash: string } | null = draft.docx_path ? null : { path, hash };
+  const { db: admin, storage, enqueue } = files.publisher();
+  let pdfFile;
   if (pdf && draft.docx_path) {
     const annexes = await renderSnapshotAnnexes(db, document.type_key, draft.data_snapshot);
     const converted = await pdf.convertDocuments([bytes, ...annexes]);
-    const path = pdfPathOf(draft.docx_path);
-    await files.writeDocument(path, converted, { replace: true });
-    pdfFile = { path, hash: await sha256(converted) };
-  }
-  const { error } = draft.docx_path
-    ? await db.rpc('issue_document_revision', {
-        p_revision_id: draft.id,
-        p_docx_sha256: hash,
-        ...(pdfFile ? { p_pdf_path: pdfFile.path, p_pdf_sha256: pdfFile.hash } : {}),
-      })
-    : await db.rpc('issue_work_accident_dossier', { p_revision_id: draft.id, p_pdf_sha256: hash });
-  // Someone else issued or deleted it in the meantime.
-  if (error?.code === 'DOC01') throw new ApiError('not_found', 'This draft no longer exists.');
-  if (error?.code === 'DOC02') throw new ApiError('conflict', 'This draft was already issued.');
-  if (error?.code === 'WAC07') {
-    throw ApiError.conflict(
-      'dossier_stale',
-      'Documentele din dosar s-au schimbat. Regenerează dosarul înainte de emitere.'
+    pdfFile = await uploadRevisionFile(
+      storage,
+      actor,
+      { documentId, clientId: document.client_id, revision: draft.revision },
+      converted,
+      'pdf'
     );
   }
-  if (error?.code === 'WAC01')
-    throw ApiError.conflict(
-      'work_accident_closed',
-      'Reopen this accident case before changing it.'
-    );
-  if (error) throw fromDatabaseError(error, 'issue document revision');
+  const { data, error } = await admin
+    .rpc('issue_document_revision', {
+      p_member_id: actor.userId,
+      p_revision_id: draft.id,
+      p_expected_path: path,
+      p_sha256: await sha256(bytes),
+      p_size_bytes: bytes.byteLength,
+      p_pdf: pdfFile,
+    })
+    .single();
+  if (error) throw publicationError(error);
+  if (data.word_backup_version_id) await enqueue(data.word_backup_version_id);
+  if (data.pdf_backup_version_id) await enqueue(data.pdf_backup_version_id);
   return presentChanged(db, actor, documentId);
 }
 
@@ -186,14 +141,15 @@ function requireEditable(typeKey: string) {
  */
 export async function saveDraftFile(
   db: DataClient,
-  files: FileStore,
+  files: RevisionFiles,
   actor: Actor,
   documentId: string,
   bytes: Uint8Array,
-  expectedRevisionId?: string
+  expected?: CaseRevision
 ) {
   requireDocx(bytes);
-  const document = await readDocument(db, documentId);
+  const document = expected?.document ?? (await readDocument(db, documentId));
+  const expectedRevisionId = expected?.revision.id;
   requireCaseRevisionAddress(document, expectedRevisionId);
   requireEditable(document.type_key);
   const draft = draftOf(document);
@@ -201,12 +157,13 @@ export async function saveDraftFile(
     throw new ApiError('conflict', 'This document has no matching draft to save to.');
   }
   await requireActiveClient(db, document.client_id);
-  await files.writeDocument(wordPathOf(draft), bytes, { replace: true });
-  const updated = await db
-    .from('document_revisions')
-    .update({ edited_at: new Date().toISOString(), edited_by: actor.createdBy })
-    .eq('id', draft.id);
-  if (updated.error) throw fromDatabaseError(updated.error, 'mark document revision edited');
+  await publishDraft(
+    files,
+    actor,
+    { documentId, clientId: document.client_id, revision: draft.revision, draft },
+    { edited_at: new Date().toISOString(), edited_by: actor.createdBy },
+    bytes
+  );
   return presentChanged(db, actor, documentId);
 }
 
@@ -216,12 +173,13 @@ export async function saveDraftFile(
  */
 export async function startDraftFromIssued(
   db: DataClient,
-  files: FileStore,
+  files: RevisionFiles,
   actor: Actor,
   documentId: string,
-  expectedRevisionId?: string
+  expected?: CaseRevision
 ) {
-  const document = await readDocument(db, documentId);
+  const document = expected?.document ?? (await readDocument(db, documentId));
+  const expectedRevisionId = expected?.revision.id;
   requireCaseRevisionAddress(document, expectedRevisionId);
   const isDossier = document.type_key === 'accident_dossier';
   if (!isDossier) requireEditable(document.type_key);
@@ -243,8 +201,7 @@ export async function startDraftFromIssued(
   if (!path) throw new ApiError('not_found', 'This revision has no source file.');
   const bytes = await files.readDocument(path);
 
-  await addRevision(
-    db,
+  await publishDraft(
     files,
     actor,
     { documentId: document.id, clientId: document.client_id, revision: nextRevision(document) },
@@ -267,26 +224,28 @@ export async function startDraftFromIssued(
 /** What was issued before stays as it is. */
 export async function deleteDraft(
   db: DataClient,
-  files: FileStore,
+  files: RevisionFiles,
+  actor: Actor,
   documentId: string,
-  expectedRevisionId?: string
+  expected?: CaseRevision
 ) {
-  const document = await readDocument(db, documentId);
+  const document = expected?.document ?? (await readDocument(db, documentId));
+  const expectedRevisionId = expected?.revision.id;
   requireCaseRevisionAddress(document, expectedRevisionId);
   const draft = draftOf(document);
   if (!draft || (expectedRevisionId && draft.id !== expectedRevisionId))
     throw new ApiError('conflict', 'This document has no matching draft to delete.');
   await requireActiveClient(db, document.client_id);
-  // The file while the policies still allow it: they follow the draft row.
-  if (draft.docx_path) {
-    await files.removeDocument(draft.docx_path);
-    // Left behind by an issuing that made the PDF and then failed.
-    await files.removeDocument(pdfPathOf(draft.docx_path));
-  } else if (draft.pdf_path) {
-    await files.removeDocument(draft.pdf_path);
-  }
-  const { error } = await db.from('document_revisions').delete().eq('id', draft.id);
-  if (error) throw fromDatabaseError(error, 'delete document revision');
+  const { db: admin, storage } = files.publisher();
+  const { data, error } = await admin
+    .rpc('delete_document_draft', {
+      p_member_id: actor.userId,
+      p_revision_id: draft.id,
+      p_expected_path: draft.docx_path ?? draft.pdf_path!,
+    })
+    .single();
+  if (error) throw publicationError(error);
+  await removeReleasedFile(storage, data.remove_path);
 }
 
 export function requireSignedCopy(bytes: Uint8Array) {

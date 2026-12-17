@@ -13,12 +13,11 @@ import {
 import type { Json } from '../../database.types';
 import type { DataClient } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
-import type { FileStore } from '../../lib/files';
 import { printedNames } from '../../lib/printed-names';
 import { builtInTemplates, merge } from '../../lib/templates';
 import { requireWritableClient } from '../clients/lookup';
 import { presentRevisions } from '../documents/present';
-import { addRevision } from '../documents/revisions';
+import { publishDraft, type RevisionFiles } from '../documents/publication';
 import {
   type Actor,
   documentColumns,
@@ -43,7 +42,7 @@ import {
 
 export type CaseDocumentScope = {
   db: DataClient;
-  files: FileStore;
+  files: RevisionFiles;
   actor: Actor;
   accident: CaseDetailRow;
 };
@@ -256,32 +255,19 @@ export async function saveGeneratedCaseRevision(
     data_snapshot: generated.snapshot,
   };
   const draft = draftOf(document);
-  let revisionId: string;
-  if (draft) {
-    const path = draft.docx_path ?? draft.pdf_path;
-    if (!path) throw new ApiError('internal_error', 'The case draft has no source path.');
-    await files.writeDocument(path, generated.bytes, { replace: true });
-    const { data, error } = await db
-      .from('document_revisions')
-      .update({ ...fields, edited_at: null, edited_by: null })
-      .eq('id', draft.id)
-      .eq('status', 'draft')
-      .select('id')
-      .maybeSingle();
-    if (error) throw workAccidentDatabaseError(error, 'refresh case document draft');
-    if (!data) throw workAccidentChanged();
-    revisionId = draft.id;
-  } else {
-    revisionId = await addRevision(
-      db,
-      files,
-      actor,
-      { documentId, clientId: accident.client_id, revision: nextRevision(document) },
-      fields,
-      generated.bytes,
-      generated.format
-    );
-  }
+  const revisionId = await publishDraft(
+    files,
+    actor,
+    {
+      documentId,
+      clientId: accident.client_id,
+      revision: draft?.revision ?? nextRevision(document),
+      draft,
+    },
+    { ...fields, edited_at: null, edited_by: null },
+    generated.bytes,
+    generated.format
+  );
   return {
     document: await readCaseDocument(db, accident, documentId),
     revisionId,

@@ -15,7 +15,6 @@ import {
 import type { Json } from '../../database.types';
 import { archivedClientError, type DataClient, fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
-import type { FileStore } from '../../lib/files';
 import { printedNames } from '../../lib/printed-names';
 import { romanianDay } from '../../lib/romanian';
 import {
@@ -35,7 +34,7 @@ import {
 import { loadDocumentFacts, loadOwnInstructions, type StoredDocumentFacts } from './facts';
 import { buildFireSafetyContext, fireSafetyDocumentData } from './fire-safety';
 import { fireFirstDecisionNumber, inSetOrder, presentDocument, presentDocuments } from './present';
-import { addRevision } from './revisions';
+import { publishDraft, type RevisionFiles } from './publication';
 import {
   type Actor,
   type DocumentRow,
@@ -46,7 +45,6 @@ import {
   readDocument,
   readDocuments,
   readServiceContractRow,
-  wordPathOf,
 } from './rows';
 import { rulesOf, setOfGroup, setRules, type ThemesRule } from './sets';
 import { dutyFingerprintsOf } from './ssm-duties';
@@ -57,7 +55,7 @@ import { dutyFingerprintsOf } from './ssm-duties';
  */
 export async function generateClientDocuments(
   db: DataClient,
-  files: FileStore,
+  files: RevisionFiles,
   actor: Actor,
   clientId: string,
   request: GenerateDocumentsRequest,
@@ -252,7 +250,7 @@ type Merged = { data: Record<string, unknown>; decisionNumber: number | null };
 
 async function createDocument(
   db: DataClient,
-  files: FileStore,
+  files: RevisionFiles,
   actor: Actor,
   clientId: string,
   generationId: string,
@@ -288,8 +286,7 @@ async function createDocument(
   }
 
   // Generation only fills a document that has no revision yet.
-  await addRevision(
-    db,
+  await publishDraft(
     files,
     actor,
     { documentId, clientId, revision: 1 },
@@ -304,13 +301,8 @@ async function createDocument(
   return documentId;
 }
 
-/**
- * What generating again does to a document: a draft is overwritten in place, hand edits
- * included; beside an issued revision the next one starts as a draft.
- */
 async function writeGeneratedDraft(
-  db: DataClient,
-  files: FileStore,
+  files: RevisionFiles,
   actor: Actor,
   document: DocumentRow,
   generated: {
@@ -323,36 +315,25 @@ async function writeGeneratedDraft(
   const { bytes, snapshot, templateVersionId, generationId } = generated;
   const dutyFingerprints = await dutyFingerprintsOf(document.type_key, snapshot);
   const draft = draftOf(document);
-  if (draft) {
-    await files.writeDocument(wordPathOf(draft), bytes, { replace: true });
-    const updated = await db
-      .from('document_revisions')
-      .update({
-        template_version_id: templateVersionId,
-        generation_id: generationId,
-        data_snapshot: snapshot as Json,
-        duty_fingerprints: dutyFingerprints,
-        // As generated again: nothing of the edit is left.
-        edited_at: null,
-        edited_by: null,
-      })
-      .eq('id', draft.id);
-    if (updated.error) throw fromDatabaseError(updated.error, 'update document revision');
-  } else {
-    await addRevision(
-      db,
-      files,
-      actor,
-      { documentId: document.id, clientId: document.client_id, revision: nextRevision(document) },
-      {
-        template_version_id: templateVersionId,
-        generation_id: generationId,
-        data_snapshot: snapshot as Json,
-        duty_fingerprints: dutyFingerprints,
-      },
-      bytes
-    );
-  }
+  await publishDraft(
+    files,
+    actor,
+    {
+      documentId: document.id,
+      clientId: document.client_id,
+      revision: draft?.revision ?? nextRevision(document),
+      draft,
+    },
+    {
+      template_version_id: templateVersionId,
+      generation_id: generationId,
+      data_snapshot: snapshot as Json,
+      duty_fingerprints: dutyFingerprints,
+      edited_at: null,
+      edited_by: null,
+    },
+    bytes
+  );
 }
 
 /**
@@ -362,7 +343,7 @@ async function writeGeneratedDraft(
  */
 export async function generateServiceContractDocument(
   db: DataClient,
-  files: FileStore,
+  files: RevisionFiles,
   actor: Actor,
   clientId: string,
   data: Record<string, unknown>
@@ -397,7 +378,7 @@ export async function generateServiceContractDocument(
     if (created.error) throw fromDatabaseError(created.error, 'create service contract document');
     document = await readDocument(db, created.data.id);
   }
-  await writeGeneratedDraft(db, files, actor, document, {
+  await writeGeneratedDraft(files, actor, document, {
     templateVersionId: template.versionId,
     generationId: null,
     bytes,
@@ -412,7 +393,7 @@ export async function generateServiceContractDocument(
  */
 export async function regenerateDocument(
   db: DataClient,
-  files: FileStore,
+  files: RevisionFiles,
   actor: Actor,
   documentId: string,
   request: RegenerateDocumentRequest
@@ -425,7 +406,7 @@ export async function regenerateDocument(
 // facts it returns are for `regenerateDocument`, which presents the draft with them.
 export async function regenerateDraft(
   db: DataClient,
-  files: FileStore,
+  files: RevisionFiles,
   actor: Actor,
   documentId: string,
   request: RegenerateDocumentRequest
@@ -503,7 +484,7 @@ export async function regenerateDraft(
     .single();
   if (generation.error) throw fromDatabaseError(generation.error, 'create document generation');
 
-  await writeGeneratedDraft(db, files, actor, document, {
+  await writeGeneratedDraft(files, actor, document, {
     templateVersionId: template.versionId,
     generationId: generation.data.id,
     bytes,

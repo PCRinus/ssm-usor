@@ -47,26 +47,31 @@ select lives_ok(
   'an owner starts the contract of a lead'
 );
 
-select lives_ok(
-  $$ insert into public.document_revisions (id, organization_id, document_id, revision, docx_path)
-     values ('eeeeeeee-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'dddddddd-0000-4000-8000-000000000001', 1,
-       '11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000002/dddddddd-0000-4000-8000-000000000001/1.docx') $$,
-  'with its draft'
-);
-
+set local role service_role;
+set local request.headers = '{"x-audit-actor":"aaaaaaaa-0000-4000-8000-000000000001"}';
+insert into storage.objects (id, bucket_id, name, metadata)
+values ('eeeeeeee-0000-4000-8000-000000000001', 'documents', '11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000002/dddddddd-0000-4000-8000-000000000001/1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.docx',
+  '{"mimetype":"application/vnd.openxmlformats-officedocument.wordprocessingml.document","size":1}');
+select lives_ok($$ select public.publish_document_draft('aaaaaaaa-0000-4000-8000-000000000001',
+  jsonb_build_object('document_id','dddddddd-0000-4000-8000-000000000001','revision',1,
+    'docx_path','11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000002/dddddddd-0000-4000-8000-000000000001/1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.docx',
+    'draft_sha256',repeat('a',64),'draft_size_bytes',1,'draft_object_id','eeeeeeee-0000-4000-8000-000000000001')) $$,
+  'the owner publishes a draft');
+select ok(not has_table_privilege('authenticated','public.document_revisions','insert'),
+  'the owner cannot bypass publication');
+create function pg_temp.issue(member uuid) returns void language sql as $$
+  select public.issue_document_revision(member, id, docx_path, draft_sha256, draft_size_bytes)
+  from public.document_revisions where document_id = 'dddddddd-0000-4000-8000-000000000001';
+$$;
+set local role authenticated;
 select ok(
-  public.is_draft_document_path('11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000002/dddddddd-0000-4000-8000-000000000001/1.docx'),
-  'whose file the owner may write'
-);
-
-select ok(
-  public.is_readable_document_path('11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000002/dddddddd-0000-4000-8000-000000000001/1.docx'),
+  public.is_readable_document_path('11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000002/dddddddd-0000-4000-8000-000000000001/1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.docx'),
   'and read'
 );
 
 select ok(
-  public.is_readable_document_path('11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000002/dddddddd-0000-4000-8000-000000000001/1.pdf'),
-  'and whose PDF can be stored before issuing records it'
+  not public.is_readable_document_path('11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000002/dddddddd-0000-4000-8000-000000000001/1.pdf'),
+  'an unpublished PDF stays private'
 );
 
 select lives_ok(
@@ -107,22 +112,17 @@ select is_empty(
 );
 
 select ok(
-  not public.is_readable_document_path('11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000002/dddddddd-0000-4000-8000-000000000001/1.docx'),
+  not public.is_readable_document_path('11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000002/dddddddd-0000-4000-8000-000000000001/1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.docx'),
   'nor its file, even with the path'
 );
 
-select ok(
-  not public.is_draft_document_path('11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000002/dddddddd-0000-4000-8000-000000000001/1.docx'),
-  'which they cannot overwrite either'
-);
-
-select throws_ok(
-  $$ select public.issue_document_revision('eeeeeeee-0000-4000-8000-000000000001', repeat('a', 64)) $$,
-  'DOC01',
-  null,
-  'and they cannot issue what does not exist for them'
-);
-
+set local role service_role;
+set local request.headers = '{"x-audit-actor":"bbbbbbbb-0000-4000-8000-000000000002"}';
+select throws_ok($$ select pg_temp.issue('bbbbbbbb-0000-4000-8000-000000000002') $$,
+  'DOC01', null, 'the specialist cannot issue an owner-only draft');
+select throws_ok($$ select pg_temp.issue('aaaaaaaa-0000-4000-8000-000000000001') $$,
+  '42501', null, 'the audited specialist cannot claim to be the owner');
+set local role authenticated;
 select throws_ok(
   $$ insert into public.document_revisions (organization_id, document_id, revision, docx_path)
      values ('11111111-0000-4000-8000-000000000001', 'dddddddd-0000-4000-8000-000000000001', 2, 'x/y/z/2.docx') $$,
@@ -138,10 +138,10 @@ select is_empty(
 
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001');
 
-select lives_ok(
-  $$ select public.issue_document_revision('eeeeeeee-0000-4000-8000-000000000001', repeat('a', 64)) $$,
-  'the owner issues the contract'
-);
+set local role service_role;
+set local request.headers = '{"x-audit-actor":"aaaaaaaa-0000-4000-8000-000000000001"}';
+select lives_ok($$ select pg_temp.issue('aaaaaaaa-0000-4000-8000-000000000001') $$,
+  'the owner issues the contract');
 
 select * from finish();
 rollback;

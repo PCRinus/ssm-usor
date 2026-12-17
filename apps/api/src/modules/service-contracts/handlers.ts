@@ -18,6 +18,7 @@ import { createToken, hashToken } from '../../lib/tokens';
 import { clientNotFound } from '../clients/lookup';
 import { generateServiceContractDocument } from '../documents/generate';
 import { readServiceContractDocument } from '../documents/present';
+import { revisionFiles } from '../documents/publication';
 import { buildServiceContractContext, contractFileName } from './context';
 import { loadServiceContractFacts, missingServiceContractData } from './facts';
 import type {
@@ -194,7 +195,7 @@ export const generateServiceContract: RouteHandler<
   const membership = c.get('membership');
   await generateServiceContractDocument(
     db,
-    createFileStore(c),
+    revisionFiles(c),
     // During an impersonation the row records the platform admin, as elsewhere.
     {
       userId: membership.userId,

@@ -370,7 +370,7 @@ An archived client is read-only. Triggers on `employees`, `job_positions`,
 and `client_files` refuse every insert, update and delete under it with the code `CLA01`, and the client's own row
 takes only the restore. They are triggers because an update policy that fails matches no row,
 which the API would report as "not found" for a row the caller can read; and because issuing
-a revision runs as its function's owner, past the policies. Draft Storage writes use `is_draft_document_path`.
+a revision runs as its function's owner, past the policies. Revision uploads and publication lock the client and reject archival.
 Client file publication checks the active client under lock and deletion relies on
 the same archived-client guard as a member write. The secret key bypasses the archived-client triggers. Recording a leaver of an
 archived client used to be allowed; with restoring one click away it no longer is.
@@ -1421,33 +1421,25 @@ client.
 | `revision`                              | 1, 2, 3… per document.                                                                      |
 | `status`                                | `draft`, `issued`, or `superseded`. One draft and one issued revision per document at most. |
 | `template_version_id`, `generation_id`  | What it was generated from; both null for a file that was uploaded instead.                 |
-| `docx_path`                             | `<organization>/<client>/<document>/<revision>.docx`; a check ties it to the organization.  |
+| `docx_path`                             | `<organization>/<client>/<document>/<revision>-<nonce>.docx` for a Word draft or issue.     |
 | `data_snapshot`                         | The data merged into the file, so the app can tell that it has changed since.               |
 | `edited_at`, `edited_by`                | Last save from the editor or upload; null while the file is as generated.                   |
 | `docx_sha256`, `issued_by`, `issued_at` | Set by issuing. The hash is of the file as issued.                                          |
 | `superseded_at`                         | Set when the next revision is issued.                                                       |
 
-Members write drafts only: the policies require `status = 'draft'` before and after, and
-column grants limit an update to what regenerating and saving change. Issuing goes through
-`issue_document_revision(id, sha256)`, which locks the document, supersedes the issued
-revision if there is one, and marks this one issued with its hash (`DOC01` no such revision,
-`DOC02` not a draft). During an impersonation `issued_by` records the platform admin, as
-`created_by` does. A trigger then refuses any change to a revision that is not a draft, except
-being superseded, to everyone including the secret key (`DOC03`): an issued revision is
-evidence. A correction is a new draft revision of the same document.
+The service publishes through `publish_document_draft`, `issue_document_revision` and
+`delete_document_draft`. Each locks the active client, the accident case if applicable,
+and the document before checking the draft ID and immutable path. A stale operation fails
+with `DOC02`. Issuing supersedes the earlier issue and makes this revision immutable
+(`DOC03`). A correction starts another draft. During impersonation the platform admin
+is the recorded actor. An automatic regeneration is tied to its queued job and requester.
 
-**Files.** Two private buckets, limited to Word and PDF files of 20 MiB. `document-templates`
-is read by members under `built-in/` and under their own organization, and written only with
-the secret key. In `documents`, a member reads everything under their organization's folder
-and can upload, replace, or delete a file only where a draft revision of their organization
-says it lives (`is_draft_document_path`). Issuing a revision therefore locks its file as
-well as its row, and tenancy and impersonation apply to files exactly as they do to rows,
-because the policies use `current_organization_id()`. Every file of `documents` is under its
-organization, the signing evidence too (`<organization>/signed-sheets/…`, `…/test-sheets/…`,
-`…/signing-agreements/…`); since a member chooses a draft's path and the policies open the files
-it names, no revision's path may have one of those folders second
-(`document_revisions_path_not_evidence`). Supabase's database backups cover these rows but not
-the files (issue #77).
+**Files.** Members read templates in `document-templates` under `built-in/` or their own
+organization. The service uploads revision files once under fresh names in `documents`.
+Members can read published files of accessible documents. A numbered accident dossier
+has only a PDF. Other revisions have a Word file and may gain a PDF at issuance.
+The [backup inventory](backup-inventory.md#document-revisions) describes file metadata,
+the save counter, retirement and removal.
 
 ### Documents behind and regeneration jobs
 
@@ -1500,17 +1492,11 @@ documents" of the app (ADR 013) and live in a table of their own. `owners_only` 
 document that only an owner reaches, and a check constraint keeps a `service_contract` from
 being anything else, whoever writes the row.
 
-`can_access_document(id)` is the one answer for every way to a document: the select and
-insert policies of `client_documents` carry the same condition, the write policies of
-`document_revisions` call it and its read policy asks the same of `client_documents` in a
-subquery (a function call per row read was slow; the subquery runs under the caller's policy
-on `client_documents`, which is the same rule), `is_readable_document_path` makes the read policy of the
-`documents` bucket ask it (reading used to be by the organization's folder alone, which a
-specialist who learned the path of a contract would have passed), `is_draft_document_path`
-asks it before a file is written, and `issue_document_revision`, which runs past the
-policies, answers `DOC01` for a document the caller cannot reach. None of these, nor the
-freeze under an archived client, looks at the group, so the fire-safety set is read, written
-and frozen as the occupational safety set is. The lead trigger on `client_documents` refuses
+`can_access_document(id)` checks the organization and owner requirement for file reads.
+The policies on `client_documents` enforce the same rule and the revision read policy
+follows the document. The publication functions check the effective membership under
+lock and return `DOC01` for an inaccessible document. Both documentation sets use
+the same access and archival rules. The lead trigger on `client_documents` refuses
 both sets and nothing `other`, so a lead has its contract.
 
 ### Service contracts
@@ -1547,17 +1533,15 @@ row per revision (`revision_id` is the key), with `storage_path` and `sha256`. I
 and not columns of `document_revisions` because an issued revision never changes, which a
 trigger and the column grants both hold, and a signed copy arrives after issuing and can be
 replaced. `check_signed_copy` refuses a draft (`DOC04`), a revision of another document, and
-any path but the revision's own, `<organization>/<client>/<document>/<revision>.signed.pdf`,
-beside the Word file and the PDF. `source` says who put it there, `owner` in the app or
+any path except the source file's name with its extension changed to `.signed.pdf`. `source` says who put it there, `owner` in the app or
 `client` through the return link, and `confirmed_at` with `confirmed_by` when an owner accepted
 it; a check keeps an owner's own copy confirmed from the start, so only a client's copy waits,
 as the **received copy** that does not yet make the contract signed. Whoever reaches the
 document reads, attaches, replaces, confirms and removes (reads through the caller's policy on
 `client_documents`, writes through `can_access_document`), so a
 contract's copy is its owners'. The
-archived-client trigger applies. Files follow the row as a draft's files do: the row first,
-then `is_signed_copy_path` lets the object in; `is_readable_document_path` reads the third
-file beside a revision. A superseded revision keeps the copy it had.
+archived-client trigger applies. The signed copy row must exist before `is_signed_copy_path` accepts its file.
+`is_readable_document_path` controls reads. A superseded revision keeps the copy it had.
 
 ## Client files
 

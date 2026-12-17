@@ -9,6 +9,7 @@ import { type AdminClient, adminClient } from '../../lib/admin-db';
 import { fromDatabaseError } from '../../lib/db';
 import type { ApiEnv, RegenerationMessage } from '../../lib/env';
 import { ApiError, errorMessage } from '../../lib/errors';
+import { sendFileBackup } from '../../lib/file-backups';
 import { adminFileStore, type FileStore } from '../../lib/files';
 import { regenerateDraft } from './generate';
 import type { Actor } from './rows';
@@ -58,7 +59,8 @@ export async function consumeRegenerationBatch(
         files,
         parsed.data,
         message.attempts >= lastDelivery,
-        regenerate
+        regenerate,
+        (id) => sendFileBackup(env, id)
       );
       message.ack();
     } catch (error) {
@@ -79,7 +81,8 @@ export async function regenerateQueuedClient(
   files: FileStore,
   { jobId, clientId }: RegenerationMessage,
   lastAttempt: boolean,
-  regenerate: typeof regenerateDraft = regenerateDraft
+  regenerate: typeof regenerateDraft,
+  enqueue: (id: string) => void | Promise<unknown>
 ) {
   const item = await admin
     .from('regeneration_job_items')
@@ -121,7 +124,13 @@ export async function regenerateQueuedClient(
     createdBy: job.requested_by,
   };
   try {
-    await regenerate(admin, files, actor, behind.data.document_id!, {});
+    await regenerate(
+      admin,
+      { ...files, publisher: () => ({ db: admin, storage: files, enqueue, jobId }) },
+      actor,
+      behind.data.document_id!,
+      {}
+    );
   } catch (error) {
     if (transient(error) && !lastAttempt) throw error;
     return record('failed', failureDetail(error), missingOf(error));

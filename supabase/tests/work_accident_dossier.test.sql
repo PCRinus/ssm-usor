@@ -11,7 +11,7 @@ create function pg_temp.act_as(n integer) returns void language sql as $$
         'app_metadata', '{"provider":"email"}'::jsonb)::text end, true);
 $$;
 create function pg_temp.dossier_path(n integer) returns text language sql immutable as $$
-  select pg_temp.key(10) || '/' || pg_temp.key(20) || '/' || pg_temp.key(50) || '/' || n || '.pdf';
+  select pg_temp.key(10) || '/' || pg_temp.key(20) || '/' || pg_temp.key(50) || '/' || n || '-' || repeat('a',32) || '.pdf';
 $$;
 create function pg_temp.send(revisions uuid[]) returns uuid language sql as $$
   select public.add_work_accident_sending(client_id, id, updated_at,
@@ -19,10 +19,27 @@ create function pg_temp.send(revisions uuid[]) returns uuid language sql as $$
     '{}'::uuid[], revisions)
   from public.work_accident_cases where id = pg_temp.key(40);
 $$;
-create function pg_temp.snapshot_sources() returns void language sql as $$
+create function pg_temp.snapshot_sources() returns void language sql security definer as $$
   update public.document_revisions
   set data_snapshot = jsonb_build_object('sourceState', public.work_accident_dossier_source_state(pg_temp.key(40)))
   where id = pg_temp.key(60);
+$$;
+
+create function pg_temp.issue(n int, rev int) returns void language plpgsql as $$
+begin
+  set local role service_role;
+  perform set_config('request.headers',json_build_object('x-audit-actor',pg_temp.key(1))::text,true);
+  perform public.issue_document_revision(pg_temp.key(1), pg_temp.key(n), pg_temp.dossier_path(rev), repeat('a',64), 100);
+  set local role authenticated;
+end;
+$$;
+create function pg_temp.reserve(n int, rev int) returns void language sql security definer as $$
+  insert into storage.objects (id,bucket_id,name,metadata) values (pg_temp.key(100+n),'documents',
+    pg_temp.dossier_path(rev),'{"mimetype":"application/pdf","size":100}');
+  insert into public.document_revisions (id, organization_id, document_id, revision, pdf_path,
+    draft_object_id,draft_size_bytes,draft_sha256)
+  values (pg_temp.key(n), pg_temp.key(10), pg_temp.key(50), rev, pg_temp.dossier_path(rev),
+    pg_temp.key(100+n),100,repeat('a',64));
 $$;
 
 insert into auth.users (id, email, raw_app_meta_data)
@@ -48,7 +65,7 @@ values (pg_temp.key(50), pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), 'acc
   (pg_temp.key(51), pg_temp.key(10), pg_temp.key(20), pg_temp.key(41), 'accident_communication', 'Comunicare', 'other');
 insert into public.document_revisions (id, organization_id, document_id, revision, docx_path, status, issued_at, docx_sha256)
 values (pg_temp.key(61), pg_temp.key(10), pg_temp.key(51), 1,
-  pg_temp.key(10) || '/' || pg_temp.key(20) || '/' || pg_temp.key(51) || '/1.docx', 'issued', now(), repeat('a', 64));
+  pg_temp.key(10) || '/' || pg_temp.key(20) || '/' || pg_temp.key(51) || '/1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.docx', 'issued', now(), repeat('a', 64));
 
 insert into public.signed_sheets (id, organization_id, client_id, employee_id, domain, storage_path, digest, version, row_capacity, certified_at)
 values (pg_temp.key(70), pg_temp.key(10), pg_temp.key(20), pg_temp.key(30), 'ssm',
@@ -86,34 +103,32 @@ select ok((select storage_path from public.work_accident_training_sheet_copies(p
   like '%/ssm-2/v1-current.pdf', 'a version-one sheet falls back to its current file without earlier audit history');
 select throws_ok($$ insert into public.document_revisions (organization_id, document_id, revision, pdf_path)
   values (pg_temp.key(10), pg_temp.key(51), 2, pg_temp.dossier_path(2)) $$,
-  '23514', null, 'a case Word document cannot have a PDF-only revision');
+  '42501', null, 'members cannot reserve a PDF by direct insertion');
+select pg_temp.act_as(null);
 select throws_ok($$ insert into public.document_revisions (organization_id, document_id, revision, pdf_path)
-  values (pg_temp.key(10), pg_temp.key(50), 2, pg_temp.dossier_path(9)) $$,
-  '23514', null, 'a revision cannot point at a mismatched storage path');
-select lives_ok($$ insert into public.document_revisions (id, organization_id, document_id, revision, pdf_path)
-  values (pg_temp.key(60), pg_temp.key(10), pg_temp.key(50), 1, pg_temp.dossier_path(1)) $$,
-  'the dossier reserves a PDF-only draft');
+  values (pg_temp.key(10), pg_temp.key(51), 2, pg_temp.dossier_path(2)) $$,
+  '23514', null, 'a case Word document cannot have a PDF-only revision');
+select pg_temp.act_as(1);
+select lives_ok($$ select pg_temp.reserve(60,1) $$, 'the dossier has a PDF-only draft');
 select throws_ok($$ select pg_temp.send(array[pg_temp.key(60)]) $$,
   'WAC08', null, 'a draft cannot be sent');
 select throws_ok($$ select pg_temp.send(array[pg_temp.key(61)]) $$,
   'WAC08', null, 'an issued revision of a different case cannot be sent');
 select is((select count(*) from public.work_accident_sendings), 0::bigint, 'a rejected selection rolls back the sending');
-select lives_ok($$ insert into storage.objects (bucket_id, name) values ('documents', pg_temp.dossier_path(1)) $$,
-  'a member can write the draft PDF at its revision path');
-select throws_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('documents', pg_temp.dossier_path(2)) $$,
+  '42501', null, 'a member cannot write the draft PDF directly');
+select throws_ok($$ select pg_temp.issue(60,1) $$,
   'WAC07', null, 'a draft without a current source snapshot cannot issue through the RPC');
-update public.document_revisions
-set data_snapshot = jsonb_build_object('sourceState', public.work_accident_dossier_source_state(pg_temp.key(40)))
-where id = pg_temp.key(60);
+select pg_temp.snapshot_sources();
 update public.work_accident_cases set occurred_at = occurred_at + interval '1 minute'
 where id = pg_temp.key(40);
-select throws_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
+select throws_ok($$ select pg_temp.issue(60,1) $$,
   'WAC07', null, 'a draft whose event time changed cannot issue through the RPC');
 select pg_temp.snapshot_sources();
 select pg_temp.act_as(null);
 update public.employees set last_name = 'Mihăilă' where id = pg_temp.key(30);
 select pg_temp.act_as(1);
-select throws_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
+select throws_ok($$ select pg_temp.issue(60,1) $$,
   'WAC07', null, 'a draft cannot issue after the victim is renamed');
 select pg_temp.snapshot_sources();
 select pg_temp.act_as(null);
@@ -122,7 +137,7 @@ insert into public.work_accident_evidence_files
 values (pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), 'schita.pdf', 'Schița locului.', 'application/pdf',
   repeat('e', 64), 1000, now());
 select pg_temp.act_as(1);
-select throws_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
+select throws_ok($$ select pg_temp.issue(60,1) $$,
   'WAC07', null, 'a draft cannot issue after a new evidence file is ready');
 select pg_temp.snapshot_sources();
 select pg_temp.act_as(null);
@@ -130,35 +145,35 @@ insert into public.client_documents (id, organization_id, client_id, work_accide
 values (pg_temp.key(52), pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), 'accident_scene_note', 'Nota', 'other');
 insert into public.document_revisions (organization_id, document_id, revision, docx_path, status, issued_at, docx_sha256)
 values (pg_temp.key(10), pg_temp.key(52), 1,
-  pg_temp.key(10) || '/' || pg_temp.key(20) || '/' || pg_temp.key(52) || '/1.docx', 'issued', now(), repeat('a', 64));
+  pg_temp.key(10) || '/' || pg_temp.key(20) || '/' || pg_temp.key(52) || '/1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.docx', 'issued', now(), repeat('a', 64));
 select pg_temp.act_as(1);
-select throws_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
+select throws_ok($$ select pg_temp.issue(60,1) $$,
   'WAC07', null, 'a draft cannot issue after a source document is issued');
 select pg_temp.snapshot_sources();
 select pg_temp.act_as(null);
 insert into public.work_accident_commission_members (organization_id, client_id, case_id, name, job_title, role, sort_order)
 values (pg_temp.key(10), pg_temp.key(20), pg_temp.key(40), 'Ioana Pop', 'Inspector SSM', 'member', 0);
 select pg_temp.act_as(1);
-select throws_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
+select throws_ok($$ select pg_temp.issue(60,1) $$,
   'WAC07', null, 'a draft cannot issue after the commission changes');
 select pg_temp.snapshot_sources();
 select pg_temp.act_as(null);
 update public.work_accident_cases set suggested_route = 'minor' where id = pg_temp.key(40);
 select pg_temp.act_as(1);
-select throws_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
+select throws_ok($$ select pg_temp.issue(60,1) $$,
   'WAC07', null, 'a draft cannot issue after the case changes route');
 select pg_temp.snapshot_sources();
 select pg_temp.act_as(null);
 update public.work_accident_cases set minor_dossier_requested = true where id = pg_temp.key(40);
 select pg_temp.act_as(1);
-select throws_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
+select throws_ok($$ select pg_temp.issue(60,1) $$,
   'WAC07', null, 'a draft cannot issue after the ITM request for a minor dossier changes');
 select pg_temp.act_as(null);
 update public.work_accident_cases set suggested_route = 'commission', minor_dossier_requested = false
 where id = pg_temp.key(40);
 select pg_temp.act_as(1);
 select pg_temp.snapshot_sources();
-select lives_ok($$ select public.issue_work_accident_dossier(pg_temp.key(60), repeat('a', 64)) $$,
+select lives_ok($$ select pg_temp.issue(60,1) $$,
   'the dossier issues with a PDF hash alone');
 select lives_ok($$ select pg_temp.send(array[pg_temp.key(60), pg_temp.key(60)]) $$, 'a sending records the issued revision once');
 select is((select count(*) from public.work_accident_sending_documents), 1::bigint, 'the sending has one revision link');
@@ -166,18 +181,17 @@ select throws_ok($$
   insert into public.work_accident_sending_documents (organization_id, client_id, case_id, sending_id, revision_id)
   select organization_id, client_id, case_id, id, pg_temp.key(60) from public.work_accident_sendings
   $$, '42501', null, 'members cannot add links to a recorded sending');
-insert into public.document_revisions (id, organization_id, document_id, revision, pdf_path)
-values (pg_temp.key(62), pg_temp.key(10), pg_temp.key(50), 2, pg_temp.dossier_path(2));
-insert into storage.objects (bucket_id, name) values ('documents', pg_temp.dossier_path(2));
+select pg_temp.reserve(62,2);
+reset role;
 update public.document_revisions
 set data_snapshot = jsonb_build_object('sourceState', public.work_accident_dossier_source_state(pg_temp.key(40)))
 where id = pg_temp.key(62);
-select public.issue_work_accident_dossier(pg_temp.key(62), repeat('b', 64));
+set local role authenticated;
+select pg_temp.issue(62,2);
 select is((select status::text from public.document_revisions where id = pg_temp.key(60)), 'superseded', 'the sent revision survives reissue');
-select ok(not public.is_draft_document_path(pg_temp.dossier_path(1)), 'the original PDF cannot be replaced');
+select throws_ok($$ select pg_temp.issue(60,1) $$, 'DOC02', null, 'the original PDF cannot be reissued');
 select is((select revision_id from public.work_accident_sending_documents), pg_temp.key(60), 'the sending still points to the original revision');
-insert into public.document_revisions (id, organization_id, document_id, revision, pdf_path)
-values (pg_temp.key(63), pg_temp.key(10), pg_temp.key(50), 3, pg_temp.dossier_path(3));
+select pg_temp.reserve(63,3);
 select pg_temp.act_as(null);
 update public.document_revisions set created_by = pg_temp.key(2), edited_by = pg_temp.key(2)
 where id = pg_temp.key(63);
@@ -187,19 +201,17 @@ values (pg_temp.key(62), pg_temp.key(10), pg_temp.key(50),
   regexp_replace(pg_temp.dossier_path(2), '\.pdf$', '.signed.pdf'), repeat('d', 64), pg_temp.key(2), pg_temp.key(2), now());
 update public.clients set archived_at = now() where id = pg_temp.key(20);
 select pg_temp.act_as(1);
-select throws_ok($$ insert into public.document_revisions (organization_id, document_id, revision, pdf_path)
-  values (pg_temp.key(10), pg_temp.key(50), 4, pg_temp.dossier_path(4)) $$,
-  'CLA01', null, 'an archived client refuses dossier revisions');
+select throws_ok($$ select pg_temp.issue(63,3) $$,
+  'CLA01', null, 'an archived client refuses dossier issuance');
 select pg_temp.act_as(null);
 update public.clients set archived_at = null where id = pg_temp.key(20);
 select pg_temp.act_as(1);
 update public.work_accident_cases set ending = 'not_work_accident', closed_at = now() where id = pg_temp.key(40);
-select throws_ok($$ select public.issue_work_accident_dossier(pg_temp.key(63), repeat('c', 64)) $$,
+select throws_ok($$ select pg_temp.issue(63,3) $$,
   'WAC01', null, 'issuing cannot bypass the closed case');
-select throws_ok($$ insert into public.document_revisions (organization_id, document_id, revision, pdf_path)
-  values (pg_temp.key(10), pg_temp.key(50), 4, pg_temp.dossier_path(4)) $$,
-  'WAC01', null, 'a closed case refuses new dossier revisions');
-select ok(not public.is_draft_document_path(pg_temp.dossier_path(3)), 'the closed case freezes its draft PDF');
+select throws_ok($$ select pg_temp.reserve(64,4) $$,
+  '23514', null, 'a closed case refuses new uploads');
+select ok(public.is_readable_document_path(pg_temp.dossier_path(3)), 'the closed case keeps its draft readable');
 select pg_temp.act_as(2);
 select is((select count(*) from public.work_accident_sending_documents), 0::bigint, 'another organization cannot see sending links');
 select is((select count(*) from public.work_accident_training_sheet_copies(pg_temp.key(40))), 0::bigint,

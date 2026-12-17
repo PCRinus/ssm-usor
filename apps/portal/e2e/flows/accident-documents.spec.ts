@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 import { stackClient } from '@ssm-usor/spa-runtime/testing/e2e-stack';
@@ -135,29 +136,50 @@ async function approvedFiam(provider: Provider, accident: { id: string }, victim
     .select('id')
     .single();
   if (document.error) throw document.error;
-  const docxPath = `${provider.organizationId}/${provider.clientId}/${document.data.id}/1.docx`;
-  const pdfPath = docxPath.replace(/\.docx$/, '.pdf');
+  const word = readFileSync(
+    new URL(
+      '../../../../packages/document-engine/templates/case/work_accident_fiam.docx',
+      import.meta.url
+    )
+  );
+  const path = (ext: string) =>
+    `${provider.organizationId}/${provider.clientId}/${document.data.id}/1-${randomUUID().replaceAll('-', '')}.${ext}`;
+  const docxPath = path('docx');
+  const draft = await admin.storage.from('documents').upload(docxPath, word, {
+    contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  });
+  if (draft.error) throw draft.error;
+  const revision = await admin
+    .rpc('publish_document_draft', {
+      p_member_id: provider.userId,
+      p_draft: {
+        document_id: document.data.id,
+        revision: 1,
+        docx_path: docxPath,
+        draft_sha256: sha256(word),
+        draft_size_bytes: word.length,
+        draft_object_id: draft.data.id,
+      },
+    })
+    .setHeader('x-audit-actor', provider.userId)
+    .single<{ revision_id: string }>();
+  if (revision.error) throw revision.error;
+  const pdfPath = path('pdf');
   const upload = await admin.storage
     .from('documents')
     .upload(pdfPath, pdf, { contentType: 'application/pdf' });
   if (upload.error) throw upload.error;
-  const revision = await admin
-    .from('document_revisions')
-    .insert({
-      organization_id: provider.organizationId,
-      document_id: document.data.id,
-      revision: 1,
-      status: 'issued',
-      docx_path: docxPath,
-      docx_sha256: sha256(pdf),
-      pdf_path: pdfPath,
-      pdf_sha256: sha256(pdf),
-      issued_at: '2026-11-20T09:00:00Z',
-      issued_by: provider.userId,
+  const issued = await admin
+    .rpc('issue_document_revision', {
+      p_member_id: provider.userId,
+      p_revision_id: revision.data.revision_id,
+      p_expected_path: docxPath,
+      p_sha256: sha256(word),
+      p_size_bytes: word.length,
+      p_pdf: { path: pdfPath, id: upload.data.id, sha256: sha256(pdf), size: pdf.length },
     })
-    .select('id')
-    .single();
-  if (revision.error) throw revision.error;
+    .setHeader('x-audit-actor', provider.userId);
+  if (issued.error) throw issued.error;
   const sending = await admin
     .from('work_accident_sendings')
     .insert({
@@ -179,7 +201,7 @@ async function approvedFiam(provider: Provider, accident: { id: string }, victim
     client_id: provider.clientId,
     case_id: accident.id,
     sending_id: sending.data.id,
-    revision_id: revision.data.id,
+    revision_id: revision.data.revision_id,
   });
   if (carried.error) throw carried.error;
 }

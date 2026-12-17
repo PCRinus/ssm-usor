@@ -194,16 +194,14 @@ select throws_ok(
   'Start adds no file to a lead'
 );
 
+set local role service_role;
+set local request.headers = '{"x-audit-actor":"aaaaaaaa-0000-4000-8000-000000000001"}';
 select throws_ok(
-  $$ insert into public.document_revisions (document_id, organization_id, revision, status, docx_path, created_by)
-     values ('dddddddd-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 1, 'draft',
-             '11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000002/dddddddd-0000-4000-8000-000000000001/1.docx',
-             'aaaaaaaa-0000-4000-8000-000000000001') $$,
-  'CLL03',
-  null,
-  'Start drafts no contract of a lead'
+  $$ select public.publish_document_draft('aaaaaaaa-0000-4000-8000-000000000001',
+    '{"document_id":"dddddddd-0000-4000-8000-000000000001"}') $$,
+  'CLL03', null, 'Start drafts no contract of a lead'
 );
-
+set local role authenticated;
 select throws_ok(
   $$ insert into public.document_signed_copies (revision_id, organization_id, document_id, storage_path, sha256)
      values ('eeeeeeee-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'dddddddd-0000-4000-8000-000000000001',
@@ -229,12 +227,15 @@ select throws_ok(
   'a row does not leave a lead for a client'
 );
 
-select ok(
-  not public.is_draft_document_path(
-    '11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000002/dddddddd-0000-4000-8000-000000000001/2.docx'
-  ),
-  'Start writes no file of a lead''s draft to Storage'
-);
+set local role service_role;
+set local request.headers = '{"x-audit-actor":"aaaaaaaa-0000-4000-8000-000000000001"}';
+select throws_ok(
+  $$ select public.delete_document_draft('aaaaaaaa-0000-4000-8000-000000000001',
+    'eeeeeeee-0000-4000-8000-000000000002',
+    '11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000002/dddddddd-0000-4000-8000-000000000001/2.docx') $$,
+  'CLL03', null, 'Start blocks removal of a lead draft');
+set local role authenticated;
+
 
 select throws_ok($$ select * from public.delete_client_file('cccccccc-0000-4000-8000-000000000002', 'ffffffff-0000-4000-8000-000000000001') $$,
   'CLL03', null, 'Start reports the missing offers feature on deletion');
@@ -274,12 +275,15 @@ select lives_ok(
   'Profesional creates a lead'
 );
 
-select ok(
-  public.is_draft_document_path(
-    '11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000002/dddddddd-0000-4000-8000-000000000001/2.docx'
-  ),
-  'Profesional writes the file of a lead''s draft'
-);
+set local role service_role;
+set local request.headers = '{"x-audit-actor":"aaaaaaaa-0000-4000-8000-000000000001"}';
+select lives_ok(
+  $$ select public.delete_document_draft('aaaaaaaa-0000-4000-8000-000000000001',
+    'eeeeeeee-0000-4000-8000-000000000002',
+    '11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000002/dddddddd-0000-4000-8000-000000000001/2.docx') $$,
+  'Profesional permits removing a lead draft');
+set local role authenticated;
+
 
 select isnt_empty($$ select * from public.delete_client_file('cccccccc-0000-4000-8000-000000000002', 'ffffffff-0000-4000-8000-000000000001') $$,
   'Profesional allows deletion of a lead file');

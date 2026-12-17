@@ -37,14 +37,14 @@ values (pg_temp.key(40), pg_temp.key(10), pg_temp.key(20), pg_temp.key(30), pg_t
 insert into public.client_documents (id, organization_id, client_id, work_accident_case_id, type_key, title, document_group)
 values (pg_temp.key(50), pg_temp.key(10), pg_temp.key(20), pg_temp.key(30), 'accident_dossier', 'Dosar', 'other');
 insert into public.document_revisions (id, organization_id, document_id, revision, pdf_path)
-values (pg_temp.key(60), pg_temp.key(10), pg_temp.key(50), 1, pg_temp.document_path('1.pdf'));
+values (pg_temp.key(60), pg_temp.key(10), pg_temp.key(50), 1, pg_temp.document_path('1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf'));
 
 insert into storage.objects (bucket_id, name) values
   ('work-accident-statements', pg_temp.statement_path(40, 'id-photo')),
   ('work-accident-statements', pg_temp.statement_path(40, 'paper-original-0123456789abcdef0123456789abcdef')),
   ('work-accident-statements', pg_temp.statement_path(40, 'typed-copy-12345678.pdf')),
   ('work-accident-statements', pg_temp.statement_path(41, 'signed-aaaaaaaa.pdf')),
-  ('documents', pg_temp.document_path('1.pdf')),
+  ('documents', pg_temp.document_path('1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf')),
   ('documents', pg_temp.document_path('old/copy.pdf')),
   ('documents', pg_temp.document_path('verified.pdf')),
   ('documents', pg_temp.key(10) || '/' || pg_temp.key(20) || '/' || pg_temp.key(51) || '/1.pdf');
@@ -89,8 +89,8 @@ from (values
   ('signed', 40, 1, pg_temp.statement_path(40, 'signed-bbbbbbbb.pdf'), false),
   ('attested-original', 40, 1, pg_temp.statement_path(40, 'attested-original-cccccccc.pdf'), false),
   ('signed', 41, 1, pg_temp.statement_path(41, 'signed-aaaaaaaa.pdf'), false),
-  ('draft-pdf', 60, 1, pg_temp.document_path('1.pdf'), true),
-  ('issued-pdf', 60, 1, pg_temp.document_path('1.pdf'), false),
+  ('draft-pdf', 60, 1, pg_temp.document_path('1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf'), true),
+  ('issued-pdf', 60, 1, pg_temp.document_path('1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf'), false),
   ('signed-copy', 60, 1, pg_temp.document_path('old/copy.pdf'), false),
   ('signed-copy', 60, 2, pg_temp.document_path('verified.pdf'), true),
   ('client-file', 60, 1, pg_temp.document_path('verified.pdf'), false)
@@ -105,7 +105,7 @@ select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 set constraints all immediate;
 update public.clients set archived_at = now();
 select is((select count(*) from public.delete_archived_client(pg_temp.key(10), pg_temp.key(20))
-  where path in (pg_temp.statement_path(40, 'paper-original-0123456789abcdef0123456789abcdef'), pg_temp.document_path('1.pdf'))),
+  where path in (pg_temp.statement_path(40, 'paper-original-0123456789abcdef0123456789abcdef'), pg_temp.document_path('1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf'))),
   0::bigint, 'archived deletion also holds unverified statements and documents');
 select is((select count(*) from private.file_backup_retirements where reason = 'deleted'), 7::bigint,
   'archived deletion retires statement and revision roles even when protection triggers are disabled');
@@ -169,7 +169,7 @@ reset role;
 select results_eq(
   $$ select bucket, path from private.deferred_file_removals order by 1, 2 $$,
   $$ select * from (values
-       ('documents', pg_temp.document_path('1.pdf')),
+       ('documents', pg_temp.document_path('1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf')),
        ('documents', pg_temp.document_path('old/copy.pdf')),
        ('work-accident-statements', pg_temp.statement_path(40, 'typed-copy-12345678.pdf')),
        ('work-accident-statements', pg_temp.statement_path(40, 'paper-original-0123456789abcdef0123456789abcdef')),

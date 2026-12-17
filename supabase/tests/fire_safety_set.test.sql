@@ -94,22 +94,19 @@ select lives_ok(
   'an owner adds a fire-safety document for a client'
 );
 
+set local role service_role;
+set local request.headers = '{"x-audit-actor":"aaaaaaaa-0000-4000-8000-000000000001"}';
 select throws_ok(
-  $$ insert into public.document_revisions (organization_id, document_id, revision, docx_path)
-     values ('11111111-0000-4000-8000-000000000001', 'd1d1d1d1-0000-4000-8000-000000000003', 2,
-             '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000003/d1d1d1d1-0000-4000-8000-000000000003/2.docx') $$,
-  'CLA01',
-  null,
-  'a fire-safety document of an archived client gets no new revision'
+  $$ select public.publish_document_draft('aaaaaaaa-0000-4000-8000-000000000001',
+    '{"document_id":"d1d1d1d1-0000-4000-8000-000000000003"}') $$,
+  'CLA01', null, 'a fire-safety document of an archived client gets no new revision'
 );
-
 select throws_ok(
-  $$ delete from public.document_revisions where id = 'eeeeeeee-0000-4000-8000-000000000003' $$,
-  'CLA01',
-  null,
-  'nor is its draft deleted'
+  $$ select public.delete_document_draft('aaaaaaaa-0000-4000-8000-000000000001',
+    'eeeeeeee-0000-4000-8000-000000000003', 'draft') $$,
+  'CLA01', null, 'nor is its draft deleted'
 );
-
+set local role authenticated;
 select results_eq(
   $$ select documentation_generated_type_keys, documentation_issued_count, documentation_last_generated_at,
             fire_safety_generated_type_keys, fire_safety_issued_count, fire_safety_last_generated_at

@@ -42,10 +42,8 @@ $$;
 
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001');
 
-select ok(
-  public.is_draft_document_path('11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/d1d1d1d1-0000-4000-8000-000000000001/1.docx'),
-  'a draft''s file can be written while the client is active'
-);
+select ok(not has_table_privilege('authenticated','public.document_revisions','delete'),
+  'even an active draft can be deleted only through the transaction');
 
 update public.clients set archived_at = now() where id = 'c1c1c1c1-0000-4000-8000-000000000001';
 
@@ -65,22 +63,27 @@ select throws_ok(
   $$ update public.client_workplaces set name = 'Sediu nou' where id = 'b1b1b1b1-0000-4000-8000-000000000001' $$,
   'CLA01', null, 'a workplace of an archived client is not edited'
 );
+set local role service_role;
+set local request.headers = '{"x-audit-actor":"aaaaaaaa-0000-4000-8000-000000000001"}';
 select throws_ok(
-  $$ update public.document_revisions set edited_at = now() where id = 'e9e9e9e9-0000-4000-8000-000000000001' $$,
+  $$ select public.publish_document_draft('aaaaaaaa-0000-4000-8000-000000000001',
+     '{"document_id":"d1d1d1d1-0000-4000-8000-000000000001"}') $$,
   'CLA01', null, 'a draft of an archived client is not saved'
 );
 select throws_ok(
-  $$ delete from public.document_revisions where id = 'e9e9e9e9-0000-4000-8000-000000000001' $$,
+  $$ select public.delete_document_draft('aaaaaaaa-0000-4000-8000-000000000001',
+     'e9e9e9e9-0000-4000-8000-000000000001', 'draft') $$,
   'CLA01', null, 'nor deleted'
 );
 select throws_ok(
-  $$ select public.issue_document_revision('e9e9e9e9-0000-4000-8000-000000000001', repeat('a', 64)) $$,
+  $$ select public.issue_document_revision('aaaaaaaa-0000-4000-8000-000000000001',
+     'e9e9e9e9-0000-4000-8000-000000000001', 'draft', repeat('a',64), 1) $$,
   'CLA01', null, 'nor issued, although issuing runs past the policies'
 );
-select ok(
-  not public.is_draft_document_path('11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/d1d1d1d1-0000-4000-8000-000000000001/1.docx'),
-  'and its file is no longer writable'
-);
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('documents',
+  '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000001/d1d1d1d1-0000-4000-8000-000000000001/1-00000000000000000000000000000000.docx') $$,
+  '23514', null, 'an upload arriving after archival is rejected');
+set local role authenticated;
 select throws_ok(
   $$ update public.clients set legal_name = 'Renamed' where id = 'c1c1c1c1-0000-4000-8000-000000000001' $$,
   'CLA01', null, 'the archived client itself is not edited'

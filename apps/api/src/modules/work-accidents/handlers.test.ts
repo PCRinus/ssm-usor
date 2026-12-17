@@ -1020,6 +1020,7 @@ const wordPath = `${caseDocumentsPath}/${documentId}/revisions/${revisionId}/wor
 const downloadPath = `${caseDocumentsPath}/${documentId}/revisions/${revisionId}/download`;
 const revisionPath = `${caseDocumentsPath}/${documentId}/revisions/${revisionId}`;
 const caseDocumentRows = '/rest/v1/client_documents';
+const publishDraft = '/rest/v1/rpc/publish_document_draft';
 const caseRevisionRows = '/rest/v1/document_revisions';
 const caseTemplate = (type: string) =>
   new Uint8Array(
@@ -1070,6 +1071,7 @@ const pdfBindings = {
 
 function documentUpstream(overrides: UpstreamRoutes = {}) {
   upstream({
+    [publishDraft]: () => ({ revision_id: revisionId }),
     [caseDocumentRows]: () => [storedCaseDocument],
     '/rest/v1/rpc/work_accident_training_sheet_copies': () => [],
     '/rest/v1/rpc/work_accident_dossier_source_state': () => 'current-source-state',
@@ -1119,7 +1121,7 @@ function documentUpstream(overrides: UpstreamRoutes = {}) {
     'GET /storage/v1/object/sign/document-templates/*': ({ url }) =>
       new Response(caseTemplate(url.pathname.split('/').at(-1)!.replace('.docx', ''))),
     'GET /storage/v1/object/sign/documents/*': () => new Response(caseWord),
-    'POST /storage/v1/object/documents/*': () => ({ Key: 'documents/saved.docx' }),
+    'POST /storage/v1/object/documents/*': () => ({ Id: 'object-id', Key: 'documents/saved.docx' }),
     ...overrides,
   });
 }
@@ -1249,9 +1251,9 @@ it('generates a new draft and preserves its fact snapshot when the worker change
             },
           ]
         : [],
-    [`POST ${caseRevisionRows}`]: ({ body }) => {
-      saved = (body as { data_snapshot: unknown }).data_snapshot;
-      return [{ id: revisionId }];
+    [publishDraft]: ({ body }) => {
+      saved = (body as { p_draft: { data_snapshot: unknown } }).p_draft.data_snapshot;
+      return [{ revision_id: revisionId }];
     },
   });
   const generate = `${caseDocumentsPath}/accident_communication/generate`;
@@ -1269,7 +1271,7 @@ it('generates a new draft and preserves its fact snapshot when the worker change
   worker.job_title = 'Șofer';
   expect((await request(caseDocumentsPath)).status).toBe(200);
   expect(saved).toMatchObject({ victimGroups: [{ first: { occupation: 'Curier' } }] });
-  expect(callsTo(caseRevisionRows, 'PATCH')).toHaveLength(0);
+  expect(callsTo(publishDraft)).toHaveLength(1);
 });
 
 it.each(['itm', 'minor'] as const)(
@@ -1311,7 +1313,7 @@ it('generates a cover letter for a planned sending with the exact selected docum
     },
   });
   expect(response.status).toBe(200);
-  expect(callsTo(caseRevisionRows, 'PATCH')[0]?.body).toMatchObject({
+  expect((callsTo(publishDraft)[0]?.body as { p_draft: unknown }).p_draft).toMatchObject({
     data_snapshot: {
       letter: {
         recipient: 'ITM Cluj',
@@ -1347,7 +1349,9 @@ it('opens and saves a Word draft, prints a reading copy, and returns DOCX and PD
     env
   );
   expect(save.status).toBe(200);
-  expect(callsTo(caseRevisionRows, 'PATCH')[0]?.body).toMatchObject({ edited_by: testUser.id });
+  expect((callsTo(publishDraft)[0]?.body as { p_draft: unknown }).p_draft).toMatchObject({
+    edited_by: testUser.id,
+  });
   const print = await apiRequest(
     `${revisionPath}/print`,
     { method: 'POST', body: caseWord },
@@ -1365,7 +1369,12 @@ it('opens and saves a Word draft, prints a reading copy, and returns DOCX and PD
 });
 
 it('issues the addressed revision with its own rendered PDF', async () => {
-  documentUpstream({ '/rest/v1/rpc/issue_document_revision': () => null });
+  documentUpstream({
+    '/rest/v1/rpc/issue_document_revision': () => ({
+      word_backup_version_id: null,
+      pdf_backup_version_id: null,
+    }),
+  });
   const response = await apiRequest(
     `${revisionPath}/issue`,
     { method: 'POST', body: { acceptUnfilled: true } },
@@ -1374,7 +1383,7 @@ it('issues the addressed revision with its own rendered PDF', async () => {
   expect(response.status).toBe(200);
   expect(callsTo('/rest/v1/rpc/issue_document_revision')[0]?.body).toMatchObject({
     p_revision_id: revisionId,
-    p_pdf_path: storedDraft.docx_path.replace('.docx', '.pdf'),
+    p_pdf: { path: expect.stringMatching(/\/1-[0-9a-f]{32}\.pdf$/) },
   });
 });
 
@@ -1397,19 +1406,19 @@ it('refuses to issue a dossier whose sources changed after it was assembled', as
       { ...dossierDraft, client_documents: dossier, document_signed_copies: null },
     ],
     'GET /storage/v1/object/sign/documents/*': () => new Response(pdfBody),
-    '/rest/v1/rpc/issue_work_accident_dossier': () => dbError('WAC07'),
+    '/rest/v1/rpc/issue_document_revision': () => dbError('WAC07'),
   });
   const response = await apiRequest(`${revisionPath}/issue`, { method: 'POST', body: {} }, env);
   expect(response.status).toBe(409);
   expect(await response.json()).toMatchObject({ error: 'conflict', reason: 'dossier_stale' });
-  expect(callsTo('/rest/v1/rpc/issue_work_accident_dossier')).toHaveLength(1);
+  expect(callsTo('/rest/v1/rpc/issue_document_revision')).toHaveLength(1);
 });
 
 it('blocks edits to an archived case and hides documents outside the requested case', async () => {
   documentUpstream({ '/rest/v1/clients': () => [{ ...client, archived_at: now }] });
   const save = await apiRequest(wordPath, { method: 'PUT', body: caseWord }, env);
   expect(save.status).toBe(409);
-  expect(callsTo(caseRevisionRows, 'PATCH')).toHaveLength(0);
+  expect(callsTo(publishDraft)).toHaveLength(0);
   documentUpstream({ [caseDocumentRows]: () => [] });
   expect((await request(wordPath)).status).toBe(404);
   const lookup = callsTo(caseDocumentRows).at(-1)!;
@@ -1498,13 +1507,16 @@ it.each(['paper', 'certified paper', 'digital'] as const)(
         phase = 'reserved';
         return [{ id: dossierId }];
       },
-      [`POST ${caseRevisionRows}`]: ({ init }) => {
-        const { data_snapshot } = JSON.parse(String(init?.body));
+      [publishDraft]: ({ init }) => {
+        const { data_snapshot } = JSON.parse(String(init?.body)).p_draft;
         dossierDraft = { ...dossierDraft, data_snapshot };
         phase = 'draft';
-        return [{ id: dossierRevisionId }];
+        return [{ revision_id: dossierRevisionId }];
       },
-      '/rest/v1/rpc/issue_work_accident_dossier': () => null,
+      '/rest/v1/rpc/issue_document_revision': () => ({
+        word_backup_version_id: null,
+        pdf_backup_version_id: null,
+      }),
     });
     const bindings = {
       ...pdfBindings,
@@ -1531,8 +1543,8 @@ it.each(['paper', 'certified paper', 'digital'] as const)(
     expect(await generated.json()).toMatchObject({
       document: { typeKey: dossierType, editable: false, revisions: [{ hasPdf: true }] },
     });
-    expect(callsTo(caseRevisionRows, 'POST')[0]?.body).toMatchObject({
-      pdf_path: dossierPdfPath,
+    expect((callsTo(publishDraft)[0]?.body as { p_draft: unknown }).p_draft).toMatchObject({
+      pdf_path: expect.stringMatching(/\/1-[0-9a-f]{32}\.pdf$/),
       data_snapshot: {
         sources: expect.arrayContaining([
           expect.objectContaining({
@@ -1564,7 +1576,7 @@ it.each(['paper', 'certified paper', 'digital'] as const)(
       bindings
     );
     expect(issued.status).toBe(200);
-    expect(callsTo('/rest/v1/rpc/issue_work_accident_dossier')[0]?.body).toMatchObject({
+    expect(callsTo('/rest/v1/rpc/issue_document_revision')[0]?.body).toMatchObject({
       p_revision_id: dossierRevisionId,
     });
   }
@@ -1716,11 +1728,11 @@ it('assembles a minor accident dossier without commission signatures and refuses
       phase = 'reserved';
       return [{ id: dossierId }];
     },
-    [`POST ${caseRevisionRows}`]: ({ init }) => {
-      const { data_snapshot } = JSON.parse(String(init?.body));
+    [publishDraft]: ({ init }) => {
+      const { data_snapshot } = JSON.parse(String(init?.body)).p_draft;
       dossierDraft = { ...dossierDraft, data_snapshot };
       phase = 'draft';
-      return [{ id: dossierRevisionId }];
+      return [{ revision_id: dossierRevisionId }];
     },
   });
   const bindings = {
@@ -1743,7 +1755,7 @@ it('assembles a minor accident dossier without commission signatures and refuses
   );
   expect(generated.status).toBe(200);
   expect(convertedDocs.some((text) => text.includes('Comisia de cercetare'))).toBe(false);
-  expect(callsTo(caseRevisionRows, 'POST')[0]?.body).toMatchObject({
+  expect((callsTo(publishDraft)[0]?.body as { p_draft: unknown }).p_draft).toMatchObject({
     data_snapshot: {
       commission: [],
       sources: [

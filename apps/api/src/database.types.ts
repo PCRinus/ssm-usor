@@ -1720,6 +1720,10 @@ export type Database = {
           document_id: string;
           docx_path: string | null;
           docx_sha256: string | null;
+          draft_object_id: string | null;
+          draft_save: number;
+          draft_sha256: string | null;
+          draft_size_bytes: number | null;
           duty_fingerprints: Json | null;
           edited_at: string | null;
           edited_by: string | null;
@@ -1727,6 +1731,8 @@ export type Database = {
           id: string;
           issued_at: string | null;
           issued_by: string | null;
+          issued_pdf_object_id: string | null;
+          issued_pdf_size_bytes: number | null;
           organization_id: string;
           pdf_path: string | null;
           pdf_sha256: string | null;
@@ -1744,6 +1750,10 @@ export type Database = {
           document_id: string;
           docx_path?: string | null;
           docx_sha256?: string | null;
+          draft_object_id?: string | null;
+          draft_save?: number;
+          draft_sha256?: string | null;
+          draft_size_bytes?: number | null;
           duty_fingerprints?: Json | null;
           edited_at?: string | null;
           edited_by?: string | null;
@@ -1751,6 +1761,8 @@ export type Database = {
           id?: string;
           issued_at?: string | null;
           issued_by?: string | null;
+          issued_pdf_object_id?: string | null;
+          issued_pdf_size_bytes?: number | null;
           organization_id: string;
           pdf_path?: string | null;
           pdf_sha256?: string | null;
@@ -1767,6 +1779,10 @@ export type Database = {
           document_id?: string;
           docx_path?: string | null;
           docx_sha256?: string | null;
+          draft_object_id?: string | null;
+          draft_save?: number;
+          draft_sha256?: string | null;
+          draft_size_bytes?: number | null;
           duty_fingerprints?: Json | null;
           edited_at?: string | null;
           edited_by?: string | null;
@@ -1774,6 +1790,8 @@ export type Database = {
           id?: string;
           issued_at?: string | null;
           issued_by?: string | null;
+          issued_pdf_object_id?: string | null;
+          issued_pdf_size_bytes?: number | null;
           organization_id?: string;
           pdf_path?: string | null;
           pdf_sha256?: string | null;
@@ -11526,6 +11544,12 @@ export type Database = {
           remove_path: string;
         }[];
       };
+      delete_document_draft: {
+        Args: { p_expected_path: string; p_member_id: string; p_revision_id: string };
+        Returns: {
+          remove_path: string;
+        }[];
+      };
       delete_work_accident_evidence: {
         Args: {
           p_case_id: string;
@@ -11834,7 +11858,6 @@ export type Database = {
         };
       };
       instruction_article_count: { Args: { p_body: Json }; Returns: number };
-      is_draft_document_path: { Args: { p_path: string }; Returns: boolean };
       is_instruction_body: { Args: { p_body: Json }; Returns: boolean };
       is_organization_owner: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
@@ -11853,12 +11876,17 @@ export type Database = {
       };
       issue_document_revision: {
         Args: {
-          p_docx_sha256: string;
-          p_pdf_path?: string;
-          p_pdf_sha256?: string;
+          p_expected_path: string;
+          p_member_id: string;
+          p_pdf?: Json;
           p_revision_id: string;
+          p_sha256: string;
+          p_size_bytes: number;
         };
-        Returns: undefined;
+        Returns: {
+          pdf_backup_version_id: string;
+          word_backup_version_id: string;
+        }[];
       };
       issue_signature_requests: {
         Args: { p_requests: Json };
@@ -11868,10 +11896,6 @@ export type Database = {
           slot: Database['public']['Enums']['signer_slot'];
           training_record_id: string;
         }[];
-      };
-      issue_work_accident_dossier: {
-        Args: { p_pdf_sha256: string; p_revision_id: string };
-        Returns: undefined;
       };
       itm_report_signer_has_standing: {
         Args: {
@@ -12330,6 +12354,14 @@ export type Database = {
         };
         Returns: {
           backup_version_id: string;
+        }[];
+      };
+      publish_document_draft: {
+        Args: { p_draft: Json; p_expected_path?: string; p_job_id?: string; p_member_id: string };
+        Returns: {
+          backup_version_id: string;
+          remove_path: string;
+          revision_id: string;
         }[];
       };
       publish_import_file: {

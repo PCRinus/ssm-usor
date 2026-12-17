@@ -10,6 +10,7 @@ import {
   stubFetch,
   testEnv,
   testOrganizationId as organizationId,
+  testSecretKey,
   testUser as user,
 } from '../../test/upstream';
 
@@ -30,6 +31,7 @@ import type { MailService } from '@ssm-usor/contracts';
 import { endDateOf, missingServiceContractData, type ServiceContractFacts } from './facts';
 
 const env = testEnv({
+  SUPABASE_SECRET_KEY: testSecretKey,
   CORS_ORIGINS: 'http://localhost:5173, https://app.ssmusor.ro',
   APP_ORIGIN: 'https://app.ssmusor.ro',
 });
@@ -133,15 +135,22 @@ type Upstream =
   | 'profiles'
   | 'offers';
 
+const publication = '/rest/v1/rpc/publish_document_draft';
+const drafts = () =>
+  callsTo(publication, 'POST').map(
+    ({ body }) => (body as { p_draft: Record<string, unknown> }).p_draft
+  );
 function mockUpstream(handlers: Partial<Record<Upstream, Handler>> = {}) {
   mockSignedInUpstream({
+    [publication]: () =>
+      Response.json({ revision_id: revisionId, backup_version_id: null, remove_path: null }),
     'POST /storage/v1/object/sign/*': ({ url }) =>
       Response.json({ signedURL: `${url.pathname.slice('/storage/v1'.length)}?token=t` }),
     // Files are read through the link just signed.
     '/storage/v1/object/sign/*': ({ init, url }) =>
       handlers.file?.(init, url) ?? new Response(new Uint8Array([1, 2, 3])),
     '/storage/v1/object/documents*': ({ init, url }) =>
-      handlers.upload?.(init, url) ?? Response.json({ Key: 'documents/x' }),
+      handlers.upload?.(init, url) ?? Response.json({ Id: 'object-id', Key: 'documents/x' }),
     '/rest/v1/service_contract_sends': ({ init, url }) =>
       handlers.sends?.(init, url) ??
       (init?.method === 'POST' ? new Response(null, { status: 201 }) : Response.json([])),
@@ -466,7 +475,7 @@ describe('POST /clients/{clientId}/service-contract/generate', () => {
       organizations: () => Response.json({ ...organizationRow, prints_branding: false }),
     });
     expect((await generate()).status).toBe(200);
-    expect(callsTo('/rest/v1/document_revisions', 'POST')[0]!.body).toMatchObject({
+    expect(drafts()[0]!).toMatchObject({
       data_snapshot: { branding: false },
     });
   });
@@ -487,14 +496,14 @@ describe('POST /clients/{clientId}/service-contract/generate', () => {
       owners_only: true,
       created_by: user.id,
     });
-    const revision = callsTo('/rest/v1/document_revisions', 'POST')[0]!.body as {
+    const revision = drafts()[0]! as {
       data_snapshot: { branding: boolean; contract: { number: number } };
     };
     expect(revision).toMatchObject({
       revision: 1,
       template_version_id: 'v1',
       generation_id: null,
-      docx_path: `${organizationId}/${clientId}/${documentId}/1.docx`,
+      docx_path: expect.stringMatching(/\/1-[0-9a-f]{32}\.docx$/),
     });
     expect(Object.keys(revision.data_snapshot).sort()).toEqual([
       'branding',
@@ -516,8 +525,8 @@ describe('POST /clients/{clientId}/service-contract/generate', () => {
     mockUpstream({ documents: documents([documentRow]) });
     expect((await generate()).status).toBe(200);
     expect(callsTo('/rest/v1/client_documents', 'POST')).toHaveLength(0);
-    expect(callsTo('/rest/v1/document_revisions', 'POST')).toHaveLength(0);
-    expect(callsTo('/rest/v1/document_revisions', 'PATCH')[0]!.body).toMatchObject({
+    expect(drafts()[0]!.id).toBe(revisionId);
+    expect(drafts()[0]!).toMatchObject({
       template_version_id: 'v1',
       edited_at: null,
       edited_by: null,
@@ -556,7 +565,7 @@ describe('POST /clients/{clientId}/service-contract/generate', () => {
   it('tells a draft that would now print something else from one that would not', async () => {
     mockUpstream({ documents: documents([], { ...documentRow, document_revisions: [] }) });
     expect((await generate()).status).toBe(200);
-    const { data_snapshot: snapshot } = callsTo('/rest/v1/document_revisions', 'POST')[0]!.body as {
+    const { data_snapshot: snapshot } = drafts()[0]! as {
       data_snapshot: Record<string, unknown>;
     };
     const generated = [
