@@ -343,6 +343,10 @@ msgstr "Alege județul"
 msgid "Alegi"
 msgstr "Alegi"
 
+#: src/features/account/analytics-choices-section.tsx
+msgid "Alegi ce poate vedea echipa SSM Ușor ca să îmbunătățească portalul. Ce vedem este legat de contul tău, ca să putem găsi și repara mai repede o problemă pe care o întâmpini. Poți opri oricând una sau pe amândouă, iar instruirile, testele și semnarea merg la fel."
+msgstr "Alegi ce poate vedea echipa SSM Ușor ca să îmbunătățească portalul. Ce vedem este legat de contul tău, ca să putem găsi și repara mai repede o problemă pe care o întâmpini. Poți opri oricând una sau pe amândouă, iar instruirile, testele și semnarea merg la fel."
+
 #: src/features/reload/reload-dialog.tsx
 msgid "Am actualizat portalul între timp. Reîncarcă pagina ca să continui testul."
 msgstr "Am actualizat portalul între timp. Reîncarcă pagina ca să continui testul."
@@ -382,6 +386,10 @@ msgstr "Am trimis un cod nou. Folosește-l pe cel mai recent."
 #: src/features/signing/signing-code-step.tsx
 msgid "Am trimis un cod prin SMS la <0>{hint}</0>."
 msgstr "Am trimis un cod prin SMS la <0>{hint}</0>."
+
+#: src/features/account/analytics-choices-section.tsx
+msgid "Analiza utilizării"
+msgstr "Analiza utilizării"
 
 #: src/features/home/home-page.tsx
 #: src/features/my-data/my-data-page.tsx
@@ -686,6 +694,10 @@ msgstr "Completează toate rubricile declarației sau bifează „nu e cazul” 
 #: src/lib/labels.ts
 msgid "Conducător al locului de muncă"
 msgstr "Conducător al locului de muncă"
+
+#: src/features/account/analytics-choices-section.tsx
+msgid "Confidențialitate"
+msgstr "Confidențialitate"
 
 #: src/features/tests/test-sitting.tsx
 msgid "Continuă"
@@ -1199,6 +1211,7 @@ msgstr "Încarcă un PDF"
 
 #: src/app/App.tsx
 #: src/components/page.tsx
+#: src/features/account/analytics-choices-section.tsx
 #: src/features/participation/participant-gate.tsx
 #: src/features/signing/signatures-panel.tsx
 #: src/features/signing/signing-page.tsx
@@ -1212,6 +1225,14 @@ msgstr "Începe testul"
 #: src/app/App.tsx
 msgid "Închide"
 msgstr "Închide"
+
+#: src/features/account/analytics-choices-section.tsx
+msgid "Înregistrarea sesiunilor"
+msgstr "Înregistrarea sesiunilor"
+
+#: src/features/account/analytics-choices-section.tsx
+msgid "Înregistrările le vede doar echipa SSM Ușor. Nu evaluăm pe nimeni după ele și nu le arătăm angajatorului sau prestatorului SSM."
+msgstr "Înregistrările le vede doar echipa SSM Ușor. Nu evaluăm pe nimeni după ele și nu le arătăm angajatorului sau prestatorului SSM."
 
 #: src/features/tests/study-card.tsx
 msgid "Instrucțiunile proprii SU nu sunt emise încă; le găsești aici după ce le emite specialistul."
@@ -1374,6 +1395,10 @@ msgstr "Mai e ceva de completat înainte de semnare."
 msgid "Mai multe despre cum sunt păstrate și protejate datele găsești în <0>politica de confidențialitate</0>."
 msgstr "Mai multe despre cum sunt păstrate și protejate datele găsești în <0>politica de confidențialitate</0>."
 
+#: src/features/account/analytics-choices-section.tsx
+msgid "Mai multe găsești în <0>politica de confidențialitate</0>."
+msgstr "Mai multe găsești în <0>politica de confidențialitate</0>."
+
 #: src/features/training/training-material.tsx
 msgid "Mai puțin"
 msgstr "Mai puțin"
@@ -1486,6 +1511,10 @@ msgstr "Nu ai bifat nimic."
 msgid "Nu ai promovat de data aceasta"
 msgstr "Nu ai promovat de data aceasta"
 
+#: src/features/account/analytics-choices-section.tsx
+msgid "Nu am putut citi alegerile tale."
+msgstr "Nu am putut citi alegerile tale."
+
 #: src/features/work-accidents/statement-id-photo.tsx
 msgid "Nu am putut citi buletinul. Completează datele de mână."
 msgstr "Nu am putut citi buletinul. Completează datele de mână."
@@ -1521,6 +1550,10 @@ msgstr "Nu am putut porni testul. Verifică conexiunea la internet și încearc�
 #: src/app/App.tsx
 msgid "Nu am putut restabili sesiunea. Verifică conexiunea și încearcă din nou."
 msgstr "Nu am putut restabili sesiunea. Verifică conexiunea și încearcă din nou."
+
+#: src/features/account/analytics-choices-section.tsx
+msgid "Nu am putut salva alegerea. Verifică conexiunea la internet și încearcă din nou."
+msgstr "Nu am putut salva alegerea. Verifică conexiunea la internet și încearcă din nou."
 
 #: src/features/tests/test-sitting.tsx
 msgid "Nu am putut salva răspunsul. Verifică conexiunea la internet și încearcă din nou."
@@ -1770,6 +1803,10 @@ msgstr "Punct de lucru"
 #: src/lib/labels.ts
 msgid "punctul de lucru"
 msgstr "punctul de lucru"
+
+#: src/features/account/analytics-choices-section.tsx
+msgid "Putem revedea ce s-a întâmplat pe ecranul tău, ca să aflăm unde se blochează oamenii. Numele, datele personale și ce scrii sunt ascunse."
+msgstr "Putem revedea ce s-a întâmplat pe ecranul tău, ca să aflăm unde se blochează oamenii. Numele, datele personale și ce scrii sunt ascunse."
 
 #: src/features/reload/reload-dialog.tsx
 msgid "Răspunsul la întrebarea 1 este salvat. După reîncărcare vei bifa din nou răspunsul la întrebarea {current}."
@@ -2078,6 +2115,10 @@ msgstr "Semnezi declarația cu un cod primit pe e-mail sau prin SMS. După semna
 msgid "semnezi la „Admite la lucru”"
 msgstr "semnezi la „Admite la lucru”"
 
+#: src/features/participation/privacy-notice.tsx
+msgid "Separat de aceste evidențe, echipa SSM Ușor vede ce pagini și butoane folosești și ce erori tehnice apar. Mai poate să revadă ce s-a întâmplat pe ecranul tău, cu numele, datele personale și ce scrii ascunse. Așa află unde se blochează oamenii. Cât timp testăm portalul, amândouă sunt pornite până le oprești. O poți face oricând din <0>Contul meu</0>, la <1>Confidențialitate</1>, iar portalul merge la fel."
+msgstr "Separat de aceste evidențe, echipa SSM Ușor vede ce pagini și butoane folosești și ce erori tehnice apar. Mai poate să revadă ce s-a întâmplat pe ecranul tău, cu numele, datele personale și ce scrii ascunse. Așa află unde se blochează oamenii. Cât timp testăm portalul, amândouă sunt pornite până le oprești. O poți face oricând din <0>Contul meu</0>, la <1>Confidențialitate</1>, iar portalul merge la fel."
+
 #: src/features/work-accidents/statement-form.tsx
 msgid "Seria"
 msgstr "Seria"
@@ -2302,6 +2343,10 @@ msgstr "Următoarea"
 #: src/features/tests/tests-section.tsx
 msgid "Următorul test anual: {nextAnnual}"
 msgstr "Următorul test anual: {nextAnnual}"
+
+#: src/features/account/analytics-choices-section.tsx
+msgid "Vedem ce pagini deschizi, ce butoane apeși și ce erori tehnice apar, ca să știm ce avem de îmbunătățit."
+msgstr "Vedem ce pagini deschizi, ce butoane apeși și ce erori tehnice apar, ca să știm ce avem de îmbunătățit."
 
 #: src/features/participation/participant-gate.tsx
 msgid "Verifică conexiunea la internet și încearcă din nou."

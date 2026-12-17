@@ -18,10 +18,12 @@ function focusPageIfLost() {
 
 export function SettingsWindow({
   section,
+  sections,
   onClose,
   children,
 }: {
   section: SettingsSection;
+  sections: readonly SettingsSection[];
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -53,25 +55,27 @@ export function SettingsWindow({
                   {group.label}
                 </h3>
                 <ul aria-labelledby={`settings-group-${group.id}`} className="grid gap-0.5">
-                  {group.sections.map((key) => {
-                    const { label, icon: Icon } = settingsSectionCopy[key];
-                    return (
-                      <li key={key}>
-                        <Link
-                          {...settingsSectionLink(key)}
-                          data-testid="settings-section"
-                          aria-current={key === section ? 'page' : undefined}
-                          className={cn(
-                            'flex h-9 items-center gap-2 rounded-md px-2 text-sm outline-none hover:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                            key === section && 'bg-secondary font-medium'
-                          )}
-                        >
-                          <Icon className="size-4 shrink-0" aria-hidden="true" />
-                          {label}
-                        </Link>
-                      </li>
-                    );
-                  })}
+                  {group.sections
+                    .filter((key) => sections.includes(key))
+                    .map((key) => {
+                      const { label, icon: Icon } = settingsSectionCopy[key];
+                      return (
+                        <li key={key}>
+                          <Link
+                            {...settingsSectionLink(key)}
+                            data-testid="settings-section"
+                            aria-current={key === section ? 'page' : undefined}
+                            className={cn(
+                              'flex h-9 items-center gap-2 rounded-md px-2 text-sm outline-none hover:bg-secondary focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                              key === section && 'bg-secondary font-medium'
+                            )}
+                          >
+                            <Icon className="size-4 shrink-0" aria-hidden="true" />
+                            {label}
+                          </Link>
+                        </li>
+                      );
+                    })}
                 </ul>
               </div>
             ))}

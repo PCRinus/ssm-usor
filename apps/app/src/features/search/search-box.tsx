@@ -42,6 +42,7 @@ import {
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { replayMask } from '@/app/observability/replay-masking';
+import { useMe } from '@/features/account/use-me';
 import {
   captureHelpArticleOpened,
   captureHelpOpened,
@@ -286,7 +287,7 @@ export function SearchBox({
 
 function SearchBody({
   phone,
-  access,
+  access: memberAccess,
   recents,
   onRemember,
   onClose,
@@ -300,6 +301,7 @@ function SearchBody({
   const navigate = useNavigate();
   const { request, ready, key } = useApi();
   const current = useCurrentRecords();
+  const access = { ...memberAccess, impersonating: Boolean(useMe().data?.impersonation) };
 
   const [query, setQuery] = useState('');
   const term = query.trim();

@@ -34,7 +34,7 @@ Când caseta este goală, vezi **Deschise recent**: ultimele cinci pagini sau î
   1. **Clienți** — după denumire, CUI sau localitate. Deschide pagina principală a clientului.
   2. **Oferte** — doar pentru admin, după denumire, CUI sau localitate. Specialiștii nu văd oferte.
   3. **Lucrători** — după nume, prenume sau marcă. Deschide pagina lucrătorului, fără să știi dinainte la ce client lucrează.
-  4. **Pagini** — paginile din meniu, secțiunile organizației, **Setări** și secțiunile din ele, **Profil**, **Documente** și **Ghiduri**. Când ești pe pagina unui client, apar și secțiunile acelui client; când ești pe pagina unui lucrător, apar și taburile lui.
+  4. **Pagini** — paginile din meniu, secțiunile organizației, **Setări** și secțiunile din ele, **Profil**, **Confidențialitate**, **Documente** și **Ghiduri**. Când ești pe pagina unui client, apar și secțiunile acelui client; când ești pe pagina unui lucrător, apar și taburile lui.
   5. **Ajutor** — articolele și secțiunile din ajutor, care se deschid în fila de ajutor.
 
 CNP-ul, adresele de email, numerele de telefon și adresele poștale nu intră în căutare.

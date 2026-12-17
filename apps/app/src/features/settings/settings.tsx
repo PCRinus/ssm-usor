@@ -10,16 +10,19 @@ import { useProfileForm } from '@/features/account/use-profile-form';
 import { useFocusRequest } from '@/features/missing-data/focus';
 import { SetupGuideSection } from '@/features/setup-guide/setup-guide-section';
 
+import { AnalyticsChoicesSection } from './analytics-choices-section';
 import { DocumentBrandingSection } from './document-branding-section';
 import { SettingsPage } from './settings-page';
-import { opensSettings, type SettingsSection } from './settings-search';
+import { opensSettings, type SettingsSection, visibleSettingsSections } from './settings-search';
 import { SettingsWindow } from './settings-window';
 import { useCloseSettings, useSettingsField } from './use-settings';
 
 // The forms live above both views: a phone turned on its side crosses from the page to the
 // window, and moving between sections unmounts the fields.
-export function Settings({ section, phone }: { section: SettingsSection; phone: boolean }) {
+export function Settings({ section: asked, phone }: { section: SettingsSection; phone: boolean }) {
   const me = useMe();
+  const sections = visibleSettingsSections(Boolean(me.data?.impersonation));
+  const section = sections.includes(asked) ? asked : 'profil';
   const field = useSettingsField();
   const close = useCloseSettings();
   const profileForm = useProfileForm(me.data);
@@ -47,6 +50,8 @@ export function Settings({ section, phone }: { section: SettingsSection; phone: 
       <SetupGuideSection onReopened={phone ? undefined : close} />
     ) : section === 'documente' ? (
       <DocumentBrandingSection />
+    ) : section === 'confidentialitate' ? (
+      <AnalyticsChoicesSection />
     ) : me.isPending ? (
       <p role="status" data-testid="profile-loading">
         Se încarcă profilul…
@@ -67,10 +72,12 @@ export function Settings({ section, phone }: { section: SettingsSection; phone: 
   return (
     <>
       {phone ? (
-        <SettingsPage section={section}>{content}</SettingsPage>
+        <SettingsPage section={section} sections={sections}>
+          {content}
+        </SettingsPage>
       ) : (
         // Closing while a save runs would unmount the form, and with it the failure it shows.
-        <SettingsWindow section={section} onClose={() => !saving && close()}>
+        <SettingsWindow section={section} sections={sections} onClose={() => !saving && close()}>
           {content}
         </SettingsWindow>
       )}
