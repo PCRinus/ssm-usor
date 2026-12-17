@@ -48,6 +48,7 @@ if (action === 'seed') {
 
 const rows = await json(process.stdin);
 assert.equal(rows.length, action === 'archive' ? 4 : 3);
+assert.ok(rows.every(Boolean), 'Missing or conflicting ledger entry for a ready upload');
 const versions = rows.map((row) => ({
   organizationId: row.organization_id,
   versionId: row.version_id,

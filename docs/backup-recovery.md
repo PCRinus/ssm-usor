@@ -85,7 +85,8 @@ for signing.
      A replacement marker can lag, and signing keeps earlier PDFs for evidence.
      Check related roles and versions together. For agreements, group both parties by
      organization, client, employee and agreement or renewal, since their signature
-     IDs differ. Stop on ambiguity.
+     IDs differ. If a surviving manifest cannot be tied to one agreement or renewal,
+     withhold all of that employee's agreements until the ambiguity is resolved.
    - If the latest signed PDF survives but its database row does not, report the lost
      row and withhold the entire affected record from use. Keep the older version only
      as evidence of the earlier point. Do not invite another signature, allow further
