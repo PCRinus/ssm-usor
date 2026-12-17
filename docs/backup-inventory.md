@@ -96,28 +96,29 @@ before inferring that the file is live. Investigate missing copies and conflicti
 
 ### Previewing retention
 
-Call `dryRunRetention(reader, report, inventory, asOf)` in a trusted operator process.
-Keep the original UTC timestamp strings, including microseconds. Use the actual preview
-time for `asOf`. Supply the unmodified result of [running reconciliation](#running-reconciliation)
-as `report`. The report gives counts. The caller must independently supply the identities
-and the complete history in `inventory`.
+In a trusted Node process with `--import tsx`, call
+`await previewRetention(reader, report, abnormalLoss, asOf)` from
+`apps/backup/scripts/retention.mjs`. Pass the unmodified verified result of
+[running reconciliation](#running-reconciliation), an independent loss signal and the
+actual preview time in UTC. Keep the original timestamp strings, including microseconds.
 
-Use a separately provisioned database login with only the `file_backup_inventory_reader`
-role. This role cannot log in or be assumed through the API. Over an authenticated,
-encrypted connection, run one read-only statement with `psql -XqAt -v ON_ERROR_STOP=1`
-and the verified report's UUID in the `snapshot_id` variable. Pipe stdout directly to the
-trusted process. Never display or log the records.
+Use a trusted `psql` on `PATH`. Supply `PGHOST`, `PGDATABASE`, `PGUSER`, `PGPASSFILE`,
+`PGSSLROOTCERT` and optionally `PGPORT` outside the repository. Provision a separate
+login that can assume only `file_backup_inventory_reader`. This role cannot log in
+or be assumed through the API. The adapter sets `PGSSLMODE=verify-full` and
+`default_transaction_read_only=on`, then runs `psql -XqAt -w -v ON_ERROR_STOP=1`.
+Keep all records and candidates out of logs.
 
-```sql
-select entry from private.file_backup_retention_inventory(:'snapshot_id'::uuid) order by position;
-```
+The query reads `private.file_backup_retention_inventory` for the verified snapshot
+UUID in one PostgreSQL statement ordered by position. Require a `header` at zero,
+`itemCount` consecutive `position` entries from one, then `versionCount` `version`
+entries in ascending version UUID order. Only a complete stream and confirmed success
+within five minutes reach `dryRunRetention(reader, report, inventory, asOf)`.
 
-The statement reads the capture, counts and ledger in one PostgreSQL snapshot. Require a
-`header` at zero, `itemCount` consecutive `position` entries from one, then `versionCount`
-`version` entries in ascending version UUID order. Wait for successful process exit.
-No rows means unavailable, even for an empty ledger. A disabled or missing capture,
-unknown bucket, gap, missing copy verification or unconfirmed retirement marker blocks
-the stream. A valid empty inventory still has a header.
+No rows means unavailable. A disabled or missing capture, unknown bucket, gap, missing
+copy verification or unconfirmed retirement marker blocks the stream. A verified empty
+inventory requires a header with independent zero counts and two successful empty
+bucket listings.
 
 - Take `snapshotId` and `cutoff` from the same capture. Build `snapshotVersionIds` in
   position order from the final verified obligations. Supply each file or history ID and
@@ -147,7 +148,7 @@ concurrent work settles.
 Only replaced drafts qualify after seven full days. Other retirements require thirty.
 The preview holds the inventory in memory and never removes anything. Two listings
 cannot guarantee a consistent snapshot during writes or detect matching omissions in
-untrusted inputs. Integration still requires separately provisioned read access and
+untrusted inputs. Activation still requires separately provisioned read access and
 independent loss monitoring. Any future pruning requires fresh checks under separate
 authority and the safeguards in ADR 055.
 
