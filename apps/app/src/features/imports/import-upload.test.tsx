@@ -453,7 +453,7 @@ describe('while the files go up', () => {
     vi.mocked(uploadImportObject).mockImplementation(() => new Promise(() => undefined));
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const runtime = await uploadFrom('/clienti', [new File(['%PDF'], 'a.pdf')]);
-    await screen.findByTestId('import-upload-progress');
+    await waitFor(() => expect(uploadImportObject).toHaveBeenCalledOnce());
 
     void runtime.router.navigate({ to: '/clienti/$clientId/detalii', params: { clientId } });
     await waitFor(() =>
