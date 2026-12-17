@@ -1,6 +1,11 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { chmod, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { monitorBackups } from '../src/monitor.ts';
+import { bootstrapBackupMonitor, checkBackupHeartbeat, runBackupMonitor } from './monitor.mjs';
 
 const now = '2026-12-17T10:00:00.123456+00:00';
 const future = '2026-12-17T10:00:00.123457Z';
@@ -63,9 +68,9 @@ const webhook = 'https://discord.example.test/' + privateData;
 const rpc = vi.fn();
 const discord = vi.fn();
 const encode = (value) => btoa(JSON.stringify(value)).replace(/=+$/, '');
-function monitor(overrides = {}) {
+function source(overrides = {}) {
   const token = encode({ role: 'file_backup_monitor', exp: Math.floor(Date.now() / 1000) + 600 });
-  return monitorBackups({
+  return {
     now: () => now,
     ledger: {
       SUPABASE_URL: 'https://db.example.test',
@@ -85,7 +90,11 @@ function monitor(overrides = {}) {
     readLastDelivery: async () => null,
     webhook,
     ...overrides,
-  });
+  };
+}
+
+function monitor(overrides) {
+  return monitorBackups(source(overrides));
 }
 
 function payload() {
@@ -332,4 +341,202 @@ it('retries a failed alarm and ignores malformed suppression state', async () =>
   expect((await monitor(alarm)).receipt).toEqual({ sentAt: now, issues: ['heartbeat_missing'] });
   expect(discord).toHaveBeenCalledTimes(2);
   expect(JSON.stringify([payload(), console.error.mock.calls])).not.toContain(privateData);
+});
+
+describe('local operator', () => {
+  const seed = { ...baseline, observedAt: '2026-12-17T09:40:00.123456Z', versionCount: 1000 };
+  const first = '2026-12-17T09:45:00.123456Z';
+  const second = '2026-12-17T09:50:00.123456Z';
+  const third = '2026-12-17T09:55:00.123456Z';
+  let directory;
+  let path;
+
+  beforeEach(async () => {
+    directory = await mkdtemp(join(tmpdir(), 'backup-monitor-'));
+    path = join(directory, 'monitor.json');
+  });
+
+  afterEach(async () => {
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  async function saved() {
+    return JSON.parse(await readFile(path, 'utf8'));
+  }
+
+  function poll(at, changes = {}, overrides = {}) {
+    rpc.mockImplementation(async () => Response.json({ ...seed, observedAt: at, ...changes }));
+    return runBackupMonitor(
+      directory,
+      source({
+        now: () => at,
+        readSyntheticCopy: async () => ({ ...probe, checkedAt: at }),
+        ...overrides,
+      })
+    );
+  }
+
+  it('requires an explicit fresh baseline and never overwrites it on bootstrap', async () => {
+    expect(await checkBackupHeartbeat(directory, now)).toBe('missing');
+    await expect(poll(first)).rejects.toThrow('Backup monitor run failed');
+    for (const sample of [
+      null,
+      { ...seed, secret: privateData },
+      { ...seed, pendingCopies: 1 },
+      { ...seed, observedAt: future },
+      seed,
+    ]) {
+      await expect(bootstrapBackupMonitor(directory, sample, now)).rejects.toThrow(
+        'Backup monitor initialization failed'
+      );
+    }
+    await bootstrapBackupMonitor(directory, seed, first);
+    await expect(bootstrapBackupMonitor(directory, observation, now)).rejects.toThrow();
+    expect((await saved()).baseline).toEqual(seed);
+    expect(await checkBackupHeartbeat(directory, first)).toBe('missing');
+    expect(rpc).not.toHaveBeenCalled();
+    expect(discord).not.toHaveBeenCalled();
+  });
+
+  it('checks completion independently on a quiet day and retains receipts across failures and suppression', async () => {
+    await bootstrapBackupMonitor(directory, seed, first);
+    const alarm = await poll(first);
+    expect(alarm.issues).toEqual(['heartbeat_missing']);
+    expect(await checkBackupHeartbeat(directory, now)).toBe('live');
+    for (const time of [future, seed.observedAt, privateData])
+      expect(await checkBackupHeartbeat(directory, time)).toBe('missing');
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(discord).toHaveBeenCalledTimes(1);
+
+    discord.mockRejectedValueOnce(new Error(privateData));
+    expect(await poll(second)).toMatchObject({ issues: [], delivery: 'failed' });
+    expect(await saved()).toMatchObject({
+      completedAt: second,
+      baseline: { observedAt: second },
+      receipt: alarm.receipt,
+    });
+    const recovery = await poll(third);
+    expect(payload().content).toContain('Backup recovered');
+    const times = ['2026-12-17T09:59:59Z', now, future];
+    expect(await poll(now, {}, { now: () => times.shift() })).toMatchObject({
+      checkedAt: now,
+      issues: [],
+      delivery: 'suppressed',
+    });
+    expect(await saved()).toEqual({
+      baseline: { ...seed, observedAt: now },
+      completedAt: future,
+      receipt: recovery.receipt,
+      loss: [],
+    });
+    expect((await stat(path)).mode & 0o777).toBe(0o600);
+    expect(await checkBackupHeartbeat(directory, now)).toBe('missing');
+    expect(discord).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    ['counters_rewound', { versionCount: 940 }],
+    ['mass_deletion', { deletionCount: 100 }],
+  ])('holds %s through a rebound after a successful alarm', async (issue, change) => {
+    await bootstrapBackupMonitor(directory, seed, first);
+    await poll(first);
+    const alarm = await poll(second, change);
+    expect(alarm).toMatchObject({ issues: [issue], delivery: 'sent', nextBaseline: null });
+    expect(await poll(third)).toMatchObject({
+      issues: [issue],
+      delivery: 'suppressed',
+      nextBaseline: null,
+    });
+    expect(await saved()).toMatchObject({
+      baseline: { observedAt: first },
+      loss: [issue],
+      receipt: alarm.receipt,
+    });
+    expect(discord).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['counters_rewound', { versionCount: 940 }],
+    ['mass_deletion', { deletionCount: 100 }],
+  ])('retries %s after a failed alarm even if the counters rebound', async (issue, change) => {
+    await bootstrapBackupMonitor(directory, seed, first);
+    const previous = await poll(first);
+    discord.mockRejectedValueOnce(new Error(privateData));
+    expect(await poll(second, change)).toMatchObject({ issues: [issue], delivery: 'failed' });
+    expect(await saved()).toMatchObject({ loss: [issue], receipt: previous.receipt });
+    expect(await poll(third)).toMatchObject({
+      issues: [issue],
+      delivery: 'sent',
+      nextBaseline: null,
+    });
+    expect(payload().content).toContain(issue);
+    expect(payload().content).toContain('Backup alarm');
+    expect((await saved()).baseline.observedAt).toBe(first);
+  });
+
+  it('excludes a second writer through delivery and exposes only completed state', async () => {
+    await bootstrapBackupMonitor(directory, seed, first);
+    const sending = Promise.withResolvers();
+    const response = Promise.withResolvers();
+    discord.mockImplementationOnce(() => {
+      sending.resolve();
+      return response.promise;
+    });
+    const run = poll(first);
+    await sending.promise;
+    try {
+      await expect(poll(second)).rejects.toThrow();
+      expect(await checkBackupHeartbeat(directory, second)).toBe('missing');
+      expect(discord).toHaveBeenCalledTimes(1);
+      expect(rpc).toHaveBeenCalledTimes(1);
+    } finally {
+      response.resolve(new Response(null, { status: 204 }));
+      await run;
+    }
+    expect(await checkBackupHeartbeat(directory, second)).toBe('live');
+  });
+
+  it('rejects stale clocks, bad state and public permissions before sending', async () => {
+    await bootstrapBackupMonitor(directory, seed, first);
+    await poll(first);
+    const previous = await saved();
+    for (const at of [first, seed.observedAt, privateData])
+      await expect(poll(at)).rejects.toThrow('Backup monitor run failed');
+    expect(await saved()).toEqual(previous);
+    for (const corrupt of [
+      '{',
+      JSON.stringify({ ...previous, baseline: null }),
+      JSON.stringify({ ...previous, loss: [privateData] }),
+      JSON.stringify({ ...previous, receipt: { sentAt: future, issues: [] } }),
+      JSON.stringify({ ...previous, secret: privateData }),
+    ]) {
+      await writeFile(path, corrupt);
+      await expect(poll(second)).rejects.toThrow('Backup monitor run failed');
+      expect(await checkBackupHeartbeat(directory, second)).toBe('missing');
+      expect(await readFile(path, 'utf8')).toBe(corrupt);
+    }
+    await writeFile(path, JSON.stringify(previous));
+    await chmod(directory, 0o755);
+    await expect(poll(second)).rejects.toThrow();
+    expect(await checkBackupHeartbeat(directory, second)).toBe('missing');
+    expect(discord).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses to send if the clock goes back during evidence collection', async () => {
+    await bootstrapBackupMonitor(directory, seed, first);
+    const times = [first, seed.observedAt];
+    await expect(poll(first, {}, { now: () => times.shift() })).rejects.toThrow();
+    expect(discord).not.toHaveBeenCalled();
+    expect(await checkBackupHeartbeat(directory, second)).toBe('missing');
+  });
+
+  it('blocks automatic retries after a clock rollback during delivery', async () => {
+    await bootstrapBackupMonitor(directory, seed, first);
+    const times = [first, first, seed.observedAt];
+    await expect(poll(first, {}, { now: () => times.shift() })).rejects.toThrow();
+    await expect(poll(second)).rejects.toThrow();
+    expect(await checkBackupHeartbeat(directory, second)).toBe('missing');
+    expect(discord).toHaveBeenCalledTimes(1);
+  });
 });

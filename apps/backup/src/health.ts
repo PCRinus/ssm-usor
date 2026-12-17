@@ -61,7 +61,7 @@ function consistentCopies({
   return true;
 }
 
-function validate(input: unknown) {
+export function parseBackupHealth(input: unknown) {
   const sample = observation.safeParse(input).data;
   if (!sample || sample.deletionCount > sample.versionCount) return null;
   const observed = micros(sample.observedAt);
@@ -81,7 +81,7 @@ export async function readBackupHealth(env: SupabaseEnv & { MONITOR_TOKEN: strin
     const db = scopedSupabase(env, env.MONITOR_TOKEN, 'file_backup_monitor');
     const result = await db.rpc('file_backup_health', {});
     if (result === null) return null;
-    const sample = validate(result);
+    const sample = parseBackupHealth(result);
     if (sample) return sample;
   } catch {
     throw new Error('Backup health read failed');
@@ -115,7 +115,7 @@ function assessLoss(
   baseline: unknown
 ): { abnormalLoss: boolean | null; reason?: Reason } {
   if (baseline == null) return { abnormalLoss: null, reason: 'missing_baseline' };
-  const previous = validate(baseline);
+  const previous = parseBackupHealth(baseline);
   if (!previous) return { abnormalLoss: null, reason: 'invalid_baseline' };
   const gap = micros(sample.observedAt) - micros(previous.observedAt);
   if (gap <= 0n) return { abnormalLoss: null, reason: 'unordered_samples' };
@@ -134,7 +134,7 @@ function meetsGoal({ due, onTime }: BackupHealthObservation['priority']) {
 
 export function assessBackupHealth(input: unknown, baseline: unknown, asOf: string) {
   const reasons: Reason[] = [];
-  const sample = validate(input);
+  const sample = parseBackupHealth(input);
   if (!utc.safeParse(asOf).success) reasons.push('invalid_clock');
   else if (!sample) reasons.push(input == null ? 'missing_observation' : 'invalid_observation');
   else {

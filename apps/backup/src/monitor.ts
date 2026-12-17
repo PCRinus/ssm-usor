@@ -10,6 +10,8 @@ const hour = 60n * minute;
 const daily = 26n * hour;
 const weekly = 8n * 24n * hour;
 
+export const lossIssues = ['counters_rewound', 'mass_deletion'] as const;
+
 const issue = z.enum([
   ...healthReasons,
   'heartbeat_missing',
@@ -24,7 +26,7 @@ const issue = z.enum([
   'restore_unverified',
 ]);
 type Issue = z.infer<typeof issue>;
-const delivery = z.strictObject({
+export const deliveryReceipt = z.strictObject({
   sentAt: utc,
   issues: z.array(issue).max(issue.options.length),
 });
@@ -97,8 +99,12 @@ function fresh(at: string | undefined, now: bigint, limit: bigint) {
   return age >= 0n && age <= limit;
 }
 
+export function hasRecentHeartbeat(heartbeat: unknown, now: bigint) {
+  return fresh(utc.safeParse(heartbeat).data, now, 15n * minute);
+}
+
 function notificationTitle(issues: Issue[], sent: unknown, checkedAt: string) {
-  const receipt = delivery.safeParse(sent).data;
+  const receipt = deliveryReceipt.safeParse(sent).data;
   const now = micros(checkedAt);
   const previous = receipt && micros(receipt.sentAt) <= now ? receipt : null;
   if (issues.length) {
@@ -131,7 +137,10 @@ async function post(url: string | undefined, content: string) {
   }).send({ content });
 }
 
-export async function monitorBackups(source: BackupMonitor) {
+export async function monitorBackups(
+  source: BackupMonitor,
+  run?: { startedAt: string; loss: readonly (typeof lossIssues)[number][] }
+) {
   const [sample, baseline, heartbeat, latest, lastCutoff, copy, restored, sent] = await Promise.all(
     [
       read(() => readBackupHealth(source.ledger)),
@@ -145,6 +154,8 @@ export async function monitorBackups(source: BackupMonitor) {
     ]
   );
   const checkedAt = utc.safeParse(await read(() => source.now())).data;
+  if (run && (!checkedAt || micros(checkedAt) < micros(run.startedAt)))
+    throw new Error('Invalid monitor clock');
   if (!checkedAt) {
     const posted = await post(source.webhook, '**Backup alarm**\ninvalid_clock');
     return {
@@ -158,8 +169,11 @@ export async function monitorBackups(source: BackupMonitor) {
   const now = micros(checkedAt);
   const exports = await readExportHealth(source.archives, checkedAt);
   const health = assessBackupHealth(sample, baseline, checkedAt);
-  const issues: Issue[] = [...health.reasons];
-  if (!fresh(utc.safeParse(heartbeat).data, now, 15n * minute)) issues.push('heartbeat_missing');
+  const held = lossIssues.filter(
+    (code) => run?.loss.includes(code) || health.reasons.includes(code)
+  );
+  const issues: Issue[] = [...new Set([...held, ...health.reasons])];
+  if (!hasRecentHeartbeat(heartbeat, now)) issues.push('heartbeat_missing');
   if (exports.status !== 'healthy') issues.push(`exports_${exports.status}`);
 
   const report = coverage.safeParse(latest).data;
@@ -184,7 +198,11 @@ export async function monitorBackups(source: BackupMonitor) {
     issues.push('restore_unverified');
 
   const title = notificationTitle(issues, sent, checkedAt);
-  const result = { checkedAt, issues, nextBaseline: health.abnormalLoss === false ? sample : null };
+  const result = {
+    checkedAt,
+    issues,
+    nextBaseline: !held.length && health.abnormalLoss === false ? sample : null,
+  };
   if (!title) return { ...result, delivery: 'suppressed', receipt: null } as const;
 
   const current =

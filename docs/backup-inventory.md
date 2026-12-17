@@ -791,10 +791,9 @@ all three versions, then loses the earlier PDF and expects one failure.
 
 ### Independent backup reports
 
-Run `monitorBackups(source)` from `apps/backup/src/monitor.ts` every five minutes in a
-trusted operator process outside the backup Workers. The function provides no trigger
-or storage. Use isolated rehearsal credentials for drills. Keep shared non-production
-disconnected.
+The [local operator runner](#local-monitor-state) calls `monitorBackups` from
+`apps/backup/src/monitor.ts` outside the backup Workers. Use isolated rehearsal
+credentials for drills. Keep shared non-production disconnected.
 
 Supply the scoped [ledger reader](#checking-ledger-health) settings as `ledger`, the
 read-only [database archive](database-backup.md#observing-nightly-exports) listing and
@@ -829,6 +828,42 @@ Save `nextBaseline` only when present. A valid loss comparison can advance it du
 unrelated delivery, export and delay alarms. Invalid or stale observations and unresolved
 loss never advance it. Keep the heartbeat separate from both. Reports expose counts,
 times and the snapshot UUID, with no gap positions. No result authorizes pruning.
+
+### Local monitor state
+
+Use Node with `--import tsx` and `apps/backup/scripts/monitor.mjs`. Give one operator
+account a dedicated directory (0700) on a trusted local filesystem outside the checkout.
+Keep a separate directory per environment. Protect and rotate the monitor token, archive
+credentials and webhook separately from state. Keep state across credential rotations.
+
+Independently verify the counts and scope of a fresh `readBackupHealth` observation.
+Call `await bootstrapBackupMonitor(directory, observation)` once within five minutes.
+It creates `monitor.json` (0600) exclusively. The first poll reports a missing heartbeat.
+
+Every five minutes call `await runBackupMonitor(directory, source)` once. Supply the
+ledger, archives, webhook, synchronized UTC clock and the readers for reconciliation,
+cutoff, synthetic copy and restore evidence. The runner supplies the other three readers.
+Supervise each invocation in its own process with a hard timeout shorter than the
+poll interval. Alert independently on rejection, timeout or failed delivery. A completed
+poll records its finish time even on an alarm or failed post. Only a successful post
+replaces the receipt. A counter rewind or mass deletion freezes the baseline and stays
+in subsequent reports even if the post failed and the counters recovered.
+
+From `apps/backup`, have a separate supervisor run
+`node --import tsx scripts/monitor.mjs /absolute/private/directory` even on quiet days.
+This read-only check needs no network or credentials. It prints `live` and exits zero
+for a completion at most fifteen minutes old. Alert through an independent channel on
+`missing`, nonzero exit or silence. The check rejects missing, invalid or future evidence.
+Supervise the host separately since a local check cannot detect its own outage.
+
+A poll holds `monitor.json.lock` through delivery and renames it over the state file
+after flushing the update. Never break a live lock. After interruption, stop polling,
+confirm the process has exited and preserve both files privately. Check Discord and
+the ledger before moving a stranded lock aside. A post may have succeeded without
+a recorded receipt.
+Investigate stale or lost state and reconcile any loss before clearing an incident.
+To clear it explicitly, archive the directory and bootstrap a fresh one with newly
+verified counts. Never automate this reset. No schedule or service is installed.
 
 ## Signed-sheet drill
 
