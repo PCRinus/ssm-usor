@@ -239,6 +239,8 @@ export function resolveSheetHistory(
   for (const [revision, row] of slots) {
     const source = selected.get(revision);
     if (!source) return gap(row.path ? 'missing_source' : 'unproven_history', row.position);
+    if (row.sha256 === null && !signatures.has(revision - 1) && !signatures.has(revision))
+      return gap('missing_digest', row.position);
     versions.push({ position: row.position, revision, ...source });
   }
   const { snapshot_id, organization_id, file_role, source_id } = current;

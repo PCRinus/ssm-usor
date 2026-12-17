@@ -76,6 +76,7 @@ It never removes anything.
 
 ### Remaining work before activation
 
+- Drain pre-activation writers before the [first reconciliation snapshot](#reconciliation-snapshot).
 - Keep the production marker in place once recording begins. A deletion with recording off produces no retirement or deferred removal. Reinstalling the marker cannot recreate either event. Reconciliation must flag missing sources and block pruning until the gaps are resolved.
 - Check that each writer records retirement. Holding bytes alone does not establish a retirement date.
 - Deliver every committed retirement to the marker writer and reconcile the markers against independent coverage.
@@ -294,8 +295,26 @@ The header in `private.file_backup_snapshots` and all items commit together. The
 `visibility` field records the PostgreSQL snapshot used for every source and the bucket
 list. The UTC instant `cutoff` is the start of the calling statement, a conservative time
 for reporting. A commit between that instant and snapshot acquisition may be included.
-A writer still in flight at acquisition belongs to transactional recording. Never filter
-on a writer's timestamp to reconstruct visibility. The scan reads no ledger or object rows.
+A writer that already checked for the marker before activation can commit after capture
+without recording its version. Drain those transactions before the first capture.
+During ordinary scans, writers that commit after snapshot acquisition record their own
+versions. Never filter on a writer's timestamp to reconstruct visibility. The scan reads
+no ledger or object rows.
+
+At first activation, pause publication and deletion, including background jobs. Commit
+the marker separately. Confirm that older writer transactions, including prepared
+transactions, have finished. As a final check, run this in a fresh owner session.
+An uncommitted transaction that already checked the marker still holds a read lock.
+
+```sql
+begin;
+lock table private.file_backup_deployment in access exclusive mode nowait;
+commit;
+```
+
+A lock failure, an unknown transaction state or an older open writer blocks rollout.
+Resolve the outstanding transactions and repeat the check. Once it succeeds, capture a
+new snapshot before resuming writers. Discard any cutoff taken during the transition.
 
 Retry the same ID after interruption, even after losing the commit response. The first
 successful capture wins. Start a new ID to observe later commits. Read `item_count` and
@@ -311,9 +330,10 @@ Rows count evidence, so several rows can describe one version.
   An issued invoice awaiting its PDF is a gap. Stored invoices need a measured hash.
   Null lengths need measurement and paper originals need their media type checked.
 - `history` reserves each earlier revision through the current version minus one.
-  The audit events for training and test sheets record the committed path and changes
-  to the digest, including unsigned fills, voids and examiner changes. Check the digest
-  whenever present. A revision without a path still needs matching signature evidence.
+  Audit events for training and test sheets record the committed path and digest,
+  including unsigned fills, voids and examiner changes. Even identical PDFs keep
+  their digest on each new path. A revision missing either value needs a matching
+  signature to prove the bytes.
 - `signature` preserves one electronic signature ID and its consecutive input
   (`digest_before`) and output (`sha256`) without guessing a revision. A training
   signature belongs to the row with the same record and void timestamp. A live
@@ -377,12 +397,14 @@ scoped candidates. Call `measureSheetCandidate(metadata, body)` with the Storage
 through EOF, checks the exact length and compares any supplied digest. A failed read or
 incomplete listing must stop the pass.
 
-The resolver checks the current path and digest. For training and test sheets, it requires
-the audited path and checks the audit digest whenever recorded. Each
-signature must identify exactly one consecutive pair by both digests in the same version
-prefix. An unsigned change can separate pairs on a training or test sheet. An ITM round
-requires a signature for every transition. A historical revision needs an audit path or a
-matched signature. Unrelated uploads provide no evidence.
+The resolver checks the current path and digest and enforces every recorded audit
+path and digest. Each signature must identify exactly one consecutive pair by both
+digests in the same version prefix. An unsigned change can separate pairs on a training
+or test sheet. An ITM round requires a signature for every transition.
+
+An audited path alone cannot detect corruption. Without a matching signature or an
+audited digest, the resolver reports `missing_digest` for that position and blocks
+coverage of the group. Unrelated uploads provide no evidence.
 
 Success returns measured `versions` by snapshot position and `signatures` linking each
 signature position and ID to its input and output positions. Failure returns a `gap` and

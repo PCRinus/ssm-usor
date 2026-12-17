@@ -35,7 +35,7 @@ Mircea decided on 2026-10-31:
 | `table_name`, `row_id`  | The table and the row's key: its `id`, or `user_id` on `organization_members`, `employee_id` on `employee_signing_agreements`, `revision_id` on `document_signed_copies`.                                  |
 | `organization_id`       | The row's organization, or the organization's own id.                                                                                                                                                      |
 | `changed_columns`       | The columns an update changed, or the columns an insert filled. Null on a delete. `updated_at` and generated columns are left out.                                                                         |
-| `details`               | The kept values: `{column: [old, new]}` for the few columns listed below, only when they changed.                                                                                                          |
+| `details`               | The kept values: `{column: [old, new]}` for the few columns listed below, when changed, plus the digest for each new sheet path.                                                                           |
 | `actor_id`              | The account that acted (see attribution).                                                                                                                                                                  |
 | `impersonating_user_id` | The member that account was acting as, during an impersonation.                                                                                                                                            |
 | `source`                | `user` (the account's own token), `api` (the API with the secret key, acting for `actor_id`), `service` (the secret key acting for nobody) or `database` (no request: SQL, migrations, Auth's own writes). |
@@ -76,7 +76,7 @@ The write-once triggers on the evidence tables run before the statement and refu
 | `impersonations`                                                       | A platform admin acting as someone                                                     | named events, below                                    |
 | `delete_archived_client`                                               | A client deleted with everything under it                                              | named event, below                                     |
 
-Training sheets also keep `domain` and `sequence`. The opaque path and digest let recovery identify a committed PDF even when an examiner change or row fill replaces it before anyone signs it.
+Training sheets also keep `domain` and `sequence`. Each new sheet path keeps the digest even when the bytes match the previous revision. In that case `changed_columns` still omits `digest`. The opaque path and digest let recovery identify a committed PDF even when an examiner change or row fill replaces it before anyone signs it.
 
 Every kept value states what happened without describing a person: a state, a role, a stage, a domain, a version, a flag, or a moment such as `archived_at` or `revoked_at`. No name, number, address, email, phone, note, file name or reason typed about a person is kept.
 

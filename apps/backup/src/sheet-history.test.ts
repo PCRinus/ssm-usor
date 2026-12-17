@@ -133,7 +133,13 @@ describe('resolveSheetHistory', () => {
       gap: 'unproven_history',
       position: 23,
     });
-    const audited = history(3, candidate(3).path);
+    const pathOnly = history(3, candidate(3).path);
+    expect(resolveSheetHistory([...rows, pathOnly], sources)).toEqual({
+      ok: false,
+      gap: 'missing_digest',
+      position: 23,
+    });
+    const audited = { ...pathOnly, sha256: candidate(3).sha256 };
     const result = resolveSheetHistory([...rows, audited], [...sources, candidate(3, 3, 7)]);
     expect(result).toMatchObject({
       ok: true,
@@ -219,6 +225,15 @@ describe('resolveSheetHistory', () => {
       });
     }
   );
+
+  it('accepts a path without an audit digest when a signature proves the bytes', () => {
+    const rows = [history(1, candidate(1).path), proof, last];
+    expect(resolveSheetHistory(rows, sources)).toMatchObject({ ok: true });
+    expect(resolveSheetHistory(rows, [candidate(1, 8), candidate(2)])).toMatchObject({
+      ok: false,
+      gap: 'missing_signature_pair',
+    });
+  });
 
   it('distinguishes repeated bytes using the other end of the signature', () => {
     const rows = [history(1), history(2), history(3), file(4), proof, signature(1, 4, 3)];

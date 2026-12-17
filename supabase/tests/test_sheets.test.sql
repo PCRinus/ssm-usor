@@ -1,5 +1,5 @@
 begin;
-select plan(47);
+select plan(48);
 
 -- Accounts: 1 the specialist, 2 a member of another organization, 3 Ion's participant, 4 Ana's
 -- participant, 5 the client administrator.
@@ -83,17 +83,24 @@ select * from pg_temp.publish(1);
 select * from pg_temp.publish(2);
 select * from public.publish_test_sheet(
   '75757575-0000-4000-8000-000000000001', 3,
-  (select replace(storage_path, '/v2-', '/v3-') from public.test_sheets), repeat('c', 64), 10003, repeat('b', 64)
+  (select replace(storage_path, '/v2-', '/v3-') from public.test_sheets), repeat('b', 64), 10003, repeat('b', 64)
+);
+select * from public.publish_test_sheet(
+  '75757575-0000-4000-8000-000000000001', 4,
+  (select replace(storage_path, '/v3-', '/v4-') from public.test_sheets), repeat('c', 64), 10004, repeat('b', 64)
 );
 insert into private.file_backup_deployment values (true);
 select private.capture_file_backup_snapshot('75000000-0000-4000-8000-000000000001');
 select results_eq(
   $$ select revision, path, sha256 from private.file_backup_snapshot_items
      where file_role = 'test-sheet' and kind = 'history' and gap is null order by revision $$,
-  $$ select n, replace(storage_path, '/v3-', '/v' || n || '-'), repeat(letter, 64)
-     from public.test_sheets cross join (values (1,'a'),(2,'b')) v(n,letter) order by n $$,
-  'two examiner changes before signing retain the exact paths and digests without a ledger'
+  $$ select n, replace(storage_path, '/v4-', '/v' || n || '-'), repeat(letter, 64)
+     from public.test_sheets cross join (values (1,'a'),(2,'b'),(3,'b')) v(n,letter) order by n $$,
+  'unsigned examiner changes retain every path and digest even when consecutive PDFs match'
 );
+select is((select 'digest' = any(changed_columns) from audit.events
+           where table_name = 'test_sheets' and details -> 'version' ->> 1 = '3'), false,
+  'keeping an identical digest does not report it as changed');
 rollback to refills;
 
 select ok((select committed and backup_version_id is not null from pg_temp.publish(1)),
