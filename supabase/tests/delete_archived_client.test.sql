@@ -1,5 +1,5 @@
 begin;
-select plan(56);
+select plan(60);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 select v.id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', v.email, '', now(), '{"provider":"email"}', '{}', now(), now()
@@ -344,6 +344,24 @@ from public.work_accident_statements where id = pg_temp.accident_key(2);
 select private.register_file_backup(organization_id, 'draft-word', id::text, 1, docx_path, repeat('c', 64), 100, 'application/msword')
 from public.document_revisions where document_id = pg_temp.accident_key(3);
 
+select private.register_file_backup(organization_id, 'issued-word', id::text, 1, docx_path, repeat('c', 64), 100, 'application/msword')
+from public.document_revisions where document_id = pg_temp.accident_key(3);
+select ok(public.complete_file_backup(v.version_id, c.claim_token), 'the issued role can verify before its draft')
+from private.file_backup_versions v cross join lateral public.claim_file_backup(v.version_id) c
+where v.file_role = 'issued-word';
+
+savepoint restored;
+delete from private.file_backup_deployment;
+create temp table restored_removable as
+select * from public.delete_archived_client('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001');
+select is_empty(
+  $$ select from restored_removable join private.file_backup_versions using (bucket, path) where verified_at is null $$,
+  'a restored ledger still withholds pending objects without a recording marker'
+);
+select is_empty($$ select from private.deferred_file_removals $$, 'a restore cannot schedule cleanup');
+select is_empty($$ select from private.file_backup_retirements $$, 'a restore cannot record retirement');
+rollback to restored;
+
 alter table private.deferred_file_removals add constraint refuse_removal check (false);
 select throws_ok(
   $$ select * from public.delete_archived_client('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001') $$,
@@ -402,7 +420,11 @@ reset role;
 select is(:'readable', (select path from reclaimed), 'the copier can still read the previous sheet after deletion');
 select ok(public.complete_file_backup(version_id, claim_token), 'a new lease can verify after deletion')
 from reclaimed;
-select ok(not private.file_backup_source_held('documents', path), 'verification releases the hold') from reclaimed;
+select is_empty(
+  $$ select from private.file_backup_versions v join reclaimed r on r.path = v.path
+     where v.bucket = 'documents' and v.verified_at is null $$,
+  'verification releases the hold'
+);
 select is((select count(*) from private.deferred_file_removals join reclaimed using (path)), 1::bigint,
   'completion leaves the removal intent for the cleanup runner');
 

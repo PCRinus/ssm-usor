@@ -393,13 +393,16 @@ service contracts, and the client. The guards that keep evidence for good
 `test_attempt_keys_frozen`, `test_results_protect_from_attempt`,
 `employee_signing_agreements_retain_recorded`) are disabled inside its transaction and enabled
 again before it returns; the foreign keys stay on, so a table it forgets fails the call. It
-returns the objects to remove as `(bucket, path)`: those its rows name, and every object under the
+considers the objects its rows name and every object under the
 client's prefixes (`<organization>/<client>/` in `documents` and `client-files`,
 `<organization>/signed-sheets/<client>/`, `<organization>/test-sheets/<client>/` and
 `<organization>/signing-agreements/<client>/` in `documents`, with `signed-sheets/<client>/`,
 `test-sheets/<client>/` and `signing-agreements/<client>/` for the evidence stored before it moved
 under the organization, `<organization>/<import>/` in `imports`), since a sheet's earlier versions are kept
-and no row names them. The objects themselves are the API's to remove, through Storage.
+and no row names them. The sweep also covers each statement folder in `work-accident-statements`.
+It returns `(bucket, path)` only for objects the API can remove through Storage. Any unverified
+backup version holds its source. With recording enabled, the transaction records deferred
+removals and retirement of the deleted signature history ([ADR 055](architecture/adr-055-backups-and-recovery.md)).
 
 ### Leads
 

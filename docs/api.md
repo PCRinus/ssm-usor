@@ -307,10 +307,12 @@ when the rule holds. The handler
 reads the client as the caller, so `404` and the policies are as for `GET`, answers `409` with
 the reason `client_not_archived` for an active client, and then calls `delete_archived_client`
 with the secret key and the caller's organization. Members cannot call that function, so the rule
-cannot be skipped through PostgREST. It returns the client's objects in the `documents`,
-`client-files` and `imports` buckets, which the handler removes after the rows are gone; a removal
-that fails is logged with the bucket and the number of objects, never their paths, and the answer
-is still `204`. No audit log records it: the API has none.
+cannot be skipped through PostgREST. The database records one `client_deleted` audit event.
+It returns removable keys from `documents`, `client-files`, `work-accident-statements` and `imports`.
+It withholds any key needed by an unverified backup and, when recording is enabled, records a
+[deferred removal](backup-inventory.md#retirement-and-source-removal). The handler removes the
+returned objects after the rows are gone. A failure logs the bucket and object count without
+paths. The response remains `204`.
 
 What is known about the provider is two resources, as the organization page shows it.
 `/organization/company-details` is the company: its name and registration, `vatPayer`, which

@@ -50,19 +50,19 @@ The dispatcher and copier have separate grants. Neither the API nor user roles c
 
 ## Retirement and source removal
 
-Call `private.retire_file_backup(organization_id, version_id, reason, retired_at)` in the transaction that ends a version's lifetime. A missing deployment marker skips recording. Otherwise the version must belong to that organization. The first event wins, so a replay or later deletion cannot restart a replacement window. Retirement leaves the manifest, dispatch and verification unchanged.
+Record the end of a version's lifetime in `private.file_backup_retirements` in the same transaction as the change. The first reason and timestamp win. A later deletion cannot restart a replacement window. Retirement leaves the manifest, dispatch and verification unchanged.
 
-Deleting an archived client retires every revision of each deleted signed sheet, test sheet and agreement signature as `deleted`. The delete triggers use the source row's organization, role and ID even if Storage no longer lists the PDF. A later signature alone preserves earlier versions. A missing source that still needs copying remains a gap.
+Deleting an archived client retires every revision of each deleted signed sheet, test sheet and agreement signature. The triggers match the deleted row's organization, file roles and source ID even when Storage no longer lists the PDF. A later signature alone preserves earlier versions.
 
-The service receives only the objects it can remove immediately. The sweep checks every candidate, including earlier PDFs, recorded paths and prefix matches in every bucket. `private.file_backup_source_held(bucket, path)` stays true while **any** version at that key is unverified, even between leases. `private.defer_file_removal(organization_id, bucket, path)` returns true to withhold a held key and records one request in `private.deferred_file_removals` when recording is enabled. Call it only after establishing that the primary object is no longer needed. A version sharing its bytes with a live file can retire without requesting removal.
-
-The sweep serializes against the current publishers by deleting their source rows. It checks holds after those writes, so a publisher that committed while deletion waited is visible. If verification commits after the check, the request remains for cleanup. Neither completion nor lease expiry removes bytes.
+After deleting the source rows, `delete_archived_client` checks the complete set of Storage keys, including prefix matches and earlier PDFs. The new statement sees publishers that committed while deletion waited. A key stays out of the removal list while **any** version at that bucket and path remains unverified, even between leases. Recording adds one request per held key to `private.deferred_file_removals`. A restored database without the deployment marker still withholds pending sources but records no new events or removals.
 
 ### Remaining work before activation
 
-- Publish `private.file_backup_retirements` independently to R2. Join each `version_id` to `private.file_backup_versions` for `organizationId`, serialize `versionId`, `reason` and UTC `retiredAt` per `fileBackupRetirementSchema`, and verify the immutable marker under that organization and version. Retry identical writes, flag conflicts and retain the event even when its manifest arrives later. Restore must consult markers newer than the database export.
-- Give a separate cleanup role a scoped claim on pending removals. Check deployment, ownership, the current claim, live references and `file_backup_source_held` again before deleting the exact immutable Storage key. A missing source before verification is an incident. After verification, retry a lost response safely and acknowledge only a confirmed removal or confirmed absence with the current token. Never run cleanup from restored data.
-- A database check cannot reserve a path across a Storage request. Keep removed keys permanently out of circulation. Future writers and reconciliation must serialize registration with deletion through the owning row or an equivalent reservation, recheck publication under that lock and reject stale registrations. Use distinct immutable sources for mutable saves before connecting them. These requests never authorize pruning backups.
+- Keep the production marker in place once recording begins. A deletion with recording off produces no retirement or deferred removal. Reinstalling the marker cannot recreate either event. Reconciliation must flag missing sources and block pruning until the gaps are resolved.
+- Connect retirement to each remaining writer as it lands, including client files, documents, signed copies, plans and accident files. Holding bytes alone does not establish a retirement date.
+- Verify an immutable R2 marker for each retirement using `fileBackupRetirementSchema`. Restore must consult markers newer than the database export.
+- A separate cleanup role must check the deployment, claim, ownership, live references and outstanding versions again before removal. A missing source before verification is a gap. A removal request never authorizes backup pruning.
+- Keep removed keys out of circulation. Writers and reconciliation must serialize registration with deletion through the owning row or an equivalent reservation and reject stale registrations.
 
 ## Billing PDFs
 
