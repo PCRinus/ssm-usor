@@ -29,7 +29,7 @@ select results_eq(
 );
 select is_empty(
   $$ select rolname from pg_roles where rolname in ('anon','authenticated','service_role','authenticator',
-       'file_backup_copier','file_backup_reconciler','file_removal_worker')
+       'file_backup_copier','file_backup_reconciler')
      and has_function_privilege(oid,'public.file_backup_health()','execute') $$,
   'application and other backup roles cannot read health'
 );
@@ -105,11 +105,11 @@ begin
     case when revision = 1 then t end, case when revision = 6 then gen_random_uuid() end, t + interval '5 minutes'
   from private.file_backup_versions where revision = 6 or (revision = 1 and file_role = 'signed-sheet');
 
-  insert into private.deferred_file_removals (organization_id, bucket, path, requested_at, removed_at, claim_token, due_at)
+  insert into private.deferred_file_removals (organization_id, bucket, path, requested_at, removed_at)
   values
-    (org, 'documents', org || '/done.pdf', t - interval '1 hour', t, null, t),
-    (org, 'documents', org || '/leased.pdf', t - interval '40 minutes', null, gen_random_uuid(), t + interval '5 minutes'),
-    (org, 'documents', org || '/due.pdf', t - interval '2 minutes', null, null, t);
+    (org, 'documents', org || '/done.pdf', t - interval '1 hour', t),
+    (org, 'documents', org || '/old.pdf', t - interval '40 minutes', null),
+    (org, 'documents', org || '/new.pdf', t - interval '2 minutes', null);
 
   set local role file_backup_monitor;
   create temp table sample as select statement_timestamp() as observed, public.file_backup_health() as health;

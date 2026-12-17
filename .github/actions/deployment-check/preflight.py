@@ -82,7 +82,7 @@ def check(stage):
         p.name[:14] for p in Path("supabase/migrations").glob("2026121709*.sql")
         if "20261217090100" <= p.name[:14] <= "20261217093200"
     }
-    if len(required) != 33:
+    if len(required) != 29:
         sys.exit("Incomplete file publication release.")
 
     if stage == "migrate":
@@ -106,6 +106,8 @@ def check(stage):
     state = query("""
         select not pg_catalog.row_security_active('private.file_backup_deployment')
           and not exists (select from private.file_backup_deployment) as disabled,
+          has_function_privilege('service_role',
+            to_regprocedure('public.due_deferred_file_removals(integer)'), 'EXECUTE') as removal_ready,
           (select json_agg(version) from supabase_migrations.schema_migrations) as applied
     """)
     if state["disabled"] is not True:
@@ -116,6 +118,8 @@ def check(stage):
         if stage != "migrate":
             sys.exit("The API requires the complete file publication schema.")
         cutover(remote, storage["has_jobs"])
+    elif state["removal_ready"] is not True:
+        sys.exit("The API requires the scheduled file removal function. Check the applied schema.")
 
 
 if __name__ == "__main__":

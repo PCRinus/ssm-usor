@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { createHash, createHmac, randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import cleanup from '../src/cleanup.ts';
-import { scopedSupabase } from '../src/supabase.ts';
+import {
+  removeDeferredFiles,
+  scheduledDeferredFileRemovals,
+} from '../../api/src/modules/files/deferred-removals.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'cleanup-drill-'));
 const project = 'cleanup-' + randomUUID().slice(0, 18);
@@ -36,9 +38,8 @@ async function pinDuringMutation(path, register) {
     const [locked] = await once(mutation.stdout, 'data', { signal: AbortSignal.timeout(10000) });
     assert.equal(locked.toString().trim(), '1');
     sql(`
-      set statement_timeout = '2s';
+      set lock_timeout = '200ms';
       do $$ begin
-        perform private.lock_removal_key('client-files', '${path}');
         perform ${register};
         raise exception 'registration ignored the object lock';
       exception when lock_not_available then null;
@@ -50,160 +51,173 @@ async function pinDuringMutation(path, register) {
   }
 }
 
-async function drill() {
-  const { API_URL, JWT_SECRET, PUBLISHABLE_KEY } = JSON.parse(cli('status', '-o', 'json'));
-  assert.equal(API_URL, 'http://127.0.0.1:59241');
-  function token(role) {
-    const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
-    const data =
-      encode({ alg: 'HS256', typ: 'JWT' }) +
-      '.' +
-      encode({ role, sub: randomUUID(), exp: Math.floor(Date.now() / 1000) + 600 });
-    return data + '.' + createHmac('sha256', JWT_SECRET).update(data).digest('base64url');
+async function between(onResponse, run) {
+  const send = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const response = await send(url, init);
+    if (response.ok) onResponse(new URL(url).pathname, init.method);
+    return response;
+  };
+  try {
+    return await run();
+  } finally {
+    globalThis.fetch = send;
   }
+}
+
+async function drill() {
+  const { API_URL, SECRET_KEY, PUBLISHABLE_KEY } = JSON.parse(cli('status', '-o', 'json'));
+  assert.equal(API_URL, 'http://127.0.0.1:59241');
   const env = {
+    ENVIRONMENT: 'production',
     SUPABASE_URL: API_URL,
     SUPABASE_PUBLISHABLE_KEY: PUBLISHABLE_KEY,
-    REMOVAL_TOKEN: token('file_removal_worker'),
+    SUPABASE_SECRET_KEY: SECRET_KEY,
   };
-  const db = scopedSupabase(env, env.REMOVAL_TOKEN, 'file_removal_worker');
-  const claim = () => db.rpc('claim_deferred_file_removals', {});
   const org = randomUUID();
-  const id = randomUUID();
-  const path = org + '/' + randomUUID() + '/' + id + '.pdf';
-  const base = API_URL + '/storage/v1/object/';
-  const key = 'client-files/' + path;
   const bytes = 'synthetic';
   const digest = createHash('sha256').update(bytes).digest('hex');
-  const upload = (key) =>
-    fetch(base + key, {
-      method: 'POST',
+  const storage = (method, target, body, type = 'application/json') =>
+    fetch(API_URL + '/storage/v1/object/' + target, {
+      method,
       headers: {
-        apikey: PUBLISHABLE_KEY,
-        Authorization: 'Bearer ' + token('service_role'),
-        'Content-Type': 'application/pdf',
+        apikey: SECRET_KEY,
+        Authorization: 'Bearer ' + SECRET_KEY,
+        'Content-Type': type,
       },
-      body: bytes,
+      body,
       redirect: 'error',
     });
-  assert.equal((await upload(key)).status, 200);
-  assert.equal((await upload('documents/' + path)).status, 200);
+  const upload = (key) => storage('POST', key, bytes, 'application/pdf');
+  const synthetic = () => {
+    const id = randomUUID();
+    const path = org + '/' + randomUUID() + '/' + id + '.pdf';
+    const register = `private.register_file_backup('${org}','client-file','${id}',1,'${path}','${digest}',${bytes.length},'application/pdf')`;
+    return { path, register };
+  };
+  const defer = ({ path, register }) =>
+    sql(`
+      select ${register};
+      insert into private.deferred_file_removals (organization_id,bucket,path) values ('${org}','client-files','${path}');
+      insert into private.file_backup_retirements (version_id,reason,retired_at)
+        select version_id,'deleted',now() from private.file_backup_versions where path = '${path}';
+    `);
+  const verify = ({ path }) =>
+    sql(`
+      update private.file_backup_versions set verified_at = now() where path = '${path}';
+      update private.file_backup_retirements set marker_verified_at = now()
+        where version_id in (select version_id from private.file_backup_versions where path = '${path}');
+    `);
+  const state = ({ path }) =>
+    sql(`select
+      (select count(*) from storage.objects where bucket_id = 'client-files' and name = '${path}') || ' stored, ' ||
+      (select count(*) from private.deferred_file_removals where path = '${path}' and removed_at is not null) || ' removed'`);
+  const kept = '1 stored, 0 removed';
+  const gone = '0 stored, 1 removed';
+
+  const file = synthetic();
+  assert.equal((await upload('client-files/' + file.path)).status, 200);
+  assert.equal((await upload('documents/' + file.path)).status, 200);
   sql('insert into private.file_backup_deployment values (true)');
-  const register = `private.register_file_backup('${org}','client-file','${id}',1,'${path}','${digest}',${bytes.length},'application/pdf')`;
-  await pinDuringMutation(path, register);
-  sql(`
-    select ${register};
-    insert into private.deferred_file_removals (organization_id,bucket,path) values ('${org}','client-files','${path}');
-    insert into private.file_backup_retirements (version_id,reason,retired_at)
-      select version_id,'deleted',now() from private.file_backup_versions;
-  `);
-  assert.equal((await claim()).length, 0);
-  sql(`
-    insert into private.reconciled_file_objects (version_id, object_id)
-      select version_id, storage_id from private.file_backup_versions;
-  `);
-  const neighbor = org + '/' + randomUUID() + '/' + randomUUID() + '.pdf';
+  await pinDuringMutation(file.path, file.register);
+  defer(file);
+  assert.deepEqual(await removeDeferredFiles(env), { due: 0, removed: 0, invalid: 0 });
+
+  const neighbor = synthetic().path;
   assert.equal((await upload('client-files/' + neighbor)).status, 200);
-  const mixed = await fetch(base + 'client-files', {
-    method: 'DELETE',
-    headers: {
-      apikey: PUBLISHABLE_KEY,
-      Authorization: 'Bearer ' + token('service_role'),
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ prefixes: [path, neighbor] }),
-    redirect: 'error',
-  });
+  const mixed = await storage(
+    'DELETE',
+    'client-files',
+    JSON.stringify({ prefixes: [file.path, neighbor] })
+  );
   assert.equal(mixed.status, 200);
   assert.deepEqual(
     (await mixed.json()).map((row) => row.name),
     [neighbor]
   );
-  assert.equal(sql("select name from storage.objects where bucket_id = 'client-files'"), path);
-  sql('update private.file_backup_versions set verified_at = now()');
-  assert.equal((await claim()).length, 0);
-  sql('update private.file_backup_retirements set marker_verified_at = now()');
-  const [first, second] = await Promise.all([claim(), claim()]);
-  assert.equal(first.length + second.length, 1);
-  const [lease] = first.concat(second);
-  const request = (method, target, row = lease, body) =>
-    fetch(base + target, {
-      method,
-      redirect: 'error',
-      headers: {
-        apikey: PUBLISHABLE_KEY,
-        Authorization: 'Bearer ' + env.REMOVAL_TOKEN,
-        ...(body && { 'Content-Type': 'application/json' }),
-        'x-removal-object': row.object_id,
-        'x-removal-claim': row.claim_token,
-      },
-      body: body && JSON.stringify(body),
-    });
-  const exact = key + '?versionId=' + lease.object_version;
-  assert.equal((await request('GET', 'authenticated/' + key)).ok, false);
-  assert.equal((await request('POST', 'sign/' + key, lease, { expiresIn: 60 })).ok, false);
-  const list = await request('POST', 'list/client-files', lease, { prefix: org });
-  if (list.ok) assert.equal((await list.json()).length, 0);
-  assert.equal((await request('DELETE', 'documents/' + path)).ok, false);
-  assert.equal((await request('DELETE', exact, { ...lease, claim_token: randomUUID() })).ok, false);
-  assert.equal((await request('DELETE', exact, { ...lease, object_id: randomUUID() })).ok, false);
-  const batch = await request('DELETE', 'client-files', lease, { prefixes: [path] });
-  if (batch.ok) assert.equal((await batch.json()).length, 0);
+  assert.equal(state(file), kept);
+
+  verify(file);
+  await scheduledDeferredFileRemovals({ ...env, ENVIRONMENT: 'non-prod' });
+  assert.equal(state(file), kept);
   sql('delete from private.file_backup_deployment');
-  assert.equal((await request('DELETE', exact)).ok, false);
-  const expire = () =>
-    sql("update private.deferred_file_removals set due_at = now() - interval '1 minute'");
+  assert.equal((await removeDeferredFiles(env)).due, 0);
   sql('insert into private.file_backup_deployment values (true)');
-  expire();
-  assert.equal((await request('DELETE', exact)).ok, false);
-  const [retry] = await claim();
-  assert.equal((await request('DELETE', exact)).ok, false);
+
+  const ofFile = `where version_id in (select version_id from private.file_backup_versions where path = '${file.path}')`;
+  const pin = sql(
+    `select storage_id from private.file_backup_versions where path = '${file.path}'`
+  );
+  for (const [change, restore] of [
+    [
+      'delete from private.file_backup_deployment',
+      'insert into private.file_backup_deployment values (true)',
+    ],
+    [
+      `update private.file_backup_retirements set marker_verified_at = null ${ofFile}`,
+      `update private.file_backup_retirements set marker_verified_at = now() ${ofFile}`,
+    ],
+    [
+      `update private.file_backup_versions set verified_at = null ${ofFile}`,
+      `update private.file_backup_versions set verified_at = now() ${ofFile}`,
+    ],
+    [
+      `update private.file_backup_versions set storage_id = gen_random_uuid() ${ofFile}`,
+      `update private.file_backup_versions set storage_id = '${pin}' ${ofFile}`,
+    ],
+  ]) {
+    const result = await between(
+      (path) => path.endsWith('/rpc/due_deferred_file_removals') && sql(change),
+      () => removeDeferredFiles(env)
+    );
+    assert.deepEqual(result, { due: 1, removed: 0, invalid: 0 }, change);
+    assert.equal(state(file), kept, change);
+    sql(restore);
+  }
 
   sql(`
-    create sequence private.removal_attempt;
-    create function private.interrupt_removal() returns trigger language plpgsql security definer set search_path = '' as $$
+    create function private.interrupt_removal() returns trigger language plpgsql as $$
     begin
-      if current_setting('role') = 'service_role' then
-        perform nextval('private.removal_attempt');
-        update private.file_backup_retirements set marker_verified_at = null;
-      end if;
-      return old;
+      raise exception 'interrupted';
     end;
     $$;
-    create trigger interrupt_removal before delete on storage.objects
+    create trigger interrupt_removal after delete on storage.objects
       for each row execute function private.interrupt_removal();
   `);
-  assert.equal((await request('DELETE', exact, retry)).ok, false);
-  assert.equal(sql('select is_called from private.removal_attempt'), 't');
-  assert.equal(sql('select count(*) from storage.objects'), '2');
-  assert.equal(
-    sql('select count(*) from private.deferred_file_removals where removed_at is not null'),
-    '0'
-  );
+  assert.deepEqual(await removeDeferredFiles(env), { due: 1, removed: 0, invalid: 0 });
+  assert.equal(state(file), kept);
   sql('drop trigger interrupt_removal on storage.objects');
-  expire();
 
-  const send = globalThis.fetch;
-  try {
-    globalThis.fetch = async (url, init) => {
-      const response = await send(url, init);
-      if (init.method === 'DELETE' && response.ok) throw new Error('Lost response');
-      return response;
-    };
-    await assert.rejects(cleanup.scheduled({}, env), /Deferred file removal incomplete/);
-  } finally {
-    globalThis.fetch = send;
-  }
-  await cleanup.scheduled({}, env);
-  assert.equal(sql('select bucket_id from storage.objects'), 'documents');
-  assert.equal(
-    sql(
-      'select count(*) from private.deferred_file_removals where removed_at is not null and claim_token is null'
-    ),
-    '1'
+  const parallel = await Promise.all([removeDeferredFiles(env), removeDeferredFiles(env)]);
+  assert.equal(parallel[0].removed + parallel[1].removed, 1);
+  assert.equal(state(file), gone);
+  assert.equal((await upload('client-files/' + file.path)).ok, false);
+
+  const lost = synthetic();
+  assert.equal((await upload('client-files/' + lost.path)).status, 200);
+  defer(lost);
+  verify(lost);
+  const unanswered = await between(
+    (path, method) => {
+      if (method === 'DELETE') throw new Error('Lost response');
+    },
+    () => removeDeferredFiles(env)
   );
-  assert.equal((await upload(key)).ok, false);
-  console.log('Only the leased primary disappeared. The committed receipt survived response loss.');
+  assert.deepEqual(unanswered, { due: 1, removed: 0, invalid: 0 });
+  assert.equal(state(lost), gone);
+  assert.equal((await removeDeferredFiles(env)).due, 0);
+
+  const last = synthetic();
+  assert.equal((await upload('client-files/' + last.path)).status, 200);
+  defer(last);
+  verify(last);
+  await scheduledDeferredFileRemovals(env);
+  assert.equal(state(last), gone);
+  assert.equal(
+    sql("select string_agg(bucket_id || '/' || name, ',') from storage.objects"),
+    'documents/' + file.path
+  );
+  console.log('Only verified deferred files disappeared. The removal survived a lost response.');
 }
 
 try {

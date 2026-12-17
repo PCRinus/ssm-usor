@@ -8,10 +8,6 @@ create index file_backup_retirement_due_idx
   on private.file_backup_retirements (marker_due_at, version_id)
   where marker_verified_at is null;
 
-create role file_backup_retirement_writer nologin;
-grant file_backup_retirement_writer to authenticator;
-grant usage on schema public to file_backup_retirement_writer;
-
 create function public.claim_file_backup_retirements()
 returns table (claim_token uuid, retirement jsonb)
 language sql security definer set search_path = '' set timezone = 'UTC' as $$
@@ -20,7 +16,7 @@ language sql security definer set search_path = '' set timezone = 'UTC' as $$
     where exists (select from private.file_backup_deployment)
       and marker_verified_at is null and marker_due_at <= statement_timestamp()
     order by marker_due_at, version_id
-    limit 10
+    limit 100
     for update skip locked
   )
   update private.file_backup_retirements r
@@ -52,4 +48,4 @@ $$;
 revoke all on function public.claim_file_backup_retirements, public.complete_file_backup_retirement
   from public, anon, authenticated, service_role;
 grant execute on function public.claim_file_backup_retirements, public.complete_file_backup_retirement
-  to file_backup_retirement_writer;
+  to file_backup_copier;

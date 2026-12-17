@@ -1,8 +1,7 @@
 alter table public.client_files add column ready_at timestamptz;
 
--- Confirmation still owns the visibility of import folders until each copy is published.
 create policy client_file_publication on public.client_files as restrictive for all to authenticated
-  using (ready_at is not null or import_id is not null)
+  using (ready_at is not null)
   with check (true);
 
 drop policy "members upload the client files of their rows" on storage.objects;
@@ -111,10 +110,9 @@ create trigger retire_deleted_client_file after delete on public.client_files
 create function private.defer_deleted_client_file()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  if exists (select from private.file_backup_deployment) and exists (
-    select from private.file_backup_versions
-    where bucket = 'client-files' and path = old.storage_path and verified_at is null
-  ) then
+  if exists (select from private.file_backup_deployment)
+    and private.holds_file('client-files', old.storage_path)
+  then
     insert into private.deferred_file_removals (organization_id, bucket, path)
     values (old.organization_id, 'client-files', old.storage_path)
     on conflict do nothing;
@@ -138,17 +136,12 @@ begin
   if not found then return; end if;
   delete from public.client_files
   where id = p_file_id and client_id = p_client_id and organization_id = public.current_organization_id()
-    and (ready_at is not null or import_id is not null)
+    and ready_at is not null
     and (not owners_only or public.is_organization_owner())
     and (uploaded_by = auth.uid() or public.is_organization_owner())
   returning storage_path into candidate;
   if not found then return; end if;
-  if not exists (
-    select from private.file_backup_versions
-    where bucket = 'client-files' and path = candidate and verified_at is null
-  ) then
-    remove_path := candidate;
-  end if;
+  if not private.holds_file('client-files', candidate) then remove_path := candidate; end if;
   return next;
 end;
 $$;

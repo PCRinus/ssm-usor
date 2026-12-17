@@ -155,12 +155,14 @@ select is_empty($$ select from private.deferred_file_removals $$, 'the entire li
 select pg_temp.member(1);
 select results_eq(
   $$ select statement_paths, document_paths from public.work_accident_objects_to_remove(pg_temp.key(20), pg_temp.key(30)) $$,
-  $$ values (array[pg_temp.statement_path(40, 'id-photo')], array[pg_temp.document_path('verified.pdf')]) $$,
-  'the photo and verified PDF are removable despite a pending version in another bucket');
+  $$ values (array[pg_temp.statement_path(40, 'id-photo')], '{}'::text[]) $$,
+  'only the photo, which has no backup, is removable now');
 select throws_ok($$ delete from public.work_accident_cases where id = pg_temp.key(30) $$,
   'WAS02', null, 'ordinary leftovers still block case deletion');
 reset role;
-delete from storage.objects where name in (pg_temp.statement_path(40, 'id-photo'), pg_temp.document_path('verified.pdf'));
+select results_eq($$ delete from storage.objects
+     where name in (pg_temp.statement_path(40, 'id-photo'), pg_temp.document_path('verified.pdf')) returning name $$,
+  $$ values (pg_temp.statement_path(40, 'id-photo')) $$, 'a stale mixed removal skips the verified PDF');
 select pg_temp.member(1);
 select results_eq(
   $$ select statement_paths, document_paths from public.work_accident_objects_to_remove(pg_temp.key(20), pg_temp.key(30)) $$,
@@ -171,10 +173,11 @@ select results_eq(
   $$ select * from (values
        ('documents', pg_temp.document_path('1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf')),
        ('documents', pg_temp.document_path('old/copy.pdf')),
+       ('documents', pg_temp.document_path('verified.pdf')),
        ('work-accident-statements', pg_temp.statement_path(40, 'typed-copy-12345678.pdf')),
        ('work-accident-statements', pg_temp.statement_path(40, 'paper-original-0123456789abcdef0123456789abcdef')),
        ('work-accident-statements', pg_temp.statement_path(41, 'signed-aaaaaaaa.pdf'))
-     ) v order by 1, 2 $$, 'one hold per key covers unleased, expired, shared, old and prefix-only sources');
+     ) v order by 1, 2 $$, 'one hold per key covers verified, unleased, expired, shared, old and prefix-only sources');
 select is_empty($$ select from private.file_backup_retirements where reason = 'deleted' $$,
   'preparation and retries do not retire anything');
 

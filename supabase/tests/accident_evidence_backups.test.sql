@@ -187,9 +187,9 @@ $$;
 create trigger verify_during_delete before delete on public.work_accident_evidence_files
   for each row execute function pg_temp.verify_during_delete();
 select pg_temp.member(2);
-select is(pg_temp.remove(41), array[:'held_path'], 'verification during deletion releases the path');
+select is(pg_temp.remove(41), '{}'::text[], 'verification during deletion cannot release the path');
 reset role;
-select is_empty($$ select from private.deferred_file_removals $$, 'the trigger saw a verified source');
+select is((select path from private.deferred_file_removals), :'held_path', 'the verified source is queued');
 rollback to concurrent_verification;
 
 savepoint marker_missing;
@@ -223,9 +223,11 @@ select is(:visible, 1, 'a later claim can still read the deleted source');
 select ok(public.complete_file_backup(:'replacement',claim_token),'the replacement verifies')
 from public.claim_file_backup(:'replacement');
 select pg_temp.member(2);
-select is(pg_temp.remove(42), array[:'replacement_path'], 'a verified source is removable');
+select is(pg_temp.remove(42), '{}'::text[], 'a verified source waits in the queue');
 reset role;
+set local session_replication_role = replica;
 delete from storage.objects where name = :'replacement_path';
+set local session_replication_role = origin;
 select pg_temp.member(2);
 select throws_ok($$ select pg_temp.reserve(42) $$, '23505', null, 'retired IDs stay unavailable after object removal');
 select pg_temp.reserve(43);
@@ -247,7 +249,7 @@ delete from public.work_accident_cases where id = pg_temp.key(30);
 reset role;
 select is((select count(*) from private.file_backup_retirements where version_id = :'case_version'), 1::bigint,
   'case deletion retires the published evidence');
-select is((select count(*) from private.deferred_file_removals), 2::bigint, 'case deletion holds unclaimed bytes');
+select is((select count(*) from private.deferred_file_removals), 3::bigint, 'case deletion holds unclaimed bytes');
 
 insert into public.impersonations (admin_user_id, target_user_id, reason) values (pg_temp.key(4),pg_temp.key(2),'Support');
 select pg_temp.member(4);
@@ -266,7 +268,7 @@ select is_empty($$ select from public.delete_archived_client(pg_temp.key(10),pg_
   where path like '%' || pg_temp.key(45)::text $$, 'archived client deletion withholds pending evidence');
 select is((select reason from private.file_backup_retirements where version_id = :'archived_version'), 'deleted',
   'archived client deletion retires the evidence');
-select is((select count(*) from private.deferred_file_removals), 3::bigint, 'archived deletion also defers the exact path');
+select is((select count(*) from private.deferred_file_removals), 4::bigint, 'archived deletion also defers the exact path');
 select is_empty($$ select from public.work_accident_evidence_files $$, 'the archived evidence is gone');
 
 select * from finish();

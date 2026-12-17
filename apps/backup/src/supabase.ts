@@ -122,8 +122,7 @@ export const fileObligationSchema = z.strictObject({
   retirement: fileBackupRetirementSchema.extend({ retiredAt: utc }).nullable(),
 });
 
-type BackupRole =
-  'file_backup_reconciler' | 'file_backup_copier' | 'file_removal_worker' | 'file_backup_monitor';
+type BackupRole = 'file_backup_reconciler' | 'file_backup_copier' | 'file_backup_monitor';
 
 export function tokenExpiry(jwt: string, role: BackupRole) {
   const token = z.jwt().parse(jwt);

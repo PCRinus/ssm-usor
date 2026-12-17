@@ -376,6 +376,13 @@ function fileStore(
     removeClientObjects: (bucket: ClientObjectBucket, paths: string[]) =>
       removeObjects(bucket, paths),
 
+    /** False when the database kept the file: Storage then answers 200 without naming it. */
+    async removeDeferredFile(bucket: ClientObjectBucket, path: string) {
+      const { data, error } = await storage.from(bucket).remove([path]);
+      if (error) throw fileError('remove deferred file', error);
+      return data.some(({ name }) => name === path);
+    },
+
     readStatementObject: (path: string) =>
       read(workAccidentStatementsBucket, path, 'read accident statement file'),
 

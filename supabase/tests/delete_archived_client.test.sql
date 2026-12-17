@@ -407,18 +407,18 @@ select set_eq(
   'client files, statements, document revisions and all signature versions retire, even the absent PDF'
 );
 select is_empty(
-  $$ select from removable join private.file_backup_versions using (bucket, path) where verified_at is null $$,
-  'no unverified path reaches the API, including the previous sheet with an expired lease'
+  $$ select from removable join private.file_backup_versions using (bucket, path) $$,
+  'no backed up path reaches the API, whether verified or with an expired lease'
 );
-select is((select count(*) from removable r join history h using (path)
+select is((select count(*) from private.deferred_file_removals join history h using (path)
   where h.file_role = 'signed-sheet' and h.revision = 2), 1::bigint,
-  'verification before deletion releases the current sheet');
+  'the sheet verified before deletion is queued instead');
 select set_eq(
   $$ select organization_id, bucket, path from private.deferred_file_removals $$,
   $$ select v.organization_id, v.bucket, v.path from private.file_backup_versions v
      join storage.objects o on o.bucket_id = v.bucket and o.name = v.path
-     where v.verified_at is null and v.organization_id = '11111111-0000-4000-8000-000000000001' $$,
-  'the sweep defers every pending object across documents, client files and statements'
+     where v.organization_id = '11111111-0000-4000-8000-000000000001' $$,
+  'the sweep defers every backed up object across documents, client files and statements'
 );
 select is_empty(
   $$ select from removable where path like '22222222-0000-4000-8000-000000000002/%' $$,

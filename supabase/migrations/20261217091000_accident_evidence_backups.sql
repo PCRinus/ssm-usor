@@ -174,13 +174,9 @@ begin
   )
   select array(select storage_path from deleted) into paths;
 
-  -- A backup can finish while the delete waits. Check holds in a fresh snapshot after the deferral triggers.
   return array(
     select candidate from unnest(paths) as candidate
-    where not exists (
-      select from private.file_backup_versions
-      where bucket = 'client-files' and path = candidate and verified_at is null
-    )
+    where not private.holds_file('client-files', candidate)
   );
 end;
 $$;

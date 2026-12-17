@@ -281,23 +281,27 @@ returns jsonb language sql security definer set search_path = '' set timezone = 
   select jsonb_agg(r order by r.item_position) from private.register_snapshot_sheet(p_resolution) r;
 $$;
 
+create function private.file_backup_obligation(v private.file_backup_versions, r private.file_backup_retirements)
+returns jsonb language sql stable set search_path = '' as $$
+  select case when v.version_id is not null then jsonb_build_object(
+    'manifest', jsonb_build_object(
+      'versionId', v.version_id, 'organizationId', v.organization_id,
+      'fileRole', v.file_role, 'sourceId', v.source_id, 'revision', v.revision,
+      'bucket', v.bucket, 'path', v.path, 'sha256', v.sha256,
+      'sizeBytes', v.size_bytes, 'contentType', v.content_type, 'committedAt', v.committed_at
+    ),
+    'verifiedAt', v.verified_at,
+    'retirement', case when r.version_id is not null then jsonb_build_object(
+      'organizationId', v.organization_id, 'versionId', v.version_id, 'reason', r.reason, 'retiredAt', r.retired_at
+    ) end
+  ) end;
+$$;
+
 create function public.snapshot_file_obligations(p_id uuid, p_after bigint, p_limit integer)
 returns jsonb language sql stable strict security definer set search_path = '' set timezone = 'UTC' as $$
   select (
     select coalesce(jsonb_agg(jsonb_build_object(
-      'position', i.position,
-      'obligation', case when v.version_id is not null then jsonb_build_object(
-        'manifest', jsonb_build_object(
-          'versionId', v.version_id, 'organizationId', v.organization_id,
-          'fileRole', v.file_role, 'sourceId', v.source_id, 'revision', v.revision,
-          'bucket', v.bucket, 'path', v.path, 'sha256', v.sha256,
-          'sizeBytes', v.size_bytes, 'contentType', v.content_type, 'committedAt', v.committed_at
-        ),
-        'verifiedAt', v.verified_at,
-        'retirement', case when r.version_id is not null then jsonb_build_object(
-          'organizationId', v.organization_id, 'versionId', v.version_id, 'reason', r.reason, 'retiredAt', r.retired_at
-        ) end
-      ) end
+      'position', i.position, 'obligation', private.file_backup_obligation(v, r)
     ) order by i.position), '[]')
     from private.file_backup_snapshot_page(p_id, p_after, p_limit) i
     left join private.file_backup_versions v on i.kind in ('file','history')
@@ -308,6 +312,7 @@ returns jsonb language sql stable strict security definer set search_path = '' s
   from private.file_backup_snapshots where id = p_id and exists (select from private.file_backup_deployment);
 $$;
 
+revoke all on function private.file_backup_obligation from public, anon, authenticated, service_role;
 revoke all on function public.capture_file_backup_snapshot, public.file_backup_snapshot_page,
   public.snapshot_sheet_paths, public.snapshot_object_metadata, public.register_snapshot_file,
   public.register_snapshot_sheet, public.snapshot_file_obligations from public, anon, authenticated, service_role;

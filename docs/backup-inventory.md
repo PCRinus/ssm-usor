@@ -56,7 +56,13 @@ Record the end of a version's lifetime in `private.file_backup_retirements` in t
 
 Deleting an archived client retires every revision of each deleted signed sheet, test sheet and agreement signature. The triggers match the deleted row's organization, file roles and source ID even when Storage no longer lists the PDF. A later signature alone preserves earlier versions.
 
-After deleting the source rows, `delete_archived_client` checks the complete set of Storage keys, including prefix matches and earlier PDFs. The new statement sees publishers that committed while deletion waited. A key stays out of the removal list while **any** version at that bucket and path remains unverified, even between leases. Recording adds one request per held key to `private.deferred_file_removals`. A restored database without the deployment marker still withholds pending sources but records no new events or removals.
+After deleting the source rows, `delete_archived_client` checks the complete
+set of Storage keys, including prefix matches and earlier PDFs. Its fresh snapshot
+includes publishers that committed while deletion waited. With recording on,
+each released ledger key goes to `private.deferred_file_removals` even if
+the copy is verified. Immediate cleanup receives only unregistered keys.
+With recording off, unverified versions still hold their sources but create
+no new events or removal requests.
 
 ### Retirement markers and recovery
 
@@ -65,11 +71,10 @@ expiring `COPIER_TOKEN` for `file_backup_copier`. Dispatch and retirement delive
 run independently. A failure in either still lets the other finish. The token can
 claim and complete copies and retirement markers but cannot remove primary files.
 
-Retirement and removal batches stop starting rows 270 seconds after requesting
-the lease. The dispatcher query, retirement and removal claims, marker completion
-and Storage DELETE requests time out after 15 seconds.
-A slow bucket write can still outlast the window. Leave unconfirmed work for
-retry after lease expiry.
+The copy Worker stops starting retirement rows 270 seconds after requesting
+the lease. Dispatch, retirement claims and marker completion have 15-second
+deadlines. A slow bucket write can still outlast the window. Leave unconfirmed
+work for retry after lease expiry.
 
 - `claim_file_backup_retirements()` leases up to 100 due events, oldest due first.
   Parallel runs skip locked rows. Each event gets a fresh token and moves to the back
@@ -108,53 +113,44 @@ Removing a primary source under the safeguards below never removes a backup.
 
 ### Deferred primary removal
 
-Use the internal Worker in `apps/backup/src/cleanup.ts` with `SUPABASE_URL`,
-`SUPABASE_PUBLISHABLE_KEY` and an expiring `REMOVAL_TOKEN` for `file_removal_worker`.
-It has no route, schedule, queue, service key or R2 binding. Only primary objects
-already withheld for copying qualify.
-The seven- and thirty-day windows apply to backup copies, which this Worker cannot touch.
+The production API retries primary removals alongside its hourly Stripe job.
+The two jobs run independently. Non-production skips cleanup. The API uses its
+existing primary Storage credential and has no access to the backup bucket.
 
-- At ledger insertion, pin the current Storage UUID and version if the length and
-  media type match. An unpinned version cannot authorize removal. A deferral reserves
-  the exact bucket and path permanently. Publication, reconciliation, uploads and
-  deferral serialize on that key in READ COMMITTED transactions. Recording off still
-  preserves reservations. An ordinary Storage batch skips a deferred key even if a
-  previous listing released it. If a Storage mutation holds the object during
-  registration, the pin can refuse the transaction with `55P03` to avoid waiting
-  while holding the same key. A batch that locks several keys in the opposite order
-  to a concurrent deferral can still receive `40P01`. Retry after rollback from a fresh
-  read of the source.
-- `claim_deferred_file_removals()` takes no arguments and returns up to 100 rows.
-  Each contains `organization_id`, `bucket`, `path`, `object_id`, `object_version`
-  and a fresh five-minute `claim_token`. Parallel calls skip locked requests.
-  The Worker claims once per invocation and handles one lease at a time. Failures log only the event, HTTP status when available and the
-  validated object UUID for a failed removal. With the deployment marker absent
-  there are no claims or removals.
-- The private bucket must have versioning disabled and exactly one current object at
-  the key. Every ledger entry there must agree on the organization, source, digest,
-  Storage identity, size and type. Each needs a verified copy, retirement and verified
-  retirement marker. A live reference, including a reservation or signature evidence,
-  blocks cleanup. Historical sheet and agreement PDFs wait for client deletion.
-  Invoices, ITM reports, temporary photos and keys without obligations stay out.
-- Issue one Storage DELETE for the claimed path with `versionId` set to the pinned
-  version. Send the UUID in `x-removal-object` and the lease in `x-removal-claim`.
-  Keep request headers, paths and subrequest traces out of logs. Storage needs SELECT
-  for DELETE RETURNING. Both policies permit only the single-object delete operation.
-  No download, signing, listing, upload, overwrite or batch removal is authorized.
-- Storage rolls back its permission check and performs the actual deletion under
-  elevated authority. A database trigger locks the request, checks the deployment,
-  lease and eligibility again and records `removed_at` with the deletion. The request
-  remains as a reservation. Losing a response after commit requires no acknowledgement.
-  Before commit, a failed call leaves work available after expiry. A missing object
-  never counts as success. Investigate it as a gap, especially before verification.
-  The receipt proves Storage metadata removal. Physical byte reclamation is internal
-  to the provider and can follow the commit.
+Each invocation calls `due_deferred_file_removals(100)` once. It accepts only
+organization-scoped paths in `documents`, `client-files` and
+`work-accident-statements`. ID photos stay outside this queue. The API
+deduplicates keys, processes one file at a time and stops after four minutes.
+It counts a removal only when Storage names the file in the response.
+Each listed key moves behind the other waiting keys. A failed batch cannot
+block the next one. Listing creates no lease and never resets the original
+request time used by the monitor.
 
-Run `pnpm --filter @ssm-usor/backup drill:cleanup` with Docker and ports 59240–59242
-free. The disposable project uses synthetic uploads and simulated verification receipts.
-It tests a contended object pin, scoped JWTs, concurrent claims, a lost marker after the permission check,
-expiry, response loss, key reuse and a mixed batch with a pending copy. If interrupted, remove only the printed
-`cleanup-…` project using `pnpm exec supabase stop --project-id <id> --no-backup`.
+A key qualifies only while recording is enabled and no live reference remains.
+Every version must match the pinned Storage object and version, share the same
+source and digest, have a verified copy and have a confirmed retirement marker.
+The bucket must be private with versioning disabled. Invoices and ITM reports
+stay out. Sheets and agreements need a deletion retirement. Keep queued keys
+reserved even after removal. Publish only through the guarded writers and add
+new references to `private.has_file_reference` before protecting another role.
+
+The database must recheck the request when Storage deletes the object. A
+completed deletion records `removed_at` in the same transaction. Losing the
+response requires no acknowledgement. A failed transaction leaves the request
+open. Investigate an unexplained missing object as a gap. The receipt proves
+metadata removal. Physical byte reclamation is internal to the provider.
+
+If a request remains open for two hours, check the last scheduled run, the
+copy and marker queues, any live reference and the exact Storage object.
+Keep the source whenever the evidence conflicts. The seven- and thirty-day
+retention windows apply to backup copies only.
+
+Run `pnpm --filter @ssm-usor/backup drill:cleanup` with Docker and ports
+59240–59242 free. The disposable project uses synthetic uploads and simulated
+verification receipts. It exercises disabled recording, concurrent runs,
+interrupted deletion, a lost response and an adjacent bucket. If interrupted,
+remove only the printed `cleanup-…` project using
+`pnpm exec supabase stop --project-id <id> --no-backup`.
 
 ### Remaining work before activation
 
@@ -162,7 +158,7 @@ expiry, response loss, key reuse and a mixed batch with a pending copy. If inter
 - Keep the production marker in place once recording begins. A deletion with recording off produces no retirement or deferred removal. Reinstalling the marker cannot recreate either event. Reconciliation must flag missing sources and block pruning until the gaps are resolved.
 - Check that each writer records retirement. Holding bytes alone does not establish a retirement date.
 - Include retirement delivery in the production copy schedule, measure its backlog and reconcile the markers against independent coverage.
-- Verify the Storage operation, version targeting, header forwarding and trigger behavior on the deployment target before enabling cleanup. Monitor unresolved requests and missing sources separately. Keep every new reference writer in the reservation and live-reference checks.
+- Verify deletion and rollback with the target Storage version before enabling cleanup. Monitor unresolved requests and missing sources separately. Test new file roles against the deletion guards.
 
 ## Ordinary client and employee uploads
 
@@ -177,63 +173,64 @@ committed version after a missed enqueue.
 Scan `client_files` with `ready_at is not null` for both ordinary uploads and confirmed imports.
 Accident evidence has its own rows and policies.
 
-Deleting a row retires its registered version and defers removal if verification is
-outstanding. The member loses row and Storage access at commit. Only an unheld path
+With recording on, deleting a row retires its registered version and queues removal. The member loses row and Storage access at commit. Only an unheld path
 returned by `delete_client_file` goes to immediate removal. A new reservation cannot
 reuse an existing object or a registered identity. Reconciliation must report stale
 hidden reservations and orphaned Storage objects separately. Losing a reservation
 or upload response, or failing to remove an unheld source after deletion, can leave
 one behind. An orphan is never a committed file.
 
+### Running the nightly checks
+
+At activation, give one private EU job `runVerification` from
+`apps/backup/src/checks.ts`. Start after 01:47 UTC and before the 01:50 monitor
+poll. The job reports the archive check first, then [coverage](#running-reconciliation),
+the [weekly sample](#weekly-recovery-sample) when due and a delivery check.
+It sends failures too. Keep this job separate from the API and copier.
+
+- Use `{ mode: 'nightly', snapshotId, ...next }` with a fresh UUID. Save the
+  returned `next` privately per generation, even on failure. Serialize runs.
+  Omit both hints at rollout, during recovery and for a full rehearsal.
+  A failed sample clears both hints so the next run reads every file.
+- A recent, live publication outside the test organization can prove delivery.
+  The job reads its backup in full. An unreadable copy fails the restore check
+  even if a subsequent test upload succeeds. Otherwise, when no delivery from
+  the past 24 hours qualifies, the job exercises the ordinary upload path.
+- Investigate a failed run. Retry any `unsubmitted` results with their original
+  timestamps through the [monitor binding](#independent-backup-reports).
+  Inspect cleanup failures separately. For incomplete coverage, retry the same
+  snapshot while its evidence is available.
+- After deploying the copier with recording enabled, use `{ mode: 'smoke' }`
+  to require a fresh test upload. A smoke run does not check the recording marker.
+
+The code installs no schedule. Before activation prove the host can read both
+buckets with independent read-only credentials, use the private monitor binding
+and finish the largest scan plus the upload wait. Bound adapter calls and test
+timeouts and missed runs. Keep the primary service key and writable bucket
+bindings out of this job.
+
 ### Checking a copy on a quiet day
 
-Use `await publishSyntheticCopy(target, uploader)` from
-`apps/backup/src/synthetic-copy.ts`
-only after an operator provisions a synthetic organization, an active synthetic
-client and a dedicated ordinary member with access only to that organization.
-Pin their lowercase UUIDs in `{ synthetic: true, organizationId, clientId, userId }`.
-Keep shared non-production and real tenants out of the check. Synchronize the
-operator clock to UTC. Rebuild the probe with the API release or rollback whenever
-the app contract changes. Check for HTTP 426 if an upload fails before authentication.
+Provision a dedicated ordinary member with access only to a synthetic organization
+and its active test client. Pin their lowercase UUIDs in
+`{ synthetic: true, organizationId, clientId, userId }`. Establish the account's
+scope independently from the authenticated member and client. Restrict its upload
+and release calls to that client on the approved API origin. Refuse redirects.
+Rebuild with the API on app contract changes. Use UTC and synchronize clocks.
 
-The trusted uploader must establish its own `scope` from the authenticated account
-and its provisioned client. The probe checks that scope against the pinned target
-before calling `upload(path, init)`. The adapter must restrict the destination to
-that client on the approved API origin, add the member's bearer token and refuse
-redirects. Never supply an admin, impersonation or service credential. The ordinary
-file upload publishes a unique PDF through the ledger and queue. A lost response
-can still leave a committed file.
+The job publishes a unique PDF, then checks the same private descriptor every
+30 seconds for up to 40 retries. The reconciler checks the exact tenant, file,
+digest and length through `synthetic_file_obligation`. The reader verifies
+the full backup and manifest and checks for retirement. Only the final result
+reaches the monitor. Keep the nonce, descriptor and file details out of logs.
 
-If publication returns `failed`, save that receipt immediately. For `published`,
-save the exact JSON descriptor in private operator storage, scoped to this
-environment and protected against modification. It holds the start time, pinned
-scope, nonce, file ID, byte count and SHA-256. Never log the descriptor, send it to
-Discord or expose it to the monitor. Keep request tracing off. A lost descriptor
-requires a new upload.
-
-Allow time for delivery. A later process can call
-`await verifySyntheticCopy(target, descriptor, env, reader)` with the independently
-pinned target and parsed JSON. Use the same scoped `env` as
-[reconciliation](#running-reconciliation). The verifier rebuilds the PDF from the nonce
-and checks its length and digest. The read-only `synthetic_file_obligation` RPC times out after 15 seconds and
-requires the recording marker, organization, client, file ID, SHA-256 and length.
-Only the reconciler can look up the verified, unretired client PDF at that exact
-path. Pending, missing or conflicting evidence fails the check.
-
-Give the verifier a separate read-only R2 adapter with only `get(key)`. Stream the
-full object, return null for absence and throw on read failure. Bound all adapters'
-running time. Verification reads the matching manifest, recovers the bytes through
-EOF and checks that the retirement marker is absent. It never lists the bucket.
-Database UTC timestamps can differ from the operator clock by up to one minute.
-The 26-hour lifetime still runs from the original operator start time.
-
-Give the independent monitor only the latest `{ status, startedAt, checkedAt }`
-receipt, including failures. Keep paths, bodies and errors out of logs. This code
-schedules no work and deletes nothing.
-After verification or investigation, remove test files through the synthetic
-client's ordinary file flow. Until then they stay live. Deletion starts the normal
-thirty-day retirement window and counts toward loss monitoring. A successful
-check never authorizes pruning.
+After successful coverage, delivery and any due sample, the job keeps the newest
+candidate and skips files less than an hour old. It releases at most five older
+test uploads per run. It verifies the backup bytes and reconstructs the PDF from
+its nonce before calling the member's ordinary delete action. Resolve an already
+removed file only when its absence is confirmed. Throw on uncertainty. These
+deletions count toward loss monitoring and start normal retirement. A lost
+upload response can leave a committed file for a later run.
 
 ## Accident evidence
 
@@ -246,9 +243,9 @@ the obligation. The copier verifies the digest before completing the backup. Onl
 after a lost publication response.
 
 Replacing a file keeps its predecessor live. Individual, whole-case and archived-client
-deletion retire the deleted files and keep any unverified bytes for the copier. The member
-loses access when the row goes away. A failed immediate removal can leave an orphan for
-reconciliation. Neither orphaned objects nor unfinished reservations establish publication.
+deletion retire the deleted files and queue registered paths during recording.
+The member loses access when the row goes away. Reconcile failed cleanup of
+unregistered uploads. Neither orphaned objects nor unfinished reservations establish publication.
 
 ### Electronic statement signatures
 
@@ -307,9 +304,9 @@ its statement folder and each of its document folders. It returns two arrays in 
 so the REST row limit cannot cut off a large case. The API removes only those keys,
 including any ID photo, before removing evidence and deleting the case as the owner.
 
-Any unverified version at the same bucket and path holds the object, including earlier
-names and keys no current row identifies. With recording enabled, the list transaction
-records deferred removals. A retry lists the remaining objects again. The final delete
+While recording, any registered version at the same bucket and path holds the
+object, including earlier names and keys no current row identifies. The list
+transaction records deferred removals. A retry lists the remaining objects again. The final delete
 refuses ordinary leftovers but accepts deferred keys even if verification finished in the
 meantime. Without the deployment marker, unverified objects stay in place without
 scheduling cleanup. Direct statement deletion still requires an empty folder.
@@ -341,7 +338,7 @@ regeneration must still be due and the draft untouched. Issuance rechecks the
 original bytes against the locked draft and publishes any converted PDF alongside it.
 A replacement or issue retires the preceding draft in that same transaction.
 Issuance leaves the reused file live. Discard and replacement release only unheld
-paths. Pending sources wait for verification, including through case or client deletion.
+paths. Registered sources wait for copy and retirement verification during recording.
 
 The API enqueues only returned version IDs. If a response is lost, the dispatcher
 can recover the work. For a missing or changed document (`DOC01` or `DOC02` with HTTP
@@ -365,8 +362,8 @@ The transaction advances the count even with recording disabled. Confirmation ch
 no bytes and creates no new work.
 
 Replacement and removal retire the exact preceding attachment as `replaced` or
-`deleted`. A pending version holds the source through removal and client or case
-deletion. After commit the API enqueues only the returned version ID and removes
+`deleted`. During recording, a registered version holds the source through removal
+and client or case deletion. After commit the API enqueues only the returned version ID and removes
 only a released path. A lost response leaves the obligation due for dispatch.
 Private candidates from failed or interrupted attempts need reconciliation.
 
@@ -385,7 +382,7 @@ and PDF type and commits the scene, PDF reference, digest and obligation togethe
 
 Members can read only the current PDF, including on an archived client or workplace.
 Replacement, explicit deletion and workplace deletion (including an archived-client
-sweep) retire the previous version and hold any unverified bytes. Deleted plan IDs
+sweep) retire the previous version and queue its registered path during recording. Deleted plan IDs
 stay reserved so a delayed create cannot publish revision one again.
 
 Only a confirmed conflict (`EVP01` with HTTP 400) permits discarding the attempted
@@ -496,7 +493,7 @@ the fresh verified report for the weekly restore sample.
 ### Measuring snapshot sources
 
 Run [reconciliation](#running-reconciliation) against the original capture. The runner
-checks every position before opening a file. It reads each object through EOF, compares
+checks every position before opening a file. A full scan reads through EOF, compares
 its SHA-256, size and media type with the available evidence and checks Storage identity
 before and after the read. An incomplete listing, interrupted read or contradictory
 measurement blocks verification. Invoices have no independent source digest. Investigate
@@ -510,8 +507,8 @@ evidence out of alerts except for the bounded report fields below.
 For a missing ordinary version, `register_snapshot_file` locks the owning records
 and rechecks the live reference and measured object. The caller cannot supply a path.
 A retry of a live match reuses the same version UUID. The Storage pin in
-`private.reconciled_file_objects` survives snapshot expiry. An attempt to remove or
-overwrite a pending pinned object fails with `reconciled_file_pending`.
+`private.reconciled_file_objects` survives snapshot expiry. Storage skips a pending object during
+deletion and rejects overwrites with `reconciled_file_pending`.
 
 ### Resolving sheet history
 
@@ -543,6 +540,25 @@ and enforces the grants. Keep the service key out of this process. Supply an ind
 read-only `BackupReader` whose `get(key)` streams the complete backup or returns null
 for an absent key. Read errors must throw.
 
+Use the default full scan at rollout, during recovery, after changing buckets or
+when investigating a gap. It reads every required backup in full. After a
+verified run, a nightly job can call
+`reconcileSnapshot(env, snapshotId, reader, 'nightly', previousVerifiedCutoff)`.
+Take the cutoff from the last verified report for this generation. Without a
+prior cutoff or `reader.head`, the job does a full scan.
+
+For an unchanged source, the nightly scan matches the captured evidence against
+each version verified before that cutoff. It checks primary metadata, the
+independent manifest and retirement evidence. To skip the file bytes it requires
+the exact length and R2's own SHA-256 from `head` at measurement and coverage.
+The copier supplies SHA-256 on create. Missing checksums require streaming.
+A conflicting checksum or length leaves a gap. A changed receipt stops the run.
+
+New or unverified revisions require full reads for that source, as do invoices
+without a captured digest. A metadata check cannot detect same-size primary
+corruption or damaged backup bytes behind an intact provider checksum. The
+[weekly recovery sample](#weekly-recovery-sample) always hashes the selected bytes.
+
 Save a lowercase UUID before the first call. Within the [seven-day window](#reconciliation-snapshot),
 reuse it after an interruption, a lost response or a pending copy. Each attempt starts
 from position one of the same capture and measures the sources again. Snapshot rows and
@@ -569,7 +585,7 @@ or interrupted read remains a gap.
 
 If any version lacks an obligation, the runner reads the ledger again after the
 registration pass and checks that every previously seen or returned ID still matches.
-A fully registered snapshot needs one ledger pass. If a retirement marker arrives
+The nightly optimization reads the ledger before measurement as well. If a retirement marker arrives
 after its ledger page, the runner rereads just that position and requires the same
 manifest and verification time plus the exact retirement event. The runner returns
 `snapshotId`, `startedAt`, `status` and `verifiedCutoff`. Only `verified` carries a
@@ -674,8 +690,9 @@ missing key and throw on read errors. Bound read times in the adapter.
 Use the unmodified verified [reconciliation report](#running-reconciliation).
 With the scoped reconciler, call `await readRestoreInventory(env, report)` from
 `apps/backup/src/reconcile.ts` to page the obligations for that snapshot with a 15-second deadline per page, including
-earlier signed versions. Transfer them privately to the recovery process. Keep that
-process independent of the primary database. The caller must establish provenance.
+earlier signed versions. The sample receives only these obligations, the report
+and a read-only backup reader. It never consults the primary database while
+recovering bytes. The independent full recovery rehearsal remains required.
 A cutoff older than 26 hours, a future cutoff, an unverified entry, duplicate versions
 or an empty set fails the check.
 
@@ -712,14 +729,14 @@ Give it [aggregate ledger access](#checking-ledger-health), `DISCORD_BACKUP_WEBH
 and `HEARTBEAT_URL`. Keep public routes, bucket bindings and subrequest tracing off.
 
 A binding to `BackupMonitor` can submit all four results. Give it only to jobs
-trusted to report every check. Keep it out of the API, copier and cleanup Worker.
+trusted to report every check. Keep it out of the API and copier.
 If producers need separate permissions, restrict each to its own submission
 method before activation.
 
 Check jobs bind to `BackupMonitor` in `ssm-usor-backup-monitor` and call
 `await env.MONITOR.getByName('backups').record({ reconciliation })` with any
 subset of these results. Send failures too. Keep original timestamps on redelivery.
-The monitor orders checks by start time, breaking ties on the synthetic copy's
+The monitor orders checks by start time, breaking ties on the delivery check's
 verification time. Failures take precedence over successes at the same time.
 Unusable results without reliable timestamps count as failures on arrival.
 Allow at most five seconds of clock lead. Keep file details, tokens and errors
@@ -733,8 +750,8 @@ out of receipts.
   missing evidence even if the latest capture passed. After a malformed report,
   take a new snapshot with a fresh UUID. The verified cutoff must be at most
   26 hours old.
-- `syntheticCopy` holds the [ordinary upload receipt](#checking-a-copy-on-a-quiet-day).
-  Start within 26 hours and verify after publication. Keep the descriptor private.
+- `delivery` holds the [publication or test upload result](#running-the-nightly-checks).
+  Start within 26 hours and verify after publication.
 - `restoreSample` holds the [weekly result](#weekly-recovery-sample). Require one
   to ten verified files, zero failures and an age of at most eight days.
 - `exports` holds the [nightly check](database-backup.md#observing-nightly-exports).
@@ -793,8 +810,9 @@ pnpm --filter @ssm-usor/backup drill
 
 Leave ports 57430–57432 free. The drill creates a temporary Supabase project from migrations, seeds a synthetic sheet and two signature requests and runs the bundled Workers against local Queues and R2 in Miniflare. It uses only synthetic credentials, a throwaway CA and an in-process signer. It removes the project and files on exit. If killed, remove only the printed `backup-…` project with `pnpm exec supabase stop --project-id <id> --no-backup`.
 
-The monitor receives the actual reconciliation, synthetic copy, restore sample and
-empty archive results. It must report the missing export and initial baseline.
+The nightly job verifies delivery from a recent signed file without an upload.
+The monitor receives coverage, delivery, restore sample and empty archive results,
+then a separate synthetic upload result. It must report the missing export and initial baseline.
 
 The trainee signs with the marker absent. The commit must return no ID, the ledger must
 stay empty and reconciliation must report `disabled`. The drill also uploads an
@@ -807,8 +825,9 @@ Retrying the same snapshot must find the original two versions still pending. Th
 trainer's transaction records the third version independently.
 
 Expect a simulated dead letter and a failed completion after both R2 writes for the
-trainer's PDF. The drill deletes that source, expires the lease and invokes the
-five-minute dispatcher. The Worker copies the earlier versions and verifies the stored
+trainer's PDF. The drill proves the guard keeps that source, then simulates losing its
+Storage record in an isolated transaction on the disposable project.
+It expires the lease and invokes the five-minute dispatcher. The Worker copies the earlier versions and verifies the stored
 third copy. A duplicate delivery acknowledges it.
 
 Recovery reads the inventory independently and creates the missing file without
@@ -849,15 +868,17 @@ both PDFs byte for byte after delivering the newest first.
 The plan drill loses the first publication response after a replacement commits.
 It deletes the plan before delivery and rejects a delayed create with the same ID.
 It delivers the second save first, dispatches the missed first save and recovers
-both PDFs byte for byte.
+both PDFs byte for byte. Once both retirement markers verify, the API removes
+the two primary files. The current Word draft must remain readable.
 
 ## Deployment boundary
 
-Copying, reconciliation, monitoring and primary cleanup each use a separate role. Recording starts disabled.
-CI bundles three Workers. The copy Worker handles queue delivery, dispatch and retirement
-markers. The monitor has no bucket binding. Only the cleanup Worker can remove held primary
-files, and it has no backup bucket access. No workflow deploys them or attaches a producer to the API.
-Signing without a binding still commits. A lost enqueue leaves the version due for dispatch.
+Copying, reconciliation and monitoring each use a separate role. Recording starts
+disabled. CI bundles two file backup Workers. The copy Worker handles queue
+delivery, dispatch and retirement markers. The monitor has no bucket binding.
+Neither can remove primary files. No workflow deploys them or attaches a producer
+to the API. Signing without a binding still commits. A lost enqueue leaves the
+version due for dispatch.
 
 After validating the consumer, schedule the copy Worker every five minutes.
 Verify the trigger actually runs and both dispatch and retirement delivery succeed
@@ -895,8 +916,7 @@ Follow the [deployment checks](ci-cd.md#first-file-publication-cutover) for migr
   paths, credentials and request or response bodies.
 - Deploy and test the consumer and dead-letter queue before connecting a producer. Use a
   disposable project with synthetic data to exercise the enabled path. Use separately scoped,
-  expiring JWTs for `file_backup_copier`,
-  `file_backup_reconciler`, `file_backup_monitor` and `file_removal_worker`.
+  [expiring tokens](#rotating-the-three-backup-tokens) for the copier, reconciler and monitor.
   None needs the service key. Verify each batch can finish within the five-minute
   lease. Test token rotation and a replacement consumer without
   interrupting recording.

@@ -11292,17 +11292,6 @@ export type Database = {
         };
         Returns: undefined;
       };
-      claim_deferred_file_removals: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          bucket: string;
-          claim_token: string;
-          object_id: string;
-          object_version: string;
-          organization_id: string;
-          path: string;
-        }[];
-      };
       claim_file_backup: {
         Args: { p_version_id: string };
         Returns: {
@@ -11619,6 +11608,13 @@ export type Database = {
         }[];
       };
       drop_import_proposals: { Args: Record<PropertyKey, never>; Returns: number };
+      due_deferred_file_removals: {
+        Args: { p_limit: number };
+        Returns: {
+          bucket: string;
+          path: string;
+        }[];
+      };
       effective_user_id: { Args: Record<PropertyKey, never>; Returns: string };
       employee_client_search_name: {
         Args: { '': Database['public']['Tables']['employees']['Row'] };

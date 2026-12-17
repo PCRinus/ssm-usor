@@ -9,8 +9,8 @@ import preflight
 
 
 CATALOG = {"ready": True, "ledger": True, "has_jobs": True}
-VERSIONS = [f"2026121709{i:02d}00" for i in range(1, 33)] + ["20261217091501"]
-COMPLETE = {"disabled": True, "applied": VERSIONS}
+VERSIONS = [f"2026121709{i:02d}00" for i in range(1, 33) if i not in (24, 26, 27, 28)] + ["20261217091501"]
+COMPLETE = {"disabled": True, "applied": VERSIONS, "removal_ready": True}
 
 
 def sql_result(row):
@@ -94,6 +94,12 @@ class Deployment(unittest.TestCase):
         partial = dict(COMPLETE, applied=[v for v in VERSIONS if v != "20261217093200"])
         with self.assertRaisesRegex(SystemExit, "complete"):
             self.run_check("api", sql_result(partial))
+
+    def test_old_cleanup_schema_blocks_an_apparently_complete_release(self):
+        old = sql_result(dict(COMPLETE, removal_ready=False))
+        for stage in ("api", "migrate"):
+            with self.assertRaisesRegex(SystemExit, "removal"):
+                self.run_check(stage, *([sql_result(CATALOG)] if stage == "migrate" else []), old)
 
     def test_cutover_refusals(self):
         first = sql_result(dict(CATALOG, ledger=False))

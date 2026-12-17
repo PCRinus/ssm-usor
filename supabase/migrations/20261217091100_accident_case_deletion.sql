@@ -46,10 +46,7 @@ begin
   -- One snapshot for both decisions, one response row regardless of the PostgREST row limit.
   return query
   with objects as (
-    select o.*, exists (
-      select from private.file_backup_versions v
-      where v.bucket = o.bucket and v.path = o.path and v.verified_at is null
-    ) as held
+    select o.*, private.holds_file(o.bucket, o.path) as held
     from private.work_accident_folder_objects(accident) o
   ), deferred as (
     insert into private.deferred_file_removals (organization_id, bucket, path)

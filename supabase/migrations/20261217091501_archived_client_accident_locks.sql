@@ -239,10 +239,7 @@ begin
       or (o.bucket_id, o.name) in (select * from unnest(v_buckets, v_paths))
   ), held as (
     select c.bucket, c.path from candidates c
-    where exists (
-      select from private.file_backup_versions v
-      where v.bucket = c.bucket and v.path = c.path and v.verified_at is null
-    )
+    where private.holds_file(c.bucket, c.path)
   ), deferred as (
     insert into private.deferred_file_removals (organization_id, bucket, path)
     select p_organization_id, h.bucket, h.path from held h
@@ -254,3 +251,6 @@ begin
   order by 1, 2;
 end;
 $$;
+
+comment on function public.delete_archived_client(uuid, uuid) is
+  'Delete the archived client and return removable objects. Preserve the client_deleted audit event and withhold every source a backup still holds, including prefix matches (ADR 033 and ADR 055).';

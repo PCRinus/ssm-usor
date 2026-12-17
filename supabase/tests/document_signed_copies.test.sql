@@ -162,8 +162,11 @@ select version_id as id from private.file_backup_versions where revision=3 \gset
 select claim_token as token from public.claim_file_backup(:'id') \gset
 select ok(public.complete_file_backup(:'id',:'token'),'verify the latest version');
 select pg_temp.service(1);
-select is((select remove_path from pg_temp.attach(63,3,62,true)),pg_temp.path(62),
-  'replacement releases the verified predecessor alone');
+select is((select remove_path from pg_temp.attach(63,3,62,true)),null::text,
+  'replacement withholds even a verified predecessor');
+reset role;
+select is((select count(*) from private.deferred_file_removals where path=pg_temp.path(62)),1::bigint,
+  'the verified predecessor is queued');
 rollback to verified;
 
 select pg_temp.service(1);

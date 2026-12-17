@@ -17,6 +17,7 @@ import { recordSignedCopy, removeSignedCopy } from '../../api/src/modules/docume
 import { issuedOf, readDocument } from '../../api/src/modules/documents/rows.ts';
 import { publishPlan, removePlan } from '../../api/src/modules/evacuation-plans/publication.ts';
 import { readPlan } from '../../api/src/modules/evacuation-plans/rows.ts';
+import { removeDeferredFiles } from '../../api/src/modules/files/deferred-removals.ts';
 import { supabaseSheetStore } from '../../api/src/modules/signed-sheets/store.ts';
 import { currentSheetPdf } from '../../api/src/modules/signed-sheets/stored.ts';
 import { runVerification } from '../src/checks.ts';
@@ -251,7 +252,7 @@ async function drill() {
     });
     const reader = supabase(env, copier);
     await assert.rejects(reader.download('documents', path));
-    await assert.rejects(reader.rpc('claim_deferred_file_removals', {}));
+    await assert.rejects(reader.rpc('due_deferred_file_removals', { p_limit: 1 }));
     const consumer = await mf.getWorker('copier');
     const dlq = await consumer.queue(queue + '-dead-letter', [
       { id: randomUUID(), timestamp: new Date(), attempts: 1, body: { versionId } },
@@ -273,6 +274,12 @@ async function drill() {
     );
     await assert.rejects(reader.download('documents', path.replace('v3-', 'v2-')));
     await files.removeDocument(path);
+    assert.equal(digest(await files.readDocument(path)), digest(signed));
+    // Simulate provider loss outside the guarded API, only on the disposable project.
+    sql(`begin;
+      set local session_replication_role = replica;
+      delete from storage.objects where bucket_id = 'documents' and name = '${path}';
+      commit;`);
     await assert.rejects(files.readDocument(path));
     sql(
       "update private.file_backup_versions set claim_until=now()-interval '1 minute' where claim_until is not null"
@@ -650,7 +657,18 @@ async function drill() {
       where v.source_id = '${planId}' and r.marker_verified_at is not null`),
       '2'
     );
-    console.log('Recovered both deleted plan PDFs newest first after losing the first response');
+    const cleanup = await removeDeferredFiles(adminEnv);
+    assert.equal(cleanup.removed, cleanup.due);
+    assert.equal(cleanup.invalid, 0);
+    assert.equal(
+      sql(`select count(*) from private.deferred_file_removals r
+        join private.file_backup_versions v using (bucket, path)
+        where v.source_id = '${planId}' and r.removed_at is not null`),
+      '2'
+    );
+    for (const { path } of posters) await assert.rejects(files.readDocument(path));
+    assert.equal(digest(await files.readDocument(draft.docx_path)), digest(saves[1]));
+    console.log('Recovered both deleted plan PDFs and removed the retired sources through the API');
   } finally {
     await mf.dispose();
   }

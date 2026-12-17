@@ -9,6 +9,7 @@ import { scheduledStripeEventRetries } from './modules/billing/event-retries';
 import { scheduledPaymentFailedReminders } from './modules/billing/payment-notices';
 import { consumeRegenerationBatch } from './modules/documents/regeneration-queue';
 import { scheduledBlockReports } from './modules/extras/reporting';
+import { scheduledDeferredFileRemovals } from './modules/files/deferred-removals';
 import { scheduledImportCleanUp } from './modules/imports/cleanup';
 import { consumeImportBatch, consumeImportDeadLetters } from './modules/imports/queue';
 import { scheduledOverageReports } from './modules/sms-usage/overage';
@@ -18,7 +19,7 @@ const app = createApp();
 const adminApp = createAdminApp();
 
 // Matches apps/api/wrangler.jsonc (production and non-prod).
-const hourlyStripeRetryCrons = new Set(['17 * * * *', '47 * * * *']);
+const hourlyCrons = new Set(['17 * * * *', '47 * * * *']);
 const dailyCrons = new Set(['41 2 * * *', '11 3 * * *']);
 const morningCrons = new Set(['3 7 * * *', '33 7 * * *']);
 
@@ -40,8 +41,10 @@ export default {
     return consumeRegenerationBatch(batch, env);
   },
   scheduled: (controller, env, context) => {
-    if (hourlyStripeRetryCrons.has(controller.cron)) {
-      context.waitUntil(scheduledStripeEventRetries(env));
+    if (hourlyCrons.has(controller.cron)) {
+      context.waitUntil(
+        Promise.allSettled([scheduledStripeEventRetries(env), scheduledDeferredFileRemovals(env)])
+      );
       return;
     }
     if (dailyCrons.has(controller.cron)) {

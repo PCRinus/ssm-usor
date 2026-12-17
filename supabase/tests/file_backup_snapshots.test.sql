@@ -380,7 +380,7 @@ select results_eq($$select proname from pg_proc where pronamespace = 'public'::r
     and has_function_privilege('file_backup_reconciler',oid,'execute') order by 1$$,
   $$select proname from endpoints order by 1$$,'only reconciliation RPCs can run with owner privileges');
 select is_empty($$select r.rolname, e.proname from pg_roles r cross join endpoints e
-  where r.rolname in ('anon','authenticated','service_role','file_backup_copier','file_backup_monitor','file_removal_worker')
+  where r.rolname in ('anon','authenticated','service_role','file_backup_copier','file_backup_monitor')
     and (pg_has_role(r.oid,'file_backup_reconciler','member') or has_function_privilege(r.oid,e.oid,'execute'))$$,
   'API and other backup roles cannot assume the role or use any reconciliation RPC');
 
@@ -623,8 +623,8 @@ select results_eq($$select version_id from registered_sheets join pdfs on item_p
 select results_eq($$select * from private.register_snapshot_sheet(pg_temp.resolved(71)) order by 1$$,
   $$select item_position,version_id from registered_sheets where n = 71 order by 1$$,'retry returns the same IDs');
 set local storage.allow_delete_query = 'true';
-select throws_ok($$delete from storage.objects where name = pg_temp.prefix(1) || '2-abcddcba.pdf'$$,
-  '23514','reconciled_file_pending','a late cleanup cannot delete the historical object');
+select is_empty($$delete from storage.objects where name = pg_temp.prefix(1) || '2-abcddcba.pdf' returning id$$,
+  'a late cleanup cannot delete the historical object');
 set local session_replication_role = replica;
 update public.signed_sheets set version = version + 1 where id = pg_temp.k(71);
 set local session_replication_role = origin;
@@ -677,14 +677,14 @@ select is_empty($$select from private.file_backup_snapshot_items where snapshot_
 select is(public.snapshot_file_obligations(pg_temp.k(100),0,1), null::jsonb, 'an expired capture has no readable header');
 select results_eq($$select version_id from private.file_backup_versions order by 1$$,
   $$select version_id from registered order by 1$$, 'expiration keeps all registered obligations');
-select throws_ok($$delete from storage.objects where bucket_id='billing-invoices'$$,
-  '23514','reconciled_file_pending','discarding a snapshot cannot release pending bytes');
+select is_empty($$delete from storage.objects where bucket_id='billing-invoices' returning id$$,
+  'discarding a snapshot cannot release pending bytes');
 select throws_ok($$update storage.objects set metadata='{}' where bucket_id='client-files'$$,
   '23514','reconciled_file_pending','a late overwrite cannot replace a measured object');
 select ok(public.complete_file_backup(r.version_id,c.claim_token),'the normal copier can complete a reconciled file')
 from registered r cross join lateral public.claim_file_backup(r.version_id) c where r.file_role='invoice';
-select lives_ok($$delete from storage.objects where bucket_id='billing-invoices'$$,
-  'verification releases the reconciled hold');
+select is_empty($$delete from storage.objects where bucket_id='billing-invoices' returning id$$,
+  'a late cleanup cannot delete a live verified invoice');
 rollback to reconciliation;
 
 delete from private.file_backup_deployment;

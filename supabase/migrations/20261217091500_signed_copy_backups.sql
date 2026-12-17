@@ -36,7 +36,7 @@ create trigger guard_signed_copy_upload before insert on storage.objects
     and new.name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9]+-[0-9a-f]{32}\.signed\.pdf$')
   execute function private.guard_document_upload();
 
-create trigger keep_signed_copy_source before delete or update of name, bucket_id, version, metadata on storage.objects
+create trigger keep_signed_copy_source before update of name, bucket_id, version, metadata on storage.objects
   for each row when (old.bucket_id = 'documents' and old.name ~ '\.signed\.pdf$')
   execute function private.keep_document_source();
 

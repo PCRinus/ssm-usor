@@ -1,32 +1,3 @@
-alter policy client_file_publication on public.client_files using (ready_at is not null);
-
-create or replace function public.delete_client_file(p_client_id uuid, p_file_id uuid)
-returns table (remove_path text)
-language plpgsql security definer set search_path = '' as $$
-declare
-  candidate text;
-begin
-  perform from public.clients
-  where id = p_client_id and organization_id = public.current_organization_id()
-  for share;
-  if not found then return; end if;
-  delete from public.client_files
-  where id = p_file_id and client_id = p_client_id and organization_id = public.current_organization_id()
-    and ready_at is not null
-    and (not owners_only or public.is_organization_owner())
-    and (uploaded_by = auth.uid() or public.is_organization_owner())
-  returning storage_path into candidate;
-  if not found then return; end if;
-  if not exists (
-    select from private.file_backup_versions
-    where bucket = 'client-files' and path = candidate and verified_at is null
-  ) then
-    remove_path := candidate;
-  end if;
-  return next;
-end;
-$$;
-
 create function public.pending_import_copies(p_import_id uuid)
 returns table(client_file_id uuid, source_path text, target_path text)
 language sql stable set search_path = '' as $$

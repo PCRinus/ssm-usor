@@ -185,8 +185,11 @@ reset role;
 savepoint verified;
 update private.file_backup_versions set verified_at = now();
 select pg_temp.member(1);
-select ok((select pg_temp.path(50) = any(statement_paths)
-  from public.work_accident_objects_to_remove(pg_temp.key(20),pg_temp.key(30))), 'a verified original can be removed');
+select ok((select pg_temp.path(50) <> all(statement_paths)
+  from public.work_accident_objects_to_remove(pg_temp.key(20),pg_temp.key(30))), 'a verified original is withheld');
+reset role;
+select results_eq($$ select path from private.deferred_file_removals $$, $$ values (pg_temp.path(50)) $$,
+  'the verified original is queued');
 rollback to verified;
 select pg_temp.member(1);
 select results_eq($$ select unnest(statement_paths) as name

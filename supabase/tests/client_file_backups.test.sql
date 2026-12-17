@@ -186,7 +186,11 @@ from public.claim_file_backup(:'private_version');
 select pg_temp.member(4);
 select is_empty($$ select from storage.objects $$, 'owner-only bytes stay private');
 select pg_temp.member(1);
-select ok((select path from pg_temp.remove(3)) like '%000003.jpg', 'verification before deletion releases the exact object');
+select results_eq($$ select * from pg_temp.remove(3) $$, $$ values (null::text) $$,
+  'a verified file also waits for its retirement marker');
+reset role;
+select is((select count(*) from private.deferred_file_removals where path like '%000003.jpg'), 1::bigint,
+  'its removal survives a lost API request');
 
 select * from finish();
 rollback;

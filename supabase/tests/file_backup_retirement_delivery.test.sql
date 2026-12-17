@@ -3,7 +3,7 @@ select plan(14);
 
 select is_empty(
   $$ select rolname from pg_roles where rolname in
-       ('anon','authenticated','service_role','file_backup_reconciler','file_backup_monitor','file_removal_worker')
+       ('anon','authenticated','service_role','file_backup_reconciler','file_backup_monitor')
      and (has_function_privilege(oid,'public.claim_file_backup_retirements()','execute')
        or has_function_privilege(oid,'public.complete_file_backup_retirement(uuid,uuid)','execute')) $$,
   'only the copy Worker among application and backup roles can deliver retirements'

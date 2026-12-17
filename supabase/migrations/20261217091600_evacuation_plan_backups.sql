@@ -51,7 +51,7 @@ create trigger guard_evacuation_upload before insert on storage.objects
   for each row when (new.bucket_id = 'documents' and split_part(new.name, '/', 3) = 'evacuation-plans')
   execute function private.guard_evacuation_upload();
 
-create trigger keep_evacuation_source before delete or update of name, bucket_id, version, metadata on storage.objects
+create trigger keep_evacuation_source before update of name, bucket_id, version, metadata on storage.objects
   for each row when (old.bucket_id = 'documents' and split_part(old.name, '/', 3) = 'evacuation-plans')
   execute function private.keep_document_source();
 

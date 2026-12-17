@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   scheduledBlockReports: vi.fn(() => Promise.resolve()),
   scheduledIdPhotoDeletion: vi.fn(() => Promise.resolve()),
   scheduledStripeEventRetries: vi.fn(() => Promise.resolve()),
+  scheduledDeferredFileRemovals: vi.fn(() => Promise.resolve()),
 }));
 
 vi.mock('./modules/imports/cleanup', () => ({
@@ -42,6 +43,9 @@ vi.mock('./modules/work-accidents/id-photo-deletion', () => ({
 }));
 vi.mock('./modules/billing/event-retries', () => ({
   scheduledStripeEventRetries: mocks.scheduledStripeEventRetries,
+}));
+vi.mock('./modules/files/deferred-removals', () => ({
+  scheduledDeferredFileRemovals: mocks.scheduledDeferredFileRemovals,
 }));
 
 import worker from './index';
@@ -94,7 +98,11 @@ describe('Worker scheduled cron dispatch', () => {
       position: 1,
       jobs: ['scheduledPaymentFailedReminders', 'scheduledAccessNotices'],
     },
-    { name: 'hourly', position: 2, jobs: ['scheduledStripeEventRetries'] },
+    {
+      name: 'hourly',
+      position: 2,
+      jobs: ['scheduledStripeEventRetries', 'scheduledDeferredFileRemovals'],
+    },
   ])(
     'runs only the $name jobs on the $name crons of wrangler.jsonc',
     async ({ position, jobs }) => {
@@ -108,6 +116,19 @@ describe('Worker scheduled cron dispatch', () => {
       }
     }
   );
+
+  it('keeps the invocation alive for the Stripe retries when the file removals fail', async () => {
+    let retried = false;
+    mocks.scheduledDeferredFileRemovals.mockRejectedValueOnce(new Error('storage down'));
+    mocks.scheduledStripeEventRetries.mockImplementationOnce(async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+      retried = true;
+    });
+
+    await runCron(readConfiguredCrons()[0]![2]!);
+
+    expect(retried).toBe(true);
+  });
 
   it('warns and runs nothing for an unknown cron expression', async () => {
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});

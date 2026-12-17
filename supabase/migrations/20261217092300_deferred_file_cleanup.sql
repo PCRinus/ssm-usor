@@ -2,64 +2,26 @@ alter table private.file_backup_versions
   add column storage_id uuid,
   add column storage_version text;
 
-alter table private.deferred_file_removals
-  add column claim_token uuid,
-  add column due_at timestamptz not null default clock_timestamp(),
-  add column removed_at timestamptz,
-  add check (removed_at is null or claim_token is null);
-
-create index deferred_file_removals_due on private.deferred_file_removals (due_at)
+create index deferred_file_removals_pending on private.deferred_file_removals (coalesce(last_offered_at, requested_at), bucket, path)
   where removed_at is null;
 
--- A reference can be published with recording off. Serialize new references, ledger
--- inserts and uploads with the first reservation, which survives the removal.
-create function private.lock_removal_key(b text, k text)
-returns void language plpgsql strict set search_path = '' as $$
-begin
-  if current_setting('transaction_isolation') <> 'read committed' then
-    raise exception 'file_removal_requires_read_committed';
-  end if;
-  perform pg_advisory_xact_lock(hashtextextended(b || '/' || k, 0));
-end;
-$$;
-
-create function private.reserve_removal_key()
-returns trigger language plpgsql set search_path = '' as $$
-begin
-  perform private.lock_removal_key(new.bucket, new.path);
-  return new;
-end;
-$$;
-
-create trigger reserve_removal_key before insert on private.deferred_file_removals
-  for each row execute function private.reserve_removal_key();
-
-create function private.require_available_key(b text, k text)
-returns void language plpgsql strict set search_path = '' as $$
-begin
-  if b not in ('client-files', 'documents', 'work-accident-statements') then return; end if;
-  perform private.lock_removal_key(b, k);
-  if exists (select from private.deferred_file_removals where bucket = b and path = k) then
-    raise exception 'file_backup_snapshot_path_conflict';
-  end if;
-end;
-$$;
-
--- The bucket is generated. Pin only the object present at registration, never
--- whichever file happens to be there when the owner is deleted.
+-- Pin only the object present at registration, never whichever file happens to be
+-- there when the owner is deleted. Its lock makes a removal wait until the live
+-- reference check can see this publication. Read the queue only once the lock is held.
 create function private.pin_removal_source()
 returns trigger language plpgsql set search_path = '' as $$
 declare
   source storage.objects;
 begin
-  if new.bucket = 'billing-invoices' then return null; end if;
-  perform private.require_available_key(new.bucket, new.path);
   select * into source from storage.objects
   where bucket_id = new.bucket and name = new.path and archived_at is null
     and not is_delete_marker and not is_versioned and private.is_backup_uuid(version)
     and metadata ->> 'size' = new.size_bytes::text and metadata ->> 'mimetype' = new.content_type
   for share;
-  if found then
+  if exists (select from private.deferred_file_removals q where q.bucket = new.bucket and q.path = new.path) then
+    raise exception 'file_backup_snapshot_path_conflict';
+  end if;
+  if source.id is not null then
     update private.file_backup_versions set storage_id = source.id, storage_version = source.version
     where version_id = new.version_id;
   end if;
@@ -70,66 +32,23 @@ $$;
 create trigger pin_removal_source after insert on private.file_backup_versions
   for each row execute function private.pin_removal_source();
 
-create function private.guard_file_reference()
-returns trigger language plpgsql security definer set search_path = '' as $$
-declare
-  k text;
-begin
-  for i in 1..tg_nargs - 1 loop
-    k := to_jsonb(new) ->> tg_argv[i];
-    if k is not null and (tg_op = 'INSERT' or k is distinct from (to_jsonb(old) ->> tg_argv[i])) then
-      perform private.require_available_key(tg_argv[0], k);
-    end if;
-  end loop;
-  return null;
-end;
-$$;
-
-create trigger guard_file_reference after insert or update on public.client_files
-  for each row execute function private.guard_file_reference('client-files', 'storage_path');
-create trigger guard_file_reference after insert or update on public.work_accident_evidence_files
-  for each row execute function private.guard_file_reference('client-files', 'storage_path');
-create trigger guard_file_reference after insert or update of docx_path, pdf_path on public.document_revisions
-  for each row execute function private.guard_file_reference('documents', 'docx_path', 'pdf_path');
-create trigger guard_file_reference after insert or update of storage_path on public.document_signed_copies
-  for each row execute function private.guard_file_reference('documents', 'storage_path');
-create trigger guard_file_reference after insert or update of pdf_path on public.client_evacuation_plans
-  for each row execute function private.guard_file_reference('documents', 'pdf_path');
-create trigger guard_file_reference after insert or update of storage_path on public.signed_sheets
-  for each row execute function private.guard_file_reference('documents', 'storage_path');
-create trigger guard_file_reference after insert or update of storage_path on public.test_sheets
-  for each row execute function private.guard_file_reference('documents', 'storage_path');
-create trigger guard_file_reference after insert or update of storage_path on public.itm_report_signings
-  for each row execute function private.guard_file_reference('documents', 'storage_path');
-create trigger guard_file_reference after insert or update of storage_path on public.agreement_signatures
-  for each row execute function private.guard_file_reference('documents', 'storage_path');
-create trigger guard_file_reference after insert or update of storage_path on public.employee_signing_agreements
-  for each row execute function private.guard_file_reference('documents', 'storage_path');
-create trigger guard_file_reference after insert or update of storage_path on public.employee_signing_agreement_versions
-  for each row execute function private.guard_file_reference('documents', 'storage_path');
-create trigger guard_file_reference after insert or update of storage_path on public.employee_signing_agreement_renewals
-  for each row execute function private.guard_file_reference('documents', 'storage_path');
-create trigger guard_file_reference after insert or update of signed_pdf_path, typed_copy_path, paper_original_path
-  on public.work_accident_statements for each row execute function private.guard_file_reference(
-    'work-accident-statements', 'signed_pdf_path', 'typed_copy_path', 'paper_original_path');
-create trigger guard_file_reference after insert or update of storage_path, attested_original_path
-  on public.work_accident_statement_signatures for each row execute function private.guard_file_reference(
-    'work-accident-statements', 'storage_path', 'attested_original_path');
-
-create function private.guard_storage_key()
+-- A queued key is never reused, even after removal. A late upload would be an orphan.
+create function private.guard_queued_key()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  if tg_op = 'UPDATE' and (old.bucket_id, old.name) is distinct from (new.bucket_id, new.name) then
-    perform private.require_available_key(old.bucket_id, old.name);
+  if exists (
+    select from private.deferred_file_removals q
+    where (q.bucket, q.path) in ((new.bucket_id, new.name), (old.bucket_id, old.name))
+  ) then
+    raise exception 'file_backup_snapshot_path_conflict';
   end if;
-  perform private.require_available_key(new.bucket_id, new.name);
   return null;
 end;
 $$;
 
-create trigger guard_storage_key after insert or update of id, bucket_id, name, version, metadata,
+create trigger guard_queued_key after insert or update of id, bucket_id, name, version, metadata,
   archived_at, is_delete_marker, is_versioned on storage.objects
-  for each row execute function private.guard_storage_key();
+  for each row execute function private.guard_queued_key();
 
 create function private.has_file_reference(b text, k text)
 returns boolean language sql stable set search_path = '' as $$
@@ -191,85 +110,57 @@ returns boolean language sql stable set search_path = '' as $$
     and not private.has_file_reference(r.bucket, r.path);
 $$;
 
-create role file_removal_worker nologin;
-grant file_removal_worker to authenticator;
-grant usage on schema public, storage to file_removal_worker;
-
-create function public.claim_deferred_file_removals()
-returns table (organization_id uuid, bucket text, path text, object_id uuid, object_version text, claim_token uuid)
-language plpgsql security definer set search_path = '' as $$
-begin
-  if current_setting('transaction_isolation') <> 'read committed'
-    or not exists (select from private.file_backup_deployment for share) then return; end if;
-  return query
-  with due as (
-    select r.bucket, r.path, o.id, o.version
-    from private.deferred_file_removals r
-    join storage.objects o on o.bucket_id = r.bucket and o.name = r.path
-    where r.removed_at is null and r.due_at <= statement_timestamp() and private.removable_source(r, o)
-    order by r.due_at limit 10 for update of r skip locked
-  )
-  update private.deferred_file_removals r
-  set claim_token = gen_random_uuid(), due_at = clock_timestamp() + interval '5 minutes'
-  from due where r.bucket = due.bucket and r.path = due.path
-  returning r.organization_id, r.bucket, r.path, due.id, due.version, r.claim_token;
-end;
-$$;
-
-create function private.leased_removal(o storage.objects)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select storage.allow_only_operation('object.delete') and exists (select from private.file_backup_deployment)
-    and exists (
-      select from private.deferred_file_removals r
-      where r.bucket = o.bucket_id and r.path = o.name and r.due_at > statement_timestamp()
-        and o.id::text = nullif(current_setting('request.headers', true), '')::jsonb ->> 'x-removal-object'
-        and r.claim_token::text = nullif(current_setting('request.headers', true), '')::jsonb ->> 'x-removal-claim'
-        and private.removable_source(r, o)
-    );
-$$;
-
--- Storage rolls its RLS permission probe back and repeats the delete as service_role.
--- The header survives both passes. Only the committed delete consumes the lease.
-create function private.finish_deferred_removal()
+-- A held or queued object leaves only through this check, in the same transaction as its
+-- receipt. Returning null skips the row, so a stale or mixed batch still removes the rest.
+create function private.settle_file_removal()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare
   r private.deferred_file_removals;
 begin
-  perform private.lock_removal_key(old.bucket_id, old.name);
-  select * into r from private.deferred_file_removals
-  where bucket = old.bucket_id and path = old.name for update;
+  select * into r from private.deferred_file_removals q
+  where q.bucket = old.bucket_id and q.path = old.name for update;
   if not found then
-    if nullif(current_setting('request.headers', true), '')::jsonb ? 'x-removal-claim' then
-      raise insufficient_privilege;
-    end if;
+    -- The request may not have committed yet.
+    if private.holds_file(old.bucket_id, old.name) then return null; end if;
     return old;
   end if;
 
-  -- An ordinary batch may have listed this key before the deferral became visible.
-  if not storage.allow_only_operation('object.delete') then return null; end if;
-  if not exists (select from private.file_backup_deployment for share)
-    or private.leased_removal(old) is not true or r.due_at <= clock_timestamp()
-  then raise insufficient_privilege; end if;
-  update private.deferred_file_removals set removed_at = clock_timestamp(), claim_token = null
-  where bucket = old.bucket_id and path = old.name;
+  perform from private.file_backup_deployment for share;
+  if not found or current_setting('transaction_isolation') <> 'read committed'
+    -- Deleting the row outside the Storage API would strand the bytes.
+    or (storage.allow_only_operation('object.delete') or storage.allow_only_operation('object.delete_many')) is not true
+    or private.removable_source(r, old) is not true
+  then return null; end if;
+
+  update private.deferred_file_removals q set removed_at = clock_timestamp()
+  where q.bucket = old.bucket_id and q.path = old.name;
   return old;
 end;
 $$;
 
-create trigger settle_deferred_removal before delete on storage.objects
-  for each row when (old.bucket_id in ('documents', 'client-files', 'work-accident-statements'))
-  execute function private.finish_deferred_removal();
+create trigger settle_file_removal before delete on storage.objects
+  for each row execute function private.settle_file_removal();
 
-revoke all on function private.lock_removal_key, private.reserve_removal_key, private.require_available_key,
-  private.pin_removal_source, private.guard_file_reference, private.guard_storage_key,
-  private.has_file_reference, private.removable_source, private.leased_removal,
-  private.finish_deferred_removal, public.claim_deferred_file_removals
+create function public.due_deferred_file_removals(p_limit integer)
+returns table (bucket text, path text)
+language sql strict security definer set search_path = '' as $$
+  -- A failing batch must not starve later files or reset the age used by monitoring.
+  with due as (
+    select r.bucket, r.path
+    from private.deferred_file_removals r
+    join storage.objects o on o.bucket_id = r.bucket and o.name = r.path
+    where r.removed_at is null and exists (select from private.file_backup_deployment)
+      and private.removable_source(r, o)
+    order by coalesce(r.last_offered_at, r.requested_at), r.bucket, r.path
+    limit greatest(0, least(p_limit, 100))
+    for update of r skip locked
+  )
+  update private.deferred_file_removals r set last_offered_at = clock_timestamp()
+  from due where r.bucket = due.bucket and r.path = due.path
+  returning r.bucket, r.path;
+$$;
+
+revoke all on function private.pin_removal_source, private.guard_queued_key, private.has_file_reference,
+  private.removable_source, private.settle_file_removal, public.due_deferred_file_removals
   from public, anon, authenticated, service_role;
-grant execute on function public.claim_deferred_file_removals, private.leased_removal to file_removal_worker;
-
--- Storage's DELETE ... RETURNING requires SELECT. Neither policy admits a read operation.
-grant select, delete on storage.objects to file_removal_worker;
-create policy removal_visibility on storage.objects for select to file_removal_worker
-  using (private.leased_removal(objects));
-create policy removal_delete on storage.objects for delete to file_removal_worker
-  using (private.leased_removal(objects));
+grant execute on function public.due_deferred_file_removals to service_role;

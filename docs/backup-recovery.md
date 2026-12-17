@@ -162,13 +162,13 @@ replacement project. A selective recovery uses the current project's normal writ
    of pending and retired versions. Keep every `private.deferred_file_removals` key
    reservation, including later reservations. Stop on a live reference or key collision.
    Never replay an old delete against replacement Storage.
-   - For a proven old removal, clear the stale claim and use the completion time for
+   - For a proven old removal, use the completion time for
      the exact project, key and object version captured during the freeze. Never
      reopen a sealed bucket to finish a removal.
    - If the old project is permanently lost, verify its loss independently. Require
      the original deletion evidence, a complete replacement listing without that key,
      no live references and an approved incident record. On the replacement only,
-     record the time the exclusion was verified as `removed_at` and clear `claim_token`.
+     record the time the exclusion was verified as `removed_at`.
      Record the original outcome as unknown in the incident log. The replacement's
      timestamp cannot prove an original deletion. Absence alone is
      insufficient. Stop if evidence is missing or any request remains unresolved.

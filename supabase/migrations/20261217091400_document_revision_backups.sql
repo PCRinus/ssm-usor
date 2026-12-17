@@ -196,11 +196,11 @@ begin
   if exists (
     select from private.file_backup_versions where bucket = 'documents' and path = old.name and verified_at is null
   ) then raise exception 'document_backup_pending' using errcode = '23514'; end if;
-  return coalesce(new, old);
+  return new;
 end;
 $$;
 
-create trigger keep_document_source before delete or update of name, bucket_id, version, metadata on storage.objects
+create trigger keep_document_source before update of name, bucket_id, version, metadata on storage.objects
   for each row when (old.bucket_id = 'documents'
     and old.name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9]+-[0-9a-f]{32}\.(docx|pdf)$')
   execute function private.keep_document_source();
@@ -254,7 +254,7 @@ declare
   mime text := case when word then 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
                     else 'application/pdf' end;
 begin
-  -- A privileged cleanup must wait until keep_document_source can see this publication.
+  -- A removal must wait until its live reference check can see this publication.
   perform from storage.objects o where o.bucket_id = 'documents' and o.name = path
     and (object_id is null or o.id = object_id)
     and o.metadata ->> 'mimetype' = mime and o.metadata ->> 'size' = bytes::text
@@ -280,9 +280,7 @@ $$;
 create function private.removable_document_path(org uuid, candidate text)
 returns text language plpgsql set search_path = '' as $$
 begin
-  if not exists (
-    select from private.file_backup_versions where bucket = 'documents' and path = candidate and verified_at is null
-  ) then return candidate; end if;
+  if not private.holds_file('documents', candidate) then return candidate; end if;
   if exists (select from private.file_backup_deployment) then
     insert into private.deferred_file_removals (organization_id, bucket, path)
     values (org, 'documents', candidate) on conflict do nothing;

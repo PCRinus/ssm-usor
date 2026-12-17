@@ -119,8 +119,8 @@ select results_eq($$ select revision,path,sha256,size_bytes,content_type from pr
   where file_role = 'evacuation-plan' and source_id = pg_temp.key(40)::text order by revision $$,
   $$ select n,pg_temp.poster(49+n),repeat('a',64),8::bigint,'application/pdf' from generate_series(1,2) n $$,
   'only the two commits have obligations');
-select throws_ok($$ delete from storage.objects where name = pg_temp.poster(50) $$,
-  '23514', 'document_backup_pending', 'a privileged delete cannot lose the previous source');
+select is_empty($$ delete from storage.objects where name = pg_temp.poster(50) returning id $$,
+  'a privileged delete cannot lose the previous source');
 select throws_ok($$ update storage.objects set metadata = '{}' where name = pg_temp.poster(51) $$,
   '23514', 'document_backup_pending', 'a privileged overwrite cannot lose the current source');
 
@@ -153,7 +153,10 @@ savepoint verified;
 reset role;
 update private.file_backup_versions set verified_at = clock_timestamp() where revision = 2;
 select pg_temp.service();
-select is(pg_temp.remove(2,51),pg_temp.poster(51),'a verified version can be released immediately');
+select is(pg_temp.remove(2,51),null::text,'a verified version also waits for its retirement marker');
+reset role;
+select is((select count(*) from private.deferred_file_removals where path = pg_temp.poster(51)),1::bigint,
+  'the verified version is queued');
 rollback to verified;
 
 savepoint explicit;

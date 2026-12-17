@@ -110,8 +110,10 @@ transactions, and drained jobs. Before any push it checks `storage.allow_only_op
 including `objects.archived_at`, `objects.is_delete_marker`, `objects.is_versioned` and
 `buckets.versioning_status`. If missing, stop and resolve the hosted Storage version with
 Supabase. Never patch its tables. The API job independently checks all cutover migration
-versions through `20261217093200`, including on API-only releases. Completed environments
-need no further maintenance for this change.
+versions through `20261217093200`, including on API-only releases. Both jobs check
+that the API can call `due_deferred_file_removals(integer)` once that history is
+complete. Stop on a mismatch and compare the applied schema with the release.
+Completed environments need no further maintenance for this change.
 
 Both jobs refuse active recording. This release has no verified production backup
 infrastructure or send-only binding. It provisions nothing for backups. Before any separate

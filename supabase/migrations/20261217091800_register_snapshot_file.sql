@@ -1,5 +1,4 @@
--- A late cleanup of a pre-activation upload may already have its key. Keep the
--- measured object pinned even after the snapshot is discarded.
+-- Keep the measured object pinned even after the snapshot is discarded.
 create table private.reconciled_file_objects (
   version_id uuid primary key references private.file_backup_versions on delete cascade,
   object_id uuid not null
@@ -14,12 +13,12 @@ begin
     select from private.reconciled_file_objects o join private.file_backup_versions v using (version_id)
     where o.object_id = old.id and v.verified_at is null
   ) then raise exception 'reconciled_file_pending' using errcode = '23514'; end if;
-  return coalesce(new, old);
+  return new;
 end;
 $$;
 
 create trigger keep_reconciled_file
-  before delete or update of id, bucket_id, name, version, metadata, archived_at, is_delete_marker on storage.objects
+  before update of id, bucket_id, name, version, metadata, archived_at, is_delete_marker on storage.objects
   for each row when (old.bucket_id in ('documents', 'client-files', 'billing-invoices', 'work-accident-statements'))
   execute function private.keep_reconciled_file();
 

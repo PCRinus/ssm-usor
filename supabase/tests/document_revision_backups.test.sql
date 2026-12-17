@@ -113,8 +113,10 @@ select results_eq($$ select version_id,reason from private.file_backup_retiremen
   format('select %L::uuid, %L::text',:'first_backup_version_id','replaced'),'failed issuance leaves the latest draft live');
 
 set local storage.allow_delete_query = 'true';
-select throws_ok($$ delete from storage.objects where name = pg_temp.path(52) $$,
-  '23514','document_backup_pending','a direct removal cannot discard a pending source');
+select is_empty($$ delete from storage.objects where name = pg_temp.path(52) returning id $$,
+  'a direct removal cannot discard a pending source');
+select is_empty($$ delete from storage.objects where name = pg_temp.path(53) returning id $$,
+  'nor the live draft');
 select throws_ok($$ update storage.objects set metadata = '{}' where name = pg_temp.path(53) $$,
   '23514','document_backup_pending','a pending object cannot be overwritten');
 
@@ -136,7 +138,10 @@ select ok(public.complete_file_backup(:'second_id',:'token'),'the newest version
 select is((select manifest->>'path' from public.claim_file_backup(:'first_backup_version_id')),
   pg_temp.path(52),'the first version can still be claimed from its own source');
 select pg_temp.service();
-select is(pg_temp.discard(53),pg_temp.path(53),'a verified draft is released immediately');
+select is(pg_temp.discard(53),null::text,'a verified draft also waits for its retirement marker');
+reset role;
+select results_eq($$ select path from private.deferred_file_removals order by path $$,
+  $$ values (pg_temp.path(52)),(pg_temp.path(53)) $$,'discard queues the verified draft');
 rollback to verified;
 
 alter table private.file_backup_versions add constraint deny_pdf check (file_role <> 'issued-pdf');
