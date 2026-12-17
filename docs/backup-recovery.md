@@ -18,10 +18,10 @@ non-production or give it backup access. Follow the setup and cleanup in each dr
   `pnpm --filter @ssm-usor/database-backup test:restore`. Check isolated restore after source
   removal, role restrictions, exclusions and rejection of a wrong key and a truncated archive.
   Compare the [timed result](database-backup.md#reading-the-rehearsal-result) with the
-  fixture's known point of 2026-12-16 01:12:00.123456 UTC. Require three verified PDFs, one lost row
-  for the later PDF, the newer change intact and the deleted file absent. All six fault
-  cases must leave the destination unchanged. Record the measured duration separately
-  from response time.
+  fixture's known point of 2026-12-16 01:12:00.123456 UTC. Verify all four PDFs. Require three
+  matches to restored rows, one lost row for the later PDF, the newer change intact and
+  the deleted file absent. All seven fault cases must leave the destination unchanged.
+  Record the measured duration separately from response time.
 - With a disposable Supabase project running and its migrations applied, set
   `drill_root` to the absolute directory containing its `supabase/` folder. Confirm
   the project ID and ports belong to this drill. Run the full pgTAP suite with

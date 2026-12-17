@@ -4,6 +4,7 @@ import console from 'node:console';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import process from 'node:process';
+import { json } from 'node:stream/consumers';
 import { WritableStream } from 'node:stream/web';
 
 import { listFileBackups, recoverFileBackup } from '../../backup/src/recovery.ts';
@@ -45,7 +46,7 @@ if (action === 'seed') {
   process.exit(0);
 }
 
-const rows = JSON.parse(readFileSync(0, 'utf8'));
+const rows = await json(process.stdin);
 assert.equal(rows.length, action === 'archive' ? 4 : 3);
 const versions = rows.map((row) => ({
   organizationId: row.organization_id,
@@ -89,19 +90,34 @@ function inventory(objects) {
   };
 }
 
+async function readPdf(reader, version) {
+  const chunks = [];
+  await recoverFileBackup(
+    reader,
+    version,
+    new WritableStream({
+      write: (chunk) => chunks.push(chunk),
+    })
+  );
+  return Buffer.concat(chunks).toString();
+}
+
 async function recover(reader, current) {
+  const missingRows = [];
+  for await (const entry of listFileBackups(reader, lost.organizationId)) {
+    if ('error' in entry) throw entry.error;
+    if (!versions.some((v) => v.versionId === entry.manifest.versionId))
+      missingRows.push(entry.manifest);
+  }
+  assert.equal(missingRows.length, 1);
+  const [later] = missingRows;
+  assert.equal(later.committedAt, '2026-12-16T01:13:00.123456+00:00');
+  assert.equal(await readPdf(reader, later), pdf(later.sourceId));
+
   const point = versions.at(-1).committedAt;
   const staged = new Map();
   for (const version of versions) {
-    const chunks = [];
-    await recoverFileBackup(
-      reader,
-      version,
-      new WritableStream({
-        write: (chunk) => chunks.push(chunk),
-        close: () => staged.set(version.path, Buffer.concat(chunks).toString()),
-      })
-    );
+    staged.set(version.path, await readPdf(reader, version));
     const retirement = await readRetirement(reader, version);
     if (retirement) {
       assert.equal(retirement.reason, 'deleted');
@@ -113,7 +129,7 @@ async function recover(reader, current) {
   for (const [path, bytes] of staged) {
     if (!current.has(path)) current.set(path, bytes);
   }
-  return point;
+  return { point, later };
 }
 
 if (action === 'archive') {
@@ -121,31 +137,21 @@ if (action === 'archive') {
 } else if (action === 'recover') {
   const { objects, current } = JSON.parse(readFileSync(file, 'utf8'));
   const destination = new Map(Object.entries(current));
-  const reader = inventory(objects);
-  const point = await recover(reader, destination);
+  const { point, later } = await recover(inventory(objects), destination);
   assert.equal(point, '2026-12-16T01:12:00.123456+00:00');
   assert.equal(destination.get(lost.path), pdf(lost.sourceId));
   assert.equal(destination.get(changed.path), 'newer work');
   assert.ok(!destination.has(deleted.path));
-  const missingRows = [];
-  for await (const entry of listFileBackups(reader, lost.organizationId)) {
-    if ('error' in entry) throw entry.error;
-    if (!versions.some((v) => v.versionId === entry.manifest.versionId))
-      missingRows.push(entry.manifest);
-  }
-  assert.equal(missingRows.length, 1);
-  const [later] = missingRows;
-  assert.equal(later.committedAt, '2026-12-16T01:13:00.123456+00:00');
-  assert.equal(objects[objectKey(later)], pdf(later.sourceId));
   assert.ok(!destination.has(later.path));
   console.log('One post-export PDF survived without its database row and stayed unpublished.');
   console.log(
-    `Synthetic consistent point ${point}, 3 versions verified. Newer work and deletion preserved.`
+    `Synthetic consistent point ${point}, 3 matched versions verified. Newer work and deletion preserved.`
   );
 } else {
   assert.equal(action, 'faults');
   const { objects, current } = JSON.parse(readFileSync(file, 'utf8'));
   for (const [key, replacement, message] of [
+    [manifestKey({ ...lost, versionId: randomUUID() }), '{', 'Invalid manifest'],
     [manifestKey(lost), null, 'Missing manifest'],
     [
       manifestKey(changed),

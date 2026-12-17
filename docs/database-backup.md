@@ -31,13 +31,14 @@ outside PostgreSQL. The other organization sees none of the uploads. The test us
 the backup workspace's `tsx` dependency to run the real recovery library.
 
 Expect a consistent point of **2026-12-16 01:12:00.123456 UTC**, the last publication included in
-this fixed export. The drill verifies the three matching files through EOF before
-writing to an in-memory destination. It restores one lost upload, keeps newer work at
-the second path and honors the 01:30 UTC deletion marker for the third. The fourth PDF
+this fixed export. Before writing to an in-memory destination, the drill reads every
+manifest and verifies all four PDFs through EOF. It restores one lost upload, keeps
+newer work at the second path and honors the 01:30 UTC deletion marker for the third.
+The fourth PDF
 survives in the independent listing, but its database row is missing. Count one lost
-record and leave that file unpublished. A missing or conflicting manifest, missing
-object, same-size substitution, missing expected deletion marker or marker for a
-different version must prevent all writes.
+record and leave that file unpublished. A missing, unreadable or conflicting manifest,
+missing object, same-size substitution, missing expected deletion marker or marker
+for a different version must prevent all writes.
 
 The fixture models the [ledger lookup](backup-recovery.md#find-the-latest-provable-recovery-point)
 for one file role. The operator joins ready uploads to private versions by tenant,
