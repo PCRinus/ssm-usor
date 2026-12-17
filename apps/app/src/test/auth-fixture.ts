@@ -68,7 +68,7 @@ export function authFixture(
       .mockResolvedValue({ error: null }),
     signUp: vi
       .fn<AuthClient['signUp']>()
-      .mockResolvedValue({ data: { session: null, user: { id: 'user-one' } }, error: null }),
+      .mockResolvedValue({ data: { session: null }, error: null }),
     verifyOtp: vi.fn<AuthClient['verifyOtp']>().mockResolvedValue({
       data: { session: null },
       error: { message: 'Token has expired or is invalid', code: 'otp_expired' },

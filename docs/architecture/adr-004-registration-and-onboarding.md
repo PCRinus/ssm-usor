@@ -67,7 +67,7 @@ The details are saved once the organization exists, through the owner's company-
 
 `GET /companies/lookup` now also serves an account with a confirmed email and no membership, the accounts the create-organization function accepts. It neither throttles nor caches ANAF; anyone can register and create an organization, so it was no less open before.
 
-Two PostHog events measure the journey: `signed_up` with `method`, and `organization_created` with `with_cui` and `details_from_anaf`. They carry no personal or company data. PostHog still starts only for members ([ADR 009](adr-009-problem-report-intake.md)), who have accepted the terms with their organization, so both events wait in the browser and go out, stamped with when they happened, in that account's first member session there. A sign-up confirmed in another browser, or never followed by an organization, is not counted.
+Under [ADR 056](adr-056-analytics-and-session-replay.md), registration and organization creation no longer queue PostHog events. Measure completed outcomes from server records.
 
 ## Amendment (2026-10-31): CAPTCHA on Supabase Auth
 
@@ -99,4 +99,4 @@ The bank comes from the four letters after a Romanian IBAN's check digits, the b
 
 The setup guide does not change: fifteen steps, the same ticks and the same locks. Someone who completes both steps after an ANAF search lands with _Completează datele firmei_ and _Completează-ți titlul profesional_ ticked by the guide's own rules, at 3 of 15; someone who skips them sees the guide as before. The phone and the bank account stay outside the company step's tick, as ADR 031 decided.
 
-Two PostHog events join `organization_created`: `onboarding_step_completed` and `onboarding_step_skipped`, each with `step` (2 or 3) and `skipped_rest`, true when the person skipped all the steps left. They carry no personal or company data and, like the others, wait in the browser for the member's first session. The question they answer is how many skip step 2, and whether more people reach their first generated set in their first week than before; if step 3 is skipped often, it can be removed without touching the rest.
+The optional steps also follow ADR 056. Completing or skipping one leaves no analytics history to send after onboarding.

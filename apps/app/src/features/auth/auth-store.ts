@@ -24,7 +24,7 @@ export interface AuthClient extends SessionClient {
     options: CaptchaOptions
   ): Promise<{ error: AuthError | null }>;
   signUp(credentials: { email: string; password: string; options: CaptchaOptions }): Promise<{
-    data: { session: Session | null; user: { id: string } | null };
+    data: { session: Session | null };
     error: AuthError | null;
   }>;
   verifyOtp(params: {
@@ -182,8 +182,6 @@ export function createAuthStore(client: AuthClient | null, queryClient: QueryCli
       const { data, error } = await client.signUp({ email, password, options: { captchaToken } });
       if (error) throw error;
       if (data.session) publish(data.session);
-      // For an address that already has an account, Supabase answers with a made-up user id.
-      return data.user?.id ?? null;
     },
     // Uses up the token from a confirmation email and signs its owner in. As with a recovery
     // link, call it on a button press, never on page load.
