@@ -69,7 +69,8 @@ returns table (committed boolean, backup_version_id uuid, attested_backup_versio
       'attested_original_object_id', pg_temp.key(82), 'attested_original_size_bytes', 82,
       'attested_original_digest', repeat('3',64)
     ) else '{}'::jsonb end || changes,
-    repeat('a',64), jsonb_build_object('statement_text', 'Am văzut.', 'requested_at', now()), 'commission'
+    repeat('a',64), jsonb_build_object('statement_text', 'Am văzut.', 'requested_at', now(),
+      'state', case kind when 'signed' then 'requested' when 'paper' then 'on_paper' else 'signed' end), 'commission'
   );
 $$;
 
@@ -110,6 +111,11 @@ savepoint deleting;
 select count(*) from public.prepare_work_accident_delete(pg_temp.key(20),pg_temp.key(40));
 select throws_ok($$ select pg_temp.publish('signed') $$, 'WAC01', null, 'deletion won before publication');
 rollback to deleting;
+savepoint switched;
+update public.work_accident_statements set state = 'on_paper';
+select throws_ok($$ select pg_temp.publish('signed') $$, 'WAS03', null,
+  'a change to paper requires a different action, not another code');
+rollback to switched;
 savepoint stale;
 update public.work_accident_statements set statement_text = 'Alt text.';
 select throws_ok($$ select pg_temp.publish('signed') $$, 'WAS09', null, 'a change during rendering blocks signing');
@@ -146,6 +152,8 @@ select throws_ok($$ select public.prepare_work_accident_delete(pg_temp.key(20),p
   'WAS05', null, 'a committed signature prevents case deletion');
 select throws_ok($$ select pg_temp.publish('filing', '{"attested_original_size_bytes":81}') $$,
   '23514', null, 'the second PDF must also match Storage');
+select throws_ok($$ select pg_temp.publish('signed', jsonb_build_object('object_id', pg_temp.key(85))) $$,
+  'PT500', null, 'a replay with another object ID cannot discard the signed PDF');
 savepoint conflict;
 select private.register_file_backup(pg_temp.key(10),'attested-original',pg_temp.key(60)::text,1,
   pg_temp.path('attested-original-cccccccc.pdf'),repeat('4',64),82,'application/pdf');
@@ -199,6 +207,11 @@ select is((select count(*) from private.deferred_file_removals), 3::bigint,
 
 select throws_ok($$ select pg_temp.publish('filing') $$, 'PT500', 'statement_signature_mismatch',
   'a late retry after deletion cannot authorize removal of held PDFs');
+
+select throws_ok($$ select pg_temp.publish('filing', jsonb_build_object(
+  'storage_path', pg_temp.path('typed-copy-dddddddd.pdf'),
+  'attested_original_path', pg_temp.path('attested-original-dddddddd.pdf')
+)) $$, 'WAS03', null, 'a new attempt after deletion can discard its own uncommitted uploads');
 
 select * from finish();
 rollback;

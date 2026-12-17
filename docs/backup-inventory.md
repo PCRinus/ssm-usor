@@ -107,14 +107,15 @@ Each document has a single immutable evidence row. A correction starts a new sta
 so each digital role has revision 1.
 
 - The declarant publishes `signed`, including for an art. 134 declaration. Read
-  `storage_path`, `digest_after` and `size_bytes` from the `statement` evidence.
+  `storage_path` and `digest_after` from the `statement` evidence.
 - The filer publishes `typed-copy` from those fields on the `typed_copy` evidence.
   For an electronic original, the same row also publishes `attested-original` from
-  `attested_original_path`, `attested_original_digest` and `attested_original_size_bytes`.
+  `attested_original_path` and `attested_original_digest`.
   Filing changes the statement's current PDF but keeps the declarant's PDF live.
 - Filing a paper statement publishes only the typed copy. The paper upload has its
   own writer. Never register the temporary `id-photo`.
 
+Measure each file while verifying its digest during reconciliation.
 The API hashes and measures the signer's PDF bytes and uploads each to a fresh path
 without overwriting. The service-only `finalize_statement_signature` checks the returned
 object IDs, paths, PDF type and lengths against Storage. It locks the case and statement,

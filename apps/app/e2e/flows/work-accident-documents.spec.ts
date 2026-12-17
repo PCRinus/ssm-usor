@@ -155,12 +155,11 @@ test('issues a numbered dossier, records its sending and preserves the sent PDF 
     const statementRoot = paper.data.storage_prefix;
     const paperOriginal = `${statementRoot}/paper-original`;
     const typedCopy = `${statementRoot}/typed-copy-0a1b2c3d.pdf`;
-    for (const storagePath of [paperOriginal, typedCopy]) {
-      const uploaded = await admin.storage
-        .from('work-accident-statements')
-        .upload(storagePath, pdf, { contentType: 'application/pdf' });
-      if (uploaded.error) throw uploaded.error;
-    }
+    const bucket = admin.storage.from('work-accident-statements');
+    const original = await bucket.upload(paperOriginal, pdf, { contentType: 'application/pdf' });
+    if (original.error) throw original.error;
+    const copy = await bucket.upload(typedCopy, pdf, { contentType: 'application/pdf' });
+    if (copy.error) throw copy.error;
     const signedAt = new Date().toISOString();
     const savedPaper = await admin
       .from('work_accident_statements')
@@ -189,27 +188,40 @@ test('issues a numbered dossier, records its sending and preserves the sent PDF 
       statement_digest: 'a'.repeat(64),
     });
     if (item.error) throw item.error;
-    const filed = await admin.from('work_accident_statement_signatures').insert({
-      organization_id: organizationId,
-      client_id: clientId,
-      case_id: accident.id,
-      statement_id: paper.data.id,
-      party: 'commission_member',
-      document: 'typed_copy',
-      storage_path: typedCopy,
-      printed_data: {},
-      signer_account_id: member.id,
-      signer_name: 'Cristina Dobre',
-      channel: 'email',
-      address: member.email,
-      code_sent_at: signedAt,
-      code_verified_at: signedAt,
-      digest_before: 'a'.repeat(64),
-      digest_after: createHash('sha256').update(pdf).digest('hex'),
-      certificate_serial: '01',
-      signing_session_id: sessionId,
-    });
+    const filed = await admin
+      .rpc('finalize_statement_signature', {
+        p_session_digest: 'a'.repeat(64),
+        p_route: 'commission',
+        p_expected_statement: { state: 'on_paper', paper_original_path: paperOriginal },
+        p_evidence: {
+          object_id: copy.data.id,
+          size_bytes: pdf.byteLength,
+          organization_id: organizationId,
+          client_id: clientId,
+          case_id: accident.id,
+          statement_id: paper.data.id,
+          party: 'commission_member',
+          document: 'typed_copy',
+          storage_path: typedCopy,
+          printed_data: {},
+          signer_account_id: member.id,
+          signer_name: 'Cristina Dobre',
+          channel: 'email',
+          address: member.email,
+          signed_at: signedAt,
+          digest_before: 'a'.repeat(64),
+          digest_after: createHash('sha256').update(pdf).digest('hex'),
+          certificate_serial: '01',
+          signing_session_id: sessionId,
+        },
+      })
+      .single();
     if (filed.error) throw filed.error;
+    expect(filed.data).toMatchObject({
+      committed: true,
+      backup_version_id: null,
+      attested_backup_version_id: null,
+    });
 
     const preview = workAccidentCaseDocumentsResponseSchema.parse(
       await (await call(documents, 'GET')).json()

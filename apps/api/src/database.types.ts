@@ -9588,9 +9588,7 @@ export type Database = {
         Row: {
           address: string;
           attested_original_digest: string | null;
-          attested_original_object_id: string | null;
           attested_original_path: string | null;
-          attested_original_size_bytes: number | null;
           case_id: string;
           certificate_serial: string;
           channel: string;
@@ -9603,7 +9601,6 @@ export type Database = {
           digest_before: string;
           document: string;
           id: string;
-          object_id: string | null;
           organization_id: string;
           party: string;
           printed_data: NonNullable<Json>;
@@ -9611,7 +9608,6 @@ export type Database = {
           signer_account_id: string;
           signer_name: string;
           signing_session_id: string;
-          size_bytes: number | null;
           statement_id: string;
           storage_path: string;
           user_agent: string | null;
@@ -9620,9 +9616,7 @@ export type Database = {
         Insert: {
           address: string;
           attested_original_digest?: string | null;
-          attested_original_object_id?: string | null;
           attested_original_path?: string | null;
-          attested_original_size_bytes?: number | null;
           case_id: string;
           certificate_serial: string;
           channel: string;
@@ -9635,7 +9629,6 @@ export type Database = {
           digest_before: string;
           document: string;
           id?: string;
-          object_id?: string | null;
           organization_id: string;
           party: string;
           printed_data: NonNullable<Json>;
@@ -9643,7 +9636,6 @@ export type Database = {
           signer_account_id: string;
           signer_name: string;
           signing_session_id: string;
-          size_bytes?: number | null;
           statement_id: string;
           storage_path: string;
           user_agent?: string | null;
@@ -9651,9 +9643,7 @@ export type Database = {
         Update: {
           address?: string;
           attested_original_digest?: string | null;
-          attested_original_object_id?: string | null;
           attested_original_path?: string | null;
-          attested_original_size_bytes?: number | null;
           case_id?: string;
           certificate_serial?: string;
           channel?: string;
@@ -9666,7 +9656,6 @@ export type Database = {
           digest_before?: string;
           document?: string;
           id?: string;
-          object_id?: string | null;
           organization_id?: string;
           party?: string;
           printed_data?: NonNullable<Json>;
@@ -9674,7 +9663,6 @@ export type Database = {
           signer_account_id?: string;
           signer_name?: string;
           signing_session_id?: string;
-          size_bytes?: number | null;
           statement_id?: string;
           storage_path?: string;
           user_agent?: string | null;

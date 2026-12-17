@@ -330,6 +330,8 @@ export async function signStatement(
     p_expected_statement: {
       state: row.state,
       requested_at: row.requested_at,
+      outside_name: row.outside_name,
+      outside_employer_name: row.outside_employer_name,
       statement_text: row.statement_text,
       parent_one_first_name: row.parent_one_first_name,
       parent_two_first_name: row.parent_two_first_name,
@@ -376,9 +378,8 @@ export async function signStatement(
   const result = await publishPdf(
     (error) => {
       if (error.code === 'WAS06') return statementAgreementRefusal('agreement_required');
-      if (error.code === 'SIG05') return statementAgreementRefusal('agreement_withdrawn');
       if (error.code === 'WAS09') return statementChanged();
-      if (error.code === 'WAS03' || error.code === '23505') return statementNotAwaiting();
+      if (error.code === '23505') return statementNotAwaiting();
       return workAccidentDatabaseError(error, 'statement signature evidence');
     },
     () => admin.rpc('finalize_statement_signature', args).single(),
