@@ -105,11 +105,14 @@ create function pg_temp.prefix(n int) returns text language sql as $$
   select pg_temp.k(1) || '/signed-sheets/' || pg_temp.k(2) || '/' || pg_temp.k(6) || '/ssm-' || n || '/v';
 $$;
 insert into public.signed_sheets (id,organization_id,client_id,employee_id,domain,sequence,storage_path,digest,version,row_capacity)
-select pg_temp.k(70+n),pg_temp.k(1),pg_temp.k(2),pg_temp.k(6),'ssm',n,pg_temp.prefix(n) || '3-12345678.pdf',
-  repeat('c',64),3,17 from generate_series(1,2) n;
+select pg_temp.k(70+n),pg_temp.k(1),pg_temp.k(2),pg_temp.k(6),'ssm',n,pg_temp.prefix(n) || rev || '-12345678.pdf',
+  repeat('d',64),rev,17 from (values (1,4),(2,3)) t(n,rev);
 insert into audit.events (action,table_name,row_id,organization_id,details,source)
 values ('insert','signed_sheets',pg_temp.k(71),pg_temp.k(1),jsonb_build_object(
-  'version',jsonb_build_array(null,1),'storage_path',jsonb_build_array(null,pg_temp.prefix(1) || '1-11223344.pdf')),'api');
+  'version',jsonb_build_array(null,1),'storage_path',jsonb_build_array(null,pg_temp.prefix(1) || '1-11223344.pdf')),'api'),
+  ('update','signed_sheets',pg_temp.k(71),pg_temp.k(1),jsonb_build_object(
+  'version',jsonb_build_array(2,3),'storage_path',jsonb_build_array(null,pg_temp.prefix(1) || '3-87654321.pdf'),
+  'digest',jsonb_build_array(repeat('b',64),repeat('c',64))),'api');
 insert into public.signed_sheet_rows (signed_sheet_id,client_id,training_record_id,row_key,voided_at)
 values (pg_temp.k(71),pg_temp.k(2),pg_temp.k(73),'p1',now()), (pg_temp.k(72),pg_temp.k(2),pg_temp.k(73),'p1',null);
 insert into public.training_signatures (id,organization_id,client_id,training_record_id,slot,request_id,method,
@@ -130,14 +133,16 @@ values (pg_temp.k(1),pg_temp.k(2),pg_temp.k(80),'trainee',gen_random_uuid(),'ele
   'email','test@example.test',now(),now(),repeat('a',64),repeat('b',64),'01',gen_random_uuid());
 insert into public.itm_report_signings (id,organization_id,itm_report_id,year,half,round,storage_path,digest,version,voided_at,void_reason)
 values (pg_temp.k(90),pg_temp.k(1),pg_temp.k(91),2026,1,1,
-  pg_temp.k(1) || '/itm-reports/2026-1/' || pg_temp.k(90) || '-v2-12345678.pdf',repeat('b',64),2,now(),'restarted');
+  pg_temp.k(1) || '/itm-reports/2026-1/' || pg_temp.k(90) || '-v3-12345678.pdf',repeat('c',64),3,now(),'restarted');
 insert into public.itm_report_signings (id,organization_id,itm_report_id,year,half,round,storage_path,digest)
 values (pg_temp.k(92),pg_temp.k(1),pg_temp.k(91),2026,1,2,
   pg_temp.k(1) || '/itm-reports/2026-1/' || pg_temp.k(92) || '-v1.pdf',repeat('c',64));
 insert into public.itm_report_signatures (organization_id,itm_report_signing_id,slot,request_id,signer_account_id,
   signer_name,channel,address,code_sent_at,code_verified_at,digest_before,digest_after,certificate_serial,signing_session_id)
 values (pg_temp.k(1),pg_temp.k(90),'head_of_service',gen_random_uuid(),pg_temp.k(7),'Ion',
-  'email','test@example.test',now(),now(),repeat('a',64),repeat('b',64),'01',gen_random_uuid());
+  'email','test@example.test',now(),now(),repeat('a',64),repeat('b',64),'01',gen_random_uuid()),
+  (pg_temp.k(1),pg_temp.k(90),'legal_representative',gen_random_uuid(),pg_temp.k(7),'Ion',
+  'email','test@example.test',now(),now(),repeat('b',64),repeat('c',64),'02',gen_random_uuid());
 
 insert into storage.buckets (id,name) values ('unclassified','unclassified');
 insert into storage.objects (bucket_id,name) values ('unclassified','new'), ('documents',pg_temp.prefix(1) || '2-deadbeef.pdf'),
@@ -165,7 +170,7 @@ select results_eq($$select source_id, file_role, revision from snapshot where ga
     (23,'issued-pdf',1),(24,'draft-pdf',4),(30,'evacuation-plan',6),(40,'client-file',1),(41,'client-file',1),
     (44,'accident-evidence',1),(45,'accident-evidence',1),(51,'signing-agreement',1),(52,'signing-agreement',2),
     (60,'attested-original',1),(60,'signed',1),(60,'typed-copy',1),(61,'paper-original',1),
-    (71,'signed-sheet',3),(72,'signed-sheet',3),(80,'test-sheet',3),(90,'itm-report',2),(92,'itm-report',1)) f(n,role,rev)
+    (71,'signed-sheet',4),(72,'signed-sheet',3),(80,'test-sheet',3),(90,'itm-report',3),(92,'itm-report',1)) f(n,role,rev)
     union all select 'in_Stored','invoice',1 order by 1,2$$,
   'all permanent file identities, including superseded revisions, received copies and completed imports only');
 select results_eq($$select file_role, sha256 from snapshot where bucket = 'work-accident-statements' and gap is null order by 1$$,
@@ -187,10 +192,10 @@ select results_eq($$select source_id,version_prefix from snapshot where kind='si
   'equal before and after pairs remain scoped to their sheets and ITM rounds');
 select is((select source_id from snapshot where signature_id=pg_temp.k(74)),pg_temp.k(71)::text,
   'a correction does not move the voided signature to the continuation');
-select is((select path from snapshot where kind='history' and path is not null),pg_temp.prefix(1) || '1-11223344.pdf',
+select is((select path from snapshot where kind='history' and path is not null and sha256 is null),pg_temp.prefix(1) || '1-11223344.pdf',
   'a committed historical path survives even without a remaining digest');
 select is((select count(*) from snapshot),(select item_count from private.file_backup_snapshots),'the header counts all evidence');
-select is((select count(*) from snapshot where kind='history' and path is null),6::bigint,
+select is((select count(*) from snapshot where kind='history' and path is null),7::bigint,
   'every earlier revision without a path still awaits evidence');
 select is_empty($$select from snapshot where kind='history' and version_prefix is null$$,
   'even unresolved versions have a constrained owner prefix');
@@ -224,7 +229,8 @@ select is_empty(
        has_table_privilege(r.oid, 'private.reconciled_file_objects', 'select,insert,update,delete,truncate')
        or exists (select from pg_proc p where p.pronamespace = 'private'::regnamespace
          and p.proname in ('register_snapshot_file','lock_snapshot_file','lock_snapshot_document',
-           'lock_snapshot_statement','keep_reconciled_file') and has_function_privilege(r.oid,p.oid,'execute'))) $$,
+           'lock_snapshot_statement','keep_reconciled_file','lock_sheet_signatures','pin_snapshot_file',
+           'register_snapshot_sheet') and has_function_privilege(r.oid,p.oid,'execute'))) $$,
   'only the owner can reconcile files or change the object bindings'
 );
 
@@ -254,7 +260,7 @@ select throws_ok($$ select private.register_snapshot_file(pg_temp.k(100),0,null,
   'P0001','file_backup_snapshot_item_missing','missing positions cannot create work');
 select throws_ok(format('select private.register_snapshot_file(pg_temp.k(100),%s,null,null,null,null)',position),
   'P0001','file_backup_snapshot_unresolved','refuse ' || coalesce(gap,kind))
-from snapshot where gap is not null or kind <> 'file';
+from snapshot where gap is not null or kind <> 'file' or file_role in ('signed-sheet','test-sheet','itm-report');
 
 select throws_ok(format('select private.register_snapshot_file(pg_temp.k(100),%s,%L,%L,%L,%L)',
     position,oid_arg,size_arg,mime_arg,digest_arg),'P0001',err,description)
@@ -301,14 +307,13 @@ update public.document_revisions set draft_save = draft_save + 1 where id = pg_t
 update public.document_signed_copy_counts set attachments = attachments + 1;
 update public.client_evacuation_plans set version = version + 1;
 update public.client_files set ready_at = null where id = pg_temp.k(40);
-update public.signed_sheets set version = version + 1;
 delete from public.agreement_signatures where id = pg_temp.k(51);
 update public.work_accident_cases set deleting_at = now();
 set local session_replication_role = origin;
 select throws_ok(format('select pg_temp.register(%s,%L)',n,role_name),'P0001','file_backup_snapshot_stale',why)
 from (values (22,'draft-word','later save at the same path'),(20,'signed-copy','replacement attachment'),
   (30,'evacuation-plan','later plan'),(40,'client-file','unpublished reservation'),
-  (71,'signed-sheet','advanced sheet'),(51,'signing-agreement','removed evidence'),
+  (51,'signing-agreement','removed evidence'),
   (44,'accident-evidence','prepared case evidence'),(24,'draft-pdf','prepared case dossier'),
   (61,'paper-original','prepared case statement')) t(n,role_name,why);
 select is_empty($$select from private.file_backup_versions$$,'all refusals leave an empty ledger');
@@ -329,12 +334,156 @@ select throws_ok($$ select pg_temp.register(40,'client-file') $$,
   'P0001','file_backup_snapshot_path_conflict','a deferred removal keeps a path out of circulation');
 rollback to deferred;
 
+savepoint sheets;
+create temp table pdfs as
+select s.source_id, s.file_role, s.position, s.revision, coalesce(m.object_id, gen_random_uuid()) as object_id,
+  coalesce(s.path, s.version_prefix || s.revision || case when s.file_role = 'itm-report' and s.revision = 1
+    then '.pdf' else '-abcddcba.pdf' end) as path,
+  coalesce(s.sha256, repeat(case s.revision when 1 then 'a' else 'b' end,64)) as sha256
+from snapshot s left join measured m using (position)
+where s.file_role in ('signed-sheet','test-sheet','itm-report') and s.kind <> 'signature';
+insert into storage.objects (id,bucket_id,name,metadata)
+select object_id,'documents',path,'{"size":85,"mimetype":"application/pdf"}' from pdfs
+where position not in (select position from measured);
+
+create function pg_temp.resolved(n int) returns jsonb language sql as $$
+  select jsonb_build_object('ok',true,'organization_id',pg_temp.k(1),'snapshot_id',pg_temp.k(100),
+    'file_role',p.file_role,'source_id',p.source_id,
+    'versions',jsonb_agg(jsonb_build_object('position',p.position,'revision',p.revision,'object_id',p.object_id,
+      'path',p.path,'size_bytes',85,'content_type','application/pdf','bucket','documents','sha256',p.sha256)
+      order by p.revision desc),
+    'signatures',coalesce((
+      select jsonb_agg(jsonb_build_object('position',s.position,'signature_id',s.signature_id,
+        'before_position',a.position,'after_position',b.position) order by b.revision desc)
+      from snapshot s join pdfs a on a.source_id = s.source_id and a.sha256 = s.digest_before
+      join pdfs b on b.source_id = s.source_id and b.revision = a.revision + 1 and b.sha256 = s.sha256
+      where s.source_id = p.source_id and s.kind = 'signature'
+    ),'[]'))
+  from pdfs p where p.source_id = pg_temp.k(n)::text group by p.file_role,p.source_id;
+$$;
+
+savepoint disabled;
+delete from private.file_backup_deployment;
+select is_empty($$select * from private.register_snapshot_sheet(pg_temp.resolved(71))$$,
+  'disabled registration returns no versions');
+select is_empty($$select from private.file_backup_versions$$,'disabled registration writes nothing');
+rollback to disabled;
+
+select throws_ok(format('select * from private.register_snapshot_sheet(%L)',bad),
+  'P0001','file_backup_snapshot_' || reason,why)
+from (select pg_temp.resolved(71) as r, pg_temp.resolved(90) as itm) input
+cross join lateral (values
+  (r || '{"ok":false}', 'unresolved','failed resolution'),
+  (r || jsonb_build_object('organization_id',pg_temp.k(8)), 'item_missing','foreign owner'),
+  (r || jsonb_build_object('source_id',pg_temp.k(72)), 'unresolved','another continuation'),
+  (r #- '{versions,1}', 'unresolved','missing unsigned fill'),
+  (jsonb_set(r,'{versions,2}',r #> '{versions,1}'), 'measurement_mismatch','duplicate revision'),
+  (jsonb_set(r,'{versions,1,position}',r #> '{versions,2,position}'), 'measurement_mismatch','wrong position'),
+  (jsonb_set(r,'{versions,1,path}',to_jsonb(pg_temp.prefix(1) || '3-deadbeef.pdf')),
+    'measurement_mismatch','a different upload cannot replace an unsigned fill'),
+  (jsonb_set(r,'{versions,1,sha256}',to_jsonb(repeat('e',64))), 'measurement_mismatch','changed audit digest'),
+  (jsonb_set(r,'{versions,2,path}',to_jsonb(pg_temp.prefix(2) || '2-abcddcba.pdf')),
+    'measurement_mismatch','matching bytes on a different sheet'),
+  (jsonb_set(r,'{versions,2,sha256}',to_jsonb(repeat('f',64))), 'unresolved','wrong signature output'),
+  (jsonb_set(r,'{versions,2,size_bytes}','0'), 'measurement_mismatch','invalid length'),
+  (jsonb_set(r,'{versions,2,content_type}','"image/jpeg"'), 'measurement_mismatch','non-PDF'),
+  (jsonb_set(r,'{versions,2,object_id}',to_jsonb(gen_random_uuid())), 'object_mismatch','substituted object'),
+  (jsonb_set(r,'{versions,0,size_bytes}','86'), 'object_mismatch','last object disagrees after earlier inserts'),
+  (r #- '{signatures,0}', 'unresolved','omitted signature'),
+  (jsonb_set(r,'{signatures,0,signature_id}',to_jsonb(pg_temp.k(75))), 'unresolved','live signature for voided row'),
+  (jsonb_set(r,'{signatures,0,after_position}',r #> '{versions,1,position}'), 'unresolved','skipped revision'),
+  (jsonb_set(itm,'{versions,2,path}',to_jsonb(replace(itm #>> '{versions,2,path}','1.pdf','1-12345678.pdf'))),
+    'measurement_mismatch','ITM initial version must use its fixed name'),
+  (jsonb_set(itm,'{signatures,1}',itm #> '{signatures,0}'), 'unresolved','duplicate ITM transition')
+) t(bad,reason,why);
+
+savepoint missing;
+update private.file_backup_snapshot_items set path = null, sha256 = null
+where snapshot_id = pg_temp.k(100) and source_id = pg_temp.k(71)::text and revision = 3;
+select throws_ok($$ select * from private.register_snapshot_sheet(pg_temp.resolved(71)) $$,
+  'P0001','file_backup_snapshot_unresolved','an unreferenced object cannot prove a fill');
+delete from private.file_backup_snapshot_items where snapshot_id = pg_temp.k(100)
+  and source_id = pg_temp.k(90)::text and digest_before = repeat('a',64);
+select throws_ok($$ select * from private.register_snapshot_sheet(pg_temp.resolved(90)) $$,
+  'P0001','file_backup_snapshot_unresolved','every ITM transition needs evidence');
+delete from private.file_backup_snapshot_items where snapshot_id = pg_temp.k(100)
+  and source_id = pg_temp.k(80)::text and kind = 'signature';
+select throws_ok($$ select * from private.register_snapshot_sheet(pg_temp.resolved(80)) $$,
+  'P0001','file_backup_snapshot_stale','live electronic evidence cannot be left out');
+rollback to missing;
+
+savepoint ambiguous;
+set local session_replication_role = replica;
+update public.signed_sheet_rows set voided_at = now() where signed_sheet_id = pg_temp.k(72);
+set local session_replication_role = origin;
+select throws_ok($$ select * from private.register_snapshot_sheet(pg_temp.resolved(71)) $$,
+  'P0001','file_backup_snapshot_stale','the same voided record now points at two sheets');
+rollback to ambiguous;
+
+savepoint stale;
+set local session_replication_role = replica;
+update public.signed_sheet_rows set printed_as_text = true where signed_sheet_id = pg_temp.k(71);
+delete from public.signed_sheets where id = pg_temp.k(72);
+update public.test_sheet_signatures set client_id = pg_temp.k(9);
+update public.itm_report_signatures set digest_after = repeat('e',64) where slot = 'legal_representative';
+set local session_replication_role = origin;
+select throws_ok(format('select * from private.register_snapshot_sheet(pg_temp.resolved(%s))',n),
+  'P0001','file_backup_snapshot_stale',why)
+from (values (71,'no matching voided row'),(72,'sheet deleted'),(80,'wrong signature client'),
+  (90,'changed ITM evidence')) t(n,why);
+rollback to stale;
+select is_empty($$select from private.file_backup_versions$$,'failed groups leave no work');
+select is_empty($$select from private.reconciled_file_objects$$,'failed groups leave no pins');
+
+savepoint conflicts;
+insert into private.deferred_file_removals (organization_id,bucket,path)
+select pg_temp.k(1),'documents',path from pdfs where source_id = pg_temp.k(71)::text and revision = 2;
+select throws_ok($$ select * from private.register_snapshot_sheet(pg_temp.resolved(71)) $$,
+  'P0001','file_backup_snapshot_path_conflict','a deferred removal blocks the whole group');
+select private.register_signed_file_backup(pg_temp.k(1),file_role,source_id::uuid,revision,path,sha256,86)
+from pdfs where source_id = pg_temp.k(80)::text and revision = 2;
+select throws_ok($$ select * from private.register_snapshot_sheet(pg_temp.resolved(80)) $$,
+  'P0001','file_backup_version_mismatch','a conflicting writer measurement cannot be replaced');
+rollback to conflicts;
+
+create temp table published as
+select private.register_signed_file_backup(pg_temp.k(1),file_role,source_id::uuid,revision,path,sha256,85) as id
+from pdfs where source_id = pg_temp.k(71)::text and revision = 2;
+savepoint retired_sheet;
+insert into private.file_backup_retirements select id,'deleted',now() from published;
+select throws_ok($$ select * from private.register_snapshot_sheet(pg_temp.resolved(71)) $$,
+  'P0001','file_backup_snapshot_path_conflict','historical registration cannot revive retired work');
+select is((select count(*) from private.file_backup_versions),1::bigint,'the preceding insert rolled back');
+rollback to retired_sheet;
+
+create temp table registered_sheets as
+select * from (values (71),(72),(80),(90),(92)) t(n) cross join lateral private.register_snapshot_sheet(pg_temp.resolved(n));
+select results_eq($$select r.item_position,v.source_id,v.revision,v.path,v.sha256,o.object_id from registered_sheets r
+    join private.file_backup_versions v using (version_id) join private.reconciled_file_objects o using (version_id)
+    order by 1$$,
+  $$select position,source_id,revision,path,sha256,object_id from pdfs order by 1$$,
+  'pin all measured versions including unsigned changes, a correction and both ITM rounds');
+select results_eq($$select version_id from registered_sheets join pdfs on item_position = position
+    where n = 71 and revision = 2$$,$$select id from published$$,'reuse an existing publication ID');
+select results_eq($$select * from private.register_snapshot_sheet(pg_temp.resolved(71)) order by 1$$,
+  $$select item_position,version_id from registered_sheets where n = 71 order by 1$$,'retry returns the same IDs');
+set local storage.allow_delete_query = 'true';
+select throws_ok($$delete from storage.objects where name = pg_temp.prefix(1) || '2-abcddcba.pdf'$$,
+  '23514','reconciled_file_pending','a late cleanup cannot delete the historical object');
+set local session_replication_role = replica;
+update public.signed_sheets set version = version + 1 where id = pg_temp.k(71);
+set local session_replication_role = origin;
+select throws_ok($$ select * from private.register_snapshot_sheet(pg_temp.resolved(71)) $$,
+  'P0001','file_backup_snapshot_stale','even a complete retry must observe a later save');
+rollback to sheets;
+
 create temp table registered as
-select *,private.register_snapshot_file(pg_temp.k(100),position,object_id,bytes,mime,digest) as version_id from measured;
+select *,private.register_snapshot_file(pg_temp.k(100),position,object_id,bytes,mime,digest) as version_id
+from measured where file_role not in ('signed-sheet','test-sheet','itm-report');
 select results_eq($$select version_id,bucket,path,sha256,size_bytes,content_type from private.file_backup_versions order by 1$$,
   $$select version_id,bucket,path,digest,bytes,mime from registered order by 1$$,
   'every measured file uses the ordinary ledger with its exact metadata');
-select is((select count(distinct file_role) from registered),17::bigint,'every permanent role registered');
+select is((select count(distinct file_role) from registered),14::bigint,'every single-file role registered');
 select results_eq($$select private.register_snapshot_file(pg_temp.k(100),position,object_id,bytes,mime,digest)
     from registered order by position$$,$$select version_id from registered order by position$$,
   'all live retries return the same version IDs');

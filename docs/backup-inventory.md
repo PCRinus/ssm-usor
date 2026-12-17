@@ -328,7 +328,8 @@ cleanup. Capturing one never authorizes pruning.
 
 ### Registering a live file
 
-For a `file` item with no gap, the trusted scanner must read the exact object at the
+Use the sheet history procedure below for `signed-sheet`, `test-sheet` and `itm-report`,
+including revision one. For any other `file` item with no gap, read the exact object at the
 snapshot bucket and path, identify its Storage UUID and measure its length, media type
 and lowercase SHA-256. Use immutable uploads. The snapshot contains no Storage object ID
 and an invoice has no source digest. SQL cannot detect a substitution that predates
@@ -351,7 +352,7 @@ still apply. An issued file can share its exact final draft object after retirem
 Keep the position unresolved on any failure.
 
 - `file_backup_snapshot_item_missing` means the position was absent.
-  `file_backup_snapshot_unresolved` also rejects history and signature items.
+  `file_backup_snapshot_unresolved` also rejects all sheet and signing round items.
 - `file_backup_snapshot_measurement_mismatch` rejects invalid measurements or disagreement
   with the snapshot. `file_backup_snapshot_object_mismatch` rejects a missing, different
   or inconsistent Storage object.
@@ -385,8 +386,29 @@ matched signature. Unrelated uploads provide no evidence.
 
 Success returns measured `versions` by snapshot position and `signatures` linking each
 signature position and ID to its input and output positions. Failure returns a `gap` and
-the affected position when known, with no partial registration results. The trusted
-registration step must still recheck ownership, evidence and Storage object identity.
+the affected position when known, with no partial registration results.
+
+### Registering a complete sheet
+
+The database owner passes the entire successful result unchanged to
+`private.register_snapshot_sheet(p_resolution jsonb)` in one READ COMMITTED transaction
+per sheet or ITM signing round. Include `ok`, `snapshot_id`, `organization_id`, `file_role`,
+`source_id`, `versions` and `signatures`. The two arrays can be in any order. The scanner
+is responsible for listing every scoped candidate and hashing each through EOF. SQL
+cannot detect an omitted alternative upload with identical bytes.
+
+With recording disabled the function returns no rows. Otherwise expect one
+`(item_position bigint, version_id uuid)` per measured version, including the current
+file. Match by snapshot position. Signature positions have no separate backup ID.
+Registration locks the current publication and checks the group's snapshot positions,
+audit paths, live signature ownership and digest transitions. It checks and pins every
+Storage object through the same registration path as other files. Any failure rolls
+back the whole group. Leave it unresolved and retry after lock contention, including
+SQLSTATE `55P03` when a signing transaction holds a training row.
+
+A retry of a live group reuses the same IDs. A later save or deletion makes the group
+stale even if all versions were already registered. Verify those versions independently
+against the original snapshot before counting them toward coverage.
 
 ## Signed-sheet drill
 
