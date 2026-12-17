@@ -1,5 +1,5 @@
 begin;
-select plan(34);
+select plan(56);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 select v.id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', v.email, '', now(), '{"provider":"email"}', '{}', now(), now()
@@ -294,6 +294,122 @@ select pg_temp.act_as_postgres();
 
 set constraints all immediate;
 set constraints public.client_documents_work_accident_statement deferred;
+
+savepoint recording;
+insert into private.file_backup_deployment values (true);
+
+create temp table history as
+select file_role, revision, path, private.register_file_backup(
+  organization_id, file_role, id::text, revision, path, digest, 100, 'application/pdf'
+) as version_id
+from (
+  select organization_id, 'signed-sheet' as file_role, id, version as revision, storage_path as path, digest
+  from public.signed_sheets
+  union all
+  select organization_id, 'signed-sheet', id, 1, replace(storage_path, 'v2-c.pdf', 'v1-b.pdf'), repeat('b', 64)
+  from public.signed_sheets
+  union all
+  select organization_id, 'test-sheet', id, version, storage_path, digest from public.test_sheets
+  union all
+  select organization_id, 'signing-agreement', id, case party when 'employee' then 1 else 2 end,
+    storage_path, digest_after from public.agreement_signatures
+) versions;
+
+insert into storage.objects (bucket_id, name)
+select 'documents', path from history where file_role = 'signed-sheet' and revision = 1;
+
+select private.register_file_backup('22222222-0000-4000-8000-000000000002', 'signed-sheet', id::text, version,
+  replace(storage_path, organization_id::text, '22222222-0000-4000-8000-000000000002'), digest, 100, 'application/pdf')
+from public.signed_sheets;
+insert into storage.objects (bucket_id, name)
+select bucket, path from private.file_backup_versions where organization_id = '22222222-0000-4000-8000-000000000002';
+
+select ok(public.complete_file_backup(h.version_id, c.claim_token), 'the current sheet verifies first')
+from history h cross join lateral public.claim_file_backup(h.version_id) c
+where h.file_role = 'signed-sheet' and h.revision = 2;
+
+create temp table expired as
+select h.version_id, c.claim_token from history h cross join lateral public.claim_file_backup(h.version_id) c
+where h.file_role = 'signed-sheet' and h.revision = 1;
+update private.file_backup_versions set claim_until = now() - interval '1 minute'
+where version_id in (select version_id from expired);
+
+select private.register_file_backup(organization_id, 'client-file', id::text, 1, storage_path, sha256, size_bytes, mime_type)
+from public.client_files where id = 'cf000000-0000-4000-8000-000000000001';
+select is(c.status, 'claimed', 'a client file has an active lease during the sweep')
+from private.file_backup_versions v cross join lateral public.claim_file_backup(v.version_id) c
+where v.file_role = 'client-file';
+select private.register_file_backup(organization_id, 'signed', id::text, 1, signed_pdf_path, repeat('b', 64), 100, 'application/pdf')
+from public.work_accident_statements where id = pg_temp.accident_key(2);
+select private.register_file_backup(organization_id, 'draft-word', id::text, 1, docx_path, repeat('c', 64), 100, 'application/msword')
+from public.document_revisions where document_id = pg_temp.accident_key(3);
+
+alter table private.deferred_file_removals add constraint refuse_removal check (false);
+select throws_ok(
+  $$ select * from public.delete_archived_client('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001') $$,
+  '23514', null, 'a failed removal request aborts deletion'
+);
+select is_empty($$ select from private.file_backup_retirements $$, 'failed deletion leaves all versions live');
+alter table private.deferred_file_removals drop constraint refuse_removal;
+
+set local role service_role;
+create temp table removable as
+select * from public.delete_archived_client('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001');
+reset role;
+
+select is_empty($$ select from public.clients where id = 'c1c1c1c1-0000-4000-8000-000000000001' $$,
+  'pending copies do not keep the client visible');
+select is((select count(*) from audit.events where action = 'client_deleted'
+  and row_id = 'c1c1c1c1-0000-4000-8000-000000000001'), 1::bigint, 'one deletion is audited');
+select set_eq(
+  $$ select version_id from private.file_backup_retirements where reason = 'deleted' $$,
+  $$ select version_id from history $$,
+  'both sheet versions, the test and both agreement signatures retire, even the absent PDF'
+);
+select is_empty(
+  $$ select from removable join private.file_backup_versions using (bucket, path) where verified_at is null $$,
+  'no unverified path reaches the API, including the previous sheet with an expired lease'
+);
+select is((select count(*) from removable r join history h using (path)
+  where h.file_role = 'signed-sheet' and h.revision = 2), 1::bigint,
+  'verification before deletion releases the current sheet');
+select set_eq(
+  $$ select organization_id, bucket, path from private.deferred_file_removals $$,
+  $$ select v.organization_id, v.bucket, v.path from private.file_backup_versions v
+     join storage.objects o on o.bucket_id = v.bucket and o.name = v.path
+     where v.verified_at is null and v.organization_id = '11111111-0000-4000-8000-000000000001' $$,
+  'the sweep defers every pending object across documents, client files and statements'
+);
+select is_empty(
+  $$ select from removable where path like '22222222-0000-4000-8000-000000000002/%' $$,
+  'another organization with matching source and client IDs keeps its files'
+);
+select is((select count(*) from removable where bucket = 'imports'), 4::bigint,
+  'unprotected imports remain removable with recording enabled');
+select throws_ok(
+  $$ select * from public.delete_archived_client('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001') $$,
+  'P0002', null, 'a repeated delete still reports a missing client'
+);
+select ok(not public.complete_file_backup(version_id, claim_token), 'an expired lease cannot release the source')
+from expired;
+create temp table reclaimed as
+select e.version_id, c.claim_token, c.manifest->>'path' as path
+from expired e cross join lateral public.claim_file_backup(e.version_id) c;
+grant file_backup_copier to postgres;
+set local role file_backup_copier;
+select name as readable from storage.objects where bucket_id = 'documents' \gset
+reset role;
+select is(:'readable', (select path from reclaimed), 'the copier can still read the previous sheet after deletion');
+select ok(public.complete_file_backup(version_id, claim_token), 'a new lease can verify after deletion')
+from reclaimed;
+select ok(not private.file_backup_source_held('documents', path), 'verification releases the hold') from reclaimed;
+select is((select count(*) from private.deferred_file_removals join reclaimed using (path)), 1::bigint,
+  'completion leaves the removal intent for the cleanup runner');
+
+rollback to recording;
+select is_empty($$ select from private.file_backup_retirements $$, 'rolling back deletion undoes retirement');
+select is_empty($$ select from private.deferred_file_removals $$, 'rolling back deletion undoes deferred removal');
+
 set local role service_role;
 
 select throws_ok(
@@ -312,6 +428,9 @@ create temporary table deleted_objects as
 select * from public.delete_archived_client('11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001');
 
 reset role;
+
+select is_empty($$ select from private.file_backup_retirements $$, 'disabled deletion creates no retirements');
+select is_empty($$ select from private.deferred_file_removals $$, 'disabled deletion leaves no cleanup work');
 
 select results_eq(
   $$ select bucket, path from deleted_objects order by 1, 2 $$,

@@ -48,6 +48,22 @@ The dispatcher and copier have separate grants. Neither the API nor user roles c
 - `claim_file_backup(p_version_id)` returns no row for an unknown ID or disabled deployment. Only `claimed` carries a five-minute `claim_token`, `claim_until`, the ledger’s `organization_id` and a manifest for `fileBackupManifestSchema`. Compare the manifest’s owner to that column. The claim serializes commit time in UTC so retries produce identical manifests. A `busy` delivery must leave the existing lease alone. A `verified` duplicate can be acknowledged.
 - Call `complete_file_backup(p_version_id, p_claim_token)` only after verifying the object and manifest. A false result means the worker has no current lease. A new claim always gets a new token.
 
+## Retirement and source removal
+
+Call `private.retire_file_backup(organization_id, version_id, reason, retired_at)` in the transaction that ends a version's lifetime. A missing deployment marker skips recording. Otherwise the version must belong to that organization. The first event wins, so a replay or later deletion cannot restart a replacement window. Retirement leaves the manifest, dispatch and verification unchanged.
+
+Deleting an archived client retires every revision of each deleted signed sheet, test sheet and agreement signature as `deleted`. The delete triggers use the source row's organization, role and ID even if Storage no longer lists the PDF. A later signature alone preserves earlier versions. A missing source that still needs copying remains a gap.
+
+The service receives only the objects it can remove immediately. The sweep checks every candidate, including earlier PDFs, recorded paths and prefix matches in every bucket. `private.file_backup_source_held(bucket, path)` stays true while **any** version at that key is unverified, even between leases. `private.defer_file_removal(organization_id, bucket, path)` returns true to withhold a held key and records one request in `private.deferred_file_removals` when recording is enabled. Call it only after establishing that the primary object is no longer needed. A version sharing its bytes with a live file can retire without requesting removal.
+
+The sweep serializes against the current publishers by deleting their source rows. It checks holds after those writes, so a publisher that committed while deletion waited is visible. If verification commits after the check, the request remains for cleanup. Neither completion nor lease expiry removes bytes.
+
+### Remaining work before activation
+
+- Publish `private.file_backup_retirements` independently to R2. Join each `version_id` to `private.file_backup_versions` for `organizationId`, serialize `versionId`, `reason` and UTC `retiredAt` per `fileBackupRetirementSchema`, and verify the immutable marker under that organization and version. Retry identical writes, flag conflicts and retain the event even when its manifest arrives later. Restore must consult markers newer than the database export.
+- Give a separate cleanup role a scoped claim on pending removals. Check deployment, ownership, the current claim, live references and `file_backup_source_held` again before deleting the exact immutable Storage key. A missing source before verification is an incident. After verification, retry a lost response safely and acknowledge only a confirmed removal or confirmed absence with the current token. Never run cleanup from restored data.
+- A database check cannot reserve a path across a Storage request. Keep removed keys permanently out of circulation. Future writers and reconciliation must serialize registration with deletion through the owning row or an equivalent reservation, recheck publication under that lock and reject stale registrations. Use distinct immutable sources for mutable saves before connecting them. These requests never authorize pruning backups.
+
 ## Billing PDFs
 
 A paid invoice, test proforma or full refund gets its own immutable candidate in `billing-invoices`. The webhook and scheduled retry both use `publish_billing_invoice_pdf`. The invoice row lock selects one candidate. A concurrent loser removes only its own upload. A lost response preserves the upload and leaves any committed obligation due for dispatch. The original invoice and its reversal have different source IDs. Reconciliation must inspect the stored `pdf_path` on each issued row.
