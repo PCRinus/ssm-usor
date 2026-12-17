@@ -6,10 +6,12 @@ import type {
   ProviderIdentity,
   Usage,
 } from '@ssm-usor/import';
+import type { PostgrestError } from '@supabase/supabase-js';
 
 import type { Database, Json } from '../../database.types';
 import type { AdminClient } from '../../lib/admin-db';
 import { fromDatabaseError } from '../../lib/db';
+import { ApiError } from '../../lib/errors';
 import { type CreditsHooks, creditsStore } from '../credits/store';
 import { importCharges } from '../credits/usage';
 import { employeeImportClient } from './employees';
@@ -178,6 +180,15 @@ export class ImportLimitError extends Error {
   }
 }
 
+// Only reads and idempotent publications can safely retry an uncertain database response.
+function replayableImportError(error: PostgrestError, context: string) {
+  const failure = fromDatabaseError(error, context);
+  if (!['57014', '40P01', '53300', 'PGRST003'].includes(error.code)) return failure;
+  const retry = new ApiError('service_unavailable');
+  retry.diagnosticCode = failure.diagnosticCode;
+  return retry;
+}
+
 export function importStore(admin: AdminClient, hooks?: CreditsHooks): ImportStore {
   const charges = importCharges(creditsStore(admin, hooks));
   return {
@@ -187,7 +198,7 @@ export function importStore(admin: AdminClient, hooks?: CreditsHooks): ImportSto
         .select(importColumns)
         .eq('id', importId)
         .maybeSingle();
-      if (error) throw fromDatabaseError(error, 'read import');
+      if (error) throw replayableImportError(error, 'read import');
       return data;
     },
 
@@ -386,7 +397,7 @@ export function importStore(admin: AdminClient, hooks?: CreditsHooks): ImportSto
         .limit(limit);
       if (afterId) query.gt('client_file_id', afterId);
       const { data, error } = await query;
-      if (error) throw fromDatabaseError(error, 'list pending import copies');
+      if (error) throw replayableImportError(error, 'list pending import copies');
       return data;
     },
 
@@ -399,7 +410,7 @@ export function importStore(admin: AdminClient, hooks?: CreditsHooks): ImportSto
         p_sha256: file.sha256,
         p_size_bytes: file.sizeBytes,
       });
-      if (error) throw fromDatabaseError(error, 'publish import file');
+      if (error) throw replayableImportError(error, 'publish import file');
       return data;
     },
 
@@ -407,7 +418,7 @@ export function importStore(admin: AdminClient, hooks?: CreditsHooks): ImportSto
       const { data, error } = await admin.rpc('complete_import_folder_copy', {
         p_import_id: importId,
       });
-      if (error) throw fromDatabaseError(error, 'mark import folder copied');
+      if (error) throw replayableImportError(error, 'mark import folder copied');
       return data;
     },
 

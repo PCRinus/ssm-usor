@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../lib/errors';
 import {
   callsTo,
+  databaseError,
   routeUpstream,
   stubFetch,
   testEnv,
@@ -156,32 +157,45 @@ describe('confirmed import copies', () => {
     expect(callsTo(publish)).toHaveLength(1001);
   });
 
-  it('passes a full page of rejected files and leaves only those files for cleanup', async () => {
-    const { deliver, next, objects, markCopied } = folder({}, 250);
-    const verify = vi.spyOn(objects, 'copyToClient').mockImplementation(async (source) => {
-      if (Number(source.split('/').pop()!.split('.')[0]) < 100)
-        throw new ApiError('validation_error');
-      return { sha256: 'a'.repeat(64), sizeBytes: 3 };
-    });
+  it('passes a full page of rejected publications and leaves only those files for cleanup', async () => {
+    let reject = true;
+    const { deliver, next, objects, markCopied } = folder(
+      {
+        [publish + '*']: ({ body }) => {
+          if (reject && (body as { p_file_id: string }).p_file_id < fileId(100)) {
+            return databaseError('23514', 'import_object_mismatch');
+          }
+        },
+      },
+      250
+    );
+    const verify = vi
+      .spyOn(objects, 'copyToClient')
+      .mockResolvedValue({ sha256: 'a'.repeat(64), sizeBytes: 3 });
     const first = await deliver();
     expect(first.ack).toHaveBeenCalledOnce();
     expect(next).toHaveBeenCalledTimes(1);
     await deliver(next.mock.calls[0]![0]);
     await deliver(next.mock.calls[1]![0]);
     expect(next).toHaveBeenCalledTimes(2);
-    expect(callsTo(publish)).toHaveLength(150);
+    expect(verify).toHaveBeenCalledTimes(250);
     expect(await markCopied.mock.results.at(-1)?.value).toBe(false);
-    verify.mockResolvedValue({ sha256: 'a'.repeat(64), sizeBytes: 3 });
+    reject = false;
     await deliver(first.body);
-    expect(callsTo(publish)).toHaveLength(250);
+    expect(verify).toHaveBeenCalledTimes(350);
     expect(await markCopied.mock.results.at(-1)?.value).toBe(true);
     expect(next).toHaveBeenCalledTimes(2);
   });
 
   it('retries a later transient error before advancing past an exhausted page', async () => {
-    const { deliver, next, objects } = folder({}, 250);
+    const { deliver, next, objects } = folder(
+      {
+        [publish]: () => databaseError('23514', 'import_object_mismatch'),
+      },
+      250
+    );
     vi.spyOn(objects, 'copyToClient').mockImplementation(async (source) => {
-      if (source.endsWith('/0.pdf')) throw new ApiError('validation_error');
+      if (source.endsWith('/0.pdf')) return { sha256: 'a'.repeat(64), sizeBytes: 3 };
       throw new ApiError('service_unavailable');
     });
     const first = await deliver();
@@ -193,6 +207,19 @@ describe('confirmed import copies', () => {
       ...(first.body as object),
       afterId: fileId(99),
     });
+  });
+
+  it.each([
+    ['GET /rest/v1/imports', 'PGRST003'],
+    ['/rest/v1/rpc/pending_import_copies', '57014'],
+    [publish, '40P01'],
+    [complete, '53300'],
+  ])('retries %s after database error %s', async (route, code) => {
+    const { deliver, next } = folder({ [route]: () => databaseError(code, 'database busy', 500) });
+    const first = await deliver();
+    expect(first.retry).toHaveBeenCalledOnce();
+    expect(first.ack).not.toHaveBeenCalled();
+    expect(next).not.toHaveBeenCalled();
   });
 
   it('reaches the last page after one missing source exhausts its retries', async () => {

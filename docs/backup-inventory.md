@@ -96,11 +96,12 @@ improvement copies are excluded.
 
 The invitation list uses the employee links established at confirmation. It does not expose
 pending files. Each delivery tries up to 100 pending destinations in file ID order.
-A transient failure retries the page even if another file failed permanently.
-After retries run out, or if all failures are permanent, the Worker continues past the
-last attempted ID. Daily cleanup starts again at the first unpublished file. A lost enqueue leaves the obligation due for dispatch. The folder completion
-time permits later cleanup of the temporary sources and cannot establish individual
-publication.
+Storage failures, database transport errors, query or pool timeouts, deadlocks and
+connection exhaustion retry the page even if another file failed permanently.
+After retries run out, or if all file failures are permanent, the Worker continues
+past the last attempted ID. Daily cleanup starts again at the first unpublished file.
+A lost enqueue leaves the obligation due for dispatch. The folder completion time
+permits later cleanup of the temporary sources and cannot establish individual publication.
 
 ## Billing PDFs
 
