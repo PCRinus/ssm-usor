@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { analyticsChoicesSchema } from './analytics-choices';
 import type { ApiErrorReason } from './api-error-reasons';
 import {
   billingCreditsUsageSchema,
@@ -16,6 +17,7 @@ import { subscriptionSummarySchema } from './subscriptions';
 export * from './admin-impersonation';
 export * from './admin-imports';
 export * from './admin-legislation';
+export * from './analytics-choices';
 export * from './api-error-reasons';
 export * from './backups';
 export * from './banks';
@@ -138,6 +140,9 @@ export const meResponseSchema = z.object({
   employeesOverStep: employeesOverStepSchema.nullable().optional(),
   // Null for an account that belongs to no organization, or when the plan could not be read.
   features: planFeaturesSchema.nullable().optional(),
+  // The caller's own, during an impersonation too. Null when they could not be read, which
+  // counts as refused; a purpose that is null inside was never answered.
+  analyticsChoices: analyticsChoicesSchema.nullable(),
 });
 
 export type MeResponse = z.infer<typeof meResponseSchema>;

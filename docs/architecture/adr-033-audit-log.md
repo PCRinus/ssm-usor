@@ -83,7 +83,7 @@ Every kept value states what happened without describing a person: a state, a ro
 - **Data that feeds the documents but describes no person and binds nobody until issued:** job positions, workplaces, fire safety data, risk evaluations, the instruction libraries. The issued revision is audited.
 - **Technical rows that the audited rows already account for:** `signing_sessions`, `signing_session_items` and `signed_sheet_rows`. The signatures are the evidence. A session holds the code's hash and the address it went to, which is personal data that would add nothing to the log.
 - **`test_attempt_keys`,** which hold the answer key.
-- **Rows that belong to the account rather than to a record:** `profiles` and `setup_step_skips`.
+- **Rows that belong to the account rather than to a record:** `profiles`, `setup_step_skips` and `analytics_choices`, which keeps its own history and which nobody but the person may read ([ADR 056](adr-056-analytics-and-session-replay.md)).
 - **Billing tables.** Stripe keeps the record.
 - **`client_owner_notes`** and the waitlist.
 - **Imports** (`imports`, `import_files` with its `source_file_id` for a found sheet photograph, and `import_page_images`, the JPEG of each page of an employee import's scanned PDF). These are the pipeline's working copies, written with the secret key and never read by members. What an import confirms is written into the audited tables and audited there: `apply_employee_import` (ADR 032) inserts employees, trainings and training records, and each employee's sheet page or photograph becomes a `client_files` row, with `import_page` among the changed columns.

@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   getGetPortalMeQueryKey,
   type PortalMeResponse,
+  type PortalMeResponseParticipationsItem,
   useSetPortalLanguage,
 } from '@/api/generated/api';
 import { activateLocale, type Locale } from '@/app/i18n';
@@ -75,21 +76,25 @@ export function ParticipantLanguageSwitch({
 
   function choose(language: Locale) {
     const key = getGetPortalMeQueryKey();
-    const previous = queryClient.getQueryData<PortalMeResponse>(key);
-    rememberDeviceLocale(language);
-    queryClient.setQueryData<PortalMeResponse>(key, (me) =>
-      me
-        ? {
+    const show = (shown: PortalMeResponseParticipationsItem['language']) =>
+      queryClient.setQueryData<PortalMeResponse>(
+        key,
+        (me) =>
+          me && {
+            ...me,
             participations: me.participations.map((item) =>
-              item.participantId === participation.participantId ? { ...item, language } : item
+              item.participantId === participation.participantId
+                ? { ...item, language: shown }
+                : item
             ),
           }
-        : me
-    );
+      );
+    rememberDeviceLocale(language);
+    show(language);
     activateLocale(language);
     save.mutate(
       { participantId: participation.participantId, data: { language } },
-      { onError: () => queryClient.setQueryData(key, previous) }
+      { onError: () => show(participation.language) }
     );
   }
 

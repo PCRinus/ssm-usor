@@ -340,6 +340,35 @@ export type MeResponseFeatures = {
   radar: boolean;
 } | null;
 
+/**
+ * @nullable
+ */
+export type MeResponseAnalyticsChoicesAnalytics = {
+  granted: boolean;
+  noticeVersion: string;
+  chosenAt: string;
+} | null;
+
+/**
+ * @nullable
+ */
+export type MeResponseAnalyticsChoicesReplay = {
+  granted: boolean;
+  noticeVersion: string;
+  chosenAt: string;
+} | null;
+
+/**
+ * @nullable
+ */
+export type MeResponseAnalyticsChoices = {
+  grantedByDefault: boolean;
+  /** @nullable */
+  analytics: MeResponseAnalyticsChoicesAnalytics;
+  /** @nullable */
+  replay: MeResponseAnalyticsChoicesReplay;
+} | null;
+
 export interface MeResponse {
   user: MeResponseUser;
   /** @nullable */
@@ -358,6 +387,8 @@ export interface MeResponse {
   employeesOverStep?: MeResponseEmployeesOverStep;
   /** @nullable */
   features?: MeResponseFeatures;
+  /** @nullable */
+  analyticsChoices: MeResponseAnalyticsChoices;
 }
 
 export interface SupportIdentity {
@@ -388,6 +419,37 @@ export interface UpdateProfileRequest {
    * @nullable
    */
   professionalTitle?: string | null;
+}
+
+/**
+ * @nullable
+ */
+export type AnalyticsChoicesResponseAnalytics = {
+  granted: boolean;
+  noticeVersion: string;
+  chosenAt: string;
+} | null;
+
+/**
+ * @nullable
+ */
+export type AnalyticsChoicesResponseReplay = {
+  granted: boolean;
+  noticeVersion: string;
+  chosenAt: string;
+} | null;
+
+export interface AnalyticsChoicesResponse {
+  grantedByDefault: boolean;
+  /** @nullable */
+  analytics: AnalyticsChoicesResponseAnalytics;
+  /** @nullable */
+  replay: AnalyticsChoicesResponseReplay;
+}
+
+export interface SetAnalyticsChoiceRequest {
+  granted: boolean;
+  noticeVersion: string;
 }
 
 export type PendingInvitationListResponseItemsItemRole =
@@ -24221,6 +24283,99 @@ export const useUpdateProfile = <TError = ErrorType<ApiErrorResponse>, TContext 
   TContext
 > => {
   return useMutation(getUpdateProfileMutationOptions(options), queryClient);
+};
+
+export const getSetMyAnalyticsChoiceUrl = (purpose: 'analytics' | 'replay') => {
+  return `/me/analytics-choices/${purpose}`;
+};
+
+/**
+ * Each change is kept with its notice version and time (ADR 056); sending the choice in force again changes nothing. Needs no membership and works while the organization is read-only. Always the caller's own choice, during an impersonation too.
+ * @summary Grant, refuse or withdraw usage analytics or session replay in the app
+ */
+export const setMyAnalyticsChoice = async (
+  purpose: 'analytics' | 'replay',
+  setAnalyticsChoiceRequest: SetAnalyticsChoiceRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<AnalyticsChoicesResponse> => {
+  return apiFetch<AnalyticsChoicesResponse>(getSetMyAnalyticsChoiceUrl(purpose), {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(setAnalyticsChoiceRequest),
+  });
+};
+
+export const getSetMyAnalyticsChoiceMutationKey = () => ['setMyAnalyticsChoice'] as const;
+
+export const getSetMyAnalyticsChoiceMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setMyAnalyticsChoice>>,
+    TError,
+    SetMyAnalyticsChoiceMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setMyAnalyticsChoice>>,
+  TError,
+  SetMyAnalyticsChoiceMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetMyAnalyticsChoiceMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setMyAnalyticsChoice>>,
+    SetMyAnalyticsChoiceMutationVariables
+  > = (props) => {
+    const { purpose, data } = props ?? {};
+
+    return setMyAnalyticsChoice(purpose, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetMyAnalyticsChoiceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setMyAnalyticsChoice>>
+>;
+export type SetMyAnalyticsChoiceMutationBody = SetAnalyticsChoiceRequest;
+export type SetMyAnalyticsChoiceMutationError = ErrorType<ApiErrorResponse>;
+export type SetMyAnalyticsChoiceMutationVariables = {
+  purpose: 'analytics' | 'replay';
+  data: SetAnalyticsChoiceRequest;
+};
+
+/**
+ * Each change is kept with its notice version and time (ADR 056); sending the choice in force again changes nothing. Needs no membership and works while the organization is read-only. Always the caller's own choice, during an impersonation too.
+ * @summary Grant, refuse or withdraw usage analytics or session replay in the app
+ */
+export const useSetMyAnalyticsChoice = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setMyAnalyticsChoice>>,
+      TError,
+      SetMyAnalyticsChoiceMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof setMyAnalyticsChoice>>,
+  TError,
+  SetMyAnalyticsChoiceMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetMyAnalyticsChoiceMutationOptions(options), queryClient);
 };
 
 export const getListMyInvitationsUrl = () => {

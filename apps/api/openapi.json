@@ -462,9 +462,55 @@
               }
             },
             "required": ["offers", "radar"]
+          },
+          "analyticsChoices": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "grantedByDefault": {
+                "type": "boolean"
+              },
+              "analytics": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "granted": {
+                    "type": "boolean"
+                  },
+                  "noticeVersion": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "chosenAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": ["granted", "noticeVersion", "chosenAt"]
+              },
+              "replay": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "granted": {
+                    "type": "boolean"
+                  },
+                  "noticeVersion": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "chosenAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": ["granted", "noticeVersion", "chosenAt"]
+              }
+            },
+            "required": ["grantedByDefault", "analytics", "replay"]
           }
         },
-        "required": ["user", "profile", "membership"]
+        "required": ["user", "profile", "membership", "analyticsChoices"]
       },
       "SupportIdentity": {
         "type": "object",
@@ -518,6 +564,64 @@
           }
         },
         "required": ["fullName"]
+      },
+      "AnalyticsChoicesResponse": {
+        "type": "object",
+        "properties": {
+          "grantedByDefault": {
+            "type": "boolean"
+          },
+          "analytics": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "granted": {
+                "type": "boolean"
+              },
+              "noticeVersion": {
+                "type": "string",
+                "format": "date"
+              },
+              "chosenAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": ["granted", "noticeVersion", "chosenAt"]
+          },
+          "replay": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "granted": {
+                "type": "boolean"
+              },
+              "noticeVersion": {
+                "type": "string",
+                "format": "date"
+              },
+              "chosenAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": ["granted", "noticeVersion", "chosenAt"]
+          }
+        },
+        "required": ["grantedByDefault", "analytics", "replay"]
+      },
+      "SetAnalyticsChoiceRequest": {
+        "type": "object",
+        "properties": {
+          "granted": {
+            "type": "boolean"
+          },
+          "noticeVersion": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": ["granted", "noticeVersion"]
       },
       "PendingInvitationListResponse": {
         "type": "object",
@@ -29388,9 +29492,55 @@
               ]
             },
             "minItems": 1
+          },
+          "analyticsChoices": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "grantedByDefault": {
+                "type": "boolean"
+              },
+              "analytics": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "granted": {
+                    "type": "boolean"
+                  },
+                  "noticeVersion": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "chosenAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": ["granted", "noticeVersion", "chosenAt"]
+              },
+              "replay": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "granted": {
+                    "type": "boolean"
+                  },
+                  "noticeVersion": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "chosenAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": ["granted", "noticeVersion", "chosenAt"]
+              }
+            },
+            "required": ["grantedByDefault", "analytics", "replay"]
           }
         },
-        "required": ["participations"]
+        "required": ["participations", "analyticsChoices"]
       },
       "PortalNoticeRequest": {
         "type": "object",
@@ -36557,6 +36707,101 @@
           },
           "400": {
             "description": "Invalid request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/analytics-choices/{purpose}": {
+      "put": {
+        "operationId": "setMyAnalyticsChoice",
+        "summary": "Grant, refuse or withdraw usage analytics or session replay in the app",
+        "description": "Each change is kept with its notice version and time (ADR 056); sending the choice in force again changes nothing. Needs no membership and works while the organization is read-only. Always the caller's own choice, during an impersonation too.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["analytics", "replay"]
+            },
+            "required": true,
+            "name": "purpose",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAnalyticsChoiceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Both choices for the app, as `GET /me` gives them",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsChoicesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown purpose or invalid request body",
             "content": {
               "application/json": {
                 "schema": {
@@ -67347,6 +67592,112 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PortalMeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a participant of any client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/analytics-choices/{purpose}": {
+      "put": {
+        "operationId": "setPortalAnalyticsChoice",
+        "tags": ["portal"],
+        "summary": "Grant, refuse or withdraw usage analytics or session replay on the portal",
+        "description": "Each change is kept with its notice version and time (ADR 056); sending the choice in force again changes nothing. One choice for all the participations of the account, open to all of them while their organizations are read-only.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["analytics", "replay"]
+            },
+            "required": true,
+            "name": "purpose",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAnalyticsChoiceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Both choices for the portal, as `GET /portal/me` gives them",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsChoicesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown purpose or invalid request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
                 }
               }
             }

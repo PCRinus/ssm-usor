@@ -10,6 +10,7 @@ import {
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
+import { readAnalyticsChoices, saveAnalyticsChoice } from '../../lib/analytics-choices';
 import { contentDisposition } from '../../lib/content-disposition';
 import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
@@ -52,6 +53,7 @@ import type {
   listPortalResponsiblePersonsRoute,
   listPortalTrainingRecordsRoute,
   recordPortalNoticeRoute,
+  setPortalAnalyticsChoiceRoute,
   setPortalLanguageRoute,
 } from './routes';
 
@@ -185,7 +187,22 @@ export const getPortalMe: RouteHandler<typeof getPortalMeRoute, ApiEnv> = async 
         noticeVersion: participation.noticeVersion,
         language: participation.language,
       })),
+      analyticsChoices: await readAnalyticsChoices(createDataClient(c), 'portal'),
     } satisfies PortalMe,
+    200
+  );
+
+export const setPortalAnalyticsChoice: RouteHandler<
+  typeof setPortalAnalyticsChoiceRoute,
+  ApiEnv
+> = async (c) =>
+  c.json(
+    await saveAnalyticsChoice(
+      createDataClient(c),
+      'portal',
+      c.req.valid('param').purpose,
+      c.req.valid('json')
+    ),
     200
   );
 

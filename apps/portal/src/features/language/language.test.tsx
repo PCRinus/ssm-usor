@@ -4,7 +4,13 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useGetPortalMe, useGetPortalTests, useSetPortalLanguage } from '@/api/generated/api';
+import {
+  getGetPortalMeQueryKey,
+  type PortalMeResponse,
+  useGetPortalMe,
+  useGetPortalTests,
+  useSetPortalLanguage,
+} from '@/api/generated/api';
 import {
   disposeRuntimes,
   fakeAuthClient,
@@ -12,6 +18,7 @@ import {
   mockQuery,
   mountPortal,
   participation,
+  portalMe,
   portalTests,
   stubEmployeePortal,
 } from '@/test/portal';
@@ -63,7 +70,7 @@ describe('the browser rule', () => {
 
   it("lets the participation's language win over the sign-in choice", async () => {
     localStorage.setItem('ssm-usor.portal.language', 'ro');
-    mockQuery(useGetPortalMe, { participations: [participation({ language: 'en' })] });
+    mockQuery(useGetPortalMe, portalMe(participation({ language: 'en' })));
     mountPortal(signedIn(), '/');
 
     const summary = await screen.findByTestId('training-summary-ssm');
@@ -98,6 +105,29 @@ describe('the switch', () => {
       within(group).getByRole('button', { name: 'English' }).getAttribute('aria-pressed')
     ).toBe('true');
     expect(localStorage.getItem('ssm-usor.portal.language')).toBe('en');
+  });
+
+  it('keeps an analytics refusal made while the language was being saved and failed', async () => {
+    const person = userEvent.setup();
+    const { queryClient } = mountPortal(signedIn(), '/');
+    await screen.findByTestId('portal-home');
+    const key = getGetPortalMeQueryKey();
+    const me = portalMe(participation());
+    queryClient.setQueryData<PortalMeResponse>(key, me);
+
+    const group = within(screen.getByTestId('portal-bar').closest('header')!);
+    await person.click(group.getByRole('button', { name: 'English' }));
+    const refused = {
+      granted: false,
+      noticeVersion: '2026-12-17',
+      chosenAt: '2026-12-17T10:00:00Z',
+    };
+    const analyticsChoices = { ...me.analyticsChoices!, replay: refused };
+    expect(queryClient.getQueryData(key)).toEqual(portalMe(participation({ language: 'en' })));
+    queryClient.setQueryData<PortalMeResponse>(key, (now) => now && { ...now, analyticsChoices });
+    mutate.mock.calls[0]![1].onError();
+
+    expect(queryClient.getQueryData(key)).toEqual({ ...me, analyticsChoices });
   });
 
   it('on Contul meu does the same, for the phone', async () => {

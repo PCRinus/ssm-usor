@@ -13,7 +13,7 @@ import {
 } from '@/api/generated/api';
 
 import { takeUnexpectedCalls } from './api-mock';
-import { mockFailure, mockPending, mockQuery, readySheets } from './portal';
+import { mockFailure, mockPending, mockQuery, portalMe, readySheets } from './portal';
 
 describe('the generated API mock', () => {
   it('leaves every query pending until a test answers it', () => {
@@ -44,7 +44,7 @@ describe('the generated API mock', () => {
     // @ts-expect-error the response always carries `unavailable`
     mockQuery(useGetPortalSigningAgreementState, { agreement: null });
 
-    mockQuery(useGetPortalMe, { participations: [] });
+    mockQuery(useGetPortalMe, portalMe());
     mockPending(useGetPortalMe);
     expect(useGetPortalMe()).toMatchObject({ isPending: true });
 

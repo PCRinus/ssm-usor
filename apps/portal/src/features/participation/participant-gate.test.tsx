@@ -6,6 +6,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  getGetPortalMeQueryKey,
+  type PortalMeResponse,
   useGetPortalMe,
   useGetPortalSigningAgreementState,
   useListPortalClientSignatureRequests,
@@ -21,6 +23,7 @@ import {
   mockQuery,
   mountPortal,
   participation,
+  portalMe,
 } from '@/test/portal';
 
 const recordNotice = vi.fn();
@@ -30,7 +33,7 @@ beforeEach(() => {
   mockQuery(useListPortalClientSignatureRequests, { items: [] });
   mockQuery(useListPortalSigningAgreements, { items: [] });
   mockQuery(useGetPortalSigningAgreementState, { agreement: null, unavailable: null });
-  mockQuery(useGetPortalMe, { participations: [participation()] });
+  mockQuery(useGetPortalMe, portalMe(participation()));
   vi.mocked(useRecordPortalNotice).mockReturnValue({
     mutate: recordNotice,
     isPending: false,
@@ -86,7 +89,7 @@ describe('the participant shell', () => {
   });
 
   it('shows the privacy notice first, naming the employer and the provider', async () => {
-    mockQuery(useGetPortalMe, { participations: [participation({ noticeVersion: null })] });
+    mockQuery(useGetPortalMe, portalMe(participation({ noticeVersion: null })));
     mountPortal(signedIn(), '/instruiri');
 
     const notice = await screen.findByTestId('privacy-notice');
@@ -110,11 +113,12 @@ describe('the participant shell', () => {
   });
 
   it("tells a client administrator they see the employees on the employer's behalf", async () => {
-    mockQuery(useGetPortalMe, {
-      participations: [
-        participation({ kind: 'client_administrator', employeeId: null, noticeVersion: null }),
-      ],
-    });
+    mockQuery(
+      useGetPortalMe,
+      portalMe(
+        participation({ kind: 'client_administrator', employeeId: null, noticeVersion: null })
+      )
+    );
     mountPortal(signedIn(), '/');
 
     const notice = await screen.findByTestId('privacy-notice');
@@ -128,8 +132,21 @@ describe('the participant shell', () => {
     expect(screen.getByTestId('privacy-notice-accept').textContent).toBe('Am înțeles');
   });
 
+  it('keeps the analytics choices when the notice is recorded', async () => {
+    const me = portalMe(participation({ noticeVersion: null }));
+    mockQuery(useGetPortalMe, me);
+    const { queryClient } = mountPortal(signedIn(), '/');
+    const accept = await screen.findByTestId('privacy-notice-accept');
+    queryClient.setQueryData<PortalMeResponse>(getGetPortalMeQueryKey(), me);
+
+    await userEvent.click(accept);
+    recordNotice.mock.calls.at(-1)![1].onSuccess();
+
+    expect(queryClient.getQueryData(getGetPortalMeQueryKey())).toEqual(portalMe(participation()));
+  });
+
   it('shows the notice again when it was accepted in an older version', async () => {
-    mockQuery(useGetPortalMe, { participations: [participation({ noticeVersion: '2020-01-01' })] });
+    mockQuery(useGetPortalMe, portalMe(participation({ noticeVersion: '2020-01-01' })));
     mountPortal(signedIn(), '/');
     expect(await screen.findByTestId('privacy-notice')).toBeTruthy();
   });
@@ -172,7 +189,7 @@ describe('the participant shell', () => {
   it('offers to switch the client from the account menu when there are several', async () => {
     const other = participation({ participantId: '6f0c3e43-0c1b-4f4b-8a1e-000000000002' });
     localStorage.setItem('ssm-usor.portal.participant.user-1', participation().participantId);
-    mockQuery(useGetPortalMe, { participations: [participation(), other] });
+    mockQuery(useGetPortalMe, portalMe(participation(), other));
     mountPortal(signedIn(), '/');
 
     await userEvent.click(await screen.findByTestId('account-menu'));
@@ -193,17 +210,16 @@ describe('the participant shell', () => {
   });
 
   it('gives a client administrator without an employee row three places', async () => {
-    mockQuery(useGetPortalMe, {
-      participations: [participation({ kind: 'client_administrator', employeeId: null })],
-    });
+    mockQuery(
+      useGetPortalMe,
+      portalMe(participation({ kind: 'client_administrator', employeeId: null }))
+    );
     mountPortal(signedIn(), '/');
     expect(await barEntries()).toEqual(['Acasă', 'Lucrători', 'Contul meu']);
   });
 
   it('gives a client administrator who is an employee their own trainings and data from Acasă', async () => {
-    mockQuery(useGetPortalMe, {
-      participations: [participation({ kind: 'client_administrator' })],
-    });
+    mockQuery(useGetPortalMe, portalMe(participation({ kind: 'client_administrator' })));
     mountPortal(signedIn(), '/');
     expect(await barEntries()).toEqual(['Acasă', 'Lucrători', 'Instruiri', 'Contul meu']);
     expect(screen.getByTestId('home-my-data')).toBeTruthy();
@@ -216,7 +232,7 @@ describe('the participant shell', () => {
       kind: 'client_administrator',
       employeeId: null,
     });
-    mockQuery(useGetPortalMe, { participations: [participation(), other] });
+    mockQuery(useGetPortalMe, portalMe(participation(), other));
     const runtime = mountPortal(signedIn(), '/instruiri');
 
     const options = await screen.findAllByTestId('participation-option');
@@ -238,7 +254,7 @@ describe('the participant shell', () => {
       clientName: 'Brutăria Veche S.R.L.',
     });
     localStorage.setItem('ssm-usor.portal.participant.user-1', other.participantId);
-    mockQuery(useGetPortalMe, { participations: [participation(), other] });
+    mockQuery(useGetPortalMe, portalMe(participation(), other));
     mountPortal(signedIn(), '/');
 
     const home = await screen.findByTestId('portal-home');

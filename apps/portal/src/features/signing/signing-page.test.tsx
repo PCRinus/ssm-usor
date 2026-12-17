@@ -27,6 +27,7 @@ import {
   mockQuery,
   mountPortal,
   participation,
+  portalMe,
   readySheets,
   stubEmployeePortal,
   trainingRecords,
@@ -710,7 +711,7 @@ describe('the client administrator', () => {
       fileName: 'Act-aditional-semnare-electronica-Pop-Ana.pdf',
       expiresInSeconds: 600,
     });
-    mockQuery(useGetPortalMe, { participations: [administrator] });
+    mockQuery(useGetPortalMe, portalMe(administrator));
     mockQuery(useListPortalSignatureRequests, { items: [] });
     mockQuery(useListPortalSigningAgreements, {
       items: [awaiting(first, 'Pop'), awaiting(second, 'Stan')],
@@ -829,7 +830,7 @@ describe('the client administrator', () => {
 
   it('signs their own agreement as the employee when the administrator is one', async () => {
     const both = { ...administrator, employeeId };
-    mockQuery(useGetPortalMe, { participations: [both] });
+    mockQuery(useGetPortalMe, portalMe(both));
     mockQuery(useListPortalSigningAgreements, { items: [] });
     const user = userEvent.setup();
     mountPortal(signedIn(), '/contul-meu');

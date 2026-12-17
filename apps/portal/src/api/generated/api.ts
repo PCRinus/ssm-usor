@@ -57,9 +57,40 @@ export type PortalMeResponseParticipationsItem = {
   language: PortalMeResponseParticipationsItemLanguage;
 };
 
+/**
+ * @nullable
+ */
+export type PortalMeResponseAnalyticsChoicesAnalytics = {
+  granted: boolean;
+  noticeVersion: string;
+  chosenAt: string;
+} | null;
+
+/**
+ * @nullable
+ */
+export type PortalMeResponseAnalyticsChoicesReplay = {
+  granted: boolean;
+  noticeVersion: string;
+  chosenAt: string;
+} | null;
+
+/**
+ * @nullable
+ */
+export type PortalMeResponseAnalyticsChoices = {
+  grantedByDefault: boolean;
+  /** @nullable */
+  analytics: PortalMeResponseAnalyticsChoicesAnalytics;
+  /** @nullable */
+  replay: PortalMeResponseAnalyticsChoicesReplay;
+} | null;
+
 export interface PortalMeResponse {
   /** @minItems 1 */
   participations: PortalMeResponseParticipationsItem[];
+  /** @nullable */
+  analyticsChoices: PortalMeResponseAnalyticsChoices;
 }
 
 export type ApiErrorResponseError =
@@ -154,6 +185,37 @@ export interface ApiErrorResponse {
   employeeCount?: number;
   clientId?: string;
   creditsRefunded?: boolean;
+}
+
+export interface SetAnalyticsChoiceRequest {
+  granted: boolean;
+  noticeVersion: string;
+}
+
+/**
+ * @nullable
+ */
+export type AnalyticsChoicesResponseAnalytics = {
+  granted: boolean;
+  noticeVersion: string;
+  chosenAt: string;
+} | null;
+
+/**
+ * @nullable
+ */
+export type AnalyticsChoicesResponseReplay = {
+  granted: boolean;
+  noticeVersion: string;
+  chosenAt: string;
+} | null;
+
+export interface AnalyticsChoicesResponse {
+  grantedByDefault: boolean;
+  /** @nullable */
+  analytics: AnalyticsChoicesResponseAnalytics;
+  /** @nullable */
+  replay: AnalyticsChoicesResponseReplay;
 }
 
 export interface PortalNoticeRequest {
@@ -2772,6 +2834,102 @@ export function useGetPortalMe<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getSetPortalAnalyticsChoiceUrl = (purpose: 'analytics' | 'replay') => {
+  return `/portal/analytics-choices/${purpose}`;
+};
+
+/**
+ * Each change is kept with its notice version and time (ADR 056); sending the choice in force again changes nothing. One choice for all the participations of the account, open to all of them while their organizations are read-only.
+ * @summary Grant, refuse or withdraw usage analytics or session replay on the portal
+ */
+export const setPortalAnalyticsChoice = async (
+  purpose: 'analytics' | 'replay',
+  setAnalyticsChoiceRequest: SetAnalyticsChoiceRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<AnalyticsChoicesResponse> => {
+  return apiFetch<AnalyticsChoicesResponse>(getSetPortalAnalyticsChoiceUrl(purpose), {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(setAnalyticsChoiceRequest),
+  });
+};
+
+export const getSetPortalAnalyticsChoiceMutationKey = () => ['setPortalAnalyticsChoice'] as const;
+
+export const getSetPortalAnalyticsChoiceMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setPortalAnalyticsChoice>>,
+    TError,
+    SetPortalAnalyticsChoiceMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setPortalAnalyticsChoice>>,
+  TError,
+  SetPortalAnalyticsChoiceMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetPortalAnalyticsChoiceMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setPortalAnalyticsChoice>>,
+    SetPortalAnalyticsChoiceMutationVariables
+  > = (props) => {
+    const { purpose, data } = props ?? {};
+
+    return setPortalAnalyticsChoice(purpose, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetPortalAnalyticsChoiceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setPortalAnalyticsChoice>>
+>;
+export type SetPortalAnalyticsChoiceMutationBody = SetAnalyticsChoiceRequest;
+export type SetPortalAnalyticsChoiceMutationError = ErrorType<ApiErrorResponse>;
+export type SetPortalAnalyticsChoiceMutationVariables = {
+  purpose: 'analytics' | 'replay';
+  data: SetAnalyticsChoiceRequest;
+};
+
+/**
+ * Each change is kept with its notice version and time (ADR 056); sending the choice in force again changes nothing. One choice for all the participations of the account, open to all of them while their organizations are read-only.
+ * @summary Grant, refuse or withdraw usage analytics or session replay on the portal
+ */
+export const useSetPortalAnalyticsChoice = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setPortalAnalyticsChoice>>,
+      TError,
+      SetPortalAnalyticsChoiceMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof setPortalAnalyticsChoice>>,
+  TError,
+  SetPortalAnalyticsChoiceMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetPortalAnalyticsChoiceMutationOptions(options), queryClient);
+};
 
 export const getRecordPortalNoticeUrl = (participantId: string) => {
   return `/portal/participants/${participantId}/notice`;

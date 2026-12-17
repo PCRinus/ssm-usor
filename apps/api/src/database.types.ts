@@ -246,6 +246,37 @@ export type Database = {
           },
         ];
       };
+      analytics_choices: {
+        Row: {
+          account_id: string;
+          application: Database['public']['Enums']['analytics_application'];
+          chosen_at: string;
+          granted: boolean;
+          id: number;
+          notice_version: string;
+          purpose: Database['public']['Enums']['analytics_purpose'];
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          application: Database['public']['Enums']['analytics_application'];
+          chosen_at?: string;
+          granted: boolean;
+          id?: never;
+          notice_version: string;
+          purpose: Database['public']['Enums']['analytics_purpose'];
+        };
+        Update: {
+          account_id?: string;
+          application?: Database['public']['Enums']['analytics_application'];
+          chosen_at?: string;
+          granted?: boolean;
+          id?: never;
+          notice_version?: string;
+          purpose?: Database['public']['Enums']['analytics_purpose'];
+        };
+        Relationships: [];
+      };
       billing_invoices: {
         Row: {
           amount_cents: number;
@@ -12038,6 +12069,15 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      my_analytics_choices: {
+        Args: { p_application: Database['public']['Enums']['analytics_application'] };
+        Returns: {
+          chosen_at: string;
+          granted: boolean;
+          notice_version: string;
+          purpose: Database['public']['Enums']['analytics_purpose'];
+        }[];
+      };
       my_open_invitations: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -12585,6 +12625,20 @@ export type Database = {
         Returns: Json;
       };
       session_is_active: { Args: Record<PropertyKey, never>; Returns: boolean };
+      set_analytics_choice: {
+        Args: {
+          p_application: Database['public']['Enums']['analytics_application'];
+          p_granted: boolean;
+          p_notice_version: string;
+          p_purpose: Database['public']['Enums']['analytics_purpose'];
+        };
+        Returns: {
+          chosen_at: string;
+          granted: boolean;
+          notice_version: string;
+          purpose: Database['public']['Enums']['analytics_purpose'];
+        }[];
+      };
       set_participant_language: {
         Args: { p_language: string; p_participant_id: string };
         Returns: boolean;
@@ -12866,6 +12920,8 @@ export type Database = {
     };
     Enums: {
       access_level: 'full' | 'read_only';
+      analytics_application: 'app' | 'portal';
+      analytics_purpose: 'analytics' | 'replay';
       billing_document_kind: 'invoice' | 'proforma';
       billing_interval: 'month' | 'year';
       client_stage: 'lead' | 'client';
@@ -13134,6 +13190,8 @@ export const Constants = {
   public: {
     Enums: {
       access_level: ['full', 'read_only'],
+      analytics_application: ['app', 'portal'],
+      analytics_purpose: ['analytics', 'replay'],
       billing_document_kind: ['invoice', 'proforma'],
       billing_interval: ['month', 'year'],
       client_stage: ['lead', 'client'],

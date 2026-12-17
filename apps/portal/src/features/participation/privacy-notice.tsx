@@ -108,6 +108,7 @@ export function PrivacyNoticeGate({ participation }: { participation: Participat
           queryClient.setQueryData<PortalMeResponse>(getGetPortalMeQueryKey(), (me) =>
             me
               ? {
+                  ...me,
                   participations: me.participations.map((item) =>
                     item.participantId === participation.participantId
                       ? { ...item, noticeVersion: currentPrivacyNoticeVersion }

@@ -428,6 +428,7 @@ describe('a token whose session has ended', () => {
   it('is refused with 401 by GET /me, which reads with the secret key', async () => {
     routeUpstream({
       '/rest/v1/rpc/current_membership': sessionEnded,
+      '/rest/v1/rpc/my_analytics_choices': () => [],
       '/rest/v1/*': () => Response.json(null),
     });
 

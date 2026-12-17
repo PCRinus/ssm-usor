@@ -49,9 +49,10 @@ access token in the Authorization header; the publishable API key is not a user 
 | `GET /waitlist/confirm`                                                | Public, by emailed token              | `303` to the marketing site's confirmed or invalid-link page                                                                                                                                                                             |
 | `POST /hooks/supabase/send-email`                                      | Supabase Auth, by signature           | `200 {}` after handing the recovery, signup, password-changed or sign-in code email to the mail Worker                                                                                                                                   |
 | `POST /hooks/supabase/send-sms`                                        | Supabase Auth, by signature           | `200 {}` after handing the portal's sign-in code to the SMS Worker                                                                                                                                                                       |
-| `GET /me`                                                              | Verified, non-anonymous Supabase user | `{ "user", "profile", "membership", "impersonation", "subscription", "smsThisMonth", "creditsThisMonth", "features", "employeesOverStep" }`; null when absent                                                                            |
+| `GET /me`                                                              | Verified, non-anonymous Supabase user | `{ "user", "profile", "membership", "impersonation", "subscription", "smsThisMonth", "creditsThisMonth", "features", "employeesOverStep", "analyticsChoices" }`; null when absent                                                        |
 | `DELETE /me/impersonation`                                             | Platform admin past the second factor | `204` after ending the caller's active impersonation, or when none is active                                                                                                                                                             |
 | `PATCH /me/profile`                                                    | Verified, non-anonymous Supabase user | The saved profile; creates it when the account has none                                                                                                                                                                                  |
+| `PUT /me/analytics-choices/{purpose}`                                  | Verified, non-anonymous Supabase user | The caller's two [analytics choices](#analytics-choices) for the app after `{ granted, noticeVersion }`; `analytics` or `replay`; allowed read-only                                                                                      |
 | `GET /me/invitations`                                                  | Verified, non-anonymous Supabase user | `{ "items": [ … ] }`, open invitations sent to the caller's address; no id, no token                                                                                                                                                     |
 | `GET /me/setup`                                                        | Verified user with a membership       | The caller's setup guide: the fifteen steps with their state, lock and missing fields, `next`, `clientId`, `ownerName`, `closed`, `finished`                                                                                             |
 | `PUT /me/setup`                                                        | Verified user with a membership       | The setup guide after recording `{ closed?, finished? }` on the caller's profile; allowed read-only                                                                                                                                      |
@@ -278,6 +279,37 @@ stay the platform admin's own, and some acts are refused him
 ([impersonation refusals](#impersonation-refusals)). `impersonation` is set whenever one is in
 force, also when the member has left their organization and `membership` is null, so the
 member app can still show and end it.
+
+### Analytics choices
+
+`GET /me` and `GET /portal/me` carry `analyticsChoices`, what the caller chose for that
+application about usage analytics and session replay
+([ADR 056](architecture/adr-056-analytics-and-session-replay.md)):
+
+```json
+{
+  "grantedByDefault": true,
+  "analytics": null,
+  "replay": {
+    "granted": false,
+    "noticeVersion": "2026-12-17",
+    "chosenAt": "2026-12-18T09:00:00.000Z"
+  }
+}
+```
+
+A purpose that is null was never answered, and `grantedByDefault` (`analyticsGrantedByDefault` in
+the contracts) applies to it. `analyticsChoices` itself is null when the read failed: the page
+still loads, and the client captures nothing. The choices come with these payloads because PostHog
+cannot start before they arrive anyway. They are always the caller's own: during an impersonation
+they are the platform admin's, not the member's.
+
+`PUT /me/analytics-choices/{purpose}` and `PUT /portal/analytics-choices/{purpose}` take `granted`
+and the version of the notice the person was shown, and answer both choices in the same shape.
+Sending the choice in force again records nothing. Neither looks at the organization's access. The
+portal's is outside `/portal/participants` because the choice is the account's, whichever client is
+open. Capture rules shared by both clients (an earlier notice, a failed read, impersonation) are in
+`packages/observability`.
 
 Client routes are scoped to the caller's organization. `src/lib/membership.ts` calls the database
 helper `current_membership()` and answers `403 forbidden` when the user has no membership, and
@@ -1617,41 +1649,42 @@ The routes under `/portal` are the portal's and nothing else's. Each carries the
 `portal`, which is what puts it in the portal's generated client ([API client](api-client.md));
 no route outside the prefix has the tag.
 
-| Route                                                                 | Who                  | Response                                                                                        |
-| --------------------------------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------- |
-| `GET /portal/me`                                                      | Participant          | `{ participations: [ … ] }`, never empty                                                        |
-| `POST /portal/participants/{participantId}/notice`                    | Participant          | `204` after recording `{ version }` of the privacy notice                                       |
-| `PUT /portal/participants/{participantId}/language`                   | Participant          | `204` after saving `{ language }`, `ro` or `en`                                                 |
-| `GET …/{participantId}/training-records`                              | Employee             | `{ items, training }`: own records newest first with their `slots`, the states                  |
-| `GET …/{participantId}/data`                                          | Employee             | _Datele mele_: what the sheets print, and the provider                                          |
-| `GET …/{participantId}/sheets`                                        | Employee             | `{ ssm, su }`, each `{ ready, missing, stored, sequences, versions }`                           |
-| `GET …/{participantId}/sheets/{domain}`                               | Employee             | `200 application/pdf`, as stored once signing has started; `409 missing_sheet_data`             |
-| `GET …/{participantId}/employees`                                     | Client administrator | `{ items }`: current employees with their training states                                       |
-| `GET …/{participantId}/employees/{employeeId}/training-records`       | Client administrator | As the employee's own                                                                           |
-| `GET …/{participantId}/employees/{employeeId}/sheets`                 | Client administrator | As the employee's own                                                                           |
-| `GET …/{participantId}/employees/{employeeId}/sheets/{domain}`        | Client administrator | As the employee's own                                                                           |
-| `GET …/{participantId}/responsible-persons`                           | Client administrator | `{ items }`: the client's active responsible persons                                            |
-| `GET …/{participantId}/signature-requests`                            | Participant          | `{ items }`: the pending requests addressed to them                                             |
-| `GET …/{participantId}/employees/signature-requests`                  | Client administrator | `{ items }`: the client's pending requests                                                      |
-| `GET …/{participantId}/signing-agreement`                             | Employee             | `200 application/pdf`, their own signing agreement                                              |
-| `GET …/{participantId}/signing-agreement/state`                       | Employee             | `{ agreement, unavailable }`: null until they sign it or the specialist records one             |
-| `GET …/{participantId}/employees/signing-agreements`                  | Client administrator | `{ items }`: agreements awaiting the employer, then those signed electronically                 |
-| `GET …/{participantId}/employees/{employeeId}/signing-agreement`      | Client administrator | `200 application/pdf`, as the employee's own                                                    |
-| `POST …/{participantId}/signing-sessions`                             | Participant          | `201 { sessionId, channel, addressHint, expiresAt, items }`; the code is sent                   |
-| `POST …/{participantId}/signing-sessions/{sessionId}/sign`            | Participant          | `{ signed, failed, agreements }` after `{ code }`                                               |
-| `GET …/{participantId}/tests`                                         | Employee             | `{ ssm, su }`, each `{ status, results, attempts, inProgress }`                                 |
-| `GET …/{participantId}/tests/{domain}/{test}/study-card`              | Employee             | `{ explanations, material }`; `material` null while none is issued                              |
-| `POST …/{participantId}/tests/{domain}/{test}/attempts`               | Employee             | `{ attempt }`, started or resumed; `409 test_not_awaiting`                                      |
-| `PUT …/{participantId}/test-attempts/{attemptId}/answers/{index}`     | Employee             | `{ attempt }` after `{ chosen }`; `400 option_out_of_range`, `409 attempt_finished`             |
-| `POST …/{participantId}/test-attempts/{attemptId}/finish`             | Employee             | `{ id, score, total, passed, mistakes, … }`                                                     |
-| `GET …/{participantId}/materials/{domain}`                            | Participant          | `200 application/pdf`, the issued material; `404 material_not_issued`                           |
-| `GET …/{participantId}/tests/results/{resultId}/sheet`                | Participant          | `200 application/pdf` inline, the [test sheet](#the-test-sheet); `404 test_sheet_not_available` |
-| `GET …/{participantId}/sheets/{domain}/link`                          | Employee             | `{ url, fileName, expiresInSeconds }`, a ten-minute link to one stored sheet                    |
-| `GET …/{participantId}/employees/{employeeId}/sheets/{domain}/link`   | Client administrator | As the employee's own                                                                           |
-| `GET …/{participantId}/signing-agreement/link`                        | Employee             | `{ url, fileName, expiresInSeconds }`, a ten-minute link to the stored agreement                |
-| `GET …/{participantId}/employees/{employeeId}/signing-agreement/link` | Client administrator | As the employee's own                                                                           |
-| `GET …/{participantId}/materials/{domain}/link`                       | Participant          | `{ url, fileName, expiresInSeconds }`, a ten-minute link to the issued material                 |
-| `GET …/{participantId}/tests/results/{resultId}/sheet/link`           | Participant          | `{ url, fileName, expiresInSeconds }`, a ten-minute link to the stored test sheet               |
+| Route                                                                 | Who                  | Response                                                                                                                       |
+| --------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /portal/me`                                                      | Participant          | `{ participations: [ … ], analyticsChoices }`, the participations never empty                                                  |
+| `PUT /portal/analytics-choices/{purpose}`                             | Participant          | The account's two [analytics choices](#analytics-choices) for the portal after `{ granted, noticeVersion }`; allowed read-only |
+| `POST /portal/participants/{participantId}/notice`                    | Participant          | `204` after recording `{ version }` of the privacy notice                                                                      |
+| `PUT /portal/participants/{participantId}/language`                   | Participant          | `204` after saving `{ language }`, `ro` or `en`                                                                                |
+| `GET …/{participantId}/training-records`                              | Employee             | `{ items, training }`: own records newest first with their `slots`, the states                                                 |
+| `GET …/{participantId}/data`                                          | Employee             | _Datele mele_: what the sheets print, and the provider                                                                         |
+| `GET …/{participantId}/sheets`                                        | Employee             | `{ ssm, su }`, each `{ ready, missing, stored, sequences, versions }`                                                          |
+| `GET …/{participantId}/sheets/{domain}`                               | Employee             | `200 application/pdf`, as stored once signing has started; `409 missing_sheet_data`                                            |
+| `GET …/{participantId}/employees`                                     | Client administrator | `{ items }`: current employees with their training states                                                                      |
+| `GET …/{participantId}/employees/{employeeId}/training-records`       | Client administrator | As the employee's own                                                                                                          |
+| `GET …/{participantId}/employees/{employeeId}/sheets`                 | Client administrator | As the employee's own                                                                                                          |
+| `GET …/{participantId}/employees/{employeeId}/sheets/{domain}`        | Client administrator | As the employee's own                                                                                                          |
+| `GET …/{participantId}/responsible-persons`                           | Client administrator | `{ items }`: the client's active responsible persons                                                                           |
+| `GET …/{participantId}/signature-requests`                            | Participant          | `{ items }`: the pending requests addressed to them                                                                            |
+| `GET …/{participantId}/employees/signature-requests`                  | Client administrator | `{ items }`: the client's pending requests                                                                                     |
+| `GET …/{participantId}/signing-agreement`                             | Employee             | `200 application/pdf`, their own signing agreement                                                                             |
+| `GET …/{participantId}/signing-agreement/state`                       | Employee             | `{ agreement, unavailable }`: null until they sign it or the specialist records one                                            |
+| `GET …/{participantId}/employees/signing-agreements`                  | Client administrator | `{ items }`: agreements awaiting the employer, then those signed electronically                                                |
+| `GET …/{participantId}/employees/{employeeId}/signing-agreement`      | Client administrator | `200 application/pdf`, as the employee's own                                                                                   |
+| `POST …/{participantId}/signing-sessions`                             | Participant          | `201 { sessionId, channel, addressHint, expiresAt, items }`; the code is sent                                                  |
+| `POST …/{participantId}/signing-sessions/{sessionId}/sign`            | Participant          | `{ signed, failed, agreements }` after `{ code }`                                                                              |
+| `GET …/{participantId}/tests`                                         | Employee             | `{ ssm, su }`, each `{ status, results, attempts, inProgress }`                                                                |
+| `GET …/{participantId}/tests/{domain}/{test}/study-card`              | Employee             | `{ explanations, material }`; `material` null while none is issued                                                             |
+| `POST …/{participantId}/tests/{domain}/{test}/attempts`               | Employee             | `{ attempt }`, started or resumed; `409 test_not_awaiting`                                                                     |
+| `PUT …/{participantId}/test-attempts/{attemptId}/answers/{index}`     | Employee             | `{ attempt }` after `{ chosen }`; `400 option_out_of_range`, `409 attempt_finished`                                            |
+| `POST …/{participantId}/test-attempts/{attemptId}/finish`             | Employee             | `{ id, score, total, passed, mistakes, … }`                                                                                    |
+| `GET …/{participantId}/materials/{domain}`                            | Participant          | `200 application/pdf`, the issued material; `404 material_not_issued`                                                          |
+| `GET …/{participantId}/tests/results/{resultId}/sheet`                | Participant          | `200 application/pdf` inline, the [test sheet](#the-test-sheet); `404 test_sheet_not_available`                                |
+| `GET …/{participantId}/sheets/{domain}/link`                          | Employee             | `{ url, fileName, expiresInSeconds }`, a ten-minute link to one stored sheet                                                   |
+| `GET …/{participantId}/employees/{employeeId}/sheets/{domain}/link`   | Client administrator | As the employee's own                                                                                                          |
+| `GET …/{participantId}/signing-agreement/link`                        | Employee             | `{ url, fileName, expiresInSeconds }`, a ten-minute link to the stored agreement                                               |
+| `GET …/{participantId}/employees/{employeeId}/signing-agreement/link` | Client administrator | As the employee's own                                                                                                          |
+| `GET …/{participantId}/materials/{domain}/link`                       | Participant          | `{ url, fileName, expiresInSeconds }`, a ten-minute link to the issued material                                                |
+| `GET …/{participantId}/tests/results/{resultId}/sheet/link`           | Participant          | `{ url, fileName, expiresInSeconds }`, a ten-minute link to the stored test sheet                                              |
 
 `…` stands for `/portal/participants`. `requireParticipant` (`src/lib/participant.ts`) runs
 after `requireAuth` on every one of them: as the caller it calls
