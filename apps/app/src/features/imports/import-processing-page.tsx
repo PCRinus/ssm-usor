@@ -48,7 +48,7 @@ import { ImportThumbnail } from './import-thumbnail';
 import { inPathOrder } from './path-order';
 import { ImportSteps } from './processing-parts';
 import { ReadSetAsideButton } from './read-set-aside-button';
-import { ReadingActions, ReadingHeader, ReadingNotice } from './reading-card';
+import { ReadingHeader, ReadingNotice } from './reading-card';
 import { ReportImportButton } from './report-import-button';
 import { useCanReportImport } from './use-can-report-import';
 import { useUploadStalled } from './use-upload-stalled';
@@ -461,7 +461,6 @@ export function ProcessingView({ detail, back }: { detail: ImportDetail; back: R
           groups
         )}
       </div>
-      {running && <ReadingActions kind="client" />}
       <AbandonImportDialog
         importId={abandoning ? detail.id : null}
         running={running}

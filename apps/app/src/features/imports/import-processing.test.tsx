@@ -136,12 +136,11 @@ describe('the processing page', () => {
     );
     await waitFor(() => expect(document.title).toContain('Import din documente'));
     expect(screen.getByText('dosar-ssm.zip și 2 fotografii')).toBeTruthy();
-    expect(screen.getByTestId('import-can-leave').textContent).toContain(
-      'Revii din Importuri AI, la Clienți.'
-    );
-    expect(screen.getByRole('link', { name: 'Înapoi la importuri' }).getAttribute('href')).toBe(
-      '/importuri/clienti'
-    );
+    const notice = screen.getByTestId('import-can-leave');
+    expect(notice.textContent).toContain('Citirea continuă în fundal.');
+    expect(
+      within(notice).getByRole('link', { name: 'Vezi importurile de clienți' }).getAttribute('href')
+    ).toBe('/importuri/clienti');
     const steps = screen.getAllByTestId('import-step');
     expect(steps.map((step) => step.dataset.state)).toEqual(['done', 'done', 'current', 'next']);
     expect(steps[2]!.getAttribute('aria-current')).toBe('step');

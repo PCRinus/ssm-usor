@@ -16,7 +16,7 @@ import { ImportThumbnail } from '../import-thumbnail';
 import { inPathOrder } from '../path-order';
 import { ImportFileView, PhotoPreviewDialog } from '../photo-preview-dialog';
 import { ImportSteps } from '../processing-parts';
-import { ReadingActions, ReadingHeader, ReadingNotice } from '../reading-card';
+import { ReadingHeader, ReadingNotice } from '../reading-card';
 import { sheetFileLabel, sheetFileState } from '../reading-status';
 import { ReportImportButton } from '../report-import-button';
 import { useCanReportImport } from '../use-can-report-import';
@@ -127,7 +127,6 @@ export function EmployeeProcessing({
           />
           <ReadingNotice kind="employees" />
         </div>
-        <ReadingActions kind="employees" />
         {dialogs}
       </div>
     );

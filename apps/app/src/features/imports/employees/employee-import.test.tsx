@@ -394,12 +394,13 @@ describe('reading the photographs', () => {
           .getAttribute('aria-valuenow')
       ).toBe('40');
       expect(within(steps).getByRole('heading', { name: '2 din 5' })).toBeTruthy();
-      expect(screen.getByTestId('employee-processing-can-leave').textContent).toContain(
-        'Revii din Importuri AI, la Lucrători.'
-      );
-      expect(screen.getByRole('link', { name: 'Înapoi la importuri' }).getAttribute('href')).toBe(
-        '/importuri/lucratori'
-      );
+      const notice = screen.getByTestId('employee-processing-can-leave');
+      expect(notice.textContent).toContain('Citirea continuă în fundal.');
+      expect(
+        within(notice)
+          .getByRole('link', { name: 'Vezi importurile de lucrători' })
+          .getAttribute('href')
+      ).toBe('/importuri/lucratori');
       expect(
         screen.getAllByTestId('employee-processing-photo').map((tile) => tile.textContent)
       ).toEqual([

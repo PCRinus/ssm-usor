@@ -7,12 +7,11 @@ import { Notice } from '@ssm-usor/ui/components/notice';
 import { Progress } from '@ssm-usor/ui/components/progress';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { Link } from '@tanstack/react-router';
-import { ArrowRight, Check, CircleStop, FileText, ScanLine } from 'lucide-react';
+import { Check, CircleStop, FileText, ScanLine } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { TitleWithBack } from '@/components/back-link';
 
-import { ImportActionBar } from './import-action-bar';
 import { importTabOf } from './list/import-sections';
 import type { ReadingStatus } from './reading-status';
 
@@ -175,31 +174,18 @@ export function ReadingNotice({ kind }: { kind: ImportKind }) {
   return (
     <Notice
       variant="info"
-      title="Poți închide pagina."
+      title="Fișierele s-au încărcat."
       data-testid={kind === 'employees' ? 'employee-processing-can-leave' : 'import-can-leave'}
-    >
-      Revii din Importuri AI, la {kind === 'employees' ? 'Lucrători' : 'Clienți'}. Vei putea
-      verifica propunerea înainte de a salva.
-    </Notice>
-  );
-}
-
-export function ReadingActions({ kind }: { kind: ImportKind }) {
-  return (
-    <ImportActionBar
-      label="Import în curs"
-      summary={
-        <span className="flex items-center gap-2 text-[13px] font-normal text-muted-foreground">
-          <Check className="size-4" aria-hidden="true" />
-          Fișierele s-au încărcat
-        </span>
+      action={
+        <Link
+          to={importTabOf(kind)}
+          className="inline-flex min-h-11 w-fit items-center font-medium text-foreground underline underline-offset-4 hover:no-underline sm:min-h-9"
+        >
+          {kind === 'employees' ? 'Vezi importurile de lucrători' : 'Vezi importurile de clienți'}
+        </Link>
       }
     >
-      <Button asChild className="max-sm:h-11">
-        <Link to={importTabOf(kind)}>
-          Înapoi la importuri <ArrowRight aria-hidden="true" />
-        </Link>
-      </Button>
-    </ImportActionBar>
+      Poți închide pagina. Citirea continuă în fundal.
+    </Notice>
   );
 }
