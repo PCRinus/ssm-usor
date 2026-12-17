@@ -114,7 +114,7 @@ describe('weekly restore sample', () => {
       organizationId,
       versionId: manifest.versionId,
       reason: 'deleted' as const,
-      retiredAt: cutoff,
+      retiredAt: '2026-12-19T21:59:59.998999Z',
     };
     for (const change of [
       { verifiedAt: null },
@@ -132,6 +132,26 @@ describe('weekly restore sample', () => {
     expect(reader.get).not.toHaveBeenCalled();
   });
 
+  it('restores a version retired after capture with either a fresh or an earlier ledger read', async () => {
+    const { reader, files, obligations, report, run } = fixture(1);
+    const row = obligations[0]!;
+    const retirement = {
+      organizationId,
+      versionId: row.manifest.versionId,
+      reason: 'deleted' as const,
+      retiredAt: '2026-12-19T21:59:59.999001Z',
+    };
+    const current = [{ ...row, retirement }];
+    const verify = () => verifyRestoreSample(reader, report, current);
+    expect(await verify()).toEqual({ ...failed, checked: 1, failures: 1 });
+    files.set(retirementKey(row.manifest), encodeMetadata(retirement));
+    const success = { status: 'verified', checkedAt, checked: 1, failures: 0 };
+    expect(await verify()).toEqual(success);
+    expect(await run()).toEqual(success);
+    files.delete(objectKey(row.manifest));
+    expect(await run()).toEqual({ ...failed, checked: 1, failures: 1 });
+  });
+
   it('counts failures per attempt and keeps reading after corrupt, missing and inaccessible evidence', async () => {
     const { reader, files, obligations, run } = fixture(8);
     const manifest = (i: number) => obligations[i]!.manifest;
@@ -145,7 +165,7 @@ describe('weekly restore sample', () => {
         organizationId,
         versionId: manifest(4).versionId,
         reason: 'deleted',
-        retiredAt: cutoff,
+        retiredAt: '2026-12-19T21:59:59.998999Z',
       })
     );
     const get = reader.get.getMockImplementation()!;

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { SnapshotObligation } from './coverage';
 import type { SnapshotItem } from './measure-snapshot';
-import { reconcileSnapshot } from './reconcile';
+import { readRestoreInventory, reconcileSnapshot } from './reconcile';
 import { verifyRestoreSample } from './restore-sample';
 import { dryRunRetention } from './retention';
 import { encodeMetadata, manifestKey, objectKey, retirementKey } from './storage';
@@ -32,7 +32,7 @@ const env = {
   SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
   RECONCILER_TOKEN: token('file_backup_reconciler'),
 };
-const failed = { status: 'failed', snapshotId, verifiedCutoff: null };
+const failed = { status: 'failed', snapshotId, verifiedCutoff: null } as const;
 const verified = {
   status: 'verified',
   snapshotId,
@@ -277,17 +277,32 @@ describe('reconcileSnapshot', () => {
     );
   });
 
+  it('refuses a failed report or a truncated restore inventory', async () => {
+    const { run, deliver, ledger, fetch } = fixture();
+    await expect(readRestoreInventory(env, failed)).rejects.toThrow(
+      'Restore inventory unavailable'
+    );
+    expect(fetch).not.toHaveBeenCalled();
+    await run();
+    deliver();
+    const report = await run();
+    ledger.delete(1);
+    await expect(readRestoreInventory(env, report)).rejects.toThrow('Incomplete inventory');
+  });
+
   it('restores a synthetic draft and both sides of a signature, then detects lost history', async () => {
     const { run, ledger, copies, reader, deliver, fetch } = fixture();
     await run();
     deliver();
     const report = await run();
+    const inventory = await readRestoreInventory(env, report);
+    expect(inventory).toEqual([ledger.get(1), ledger.get(2), ledger.get(4)]);
     fetch.mockClear();
     const checkedAt = '2026-12-17T10:02:00.000Z';
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
       vi.setSystemTime(new Date(checkedAt));
-      const sample = () => verifyRestoreSample(reader, report, [...ledger.values()]);
+      const sample = () => verifyRestoreSample(reader, report, inventory);
       expect(await sample()).toEqual({ status: 'verified', checkedAt, checked: 3, failures: 0 });
       copies.delete(objectKey(ledger.get(2)!.manifest));
       expect(await sample()).toEqual({ status: 'failed', checkedAt, checked: 3, failures: 1 });

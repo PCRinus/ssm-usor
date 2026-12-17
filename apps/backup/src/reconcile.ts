@@ -12,6 +12,7 @@ import {
   snapshotItemSchema,
   type SnapshotSource,
 } from './measure-snapshot';
+import { restoreReportSchema } from './restore-sample';
 import { resolveSheetHistory } from './sheet-history';
 import { BackupIntegrityError, type BackupReader, sourceMetadataSchema } from './storage';
 import {
@@ -74,11 +75,10 @@ function snapshotSource(db: Database, id: string, items: SnapshotItem[]): Snapsh
   };
 }
 
-async function obligations(db: Database, id: string, items: SnapshotItem[]) {
-  const versions = new Map<number, SnapshotObligation>();
+async function* snapshotVersions(db: Database, id: string, count: number) {
   let after = 0;
-  while (after < items.length) {
-    const limit = Math.min(1000, items.length - after);
+  while (after < count) {
+    const limit = Math.min(1000, count - after);
     const page = z
       .array(obligationRow)
       .min(1)
@@ -88,19 +88,43 @@ async function obligations(db: Database, id: string, items: SnapshotItem[]) {
       );
     for (const { position, obligation } of page) {
       if (position !== after + 1) throw new BackupIntegrityError('Invalid obligation position');
-      const item = items[after++]!;
-      if (!obligation) continue;
-      const { manifest } = obligation;
-      if (
-        item.kind === 'signature' ||
-        item.organization_id !== manifest.organizationId ||
-        item.file_role !== manifest.fileRole ||
-        item.source_id !== manifest.sourceId ||
-        item.revision !== manifest.revision
-      )
-        throw new BackupIntegrityError('Unexpected obligation');
-      versions.set(position, obligation);
+      after++;
+      if (obligation) yield { position, obligation };
     }
+  }
+}
+
+export async function readRestoreInventory(
+  env: ReconcilerEnv,
+  report: Awaited<ReturnType<typeof reconcileSnapshot>>
+) {
+  try {
+    const { snapshotId, itemCount, verifiedVersions } = restoreReportSchema.parse(report);
+    const db = scopedSupabase(env, env.RECONCILER_TOKEN, 'file_backup_reconciler');
+    const versions: SnapshotObligation[] = [];
+    for await (const { obligation } of snapshotVersions(db, snapshotId, itemCount))
+      versions.push(obligation);
+    if (versions.length === verifiedVersions) return versions;
+  } catch {
+    throw new BackupIntegrityError('Restore inventory unavailable');
+  }
+  throw new BackupIntegrityError('Incomplete inventory');
+}
+
+async function obligations(db: Database, id: string, items: SnapshotItem[]) {
+  const versions = new Map<number, SnapshotObligation>();
+  for await (const { position, obligation } of snapshotVersions(db, id, items.length)) {
+    const item = items[position - 1]!;
+    const { manifest } = obligation;
+    if (
+      item.kind === 'signature' ||
+      item.organization_id !== manifest.organizationId ||
+      item.file_role !== manifest.fileRole ||
+      item.source_id !== manifest.sourceId ||
+      item.revision !== manifest.revision
+    )
+      throw new BackupIntegrityError('Unexpected obligation');
+    versions.set(position, obligation);
   }
   return versions;
 }

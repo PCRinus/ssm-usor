@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import type { SnapshotObligation } from './coverage';
 import type { reconcileSnapshot } from './reconcile';
-import { precedes, verifyStoredVersion } from './retention';
+import { checkVerifiedObligations, precedes, verifyStoredVersion } from './retention';
 import type { BackupReader } from './storage';
 import { fileObligationSchema, utc } from './supabase';
 
@@ -11,7 +11,7 @@ const week = 7 * 86_400_000;
 const firstMonday = Date.UTC(1970, 0, 5);
 const maxCoverageAge = 26 * 60 * 60_000;
 const uuid = z.uuid().lowercase();
-const coverage = z.strictObject({
+export const restoreReportSchema = z.strictObject({
   status: z.literal('verified'),
   snapshotId: uuid,
   verifiedCutoff: utc,
@@ -28,7 +28,7 @@ function selectSample(
   obligations: readonly SnapshotObligation[],
   checkedAt: string
 ) {
-  const { verifiedCutoff, verifiedVersions, itemCount } = coverage.parse(report);
+  const { verifiedCutoff, verifiedVersions, itemCount } = restoreReportSchema.parse(report);
   const now = Date.parse(checkedAt);
   if (
     precedes(checkedAt, verifiedCutoff) ||
@@ -38,32 +38,11 @@ function selectSample(
     return [];
 
   const live = z.array(fileObligationSchema).length(verifiedVersions).parse(obligations);
-  const ids = new Set<string>();
-  const identities = new Set<string>();
-  const paths = new Set<string>();
-  for (const { manifest, verifiedAt, retirement } of live) {
-    const { versionId, organizationId, fileRole, sourceId, revision } = manifest;
-    const identity = JSON.stringify([organizationId, fileRole, sourceId, revision]);
-    const path = JSON.stringify([manifest.bucket, manifest.path]);
-    if (
-      retirement !== null ||
-      !verifiedAt ||
-      precedes(verifiedAt, manifest.committedAt) ||
-      precedes(checkedAt, verifiedAt) ||
-      !uuid.safeParse(versionId).success ||
-      !uuid.safeParse(organizationId).success ||
-      (fileRole !== 'invoice' && !uuid.safeParse(sourceId).success) ||
-      ids.has(versionId) ||
-      paths.has(path) ||
-      identities.has(identity)
-    )
-      return [];
-    ids.add(versionId);
-    identities.add(identity);
-    paths.add(path);
-  }
+  checkVerifiedObligations(live, checkedAt);
+  if (live.some(({ retirement }) => retirement && precedes(retirement.retiredAt, verifiedCutoff)))
+    return [];
 
-  live.sort((a, b) => a.manifest.versionId.localeCompare(b.manifest.versionId));
+  live.sort((a, b) => (a.manifest.versionId < b.manifest.versionId ? -1 : 1));
   const start = Math.floor((now - firstMonday) / week) * sampleSize;
   return Array.from(
     { length: Math.min(live.length, sampleSize) },
@@ -86,7 +65,12 @@ export async function verifyRestoreSample(
   let failures = 0;
   for (const version of sample) {
     try {
-      await verifyStoredVersion(reader, version);
+      const { retirement } = await verifyStoredVersion(
+        reader,
+        version,
+        report.verifiedCutoff ?? undefined
+      );
+      if (retirement && precedes(checkedAt, retirement.retiredAt)) failures++;
     } catch {
       failures++;
     }

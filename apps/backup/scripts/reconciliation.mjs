@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
 import { r2Inventory } from '../src/r2.ts';
-import { reconcileSnapshot } from '../src/reconcile.ts';
+import { readRestoreInventory, reconcileSnapshot } from '../src/reconcile.ts';
 import { verifyRestoreSample } from '../src/restore-sample.ts';
 import { dryRunRetention } from '../src/retention.ts';
 import { manifestKey, objectKey } from '../src/storage.ts';
@@ -104,7 +104,7 @@ export async function interruptReconciliation({ env, sql, bucket, publish }) {
       snapshotVersionIds: rows.map(({ obligation }) => obligation?.manifest.versionId ?? null),
       versionCount: versions().length,
       retirementCount: Number(sql('select count(*) from private.file_backup_retirements')),
-      versions: rows.flatMap(({ obligation }) => (obligation ? [obligation] : [])),
+      versions: await readRestoreInventory(env, latest),
       abnormalLoss: false,
     };
     const preview = () =>

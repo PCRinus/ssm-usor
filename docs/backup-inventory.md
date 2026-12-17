@@ -762,14 +762,18 @@ Once a week, call `await verifyRestoreSample(reader, report, obligations)` from
 Give it a separately scoped read-only `BackupReader`. Return null only for a confirmed
 missing key and throw on read errors. Bound read times in the adapter.
 
-Supply the unmodified verified [reconciliation report](#running-reconciliation) and
-the complete live obligations independently checked for that same snapshot. Include
-earlier signed versions and omit null signature positions. Preserve manifest and
-verification timestamps exactly. The caller must establish provenance and completeness.
-Counts cannot detect a substituted inventory, and a bucket listing cannot establish
-which files are live. A cutoff older than 26 hours, a future cutoff, a retired or
-unverified entry, duplicate versions or an empty set fails the check. Reconcile again
-if a retirement raced the snapshot.
+Use the unmodified verified [reconciliation report](#running-reconciliation).
+With the scoped reconciler, call `await readRestoreInventory(env, report)` from
+`apps/backup/src/reconcile.ts` to page the obligations for that snapshot, including
+earlier signed versions. Transfer them privately to the recovery process. Keep that
+process independent of the primary database. The caller must establish provenance.
+A cutoff older than 26 hours, a future cutoff, an unverified entry, duplicate versions
+or an empty set fails the check.
+
+A version retired after capture remains eligible. A sampled retirement already in the
+ledger requires an exact marker. If the marker arrived after the inventory read, the
+sample still verifies the original bytes and requires a valid marker dated between
+the cutoff and the check. Earlier retirements conflict with the snapshot.
 
 The inventory must fit in memory. The check sorts by version UUID and reads up to
 ten distinct versions. It advances ten places each Monday at 00:00 UTC and wraps
@@ -777,7 +781,7 @@ at the end.
 Retries in the same week select the same versions for unchanged input. Changes to
 the set can shift the selection. Total bytes depend on the selected file sizes.
 Recovery streams one file at a time through EOF into a discard sink, checks the
-manifest, length and SHA-256, then confirms absence of a retirement marker.
+manifest, length and SHA-256, then checks retirement evidence.
 
 Keep only `status`, the start time `checkedAt`, the number attempted (`checked`) and
 the number that failed (`failures`). Invalid input yields `failed` with both counts

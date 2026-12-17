@@ -53,17 +53,22 @@ export function precedes(first: string, second: string, daysAfterSecond = 0) {
   return a.ms < b.ms || (a.ms === b.ms && a.fraction < b.fraction);
 }
 
-export async function verifyStoredVersion(store: BackupReader, expected: StoredVersion) {
+export async function verifyStoredVersion(
+  store: BackupReader,
+  expected: StoredVersion,
+  snapshotCutoff?: string
+) {
   const manifest = await recoverFileBackup(store, expected.manifest, new WritableStream());
   const stored = await readRetirement(store, manifest);
-  if (expected.retirement === null) {
-    if (stored) throw new BackupIntegrityError('Unexpected retirement');
-    return { manifest, retirement: null };
-  }
-  const retirement = verifyRetirement(stored, expected.retirement);
-  if (precedes(retirement.retiredAt, manifest.committedAt))
+  if (expected.retirement) verifyRetirement(stored, expected.retirement);
+  else if (stored && !snapshotCutoff) throw new BackupIntegrityError('Unexpected retirement');
+  if (
+    stored &&
+    (precedes(stored.retiredAt, manifest.committedAt) ||
+      (snapshotCutoff && precedes(stored.retiredAt, snapshotCutoff)))
+  )
     throw new BackupIntegrityError('Invalid retirement time');
-  return { manifest, retirement };
+  return { manifest, retirement: stored };
 }
 
 const uuid = z.uuid().lowercase();
@@ -90,6 +95,42 @@ export interface RetentionReader extends BackupReader {
 export type RetentionInventory = z.input<typeof inventory>;
 type ReconciliationReport = Awaited<ReturnType<typeof reconcileSnapshot>>;
 
+export function checkVerifiedObligations(versions: RetentionInventory['versions'], asOf: string) {
+  const ids = new Set<string>();
+  const identities = new Set<string>();
+  const livePaths = new Set<string>();
+  for (const { manifest, retirement, verifiedAt } of versions) {
+    const { organizationId, versionId, fileRole, sourceId, revision, committedAt } = manifest;
+    const identity = JSON.stringify([organizationId, fileRole, sourceId, revision]);
+    if (
+      !uuid.safeParse(versionId).success ||
+      !uuid.safeParse(organizationId).success ||
+      (fileRole !== 'invoice' && !uuid.safeParse(sourceId).success) ||
+      ids.has(versionId) ||
+      identities.has(identity) ||
+      !verifiedAt ||
+      precedes(verifiedAt, committedAt) ||
+      precedes(asOf, verifiedAt)
+    )
+      throw new BackupIntegrityError('Invalid obligation');
+    ids.add(versionId);
+    identities.add(identity);
+    if (retirement) {
+      if (
+        retirement.organizationId !== organizationId ||
+        retirement.versionId !== versionId ||
+        precedes(retirement.retiredAt, committedAt) ||
+        precedes(asOf, retirement.retiredAt)
+      )
+        throw new BackupIntegrityError('Invalid retirement');
+    } else {
+      const path = JSON.stringify([manifest.bucket, manifest.path]);
+      if (livePaths.has(path)) throw new BackupIntegrityError('Duplicate live path');
+      livePaths.add(path);
+    }
+  }
+}
+
 function expectedKeys(scan: RetentionInventory, report: ReconciliationReport, asOf: string) {
   const { snapshotId, cutoff, snapshotVersionIds, versions, versionCount, retirementCount } = scan;
   const snapshotIds = snapshotVersionIds.filter((id) => id !== null);
@@ -113,40 +154,16 @@ function expectedKeys(scan: RetentionInventory, report: ReconciliationReport, as
     throw new BackupIntegrityError('Incomplete reconciliation');
 
   const keys = new Set<string>();
-  const ids = new Set<string>();
-  const identities = new Set<string>();
-  const livePaths = new Set<string>();
-  for (const { manifest, retirement, verifiedAt } of versions) {
-    const { organizationId, versionId, fileRole, sourceId, revision, committedAt } = manifest;
-    const identity = JSON.stringify([organizationId, fileRole, sourceId, revision]);
-    if (
-      !uuid.safeParse(versionId).success ||
-      !uuid.safeParse(organizationId).success ||
-      (fileRole !== 'invoice' && !uuid.safeParse(sourceId).success) ||
-      ids.has(versionId) ||
-      identities.has(identity) ||
-      !verifiedAt ||
-      precedes(verifiedAt, committedAt) ||
-      precedes(asOf, verifiedAt)
-    )
-      throw new BackupIntegrityError('Invalid obligation');
-    ids.add(versionId);
-    identities.add(identity);
+  checkVerifiedObligations(versions, asOf);
+  for (const { manifest, retirement } of versions) {
     keys.add(objectKey(manifest));
     keys.add(manifestKey(manifest));
     if (retirement) {
-      if (
-        retirement.organizationId !== organizationId ||
-        retirement.versionId !== versionId ||
-        !precedes(retirement.retiredAt, cutoff)
-      )
+      if (!precedes(retirement.retiredAt, cutoff))
         throw new BackupIntegrityError('Unreconciled retirement');
       keys.add(retirementKey(manifest));
     } else {
-      const path = JSON.stringify([manifest.bucket, manifest.path]);
-      if (!live.delete(versionId) || livePaths.has(path))
-        throw new BackupIntegrityError('Unreconciled version');
-      livePaths.add(path);
+      if (!live.delete(manifest.versionId)) throw new BackupIntegrityError('Unreconciled version');
     }
   }
   if (live.size) throw new BackupIntegrityError('Missing live version');
