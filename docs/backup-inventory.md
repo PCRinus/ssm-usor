@@ -410,6 +410,28 @@ A retry of a live group reuses the same IDs. A later save or deletion makes the 
 stale even if all versions were already registered. Verify those versions independently
 against the original snapshot before counting them toward coverage.
 
+### Verifying one snapshot
+
+Call `verifySnapshotCoverage(reader, header, results, obligations)` in
+`apps/backup/src/coverage.ts` with the original header and every position across all pages.
+Use safe integers for counts and positions. Build `results` independently of the ledger.
+
+- For an ordinary `file`, keep the snapshot fields and attach `measured` with the Storage
+  object ID, bucket, path, digest, length and media type.
+- For each sheet or ITM round, pass one `sheet` group with all `rows` and measured
+  `candidates`. The verifier runs the history resolver and counts each signature position.
+- Supply a `gap` with its snapshot ID and position for any unresolved input. Never skip
+  a failed measurement or pass a partial listing to the resolver.
+
+Supply exactly the corresponding ledger obligations with the expected `manifest`,
+`verifiedAt` and first `retirement` event (null while live). Registration may follow capture.
+The reader checks each independent manifest, streams the exact bytes and checks the
+retirement marker. Investigate any retirement timestamp before the cutoff.
+
+Record `verifiedCutoff` only when non-null. Alerts can use the counts and snapshot UUID
+with up to ten `gapPositions`. The result covers only the supplied snapshot. It cannot
+establish completeness of the wider inventory, cover later writes or authorize pruning.
+
 ## Signed-sheet drill
 
 With Docker running, Node 24, pnpm and Python 3.13, from the repository root:

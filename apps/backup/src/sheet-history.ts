@@ -45,12 +45,13 @@ export async function measureSheetCandidate(
   return { ...expected.data, sha256: measured };
 }
 
+export const sheetRole = z.enum(['signed-sheet', 'test-sheet', 'itm-report']);
 const item = z.object({
   ...pdf,
   snapshot_id: id,
   position: positive,
   organization_id: id,
-  file_role: z.enum(['signed-sheet', 'test-sheet', 'itm-report']),
+  file_role: sheetRole,
   source_id: id,
   size_bytes: z.null(),
   gap: z.null(),

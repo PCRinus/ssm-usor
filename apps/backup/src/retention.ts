@@ -28,10 +28,15 @@ export async function writeRetirement(store: BackupStore, event: FileBackupRetir
   verifyRetirement(await readRetirement(store, retirement), retirement);
 }
 
+export interface StoredVersion {
+  manifest: FileBackupManifest;
+  retirement: FileBackupRetirement | null;
+}
+
 interface RetentionScan {
   coverage: 'verified' | 'incomplete' | 'failed';
   abnormalLoss: boolean;
-  versions: Iterable<{ manifest: FileBackupManifest; retirement: FileBackupRetirement | null }>;
+  versions: Iterable<StoredVersion>;
 }
 
 function timestamp(iso: string) {
@@ -42,6 +47,25 @@ function timestamp(iso: string) {
   return { ms, fraction };
 }
 
+export function precedes(first: string, second: string) {
+  const a = timestamp(first);
+  const b = timestamp(second);
+  return a.ms < b.ms || (a.ms === b.ms && a.fraction < b.fraction);
+}
+
+export async function verifyStoredVersion(store: BackupReader, expected: StoredVersion) {
+  const manifest = await recoverFileBackup(store, expected.manifest, new WritableStream());
+  const stored = await readRetirement(store, manifest);
+  if (expected.retirement === null) {
+    if (stored) throw new BackupIntegrityError('Unexpected retirement');
+    return { manifest, retirement: null };
+  }
+  const retirement = verifyRetirement(stored, expected.retirement);
+  if (precedes(retirement.retiredAt, manifest.committedAt))
+    throw new BackupIntegrityError('Invalid retirement time');
+  return { manifest, retirement };
+}
+
 export async function dryRunRetention(store: BackupReader, scan: RetentionScan, asOf: Date) {
   const candidates: FileBackupRetirement[] = [];
   if (scan.coverage !== 'verified' || scan.abnormalLoss !== false) return candidates;
@@ -49,20 +73,9 @@ export async function dryRunRetention(store: BackupReader, scan: RetentionScan, 
   const now = asOf.getTime();
   if (!Number.isFinite(now)) throw new RangeError('Invalid preview date');
   for (const expected of scan.versions) {
-    const manifest = await recoverFileBackup(store, expected.manifest, new WritableStream());
-    const stored = await readRetirement(store, manifest);
-    if (expected.retirement === null) {
-      if (stored) throw new BackupIntegrityError('Unexpected retirement');
-      continue;
-    }
-    const retirement = verifyRetirement(stored, expected.retirement);
+    const { manifest, retirement } = await verifyStoredVersion(store, expected);
+    if (!retirement) continue;
     const retired = timestamp(retirement.retiredAt);
-    const committed = timestamp(manifest.committedAt);
-    if (
-      retired.ms < committed.ms ||
-      (retired.ms === committed.ms && retired.fraction < committed.fraction)
-    )
-      throw new BackupIntegrityError('Invalid retirement time');
     const draft = manifest.fileRole === 'draft-word' || manifest.fileRole === 'draft-pdf';
     const days = draft && retirement.reason === 'replaced' ? 7 : 30;
     const deadline = retired.ms + days * 86_400_000 + (retired.fraction ? 1 : 0);
