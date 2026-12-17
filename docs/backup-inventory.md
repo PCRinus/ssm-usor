@@ -496,9 +496,9 @@ A lock failure, an unknown transaction state or an older open writer blocks roll
 Resolve the outstanding transactions and repeat the check. Once it succeeds, capture a
 new snapshot before resuming writers. Discard any cutoff taken during the transition.
 
-Retry the same ID after interruption, even after losing the commit response. The first
-successful capture wins. Start a new ID to observe later commits. Read `item_count` and
-`unknown_buckets` from the header and call `file_backup_snapshot_page(p_id, p_after, p_limit)`
+Retry the same ID after interruption, even after losing the commit response. A retry
+returns the original capture while it exists. Start a new ID to observe later commits.
+Read `item_count` and `unknown_buckets` from the header and call `file_backup_snapshot_page(p_id, p_after, p_limit)`
 with `p_after` initially zero and a positive limit up to 1,000. Persist the last processed
 `position` with the results. Positions are contiguous from one within a snapshot only.
 Require every position through `item_count` and investigate a missing header, early end or
@@ -523,8 +523,17 @@ Rows count evidence, so several rows can describe one version.
   uses `1.pdf` and the prefix already includes the signing round ID.
 
 Any `gap`, missing match, ambiguity or contradiction blocks coverage. A prefix, counter
-or listing alone never proves publication. These tables retain snapshots until explicit
-cleanup. Capturing one never authorizes pruning.
+or listing alone never proves publication. Capturing a snapshot never authorizes pruning.
+
+Each enabled capture, including a retry, removes up to two unlocked snapshots idle for
+more than seven days, oldest cutoff first. The header and all positions expire together.
+Capturing the same ID or reading an item or obligation page renews the seven days without
+changing the cutoff. With recording disabled, nothing expires or renews. Cleanup leaves
+the ledger, retirements, audit evidence and files intact.
+
+After seven days without a capture or page read, start a fresh reconciliation with a new
+UUID. Reusing an expired UUID would create a new cutoff. Discard saved positions and use
+the fresh verified report for the weekly restore sample and retention preview.
 
 ### Measuring snapshot sources
 
@@ -689,9 +698,10 @@ and enforces the grants. Keep the service key out of this process. Supply an ind
 read-only `BackupReader` whose `get(key)` streams the complete backup or returns null
 for an absent key. Read errors must throw.
 
-Save a lowercase UUID before the first call. Reuse it after an interruption, a lost
-response or a pending copy. Each attempt starts from position one of the same capture
-and measures the sources again. Snapshot rows and measurements must fit in memory.
+Save a lowercase UUID before the first call. Within the [seven-day window](#reconciliation-snapshot),
+reuse it after an interruption, a lost response or a pending copy. Each attempt starts
+from position one of the same capture and measures the sources again. Snapshot rows and
+measurements must fit in memory.
 Each obligation page has a 15-second deadline. The runner checks every position,
 including nulls for signatures. It skips
 existing files and complete groups. If any sheet version is missing, it submits the
@@ -704,10 +714,19 @@ scanner requests a fresh URL and rejects reported cache hits. An Age header is a
 only for an explicit Cloudflare miss with age zero. Check hosted Storage cache behavior
 before activation. A nonce alone cannot prove freshness.
 
+If Storage confirms an ordinary file disappeared during a replacement or deletion,
+the runner keeps the captured reference with a null measurement. It cannot register
+that file. Coverage requires the captured SHA-256, a verified obligation matching the
+original reference, and a matching retirement marker dated at or after the cutoff.
+The runner reads the independent manifest and hashes the backup bytes again.
+Invoices and sheet history still need their primary sources. A conflicting measurement
+or interrupted read remains a gap.
+
 If any version lacks an obligation, the runner reads the ledger again after the
 registration pass and checks that every previously seen or returned ID still matches.
-A fully registered snapshot needs just one ledger pass. Both paths verify the independent
-copies, including their bytes and retirement markers. The runner returns
+A fully registered snapshot needs one ledger pass. If a retirement marker arrives
+after its ledger page, the runner rereads just that position and requires the same
+manifest and verification time plus the exact retirement event. The runner returns
 `snapshotId`, `status` and `verifiedCutoff`. Only `verified` carries a non-null cutoff.
 Keep that UTC string exactly as returned, including fractional seconds.
 

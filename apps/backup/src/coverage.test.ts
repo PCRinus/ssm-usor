@@ -367,7 +367,7 @@ describe('verifySnapshotCoverage', () => {
   });
 
   it('requires matching evidence of a retirement since the cutoff, including microseconds', async () => {
-    const { files, invoice, obligation, verify } = fixture();
+    const { files, file, invoice, obligation, verify } = fixture();
     const event: FileBackupRetirement = {
       organizationId,
       versionId: invoice.versionId,
@@ -379,6 +379,7 @@ describe('verifySnapshotCoverage', () => {
     expect((await verify()).verifiedCutoff).toBeNull();
     obligation.retirement = event;
     expect((await verify()).verifiedCutoff).toBe(cutoff);
+    expect((await verify([{ ...file, measured: null }])).verifiedCutoff).toBeNull();
     files.delete(key);
     expect((await verify()).verifiedCutoff).toBeNull();
     files.set(key, encodeMetadata({ ...event, reason: 'replaced' }));
@@ -388,5 +389,34 @@ describe('verifySnapshotCoverage', () => {
     event.retiredAt = '2026-12-17T12:00:00.123455+02:00';
     files.set(key, encodeMetadata(event));
     expect((await verify()).verifiedCutoff).toBeNull();
+  });
+
+  it('rejects a late marker if the ledger reread changes or contradicts the proof', async () => {
+    const { files, store, invoice, obligation, file } = fixture();
+    const retirement = {
+      organizationId,
+      versionId: invoice.versionId,
+      reason: 'deleted' as const,
+      retiredAt: '2026-12-17T11:30:00Z',
+    };
+    files.set(retirementKey(retirement), encodeMetadata(retirement));
+    const latest = { ...obligation, retirement };
+    for (const row of [
+      null,
+      obligation,
+      { ...latest, verifiedAt: null },
+      { ...latest, manifest: { ...invoice, versionId: id(87) } },
+      { ...latest, manifest: { ...invoice, sha256: digest(2) } },
+      { ...latest, retirement: { ...retirement, reason: 'replaced' as const } },
+    ]) {
+      const report = await verifySnapshotCoverage(
+        store,
+        header,
+        [file],
+        [obligation],
+        async () => row
+      );
+      expect(report).toMatchObject({ verifiedCutoff: null, gapPositions: [1] });
+    }
   });
 });

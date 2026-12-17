@@ -16,6 +16,7 @@ import { restoreReportSchema } from './reports';
 import { resolveSheetHistory } from './sheet-history';
 import { BackupIntegrityError, type BackupReader, sourceMetadataSchema } from './storage';
 import {
+  BackupRequestError,
   fileObligationSchema,
   scopedSupabase,
   SnapshotRegistrationRefused,
@@ -70,13 +71,18 @@ function snapshotSource(db: Database, id: string, items: SnapshotItem[]): Snapsh
         await db.rpc('snapshot_object_metadata', { p_id: id, p_bucket: bucket, p_path: path })
       );
     },
-    open: ({ bucket, path, size_bytes }) =>
-      db.download(bucket, path, size_bytes, bucket === 'billing-invoices'),
+    async open({ bucket, path, size_bytes }) {
+      try {
+        return await db.download(bucket, path, size_bytes, bucket === 'billing-invoices');
+      } catch (error) {
+        if (error instanceof BackupRequestError && [400, 404].includes(error.status)) return null;
+        throw error;
+      }
+    },
   };
 }
 
-async function* snapshotVersions(db: Database, id: string, count: number) {
-  let after = 0;
+async function* snapshotVersions(db: Database, id: string, count: number, after = 0) {
   while (after < count) {
     const limit = Math.min(1000, count - after);
     const page = z
@@ -138,7 +144,7 @@ async function registerMissing(db: Database, results: SnapshotResult[], ids: Map
     if (result.kind === 'gap') continue;
     try {
       if (result.kind === 'file') {
-        if (ids.has(result.position)) continue;
+        if (!result.measured || ids.has(result.position)) continue;
         const { object_id, size_bytes, content_type, sha256 } = result.measured;
         const version = await db.rpc('register_snapshot_file', {
           p_snapshot_id: result.snapshot_id,
@@ -201,7 +207,17 @@ export async function reconcileSnapshot(
           throw new BackupIntegrityError('Missing or changed obligation');
       }
     }
-    const report = await verifySnapshotCoverage(reader, header, results, [...current.values()]);
+    const report = await verifySnapshotCoverage(
+      reader,
+      header,
+      results,
+      [...current.values()],
+      async (position) => {
+        for await (const { obligation } of snapshotVersions(db, id, position, position - 1))
+          return obligation;
+        return null;
+      }
+    );
     return { status: report.verifiedCutoff ? 'verified' : 'incomplete', ...report } as const;
   } catch {
     return { status: 'failed', snapshotId: id ?? null, verifiedCutoff: null } as const;

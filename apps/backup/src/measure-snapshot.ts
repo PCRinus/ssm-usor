@@ -7,7 +7,7 @@ import {
 } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
-import { snapshotHeaderSchema, type SnapshotResult } from './coverage';
+import { matchesSourceMetadata, snapshotHeaderSchema, type SnapshotResult } from './coverage';
 import { resolveSheetHistory, sheetRole, sheetScope } from './sheet-history';
 import { BackupIntegrityError, measureSource, sourceMetadataSchema } from './storage';
 
@@ -163,12 +163,6 @@ function validReference(row: z.infer<typeof ordinary>) {
   }
 }
 
-const limits: Partial<Record<FileBackupManifest['fileRole'], number>> = {
-  'paper-original': maxClientFileBytes,
-  'signed-copy': 15 * 1024 * 1024,
-  'evacuation-plan': 6_000_000,
-};
-
 async function readObject<B extends Bucket>(
   source: SnapshotSource,
   reference: {
@@ -176,27 +170,31 @@ async function readObject<B extends Bucket>(
     path: string;
     content_type: string | null;
     size_bytes: number | null;
+    sha256?: string | null;
     file_role?: FileBackupManifest['fileRole'];
   }
 ) {
-  const { bucket, path, content_type, size_bytes, file_role } = reference;
-  const object = sourceMetadataSchema.parse(await source.metadata(bucket, path));
+  const { bucket, path, sha256 } = reference;
+  const metadata = await source.metadata(bucket, path);
+  if (metadata === null) return null;
+  const object = sourceMetadataSchema.parse(metadata);
   if (
     object.bucket !== bucket ||
     object.path !== path ||
-    (size_bytes !== null && object.size_bytes !== size_bytes) ||
-    (file_role && object.size_bytes > (limits[file_role] ?? Infinity)) ||
-    (content_type === null
-      ? !clientFileTypeSchema.safeParse(object.content_type).success
-      : object.content_type !== content_type)
+    !matchesSourceMetadata(reference, object.size_bytes, object.content_type) ||
+    (sha256 && object.sha256 !== undefined && object.sha256 !== sha256)
   )
     throw new BackupIntegrityError('Unexpected source');
   const body = await source.open({ ...object, bucket });
-  if (!body) throw new BackupIntegrityError('Missing source');
+  if (!body) {
+    if ((await source.metadata(bucket, path)) === null) return null;
+    throw new BackupIntegrityError('Missing source');
+  }
   const measured = await measureSource({ ...object, bucket }, body);
+  if (sha256 && measured.sha256 !== sha256) throw new BackupIntegrityError('Invalid measurement');
   const latest = await source.metadata(bucket, path);
+  if (latest === null) return null;
   if (
-    !latest ||
     latest.bucket !== bucket ||
     latest.path !== path ||
     latest.object_id !== measured.object_id ||
@@ -212,8 +210,7 @@ async function measureFile(source: SnapshotSource, item: SnapshotItem): Promise<
   const row = ordinary.parse(item);
   if (!validReference(row)) throw new BackupIntegrityError('Invalid reference');
   const measured = await readObject(source, row);
-  if (row.sha256 !== null && measured.sha256 !== row.sha256)
-    throw new BackupIntegrityError('Invalid measurement');
+  if (!measured && !row.sha256) throw new BackupIntegrityError('Missing source');
   return { ...row, measured };
 }
 
@@ -248,6 +245,7 @@ async function measureSheet(source: SnapshotSource, rows: SnapshotItem[]): Promi
       content_type: pdf,
       size_bytes: null,
     });
+    if (!measured) throw new BackupIntegrityError('Missing sheet');
     candidates.push({ ...measured, content_type: pdf } as const);
   }
   if (!resolveSheetHistory(rows, candidates).ok) throw new BackupIntegrityError('Unresolved sheet');

@@ -22,7 +22,7 @@ select pg_export_snapshot() as snapshot \gset
 \setenv EXPORT_SNAPSHOT :snapshot
 
 -- Keep the snapshot open until both pg_dump and the restricted Auth reads have finished.
-\! pg_dump --no-password --format=plain --data-only --strict-names --lock-wait-timeout=30s --snapshot="$EXPORT_SNAPSHOT" --table='(public|audit|private).*' --exclude-table=private.file_backup_deployment --table=public.signed_sheets --table=audit.events --table=supabase_migrations.schema_migrations
+\! pg_dump --no-password --format=plain --data-only --strict-names --lock-wait-timeout=30s --snapshot="$EXPORT_SNAPSHOT" --table='(public|audit|private).*' --exclude-table=private.file_backup_deployment --exclude-table-data=private.file_backup_snapshots --exclude-table-data=private.file_backup_snapshot_items --table=public.signed_sheets --table=audit.events --table=supabase_migrations.schema_migrations
 \if :SHELL_ERROR
   do $$ begin raise exception 'Application dump failed'; end $$;
 \endif

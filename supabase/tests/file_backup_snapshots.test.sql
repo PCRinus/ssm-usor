@@ -418,7 +418,7 @@ select is(:'visible'::text[], array(
 ), 'downloads include exact published files and candidates only for unresolved slots');
 select is(:'metadata'::jsonb, jsonb_build_object('object_id',:'object_id'::uuid,'bucket',:'bucket'::text,
   'path',:'path'::text,'size_bytes',:bytes,'content_type',:'mime'::text),'exact live Storage metadata');
-select is(:'header'::jsonb, (select to_jsonb(s) - 'visibility' from private.file_backup_snapshots s where id = :'run'),
+select is(:'header'::jsonb, (select to_jsonb(s) - 'visibility' - 'last_used_at' from private.file_backup_snapshots s where id = :'run'),
   'capture replays the original header');
 select is(:'page'::jsonb,(select jsonb_agg(s order by position) from snapshot s),'all evidence in position order');
 select is(:'listing'::jsonb,jsonb_build_object('paths',array(
@@ -671,7 +671,13 @@ select ok((select private.register_snapshot_file(s.snapshot_id,s.position,m.obje
 rollback to issue;
 
 set local storage.allow_delete_query = 'true';
-delete from private.file_backup_snapshots where id = pg_temp.k(100);
+update private.file_backup_snapshots set cutoff = now() - interval '8 days', last_used_at = null where id = pg_temp.k(100);
+select public.capture_file_backup_snapshot(pg_temp.k(104));
+select is_empty($$select from private.file_backup_snapshot_items where snapshot_id = pg_temp.k(100)$$,
+  'a new capture expires the old positions');
+select is(public.snapshot_file_obligations(pg_temp.k(100),0,1), null::jsonb, 'an expired capture has no readable header');
+select results_eq($$select version_id from private.file_backup_versions order by 1$$,
+  $$select version_id from registered order by 1$$, 'expiration keeps all registered obligations');
 select throws_ok($$delete from storage.objects where bucket_id='billing-invoices'$$,
   '23514','reconciled_file_pending','discarding a snapshot cannot release pending bytes');
 select throws_ok($$update storage.objects set metadata='{}' where bucket_id='client-files'$$,
@@ -683,9 +689,31 @@ select lives_ok($$delete from storage.objects where bucket_id='billing-invoices'
 rollback to reconciliation;
 
 delete from private.file_backup_deployment;
+update private.file_backup_snapshots set cutoff = now() - interval '8 days', last_used_at = null;
+select ok(public.capture_file_backup_snapshot(pg_temp.k(100)) is null
+  and public.file_backup_snapshot_page(pg_temp.k(101),0,1) is null
+  and public.snapshot_file_obligations(pg_temp.k(102),0,1) is null, 'disabled access cannot renew a scan');
+select is((select count(*) from private.file_backup_snapshots where last_used_at is null),3::bigint,
+  'disabled capture neither expires nor extends existing runs');
 select is(private.register_snapshot_file(pg_temp.k(100),1,null,null,null,null),null::uuid,
   'a disabled deployment cannot reconcile an existing snapshot');
 select is_empty($$select from private.file_backup_snapshot_page(pg_temp.k(101),0,1000)$$,
   'without the marker even saved results cannot be paged');
+
+insert into private.file_backup_deployment values (true);
+select is(jsonb_array_length(public.file_backup_snapshot_page(pg_temp.k(101),0,1)),1,'resume the item scan');
+select is(jsonb_array_length(public.snapshot_file_obligations(pg_temp.k(102),0,1)),1,'resume the obligation scan');
+insert into private.file_backup_snapshots (id, cutoff, visibility, unknown_buckets)
+select pg_temp.k(n), now() - age, pg_current_snapshot(), '{}'
+from (values (105, interval '11 days'), (106, interval '10 days'), (107, interval '9 days'),
+  (108, interval '6 days 23 hours')) runs(n, age);
+select public.capture_file_backup_snapshot(pg_temp.k(100));
+select results_eq($$select id from private.file_backup_snapshots order by id$$,
+  $$select pg_temp.k(n) from unnest(array[100,101,102,107,108]) n$$,
+  'a retry expires at most two idle runs, oldest first');
+select public.capture_file_backup_snapshot(pg_temp.k(109));
+select results_eq($$select id from private.file_backup_snapshots order by id$$,
+  $$select pg_temp.k(n) from unnest(array[100,101,102,108,109]) n$$,
+  'a later capture drains the backlog but keeps retries, active pages and recent captures');
 select * from finish();
 rollback;

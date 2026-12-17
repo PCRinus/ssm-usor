@@ -26,6 +26,8 @@ create table private.file_backup_versions (
   unique (organization_id, file_role, source_id, revision)
 );
 create table audit.events (sheet_id bigint references public.signed_sheets);
+create table private.file_backup_snapshots (id integer primary key);
+create table private.file_backup_snapshot_items (snapshot_id integer references private.file_backup_snapshots);
 create table private.file_backup_deployment (enabled boolean primary key check (enabled));
 create table private.records (id int primary key);
 

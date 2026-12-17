@@ -115,10 +115,21 @@ describe('measureSnapshot', () => {
     expect(adapter.open).not.toHaveBeenCalled();
   });
 
-  it('rejects missing, inconsistent, replaced and corrupt objects without exposing adapter errors', async () => {
+  it('preserves the captured digest without inventing a measurement for an absent object', async () => {
+    const { adapter, scan } = fixture();
+    adapter.metadata = async () => null;
+    expect(await scan()).toEqual([{ ...file, measured: null }]);
+    expect(adapter.open).not.toHaveBeenCalled();
+    adapter.metadata = vi.fn().mockResolvedValueOnce(object).mockResolvedValue(null);
+    expect(await scan()).toEqual([{ ...file, measured: null }]);
+    adapter.metadata = vi.fn().mockResolvedValueOnce(object).mockResolvedValue(null);
+    adapter.open = async () => new Blob(['xyz']).stream();
+    expect(await scan()).toEqual([gap(1)]);
+  });
+
+  it('rejects inconsistent, replaced and corrupt objects without exposing adapter errors', async () => {
     const { adapter, scan } = fixture();
     for (const value of [
-      null,
       { ...object, object_id: 'bad' },
       { ...object, bucket: 'documents' },
       { ...object, path: file.path + 'x' },

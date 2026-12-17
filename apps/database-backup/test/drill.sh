@@ -70,6 +70,8 @@ insert into public.signed_sheets (organization_id,signer,digest)
          ('20000000-0000-4000-8000-000000000002',1,'sheet-b');
 insert into audit.events values (1);
 insert into private.records values (42);
+insert into private.file_backup_snapshots values (1);
+insert into private.file_backup_snapshot_items values (1);
 insert into private.file_backup_deployment values (true);
 insert into supabase_migrations.schema_migrations values ('20261216');
 SQL
@@ -196,6 +198,8 @@ select count(*) from (table auth.sessions union all table auth.refresh_tokens un
 select version from supabase_migrations.schema_migrations;
 select id from private.records;
 select count(*) from private.file_backup_deployment;
+select count(*) from private.file_backup_snapshots;
+select count(*) from private.file_backup_snapshot_items;
 select has_table_privilege('authenticated', 'private.file_backup_versions', 'select');
 select sheet_id from audit.events;
 select nextval('public.signed_sheets_id_seq');
@@ -211,7 +215,7 @@ select digest from public.signed_sheets;
 select count(*) from public.client_files;
 SQL
   )
-  [[ "$actual" == $'canary@example.invalid|synthetic-hash|email|synthetic-factor|t|t\n0\n20261216\n42\n0\nf\n1\n3\n0\n2\nsheet-a\n3\nsheet-b\n0' ]] || fail 'restored data or access checks differ'
+  [[ "$actual" == $'canary@example.invalid|synthetic-hash|email|synthetic-factor|t|t\n0\n20261216\n42\n0\n0\n0\nf\n1\n3\n0\n2\nsheet-a\n3\nsheet-b\n0' ]] || fail 'restored data or access checks differ'
   file_evidence "$target" > "$work/restored.json"
   files recover < "$work/restored.json"
 }

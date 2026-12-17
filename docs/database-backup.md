@@ -84,6 +84,11 @@ restore schema and deny the export login access to it. Restoring a production sn
 leave backup recording disabled, even when the file ledger contains pending versions.
 The restore fails and removes its target if the marker has any rows.
 
+The export also omits the rows of `private.file_backup_snapshots` and
+`private.file_backup_snapshot_items`. A restored project keeps the file ledger, retirement
+records and audit evidence. Start a [fresh reconciliation](backup-inventory.md#reconciliation-snapshot)
+after reactivation. Saved scan positions belong to the source project.
+
 ## Production configuration for a later rollout
 
 Only the named production environment has a cron (01:17 UTC), Container, required secrets and

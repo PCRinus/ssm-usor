@@ -147,11 +147,13 @@ function fixture() {
         size_bytes: pdf(position).length,
       };
     },
-    snapshot_file_obligations: ({ p_after }) =>
-      items.slice(Number(p_after), Number(p_after) + 2).map(({ position }) => ({
-        position,
-        obligation: ledger.get(position) ?? null,
-      })),
+    snapshot_file_obligations: ({ p_after, p_limit }) =>
+      items
+        .slice(Number(p_after), Number(p_after) + Math.min(Number(p_limit), 2))
+        .map(({ position }) => ({
+          position,
+          obligation: ledger.get(position) ?? null,
+        })),
     register_snapshot_file: () => register(1).version_id,
     register_snapshot_sheet: () => [register(4), register(2)],
   };
@@ -352,7 +354,7 @@ describe('reconcileSnapshot', () => {
   });
 
   it('verifies a superseded draft only with its original bytes and matching post-capture retirement', async () => {
-    const { run, ledger, copies, deliver } = fixture();
+    const { run, ledger, copies, deliver, downloads } = fixture();
     await run();
     const row = ledger.get(1)!;
     row.retirement = {
@@ -365,7 +367,82 @@ describe('reconcileSnapshot', () => {
     expect(await run()).toMatchObject({ verifiedCutoff: null, gapPositions: [1] });
     copies.set(retirementKey(row.retirement), encodeMetadata(row.retirement));
     expect(await run()).toEqual(verified);
+    downloads.set(draft, () => new Response(pdf(9)));
+    expect(await run()).toMatchObject({ verifiedCutoff: null, gapPositions: [1] });
+    downloads.set(draft, () => new Response(pdf(1)));
     copies.set(objectKey(row.manifest), pdf(9));
+    expect(await run()).toMatchObject({ verifiedCutoff: null, gapPositions: [1] });
+  });
+
+  it('verifies the captured draft after replacement releases the primary object', async () => {
+    const { run, ledger, copies, deliver, rpc, post, items, downloads } = fixture();
+    await run();
+    deliver();
+    const row = ledger.get(1)!;
+    const event = {
+      organizationId,
+      versionId: row.manifest.versionId,
+      reason: 'replaced' as const,
+      retiredAt: '2026-12-17T10:02:00.000001+00:00',
+    };
+    const metadata = rpc.snapshot_object_metadata!;
+    rpc.snapshot_object_metadata = (args) => (args.p_path === draft ? null : metadata(args));
+    post.mockClear();
+    const gap = { status: 'incomplete', verifiedCutoff: null, gapPositions: [1] };
+    expect(await run()).toMatchObject(gap);
+    row.retirement = event;
+    expect(await run()).toMatchObject(gap);
+    copies.set(retirementKey(event), encodeMetadata(event));
+    expect(await run()).toEqual(verified);
+    let removed = false;
+    rpc.snapshot_object_metadata = (args) =>
+      args.p_path === draft && removed ? null : metadata(args);
+    downloads.set(draft, () => {
+      removed = true;
+      return new Response(null, { status: 404 });
+    });
+    expect(await run()).toEqual(verified);
+    copies.set(objectKey(row.manifest), pdf(9));
+    expect(await run()).toMatchObject(gap);
+    deliver();
+    items[0]!.sha256 = digest(9);
+    expect(await run()).toMatchObject(gap);
+    items[0]!.sha256 = digest(1);
+    row.verifiedAt = null;
+    expect(await run()).toMatchObject(gap);
+    ledger.delete(1);
+    expect(await run()).toMatchObject(gap);
+    expect(post.mock.calls.some(([name]) => name.startsWith('register_'))).toBe(false);
+  });
+
+  it('confirms a retirement delivered after the ledger page against that same version', async () => {
+    const { run, ledger, copies, deliver, reader, post } = fixture();
+    await run();
+    deliver();
+    const row = ledger.get(1)!;
+    const event = {
+      organizationId,
+      versionId: row.manifest.versionId,
+      reason: 'deleted' as const,
+      retiredAt: '2026-12-17T10:02:00.000001+00:00',
+    };
+    const get = reader.get;
+    reader.get = async (key) => {
+      if (key === retirementKey(event)) {
+        row.retirement = event;
+        copies.set(key, encodeMetadata(event));
+      }
+      return get(key);
+    };
+    post.mockClear();
+    expect(await run()).toEqual(verified);
+    expect(post).toHaveBeenCalledWith('snapshot_file_obligations', {
+      p_id: snapshotId,
+      p_after: 0,
+      p_limit: 1,
+    });
+    row.retirement = null;
+    reader.get = get;
     expect(await run()).toMatchObject({ verifiedCutoff: null, gapPositions: [1] });
   });
 
