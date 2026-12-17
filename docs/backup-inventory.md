@@ -137,7 +137,8 @@ Use `r2Inventory(bucket)` from `apps/backup/src/r2.ts` with independently scoped
 read-only access. The adapter exposes only `get(key)` and `listPage('files/', cursor)`.
 It cannot restrict the underlying credential. Start with null. Return
 up to 1,000 full keys in `keys` and the opaque continuation in `next`, with null only at
-confirmed completion. List recursively without filtering by organization, key kind or
+confirmed completion. A final page can be empty, but a page with a continuation
+must contain keys. List recursively without filtering by organization, key kind or
 age. Throw on listing or read errors. The preview checks the entire key set before and
 after verifying every manifest, object and marker. Live IDs must exactly match the
 verified snapshot. A retirement at or after the cutoff, a new unmatched version or any
@@ -156,8 +157,8 @@ authority and the safeguards in ADR 055.
 
 Use the internal Worker in `apps/backup/src/cleanup.ts` with `SUPABASE_URL`,
 `SUPABASE_PUBLISHABLE_KEY` and an expiring `REMOVAL_TOKEN` for `file_removal_worker`.
-It has no route, schedule, queue, service key or R2 binding. Invoke its `scheduled`
-handler once per batch. Only primary objects already withheld for copying qualify.
+It has no route, schedule, queue, service key or R2 binding. Only primary objects
+already withheld for copying qualify.
 The seven- and thirty-day windows apply to backup copies, which this Worker cannot touch.
 
 - At ledger insertion, pin the current Storage UUID and version if the length and
@@ -169,7 +170,10 @@ The seven- and thirty-day windows apply to backup copies, which this Worker cann
 - `claim_deferred_file_removals()` takes no arguments and returns up to ten rows.
   Each contains `organization_id`, `bucket`, `path`, `object_id`, `object_version`
   and a fresh five-minute `claim_token`. Parallel calls skip locked requests.
-  With the deployment marker absent there are no claims or removals.
+  The Worker handles one lease at a time, stopping at a short batch or ten batches
+  per invocation. Failures log only the event, HTTP status when available and the
+  validated object UUID for a failed removal. With the deployment marker absent
+  there are no claims or removals.
 - The private bucket must have versioning disabled and exactly one current object at
   the key. Every ledger entry there must agree on the organization, source, digest,
   Storage identity, size and type. Each needs a verified copy, retirement and verified

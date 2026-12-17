@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { scopedSupabase, type SupabaseEnv } from './supabase';
+import { BackupRequestError, scopedSupabase, type SupabaseEnv } from './supabase';
 
 interface CleanupBindings extends SupabaseEnv {
   REMOVAL_TOKEN: string;
@@ -25,8 +25,8 @@ const claim = z
         ))
   );
 
-async function remove(env: CleanupBindings, row: unknown) {
-  const { bucket, path, object_id, object_version, claim_token } = claim.parse(row);
+async function remove(env: CleanupBindings, row: z.infer<typeof claim>) {
+  const { bucket, path, object_id, object_version, claim_token } = row;
   const response = await fetch(
     `${env.SUPABASE_URL}/storage/v1/object/${bucket}/${path}?versionId=${object_version}`,
     {
@@ -41,24 +41,49 @@ async function remove(env: CleanupBindings, row: unknown) {
     }
   );
   await response.body?.cancel();
-  if (response.status !== 200 || response.redirected) throw new Error('Removal refused');
+  if (response.status !== 200 || response.redirected)
+    throw new BackupRequestError('Removal refused', response.status);
 }
+
+const batchSize = 10;
+const batchLimit = 10;
 
 export default {
   async scheduled(_event, env) {
-    let rows;
-    try {
-      const db = scopedSupabase(env, env.REMOVAL_TOKEN, 'file_removal_worker');
-      rows = z
-        .array(z.unknown())
-        .max(10)
-        .parse(await db.rpc('claim_deferred_file_removals', {}));
-    } catch {
-      throw new Error('Removal claim failed');
-    }
+    let failure: string | undefined;
+    for (let batch = 0; batch < batchLimit; batch++) {
+      let rows;
+      try {
+        const db = scopedSupabase(env, env.REMOVAL_TOKEN, 'file_removal_worker');
+        rows = z
+          .array(z.unknown())
+          .max(batchSize)
+          .parse(await db.rpc('claim_deferred_file_removals', {}));
+      } catch (error) {
+        console.error({
+          event: 'removal_claim_failed',
+          status: error instanceof BackupRequestError ? error.status : undefined,
+        });
+        failure = 'Removal claim failed';
+        break;
+      }
 
-    const results = await Promise.allSettled(rows.map((row) => remove(env, row)));
-    if (results.some((result) => result.status === 'rejected'))
-      throw new Error('Deferred file removal incomplete');
+      for (const row of rows) {
+        const parsed = claim.safeParse(row);
+        try {
+          if (!parsed.success) throw new Error('Invalid removal claim');
+          await remove(env, parsed.data);
+        } catch (error) {
+          failure = 'Deferred file removal incomplete';
+          console.error({
+            event: 'removal_failed',
+            objectId: parsed.data?.object_id,
+            status: error instanceof BackupRequestError ? error.status : undefined,
+          });
+        }
+      }
+      if (rows.length < batchSize) break;
+    }
+    if (failure) throw new Error(failure);
   },
 } satisfies ExportedHandler<CleanupBindings>;

@@ -159,8 +159,7 @@ async function checkListing(store: RetentionReader, expected: Set<string>) {
   let cursor: string | null = null;
   do {
     const { keys, next } = page.parse(await store.listPage('files/', cursor));
-    if (!keys.length && (cursor !== null || next !== null))
-      throw new BackupIntegrityError('Empty inventory page');
+    if (!keys.length && next !== null) throw new BackupIntegrityError('Empty inventory page');
     for (const key of keys)
       if (!remaining.delete(key)) throw new BackupIntegrityError('Unexpected backup key');
     if (next !== null) {

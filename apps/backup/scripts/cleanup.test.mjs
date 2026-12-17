@@ -33,6 +33,7 @@ function fixture(rows) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 it('deletes only an exact version using the lease in a header', async () => {
@@ -114,4 +115,39 @@ it('leaves uncertain outcomes to the database and finishes the other leases', as
   expect(request).toHaveBeenCalledTimes(5);
   request.mockRejectedValueOnce(new Error('private response'));
   await expect(run()).rejects.toThrow(/^Removal claim failed$/);
+});
+
+it('drains at most ten batches sequentially and stops on a short batch', async () => {
+  for (const total of [13, 110]) {
+    const rows = Array.from({ length: total }, claim);
+    const { request, run } = fixture(rows.splice(0, 10));
+    let active = 0;
+    let peak = 0;
+    request.mockImplementation(async (_, { method }) => {
+      active++;
+      peak = Math.max(peak, active);
+      await Promise.resolve();
+      active--;
+      return method === 'POST' ? Response.json(rows.splice(0, 10)) : new Response('{}');
+    });
+    await run();
+    expect(peak).toBe(1);
+    expect(request).toHaveBeenCalledTimes(total === 13 ? 15 : 110);
+  }
+});
+
+it('logs only the event, validated object ID and available HTTP status', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const row = claim();
+  const { request, run } = fixture([row, { object_id: 'private' }]);
+  request
+    .mockResolvedValueOnce(new Response('secret', { status: 404 }))
+    .mockResolvedValueOnce(new Response('credential', { status: 401 }));
+  await expect(run()).rejects.toThrow('Deferred file removal incomplete');
+  await expect(run()).rejects.toThrow('Removal claim failed');
+  expect(log.mock.calls).toEqual([
+    [{ event: 'removal_failed', objectId: row.object_id, status: 404 }],
+    [{ event: 'removal_failed' }],
+    [{ event: 'removal_claim_failed', status: 401 }],
+  ]);
 });

@@ -698,6 +698,50 @@ describe('retention dry run', () => {
     expect(await preview([{ ...retired, retirement: null }, next]).run()).toEqual(suspended);
   });
 
+  it('accepts a final empty page only after accounting for every key', async () => {
+    const { reader, run, files } = preview([active]);
+    const keys = [...files.keys()];
+    reader.listPage.mockImplementation(async (_, cursor) =>
+      cursor === null ? { keys, next: 'more' } : { keys: [], next: null }
+    );
+    expect(await run()).toEqual(empty);
+    expect(reader.listPage).toHaveBeenCalledTimes(4);
+    keys.pop();
+    expect(await run()).toEqual(suspended);
+  });
+
+  it('rejects a retired version reported as live even when the totals agree', async () => {
+    const { reader, report, scan } = preview([retired]);
+    const liveReport = { ...report, itemCount: 1, verifiedVersions: 1 };
+    const inconsistent = { ...scan, snapshotVersionIds: [versionId], retirementCount: 0 };
+    expect(await dryRunRetention(reader, liveReport, inconsistent, later)).toEqual(suspended);
+    expect(reader.listPage).not.toHaveBeenCalled();
+  });
+
+  it('requires distinct live positions and at least one file for signature evidence', async () => {
+    const { reader, report, scan } = preview([active]);
+    const duplicate = { ...scan, snapshotVersionIds: [otherId, otherId] };
+    expect(await dryRunRetention(reader, { ...report, itemCount: 2 }, duplicate, later)).toEqual(
+      suspended
+    );
+    const vacant = preview([]);
+    expect(
+      await dryRunRetention(
+        vacant.reader,
+        { ...vacant.report, itemCount: 1 },
+        { ...vacant.scan, snapshotVersionIds: [null] },
+        later
+      )
+    ).toEqual(suspended);
+  });
+
+  it('rejects a version ID shared across organizations and future verification', async () => {
+    const duplicate = { ...active, manifest: { ...active.manifest, versionId } };
+    expect(await preview([retired, duplicate]).run()).toEqual(suspended);
+    const future = { ...active, verifiedAt: '2030-01-01T00:00:00.000001Z' };
+    expect(await preview([future]).run()).toEqual(suspended);
+  });
+
   it('requires a complete listing with unique keys and a terminating cursor', async () => {
     const { reader, run, files } = preview();
     const keys = [...files.keys()];
@@ -710,10 +754,6 @@ describe('retention dry run', () => {
     reader.listPage
       .mockResolvedValueOnce({ keys: keys.slice(0, 2), next: '2' })
       .mockResolvedValueOnce({ keys: keys.slice(2), next: '2' });
-    expect(await run()).toEqual(suspended);
-    reader.listPage
-      .mockResolvedValueOnce({ keys, next: 'more' })
-      .mockResolvedValueOnce({ keys: [], next: null });
     expect(await run()).toEqual(suspended);
     reader.listPage.mockResolvedValueOnce({ keys: [], next: '2' });
     expect(await run()).toEqual(suspended);
