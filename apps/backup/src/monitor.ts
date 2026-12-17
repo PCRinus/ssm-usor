@@ -6,6 +6,7 @@ import { parseExportReceipt } from './export-health';
 import {
   assessBackupHealth,
   assessLoss,
+  clockSkew,
   healthReasons,
   InvalidBackupObservation,
   parseBackupHealth,
@@ -49,10 +50,10 @@ const restore = z.strictObject({
   failures: z.literal(0),
 });
 
-function fresh(at: string | undefined, now: bigint, limit: bigint) {
+function fresh(at: string | undefined, now: bigint, limit: bigint, lead = 0n) {
   if (!at) return false;
   const age = now - micros(at);
-  return age >= 0n && age <= limit;
+  return age >= -lead && age <= limit;
 }
 
 interface Bindings extends SupabaseEnv {
@@ -168,7 +169,8 @@ export class BackupMonitor extends DurableObject<Bindings> {
     if (
       this.#running ||
       !baseline ||
-      !fresh(baseline.observedAt, BigInt(Date.now()) * 1000n, 5n * minute) ||
+      !fresh(baseline.observedAt, BigInt(Date.now()) * 1000n, 5n * minute, clockSkew) ||
+      !Array.isArray(expectedLoss) ||
       previous.loss.length !== expectedLoss.length ||
       previous.loss.some((code, index) => expectedLoss[index] !== code) ||
       (previousAt &&

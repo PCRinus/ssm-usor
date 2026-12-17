@@ -31,6 +31,13 @@ async function alertCopier(
 export default {
   async scheduled(_event, env) {
     const results = await Promise.allSettled([dispatchCopies(env), deliverRetirements(env)]);
+    const [dispatch] = results;
+    if (dispatch.status === 'rejected') {
+      console.error({
+        event: 'dispatch_failed',
+        status: dispatch.reason instanceof BackupRequestError ? dispatch.reason.status : undefined,
+      });
+    }
     if (results.some((result) => result.status === 'rejected'))
       throw new Error('Scheduled backup delivery incomplete');
   },

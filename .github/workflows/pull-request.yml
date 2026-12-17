@@ -78,6 +78,10 @@ jobs:
           database: ${{ needs.changes.outputs.database == 'true' || needs.changes.outputs.api == 'true' }}
           projects: ${{ needs.changes.outputs.projects }}
 
+      - name: Test deployment checks without credentials
+        if: needs.changes.outputs.database == 'true'
+        run: python3 -m unittest discover .github/actions/deployment-check
+
       # The signer container's Python service (apps/pdf/signer), which pnpm test does not reach.
       - name: Set up Python for the signer
         if: needs.changes.outputs.pdf == 'true'

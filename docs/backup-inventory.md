@@ -99,7 +99,7 @@ before inferring that the file is live. Investigate missing copies and conflicti
 ### Previewing retention
 
 Retention is a local rehearsal only. Do not provision a retention login or schedule
-a preview or deletion job. The [isolated drill](#signed-sheet-drill) exercises
+a preview or deletion job. The SQL inventory role stays without a login for policy tests. The [isolated drill](#signed-sheet-drill) exercises
 `dryRunRetention` against a known inventory. Only an explicit false from an independent
 loss check permits a preview. An absent, partial or conflicting inventory suspends it.
 Before implementing pruning, account for previously pruned versions and verify the
@@ -839,8 +839,7 @@ including microseconds. The trusted check runner supplies these five fields.
 - `restoreSample` holds the [weekly recovery receipt](#weekly-recovery-sample).
   Require one to ten verified files, zero failures and an age of at most eight days.
 - `exports` holds the result of [readExportHealth](database-backup.md#observing-nightly-exports)
-  using separate read-only archive access. Refresh it on demand or more frequently
-  than every five minutes. Allow up to five seconds of clock lead. Require the latest
+  using separate read-only archive access. Refresh it on demand or every two minutes. Allow up to five seconds of clock lead. Require the latest
   due night even at 01:47 UTC.
 
 The Worker allows 15 seconds for the ledger and ten for the feed. A failed feed
@@ -866,7 +865,8 @@ operator-only Durable Object binding to `BackupMonitor`, call
 `await MONITOR.getByName('backups').approveBaseline(observation, expectedLoss)`.
 Pass an empty array for setup or a stale baseline. For clearance, name every held
 code in order, `counters_rewound` then `mass_deletion` if both apply. Use an
-observation newer than the last poll and baseline, at most five minutes old.
+observation newer than the last poll and baseline, at most five minutes old
+with up to five seconds of database clock lead.
 Retry with fresh evidence if a poll intervenes. Clearing a loss forces a new
 notification on the next successful poll, even if the same loss code recurs. Keep the binding out of the API
 and check producers. Never automate approval or expose the method over HTTP.
@@ -963,7 +963,10 @@ markers. The monitor has no bucket binding. Only the cleanup Worker can remove h
 files, and it has no backup bucket access. No workflow deploys them or attaches a producer to the API.
 Signing without a binding still commits. A lost enqueue leaves the version due for dispatch.
 
-After validating the consumer, schedule the copy Worker every five minutes. The dispatcher
+After validating the consumer, schedule the copy Worker every five minutes.
+Verify the trigger actually runs and both dispatch and retirement delivery succeed
+before connecting a producer. Investigate `dispatch_failed` by HTTP status or, if
+unavailable, check queue delivery and ledger connectivity. The dispatcher
 sends at most 100 IDs per run. A delivery during a lease retries. Each dispatch sets the
 next eligible time based on the version’s age at dispatch. Retry after five minutes for
 the first thirty minutes, hourly until a day old and every six hours thereafter. A scheduler

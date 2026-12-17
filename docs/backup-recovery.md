@@ -84,7 +84,7 @@ Confirm the earlier sheet stays unavailable for signing.
 4. Check [retirement markers](backup-inventory.md#retirement-markers-and-recovery) and
    independent deletion and account closure records through the present. Include every
    later generation. Match across generations by organization, role, source and revision,
-   checking the owning record and digest. Version UUIDs change. A missing
+   checking the owning record and digest. Version UUIDs and the registration time in `committedAt` change. A missing
    marker cannot prove an account or file is live. Check current memberships and
    restrictions before granting access. Block release on conflicting or incomplete
    evidence.
@@ -172,8 +172,13 @@ replacement project. A selective recovery uses the current project's normal writ
      times and Storage pins on the replacement. Verify all five tables are empty.
    - Keep `private.deferred_file_removals` key reservations, including completed ones.
      Reconcile requests with independent removal evidence and any later reservations.
-     Clear stale `claim_token` values. Never replay a delete against replacement Storage
-     or infer `removed_at` from absence. Stop on a live key collision or an unresolved request.
+     Clear stale `claim_token` values. Carry forward `removed_at` only from a trusted
+     completed removal for the same project, key and object version. If the original
+     removal never ran, keep the request open and the key reserved. Resolve it against
+     the original source under separate approval before retiring its ledger. If that
+     is impossible, stop for a documented incident decision. Never replay the delete
+     against replacement Storage or infer completion from an absent key.
+     Stop on a live key collision or an unresolved request.
    - Preserve source identities, publication counters, `document_signed_copy_counts`,
      `private.deleted_evacuation_plans`, deletion evidence, audit and signature history.
      Check reserved and retired identities against delayed requests before reopening.

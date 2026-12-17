@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
+import consumer from '../src/consumer.ts';
 import { deliverRetirements } from '../src/retirements.ts';
 import { encodeMetadata, retirementKey } from '../src/storage.ts';
 
@@ -60,6 +61,7 @@ function fixture(rows) {
   });
   vi.stubGlobal('fetch', fetch);
   return {
+    env,
     run: (overrides = {}) => deliverRetirements({ ...env, FILES, ...overrides }),
     objects,
     FILES,
@@ -172,4 +174,14 @@ it('reports a claim HTTP status without logging credentials or the response body
   fetch.mockResolvedValueOnce(new Response('private response', { status: 401 }));
   await expect(run()).rejects.toThrow('Retirement claim failed');
   expect(log.mock.calls).toEqual([[{ event: 'retirement_claim_failed', status: 401 }]]);
+});
+
+it('finishes markers and logs only status when dispatch is refused', async () => {
+  const { env, FILES, complete, fetch, log } = fixture([claim()]);
+  fetch.mockResolvedValueOnce(new Response('private ledger details', { status: 401 }));
+  await expect(
+    consumer.scheduled({}, { ...env, FILES, DISPATCHER_TOKEN: 'private' })
+  ).rejects.toThrow('Scheduled backup delivery incomplete');
+  expect(complete).toHaveBeenCalledOnce();
+  expect(log.mock.calls).toEqual([[{ event: 'dispatch_failed', status: 401 }]]);
 });

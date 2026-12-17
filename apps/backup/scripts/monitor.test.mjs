@@ -479,3 +479,13 @@ it('allows a five second export reader clock lead', async () => {
   await monitor.poll();
   expect(saved.receipt.issues).toEqual([]);
 });
+
+it('accepts a baseline from a database up to five seconds ahead', () => {
+  saved = undefined;
+  const approve = (observedAt, loss = []) =>
+    monitor.approveBaseline({ ...baseline, observedAt }, loss);
+  expect(() => approve(now, '')).toThrow('Backup baseline refused');
+  expect(() => approve('2026-12-17T10:00:05.123001Z')).toThrow('Backup baseline refused');
+  approve('2026-12-17T10:00:05.123Z');
+  expect(saved.baseline.observedAt).toBe('2026-12-17T10:00:05.123Z');
+});

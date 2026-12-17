@@ -43,7 +43,7 @@ and protection rules of the environment it deploys. Add these values to both:
 | `POSTHOG_SUPPORT_SECRET_KEY`                                    | Secret   | Secret key for signed Support widget identity, from the same PostHog project. Passed only to the API Worker.                                                                                                                                                                                                                                  |
 | `E2E_EMAIL`                                                     | Secret   | Email of a test user on the hosted Supabase project. The local seed account does not exist there. The deployed check signs it in through a magic link the Admin API makes, so its password is no longer read.                                                                                                                                 |
 | `SUPABASE_PROJECT_ID`                                           | Variable | The project reference (`xvhiwymggufbvjdfywjg` for the current project).                                                                                                                                                                                                                                                                       |
-| `SUPABASE_ACCESS_TOKEN`                                         | Secret   | A Supabase personal access token, used by the CLI to link the project for migrations.                                                                                                                                                                                                                                                         |
+| `SUPABASE_ACCESS_TOKEN`                                         | Secret   | A Supabase personal access token for the CLI and read-only Management API deployment checks.                                                                                                                                                                                                                                                  |
 | `SUPABASE_DB_PASSWORD`                                          | Secret   | The project's database password from Supabase **Settings → Database**, used by `db push`.                                                                                                                                                                                                                                                     |
 | `SUPABASE_SECRET_KEY`                                           | Secret   | The project's `sb_secret_…` key from **Settings → API Keys**, used by the seed workflow, Radar imports, the API's waitlist and the legislation Worker.                                                                                                                                                                                        |
 | `SUPABASE_AUTH_HOOK_SECRET`                                     | Secret   | Signs Supabase Auth's Send Email hook. We choose it: `v1,whsec_` followed by 32 random bytes in base64. CI gives the same value to Supabase and to the API.                                                                                                                                                                                   |
@@ -91,8 +91,9 @@ SPA as `VITE_HELP_URL`, and
 `PUBLIC_APP_URL` and `PUBLIC_SITE_URL`.
 It builds the public Supabase settings into the SPA and passes the same settings to
 the API as `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. These are public configuration,
-not administrator credentials. The access token and database password are used only by the
-**Deploy database migrations** job to push checked-in migrations and never reach the Workers.
+not administrator credentials. Deployment jobs use the access token to check the hosted schema
+and recording state, apply migrations and configure Auth. Only the migration job needs the
+database password. Neither credential reaches the Workers.
 The Supabase secret key is used by the **Seed database** workflow and uploaded to the API as
 a Worker secret together with `TURNSTILE_SECRET_KEY`; the API reads it only for the
 [waitlist](api.md#waitlist). The API deploys without either secret, with a warning, and the
@@ -234,6 +235,9 @@ Wrangler deployments; this workflow explicitly updates them on every release. Pr
 
 ## Release
 
+Before merging the backup stack, follow the [one-time file publication cutover](ci-cd.md#first-file-publication-cutover).
+The steps below describe routine releases after both environments have switched.
+
 1. Merge or push the changes to `main`; follow the **Deploy non-prod** run in GitHub Actions, which
    takes them to non-prod. Steps 2 to 7 then run there.
 2. CI validates generated code, lint, types, and tests once for the revision.
@@ -289,8 +293,9 @@ If deployment fails, resolve the cause and rerun the failed job in the original 
 its release artifact is available (seven days). A rerun uses the original commit: do not rerun an
 old deployment over a newer successful release. Later unrelated pushes do not automatically retry
 failed releases. For expired artifacts, rerun all jobs only if that revision is still the intended
-release; otherwise push a fix affecting the application. For rollback, select the known-good Worker
-version in Cloudflare; coordinate both Workers when their contracts require it.
+release. Otherwise push a fix affecting the application. Use the [release workflow](ci-cd.md#releases)
+for API rollbacks so the deployed schema and recording state are checked. Never redeploy a
+pre-cutover Worker.
 
 Email/password login needs no callback URL. Set Supabase's Site URL to `https://app.ssmusor.ro`
 and configure redirect URLs when adding password reset, email confirmation, or OAuth.
@@ -360,8 +365,8 @@ The SPA build also needs the public Supabase values in `apps/app/.env.local`. Lo
 are started explicitly so the tests can target either a local preview or a deployed environment.
 Generated reports and test results are ignored by Git, ESLint, and Prettier.
 
-For manual deployment, authenticate with `pnpm --filter @ssm-usor/api exec wrangler login`,
-build `@ssm-usor/contracts`, and configure the API's deployed Supabase bindings before
-`pnpm deploy:api`. Build the SPA with all three production `VITE_*` values before publishing
-via `pnpm deploy:app`; this command builds using the current shell and local env files.
-Prefer automatic CI deployment, since local files may still point at local services.
+Use the release workflows for hosted API deployments. A manual Wrangler upload bypasses
+the schema and recording checks. The [maintenance Worker](ci-cd.md#first-file-publication-cutover)
+is the one-time exception. For manual SPA deployment, build with all three production
+`VITE_*` values before publishing via `pnpm deploy:app`. This command builds using the
+current shell and local env files, which may still point at local services.

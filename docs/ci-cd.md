@@ -49,6 +49,67 @@ respond, and that the employer-login gates still behave as recorded. Findings go
 Discord channel gets a message when the issue opens or the findings change. A clean run closes
 the issue. Update the directory values by hand in `packages/contracts/src/itm-directory.ts`.
 
+## First file publication cutover
+
+**Before merging the first backup PR**, disable **Deploy non-prod** in
+Actions, freeze production releases and let every earlier deployment finish or cancel it
+before it starts deploying. Include pending approvals and reruns. Keep that freeze through
+the final deployment safeguards. The old workflow on `main` would immediately push each
+merged migration. Even the signing ledger (originally `20261216020000`, now
+`20261217090100`) replaces an RPC. Migrations `20261217090800` through `20261217091600`
+also change visibility, grants, Storage policies and publication RPCs. Recording being off
+does not make the old API safe. If automatic deployments must stay on, land a separate
+deployment hold on `main` **before** the first conflicting merge. Never deploy a stack prefix.
+
+Use a quiet window for each environment in turn. This procedure assumes no customers,
+only controlled test accounts. Keep merges and other deployments frozen until both are done.
+
+1. Check that the release includes the full stack and this workflow. Stop interactive writes,
+   local APIs, seed runs and direct Supabase clients, including tabs with outstanding uploads.
+   Finish or cancel outstanding uploads. Let imports, folder copies, regeneration, webhooks and scheduled runs finish. Check all
+   three API queues including delayed retries and dead letters, then pause their delivery.
+   Resolve unfinished work before proceeding. Schedule outside the API crons.
+2. With the target Cloudflare account verified, run from the release checkout at the repository
+   root. Use `CLOUDFLARE_ENV=non-prod` first. For the later production window use
+   `CLOUDFLARE_ENV=''` on the same command.
+
+   ```bash
+   CLOUDFLARE_ENV=non-prod pnpm --filter @ssm-usor/api exec wrangler deploy \
+     ../../.github/actions/deployment-check/maintenance.mjs --config wrangler.jsonc --no-bundle
+   ```
+
+   Confirm the maintenance version receives all traffic on the intended Worker. It returns
+   503 for public and admin requests, defers stray queue deliveries and runs no scheduled
+   work. Check that delivery remains paused and earlier invocations and transactions have
+   finished. Keep direct access quiet. The HTTP probe and database checks cannot see an
+   outstanding external request or stop a new direct writer.
+
+3. Re-enable **Deploy non-prod** and run it manually on the complete `main` revision to
+   select everything. Verify normal signing and an upload there without backup work.
+   For production, repeat steps 1 and 2, then run **Deploy production** with the tag empty
+   and verify the chosen SHA before approval. In each environment check the deployed API
+   SHA, smoke tests and clients before resuming delivery and writers. Retry missed jobs.
+4. On failure keep maintenance in place. If the new Worker is already live and unsafe,
+   reinstall maintenance. Fix forward and retry the complete deployment, using the published
+   tag for production when applicable. Never restore the old Worker, rerun a pre-cutover
+   workflow or bypass the gate with a direct deployment. If a partial stack already reached
+   a project, stop traffic immediately and inspect migration history and interrupted writes
+   before retrying. Do not mark missing migrations as applied.
+
+Migrations wait for selected builds. Before the first push or a partial retry, the job
+requires the matching API build, the maintenance response, no writer locks or prepared
+transactions, and drained jobs. Before any push it checks the hosted Storage columns,
+including `objects.archived_at`, `objects.is_delete_marker`, `objects.is_versioned` and
+`buckets.versioning_status`. If missing, stop and resolve the hosted Storage version with
+Supabase. Never patch its tables. The API job independently checks all cutover migration
+versions through `20261217093100`, including on API-only releases. Completed environments
+need no further maintenance for this change.
+
+Both jobs refuse active recording. This release has no verified production backup
+infrastructure or send-only binding. It provisions nothing for backups. Before any separate
+activation, replace this refusal with the [production checks](backup-inventory.md#deployment-boundary)
+and keep non-prod disabled. Never remove the recording marker to get a deployment through.
+
 ## Change selection
 
 `dorny/paths-filter` reads `.github/filters.yml`. For PRs it uses GitHub's changed-file list.
@@ -147,7 +208,8 @@ call, the `wrangler secret bulk` that `wrangler-action` runs before deploying in
 `--env` flag in the action's `command` would not, and non-prod's secrets would land on
 production's Worker. Deployed with `non-prod`, each Worker is named with a `-non-prod` suffix.
 
-Database migrations deploy first when selected, from the environment's Supabase credentials. Mail, SMS, marketing and help deploy independently; the API waits for the mail and SMS
+Selected database migrations follow the build and the [deployment checks](#first-file-publication-cutover).
+Mail, SMS, marketing and help deploy independently. The API waits for the mail and SMS
 Workers when they are selected, because its service bindings need those Workers to exist. The mail deployment uploads
 `RESEND_API_KEY` when the environment has it and warns when it does not; the SMS
 deployment uploads the `TWILIO_ACCOUNT_SID` and `SMS_FROM` variables and the `TWILIO_AUTH_TOKEN` secret when all three are
@@ -293,7 +355,8 @@ so one approval covers the whole run.
 A run started from any other branch or tag is refused before anything happens: a run uses the
 workflow files of the ref it was started on, and production only runs `main`'s.
 
-**Rolling back.** Run **Deploy production** with an earlier release's tag in `tag`. It creates
+**Rolling back.** Only releases with the [file publication safeguards](#first-file-publication-cutover)
+qualify. Run **Deploy production** with a compatible release's tag in `tag`. It creates
 nothing and asks for no approval: it checks that the tag's commit is on `main` and that a run of
 `deploy-non-prod.yml` succeeded for exactly that commit, then deploys everything of it to
 production. Both record jobs rewrite the release's row from its published body; a body that no
@@ -370,8 +433,8 @@ Otherwise, resolve deployment failures explicitly:
    original SHA, and rerunning an older deployment can overwrite a newer release.
 3. If the artifact expired, rerun the whole workflow only when that commit is still intended;
    otherwise push a fix affecting the application so CI builds and deploys the current revision.
-4. To roll back, use a known-good Worker version in Cloudflare. Keep API/SPA compatibility
-   in mind when rolling back either independently.
+4. Use the [release workflow](#releases) for API rollbacks. Direct Worker rollback skips
+   the schema and recording checks.
 
 GitHub processes queued runs by when they enter the queue, not by Git ancestry. Avoid
 replaying old runs after newer releases. A later push does pick up what a failed or cancelled

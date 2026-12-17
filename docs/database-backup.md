@@ -48,8 +48,8 @@ The real copier verifies both PDFs under new IDs in a separate file inventory.
 The target stays offline. A restricted exporter runs the same SQL over a local socket
 and pipes the dump into age. The drill removes that database, restores the second
 archive and requires exactly two matching rows, two ledger entries, recording disabled
-and both PDFs recoverable from the new generation alone. The old inventory and newer
-work must remain byte-for-byte unchanged.
+and both PDFs recoverable from the new generation alone. The drill compares the original
+inventory fixture with its sealed copy. This does not test hosted write protections.
 
 The fixture models the [ledger lookup](backup-recovery.md#find-the-latest-provable-recovery-point)
 for one file role. The operator joins ready uploads to private versions by tenant,

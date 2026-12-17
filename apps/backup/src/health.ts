@@ -22,7 +22,7 @@ const observation = z.strictObject({
 
 export type BackupHealthObservation = z.infer<typeof observation>;
 
-const clockSkew = 5_000_000n;
+export const clockSkew = 5_000_000n;
 const minute = 60_000_000n;
 const priorityDeadline = 5n * minute;
 const otherDeadline = 15n * minute;
