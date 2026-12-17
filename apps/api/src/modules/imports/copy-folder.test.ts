@@ -163,37 +163,42 @@ describe('confirmed import copies', () => {
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('private');
   });
 
-  it.each([
-    ['duplicate', duplicate],
-    [
-      'lost response',
-      () => {
-        throw new TypeError('network failure');
+  it('retries an uncertain copy before verifying the existing destination', async () => {
+    let calls = 0;
+    const { run, markCopied } = folder({
+      [copy]: () =>
+        ++calls === 1
+          ? Response.json({ statusCode: '503', message: 'Unavailable' }, { status: 400 })
+          : duplicate(),
+    });
+    await expect(run()).rejects.toMatchObject({ diagnosticCode: 'storage.503' });
+    expect(markCopied).not.toHaveBeenCalled();
+    expect(callsTo(`${target}/org/client/0.pdf`, 'POST')).toHaveLength(0);
+    await run();
+    expect(markCopied).toHaveBeenCalledExactlyOnceWith('import');
+    expect(callsTo(`${target}/org/client/0.pdf`, 'GET')).toHaveLength(1);
+  });
+
+  it('requires every existing destination to match, including on retry', async () => {
+    let mismatch = true;
+    const { run, markCopied } = folder(
+      {
+        [copy]: duplicate,
+        [`GET ${target}/org/client/4.pdf`]: () => new Response(mismatch ? 'xyz' : 'abc'),
       },
-    ],
-  ] as const)(
-    'requires every destination to match after a %s, including on retry',
-    async (_, result) => {
-      let mismatch = true;
-      const { run, markCopied } = folder(
-        {
-          [copy]: result,
-          [`GET ${target}/org/client/4.pdf`]: () => new Response(mismatch ? 'xyz' : 'abc'),
-        },
-        5
-      );
-      await expect(run()).rejects.toMatchObject({ code: 'service_unavailable' });
-      expect(markCopied).not.toHaveBeenCalled();
-      mismatch = false;
-      await run();
-      expect(markCopied).toHaveBeenCalledExactlyOnceWith('import');
-      for (const path of [`${source}/org/import/4.pdf`, `${target}/org/client/4.pdf`]) {
-        expect(callsTo(path, 'POST')).toHaveLength(2);
-        const downloads = callsTo(path, 'GET');
-        expect(new Set(downloads.map(({ url }) => url.href)).size).toBe(2);
-        expect(downloads.every(({ secret }) => !secret)).toBe(true);
-        expect(downloads.every(({ init }) => init?.redirect === 'manual')).toBe(true);
-      }
+      5
+    );
+    await expect(run()).rejects.toMatchObject({ code: 'service_unavailable' });
+    expect(markCopied).not.toHaveBeenCalled();
+    mismatch = false;
+    await run();
+    expect(markCopied).toHaveBeenCalledExactlyOnceWith('import');
+    for (const path of [`${source}/org/import/4.pdf`, `${target}/org/client/4.pdf`]) {
+      expect(callsTo(path, 'POST')).toHaveLength(2);
+      const downloads = callsTo(path, 'GET');
+      expect(new Set(downloads.map(({ url }) => url.href)).size).toBe(2);
+      expect(downloads.every(({ secret }) => !secret)).toBe(true);
+      expect(downloads.every(({ init }) => init?.redirect === 'manual')).toBe(true);
     }
-  );
+  });
 });

@@ -127,10 +127,10 @@ function fileStore(
         if (sizeBytes > maxBytes) break;
         await writer.write(chunk);
       }
-    } catch {
-      throw fileError('read import file', null);
-    } finally {
       await writer.close();
+    } catch {
+      await writer.close().catch(() => undefined);
+      throw fileError('read import file', null);
     }
     if (!sizeBytes || sizeBytes > maxBytes || (length !== null && sizeBytes !== Number(length))) {
       throw fileError('invalid import file length', null);
@@ -306,10 +306,7 @@ function fileStore(
       const { error } = await storage
         .from(importsBucket)
         .copy(from, to, { destinationBucket: clientFilesBucket });
-      // A lost response can mean the immutable destination was already written.
-      if (error?.status && error.status < 500 && error.status !== 408 && !alreadyExists(error)) {
-        throw fileError('copy import to client', error);
-      }
+      if (error && !alreadyExists(error)) throw fileError('copy import to client', error);
       const target = await importFileFacts(clientFilesBucket, to, source.sizeBytes);
       if (target.sizeBytes !== source.sizeBytes || target.sha256 !== source.sha256) {
         throw fileError('import copy mismatch', null);
