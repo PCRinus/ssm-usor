@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { bodyOf, installFetchMock, mockApi, requestsTo } from '@/test/api';
 import { authFixture, makeSession } from '@/test/auth-fixture';
-import { importDetail, importFile, importId, summaryOf } from '@/test/import-fixture';
+import { importDetail, importFile, importId, readyDetail, summaryOf } from '@/test/import-fixture';
 import { mountApp } from '@/test/mount';
 
 import { pollMs } from './use-import';
@@ -127,7 +127,7 @@ afterEach(() => {
 installFetchMock();
 
 describe('the processing page', () => {
-  it('reads the documents together and counts the scans one by one', async () => {
+  it('shows scan progress, overlapping file categories and the retained files', async () => {
     mockImport(readingDetail());
     mount();
 
@@ -135,23 +135,34 @@ describe('the processing page', () => {
       'Citim documentele'
     );
     await waitFor(() => expect(document.title).toContain('Import din documente'));
-    expect(screen.getByTestId('import-upload-summary').textContent).toMatch(
-      /^dosar-ssm\.zip și 2 fotografii, încărcate (azi|pe 28\.10\.2026) la \d\d:\d\d$/
-    );
-    expect(screen.getByTestId('import-can-leave').textContent).toContain(
-      'Poți închide pagina. Importul rămâne în Importuri AI'
-    );
+    expect(screen.getByText('dosar-ssm.zip și 2 fotografii')).toBeTruthy();
+    const notice = screen.getByTestId('import-can-leave');
+    expect(notice.textContent).toContain('Citirea continuă în fundal.');
+    expect(
+      within(notice).getByRole('link', { name: 'Vezi importurile de clienți' }).getAttribute('href')
+    ).toBe('/importuri/clienti');
     const steps = screen.getAllByTestId('import-step');
     expect(steps.map((step) => step.dataset.state)).toEqual(['done', 'done', 'current', 'next']);
-    expect(steps[1]!.textContent).toContain(
-      '4 de citit, 2 fișe de lucrători, 1 neinclus, 2 ale altei firme'
+    expect(steps[2]!.getAttribute('aria-current')).toBe('step');
+    expect(
+      screen.getByRole('progressbar', { name: 'Scanări citite' }).getAttribute('aria-valuenow')
+    ).toBe('50');
+    expect(screen.getByRole('heading', { name: '1 din 2' })).toBeTruthy();
+    expect(screen.getByTestId('import-steps').textContent).toContain(
+      'Estimăm că la confirmare rămân 7 fișiere la client, în Alte documente'
     );
-    expect(steps[3]!.textContent).toContain('CUI, CNP, ANAF și sursele');
-    const now = screen.getByTestId('import-now');
-    expect(now.textContent).toContain('Citim cele 2 documente împreună.');
-    expect(now.textContent).toContain('Scanări: 1 din 2.');
+    expect(screen.queryByRole('link', { name: 'Alte documente' })).toBeNull();
+    expect(screen.getByText('pentru datele firmei').parentElement?.textContent).toContain('4');
+    expect(screen.getByText('cu instrucțiuni proprii').parentElement?.textContent).toContain('1');
 
-    const documents = screen.getByTestId('import-group-documents');
+    expect(screen.getByTestId('import-now').querySelector('[aria-live]')).toBeNull();
+    const filesLink = screen.getByRole('link', { name: 'Fișierele importului' });
+    expect(filesLink.getAttribute('href')).toBe(`/clienti/import/${importId}/fisiere`);
+    await userEvent.click(filesLink);
+    const documents = await screen.findByTestId('import-group-documents');
+    expect(screen.queryByTestId('import-steps')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Fișierele importului' })).toBeTruthy();
+    expect(screen.getByTestId('import-abandon').textContent).toBe('Oprește importul');
     expect(documents.textContent).toContain('Toate în lucru, se termină împreună');
     expect(within(documents).getAllByTestId('import-file-row')[1]!.textContent).toContain(
       'Instrucțiuni proprii, 2 pagini'
@@ -184,18 +195,71 @@ describe('the processing page', () => {
     ).toEqual(['IMG_2041.jpg']);
   });
 
+  it('links to an existing client and its documents while reading', async () => {
+    const client = {
+      id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
+      legalName: 'Brutăria Spicul Auriu SRL',
+    };
+    mockImport(readingDetail({ client, intoExistingClient: true }));
+    mount();
+    expect((await screen.findByRole('link', { name: 'Alte documente' })).getAttribute('href')).toBe(
+      `/clienti/${client.id}/alte-documente`
+    );
+    expect(screen.getByRole('link', { name: client.legalName }).getAttribute('href')).toBe(
+      `/clienti/${client.id}`
+    );
+  });
+
+  it('keeps the file list open when reading finishes and links to the proposal', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const detail = readingDetail();
+    mockImport(detail);
+    mountApp(authFixture(makeSession()).client, `/clienti/import/${importId}/fisiere`);
+    await screen.findByTestId('import-group-documents');
+    expect(screen.getByTestId('page-back').getAttribute('href')).toBe(
+      `/clienti/import/${importId}`
+    );
+    Object.assign(detail, readyDetail());
+    await vi.advanceTimersByTimeAsync(pollMs);
+    expect(
+      (await screen.findByRole('link', { name: 'Verifică propunerea' })).getAttribute('href')
+    ).toBe(`/clienti/import/${importId}`);
+    expect(screen.getByRole('heading', { name: 'Fișierele importului' })).toBeTruthy();
+  });
+
+  it('stays on the reported stage until polling returns the proposal', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const detail = importDetail({ status: 'sorting', files: [importFile(), importFile()] });
+    mockImport(detail);
+    mount();
+    const meter = await screen.findByRole('progressbar', { name: 'Sortăm documentele' });
+    expect(meter.hasAttribute('aria-valuenow')).toBe(false);
+    expect(screen.queryByText('pentru datele firmei')).toBeNull();
+    await vi.advanceTimersByTimeAsync(pollMs * 3);
+    expect(screen.getAllByTestId('import-step')[1]!.getAttribute('aria-current')).toBe('step');
+    detail.status = 'reading';
+    await vi.advanceTimersByTimeAsync(pollMs);
+    expect(await screen.findByRole('heading', { name: '2 documente' })).toBeTruthy();
+    expect(screen.getByRole('progressbar').hasAttribute('aria-valuenow')).toBe(false);
+    detail.status = 'checking';
+    await vi.advanceTimersByTimeAsync(pollMs);
+    expect(await screen.findByText('Verificăm sursele')).toBeTruthy();
+    Object.assign(detail, readyDetail());
+    await vi.advanceTimersByTimeAsync(pollMs);
+    expect(await screen.findByTestId('import-review-hub')).toBeTruthy();
+    expect(screen.queryByTestId('import-processing')).toBeNull();
+  });
+
   it("warns about another company's documents and imports them separately", async () => {
     mockImport(readingDetail());
     mount();
 
     const warning = await screen.findByTestId('import-other-company');
-    expect(warning.textContent).toContain('Am găsit documentele a două firme.');
+    expect(warning.textContent).toContain('2 documente aparțin altei firme');
     expect(warning.textContent).toContain(
-      '8 fișiere sunt ale firmei Brutăria Spicul Auriu SRL și 2 ale firmei Patiseria Floare de Colț SRL.'
+      'Patiseria Floare de Colț SRL · Nu le preluăm la acest client.'
     );
-    await userEvent.click(
-      within(warning).getByRole('button', { name: 'Importă-le separat pe cele 2' })
-    );
+    await userEvent.click(within(warning).getByRole('button', { name: 'Importă separat' }));
 
     await waitFor(() =>
       expect(bodyOf(`/imports/${importId}/split`, 'POST')).toEqual({

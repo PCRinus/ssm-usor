@@ -2,12 +2,12 @@ import { capitalized, countOf } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Card } from '@ssm-usor/ui/components/card';
 import { Notice } from '@ssm-usor/ui/components/notice';
-import { Progress } from '@ssm-usor/ui/components/progress';
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import {
+  ArrowUpRight,
   Check,
   ChevronDown,
   ChevronUp,
@@ -16,6 +16,7 @@ import {
   FileWarning,
   Image as ImageIcon,
   LoaderCircle,
+  Split,
 } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 
@@ -26,15 +27,15 @@ import {
   splitImport,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
-import { openedFromRecord } from '@/app/opener';
+import { openedFromRecord, openedHere } from '@/app/opener';
 import { TitleWithBack } from '@/components/back-link';
 import { Masked } from '@/components/replay';
 
 import { AbandonImportDialog } from './abandon-import-dialog';
+import { ClientReading } from './client-reading';
 import { refundedSentence } from './import-credits';
 import {
   documentKindLabels,
-  documentsLabel,
   endSentence,
   filesLabel,
   importErrorMessage,
@@ -47,6 +48,7 @@ import { ImportThumbnail } from './import-thumbnail';
 import { inPathOrder } from './path-order';
 import { ImportSteps } from './processing-parts';
 import { ReadSetAsideButton } from './read-set-aside-button';
+import { ReadingHeader, ReadingNotice } from './reading-card';
 import { ReportImportButton } from './report-import-button';
 import { useCanReportImport } from './use-can-report-import';
 import { useUploadStalled } from './use-upload-stalled';
@@ -108,16 +110,27 @@ function progressAnnouncement(detail: ImportDetail, stalled: boolean) {
   return `${title(detail, stalled)}.`;
 }
 
-export function ProcessingView({ detail, back }: { detail: ImportDetail; back: ReactNode }) {
+export function ProcessingView({
+  detail,
+  back,
+  filesPage = false,
+}: {
+  detail: ImportDetail;
+  back: ReactNode;
+  filesPage?: boolean;
+}) {
   const navigate = useNavigate();
   const [abandoning, setAbandoning] = useState(false);
   const stalled = useUploadStalled(detail);
   const canReport = useCanReportImport();
   const running = isRunning(detail.status);
+  const showReading = running && !filesPage;
   const open = !['confirmed', 'abandoned'].includes(detail.status);
   const files = useMemo(() => inPathOrder(detail.files), [detail.files]);
   const failed = files.filter((file) => file.state === 'failed');
-  const sorted = reachedStep(detail) >= 2;
+  const reached = reachedStep(detail);
+  const sorted = reached >= 2;
+  const company = detail.client?.legalName ?? detail.companyName;
   const documents = files.filter((file) => file.state === 'read' && !file.isScan);
   const scans = files.filter(isScanToRead);
   const forEmployees = files.filter((file) => file.state === 'for_employees');
@@ -134,117 +147,8 @@ export function ProcessingView({ detail, back }: { detail: ImportDetail; back: R
   // The heading says where the import stands on arrival; only what changes after is announced.
   const [arrivedAt] = useState(announcement);
 
-  return (
-    <div data-testid="import-processing" className="grid gap-6">
-      <p role="status" className="sr-only" data-testid="import-announcement">
-        {announcement === arrivedAt ? '' : announcement}
-      </p>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <TitleWithBack className="min-w-64 flex-1" back={back}>
-          <div className="grid gap-1">
-            <h1 className="text-3xl font-semibold tracking-tight">{title(detail, stalled)}</h1>
-            {summary && (
-              <p className="text-sm text-muted-foreground" data-testid="import-upload-summary">
-                {summary}, încărcate {uploadedWhen(detail.startedAt ?? detail.createdAt)}
-              </p>
-            )}
-          </div>
-        </TitleWithBack>
-        {open && (
-          <Button
-            variant="outline"
-            size="sm"
-            data-testid="import-abandon"
-            onClick={() => setAbandoning(true)}
-          >
-            {running ? 'Oprește importul' : 'Renunță la import'}
-          </Button>
-        )}
-        {detail.status === 'confirmed' && <ReportImportButton importId={detail.id} />}
-      </div>
-      {running && (
-        <Notice variant="info" data-testid="import-can-leave">
-          Poți închide pagina. Importul rămâne în Importuri AI, cu pasul la care a ajuns, și îl
-          deschizi de acolo când propunerea e gata de verificat.
-        </Notice>
-      )}
-      {detail.status === 'uploading' && !stalled && (
-        <Notice variant="info" data-testid="import-upload-underway">
-          Fișierele se încarcă din fereastra în care le-ai ales. Citirea pornește când ajung toate,
-          iar pagina se actualizează singură.
-        </Notice>
-      )}
-      {stalled && (
-        <Notice variant="warning" data-testid="import-upload-unfinished">
-          Fișierele nu au ajuns toate, așa că citirea n-a pornit. Renunță la import și încarcă
-          documentele din nou.
-        </Notice>
-      )}
-      {detail.status === 'failed' && (
-        <Notice
-          variant="destructive"
-          data-testid="import-failed"
-          action={
-            canReport && (
-              <ReportImportButton
-                importId={detail.id}
-                variant="outline"
-                className="h-auto min-h-8 bg-card py-1.5 text-left whitespace-normal"
-              />
-            )
-          }
-        >
-          <p data-testid="import-failed-message">
-            {detail.failureReason ?? 'Importul s-a oprit din cauza unei erori.'}
-            {detail.credits?.refunded && ` ${refundedSentence}`} Renunță la import și încearcă din
-            nou.
-          </p>
-        </Notice>
-      )}
-      {detail.status === 'confirmed' && detail.client && (
-        <Notice
-          variant="success"
-          data-testid="import-confirmed"
-          action={
-            <Button asChild variant="outline" size="sm">
-              <Link to="/clienti/$clientId" params={{ clientId: detail.client.id }}>
-                Deschide clientul
-              </Link>
-            </Button>
-          }
-        >
-          Datele au fost preluate în {endSentence(detail.client.legalName)}
-        </Notice>
-      )}
-      {detail.status === 'ready' && (
-        <Notice variant="success" data-testid="import-ready">
-          Propunerea e gata de verificat.
-        </Notice>
-      )}
-      {detail.otherCompanies.map((company) => (
-        <OtherCompanyNotice
-          key={company.fileIds.join()}
-          detail={detail}
-          company={company}
-          ownCount={files.length - otherCompany.length}
-        />
-      ))}
-      {detail.status !== 'abandoned' && <StepsCard detail={detail} />}
-      {failed.length > 0 && (
-        <FileGroup
-          testId="import-group-failed"
-          title="Nu le-am putut citi"
-          files={failed}
-          aside={running ? 'Restul importului merge mai departe fără ele' : undefined}
-          render={(file) => (
-            <FileRow
-              file={file}
-              icon={<FileWarning className="size-4 text-destructive" aria-hidden="true" />}
-              detail={file.reason ?? 'Fișierul nu a putut fi citit.'}
-            />
-          )}
-        />
-      )}
+  const groups = (
+    <>
       {!sorted && unsorted.length > 0 && (
         <FileGroup
           testId="import-group-uploaded"
@@ -274,7 +178,7 @@ export function ProcessingView({ detail, back }: { detail: ImportDetail; back: R
           aside={
             detail.status === 'reading' ? (
               <span className="inline-flex items-center gap-1.5">
-                <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                <LoaderCircle className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
                 Toate în lucru, se termină împreună
               </span>
             ) : undefined
@@ -407,6 +311,172 @@ export function ProcessingView({ detail, back }: { detail: ImportDetail; back: R
           render={(file) => <FileRow file={file} detail={file.reason ?? undefined} />}
         />
       )}
+    </>
+  );
+
+  return (
+    <div data-testid="import-processing" className="grid gap-6">
+      <p role="status" className="sr-only" data-testid="import-announcement">
+        {announcement === arrivedAt ? '' : announcement}
+      </p>
+      {showReading ? (
+        <ReadingHeader
+          back={back}
+          title={title(detail, stalled)}
+          onStop={() => setAbandoning(true)}
+        >
+          {company && (
+            <Masked>
+              {detail.client ? (
+                <Link
+                  to="/clienti/$clientId"
+                  params={{ clientId: detail.client.id }}
+                  state={openedHere}
+                >
+                  {company}
+                </Link>
+              ) : (
+                company
+              )}
+              <span className="max-sm:hidden"> ·</span>
+            </Masked>
+          )}
+          <Masked className="max-sm:basis-full">{summary}</Masked>
+        </ReadingHeader>
+      ) : (
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <TitleWithBack className="min-w-64 flex-1" back={back}>
+            <div className="grid gap-1">
+              <h1 className="text-3xl font-semibold tracking-tight">
+                {running ? 'Fișierele importului' : title(detail, stalled)}
+              </h1>
+              {summary && (
+                <p className="text-sm text-muted-foreground" data-testid="import-upload-summary">
+                  {summary}, încărcate {uploadedWhen(detail.startedAt ?? detail.createdAt)}
+                </p>
+              )}
+            </div>
+          </TitleWithBack>
+          {open && (
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="import-abandon"
+              onClick={() => setAbandoning(true)}
+            >
+              {running ? 'Oprește importul' : 'Renunță la import'}
+            </Button>
+          )}
+          {detail.status === 'confirmed' && <ReportImportButton importId={detail.id} />}
+        </div>
+      )}
+      {detail.status === 'uploading' && !stalled && (
+        <Notice variant="info" data-testid="import-upload-underway">
+          Fișierele se încarcă din fereastra în care le-ai ales. Citirea pornește când ajung toate,
+          iar pagina se actualizează singură.
+        </Notice>
+      )}
+      {stalled && (
+        <Notice variant="warning" data-testid="import-upload-unfinished">
+          Fișierele nu au ajuns toate, așa că citirea n-a pornit. Renunță la import și încarcă
+          documentele din nou.
+        </Notice>
+      )}
+      {detail.status === 'failed' && (
+        <Notice
+          variant="destructive"
+          data-testid="import-failed"
+          action={
+            canReport && (
+              <ReportImportButton
+                importId={detail.id}
+                variant="outline"
+                className="h-auto min-h-8 bg-card py-1.5 text-left whitespace-normal"
+              />
+            )
+          }
+        >
+          <p data-testid="import-failed-message">
+            {detail.failureReason ?? 'Importul s-a oprit din cauza unei erori.'}
+            {detail.credits?.refunded && ` ${refundedSentence}`} Renunță la import și încearcă din
+            nou.
+          </p>
+        </Notice>
+      )}
+      {detail.status === 'confirmed' && detail.client && (
+        <Notice
+          variant="success"
+          data-testid="import-confirmed"
+          action={
+            <Button asChild variant="outline" size="sm">
+              <Link to="/clienti/$clientId" params={{ clientId: detail.client.id }}>
+                Deschide clientul
+              </Link>
+            </Button>
+          }
+        >
+          Datele au fost preluate în {endSentence(detail.client.legalName)}
+        </Notice>
+      )}
+      {detail.status === 'ready' && (
+        <Notice
+          variant="success"
+          data-testid="import-ready"
+          action={
+            filesPage &&
+            detail.proposal && (
+              <Link
+                to="/clienti/import/$importId"
+                params={{ importId: detail.id }}
+                className="font-medium underline underline-offset-4 hover:no-underline"
+              >
+                Verifică propunerea
+              </Link>
+            )
+          }
+        >
+          Propunerea e gata de verificat.
+        </Notice>
+      )}
+      <div className={cn('grid min-w-0 gap-6', showReading && 'gap-[18px] sm:mt-3')}>
+        {showReading && (
+          <ClientReading
+            detail={detail}
+            current={reached}
+            documents={documents.length}
+            scans={scans}
+          />
+        )}
+        {detail.otherCompanies.map((company) => (
+          <OtherCompanyNotice
+            key={company.fileIds.join()}
+            detail={detail}
+            company={company}
+            ownCount={files.length - otherCompany.length}
+          />
+        ))}
+        {running ? (
+          <ReadingNotice kind="client" />
+        ) : (
+          detail.status !== 'abandoned' && <StepsCard detail={detail} />
+        )}
+        {failed.length > 0 && (
+          <FileGroup
+            testId="import-group-failed"
+            title="Nu le-am putut citi"
+            files={failed}
+            aside={running ? 'Restul importului merge mai departe fără ele' : undefined}
+            render={(file) => (
+              <FileRow
+                file={file}
+                icon={<FileWarning className="size-4 text-destructive" aria-hidden="true" />}
+                detail={file.reason ?? 'Fișierul nu a putut fi citit.'}
+              />
+            )}
+          />
+        )}
+        {!showReading && groups}
+      </div>
       <AbandonImportDialog
         importId={abandoning ? detail.id : null}
         running={running}
@@ -457,6 +527,36 @@ function OtherCompanyNotice({
         importErrorMessage(cause, 'Importul separat nu a putut porni. Încearcă din nou.')
       );
     }
+  }
+
+  if (isRunning(detail.status)) {
+    return (
+      <Notice
+        variant="warning"
+        data-testid="import-other-company"
+        icon={<Split aria-hidden="true" />}
+        action={
+          <Button
+            variant="secondary"
+            data-testid="import-split"
+            disabled={state !== 'idle'}
+            onClick={() => void split()}
+            className="max-sm:h-11 max-sm:w-full"
+          >
+            {state === 'done' ? <Check aria-hidden="true" /> : <ArrowUpRight aria-hidden="true" />}
+            {state === 'done' ? 'Import separat pornit' : 'Importă separat'}
+          </Button>
+        }
+      >
+        <strong className="mb-1 block font-semibold">
+          {count === 1
+            ? 'Un document aparține altei firme'
+            : `${countOf(count, 'document', 'documente')} aparțin altei firme`}
+        </strong>
+        <Masked>{other}</Masked> · {count === 1 ? 'Nu îl preluăm' : 'Nu le preluăm'} la acest
+        client.
+      </Notice>
+    );
   }
 
   return (
@@ -522,36 +622,30 @@ function countsAfterSorting(files: ImportFile[]) {
 const steps: Step[] = [
   {
     label: 'Pregătim fișierele',
-    detail: ({ files, status }) => {
+    detail: ({ files }) => {
       const failed = files.filter((file) => file.state === 'failed').length;
-      if (status === 'preparing') {
-        return `${files.filter((file) => file.state !== 'uploaded').length} din ${files.length}`;
-      }
       return failed > 0
         ? `${filesLabel(files.length)}, ${failed === 1 ? 'unul nu se poate citi' : `${failed} nu se pot citi`}`
         : filesLabel(files.length);
     },
   },
   {
-    label: 'Le sortăm',
-    detail: ({ files, status }) => (status === 'sorting' ? 'În lucru' : countsAfterSorting(files)),
+    label: 'Sortăm documentele',
+    detail: ({ files }) => countsAfterSorting(files),
   },
   {
     label: 'Citim documentația',
-    detail: ({ status }) => (status === 'reading' ? 'În lucru' : null),
+    detail: () => null,
   },
   {
     label: 'Verificăm datele',
-    detail: ({ status }) => (status === 'checking' ? 'În lucru' : 'CUI, CNP, ANAF și sursele'),
+    detail: () => 'CUI, CNP, ANAF și sursele',
   },
 ];
 
 function StepsCard({ detail }: { detail: ImportDetail }) {
   const reached = reachedStep(detail);
   const failed = detail.status === 'failed';
-  const documents = detail.files.filter((file) => file.state === 'read' && !file.isScan).length;
-  const scans = detail.files.filter(isScanToRead);
-  const scansRead = scans.filter((file) => file.state === 'read').length;
   return (
     <Card className="gap-4 px-5 py-4" data-testid="import-steps">
       <h2 className="text-lg font-semibold">Pașii importului</h2>
@@ -563,84 +657,7 @@ function StepsCard({ detail }: { detail: ImportDetail }) {
         reached={reached}
         failed={failed}
       />
-      {isRunning(detail.status) && (
-        <div className="grid gap-4 rounded-lg bg-muted/50 p-4" data-testid="import-now">
-          {detail.status === 'preparing' && (
-            <NowRow
-              text={`Am pregătit ${detail.files.filter((file) => file.state !== 'uploaded').length} din ${filesLabel(detail.files.length)}.`}
-              value={
-                (detail.files.filter((file) => file.state !== 'uploaded').length /
-                  Math.max(1, detail.files.length)) *
-                100
-              }
-              label="Fișiere pregătite"
-            />
-          )}
-          {detail.status === 'sorting' && (
-            <NowRow
-              text="Le sortăm pe toate deodată."
-              hint="Durează de obicei câteva secunde."
-              label="Sortarea fișierelor, în lucru"
-            />
-          )}
-          {detail.status === 'reading' && documents > 0 && (
-            <NowRow
-              text={
-                documents === 1
-                  ? 'Citim documentul.'
-                  : `Citim cele ${documentsLabel(documents)} împreună.`
-              }
-              hint="Durează de obicei un minut sau două."
-              label="Citirea documentelor, în lucru"
-            />
-          )}
-          {detail.status === 'reading' && scans.length > 0 && (
-            <NowRow
-              text={`Scanări: ${scansRead} din ${scans.length}.`}
-              hint="Scanările și fotografiile le citim una câte una."
-              value={(scansRead / scans.length) * 100}
-              label="Scanări citite"
-            />
-          )}
-          {detail.status === 'checking' && (
-            <NowRow
-              text="Verificăm CUI-ul, CNP-urile, datele de la ANAF și sursa fiecărei valori."
-              label="Verificarea datelor, în lucru"
-            />
-          )}
-        </div>
-      )}
     </Card>
-  );
-}
-
-function NowRow({
-  text,
-  hint,
-  value,
-  label,
-}: {
-  text: string;
-  hint?: string;
-  value?: number;
-  label: string;
-}) {
-  return (
-    <div className="grid gap-2">
-      <p className="text-sm">
-        <span className="font-medium tabular-nums">{text}</span>
-        {hint && <span className="text-muted-foreground"> {hint}</span>}
-      </p>
-      {value === undefined ? (
-        <div
-          role="progressbar"
-          aria-label={label}
-          className="h-1.5 w-full max-w-md animate-pulse rounded-full bg-primary/40"
-        />
-      ) : (
-        <Progress value={value} aria-label={label} className="h-1.5 max-w-md" />
-      )}
-    </div>
   );
 }
 

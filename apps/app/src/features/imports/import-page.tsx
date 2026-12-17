@@ -4,6 +4,7 @@ import type { ImportDetail } from '@/api/generated/api';
 import { BackLink } from '@/components/back-link';
 
 import { ImportOverviewBack, ImportParentBack } from './import-back';
+import { isRunning } from './import-format';
 import { ImportLoader } from './import-loader';
 import { ProcessingView } from './import-processing-page';
 import { ConfirmedImportHub } from './library/confirmed-hub';
@@ -38,8 +39,9 @@ export function ImportFilesPage({ importId }: { importId: string }) {
       {(detail) => (
         <ProcessingView
           detail={detail}
+          filesPage
           back={
-            detail.status === 'ready' || hasLibraryTasks(detail) ? (
+            isRunning(detail.status) || detail.status === 'ready' || hasLibraryTasks(detail) ? (
               <ImportOverviewBack importId={importId} />
             ) : (
               <ImportParentBack detail={detail} />

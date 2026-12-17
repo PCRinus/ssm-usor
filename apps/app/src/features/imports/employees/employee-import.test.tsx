@@ -1,6 +1,6 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { ImportDetail } from '@/api/generated/api';
 import { bodyOf, fetchMock, installFetchMock, mockApi, requestsTo } from '@/test/api';
@@ -16,6 +16,8 @@ import {
 } from '@/test/employee-import-fixture';
 import { mountApp } from '@/test/mount';
 import { clientRecord, employeeListItem } from '@/test/records';
+
+import { pollMs } from '../use-import';
 
 const client = clientRecord({
   legalName: 'Brutăria Spicul Auriu SRL',
@@ -371,22 +373,69 @@ describe("the client's Lucrători tab", () => {
 });
 
 describe('reading the photographs', () => {
-  it('counts the photographs read one by one, and says the page can be left', async () => {
-    mockEmployeeImport({
-      detail: employeeDetail({
+  it('reports the actual sheet progress and opens the people hub once ready', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const detail = employeeDetail({
         status: 'reading',
         employees: null,
         people: null,
         progress: { files: 5, prepared: 5, scans: 5, scansRead: 2 },
-      }),
-    });
-    mount(importPath);
-    const steps = await screen.findByTestId('employee-processing-steps');
-    expect(steps.textContent).toContain('Fotografii citite: 2 din 5.');
-    expect(screen.getByTestId('employee-processing-can-leave').textContent).toContain(
-      'Importul rămâne pe pagina Lucrători a clientului'
-    );
-    expect(screen.getAllByTestId('employee-processing-photo')).toHaveLength(5);
+      });
+      detail.files.forEach((file, index) => {
+        if (index !== 1 && index !== 3) file.state = 'prepared';
+      });
+      mockEmployeeImport({ detail });
+      mount(importPath);
+      const steps = await screen.findByTestId('employee-processing-steps');
+      expect(
+        within(steps)
+          .getByRole('progressbar', { name: 'Fotografii citite' })
+          .getAttribute('aria-valuenow')
+      ).toBe('40');
+      expect(within(steps).getByRole('heading', { name: '2 din 5' })).toBeTruthy();
+      const stage = within(steps).getByRole('status');
+      expect(stage.textContent).toBe('Pasul 2 din 3: Citirea fișelor.');
+      const notice = screen.getByTestId('employee-processing-can-leave');
+      expect(notice.textContent).toContain('Citirea continuă în fundal.');
+      expect(
+        within(notice)
+          .getByRole('link', { name: 'Vezi importurile de lucrători' })
+          .getAttribute('href')
+      ).toBe('/importuri/lucratori');
+      expect(
+        screen.getAllByTestId('employee-processing-photo').map((tile) => tile.textContent)
+      ).toEqual([
+        'Fotografia 1. Urmează',
+        'Fotografia 2. Citită',
+        'Fotografia 3. Urmează',
+        'Fotografia 4. Citită',
+        'Fotografia 5. Urmează',
+      ]);
+      detail.files.forEach((file) => {
+        file.state = 'read';
+      });
+      detail.progress.scansRead = 5;
+      await vi.advanceTimersByTimeAsync(pollMs);
+      expect(await screen.findByRole('heading', { name: '5 din 5' })).toBeTruthy();
+      expect(screen.getAllByTestId('import-step').map((step) => step.dataset.state)).toEqual([
+        'done',
+        'current',
+        'next',
+      ]);
+      expect(stage.textContent).toBe('Pasul 2 din 3: Citirea fișelor.');
+      detail.status = 'checking';
+      await vi.advanceTimersByTimeAsync(pollMs);
+      expect(await screen.findByText('Grupăm fișele pe persoane')).toBeTruthy();
+      expect(stage.textContent).toBe('Pasul 3 din 3: Grupare și verificare.');
+      expect(screen.getByRole('progressbar').hasAttribute('aria-valuenow')).toBe(false);
+      Object.assign(detail, employeeDetail());
+      await vi.advanceTimersByTimeAsync(pollMs);
+      expect(await screen.findByTestId('employee-hub')).toBeTruthy();
+      expect(screen.queryByTestId('employee-processing')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

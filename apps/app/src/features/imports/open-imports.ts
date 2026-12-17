@@ -184,7 +184,7 @@ const stepTitles: Record<ImportKind, Record<string, string>> = {
   },
   employees: {
     preparing: 'Se pregătesc fotografiile',
-    sorting: 'Se citesc fotografiile',
+    sorting: 'Se pregătesc fișele',
     reading: 'Se citesc fotografiile',
     checking: 'Se grupează pe persoane',
   },
@@ -203,7 +203,8 @@ function runningStep(item: ImportItem): { step: string; progress: number | null 
   if (item.status === 'checking') {
     return { step: photos ? 'le grupăm pe persoane' : 'verificăm datele', progress: null };
   }
-  if (item.status === 'sorting' && !photos) return { step: 'le sortăm', progress: null };
+  if (item.status === 'sorting')
+    return { step: photos ? 'pregătim fișele' : 'le sortăm', progress: null };
   if (progress && progress.scans > 0) {
     const total = photos
       ? countOf(progress.scans, 'fotografie', 'fotografii')
