@@ -153,9 +153,9 @@ describe('assessBackupHealth', () => {
     ).toBe(false);
   });
 
-  it('reports all delays at exactly thirty minutes even without a baseline', () => {
+  it('reports copy and marker delays at thirty minutes without paging for hourly cleanup', () => {
     expect(assessBackupHealth(backlog, null, now)).toEqual({
-      reasons: ['missing_baseline', 'copy_overdue', 'marker_overdue', 'removal_overdue'],
+      reasons: ['missing_baseline', 'copy_overdue', 'marker_overdue'],
       abnormalLoss: null,
       oldestCopyAgeMs: 1_800_000,
       oldestMarkerAgeMs: 1_800_000,
@@ -163,6 +163,14 @@ describe('assessBackupHealth', () => {
       priorityGoalMet: false,
       otherGoalMet: null,
     });
+  });
+
+  it('alerts on a pending primary removal only after two hourly cleanup windows', () => {
+    const sample = { ...quiet, pendingRemovals: 1 };
+    const reasons = (oldestRemovalAt: string) =>
+      assessBackupHealth({ ...sample, oldestRemovalAt }, baseline, now).reasons;
+    expect(reasons('2026-12-17T08:00:00.123457Z')).toEqual([]);
+    expect(reasons('2026-12-17T08:00:00.123456Z')).toEqual(['removal_overdue']);
   });
 
   it('bounds simultaneous alarms to one fixed code per check regardless of volume', () => {
@@ -175,6 +183,7 @@ describe('assessBackupHealth', () => {
       overdueCopies: total,
       pendingMarkers: total,
       pendingRemovals: total,
+      oldestRemovalAt: '2026-12-17T08:00:00.123456Z',
       other: { due: total - 1, onTime: 0 },
     };
     const result = assessBackupHealth(sample, baseline, now);

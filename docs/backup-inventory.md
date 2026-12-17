@@ -609,6 +609,30 @@ roles. `other` uses fifteen minutes. Each `due` count includes deadlines in
 `(observedAt - 24 hours, observedAt]`, even for pending copies. `onTime` counts
 those verified by their deadline. Coverage and loss detection need independent evidence.
 
+### Rotating the three backup tokens
+
+Use separate project-scoped tokens for `file_backup_monitor`, `file_backup_copier`
+and `file_backup_reconciler`. Keep signing material off all Workers. Before
+activation, prove the intended issuer and role grants in a disposable hosted
+project. A successful local HS256 drill cannot establish hosted acceptance.
+For an external issuer, review [Supabase's signing key process](https://supabase.com/docs/guides/auth/signing-keys)
+and test rotation and revocation without disrupting application sessions.
+Never substitute a service key.
+
+Issue the three tokens as a set. Make the monitor token expire first or at the
+same time so it can warn about the whole set without holding the other tokens.
+On the trusted issuance host, from `apps/backup`, pipe a JSON object containing
+`MONITOR_TOKEN`, `COPIER_TOKEN` and `RECONCILER_TOKEN` into
+`node --import tsx scripts/check-rotation.mjs`. Keep secrets out of arguments
+and logs. This checks role labels and expiry order only. Check each token against
+its allowed and forbidden operations on the target project.
+
+Rotate with the six-month recovery exercise or earlier if the issuer requires it.
+Deploy and test the new copier and reconciler credentials first, monitor last.
+Verify the independent heartbeat and a synthetic copy before revoking old access.
+The monitor raises `credentials_expiring` at 30 days remaining. A missing heartbeat
+still requires investigation even if no expiry warning arrived.
+
 ### Checking ledger health
 
 Call `await readBackupHealth(env)` from `apps/backup/src/health.ts` with `SUPABASE_URL`,
@@ -622,7 +646,8 @@ outside the primary infrastructure. Allow up to five seconds of clock skew betwe
 the monitor and the database. A write just after the observation timestamp has age
 zero. Reject observations older than five minutes. Preserve microseconds.
 
-- Check `reasons` for delays of thirty minutes or more. The three ages measure whole
+- Check `reasons` for copies or markers delayed thirty minutes and primary removals
+  pending two hours across hourly cleanup runs. The three ages measure whole
   milliseconds at `observedAt` since commit, retirement or deferred removal request.
   Null means no pending work in that queue when the observation is valid and fresh.
 - `priorityGoalMet` and `otherGoalMet` each require 99% verified by the deadline.

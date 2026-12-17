@@ -71,14 +71,22 @@ const receipts = {
 };
 const privateData = 'private/path/@everyone';
 const encode = (value) => btoa(JSON.stringify(value)).replace(/=+$/, '');
+function monitorToken(days) {
+  return (
+    encode({ alg: 'HS256' }) +
+    '.' +
+    encode({
+      role: 'file_backup_monitor',
+      exp: Math.floor(Date.parse(now) / 1000) + days * 86400,
+    }) +
+    '.test'
+  );
+}
+
 const env = {
   SUPABASE_URL: 'https://db.example.test',
   SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
-  MONITOR_TOKEN:
-    encode({ alg: 'HS256' }) +
-    '.' +
-    encode({ role: 'file_backup_monitor', exp: Math.floor(Date.parse(now) / 1000) + 86400 }) +
-    '.test',
+  MONITOR_TOKEN: monitorToken(180),
   DISCORD_BACKUP_WEBHOOK: 'https://discord.example.test/' + privateData,
   HEARTBEAT_URL: 'https://heartbeat.example.test/' + privateData,
 };
@@ -775,5 +783,29 @@ it('ignores a delayed archive read failure after a newer healthy check', async (
   monitor.record({ exports: failed });
   await monitor.poll();
   expect(issues()).toEqual([]);
+  expect(exposed()).not.toContain(privateData);
+});
+
+it('warns once within thirty days of rotation and reports recovery after renewal', async () => {
+  restart({ MONITOR_TOKEN: monitorToken(30) });
+  await monitor.poll();
+  expect(issues()).toEqual(['credentials_expiring']);
+  expect(payload().content).toContain('2027-01-16');
+  expect(exposed()).not.toContain(monitorToken(30));
+  advance(5);
+  await monitor.poll();
+  expect(discord).toHaveBeenCalledOnce();
+  restart();
+  advance(10);
+  await monitor.poll();
+  expect(issues()).toEqual([]);
+  expect(payload().content).toContain('Backup recovered');
+});
+
+it('reports an invalid monitor credential without exposing the value', async () => {
+  restart({ MONITOR_TOKEN: privateData });
+  await monitor.poll();
+  expect(issues()).toEqual(['missing_observation', 'credentials_expiring']);
+  expect(ledger).not.toHaveBeenCalled();
   expect(exposed()).not.toContain(privateData);
 });

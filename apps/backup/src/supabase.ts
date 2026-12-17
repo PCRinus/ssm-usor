@@ -122,20 +122,28 @@ export const fileObligationSchema = z.strictObject({
   retirement: fileBackupRetirementSchema.extend({ retiredAt: utc }).nullable(),
 });
 
-export function scopedSupabase(
-  env: SupabaseEnv,
-  jwt: string,
-  role:
-    'file_backup_reconciler' | 'file_backup_copier' | 'file_removal_worker' | 'file_backup_monitor'
-) {
-  z.string().startsWith('sb_publishable_').parse(env.SUPABASE_PUBLISHABLE_KEY);
+type BackupRole =
+  'file_backup_reconciler' | 'file_backup_copier' | 'file_removal_worker' | 'file_backup_monitor';
+
+export function tokenExpiry(jwt: string, role: BackupRole) {
   const token = z.jwt().parse(jwt);
   const payload = token.split('.')[1]!.replaceAll('-', '+').replaceAll('_', '/');
-  z.object({
-    role: z.literal(role),
-    exp: z.int().gt(Date.now() / 1000),
-  }).parse(JSON.parse(atob(payload)));
-  return supabase(env, token);
+  const { exp } = z
+    .object({
+      role: z.literal(role),
+      exp: z
+        .int()
+        .gt(Date.now() / 1000)
+        .max(253402300799),
+    })
+    .parse(JSON.parse(atob(payload)));
+  return exp * 1000;
+}
+
+export function scopedSupabase(env: SupabaseEnv, jwt: string, role: BackupRole) {
+  z.string().startsWith('sb_publishable_').parse(env.SUPABASE_PUBLISHABLE_KEY);
+  tokenExpiry(jwt, role);
+  return supabase(env, jwt);
 }
 
 const claims = z

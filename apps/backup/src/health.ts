@@ -153,15 +153,15 @@ export function assessBackupHealth(input: unknown, baseline: unknown, asOf: stri
 
   const { abnormalLoss } = loss;
   const observed = micros(sample.observedAt);
-  function pendingAge(oldest: string | null, reason: Reason) {
+  function pendingAge(oldest: string | null, reason: Reason, limit = overdue) {
     if (oldest === null) return null;
     const age = observed - micros(oldest);
-    if (age >= overdue) reasons.push(reason);
+    if (age >= limit) reasons.push(reason);
     return Math.max(0, Number(age / 1000n));
   }
   const oldestCopyAgeMs = pendingAge(sample.oldestPendingAt, 'copy_overdue');
   const oldestMarkerAgeMs = pendingAge(sample.oldestMarkerAt, 'marker_overdue');
-  const oldestRemovalAgeMs = pendingAge(sample.oldestRemovalAt, 'removal_overdue');
+  const oldestRemovalAgeMs = pendingAge(sample.oldestRemovalAt, 'removal_overdue', 120n * minute);
   const priorityGoalMet = meetsGoal(sample.priority);
   const otherGoalMet = meetsGoal(sample.other);
   return {

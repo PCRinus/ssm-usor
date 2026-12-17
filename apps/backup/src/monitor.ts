@@ -14,7 +14,7 @@ import {
 import type { reconcileSnapshot } from './reconcile';
 import { coverageReportSchema } from './reports';
 import type { verifyRestoreSample } from './restore-sample';
-import type { SupabaseEnv } from './supabase';
+import { type SupabaseEnv, tokenExpiry } from './supabase';
 import type { SyntheticCopyReceipt } from './synthetic-copy';
 import { micros, precedes, utc } from './time';
 
@@ -32,6 +32,7 @@ const incidentCodes = [
 
 const issue = z.enum([
   ...healthReasons,
+  'credentials_expiring',
   'exports_missing',
   'exports_unavailable',
   'coverage_unavailable',
@@ -321,6 +322,15 @@ export class BackupMonitor extends DurableObject<Bindings> {
     const issues: Issue[] = [
       ...new Set([...(incident?.codes ?? []), ...health.reasons, ...checks.issues]),
     ];
+    let rotation;
+    try {
+      const expiry = tokenExpiry(this.env.MONITOR_TOKEN, 'file_backup_monitor');
+      if (expiry - Date.parse(checkedAt) <= 30 * 86_400_000)
+        rotation = `Rotate backup credentials before ${new Date(expiry).toISOString()}`;
+    } catch {
+      rotation = 'Check monitor credentials immediately';
+    }
+    if (rotation) issues.push('credentials_expiring');
     const { delivered } = previous;
     const incidentId = incident?.id ?? null;
     const changed =
@@ -334,6 +344,7 @@ export class BackupMonitor extends DurableObject<Bindings> {
       const content = [
         `**${changed ? title : 'Daily backup summary'}** · ${checkedAt}`,
         ...issues,
+        ...(rotation ? [rotation] : []),
         ...(incident
           ? [
               `Ledger before the incident: ${ledger(incident.before)}`,
