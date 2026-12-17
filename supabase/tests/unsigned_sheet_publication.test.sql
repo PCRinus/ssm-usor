@@ -1,5 +1,5 @@
 begin;
-select plan(21);
+select plan(22);
 
 insert into public.organizations (id, name) values ('11111111-0000-4000-8000-000000000001', 'Org A');
 insert into public.clients (id, organization_id, legal_name, cui, stage) values
@@ -48,6 +48,13 @@ reset role;
 select is_empty($$ select from private.file_backup_versions $$, 'disabled writes leave no work');
 
 insert into private.file_backup_deployment values (true);
+select private.capture_file_backup_snapshot('75000000-0000-4000-8000-000000000002');
+select results_eq(
+  $$ select path, sha256 from private.file_backup_snapshot_items
+     where file_role = 'signed-sheet' and kind = 'history' and gap is null $$,
+  $$ select replace(storage_path, '/v2-', '/v1-'), repeat('1', 64) from public.signed_sheets $$,
+  'a fill preserves the exact earlier PDF and digest for reconciliation'
+);
 select results_eq($$ select * from pg_temp.publish(2) $$, $$ values (true, null::uuid) $$,
   'a replay cannot register a previously disabled version');
 select throws_ok($$ select * from pg_temp.publish(1, 2, folder => 1) $$,

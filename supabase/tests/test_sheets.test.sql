@@ -1,5 +1,5 @@
 begin;
-select plan(46);
+select plan(47);
 
 -- Accounts: 1 the specialist, 2 a member of another organization, 3 Ion's participant, 4 Ana's
 -- participant, 5 the client administrator.
@@ -76,6 +76,25 @@ returns table (committed boolean, backup_version_id uuid) language sql as $$
     repeat('a', 64), '7e7e7e7e-0000-4000-8000-000000000001'
   );
 $$;
+
+savepoint refills;
+delete from private.file_backup_deployment;
+select * from pg_temp.publish(1);
+select * from pg_temp.publish(2);
+select * from public.publish_test_sheet(
+  '75757575-0000-4000-8000-000000000001', 3,
+  (select replace(storage_path, '/v2-', '/v3-') from public.test_sheets), repeat('c', 64), 10003, repeat('b', 64)
+);
+insert into private.file_backup_deployment values (true);
+select private.capture_file_backup_snapshot('75000000-0000-4000-8000-000000000001');
+select results_eq(
+  $$ select revision, path, sha256 from private.file_backup_snapshot_items
+     where file_role = 'test-sheet' and kind = 'history' and gap is null order by revision $$,
+  $$ select n, replace(storage_path, '/v3-', '/v' || n || '-'), repeat(letter, 64)
+     from public.test_sheets cross join (values (1,'a'),(2,'b')) v(n,letter) order by n $$,
+  'two examiner changes before signing retain the exact paths and digests without a ledger'
+);
+rollback to refills;
 
 select ok((select committed and backup_version_id is not null from pg_temp.publish(1)),
   'a portal pass registers the first PDF');

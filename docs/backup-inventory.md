@@ -311,8 +311,9 @@ Rows count evidence, so several rows can describe one version.
   An issued invoice awaiting its PDF is a gap. Stored invoices need a measured hash.
   Null lengths need measurement and paper originals need their media type checked.
 - `history` reserves each earlier revision through the current version minus one.
-  A signed sheet's audit event can supply the committed path, including an unsigned fill.
-  Without a path the revision stays unresolved until matched to evidence.
+  The audit events for training and test sheets record the committed path and changes
+  to the digest, including unsigned fills, voids and examiner changes. Check the digest
+  whenever present. A revision without a path still needs matching signature evidence.
 - `signature` preserves one electronic signature ID and its consecutive input
   (`digest_before`) and output (`sha256`) without guessing a revision. A training
   signature belongs to the row with the same record and void timestamp. A live

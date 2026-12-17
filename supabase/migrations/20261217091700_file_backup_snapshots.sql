@@ -29,6 +29,27 @@ create table private.file_backup_snapshot_items (
 revoke all on private.file_backup_snapshots, private.file_backup_snapshot_items
   from public, anon, authenticated, service_role;
 
+-- Refills and voids can supersede an unsigned PDF before any signature records its digest.
+create or replace trigger audit_insert after insert on public.signed_sheets
+  referencing new table as new_rows for each statement
+  execute function audit.record_changes('id', 'domain', 'sequence', 'version', 'storage_path', 'digest');
+create or replace trigger audit_update after update on public.signed_sheets
+  referencing old table as old_rows new table as new_rows for each statement
+  execute function audit.record_changes('id', 'domain', 'sequence', 'version', 'storage_path', 'digest');
+create or replace trigger audit_delete after delete on public.signed_sheets
+  referencing old table as old_rows for each statement
+  execute function audit.record_changes('id', 'domain', 'sequence', 'version', 'storage_path', 'digest');
+
+create or replace trigger audit_insert after insert on public.test_sheets
+  referencing new table as new_rows for each statement
+  execute function audit.record_changes('id', 'version', 'storage_path', 'digest');
+create or replace trigger audit_update after update on public.test_sheets
+  referencing old table as old_rows new table as new_rows for each statement
+  execute function audit.record_changes('id', 'version', 'storage_path', 'digest');
+create or replace trigger audit_delete after delete on public.test_sheets
+  referencing old table as old_rows for each statement
+  execute function audit.record_changes('id', 'version', 'storage_path', 'digest');
+
 create function private.capture_file_backup_snapshot(p_id uuid)
 returns uuid language plpgsql strict set search_path = '' as $$
 declare
@@ -204,13 +225,15 @@ begin
     -- A row fill or void can advance a sheet without producing signature evidence.
     select 'history', s.organization_id, 'documents', s.file_role, s.id::text, h.n,
       case when h.path ~ ('^' || s.prefix || h.n || '-[0-9a-f]{8}\.pdf$') then h.path end,
-      null, null, 'application/pdf', null, null, s.prefix,
-      case when h.path !~ ('^' || s.prefix || h.n || '-[0-9a-f]{8}\.pdf$') then 'invalid_reference' end
+      h.digest, null, 'application/pdf', null, null, s.prefix,
+      case when h.path !~ ('^' || s.prefix || h.n || '-[0-9a-f]{8}\.pdf$') then 'invalid_reference'
+           when h.digest is not null and (h.path is null or h.digest !~ '^[0-9a-f]{64}$') then 'invalid_digest' end
     from sheets s
     cross join lateral (
-      select n, a.details -> 'storage_path' ->> 1 as path
+      select n, a.details -> 'storage_path' ->> 1 as path, a.details -> 'digest' ->> 1 as digest
       from generate_series(1, s.version - 1) n
-      left join audit.events a on s.file_role = 'signed-sheet' and a.table_name = 'signed_sheets'
+      left join audit.events a on a.table_name = case s.file_role
+          when 'signed-sheet' then 'signed_sheets' when 'test-sheet' then 'test_sheets' end
         and a.row_id = s.id and a.organization_id = s.organization_id and a.details -> 'version' ->> 1 = n::text
     ) h
   )

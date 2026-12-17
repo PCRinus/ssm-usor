@@ -131,6 +131,9 @@ values (pg_temp.k(1),pg_temp.k(2),pg_temp.k(80),'trainee',gen_random_uuid(),'ele
 insert into public.itm_report_signings (id,organization_id,itm_report_id,year,half,round,storage_path,digest,version,voided_at,void_reason)
 values (pg_temp.k(90),pg_temp.k(1),pg_temp.k(91),2026,1,1,
   pg_temp.k(1) || '/itm-reports/2026-1/' || pg_temp.k(90) || '-v2-12345678.pdf',repeat('b',64),2,now(),'restarted');
+insert into public.itm_report_signings (id,organization_id,itm_report_id,year,half,round,storage_path,digest)
+values (pg_temp.k(92),pg_temp.k(1),pg_temp.k(91),2026,1,2,
+  pg_temp.k(1) || '/itm-reports/2026-1/' || pg_temp.k(92) || '-v1.pdf',repeat('c',64));
 insert into public.itm_report_signatures (organization_id,itm_report_signing_id,slot,request_id,signer_account_id,
   signer_name,channel,address,code_sent_at,code_verified_at,digest_before,digest_after,certificate_serial,signing_session_id)
 values (pg_temp.k(1),pg_temp.k(90),'head_of_service',gen_random_uuid(),pg_temp.k(7),'Ion',
@@ -162,7 +165,7 @@ select results_eq($$select source_id, file_role, revision from snapshot where ga
     (23,'issued-pdf',1),(24,'draft-pdf',4),(30,'evacuation-plan',6),(40,'client-file',1),(41,'client-file',1),
     (44,'accident-evidence',1),(45,'accident-evidence',1),(51,'signing-agreement',1),(52,'signing-agreement',2),
     (60,'attested-original',1),(60,'signed',1),(60,'typed-copy',1),(61,'paper-original',1),
-    (71,'signed-sheet',3),(72,'signed-sheet',3),(80,'test-sheet',3),(90,'itm-report',2)) f(n,role,rev)
+    (71,'signed-sheet',3),(72,'signed-sheet',3),(80,'test-sheet',3),(90,'itm-report',2),(92,'itm-report',1)) f(n,role,rev)
     union all select 'in_Stored','invoice',1 order by 1,2$$,
   'all permanent file identities, including superseded revisions, received copies and completed imports only');
 select results_eq($$select file_role, sha256 from snapshot where bucket = 'work-accident-statements' and gap is null order by 1$$,

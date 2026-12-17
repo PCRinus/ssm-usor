@@ -71,10 +71,12 @@ The write-once triggers on the evidence tables run before the statement and refu
 | `training_signatures`, `agreement_signatures`, `test_sheet_signatures` | The signatures themselves, voids included                                              | `slot`, `method`; `party`; `slot`, `method`            |
 | `signing_identities`                                                   | A signer's certificate being issued                                                    |                                                        |
 | `employee_signing_agreements`                                          | The agreement to sign electronically, and its withdrawal                               | `state`                                                |
-| `signed_sheets`, `test_sheets`                                         | The signed documents, version by version                                               | `domain`, `sequence`, `version`; `version`             |
+| `signed_sheets`, `test_sheets`                                         | The signed documents, version by version                                               | `version`, `storage_path`, `digest` on both            |
 | `test_attempts`, `test_results`                                        | A test taken in the portal, and a pass from it or from paper                           | `domain`, `test`, `passed`; `domain`, `test`, `source` |
 | `impersonations`                                                       | A platform admin acting as someone                                                     | named events, below                                    |
 | `delete_archived_client`                                               | A client deleted with everything under it                                              | named event, below                                     |
+
+Training sheets also keep `domain` and `sequence`. The opaque path and digest let recovery identify a committed PDF even when an examiner change or row fill replaces it before anyone signs it.
 
 Every kept value states what happened without describing a person: a state, a role, a stage, a domain, a version, a flag, or a moment such as `archived_at` or `revoked_at`. No name, number, address, email, phone, note, file name or reason typed about a person is kept.
 
