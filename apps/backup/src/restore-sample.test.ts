@@ -41,6 +41,7 @@ function fixture(count: number) {
   };
   const report = {
     status: 'verified' as const,
+    startedAt: cutoff,
     snapshotId: id(102),
     verifiedCutoff: cutoff,
     verifiedVersions: count,

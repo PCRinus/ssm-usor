@@ -4,7 +4,7 @@ import { utc } from './time';
 
 const snapshotId = z.uuid().lowercase();
 const count = z.int().nonnegative();
-const totals = { snapshotId, itemCount: count, verifiedVersions: count };
+const totals = { startedAt: utc, snapshotId, itemCount: count, verifiedVersions: count };
 
 const verifiedReportSchema = z
   .strictObject({
@@ -26,6 +26,7 @@ export const coverageReportSchema = z.union([
     .strictObject({
       ...totals,
       status: z.literal('incomplete'),
+      capturedAt: utc,
       verifiedCutoff: z.null(),
       errors: z.int().positive(),
       gapPositions: z.array(z.int().positive()).max(10),
@@ -37,8 +38,16 @@ export const coverageReportSchema = z.union([
         r.gapPositions.length <= r.errors
     ),
   z.strictObject({
-    status: z.enum(['failed', 'disabled']),
+    status: z.literal('failed'),
+    startedAt: utc,
+    capturedAt: utc.nullable(),
     snapshotId: snapshotId.nullable(),
+    verifiedCutoff: z.null(),
+  }),
+  z.strictObject({
+    status: z.literal('disabled'),
+    startedAt: utc,
+    snapshotId,
     verifiedCutoff: z.null(),
   }),
 ]);

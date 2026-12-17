@@ -9,7 +9,11 @@ import { manifestKey, objectKey } from '../src/storage.ts';
 export async function interruptReconciliation({ env, sql, bucket, publish }) {
   const snapshotId = randomUUID();
   const reader = { get: r2(bucket).get };
-  const scan = (id) => reconcileSnapshot(env, id, reader);
+  const scan = async (id) => {
+    const { startedAt, ...result } = await reconcileSnapshot(env, id, reader);
+    assert.equal(new Date(startedAt).toISOString(), startedAt);
+    return result;
+  };
   const versions = () =>
     sql('select version_id from private.file_backup_versions order by version_id')
       .split('\n')
@@ -44,6 +48,7 @@ export async function interruptReconciliation({ env, sql, bucket, publish }) {
   try {
     assert.deepEqual(await scan(snapshotId), {
       status: 'failed',
+      capturedAt: cutoff(snapshotId),
       snapshotId,
       verifiedCutoff: null,
     });
@@ -76,9 +81,10 @@ export async function interruptReconciliation({ env, sql, bucket, publish }) {
       [snapshotId, 3, 2],
       [later, 5, 3],
     ]) {
-      const report = await scan(id);
-      if (id === later) latest = report;
-      assert.deepEqual(report, {
+      const attempt = await reconcileSnapshot(env, id, reader);
+      if (id === later) latest = attempt;
+      assert.deepEqual(attempt, {
+        startedAt: new Date(attempt.startedAt).toISOString(),
         status: 'verified',
         snapshotId: id,
         verifiedCutoff: id === snapshotId ? originalCutoff : cutoff(later),
@@ -112,6 +118,7 @@ export async function interruptReconciliation({ env, sql, bucket, publish }) {
       where snapshot_id = '${later}' and kind = 'file'`);
     assert.deepEqual(await scan(later), {
       status: 'incomplete',
+      capturedAt: cutoff(later),
       snapshotId: later,
       verifiedCutoff: null,
       itemCount: 5,

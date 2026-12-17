@@ -31,8 +31,15 @@ const env = {
   SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
   RECONCILER_TOKEN: token('file_backup_reconciler'),
 };
-const failed = { status: 'failed', snapshotId, verifiedCutoff: null } as const;
+const failed = {
+  startedAt: expect.any(String),
+  capturedAt: cutoff,
+  status: 'failed',
+  snapshotId,
+  verifiedCutoff: null,
+} as const;
 const verified = {
+  startedAt: expect.any(String),
   status: 'verified',
   snapshotId,
   verifiedCutoff: cutoff,
@@ -193,13 +200,23 @@ describe('reconcileSnapshot', () => {
       { RECONCILER_TOKEN: token('file_backup_reconciler', 1) },
       { SUPABASE_PUBLISHABLE_KEY: 'sb_secret_test' },
     ])
-      expect(await reconcileSnapshot({ ...env, ...credentials }, snapshotId, reader)).toEqual(
-        failed
-      );
-    expect(await reconcileSnapshot(env, draft, reader)).toEqual({ ...failed, snapshotId: null });
+      expect(await reconcileSnapshot({ ...env, ...credentials }, snapshotId, reader)).toEqual({
+        ...failed,
+        capturedAt: null,
+      });
+    expect(await reconcileSnapshot(env, draft, reader)).toEqual({
+      ...failed,
+      capturedAt: null,
+      snapshotId: null,
+    });
     expect(fetch).not.toHaveBeenCalled();
     rpc.capture_file_backup_snapshot = () => null;
-    expect(await run()).toEqual({ status: 'disabled', snapshotId, verifiedCutoff: null });
+    expect(await run()).toEqual({
+      status: 'disabled',
+      startedAt: expect.any(String),
+      snapshotId,
+      verifiedCutoff: null,
+    });
     expect(fetch).toHaveBeenCalledOnce();
   });
 
@@ -208,6 +225,7 @@ describe('reconcileSnapshot', () => {
     expect(await run()).toEqual({
       ...verified,
       status: 'incomplete',
+      capturedAt: cutoff,
       verifiedCutoff: null,
       verifiedVersions: 0,
       errors: 3,
@@ -487,6 +505,7 @@ describe('reconcileSnapshot', () => {
     deliver();
     expect(await run()).toMatchObject({
       status: 'incomplete',
+      capturedAt: cutoff,
       gapPositions: [1],
       verifiedVersions: 2,
     });
@@ -503,6 +522,7 @@ describe('reconcileSnapshot', () => {
     );
     expect(await run()).toMatchObject({
       status: 'incomplete',
+      capturedAt: cutoff,
       verifiedCutoff: null,
       gapPositions: [2, 4],
       verifiedVersions: 1,
@@ -659,7 +679,7 @@ describe('reconcileSnapshot', () => {
       { item_count: -1 },
     ]) {
       rpc.capture_file_backup_snapshot = () => ({ ...header, ...bad });
-      expect(await run()).toEqual(failed);
+      expect(await run()).toEqual({ ...failed, capturedAt: null });
     }
     expect(fetch).toHaveBeenCalledTimes(5);
     rpc.capture_file_backup_snapshot = () => ({
@@ -670,6 +690,7 @@ describe('reconcileSnapshot', () => {
     expect(await run()).toEqual({
       ...verified,
       status: 'incomplete',
+      capturedAt: cutoff,
       itemCount: 0,
       verifiedVersions: 0,
       errors: 1,

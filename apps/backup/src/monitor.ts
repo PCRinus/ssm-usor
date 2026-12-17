@@ -110,11 +110,24 @@ function parseRestore(value: unknown, now: bigint) {
   return receipt && fresh(receipt.checkedAt, now, weekly) ? receipt : null;
 }
 
-function parseReport(value: unknown, now: bigint) {
+const checkTimes = z.object({ startedAt: utc.optional(), checkedAt: utc });
+const storedCheck = z.strictObject({
+  at: utc,
+  checkedAt: utc,
+  receipt: z.looseObject({ status: z.enum(['healthy', 'missing', 'verified']) }).nullable(),
+});
+
+function readRun(value: unknown, receivedAt: string) {
   const report = coverageReportSchema.safeParse(value).data;
-  if (!report) return null;
-  const { verifiedCutoff } = report;
-  return verifiedCutoff && micros(verifiedCutoff) > now + clockSkew ? null : report;
+  if (report) {
+    const at =
+      report.verifiedCutoff ??
+      ('capturedAt' in report ? report.capturedAt : null) ??
+      report.startedAt;
+    const latest = micros(receivedAt) + clockSkew;
+    if (micros(at) <= latest && micros(report.startedAt) <= latest) return { at, report };
+  }
+  return { at: receivedAt, report: null };
 }
 
 function https(url: string) {
@@ -151,27 +164,64 @@ export class BackupMonitor extends DurableObject<Bindings> {
     return reconciliations.parse(saved ?? { cutoff: null, runs: [] });
   }
 
-  // An unusable receipt replaces the last good one, so a failed check cannot hide behind it.
+  #check(key: string) {
+    return storedCheck.optional().parse(this.ctx.storage.kv.get(key));
+  }
+
   record(results: CheckResults) {
     const { kv } = this.ctx.storage;
-    const at = new Date().toISOString();
-    const now = micros(at);
+    const receivedAt = new Date().toISOString();
+    const now = micros(receivedAt);
+    const save = (key: 'syntheticCopy' | 'restoreSample' | 'exports', receipt: unknown) => {
+      const raw = results[key];
+      const times = checkTimes.safeParse(receipt ?? (raw?.status === 'failed' ? raw : null)).data;
+      const valid =
+        times &&
+        micros(times.checkedAt) <= now + clockSkew &&
+        (!times.startedAt || !precedes(times.checkedAt, times.startedAt));
+      const checkedAt = valid ? times.checkedAt : receivedAt;
+      const at = valid ? (times.startedAt ?? checkedAt) : receivedAt;
+      const prior = this.#check(key);
+      if (prior) {
+        const order = micros(at) - micros(prior.at) || micros(checkedAt) - micros(prior.checkedAt);
+        if (order < 0n || (order === 0n && (!prior.receipt || prior.receipt.status === 'missing')))
+          return;
+      }
+      kv.put(key, { at, checkedAt, receipt });
+    };
     if (results.syntheticCopy !== undefined)
-      kv.put('syntheticCopy', parseSynthetic(results.syntheticCopy, now));
+      save('syntheticCopy', parseSynthetic(results.syntheticCopy, now));
     if (results.restoreSample !== undefined)
-      kv.put('restoreSample', parseRestore(results.restoreSample, now));
-    if (results.exports !== undefined) kv.put('exports', parseExportReceipt(results.exports, now));
-    if (results.reconciliation !== undefined) {
-      const { cutoff, runs } = this.#reconciliations();
-      const report = parseReport(results.reconciliation, now);
-      const id = report?.snapshotId;
-      const verified = report?.verifiedCutoff;
-      const others = runs.filter((run) => !id || run.report?.snapshotId !== id);
-      kv.put('reconciliations', {
-        cutoff: verified && (!cutoff || precedes(cutoff, verified)) ? verified : cutoff,
-        runs: [{ at, report }, ...others].slice(0, keptRuns),
-      });
+      save('restoreSample', parseRestore(results.restoreSample, now));
+    if (results.exports !== undefined) save('exports', parseExportReceipt(results.exports, now));
+    if (results.reconciliation === undefined) return;
+
+    const { cutoff, runs } = this.#reconciliations();
+    const run = readRun(results.reconciliation, receivedAt);
+    const { report } = run;
+    const id = report?.snapshotId;
+    const prior = id && runs.find((r) => r.report?.snapshotId === id)?.report;
+    if (prior && report) {
+      const order = micros(report.startedAt) - micros(prior.startedAt);
+      if (
+        order < 0n ||
+        (order === 0n && prior.status !== 'verified' && report.status === 'verified')
+      )
+        return;
     }
+    const verified = report?.verifiedCutoff;
+    // Retrying an older snapshot cannot resolve a gap in a newer capture.
+    const history = runs.filter((r) => !id || r.report?.snapshotId !== id);
+    history.unshift(run);
+    history.sort(
+      (a, b) =>
+        Number(micros(b.at) - micros(a.at)) ||
+        Number(a.report?.status === 'verified') - Number(b.report?.status === 'verified')
+    );
+    kv.put('reconciliations', {
+      cutoff: verified && (!cutoff || precedes(cutoff, verified)) ? verified : cutoff,
+      runs: history.slice(0, keptRuns),
+    });
   }
 
   poll() {
@@ -186,11 +236,10 @@ export class BackupMonitor extends DurableObject<Bindings> {
   }
 
   #assessChecks(now: bigint) {
-    const { kv } = this.ctx.storage;
     const issues: Issue[] = [];
     const { cutoff, runs } = this.#reconciliations();
     const report = runs[0]?.report;
-    const exports = parseExportReceipt(kv.get('exports'), now);
+    const exports = parseExportReceipt(this.#check('exports')?.receipt, now);
     if (!exports) issues.push('exports_unavailable');
     else if (exports.status === 'missing') issues.push('exports_missing');
     if (!report) issues.push('coverage_unavailable');
@@ -201,8 +250,10 @@ export class BackupMonitor extends DurableObject<Bindings> {
       (report?.status === 'verified' && report.verifiedCutoff !== cutoff)
     )
       issues.push('cutoff_unverified');
-    if (!parseSynthetic(kv.get('syntheticCopy'), now)) issues.push('synthetic_unverified');
-    if (!parseRestore(kv.get('restoreSample'), now)) issues.push('restore_unverified');
+    if (!parseSynthetic(this.#check('syntheticCopy')?.receipt, now))
+      issues.push('synthetic_unverified');
+    if (!parseRestore(this.#check('restoreSample')?.receipt, now))
+      issues.push('restore_unverified');
     return { issues, exports, report, cutoff, runs };
   }
 

@@ -65,6 +65,11 @@ expiring `COPIER_TOKEN` for `file_backup_copier`. Dispatch and retirement delive
 run independently. A failure in either still lets the other finish. The token can
 claim and complete copies and retirement markers but cannot remove primary files.
 
+Retirement and removal batches stop starting rows 270 seconds after requesting
+the lease. Claim, completion and Storage DELETE requests time out after 15 seconds.
+A slow bucket write can still outlast the window. Leave unconfirmed work for
+retry after lease expiry.
+
 - `claim_file_backup_retirements()` leases up to 100 due events, oldest due first.
   Parallel runs skip locked rows. Each event gets a fresh token and moves to the back
   of the waiting work with a five-minute delay. A missed run, interrupted batch or
@@ -564,8 +569,10 @@ registration pass and checks that every previously seen or returned ID still mat
 A fully registered snapshot needs one ledger pass. If a retirement marker arrives
 after its ledger page, the runner rereads just that position and requires the same
 manifest and verification time plus the exact retirement event. The runner returns
-`snapshotId`, `status` and `verifiedCutoff`. Only `verified` carries a non-null cutoff.
-Keep that UTC string exactly as returned, including fractional seconds.
+`snapshotId`, `startedAt`, `status` and `verifiedCutoff`. Only `verified` carries a
+non-null `verifiedCutoff`. An incomplete or failed scan includes `capturedAt` from
+the snapshot header when available. It orders attempts but proves no coverage.
+Preserve the exact UTC strings, including fractional seconds.
 
 - `disabled` means capture returned null because recording is off.
 - `failed` means the pass stopped, for example on an interrupted page or an uncertain
@@ -678,14 +685,18 @@ and `HEARTBEAT_URL`. Keep public routes, bucket bindings and subrequest tracing 
 
 Trusted check jobs bind to `BackupMonitor` in `ssm-usor-backup-monitor` and call
 `await env.MONITOR.getByName('backups').record({ reconciliation })` with any
-subset of these results. Send the final attempt even on failure. An unusable
-result replaces the previous one. Preserve UTC precision and allow at most five
-seconds of clock lead. Keep file details, tokens and errors out of receipts.
+subset of these results. Send failures too. Keep original timestamps on redelivery.
+The monitor orders checks by start time, breaking ties on the synthetic copy's
+verification time. Failures take precedence over successes at the same time.
+Unusable results without reliable timestamps count as failures on arrival.
+Allow at most five seconds of clock lead. Keep file details, tokens and errors
+out of receipts.
 
 - `reconciliation` holds the [nightly result](#running-reconciliation). The monitor
   keeps the latest verified cutoff across failures and up to 14 compact results.
-  A retry replaces that snapshot's result. The latest run must verify the newest
-  cutoff, at most 26 hours old.
+  The newest capture determines the alarm. Within a snapshot the latest attempt
+  wins. Without a header, use the attempt start time. Retrying an older snapshot
+  cannot clear a newer gap. The verified cutoff must be at most 26 hours old.
 - `syntheticCopy` holds the [ordinary upload receipt](#checking-a-copy-on-a-quiet-day).
   Start within 26 hours and verify after publication. Keep the descriptor private.
 - `restoreSample` holds the [weekly result](#weekly-recovery-sample). Require one

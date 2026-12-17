@@ -8,6 +8,10 @@ import { z } from 'zod';
 import type { Copier } from './copy';
 import { utc } from './time';
 
+// Leave thirty seconds for the last operation before the database's five-minute leases expire.
+export const batchWindowMs = 270_000;
+export const leaseRequestMs = 15_000;
+
 export interface SupabaseEnv {
   SUPABASE_URL: string;
   SUPABASE_PUBLISHABLE_KEY: string;

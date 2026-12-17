@@ -173,6 +173,8 @@ export async function reconcileSnapshot(
   snapshotId: string,
   reader: BackupReader
 ) {
+  const startedAt = new Date().toISOString();
+  let capturedAt: string | null = null;
   const id = uuid.safeParse(snapshotId).data;
   try {
     if (!id) throw new BackupIntegrityError('Invalid snapshot ID');
@@ -180,9 +182,11 @@ export async function reconcileSnapshot(
     const header = snapshotHeaderSchema
       .nullable()
       .parse(await db.rpc('capture_file_backup_snapshot', { p_id: id }));
-    if (!header) return { status: 'disabled', snapshotId: id, verifiedCutoff: null } as const;
+    if (!header)
+      return { status: 'disabled', startedAt, snapshotId: id, verifiedCutoff: null } as const;
     if (header.id !== id) throw new BackupIntegrityError('Wrong snapshot');
 
+    capturedAt = header.cutoff;
     const items: SnapshotItem[] = [];
     const { item_count } = header;
     const page = 'file_backup_snapshot_page';
@@ -214,8 +218,16 @@ export async function reconcileSnapshot(
         return null;
       }
     );
-    return { status: report.verifiedCutoff ? 'verified' : 'incomplete', ...report } as const;
+    return report.verifiedCutoff
+      ? ({ status: 'verified', startedAt, ...report } as const)
+      : ({ status: 'incomplete', startedAt, capturedAt, ...report } as const);
   } catch {
-    return { status: 'failed', snapshotId: id ?? null, verifiedCutoff: null } as const;
+    return {
+      status: 'failed',
+      startedAt,
+      capturedAt,
+      snapshotId: id ?? null,
+      verifiedCutoff: null,
+    } as const;
   }
 }

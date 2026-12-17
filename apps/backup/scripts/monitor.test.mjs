@@ -18,6 +18,7 @@ const cutoff = '2026-12-16T08:00:00.123000Z';
 const expired = '2026-12-16T08:00:00.122999Z';
 const snapshotId = 'c142cbdd-19e9-45f4-988a-25b17aa2edcc';
 const verified = {
+  startedAt: cutoff,
   status: 'verified',
   snapshotId,
   verifiedCutoff: cutoff,
@@ -99,14 +100,15 @@ const issues = () => state().delivered.issues;
 const payload = () => JSON.parse(discord.mock.lastCall[1].body);
 const exposed = () => JSON.stringify([...saved, payload(), console.error.mock.calls]);
 
-function advance(minutes, changes = {}) {
+function advance(minutes, changes = {}, refresh = true) {
   const at = new Date(Date.parse(now) + minutes * 60_000);
   vi.setSystemTime(at);
   const observedAt = at.toISOString();
   ledger.mockImplementation(async () => Response.json({ ...baseline, observedAt, ...changes }));
+  if (!refresh) return;
   monitor.record({
     reconciliation: { ...verified, verifiedCutoff: now },
-    syntheticCopy: { ...probe, startedAt: now },
+    syntheticCopy: { ...probe, startedAt: observedAt, checkedAt: observedAt },
     restoreSample: { ...sample, checkedAt: now },
     exports: { ...today, checkedAt: observedAt },
   });
@@ -176,8 +178,16 @@ it('posts one summary, keeps historical misses informational and pings independe
 
 it.each([
   ['reconciliation', null, 'coverage_unavailable'],
-  ['reconciliation', { status: 'failed', snapshotId, verifiedCutoff: null }, 'coverage_failed'],
-  ['reconciliation', { status: 'disabled', snapshotId, verifiedCutoff: null }, 'coverage_disabled'],
+  [
+    'reconciliation',
+    { status: 'failed', startedAt: now, capturedAt: cutoff, snapshotId, verifiedCutoff: null },
+    'coverage_failed',
+  ],
+  [
+    'reconciliation',
+    { status: 'disabled', startedAt: now, snapshotId, verifiedCutoff: null },
+    'coverage_disabled',
+  ],
   ['reconciliation', { ...verified, verifiedCutoff: future }, 'coverage_unavailable'],
   ['reconciliation', { ...verified, errors: 1 }, 'coverage_unavailable'],
   ['reconciliation', { ...verified, gapPositions: [1] }, 'coverage_unavailable'],
@@ -256,6 +266,7 @@ it('reports counts alone for gaps and keeps the last verified cutoff', async () 
     reconciliation: {
       ...verified,
       status: 'incomplete',
+      capturedAt: cutoff,
       itemCount: 100000,
       verifiedCutoff: null,
       errors: 2,
@@ -274,11 +285,19 @@ it('reports counts alone for gaps and keeps the last verified cutoff', async () 
 it('keeps the latest attempt per snapshot, fourteen runs and the newest verified cutoff', async () => {
   const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   const run = (n, verifiedCutoff) =>
-    monitor.record({ reconciliation: { ...verified, snapshotId: id(n), verifiedCutoff } });
+    monitor.record({
+      reconciliation: { ...verified, startedAt: now, snapshotId: id(n), verifiedCutoff },
+    });
   const history = () => saved.get('reconciliations');
-  const failed = { status: 'failed', snapshotId: id(1), verifiedCutoff: null };
+  const failed = {
+    status: 'failed',
+    startedAt: cutoff,
+    capturedAt: now,
+    snapshotId: id(1),
+    verifiedCutoff: null,
+  };
   monitor.record({ reconciliation: failed });
-  expect(history().runs[0]).toEqual({ at: new Date(now).toISOString(), report: failed });
+  expect(history().runs[0]).toEqual({ at: now, report: failed });
   run(1, now);
   expect(history().runs.map(({ report }) => report.status)).toEqual(['verified', 'verified']);
   run(2, cutoff);
@@ -309,7 +328,8 @@ it('announces latest missed export, changed issues, recovery and only one summar
   expect(payload().content).toContain('Backup alarm');
   expect(issues()).toEqual(['exports_missing']);
   advance(75);
-  monitor.record({ syntheticCopy: { ...probe, status: 'failed' } });
+  const at = new Date().toISOString();
+  monitor.record({ syntheticCopy: { startedAt: at, checkedAt: at, status: 'failed' } });
   await monitor.poll();
   expect(issues()).toEqual(['synthetic_unverified']);
   advance(80);
@@ -595,3 +615,84 @@ it('records loss before refusing a backwards clock, then retries without a false
   await monitor.poll();
   expect(issues()).toEqual(['counters_rewound']);
 });
+
+it('does not recover when an earlier snapshot is verified after a newer gap', async () => {
+  const later = '2026-12-17T09:00:00Z';
+  const earlier = { ...verified, verifiedCutoff: '2026-12-17T08:00:00Z' };
+  monitor.record({
+    ...receipts,
+    reconciliation: earlier,
+    syntheticCopy: { ...probe, startedAt: now },
+    restoreSample: { ...sample, checkedAt: now },
+  });
+  const gap = {
+    ...verified,
+    snapshotId: crypto.randomUUID(),
+    status: 'incomplete',
+    verifiedCutoff: null,
+    capturedAt: later,
+    startedAt: later,
+    errors: 1,
+    gapPositions: [1],
+  };
+  monitor.record({ reconciliation: gap });
+  await monitor.poll();
+  expect(issues()).toEqual(['coverage_incomplete']);
+  restart();
+  advance(5, {}, false);
+  monitor.record({ reconciliation: { ...earlier, startedAt: new Date().toISOString() } });
+  await monitor.poll();
+  expect(issues()).toEqual(['coverage_incomplete']);
+  expect(discord).toHaveBeenCalledOnce();
+  advance(10, {}, false);
+  monitor.record({
+    reconciliation: {
+      ...verified,
+      snapshotId: gap.snapshotId,
+      startedAt: new Date().toISOString(),
+      verifiedCutoff: later,
+    },
+  });
+  await monitor.poll();
+  expect(issues()).toEqual([]);
+  expect(payload().content).toContain('Backup recovered');
+});
+
+it.each([now, '2026-12-17T10:00:01Z'])(
+  'keeps failures at %s on replay after restart',
+  async (later) => {
+    monitor.record({
+      reconciliation: {
+        status: 'failed',
+        snapshotId,
+        verifiedCutoff: null,
+        capturedAt: cutoff,
+        startedAt: later,
+      },
+      syntheticCopy: { ...probe, startedAt: later, checkedAt: later, status: 'failed' },
+      restoreSample: { ...sample, checkedAt: later, status: 'failed', failures: 1 },
+      exports: {
+        ...today,
+        checkedAt: later,
+        status: 'missing',
+        missingRuns: 7,
+        latestScheduledAt: null,
+        latestUploadedAt: null,
+      },
+    });
+    restart();
+    monitor.record({
+      ...receipts,
+      reconciliation: { ...verified, startedAt: now },
+      restoreSample: { ...sample, checkedAt: now },
+      syntheticCopy: { ...probe, startedAt: now },
+    });
+    await monitor.poll();
+    expect(issues()).toEqual([
+      'exports_missing',
+      'coverage_failed',
+      'synthetic_unverified',
+      'restore_unverified',
+    ]);
+  }
+);

@@ -4,7 +4,13 @@ import { z } from 'zod';
 import { r2 } from './r2';
 import { writeRetirement } from './retention';
 import { BackupIntegrityError } from './storage';
-import { BackupRequestError, copyDatabase, type CopyEnv } from './supabase';
+import {
+  BackupRequestError,
+  batchWindowMs,
+  copyDatabase,
+  type CopyEnv,
+  leaseRequestMs,
+} from './supabase';
 import { utc } from './time';
 
 export interface RetirementBindings extends CopyEnv {
@@ -21,11 +27,12 @@ async function claimRetirements(env: RetirementBindings) {
   const rows = z
     .array(z.unknown())
     .max(100)
-    .parse(await db.rpc('claim_file_backup_retirements', {}));
+    .parse(await db.rpc('claim_file_backup_retirements', {}, AbortSignal.timeout(leaseRequestMs)));
   return { db, rows };
 }
 
 export async function deliverRetirements(env: RetirementBindings) {
+  const stopAt = Date.now() + batchWindowMs;
   const { db, rows } = await claimRetirements(env).catch((error: unknown) => {
     console.error({
       event: 'retirement_claim_failed',
@@ -37,15 +44,21 @@ export async function deliverRetirements(env: RetirementBindings) {
   const store = r2(env.FILES);
   let incomplete = false;
   for (const row of rows) {
+    if (Date.now() >= stopAt) throw new Error('Backup batch deadline reached');
     const parsed = claim.safeParse(row);
     try {
       if (!parsed.success) throw new BackupIntegrityError('Invalid retirement claim');
       const { retirement, claim_token } = parsed.data;
       await writeRetirement(store, retirement);
-      const completed = await db.rpc('complete_file_backup_retirement', {
-        p_version_id: retirement.versionId,
-        p_claim_token: claim_token,
-      });
+      if (Date.now() >= stopAt) throw new Error('Retirement lease nearly expired');
+      const completed = await db.rpc(
+        'complete_file_backup_retirement',
+        {
+          p_version_id: retirement.versionId,
+          p_claim_token: claim_token,
+        },
+        AbortSignal.timeout(leaseRequestMs)
+      );
       if (completed !== true) throw new Error('Retirement lease lost');
     } catch (error) {
       incomplete = true;

@@ -178,3 +178,17 @@ it('finishes markers and logs only status when dispatch is refused', async () =>
   expect(complete).toHaveBeenCalledOnce();
   expect(log.mock.calls).toEqual([[{ event: 'dispatch_failed', status: 401 }]]);
 });
+
+it('bounds marker RPCs and leaves the rest of an expiring batch for retry', async () => {
+  const { fetch, run, complete, objects } = fixture([claim(), claim()]);
+  const start = Date.now();
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(start);
+  complete.mockImplementationOnce(() => {
+    clock.mockReturnValue(start + 270_000);
+    return Response.json(true);
+  });
+  await expect(run()).rejects.toThrow('Backup batch deadline reached');
+  expect(objects.size).toBe(1);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  for (const [, init] of fetch.mock.calls) expect(init.signal).toBeInstanceOf(AbortSignal);
+});

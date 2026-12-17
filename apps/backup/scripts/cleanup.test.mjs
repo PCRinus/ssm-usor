@@ -50,6 +50,7 @@ it('deletes only an exact version using the lease in a header', async () => {
       env.SUPABASE_URL + '/rest/v1/rpc/claim_deferred_file_removals',
       {
         method: 'POST',
+        signal: expect.any(AbortSignal),
         headers: { ...headers, 'Content-Type': 'application/json' },
         body: '{}',
         redirect: 'manual',
@@ -63,6 +64,7 @@ it('deletes only an exact version using the lease in a header', async () => {
         row.object_version,
       {
         method: 'DELETE',
+        signal: expect.any(AbortSignal),
         headers: {
           ...headers,
           'x-removal-claim': row.claim_token,
@@ -163,4 +165,16 @@ it('logs only the event, validated object ID and available HTTP status', async (
     [{ event: 'removal_failed' }],
     [{ event: 'removal_claim_failed', status: 401 }],
   ]);
+});
+
+it('stops issuing deletes near lease expiry', async () => {
+  const { request, run } = fixture([claim(), claim()]);
+  const start = Date.now();
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(start);
+  request.mockImplementationOnce(async () => {
+    clock.mockReturnValue(start + 270_000);
+    return new Response('{}');
+  });
+  await expect(run()).rejects.toThrow('Backup batch deadline reached');
+  expect(request).toHaveBeenCalledTimes(2);
 });
