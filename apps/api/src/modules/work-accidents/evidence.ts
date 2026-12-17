@@ -67,7 +67,7 @@ async function removeEvidence(
   );
   if (error) throw workAccidentDatabaseError(error, 'delete accident evidence');
   await store.removeClientObjects('client-files', paths).catch(() => {
-    console.warn('Deleted accident evidence left in Storage');
+    console.warn('Accident evidence removal failed', { caseId, requested: paths.length });
   });
 }
 
@@ -143,10 +143,6 @@ async function uploadEvidence(
   try {
     const path = evidencePath(file);
     const objectId = await store.writeClientFile(path, bytes, type);
-    const stored = await store.clientFileFacts(path, bytes.length);
-    if (stored.sizeBytes !== bytes.length || stored.sha256 !== digest) {
-      throw new ApiError('service_unavailable', 'The stored evidence differs from the upload.');
-    }
     const { data, error } = await admin
       .rpc('publish_work_accident_evidence', {
         p_organization_id: organizationId,
@@ -156,8 +152,8 @@ async function uploadEvidence(
         p_member_id: userId,
         p_object_id: objectId,
         p_path: path,
-        p_sha256: stored.sha256,
-        p_size_bytes: stored.sizeBytes,
+        p_sha256: digest,
+        p_size_bytes: bytes.length,
         p_mime_type: type,
         p_replaces_id: replacesId ?? undefined,
       })

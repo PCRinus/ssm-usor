@@ -1,8 +1,9 @@
+import { createHash } from 'node:crypto';
+
 import { maxClientFileBytes } from '@ssm-usor/contracts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '../../lib/errors';
-import { stubDigestStream } from '../../test/digest-stream';
 import {
   callsTo,
   databaseError,
@@ -91,9 +92,31 @@ function stream(bytes: number, cancel = vi.fn()) {
   );
 }
 
+class TestDigestStream extends WritableStream<Uint8Array> {
+  private readonly hash;
+
+  constructor(algorithm: string) {
+    const hash = createHash(algorithm);
+    super({
+      write(chunk) {
+        hash.update(chunk);
+      },
+    });
+    this.hash = hash;
+  }
+
+  get digest() {
+    return Promise.resolve(this.hash.digest().buffer);
+  }
+}
+
 stubFetch();
 beforeEach(() => {
-  stubDigestStream();
+  vi.stubGlobal('crypto', {
+    randomUUID: crypto.randomUUID.bind(crypto),
+    subtle: crypto.subtle,
+    DigestStream: TestDigestStream,
+  });
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 

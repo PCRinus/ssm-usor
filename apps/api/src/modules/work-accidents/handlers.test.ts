@@ -12,7 +12,6 @@ import { PDFDocument } from 'pdf-lib';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { sha256 } from '../../lib/hash';
-import { stubDigestStream } from '../../test/digest-stream';
 import { apiRequest } from '../../test/request';
 import {
   callsTo,
@@ -525,14 +524,9 @@ it('rejects sending changes outside the three editable fields and respects both 
 });
 
 function evidenceUpload(version: EvidenceRow, overrides: UpstreamRoutes = {}) {
-  stubDigestStream();
   upstream({
     [evidenceRows]: () => Response.json({ ...version, ready_at: null }),
     [`${storage}/${version.storage_path}`]: () => ({ Id: objectId, Key: version.storage_path }),
-    'POST /storage/v1/object/sign/client-files/*': ({ url }) => ({
-      signedURL: url.pathname.slice('/storage/v1'.length) + '?token=test',
-    }),
-    'GET /storage/v1/object/sign/client-files/*': () => new Response('%PDF-1.7'),
     [publishEvidence]: () => ({ evidence: version, backup_version_id: null }),
     ...overrides,
   });
@@ -584,6 +578,7 @@ it('reserves a new evidence version and exposes it only after the object upload'
   const [upload] = callsTo(`${storage}/${version.storage_path}`);
   expect(upload?.secret).toBe(true);
   expect(upload?.headers.get('x-upsert')).toBe('false');
+  expect(callsTo(`/storage/v1/object/sign/client-files/${version.storage_path}`)).toHaveLength(0);
   const [publish] = callsTo(publishEvidence);
   expect(publish?.secret).toBe(true);
   expect(publish?.headers.get('x-audit-actor')).toBe(testUser.id);
@@ -631,26 +626,6 @@ it.each([true, false])(
     expect(callsTo(storage, 'DELETE')).toHaveLength(won ? 1 : 0);
   }
 );
-
-it.each(['%PDF-1.6', '%PDF'])('refuses different stored bytes (%s)', async (stored) => {
-  evidenceUpload(file, {
-    'GET /storage/v1/object/sign/client-files/*': () => new Response(stored),
-    [deleteEvidence]: () => [file.storage_path],
-    [storage]: () => [],
-  });
-  const response = await apiRequest(
-    `${path}/evidence?fileName=Nota.pdf&explanation=Rampa`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/octet-stream' },
-      body: new Blob(['%PDF-1.7']),
-    },
-    env
-  );
-  expect(response.status).toBe(503);
-  expect(callsTo(publishEvidence)).toHaveLength(0);
-  expect(callsTo(storage, 'DELETE')[0]?.body).toEqual({ prefixes: [file.storage_path] });
-});
 
 it('cleans up a reserved upload when the request aborts during the Storage write', async () => {
   const abort = new AbortController();
@@ -742,6 +717,18 @@ it.each([true, false])('only removes a released evidence path (held %s)', async 
       secret: true,
       body: { prefixes: [file.storage_path] },
     });
+});
+
+it('reports failed evidence removal without logging the file or path', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  upstream({
+    [evidenceRows]: () => [file],
+    [deleteEvidence]: () => [file.storage_path],
+    [storage]: () => new Response(null, { status: 503 }),
+  });
+  expect((await request(`${path}/evidence/${fileId}`, 'DELETE')).status).toBe(204);
+  expect(warn).toHaveBeenCalledWith('Accident evidence removal failed', { caseId, requested: 1 });
+  expect(JSON.stringify(warn.mock.calls)).not.toContain(file.storage_path);
 });
 
 it('permits only case owners to start deletion and returns the communication conflict', async () => {

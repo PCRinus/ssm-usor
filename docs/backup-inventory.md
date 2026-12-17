@@ -89,10 +89,10 @@ one behind. An orphan is never a committed file.
 
 Scan `work_accident_evidence_files` with `ready_at is not null`, including earlier
 files named by a replacement. Each file has its own immutable Storage path and
-`accident-evidence` revision 1. The API validates the upload, writes once and compares
-the stored length and SHA-256 to those bytes. The audited `publish_work_accident_evidence`
-transaction checks the reservation and Storage object, marks the file ready and registers
-the obligation. Only a successful deletion of a still-pending reservation permits cleanup
+`accident-evidence` revision 1. The API hashes the validated bytes and writes them once.
+The audited `publish_work_accident_evidence` transaction matches the reservation,
+Storage object ID, path, length and media type, marks the file ready and registers
+the obligation. The copier verifies the digest before completing the backup. Only a successful deletion of a still-pending reservation permits cleanup
 after a lost publication response.
 
 Replacing a file keeps its predecessor live. Individual, whole-case and archived-client
