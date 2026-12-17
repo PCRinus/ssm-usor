@@ -442,7 +442,7 @@ function AppNavigation({
                     <span
                       data-testid="account-organization"
                       className="truncate text-xs text-muted-foreground"
-                      {...replayMask}
+                      {...(!organizationName && replayMask)}
                     >
                       {organizationName ?? email}
                     </span>
@@ -472,7 +472,6 @@ function AppNavigation({
                     <span
                       data-testid="account-menu-organization"
                       className="mt-1 truncate text-xs font-normal text-muted-foreground"
-                      {...replayMask}
                     >
                       {organizationName}
                     </span>

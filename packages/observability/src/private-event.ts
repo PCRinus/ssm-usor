@@ -78,20 +78,88 @@ function propertiesOf(bag: object) {
   );
 }
 
-export function privateEvent<Event extends { event: string; properties: object }>(
-  event: Event
+// What the session itself set to tie events to the account a person allowed capture under. It
+// travels as set: the address rules would turn an organization's id into :id and mask the email.
+export interface EventIdentity {
+  person: readonly string[];
+  registered: readonly string[];
+}
+
+const groupProperties = ['$groups', '$group_type', '$group_key', '$group_set'];
+
+function personOf(bag: unknown, person: readonly string[]) {
+  if (!bag || typeof bag !== 'object') return undefined;
+  const kept = Object.entries(bag).filter(([key]) => person.includes(key));
+  return kept.length > 0 ? Object.fromEntries(kept) : undefined;
+}
+
+interface PostHogEvent {
+  event: string;
+  properties: object;
+  $set?: object;
+  $set_once?: object;
+}
+
+export function privateEvent<Event extends PostHogEvent>(
+  event: Event,
+  identity: EventIdentity = { person: [], registered: [] }
 ): Event {
-  // The recorder masked its own data, which is large and compressed by now.
-  if (event.event === '$snapshot') return event;
-  const { $exception_list: exceptions, ...rest } = event.properties as Record<string, unknown>;
-  const properties = propertiesOf(rest);
+  // The recorder masked its own data, which is large and compressed by now. The SDK adds the
+  // session's entry address to the first event of an identified person, a recording's included.
+  if (event.event === '$snapshot') return { ...event, $set: undefined, $set_once: undefined };
+  const {
+    $exception_list: exceptions,
+    $set: set,
+    $set_once: setOnce,
+    ...rest
+  } = event.properties as Record<string, unknown>;
+  const asSet = new Set([...identity.registered, ...groupProperties]);
+  const properties = Object.fromEntries(
+    Object.entries(rest).map(([key, value]) => [
+      key,
+      asSet.has(key) ? value : propertyTemplate(key, value),
+    ])
+  );
   // A page's title names the record on it.
   delete properties.title;
+  const person = personOf(set, identity.person);
+  if (person) properties.$set = person;
+  if (setOnce && typeof setOnce === 'object') properties.$set_once = propertiesOf(setOnce);
   if (Array.isArray(exceptions)) {
     properties.$exception_list = (exceptions as ExceptionEntry[]).map(({ value, ...entry }) => ({
       ...(propertiesOf(entry) as object),
       value: errorMessageTemplate(entry.type ?? '', value ?? ''),
     }));
   }
-  return { ...event, properties, $set: undefined, $set_once: undefined };
+  return {
+    ...event,
+    properties,
+    $set: personOf(event.$set, identity.person),
+    $set_once: event.$set_once && propertiesOf(event.$set_once),
+  };
+}
+
+// With the recording alone, PostHog lists it under the person whose distinct id the recording
+// carries, and finds that person by name or email once a $set has created it with them. Nothing
+// else of the event may leave: the rest of it is what analytics would collect (ADR 056).
+export function personEvent<Event extends PostHogEvent>(
+  event: Event,
+  person: readonly string[]
+): Event | null {
+  if (event.event !== '$set') return null;
+  const { token, distinct_id, $process_person_profile, $set } = event.properties as Record<
+    string,
+    unknown
+  >;
+  return {
+    ...event,
+    properties: {
+      token,
+      distinct_id,
+      $process_person_profile,
+      $set: personOf($set, person),
+    },
+    $set: personOf(event.$set, person),
+    $set_once: undefined,
+  };
 }

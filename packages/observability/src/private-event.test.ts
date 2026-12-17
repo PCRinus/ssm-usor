@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { addressTemplate, errorMessageTemplate, privateEvent } from './private-event';
+import { addressTemplate, errorMessageTemplate, personEvent, privateEvent } from './private-event';
 
 const id = 'cccccccc-0000-4000-8000-000000000003';
 const origin = window.location.origin;
@@ -91,5 +91,101 @@ it('keeps what PostHog needs and masks the rest', () => {
         stacktrace: { frames: [{ filename: `${origin}/assets/a.js`, chunk_id: id, lineno: 1 }] },
       },
     ],
+  });
+});
+
+const organizationId = 'dddddddd-0000-4000-8000-000000000004';
+const identity = { person: ['name', 'email', 'organization_id'], registered: ['participant_kind'] };
+const personSet = { name: 'Ion Pop', email: 'ion@example.ro', organization_id: organizationId };
+
+it('keeps what names the account as the session set it, and only that', () => {
+  const event = privateEvent(
+    {
+      event: '$set',
+      $set: { ...personSet, $current_url: `${origin}/clienti/${id}` },
+      $set_once: { $initial_current_url: `${origin}/clienti/${id}?q=ion` },
+      properties: {
+        distinct_id: id,
+        $user_id: id,
+        $groups: { organization: organizationId },
+        $group_key: organizationId,
+        $group_set: { name: 'Mobilă Bună 0722123456' },
+        participant_kind: 'employee',
+        $set: { ...personSet, plan: 'ion@example.ro' },
+        note: 'ion@example.ro',
+      },
+    },
+    identity
+  );
+  expect(event).toEqual({
+    event: '$set',
+    $set: personSet,
+    $set_once: { $initial_current_url: `${origin}/clienti/:id` },
+    properties: {
+      distinct_id: id,
+      $user_id: id,
+      $groups: { organization: organizationId },
+      $group_key: organizationId,
+      $group_set: { name: 'Mobilă Bună 0722123456' },
+      participant_kind: 'employee',
+      $set: personSet,
+      note: '**************',
+    },
+  });
+});
+
+it('keeps nothing of a recording but its data, distinct id and session', () => {
+  const snapshot = {
+    event: '$snapshot',
+    $set_once: { $current_url: `${origin}/clienti/${id}` },
+    properties: { distinct_id: id, $snapshot_data: 'Ion Pop' },
+  };
+  expect(privateEvent(snapshot, identity)).toEqual({
+    event: '$snapshot',
+    properties: snapshot.properties,
+  });
+});
+
+describe('with the recording alone', () => {
+  it('lets out only the person the recording is listed under', () => {
+    expect(
+      personEvent(
+        {
+          event: '$set',
+          $set_once: { $current_url: `${origin}/clienti/${id}` },
+          properties: {
+            token: 'phc_test',
+            distinct_id: id,
+            $process_person_profile: true,
+            $current_url: `${origin}/clienti/${id}`,
+            $groups: { organization: organizationId },
+            participant_kind: 'employee',
+            $set: { ...personSet, $browser: 'Firefox' },
+          },
+        },
+        identity.person
+      )
+    ).toEqual({
+      event: '$set',
+      properties: {
+        token: 'phc_test',
+        distinct_id: id,
+        $process_person_profile: true,
+        $set: personSet,
+      },
+    });
+  });
+
+  it.each([
+    '$identify',
+    '$pageview',
+    '$autocapture',
+    '$exception',
+    '$groupidentify',
+    'search_opened',
+  ])('lets no %s out', (name) => {
+    expect(personEvent({ event: name, properties: { distinct_id: id } }, identity.person)).toBe(
+      null
+    );
   });
 });

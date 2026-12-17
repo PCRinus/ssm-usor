@@ -14,7 +14,17 @@ vi.mock('./project-token', () => ({ projectToken: 'phc_test' }));
 
 const on = { analytics: true, replay: true };
 const off = { analytics: false, replay: false };
-const account = { accountId: 'user-one' };
+const { organization } = meResponse.membership;
+const account = {
+  accountId: 'user-one',
+  person: {
+    name: meResponse.profile.fullName,
+    email: meResponse.user.email,
+    role: 'owner',
+    organization_id: organization.id,
+  },
+  group: { type: 'organization', key: organization.id, properties: { name: organization.name } },
+};
 const answer = (granted: boolean, noticeVersion = '2999-01-01') => ({
   granted,
   noticeVersion,
@@ -39,7 +49,7 @@ function mount(me: MeResponse, path?: string) {
 }
 
 describe('what the session may capture', () => {
-  it('follows the choices, live', async () => {
+  it('follows the choices, live, as the member and their organization', async () => {
     const runtime = mount(meResponse);
     await waitFor(() => expect(apply).toHaveBeenLastCalledWith(on, account));
     expect(apply.mock.calls[0]).toEqual([null, null]);
@@ -71,7 +81,7 @@ describe('what the session may capture', () => {
       })
     );
     await screen.findByTestId('impersonation-banner');
-    await waitFor(() => expect(apply).toHaveBeenLastCalledWith(off, account));
+    await waitFor(() => expect(apply).toHaveBeenLastCalledWith(off, expect.anything()));
     expect(apply.mock.calls.some(([allowed]) => allowed?.analytics || allowed?.replay)).toBe(false);
   });
 

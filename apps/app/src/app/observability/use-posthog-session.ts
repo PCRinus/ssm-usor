@@ -17,7 +17,14 @@ interface MeQuery {
 export function usePostHogSession(me: MeQuery) {
   const { session } = useAuth();
   const href = useLocation({ select: (location) => location.href });
-  const accountId = me.data?.membership ? session?.user.id : undefined;
+  const membership = me.data?.membership;
+  const accountId = membership ? session?.user.id : undefined;
+  const role = membership?.role;
+  const organizationId = membership?.organization.id;
+  const organizationName = membership?.organization.name;
+  // PostHog names a person by `email` or `name`; with `$email` it shows the bare user id.
+  const name = me.data?.profile?.fullName;
+  const email = me.data?.user.email ?? undefined;
   const read = captureChoicesRead(me);
   const loading = read.status === 'loading';
   const { analytics, replay } = allowedCapture({
@@ -27,8 +34,21 @@ export function usePostHogSession(me: MeQuery) {
   });
 
   useEffect(() => {
-    captureSession.follow(loading ? null : { analytics, replay }, accountId ? { accountId } : null);
-  }, [accountId, loading, analytics, replay]);
+    captureSession.follow(
+      loading ? null : { analytics, replay },
+      accountId && organizationId
+        ? {
+            accountId,
+            person: { name, email, role, organization_id: organizationId },
+            group: {
+              type: 'organization',
+              key: organizationId,
+              properties: { name: organizationName },
+            },
+          }
+        : null
+    );
+  }, [accountId, name, email, role, organizationId, organizationName, loading, analytics, replay]);
 
   useEffect(() => captureSession.page(href), [href]);
 

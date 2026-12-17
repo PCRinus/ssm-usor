@@ -1,14 +1,20 @@
 import type { CaptureResult, PostHog, PostHogConfig } from 'posthog-js';
 
 import type { CapturePurpose } from './capture';
-import { privateEvent, replayRequestTemplate } from './private-event';
-import { forgetSessionPseudonym, sessionPseudonym } from './pseudonym';
+import { personEvent, privateEvent, replayRequestTemplate } from './private-event';
 
 export type AllowedCapture = Record<CapturePurpose, boolean>;
 
+type Properties = Record<string, string | undefined>;
+
 export interface CaptureSubject {
   accountId: string;
+  // Another participation of the account starts a session of its own, under the same person.
   participationId?: string;
+  person: Properties;
+  group?: { type: string; key: string; properties: Properties };
+  // Sent with every analytics event.
+  properties?: Properties;
 }
 
 interface CaptureSessionOptions {
@@ -42,8 +48,11 @@ export const withoutProjectExtras = {
   disable_external_dependency_loading: true,
 } as const;
 
-const purposeOf = (batchKey: string | undefined): CapturePurpose =>
-  batchKey === 'recordings' ? 'replay' : 'analytics';
+// Identity is not a purpose of its own: it goes with either.
+type Grant = CapturePurpose | 'identity';
+
+const grantOf = (batchKey: string | undefined): Grant =>
+  batchKey === 'recordings' ? 'replay' : batchKey === 'identity' ? 'identity' : 'analytics';
 
 async function loadSdk() {
   const [{ default: posthog }] = await Promise.all([
@@ -74,7 +83,9 @@ function clearStored(token: string) {
 export function createCaptureSession({ token, recording }: CaptureSessionOptions) {
   let allowed = nothing;
   let subject: CaptureSubject | null = null;
-  let pseudonym: string | null = null;
+  // The account PostHog's ids belong to, which a reloaded page reads from the tab's storage.
+  let runningAs: string | null = null;
+  let identified: string | null = null;
   let client: PostHog | null = null;
   let loading = false;
   let running = nothing;
@@ -83,13 +94,21 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
   // A failed request waits up to 45 minutes for its retry, and the SDK offers no way to take it
   // back. Each request carries the grant it was made under, so one that outlived a withdrawal or
   // a change of person is refused on its way out, even after the choice is granted again.
-  const grant: Record<CapturePurpose, number> = { analytics: 0, replay: 0 };
+  const grant: Record<Grant, number> = { analytics: 0, replay: 0, identity: 0 };
+
+  const anyAllowed = () => allowed.analytics || allowed.replay;
+
+  const permits = (purpose: Grant) => (purpose === 'identity' ? anyAllowed() : allowed[purpose]);
 
   function beforeSend(event: CaptureResult | null) {
-    if (!event) return null;
-    if (event.event === '$snapshot') return allowed.replay ? event : null;
-    if (!allowed.analytics || (event.event === '$web_vitals' && !webVitals)) return null;
-    return privateEvent(event);
+    // Whatever the SDK captures before the session runs as the account belongs to no one who
+    // allowed it.
+    if (!event || !subject || event.properties.distinct_id !== subject.accountId) return null;
+    if (event.event === '$snapshot') return allowed.replay ? privateEvent(event) : null;
+    const person = Object.keys(subject.person);
+    if (!allowed.analytics) return allowed.replay ? personEvent(event, person) : null;
+    if (event.event === '$web_vitals' && !webVitals) return null;
+    return privateEvent(event, { person, registered: Object.keys(subject.properties ?? {}) });
   }
 
   function configFor({ analytics, replay }: AllowedCapture) {
@@ -106,19 +125,33 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
     } satisfies Partial<PostHogConfig>;
   }
 
-  function start(posthog: PostHog, distinctId: string) {
-    if (posthog.get_distinct_id() !== distinctId) {
-      // A plain reset keeps the device id, which would join two accounts on one device.
+  // `group` sends its properties again on every call, and they leave only with analytics.
+  function identify(posthog: PostHog, { accountId, person, group, properties }: CaptureSubject) {
+    const current = JSON.stringify([accountId, person, group, properties, allowed.analytics]);
+    if (current === identified) return;
+    identified = current;
+    posthog.identify(accountId, person);
+    if (properties) posthog.register(properties);
+    if (group) posthog.group(group.type, group.key, group.properties);
+  }
+
+  function start(posthog: PostHog, current: CaptureSubject) {
+    if (runningAs !== current.accountId) {
+      // A plain reset keeps the device id, which would join two accounts on one device. Identified
+      // from the start, the person has no anonymous id to merge, and identify sends only a $set.
       posthog.reset({
         resetDeviceID: true,
-        bootstrap: { distinctID: distinctId, isIdentifiedID: false },
+        bootstrap: { distinctID: current.accountId, isIdentifiedID: true },
       });
+      runningAs = current.accountId;
+      identified = null;
     }
     const before = running;
     if (before.analytics && !allowed.analytics) grant.analytics += 1;
     if (before.replay && !allowed.replay) grant.replay += 1;
     running = allowed;
     posthog.set_config(configFor(allowed));
+    identify(posthog, current);
     if (allowed.replay && !before.replay) posthog.startSessionRecording(true);
     if (!allowed.analytics) lastPage = null;
     else if (!before.analytics) page(window.location.href);
@@ -130,12 +163,14 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
     running = nothing;
     grant.analytics += 1;
     grant.replay += 1;
+    grant.identity += 1;
     posthog.set_config(configFor(nothing));
   }
 
   function forget() {
     lastPage = null;
-    forgetSessionPseudonym();
+    runningAs = null;
+    identified = null;
     if (token) clearStored(token);
   }
 
@@ -145,14 +180,15 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
       ...postHogHosts,
       ...withoutProjectExtras,
       ...configFor(allowed),
-      // Nothing may be captured before the session has its pseudonym.
+      // Nothing may be captured before the session runs as the account.
       autocapture: false,
       disable_session_recording: true,
       before_send: beforeSend,
       mask_all_element_attributes: true,
       mask_all_text: true,
-      // Turns identify, alias and group into no-ops and keeps events off person profiles.
-      person_profiles: 'never',
+      // On localhost the SDK would mark the anonymous visitor a test person before the session runs
+      // as the account.
+      internal_or_test_user_hostname: null,
       persistence: 'sessionStorage',
       opt_out_persistence_by_default: true,
       // The SDK keeps the address a session began at in the tab's storage. It can drop a search term
@@ -182,10 +218,10 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
     });
     const capture = posthog.capture.bind(posthog);
     posthog.capture = (name, properties, options) => {
-      const batchKey = options?._batchKey ?? 'events';
+      const batchKey = options?._batchKey ?? (name === '$set' ? 'identity' : 'events');
       return capture(name, properties, {
         ...options,
-        _batchKey: `${batchKey}@${grant[purposeOf(batchKey)]}`,
+        _batchKey: `${batchKey}@${grant[grantOf(batchKey)]}`,
       });
     };
     // Every request the SDK makes passes this check on its way out, failed ones waiting to be
@@ -194,11 +230,12 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
     const limited = rateLimiter.isServerRateLimited.bind(rateLimiter);
     rateLimiter.isServerRateLimited = (stamped) => {
       const [batchKey, madeUnder] = stamped?.split('@') ?? [];
-      if (batchKey === 'remote_config') return !pseudonym || limited(batchKey);
-      const purpose = purposeOf(batchKey);
+      if (batchKey === 'remote_config') return !anyAllowed() || limited(batchKey);
+      const purpose = grantOf(batchKey);
       if (madeUnder !== undefined && Number(madeUnder) !== grant[purpose]) return true;
-      return !allowed[purpose] || limited(batchKey);
+      return !permits(purpose) || limited(purpose === 'identity' ? 'events' : batchKey);
     };
+    runningAs = posthog.get_distinct_id();
     return posthog;
   }
 
@@ -208,9 +245,9 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
     try {
       const posthog = await loadSdk();
       // The choice, or the person, may have changed while the code was loading.
-      if (!pseudonym) return;
+      if (!subject || !anyAllowed()) return;
       client = init(posthog);
-      start(client, pseudonym);
+      start(client, subject);
     } catch {
       // Without its code PostHog stays off; the next change of the choices tries again.
     } finally {
@@ -218,12 +255,10 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
     }
   }
 
-  // Null while the choices load: nothing runs, but the pseudonym stays for a reloaded page to
-  // continue its session under.
+  // Null while the choices load: nothing runs, and the session continues if they still allow it.
   function follow(next: AllowedCapture | null, nextSubject: CaptureSubject | null) {
     if (!next) {
       allowed = nothing;
-      pseudonym = null;
       if (client) stop(client);
       return;
     }
@@ -234,18 +269,17 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
       allowed = nothing;
       if (client) stop(client);
       lastPage = null;
-      subject = nextSubject;
+      // Null before the first subject of a page, whose ids may continue a reloaded session.
+      if (subject) runningAs = null;
     }
-    const wanted = token && (next.analytics || next.replay);
-    pseudonym =
-      subject && wanted ? sessionPseudonym(subject.accountId, subject.participationId) : null;
-    allowed = pseudonym ? { ...next } : nothing;
+    subject = nextSubject;
+    allowed = token && subject && (next.analytics || next.replay) ? { ...next } : nothing;
     if (!allowed.analytics) webVitals = false;
 
-    if (!pseudonym) {
+    if (!subject || !anyAllowed()) {
       if (client) stop(client);
       forget();
-    } else if (client) start(client, pseudonym);
+    } else if (client) start(client, subject);
     else void load();
   }
 

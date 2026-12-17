@@ -45,7 +45,7 @@ describe('what the session may capture', () => {
     vi.spyOn(captureSession, 'follow').mockImplementation(apply);
   });
 
-  it('follows the choices, as a session of the participation', async () => {
+  it('follows the choices, as the participant and their client', async () => {
     mockQuery(useGetPortalMe, {
       ...portalMe(ana),
       analyticsChoices: {
@@ -58,7 +58,17 @@ describe('what the session may capture', () => {
     await waitFor(() =>
       expect(apply).toHaveBeenLastCalledWith(
         { analytics: true, replay: false },
-        { accountId: 'user-1', participationId: participantId }
+        {
+          accountId: 'user-1',
+          participationId: participantId,
+          person: { name: ana.fullName, email: 'ana@example.ro', phone: undefined },
+          group: {
+            type: 'client',
+            key: ana.clientId,
+            properties: { name: ana.clientName, organization_name: ana.organizationName },
+          },
+          properties: { participant_kind: 'employee', organization_name: ana.organizationName },
+        }
       )
     );
   });
@@ -70,6 +80,7 @@ describe('what the session may capture', () => {
       expect(apply).toHaveBeenLastCalledWith(on, {
         accountId: 'user-1',
         participationId: undefined,
+        person: { name: undefined, email: 'ana@example.ro', phone: undefined },
       })
     );
   });
@@ -90,8 +101,18 @@ describe('what the session may capture', () => {
   });
 });
 
+const identityKeys = new Set([
+  'distinct_id',
+  '$user_id',
+  '$set',
+  '$groups',
+  '$group_key',
+  '$group_set',
+  'organization_name',
+]);
+
 // One test, as the SDK keeps its client for as long as the page is open.
-it('sends nothing that names the participant, the employer or the provider', async () => {
+it('names the participant and their client, and sends no record id', async () => {
   const outbound = watchOutbound();
   mountPortal(fakeAuthClient(fakeSession({ phone: '40722123456' })), '/');
   await screen.findByTestId('portal-home');
@@ -100,9 +121,31 @@ it('sends nothing that names the participant, the employer or the provider', asy
   await waitFor(() => expect(outbound.urls()).toContain('/s/'), { timeout: 10_000 });
 
   const events = await outbound.events();
-  const sent = JSON.stringify([events, outbound.urls()]);
+  expect(new Set(events.map(({ properties }) => properties.distinct_id))).toEqual(
+    new Set(['user-1'])
+  );
+  expect(events.find(({ event }) => event === '$set')!.properties.$set).toEqual({
+    name: ana.fullName,
+    email: 'ana@example.ro',
+    phone: '40722123456',
+  });
+  expect(events.find(({ event }) => event === '$groupidentify')!.properties).toMatchObject({
+    $group_type: 'client',
+    $group_key: ana.clientId,
+    $group_set: { name: ana.clientName, organization_name: ana.organizationName },
+  });
+  expect(events.find(({ event }) => event === '$pageview')!.properties).toMatchObject({
+    $groups: { client: ana.clientId },
+    participant_kind: 'employee',
+    organization_name: ana.organizationName,
+  });
+
+  const rest = events.map(({ properties }) =>
+    Object.entries(properties).filter(([key]) => !identityKeys.has(key))
+  );
+  const sent = JSON.stringify([rest, outbound.urls()]);
+  expect(sent).toContain('$snapshot');
   for (const text of [
-    'user-1',
     'ana@example.ro',
     '722123456',
     'Pop Ana',
@@ -114,5 +157,4 @@ it('sends nothing that names the participant, the employer or the provider', asy
   ]) {
     expect(sent).not.toContain(text);
   }
-  expect(sent).toContain('$snapshot');
 }, 20_000);

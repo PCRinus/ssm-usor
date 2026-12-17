@@ -1319,7 +1319,7 @@ describe('authorizations', () => {
 });
 
 describe('what a session replay of the organization shows', () => {
-  it('masks the team’s names, emails, the organization and the signed-in account, and shows the roles', async () => {
+  it('masks the team’s names, emails and the signed-in account, and shows the roles', async () => {
     mockApi();
     mount();
     const rows = await screen.findAllByTestId('member-row');
@@ -1330,7 +1330,7 @@ describe('what a session replay of the organization shows', () => {
     const pending = await screen.findByTestId('invitation-row');
     expect(replayedText(within(pending).getByText('maria@example.test'))).not.toContain('maria');
     expect(replayedText(screen.getByTestId('account-name'))).toBe('*** *******');
-    expect(replayedText(screen.getByTestId('account-organization'))).toBe('******* ***');
+    expect(replayedText(screen.getByTestId('account-organization'))).toBe('Protect SSM');
   });
 
   it('shows what is typed in the company’s own fields, and masks the people in them', async () => {

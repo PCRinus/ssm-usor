@@ -1,7 +1,6 @@
 import { Badge } from '@ssm-usor/ui/components/badge';
 import { createFileRoute, Outlet, useMatches } from '@tanstack/react-router';
 
-import { replayMask } from '@/app/observability/replay-masking';
 import { HelpLink } from '@/components/help-link';
 import { LoadFailed } from '@/components/load-failed';
 import { phoneBleed } from '@/components/page-spacing';
@@ -48,9 +47,7 @@ function OrganizationLayout() {
   return (
     <div data-testid="organization-page">
       <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight" {...replayMask}>
-          {membership.organization.name}
-        </h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{membership.organization.name}</h1>
         <div className="flex items-center gap-1.5">
           <Badge
             variant="secondary"

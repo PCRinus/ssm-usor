@@ -25,7 +25,7 @@ export function ParticipantGate({ userId }: { userId: string }) {
       ? participations[0]!
       : (participations.find((item) => item.participantId === chosenId) ?? null);
   useActiveLocale(participation?.language ?? deviceLocale());
-  usePostHogSession(me, userId, participation?.participantId);
+  usePostHogSession(me, userId, participation);
 
   if (me.isPending) {
     return (

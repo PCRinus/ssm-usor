@@ -14,6 +14,8 @@ const reporter = {
   identity: () => Promise.resolve({ distinctId: accountId, hash: 'support-hash' }),
 };
 
+const member = { accountId, person: { name: reporter.name, email: reporter.email } };
+
 let outbound: ReturnType<typeof watchOutbound>;
 
 beforeAll(() => {
@@ -33,7 +35,7 @@ const conversationRequests = () =>
   outbound.sent.filter(({ url }) => url.includes('/conversations/'));
 
 // One test, as the SDK keeps its clients for as long as the page is open.
-it('opens with everything refused, apart from the routine session, and forgets on sign-out', async () => {
+it('opens with everything refused, shares no session with the routine one, and forgets on sign-out', async () => {
   const client = await loadSupport(reporter);
   expect(client).not.toBeNull();
   expect(await openSupportChat(client!)).toBe(true);
@@ -49,7 +51,7 @@ it('opens with everything refused, apart from the routine session, and forgets o
   expect(message.traits).toMatchObject({ name: reporter.name, email: reporter.email });
   expect(storedKeys()).toEqual(['ph_conv_phc_test']);
 
-  captureSession.follow({ analytics: true, replay: true }, { accountId });
+  captureSession.follow({ analytics: true, replay: true }, member);
   await waitFor(async () => expect((await outbound.events()).length).toBeGreaterThan(0), {
     timeout: 5_000,
   });
@@ -57,9 +59,6 @@ it('opens with everything refused, apart from the routine session, and forgets o
   const events = await outbound.events();
   const routine = JSON.stringify([events, { ...sessionStorage }]);
   for (const text of [
-    accountId,
-    reporter.name,
-    reporter.email,
     'support-hash',
     message.session_id,
     client!.get_property('$device_id') as string,
@@ -67,12 +66,13 @@ it('opens with everything refused, apart from the routine session, and forgets o
     expect(text).toBeTruthy();
     expect(routine).not.toContain(text);
   }
-  const { distinct_id, $session_id } = events[0]!.properties as Record<string, string>;
+  const { $session_id, $device_id } = events[0]!.properties as Record<string, string>;
   const support = JSON.stringify(conversationRequests());
-  expect(support).not.toContain(distinct_id);
+  expect($session_id && $device_id).toBeTruthy();
   expect(support).not.toContain($session_id);
+  expect(support).not.toContain($device_id);
 
-  captureSession.follow({ analytics: false, replay: false }, { accountId });
+  captureSession.follow({ analytics: false, replay: false }, member);
   expect(localStorage.getItem('ph_conv_phc_test')).not.toBeNull();
 
   const late = loadSupport(reporter);
