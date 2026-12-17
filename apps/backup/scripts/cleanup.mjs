@@ -75,6 +75,28 @@ async function drill() {
       select version_id,'deleted',now() from private.file_backup_versions;
   `);
   assert.equal((await claim()).length, 0);
+  sql(`
+    insert into private.reconciled_file_objects (version_id, object_id)
+      select version_id, storage_id from private.file_backup_versions;
+  `);
+  const neighbor = org + '/' + randomUUID() + '/' + randomUUID() + '.pdf';
+  assert.equal((await upload('client-files/' + neighbor)).status, 200);
+  const mixed = await fetch(base + 'client-files', {
+    method: 'DELETE',
+    headers: {
+      apikey: PUBLISHABLE_KEY,
+      Authorization: 'Bearer ' + token('service_role'),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ prefixes: [path, neighbor] }),
+    redirect: 'error',
+  });
+  assert.equal(mixed.status, 200);
+  assert.deepEqual(
+    (await mixed.json()).map((row) => row.name),
+    [neighbor]
+  );
+  assert.equal(sql("select name from storage.objects where bucket_id = 'client-files'"), path);
   sql('update private.file_backup_versions set verified_at = now()');
   assert.equal((await claim()).length, 0);
   sql('update private.file_backup_retirements set marker_verified_at = now()');

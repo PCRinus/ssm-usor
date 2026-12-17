@@ -36,6 +36,19 @@ insert into private.file_backup_deployment values (true);
 select private.register_file_backup(:'org',role_name,:'source',1,:'path',repeat('a',64),12,'application/pdf')
 from unnest(array['draft-pdf','issued-pdf','client-file']) role_name;
 select is(private.removable_document_path(:'org',:'path'),null::text,'deleting before verification holds the source');
+savepoint mixed_batch;
+set local storage.allow_delete_query = 'true';
+set local storage.operation = 'storage.object.delete_many';
+insert into storage.objects (bucket_id,name,version,metadata)
+values ('documents',:'org' || '/unheld.pdf',gen_random_uuid(),'{"size":12,"mimetype":"application/pdf"}');
+select results_eq(
+  $$delete from storage.objects where bucket_id = 'documents' returning name$$,
+  format('select %L::text',:'org' || '/unheld.pdf'),
+  'a mixed batch skips deferred drafts before the pending document guard');
+select is((select id from storage.objects where bucket_id = 'documents'), :'object_id'::uuid,
+  'the original deferred object survives the batch');
+rollback to mixed_batch;
+
 insert into storage.objects (bucket_id,name,version,metadata)
 values ('client-files',:'org' || '/unregistered.pdf',gen_random_uuid(),'{"size":12,"mimetype":"application/pdf"}');
 insert into private.deferred_file_removals (organization_id,bucket,path)

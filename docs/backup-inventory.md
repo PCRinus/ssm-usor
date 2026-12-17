@@ -166,7 +166,9 @@ The seven- and thirty-day windows apply to backup copies, which this Worker cann
   the exact bucket and path permanently. Publication, reconciliation, uploads and
   deferral serialize on that key in READ COMMITTED transactions. Recording off still
   preserves reservations. An ordinary Storage batch skips a deferred key even if a
-  previous listing released it.
+  previous listing released it. If a Storage mutation holds the object during
+  registration, the pin can refuse the transaction with `55P03` rather than wait
+  while holding the same key. Retry from a fresh read of the source.
 - `claim_deferred_file_removals()` takes no arguments and returns up to ten rows.
   Each contains `organization_id`, `bucket`, `path`, `object_id`, `object_version`
   and a fresh five-minute `claim_token`. Parallel calls skip locked requests.
@@ -197,7 +199,7 @@ The seven- and thirty-day windows apply to backup copies, which this Worker cann
 Run `pnpm --filter @ssm-usor/backup drill:cleanup` with Docker and ports 59240–59242
 free. The disposable project uses synthetic uploads and simulated verification receipts.
 It tests scoped JWTs, concurrent claims, a lost marker after the permission check,
-expiry, response loss and key reuse. If interrupted, remove only the printed
+expiry, response loss, key reuse and a mixed batch with a pending copy. If interrupted, remove only the printed
 `cleanup-…` project using `pnpm exec supabase stop --project-id <id> --no-backup`.
 
 ### Remaining work before activation
