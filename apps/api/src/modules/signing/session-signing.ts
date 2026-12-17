@@ -25,6 +25,7 @@ import {
 } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
+import { backupProducer } from '../../lib/file-backups';
 import { adminFileStore } from '../../lib/files';
 import { createPortalReadClient, type Participation, participationOf } from '../../lib/participant';
 import { createPdfConverter } from '../../lib/pdf';
@@ -56,7 +57,7 @@ import {
 } from './agreement-state';
 import { sessionEvidence } from './evidence';
 import { createSigningIdentities } from './identities';
-import { backupProducer, publishPdf } from './pdf-publication';
+import { publishPdf } from './pdf-publication';
 import {
   printedSlot,
   printedTestSheetSlot,

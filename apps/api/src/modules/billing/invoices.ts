@@ -6,7 +6,7 @@ import type { AdminClient } from '../../lib/admin-db';
 import { fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError, errorMessage } from '../../lib/errors';
-import { sendFileBackup } from '../../lib/file-backups';
+import { scheduleFileBackup } from '../../lib/file-backups';
 import { adminFileStore } from '../../lib/files';
 import { sha256 } from '../../lib/hash';
 import { creditsStore } from '../credits/store';
@@ -216,6 +216,8 @@ export function invoiceFileName(series: string, number: string) {
   return `${safe(series)}-${safe(number)}.pdf`;
 }
 
+const uploadName = z.templateLiteral([z.uuid(), '.pdf']);
+
 async function storePdf(deps: InvoiceDeps, row: InvoiceRow) {
   if (row.pdf_path || !row.oblio_link || !row.oblio_series || !row.oblio_number) return row;
   const response = await (deps.fetch ?? fetch)(row.oblio_link);
@@ -244,11 +246,15 @@ async function storePdf(deps: InvoiceDeps, row: InvoiceRow) {
     .single();
   // A lost response can hide a committed invoice. Only a confirmed winner at another path permits deletion.
   if (error) throw fromDatabaseError(error, 'publish billing invoice PDF');
-  if (!z.templateLiteral([prefix, z.uuid(), '.pdf']).safeParse(data?.stored_path).success) {
+  if (
+    typeof data?.stored_path !== 'string' ||
+    !data.stored_path.startsWith(prefix) ||
+    !uploadName.safeParse(data.stored_path.slice(prefix.length)).success
+  ) {
     throw new ApiError('service_unavailable');
   }
   if (data.stored_path !== path) await files.removeBillingInvoice(path).catch(() => undefined);
-  if (data.backup_version_id) deps.scheduleLater(sendFileBackup(deps.env, data.backup_version_id));
+  scheduleFileBackup(deps.env, deps.scheduleLater, data.backup_version_id);
   return { ...row, pdf_path: data.stored_path };
 }
 

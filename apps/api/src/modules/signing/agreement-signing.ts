@@ -5,6 +5,7 @@ import { type AdminClient, createLastingAdminClient } from '../../lib/admin-db';
 import { archivedClientError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
+import { backupProducer } from '../../lib/file-backups';
 import { sha256 } from '../../lib/hash';
 import { arrayBufferOf, pdfSigningServices, signField } from '../../lib/pdf-signing';
 import { printedDay } from '../../lib/romanian';
@@ -20,7 +21,7 @@ import {
 } from './agreement-state';
 import { sessionEvidence } from './evidence';
 import type { createSigningIdentities } from './identities';
-import { backupProducer, publishPdf } from './pdf-publication';
+import { publishPdf } from './pdf-publication';
 import type { SigningSession } from './signing-sessions';
 
 export const agreementSignatureFields = {

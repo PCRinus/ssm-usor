@@ -18,6 +18,7 @@ import type { Context } from 'hono';
 import { createLastingAdminClient } from '../../lib/admin-db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError, failureLabel } from '../../lib/errors';
+import { backupProducer } from '../../lib/file-backups';
 import { sha256 } from '../../lib/hash';
 import {
   arrayBufferOf,
@@ -29,7 +30,6 @@ import {
 } from '../../lib/pdf-signing';
 import { printedNames } from '../../lib/printed-names';
 import { mergeBuiltIn } from '../../lib/templates';
-import { backupProducer } from '../signing/pdf-publication';
 import { loadSheetFacts } from '../trainings/employee-sheets';
 import {
   chronological,

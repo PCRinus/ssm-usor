@@ -19,12 +19,12 @@ import { contentDisposition } from '../../lib/content-disposition';
 import { createDataClient, type DataClient, fromDatabaseError, saveByKey } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
+import { backupProducer } from '../../lib/file-backups';
 import { adminFileStore } from '../../lib/files';
 import { stableJson } from '../../lib/json';
 import { sentColumns } from '../../lib/partial-update';
 import { pdfUnavailable } from '../../lib/pdf';
 import { createSigner } from '../../lib/signer';
-import { backupProducer } from '../signing/pdf-publication';
 import { notifySigners } from '../signing/requests';
 import { memberSigners } from '../signing/signers';
 import {

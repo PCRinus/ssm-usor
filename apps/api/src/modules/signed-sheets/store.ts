@@ -2,7 +2,8 @@ import { isSheetRowKey, type SheetRowKey, type TrainingDomain } from '@ssm-usor/
 
 import type { Database } from '../../database.types';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
-import { type EnqueueBackup, publishPdf } from '../signing/pdf-publication';
+import { type EnqueueBackup } from '../../lib/file-backups';
+import { publishPdf } from '../signing/pdf-publication';
 import { type SheetTestResult, toSheetTestResult } from '../trainings/sheet';
 import { toAdmission, toTraining, trainingColumns } from '../trainings/training-rows';
 import type { SheetTrainingRecord } from './form';

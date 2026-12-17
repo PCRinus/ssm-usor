@@ -837,12 +837,12 @@ describe('POST /billing/stripe-webhook', () => {
     );
 
     it.each([
-      new Response(null, { status: 504 }),
-      Response.json({ stored_path: 'wrong.pdf', backup_version_id: null }),
+      () => new Response(null, { status: 504 }),
+      () => Response.json({ stored_path: 'wrong.pdf', backup_version_id: null }),
     ])('retains the upload after an inconclusive publication (%#)', async (answer) => {
       const fake = createFake();
       paying(fake);
-      fake.invoicePublication = () => answer;
+      fake.invoicePublication = answer;
       const response = await deliver(paidEvent);
       expect(response.status).toBeGreaterThanOrEqual(500);
       expect(fake.uploads).toHaveLength(1);

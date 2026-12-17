@@ -17,6 +17,7 @@ import type { AdminClient } from '../../lib/admin-db';
 import type { DataClient } from '../../lib/db';
 import { fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
+import { type EnqueueBackup } from '../../lib/file-backups';
 import { sha256 } from '../../lib/hash';
 import {
   finalizePdfVersion,
@@ -26,7 +27,7 @@ import {
   signField,
 } from '../../lib/pdf-signing';
 import { toIso } from '../../lib/timestamps';
-import { type EnqueueBackup, publishPdf } from '../signing/pdf-publication';
+import { publishPdf } from '../signing/pdf-publication';
 import { memberSigners } from '../signing/signers';
 import { toItmReportDocument } from './compute';
 import { type ItmReportServices, type ItmReportSigner, renderItmReportForSigning } from './render';

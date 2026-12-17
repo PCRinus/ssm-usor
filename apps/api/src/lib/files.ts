@@ -122,7 +122,7 @@ function fileStore(
   async function removeObjects(bucket: string, paths: string[]) {
     for (let start = 0; start < paths.length; start += 100) {
       const { error } = await storage.from(bucket).remove(paths.slice(start, start + 100));
-      if (error) throw fileError('remove client objects', error);
+      if (error) throw fileError(`remove objects from ${bucket}`, error);
     }
   }
 

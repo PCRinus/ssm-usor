@@ -20,6 +20,7 @@ import { fileNameWords } from '../../lib/content-disposition';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError, failureLabel } from '../../lib/errors';
+import { backupProducer, type EnqueueBackup } from '../../lib/file-backups';
 import { createAdminFileStore } from '../../lib/files';
 import { sha256 } from '../../lib/hash';
 import {
@@ -32,7 +33,7 @@ import {
   signField,
 } from '../../lib/pdf-signing';
 import { mergeBuiltIn } from '../../lib/templates';
-import { backupProducer, type EnqueueBackup, publishPdf } from '../signing/pdf-publication';
+import { publishPdf } from '../signing/pdf-publication';
 import { resultExaminer } from '../signing/printed-signers';
 import type { MarkedQuestion } from '../tests/rows';
 

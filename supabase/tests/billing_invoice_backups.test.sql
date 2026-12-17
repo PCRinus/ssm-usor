@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(15);
 
 insert into public.organizations (id, name) values
   ('11111111-0000-4000-8000-000000000001', 'Invoice owner'),
@@ -28,6 +28,8 @@ savepoint disabled;
 set local role service_role;
 select throws_ok($$ select * from pg_temp.publish(size_bytes => 0) $$,
   '23514', null, 'the PDF must be nonempty even with recording off');
+select throws_ok($$ select * from pg_temp.publish(size_bytes => 9007199254740992) $$,
+  '23514', null, 'the length must be safe to serialize even when recording is disabled');
 select results_eq($$ select * from pg_temp.publish() $$,
   $$ values ('11111111-0000-4000-8000-000000000001/in_Paid-33333333-0000-4000-8000-000000000003.pdf'::text, null::uuid) $$,
   'publishing without a marker needs no backup credentials');

@@ -1,18 +1,9 @@
 import type { PostgrestSingleResponse } from '@supabase/supabase-js';
-import type { Context } from 'hono';
 
 import { fromDatabaseError } from '../../lib/db';
-import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
-import { sendFileBackup } from '../../lib/file-backups';
-import { later } from '../../lib/later';
+import type { EnqueueBackup } from '../../lib/file-backups';
 import { evidenceRejected } from './evidence';
-
-export type EnqueueBackup = (versionId: string) => void;
-
-export function backupProducer(c: Context<ApiEnv>): EnqueueBackup {
-  return (versionId) => later(c, sendFileBackup(c.env, versionId));
-}
 
 export async function publishPdf<
   T extends { committed: boolean; backup_version_id: string | null; sheet?: { id: string } | null },
