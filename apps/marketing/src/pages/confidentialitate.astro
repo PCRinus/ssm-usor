@@ -175,41 +175,40 @@ const M = legalEntity.filled ? 'span' : 'mark';
       <strong>Analiză, erori și asistență în platformă.</strong> După autentificare, folosim PostHog
       pentru evenimente de utilizare, pagini și adrese URL accesate, erori JavaScript, detalii
       tehnice despre cererile de rețea, înregistrări ale sesiunii și mesajele trimise prin
-      „Raportează o problemă”. Evenimentele și înregistrările poartă un identificator aleatoriu al
-      sesiunii, nu numele, adresa de email, contul sau organizația ta; doar mesajele trimise prin
-      „Raportează o problemă” poartă numele și adresa ta de email, ca să îți putem răspunde. Le
-      folosim ca să diagnosticăm probleme și să îmbunătățim funcțiile. În sesiunile de impersonare
-      nu colectăm nimic din acestea. Înregistrările arată ecranele platformei și datele de lucru ale
-      organizației, de exemplu posturile, locurile de muncă și denumirile firmelor client. Textul
-      scris liber în câmpurile organizației, de exemplu observațiile la un factor de risc sau textul
-      unei instrucțiuni, apare așa cum a fost scris, deci arată și ce ai trecut acolo. Mascăm datele
-      persoanelor afișate (nume, CNP, date de naștere, date de contact și adresele, din care rămâne
-      doar forma), valorile scrise în celelalte câmpuri și atributele elementelor care pot conține
-      date personale, iar fotografiile și paginile PDF încărcate la import nu apar în ele; nu
-      colectăm prin acestea corpul sau antetele cererilor de rețea. Totuși, adresele URL și mesajele
-      pe care ni le trimiți pot conține informații pe care le-ai inclus acolo. Cât timp testăm
-      platforma, analiza utilizării (evenimentele, paginile și erorile) și înregistrarea sesiunilor
-      sunt pornite până le oprești. Le poți opri oricând, separat, din Setări, la Confidențialitate,
-      iar platforma funcționează la fel. Înregistrările le vede doar echipa SSM Ușor, nu le folosim
-      ca să evaluăm persoane și nu le arătăm organizațiilor sau clienților lor. Temei: interesul
-      legitim de a menține și îmbunătăți serviciul și de a acorda asistență.
+      „Raportează o problemă”. Asociem aceste date cu utilizatorul, rolul și organizația sa ca să
+      putem diagnostica probleme, îmbunătăți funcțiile și răspunde solicitărilor. În sesiunile de
+      impersonare nu colectăm evenimente de utilizare și nu înregistrăm sesiunea. Înregistrările
+      arată ecranele platformei și datele de lucru ale organizației, de exemplu posturile, locurile
+      de muncă și denumirile firmelor client. Textul scris liber în câmpurile organizației, de
+      exemplu observațiile la un factor de risc sau textul unei instrucțiuni, apare așa cum a fost
+      scris, deci arată și ce ai trecut acolo. Mascăm datele persoanelor afișate (nume, CNP, date de
+      naștere, date de contact și adresele, din care rămâne doar forma), valorile scrise în
+      celelalte câmpuri și atributele elementelor care pot conține date personale, iar fotografiile
+      și paginile PDF încărcate la import nu apar în ele; nu colectăm prin acestea corpul sau
+      antetele cererilor de rețea. Totuși, adresele URL și mesajele pe care ni le trimiți pot
+      conține informații pe care le-ai inclus acolo. Cât timp testăm platforma, analiza utilizării
+      (evenimentele, paginile și erorile) și înregistrarea sesiunilor sunt pornite până le oprești.
+      Le poți opri oricând, separat, din Setări, la Confidențialitate, iar platforma funcționează la
+      fel. Înregistrările le vede doar echipa SSM Ușor, nu le folosim ca să evaluăm persoane și nu
+      le arătăm organizațiilor sau clienților lor. Temei: interesul legitim de a menține și
+      îmbunătăți serviciul și de a acorda asistență.
     </li>
     <li>
       <strong>Analiză și erori în portalul lucrătorilor.</strong> După ce un lucrător sau un
       reprezentant al unei firme client se conectează în portal (portal.ssmusor.ro), folosim PostHog
       pentru paginile accesate, clicuri, erori JavaScript, detalii tehnice despre cererile eșuate și
-      înregistrări ale sesiunii. Ele poartă un identificator aleatoriu al sesiunii, nu numele
-      persoanei, adresa de email sau numărul de telefon cu care s-a conectat și nici firma client
-      sau serviciul extern. Le folosim ca să diagnosticăm probleme și să îmbunătățim portalul. În
-      înregistrări se văd unele texte din interfață, întrebările din teste și variantele de răspuns,
-      inclusiv cele scrise de prestator. Mascăm datele din fișe, valorile introduse și codurile de
-      semnare. În redarea sesiunii nu apar bifele tale sau ecranul cu rezultatul testului. Portalul
-      nu folosește asistența PostHog. Cât timp testăm portalul, analiza utilizării (paginile,
-      clicurile și erorile) și înregistrarea sesiunilor sunt pornite până le oprești. Le poți opri
-      oricând, separat, din Contul meu, la Confidențialitate, iar accesul, instruirile, testele și
-      semnarea funcționează la fel. Înregistrările le vede doar echipa SSM Ușor, nu le folosim ca să
-      evaluăm persoane și nu le arătăm angajatorului sau serviciului extern, care nu pot vedea sau
-      schimba nici alegerile tale. Temei: interesul legitim de a menține și îmbunătăți serviciul.
+      înregistrări ale sesiunii. Le asociem cu numele persoanei, cu adresa de email sau numărul de
+      telefon cu care s-a conectat, cu firma client și cu serviciul extern, ca să putem diagnostica
+      probleme și îmbunătăți portalul. În înregistrări se văd unele texte din interfață, întrebările
+      din teste și variantele de răspuns, inclusiv cele scrise de prestator. Mascăm datele din fișe,
+      valorile introduse și codurile de semnare. În redarea sesiunii nu apar bifele tale sau ecranul
+      cu rezultatul testului. Portalul nu folosește asistența PostHog. Cât timp testăm portalul,
+      analiza utilizării (paginile, clicurile și erorile) și înregistrarea sesiunilor sunt pornite
+      până le oprești. Le poți opri oricând, separat, din Contul meu, la Confidențialitate, iar
+      accesul, instruirile, testele și semnarea funcționează la fel. Înregistrările le vede doar
+      echipa SSM Ușor, nu le folosim ca să evaluăm persoane și nu le arătăm angajatorului sau
+      serviciului extern, care nu pot vedea sau schimba nici alegerile tale. Temei: interesul
+      legitim de a menține și îmbunătăți serviciul.
     </li>
   </ul>
   <p>
@@ -230,10 +229,10 @@ const M = legalEntity.filled ? 'span' : 'mark';
     după un export (fără identificatori de urmărire), iar generatorul de plan de evacuare își
     păstrează ciorna local, în browser. Platforma folosește stocarea locală pentru autentificare.
     Cât timp analiza utilizării sau înregistrarea sesiunilor este pornită, PostHog păstrează în
-    stocarea filei de browser, până închizi fila, identificatorul aleatoriu al sesiunii și setările
-    sale; dacă le oprești pe amândouă, nu păstrează nimic. O conversație deschisă prin „Raportează o
-    problemă” rămâne în stocarea locală până ieși din cont. Portalul lucrătorilor folosește stocarea
-    la fel, fără conversațiile de asistență. PostHog nu se încarcă pe paginile de autentificare.
+    stocarea filei de browser, până închizi fila, identificatorul sesiunii și setările sale; dacă le
+    oprești pe amândouă, nu păstrează nimic. O conversație deschisă prin „Raportează o problemă”
+    rămâne în stocarea locală până ieși din cont. Portalul lucrătorilor folosește stocarea la fel,
+    fără conversațiile de asistență. PostHog nu se încarcă pe paginile de autentificare.
   </p>
   <p>
     Formularul de anunțuri este protejat împotriva abuzurilor cu Cloudflare Turnstile, care se

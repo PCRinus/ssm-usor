@@ -344,8 +344,8 @@ msgid "Alegi"
 msgstr "Choose"
 
 #: src/features/account/analytics-choices-section.tsx
-msgid "Alegi ce poate vedea echipa SSM Ușor ca să îmbunătățească portalul. Poți opri oricând una sau pe amândouă, iar instruirile, testele și semnarea merg la fel."
-msgstr "You choose what the SSM Ușor team can see to improve the portal. You can turn off either or both at any time, and your training, tests and signing work the same."
+msgid "Alegi ce poate vedea echipa SSM Ușor ca să îmbunătățească portalul. Ce vedem este legat de contul tău, ca să putem găsi și repara mai repede o problemă pe care o întâmpini. Poți opri oricând una sau pe amândouă, iar instruirile, testele și semnarea merg la fel."
+msgstr "You choose what the SSM Ușor team can see to improve the portal. What we see is linked to your account, so we can find and fix a problem you run into faster. You can turn off either or both at any time, and your training, tests and signing work the same."
 
 #: src/features/reload/reload-dialog.tsx
 msgid "Am actualizat portalul între timp. Reîncarcă pagina ca să continui testul."

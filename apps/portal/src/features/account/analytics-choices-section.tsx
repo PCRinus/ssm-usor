@@ -38,8 +38,9 @@ export function AnalyticsChoicesSection() {
         </h2>
         <p data-replay-copy className="text-sm leading-relaxed text-muted-foreground">
           <Trans>
-            Alegi ce poate vedea echipa SSM Ușor ca să îmbunătățească portalul. Poți opri oricând
-            una sau pe amândouă, iar instruirile, testele și semnarea merg la fel.
+            Alegi ce poate vedea echipa SSM Ușor ca să îmbunătățească portalul. Ce vedem este legat
+            de contul tău, ca să putem găsi și repara mai repede o problemă pe care o întâmpini.
+            Poți opri oricând una sau pe amândouă, iar instruirile, testele și semnarea merg la fel.
           </Trans>
         </p>
       </div>
