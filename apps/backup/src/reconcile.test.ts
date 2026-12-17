@@ -714,3 +714,269 @@ describe('reconcileSnapshot', () => {
     }
   });
 });
+
+describe('nightly reconcileSnapshot', () => {
+  const previous = '2026-12-17T12:00:00.000001+00:00';
+  const later = '2026-12-18T10:00:00.000001+00:00';
+  const passed = { ...verified, verifiedCutoff: later };
+
+  function covered() {
+    const context = fixture();
+    const { reader, copies, ledger, rpc, fetch } = context;
+    for (const position of [1, 2, 4]) context.register(position);
+    context.deliver();
+    rpc.capture_file_backup_snapshot = () => ({ ...header, cutoff: later });
+    const head = vi.fn(async (key: string) => {
+      const file = copies.get(key);
+      if (file === undefined) return null;
+      const bytes = new TextEncoder().encode(file);
+      return {
+        size: bytes.length,
+        checksums: { sha256: new Uint8Array(sha256(bytes)).buffer } as { sha256?: ArrayBuffer },
+      };
+    });
+    const get = vi.fn(reader.get);
+    const opened = () => ({
+      primary: [...ledger]
+        .filter(([, { manifest }]) =>
+          fetch.mock.calls.some(
+            ([url, init]) => init.method !== 'POST' && url.includes(manifest.path)
+          )
+        )
+        .map(([position]) => position),
+      backup: [...ledger]
+        .filter(([, { manifest }]) => get.mock.calls.some(([key]) => key === objectKey(manifest)))
+        .map(([position]) => position),
+    });
+    const check = (mode: 'full' | 'nightly', cutoff?: string | null) =>
+      reconcileSnapshot(env, snapshotId, { get, head }, mode, cutoff);
+    return { ...context, head, get, opened, check, nightly: () => check('nightly', previous) };
+  }
+
+  it('checks unchanged copies against the provider digest without reading either file', async () => {
+    const { nightly, opened, get, ledger, post } = covered();
+    expect(await nightly()).toEqual(passed);
+    expect(opened()).toEqual({ primary: [], backup: [] });
+    for (const { manifest } of ledger.values()) {
+      expect(get).toHaveBeenCalledWith(manifestKey(manifest));
+      expect(get).toHaveBeenCalledWith(retirementKey(manifest));
+    }
+    expect(post.mock.calls.some(([name]) => name.startsWith('register_'))).toBe(false);
+  });
+
+  it('reads every file in a full run or without an earlier verified cutoff', async () => {
+    for (const [mode, cutoff] of [
+      ['full', previous],
+      ['nightly', undefined],
+      ['nightly', null],
+      ['nightly', later],
+      ['nightly', '2026-12-19T10:00:00Z'],
+    ] as const) {
+      const { check, opened, head } = covered();
+      expect(await check(mode, cutoff)).toEqual(passed);
+      expect(opened()).toEqual({ primary: [1, 2, 4], backup: [1, 2, 4] });
+      expect(head).not.toHaveBeenCalled();
+    }
+    const { get, opened } = covered();
+    expect(await reconcileSnapshot(env, snapshotId, { get }, 'nightly', previous)).toEqual(passed);
+    expect(opened()).toEqual({ primary: [1, 2, 4], backup: [1, 2, 4] });
+  });
+
+  it('refuses a malformed cutoff before any request', async () => {
+    const { check, fetch } = covered();
+    expect(await check('nightly', '2026-12-17')).toEqual({ ...failed, capturedAt: null });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no SHA-256', { checksums: {}, etag: digest(1), customMetadata: { sha256: digest(1) } }],
+    ['another length', { size: 1 }],
+    ['another digest', { checksums: { sha256: new ArrayBuffer(32) } }],
+  ])('checks missing or contradictory provider evidence: %s', async (kind, change) => {
+    const { nightly, head, ledger, opened } = covered();
+    const read = head.getMockImplementation()!;
+    head.mockImplementation(async (key) => {
+      const object = await read(key);
+      return object && key === objectKey(ledger.get(1)!.manifest)
+        ? { ...object, ...change }
+        : object;
+    });
+    const report = await nightly();
+    if (kind === 'no SHA-256') {
+      expect(report).toEqual(passed);
+      expect(opened()).toEqual({ primary: [1], backup: [1] });
+    } else {
+      expect(report).toMatchObject({ verifiedCutoff: null, gapPositions: [1] });
+    }
+  });
+
+  it('never borrows a proven draft path to register an unmeasured issued file', async () => {
+    const { nightly, items, ledger, post, downloads } = covered();
+    items[1] = { ...items[0]!, position: 2, file_role: 'issued-pdf' };
+    ledger.delete(2);
+    downloads.set(draft, () => new Response(pdf(9)));
+    expect((await nightly()).verifiedCutoff).toBeNull();
+    expect(post.mock.calls.some(([name]) => name === 'register_snapshot_file')).toBe(false);
+  });
+
+  it('hashes versions verified since the previous cutoff, including the rest of their signature chain', async () => {
+    const { nightly, ledger, opened } = covered();
+    ledger.get(4)!.verifiedAt = previous;
+    expect(await nightly()).toEqual(passed);
+    expect(opened()).toEqual({ primary: [2, 4], backup: [2, 4] });
+  });
+
+  it('registers a newly found file only after measuring it', async () => {
+    const { nightly, ledger, opened, post } = covered();
+    ledger.delete(1);
+    expect(await nightly()).toMatchObject({ status: 'incomplete', gapPositions: [1] });
+    expect(opened().primary).toEqual([1]);
+    expect(post).toHaveBeenCalledWith(
+      'register_snapshot_file',
+      expect.objectContaining({ p_position: 1, p_sha256: digest(1) })
+    );
+  });
+
+  it('always reads an invoice, which has no captured digest', async () => {
+    const { nightly, items, ledger, rpc, downloads, opened, deliver } = covered();
+    const path = organizationId + '/in_Test-' + id(30) + '.pdf';
+    const invoice = { bucket: 'billing-invoices', path } as const;
+    Object.assign(items[0]!, {
+      ...invoice,
+      source_id: 'in_Test',
+      file_role: 'invoice',
+      sha256: null,
+    });
+    const row = ledger.get(1)!;
+    row.manifest = {
+      ...row.manifest,
+      ...invoice,
+      fileRole: 'invoice',
+      sourceId: 'in_Test',
+      revision: 1,
+    };
+    deliver();
+    const read = rpc.snapshot_object_metadata!;
+    rpc.snapshot_object_metadata = (args) =>
+      args.p_path === path
+        ? { ...(read({ ...args, p_path: draft }) as object), ...invoice }
+        : read(args);
+    downloads.set(path, () => new Response(pdf(1)));
+    expect(await nightly()).toEqual(passed);
+    expect(opened()).toEqual({ primary: [1], backup: [1] });
+  });
+
+  it('keeps a lost copy, manifest, source, ledger entry or signature proof as a gap', async () => {
+    const breaks: [number[], (context: ReturnType<typeof covered>) => void][] = [
+      [[1], ({ copies, ledger }) => copies.delete(objectKey(ledger.get(1)!.manifest))],
+      [[1], ({ copies, ledger }) => copies.set(objectKey(ledger.get(1)!.manifest), pdf(9))],
+      [[1], ({ copies, ledger }) => copies.delete(manifestKey(ledger.get(1)!.manifest))],
+      [[1], ({ items }) => (items[0]!.sha256 = digest(9))],
+      [
+        [1],
+        ({ rpc }) => {
+          const read = rpc.snapshot_object_metadata!;
+          rpc.snapshot_object_metadata = (args) => (args.p_path === draft ? null : read(args));
+        },
+      ],
+      [[2, 3, 4], ({ items }) => (items[2]!.digest_before = digest(9))],
+      [[2], ({ ledger }) => (ledger.get(2)!.manifest.sha256 = digest(9))],
+    ];
+    for (const [gapPositions, damage] of breaks) {
+      const context = covered();
+      damage(context);
+      expect(await context.nightly()).toMatchObject({ verifiedCutoff: null, gapPositions });
+    }
+  });
+
+  it('confirms the provider digest again after measuring and reads a copy that lost it', async () => {
+    const { nightly, head, ledger, copies, opened } = covered();
+    const key = objectKey(ledger.get(1)!.manifest);
+    const read = head.getMockImplementation()!;
+    let checks = 0;
+    head.mockImplementation(async (path) => {
+      if (path === key && ++checks === 2) copies.delete(key);
+      return read(path);
+    });
+    expect(await nightly()).toMatchObject({ verifiedCutoff: null, gapPositions: [1] });
+    expect(opened()).toEqual({ primary: [], backup: [1] });
+  });
+
+  it('fails if an unread version leaves or changes in the ledger during the run', async () => {
+    for (const change of [
+      (ledger: Map<number, SnapshotObligation>) => ledger.delete(1),
+      (ledger: Map<number, SnapshotObligation>) =>
+        ledger.set(1, { ...ledger.get(1)!, verifiedAt: null }),
+      (ledger: Map<number, SnapshotObligation>) => {
+        const row = ledger.get(1)!;
+        ledger.set(1, { ...row, manifest: { ...row.manifest, versionId: id(90) } });
+      },
+    ]) {
+      const { nightly, ledger, rpc, post } = covered();
+      const read = rpc.snapshot_file_obligations!;
+      let passes = 0;
+      rpc.snapshot_file_obligations = (args) => {
+        if (args.p_after === 0 && ++passes === 2) change(ledger);
+        return read(args);
+      };
+      expect(await nightly()).toEqual({ ...failed, capturedAt: later });
+      expect(post.mock.calls.some(([name]) => name.startsWith('register_'))).toBe(false);
+    }
+  });
+
+  it('rechecks skipped receipts after registering an unrelated missing version', async () => {
+    const { nightly, ledger, rpc } = covered();
+    ledger.delete(2);
+    const register = rpc.register_snapshot_sheet!;
+    rpc.register_snapshot_sheet = (args) => {
+      const result = register(args);
+      ledger.get(1)!.verifiedAt = later;
+      ledger.get(2)!.verifiedAt = later;
+      return result;
+    };
+    expect(await nightly()).toEqual({ ...failed, capturedAt: later });
+  });
+
+  it('requires the retirement marker and hashes the last copy once the source is gone', async () => {
+    const { nightly, ledger, copies, rpc, opened } = covered();
+    const row = ledger.get(1)!;
+    const event = {
+      organizationId,
+      versionId: row.manifest.versionId,
+      reason: 'replaced' as const,
+      retiredAt: '2026-12-18T10:01:00+00:00',
+    };
+    row.retirement = event;
+    expect(await nightly()).toMatchObject({ verifiedCutoff: null, gapPositions: [1] });
+    copies.set(retirementKey(event), encodeMetadata(event));
+    expect(await nightly()).toEqual(passed);
+    expect(opened()).toEqual({ primary: [], backup: [] });
+    const read = rpc.snapshot_object_metadata!;
+    rpc.snapshot_object_metadata = (args) => (args.p_path === draft ? null : read(args));
+    expect(await nightly()).toEqual(passed);
+    expect(opened()).toEqual({ primary: [], backup: [1] });
+  });
+
+  it('leaves silent damage behind an intact provider digest to the full run and restore sample', async () => {
+    const { nightly, check, head, get, ledger, copies } = covered();
+    const key = objectKey(ledger.get(1)!.manifest);
+    const read = head.getMockImplementation()!;
+    const intact = await read(key);
+    head.mockImplementation(async (path) => (path === key ? intact : read(path)));
+    copies.set(key, pdf(9));
+    const report = await nightly();
+    expect(report).toEqual(passed);
+    expect(await check('full')).toMatchObject({ verifiedCutoff: null, gapPositions: [1] });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-18T10:02:00Z'));
+      expect(await verifyRestoreSample({ get, head }, report, [...ledger.values()])).toMatchObject({
+        status: 'failed',
+        checked: 3,
+        failures: 1,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

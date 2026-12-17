@@ -1,3 +1,5 @@
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import {
   type FileBackupManifest,
   fileBackupManifestSchema,
@@ -29,7 +31,23 @@ export interface BackupLedger {
 
 export interface BackupStore extends BackupReader {
   // Publish only on successful EOF. Once locked, the adapter must cancel on any early exit.
-  createIfAbsent(key: string, body: ReadableStream<Uint8Array>, sizeBytes: number): Promise<void>;
+  // The provider must check and record the SHA-256, or a nightly check has to read the object.
+  createIfAbsent(
+    key: string,
+    body: ReadableStream<Uint8Array>,
+    sizeBytes: number,
+    sha256: string
+  ): Promise<void>;
+}
+
+export function writeMetadata(store: BackupStore, key: string, json: string) {
+  const bytes = new TextEncoder().encode(json);
+  return store.createIfAbsent(
+    key,
+    new Blob([bytes]).stream(),
+    bytes.length,
+    bytesToHex(sha256(bytes))
+  );
 }
 
 export interface Copier {
@@ -52,7 +70,7 @@ export async function copyFileBackup(message: unknown, { ledger, openSource, sto
     throw new BackupIntegrityError('Claim mismatch');
   }
 
-  const json = new Blob([encodeMetadata(manifest)]);
+  const json = encodeMetadata(manifest);
   const inventoryKey = manifestKey(manifest);
   const existing = await readManifest(store, inventoryKey);
   if (existing) verifyManifest(existing, manifest);
@@ -63,7 +81,7 @@ export async function copyFileBackup(message: unknown, { ledger, openSource, sto
     const source = await openSource(manifest);
     const body = verifiedStream(source, manifest);
     try {
-      await store.createIfAbsent(key, body, manifest.sizeBytes);
+      await store.createIfAbsent(key, body, manifest.sizeBytes, manifest.sha256);
     } finally {
       await body.cancel().catch(() => undefined);
     }
@@ -73,7 +91,7 @@ export async function copyFileBackup(message: unknown, { ledger, openSource, sto
   await verifiedStream(object, manifest).pipeTo(new WritableStream());
 
   if (!existing) {
-    await store.createIfAbsent(inventoryKey, json.stream(), json.size);
+    await writeMetadata(store, inventoryKey, json);
     verifyManifest(await readManifest(store, inventoryKey), manifest);
   }
   return (await ledger.complete(versionId, token)) ? 'verified' : 'lost-claim';

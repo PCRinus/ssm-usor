@@ -8,7 +8,8 @@ import { manifestKey, objectKey } from '../src/storage.ts';
 
 export async function interruptReconciliation({ env, sql, bucket, publish }) {
   const snapshotId = randomUUID();
-  const reader = { get: r2(bucket).get };
+  const { get, head } = r2(bucket);
+  const reader = { get };
   const scan = async (id) => {
     const { startedAt, ...result } = await reconcileSnapshot(env, id, reader);
     assert.equal(new Date(startedAt).toISOString(), startedAt);
@@ -101,6 +102,42 @@ export async function interruptReconciliation({ env, sql, bucket, publish }) {
     });
     assert.deepEqual((await bucket.list()).objects.map((object) => object.key).sort(), keys.sort());
 
+    const nightlyId = randomUUID();
+    const paths = sql('select path from private.file_backup_versions').split('\n');
+    async function nightly() {
+      const copies = [];
+      const sources = [];
+      const request = globalThis.fetch;
+      globalThis.fetch = (url, options) => {
+        // An unregistered candidate in the sheet folder has no proof and is still read.
+        sources.push(...paths.filter((path) => String(url).endsWith('/' + path)));
+        return request(url, options);
+      };
+      try {
+        const report = await reconcileSnapshot(
+          env,
+          nightlyId,
+          {
+            head,
+            get(key) {
+              if (key.includes('/objects/')) copies.push(key);
+              return get(key);
+            },
+          },
+          'nightly',
+          latest.verifiedCutoff
+        );
+        return { report, copies, sources };
+      } finally {
+        globalThis.fetch = request;
+      }
+    }
+    const unread = await nightly();
+    assert.equal(unread.report.status, 'verified');
+    assert.equal(unread.report.verifiedVersions, 3);
+    assert.equal(unread.report.verifiedCutoff, cutoff(nightlyId));
+    assert.deepEqual([unread.copies, unread.sources], [[], []]);
+
     const restorable = await readRestoreInventory(env, latest);
     async function sample(status, failures) {
       const result = await verifyRestoreSample(reader, latest, restorable);
@@ -127,7 +164,13 @@ export async function interruptReconciliation({ env, sql, bucket, publish }) {
       gapPositions: [Number(position)],
     });
     assert.equal((await scan(snapshotId)).verifiedCutoff, originalCutoff);
+    assert.equal((await nightly()).report.status, 'incomplete');
     await bucket.put(key, copy);
+    // This copy has no provider SHA-256, so the nightly check has to read it.
+    const reread = await nightly();
+    assert.equal(reread.report.status, 'verified');
+    assert.deepEqual(reread.copies, [key]);
+    assert.deepEqual(reread.sources, [manifest.path]);
     const restoreSample = await sample('verified', 0);
     assert.equal((await scan(later)).verifiedCutoff, cutoff(later));
     console.log(

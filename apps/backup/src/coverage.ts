@@ -25,7 +25,8 @@ export async function verifySnapshotCoverage(
   { id, cutoff, item_count, unknown_buckets }: SnapshotHeader,
   { files, sheets }: MeasuredSnapshot,
   obligations: ReadonlyMap<number, SnapshotObligation>,
-  reread: (position: number) => Promise<SnapshotObligation | null>
+  reread: (position: number) => Promise<SnapshotObligation | null>,
+  providerProven: ReadonlySet<number> = new Set()
 ) {
   const uncovered = new Set(Array.from({ length: item_count }, (_, i) => i + 1));
   const claimed = new Set<string>();
@@ -63,7 +64,12 @@ export async function verifySnapshotCoverage(
       precedes(verifiedAt, manifest.committedAt)
     )
       return false;
-    const { retirement } = await verifyStoredVersion(store, obligation, cutoff);
+    const { retirement } = await verifyStoredVersion(
+      store,
+      obligation,
+      cutoff,
+      providerProven.has(version.position)
+    );
     if (!retirement) return version.object_id !== null;
     if (obligation.retirement) return true;
     const latest = await reread(version.position);

@@ -10,7 +10,13 @@ import {
 } from './measure-snapshot';
 import { restoreReportSchema } from './reports';
 import { uuid } from './sheet-history';
-import { BackupIntegrityError, type BackupReader, sourceMetadataSchema } from './storage';
+import {
+  BackupIntegrityError,
+  type BackupReader,
+  providerConfirms,
+  sourceMetadataSchema,
+  verifyManifest,
+} from './storage';
 import {
   BackupRequestError,
   fileObligationSchema,
@@ -18,6 +24,7 @@ import {
   SnapshotRegistrationRefused,
   type SupabaseEnv,
 } from './supabase';
+import { precedes, utc } from './time';
 
 type Database = ReturnType<typeof scopedSupabase>;
 export type ReconcilerEnv = SupabaseEnv & { RECONCILER_TOKEN: string };
@@ -105,9 +112,21 @@ export async function readRestoreInventory(
   throw new BackupIntegrityError('Incomplete inventory');
 }
 
-async function readObligations(db: Database, id: string, items: readonly SnapshotItem[]) {
+async function readObligations(
+  db: Database,
+  id: string,
+  items: readonly SnapshotItem[],
+  proven?: ReadonlyMap<number, SnapshotObligation>
+) {
   const obligations = new Map<number, SnapshotObligation>();
   for await (const { position, obligation } of obligationRows(db, id, items.length)) {
+    // Never register or verify a skipped file against a different receipt.
+    const skipped = proven?.get(position);
+    if (skipped) {
+      if (!obligation || obligation.verifiedAt !== skipped.verifiedAt)
+        throw new BackupIntegrityError('Missing or changed obligation');
+      verifyManifest(obligation.manifest, skipped.manifest);
+    }
     if (!obligation) continue;
     const item = items[position - 1]!;
     const { manifest } = obligation;
@@ -122,6 +141,45 @@ async function readObligations(db: Database, id: string, items: readonly Snapsho
     obligations.set(position, obligation);
   }
   return obligations;
+}
+
+function sourceKey({ organization_id, file_role, source_id }: SnapshotItem) {
+  return JSON.stringify([organization_id, file_role, source_id]);
+}
+
+// A receipt predating the last verified capture proves a prior copy. A commit timestamp
+// alone can predate the first snapshot that actually saw the transaction.
+function unchangedVersions(
+  items: readonly SnapshotItem[],
+  obligations: ReadonlyMap<number, SnapshotObligation>,
+  previousCutoff: string
+) {
+  const signed = new Set(
+    items
+      .filter(({ kind }) => kind === 'signature')
+      .flatMap((item) => [item.digest_before, item.sha256].map((hash) => sourceKey(item) + hash))
+  );
+  const versions = items.filter(({ kind }) => kind !== 'signature');
+  const changed = new Set<string>();
+  for (const item of versions) {
+    const { manifest, verifiedAt } = obligations.get(item.position) ?? {};
+    if (
+      !manifest ||
+      !verifiedAt ||
+      !precedes(verifiedAt, previousCutoff) ||
+      item.bucket !== manifest.bucket ||
+      (item.path !== null && item.path !== manifest.path) ||
+      (item.sha256 === null
+        ? !signed.has(sourceKey(item) + manifest.sha256)
+        : item.sha256 !== manifest.sha256)
+    )
+      changed.add(sourceKey(item));
+  }
+  return new Map(
+    versions
+      .filter((item) => !changed.has(sourceKey(item)))
+      .map(({ position }) => [position, obligations.get(position)!])
+  );
 }
 
 async function registerMissing(
@@ -171,13 +229,17 @@ async function registerMissing(
 export async function reconcileSnapshot(
   env: ReconcilerEnv,
   snapshotId: string,
-  reader: BackupReader
+  reader: BackupReader,
+  mode: 'full' | 'nightly' = 'full',
+  // A nightly run without one reads every file. Pass only a cutoff that a run reported as verified.
+  previousVerifiedCutoff?: string | null
 ) {
   const startedAt = new Date().toISOString();
   let capturedAt: string | null = null;
   const id = uuid.safeParse(snapshotId).data;
   try {
     if (!id) throw new BackupIntegrityError('Invalid snapshot ID');
+    const previousCutoff = mode === 'nightly' ? utc.nullish().parse(previousVerifiedCutoff) : null;
     const db = scopedSupabase(env, env.RECONCILER_TOKEN, 'file_backup_reconciler');
     const header = snapshotHeaderSchema
       .nullable()
@@ -194,14 +256,35 @@ export async function reconcileSnapshot(
       if (item.snapshot_id !== id) throw new BackupIntegrityError('Wrong snapshot');
       items.push(item);
     }
-    const measured = await measureSnapshot(items, snapshotSource(db, id));
-    let obligations = await readObligations(db, id, items);
+    const source = snapshotSource(db, id);
+    const proven = new Map<number, SnapshotObligation>();
+    if (previousCutoff && reader.head && precedes(previousCutoff, header.cutoff)) {
+      const known = await readObligations(db, id, items);
+      const unchanged = unchangedVersions(items, known, previousCutoff);
+      source.provenDigest = async (position, { bucket, path, size_bytes, content_type }) => {
+        const version = unchanged.get(position);
+        if (!version) return null;
+        const { manifest } = version;
+        if (
+          manifest.bucket !== bucket ||
+          manifest.path !== path ||
+          manifest.sizeBytes !== size_bytes ||
+          manifest.contentType !== content_type ||
+          !(await providerConfirms(reader, manifest))
+        )
+          return null;
+        proven.set(position, version);
+        return manifest.sha256;
+      };
+    }
+    const measured = await measureSnapshot(items, source);
+    let obligations = await readObligations(db, id, items, proven);
     if (items.some((item) => item.kind !== 'signature' && !obligations.has(item.position))) {
       const ids = new Map(
         Array.from(obligations, ([position, { manifest }]) => [position, manifest.versionId])
       );
       await registerMissing(db, id, measured, ids);
-      obligations = await readObligations(db, id, items);
+      obligations = await readObligations(db, id, items, proven);
       for (const [position, versionId] of ids) {
         if (obligations.get(position)?.manifest.versionId !== versionId)
           throw new BackupIntegrityError('Missing or changed obligation');
@@ -216,7 +299,8 @@ export async function reconcileSnapshot(
         for await (const { obligation } of obligationRows(db, id, position, position - 1))
           return obligation;
         return null;
-      }
+      },
+      new Set(proven.keys())
     );
     return report.verifiedCutoff
       ? ({ status: 'verified', startedAt, ...report } as const)

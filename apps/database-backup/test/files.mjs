@@ -106,9 +106,10 @@ function inventory(objects) {
 function store(objects) {
   return {
     ...inventory(objects),
-    async createIfAbsent(key, stream, size) {
+    async createIfAbsent(key, stream, size, sha256) {
       const body = await text(stream);
       assert.equal(Buffer.byteLength(body), size);
+      assert.equal(createHash('sha256').update(body).digest('hex'), sha256);
       objects[key] ??= body;
     },
   };

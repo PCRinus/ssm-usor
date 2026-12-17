@@ -5,14 +5,18 @@ import {
 } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
-import type { BackupStore } from './copy';
+import { type BackupStore, writeMetadata } from './copy';
 import { recoverFileBackup } from './recovery';
 import {
   BackupIntegrityError,
   type BackupReader,
   encodeMetadata,
+  manifestKey,
+  providerConfirms,
+  readManifest,
   readRetirement,
   retirementKey,
+  verifyManifest,
 } from './storage';
 import type { fileObligationSchema } from './supabase';
 import { precedes } from './time';
@@ -26,8 +30,7 @@ function verifyRetirement(stored: FileBackupRetirement | null, expected: FileBac
 
 export async function writeRetirement(store: BackupStore, event: FileBackupRetirement) {
   const retirement = fileBackupRetirementSchema.parse(event);
-  const json = new Blob([encodeMetadata(retirement)]);
-  await store.createIfAbsent(retirementKey(retirement), json.stream(), json.size);
+  await writeMetadata(store, retirementKey(retirement), encodeMetadata(retirement));
   verifyRetirement(await readRetirement(store, retirement), retirement);
 }
 
@@ -39,9 +42,14 @@ export interface StoredVersion {
 export async function verifyStoredVersion(
   store: BackupReader,
   expected: StoredVersion,
-  snapshotCutoff?: string
+  snapshotCutoff?: string,
+  // Only for bytes that an earlier verified run already hashed.
+  acceptProviderDigest = false
 ) {
-  const manifest = await recoverFileBackup(store, expected.manifest, new WritableStream());
+  const { manifest } = expected;
+  if (acceptProviderDigest && (await providerConfirms(store, manifest)))
+    verifyManifest(await readManifest(store, manifestKey(manifest)), manifest);
+  else await recoverFileBackup(store, manifest, new WritableStream());
   const stored = await readRetirement(store, manifest);
   if (expected.retirement) verifyRetirement(stored, expected.retirement);
   else if (stored && !snapshotCutoff) throw new BackupIntegrityError('Unexpected retirement');

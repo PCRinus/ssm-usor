@@ -65,10 +65,16 @@ class MemoryStore implements BackupStore {
     return bytes ? stream(bytes.slice(0, 7), bytes.slice(7)) : null;
   }
 
-  async createIfAbsent(key: string, body: ReadableStream<Uint8Array>, size: number) {
+  async createIfAbsent(
+    key: string,
+    body: ReadableStream<Uint8Array>,
+    size: number,
+    sha256: string
+  ) {
     if (this.files.has(key)) return body.cancel();
     const bytes = await new Response(body).bytes();
     expect(bytes.length).toBe(size);
+    expect(await digest(Uint8Array.from(bytes))).toBe(sha256);
     if (!this.files.has(key)) this.files.set(key, bytes);
   }
 }
@@ -247,12 +253,12 @@ describe('immutable copies', () => {
     const cancel = vi.fn();
     copier.openSource.mockResolvedValue(new ReadableStream({ cancel }));
     const create = copier.store.createIfAbsent.bind(copier.store);
-    copier.store.createIfAbsent = async (key, body, size) => {
+    copier.store.createIfAbsent = async (key, body, size, sha256) => {
       if (key === objectKey(sheet)) {
         copier.store.files.set(key, pdf);
         return;
       }
-      await create(key, body, size);
+      await create(key, body, size, sha256);
     };
     expect(await copyFileBackup(message, copier)).toBe('verified');
     expect(cancel).toHaveBeenCalledOnce();
@@ -262,9 +268,9 @@ describe('immutable copies', () => {
     const copier = fixture();
     const { store, ledger, openSource } = copier;
     const create = store.createIfAbsent.bind(store);
-    store.createIfAbsent = async (key, body, size) => {
+    store.createIfAbsent = async (key, body, size, sha256) => {
       if (key === manifestKey(sheet)) throw new Error('interrupted');
-      await create(key, body, size);
+      await create(key, body, size, sha256);
     };
     await expect(copyFileBackup(message, copier)).rejects.toThrow('interrupted');
     expect(ledger.complete).not.toHaveBeenCalled();
@@ -289,9 +295,9 @@ describe('immutable copies', () => {
     const copier = fixture();
     const { store, ledger } = copier;
     const create = store.createIfAbsent.bind(store);
-    store.createIfAbsent = async (key, body, size) => {
+    store.createIfAbsent = async (key, body, size, sha256) => {
       if (key === collision) store.files.set(key, bytes);
-      await create(key, body, size);
+      await create(key, body, size, sha256);
     };
     await expect(copyFileBackup(message, copier)).rejects.toThrow(BackupIntegrityError);
     expect(store.files.get(collision)).toBe(bytes);
@@ -304,8 +310,8 @@ describe('immutable copies', () => {
       const copier = fixture();
       const { store, ledger } = copier;
       const create = store.createIfAbsent.bind(store);
-      store.createIfAbsent = async (key, body, size) => {
-        await create(key, body, size);
+      store.createIfAbsent = async (key, body, size, sha256) => {
+        await create(key, body, size, sha256);
         if (key === lost) store.files.delete(key);
       };
       await expect(copyFileBackup(message, copier)).rejects.toThrow(BackupIntegrityError);

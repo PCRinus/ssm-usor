@@ -52,6 +52,11 @@ export interface SnapshotSource {
   open(
     object: Readonly<SourceObject & { bucket: Bucket }>
   ): Promise<ReadableStream<Uint8Array> | null>;
+  // The digest of an unchanged version whose backup still proves it. Null means read the source.
+  provenDigest?(
+    position: number,
+    object: Readonly<SourceObject & { bucket: Bucket }>
+  ): Promise<string | null>;
 }
 
 interface Reference {
@@ -174,11 +179,13 @@ function publishedPath(row: z.infer<typeof ordinary>) {
   }
 }
 
-async function readObject(source: SnapshotSource, reference: Reference) {
+async function readObject(source: SnapshotSource, position: number, reference: Reference) {
   const { bucket, path, sha256 } = reference;
   const object = await source.metadata(bucket, path);
   if (!object) return null;
   if (!matchesMetadata(reference, object)) throw new BackupIntegrityError('Unexpected source');
+  const proven = await source.provenDigest?.(position, { ...object, bucket });
+  if (proven) return { ...object, bucket, sha256: proven };
   const body = await source.open({ ...object, bucket });
   const measured =
     body && (await measureSource({ ...object, bucket, sha256: sha256 ?? undefined }, body));
@@ -198,7 +205,7 @@ async function measureFile(source: SnapshotSource, item: SnapshotItem): Promise<
   const path = publishedPath(row);
   if (!path || !new RegExp(`^${row.organization_id}/${path}$`).test(row.path))
     throw new BackupIntegrityError('Invalid reference');
-  const measured = await readObject(source, row);
+  const measured = await readObject(source, row.position, row);
   if (!measured && !row.sha256) throw new BackupIntegrityError('Missing source');
   return { ...row, object_id: null, ...measured };
 }
@@ -230,7 +237,7 @@ async function measureSheet(source: SnapshotSource, rows: readonly SnapshotItem[
   for (const path of paths) {
     const bucket = 'documents' as const;
     const reference = { bucket, file_role, path, content_type, sha256: null, size_bytes: null };
-    const measured = await readObject(source, reference);
+    const measured = await readObject(source, sheet.slotFor(path)!.position, reference);
     if (!measured) throw new BackupIntegrityError('Missing sheet');
     objects.push({ ...measured, bucket });
   }

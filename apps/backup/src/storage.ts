@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 export interface BackupReader {
   get(key: string): Promise<ReadableStream<Uint8Array> | null>;
+  head?(key: string): Promise<{ size: number; checksums: { sha256?: ArrayBuffer } } | null>;
 }
 
 export class BackupIntegrityError extends Error {}
@@ -95,6 +96,21 @@ export function verifyManifest(stored: FileBackupManifest | null, expected: File
   if (!stored) throw new BackupIntegrityError('Missing manifest');
   if (encodeMetadata(stored) !== encodeMetadata(expected))
     throw new BackupIntegrityError('Manifest mismatch');
+}
+
+// An ETag or custom metadata proves nothing here. Only the provider's own SHA-256 counts.
+export async function providerConfirms(store: BackupReader, manifest: FileBackupManifest) {
+  const object = await store.head?.(objectKey(manifest));
+  if (!object) return false;
+  if (object.size !== manifest.sizeBytes) throw new BackupIntegrityError('Provider size mismatch');
+  const checksum = object.checksums.sha256;
+  if (checksum === undefined) return false;
+  if (
+    !(checksum instanceof ArrayBuffer) ||
+    bytesToHex(new Uint8Array(checksum)) !== manifest.sha256
+  )
+    throw new BackupIntegrityError('Provider digest mismatch');
+  return true;
 }
 
 export const sourceMetadataSchema = z.object({
