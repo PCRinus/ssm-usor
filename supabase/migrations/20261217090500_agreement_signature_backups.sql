@@ -39,16 +39,10 @@ begin
     if e is distinct from prior then
       raise sqlstate 'PT500' using message = 'agreement_signature_mismatch';
     end if;
-    if exists (select from private.file_backup_deployment) then
-      select version_id into backup_version_id from private.file_backup_versions
-      where organization_id = prior.organization_id and file_role = 'signing-agreement'
-        and source_id = prior.id::text and revision = revision_number
-        and path = prior.storage_path and sha256 = prior.digest_after
-        and size_bytes = prior.size_bytes and content_type = 'application/pdf';
-      if not found then
-        raise sqlstate 'PT500' using message = 'file_backup_version_mismatch';
-      end if;
-    end if;
+    backup_version_id := private.committed_signature_backup(
+      prior.organization_id, 'signing-agreement', prior.id, revision_number,
+      prior.storage_path, prior.digest_after, prior.size_bytes
+    );
     committed := true;
     return next;
     return;
