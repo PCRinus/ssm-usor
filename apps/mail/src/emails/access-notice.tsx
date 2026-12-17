@@ -1,8 +1,9 @@
 import type { AccessNoticeEmail } from '@ssm-usor/contracts/mail';
-import { countOf, printedDate } from '@ssm-usor/contracts/romanian';
+import { printedDate } from '@ssm-usor/contracts/romanian';
 
 import { Layout } from './_components/layout';
 import { Action, FallbackLink, Paragraph, Title } from './_components/text';
+import { days, inDays, ownerReason, whenIn } from './_components/wording';
 
 export type AccessNoticeProps = AccessNoticeEmail extends infer Variant
   ? Variant extends AccessNoticeEmail
@@ -13,26 +14,11 @@ export type AccessNoticeProps = AccessNoticeEmail extends infer Variant
 type TrialEndingProps = Extract<AccessNoticeProps, { kind: 'trial_ending' }>;
 type ReadOnlyProps = Extract<AccessNoticeProps, { kind: 'read_only' }>;
 
-const days = (count: number) => countOf(count, 'zi', 'zile');
-
-function inDays(daysLeft: number) {
-  if (daysLeft === 0) return 'azi';
-  if (daysLeft === 1) return 'mâine';
-  return `în ${days(daysLeft)}`;
-}
-
-// The date stands beside "azi" and "mâine", which stop being true if the email is read later.
-const when = ({ daysLeft, endsOn }: TrialEndingProps) =>
-  `${inDays(daysLeft)}, ${daysLeft > 1 ? 'pe ' : ''}${printedDate(endsOn)}`;
-
 export function subject(props: AccessNoticeProps) {
   return props.kind === 'trial_ending'
-    ? `Perioada de probă SSM Ușor se încheie ${when(props)}`
+    ? `Perioada de probă SSM Ușor se încheie ${whenIn(props.daysLeft, props.endsOn)}`
     : 'Contul tău SSM Ușor este acum doar pentru citire';
 }
-
-const reasonFor = (organizationName: string) =>
-  `Primești acest email pentru că ești adminul organizației ${organizationName} în SSM Ușor.`;
 
 function TrialEnding(props: TrialEndingProps) {
   const { daysLeft, endsOn, readOnlyDays, organizationName, subscriptionUrl } = props;
@@ -44,7 +30,7 @@ function TrialEnding(props: TrialEndingProps) {
   return (
     <Layout
       preview={`Alege un plan ca să lucrezi mai departe. Altfel, contul rămâne ${days(readOnlyDays)} doar pentru citire.`}
-      reason={reasonFor(organizationName)}
+      reason={ownerReason(organizationName)}
     >
       <Title>{`Perioada de probă se încheie ${inDays(daysLeft)}`}</Title>
       <Paragraph>
@@ -70,7 +56,7 @@ function ReadOnly(props: ReadOnlyProps) {
   return (
     <Layout
       preview={`Poți vedea și descărca documentele până pe ${deletes}; apoi datele se șterg.`}
-      reason={reasonFor(organizationName)}
+      reason={ownerReason(organizationName)}
     >
       <Title>Contul este acum doar pentru citire</Title>
       <Paragraph>

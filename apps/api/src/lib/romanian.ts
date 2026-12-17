@@ -54,6 +54,9 @@ export function romanianDay(moment: Date | string) {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
+export const calendarDaysBetween = (from: string, to: string) =>
+  (Date.parse(to) - Date.parse(from)) / 86_400_000;
+
 export const printedDay = (moment: Date | string) => printedDate(romanianDay(moment));
 
 const romanianTimeFormat = new Intl.DateTimeFormat('en', {

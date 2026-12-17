@@ -17,7 +17,6 @@ import {
   vatPercent,
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
-import type Stripe from 'stripe';
 
 import { createAdminClient } from '../../lib/admin-db';
 import { type ApiEnv, subscriptionUrl } from '../../lib/env';
@@ -34,6 +33,7 @@ import { smsUsageStore } from '../sms-usage/store';
 import { smsUsageOf } from '../sms-usage/usage';
 import { renewalToConfirm, startPaymentConfirmation } from './confirmation';
 import { employeesOverStepOf } from './employees-over-step';
+import { paymentMethodOf } from './payment-method';
 import type {
   cancelSubscriptionRoute,
   changeSubscriptionRoute,
@@ -149,18 +149,6 @@ function invoiceView(row: InvoiceRow): BillingInvoice {
     stornoOf: row.storno_of,
     hasPdf: row.pdf_path !== null,
   };
-}
-
-type PaymentMethodView = NonNullable<BillingOverview['owner']>['paymentMethod'];
-
-function paymentMethodOf(
-  method: string | Stripe.PaymentMethod | null | undefined
-): PaymentMethodView {
-  if (!method || typeof method === 'string') return null;
-  if (method.type === 'revolut_pay') return { type: 'revolut_pay' };
-  if (!method.card) return null;
-  const { brand, last4, exp_month, exp_year } = method.card;
-  return { type: 'card', brand, last4, expMonth: exp_month, expYear: exp_year };
 }
 
 async function stripeDetails(c: Context<ApiEnv>, billing: Billing, row: SubscriptionRow) {

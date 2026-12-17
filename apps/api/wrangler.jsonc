@@ -75,7 +75,7 @@
   },
   // Daily clean-up of imports (ADR 030), SMS/credit overage retries and employee-step notices
   // (ADR 029) at 02:41 UTC, away from the legislation check; the owners' emails about payments,
-  // trials and access at 07:03 UTC, a Romanian morning; hourly retry of stuck Stripe webhook events
+  // cards, trials and access at 07:03 UTC, a Romanian morning; hourly retry of stuck Stripe webhook events
   // at :17.
   "triggers": {
     "crons": ["41 2 * * *", "3 7 * * *", "17 * * * *"],

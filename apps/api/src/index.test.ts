@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   scheduledEmployeesOverStep: vi.fn(() => Promise.resolve()),
   scheduledPaymentFailedReminders: vi.fn(() => Promise.resolve()),
   scheduledAccessNotices: vi.fn(() => Promise.resolve()),
+  scheduledCardExpiryNotices: vi.fn(() => Promise.resolve()),
   scheduledBlockReports: vi.fn(() => Promise.resolve()),
   scheduledIdPhotoDeletion: vi.fn(() => Promise.resolve()),
   scheduledStripeEventRetries: vi.fn(() => Promise.resolve()),
@@ -33,6 +34,9 @@ vi.mock('./modules/billing/payment-notices', () => ({
 }));
 vi.mock('./modules/billing/access-notices', () => ({
   scheduledAccessNotices: mocks.scheduledAccessNotices,
+}));
+vi.mock('./modules/billing/card-expiry-notices', () => ({
+  scheduledCardExpiryNotices: mocks.scheduledCardExpiryNotices,
 }));
 vi.mock('./modules/extras/reporting', () => ({
   scheduledBlockReports: mocks.scheduledBlockReports,
@@ -92,7 +96,11 @@ describe('Worker scheduled cron dispatch', () => {
     {
       name: 'morning',
       position: 1,
-      jobs: ['scheduledPaymentFailedReminders', 'scheduledAccessNotices'],
+      jobs: [
+        'scheduledPaymentFailedReminders',
+        'scheduledAccessNotices',
+        'scheduledCardExpiryNotices',
+      ],
     },
     { name: 'hourly', position: 2, jobs: ['scheduledStripeEventRetries'] },
   ])(

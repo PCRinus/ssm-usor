@@ -1257,6 +1257,14 @@ and the day access ends in a trial's key. A `canceled` subscription's key is
 `subscription_ended:<subscription id>`, the one the unpaid cancellation email claims too, so only one
 of the two is sent.
 
+`modules/billing/card-expiry-notices.ts` emails the owner alone (`MAIL.sendCardExpiring`) from the
+same cron, 30 and 7 Romanian calendar days before the last valid day of the card an `active`
+subscription will be charged to. It retrieves from Stripe every such subscription whose
+cancellation is not set, one call each, since no webhook announces an expiring card and the expiry
+is not stored. Revolut Pay is left out. The claim's key is
+`card_expiring_30:<subscription id>:<expiry month>`, or `card_expiring_7:…` for the reminder. One
+subscription's Stripe error is logged and the rest go on.
+
 An hourly cron (`modules/billing/event-retries.ts`, at `:17` in production and `:47` in non-prod)
 picks up up to 25 live rows of `stripe_events` (`processed_at` and `given_up_at` null, at least an
 hour after `received_at` and within Stripe's 30-day retention window, ordered by `attempts` then

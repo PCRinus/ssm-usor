@@ -3,6 +3,7 @@ import {
   type BillingChoice,
   type BillingInterval,
   type CancellationReason,
+  cardBrands,
   formatCount,
   type PaidPlan,
   planStep,
@@ -64,17 +65,6 @@ export function choiceAmounts(choice: BillingChoice) {
 export function choiceSummary(choice: BillingChoice) {
   return `${shortPlanNames[choice.plan]}, ${stepLabel(choice.step)}, ${intervalAdjectives[choice.interval]}`;
 }
-
-const cardBrands: Record<string, { name: string; short: string }> = {
-  visa: { name: 'Visa', short: 'VISA' },
-  mastercard: { name: 'Mastercard', short: 'MC' },
-  amex: { name: 'American Express', short: 'AMEX' },
-  maestro: { name: 'Maestro', short: 'MAE' },
-  discover: { name: 'Discover', short: 'DISC' },
-  diners: { name: 'Diners Club', short: 'DC' },
-  jcb: { name: 'JCB', short: 'JCB' },
-  unionpay: { name: 'UnionPay', short: 'UP' },
-};
 
 export function cardBrand(brand: string) {
   return cardBrands[brand] ?? { name: 'Card', short: brand.slice(0, 4).toUpperCase() || 'CARD' };
