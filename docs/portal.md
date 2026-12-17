@@ -40,6 +40,12 @@ null or older than `currentPrivacyNoticeVersion` (`packages/contracts/src/partic
 "Am înțeles" records the current version. Raise the constant when the text changes and every
 participant reads it again. It links the privacy policy at `https://ssmusor.ro/confidentialitate`.
 
+**The analytics choices** of [ADR 056](architecture/adr-056-analytics-and-session-replay.md) are the
+_Confidențialitate_ card of _Contul meu_ (`src/features/account/analytics-choices-section.tsx`):
+usage analytics and session replay, each saved at once. They belong to the account, not to one
+participation, and are separate from "Am înțeles": no page depends on them. The notice only says
+that they exist and where to turn them off.
+
 **The client administrator's Acasă** shows the employee counts, which link to _Angajați_,
 and below them the client's responsible persons: name, job title and workplace, and the roles in
 Romanian. They are few, so they sit on _Acasă_ rather than below a list of employees that can

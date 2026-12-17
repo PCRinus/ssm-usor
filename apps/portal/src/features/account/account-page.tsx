@@ -12,6 +12,8 @@ import { AgreementSection } from '@/features/signing/agreement-section';
 import { formatSignInAddress } from '@/lib/format';
 import { participationKindMessages } from '@/lib/labels';
 
+import { AnalyticsChoicesSection } from './analytics-choices-section';
+
 export function AccountPage() {
   const { t, i18n } = useLingui();
   const { session } = useAuth();
@@ -66,6 +68,7 @@ export function AccountPage() {
             </div>
           </dl>
           <AgreementSection participation={participation} />
+          <AnalyticsChoicesSection />
           <Link
             to="/informare"
             data-testid="account-privacy-notice"

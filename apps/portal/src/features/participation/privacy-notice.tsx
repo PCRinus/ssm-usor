@@ -73,6 +73,16 @@ export function PrivacyNoticeText({ participation }: { participation: Participat
           doar ți le arată. Dacă ceva nu este corect, spune-i specialistului {organizationName}.
         </Trans>
       </p>
+      <p data-testid="privacy-notice-analytics">
+        <Trans>
+          Separat de aceste evidențe, echipa SSM Ușor vede ce pagini și butoane folosești și ce
+          erori tehnice apar. Poate și să revadă ce s-a întâmplat pe ecranul tău, cu numele, datele
+          personale și ce scrii ascunse. Așa află unde se blochează oamenii. Cât timp testăm
+          portalul, amândouă sunt pornite până le oprești. O poți face oricând din{' '}
+          <strong>Contul meu</strong>, la <strong>Confidențialitate</strong>, iar portalul merge la
+          fel.
+        </Trans>
+      </p>
       <p>
         <Trans>
           Mai multe despre cum sunt păstrate și protejate datele găsești în{' '}
