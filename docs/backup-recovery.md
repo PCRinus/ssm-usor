@@ -18,11 +18,14 @@ non-production or give it backup access. Follow the setup and cleanup in each dr
   `pnpm --filter @ssm-usor/database-backup test:restore`. Check isolated restore after source
   removal, role restrictions, exclusions and rejection of a wrong key and a truncated archive.
   Compare the [timed result](database-backup.md#reading-the-rehearsal-result) with the
-  fixture's known point of 2026-12-16 01:12 UTC. Require three verified PDFs, one lost row
-  for the later PDF, the newer change intact and the deleted file absent. All five fault
+  fixture's known point of 2026-12-16 01:12:00.123456 UTC. Require three verified PDFs, one lost row
+  for the later PDF, the newer change intact and the deleted file absent. All six fault
   cases must leave the destination unchanged. Record the measured duration separately
   from response time.
-- On a disposable local Supabase with migrations applied, run `pnpm supabase:test` for the
+- With a disposable Supabase project running and its migrations applied, set
+  `drill_root` to the absolute directory containing its `supabase/` folder. Confirm
+  the project ID and ports belong to this drill. Run the full pgTAP suite with
+  `pnpm exec supabase test db --workdir "${drill_root:?}"`, including the
   [tenant](../supabase/tests/tenancy_rls.test.sql) and
   [client file](../supabase/tests/client_files.test.sql) policies.
 
@@ -30,6 +33,10 @@ These fixtures do not prove hosted recovery. For the full exercise, record known
 on either side of the export. Include a signed sheet and a completed upload, then edit one
 record and delete another. Save the expected revisions and hashes independently. Rehearse
 both loss of the primary project and a selective restore beside the newer work.
+Change a record after approving a test preview. Confirm the recovery tool refuses
+the stale preview without writing. Repeat with a later signature whose manifest
+survives without the corresponding row. Confirm the earlier sheet stays unavailable
+for signing.
 
 ## Find the latest provable recovery point
 
@@ -53,7 +60,14 @@ both loss of the primary project and a selective restore beside the newer work.
    Use `private.file_backup_obligation(v, null) -> 'manifest'` for the matched ledger
    row `v`, preserving the exact UTC spelling and precision of `committedAt`. Compare
    version ID, bucket, path, type, length and SHA-256 with the independent evidence.
-   Enumerate the complete organization prefix with [`listFileBackups`](../apps/backup/src/recovery.ts).
+   For a full recovery, page through all of `files/` using
+   [`r2Inventory(bucket).listPage`](../apps/backup/src/r2.ts) with a read-only binding.
+   Start at a null cursor and follow `next` until null. Stop on missing, repeated or
+   malformed pages. Compare every organization prefix with the restored organizations
+   and independent records. Investigate tenants created after the export. For a customer
+   request, stay within the authorized organization. For each in-scope organization,
+   supply [`listFileBackups`](../apps/backup/src/recovery.ts) with a reader that iterates
+   every page under its manifest prefix.
    Investigate every unreadable entry or unmatched manifest. A copy made after the
    export cannot supply a missing database row. Count the loss separately and leave
    the file unpublished. Use `recoverFileBackup` to verify each required stream through
@@ -66,12 +80,17 @@ both loss of the primary project and a selective restore beside the newer work.
 
    - For `deleted`, honor the deletion even if it happened after the export. Never
      restore access to a closed account.
-   - For `replaced`, preserve the newer work. If the export contains V1 and a later
-     replacement V2 has no surviving database row, retain V1 only as evidence for
-     the earlier point. Report V2 as lost from the database, even if its PDF survives.
-     Withhold that record from live use until the replacement can be reconciled or
-     an explicitly approved selective recovery creates a separate copy. A replacement
-     marker alone cannot rule out a later deletion.
+   - For `replaced`, preserve the newer work and investigate any subsequent deletion.
+     A newer revision or signature also supersedes the older state **without a marker**.
+     A replacement marker can lag, and signing keeps earlier PDFs for evidence.
+     Check related roles and versions together. For agreements, group both parties by
+     organization, client, employee and agreement or renewal, since their signature
+     IDs differ. Stop on ambiguity.
+   - If the latest signed PDF survives but its database row does not, report the lost
+     row and withhold the entire affected record from use. Keep the older version only
+     as evidence of the earlier point. Do not invite another signature, allow further
+     edits or promote an old revision until the newer state is reconciled. Apply the
+     same hold to any later publication missing from the restored records.
 
 5. For electronic [training sheets, test sheets and ITM reports](backup-inventory.md#resolving-sheet-history),
    verify each adjacent input and output digest against `training_signatures`,
@@ -79,10 +98,11 @@ both loss of the primary project and a selective restore beside the newer work.
    `agreement_signatures` for the correct party and revision. For [accident statements](backup-inventory.md#electronic-statement-signatures),
    check each signed document against `work_accident_statement_signatures`, including
    the separate attested original digest when present. For every electronic signature,
-   use the [signer](pdf.md#signer) with historical trust roots. Check integrity,
-   trust, permitted changes, field, account, name, certificate serial and signing
-   time against the applicable evidence as in the [drill](../apps/backup/scripts/drill.mjs).
-   Never use a merged reading copy.
+   call [`validate(pdf, trustRootsPem)`](pdf.md#signer) with historical trust roots.
+   Check integrity, trust, permitted changes, field, account, name, certificate serial
+   and signing time against the evidence. In the [training drill](../apps/backup/scripts/drill.mjs),
+   the first signature certifies the document and the last covers the entire file.
+   Use the original signed revisions. Paper rows do not establish electronic signatures.
 6. Invalidate outstanding Auth flows and require fresh sign-in and MFA where applicable.
    As an authorized member, open the original sheet and download the upload through the app.
    Hash both again. Confirm another organization's member cannot see either record or obtain
@@ -103,11 +123,15 @@ be established, record it as unknown.
 2. Preview only that scope against current state. Show proposed additions, conflicts,
    exclusions, deletions to honor and newer work to preserve. Obtain owner confirmation
    of that exact preview.
-3. Require a fresh [administrator MFA check](admin.md#the-three-locks) immediately before
-   applying it. A session at `aal2` alone does not establish a fresh challenge.
-   Recheck authority, revisions, destinations and deletions at write time. Reject stale
-   previews without writing and repeat the preview and approvals. Test this with a concurrent
-   edit. Stop if the write cannot enforce these conditions.
+3. Immediately before applying the approved preview, require the administrator to
+   complete a new challenge with their enrolled authenticator. The existing
+   [admin session checks](admin.md#the-three-locks) alone cannot prove freshness.
+   Require trusted verification of the new challenge for the applying administrator.
+   Record the administrator ID, verification time, result and exact preview ID in the
+   independent audit. Never store a code or token. Stop if that proof is unavailable.
+   The recovery write must recheck authority, revisions, destinations and deletions
+   atomically. Reject stale previews without writing and repeat the preview and approvals.
+   Do not proceed without tooling that enforces these checks.
 4. Recover alongside current work. Compare newer rows and file hashes before and after.
    Confirm the deleted record stays absent and repeat the access checks.
    On failure, withhold access and isolate only the additions after checking for intervening
@@ -131,10 +155,11 @@ be established, record it as unknown.
   deletions, suspend cleanup and pruning, and keep the marker in place. Preserve queued work,
   the ledger and pending sources.
   Restore the last tested consumer compatible with the schema and recording state. If none
-  qualifies, keep writes paused until a corrected consumer passes. Verify a
-  [synthetic copy](backup-inventory.md#checking-a-copy-on-a-quiet-day), let the dispatcher
-  retry due work, investigate dead letters and check retirement delivery. Require fresh
-  complete reconciliation and [independent checks](backup-inventory.md#independent-backup-reports)
+  qualifies, keep writes paused until a corrected consumer passes. Permit only the
+  [synthetic tenant's upload](backup-inventory.md#checking-a-copy-on-a-quiet-day)
+  through the normal API for the probe. If that exception cannot be isolated, stop.
+  Verify the copy, let the dispatcher retry due work, investigate dead letters and
+  check retirement delivery. Require fresh complete reconciliation and [independent checks](backup-inventory.md#independent-backup-reports)
   before resuming. Never roll back to writers that bypass recording.
 - **Before reopening service** require the approved scope, verified joint point, accepted loss,
   deletion checks, tenant tests and preserved newer work. Keep the original intact until

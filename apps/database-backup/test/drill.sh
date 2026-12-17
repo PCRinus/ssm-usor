@@ -110,10 +110,14 @@ PY
 
 file_evidence() {
   docker exec -i "$1" psql -XqAt -U postgres -v ON_ERROR_STOP=1 <<'SQL'
-set role authenticated;
 set timezone = 'UTC';
-set app.organization_id='10000000-0000-4000-8000-000000000001';
-select json_agg(f order by ready_at) from public.client_files f;
+select json_agg(v order by f.ready_at)
+from public.client_files f
+left join private.file_backup_versions v
+  on v.organization_id = f.organization_id and v.file_role = 'client-file'
+  and v.source_id = f.id::text and v.revision = 1 and v.path = f.storage_path
+  and v.sha256 = f.sha256 and v.size_bytes = f.size_bytes
+where f.organization_id = '10000000-0000-4000-8000-000000000001' and f.ready_at is not null;
 SQL
 }
 files() {
@@ -121,8 +125,13 @@ files() {
 }
 
 publish_uploads() {
-  "${sql[@]}" -c 'copy public.client_files
-    (id, organization_id, version_id, path, sha256, size_bytes, ready_at) from stdin with (format csv)'
+  "${sql[@]}" -1 -c 'copy public.client_files
+    (id, organization_id, client_id, sha256, size_bytes, ready_at) from stdin with (format csv)' \
+    -c "insert into private.file_backup_versions
+      (organization_id, file_role, source_id, revision, path, sha256, size_bytes, committed_at)
+      select organization_id, 'client-file', id::text, 1, storage_path, sha256, size_bytes,
+        ready_at + interval '123456 microseconds'
+      from public.client_files where ready_at is not null on conflict do nothing"
 }
 files seed > "$work/uploads.csv"
 head -n 3 "$work/uploads.csv" | publish_uploads
@@ -170,16 +179,18 @@ echo 'insert into private.file_backup_deployment values (true);' |
   age --encrypt -r "$AGE_RECIPIENT" > "$work/unsafe.age"
 expect_failure "$work/unsafe.age" "$work/key" 'verify disabled recording'
 
-started=$(node -p 'process.hrtime.bigint().toString()')
-target=$(restore "$work/data.age" "$work/key")
-[[ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$target")" == none ]]
-actual=$(docker exec -i "$target" psql -XqAt -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+TIMEFORMAT='Isolated database and file recovery %3R seconds. Detection and operator delay unmeasured.'
+time {
+  target=$(restore "$work/data.age" "$work/key")
+  [[ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$target")" == none ]]
+  actual=$(docker exec -i "$target" psql -XqAt -U postgres -v ON_ERROR_STOP=1 <<'SQL'
 select email, encrypted_password, provider, secret, extra is null, normalized=email from auth.users u
 join auth.identities i on i.user_id=u.id join auth.mfa_factors f on f.user_id=u.id;
 select count(*) from (table auth.sessions union all table auth.refresh_tokens union all table storage.objects) t;
 select version from supabase_migrations.schema_migrations;
 select id from private.records;
 select count(*) from private.file_backup_deployment;
+select has_table_privilege('authenticated', 'private.file_backup_versions', 'select');
 select sheet_id from audit.events;
 select nextval('public.signed_sheets_id_seq');
 select count(*) from pg_roles where rolname='database_export';
@@ -188,13 +199,17 @@ select count(*) from pg_constraint where contype='f' and convalidated
 set role authenticated;
 set app.organization_id='10000000-0000-4000-8000-000000000001';
 select digest from public.signed_sheets;
+select count(*) from public.client_files;
 set app.organization_id='20000000-0000-4000-8000-000000000002';
 select digest from public.signed_sheets;
 select count(*) from public.client_files;
 SQL
-)
-[[ "$actual" == $'canary@example.invalid|synthetic-hash|email|synthetic-factor|t|t\n0\n20261216\n42\n0\n1\n3\n0\n2\nsheet-a\nsheet-b\n0' ]]
-file_evidence "$target" | files recover "$started"
+  )
+  [[ "$actual" == $'canary@example.invalid|synthetic-hash|email|synthetic-factor|t|t\n0\n20261216\n42\n0\nf\n1\n3\n0\n2\nsheet-a\n3\nsheet-b\n0' ]]
+  file_evidence "$target" > "$work/restored.json"
+  files recover < "$work/restored.json"
+}
+files faults < "$work/restored.json"
 remove_database "$target"
 target=
 echo 'Encrypted export, isolated restore, access policies and failure checks passed.'

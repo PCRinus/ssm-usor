@@ -13,8 +13,17 @@ create table supabase_migrations.schema_migrations (version text primary key);
 create table public.signed_sheets (id bigint generated always as identity primary key,
   organization_id uuid, signer int references auth.users, digest text);
 create table public.client_files (
-  id uuid primary key, organization_id uuid not null, version_id uuid unique not null,
-  path text unique not null, sha256 text not null, size_bytes int not null, ready_at timestamptz not null
+  id uuid primary key, organization_id uuid not null, client_id uuid not null,
+  sha256 text not null, size_bytes int not null, ready_at timestamptz,
+  storage_path text generated always as (
+    organization_id::text || '/' || client_id::text || '/' || id::text || '.pdf'
+  ) stored unique
+);
+create table private.file_backup_versions (
+  version_id uuid primary key default gen_random_uuid(), organization_id uuid not null,
+  file_role text not null, source_id text not null, revision int not null,
+  path text not null, sha256 text not null, size_bytes int not null, committed_at timestamptz not null,
+  unique (organization_id, file_role, source_id, revision)
 );
 create table audit.events (sheet_id bigint references public.signed_sheets);
 create table private.file_backup_deployment (enabled boolean primary key check (enabled));

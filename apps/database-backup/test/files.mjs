@@ -17,7 +17,7 @@ import {
 } from '../../backup/src/storage.ts';
 import { syntheticPdf } from '../../backup/src/synthetic-copy.ts';
 
-const [, , file, action, started] = process.argv;
+const [, , file, action] = process.argv;
 
 function pdf(id) {
   return Buffer.from(syntheticPdf(id)).toString();
@@ -29,25 +29,19 @@ function uploads() {
   return [10, 11, 12, 13].map((minute) => {
     const id = randomUUID();
     const body = pdf(id);
-    return {
+    return [
       id,
-      organization_id: organization,
-      version_id: randomUUID(),
-      path: `${organization}/${client}/${id}.pdf`,
-      sha256: createHash('sha256').update(body).digest('hex'),
-      size_bytes: Buffer.byteLength(body),
-      ready_at: `2026-12-16T01:${minute}:00+00:00`,
-    };
+      organization,
+      client,
+      createHash('sha256').update(body).digest('hex'),
+      Buffer.byteLength(body),
+      `2026-12-16T01:${minute}:00+00:00`,
+    ].join(',');
   });
 }
 
 if (action === 'seed') {
-  writeFileSync(
-    1,
-    uploads()
-      .map((row) => Object.values(row).join(','))
-      .join('\n') + '\n'
-  );
+  writeFileSync(1, uploads().join('\n') + '\n');
   process.exit(0);
 }
 
@@ -56,15 +50,15 @@ assert.equal(rows.length, action === 'archive' ? 4 : 3);
 const versions = rows.map((row) => ({
   organizationId: row.organization_id,
   versionId: row.version_id,
-  sourceId: row.id,
-  revision: 1,
+  sourceId: row.source_id,
+  revision: row.revision,
   bucket: 'client-files',
-  fileRole: 'client-file',
+  fileRole: row.file_role,
   path: row.path,
   sizeBytes: row.size_bytes,
   contentType: 'application/pdf',
   sha256: row.sha256,
-  committedAt: row.ready_at,
+  committedAt: row.committed_at,
 }));
 const [lost, changed, deleted] = versions;
 
@@ -124,13 +118,12 @@ async function recover(reader, current) {
 
 if (action === 'archive') {
   archive();
-} else {
-  assert.equal(action, 'recover');
+} else if (action === 'recover') {
   const { objects, current } = JSON.parse(readFileSync(file, 'utf8'));
   const destination = new Map(Object.entries(current));
   const reader = inventory(objects);
   const point = await recover(reader, destination);
-  assert.equal(Date.parse(point), Date.parse('2026-12-16T01:12:00Z'));
+  assert.equal(point, '2026-12-16T01:12:00.123456+00:00');
   assert.equal(destination.get(lost.path), pdf(lost.sourceId));
   assert.equal(destination.get(changed.path), 'newer work');
   assert.ok(!destination.has(deleted.path));
@@ -142,11 +135,16 @@ if (action === 'archive') {
   }
   assert.equal(missingRows.length, 1);
   const [later] = missingRows;
-  assert.equal(Date.parse(later.committedAt), Date.parse('2026-12-16T01:13:00Z'));
+  assert.equal(later.committedAt, '2026-12-16T01:13:00.123456+00:00');
   assert.equal(objects[objectKey(later)], pdf(later.sourceId));
   assert.ok(!destination.has(later.path));
-  const elapsedMs = (process.hrtime.bigint() - BigInt(started)) / 1_000_000n;
-
+  console.log('One post-export PDF survived without its database row and stayed unpublished.');
+  console.log(
+    `Synthetic consistent point ${point}, 3 versions verified. Newer work and deletion preserved.`
+  );
+} else {
+  assert.equal(action, 'faults');
+  const { objects, current } = JSON.parse(readFileSync(file, 'utf8'));
   for (const [key, replacement, message] of [
     [manifestKey(lost), null, 'Missing manifest'],
     [
@@ -157,6 +155,14 @@ if (action === 'archive') {
     [objectKey(changed), null, 'Missing object'],
     [objectKey(deleted), objects[objectKey(lost)], 'File digest mismatch'],
     [retirementKey(deleted), null, 'Missing deletion marker'],
+    [
+      retirementKey(deleted),
+      encodeMetadata({
+        ...JSON.parse(objects[retirementKey(deleted)]),
+        versionId: lost.versionId,
+      }),
+      'Mismatched retirement',
+    ],
   ]) {
     const damaged = { ...objects };
     if (replacement === null) delete damaged[key];
@@ -168,12 +174,5 @@ if (action === 'archive') {
     );
     assert.deepEqual(untouched, new Map(Object.entries(current)));
   }
-  console.log('One post-export PDF survived without its database row and stayed unpublished.');
   console.log('Missing or conflicting evidence and corrupt bytes blocked recovery without writes.');
-  console.log(
-    `Synthetic consistent point ${point}, 3 versions verified. Newer work and deletion preserved.`
-  );
-  console.log(
-    `Isolated database and file recovery ${elapsedMs} ms. Detection and operator delay unmeasured.`
-  );
 }

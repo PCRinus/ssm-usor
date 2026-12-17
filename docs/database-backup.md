@@ -30,22 +30,28 @@ export, then publishes a fourth at 01:13 UTC. It saves all four manifests and fi
 outside PostgreSQL. The other organization sees none of the uploads. The test uses
 the backup workspace's `tsx` dependency to run the real recovery library.
 
-Expect a consistent point of **2026-12-16 01:12 UTC**, the last publication included in
+Expect a consistent point of **2026-12-16 01:12:00.123456 UTC**, the last publication included in
 this fixed export. The drill verifies the three matching files through EOF before
 writing to an in-memory destination. It restores one lost upload, keeps newer work at
 the second path and honors the 01:30 UTC deletion marker for the third. The fourth PDF
 survives in the independent listing, but its database row is missing. Count one lost
 record and leave that file unpublished. A missing or conflicting manifest, missing
-object, same-size substitution or missing expected deletion marker must prevent all writes.
+object, same-size substitution, missing expected deletion marker or marker for a
+different version must prevent all writes.
 
-The fixture puts the version ID on the upload row and uses its publication time for
-the manifest. It does not exercise the production [ledger lookup](backup-recovery.md#find-the-latest-provable-recovery-point),
-where each version has its own commit timestamp. The isolated database still contains
-historical rows. Check later deletions and current work before releasing any data.
+The fixture models the [ledger lookup](backup-recovery.md#find-the-latest-provable-recovery-point)
+for one file role. The operator joins ready uploads to private versions by tenant,
+role, source and revision and checks paths, sizes and digests. The version ID and
+exact UTC commit time come from the ledger. Commit time differs from upload readiness
+by 123,456 microseconds in this fixture. The authenticated role sees only its own
+uploads and has no read grant on the ledger. The in-memory collision tests create-only
+recovery. Real client upload paths are immutable. Check later deletions and current
+work before releasing any data.
 
-The timer starts just before the successful isolated restore and ends after the database,
-access and file checks, before fault injection and teardown. Detection and operator
-delay are unmeasured. Record them separately in a staffed exercise. The tiny local
+One shell timer measures the successful isolated restore, access checks and file
+verification, including process startup. It excludes the separate fault cases and
+teardown. Detection and operator delay are unmeasured. Record them separately in a
+staffed exercise. The tiny local
 fixture assumes complete knowledge of the uploads and later deletion. A maximum row
 timestamp cannot establish a live snapshot cutoff. This run measures neither hosted
 service recovery nor operational key custody. It uses no hosted Auth, R2 or full app
