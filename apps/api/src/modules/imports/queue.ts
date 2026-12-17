@@ -258,8 +258,9 @@ export async function consumeImportBatch(
       continue;
     }
     const body = parsed.data;
+    const canRetry = message.attempts < lastDelivery;
     try {
-      await runStep(deps, body, message.id, message.attempts < lastDelivery);
+      await runStep(deps, body, message.id, canRetry);
       message.ack();
     } catch (error) {
       console.error(
@@ -269,7 +270,7 @@ export async function consumeImportBatch(
         message.ack();
         continue;
       }
-      if (isTransient(error) && message.attempts < lastDelivery) {
+      if (canRetry && isTransient(error)) {
         message.retry({ delaySeconds: retryDelaySeconds * 2 ** (message.attempts - 1) });
         continue;
       }

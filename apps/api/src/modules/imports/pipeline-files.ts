@@ -504,7 +504,7 @@ export async function copyFolder(
   canRetry = true
 ) {
   const row = await deps.store.getImport(importId);
-  if (!row || row.status !== 'confirmed' || row.files_copied_at) return true;
+  if (!row || row.status !== 'confirmed' || row.files_copied_at) return;
   const pageSize = 100;
   const pending = await deps.store.folderCopies(importId, pageSize + 1, afterId);
   const copies = pending.slice(0, pageSize);
@@ -533,8 +533,7 @@ export async function copyFolder(
     });
   }
   if (failure) throw failure.reason;
-  if (pending.length > pageSize) return false;
-  if (await deps.store.markCopied(importId)) return true;
-  if (!afterId) throw new Error('Missing import copy source');
-  return false;
+  if (pending.length > pageSize) return;
+  const complete = await deps.store.markCopied(importId);
+  if (!complete && !afterId) throw new ImportFailure('Missing import copy source');
 }

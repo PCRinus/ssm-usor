@@ -195,6 +195,34 @@ describe('confirmed import copies', () => {
     });
   });
 
+  it('reaches the last page after one missing source exhausts its retries', async () => {
+    const { deliver, next, objects, markCopied } = folder({}, 500);
+    vi.spyOn(objects, 'copyToClient').mockImplementation(async (source) => {
+      if (source.endsWith('/0.pdf')) throw new ApiError('service_unavailable');
+      return { sha256: 'a'.repeat(64), sizeBytes: 3 };
+    });
+    const body = { type: 'copy', importId: crypto.randomUUID() };
+    for (let attempt = 1; attempt < lastDelivery; attempt++) {
+      expect((await deliver(body, attempt)).retry).toHaveBeenCalledOnce();
+      expect(next).not.toHaveBeenCalled();
+    }
+    expect((await deliver(body, lastDelivery)).ack).toHaveBeenCalledOnce();
+    expect(next).toHaveBeenCalledTimes(1);
+    await deliver(next.mock.calls[0]![0]);
+    await deliver(next.mock.calls[1]![0]);
+    expect(next).toHaveBeenCalledTimes(2);
+    expect(callsTo(publish)).toHaveLength(499);
+    expect(await markCopied.mock.results.at(-1)?.value).toBe(false);
+  });
+
+  it('leaves a missing source mapping for cleanup without retrying the same query', async () => {
+    const { deliver, next } = folder({ '/rest/v1/rpc/pending_import_copies': () => [] });
+    const message = await deliver();
+    expect(message.ack).toHaveBeenCalledOnce();
+    expect(message.retry).not.toHaveBeenCalled();
+    expect(next).not.toHaveBeenCalled();
+  });
+
   it.each(['production', 'non-prod'])(
     'sends the committed backup ID only in production (%s)',
     async (environment) => {
@@ -205,7 +233,7 @@ describe('confirmed import copies', () => {
         ENVIRONMENT: environment,
         FILE_BACKUPS: { send },
       });
-      expect(await run()).toBe(true);
+      await run();
       expect(callsTo(publish)[0]?.body).toEqual({
         p_import_id: 'import',
         p_file_id: fileId(0),
