@@ -69,7 +69,7 @@ const file = version.extend({
 const history = version.extend({
   kind: z.literal('history'),
   path: z.string().nullable(),
-  sha256: z.null(),
+  sha256: digest.nullable(),
   version_prefix: z.string(),
 });
 const signature = item.extend({
@@ -154,10 +154,10 @@ function parseSheet(snapshot: readonly unknown[]) {
     }
     if (slots.has(row.revision) || row.revision > current.revision)
       return gap('invalid_revision', row.position);
+    if (row.path === null && row.sha256 !== null) return gap('invalid_snapshot', row.position);
     if (
       row.path !== null &&
-      (revisionOf(row.path, prefix, itm) !== row.revision ||
-        (row.kind === 'history' && file_role !== 'signed-sheet'))
+      (revisionOf(row.path, prefix, itm) !== row.revision || (row.kind === 'history' && itm))
     )
       return gap('invalid_path', row.position);
     slots.set(row.revision, row);

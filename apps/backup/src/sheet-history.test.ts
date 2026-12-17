@@ -147,6 +147,30 @@ describe('resolveSheetHistory', () => {
     ).toMatchObject({ ok: false, gap: 'missing_source', position: 23 });
   });
 
+  it.each(['signed-sheet', 'test-sheet'] as const)(
+    'uses the audited %s file before any signatures',
+    (role) => {
+      const { file, history, candidate } = sheet(role);
+      const original = candidate(1);
+      const refill = candidate(2);
+      const rows = [
+        { ...history(1, original.path), sha256: original.sha256 },
+        { ...history(2, refill.path), sha256: refill.sha256 },
+        file(3),
+      ];
+      const others = [candidate(2, 2, 8), candidate(3), original];
+      const resolved = resolveSheetHistory(rows, [...others, refill]);
+      expect(resolved).toMatchObject({
+        ok: true,
+        versions: expect.arrayContaining([expect.objectContaining(refill)]),
+      });
+      expect(resolveSheetHistory(rows, others)).toMatchObject({ ok: false, gap: 'missing_source' });
+      expect(
+        resolveSheetHistory(rows, [...others, { ...refill, sha256: digest(9) }])
+      ).toMatchObject({ ok: false, gap: 'digest_mismatch' });
+    }
+  );
+
   it('accepts a test refill between signatures without assuming signature order', () => {
     const { file, history, signature, candidate } = sheet('test-sheet');
     const rows = [signature(3, 4), history(3), file(4), history(1), history(2), signature(1, 2)];
@@ -258,6 +282,7 @@ describe('resolveSheetHistory', () => {
     ['duplicate_signature', [...pair, { ...proof, position: 30 }]],
     ['invalid_path', [last, proof, { ...first, path: candidate(2).path }]],
     ['invalid_snapshot', [last, proof, { ...first, version_prefix: null }]],
+    ['invalid_snapshot', [last, proof, { ...first, sha256: digest(1) }]],
     ['invalid_folder', [first, proof, { ...last, path: last.path.replace(owner, id(8)) }]],
     ['invalid_snapshot', [first, proof, { ...last, sha256: null }]],
     ['invalid_path', [first, proof, { ...last, revision: 2147483647 }]],

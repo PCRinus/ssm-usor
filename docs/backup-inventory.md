@@ -376,7 +376,8 @@ scoped candidates. Call `measureSheetCandidate(metadata, body)` with the Storage
 through EOF, checks the exact length and compares any supplied digest. A failed read or
 incomplete listing must stop the pass.
 
-The resolver checks the current path and digest and honors signed-sheet audit paths. Each
+The resolver checks the current path and digest. For training and test sheets, it requires
+the audited path and checks the audit digest whenever recorded. Each
 signature must identify exactly one consecutive pair by both digests in the same version
 prefix. An unsigned change can separate pairs on a training or test sheet. An ITM round
 requires a signature for every transition. A historical revision needs an audit path or a
