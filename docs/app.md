@@ -23,7 +23,7 @@ and during impersonation, the SDK is not loaded, or stops where it runs already.
 | --------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | on        | on     | Page views, clicks and submits, named events, unhandled errors, web vitals and the masked recording, all under the account, with the person's properties and the organization as group `organization` |
 | on        | off    | The same without the recording                                                                                                                                                                        |
-| off       | on     | The recording (`$snapshot`) under the account, with its request names and timings; one `$set` with the person's properties; and the request for the project's settings                                |
+| off       | on     | The recording (`$snapshot`) under the account, with its request names and timings; one `$set` with the person's name and email; and the request for the project's settings                            |
 | off       | off    | Nothing                                                                                                                                                                                               |
 
 With either choice on, the tab's session storage holds PostHog's ids, the account id, the person's
@@ -31,12 +31,14 @@ and the organization's properties, the address the session began at, and the SDK
 both off it holds nothing.
 
 Events and recordings carry the account: the distinct id is the Supabase user id, set as identified
-from the first event, so no anonymous id is merged into the person. The person has `name`, `email`,
-`role` and `organization_id`: PostHog names a person by `email` or `name`, not by `$email`. With analytics on, events also carry the group `organization` (its id, with its
-name as a group property). With the recording alone, the only event besides the recording is the
-`$set` that creates the person and names them, reduced to the token, the distinct id and those
-properties: PostHog lists a recording under the person whose distinct id it carries, and finds that
-person by email once the `$set` has named them. PostHog's device and session ids are renewed at
+from the first event, so no anonymous id is merged into the person. The person has `name` and `email`
+(PostHog names a person by `email` or `name`, not by `$email`), and with analytics on also `role`
+and `organization_id`; events then carry the group `organization` too (its id, with its name as a
+group property). The `$set` that creates and names the person leaves in one shape whatever the
+choices: the token, the distinct id and those properties, nothing of the page. PostHog lists a
+recording under the person whose distinct id it carries, and finds that person by email once the
+`$set` has named them. A `$set` made with analytics, which holds the role and organization, goes
+with the analytics grant, so a retry of it never leaves after analytics is withdrawn. PostHog's device and session ids are renewed at
 sign-out, when both choices go off and when the account changes, so two accounts on one device are
 never joined. `before_send` reduces every other address to its route (`/clienti/:id`, without query
 or fragment), removes the page title and keeps the message only of errors the browser raises

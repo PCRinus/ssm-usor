@@ -124,9 +124,9 @@ Mircea decided that the analytics and recordings of a person who allowed them ca
 
 ### What changes
 
-- **No pseudonym.** The session-scoped pseudonym under "Make recordings useful without exposing the people on screen", the rule there to omit account IDs, names, email, phone, organization and client identities, and the sentence "We give up … the ability to search routine recordings by email" no longer apply.
-- **With a grant, capture runs as the account.** The distinct id is the account's user id, identified from the first event, so no anonymous history is merged into it. The person has the name and email; in the app also the role and organization id, and events are grouped under the organization; on the portal also the phone number, and events are grouped under the chosen client with its provider's name and carry the participant's kind.
-- **With the recording alone**, the recording carries the account as its distinct id, and one `$set` names the person, so that PostHog lists the recording under them and finds it by email. Nothing else of that event leaves: no address, page, organization or client.
+- **No pseudonym.** The session-scoped pseudonym under "Make recordings useful without exposing the people on screen" and in the 2026-12-17 amendment's "What does not change", the rule there to omit account IDs, names, email, phone, organization and client identities, and the sentence "We give up … the ability to search routine recordings by email" no longer apply.
+- **With a grant, capture runs as the account.** The distinct id is the account's user id, identified from the first event, so no anonymous history is merged into it. The person has the name and email, and on the portal the phone number. With analytics, the app adds the role and organization id and groups events under the organization; the portal groups them under the chosen client with its provider's name and adds the participant's kind.
+- **With the recording alone**, the recording carries the account as its distinct id, and one `$set` names the person by name, email or phone, so that PostHog lists the recording under them and finds it by email. Nothing else of that event leaves: no address, page, role, organization or client.
 - **The app's menu and organization page show the member's organization in recordings again.** They masked it only to keep the pseudonym from being traced.
 
 ### Why
