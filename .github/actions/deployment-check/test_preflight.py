@@ -58,7 +58,8 @@ class Deployment(unittest.TestCase):
                 self.connection.assert_any_call(host, timeout=15)
                 for call in self.connection.return_value.request.call_args_list:
                     if call.args[0] == "POST":
-                        self.assertTrue(json.loads(call.args[2])["read_only"])
+                        self.assertTrue(call.args[1].endswith("/database/query/read-only"))
+                        self.assertEqual(list(json.loads(call.args[2])), ["query"])
                     else:
                         self.assertEqual(call.args, ("GET", "/health"))
 

@@ -51,23 +51,29 @@ the issue. Update the directory values by hand in `packages/contracts/src/itm-di
 
 ## First file publication cutover
 
-**Before merging the first backup PR**, disable **Deploy non-prod** in
-Actions, freeze production releases and let every earlier deployment finish or cancel it
-before it starts deploying. Include pending approvals and reruns. Keep that freeze through
-the final deployment safeguards. The old workflow on `main` would immediately push each
-merged migration. Even the signing ledger (originally `20261216020000`, now
-`20261217090100`) replaces an RPC. Migrations `20261217090800` through `20261217091600`
-also change visibility, grants, Storage policies and publication RPCs. Recording being off
-does not make the old API safe. If automatic deployments must stay on, land a separate
-deployment hold on `main` **before** the first conflicting merge. Never deploy a stack prefix.
+The matching signing release on `main` includes the first three backup migrations
+through `20261217090300`. Confirm each environment's migration history and deployed
+API revision independently. A matching signing release can continue serving traffic.
+
+**Before merging the remaining backup stack** (starting at `20261217090400`), disable
+**Deploy non-prod** in Actions, freeze production releases and drain pending deployments,
+approvals and reruns. Keep that freeze until the full stack and this guard land.
+The current workflow would push each migration on merge. Recording off does not
+protect the old API from changed grants, Storage policies and publication RPCs.
+If automatic deployments must stay on, land a separate deployment hold on `main` first.
+
+Before the window, confirm the CI token can use the
+[read-only query endpoint](https://supabase.com/docs/reference/api/v1-read-only-query)
+with `database_read` in each project. Verify visibility of the migration history,
+recording marker, Storage catalog and job counts. Stop if row policies hide jobs.
 
 Use a quiet window for each environment in turn. This procedure assumes no customers,
 only controlled test accounts. Keep merges and other deployments frozen until both are done.
 
 1. Check that the release includes the full stack and this workflow. Stop interactive writes,
    local APIs, seed runs and direct Supabase clients, including tabs with outstanding uploads.
-   Finish or cancel outstanding uploads. Let imports, folder copies, regeneration, webhooks and scheduled runs finish. Check all
-   three API queues including delayed retries and dead letters, then pause their delivery.
+   Finish or cancel outstanding uploads. Let imports, folder copies, regeneration, webhooks and
+   scheduled runs finish. Check all three API queues including delayed retries and dead letters, then pause their delivery.
    Resolve unfinished work before proceeding. Schedule outside the API crons.
 2. With the target Cloudflare account verified, run from the release checkout at the repository
    root. Use `CLOUDFLARE_ENV=non-prod` first. For the later production window use
@@ -92,8 +98,8 @@ only controlled test accounts. Keep merges and other deployments frozen until bo
 4. On failure keep maintenance in place. If the new Worker is already live and unsafe,
    reinstall maintenance. Fix forward and retry the complete deployment, using the published
    tag for production when applicable. Never restore the old Worker, rerun a pre-cutover
-   workflow or bypass the gate with a direct deployment. If a partial stack already reached
-   a project, stop traffic immediately and inspect migration history and interrupted writes
+   workflow or bypass the gate with a direct deployment. If migrations beyond the signing release reached
+   a project without their matching API, stop traffic and inspect interrupted writes
    before retrying. Do not mark missing migrations as applied.
 
 Migrations wait for selected builds. Before the first push or a partial retry, the job

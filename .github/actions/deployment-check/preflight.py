@@ -11,8 +11,8 @@ def query(sql):
     connection = HTTPSConnection("api.supabase.com", timeout=30)
     connection.request(
         "POST",
-        f"/v1/projects/{os.environ['SUPABASE_PROJECT_ID']}/database/query",
-        json.dumps({"query": sql, "read_only": True}),
+        f"/v1/projects/{os.environ['SUPABASE_PROJECT_ID']}/database/query/read-only",
+        json.dumps({"query": sql}),
         {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {os.environ['SUPABASE_ACCESS_TOKEN']}",
@@ -37,14 +37,14 @@ def cutover(remote, has_jobs):
 
     writers = query("""
         select not exists (
-          select from pg_locks l join pg_class c on c.oid = l.relation
-          join pg_namespace n on n.oid = c.relnamespace
+          select from pg_catalog.pg_locks l join pg_catalog.pg_class c on c.oid = l.relation
+          join pg_catalog.pg_namespace n on n.oid = c.relnamespace
           where n.nspname in ('public', 'private', 'storage')
-            and l.database = (select oid from pg_database where datname = current_database())
+            and l.database = (select oid from pg_catalog.pg_database where datname = current_database())
             and l.pid is distinct from pg_backend_pid()
             and l.mode not in ('AccessShareLock', 'ShareUpdateExclusiveLock')
         ) and not exists (
-          select from pg_prepared_xacts where database = current_database()
+          select from pg_catalog.pg_prepared_xacts where database = current_database()
         ) as idle
     """)
     if writers["idle"] is not True:
@@ -52,12 +52,14 @@ def cutover(remote, has_jobs):
     if has_jobs is False:
         return
     jobs = query("""
-        select not exists (
-          select from public.regeneration_jobs where finished_at is null
-        ) and not exists (
-          select from public.imports where status in ('uploading', 'preparing', 'sorting', 'reading', 'checking')
-            or (status = 'confirmed' and files_copied_at is null)
-        ) as drained
+        select not pg_catalog.row_security_active('public.regeneration_jobs')
+          and not pg_catalog.row_security_active('public.imports')
+          and not exists (
+            select from public.regeneration_jobs where finished_at is null
+          ) and not exists (
+            select from public.imports where status in ('uploading', 'preparing', 'sorting', 'reading', 'checking')
+              or (status = 'confirmed' and files_copied_at is null)
+          ) as drained
     """)
     if jobs["drained"] is not True:
         sys.exit("Drain imports and regeneration jobs before migrating.")
@@ -101,7 +103,8 @@ def check(stage):
             return cutover(remote, storage["has_jobs"])
 
     state = query("""
-        select not exists (select from private.file_backup_deployment) as disabled,
+        select not pg_catalog.row_security_active('private.file_backup_deployment')
+          and not exists (select from private.file_backup_deployment) as disabled,
           coalesce((select json_agg(version) from supabase_migrations.schema_migrations
                     where version between '20261217090100' and '20261217093100'), '[]') as applied
     """)

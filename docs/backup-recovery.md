@@ -223,8 +223,7 @@ requires the full isolated exercise above.
 ## Decide whether to proceed
 
 - **Before first activation** require the [deployment checks](backup-inventory.md#deployment-boundary),
-  independent key recovery and a successful full isolated exercise. Verify configuration
-  before migrations, test the consumer and dead-letter handling, then connect the producer. On failure
+  independent key recovery and a successful full isolated exercise. Verify production backup configuration, test the consumer and dead-letter handling, then connect the producer. On failure
   disconnect any new producer, leave recording off and revert only to a release compatible
   with the applied schema. Verify shared non-production still signs without backup work.
 - **At activation** follow the [writer pause and drain](backup-inventory.md#reconciliation-snapshot)

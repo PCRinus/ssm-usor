@@ -986,7 +986,7 @@ from valid queue messages. Malformed dead letters count without contributing an 
 An absent or blank webhook disables alerts, including in the local drill. A failed post
 is logged and dropped without changing acknowledgements or retries.
 
-PR 10 must run the following checks before it applies production migrations or activates recording.
+Follow the [deployment checks](ci-cd.md#first-file-publication-cutover) for migrations with recording disabled. Before activating recording, run these additional production checks.
 
 - Verify the production project, private EU Standard bucket, queues, consumer version and
   credentials. Fail deployment on missing configuration. Keep backup credentials and bindings
