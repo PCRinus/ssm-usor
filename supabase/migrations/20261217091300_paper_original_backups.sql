@@ -1,32 +1,15 @@
 alter table public.work_accident_statements
   drop constraint work_accident_statements_check14,
-  add column paper_object_id uuid,
-  add column paper_sha256 text,
-  add column paper_size_bytes integer,
-  add column paper_mime_type text,
-  add constraint statement_paper_original check (
-    num_nonnulls(paper_original_path, paper_object_id, paper_sha256, paper_size_bytes, paper_mime_type) in (0, 5)
-    and paper_original_path ~ ('^' || storage_prefix || '/paper-original-[0-9a-f]{32}$')
-    and paper_sha256 ~ '^[0-9a-f]{64}$'
-    and paper_size_bytes between 1 and 26214400
-  ) not valid;
+  add column paper_sha256 text check (paper_sha256 ~ '^[0-9a-f]{64}$');
 
 revoke insert on public.work_accident_statements from authenticated, service_role;
 revoke update (paper_original_path, paper_received_at) on public.work_accident_statements from authenticated;
 revoke update on public.work_accident_statements from service_role;
 grant insert (id, organization_id, client_id, case_id, employee_id, outside_name, outside_employer_name,
-  victim_id, role, state, requested_by, requested_at, signed_at, filed_at, filed_by, voided_at, voided_by,
-  void_reason, parent_one_first_name, parent_two_first_name, id_document_type, id_document_series,
-  id_document_number, id_document_issuer, id_document_issued_on, missing_worker_fields, statement_text,
-  id_photo_path, signed_pdf_path, signature_evidence_path, typed_copy_path, id_photo_deleted_at,
-  notified_at, notified_channel, correction_reported_at, correction_note, page_count, declared_details, form)
+  victim_id, role, state, requested_by, statement_text, page_count)
   on public.work_accident_statements to authenticated, service_role;
-grant update (id, organization_id, client_id, case_id, employee_id, outside_name, outside_employer_name,
-  victim_id, role, state, requested_by, requested_at, signed_at, filed_at, filed_by, voided_at, voided_by, void_reason,
-  parent_one_first_name, parent_two_first_name, id_document_type, id_document_series, id_document_number,
-  id_document_issuer, id_document_issued_on, missing_worker_fields, statement_text, id_photo_path,
-  signed_pdf_path, signature_evidence_path, typed_copy_path, id_photo_deleted_at, notified_at,
-  notified_channel, correction_reported_at, correction_note, page_count, declared_details, form)
+grant update (id_photo_path, id_photo_deleted_at, notified_at, notified_channel,
+  correction_reported_at, correction_note)
   on public.work_accident_statements to service_role;
 
 drop policy upload_work_accident_statement_objects on storage.objects;
@@ -37,7 +20,7 @@ create policy published_paper_originals on storage.objects as restrictive for se
     or exists (
       select from public.work_accident_statements s
       where s.storage_prefix = regexp_replace(name, '/[^/]+$', '')
-        and s.paper_original_path = name and s.paper_object_id = objects.id
+        and s.paper_original_path = name
     ));
 
 -- A delayed upload must not repopulate a folder after a deletion has listed its objects.
@@ -50,11 +33,14 @@ begin
   where s.storage_prefix = regexp_replace(new.name, '/[^/]+$', '')
     and storage.filename(new.name) ~ '^paper-original-[0-9a-f]{32}$'
     and a.deleting_at is null and c.archived_at is null
-  for share of c, a, s;
-  if not found or exists (
-    select from private.file_backup_versions
-    where bucket = new.bucket_id and path = new.name
-  ) then
+    and s.paper_original_path is distinct from new.name
+    and not exists (
+      select from private.file_backup_versions v
+      where v.organization_id = s.organization_id and v.file_role = 'paper-original'
+        and v.source_id = s.id::text and v.path = new.name
+    )
+  for share of a;
+  if not found then
     raise exception 'paper_upload_unavailable' using errcode = '23514';
   end if;
   return new;
@@ -65,14 +51,6 @@ create trigger guard_paper_upload before insert on storage.objects
   for each row when (new.bucket_id = 'work-accident-statements'
     and starts_with(storage.filename(new.name), 'paper-original'))
   execute function private.guard_paper_upload();
-
-create function private.paper_original_type(mime text)
-returns boolean language sql immutable set search_path = '' as $$
-  select mime in ('application/pdf', 'image/jpeg', 'image/png', 'application/msword', 'application/vnd.ms-excel',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-$$;
-revoke all on function private.paper_original_type from public, anon, authenticated, service_role;
 
 alter table private.file_backup_versions
   drop constraint file_backup_statement_path,
@@ -86,11 +64,7 @@ alter table private.file_backup_versions
              else file_role || '-[0-9a-f]{8}\.pdf' end || '$')
     )
   ),
-  add constraint file_backup_paper_original check (
-    file_role <> 'paper-original' or (
-      revision = 1 and size_bytes <= 26214400 and private.paper_original_type(content_type)
-    )
-  );
+  add constraint file_backup_paper_original check (file_role <> 'paper-original' or revision = 1);
 
 create function public.publish_statement_paper_original(
   p_organization_id uuid, p_client_id uuid, p_case_id uuid, p_statement_id uuid, p_member_id uuid,
@@ -100,6 +74,7 @@ language plpgsql security definer set search_path = '' as $$
 declare
   actor record;
   writable boolean;
+  matches_upload boolean;
   accident public.work_accident_cases;
   s public.work_accident_statements;
 begin
@@ -120,9 +95,13 @@ begin
   select * into s from public.work_accident_statements
   where id = p_statement_id and case_id = accident.id for update;
 
+  matches_upload := exists (
+    select from storage.objects
+    where id = p_object_id and bucket_id = 'work-accident-statements' and name = p_path
+      and metadata ->> 'mimetype' = p_mime_type and metadata ->> 'size' = p_size_bytes::text
+  );
   if s.paper_original_path = p_path then
-    if (s.paper_object_id, s.paper_sha256, s.paper_size_bytes, s.paper_mime_type)
-      is distinct from (p_object_id, p_sha256, p_size_bytes, p_mime_type) then
+    if not matches_upload or s.paper_sha256 is distinct from p_sha256 then
       raise sqlstate 'PT500' using message = 'paper_original_mismatch';
     end if;
     if exists (select from private.file_backup_deployment) then
@@ -141,7 +120,7 @@ begin
   if exists (
     select from private.file_backup_versions
     where organization_id = p_organization_id and file_role = 'paper-original'
-      and source_id = p_statement_id::text and (path = p_path or s.paper_original_path is null)
+      and source_id = p_statement_id::text and path = p_path
   ) then
     raise sqlstate 'PT500' using message = 'paper_original_mismatch';
   end if;
@@ -152,16 +131,17 @@ begin
   if accident.deleting_at is not null or accident.ending <> 'none' then
     raise exception 'work_accident_closed' using errcode = 'WAC01';
   end if;
-  perform from storage.objects
-  where id = p_object_id and bucket_id = 'work-accident-statements' and name = p_path
-    and metadata ->> 'mimetype' = p_mime_type and metadata ->> 'size' = p_size_bytes::text
-    and private.paper_original_type(p_mime_type)
-  for share;
-  if not found then raise exception 'paper_original_unavailable' using errcode = '23514'; end if;
+  if not matches_upload or p_path !~ ('^' || s.storage_prefix || '/paper-original-[0-9a-f]{32}$')
+    or p_sha256 is null or p_sha256 !~ '^[0-9a-f]{64}$'
+    or p_size_bytes not between 1 and 26214400
+    or p_mime_type not in ('application/pdf', 'image/jpeg', 'image/png', 'application/msword', 'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') then
+    raise exception 'paper_original_unavailable' using errcode = '23514';
+  end if;
 
   update public.work_accident_statements
-  set paper_original_path = p_path, paper_received_at = clock_timestamp(), paper_object_id = p_object_id,
-    paper_sha256 = p_sha256, paper_size_bytes = p_size_bytes, paper_mime_type = p_mime_type
+  set paper_original_path = p_path, paper_received_at = clock_timestamp(), paper_sha256 = p_sha256
   where id = s.id;
   backup_version_id := private.register_file_backup(
     s.organization_id, 'paper-original', s.id::text, 1, p_path, p_sha256, p_size_bytes, p_mime_type

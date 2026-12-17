@@ -132,8 +132,8 @@ interrupted request need reconciliation.
 
 Scan `work_accident_statements` with a non-null `paper_original_path`, including filed and
 voided statements and medical declarations. Use the statement ID and `paper-original`
-revision 1. Check `paper_object_id`, `paper_sha256`, `paper_size_bytes` and `paper_mime_type`
-against the object and its bytes. A correction requires a new statement.
+revision 1. Check the bytes against `paper_sha256`, measure their length and read the
+media type from Storage. A correction requires a new statement.
 
 The API validates the file, hashes those bytes and uploads them without overwrite to
 `paper-original-<32 lowercase hex digits>` in the statement folder. Each attempt has a
@@ -141,7 +141,7 @@ fresh name. Storage locks the case against deletion during insertion. Only the p
 original is visible to members. The service-only `publish_statement_paper_original`
 checks the audited actor, effective membership, writable client, open case and statement
 under lock. It matches the Storage ID, path, length and media type, then saves the receipt
-time and file metadata and registers the version in the same transaction.
+time, path and digest and registers the version in the same transaction.
 
 Retry an uncertain publication with the same arguments. A replay returns the same
 version ID even after filing. Enqueue only that ID after commit. Only a definitive first

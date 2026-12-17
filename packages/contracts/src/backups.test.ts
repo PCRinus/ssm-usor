@@ -122,8 +122,6 @@ describe('file backup manifests', () => {
   it.each([
     { revision: 2 },
     { sourceId: file },
-    { contentType: 'image/svg+xml' },
-    { sizeBytes: 26214401 },
     { path: `${organizationId}/${statement}/id-photo` },
     { path: `${organizationId}/${statement}/paper-original` },
     { path: `${paper.path}/id-photo` },

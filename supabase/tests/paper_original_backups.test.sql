@@ -60,11 +60,15 @@ select is_empty($$ select from information_schema.column_privileges
   'neither service nor member can bypass publication with an insert or update');
 select pg_temp.store(50), pg_temp.store(51), pg_temp.store(52,'image/svg+xml');
 select pg_temp.member(2);
-select is_empty($$ select from storage.objects $$, 'candidates are private');
+select is_empty($$ select from storage.objects where bucket_id = 'work-accident-statements' $$, 'candidates are private');
 savepoint disabled;
 select pg_temp.service();
 select is(pg_temp.publish(), null::uuid, 'disabled publication returns no ID');
 select is(pg_temp.publish(), null::uuid, 'a disabled replay needs no ledger');
+select throws_ok($$ select pg_temp.publish(digest => repeat('b',64)) $$,
+  'PT500', null, 'the committed digest protects a replay even with recording off');
+select throws_ok($$ select pg_temp.publish(object_id => 51) $$,
+  'PT500', null, 'replay checks the object against Storage even without a ledger');
 reset role;
 select is_empty($$ select from private.file_backup_versions $$, 'disabled mode records no obligation');
 insert into private.file_backup_deployment values (true);
@@ -114,6 +118,7 @@ select throws_ok($$ select pg_temp.publish(path => pg_temp.path(51)) $$, '23514'
 select throws_ok($$ select pg_temp.publish(size_bytes => 7) $$, '23514', null, 'wrong length');
 select throws_ok($$ select pg_temp.publish(mime => 'image/png') $$, '23514', null, 'wrong MIME type');
 select throws_ok($$ select pg_temp.publish(52, mime => 'image/svg+xml') $$, '23514', null, 'unsupported MIME type');
+select throws_ok($$ select pg_temp.publish(digest => null) $$, '23514', null, 'a receipt requires a digest');
 select throws_ok($$ select pg_temp.publish(digest => 'bad') $$, '23514', null, 'malformed digest');
 reset role;
 alter table private.file_backup_versions add constraint refuse_registration check (false);
@@ -133,13 +138,13 @@ select throws_ok($$ select pg_temp.publish(digest => repeat('b',64)) $$,
   'PT500', null, 'a mismatched replay cannot authorize removal');
 select throws_ok($$ select pg_temp.publish(51) $$, 'WAS03', null, 'a competing upload loses');
 select pg_temp.member(2);
-select results_eq($$ select name from storage.objects $$, $$ values (pg_temp.path(50)) $$,
+select results_eq($$ select name from storage.objects where bucket_id = 'work-accident-statements' $$, $$ values (pg_temp.path(50)) $$,
   'members see only the committed original');
 select set_config('storage.allow_delete_query', 'true', true);
 select is_empty($$ delete from storage.objects returning id $$, 'no direct removal');
 select is_empty($$ update storage.objects set metadata = '{}' returning id $$, 'no direct replacement');
 select pg_temp.member(3);
-select is_empty($$ select from storage.objects $$, 'a foreign owner cannot read it');
+select is_empty($$ select from storage.objects where bucket_id = 'work-accident-statements' $$, 'a foreign owner cannot read it');
 reset role;
 select results_eq(
   $$ select actor_id, impersonating_user_id from audit.events where table_name = 'work_accident_statements'
@@ -148,9 +153,10 @@ select results_eq(
 select results_eq(
   $$ select organization_id, source_id, file_role, revision, path, sha256, size_bytes, content_type
      from private.file_backup_versions $$,
-  $$ select organization_id, id::text, 'paper-original', 1, paper_original_path, paper_sha256,
-     paper_size_bytes::bigint, paper_mime_type from public.work_accident_statements
-     where state = 'on_paper' and paper_received_at is not null and paper_object_id = pg_temp.key(50) $$,
+  $$ select s.organization_id, s.id::text, 'paper-original', 1, s.paper_original_path, s.paper_sha256,
+     (o.metadata ->> 'size')::bigint, o.metadata ->> 'mimetype' from public.work_accident_statements s
+     join storage.objects o on o.bucket_id = 'work-accident-statements' and o.name = s.paper_original_path
+     where s.state = 'on_paper' and s.paper_received_at is not null and o.id = pg_temp.key(50) $$,
   'the statement identifies the committed version and exact metadata');
 select throws_ok($$ select private.register_file_backup(pg_temp.key(10), 'paper-original',pg_temp.key(40)::text,
   2,pg_temp.path(51),repeat('a',64),8,'image/jpeg') $$, '23514', null, 'a correction needs another statement');
@@ -169,6 +175,8 @@ select is_empty($$ select from public.delete_archived_client(pg_temp.key(10),pg_
   where path = pg_temp.path(50) $$, 'archived deletion also holds the unverified original');
 select pg_temp.service();
 select throws_ok($$ select pg_temp.publish() $$, 'PT500', null, 'a lost response cannot release an archived original');
+select throws_ok($$ select pg_temp.publish(51) $$, 'CLA01', null,
+  'a different upload after client deletion can discard only its own candidate');
 rollback to archived_deletion;
 
 select pg_temp.member(1);
@@ -185,12 +193,14 @@ select results_eq($$ select unnest(statement_paths) as name
   from public.work_accident_objects_to_remove(pg_temp.key(20),pg_temp.key(30)) order by name $$,
   $$ values (pg_temp.path(51)), (pg_temp.path(52)) $$, 'only losing attempts can be removed before verification');
 reset role;
-delete from storage.objects where name <> pg_temp.path(50);
+delete from storage.objects where bucket_id = 'work-accident-statements' and name <> pg_temp.path(50);
 select pg_temp.member(1);
 delete from public.work_accident_cases where id = pg_temp.key(30);
-select is_empty($$ select from storage.objects $$, 'the member loses access after deletion');
+select is_empty($$ select from storage.objects where bucket_id = 'work-accident-statements' $$, 'the member loses access after deletion');
 select pg_temp.service();
 select throws_ok($$ select pg_temp.publish() $$, 'PT500', null, 'late replay cannot release pending bytes');
+select throws_ok($$ select pg_temp.publish(51) $$, 'WAS03', null,
+  'a different upload after case deletion receives a definitive refusal');
 reset role;
 select results_eq($$ select path from private.deferred_file_removals $$, $$ values (pg_temp.path(50)) $$,
   'the committed original is held for verification');

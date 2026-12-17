@@ -9717,12 +9717,9 @@ export type Database = {
           outside_employer_name: string | null;
           outside_name: string | null;
           page_count: number | null;
-          paper_mime_type: string | null;
-          paper_object_id: string | null;
           paper_original_path: string | null;
           paper_received_at: string | null;
           paper_sha256: string | null;
-          paper_size_bytes: number | null;
           parent_one_first_name: string | null;
           parent_two_first_name: string | null;
           requested_at: string;
@@ -9766,12 +9763,9 @@ export type Database = {
           outside_employer_name?: string | null;
           outside_name?: string | null;
           page_count?: number | null;
-          paper_mime_type?: string | null;
-          paper_object_id?: string | null;
           paper_original_path?: string | null;
           paper_received_at?: string | null;
           paper_sha256?: string | null;
-          paper_size_bytes?: number | null;
           parent_one_first_name?: string | null;
           parent_two_first_name?: string | null;
           requested_at?: string;
@@ -9814,12 +9808,9 @@ export type Database = {
           outside_employer_name?: string | null;
           outside_name?: string | null;
           page_count?: number | null;
-          paper_mime_type?: string | null;
-          paper_object_id?: string | null;
           paper_original_path?: string | null;
           paper_received_at?: string | null;
           paper_sha256?: string | null;
-          paper_size_bytes?: number | null;
           parent_one_first_name?: string | null;
           parent_two_first_name?: string | null;
           requested_at?: string;

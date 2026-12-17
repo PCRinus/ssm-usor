@@ -1,7 +1,5 @@
 import { z } from 'zod';
 
-import { clientFileTypeSchema } from './client-files';
-import { maxWorkAccidentPaperOriginalBytes } from './work-accident-statements';
 import { workAccidentStatementsBucket } from './work-accidents';
 
 const uuid = z.uuid();
@@ -52,21 +50,11 @@ const manifest = z.discriminatedUnion('bucket', [
     fileRole: z.literal('invoice'),
     sourceId: z.string().regex(/^[a-z]+_[A-Za-z0-9]+$/),
   }),
-  z.discriminatedUnion('fileRole', [
-    z.strictObject({
-      ...metadata,
-      bucket: z.literal(workAccidentStatementsBucket),
-      fileRole: z.enum(['signed', 'typed-copy', 'attested-original']),
-    }),
-    z.strictObject({
-      ...metadata,
-      bucket: z.literal(workAccidentStatementsBucket),
-      fileRole: z.literal('paper-original'),
-      revision: z.literal(1),
-      contentType: clientFileTypeSchema,
-      sizeBytes: metadata.sizeBytes.max(maxWorkAccidentPaperOriginalBytes),
-    }),
-  ]),
+  z.strictObject({
+    ...metadata,
+    bucket: z.literal(workAccidentStatementsBucket),
+    fileRole: z.enum(['paper-original', 'signed', 'typed-copy', 'attested-original']),
+  }),
 ]);
 
 const statementPath = z.tuple([
@@ -103,6 +91,10 @@ export const fileBackupManifestSchema = manifest
   .refine(({ fileRole, revision }) => fileRole !== 'signing-agreement' || revision <= 2, {
     path: ['revision'],
     message: 'A signing agreement has only an employee and an employer signature.',
+  })
+  .refine(({ fileRole, revision }) => fileRole !== 'paper-original' || revision === 1, {
+    path: ['revision'],
+    message: 'A new paper original requires a separate statement.',
   })
   .refine(validSourcePath, {
     path: ['path'],
