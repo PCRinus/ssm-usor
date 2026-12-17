@@ -47,8 +47,8 @@ Confirm the earlier sheet stays unavailable for signing.
    later writes and independent deletion evidence. Suspend cleanup and pruning. On the isolated,
    encrypted target disable mail, SMS, billing, hooks, scheduled work and backup recording.
 2. With independent read-only recovery access, try the newest trusted pre-incident snapshot
-   first. Match the exact archive and checksum to its [file generation](#resume-backups-after-a-full-restore)
-   in the independent recovery record. Stop on a missing or ambiguous match.
+   first. Use the archive bucket and date to identify its [file generation](#resume-backups-after-a-full-restore).
+   Stop on a missing or ambiguous match.
    Follow [Restore beside the source](database-backup.md#restore-beside-the-source)
    to check provenance and checksum, retrieve the dated age identity outside Cloudflare and
    load the matching roles, schema and data. Check [what survives](database-backup.md#what-survives).
@@ -135,81 +135,62 @@ marker. Repeating the deletion with a new timestamp conflicts with that marker. 
 verified copy receipt belongs to the old bucket. Start a new generation only for a
 replacement project. A selective recovery uses the current project's normal writers.
 
-1. **Fence the old generation.** Pause writes, deletions, producers, consumers, schedules,
-   exports and deployments. Drain in-flight transactions and jobs, including prepared
-   transactions. Preserve queues, dead letters, pending sources and the monitor record.
-   Remove write access to the old buckets. Keep archives, manifests, objects, markers
-   and their original retention dates intact under independent read-only access.
-   Never repair a conflict by changing a marker or sending old jobs to a new project.
-2. **Reconcile before changing the ledger.** On the isolated replacement verify its
-   project ID, database, schema release, empty `private.file_backup_deployment` and absence of other
-   writers. Preserve an encrypted copy of the unmodified restore and an independent
-   inventory of the old ledger, including pending and retired versions. Complete the
-   [joint recovery checks](#find-the-latest-provable-recovery-point) through the freeze.
-   Apply deletions and restrictions to rows and files together. Keep disputed records
-   and later work separately protected and unavailable to readers, writers and scans.
-   Resolve missing evidence or stop. Compare the approved live set, required signed
-   history, hashes, holds and exclusions against the actual replacement before proceeding.
-   Do not assume a manifest alone can recreate a record.
-3. **Identify the generation.** Allocate a unique ID and new, empty private EU Standard
-   buckets for files and database archives. Keep the existing key layout. Verify the
-   account, physical buckets, complete empty listings, locks and permissions.
-   Use fresh queues and scoped credentials.
-   From first activation onward keep a protected register outside the project linking
-   each generation to its predecessor, project, bucket identities, UTC boundaries,
-   release and each database archive's exact key and SHA-256. Include the dated key
-   fingerprint and reconciliation cutoffs. The archive name alone cannot identify
-   its file bucket. Keep earlier data and access separate from the new writers.
-4. **Prepare the isolated target only.** Review foreign keys and triggers against that
-   release. In one owner transaction with writers excluded, recheck the project, empty
-   marker and approved counts. Remove only the previous generation's operational state
-   in this order, checking affected IDs and counts. Roll back on any difference.
+1. **Freeze the old project.** Pause writers, queues, schedules, exports and deployments.
+   Drain transactions and jobs. Preserve pending sources, queues, dead letters, monitor
+   state, the original encrypted archive, roles and schema. Make both old buckets
+   read-only and preserve their retention dates. Never send old jobs to a new project.
+2. **Reconcile the isolated replacement.** Check its project ID and schema release.
+   Require no other writers and an empty `private.file_backup_deployment`. Complete
+   the [joint recovery checks](#find-the-latest-provable-recovery-point) through the
+   freeze. Apply deletions and restrictions to rows and files together. Keep disputed
+   records and later work separately protected, outside live access and scans.
+   Check the approved live set, signed history, hashes, holds and exclusions.
+3. **Pair the new buckets.** Verify new empty private EU Standard buckets for files
+   and archives, their locks, fresh queues and scoped credentials. Once per generation,
+   record its ID, predecessor, project, bucket pair, UTC window, release and dated key
+   fingerprint outside the project. This mapping identifies the file bucket. Keep the
+   [independent archive authenticity check](database-backup.md#restore-beside-the-source)
+   separate. Test automated capture of trusted checksums before activation.
+4. **Settle old removals before clearing the ledger.** Preserve an independent record
+   of pending and retired versions. Keep every `private.deferred_file_removals` key
+   reservation, including later reservations. Stop on a live reference or key collision.
+   Never replay an old delete against replacement Storage.
+   - For a proven old removal, clear the stale claim and use the completion time for
+     the exact project, key and object version. If the original is reachable, settle
+     outstanding requests there under its normal deletion safeguards and approval.
+   - If the old project is permanently lost, verify its loss independently. Require
+     the original deletion evidence, a complete replacement listing without that key,
+     no live references and an approved incident record. On the replacement only,
+     record the time the exclusion was verified as `removed_at` and clear `claim_token`.
+     Record the original outcome as unknown in the incident log. The replacement's
+     timestamp cannot prove an original deletion. Absence alone is
+     insufficient. Stop if evidence is missing or any request remains unresolved.
+5. **Reset only the replacement's operational state.** In one owner transaction
+   exclude writers, recheck the project, empty marker, foreign keys, triggers and
+   approved IDs and counts. Roll back on any difference. In `private`, clear
+   `file_backup_snapshot_items` before `file_backup_snapshots`, then
+   `file_backup_retirements` and `reconciled_file_objects` before `file_backup_versions`.
+   Confirm all five tables are empty. Preserve audit and signature history, reservations,
+   `public.document_signed_copy_counts`, `private.deleted_evacuation_plans` and other
+   publication counters. Never reset the entire schema or use an unchecked cascade.
+6. **Prove resumption.** Verify the [deployment boundary](backup-inventory.md#deployment-boundary),
+   including the new `FILES` and `ARCHIVES` buckets, database host, CA and readers.
+   Reject any old write target. Test the consumer and dead-letter path before
+   connecting the producer.
+   - With activation approved and normal writes paused, install the recording marker,
+     [drain writers](backup-inventory.md#reconciliation-snapshot) and allow only the
+     [synthetic upload](backup-inventory.md#checking-a-copy-on-a-quiet-day).
+   - Verify the upload and run [full reconciliation](backup-inventory.md#running-reconciliation)
+     with a new snapshot ID. Require fresh version IDs, correct Storage pins, complete
+     signature chains and zero gaps. Establish a fresh verified monitoring baseline.
+   - Export and restore again in isolation using only the new generation. Repeat access,
+     deletion, hold and digest checks, including the new document. Verify the old
+     inventory is unchanged. Check independent monitoring and obtain traffic approval.
 
-   - In `private`, clear `file_backup_snapshot_items` before `file_backup_snapshots`
-     if present. A capture from the former project cannot verify this one.
-   - Clear `file_backup_retirements` and `reconciled_file_objects` before
-     `file_backup_versions`. This discards old leases, delivery receipts, verification
-     times and Storage pins on the replacement. Verify all five tables are empty.
-   - Keep `private.deferred_file_removals` key reservations, including completed ones.
-     Reconcile requests with independent removal evidence and any later reservations.
-     Clear stale `claim_token` values. Carry forward `removed_at` only from a trusted
-     completed removal for the same project, key and object version. If the original
-     removal never ran, keep the request open and the key reserved. Resolve it against
-     the original source under separate approval before retiring its ledger. If that
-     is impossible, stop for a documented incident decision. Never replay the delete
-     against replacement Storage or infer completion from an absent key.
-     Stop on a live key collision or an unresolved request.
-   - Preserve source identities, publication counters, `document_signed_copy_counts`,
-     `private.deleted_evacuation_plans`, deletion evidence, audit and signature history.
-     Check reserved and retired identities against delayed requests before reopening.
-     Never reset the entire private schema or use an unchecked cascade.
-
-5. **Prove the new path before reopening.** Obtain separate activation approval.
-   Verify the [deployment boundary](backup-inventory.md#deployment-boundary) for the new
-   project, including the copy Worker’s `FILES` binding, the exporter's pinned database host, CA,
-   `ARCHIVES` destination, recovery readers and monitor. Reject any old write target.
-   Test the consumer and dead-letter path before connecting the producer. With ordinary
-   writers still paused, have the deployment owner commit the single `true` marker and perform the
-   [drain check](backup-inventory.md#reconciliation-snapshot). Run [full reconciliation](backup-inventory.md#running-reconciliation)
-   under a fresh snapshot ID. Register live files and complete sheet chains through
-   normal reconciliation. Require fresh version IDs, matching Storage pins where applicable,
-   verified copies and zero gaps against the approved inventory. Archive old monitoring
-   evidence and establish a separately verified baseline for this generation. Expect the
-   [export check](database-backup.md#observing-nightly-exports) to report historical gaps in the daily summary
-   until the new bucket covers a week. A missed latest night still raises an alarm. Account for each gap without copying old archives.
-   Allow only the [synthetic upload](backup-inventory.md#checking-a-copy-on-a-quiet-day),
-   verify its copy, reconcile again and take an encrypted export. Restore it in a second
-   isolated target using only the new file bucket. Repeat the access, deletion, hold
-   and digest checks, including the new document. Confirm the old inventory is unchanged.
-   Require independent monitoring and explicit traffic approval. Leave pruning suspended.
-
-On failure keep traffic and side effects off. Preserve both generations and every
-intervening commit. Before activation, discard only the failed isolated working copy
-after preserving evidence. After activation keep recording on, pause writers and fix
-the new path in place or repeat recovery into another clean generation. Never point a
-rewound ledger at a previous bucket. Fail back only after independently proving the
-original project current, reconciling all later writes and deletions and obtaining
-approval for that switch.
+On failure keep traffic, side effects and pruning off. Preserve both generations.
+After activation keep recording on and fix forward. Never point a rewound ledger
+at an old bucket. Switch back only after proving the old project current, reconciling
+later writes and deletions and approving the switch.
 
 ## Recover one customer's work
 
