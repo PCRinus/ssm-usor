@@ -92,13 +92,32 @@ All pipeline stages must finish successfully before upload. R2 checks the cipher
 create-only write to `database/v1/<scheduled UTC time>-<UUID>.dump.age`. The scheduled time
 identifies a run. Determine the actual recovery cutoff from the restored records. Measure disk use, the ten-minute dump timeout,
 the scheduled invocation budget and the single-PUT size limit with representative data.
-An aborted run must count as missing. Monitoring and thirty-day retention belong to PR 9.
+An aborted run must count as missing. Keep each export for thirty days.
 Never prune on a failed inventory or an unexplained loss.
 
 For a failed export, first check TLS and login with `psql -X -c 'select 1'` using the exporter's
 connection settings. Then run `psql -XqAt -v ON_ERROR_STOP=1 -f /export.sql >/dev/null` in a
 restricted diagnostic session with the same environment. Inspect errors locally. Never send
 query output or raw database diagnostics to logs or Discord.
+
+## Observing nightly exports
+
+Call `readExportHealth(bucket, asOf)` in `apps/backup/src/export-health.ts` with independently
+scoped read-only R2 access and the monitor's current UTC ISO timestamp. A run becomes due at
+01:47 UTC, allowing 30 minutes from 01:17 for startup, the ten-minute dump and upload.
+`missingRuns` counts gaps in the last seven due nights, including nights before first rollout.
+Alert on `missing` or `unavailable`. A complete week gives `healthy`.
+
+`latestScheduledAt` names the newest observed schedule, even during grace. `latestUploadedAt`
+is the latest upload for that schedule. Retries count once. Both times are null for an empty
+listing. An incomplete list, inconsistent metadata or read error gives `unavailable` with
+all three values null. The reader lists the full `database/v1/` prefix and rejects more than
+1,000 objects, empty archives and future timestamps. It checks each object against HEAD,
+requiring a 32-byte R2 SHA-256 and matching it against the listing when present.
+
+This trusts the writer, clock and R2 metadata. It cannot detect silent omissions outside the
+seven nights, prove encryption or establish a recovery cutoff. It reads no archive bytes
+and schedules or sends nothing. Verify restorability separately.
 
 ## Restore beside the source
 
