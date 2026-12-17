@@ -67,6 +67,18 @@ export async function removeReleasedFile(storage: FileStore, path: string | null
   }
 }
 
+export async function discardRejectedUpload(
+  storage: FileStore,
+  path: string,
+  status: number,
+  code: string
+) {
+  // A lost response can hide a commit. These two refusals precede publication.
+  if (status === 400 && (code === 'DOC01' || code === 'DOC02')) {
+    await removeReleasedFile(storage, path);
+  }
+}
+
 type RevisionFields = Pick<
   Tables['document_revisions']['Insert'],
   | 'template_version_id'
@@ -88,7 +100,7 @@ export async function publishDraft(
   const { db, storage, enqueue, jobId } = files.publisher();
   const file = await uploadRevisionFile(storage, actor, target, bytes, format);
   const { draft } = target;
-  const { data, error } = await db
+  const { data, error, status } = await db
     .rpc('publish_document_draft', {
       p_member_id: actor.userId,
       p_job_id: jobId,
@@ -105,8 +117,10 @@ export async function publishDraft(
       },
     })
     .single();
-  // A lost response can hide a commit. Only the transaction can release a path.
-  if (error) throw publicationError(error);
+  if (error) {
+    await discardRejectedUpload(storage, file.path, status, error.code);
+    throw publicationError(error);
+  }
   if (data.backup_version_id) await enqueue(data.backup_version_id);
   await removeReleasedFile(storage, data.remove_path);
   return data.revision_id;

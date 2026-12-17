@@ -102,21 +102,20 @@ export async function regenerateQueuedClient(
 
   if (!job.requested_by) return record('failed', details.noRequester);
 
-  // Asked again at delivery, so a document regenerated since, by hand or by an earlier delivery
-  // of this same message, is left as it is.
-  const behind = await admin
-    .from('documents_behind')
-    .select('document_id, edited_draft')
-    .eq('organization_id', job.organization_id)
-    .eq('client_id', clientId)
-    .eq('type_key', job.type_key)
-    .maybeSingle();
-  if (behind.error) throw fromDatabaseError(behind.error, 'document behind of a client');
-  if (!behind.data) return record('skipped', details.notBehind);
-  // Regenerating overwrites a draft, hand edits included (ADR 005); that stays a decision made
-  // for one client at a time. An issued revision has nothing to lose: it gets a new draft and
-  // stays in force until someone issues that one.
-  if (behind.data.edited_draft) return record('skipped', details.editedDraft);
+  const readBehind = async () => {
+    const { data, error } = await admin
+      .from('documents_behind')
+      .select('document_id, edited_draft')
+      .eq('organization_id', job.organization_id)
+      .eq('client_id', clientId)
+      .eq('type_key', job.type_key)
+      .maybeSingle();
+    if (error) throw fromDatabaseError(error, 'document behind of a client');
+    return data;
+  };
+  const behind = await readBehind();
+  if (!behind) return record('skipped', details.notBehind);
+  if (behind.edited_draft) return record('skipped', details.editedDraft);
 
   const actor: Actor = {
     userId: job.requested_by,
@@ -128,10 +127,15 @@ export async function regenerateQueuedClient(
       admin,
       { ...files, publisher: () => ({ db: admin, storage: files, enqueue, jobId }) },
       actor,
-      behind.data.document_id!,
+      behind.document_id!,
       {}
     );
   } catch (error) {
+    if (error instanceof ApiError && error.code === 'conflict' && !error.reason) {
+      const current = await readBehind();
+      if (!current) return record('skipped', details.notBehind);
+      if (current.edited_draft) return record('skipped', details.editedDraft);
+    }
     if (transient(error) && !lastAttempt) throw error;
     return record('failed', failureDetail(error), missingOf(error));
   }

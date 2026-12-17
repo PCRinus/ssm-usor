@@ -2475,8 +2475,9 @@ first-aider marks the first aid decision, not the whole set. While data is missi
 nothing to compare with: a draft is marked when the gap is in what it prints (a position
 without an evaluation marks the risk assessment, the prevention plan and the training
 material; a gap in the provider's or the client's details marks every draft), and otherwise
-waits until the data is complete. All files go through
-`src/lib/files.ts`, as the verified user; downloads are signed links that carry the
+waits until the data is complete. Members read files under their own permissions.
+The API uploads a private candidate at a fresh path. Publication checks the actor or
+queued job and the expected draft before the file becomes visible. Signed download links carry the
 document's binder number and title as the file name, "3.1 Instrucțiuni proprii … - rev. 2.docx"
 (`documentFileName`; a type outside the binder has its title alone). The draft the editor opens is the common part alone, so
 for either set's own instructions `GET …/word` reads the revision's file and appends, with the
@@ -2486,23 +2487,29 @@ An annexed version that no longer exists (the test modules deleted with ADR 034)
 with the reason `annex_not_in_library` there, at issuing and in the zip: the draft is generated
 again.
 
-`POST /documents/{documentId}/regenerate` merges one document again from the stored facts. A
-draft is overwritten in place, hand edits included; an issued document gets the next revision
-as a draft and stays in force until that one is issued. The date is the one the document
-carries unless `issueDate` is given, and a decision keeps its number. `POST …/issue` reads the
-draft's file, and the database locks the revision with its SHA-256 and supersedes the one
-issued before, which stays downloadable. From then on no policy lets anyone write that file
-or change that row; a correction is a new draft. Where a converter is configured ([PDF Worker](pdf.md)), issuing first makes the PDF of those
-bytes and stores it beside the Word file, and the database records both hashes; when the PDF
-cannot be made nothing is issued, `503` with the reason `pdf_unavailable`. Revisions carry
-`hasPdf`, and `GET …/download?format=pdf` links to it (`404` when there is none: a draft, or
-a revision issued without a converter). A file that still reads "DE COMPLETAT"
+`POST /documents/{documentId}/regenerate` merges one document again from the stored facts. Manual
+regeneration replaces the draft's contents, including hand edits, with a new file.
+An issued document gets the next revision as a draft and stays in force until that draft
+is issued. The document keeps its date unless the caller supplies `issueDate`. A decision
+keeps its number.
+
+`POST …/issue` reads the draft and checks its SHA-256 against the saved revision. With
+a [PDF converter](pdf.md), the API renders the PDF and uploads it at a separate path.
+Conversion failure returns `503` with `pdf_unavailable` and leaves the draft unchanged.
+One transaction publishes the files and their hashes, locks the revision against edits
+and supersedes the earlier issue, which remains downloadable. A correction starts a new
+draft. A concurrent change to the expected draft returns `409`. Revisions carry
+`hasPdf`, and `GET …/download?format=pdf` links to the issued PDF or returns `404` if
+there is none. A file that still reads "DE COMPLETAT"
 (the contracts' `unfilledMark`, which generation prints where the app has nothing to say yet)
 is refused with `409` and the reason `unfilled_text`, until the optional body carries
 `acceptUnfilled: true`. The file itself is searched, across the runs Word splits a phrase
-into, so a draft corrected in the editor or elsewhere is judged as it stands. `DELETE …/draft` removes the file, then the
-row, and is `409` when there is no draft, so an issued revision is never touched. Both roles
-can do all three, as the ADR decided.
+into, so a draft corrected in the editor or elsewhere is judged as it stands.
+
+`DELETE …/draft` deletes the matching draft row and returns `409` when there is no
+matching draft. Issued revisions stay intact. The API removes only files released by the
+transaction. An unverified backup keeps its source until verification. Both roles can
+regenerate, issue and discard drafts.
 
 `GET /clients/{clientId}/documents/archive?set=&format=docx|pdf` answers one set as a zip,
 built in the Worker from Storage with `fflate` (stored, not deflated: Word files and PDFs are
@@ -2523,9 +2530,9 @@ when the document has a draft, and `409` when nothing was issued or the client i
 
 `PUT /documents/{documentId}/draft/file` takes the bytes of a `.docx` as the request body, as
 the in-app editor saves them, up to 15 MB. It checks that the bytes
-are a zip naming `word/document.xml`, writes them over the draft's file, and sets `edited_at`
-and `edited_by`, which the list shows and "Generează din nou" warns about. `409` when the
-document has no draft; an issued file cannot be written by anyone.
+are a zip naming `word/document.xml`, publishes a new file and sets `edited_at` and
+`edited_by`, which the list shows and "Generează din nou" warns about. A missing or
+changed draft returns `409`. The save never changes an issued file.
 
 The whole set, 18 documents, merges and uploads in under a second against the local stack,
 inside `workerd` as well as in Node.
@@ -2593,15 +2600,16 @@ started it and its counts, so a page follows every job with this one request and
 whole only once it leaves the list.
 
 The consumer (`queue` in `src/index.ts`, `modules/documents/regeneration-queue.ts`) handles one
-client per message, with the secret key, since nobody is signed in. It asks again whether the
-document is behind: one regenerated since is `skipped` as no longer behind, which also covers a
-message delivered twice, and an item that is no longer `queued` is not touched again. A draft
-edited by hand before its turn is `skipped`, because regenerating would discard the edits; the
-specialist does those one at a time. Everything else goes through the same `regenerateDocument` as
-`POST /documents/{documentId}/regenerate`, as the member who started the job: a draft is
-overwritten, and an issued document gets a new draft and stays in force until someone issues
-it, client by client. Missing data or a refused document fails the item at once; an unreachable
-database or Storage is retried, 30 seconds apart, and fails the item on the last delivery.
+client per message with the secret key. It leaves completed items alone. It checks whether the
+document is still behind at delivery and again if a concurrent change prevents publication.
+An item is `skipped` if another save brought the document up to date or the specialist edited
+the draft by hand. Only the specialist can decide to replace those edits on the client page.
+
+The consumer uses the same generation path as `POST /documents/{documentId}/regenerate`,
+with the member who started the job as the specialist. It publishes a new draft file and
+leaves any issued revision in force. Missing data or a refused document fails the item at
+once. An unreachable database or Storage is retried at 30-second intervals and fails the
+item on the last delivery.
 Without the secret key there is nothing to read with, and the queue retries.
 
 ## Imports from documents

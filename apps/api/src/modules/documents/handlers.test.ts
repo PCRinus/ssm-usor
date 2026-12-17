@@ -2821,6 +2821,18 @@ describe('POST /documents/{documentId}/issue', () => {
       }
     );
 
+  it('discards only the converted PDF when another writer changed the draft', async () => {
+    mockUpstream({
+      documents: () => Response.json(documentRow),
+      issue: () => Response.json({ code: 'DOC02', message: 'changed' }, { status: 400 }),
+    });
+    expect((await issueWith(async () => pdfBytes.slice().buffer)).status).toBe(409);
+    const [upload] = calls('/storage/v1/object/documents/', 'POST');
+    expect(calls('/storage/v1/object/documents', 'DELETE').map((call) => call.body)).toEqual([
+      { prefixes: [upload!.url.pathname.split('/documents/')[1]] },
+    ]);
+  });
+
   it('keeps both files after an inconclusive issuance response', async () => {
     mockUpstream({
       documents: () => Response.json(documentRow),
@@ -3515,6 +3527,20 @@ describe('PUT /documents/{documentId}/draft/file', () => {
     });
     expect(send.mock.calls).toEqual([[{ versionId }]]);
     expect(calls('/storage/v1/object/documents', 'DELETE')).toHaveLength(0);
+  });
+
+  it.each([
+    ['DOC01', 404],
+    ['DOC02', 409],
+  ] as const)('discards only the rejected save on %s', async (code, status) => {
+    mockUpstream({
+      documents: withDraft,
+      publish: () => Response.json({ code, message: 'changed' }, { status: 400 }),
+    });
+    expect((await save(docx)).status).toBe(status);
+    expect(calls('/storage/v1/object/documents', 'DELETE').map((call) => call.body)).toEqual([
+      { prefixes: [drafts()[0]!.docx_path] },
+    ]);
   });
 
   it('keeps the candidate and the previous save when the publication response is lost', async () => {

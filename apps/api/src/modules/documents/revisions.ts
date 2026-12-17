@@ -19,6 +19,7 @@ import { requireWritableClient } from '../clients/lookup';
 import { renderSnapshotAnnexes } from './annexes';
 import { presentChanged } from './present';
 import {
+  discardRejectedUpload,
   publicationError,
   publishDraft,
   removeReleasedFile,
@@ -109,7 +110,7 @@ export async function issueDocument(
       'pdf'
     );
   }
-  const { data, error } = await admin
+  const { data, error, status } = await admin
     .rpc('issue_document_revision', {
       p_member_id: actor.userId,
       p_revision_id: draft.id,
@@ -119,7 +120,10 @@ export async function issueDocument(
       p_pdf: pdfFile,
     })
     .single();
-  if (error) throw publicationError(error);
+  if (error) {
+    if (pdfFile) await discardRejectedUpload(storage, pdfFile.path, status, error.code);
+    throw publicationError(error);
+  }
   if (data.word_backup_version_id) await enqueue(data.word_backup_version_id);
   if (data.pdf_backup_version_id) await enqueue(data.pdf_backup_version_id);
   return presentChanged(db, actor, documentId);
@@ -292,7 +296,7 @@ export async function recordSignedCopy(
     bytes,
     'signed.pdf'
   );
-  const { data, error } = await db
+  const { data, error, status } = await db
     .rpc('publish_document_signed_copy', {
       p_revision_id: revision.id,
       p_expected_count: revision.document_signed_copy_counts?.attachments ?? 0,
@@ -305,6 +309,7 @@ export async function recordSignedCopy(
     })
     .single();
   if (error) {
+    await discardRejectedUpload(storage, file.path, status, error.code);
     if ('sendId' in copy && error.code === 'DOC02') throw returnLinkClosed();
     throw signedCopyError(error);
   }

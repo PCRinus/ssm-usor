@@ -194,8 +194,10 @@ Issuance leaves the reused file live. Discard and replacement release only unhel
 paths. Pending sources wait for verification, including through case or client deletion.
 
 The API enqueues only returned version IDs. If a response is lost, the dispatcher
-can recover the work. Failed or interrupted writes and failed cleanup can leave
-private objects for reconciliation. The signed attachment has its own writer.
+can recover the work. For a missing or changed document (`DOC01` or `DOC02` with HTTP
+400), the API discards only the new upload. This also applies to a converted PDF or a
+signed attachment. Inconclusive writes and failed cleanup can leave private objects
+for reconciliation.
 
 ## Signed copies
 

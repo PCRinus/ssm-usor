@@ -12,6 +12,7 @@ import {
   testUser,
 } from '../../test/upstream';
 import type { regenerateDraft } from './generate';
+import { publicationError } from './publication';
 import { consumeRegenerationBatch, lastDelivery, type QueueMessage } from './regeneration-queue';
 
 const env = testEnv({ SUPABASE_SECRET_KEY: testSecretKey });
@@ -112,6 +113,32 @@ describe('the regeneration queue consumer', () => {
     ]);
     expect(delivered.ack).toHaveBeenCalledOnce();
   });
+
+  it.each([
+    {
+      latest: { document_id: documentId, edited_draft: true },
+      detail: 'Ciorna are modificări făcute de mână',
+    },
+    { latest: [], detail: 'Documentul nu mai este în urmă.' },
+  ])(
+    'rechecks the draft after losing publication and reports "$detail"',
+    async ({ latest, detail }) => {
+      mockUpstream({
+        behind: () =>
+          Response.json(
+            regenerate.mock.calls.length ? latest : { document_id: documentId, edited_draft: false }
+          ),
+      });
+      regenerate.mockRejectedValueOnce(publicationError({ code: 'DOC02', message: 'changed' }));
+      const delivered = message();
+      await consume(delivered);
+      expect(records()).toMatchObject([
+        { p_status: 'skipped', p_detail: expect.stringContaining(detail) },
+      ]);
+      expect(regenerate).toHaveBeenCalledOnce();
+      expect(delivered.ack).toHaveBeenCalledOnce();
+    }
+  );
 
   it('leaves a client already recorded as it is when the message comes again', async () => {
     mockUpstream({ item: () => Response.json(itemRow('done')) });

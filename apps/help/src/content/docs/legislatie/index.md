@@ -159,7 +159,7 @@ La regenerare:
 
 - un document **emis** rămâne în vigoare și primește o ciornă nouă, pe care o emiți tu de pe pagina clientului;
 - o **ciornă** se înlocuiește cu una nouă;
-- o **ciornă editată de mână** rămâne neatinsă, ca să nu pierzi ce ai scris în ea. Pe aceea o regenerezi de pe pagina clientului, când hotărăști tu. Un document care are doar astfel de ciorne nu are buton de regenerare aici.
+- o **ciornă editată de mână** rămâne neatinsă, ca să nu pierzi ce ai scris în ea. Dacă ai salvat modificările după pornirea regenerării, dar înainte ca aplicația să înlocuiască ciorna, aceasta rămâne așa cum ai salvat-o. Îl poți regenera separat de pe pagina clientului. Un document care are doar astfel de ciorne nu are buton de regenerare aici.
 
 Cu **Regenerează toate** refaci deodată toate documentele tabului; cu **Regenerează**, de pe rândul unui document, doar documentul acela, la toți clienții lui. Înainte să pornească, fereastra de confirmare spune câte documente se refac, la câți clienți, câte sunt emise, câte sunt ciorne și ce ciorne editate de mână rămân neatinse.
 

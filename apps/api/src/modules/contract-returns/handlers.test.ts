@@ -308,6 +308,9 @@ describe('the return link', () => {
     expect(response.status).toBe(409);
     expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('return_link_closed');
     expect(storedFiles()).toHaveLength(1);
+    expect(callsTo('/storage/v1/object/documents', 'DELETE').map((call) => call.body)).toEqual([
+      { prefixes: [storedFiles()[0]!.url.pathname.split('/documents/')[1]] },
+    ]);
     expect(sendSignedCopyReceived).not.toHaveBeenCalled();
   });
 
