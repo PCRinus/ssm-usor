@@ -41,9 +41,11 @@ sources:
   - apps/api/src/modules/billing/employees-over-step-notices.ts
   - apps/api/src/modules/billing/payment-notices.ts
   - apps/api/src/modules/billing/access-notices.ts
+  - apps/api/src/modules/billing/card-expiry-notices.ts
   - apps/mail/src/emails/employees-over-step-notice.tsx
   - apps/mail/src/emails/billing-payment-notice.tsx
   - apps/mail/src/emails/access-notice.tsx
+  - apps/mail/src/emails/card-expiring.tsx
   - supabase/migrations/20261117120000_employees_over_step.sql
   - apps/mail/src/emails/sms-usage-notice.tsx
   - apps/mail/src/emails/extras-notice.tsx
@@ -237,6 +239,8 @@ O schimbare programată pentru reînnoire apare pe pagină, cu data ei. O poți 
 ## Plata și facturile
 
 **Schimbă metoda de plată** deschide o pagină sigură a procesatorului de plăți, unde salvezi alt card sau Revolut Pay. Când termini, te întorci în aplicație. Datele cardului nu ajung niciodată la noi.
+
+Dacă plătești cu cardul, adminul organizației primește un email cu 30 de zile înainte să expire cardul și încă unul cu 7 zile înainte, dacă nu l-a schimbat între timp. Nu pleacă niciun email dacă abonamentul e deja anulat.
 
 **Email pentru facturi** e opțional. Dacă îl completezi, de exemplu cu adresa contabilității, facturile pleacă acolo. Dacă îl lași gol, pleacă la adresa ta.
 
