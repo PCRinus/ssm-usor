@@ -33,7 +33,7 @@ const to = {
   profile: (focus: ProfileFocus) => settingsLink('profil', focus),
   newClient: () => linkOptions({ to: '/clienti/nou' }),
   clients: () => linkOptions({ to: '/clienti' }),
-  clientImport: () => linkOptions({ to: '/clienti', search: { import: true } }),
+  clientImport: () => linkOptions({ to: '/clienti/import/nou' }),
   details: (clientId: string) =>
     linkOptions({ to: '/clienti/$clientId/detalii', params: { clientId } }),
   positions: (clientId: string) =>
@@ -42,9 +42,8 @@ const to = {
     linkOptions({ to: '/clienti/$clientId/angajati/nou', params: { clientId } }),
   employeeImport: (clientId: string) =>
     linkOptions({
-      to: '/clienti/$clientId/angajati',
+      to: '/clienti/$clientId/angajati/import/nou',
       params: { clientId },
-      search: { import: true },
     }),
   training: (clientId: string) =>
     linkOptions({ to: '/clienti/$clientId/instruire', params: { clientId } }),

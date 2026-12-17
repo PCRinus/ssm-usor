@@ -108,7 +108,6 @@ export function useImportUpload(
   const abandoned = useRef(false);
 
   async function opened(id: string) {
-    // The list behind the dialog may have read the import while it was still uploading.
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: getListImportsQueryKey() }),
       queryClient.invalidateQueries({ queryKey: getGetImportQueryKey(id) }),
@@ -128,7 +127,7 @@ export function useImportUpload(
       const short = apiErrorBody(cause)?.credits;
       if (reason === importErrorReasons.notUploading) await opened(id);
       else if (reason === importErrorReasons.empty) setPhase({ step: 'empty' });
-      // The balance changed after the dialog opened. Its files cannot be read until credits
+      // The balance changed after the page opened. Its files cannot be read until credits
       // come, long after an upload stalls, so the import goes and the files can be chosen again.
       else if (reason === importErrorReasons.creditsInsufficient && short) {
         importId.current = null;

@@ -2,7 +2,7 @@ import { Button } from '@ssm-usor/ui/components/button';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Progress } from '@ssm-usor/ui/components/progress';
 import { cn } from '@ssm-usor/ui/lib/utils';
-import { FileX, FolderUp, Image as ImageIcon, LoaderCircle, Upload } from 'lucide-react';
+import { FileX, FolderUp, Image as ImageIcon, LoaderCircle, Plus } from 'lucide-react';
 import { type ReactNode, useRef } from 'react';
 
 import { filesLabel, formatFileSize } from './import-format';
@@ -13,23 +13,27 @@ import type { UploadPhase } from './use-import-upload';
 
 export function UploadDropZone({
   drop,
+  selected,
   opening,
   icon,
   prompt,
   openingText,
   chooseFilesLabel,
   formats,
+  limit,
   accept,
   testIds,
   onPicked,
 }: {
   drop: ReturnType<typeof useImportDrop>;
+  selected: boolean;
   opening: boolean;
   icon: ReactNode;
   prompt: string;
   openingText: string;
   chooseFilesLabel: string;
   formats: readonly string[];
+  limit: string;
   accept?: string;
   testIds: {
     zone: string;
@@ -40,81 +44,123 @@ export function UploadDropZone({
   };
   onPicked: (picked: Promise<PickedFile[]> | PickedFile[]) => void;
 }) {
+  const accepted = `${formats.slice(0, -1).join(', ')} sau ${formats.at(-1)}`;
   const filesInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
   return (
-    <div
-      data-testid={testIds.zone}
-      className={cn(
-        'grid justify-items-center gap-2.5 rounded-lg border-[1.5px] border-dashed border-info-border bg-muted/30 p-5 text-center transition-colors',
-        drop.dragging && 'border-primary bg-primary/5'
-      )}
-      {...drop.handlers}
-    >
-      {opening ? (
-        <LoaderCircle className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
-      ) : (
-        icon
-      )}
-      <p className="text-sm font-medium">{opening ? openingText : prompt}</p>
-      <div className="flex flex-wrap justify-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={opening}
-          data-testid={testIds.chooseFiles}
-          onClick={() => filesInput.current?.click()}
+    <>
+      {' '}
+      <div
+        data-testid={testIds.zone}
+        className={cn(
+          'grid gap-3 text-center transition-colors',
+          selected
+            ? 'order-last @4xl:order-none @4xl:grid-cols-[auto_1fr] @4xl:text-left'
+            : 'min-h-64 content-center justify-items-center @4xl:min-h-88',
+          (!selected || opening) &&
+            'rounded-lg border border-dashed border-info-border bg-card px-3 py-5',
+          '@4xl:rounded-lg @4xl:border @4xl:border-dashed @4xl:border-info-border @4xl:bg-card @4xl:p-5',
+          drop.dragging && 'border-primary bg-primary/5 @4xl:border-primary @4xl:bg-primary/5'
+        )}
+        {...drop.handlers}
+      >
+        <div
+          className={cn(
+            'grid size-11 place-items-center rounded-lg bg-secondary',
+            selected && 'hidden @4xl:grid'
+          )}
         >
-          <Upload aria-hidden="true" />
-          {chooseFilesLabel}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={opening}
-          data-testid={testIds.chooseFolder}
-          onClick={() => folderInput.current?.click()}
+          {opening ? (
+            <LoaderCircle
+              className="size-6 animate-spin text-muted-foreground"
+              aria-hidden="true"
+            />
+          ) : (
+            icon
+          )}
+        </div>
+        <div className={cn(selected && !opening && 'hidden @4xl:block')}>
+          <p className="font-semibold">
+            {opening ? (
+              openingText
+            ) : (
+              <>
+                <span className="@4xl:hidden">Alege fișierele</span>
+                <span className="hidden @4xl:inline">{prompt}</span>
+              </>
+            )}
+          </p>
+          <p className="mt-1 hidden text-[13px] text-muted-foreground @4xl:block">
+            {accepted} · Poți adăuga și un folder sau o arhivă ZIP.
+          </p>
+        </div>
+        <div
+          className={cn(
+            'flex flex-wrap justify-center gap-2',
+            selected && 'justify-start @4xl:col-start-2'
+          )}
         >
-          <FolderUp aria-hidden="true" />
-          Alege un folder
-        </Button>
-      </div>
-      <div className="flex flex-wrap justify-center gap-1.5" aria-label="Fișiere pe care le citim">
-        {formats.map((format) => (
-          <span
-            key={format}
-            className="rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground"
+          <Button
+            type="button"
+            variant={selected ? 'bordered' : 'default'}
+            className="h-10 px-2.5 @max-[20rem]:gap-1 @max-[20rem]:px-2 @max-[20rem]:text-[13px] @4xl:h-9 @4xl:px-4"
+            disabled={opening}
+            data-testid={testIds.chooseFiles}
+            onClick={() => filesInput.current?.click()}
           >
-            {format}
-          </span>
-        ))}
+            <Plus aria-hidden="true" />
+            {selected ? (
+              <>
+                <span className="@4xl:hidden">Adaugă fișiere</span>
+                <span className="hidden @4xl:inline">{chooseFilesLabel}</span>
+              </>
+            ) : (
+              chooseFilesLabel
+            )}
+          </Button>
+          <Button
+            type="button"
+            variant="bordered"
+            className="h-10 px-2.5 @max-[20rem]:gap-1 @max-[20rem]:px-2 @max-[20rem]:text-[13px] @4xl:h-9 @4xl:px-4"
+            disabled={opening}
+            data-testid={testIds.chooseFolder}
+            onClick={() => folderInput.current?.click()}
+          >
+            <FolderUp aria-hidden="true" />
+            Alege un folder
+          </Button>
+        </div>
+        {!selected && (
+          <p className="text-[13px] text-muted-foreground @4xl:hidden">
+            {accepted} · {limit}
+          </p>
+        )}
+        <input
+          ref={filesInput}
+          type="file"
+          multiple
+          accept={accept}
+          className="hidden"
+          data-testid={testIds.filesInput}
+          onChange={(event) => {
+            onPicked(pickedFromInput(event.target.files ?? []));
+            event.target.value = '';
+          }}
+        />
+        <input
+          ref={folderInput}
+          type="file"
+          className="hidden"
+          data-testid={testIds.folderInput}
+          {...{ webkitdirectory: '' }}
+          onChange={(event) => {
+            onPicked(pickedFromInput(event.target.files ?? []));
+            event.target.value = '';
+          }}
+        />
       </div>
-      <input
-        ref={filesInput}
-        type="file"
-        multiple
-        accept={accept}
-        className="hidden"
-        data-testid={testIds.filesInput}
-        onChange={(event) => {
-          onPicked(pickedFromInput(event.target.files ?? []));
-          event.target.value = '';
-        }}
-      />
-      <input
-        ref={folderInput}
-        type="file"
-        className="hidden"
-        data-testid={testIds.folderInput}
-        {...{ webkitdirectory: '' }}
-        onChange={(event) => {
-          onPicked(pickedFromInput(event.target.files ?? []));
-          event.target.value = '';
-        }}
-      />
-    </div>
+      {!selected && <p className="hidden text-sm @4xl:block">Cel mult {limit}</p>}
+    </>
   );
 }
 

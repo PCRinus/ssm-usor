@@ -116,6 +116,12 @@ function mount(path: string) {
         total: all.length,
       });
     }
+    if (url.pathname === `/clients/${clientId}`) {
+      return Response.json({
+        client: { ...clients[0], stage: 'client', archivedAt: null },
+        canDelete: false,
+      });
+    }
     if (url.pathname === '/clients') {
       const q = url.searchParams.get('q')?.toLowerCase();
       const found = clientItems.filter(
@@ -268,10 +274,10 @@ describe('the Importuri AI page', () => {
     const menu = await screen.findByTestId('imports-new-menu');
     expect(menu.textContent).toContain('Îți mai rămân 812 credite AI luna aceasta');
     await user.click(within(menu).getByTestId('imports-new-client'));
-    const upload = await screen.findByTestId('import-upload-dialog');
+    const upload = await screen.findByTestId('import-upload-page');
     expect(within(upload).getByRole('heading', { name: 'Client nou din documente' })).toBeTruthy();
     await user.click(within(upload).getByRole('button', { name: 'Renunță' }));
-    await waitFor(() => expect(screen.queryByTestId('import-upload-dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('import-upload-page')).toBeNull());
 
     await user.click(screen.getByTestId('imports-new'));
     await user.click(await screen.findByTestId('imports-complete-client'));
@@ -286,7 +292,7 @@ describe('the Importuri AI page', () => {
     await user.click(option);
     await user.click(continueButton);
 
-    const completing = await screen.findByTestId('import-upload-dialog');
+    const completing = await screen.findByTestId('import-upload-page');
     expect(within(completing).getByRole('heading', { name: 'Importă cu AI' })).toBeTruthy();
     expect(within(completing).getByTestId('import-upload-one-client').textContent).toContain(
       'Hotel Carpați Sinaia SRL'
@@ -313,7 +319,7 @@ describe('the Importuri AI page', () => {
     );
     await user.click(within(picker).getByTestId('imports-client-continue'));
 
-    expect(await screen.findByTestId('employee-upload-dialog')).toBeTruthy();
+    expect(await screen.findByTestId('employee-upload-page')).toBeTruthy();
   });
 
   it('offers the first import to an account that never imported, with its credits', async () => {

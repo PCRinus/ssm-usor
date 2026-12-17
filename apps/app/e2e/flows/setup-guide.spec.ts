@@ -35,10 +35,10 @@ test('a new organization’s owner follows the guide to the first client, closes
   await expect(step(page, 'workplaces-positions')).toHaveAttribute('data-state', 'locked');
 
   await step(page, 'client').getByTestId('setup-step-action-0').click();
-  await expect(page).toHaveURL(/\/clienti\?import=true$/);
-  await expect(page.getByTestId('import-upload-dialog')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByTestId('import-upload-dialog')).toBeHidden();
+  await expect(page).toHaveURL(/\/clienti\/import\/nou$/);
+  await expect(page.getByTestId('import-upload-page')).toBeVisible();
+  await page.getByTestId('page-back').click();
+  await expect(page.getByTestId('import-upload-page')).toBeHidden();
   await expect(page).toHaveURL(/\/clienti$/);
 
   await step(page, 'client').getByTestId('setup-step-action-1').click();

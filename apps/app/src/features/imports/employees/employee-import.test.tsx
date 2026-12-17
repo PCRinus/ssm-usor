@@ -288,13 +288,13 @@ describe("the client's Lucrători tab", () => {
     expect(screen.getByTestId('employees-add').textContent).toBe('Adaugă manual');
   });
 
-  it('opens the import on a link from the setup guide and leaves the address when closed', async () => {
+  it('returns to the workers list from a direct upload link', async () => {
     mockEmployeeImport({ employees: [baker] });
-    const runtime = mount(`/clienti/${clientId}/angajati?import=true`);
-    await screen.findByTestId('employee-upload-dialog');
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByTestId('employee-upload-dialog')).toBeNull());
-    expect(runtime.router.state.location.search).toEqual({});
+    const runtime = mount(`/clienti/${clientId}/angajati/import/nou`);
+    await screen.findByTestId('employee-upload-page');
+    await userEvent.click(screen.getByTestId('page-back'));
+    await waitFor(() => expect(screen.queryByTestId('employee-upload-page')).toBeNull());
+    expect(runtime.router.state.location.pathname).toBe(`/clienti/${clientId}/angajati`);
   });
 
   it('shows the open import as one line with who is left to check, its expiry and the way back to it', async () => {
@@ -362,7 +362,7 @@ describe("the client's Lucrători tab", () => {
     mockEmployeeImport({ found: foundSheets });
     mount(`/clienti/${clientId}/angajati`);
     await userEvent.setup().click(await screen.findByTestId('employees-start-found'));
-    const dialog = await screen.findByTestId('employee-upload-dialog');
+    const dialog = await screen.findByTestId('employee-upload-page');
     await waitFor(() =>
       expect(within(dialog).getByTestId('employee-upload-chosen').textContent).toContain(
         '2 fotografii de citit'

@@ -28,7 +28,6 @@ export function useUploadForm({
   kind,
   clientId,
   onStarted,
-  onClose,
   leaveWhileBusy,
   creditsNeeded,
   addedSheets = noSheets,
@@ -36,7 +35,6 @@ export function useUploadForm({
   kind: ImportKind;
   clientId: string | undefined;
   onStarted: (importId: string) => void;
-  onClose: () => void;
   leaveWhileBusy: string;
   creditsNeeded: (selection: Selection) => number;
   addedSheets?: AddedSheet[];
@@ -97,27 +95,16 @@ export function useUploadForm({
     void upload(selection.files, { ids: addedSheets.map((sheet) => sheet.id), bytes: addedBytes });
   }
 
-  // No closing while files go up: the import would stay half uploaded.
-  const holdOpen = (event: Event) => {
-    if (busy) event.preventDefault();
-  };
-
   useBlocker({
     shouldBlockFn: (move) => {
       if (onlySettingsChange(move)) return false;
       if (openingImport.current || (!busy && !heldSteps.has(phase.step))) return false;
       if (busy && !window.confirm(leaveWhileBusy)) return true;
-      leave();
+      abandon();
       return false;
     },
     enableBeforeUnload: () => busy,
   });
-
-  // Elsewhere an import still uploading can only be abandoned, so leaving it here ends it.
-  function leave() {
-    if (busy || heldSteps.has(phase.step)) abandon();
-    onClose();
-  }
 
   return {
     selection,
@@ -138,8 +125,7 @@ export function useUploadForm({
     canSubmit,
     balance,
     isOwner,
+    abandon,
     onSubmit,
-    holdOpen,
-    leave,
   };
 }
