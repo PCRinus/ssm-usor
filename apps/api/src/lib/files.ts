@@ -309,7 +309,9 @@ function fileStore(
       if (error && !alreadyExists(error)) throw fileError('copy import to client', error);
       const target = await importFileFacts(clientFilesBucket, to, source.sizeBytes);
       if (target.sizeBytes !== source.sizeBytes || target.sha256 !== source.sha256) {
-        throw fileError('import copy mismatch', null);
+        const mismatch = new ApiError('service_unavailable');
+        mismatch.diagnosticCode = 'storage.copy_mismatch';
+        throw mismatch;
       }
       return target;
     },

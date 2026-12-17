@@ -188,7 +188,7 @@ describe('confirmed import copies', () => {
       },
       5
     );
-    await expect(run()).rejects.toMatchObject({ code: 'service_unavailable' });
+    await expect(run()).rejects.toMatchObject({ diagnosticCode: 'storage.copy_mismatch' });
     expect(markCopied).not.toHaveBeenCalled();
     mismatch = false;
     await run();

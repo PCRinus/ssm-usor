@@ -2733,7 +2733,7 @@ answer outside the schema twice fails at once. A file's failure marks the file `
 reason in Romanian and the import goes on without it; the failure of `sort`, `read` or `check`
 marks the import `failed` with a reason. The failure of `read-instructions` or `read-risks`, or
 its dead letter, marks only its part `failed`, with a reason in Romanian; the client proposal and
-the other parts go on. The copy is not failed: the clean-up copies again. Neither is `ended`
+the other parts go on. Daily cleanup queues incomplete copies again. Neither is `ended`
 or `keep`: the clean-up queues the copies not complete.
 
 ### Reviewing and confirming
@@ -3059,7 +3059,7 @@ cannot be sent the part fails again and the answer is `503`.
 ### The clean-up
 
 The API Worker's `scheduled` handler runs daily (`41 2 * * *` in production, `11 3 * * *` in
-non-prod). It copies again the folders of imports confirmed more than an hour ago whose copy did
+non-prod). It requeues the folders of imports confirmed more than an hour ago whose copy did
 not finish, then fails, with a reason for members, the imports idle six hours in a step of the
 queue or 14 days uploading or ready (`fail_stalled_imports`), and the library parts of ready or
 confirmed imports still reading six hours after their last change (`fail_stalled_library_parts`, with a reason for each library). Objects go before the rows that

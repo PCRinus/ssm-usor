@@ -3,8 +3,7 @@ import type { ApiEnv } from '../../lib/env';
 import { type CopyBudget, inlineCopyObjects, keepMissingCopies, withCopiesKept } from './copies';
 import { alertImport, daySummary } from './import-alerts';
 import { libraryReasons, riskReasons } from './library';
-import { describe, importReasons, type PipelineDeps } from './pipeline';
-import { copyFolder } from './pipeline-files';
+import { describe, importReasons, type PipelineDeps, requireQueue } from './pipeline';
 import { pipelineDeps } from './queue';
 import type { ImportCopy, ImportObjectList } from './store';
 
@@ -12,7 +11,7 @@ import type { ImportCopy, ImportObjectList } from './store';
 const copyGraceMilliseconds = 60 * 60 * 1000;
 
 /**
- * The daily clean-up of ADR 030: folders whose copy did not finish are copied again, imports the
+ * The daily clean-up of ADR 030: folders whose copy did not finish are queued again, imports the
  * queue lost or members left are failed, the improvement copies not yet written are queued
  * (ADR 037), then the objects of abandoned and failed imports go after 14 days and confirmed
  * imports' proposals and objects after 30, and the improvement copies after 12 months. Objects go
@@ -23,13 +22,14 @@ export async function cleanUpImports(deps: PipelineDeps, now = new Date()) {
   const uncopied = await deps.store.uncopiedImports(
     new Date(now.getTime() - copyGraceMilliseconds).toISOString()
   );
-  let copied = 0;
+  // The verification reads can exhaust the scheduled invocation shared with other daily jobs.
+  let foldersQueued = 0;
   for (const importId of uncopied) {
     try {
-      await copyFolder(deps, importId);
-      copied++;
+      await requireQueue(deps).send({ type: 'copy', importId });
+      foldersQueued++;
     } catch (error) {
-      console.error(`The folder of import ${importId} was not copied: ${describe(error)}`);
+      console.error(`The folder of import ${importId} was not queued: ${describe(error)}`);
     }
   }
   const failed = await deps.store.failStalled({
@@ -54,8 +54,8 @@ export async function cleanUpImports(deps: PipelineDeps, now = new Date()) {
   const expired = await deps.store.listExpiredCopies();
   const removedCopies = await deps.store.markCopiesRemoved(await removeCopies(deps, expired));
   return {
-    copied,
-    uncopied: uncopied.length - copied,
+    foldersQueued,
+    foldersNotQueued: uncopied.length - foldersQueued,
     failed: failed.length,
     failedParts: failedParts.length,
     copiesQueued: kept.queued,
@@ -138,7 +138,7 @@ async function removeCopies(deps: PipelineDeps, copies: ImportCopy[]) {
 }
 
 export const cleanUpLine = (result: CleanUpResult) =>
-  `${result.copied} folders copied, ${result.uncopied} not; ${result.failed} imports failed as stalled or left; ${result.failedParts} library parts failed as stalled; ${result.copiesQueued} improvement copies queued, ${result.copiesNotQueued} not; ${result.held} imports kept until their copies are written; ${result.deleted} deleted; ${result.dropped} proposals dropped; ${result.emptied} folders emptied; ${result.copiesRemoved} improvement copies removed; ${result.left} left for tomorrow.`;
+  `${result.foldersQueued} folders queued, ${result.foldersNotQueued} not; ${result.failed} imports failed as stalled or left; ${result.failedParts} library parts failed as stalled; ${result.copiesQueued} improvement copies queued, ${result.copiesNotQueued} not; ${result.held} imports kept until their copies are written; ${result.deleted} deleted; ${result.dropped} proposals dropped; ${result.emptied} folders emptied; ${result.copiesRemoved} improvement copies removed; ${result.left} left for tomorrow.`;
 
 const dayMilliseconds = 24 * 60 * 60 * 1000;
 

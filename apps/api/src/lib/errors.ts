@@ -43,6 +43,7 @@ export class ApiError extends Error {
     | 'database.transport'
     | 'database.rejected'
     | 'database.internal'
+    | 'storage.copy_mismatch'
     | 'storage.unavailable'
     | `storage.${number}`;
 

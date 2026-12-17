@@ -1837,8 +1837,9 @@ out, since `client-files` does not take HEIC. A set-aside file is still in the f
 marks it "necitit" from its import file's `state`. Each import file gets its `client_file_id`,
 and the import is confirmed with its client, `confirmed_by` and `quality`.
 
-The API then copies each `source_path` in `imports` to its `target_path` in `client-files`,
-treating an object already there as copied, and sets `files_copied_at` with the secret key.
+The Worker copies each `source_path` in `imports` to its `target_path` in `client-files`.
+It verifies the length and SHA-256 of every destination against its source, including
+duplicates, before setting `files_copied_at`. Daily cleanup queues incomplete folders again.
 `import_folder_copies(import)` lists the same copies again, under the caller's policies, for a
 copy that was interrupted. For an employee import it lists each file it made, from the
 photograph's converted JPEG, the page's image (`<id>.page-<n>.jpg`) or the PDF as it is.

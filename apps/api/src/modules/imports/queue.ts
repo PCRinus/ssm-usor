@@ -194,7 +194,7 @@ export async function recordFailure(deps: PipelineDeps, message: ImportMessage, 
     case 'copy':
     case 'ended':
     case 'keep':
-      // The daily clean-up copies again what is left, and queues the copies not complete.
+      // Daily cleanup requeues incomplete folders and improvement copies.
       return;
     case 'read-instructions':
       await failLibraryPart(

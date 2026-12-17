@@ -1249,7 +1249,10 @@ describe('the import queue', () => {
     world.failCopyAfter = null;
     const result = await cleanUpImports(deps(), new Date('2026-10-29T10:00:00Z'));
 
-    expect(result).toMatchObject({ copied: 1, uncopied: 0 });
+    expect(result).toMatchObject({ foldersQueued: 1, foldersNotQueued: 0 });
+    expect(world.clientFiles.size).toBe(2);
+    expect(world.imports.get(importId)!.files_copied_at).toBeNull();
+    await drain(deps());
     expect(world.clientFiles.size).toBe(4);
     expect(world.imports.get(importId)!.files_copied_at).not.toBeNull();
   });
