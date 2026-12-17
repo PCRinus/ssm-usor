@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { r2 } from './r2';
 import { writeRetirement } from './retention';
 import { BackupIntegrityError } from './storage';
-import { BackupRequestError, scopedSupabase, type SupabaseEnv, utc } from './supabase';
+import { BackupRequestError, scopedSupabase, type SupabaseEnv } from './supabase';
+import { utc } from './time';
 
 interface RetirementBindings extends SupabaseEnv {
   FILES: R2Bucket;

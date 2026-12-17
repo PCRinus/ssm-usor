@@ -15,6 +15,16 @@ Keep Supabase as the primary store. Use Cloudflare Queues to tell a dedicated Wo
 
 The first milestone is a signed training sheet recovered in an isolated project, with the original PDF digest, the signature evidence and the correct access permissions. This decision covers recovery from failure. The separate question of electronic archiving remains in [#487](https://github.com/PCRinus/ssm-usor/issues/487).
 
+## Operating with one administrator
+
+Use one scheduled monitor and an independent heartbeat check. Send one daily summary, prompt incident alerts and a recovery notice. Group repeated failures and keep unresolved loss visible until an operator clears it. Automate the quiet-day copy and weekly restore checks before activation. Keep automatic pruning off until the separate retention and account closure safeguards are in place.
+
+Keep detailed reconciliation snapshots for seven days. Protect a scan in progress and exclude these temporary rows from exports. A later scan observes a different point in time. Keep the last verified cutoff and compact run results independently. The seven-day window does not shorten retention of files, signatures, retirement markers or encrypted exports.
+
+After a full restore, preserve the old backup generation for read-only recovery. Reconcile later changes and deletions before restarting recording in a fresh generation. Prove that a new publication can be backed up and recovered again before returning to service.
+
+Plan the release of incompatible database and API changes together. Pause affected writes and drain prior workers before removing an interface in use. A failed cutover must keep incompatible writers stopped until a compatible release is ready.
+
 ## Production only
 
 This is an exception to the environment parity in [ADR 025](adr-025-non-production-environment.md). The shared non-production environment uses disposable test data. Recreate it from migrations and synthetic fixtures if needed. It has no recovery target. Never restore production records into it.

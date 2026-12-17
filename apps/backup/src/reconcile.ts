@@ -12,7 +12,7 @@ import {
   snapshotItemSchema,
   type SnapshotSource,
 } from './measure-snapshot';
-import { restoreReportSchema } from './restore-sample';
+import { restoreReportSchema } from './reports';
 import { resolveSheetHistory } from './sheet-history';
 import { BackupIntegrityError, type BackupReader, sourceMetadataSchema } from './storage';
 import {
@@ -20,8 +20,8 @@ import {
   scopedSupabase,
   SnapshotRegistrationRefused,
   type SupabaseEnv,
-  utc,
 } from './supabase';
+import { utc } from './time';
 
 type Database = ReturnType<typeof scopedSupabase>;
 export type ReconcilerEnv = SupabaseEnv & { RECONCILER_TOKEN: string };

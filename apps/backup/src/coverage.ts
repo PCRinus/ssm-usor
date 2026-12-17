@@ -1,9 +1,10 @@
 import { type FileBackupManifest, fileBackupManifestSchema } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
-import { precedes, type StoredVersion, verifyStoredVersion } from './retention';
+import { type StoredVersion, verifyStoredVersion } from './retention';
 import { resolveSheetHistory, sheetRole } from './sheet-history';
 import type { BackupReader } from './storage';
+import { precedes } from './time';
 
 const uuid = z.uuid().lowercase();
 const instant = z.iso.datetime({ offset: true });

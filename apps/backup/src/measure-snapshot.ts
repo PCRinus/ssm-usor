@@ -1,4 +1,5 @@
 import {
+  backupStatement,
   clientFileExtensions,
   clientFileTypeSchema,
   type FileBackupManifest,
@@ -130,15 +131,15 @@ function validReference(row: z.infer<typeof ordinary>) {
           ([ext, type]) => type === content_type && ext !== 'jpeg' && name === source_id + '.' + ext
         )
       );
-    case 'work-accident-statements':
-      if (!folder(uuid, 'work-accidents', uuid, 'statements', source_id)) return false;
-      if (file_role === 'paper-original')
-        return content_type === null && /^paper-original-[0-9a-f]{32}$/.test(name);
+    case 'work-accident-statements': {
+      const statement = backupStatement(row.path);
       return (
-        content_type === pdf &&
-        name.startsWith(file_role) &&
-        /^-[0-9a-f]{8}\.pdf$/.test(name.slice(file_role.length))
+        statement?.sourceId === source_id &&
+        statement.fileRole === file_role &&
+        row.path === row.path.toLowerCase() &&
+        content_type === (file_role === 'paper-original' ? null : pdf)
       );
+    }
     case 'documents': {
       const word = file_role === 'draft-word' || file_role === 'issued-word';
       if (content_type !== (word ? clientFileExtensions.docx : pdf)) return false;

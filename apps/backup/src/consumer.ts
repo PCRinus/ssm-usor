@@ -1,6 +1,6 @@
 import { fileBackupMessageSchema } from '@ssm-usor/contracts';
-import { discordWebhook } from '@ssm-usor/discord';
 
+import { backupWebhook } from './alerts';
 import { copyFileBackup } from './copy';
 import { r2 } from './r2';
 import { BackupIntegrityError } from './storage';
@@ -18,17 +18,7 @@ async function alertCopier(
   failures: (string | undefined)[]
 ) {
   if (!failures.length) return;
-  const webhook = discordWebhook(url, {
-    what: 'A backup alert',
-    async fetcher(input, init) {
-      try {
-        return await fetch(input, { ...init, redirect: 'manual' });
-      } catch {
-        // The sender logs the exception message, which can contain the secret URL.
-        throw new Error('Webhook request failed');
-      }
-    },
-  });
+  const webhook = backupWebhook(url, 'A backup alert');
   if (!webhook.enabled) return;
   const title = deadLetter ? 'Backup retries exhausted' : 'Backup integrity failures';
   const ids = [...new Set(failures.filter((id) => id !== undefined))].slice(0, 10);

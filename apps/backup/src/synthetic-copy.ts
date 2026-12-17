@@ -11,9 +11,10 @@ import {
 import { z } from 'zod';
 
 import type { ReconcilerEnv } from './reconcile';
-import { precedes, verifyStoredVersion } from './retention';
+import { verifyStoredVersion } from './retention';
 import type { BackupReader } from './storage';
 import { fileObligationSchema, scopedSupabase } from './supabase';
+import { precedes } from './time';
 
 const uuid = z.uuid().lowercase();
 const tenant = z.strictObject({

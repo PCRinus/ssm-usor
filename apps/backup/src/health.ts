@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-import { scopedSupabase, type SupabaseEnv, utc } from './supabase';
+import { scopedSupabase, type SupabaseEnv } from './supabase';
+import { micros, utc } from './time';
 
 const count = z.int().nonnegative();
 const cohort = z.strictObject({ due: count, onTime: count }).refine((c) => c.onTime <= c.due);
@@ -27,12 +28,6 @@ const priorityDeadline = 5n * minute;
 const otherDeadline = 15n * minute;
 const cohortWindow = 24n * 60n * minute;
 const overdue = 30n * minute;
-
-export function micros(iso: string) {
-  // Date.parse truncates PostgreSQL's last three fractional digits at the alarm boundary.
-  const tail = /\.\d{3}(\d{1,3})/.exec(iso)?.[1] ?? '';
-  return BigInt(Date.parse(iso)) * 1000n + BigInt(tail.padEnd(3, '0'));
-}
 
 function consistentCopies({
   observedAt,

@@ -66,6 +66,25 @@ const statementPath = z.tuple([
   z.string(),
 ]);
 
+export function validBackupPath(organizationId: string, path: string) {
+  const [owner, ...parts] = path.split('/');
+  return (
+    owner === organizationId &&
+    parts.length > 0 &&
+    parts.every((part) => /^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(part))
+  );
+}
+
+// The same folder also holds temporary ID photos, which must never enter a backup.
+export function backupStatement(path: string) {
+  const parsed = statementPath.safeParse(path.split('/').slice(1));
+  if (!parsed.success) return null;
+  const [, , , , sourceId, name] = parsed.data;
+  if (/^paper-original-[0-9a-f]{32}$/.test(name)) return { sourceId, fileRole: 'paper-original' };
+  const match = /^(signed|typed-copy|attested-original)-[0-9a-f]{8}\.pdf$/.exec(name);
+  return match ? { sourceId, fileRole: match[1]! } : null;
+}
+
 function validSourcePath({
   organizationId,
   bucket,
@@ -73,18 +92,10 @@ function validSourcePath({
   sourceId,
   fileRole,
 }: z.infer<typeof manifest>) {
-  const [owner, ...parts] = path.split('/');
-  if (owner !== organizationId || !parts.length) return false;
-  if (!parts.every((part) => /^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(part))) return false;
-
-  // Temporary ID photos share this folder with the permanent statement files.
+  if (!validBackupPath(organizationId, path)) return false;
   if (bucket !== workAccidentStatementsBucket) return true;
-  const parsed = statementPath.safeParse(parts);
-  if (!parsed.success) return false;
-  const [, , , , statementId, name] = parsed.data;
-  if (statementId !== sourceId) return false;
-  if (fileRole === 'paper-original') return /^paper-original-[0-9a-f]{32}$/.test(name);
-  return name.startsWith(fileRole) && /^-[0-9a-f]{8}\.pdf$/.test(name.slice(fileRole.length));
+  const statement = backupStatement(path);
+  return statement?.sourceId === sourceId && statement.fileRole === fileRole;
 }
 
 export const fileBackupManifestSchema = manifest

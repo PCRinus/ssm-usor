@@ -3,9 +3,9 @@ import { join, resolve, sep } from 'node:path';
 
 import { z } from 'zod';
 
-import { micros, parseBackupHealth } from '../src/health.ts';
+import { parseBackupHealth } from '../src/health.ts';
 import { deliveryReceipt, hasRecentHeartbeat, lossIssues, monitorBackups } from '../src/monitor.ts';
-import { utc } from '../src/supabase.ts';
+import { micros, utc } from '../src/time.ts';
 
 const repository = resolve(import.meta.dirname, '../../..');
 const state = z.strictObject({

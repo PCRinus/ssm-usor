@@ -1,4 +1,4 @@
-import { utc } from './supabase';
+import { utc } from './time';
 
 type Archives = Pick<R2Bucket, 'list' | 'head'>;
 

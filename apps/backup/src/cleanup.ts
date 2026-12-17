@@ -1,3 +1,4 @@
+import { backupStatement, validBackupPath } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
 import { BackupRequestError, scopedSupabase, type SupabaseEnv } from './supabase';
@@ -11,18 +12,15 @@ const claim = z
   .strictObject({
     organization_id: uuid,
     bucket: z.enum(['client-files', 'documents', 'work-accident-statements']),
-    path: z.string().regex(/^[^/]+(?:\/[A-Za-z0-9_-][A-Za-z0-9_.-]*)+$/),
+    path: z.string(),
     object_id: uuid,
     object_version: uuid,
     claim_token: uuid,
   })
   .refine(
     ({ organization_id, bucket, path }) =>
-      path.startsWith(organization_id + '/') &&
-      (bucket !== 'work-accident-statements' ||
-        /\/(?:paper-original-[0-9a-f]{32}|(?:signed|typed-copy|attested-original)-[0-9a-f]{8}\.pdf)$/.test(
-          path
-        ))
+      validBackupPath(organization_id, path) &&
+      (bucket !== 'work-accident-statements' || backupStatement(path) !== null)
   );
 
 async function remove(env: CleanupBindings, row: z.infer<typeof claim>) {

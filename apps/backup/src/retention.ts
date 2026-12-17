@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { BackupStore } from './copy';
 import type { reconcileSnapshot } from './reconcile';
 import { recoverFileBackup } from './recovery';
+import { verifiedReportSchema } from './reports';
 import {
   BackupIntegrityError,
   type BackupReader,
@@ -17,7 +18,8 @@ import {
   readRetirement,
   retirementKey,
 } from './storage';
-import { fileObligationSchema, utc } from './supabase';
+import { fileObligationSchema } from './supabase';
+import { precedes, utc } from './time';
 
 function verifyRetirement(stored: FileBackupRetirement | null, expected: FileBackupRetirement) {
   if (!stored) throw new BackupIntegrityError('Missing retirement');
@@ -36,21 +38,6 @@ export async function writeRetirement(store: BackupStore, event: FileBackupRetir
 export interface StoredVersion {
   manifest: FileBackupManifest;
   retirement: FileBackupRetirement | null;
-}
-
-function timestamp(iso: string) {
-  const ms = Date.parse(iso);
-  if (!Number.isFinite(ms)) throw new BackupIntegrityError('Invalid timestamp');
-  // PostgreSQL timestamps can include microseconds that Date.parse truncates.
-  const fraction = /\.\d{3}(\d*[1-9])/.exec(iso)?.[1] ?? '';
-  return { ms, fraction };
-}
-
-export function precedes(first: string, second: string, daysAfterSecond = 0) {
-  const a = timestamp(first);
-  const b = timestamp(second);
-  b.ms += daysAfterSecond * 86_400_000;
-  return a.ms < b.ms || (a.ms === b.ms && a.fraction < b.fraction);
 }
 
 export async function verifyStoredVersion(
@@ -135,20 +122,19 @@ export function checkVerifiedObligations(
   }
 }
 
-function expectedKeys(scan: RetentionInventory, report: ReconciliationReport, asOf: string) {
+function expectedKeys(
+  scan: RetentionInventory,
+  report: z.infer<typeof verifiedReportSchema>,
+  asOf: string
+) {
   const { snapshotId, cutoff, snapshotVersionIds, versions, versionCount, retirementCount } = scan;
   const snapshotIds = snapshotVersionIds.filter((id) => id !== null);
   const live = new Set(snapshotIds);
   if (
     scan.abnormalLoss ||
-    report.status !== 'verified' ||
     report.snapshotId !== snapshotId ||
     report.verifiedCutoff !== cutoff ||
-    report.errors !== 0 ||
-    !Array.isArray(report.gapPositions) ||
-    report.gapPositions.length ||
     report.itemCount !== snapshotVersionIds.length ||
-    (report.itemCount > 0 && live.size === 0) ||
     report.verifiedVersions !== live.size ||
     live.size !== snapshotIds.length ||
     versionCount !== versions.length ||
@@ -200,7 +186,7 @@ export async function dryRunRetention(
 ) {
   try {
     const scan = inventory.parse(input);
-    const keys = expectedKeys(scan, report, utc.parse(asOf));
+    const keys = expectedKeys(scan, verifiedReportSchema.parse(report), utc.parse(asOf));
     await checkListing(store, keys);
     const candidates: FileBackupRetirement[] = [];
     for (const expected of scan.versions) {

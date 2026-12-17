@@ -4,20 +4,12 @@ import { finished } from 'node:stream/promises';
 
 import { z } from 'zod';
 
-import { dryRunRetention, precedes } from '../src/retention.ts';
-import { utc } from '../src/supabase.ts';
+import { verifiedReportSchema } from '../src/reports.ts';
+import { dryRunRetention } from '../src/retention.ts';
+import { precedes, utc } from '../src/time.ts';
 
 const uuid = z.uuid().lowercase();
 const count = z.int().nonnegative();
-const verifiedReport = z.strictObject({
-  status: z.literal('verified'),
-  snapshotId: uuid,
-  verifiedCutoff: utc,
-  itemCount: count,
-  verifiedVersions: count,
-  errors: z.literal(0),
-  gapPositions: z.tuple([]),
-});
 const header = z.strictObject({
   kind: z.literal('header'),
   snapshotId: uuid,
@@ -46,7 +38,7 @@ async function* entries(stdout) {
 
 /**
  * @param {AsyncIterable<Uint8Array>} stdout
- * @param {z.infer<typeof verifiedReport>} report
+ * @param {z.infer<typeof verifiedReportSchema>} report
  */
 async function inventory(stdout, report) {
   let totals;
@@ -112,7 +104,7 @@ export async function previewRetention(reader, report, abnormalLoss, asOf) {
   let closed;
   let stage = 'input';
   try {
-    const verified = verifiedReport.parse(report);
+    const verified = verifiedReportSchema.parse(report);
     if (precedes(utc.parse(asOf), verified.verifiedCutoff) || abnormalLoss !== false)
       throw new Error('Unsafe preview');
     if (

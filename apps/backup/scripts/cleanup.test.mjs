@@ -104,6 +104,19 @@ it('rejects uncertain claims without exposing the response or touching Storage',
   expect(request).toHaveBeenCalledOnce();
 });
 
+it('requires the complete statement path even when the file name is valid', async () => {
+  const row = { ...claim(), bucket: 'work-accident-statements' };
+  const path = `${row.organization_id}/${crypto.randomUUID()}/work-accidents/${crypto.randomUUID()}/statements/${crypto.randomUUID()}/signed-12345678.pdf`;
+  const { request, run } = fixture([
+    { ...row, path: path.replace('/statements/', '/private/') },
+    { ...row, path },
+  ]);
+  request.mockResolvedValue(new Response('{}'));
+  await expect(run()).rejects.toThrow('Deferred file removal incomplete');
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(request.mock.lastCall[0]).toContain(path);
+});
+
 it('leaves uncertain outcomes to the database and finishes the other leases', async () => {
   const { request, run } = fixture([claim(), claim(), claim(), claim()]);
   request

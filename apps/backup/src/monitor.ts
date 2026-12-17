@@ -1,16 +1,16 @@
-import { discordWebhook } from '@ssm-usor/discord';
 import { z } from 'zod';
 
+import { backupWebhook } from './alerts';
 import { readExportHealth } from './export-health';
 import {
   assessBackupHealth,
   assessLoss,
   healthReasons,
   InvalidBackupObservation,
-  micros,
   readBackupHealth,
 } from './health';
-import { utc } from './supabase';
+import { coverageReportSchema } from './reports';
+import { micros, utc } from './time';
 
 const minute = 60_000_000n;
 const hour = 60n * minute;
@@ -38,36 +38,6 @@ export const deliveryReceipt = z.strictObject({
   issues: z.array(issue).max(issue.options.length),
 });
 
-const count = z.int().nonnegative();
-const snapshotId = z.uuid().lowercase();
-const coverage = z.union([
-  z.strictObject({
-    status: z.enum(['failed', 'disabled']),
-    snapshotId: snapshotId.nullable(),
-    verifiedCutoff: z.null(),
-  }),
-  z
-    .strictObject({
-      status: z.enum(['verified', 'incomplete']),
-      snapshotId,
-      verifiedCutoff: utc.nullable(),
-      itemCount: count,
-      verifiedVersions: count,
-      errors: count,
-      gapPositions: z.array(z.int().positive()).max(10),
-    })
-    .refine(
-      (r) =>
-        r.verifiedVersions <= r.itemCount &&
-        r.gapPositions.every((p) => p <= r.itemCount) &&
-        r.gapPositions.length <= r.errors &&
-        (r.status === 'verified'
-          ? r.verifiedCutoff !== null &&
-            r.errors === 0 &&
-            (r.itemCount === 0 || r.verifiedVersions > 0)
-          : r.verifiedCutoff === null && r.errors > 0)
-    ),
-]);
 const synthetic = z.strictObject({ status: z.literal('verified'), startedAt: utc, checkedAt: utc });
 const restore = z.strictObject({
   status: z.literal('verified'),
@@ -125,22 +95,6 @@ function notificationTitle(issues: Issue[], sent: unknown, checkedAt: string) {
   return 'Daily backup summary';
 }
 
-async function post(url: string | undefined, content: string) {
-  return discordWebhook(url, {
-    what: 'A backup report',
-    async fetcher(input, init) {
-      try {
-        const response = await fetch(input, { ...init, redirect: 'manual' });
-        if (response.redirected) throw new Error();
-        return response;
-      } catch {
-        // The Discord helper logs exception messages, which could contain the webhook URL.
-        throw new Error('Webhook request failed');
-      }
-    },
-  }).send({ content });
-}
-
 async function monitorTime(source: BackupMonitor, previous: string) {
   const at = utc.safeParse(await read(() => source.now())).data;
   if (!at || micros(at) < micros(previous)) throw new Error('Invalid monitor clock');
@@ -182,7 +136,7 @@ export async function monitorBackups(
   if (!hasRecentHeartbeat(run.completedAt, now)) issues.push('heartbeat_missing');
   if (exports.status !== 'healthy') issues.push(`exports_${exports.status}`);
 
-  const report = coverage.safeParse(latest).data;
+  const report = coverageReportSchema.safeParse(latest).data;
   const cutoff = utc.safeParse(lastCutoff).data;
   if (!report) issues.push('coverage_unavailable');
   else if (report.status !== 'verified') issues.push(`coverage_${report.status}`);
@@ -229,7 +183,7 @@ export async function monitorBackups(
     `Last verified cutoff: ${cutoff && micros(cutoff) <= now ? cutoff : 'unknown'}`,
   ].join('\n');
   run.beforeDelivery();
-  if (!(await post(source.webhook, content)))
+  if (!(await backupWebhook(source.webhook, 'A backup report').send({ content })))
     return { ...result, delivery: 'failed', receipt: null } as const;
   return { ...result, delivery: 'sent', receipt: { sentAt: checkedAt, issues } } as const;
 }

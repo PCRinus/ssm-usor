@@ -2,27 +2,17 @@ import { z } from 'zod';
 
 import type { SnapshotObligation } from './coverage';
 import type { reconcileSnapshot } from './reconcile';
-import { checkVerifiedObligations, precedes, verifyStoredVersion } from './retention';
+import { restoreReportSchema } from './reports';
+import { checkVerifiedObligations, verifyStoredVersion } from './retention';
 import type { BackupReader } from './storage';
-import { fileObligationSchema, utc } from './supabase';
+import { fileObligationSchema } from './supabase';
+import { precedes } from './time';
 
 const sampleSize = 10;
 const week = 7 * 86_400_000;
 const firstMonday = Date.UTC(1970, 0, 5);
 const maxCoverageAge = 26 * 60 * 60_000;
 const clockSkew = 5000;
-export const restoreReportSchema = z
-  .strictObject({
-    status: z.literal('verified'),
-    snapshotId: z.uuid().lowercase(),
-    verifiedCutoff: utc,
-    itemCount: z.int().positive(),
-    verifiedVersions: z.int().positive(),
-    errors: z.literal(0),
-    gapPositions: z.tuple([]),
-  })
-  .refine((r) => r.verifiedVersions <= r.itemCount);
-
 type ReconciliationReport = Awaited<ReturnType<typeof reconcileSnapshot>>;
 
 function selectSample(
