@@ -12,6 +12,7 @@ import {
   readRetirement,
   retirementKey,
 } from './storage';
+import { source } from './supabase';
 
 const organizationId = 'aaaa1111-0000-4000-8000-000000000001';
 const otherId = '22222222-0000-4000-8000-000000000002';
@@ -83,6 +84,31 @@ function fixture() {
   const openSource = vi.fn<Copier['openSource']>(async () => stream(pdf.slice(0, 5), pdf.slice(5)));
   return { store, ledger: { claim, complete }, openSource };
 }
+
+it('retries a copy with a cache hit and still verifies its bytes', async () => {
+  const copier = fixture();
+  const env = {
+    SUPABASE_URL: 'https://db.example.test',
+    SUPABASE_PUBLISHABLE_KEY: 'test',
+    COPIER_TOKEN: 'copier',
+  };
+  const headers = { 'CF-Cache-Status': 'HIT' };
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(new Response(replacement, { headers }))
+      .mockResolvedValueOnce(new Response(pdf, { headers }))
+  );
+  const retry = () => copyFileBackup(message, { ...copier, openSource: source(env).openSource });
+  try {
+    await expect(retry()).rejects.toThrow('File digest mismatch');
+    expect(copier.ledger.complete).not.toHaveBeenCalled();
+    await expect(retry()).resolves.toBe('verified');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 async function inventory(store: MemoryStore, owner = organizationId) {
   const result = [];

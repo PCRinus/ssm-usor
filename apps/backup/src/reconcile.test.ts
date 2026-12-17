@@ -159,7 +159,7 @@ function fixture() {
     const path = new URL(url).pathname;
     if (init.method === 'POST')
       return post(path.slice('/rest/v1/rpc/'.length), JSON.parse(String(init.body)));
-    return downloads.get(path.slice('/storage/v1/object/authenticated/documents/'.length))!();
+    return downloads.get(path.split('/').slice(6).join('/'))!();
   });
   vi.stubGlobal('fetch', fetch);
   return {
@@ -340,7 +340,106 @@ describe('reconcileSnapshot', () => {
     expect([...ledger.keys()]).toEqual([1]);
   });
 
-  it('rejects partial, redirected, truncated and cached source downloads even after delivery', async () => {
+  it.each([
+    ['P0001', 'file_backup_snapshot_stale'],
+    ['P0001', 'file_backup_snapshot_path_conflict'],
+    ['P0001', 'file_backup_snapshot_object_mismatch'],
+    ['55P03', 'lock unavailable'],
+  ])('continues past a refused file (%s %s) and reports the gap', async (code, message) => {
+    const { run, post, ledger, rpc, deliver } = fixture();
+    post.mockImplementation((name, args) =>
+      name === 'register_snapshot_file'
+        ? Response.json({ code, message }, { status: code === '55P03' ? 500 : 400 })
+        : Response.json(rpc[name]!(args))
+    );
+    expect(await run()).toMatchObject({ status: 'incomplete', verifiedCutoff: null });
+    expect([...ledger.keys()].sort()).toEqual([2, 4]);
+    deliver();
+    expect(await run()).toMatchObject({
+      status: 'incomplete',
+      gapPositions: [1],
+      verifiedVersions: 2,
+    });
+  });
+
+  it('keeps a locked sheet group unresolved and verifies the unrelated draft', async () => {
+    const { run, post, register, rpc, deliver } = fixture();
+    register(1);
+    deliver();
+    post.mockImplementation((name, args) =>
+      name === 'register_snapshot_sheet'
+        ? Response.json({ code: '55P03', message: draft }, { status: 500 })
+        : Response.json(rpc[name]!(args))
+    );
+    expect(await run()).toMatchObject({
+      status: 'incomplete',
+      verifiedCutoff: null,
+      gapPositions: [2, 4],
+      verifiedVersions: 1,
+    });
+  });
+
+  it('stops on an ambiguous or unexpected registration error', async () => {
+    for (const [status, code, message] of [
+      [503, 'P0001', 'file_backup_snapshot_stale'],
+      [500, 'P0001', 'file_backup_snapshot_stale'],
+      [500, 'XX000', 'server error'],
+      [400, 'P0001', 'unexpected_failure'],
+      [403, '42501', 'permission denied'],
+    ] as const) {
+      const { run, post, rpc, ledger } = fixture();
+      post.mockImplementation((name, args) =>
+        name === 'register_snapshot_file'
+          ? Response.json({ code, message }, { status })
+          : Response.json(rpc[name]!(args))
+      );
+      expect(await run()).toEqual(failed);
+      expect(ledger.size).toBe(0);
+    }
+  });
+
+  it('accepts cached bytes only when the captured digest matches', async () => {
+    const { run, downloads, deliver } = fixture();
+    await run();
+    deliver();
+    for (const status of ['HIT', 'EXPIRED', 'REVALIDATED']) {
+      const headers = { 'CF-Cache-Status': status, Age: '10' };
+      downloads.set(draft, () => new Response(pdf(1), { headers }));
+      expect(await run()).toEqual(verified);
+      downloads.set(draft, () => new Response(pdf(9), { headers }));
+      expect(await run()).toMatchObject({ status: 'incomplete', gapPositions: [1] });
+    }
+  });
+
+  it('requires a fresh response for invoices with no independent digest', async () => {
+    const { run, items, downloads, rpc, post, fetch } = fixture();
+    const path = organizationId + '/in_Test-' + id(30) + '.pdf';
+    Object.assign(items[0]!, {
+      bucket: 'billing-invoices',
+      path,
+      source_id: 'in_Test',
+      file_role: 'invoice',
+      sha256: null,
+    });
+    const read = rpc.snapshot_object_metadata!;
+    rpc.snapshot_object_metadata = (args) =>
+      args.p_path === path
+        ? {
+            object_id: id(11),
+            bucket: 'billing-invoices',
+            path,
+            content_type: contentType,
+            size_bytes: pdf(1).length,
+          }
+        : read(args);
+    downloads.set(path, () => new Response(pdf(1), { headers: { 'CF-Cache-Status': 'HIT' } }));
+    expect(await run()).toMatchObject({ status: 'incomplete', verifiedCutoff: null });
+    expect(post.mock.calls.some(([name]) => name === 'register_snapshot_file')).toBe(false);
+    const url = fetch.mock.calls.find(([url]) => url.includes(path))![0];
+    expect(new URL(url).searchParams.get('cacheNonce')).toBeTruthy();
+  });
+
+  it('rejects partial, redirected and truncated source downloads even after delivery', async () => {
     const { run, downloads, deliver } = fixture();
     await run();
     deliver();
@@ -349,9 +448,6 @@ describe('reconcileSnapshot', () => {
       { status: 302 },
       { headers: { 'Content-Range': 'bytes 0-5/100' } },
       { headers: { 'Content-Length': '1' } },
-      { headers: { 'CF-Cache-Status': 'HIT' } },
-      { headers: { 'Cache-Status': 'ExampleCache; hit' } },
-      { headers: { Age: '10' } },
     ];
     for (const init of responses) {
       downloads.set(draft, () => new Response(pdf(1), init));

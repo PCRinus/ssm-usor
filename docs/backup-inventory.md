@@ -544,6 +544,12 @@ The runner checks every obligation position, including nulls for signatures. It 
 existing files and complete groups. If any sheet version is missing, it submits the
 whole proven group together. The normal dispatcher delivers pending copies.
 
+The copier verifies the claimed digest and length even when Storage serves a cached
+response. The scanner can also check cached bytes against a committed digest or a
+signature. Invoices have no independent source digest. For those measurements the
+scanner requests a fresh URL and rejects responses marked as cached. Check the hosted
+Storage cache behavior before activation. A nonce alone cannot prove freshness.
+
 The runner reads the obligations again and verifies the independent copies. It returns
 `snapshotId`, `status` and `verifiedCutoff`. Only `verified` carries a non-null cutoff.
 Keep that UTC string exactly as returned, including fractional seconds.
@@ -552,8 +558,11 @@ Keep that UTC string exactly as returned, including fractional seconds.
 - `failed` means the pass stopped, for example on an interrupted page or an uncertain
   registration. A registration may already have committed.
 - `incomplete` and `verified` include `itemCount`, `verifiedVersions`, `errors` and up to
-  ten `gapPositions`. Investigate gaps, including unavailable originals after a later
-  save. A newer revision cannot stand in for the captured one.
+  ten `gapPositions`. A stale reference, conflicting object or busy signature row
+  leaves the runner free to register other files. The final read checks every version
+  again. Missing obligations stay unresolved. Retry the same ID after lock contention.
+  If a save or deletion made the capture stale, investigate the missing version and
+  take a new snapshot. A newer revision cannot stand in for the captured one.
 
 Use a fresh UUID to include later commits. The runner makes one pass. It never polls,
 activates recording, persists a cutoff or removes data.

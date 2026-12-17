@@ -17,6 +17,20 @@ export class BackupRequestError extends Error {
   }
 }
 
+export class SnapshotRegistrationRefused extends Error {}
+
+const snapshotRefusal = z.object({
+  code: z.literal('P0001'),
+  message: z.enum([
+    'file_backup_snapshot_stale',
+    'file_backup_snapshot_object_mismatch',
+    'file_backup_snapshot_measurement_mismatch',
+    'file_backup_snapshot_path_conflict',
+    'file_backup_snapshot_unresolved',
+    'file_backup_version_mismatch',
+  ]),
+});
+
 async function rejectResponse(response: Response, message: string): Promise<never> {
   await response.body?.cancel().catch(() => undefined);
   throw new BackupRequestError(message, response.status);
@@ -32,14 +46,35 @@ export function supabase(env: SupabaseEnv, token: string) {
         body: JSON.stringify(args),
         redirect: 'manual',
       });
+      if (
+        (response.status === 400 || response.status === 500) &&
+        !response.redirected &&
+        (name === 'register_snapshot_file' || name === 'register_snapshot_sheet')
+      ) {
+        // PostgREST reports a NOWAIT refusal as HTTP 500. Other server errors may hide a commit.
+        const error: unknown = await response.json();
+        if (
+          response.status === 400
+            ? snapshotRefusal.safeParse(error).success
+            : z.object({ code: z.literal('55P03'), message: z.string() }).safeParse(error).success
+        )
+          throw new SnapshotRegistrationRefused();
+        throw new BackupRequestError('Ledger request failed', response.status);
+      }
       if (response.status !== 200 || response.redirected)
         return rejectResponse(response, 'Ledger request failed');
       return response.json();
     },
-    async download(bucket: FileBackupManifest['bucket'], path: string, size?: number) {
+    async download(
+      bucket: FileBackupManifest['bucket'],
+      path: string,
+      size?: number,
+      requireFresh = false
+    ) {
       const key = path.split('/').map(encodeURIComponent).join('/');
+      const nonce = requireFresh ? '?cacheNonce=' + crypto.randomUUID() : '';
       const response = await fetch(
-        `${env.SUPABASE_URL}/storage/v1/object/authenticated/${bucket}/${key}`,
+        `${env.SUPABASE_URL}/storage/v1/object/authenticated/${bucket}/${key}${nonce}`,
         {
           headers: {
             ...headers,
@@ -58,10 +93,11 @@ export function supabase(env: SupabaseEnv, token: string) {
         !response.body ||
         response.headers.has('content-range') ||
         (size !== undefined && length !== null && length !== String(size)) ||
-        /;\s*hit\b/i.test(response.headers.get('cache-status') ?? '') ||
-        response.headers.has('age') ||
-        (cache !== null && !/^(miss|dynamic|bypass|none)$/i.test(cache)) ||
-        /hit|stale/i.test(response.headers.get('x-cache') ?? '')
+        (requireFresh &&
+          (/;\s*hit\b/i.test(response.headers.get('cache-status') ?? '') ||
+            response.headers.has('age') ||
+            (cache !== null && !/^(miss|dynamic|bypass|none)$/i.test(cache)) ||
+            /hit|stale/i.test(response.headers.get('x-cache') ?? '')))
       )
         return rejectResponse(response, 'Source unavailable');
       return response.body;

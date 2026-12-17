@@ -15,7 +15,7 @@ import {
 } from './measure-snapshot';
 import { resolveSheetHistory } from './sheet-history';
 import { BackupIntegrityError, type BackupReader, sourceMetadataSchema } from './storage';
-import { scopedSupabase, type SupabaseEnv, utc } from './supabase';
+import { scopedSupabase, SnapshotRegistrationRefused, type SupabaseEnv, utc } from './supabase';
 
 type Database = ReturnType<typeof scopedSupabase>;
 type ReconcilerEnv = SupabaseEnv & { RECONCILER_TOKEN: string };
@@ -70,7 +70,8 @@ function snapshotSource(db: Database, id: string, items: SnapshotItem[]): Snapsh
         await db.rpc('snapshot_object_metadata', { p_id: id, p_bucket: bucket, p_path: path })
       );
     },
-    open: ({ bucket, path, size_bytes }) => db.download(bucket, path, size_bytes),
+    open: ({ bucket, path, size_bytes }) =>
+      db.download(bucket, path, size_bytes, bucket === 'billing-invoices'),
   };
 }
 
@@ -108,33 +109,38 @@ async function obligations(db: Database, id: string, items: SnapshotItem[]) {
 async function registerMissing(db: Database, results: SnapshotResult[], ids: Map<number, string>) {
   for (const result of results) {
     if (result.kind === 'gap') continue;
-    if (result.kind === 'file') {
-      if (ids.has(result.position)) continue;
-      const { object_id, size_bytes, content_type, sha256 } = result.measured;
-      const version = await db.rpc('register_snapshot_file', {
-        p_snapshot_id: result.snapshot_id,
-        p_position: result.position,
-        p_object_id: object_id,
-        p_size_bytes: size_bytes,
-        p_content_type: content_type,
-        p_sha256: sha256,
-      });
-      ids.set(result.position, uuid.parse(version));
-      continue;
-    }
-    const sheet = resolveSheetHistory(result.rows, result.candidates);
-    if (!sheet.ok) throw new BackupIntegrityError('Unresolved sheet');
-    if (sheet.versions.every(({ position }) => ids.has(position))) continue;
-    const pending = new Set(sheet.versions.map(({ position }) => position));
-    const rows = z
-      .array(registered)
-      .length(pending.size)
-      .parse(await db.rpc('register_snapshot_sheet', { p_resolution: sheet }));
-    for (const { item_position, version_id } of rows) {
-      const previous = ids.get(item_position);
-      if (!pending.delete(item_position) || (previous && previous !== version_id))
-        throw new BackupIntegrityError('Unexpected sheet registration');
-      ids.set(item_position, version_id);
+    try {
+      if (result.kind === 'file') {
+        if (ids.has(result.position)) continue;
+        const { object_id, size_bytes, content_type, sha256 } = result.measured;
+        const version = await db.rpc('register_snapshot_file', {
+          p_snapshot_id: result.snapshot_id,
+          p_position: result.position,
+          p_object_id: object_id,
+          p_size_bytes: size_bytes,
+          p_content_type: content_type,
+          p_sha256: sha256,
+        });
+        ids.set(result.position, uuid.parse(version));
+        continue;
+      }
+      const sheet = resolveSheetHistory(result.rows, result.candidates);
+      if (!sheet.ok) throw new BackupIntegrityError('Unresolved sheet');
+      if (sheet.versions.every(({ position }) => ids.has(position))) continue;
+      const pending = new Set(sheet.versions.map(({ position }) => position));
+      const rows = z
+        .array(registered)
+        .length(pending.size)
+        .parse(await db.rpc('register_snapshot_sheet', { p_resolution: sheet }));
+      for (const { item_position, version_id } of rows) {
+        const previous = ids.get(item_position);
+        if (!pending.delete(item_position) || (previous && previous !== version_id))
+          throw new BackupIntegrityError('Unexpected sheet registration');
+        ids.set(item_position, version_id);
+      }
+    } catch (error) {
+      // The final read checks every position again, including a concurrent registration.
+      if (!(error instanceof SnapshotRegistrationRefused)) throw error;
     }
   }
 }
