@@ -225,6 +225,40 @@ hidden reservations and orphaned Storage objects separately. Losing a reservatio
 or upload response, or failing to remove an unheld source after deletion, can leave
 one behind. An orphan is never a committed file.
 
+### Checking a copy on a quiet day
+
+Use `const check = await publishSyntheticCopy(target, uploader)` from
+`apps/backup/src/synthetic-copy.ts`
+only after an operator provisions a synthetic organization, an active synthetic
+client and a dedicated ordinary member with access only to that organization.
+Pin their lowercase UUIDs in `{ synthetic: true, organizationId, clientId, userId }`.
+Keep shared non-production and real tenants out of the check.
+
+The trusted uploader must establish its own `scope` from the authenticated account
+and its provisioned client. The probe checks that scope against the pinned target
+before calling `upload(path, init)`. The adapter must restrict the destination to
+that client on the approved API origin, add the member's bearer token and refuse
+redirects. Never supply an admin, impersonation or service credential. The ordinary
+file upload publishes a unique PDF through the ledger and queue. A lost response
+can still leave a committed file.
+
+Keep the returned function in memory. After allowing time for delivery, call
+`await check(reader)` once with a separate read-only R2 adapter. Its `list(prefix)`
+must yield all manifest keys under the requested organization prefix across all
+pages. Its `get(key)` must stream the full object, return null for absence and
+throw on read failure. Bound both adapters' running time. The check requires one
+fresh manifest for the returned file ID, the exact client path, locally measured
+length and SHA-256, recovery through EOF and no retirement marker.
+
+Give the independent monitor only `{ status, startedAt, checkedAt }`. Pending,
+missing or conflicting evidence fails the check. A lost run needs a fresh upload.
+Expire evidence 26 hours after the start even if checked later. Keep paths, bodies
+and errors out of logs. This code schedules no work and deletes nothing.
+After verification or investigation, remove test files through the synthetic
+client's ordinary file flow. Until then they stay live. Deletion starts the normal
+thirty-day retirement window and counts toward loss monitoring. A successful
+check never authorizes pruning.
+
 ## Accident evidence
 
 Scan `work_accident_evidence_files` with `ready_at is not null`, including earlier
