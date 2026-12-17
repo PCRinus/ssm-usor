@@ -2,6 +2,7 @@ import type { FileBackupManifest } from '@ssm-usor/contracts';
 import { describe, expect, it, vi } from 'vitest';
 
 import { type BackupLedger, type BackupStore, type Copier, copyFileBackup } from './copy';
+import type { SnapshotObligation } from './coverage';
 import { listFileBackups, recoverFileBackup } from './recovery';
 import { dryRunRetention, writeRetirement } from './retention';
 import {
@@ -527,8 +528,65 @@ describe('retirement markers', () => {
 });
 
 describe('retention dry run', () => {
-  const verified = { coverage: 'verified', abnormalLoss: false } as const;
-  const later = new Date('2030-01-01T00:00:00Z');
+  const cutoff = '2027-01-01T08:00:00.123457+00:00';
+  const later = '2030-01-01T00:00:00Z';
+  const verifiedAt = '2026-12-17T00:00:00Z';
+  const retirement = { ...deleted, retiredAt: '2027-01-01T08:00:00.123456Z' };
+  const retired = { manifest: sheet, retirement, verifiedAt };
+  const active = {
+    manifest: {
+      ...sheet,
+      organizationId: otherId,
+      versionId: otherId,
+      path: sheet.path.replace(organizationId, otherId),
+    },
+    retirement: null,
+    verifiedAt,
+  };
+  const suspended = { status: 'suspended' };
+  const empty = { status: 'verified', candidates: [] };
+
+  function preview(versions: SnapshotObligation[] = [retired, active]) {
+    const store = new MemoryStore();
+    const snapshotVersionIds: string[] = [];
+    for (const { manifest, retirement } of versions) {
+      store.files.set(objectKey(manifest), pdf);
+      store.files.set(manifestKey(manifest), encode(encodeMetadata(manifest)));
+      if (retirement) store.files.set(retirementKey(manifest), encode(encodeMetadata(retirement)));
+      else snapshotVersionIds.push(manifest.versionId);
+    }
+    const reader = {
+      get: vi.fn((key: string) => store.get(key)),
+      listPage: vi.fn(async (prefix: string, cursor: string | null) => {
+        const keys = [...store.files.keys()].filter((key) => key.startsWith(prefix)).sort();
+        const start = cursor === null ? 0 : Number(cursor);
+        return {
+          keys: keys.slice(start, start + 2),
+          next: start + 2 < keys.length ? String(start + 2) : null,
+        };
+      }),
+    };
+    const report = {
+      status: 'verified' as const,
+      snapshotId: sourceId,
+      verifiedCutoff: cutoff,
+      verifiedVersions: snapshotVersionIds.length,
+      itemCount: snapshotVersionIds.length,
+      errors: 0,
+      gapPositions: [] as number[],
+    };
+    const scan = {
+      snapshotId: sourceId,
+      cutoff,
+      snapshotVersionIds,
+      abnormalLoss: false,
+      versionCount: versions.length,
+      retirementCount: versions.length - snapshotVersionIds.length,
+      versions,
+    };
+    const run = (asOf = later) => dryRunRetention(reader, report, scan, asOf);
+    return { reader, files: store.files, report, scan, run };
+  }
 
   it.each([
     ['draft-pdf', 'replaced', 7],
@@ -537,103 +595,163 @@ describe('retention dry run', () => {
     ['signed-copy', 'replaced', 30],
     ['issued-pdf', 'deleted', 30],
   ] as const)('keeps %s after %s for %i full days', async (fileRole, reason, days) => {
-    const copier = fixture();
-    const { store } = copier;
-    const manifest = { ...sheet, fileRole };
-    const retirement = { ...deleted, reason };
-    copier.ledger.claim.mockResolvedValue({ manifest, organizationId, token: 'lease' });
-    await copyFileBackup(message, copier);
-    await writeRetirement(store, retirement);
-    const original = new Map(store.files);
-    const scan = { ...verified, versions: [{ manifest, retirement }] };
-    const deadline = Date.UTC(2027, 0, 1 + days, 8);
-    expect(await dryRunRetention(store, scan, new Date(deadline - 1))).toEqual([]);
-    expect(await dryRunRetention(store, scan, new Date(deadline))).toEqual([retirement]);
-    expect(store.files).toEqual(original);
+    const event = { ...retirement, reason };
+    const { run, files } = preview([
+      { ...retired, manifest: { ...sheet, fileRole }, retirement: event },
+      active,
+    ]);
+    const original = new Map(files);
+    const date = days === 7 ? '2027-01-08' : '2027-01-31';
+    expect(await run(date + 'T08:00:00.123455Z')).toEqual(empty);
+    expect(await run(date + 'T08:00:00.123456Z')).toEqual({
+      status: 'verified',
+      candidates: [event],
+    });
+    expect(files).toEqual(original);
   });
 
-  it('rejects an invalid preview date before reading any files', async () => {
-    const store = { get: vi.fn() };
-    const scan = { ...verified, versions: [{ manifest: sheet, retirement: deleted }] };
-    await expect(dryRunRetention(store, scan, new Date(NaN))).rejects.toThrow(
-      'Invalid preview date'
-    );
-    expect(store.get).not.toHaveBeenCalled();
+  it('distinguishes a checked empty bucket and live history from suspension', async () => {
+    const { run, reader } = preview([]);
+    expect(await run()).toEqual(empty);
+    expect(reader.listPage).toHaveBeenCalledWith('files/', null);
+    expect(await preview([active]).run()).toEqual(empty);
+    expect(await preview([{ ...active, verifiedAt: null }]).run()).toEqual(suspended);
   });
 
-  it('never rounds a fractional retirement time down to an earlier deadline', async () => {
-    const copier = fixture();
-    const retirement = { ...deleted, retiredAt: '2027-01-01T08:00:00.123456Z' };
-    await copyFileBackup(message, copier);
-    await writeRetirement(copier.store, retirement);
-    const scan = { ...verified, versions: [{ manifest: sheet, retirement }] };
-    const at = Date.UTC(2027, 0, 31, 8, 0, 0, 123);
-    expect(await dryRunRetention(copier.store, scan, new Date(at))).toEqual([]);
-    expect(await dryRunRetention(copier.store, scan, new Date(at + 1))).toEqual([retirement]);
+  it('requires successful coverage and a matching cutoff before reading the bucket', async () => {
+    const { reader, report, scan } = preview();
+    for (const invalid of [
+      { ...report, status: 'incomplete' as const, verifiedCutoff: null },
+      { status: 'disabled' as const, snapshotId: sourceId, verifiedCutoff: null },
+      { status: 'failed' as const, snapshotId: null, verifiedCutoff: null },
+      { ...report, snapshotId: otherId },
+      { ...report, verifiedCutoff: '2027-01-01T08:00:00.123458+00:00' },
+      { ...report, verifiedVersions: 0 },
+      { ...report, itemCount: 0 },
+      { ...report, errors: 1 },
+      { ...report, gapPositions: [1] },
+    ])
+      expect(await dryRunRetention(reader, invalid, scan, later)).toEqual(suspended);
+    for (const asOf of ['invalid', retirement.retiredAt])
+      expect(await dryRunRetention(reader, report, scan, asOf)).toEqual(suspended);
+    expect(reader.listPage).not.toHaveBeenCalled();
+    expect(reader.get).not.toHaveBeenCalled();
   });
 
-  it('rejects a retirement that predates publication', async () => {
-    const copier = fixture();
-    const manifest = { ...sheet, committedAt: '2026-12-16T08:30:00.123456Z' };
-    const retirement = { ...deleted, retiredAt: '2026-12-16T08:30:00.123455Z' };
-    copier.ledger.claim.mockResolvedValue({ manifest, organizationId, token: 'lease' });
-    await writeRetirement(copier.store, retirement);
-    await copyFileBackup(message, copier);
-    const scan = { ...verified, versions: [{ manifest, retirement }] };
-    await expect(dryRunRetention(copier.store, scan, later)).rejects.toThrow(
-      'Invalid retirement time'
-    );
+  it('suspends on abnormal loss, missing obligations, duplicate identities and unsafe inputs', async () => {
+    const { reader, report, scan } = preview();
+    for (const change of [
+      { abnormalLoss: true },
+      { versionCount: 3 },
+      { retirementCount: 0 },
+      { snapshotVersionIds: [otherId, otherId] },
+      { versions: [active] },
+      { versions: [retired, retired] },
+      { versions: [retired, { ...active, manifest: { ...sheet, versionId: otherId } }] },
+      { versions: [retired, { ...active, manifest: { ...active.manifest, versionId } }] },
+      { versions: [retired, { ...active, manifest: { ...active.manifest, path: '../escape' } }] },
+      { versions: [retired, { ...active, verifiedAt: '2026-12-16T08:29:59.999999Z' }] },
+      {
+        versions: [{ ...retired, retirement: { ...retirement, organizationId: otherId } }, active],
+      },
+    ])
+      expect(await dryRunRetention(reader, report, { ...scan, ...change }, later)).toEqual(
+        suspended
+      );
+    expect(reader.listPage).not.toHaveBeenCalled();
+    expect(reader.get).not.toHaveBeenCalled();
   });
 
-  it('keeps old live history and rejects a conflicting marker', async () => {
-    const copier = fixture();
-    await copyFileBackup(message, copier);
-    const scan = { ...verified, versions: [{ manifest: sheet, retirement: null }] };
-    expect(await dryRunRetention(copier.store, scan, later)).toEqual([]);
-    await writeRetirement(copier.store, deleted);
-    await expect(dryRunRetention(copier.store, scan, later)).rejects.toThrow(
-      'Unexpected retirement'
-    );
-  });
-
-  it.each([{ coverage: 'incomplete' }, { coverage: 'failed' }, { abnormalLoss: true }] as const)(
-    'suspends the entire run on unsafe coverage %#',
-    async (unsafe) => {
-      const copier = fixture();
-      await copyFileBackup(message, copier);
-      await writeRetirement(copier.store, deleted);
-      const scan = { ...verified, ...unsafe, versions: [{ manifest: sheet, retirement: deleted }] };
-      expect(await dryRunRetention(copier.store, scan, later)).toEqual([]);
+  it.each(['2026-12-16T08:29:59.999999Z', cutoff, '2027-01-01T08:00:00.123458Z'])(
+    'suspends on retirement before publication or at or after the cutoff (%s)',
+    async (retiredAt) => {
+      expect(
+        await preview([{ ...retired, retirement: { ...retirement, retiredAt } }]).run()
+      ).toEqual(suspended);
     }
   );
 
-  it.each(['missing marker', 'wrong reason', 'missing manifest', 'bad digest'])(
-    'returns no partial result after a later failure (%s)',
+  it.each([objectKey(sheet), manifestKey(sheet), retirementKey(sheet), 'files/unclassified'])(
+    'detects even a lone orphan key from an omitted organization (%s)',
+    async (key) => {
+      const { run, files } = preview([active]);
+      files.set(key, pdf);
+      expect(await run()).toEqual(suspended);
+    }
+  );
+
+  it('suspends if the listing omits an entire organization despite successful point reads', async () => {
+    const { run, reader } = preview();
+    reader.listPage.mockResolvedValue({
+      keys: [manifestKey(active.manifest), objectKey(active.manifest)],
+      next: null,
+    });
+    expect(await run()).toEqual(suspended);
+  });
+
+  it('allows reuse of a retired path but rejects two live claims on it', async () => {
+    const next = { ...active, manifest: { ...sheet, versionId: otherId, revision: 2 } };
+    expect(await preview([retired, next]).run()).toEqual({
+      status: 'verified',
+      candidates: [retirement],
+    });
+    expect(await preview([{ ...retired, retirement: null }, next]).run()).toEqual(suspended);
+  });
+
+  it('requires a complete listing with unique keys and a terminating cursor', async () => {
+    const { reader, run, files } = preview();
+    const keys = [...files.keys()];
+    reader.listPage.mockResolvedValueOnce({ keys: [...keys, keys[0]!], next: null });
+    expect(await run()).toEqual(suspended);
+    reader.listPage
+      .mockResolvedValueOnce({ keys, next: 'more' })
+      .mockRejectedValueOnce(new Error('interrupted'));
+    expect(await run()).toEqual(suspended);
+    reader.listPage
+      .mockResolvedValueOnce({ keys: keys.slice(0, 2), next: '2' })
+      .mockResolvedValueOnce({ keys: keys.slice(2), next: '2' });
+    expect(await run()).toEqual(suspended);
+    reader.listPage
+      .mockResolvedValueOnce({ keys, next: 'more' })
+      .mockResolvedValueOnce({ keys: [], next: null });
+    expect(await run()).toEqual(suspended);
+    reader.listPage.mockResolvedValueOnce({ keys: [], next: '2' });
+    expect(await run()).toEqual(suspended);
+  });
+
+  it('checks for an unexpected retirement even when the listing missed it', async () => {
+    const { reader, files, run } = preview([active]);
+    reader.listPage.mockResolvedValue({ keys: [...files.keys()], next: null });
+    const event = { ...retirement, organizationId: otherId, versionId: otherId };
+    files.set(retirementKey(event), encode(encodeMetadata(event)));
+    expect(await run()).toEqual(suspended);
+  });
+
+  it('withholds candidates if a marker appears after the live check', async () => {
+    const { reader, files, run } = preview();
+    const get = reader.get.getMockImplementation()!;
+    reader.get.mockImplementation(async (key) => {
+      const result = await get(key);
+      if (key === retirementKey(active.manifest)) files.set(key, pdf);
+      return result;
+    });
+    expect(await run()).toEqual(suspended);
+  });
+
+  it.each(['missing marker', 'wrong reason', 'missing manifest', 'live digest', 'read error'])(
+    'withholds all candidates on %s',
     async (failure) => {
-      const copier = fixture();
-      const { store } = copier;
-      await copyFileBackup(message, copier);
-      await writeRetirement(store, deleted);
-      const manifest = { ...sheet, versionId: otherId, revision: 2 };
-      const retirement = { ...deleted, versionId: otherId };
-      copier.ledger.claim.mockResolvedValue({ manifest, organizationId, token: 'lease' });
-      await copyFileBackup({ versionId: otherId }, copier);
-      await writeRetirement(store, retirement);
-      if (failure === 'missing marker') store.files.delete(retirementKey(manifest));
+      const { reader, files, run } = preview();
+      if (failure === 'missing marker') files.delete(retirementKey(sheet));
       if (failure === 'wrong reason')
-        store.files.set(
-          retirementKey(manifest),
+        files.set(
+          retirementKey(sheet),
           encode(encodeMetadata({ ...retirement, reason: 'replaced' }))
         );
-      if (failure === 'missing manifest') store.files.delete(manifestKey(manifest));
-      if (failure === 'bad digest') store.files.set(objectKey(manifest), replacement);
-      const versions = [
-        { manifest: sheet, retirement: deleted },
-        { manifest, retirement },
-      ];
-      await expect(dryRunRetention(store, { ...verified, versions }, later)).rejects.toThrow(
-        BackupIntegrityError
-      );
+      if (failure === 'missing manifest') files.delete(manifestKey(sheet));
+      if (failure === 'live digest') files.set(objectKey(active.manifest), replacement);
+      if (failure === 'read error') reader.get.mockRejectedValueOnce(new Error('unavailable'));
+      expect(await run()).toEqual(suspended);
     }
   );
 });

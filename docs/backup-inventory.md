@@ -94,12 +94,43 @@ During isolated recovery, call `readRetirement(reader, { organizationId, version
 they postdate the export. A null result means no marker was found. Check independent coverage
 before inferring that the file is live. Investigate missing copies and conflicting evidence.
 
-`dryRunRetention(reader, scan, asOf)` takes the reconciliation result and a Date. Supply
-`coverage: 'verified'` only after a complete, successful pass, the `abnormalLoss` finding and
-`versions` with each expected manifest and retirement (null for live versions). The dry run
-rechecks the markers, manifests and bytes. A verification error rejects the entire run.
-It reports replaced drafts after seven days and other retirements after thirty days.
-It never removes anything.
+### Previewing retention
+
+Call `dryRunRetention(reader, report, inventory, asOf)` in a trusted operator process.
+Keep the original UTC timestamp strings, including microseconds. Use the actual preview
+time for `asOf`. Supply the unmodified result of [running reconciliation](#running-reconciliation)
+as `report`. The report gives counts. The caller must independently supply the identities
+and the complete history in `inventory`.
+
+- Take `snapshotId` and `cutoff` from the same capture. Build `snapshotVersionIds` in
+  position order from the final verified obligations. Supply each file or history ID and
+  an explicit null for each signature. Check the full page sequence against the header.
+  Registration can follow capture, so never reconstruct membership by comparing commit
+  times to the cutoff.
+- Supply `versions` from a consistent, complete ledger read across **all** organizations.
+  For every version, even one retired before capture, supply `manifest`, `verifiedAt` and
+  the first `retirement` (explicit null while live). Require independent totals
+  `versionCount` and `retirementCount` from that read. Do not derive them from the rows
+  received or the bucket. Abort on a failed or incomplete page.
+- Supply `abnormalLoss` from an independent loss check. Only an explicit false permits a
+  preview. If that check is unavailable, keep retention suspended.
+
+Give the reader only `get(key)` and `listPage('files/', cursor)`. Start with null. Return
+up to 1,000 full keys in `keys` and the opaque continuation in `next`, with null only at
+confirmed completion. List recursively without filtering by organization, key kind or
+age. Throw on listing or read errors. The preview checks the entire key set before and
+after verifying every manifest, object and marker. Live IDs must exactly match the
+verified snapshot. A retirement at or after the cutoff, a new unmatched version or any
+unexplained key suspends the pass. Investigate and reconcile a fresh snapshot after
+concurrent work settles.
+
+`suspended` carries no candidates. `verified` can have an empty `candidates` array.
+Only replaced drafts qualify after seven full days. Other retirements require thirty.
+The preview holds the inventory in memory and never removes anything. Two listings
+cannot guarantee a consistent snapshot during writes or detect matching omissions in
+untrusted inputs. Integration still requires a trusted reader for the complete ledger
+and its totals, a read-only bucket adapter and independent loss monitoring. Any future
+pruning requires fresh checks under separate authority and the safeguards in ADR 055.
 
 ### Deferred primary removal
 

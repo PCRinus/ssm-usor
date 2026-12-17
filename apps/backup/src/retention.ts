@@ -3,16 +3,21 @@ import {
   type FileBackupRetirement,
   fileBackupRetirementSchema,
 } from '@ssm-usor/contracts';
+import { z } from 'zod';
 
 import type { BackupStore } from './copy';
+import type { reconcileSnapshot } from './reconcile';
 import { recoverFileBackup } from './recovery';
 import {
   BackupIntegrityError,
   type BackupReader,
   encodeMetadata,
+  manifestKey,
+  objectKey,
   readRetirement,
   retirementKey,
 } from './storage';
+import { fileObligationSchema, utc } from './supabase';
 
 function verifyRetirement(stored: FileBackupRetirement | null, expected: FileBackupRetirement) {
   if (!stored) throw new BackupIntegrityError('Missing retirement');
@@ -33,12 +38,6 @@ export interface StoredVersion {
   retirement: FileBackupRetirement | null;
 }
 
-interface RetentionScan {
-  coverage: 'verified' | 'incomplete' | 'failed';
-  abnormalLoss: boolean;
-  versions: Iterable<StoredVersion>;
-}
-
 function timestamp(iso: string) {
   const ms = Date.parse(iso);
   if (!Number.isFinite(ms)) throw new BackupIntegrityError('Invalid timestamp');
@@ -47,9 +46,10 @@ function timestamp(iso: string) {
   return { ms, fraction };
 }
 
-export function precedes(first: string, second: string) {
+export function precedes(first: string, second: string, daysAfterSecond = 0) {
   const a = timestamp(first);
   const b = timestamp(second);
+  b.ms += daysAfterSecond * 86_400_000;
   return a.ms < b.ms || (a.ms === b.ms && a.fraction < b.fraction);
 }
 
@@ -66,20 +66,133 @@ export async function verifyStoredVersion(store: BackupReader, expected: StoredV
   return { manifest, retirement };
 }
 
-export async function dryRunRetention(store: BackupReader, scan: RetentionScan, asOf: Date) {
-  const candidates: FileBackupRetirement[] = [];
-  if (scan.coverage !== 'verified' || scan.abnormalLoss !== false) return candidates;
+const uuid = z.uuid().lowercase();
+const count = z.int().nonnegative();
+const inventory = z.strictObject({
+  snapshotId: uuid,
+  cutoff: utc,
+  snapshotVersionIds: z.array(uuid.nullable()),
+  versionCount: count,
+  retirementCount: count,
+  versions: z.array(fileObligationSchema),
+  abnormalLoss: z.boolean(),
+});
 
-  const now = asOf.getTime();
-  if (!Number.isFinite(now)) throw new RangeError('Invalid preview date');
-  for (const expected of scan.versions) {
-    const { manifest, retirement } = await verifyStoredVersion(store, expected);
-    if (!retirement) continue;
-    const retired = timestamp(retirement.retiredAt);
-    const draft = manifest.fileRole === 'draft-word' || manifest.fileRole === 'draft-pdf';
-    const days = draft && retirement.reason === 'replaced' ? 7 : 30;
-    const deadline = retired.ms + days * 86_400_000 + (retired.fraction ? 1 : 0);
-    if (now >= deadline) candidates.push(retirement);
+const page = z.strictObject({
+  keys: z.array(z.string()).max(1000),
+  next: z.string().min(1).nullable(),
+});
+
+export interface RetentionReader extends BackupReader {
+  listPage(prefix: 'files/', cursor: string | null): Promise<z.input<typeof page>>;
+}
+
+export type RetentionInventory = z.input<typeof inventory>;
+type ReconciliationReport = Awaited<ReturnType<typeof reconcileSnapshot>>;
+
+function expectedKeys(scan: RetentionInventory, report: ReconciliationReport, asOf: string) {
+  const { snapshotId, cutoff, snapshotVersionIds, versions, versionCount, retirementCount } = scan;
+  const snapshotIds = snapshotVersionIds.filter((id) => id !== null);
+  const live = new Set(snapshotIds);
+  if (
+    scan.abnormalLoss ||
+    report.status !== 'verified' ||
+    report.snapshotId !== snapshotId ||
+    report.verifiedCutoff !== cutoff ||
+    report.errors !== 0 ||
+    !Array.isArray(report.gapPositions) ||
+    report.gapPositions.length ||
+    report.itemCount !== snapshotVersionIds.length ||
+    (report.itemCount > 0 && live.size === 0) ||
+    report.verifiedVersions !== live.size ||
+    live.size !== snapshotIds.length ||
+    versionCount !== versions.length ||
+    versionCount !== live.size + retirementCount ||
+    precedes(asOf, cutoff)
+  )
+    throw new BackupIntegrityError('Incomplete reconciliation');
+
+  const keys = new Set<string>();
+  const ids = new Set<string>();
+  const identities = new Set<string>();
+  const livePaths = new Set<string>();
+  for (const { manifest, retirement, verifiedAt } of versions) {
+    const { organizationId, versionId, fileRole, sourceId, revision, committedAt } = manifest;
+    const identity = JSON.stringify([organizationId, fileRole, sourceId, revision]);
+    if (
+      !uuid.safeParse(versionId).success ||
+      !uuid.safeParse(organizationId).success ||
+      (fileRole !== 'invoice' && !uuid.safeParse(sourceId).success) ||
+      ids.has(versionId) ||
+      identities.has(identity) ||
+      !verifiedAt ||
+      precedes(verifiedAt, committedAt) ||
+      precedes(asOf, verifiedAt)
+    )
+      throw new BackupIntegrityError('Invalid obligation');
+    ids.add(versionId);
+    identities.add(identity);
+    keys.add(objectKey(manifest));
+    keys.add(manifestKey(manifest));
+    if (retirement) {
+      if (
+        retirement.organizationId !== organizationId ||
+        retirement.versionId !== versionId ||
+        !precedes(retirement.retiredAt, cutoff)
+      )
+        throw new BackupIntegrityError('Unreconciled retirement');
+      keys.add(retirementKey(manifest));
+    } else {
+      const path = JSON.stringify([manifest.bucket, manifest.path]);
+      if (!live.delete(versionId) || livePaths.has(path))
+        throw new BackupIntegrityError('Unreconciled version');
+      livePaths.add(path);
+    }
   }
-  return candidates;
+  if (live.size) throw new BackupIntegrityError('Missing live version');
+  return keys;
+}
+
+async function checkListing(store: RetentionReader, expected: Set<string>) {
+  const remaining = new Set(expected);
+  const cursors = new Set<string>();
+  let cursor: string | null = null;
+  do {
+    const { keys, next } = page.parse(await store.listPage('files/', cursor));
+    if (!keys.length && (cursor !== null || next !== null))
+      throw new BackupIntegrityError('Empty inventory page');
+    for (const key of keys)
+      if (!remaining.delete(key)) throw new BackupIntegrityError('Unexpected backup key');
+    if (next !== null) {
+      if (cursors.has(next)) throw new BackupIntegrityError('Invalid inventory cursor');
+      cursors.add(next);
+    }
+    cursor = next;
+  } while (cursor !== null);
+  if (remaining.size) throw new BackupIntegrityError('Incomplete inventory');
+}
+
+export async function dryRunRetention(
+  store: RetentionReader,
+  report: ReconciliationReport,
+  input: RetentionInventory,
+  asOf: string
+) {
+  try {
+    const scan = inventory.parse(input);
+    const keys = expectedKeys(scan, report, utc.parse(asOf));
+    await checkListing(store, keys);
+    const candidates: FileBackupRetirement[] = [];
+    for (const expected of scan.versions) {
+      const { manifest, retirement } = await verifyStoredVersion(store, expected);
+      if (!retirement) continue;
+      const draft = manifest.fileRole === 'draft-word' || manifest.fileRole === 'draft-pdf';
+      const days = draft && retirement.reason === 'replaced' ? 7 : 30;
+      if (!precedes(asOf, retirement.retiredAt, days)) candidates.push(retirement);
+    }
+    await checkListing(store, keys);
+    return { status: 'verified', candidates } as const;
+  } catch {
+    return { status: 'suspended' } as const;
+  }
 }

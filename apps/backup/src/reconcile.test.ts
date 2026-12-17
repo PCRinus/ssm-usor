@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SnapshotObligation } from './coverage';
 import type { SnapshotItem } from './measure-snapshot';
 import { reconcileSnapshot } from './reconcile';
+import { dryRunRetention } from './retention';
 import { encodeMetadata, manifestKey, objectKey, retirementKey } from './storage';
 import { BackupRequestError, supabase } from './supabase';
 
@@ -273,6 +274,29 @@ describe('reconcileSnapshot', () => {
     expect(post.mock.calls.filter(([name]) => name === 'snapshot_file_obligations')).toHaveLength(
       2
     );
+  });
+
+  it('binds retention to every verified position including registrations after capture', async () => {
+    const { run, ledger, copies, reader, deliver } = fixture();
+    await run();
+    deliver();
+    const report = await run();
+    const store = { ...reader, listPage: async () => ({ keys: [...copies.keys()], next: null }) };
+    const inventory = {
+      snapshotId,
+      cutoff,
+      snapshotVersionIds: [id(21), id(22), null, id(24)],
+      versionCount: 3,
+      retirementCount: 0,
+      versions: [...ledger.values()],
+      abnormalLoss: false,
+    };
+    const preview = () => dryRunRetention(store, report, inventory, '2027-01-01T00:00:00Z');
+    expect(await preview()).toEqual({ status: 'verified', candidates: [] });
+    inventory.snapshotVersionIds[0] = id(25);
+    expect(await preview()).toEqual({ status: 'suspended' });
+    inventory.snapshotVersionIds = [id(21), id(22), id(24)];
+    expect(await preview()).toEqual({ status: 'suspended' });
   });
 
   it('resumes the same capture after losing a registration response without replaying the committed file', async () => {

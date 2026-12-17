@@ -1,4 +1,8 @@
-import type { FileBackupManifest } from '@ssm-usor/contracts';
+import {
+  type FileBackupManifest,
+  fileBackupManifestSchema,
+  fileBackupRetirementSchema,
+} from '@ssm-usor/contracts';
 import { z } from 'zod';
 
 import type { Copier } from './copy';
@@ -109,6 +113,12 @@ export function supabase(env: SupabaseEnv, token: string) {
 export const utc = z.iso
   .datetime({ offset: true })
   .regex(/T\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|\+00:00)$/);
+
+export const fileObligationSchema = z.strictObject({
+  manifest: fileBackupManifestSchema.refine((m) => utc.safeParse(m.committedAt).success),
+  verifiedAt: utc.nullable(),
+  retirement: fileBackupRetirementSchema.extend({ retiredAt: utc }).nullable(),
+});
 
 export function scopedSupabase(
   env: SupabaseEnv,

@@ -1,4 +1,3 @@
-import { fileBackupManifestSchema, fileBackupRetirementSchema } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
 import {
@@ -15,7 +14,13 @@ import {
 } from './measure-snapshot';
 import { resolveSheetHistory } from './sheet-history';
 import { BackupIntegrityError, type BackupReader, sourceMetadataSchema } from './storage';
-import { scopedSupabase, SnapshotRegistrationRefused, type SupabaseEnv, utc } from './supabase';
+import {
+  fileObligationSchema,
+  scopedSupabase,
+  SnapshotRegistrationRefused,
+  type SupabaseEnv,
+  utc,
+} from './supabase';
 
 type Database = ReturnType<typeof scopedSupabase>;
 type ReconcilerEnv = SupabaseEnv & { RECONCILER_TOKEN: string };
@@ -29,13 +34,7 @@ const listing = z.strictObject({
 });
 const obligationRow = z.strictObject({
   position: z.int().positive(),
-  obligation: z
-    .strictObject({
-      manifest: fileBackupManifestSchema.refine((m) => utc.safeParse(m.committedAt).success),
-      verifiedAt: utc.nullable(),
-      retirement: fileBackupRetirementSchema.extend({ retiredAt: utc }).nullable(),
-    })
-    .nullable(),
+  obligation: fileObligationSchema.nullable(),
 });
 const registered = z.strictObject({ item_position: z.int().positive(), version_id: uuid });
 
