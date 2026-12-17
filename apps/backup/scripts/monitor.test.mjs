@@ -196,19 +196,16 @@ it.each([
   ['reconciliation', { ...verified, snapshotId: privateData }, 'coverage_unavailable'],
   ['reconciliation', { ...verified, path: privateData }, 'coverage_unavailable'],
   ['syntheticCopy', null, 'synthetic_unverified'],
-  ['syntheticCopy', { ...probe, startedAt: expired }, 'synthetic_unverified'],
   ['syntheticCopy', { ...probe, checkedAt: future }, 'synthetic_unverified'],
   ['syntheticCopy', { ...probe, startedAt: now, checkedAt: cutoff }, 'synthetic_unverified'],
   ['syntheticCopy', { ...probe, status: 'failed' }, 'synthetic_unverified'],
   ['syntheticCopy', { ...probe, file: privateData }, 'synthetic_unverified'],
-  ['restoreSample', { ...sample, checkedAt: '2026-12-09T10:00:00.122999Z' }, 'restore_unverified'],
   ['restoreSample', { ...sample, checkedAt: future }, 'restore_unverified'],
   ['restoreSample', { ...sample, checked: 0 }, 'restore_unverified'],
   ['restoreSample', { ...sample, failures: 1 }, 'restore_unverified'],
   ['restoreSample', { ...sample, status: 'failed' }, 'restore_unverified'],
   ['restoreSample', { ...sample, checked: 11 }, 'restore_unverified'],
   ['exports', { status: 'unavailable', missingRuns: null }, 'exports_unavailable'],
-  ['exports', { ...today, checkedAt: '2026-12-17T01:46:59Z' }, 'exports_unavailable'],
   ['exports', { ...today, checkedAt: future }, 'exports_unavailable'],
   ['exports', { ...today, latestUploadedAt: null }, 'exports_unavailable'],
   ['exports', { ...today, latestUploadedAt: '2026-12-17T01:15:00Z' }, 'exports_unavailable'],
@@ -346,9 +343,9 @@ it.each([
   async (code, changes, counts) => {
     await monitor.poll();
     advance(5, changes);
-    const id = new Date().toISOString();
     discord.mockRejectedValueOnce(new Error(privateData));
     await expect(monitor.poll()).rejects.toThrow('Backup monitor poll failed');
+    const { id } = state().incident;
     expect(state()).toMatchObject({
       incident: { id, codes: [code], before: observation },
       delivered: { issues: [], incidentId: null },
@@ -696,3 +693,77 @@ it.each([now, '2026-12-17T10:00:01Z'])(
     ]);
   }
 );
+
+it('allows clearance after a far-future loss once the database clock is corrected', async () => {
+  advance(5);
+  ledger.mockResolvedValueOnce(
+    Response.json({
+      ...baseline,
+      observedAt: '2099-12-17T10:05:00Z',
+      versionCount: 90,
+    })
+  );
+  await monitor.poll();
+  expect(issues()).toContain('counters_rewound');
+  expect(issues()).toContain('future_observation');
+  expect(state().baseline).toEqual(baseline);
+  restart({ APPROVED_INCIDENT: state().incident.id });
+  advance(10);
+  await monitor.poll();
+  expect(state().incident).toBeNull();
+  expect(payload().content).toContain('Backup recovered');
+});
+
+it('requires a new approval for even one more deletion during a mass deletion', async () => {
+  advance(0, { versionCount: 1000 });
+  await monitor.poll();
+  advance(5, { versionCount: 1000, deletionCount: 100 });
+  await monitor.poll();
+  const first = state().incident.id;
+  restart({ APPROVED_INCIDENT: first });
+  advance(10, { versionCount: 1000, deletionCount: 101 });
+  await monitor.poll();
+  expect(issues()).toEqual(['mass_deletion']);
+  const next = state().incident.id;
+  expect(next).not.toBe(first);
+  expect(payload().content).toContain(next);
+  restart({ APPROVED_INCIDENT: next });
+  advance(15, { versionCount: 1000, deletionCount: 101 });
+  await monitor.poll();
+  expect(state().incident).toBeNull();
+});
+
+it('ignores expired successes delivered after newer valid checks', async () => {
+  const old = {
+    syntheticCopy: { ...probe, startedAt: expired },
+    restoreSample: { ...sample, checkedAt: '2026-12-09T10:00:00.122999Z' },
+    exports: { ...today, checkedAt: '2026-12-17T01:46:59Z' },
+  };
+  monitor.record(old);
+  await monitor.poll();
+  expect(issues()).toEqual([]);
+  for (const key of Object.keys(old)) saved.delete(key);
+  monitor.record(old);
+  ledger.mockResolvedValueOnce(Response.json({ ...observation, observedAt: ahead }));
+  await monitor.poll();
+  expect(issues()).toEqual(['exports_unavailable', 'synthetic_unverified', 'restore_unverified']);
+});
+
+it('does not hide malformed results behind a fast producer clock', async () => {
+  const fast = {
+    reconciliation: { ...verified, startedAt: ahead, verifiedCutoff: ahead },
+    syntheticCopy: { ...probe, startedAt: ahead, checkedAt: ahead },
+    restoreSample: { ...sample, checkedAt: ahead },
+    exports: { ...today, checkedAt: ahead },
+  };
+  monitor.record(fast);
+  monitor.record({ reconciliation: null, syntheticCopy: null, restoreSample: null, exports: null });
+  monitor.record(fast);
+  await monitor.poll();
+  expect(issues()).toEqual([
+    'exports_unavailable',
+    'coverage_unavailable',
+    'synthetic_unverified',
+    'restore_unverified',
+  ]);
+});

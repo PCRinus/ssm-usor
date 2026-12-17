@@ -66,7 +66,7 @@ run independently. A failure in either still lets the other finish. The token ca
 claim and complete copies and retirement markers but cannot remove primary files.
 
 Retirement and removal batches stop starting rows 270 seconds after requesting
-the lease. Claim, completion and Storage DELETE requests time out after 15 seconds.
+the lease. Dispatch, claim, completion and Storage DELETE requests time out after 15 seconds.
 A slow bucket write can still outlast the window. Leave unconfirmed work for
 retry after lease expiry.
 
@@ -683,7 +683,12 @@ At activation schedule `apps/backup/monitor.jsonc` every five minutes in product
 Give it [aggregate ledger access](#checking-ledger-health), `DISCORD_BACKUP_WEBHOOK`
 and `HEARTBEAT_URL`. Keep public routes, bucket bindings and subrequest tracing off.
 
-Trusted check jobs bind to `BackupMonitor` in `ssm-usor-backup-monitor` and call
+A binding to `BackupMonitor` can submit all four results. Give it only to jobs
+trusted to report every check. Keep it out of the API, copier and cleanup Worker.
+If producers need separate permissions, restrict each to its own submission
+method before activation.
+
+Check jobs bind to `BackupMonitor` in `ssm-usor-backup-monitor` and call
 `await env.MONITOR.getByName('backups').record({ reconciliation })` with any
 subset of these results. Send failures too. Keep original timestamps on redelivery.
 The monitor orders checks by start time, breaking ties on the synthetic copy's
@@ -696,7 +701,10 @@ out of receipts.
   keeps the latest verified cutoff across failures and up to 14 compact results.
   The newest capture determines the alarm. Within a snapshot the latest attempt
   wins. Without a header, use the attempt start time. Retrying an older snapshot
-  cannot clear a newer gap. The verified cutoff must be at most 26 hours old.
+  cannot clear a newer gap. Inspect older retries directly and investigate any
+  missing evidence even if the latest capture passed. After a malformed report,
+  take a new snapshot with a fresh UUID. The verified cutoff must be at most
+  26 hours old.
 - `syntheticCopy` holds the [ordinary upload receipt](#checking-a-copy-on-a-quiet-day).
   Start within 26 hours and verify after publication. Keep the descriptor private.
 - `restoreSample` holds the [weekly result](#weekly-recovery-sample). Require one
@@ -720,9 +728,11 @@ it before delivery and retains it through restarts and counter rebounds.
 Verify the ledger independently on initial setup and after any gap. Investigate
 and reconcile losses before clearance. From `apps/backup` in the production account,
 run `pnpm exec wrangler secret put APPROVED_INCIDENT --config monitor.jsonc` and
-enter the exact ID in the latest alarm. Only a later, fresh observation showing
-no further loss can clear it. A new loss changes the ID and requires another
-investigation. Never automate approval or give check jobs secret-management access.
+enter the random ID from the latest alarm. A bad database timestamp cannot set
+the clearance time. Correct clock drift and wait for a fresh, ordered observation
+with no further loss. Any further deletion during a mass-deletion incident
+changes the ID and requires a new investigation. Never automate approval or give
+check jobs secret-management access.
 
 Point `HEARTBEAT_URL` at a secret HTTPS success URL on an independent service such
 as Healthchecks.io, or an equivalent receiver in front of Gatus. Accept an empty

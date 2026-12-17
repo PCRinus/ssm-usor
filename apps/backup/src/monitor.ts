@@ -57,7 +57,8 @@ const state = z.strictObject({
   baseline: savedObservation,
   incident: z
     .strictObject({
-      id: utc,
+      id: z.uuid(),
+      after: utc.nullable(),
       codes: z.array(z.enum(incidentCodes)).min(1).max(incidentCodes.length),
       before: savedObservation,
     })
@@ -66,7 +67,7 @@ const state = z.strictObject({
     .strictObject({
       at: utc,
       issues: z.array(issue).max(issue.options.length),
-      incidentId: utc.nullable(),
+      incidentId: z.uuid().nullable(),
     })
     .nullable(),
 });
@@ -173,15 +174,18 @@ export class BackupMonitor extends DurableObject<Bindings> {
     const receivedAt = new Date().toISOString();
     const now = micros(receivedAt);
     const save = (key: 'syntheticCopy' | 'restoreSample' | 'exports', receipt: unknown) => {
-      const raw = results[key];
-      const times = checkTimes.safeParse(receipt ?? (raw?.status === 'failed' ? raw : null)).data;
+      const times = checkTimes.safeParse(results[key]).data;
       const valid =
         times &&
         micros(times.checkedAt) <= now + clockSkew &&
         (!times.startedAt || !precedes(times.checkedAt, times.startedAt));
-      const checkedAt = valid ? times.checkedAt : receivedAt;
-      const at = valid ? (times.startedAt ?? checkedAt) : receivedAt;
       const prior = this.#check(key);
+      const checkedAt = valid
+        ? times.checkedAt
+        : prior && precedes(receivedAt, prior.checkedAt)
+          ? prior.checkedAt
+          : receivedAt;
+      const at = valid ? (times.startedAt ?? checkedAt) : checkedAt;
       if (prior) {
         const order = micros(at) - micros(prior.at) || micros(checkedAt) - micros(prior.checkedAt);
         if (order < 0n || (order === 0n && (!prior.receipt || prior.receipt.status === 'missing')))
@@ -199,6 +203,7 @@ export class BackupMonitor extends DurableObject<Bindings> {
     const { cutoff, runs } = this.#reconciliations();
     const run = readRun(results.reconciliation, receivedAt);
     const { report } = run;
+    if (!report && runs[0] && precedes(run.at, runs[0].at)) run.at = runs[0].at;
     const id = report?.snapshotId;
     const prior = id && runs.find((r) => r.report?.snapshotId === id)?.report;
     if (prior && report) {
@@ -283,10 +288,17 @@ export class BackupMonitor extends DurableObject<Bindings> {
 
     let { baseline, incident } = previous;
     const cause = incidentCodes.find((code) => health.reasons.includes(code));
-    if (sample && cause) {
+    const continuedDeletion =
+      incident?.codes.includes('mass_deletion') &&
+      baseline &&
+      sample &&
+      precedes(baseline.observedAt, sample.observedAt) &&
+      sample.deletionCount > baseline.deletionCount;
+    if (sample && (cause || continuedDeletion)) {
       // A new ID voids any approval given before this loss was seen.
       incident = {
-        id: sample.observedAt,
+        id: crypto.randomUUID(),
+        after: current?.observedAt ?? (validClock ? checkedAt : null),
         codes: incidentCodes.filter(
           (code) => code === cause || previous.incident?.codes.includes(code)
         ),
@@ -296,7 +308,7 @@ export class BackupMonitor extends DurableObject<Bindings> {
       incident &&
       current &&
       health.abnormalLoss === false &&
-      precedes(incident.id, current.observedAt) &&
+      (!incident.after || precedes(incident.after, current.observedAt)) &&
       this.env.APPROVED_INCIDENT?.trim() === incident.id
     )
       incident = null;

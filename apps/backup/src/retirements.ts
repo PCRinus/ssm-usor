@@ -41,16 +41,17 @@ export async function deliverRetirements(env: RetirementBindings) {
     throw new Error('Retirement claim failed');
   });
 
+  const deadline = new Error('Backup batch deadline reached');
   const store = r2(env.FILES);
   let incomplete = false;
   for (const row of rows) {
-    if (Date.now() >= stopAt) throw new Error('Backup batch deadline reached');
     const parsed = claim.safeParse(row);
     try {
+      if (Date.now() >= stopAt) throw deadline;
       if (!parsed.success) throw new BackupIntegrityError('Invalid retirement claim');
       const { retirement, claim_token } = parsed.data;
       await writeRetirement(store, retirement);
-      if (Date.now() >= stopAt) throw new Error('Retirement lease nearly expired');
+      if (Date.now() >= stopAt) throw deadline;
       const completed = await db.rpc(
         'complete_file_backup_retirement',
         {
@@ -61,6 +62,10 @@ export async function deliverRetirements(env: RetirementBindings) {
       );
       if (completed !== true) throw new Error('Retirement lease lost');
     } catch (error) {
+      if (error === deadline) {
+        console.error({ event: 'retirement_deadline' });
+        throw error;
+      }
       incomplete = true;
       console.error({
         event: error instanceof BackupIntegrityError ? 'retirement_mismatch' : 'retirement_failed',

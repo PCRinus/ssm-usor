@@ -264,6 +264,7 @@ it('sends only version IDs from a bounded dispatcher query', async () => {
     expect.objectContaining({
       headers: expect.objectContaining({ Authorization: 'Bearer ' + COPIER_TOKEN }),
       body: JSON.stringify({ p_limit: 100 }),
+      signal: expect.any(AbortSignal),
     })
   );
   expect(sendBatch).toHaveBeenCalledWith([{ body: { versionId }, contentType: 'json' }]);

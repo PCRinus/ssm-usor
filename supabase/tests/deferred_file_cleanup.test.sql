@@ -26,6 +26,27 @@ select gen_random_uuid() as org, gen_random_uuid() as source, gen_random_uuid() 
        gen_random_uuid() as object_id, gen_random_uuid() as version \gset
 select :'org' || '/' || gen_random_uuid() || '/' || :'doc' || '/1-' || repeat('a',32) || '.pdf' as path \gset
 
+savepoint bounded_batch;
+insert into private.file_backup_deployment values (true);
+insert into storage.objects (bucket_id,name,version,metadata)
+select 'client-files', :'org' || '/' || :'doc' || '/' || gen_random_uuid() || '.pdf',
+       gen_random_uuid(), '{"size":12,"mimetype":"application/pdf"}'
+from generate_series(1,101);
+select private.register_file_backup(:'org','client-file',split_part(split_part(name,'/',3),'.',1),
+  1,name,repeat('a',64),12,'application/pdf')
+from storage.objects where bucket_id = 'client-files' and name like :'org' || '/%';
+update private.file_backup_versions set verified_at = clock_timestamp() where organization_id = :'org';
+insert into private.file_backup_retirements (version_id,reason,retired_at,marker_verified_at)
+select version_id,'deleted',clock_timestamp(),clock_timestamp()
+from private.file_backup_versions where organization_id = :'org';
+insert into private.deferred_file_removals (organization_id,bucket,path)
+select organization_id,bucket,path from private.file_backup_versions where organization_id = :'org';
+select is((select count(distinct claim_token) from public.claim_deferred_file_removals()),
+  100::bigint,'one batch leases 100 different keys');
+select is((select count(*) from public.claim_deferred_file_removals()),
+  1::bigint,'only the remaining key is eligible for the second batch');
+rollback to bounded_batch;
+
 set local session_replication_role = replica;
 insert into storage.objects (bucket_id,name,id,version,metadata)
 values ('documents',:'path',:'object_id',:'version','{"size":12,"mimetype":"application/pdf"}'),

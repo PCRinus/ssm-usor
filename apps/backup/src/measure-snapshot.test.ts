@@ -67,6 +67,7 @@ describe('measureSnapshot', () => {
   it('leaves unsafe, unclassified and unresolved references unopened', async () => {
     const rows = [
       { ...file, gap: 'invalid_reference' },
+      { ...file, path: file.path.replace('.pdf', '.jpeg'), content_type: 'image/jpeg' },
       { ...file, organization_id: id(88) },
       { ...file, source_id: id(89) },
       { ...file, bucket: 'documents' },
@@ -169,6 +170,7 @@ describe('measureSnapshot', () => {
     const doc = { ...file, bucket: 'documents', size_bytes: null };
     const rows = [
       file,
+      { ...file, path: file.path.replace('.pdf', '.jpg'), content_type: 'image/jpeg' },
       {
         ...file,
         file_role: 'accident-evidence',

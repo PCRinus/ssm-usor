@@ -147,7 +147,9 @@ function publishedPath(row: z.infer<typeof ordinary>) {
     case 'invoice':
       return `${source_id}-${id}\\.pdf`;
     case 'client-file': {
-      const type = Object.entries(clientFileExtensions).find(([, t]) => t === row.content_type);
+      const type = Object.entries(clientFileExtensions).find(
+        ([ext, type]) => ext !== 'jpeg' && type === row.content_type
+      );
       return `${id}/${source_id}\\.${type![0]}`;
     }
     case 'accident-evidence':

@@ -192,3 +192,17 @@ it('bounds marker RPCs and leaves the rest of an expiring batch for retry', asyn
   expect(fetch).toHaveBeenCalledTimes(2);
   for (const [, init] of fetch.mock.calls) expect(init.signal).toBeInstanceOf(AbortSignal);
 });
+
+it('leaves a marker pending when its read-back uses up the lease window', async () => {
+  const { run, complete, FILES, log } = fixture([claim()]);
+  const start = Date.now();
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(start);
+  const read = FILES.get;
+  FILES.get = async (key) => {
+    clock.mockReturnValue(start + 270_000);
+    return read(key);
+  };
+  await expect(run()).rejects.toThrow('Backup batch deadline reached');
+  expect(complete).not.toHaveBeenCalled();
+  expect(log.mock.calls).toEqual([[{ event: 'retirement_deadline' }]]);
+});
