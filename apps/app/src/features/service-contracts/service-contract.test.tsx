@@ -93,7 +93,16 @@ type Route = (init: RequestInit | undefined) => Response;
 function mockApi(
   routes: Partial<
     Record<
-      'get' | 'save' | 'generate' | 'issue' | 'send' | 'attach' | 'confirm' | 'promote' | 'details',
+      | 'get'
+      | 'save'
+      | 'generate'
+      | 'issue'
+      | 'send'
+      | 'attach'
+      | 'confirm'
+      | 'promote'
+      | 'details'
+      | 'download',
       Route
     >
   > & {
@@ -158,6 +167,7 @@ function mockApi(
         return routes.issue?.(init) ?? Response.json({ document: contractDocument() });
       }
       if (pathname.endsWith('/download')) {
+        if (routes.download) return routes.download(init);
         return Response.json({
           url: 'https://files.example.test/signed',
           fileName: 'Contract.docx',
@@ -700,6 +710,33 @@ describe('the signed copy', () => {
     expect(open.getAttribute('target')).toBe('_blank');
     await user.click(screen.getByTestId('contract-signed-actions'));
     expect(await screen.findByTestId('contract-signed-replace')).toBeTruthy();
+  });
+
+  it('refreshes the download after replacing a signed PDF on the same revision', async () => {
+    let source = 'first';
+    mockApi({
+      get: () => Response.json(state({ document: issued(true) })),
+      attach: () => {
+        source = 'second';
+        return Response.json({ document: issued(true) });
+      },
+      download: () =>
+        Response.json({
+          url: `https://files.example.test/${source}`,
+          fileName: 'Contract.pdf',
+          expiresInSeconds: 600,
+        }),
+    });
+    mount();
+    const user = userEvent.setup();
+    const href = () => screen.getByTestId('contract-signed-open').getAttribute('href');
+    await waitFor(() => expect(href()).toContain('first'));
+    await user.upload(
+      screen.getByTestId('contract-signed-input'),
+      new File(['%PDF-1.7 replacement'], 'contract.pdf', { type: 'application/pdf' })
+    );
+    expect(await screen.findByText('Exemplarul semnat a fost atașat.')).toBeTruthy();
+    await waitFor(() => expect(href()).toContain('second'));
   });
 
   it('says what a refused file is, and asks before removing a copy', async () => {

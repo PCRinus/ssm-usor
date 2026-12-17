@@ -333,16 +333,19 @@ test('an owner sends the issued contract of a lead, takes the signed copy back, 
   }
 
   // Any PDF will do for what comes back signed: the app cannot tell a signature.
+  const replacement = Buffer.from('%PDF-1.4\n% exemplar semnat, scanat\n');
   await page.getByTestId('contract-signed-input').setInputFiles({
     name: 'contract semnat.pdf',
     mimeType: 'application/pdf',
-    buffer: Buffer.from('%PDF-1.4\n% exemplar semnat, scanat\n'),
+    buffer: replacement,
   });
   await expect(page.getByTestId('contract-signed')).toHaveText('Semnat');
+  await expect(page.getByText('Exemplarul semnat a fost atașat.')).toBeVisible();
   const signedOpen = page.getByTestId('contract-signed-open');
   await expect(signedOpen).toHaveAttribute('href', /\/files\/download\?/);
   const signedCopy = await page.request.get((await signedOpen.getAttribute('href'))!);
   expect(signedCopy.status()).toBe(200);
+  expect(await signedCopy.body()).toEqual(replacement);
   expect(signedCopy.headers()['content-type']).toBe('application/pdf');
   expect(signedCopy.headers()['content-disposition']).toMatch(
     /^inline; filename="Contract de prestari servicii - rev\. 1 - semnat\.pdf"; filename\*=UTF-8''/

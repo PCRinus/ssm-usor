@@ -146,6 +146,7 @@ export function DocumentsCard<Set extends DocumentSet>({
   function documentRow(document: ClientDocument, title: string, rowId?: string) {
     return (
       <DocumentRow
+        filesUpdatedAt={documents.dataUpdatedAt}
         key={document.id}
         set={set}
         clientId={clientId}

@@ -60,6 +60,7 @@ export function DocumentRow({
   set,
   clientId,
   document,
+  filesUpdatedAt,
   number,
   title,
   rowId,
@@ -71,6 +72,7 @@ export function DocumentRow({
   set: DocumentSet;
   clientId: string;
   document: ClientDocument;
+  filesUpdatedAt: number;
   number: string | null;
   title: string;
   rowId?: string;
@@ -92,7 +94,13 @@ export function DocumentRow({
       })
   );
   const fileOf = (revision: Revision, format: 'docx' | 'pdf') => ({
-    queryKey: ['document-file', document.id, revision.id, format],
+    queryKey: [
+      'document-file',
+      document.id,
+      revision.id,
+      format,
+      revision.status === 'draft' ? filesUpdatedAt : null,
+    ],
     load: (signal: AbortSignal) =>
       getDocumentDownload(document.id, revision.id, { format }, { ...apiRequest, signal }),
   });

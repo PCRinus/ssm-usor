@@ -1622,7 +1622,9 @@ describe('client documents', () => {
     mount();
     const user = userEvent.setup();
 
+    const download = `/revisions/${firstAid.draft!.id}/download`;
     await openMenu(user, 'primul ajutor');
+    await waitFor(() => expect(requests(download, 'GET')).toHaveLength(1));
     await user.click(await screen.findByTestId('document-regenerate'));
     expect((await screen.findByTestId('document-dialog')).textContent).toContain(
       'Modificările făcute de mână în fișier se pierd'
@@ -1633,6 +1635,7 @@ describe('client documents', () => {
 
     await waitFor(() => expect(screen.queryByTestId('document-dialog')).toBeNull());
     await openMenu(user, 'primul ajutor');
+    await waitFor(() => expect(requests(download, 'GET')).toHaveLength(2));
     await user.click(await screen.findByTestId('document-delete-draft'));
     await user.click(await screen.findByTestId('document-confirm'));
     expect(await screen.findByText(/Ciorna pentru .* a fost ștearsă\./)).toBeTruthy();

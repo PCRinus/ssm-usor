@@ -79,6 +79,7 @@ export function ServiceContractCard({
           userId={userId}
           focus={focus}
           saved={contract.data}
+          filesUpdatedAt={contract.dataUpdatedAt}
           checking={contract.isFetching && !contract.isFetchedAfterMount}
           queryKey={queryKey}
           readOnly={readOnly}
@@ -94,6 +95,7 @@ function ServiceContractBody({
   userId,
   focus,
   saved,
+  filesUpdatedAt,
   checking,
   queryKey,
   readOnly,
@@ -103,6 +105,7 @@ function ServiceContractBody({
   userId: string;
   focus: ContractFocus | undefined;
   saved: ServiceContractResponse;
+  filesUpdatedAt: number;
   checking: boolean;
   queryKey: readonly unknown[];
   readOnly: boolean;
@@ -169,6 +172,7 @@ function ServiceContractBody({
         onError={setError}
       />
       <ContractFileSection
+        filesUpdatedAt={filesUpdatedAt}
         client={client}
         saved={saved}
         document={document}

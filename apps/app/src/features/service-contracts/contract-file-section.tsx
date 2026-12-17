@@ -74,6 +74,7 @@ const confirmations = {
 export function ContractFileSection({
   client,
   saved,
+  filesUpdatedAt,
   document,
   title,
   readOnly,
@@ -88,6 +89,7 @@ export function ContractFileSection({
 }: {
   client: Client;
   saved: ServiceContractResponse;
+  filesUpdatedAt: number;
   document: ContractDocument | null;
   title: string;
   readOnly: boolean;
@@ -116,13 +118,21 @@ export function ContractFileSection({
   const signedInput = useRef<HTMLInputElement>(null);
   const [sending, setSending] = useState(false);
   const fileOf = (revisionId: string, format: 'docx' | 'pdf' | 'signed') => ({
-    queryKey: ['document-file', document?.id, revisionId, format],
+    // Draft saves and replacement signatures change the file without changing the revision ID.
+    queryKey: [
+      'document-file',
+      document?.id,
+      revisionId,
+      format,
+      format === 'signed' || revisionId === document?.draft?.id ? filesUpdatedAt : null,
+    ],
     load: (signal: AbortSignal) =>
       getDocumentDownload(document!.id, revisionId, { format }, { ...request, signal }),
   });
   const signedCopy = useFileLink({
     ...fileOf(document?.issued?.id ?? '', 'signed'),
-    enabled: Boolean(document?.issued?.hasSignedCopy || document?.issued?.receivedCopy),
+    enabled:
+      !attaching && Boolean(document?.issued?.hasSignedCopy || document?.issued?.receivedCopy),
     apiRequest: request,
     disposition: 'inline',
   });
