@@ -510,7 +510,9 @@ overwrite a pending pinned object fails with `reconciled_file_pending`.
 For each training sheet, test sheet or ITM signing round, verify the current version
 and every earlier revision together. Use the committed paths when available. Otherwise
 finish listing the document's own version prefix and hash the eligible candidates.
-Reject conflicting audit evidence, duplicate paths and ambiguous matches.
+Reject unordered listings, paths outside the captured revisions, conflicting
+audit evidence and ambiguous matches. Resolve each sheet once per scan and use
+the same proven revisions for registration and coverage.
 
 Each signature must prove exactly one consecutive pair of revisions by input and output
 digest. Unsigned changes can separate pairs on training and test sheets. ITM rounds
@@ -537,9 +539,9 @@ Save a lowercase UUID before the first call. Within the [seven-day window](#reco
 reuse it after an interruption, a lost response or a pending copy. Each attempt starts
 from position one of the same capture and measures the sources again. Snapshot rows and
 measurements must fit in memory.
-Each obligation page has a 15-second deadline. The runner checks every position,
-including nulls for signatures. It skips
-existing files and complete groups. If any sheet version is missing, it submits the
+Each snapshot and obligation page has a 15-second deadline. The runner checks
+every position, including null obligations for signatures. It skips registration
+for existing files and complete groups. If any sheet version is missing, it submits the
 whole proven group together. The normal dispatcher delivers pending copies.
 
 The copier verifies the claimed digest and length even when Storage serves a cached
@@ -569,7 +571,8 @@ Keep that UTC string exactly as returned, including fractional seconds.
 - `failed` means the pass stopped, for example on an interrupted page or an uncertain
   registration. A registration may already have committed.
 - `incomplete` and `verified` include `itemCount`, `verifiedVersions`, `errors` and up to
-  ten `gapPositions`. A stale reference, conflicting object or busy signature row
+  ten `gapPositions`. Count each unproven position once and add one error for each
+  unknown bucket. A stale reference, conflicting object or busy signature row
   leaves the runner free to register other files. The final read checks every version
   again. Missing obligations stay unresolved. Retry the same ID after lock contention.
   If a save or deletion made the capture stale, investigate the missing version and

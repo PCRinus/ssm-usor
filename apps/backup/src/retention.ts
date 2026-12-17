@@ -56,6 +56,15 @@ export async function verifyStoredVersion(
 
 const uuid = z.uuid().lowercase();
 
+export function versionIdentity({
+  organizationId,
+  fileRole,
+  sourceId,
+  revision,
+}: FileBackupManifest) {
+  return JSON.stringify([organizationId, fileRole, sourceId, revision]);
+}
+
 export function checkVerifiedObligations(
   versions: readonly z.input<typeof fileObligationSchema>[],
   asOf: string,
@@ -66,8 +75,8 @@ export function checkVerifiedObligations(
   const identities = new Set<string>();
   const livePaths = new Set<string>();
   for (const { manifest, retirement, verifiedAt } of versions) {
-    const { organizationId, versionId, fileRole, sourceId, revision, committedAt } = manifest;
-    const identity = JSON.stringify([organizationId, fileRole, sourceId, revision]);
+    const { organizationId, versionId, fileRole, sourceId, committedAt } = manifest;
+    const identity = versionIdentity(manifest);
     if (
       !uuid.safeParse(versionId).success ||
       !uuid.safeParse(organizationId).success ||

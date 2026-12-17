@@ -4,21 +4,17 @@ import { clientFileExtensions } from '@ssm-usor/contracts';
 import { describe, expect, it, vi } from 'vitest';
 
 import { measureSnapshot, type SnapshotItem, type SnapshotSource } from './measure-snapshot';
+import { measureSource } from './storage';
 
 const id = (n: number) => '90000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const digest = (text: string) => bytesToHex(sha256(new TextEncoder().encode(text)));
 const owner = id(1);
 const client = id(2);
 const source = id(3);
-const header = {
-  id: id(4),
-  cutoff: '2026-12-17T12:00:00.123456+02:00',
-  item_count: 1,
-  unknown_buckets: [],
-};
+const snapshotId = id(4);
 const pdf = 'application/pdf';
 const file = {
-  snapshot_id: header.id,
+  snapshot_id: snapshotId,
   position: 1,
   kind: 'file',
   organization_id: owner,
@@ -42,7 +38,7 @@ const object = {
   content_type: pdf,
   size_bytes: 3,
 };
-const gap = (position: number) => ({ kind: 'gap', snapshot_id: header.id, position });
+const nothing = { files: [], sheets: [] };
 const statement = [owner, client, 'work-accidents', id(6), 'statements', source].join('/') + '/';
 const paper = {
   ...file,
@@ -55,9 +51,6 @@ const paper = {
 
 function fixture(rows: SnapshotItem[] = [file]) {
   const adapter: SnapshotSource = {
-    async page(_, after, limit) {
-      return rows.slice(after, after + limit);
-    },
     async list() {
       throw new Error('unexpected listing');
     },
@@ -66,33 +59,11 @@ function fixture(rows: SnapshotItem[] = [file]) {
   };
   return {
     adapter,
-    scan: () => measureSnapshot({ ...header, item_count: rows.length }, adapter),
+    scan: () => measureSnapshot(rows, adapter),
   };
 }
 
 describe('measureSnapshot', () => {
-  it('rejects invalid headers and partial, duplicate or mixed pages before opening any object', async () => {
-    const { adapter, scan } = fixture([file, { ...file, position: 2 }]);
-    for (const invalid of [null, { ...header, cutoff: 'today' }, { ...header, item_count: 1.5 }])
-      await expect(measureSnapshot(invalid, adapter)).rejects.toThrow('Invalid snapshot header');
-    expect(await measureSnapshot({ ...header, item_count: 0 }, adapter)).toEqual([]);
-    for (const second of [
-      [],
-      [file],
-      [{ ...file, position: 3 }],
-      [{ ...file, position: 2, snapshot_id: id(90) }],
-      null,
-    ]) {
-      adapter.page = async (_, after) => {
-        if (!after) return [file];
-        if (!second) throw new Error(file.path);
-        return second;
-      };
-      await expect(scan()).rejects.toThrow(/^Incomplete snapshot$/);
-    }
-    expect(adapter.metadata).not.toHaveBeenCalled();
-  });
-
   it('leaves unsafe, unclassified and unresolved references unopened', async () => {
     const rows = [
       { ...file, gap: 'invalid_reference' },
@@ -108,49 +79,53 @@ describe('measureSnapshot', () => {
       { ...file, size_bytes: null },
       { ...file, sha256: null },
       { ...file, revision: 2 },
+      { ...file, path: file.path.replace('.pdf', 'xpdf') },
+      { ...paper, path: paper.path.replace(client, 'ABCDEF12-0000-4000-8000-000000000002') },
     ].map((row, i) => ({ ...row, position: i + 1 }));
     const { adapter, scan } = fixture(rows);
-    expect(await scan()).toEqual(rows.map((row) => gap(row.position)));
+    expect(await scan()).toEqual(nothing);
     expect(adapter.metadata).not.toHaveBeenCalled();
     expect(adapter.open).not.toHaveBeenCalled();
   });
 
   it('preserves the captured digest without inventing a measurement for an absent object', async () => {
     const { adapter, scan } = fixture();
+    const absent = expect.objectContaining({
+      position: 1,
+      sha256: file.sha256,
+      object_id: null,
+    });
     adapter.metadata = async () => null;
-    expect(await scan()).toEqual([{ ...file, measured: null }]);
+    expect(await scan()).toEqual({ files: [absent], sheets: [] });
     expect(adapter.open).not.toHaveBeenCalled();
     adapter.metadata = vi.fn().mockResolvedValueOnce(object).mockResolvedValue(null);
-    expect(await scan()).toEqual([{ ...file, measured: null }]);
+    expect(await scan()).toEqual({ files: [absent], sheets: [] });
     adapter.metadata = vi.fn().mockResolvedValueOnce(object).mockResolvedValue(null);
     adapter.open = async () => new Blob(['xyz']).stream();
-    expect(await scan()).toEqual([gap(1)]);
+    expect(await scan()).toEqual(nothing);
   });
 
   it('rejects inconsistent, replaced and corrupt objects without exposing adapter errors', async () => {
     const { adapter, scan } = fixture();
     for (const value of [
-      { ...object, object_id: 'bad' },
       { ...object, bucket: 'documents' },
       { ...object, path: file.path + 'x' },
       { ...object, size_bytes: 2 },
       { ...object, content_type: 'text/plain' },
     ]) {
       adapter.metadata = async () => value;
-      expect(await scan()).toEqual([gap(1)]);
+      expect(await scan()).toEqual(nothing);
     }
     expect(adapter.open).not.toHaveBeenCalled();
     adapter.metadata = vi
       .fn()
       .mockResolvedValueOnce(object)
       .mockResolvedValue({ ...object, object_id: id(90) });
-    expect(await scan()).toEqual([gap(1)]);
-    adapter.metadata = async () => ({ ...object, sha256: digest('xyz') });
-    expect(await scan()).toEqual([gap(1)]);
+    expect(await scan()).toEqual(nothing);
     adapter.metadata = async () => object;
     for (const text of [null, 'ab', 'xyz', 'abcd']) {
       adapter.open = async () => (text === null ? null : new Blob([text]).stream());
-      expect(await scan()).toEqual([gap(1)]);
+      expect(await scan()).toEqual(nothing);
     }
     adapter.open = async () =>
       new ReadableStream({
@@ -161,7 +136,7 @@ describe('measureSnapshot', () => {
           controller.error(new Error(file.path));
         },
       });
-    expect(await scan()).toEqual([gap(1)]);
+    expect(await scan()).toEqual(nothing);
   });
 
   it('rejects oversized uploads before opening their bodies', async () => {
@@ -184,7 +159,7 @@ describe('measureSnapshot', () => {
     ] as const) {
       const { adapter, scan } = fixture([row]);
       adapter.metadata = async (bucket, path) => ({ ...object, bucket, path, size_bytes });
-      expect(await scan()).toEqual([gap(1)]);
+      expect(await scan()).toEqual(nothing);
       expect(adapter.open).not.toHaveBeenCalled();
     }
   });
@@ -236,7 +211,10 @@ describe('measureSnapshot', () => {
         content_type: row.content_type ?? 'image/png',
       };
       adapter.metadata = async () => metadata;
-      expect(await scan()).toEqual([{ ...row, measured: { ...metadata, sha256: file.sha256 } }]);
+      expect(await scan()).toEqual({
+        files: [expect.objectContaining({ ...metadata, position: 1, sha256: file.sha256 })],
+        sheets: [],
+      });
     }
     const { adapter, scan } = fixture([paper]);
     adapter.metadata = async () => ({
@@ -245,7 +223,7 @@ describe('measureSnapshot', () => {
       path: paper.path,
       content_type: 'text/html',
     });
-    expect(await scan()).toEqual([gap(1)]);
+    expect(await scan()).toEqual(nothing);
     expect(adapter.open).not.toHaveBeenCalled();
   });
 });
@@ -292,16 +270,8 @@ function rounds() {
   ].map((row, i) => ({ ...row, position: i + 1 }));
   const { adapter, scan } = fixture(items);
   const paths = [a.first, a.second, b.first, b.second];
-  adapter.page = async (_, after) => items.slice(after, after + 1);
   adapter.list = async (prefix) => ({
-    paths: [
-      ...paths,
-      prefix + '3-12345678.pdf',
-      prefix + '2-aaaaaaaa.pdf',
-      prefix + '1-12345678.pdf',
-      prefix + '2-../../../x',
-      prefix.replace(owner, id(99)) + '1.pdf',
-    ],
+    paths: paths.filter((path) => path.startsWith(prefix)),
     next: null,
   });
   adapter.metadata = vi.fn(async (bucket, path) => ({
@@ -337,41 +307,61 @@ describe('scoped sheet listings', () => {
         path,
         object_id: path === first.path ? id(20) : id(21),
       });
-      expect(await scan()).toMatchObject([{ kind: 'sheet', rows }]);
+      expect((await scan()).sheets).toMatchObject([
+        { versions: rows.map(({ position, path }) => ({ position, path })) },
+      ]);
       expect(adapter.list).not.toHaveBeenCalled();
       expect(adapter.open).toHaveBeenCalledTimes(rows.length);
     }
   });
 
-  it('separates interleaved rounds in the same folder and skips unrelated uploads before lookup', async () => {
-    const { a, b, adapter, scan, items } = rounds();
-    const results = await scan();
-    expect(results).toHaveLength(2);
+  it('separates interleaved rounds in the same folder', async () => {
+    const { a, b, adapter, scan } = rounds();
+    const { files, sheets } = await scan();
+    expect(files).toEqual([]);
+    expect(sheets).toHaveLength(2);
     for (const [index, round] of [a, b].entries()) {
-      expect(results[index]).toMatchObject({
-        kind: 'sheet',
-        rows: items.filter((row) => row.source_id === round.current.source_id),
-        candidates: [{ path: round.first }, { path: round.second }],
+      expect(sheets[index]).toMatchObject({
+        source_id: round.current.source_id,
+        versions: expect.arrayContaining([
+          expect.objectContaining({ revision: 1, path: round.first }),
+          expect.objectContaining({ revision: 2, path: round.second }),
+        ]),
+        signatures: [{ signature_id: round.signature.signature_id }],
       });
     }
     expect(adapter.metadata).toHaveBeenCalledTimes(8);
     expect(adapter.open).toHaveBeenCalledTimes(4);
   });
 
+  it.each(['3-12345678.pdf', '2-aaaaaaaa.pdf', '1-12345678.pdf', '2-../../../x'])(
+    'opens nothing when the listing names an upload outside the history: %s',
+    async (name) => {
+      const { a, b, adapter, scan } = rounds();
+      const list = adapter.list;
+      adapter.list = async (prefix, cursor) =>
+        prefix === a.prefix
+          ? { paths: [a.first, prefix + name].sort(), next: null }
+          : list(prefix, cursor);
+      expect((await scan()).sheets).toMatchObject([{ source_id: b.current.source_id }]);
+      expect(adapter.metadata).toHaveBeenCalledTimes(4);
+    }
+  );
+
   it('rejects a foreign prefix before listing and a changed PDF after reading', async () => {
-    const { a, items, adapter, scan } = rounds();
+    const { a, b, items, adapter, scan } = rounds();
     const list = vi.fn(adapter.list);
     adapter.list = list;
     items[0]!.version_prefix = a.prefix.replace(owner, id(99));
-    const failed = [gap(1), gap(4), gap(5), expect.objectContaining({ kind: 'sheet' })];
-    expect(await scan()).toEqual(failed);
+    const other = [{ source_id: b.current.source_id }];
+    expect((await scan()).sheets).toMatchObject(other);
     expect(list).toHaveBeenCalledTimes(1);
     expect(adapter.open).toHaveBeenCalledTimes(2);
     items[0]!.version_prefix = a.prefix;
     const open = adapter.open;
     adapter.open = async (object) =>
       object.path === a.second ? new Blob(['xyz']).stream() : open(object);
-    expect(await scan()).toEqual(failed);
+    expect((await scan()).sheets).toMatchObject(other);
     expect(list).toHaveBeenCalledTimes(3);
   });
 
@@ -390,7 +380,7 @@ describe('scoped sheet listings', () => {
     const other = prefix + '1-aaaaaaaa.pdf';
     const { adapter, scan } = fixture(rows);
     adapter.list = async (_, cursor) =>
-      cursor === null ? { paths: [first, current], next: 'more' } : { paths: [other], next: null };
+      cursor === null ? { paths: [first, other], next: other } : { paths: [current], next: null };
     adapter.metadata = async (bucket, path) => ({
       ...object,
       bucket,
@@ -398,31 +388,62 @@ describe('scoped sheet listings', () => {
       object_id: id(20 + [first, current, other].indexOf(path)),
     });
     adapter.open = vi.fn(async ({ path }) => new Blob([path === current ? 'def' : 'abc']).stream());
-    expect(await scan()).toEqual([gap(1), gap(2), gap(3)]);
+    expect(await scan()).toEqual(nothing);
     expect(adapter.open).toHaveBeenCalledTimes(3);
   });
 
-  it('discards the whole round on failed pagination, missing bytes or duplicate paths', async () => {
+  it('discards the whole round on failed pagination or missing, repeated or unordered paths', async () => {
     const { a, b, adapter, scan } = rounds();
-    const paths = [a.first, a.second];
-    for (const end of [null, 'repeat', 'missing', 'duplicate']) {
+    const rest = { paths: [a.second], next: null };
+    for (const [first, second] of [
+      [{ paths: [a.first], next: a.first }, null],
+      [{ paths: [a.first], next: a.second }, rest],
+      [{ paths: [], next: a.first }, rest],
+      [{ paths: [a.second], next: null }, rest],
+      [{ paths: [a.second, a.first], next: null }, rest],
+      [
+        { paths: [a.first, a.second], next: a.second },
+        { paths: [a.second], next: a.second },
+      ],
+    ]) {
       vi.mocked(adapter.open).mockClear();
       adapter.list = async (prefix, cursor) => {
         if (prefix === b.prefix) return { paths: [b.first, b.second], next: null };
-        if (!cursor) return { paths: end === 'missing' ? [a.second] : paths, next: 'more' };
-        if (!end) throw new Error(a.first);
-        return {
-          paths: end === 'duplicate' ? [a.first] : [],
-          next: end === 'repeat' ? 'more' : null,
-        };
+        const page = cursor === null ? first : second;
+        if (!page) throw new Error(a.first);
+        return page;
       };
-      expect(await scan()).toEqual([
-        gap(1),
-        gap(4),
-        gap(5),
-        expect.objectContaining({ kind: 'sheet' }),
-      ]);
-      if (end === 'duplicate') expect(adapter.open).toHaveBeenCalledTimes(2);
+      expect((await scan()).sheets).toMatchObject([{ source_id: b.current.source_id }]);
     }
+    expect(adapter.open).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('measureSource', () => {
+  const bytes = (text: string) => new TextEncoder().encode(text);
+
+  it('hashes every chunk through EOF', async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const part of ['a', '', 'bc', '']) controller.enqueue(bytes(part));
+        controller.close();
+      },
+    });
+    expect(await measureSource(object, body)).toEqual({ ...object, sha256: digest('abc') });
+  });
+
+  it('cancels the source on trailing data', async () => {
+    const cancel = vi.fn();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes('abc'));
+      },
+      pull(controller) {
+        controller.enqueue(bytes('d'));
+      },
+      cancel,
+    });
+    await expect(measureSource(object, body)).rejects.toThrow('Oversized');
+    expect(cancel).toHaveBeenCalledOnce();
   });
 });

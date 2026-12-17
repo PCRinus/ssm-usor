@@ -1,19 +1,15 @@
 import { z } from 'zod';
 
+import { snapshotHeaderSchema, type SnapshotObligation, verifySnapshotCoverage } from './coverage';
 import {
-  snapshotHeaderSchema,
-  type SnapshotObligation,
-  type SnapshotResult,
-  verifySnapshotCoverage,
-} from './coverage';
-import {
+  type MeasuredSnapshot,
   measureSnapshot,
   type SnapshotItem,
   snapshotItemSchema,
   type SnapshotSource,
 } from './measure-snapshot';
 import { restoreReportSchema } from './reports';
-import { resolveSheetHistory } from './sheet-history';
+import { uuid } from './sheet-history';
 import { BackupIntegrityError, type BackupReader, sourceMetadataSchema } from './storage';
 import {
   BackupRequestError,
@@ -22,16 +18,13 @@ import {
   SnapshotRegistrationRefused,
   type SupabaseEnv,
 } from './supabase';
-import { utc } from './time';
 
 type Database = ReturnType<typeof scopedSupabase>;
 export type ReconcilerEnv = SupabaseEnv & { RECONCILER_TOKEN: string };
 
-const uuid = z.uuid().lowercase();
-const capture = snapshotHeaderSchema.omit({ visibility: true }).extend({ cutoff: utc }).strict();
 const metadata = sourceMetadataSchema.omit({ sha256: true }).strict().nullable();
 const listing = z.strictObject({
-  paths: z.array(z.string().min(1)).max(1000),
+  paths: z.array(z.string()).max(1000),
   next: z.string().min(1).nullable(),
 });
 const obligationRow = z.strictObject({
@@ -40,31 +33,12 @@ const obligationRow = z.strictObject({
 });
 const registered = z.strictObject({ item_position: z.int().positive(), version_id: uuid });
 
-function snapshotSource(db: Database, id: string, items: SnapshotItem[]): SnapshotSource {
+function snapshotSource(db: Database, id: string): SnapshotSource {
   return {
-    async page(_, after, limit) {
-      const rows = z
-        .array(snapshotItemSchema)
-        .max(limit)
-        .parse(
-          await db.rpc('file_backup_snapshot_page', { p_id: id, p_after: after, p_limit: limit })
-        );
-      items.push(...rows);
-      return rows;
-    },
     async list(prefix, after) {
-      const page = listing.parse(
+      return listing.parse(
         await db.rpc('snapshot_sheet_paths', { p_id: id, p_prefix: prefix, p_after: after })
       );
-      let last = after;
-      for (const path of page.paths) {
-        if (!path.startsWith(prefix) || (last !== null && path <= last))
-          throw new BackupIntegrityError('Invalid sheet listing');
-        last = path;
-      }
-      if (page.next !== null && page.next !== page.paths.at(-1))
-        throw new BackupIntegrityError('Invalid sheet cursor');
-      return page;
     },
     async metadata(bucket, path) {
       return metadata.parse(
@@ -82,26 +56,36 @@ function snapshotSource(db: Database, id: string, items: SnapshotItem[]): Snapsh
   };
 }
 
-async function* snapshotVersions(db: Database, id: string, count: number, after = 0) {
+async function* snapshotRows<T extends { position: number }>(
+  db: Database,
+  name: 'file_backup_snapshot_page' | 'snapshot_file_obligations',
+  row: z.ZodType<T>,
+  id: string,
+  count: number,
+  after = 0
+) {
   while (after < count) {
     const limit = Math.min(1000, count - after);
     const page = z
-      .array(obligationRow)
+      .array(row)
       .min(1)
       .max(limit)
       .parse(
         await db.rpc(
-          'snapshot_file_obligations',
+          name,
           { p_id: id, p_after: after, p_limit: limit },
           AbortSignal.timeout(15_000)
         )
       );
-    for (const { position, obligation } of page) {
-      if (position !== after + 1) throw new BackupIntegrityError('Invalid obligation position');
-      after++;
-      if (obligation) yield { position, obligation };
+    for (const entry of page) {
+      if (entry.position !== ++after) throw new BackupIntegrityError('Invalid snapshot position');
+      yield entry;
     }
   }
+}
+
+function obligationRows(db: Database, id: string, count: number, after = 0) {
+  return snapshotRows(db, 'snapshot_file_obligations', obligationRow, id, count, after);
 }
 
 export async function readRestoreInventory(
@@ -112,8 +96,8 @@ export async function readRestoreInventory(
     const { snapshotId, itemCount, verifiedVersions } = restoreReportSchema.parse(report);
     const db = scopedSupabase(env, env.RECONCILER_TOKEN, 'file_backup_reconciler');
     const versions: SnapshotObligation[] = [];
-    for await (const { obligation } of snapshotVersions(db, snapshotId, itemCount))
-      versions.push(obligation);
+    for await (const { obligation } of obligationRows(db, snapshotId, itemCount))
+      if (obligation) versions.push(obligation);
     if (versions.length === verifiedVersions) return versions;
   } catch {
     throw new BackupIntegrityError('Restore inventory unavailable');
@@ -121,9 +105,10 @@ export async function readRestoreInventory(
   throw new BackupIntegrityError('Incomplete inventory');
 }
 
-async function obligations(db: Database, id: string, items: SnapshotItem[]) {
-  const versions = new Map<number, SnapshotObligation>();
-  for await (const { position, obligation } of snapshotVersions(db, id, items.length)) {
+async function readObligations(db: Database, id: string, items: readonly SnapshotItem[]) {
+  const obligations = new Map<number, SnapshotObligation>();
+  for await (const { position, obligation } of obligationRows(db, id, items.length)) {
+    if (!obligation) continue;
     const item = items[position - 1]!;
     const { manifest } = obligation;
     if (
@@ -134,46 +119,51 @@ async function obligations(db: Database, id: string, items: SnapshotItem[]) {
       item.revision !== manifest.revision
     )
       throw new BackupIntegrityError('Unexpected obligation');
-    versions.set(position, obligation);
+    obligations.set(position, obligation);
   }
-  return versions;
+  return obligations;
 }
 
-async function registerMissing(db: Database, results: SnapshotResult[], ids: Map<number, string>) {
-  for (const result of results) {
-    if (result.kind === 'gap') continue;
+async function registerMissing(
+  db: Database,
+  snapshotId: string,
+  { files, sheets }: MeasuredSnapshot,
+  ids: Map<number, string>
+) {
+  async function register(name: string, args: Record<string, unknown>) {
     try {
-      if (result.kind === 'file') {
-        if (!result.measured || ids.has(result.position)) continue;
-        const { object_id, size_bytes, content_type, sha256 } = result.measured;
-        const version = await db.rpc('register_snapshot_file', {
-          p_snapshot_id: result.snapshot_id,
-          p_position: result.position,
-          p_object_id: object_id,
-          p_size_bytes: size_bytes,
-          p_content_type: content_type,
-          p_sha256: sha256,
-        });
-        ids.set(result.position, uuid.parse(version));
-        continue;
-      }
-      const sheet = resolveSheetHistory(result.rows, result.candidates);
-      if (!sheet.ok) throw new BackupIntegrityError('Unresolved sheet');
-      if (sheet.versions.every(({ position }) => ids.has(position))) continue;
-      const pending = new Set(sheet.versions.map(({ position }) => position));
-      const rows = z
-        .array(registered)
-        .length(pending.size)
-        .parse(await db.rpc('register_snapshot_sheet', { p_resolution: sheet }));
-      for (const { item_position, version_id } of rows) {
-        const previous = ids.get(item_position);
-        if (!pending.delete(item_position) || (previous && previous !== version_id))
-          throw new BackupIntegrityError('Unexpected sheet registration');
-        ids.set(item_position, version_id);
-      }
+      return await db.rpc(name, args);
     } catch (error) {
       // The final read checks every position again, including a concurrent registration.
-      if (!(error instanceof SnapshotRegistrationRefused)) throw error;
+      if (error instanceof SnapshotRegistrationRefused) return undefined;
+      throw error;
+    }
+  }
+
+  for (const file of files) {
+    if (file.object_id === null || ids.has(file.position)) continue;
+    const result = await register('register_snapshot_file', {
+      p_snapshot_id: snapshotId,
+      p_position: file.position,
+      p_object_id: file.object_id,
+      p_size_bytes: file.size_bytes,
+      p_content_type: file.content_type,
+      p_sha256: file.sha256,
+    });
+    if (result !== undefined) ids.set(file.position, uuid.parse(result));
+  }
+  for (const sheet of sheets) {
+    const pending = new Set(sheet.versions.map(({ position }) => position));
+    if ([...pending].every((position) => ids.has(position))) continue;
+    const result = await register('register_snapshot_sheet', {
+      p_resolution: { ok: true, ...sheet },
+    });
+    if (result === undefined) continue;
+    const rows = z.array(registered).length(pending.size).parse(result);
+    for (const { item_position, version_id } of rows) {
+      if (!pending.delete(item_position) || (ids.get(item_position) ?? version_id) !== version_id)
+        throw new BackupIntegrityError('Unexpected sheet registration');
+      ids.set(item_position, version_id);
     }
   }
 }
@@ -187,33 +177,39 @@ export async function reconcileSnapshot(
   try {
     if (!id) throw new BackupIntegrityError('Invalid snapshot ID');
     const db = scopedSupabase(env, env.RECONCILER_TOKEN, 'file_backup_reconciler');
-    const header = capture
+    const header = snapshotHeaderSchema
       .nullable()
       .parse(await db.rpc('capture_file_backup_snapshot', { p_id: id }));
     if (!header) return { status: 'disabled', snapshotId: id, verifiedCutoff: null } as const;
     if (header.id !== id) throw new BackupIntegrityError('Wrong snapshot');
 
     const items: SnapshotItem[] = [];
-    const results = await measureSnapshot(header, snapshotSource(db, id, items));
-    let current = await obligations(db, id, items);
-    if (items.some((item) => item.kind !== 'signature' && !current.has(item.position))) {
+    const { item_count } = header;
+    const page = 'file_backup_snapshot_page';
+    for await (const item of snapshotRows(db, page, snapshotItemSchema, id, item_count)) {
+      if (item.snapshot_id !== id) throw new BackupIntegrityError('Wrong snapshot');
+      items.push(item);
+    }
+    const measured = await measureSnapshot(items, snapshotSource(db, id));
+    let obligations = await readObligations(db, id, items);
+    if (items.some((item) => item.kind !== 'signature' && !obligations.has(item.position))) {
       const ids = new Map(
-        Array.from(current, ([position, row]) => [position, row.manifest.versionId])
+        Array.from(obligations, ([position, { manifest }]) => [position, manifest.versionId])
       );
-      await registerMissing(db, results, ids);
-      current = await obligations(db, id, items);
+      await registerMissing(db, id, measured, ids);
+      obligations = await readObligations(db, id, items);
       for (const [position, versionId] of ids) {
-        if (current.get(position)?.manifest.versionId !== versionId)
+        if (obligations.get(position)?.manifest.versionId !== versionId)
           throw new BackupIntegrityError('Missing or changed obligation');
       }
     }
     const report = await verifySnapshotCoverage(
       reader,
       header,
-      results,
-      [...current.values()],
+      measured,
+      obligations,
       async (position) => {
-        for await (const { obligation } of snapshotVersions(db, id, position, position - 1))
+        for await (const { obligation } of obligationRows(db, id, position, position - 1))
           return obligation;
         return null;
       }

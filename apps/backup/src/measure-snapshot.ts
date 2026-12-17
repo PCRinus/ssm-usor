@@ -7,16 +7,25 @@ import {
 } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
-import { matchesSourceMetadata, snapshotHeaderSchema, type SnapshotResult } from './coverage';
-import { resolveSheetHistory, sheetRole, sheetScope } from './sheet-history';
-import { BackupIntegrityError, measureSource, sourceMetadataSchema } from './storage';
+import {
+  digest,
+  pdf,
+  readSheet,
+  resolveSheet,
+  type Sheet,
+  sheetRole,
+  uuid,
+  uuidPattern,
+} from './sheet-history';
+import { BackupIntegrityError, measureSource, type sourceMetadataSchema } from './storage';
 
 type Bucket = FileBackupManifest['bucket'];
+type SourceObject = Omit<z.infer<typeof sourceMetadataSchema>, 'sha256'>;
 
-const uuid = z.uuid().lowercase();
+const positive = z.int().positive();
 export const snapshotItemSchema = z.strictObject({
   snapshot_id: uuid,
-  position: z.int().positive(),
+  position: positive,
   kind: z.enum(['file', 'history', 'signature']),
   organization_id: uuid,
   bucket: z.string(),
@@ -34,27 +43,61 @@ export const snapshotItemSchema = z.strictObject({
 });
 export type SnapshotItem = z.infer<typeof snapshotItemSchema>;
 
-const digest = z.string().regex(/^[0-9a-f]{64}$/);
-type Metadata = z.infer<typeof sourceMetadataSchema>;
-
 export interface SnapshotSource {
-  page(id: string, after: number, limit: number): Promise<readonly SnapshotItem[]>;
   list(
     prefix: string,
     cursor: string | null
   ): Promise<{ paths: readonly string[]; next: string | null }>;
-  metadata(bucket: Bucket, path: string): Promise<Metadata | null>;
-  open(object: Readonly<Metadata & { bucket: Bucket }>): Promise<ReadableStream<Uint8Array> | null>;
+  metadata(bucket: Bucket, path: string): Promise<SourceObject | null>;
+  open(
+    object: Readonly<SourceObject & { bucket: Bucket }>
+  ): Promise<ReadableStream<Uint8Array> | null>;
 }
 
-const pdf = 'application/pdf';
+interface Reference {
+  bucket: Bucket;
+  file_role: string;
+  path: string;
+  sha256: string | null;
+  size_bytes: number | null;
+  content_type: string | null;
+}
+
+export interface SnapshotVersion extends Reference {
+  position: number;
+  // Null when Storage confirmed that the object is gone. An inconclusive read is a gap.
+  object_id: string | null;
+}
+
+export type MeasuredSnapshot = Awaited<ReturnType<typeof measureSnapshot>>;
+
+const limits: Record<string, number | undefined> = {
+  'paper-original': maxClientFileBytes,
+  'signed-copy': 15 * 1024 * 1024,
+  'evacuation-plan': 6_000_000,
+};
+
+export function matchesMetadata(
+  file: Omit<Reference, 'sha256'>,
+  { bucket, path, size_bytes, content_type }: Omit<SourceObject, 'object_id'>
+) {
+  return (
+    file.bucket === bucket &&
+    file.path === path &&
+    (file.size_bytes ?? size_bytes) === size_bytes &&
+    size_bytes <= (limits[file.file_role] ?? Infinity) &&
+    (file.content_type === null
+      ? file.file_role === 'paper-original' && clientFileTypeSchema.safeParse(content_type).success
+      : file.content_type === content_type)
+  );
+}
+
 const file = z.object({
   kind: z.literal('file'),
-  snapshot_id: uuid,
-  position: z.int().positive(),
+  position: positive,
   organization_id: uuid,
   source_id: uuid,
-  revision: z.int().positive(),
+  revision: positive,
   path: z.string(),
   sha256: digest,
   size_bytes: z.null(),
@@ -64,239 +107,153 @@ const file = z.object({
   digest_before: z.null(),
   version_prefix: z.null(),
 });
-const ordinary = z.discriminatedUnion('bucket', [
+const document = file.extend({ bucket: z.literal('documents') });
+const statement = file.extend({
+  bucket: z.literal('work-accident-statements'),
+  revision: z.literal(1),
+});
+const once = { revision: z.literal(1) };
+const word = { content_type: z.literal(clientFileExtensions.docx) };
+const ordinary = z.discriminatedUnion('file_role', [
   file.extend({
     bucket: z.literal('billing-invoices'),
     file_role: z.literal('invoice'),
     source_id: z.string().regex(/^[a-z]+_[A-Za-z0-9]+$/),
-    revision: z.literal(1),
     sha256: z.null(),
+    ...once,
   }),
   file.extend({
     bucket: z.literal('client-files'),
     file_role: z.enum(['client-file', 'accident-evidence']),
-    revision: z.literal(1),
-    size_bytes: z.int().positive().max(maxClientFileBytes),
+    size_bytes: positive.max(maxClientFileBytes),
     content_type: clientFileTypeSchema,
+    ...once,
   }),
-  file.extend({
-    bucket: z.literal('work-accident-statements'),
-    file_role: z.enum(['signed', 'typed-copy', 'attested-original', 'paper-original']),
-    revision: z.literal(1),
-    content_type: z.literal(pdf).nullable(),
-  }),
-  file.extend({
-    bucket: z.literal('documents'),
-    file_role: z.enum([
-      'signing-agreement',
-      'draft-word',
-      'issued-word',
-      'draft-pdf',
-      'issued-pdf',
-      'signed-copy',
-      'evacuation-plan',
-    ]),
-    content_type: z.literal([pdf, clientFileExtensions.docx]),
-  }),
+  statement.extend({ file_role: z.enum(['signed', 'typed-copy', 'attested-original']) }),
+  statement.extend({ file_role: z.literal('paper-original'), content_type: z.null() }),
+  document.extend({ file_role: z.literal('signing-agreement'), revision: z.literal([1, 2]) }),
+  document.extend({ file_role: z.enum(['draft-pdf', 'signed-copy', 'evacuation-plan']) }),
+  document.extend({ file_role: z.literal('issued-pdf'), ...once }),
+  document.extend({ file_role: z.literal('draft-word'), ...word }),
+  document.extend({ file_role: z.literal('issued-word'), ...word, ...once }),
 ]);
 
-const upload = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.pdf$/;
+const id = uuidPattern;
+const rendition = `${id}/${id}/[1-9]\\d*-[0-9a-f]{32}`;
 
-function validReference(row: z.infer<typeof ordinary>) {
-  const { organization_id, source_id, file_role, revision, content_type } = row;
-  const [owner, ...parts] = row.path.split('/');
-  const name = parts.pop();
-  if (owner !== organization_id || !name) return false;
-  function folder(...expected: (string | typeof uuid)[]) {
-    return (
-      parts.length === expected.length &&
-      expected.every((part, i) =>
-        typeof part === 'string' ? parts[i] === part : part.safeParse(parts[i]).success
-      )
-    );
-  }
-  switch (row.bucket) {
-    case 'billing-invoices':
-      return (
-        folder() &&
-        name.startsWith(source_id + '-') &&
-        upload.test(name.slice(source_id.length + 1))
-      );
-    case 'client-files':
-      if (file_role === 'accident-evidence')
-        return folder(uuid, 'work-accidents', uuid) && name === source_id;
-      return (
-        folder(uuid) &&
-        Object.entries(clientFileExtensions).some(
-          ([ext, type]) => type === content_type && ext !== 'jpeg' && name === source_id + '.' + ext
-        )
-      );
-    case 'work-accident-statements': {
-      const statement = backupStatement(row.path);
-      return (
-        statement?.sourceId === source_id &&
-        statement.fileRole === file_role &&
-        row.path === row.path.toLowerCase() &&
-        content_type === (file_role === 'paper-original' ? null : pdf)
-      );
+function publishedPath(row: z.infer<typeof ordinary>) {
+  const { source_id, revision } = row;
+  switch (row.file_role) {
+    case 'invoice':
+      return `${source_id}-${id}\\.pdf`;
+    case 'client-file': {
+      const type = Object.entries(clientFileExtensions).find(([, t]) => t === row.content_type);
+      return `${id}/${source_id}\\.${type![0]}`;
     }
-    case 'documents': {
-      const word = file_role === 'draft-word' || file_role === 'issued-word';
-      if (content_type !== (word ? clientFileExtensions.docx : pdf)) return false;
-      if (file_role === 'evacuation-plan')
-        return folder(uuid, 'evacuation-plans', uuid, source_id) && upload.test(name);
-      if (file_role === 'signing-agreement')
-        return (
-          folder('signing-agreements', uuid, uuid) &&
-          revision <= 2 &&
-          name.startsWith('v' + revision) &&
-          /^v[12]-[0-9a-f]{8}\.pdf$/.test(name)
-        );
-      if (file_role.startsWith('issued-') && revision !== 1) return false;
-      const extension = word ? 'docx' : file_role === 'signed-copy' ? 'signed.pdf' : 'pdf';
-      return (
-        folder(uuid, uuid) &&
-        /^[1-9]\d*-[0-9a-f]{32}\./.test(name) &&
-        name.slice(name.indexOf('.') + 1) === extension
-      );
+    case 'accident-evidence':
+      return `${id}/work-accidents/${id}/${source_id}`;
+    case 'signing-agreement':
+      return `signing-agreements/${id}/${id}/v${revision}-[0-9a-f]{8}\\.pdf`;
+    case 'evacuation-plan':
+      return `${id}/evacuation-plans/${id}/${source_id}/${id}\\.pdf`;
+    case 'draft-word':
+    case 'issued-word':
+      return `${rendition}\\.docx`;
+    case 'draft-pdf':
+    case 'issued-pdf':
+      return `${rendition}\\.pdf`;
+    case 'signed-copy':
+      return `${rendition}\\.signed\\.pdf`;
+    default: {
+      const found = backupStatement(row.path);
+      // The contract accepts uppercase UUIDs. The app writes only lowercase keys.
+      return found?.sourceId === source_id && found.fileRole === row.file_role ? '[^A-Z]+' : null;
     }
   }
 }
 
-async function readObject<B extends Bucket>(
-  source: SnapshotSource,
-  reference: {
-    bucket: B;
-    path: string;
-    content_type: string | null;
-    size_bytes: number | null;
-    sha256?: string | null;
-    file_role?: FileBackupManifest['fileRole'];
-  }
-) {
+async function readObject(source: SnapshotSource, reference: Reference) {
   const { bucket, path, sha256 } = reference;
-  const metadata = await source.metadata(bucket, path);
-  if (metadata === null) return null;
-  const object = sourceMetadataSchema.parse(metadata);
-  if (
-    object.bucket !== bucket ||
-    object.path !== path ||
-    !matchesSourceMetadata(reference, object.size_bytes, object.content_type) ||
-    (sha256 && object.sha256 !== undefined && object.sha256 !== sha256)
-  )
-    throw new BackupIntegrityError('Unexpected source');
+  const object = await source.metadata(bucket, path);
+  if (!object) return null;
+  if (!matchesMetadata(reference, object)) throw new BackupIntegrityError('Unexpected source');
   const body = await source.open({ ...object, bucket });
-  if (!body) {
-    if ((await source.metadata(bucket, path)) === null) return null;
-    throw new BackupIntegrityError('Missing source');
-  }
-  const measured = await measureSource({ ...object, bucket }, body);
-  if (sha256 && measured.sha256 !== sha256) throw new BackupIntegrityError('Invalid measurement');
+  const measured =
+    body && (await measureSource({ ...object, bucket, sha256: sha256 ?? undefined }, body));
   const latest = await source.metadata(bucket, path);
-  if (latest === null) return null;
+  if (!latest) return null;
   if (
-    latest.bucket !== bucket ||
-    latest.path !== path ||
-    latest.object_id !== measured.object_id ||
-    latest.size_bytes !== measured.size_bytes ||
-    latest.content_type !== measured.content_type ||
-    (latest.sha256 !== undefined && latest.sha256 !== measured.sha256)
+    !measured ||
+    latest.object_id !== object.object_id ||
+    !matchesMetadata({ ...reference, ...object, bucket }, latest)
   )
     throw new BackupIntegrityError('Source changed');
   return measured;
 }
 
-async function measureFile(source: SnapshotSource, item: SnapshotItem): Promise<SnapshotResult> {
+async function measureFile(source: SnapshotSource, item: SnapshotItem): Promise<SnapshotVersion> {
   const row = ordinary.parse(item);
-  if (!validReference(row)) throw new BackupIntegrityError('Invalid reference');
+  const path = publishedPath(row);
+  if (!path || !new RegExp(`^${row.organization_id}/${path}$`).test(row.path))
+    throw new BackupIntegrityError('Invalid reference');
   const measured = await readObject(source, row);
   if (!measured && !row.sha256) throw new BackupIntegrityError('Missing source');
-  return { ...row, measured };
+  return { ...row, object_id: null, ...measured };
 }
 
-const listing = z.object({ paths: z.array(z.string().min(1)), next: z.string().min(1).nullable() });
+async function listSheet(source: SnapshotSource, sheet: Sheet) {
+  const paths: string[] = [];
+  let cursor: string | null = null;
+  do {
+    const page = await source.list(sheet.prefix, cursor);
+    for (const path of page.paths) {
+      // Strict order also rules out a repeated path and an endless listing.
+      if (path <= (paths.at(-1) ?? sheet.prefix) || !sheet.slotFor(path))
+        throw new BackupIntegrityError('Invalid sheet listing');
+      paths.push(path);
+    }
+    cursor = page.next;
+    if (cursor !== null && cursor !== page.paths.at(-1))
+      throw new BackupIntegrityError('Invalid sheet cursor');
+  } while (cursor !== null);
+  return paths;
+}
 
-async function measureSheet(source: SnapshotSource, rows: SnapshotItem[]): Promise<SnapshotResult> {
-  const scope = sheetScope(rows);
-  if (!scope) throw new BackupIntegrityError('Invalid sheet');
-  const paths = new Set(scope.paths);
-  if (!scope.paths) {
-    const cursors = new Set<string>();
-    let cursor: string | null = null;
-    do {
-      const page = listing.parse(await source.list(scope.prefix, cursor));
-      cursor = page.next;
-      if (cursor !== null) {
-        if (cursors.has(cursor)) throw new BackupIntegrityError('Repeated cursor');
-        cursors.add(cursor);
-      }
-      for (const path of page.paths) {
-        if (!scope.includes(path)) continue;
-        if (paths.has(path)) throw new BackupIntegrityError('Repeated sheet path');
-        paths.add(path);
-      }
-    } while (cursor !== null);
-  }
-  const candidates = [];
+async function measureSheet(source: SnapshotSource, rows: readonly SnapshotItem[]) {
+  const sheet = readSheet(rows);
+  const { file_role, content_type } = sheet.current;
+  let paths: readonly string[] = [...sheet.slots.values()].flatMap(({ path }) => path ?? []);
+  if (paths.length < sheet.slots.size) paths = await listSheet(source, sheet);
+  const objects = [];
   for (const path of paths) {
-    const measured = await readObject(source, {
-      bucket: 'documents',
-      path,
-      content_type: pdf,
-      size_bytes: null,
-    });
+    const bucket = 'documents' as const;
+    const reference = { bucket, file_role, path, content_type, sha256: null, size_bytes: null };
+    const measured = await readObject(source, reference);
     if (!measured) throw new BackupIntegrityError('Missing sheet');
-    candidates.push({ ...measured, content_type: pdf } as const);
+    objects.push({ ...measured, bucket });
   }
-  if (!resolveSheetHistory(rows, candidates).ok) throw new BackupIntegrityError('Unresolved sheet');
-  return { kind: 'sheet', rows, candidates };
+  return resolveSheet(sheet, objects);
 }
 
-export async function measureSnapshot(
-  header: z.input<typeof snapshotHeaderSchema> | null,
-  source: SnapshotSource
-): Promise<SnapshotResult[]> {
-  const parsed = snapshotHeaderSchema.safeParse(header);
-  if (!parsed.success) throw new BackupIntegrityError('Invalid snapshot header');
-  const { id, item_count } = parsed.data;
-  const sheets = new Map<string, SnapshotItem[]>();
-  const files: SnapshotItem[] = [];
-  let after = 0;
-  try {
-    while (after < item_count) {
-      const limit = Math.min(1000, item_count - after);
-      const page = await source.page(id, after, limit);
-      if (!Array.isArray(page) || !page.length || page.length > limit)
-        throw new BackupIntegrityError('Invalid page');
-      for (const row of page) {
-        if (row.snapshot_id !== id || row.position !== after + 1)
-          throw new BackupIntegrityError('Invalid position');
-        after = row.position;
-        if (sheetRole.safeParse(row.file_role).success) {
-          const key = JSON.stringify([row.organization_id, row.file_role, row.source_id]);
-          const group = sheets.get(key) ?? [];
-          group.push(row);
-          sheets.set(key, group);
-        } else files.push(row);
-      }
+// A position that appears in neither list is a gap. Coverage withholds the cutoff for it.
+export async function measureSnapshot(items: readonly SnapshotItem[], source: SnapshotSource) {
+  const sheetRows = new Map<string, SnapshotItem[]>();
+  const files: SnapshotVersion[] = [];
+  const sheets: ReturnType<typeof resolveSheet>[] = [];
+  for (const item of items) {
+    if (sheetRole.safeParse(item.file_role).success) {
+      const key = JSON.stringify([item.organization_id, item.file_role, item.source_id]);
+      const rows = sheetRows.get(key);
+      if (rows) rows.push(item);
+      else sheetRows.set(key, [item]);
+      continue;
     }
-  } catch {
-    throw new BackupIntegrityError('Incomplete snapshot');
+    const file = await measureFile(source, item).catch(() => null);
+    if (file) files.push(file);
   }
-  const results: SnapshotResult[] = [];
-  for (const row of files) {
-    try {
-      results.push(await measureFile(source, row));
-    } catch {
-      results.push({ kind: 'gap', snapshot_id: id, position: row.position });
-    }
+  for (const rows of sheetRows.values()) {
+    const sheet = await measureSheet(source, rows).catch(() => null);
+    if (sheet) sheets.push(sheet);
   }
-  for (const rows of sheets.values()) {
-    try {
-      results.push(await measureSheet(source, rows));
-    } catch {
-      for (const { position } of rows) results.push({ kind: 'gap', snapshot_id: id, position });
-    }
-  }
-  return results;
+  return { files, sheets };
 }

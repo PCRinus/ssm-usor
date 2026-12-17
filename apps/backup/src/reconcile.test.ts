@@ -447,6 +447,16 @@ describe('reconcileSnapshot', () => {
     expect(passes).toBe(2);
   });
 
+  it('never opens an object whose metadata the database misreports', async () => {
+    const { run, rpc, fetch } = fixture();
+    const read = rpc.snapshot_object_metadata!;
+    for (const bad of [{ object_id: 'bad' }, { size_bytes: 0 }, { extra: draft }]) {
+      rpc.snapshot_object_metadata = (args) => ({ ...(read(args) as object), ...bad });
+      expect(await run()).toMatchObject({ verifiedCutoff: null, gapPositions: [1, 2, 3, 4] });
+    }
+    expect(fetch.mock.calls.every(([, init]) => init.method === 'POST')).toBe(true);
+  });
+
   it('rejects missing signature evidence and interrupted listings without registering a partial group', async () => {
     const { run, items, ledger, rpc } = fixture();
     items[2]!.digest_before = digest(99);
@@ -626,6 +636,7 @@ describe('reconcileSnapshot', () => {
       [{ position: 2, obligation: null }],
       [{ position: 1, obligation: ledger.get(2) }],
       [{ position: 1, obligation: { ...ledger.get(1), extra: draft } }],
+      [{ position: 1, obligation: { ...ledger.get(1), verifiedAt: 'bad' } }],
     ]) {
       ledger.delete(1);
       let reads = 0;
@@ -639,16 +650,18 @@ describe('reconcileSnapshot', () => {
   });
 
   it('withholds the cutoff on an unknown bucket, invalid header or truncated snapshot', async () => {
-    const { run, rpc, fetch } = fixture();
+    const { run, rpc, fetch, items } = fixture();
     for (const bad of [
       { id: id(90) },
       { cutoff: '2026-12-17T11:00:00+01:00' },
       { item_count: null },
+      { item_count: 1.5 },
+      { item_count: -1 },
     ]) {
       rpc.capture_file_backup_snapshot = () => ({ ...header, ...bad });
       expect(await run()).toEqual(failed);
     }
-    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(fetch).toHaveBeenCalledTimes(5);
     rpc.capture_file_backup_snapshot = () => ({
       ...header,
       item_count: 0,
@@ -663,7 +676,20 @@ describe('reconcileSnapshot', () => {
       verifiedCutoff: null,
     });
     rpc.capture_file_backup_snapshot = () => header;
-    rpc.file_backup_snapshot_page = () => [];
-    expect(await run()).toEqual(failed);
+    const [first, second] = items;
+    for (const page of [
+      null,
+      [],
+      [second],
+      [first, first],
+      [...items, { ...first, position: 5 }],
+      [{ ...first, snapshot_id: id(90) }],
+      [{ ...first, extra: draft }],
+    ]) {
+      fetch.mockClear();
+      rpc.file_backup_snapshot_page = () => page;
+      expect(await run()).toEqual(failed);
+      expect(fetch).toHaveBeenCalledTimes(2);
+    }
   });
 });

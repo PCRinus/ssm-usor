@@ -1,250 +1,190 @@
 import { z } from 'zod';
 
-import { BackupIntegrityError, measureSource, sourceMetadataSchema } from './storage';
+import { BackupIntegrityError } from './storage';
 
-const id = z.uuid().lowercase();
-const digest = z.string().regex(/^[0-9a-f]{64}$/);
-const positive = z.int().positive();
-const pdf = { bucket: z.literal('documents'), content_type: z.literal('application/pdf') };
-const metadataSchema = sourceMetadataSchema.extend(pdf);
-const candidate = metadataSchema.required();
-type Candidate = z.infer<typeof candidate>;
-
-export async function measureSheetCandidate(
-  metadata: z.input<typeof metadataSchema>,
-  body: ReadableStream<Uint8Array>
-): Promise<Candidate> {
-  const expected = metadataSchema.safeParse(metadata);
-  if (!expected.success) {
-    await body.cancel().catch(() => undefined);
-    throw new BackupIntegrityError('Invalid sheet metadata');
-  }
-  return measureSource(expected.data, body);
-}
+export const pdf = 'application/pdf';
+export const uuid = z.uuid().lowercase();
+export const digest = z.string().regex(/^[0-9a-f]{64}$/);
+export const uuidPattern =
+  '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 
 export const sheetRole = z.enum(['signed-sheet', 'test-sheet', 'itm-report']);
+const folders = {
+  'signed-sheet': `signed-sheets/${uuidPattern}/${uuidPattern}/(?:ssm|su)-[1-9]\\d{0,4}/`,
+  'test-sheet': `test-sheets/${uuidPattern}/${uuidPattern}/${uuidPattern}/`,
+  'itm-report': `itm-reports/(?:20\\d\\d|2100)-[12]/`,
+};
+
 const item = z.object({
-  ...pdf,
-  snapshot_id: id,
-  position: positive,
-  organization_id: id,
+  snapshot_id: uuid,
+  position: z.int().positive(),
+  organization_id: uuid,
   file_role: sheetRole,
-  source_id: id,
+  source_id: uuid,
+  bucket: z.literal('documents'),
+  content_type: z.literal(pdf),
   size_bytes: z.null(),
   gap: z.null(),
 });
 const version = item.extend({
-  revision: positive,
+  revision: z.int().positive(),
   signature_id: z.null(),
   digest_before: z.null(),
 });
-const file = version.extend({
-  kind: z.literal('file'),
-  path: z.string(),
-  sha256: digest,
-  version_prefix: z.null(),
-});
-const history = version.extend({
-  kind: z.literal('history'),
-  path: z.string().nullable(),
-  sha256: digest.nullable(),
-  version_prefix: z.string(),
-});
-const signature = item.extend({
-  kind: z.literal('signature'),
-  signature_id: id,
-  revision: z.null(),
-  path: z.null(),
-  digest_before: digest,
-  sha256: digest,
-  version_prefix: z.string(),
-});
-const snapshotRow = z.discriminatedUnion('kind', [file, history, signature]);
-type CurrentFile = z.infer<typeof file>;
-type Version = CurrentFile | z.infer<typeof history>;
+const snapshotRow = z.discriminatedUnion('kind', [
+  version.extend({
+    kind: z.literal('file'),
+    path: z.string(),
+    sha256: digest,
+    version_prefix: z.null(),
+  }),
+  version.extend({
+    kind: z.literal('history'),
+    path: z.string().nullable(),
+    sha256: digest.nullable(),
+    version_prefix: z.string(),
+  }),
+  item.extend({
+    kind: z.literal('signature'),
+    revision: z.null(),
+    path: z.null(),
+    signature_id: uuid,
+    digest_before: digest,
+    sha256: digest,
+    version_prefix: z.string(),
+  }),
+]);
+type Row = z.infer<typeof snapshotRow>;
 
-const sheetName = z
-  .string()
-  .regex(/^(ssm|su)-[1-9]\d*$/)
-  .refine((value) => Number(value.split('-')[1]) <= 32767);
-const folders = {
-  'signed-sheet': z.tuple([id, id, sheetName]),
-  'test-sheet': z.tuple([id, id, id]),
-  'itm-report': z.tuple([z.string().regex(/^(?:20\d\d|2100)-[12]$/)]),
-};
-
-function prefixOf({ organization_id, file_role, source_id, path }: CurrentFile) {
-  const folder = path.slice(0, path.lastIndexOf('/'));
-  const [owner, role, ...parts] = folder.split('/');
-  if (owner !== organization_id || role !== file_role + 's') return;
-  if (!folders[file_role].safeParse(parts).success) return;
-  return file_role === 'itm-report' ? folder + '/' + source_id + '-v' : folder + '/v';
+export interface SheetObject {
+  object_id: string;
+  bucket: 'documents';
+  path: string;
+  sha256: string;
+  size_bytes: number;
+  content_type: string;
 }
 
-function revisionOf(path: string, prefix: string, itm: boolean) {
-  if (!path.startsWith(prefix)) return;
-  const suffix = path.slice(prefix.length);
-  if (itm && suffix === '1.pdf') return 1;
-  const match = /^([1-9]\d*)-[0-9a-f]{8}\.pdf$/.exec(suffix);
-  if (!match || (itm && match[1] === '1')) return;
-  return Number(match[1]);
-}
+export type Sheet = ReturnType<typeof readSheet>;
 
-function gap<T extends string>(reason: T, position?: number) {
-  return { ok: false, gap: reason, position } as const;
-}
-
-function parseSheet(snapshot: readonly unknown[]) {
-  const rows = [];
-  for (const input of snapshot) {
-    const row = snapshotRow.safeParse(input);
-    if (!row.success) {
-      const location = z.object({ position: positive }).safeParse(input);
-      return gap('invalid_snapshot', location.data?.position);
-    }
-    rows.push(row.data);
-  }
-  const files = rows.filter((row) => row.kind === 'file');
-  const current = files[0];
-  if (!current || files.length !== 1) return gap('expected_one_file');
-  const prefix = prefixOf(current);
-  if (!prefix) return gap('invalid_folder', current.position);
-  const { snapshot_id, organization_id, file_role, source_id } = current;
+export function readSheet(rows: readonly unknown[]) {
+  const parsed = z.array(snapshotRow).parse(rows);
+  const [current, ...others] = parsed.filter((row) => row.kind === 'file');
+  if (!current || others.length) throw new BackupIntegrityError('Expected one current sheet');
+  const { organization_id, file_role, source_id } = current;
   const itm = file_role === 'itm-report';
-  const positions = new Set<number>();
-  const evidence = new Map<string, z.infer<typeof signature>>();
-  const slots = new Map<number, Version>();
-  for (const row of rows) {
-    if (positions.has(row.position)) return gap('duplicate_position', row.position);
-    positions.add(row.position);
-    if (
-      row.snapshot_id !== snapshot_id ||
-      row.organization_id !== organization_id ||
-      row.source_id !== source_id ||
-      row.file_role !== file_role ||
-      (row.kind !== 'file' && row.version_prefix !== prefix)
-    )
-      return gap('wrong_sheet', row.position);
+  const prefix = new RegExp(
+    `^${organization_id}/${folders[file_role]}${itm ? source_id + '-' : ''}v`
+  ).exec(current.path)?.[0];
+  if (!prefix) throw new BackupIntegrityError('Invalid sheet folder');
+
+  function revisionOf(path: string) {
+    const match = path.startsWith(prefix!)
+      ? /^([1-9]\d*)(-[0-9a-f]{8})?\.pdf$/.exec(path.slice(prefix!.length))
+      : null;
+    if (!match) return null;
+    const frozen = itm && match[1] === '1';
+    return frozen === !match[2] ? Number(match[1]) : null;
+  }
+
+  const slots = new Map<number, Exclude<Row, { kind: 'signature' }>>();
+  const signatures: Extract<Row, { kind: 'signature' }>[] = [];
+  for (const row of parsed) {
+    if (row.kind !== 'file' && row.version_prefix !== prefix)
+      throw new BackupIntegrityError('Wrong sheet folder');
     if (row.kind === 'signature') {
-      if (evidence.has(row.signature_id)) return gap('duplicate_signature', row.position);
-      evidence.set(row.signature_id, row);
+      signatures.push(row);
       continue;
     }
     if (slots.has(row.revision) || row.revision > current.revision)
-      return gap('invalid_revision', row.position);
-    if (row.path === null && row.sha256 !== null) return gap('invalid_snapshot', row.position);
+      throw new BackupIntegrityError('Invalid sheet revision');
     if (
-      row.path !== null &&
-      (revisionOf(row.path, prefix, itm) !== row.revision || (row.kind === 'history' && itm))
+      row.path === null
+        ? row.sha256 !== null
+        : revisionOf(row.path) !== row.revision || (itm && row.kind === 'history')
     )
-      return gap('invalid_path', row.position);
+      throw new BackupIntegrityError('Invalid sheet path');
     slots.set(row.revision, row);
   }
-  if (slots.size !== current.revision) return gap('missing_revision', current.position);
-  if (itm && evidence.size !== current.revision - 1)
-    return gap('invalid_itm_signature_count', current.position);
+  if (slots.size !== current.revision) throw new BackupIntegrityError('Missing sheet revision');
+  if (itm && signatures.length !== current.revision - 1)
+    throw new BackupIntegrityError('Missing ITM signature');
 
-  return { ok: true, current, prefix, slots, evidence, itm } as const;
-}
-
-export function sheetScope(rows: readonly unknown[]) {
-  const sheet = parseSheet(rows);
-  if (!sheet.ok) return null;
-  const { prefix, itm, slots } = sheet;
-  const paths = Array.from(slots.values(), (slot) => slot.path);
   return {
+    current,
     prefix,
-    paths: paths.every((path) => path !== null) ? paths : null,
-    includes(path: string) {
-      const revision = revisionOf(path, prefix, itm);
-      if (revision === undefined) return false;
-      const expected = slots.get(revision)?.path;
-      return expected === null || expected === path;
+    slots,
+    signatures,
+    // A revision without a recorded path accepts any upload that a signature may prove.
+    slotFor(path: string) {
+      const slot = slots.get(revisionOf(path) ?? 0);
+      return slot && (slot.path === null || slot.path === path) ? slot : null;
     },
   };
 }
 
-export function resolveSheetHistory(
-  snapshot: readonly unknown[],
-  candidates: readonly Candidate[]
-) {
-  const sheet = parseSheet(snapshot);
-  if (!sheet.ok) return sheet;
-  const { current, prefix, slots, evidence, itm } = sheet;
-  const paths = new Set<string>();
-  const objects = new Set<string>();
-  const selected = new Map<number, Candidate>();
-  // Null records multiple paths with identical bytes at the same revision.
-  const byDigest = new Map<string, Map<number, Candidate | null>>();
-  for (const input of candidates) {
-    const result = candidate.safeParse(input);
-    if (!result.success) return gap('invalid_candidate');
-    const source = result.data;
-    const revision = revisionOf(source.path, prefix, itm);
-    if (revision === undefined || revision > current.revision) continue;
-    const row = slots.get(revision)!;
-    if (objects.has(source.object_id) || paths.has(source.path))
-      return gap('duplicate_candidate', row.position);
-    objects.add(source.object_id);
-    paths.add(source.path);
-    if (row.path !== null) {
-      if (row.path !== source.path) continue;
-      if (row.sha256 !== null && row.sha256 !== source.sha256)
-        return gap('digest_mismatch', row.position);
-      selected.set(revision, source);
-    }
-    const matches = byDigest.get(source.sha256) ?? new Map<number, Candidate | null>();
-    matches.set(revision, matches.has(revision) ? null : source);
-    byDigest.set(source.sha256, matches);
+export function resolveSheet(sheet: Sheet, objects: readonly SheetObject[]) {
+  const { current, slots } = sheet;
+  const candidates = new Map<number, SheetObject[]>();
+  const selected = new Map<number, SheetObject>();
+  for (const object of objects) {
+    const slot = sheet.slotFor(object.path);
+    if (!slot) throw new BackupIntegrityError('Unexpected sheet path');
+    if (slot.sha256 !== null && slot.sha256 !== object.sha256)
+      throw new BackupIntegrityError('Sheet digest mismatch');
+    const matches = candidates.get(slot.revision);
+    if (matches) matches.push(object);
+    else candidates.set(slot.revision, [object]);
+    if (slot.path !== null) selected.set(slot.revision, object);
   }
 
   const signatures = new Map<
     number,
     { position: number; signature_id: string; before_position: number; after_position: number }
   >();
-  for (const row of evidence.values()) {
-    if (row.digest_before === row.sha256) return gap('unchanged_signature', row.position);
-    let match: { revision: number; before: Candidate; after: Candidate } | undefined;
-    for (const [revision, before] of byDigest.get(row.digest_before) ?? []) {
-      const after = byDigest.get(row.sha256)?.get(revision + 1);
-      if (after === undefined) continue;
-      if (match || !before || !after) return gap('ambiguous_signature', row.position);
-      match = { revision, before, after };
+  for (const { position, signature_id, digest_before, sha256 } of sheet.signatures) {
+    if (digest_before === sha256) throw new BackupIntegrityError('Unchanged signature');
+    let pair;
+    for (const [revision, objects] of candidates) {
+      for (const before of objects) {
+        if (before.sha256 !== digest_before) continue;
+        for (const after of candidates.get(revision + 1) ?? []) {
+          if (after.sha256 !== sha256) continue;
+          if (pair) throw new BackupIntegrityError('Ambiguous signature');
+          pair = { revision, before, after };
+        }
+      }
     }
-    if (!match) return gap('missing_signature_pair', row.position);
-    const { revision, before, after } = match;
+    if (!pair) throw new BackupIntegrityError('Missing signature pair');
+    const { revision, before, after } = pair;
     if (
       signatures.has(revision) ||
-      (selected.has(revision) && selected.get(revision) !== before) ||
-      (selected.has(revision + 1) && selected.get(revision + 1) !== after)
+      (selected.get(revision) ?? before) !== before ||
+      (selected.get(revision + 1) ?? after) !== after
     )
-      return gap('conflicting_signatures', row.position);
-    selected.set(revision, before);
-    selected.set(revision + 1, after);
+      throw new BackupIntegrityError('Conflicting signatures');
+    selected.set(revision, before).set(revision + 1, after);
     signatures.set(revision, {
-      position: row.position,
-      signature_id: row.signature_id,
+      position,
+      signature_id,
       before_position: slots.get(revision)!.position,
       after_position: slots.get(revision + 1)!.position,
     });
   }
 
-  const versions = [];
-  for (const [revision, row] of slots) {
-    const source = selected.get(revision);
-    if (!source) return gap(row.path ? 'missing_source' : 'unproven_history', row.position);
-    if (row.sha256 === null && !signatures.has(revision - 1) && !signatures.has(revision))
-      return gap('missing_digest', row.position);
-    versions.push({ position: row.position, revision, ...source });
-  }
+  const versions = Array.from(slots.values(), ({ position, revision, sha256 }) => {
+    const object = selected.get(revision);
+    if (!object || (sha256 === null && !signatures.has(revision - 1) && !signatures.has(revision)))
+      throw new BackupIntegrityError('Unproven sheet revision');
+    return { position, revision, ...object };
+  });
   const { snapshot_id, organization_id, file_role, source_id } = current;
   return {
-    ok: true,
     snapshot_id,
     organization_id,
     file_role,
     source_id,
     versions,
     signatures: [...signatures.values()],
-  } as const;
+  };
 }
