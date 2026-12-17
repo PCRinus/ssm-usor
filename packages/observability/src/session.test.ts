@@ -10,7 +10,8 @@ const replayOnly = { analytics: false, replay: true };
 const none = { analytics: false, replay: false };
 const ana: CaptureSubject = {
   accountId: 'aaaaaaaa-0000-4000-8000-000000000001',
-  person: { name: 'Ana Ionescu', email: 'ana.ionescu@example.ro', role: 'owner' },
+  person: { name: 'Ana Ionescu', email: 'ana.ionescu@example.ro' },
+  profile: { role: 'owner', organization_id: 'dddddddd-0000-4000-8000-000000000004' },
   group: {
     type: 'organization',
     key: 'dddddddd-0000-4000-8000-000000000004',
@@ -20,7 +21,8 @@ const ana: CaptureSubject = {
 };
 const ion: CaptureSubject = {
   accountId: 'bbbbbbbb-0000-4000-8000-000000000002',
-  person: { name: 'Ion Vasile', email: 'ion.vasile@example.ro', role: 'member' },
+  person: { name: 'Ion Vasile', email: 'ion.vasile@example.ro' },
+  profile: { role: 'specialist', organization_id: 'eeeeeeee-0000-4000-8000-000000000005' },
   group: {
     type: 'organization',
     key: 'eeeeeeee-0000-4000-8000-000000000005',
@@ -147,7 +149,7 @@ function expectIdentified(events: Events, subject: CaptureSubject) {
   expect(new Set(events.map(({ properties }) => properties.distinct_id))).toEqual(
     new Set([subject.accountId])
   );
-  expect(personSets(events)).toContainEqual(subject.person);
+  expect(personSets(events)).toContainEqual(expect.objectContaining(subject.person));
   expect(JSON.stringify(events)).not.toContain('$anon_distinct_id');
 }
 
@@ -201,7 +203,9 @@ describe('the four combinations', () => {
         '$snapshot',
       ])
     );
-    expectIdentified(await outbound.events(), ana);
+    const events = await outbound.events();
+    expectIdentified(events, ana);
+    expect(personSets(events)).toEqual([{ ...ana.person, ...ana.profile }]);
   });
 
   it('sends no recording with analytics alone', async () => {
@@ -246,7 +250,7 @@ describe('the four combinations', () => {
     const events = await outbound.events();
     expectIdentified(events, ana);
     const person = events.filter(({ event }) => event !== '$snapshot');
-    expect(person.map((event) => event.properties)).toEqual([
+    expect(person.map((event) => event.properties)).toStrictEqual([
       { token, distinct_id: ana.accountId, $process_person_profile: true, $set: ana.person },
     ]);
     expect(JSON.stringify(events)).not.toContain(ana.group!.key);
@@ -316,14 +320,15 @@ describe('withdrawal', () => {
     );
   });
 
-  it('drops the events and keeps the recording', async () => {
+  it('drops the events and keeps the recording, under the person alone', async () => {
     await begin(both);
     const before = (await outbound.events()).length;
     session.follow(replayOnly, ana);
     use();
     await pass();
     const after = (await outbound.events()).slice(before);
-    expect(new Set(after.map(({ event }) => event))).toEqual(new Set(['$snapshot']));
+    expect(new Set(after.map(({ event }) => event))).toEqual(new Set(['$set', '$snapshot']));
+    expect(personSets(after)).toEqual([ana.person]);
   });
 
   it.each([
@@ -380,6 +385,24 @@ describe('withdrawal', () => {
     const after = JSON.stringify(outbound.sent.slice(sent));
     expect(after).toContain(ion.person.email);
     for (const text of [...identityOf(ana), 'Ana Ionescu-Pop']) expect(after).not.toContain(text);
+  });
+
+  it('sends a person set with analytics no more once analytics is withdrawn', async () => {
+    await begin(both);
+    outbound.respondWith(() => new Response('', { status: 500 }));
+    session.follow(both, { ...ana, profile: { ...ana.profile, role: 'specialist' } });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(outbound.sent.some(({ body }) => body.includes('specialist'))).toBe(true);
+    outbound.respondWith(() => Response.json({ status: 1 }));
+    const sent = outbound.sent.length;
+    const before = (await outbound.events()).length;
+    session.follow(replayOnly, ana);
+    await pass(60_000);
+    leave();
+    const after = outbound.sent.slice(sent);
+    expect(after.filter(({ url }) => url.includes('retry_count'))).toEqual([]);
+    expect(JSON.stringify(after)).not.toContain('specialist');
+    expect(personSets((await outbound.events()).slice(before))).toEqual([ana.person]);
   });
 
   it('fetches no script and sends no console line when the project switches logs on', async () => {

@@ -95,40 +95,33 @@ it('keeps what PostHog needs and masks the rest', () => {
 });
 
 const organizationId = 'dddddddd-0000-4000-8000-000000000004';
-const identity = { person: ['name', 'email', 'organization_id'], registered: ['participant_kind'] };
-const personSet = { name: 'Ion Pop', email: 'ion@example.ro', organization_id: organizationId };
+const person = { name: 'Ion Pop', email: 'ion@example.ro' };
 
-it('keeps what names the account as the session set it, and only that', () => {
-  const event = privateEvent(
-    {
-      event: '$set',
-      $set: { ...personSet, $current_url: `${origin}/clienti/${id}` },
-      $set_once: { $initial_current_url: `${origin}/clienti/${id}?q=ion` },
-      properties: {
-        distinct_id: id,
-        $user_id: id,
-        $groups: { organization: organizationId },
-        $group_key: organizationId,
-        $group_set: { name: 'Mobilă Bună 0722123456' },
-        participant_kind: 'employee',
-        $set: { ...personSet, plan: 'ion@example.ro' },
-        note: 'ion@example.ro',
+it('keeps the groups and the registered properties as the session set them', () => {
+  expect(
+    privateEvent(
+      {
+        event: '$pageview',
+        $set_once: { $initial_current_url: `${origin}/clienti/${id}?q=ion` },
+        properties: {
+          distinct_id: id,
+          $user_id: id,
+          $groups: { organization: organizationId },
+          participant_kind: 'employee',
+          organization_name: 'Mobilă Bună 0722123456',
+          note: 'ion@example.ro',
+        },
       },
-    },
-    identity
-  );
-  expect(event).toEqual({
-    event: '$set',
-    $set: personSet,
-    $set_once: { $initial_current_url: `${origin}/clienti/:id` },
+      ['participant_kind', 'organization_name']
+    )
+  ).toEqual({
+    event: '$pageview',
     properties: {
       distinct_id: id,
       $user_id: id,
       $groups: { organization: organizationId },
-      $group_key: organizationId,
-      $group_set: { name: 'Mobilă Bună 0722123456' },
       participant_kind: 'employee',
-      $set: personSet,
+      organization_name: 'Mobilă Bună 0722123456',
       note: '**************',
     },
   });
@@ -140,14 +133,11 @@ it('keeps nothing of a recording but its data, distinct id and session', () => {
     $set_once: { $current_url: `${origin}/clienti/${id}` },
     properties: { distinct_id: id, $snapshot_data: 'Ion Pop' },
   };
-  expect(privateEvent(snapshot, identity)).toEqual({
-    event: '$snapshot',
-    properties: snapshot.properties,
-  });
+  expect(privateEvent(snapshot)).toEqual({ event: '$snapshot', properties: snapshot.properties });
 });
 
-describe('with the recording alone', () => {
-  it('lets out only the person the recording is listed under', () => {
+describe('the event that names the person', () => {
+  it('carries the person and nothing else', () => {
     expect(
       personEvent(
         {
@@ -160,10 +150,11 @@ describe('with the recording alone', () => {
             $current_url: `${origin}/clienti/${id}`,
             $groups: { organization: organizationId },
             participant_kind: 'employee',
-            $set: { ...personSet, $browser: 'Firefox' },
+            $set: { ...person, organization_id: organizationId },
+            $set_once: { $initial_current_url: `${origin}/clienti/${id}` },
           },
         },
-        identity.person
+        ['name', 'email']
       )
     ).toEqual({
       event: '$set',
@@ -171,7 +162,7 @@ describe('with the recording alone', () => {
         token: 'phc_test',
         distinct_id: id,
         $process_person_profile: true,
-        $set: personSet,
+        $set: person,
       },
     });
   });
@@ -183,9 +174,7 @@ describe('with the recording alone', () => {
     '$exception',
     '$groupidentify',
     'search_opened',
-  ])('lets no %s out', (name) => {
-    expect(personEvent({ event: name, properties: { distinct_id: id } }, identity.person)).toBe(
-      null
-    );
+  ])('is never a %s', (name) => {
+    expect(personEvent({ event: name, properties: { distinct_id: id } }, ['name'])).toBe(null);
   });
 });

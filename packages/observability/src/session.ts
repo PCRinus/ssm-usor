@@ -11,7 +11,10 @@ export interface CaptureSubject {
   accountId: string;
   // Another participation of the account starts a session of its own, under the same person.
   participationId?: string;
+  // What PostHog finds the person by, sent with either choice.
   person: Properties;
+  // Further person properties, sent only with analytics.
+  profile?: Properties;
   group?: { type: string; key: string; properties: Properties };
   // Sent with every analytics event.
   properties?: Properties;
@@ -105,10 +108,9 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
     // allowed it.
     if (!event || !subject || event.properties.distinct_id !== subject.accountId) return null;
     if (event.event === '$snapshot') return allowed.replay ? privateEvent(event) : null;
-    const person = Object.keys(subject.person);
-    if (!allowed.analytics) return allowed.replay ? personEvent(event, person) : null;
-    if (event.event === '$web_vitals' && !webVitals) return null;
-    return privateEvent(event, { person, registered: Object.keys(subject.properties ?? {}) });
+    if (event.event === '$set') return anyAllowed() ? personEvent(event, personKeys()) : null;
+    if (!allowed.analytics || (event.event === '$web_vitals' && !webVitals)) return null;
+    return privateEvent(event, Object.keys(subject.properties ?? {}));
   }
 
   function configFor({ analytics, replay }: AllowedCapture) {
@@ -125,11 +127,18 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
     } satisfies Partial<PostHogConfig>;
   }
 
+  const personOf = ({ person, profile }: CaptureSubject) =>
+    allowed.analytics ? { ...person, ...profile } : person;
+
+  const personKeys = () => (subject ? Object.keys(personOf(subject)) : []);
+
   // `group` sends its properties again on every call, and they leave only with analytics.
-  function identify(posthog: PostHog, { accountId, person, group, properties }: CaptureSubject) {
-    const current = JSON.stringify([accountId, person, group, properties, allowed.analytics]);
-    if (current === identified) return;
-    identified = current;
+  function identify(posthog: PostHog, current: CaptureSubject) {
+    const { accountId, group, properties } = current;
+    const person = personOf(current);
+    const key = JSON.stringify([accountId, person, group, properties, allowed.analytics]);
+    if (key === identified) return;
+    identified = key;
     posthog.identify(accountId, person);
     if (properties) posthog.register(properties);
     if (group) posthog.group(group.type, group.key, group.properties);
@@ -218,7 +227,10 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
     });
     const capture = posthog.capture.bind(posthog);
     posthog.capture = (name, properties, options) => {
-      const batchKey = options?._batchKey ?? (name === '$set' ? 'identity' : 'events');
+      // A person set with analytics holds more than one set with the recording alone, so it goes
+      // with the analytics grant.
+      const batchKey =
+        options?._batchKey ?? (name === '$set' && !allowed.analytics ? 'identity' : 'events');
       return capture(name, properties, {
         ...options,
         _batchKey: `${batchKey}@${grant[grantOf(batchKey)]}`,

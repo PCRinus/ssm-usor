@@ -17,12 +17,8 @@ const off = { analytics: false, replay: false };
 const { organization } = meResponse.membership;
 const account = {
   accountId: 'user-one',
-  person: {
-    name: meResponse.profile.fullName,
-    email: meResponse.user.email,
-    role: 'owner',
-    organization_id: organization.id,
-  },
+  person: { name: meResponse.profile.fullName, email: meResponse.user.email },
+  profile: { role: 'owner', organization_id: organization.id },
   group: { type: 'organization', key: organization.id, properties: { name: organization.name } },
 };
 const answer = (granted: boolean, noticeVersion = '2999-01-01') => ({

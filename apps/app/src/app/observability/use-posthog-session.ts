@@ -39,7 +39,8 @@ export function usePostHogSession(me: MeQuery) {
       accountId && organizationId
         ? {
             accountId,
-            person: { name, email, role, organization_id: organizationId },
+            person: { name, email },
+            profile: { role, organization_id: organizationId },
             group: {
               type: 'organization',
               key: organizationId,

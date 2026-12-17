@@ -66,7 +66,8 @@ it('opens with everything refused, shares no session with the routine one, and f
     expect(text).toBeTruthy();
     expect(routine).not.toContain(text);
   }
-  const { $session_id, $device_id } = events[0]!.properties as Record<string, string>;
+  const { $session_id, $device_id } = events.find(({ event }) => event === 'search_opened')!
+    .properties as Record<string, string>;
   const support = JSON.stringify(conversationRequests());
   expect($session_id && $device_id).toBeTruthy();
   expect(support).not.toContain($session_id);
