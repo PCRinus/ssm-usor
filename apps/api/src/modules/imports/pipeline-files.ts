@@ -500,8 +500,21 @@ async function finishScan(deps: PipelineDeps, row: ImportRow, file: ImportFileRo
 export async function copyFolder(deps: PipelineDeps, importId: string) {
   const row = await deps.store.getImport(importId);
   if (!row || row.status !== 'confirmed' || row.files_copied_at) return;
-  for (const copy of await deps.store.folderCopies(importId)) {
-    await deps.objects.copy(copy.source_path, copy.target_path, 'client-files');
+  const copies = await deps.store.folderCopies(importId);
+  const verified = [];
+  const batchSize = 4;
+  for (let start = 0; start < copies.length; start += batchSize) {
+    const batch = copies.slice(start, start + batchSize);
+    const files = await Promise.allSettled(
+      batch.map(async ({ source_path, target_path }) => ({
+        targetPath: target_path,
+        ...(await deps.objects.copyToClient(source_path, target_path)),
+      }))
+    );
+    for (const file of files) {
+      if (file.status === 'rejected') throw file.reason;
+      verified.push(file.value);
+    }
   }
-  await deps.store.markCopied(importId);
+  await deps.store.markCopied(importId, verified);
 }

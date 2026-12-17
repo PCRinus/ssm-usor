@@ -1,0 +1,211 @@
+import { createHash } from 'node:crypto';
+
+import { maxClientFileBytes } from '@ssm-usor/contracts';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { sha256 } from '../../lib/hash';
+import {
+  callsTo,
+  routeUpstream,
+  stubFetch,
+  testEnv,
+  testSecretKey,
+  type UpstreamRoutes,
+} from '../../test/upstream';
+import { copyFolder } from './pipeline-files';
+import { pipelineDeps } from './queue';
+
+const env = testEnv({ SUPABASE_SECRET_KEY: testSecretKey });
+const source = '/storage/v1/object/sign/imports';
+const target = '/storage/v1/object/sign/client-files';
+const copy = '/storage/v1/object/copy';
+const duplicate = () => Response.json({ statusCode: '409', message: 'Duplicate' }, { status: 400 });
+
+function folder(overrides: UpstreamRoutes = {}, count = 1) {
+  const copies = Array.from({ length: count }, (_, i) => ({
+    source_path: `org/import/${i}.pdf`,
+    target_path: `org/client/${i}.pdf`,
+  }));
+  routeUpstream(overrides, {
+    'GET /rest/v1/imports': () => [{ status: 'confirmed', files_copied_at: null }],
+    '/rest/v1/rpc/import_folder_copies': ({ url }) => {
+      const offset = Number(url.searchParams.get('offset'));
+      return copies.slice(offset, offset + 1000);
+    },
+    'POST /storage/v1/object/sign/*': ({ url }) => ({
+      signedURL: url.pathname.slice('/storage/v1'.length) + '?token=private',
+    }),
+    [copy]: () => ({ Key: 'client-files/object' }),
+    [`GET ${source}/*`]: () => new Response('abc'),
+    [`GET ${target}/*`]: () => new Response('abc'),
+  });
+  const deps = pipelineDeps(env);
+  const markCopied = vi.spyOn(deps.store, 'markCopied').mockResolvedValue();
+  return { run: () => copyFolder(deps, 'import'), markCopied, objects: deps.objects };
+}
+
+function stream(bytes: number, cancel = vi.fn()) {
+  const chunk = new Uint8Array(64 * 1024);
+  return new Response(
+    new ReadableStream({
+      pull(controller) {
+        if (!bytes) return controller.close();
+        const part = chunk.subarray(0, bytes);
+        controller.enqueue(part);
+        bytes -= part.length;
+      },
+      cancel,
+    })
+  );
+}
+
+class TestDigestStream extends WritableStream<Uint8Array> {
+  private readonly hash;
+
+  constructor(algorithm: string) {
+    const hash = createHash(algorithm);
+    super({
+      write(chunk) {
+        hash.update(chunk);
+      },
+    });
+    this.hash = hash;
+  }
+
+  get digest() {
+    return Promise.resolve(this.hash.digest().buffer);
+  }
+}
+
+stubFetch();
+beforeEach(() => {
+  vi.stubGlobal('crypto', {
+    randomUUID: crypto.randomUUID.bind(crypto),
+    subtle: crypto.subtle,
+    DigestStream: TestDigestStream,
+  });
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+describe('confirmed import copies', () => {
+  it('streams both objects up to the client file limit without buffering them', async () => {
+    const { run, markCopied } = folder({
+      [`GET ${source}/*`]: () => stream(maxClientFileBytes),
+      [`GET ${target}/*`]: () => stream(maxClientFileBytes),
+    });
+    await run();
+    expect(markCopied).toHaveBeenCalledWith('import', [
+      {
+        targetPath: 'org/client/0.pdf',
+        sha256: '394c345f0b0c63ee652627a62eed069244d35c4d5134e4f07d4eabb51afda47e',
+        sizeBytes: maxClientFileBytes,
+      },
+    ]);
+    expect(callsTo(copy)[0]?.body).toMatchObject({
+      bucketId: 'imports',
+      sourceKey: 'org/import/0.pdf',
+      destinationBucket: 'client-files',
+      destinationKey: 'org/client/0.pdf',
+    });
+  });
+
+  it('checks destinations beyond the first thousand rows before completing a folder', async () => {
+    const { run, markCopied, objects } = folder({}, 1001);
+    const digest = await sha256('abc');
+    const verify = vi.spyOn(objects, 'copyToClient').mockImplementation(async (_, path) => {
+      if (path === 'org/client/1000.pdf') throw new Error('mismatch');
+      return { sha256: digest, sizeBytes: 3 };
+    });
+    await expect(run()).rejects.toThrow('mismatch');
+    expect(verify).toHaveBeenCalledTimes(1001);
+    expect(markCopied).not.toHaveBeenCalled();
+  });
+
+  it('rejects a truncated source even if the destination has the same prefix', async () => {
+    const { run, markCopied } = folder({
+      [`GET ${source}/*`]: () => new Response('abc', { headers: { 'Content-Length': '4' } }),
+    });
+    await expect(run()).rejects.toMatchObject({ code: 'service_unavailable' });
+    expect(callsTo(copy)).toHaveLength(0);
+    expect(markCopied).not.toHaveBeenCalled();
+  });
+
+  it('cancels an oversized source before attempting to copy it', async () => {
+    const cancel = vi.fn();
+    const { run, markCopied } = folder({
+      [`GET ${source}/*`]: () => stream(maxClientFileBytes + 1024 * 1024, cancel),
+    });
+    await expect(run()).rejects.toMatchObject({ code: 'service_unavailable' });
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(callsTo(copy)).toHaveLength(0);
+    expect(markCopied).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['empty', () => new Response('')],
+    ['missing', () => new Response(null)],
+    ['short', () => new Response('ab')],
+    ['overlong', () => new Response('abcd')],
+    ['wrong digest', () => new Response('abd')],
+    ['partial', () => new Response('abc', { status: 206 })],
+    ['failed', () => new Response('abc', { status: 503 })],
+    ['truncated', () => new Response('abc', { headers: { 'Content-Length': '4' } })],
+    [
+      'interrupted',
+      () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.error(new Error('token=private'));
+            },
+          })
+        ),
+    ],
+  ] as const)('leaves the folder incomplete on a %s destination', async (_, response) => {
+    const { run, markCopied } = folder({ [`GET ${target}/*`]: response });
+    await expect(run()).rejects.toMatchObject({ code: 'service_unavailable' });
+    expect(markCopied).not.toHaveBeenCalled();
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('private');
+  });
+
+  it.each([
+    ['duplicate', duplicate],
+    [
+      'lost response',
+      () => {
+        throw new TypeError('network failure');
+      },
+    ],
+  ] as const)(
+    'requires every destination to match after a %s, including on retry',
+    async (_, result) => {
+      let mismatch = true;
+      const { run, markCopied } = folder(
+        {
+          [copy]: result,
+          [`GET ${target}/org/client/4.pdf`]: () => new Response(mismatch ? 'xyz' : 'abc'),
+        },
+        5
+      );
+      await expect(run()).rejects.toMatchObject({ code: 'service_unavailable' });
+      expect(markCopied).not.toHaveBeenCalled();
+      mismatch = false;
+      await run();
+      const digest = await sha256('abc');
+      expect(markCopied).toHaveBeenCalledExactlyOnceWith(
+        'import',
+        Array.from({ length: 5 }, (_, i) => ({
+          targetPath: `org/client/${i}.pdf`,
+          sha256: digest,
+          sizeBytes: 3,
+        }))
+      );
+      for (const path of [`${source}/org/import/4.pdf`, `${target}/org/client/4.pdf`]) {
+        expect(callsTo(path, 'POST')).toHaveLength(2);
+        const downloads = callsTo(path, 'GET');
+        expect(new Set(downloads.map(({ url }) => url.href)).size).toBe(2);
+        expect(downloads.every(({ secret }) => !secret)).toBe(true);
+      }
+    }
+  );
+});

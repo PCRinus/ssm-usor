@@ -228,7 +228,7 @@ function memoryObjects(
       const own = [...written.keys()].filter((path) => path.startsWith(`${prefix}/`)).map(nameOf);
       return [...new Set([...(prefix === folder ? kept : []), ...own])];
     },
-    copy: unused('copy objects'),
+    copyToClient: unused('copy objects'),
     remove: unused('remove objects'),
   };
 }

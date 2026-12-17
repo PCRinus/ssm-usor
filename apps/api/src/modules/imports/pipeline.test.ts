@@ -659,12 +659,13 @@ function deps(overrides: Partial<PipelineDeps> = {}): PipelineDeps {
             ? [path.slice(folder.length + 1)]
             : []
         ),
-      copy: async (from, to, bucket) => {
+      copyToClient: async (from, to) => {
         if (world.failCopyAfter !== null && world.clientFiles.size >= world.failCopyAfter) {
           throw new Error('Storage is down');
         }
-        if (bucket === 'client-files') world.clientFiles.set(to, world.objects.get(from)!);
-        else world.objects.set(to, world.objects.get(from)!);
+        const bytes = world.objects.get(from)!;
+        world.clientFiles.set(to, bytes);
+        return { sha256: await sha256(bytes), sizeBytes: bytes.length };
       },
       remove: vi.fn(async (paths: string[]) => {
         if (paths.some((path) => world.failRemovalOf.has(path))) throw new Error('Storage is down');

@@ -9,7 +9,7 @@ import type {
 
 import type { Database, Json } from '../../database.types';
 import type { AdminClient } from '../../lib/admin-db';
-import { fromDatabaseError } from '../../lib/db';
+import { everyRow, fromDatabaseError } from '../../lib/db';
 import { type CreditsHooks, creditsStore } from '../credits/store';
 import { importCharges } from '../credits/usage';
 import { employeeImportClient } from './employees';
@@ -134,7 +134,10 @@ export interface ImportStore {
     image: { sizeBytes: number; sha256: string }
   ): Promise<void>;
   folderCopies(importId: string): Promise<{ source_path: string; target_path: string }[]>;
-  markCopied(importId: string): Promise<void>;
+  markCopied(
+    importId: string,
+    files: { targetPath: string; sha256: string; sizeBytes: number }[]
+  ): Promise<void>;
   uncopiedImports(confirmedBefore: string): Promise<string[]>;
   failStalled(reasons: { stalled: string; left: string }): Promise<string[]>;
   failStalledLibraryParts(reasons: {
@@ -373,9 +376,15 @@ export function importStore(admin: AdminClient, hooks?: CreditsHooks): ImportSto
     },
 
     async folderCopies(importId) {
-      const { data, error } = await admin.rpc('import_folder_copies', { p_import_id: importId });
-      if (error) throw fromDatabaseError(error, 'list import folder copies');
-      return data;
+      // One page can belong to several employees, each with a separate destination.
+      return everyRow(
+        (from, to) =>
+          admin
+            .rpc('import_folder_copies', { p_import_id: importId })
+            .order('target_path')
+            .range(from, to),
+        'list import folder copies'
+      );
     },
 
     async markCopied(importId) {

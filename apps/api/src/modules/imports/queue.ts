@@ -107,7 +107,7 @@ export function pipelineDeps(env: ApiEnv['Bindings']): PipelineDeps {
       write: files.writeImportObject,
       create: files.createImportObject,
       list: async (folder) => (await files.listImportFolder(folder)).map((object) => object.name),
-      copy: files.copyImportObject,
+      copyToClient: files.copyImportToClient,
       remove: files.removeImportObjects,
     },
     copies: {

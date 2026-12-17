@@ -1,4 +1,5 @@
-import { workAccidentStatementsBucket } from '@ssm-usor/contracts';
+import type { Crypto as WorkerCrypto } from '@cloudflare/workers-types';
+import { maxClientFileBytes, workAccidentStatementsBucket } from '@ssm-usor/contracts';
 import { createClient } from '@supabase/supabase-js';
 import type { Context } from 'hono';
 import { z } from 'zod';
@@ -7,6 +8,7 @@ import type { Database } from '../database.types';
 import { supabaseConfigOf, timedFetch } from './db';
 import type { ApiEnv } from './env';
 import { ApiError } from './errors';
+import { hex } from './hash';
 
 // Every file the API touches goes through here, so where files live stays one decision
 // (ADR 005: Supabase Storage today, anything that speaks S3 tomorrow). The client acts as the
@@ -96,6 +98,44 @@ function fileStore(
       offset += chunk.length;
     }
     return bytes;
+  }
+
+  async function importFileFacts(bucket: string, path: string, maxBytes: number) {
+    const { data, error } = await storage.from(bucket).createSignedUrl(path, 60, {
+      cacheNonce: crypto.randomUUID(),
+    });
+    if (error || !data) throw fileError('sign import file for verification', error);
+    const response = await fetchFile(data.signedUrl, {
+      headers: { 'Accept-Encoding': 'identity' },
+      redirect: 'error',
+    }).catch(() => {
+      throw fileError('download import file', null);
+    });
+    if (response.status !== 200 || !response.body) {
+      await response.body?.cancel().catch(() => undefined);
+      throw fileError('download import file', { status: response.status });
+    }
+
+    const length = response.headers.get('content-length');
+    const { DigestStream } = crypto as WorkerCrypto;
+    const hash = new DigestStream('SHA-256');
+    const writer = hash.getWriter();
+    let sizeBytes = 0;
+    try {
+      for await (const chunk of response.body) {
+        sizeBytes += chunk.byteLength;
+        if (sizeBytes > maxBytes) break;
+        await writer.write(chunk);
+      }
+    } catch {
+      throw fileError('read import file', null);
+    } finally {
+      await writer.close();
+    }
+    if (!sizeBytes || sizeBytes > maxBytes || (length !== null && sizeBytes !== Number(length))) {
+      throw fileError('invalid import file length', null);
+    }
+    return { sha256: hex(new Uint8Array(await hash.digest)), sizeBytes };
   }
 
   async function listAll(
@@ -253,15 +293,28 @@ function fileStore(
     },
 
     /** An object already at the target counts as copied, so an interrupted copy can resume. */
-    async copyImportObject(
-      from: string,
-      to: string,
-      bucket: 'imports' | 'client-files' | 'import-copies'
-    ) {
+    async copyImportObject(from: string, to: string, bucket: 'imports' | 'import-copies') {
       const { error } = await storage
         .from(importsBucket)
         .copy(from, to, { destinationBucket: bucket });
       if (error && !alreadyExists(error)) throw fileError('copy import object', error);
+    },
+
+    async copyImportToClient(from: string, to: string) {
+      // A failed extraction can leave the import row with the browser's digest and size.
+      const source = await importFileFacts(importsBucket, from, maxClientFileBytes);
+      const { error } = await storage
+        .from(importsBucket)
+        .copy(from, to, { destinationBucket: clientFilesBucket });
+      // A lost response can mean the immutable destination was already written.
+      if (error?.status && error.status < 500 && error.status !== 408 && !alreadyExists(error)) {
+        throw fileError('copy import to client', error);
+      }
+      const target = await importFileFacts(clientFilesBucket, to, source.sizeBytes);
+      if (target.sizeBytes !== source.sizeBytes || target.sha256 !== source.sha256) {
+        throw fileError('import copy mismatch', null);
+      }
+      return target;
     },
 
     async copyClientFileToImports(from: string, to: string) {

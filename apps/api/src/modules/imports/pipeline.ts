@@ -45,7 +45,7 @@ export interface ImportObjects {
   // False when an object is at the path already.
   create(path: string, bytes: Uint8Array, contentType: string): Promise<boolean>;
   list(folder: string): Promise<string[]>;
-  copy(from: string, to: string, bucket: 'imports' | 'client-files'): Promise<void>;
+  copyToClient(from: string, to: string): Promise<{ sha256: string; sizeBytes: number }>;
   remove(paths: string[]): Promise<void>;
 }
 
