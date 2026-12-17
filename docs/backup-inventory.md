@@ -159,8 +159,10 @@ The seven- and thirty-day windows apply to backup copies, which this Worker cann
   deferral serialize on that key in READ COMMITTED transactions. Recording off still
   preserves reservations. An ordinary Storage batch skips a deferred key even if a
   previous listing released it. If a Storage mutation holds the object during
-  registration, the pin can refuse the transaction with `55P03` rather than wait
-  while holding the same key. Retry from a fresh read of the source.
+  registration, the pin can refuse the transaction with `55P03` to avoid waiting
+  while holding the same key. A batch that locks several keys in the opposite order
+  to a concurrent deferral can still receive `40P01`. Retry after rollback from a fresh
+  read of the source.
 - `claim_deferred_file_removals()` takes no arguments and returns up to ten rows.
   Each contains `organization_id`, `bucket`, `path`, `object_id`, `object_version`
   and a fresh five-minute `claim_token`. Parallel calls skip locked requests.
@@ -190,7 +192,7 @@ The seven- and thirty-day windows apply to backup copies, which this Worker cann
 
 Run `pnpm --filter @ssm-usor/backup drill:cleanup` with Docker and ports 59240–59242
 free. The disposable project uses synthetic uploads and simulated verification receipts.
-It tests scoped JWTs, concurrent claims, a lost marker after the permission check,
+It tests a contended object pin, scoped JWTs, concurrent claims, a lost marker after the permission check,
 expiry, response loss, key reuse and a mixed batch with a pending copy. If interrupted, remove only the printed
 `cleanup-…` project using `pnpm exec supabase stop --project-id <id> --no-backup`.
 
@@ -392,8 +394,8 @@ improvement copies are excluded.
 
 The invitation list uses the employee links established at confirmation. It does not expose
 pending files. Each delivery tries up to 100 pending destinations in file ID order.
-Storage failures, database transport errors, query or pool timeouts, deadlocks and
-connection exhaustion retry the page even if another file failed permanently.
+Storage failures, database transport errors, query or pool timeouts, lock refusals,
+deadlocks and connection exhaustion retry the page even if another file failed permanently.
 After retries run out, or if all file failures are permanent, the Worker continues
 past the last attempted ID. Daily cleanup starts again at the first unpublished file.
 A lost enqueue leaves the obligation due for dispatch. The folder completion time

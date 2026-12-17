@@ -36,6 +36,17 @@ insert into private.file_backup_deployment values (true);
 select private.register_file_backup(:'org',role_name,:'source',1,:'path',repeat('a',64),12,'application/pdf')
 from unnest(array['draft-pdf','issued-pdf','client-file']) role_name;
 select is(private.removable_document_path(:'org',:'path'),null::text,'deleting before verification holds the source');
+savepoint no_operation;
+set local storage.allow_delete_query = 'true';
+update private.file_backup_versions set verified_at = now() where bucket = 'documents';
+insert into private.file_backup_retirements (version_id,reason,retired_at,marker_verified_at)
+select version_id,'deleted',now(),now() from private.file_backup_versions where bucket = 'documents';
+select is_empty($$delete from storage.objects where bucket_id = 'documents' returning id$$,
+  'a direct delete without a Storage operation cannot remove a verified deferred object');
+select is((select id from storage.objects where bucket_id = 'documents'), :'object_id'::uuid,
+  'the object stays available for the leased worker');
+rollback to no_operation;
+
 savepoint mixed_batch;
 set local storage.allow_delete_query = 'true';
 set local storage.operation = 'storage.object.delete_many';

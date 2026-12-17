@@ -111,6 +111,7 @@ export function workAccidentDatabaseError(
     case 'WAS02':
     case 'WAC05':
     case '40P01':
+    case '55P03':
       return workAccidentChanged();
     case 'WAC06':
       return ApiError.conflict(

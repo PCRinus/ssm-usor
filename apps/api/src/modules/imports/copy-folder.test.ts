@@ -216,6 +216,7 @@ describe('confirmed import copies', () => {
     ['GET /rest/v1/imports', 'PGRST003', 504],
     ['/rest/v1/rpc/pending_import_copies', '57014', 500],
     [publish, '40P01', 500],
+    [publish, '55P03', 500],
     [complete, '53300', 503],
     [publish, '57P01', 500],
   ] as const)('bounds retries for %s after database error %s', async (route, code, status) => {

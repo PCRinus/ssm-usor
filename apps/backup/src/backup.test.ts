@@ -755,7 +755,9 @@ describe('retention dry run', () => {
       .mockResolvedValueOnce({ keys: keys.slice(0, 2), next: '2' })
       .mockResolvedValueOnce({ keys: keys.slice(2), next: '2' });
     expect(await run()).toEqual(suspended);
-    reader.listPage.mockResolvedValueOnce({ keys: [], next: '2' });
+    reader.listPage
+      .mockResolvedValueOnce({ keys: [], next: '2' })
+      .mockResolvedValueOnce({ keys, next: null });
     expect(await run()).toEqual(suspended);
   });
 

@@ -598,6 +598,27 @@ it('reserves a new evidence version and exposes it only after the object upload'
   });
 });
 
+it('reports a 55P03 refusal when publishing evidence as a case conflict', async () => {
+  evidenceUpload(file, {
+    [publishEvidence]: () => Response.json({ code: '55P03', message: 'busy' }, { status: 500 }),
+    [deleteEvidence]: () => [file.storage_path],
+    [storage]: () => [],
+  });
+  const result = await apiRequest(
+    `${path}/evidence?fileName=Nota.pdf&explanation=Rampa`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: new Blob(['%PDF-1.7']),
+    },
+    env
+  );
+  expect(result.status).toBe(409);
+  expect(await reasonOf(result)).toBe('work_accident_changed');
+  expect(callsTo(deleteEvidence)[0]?.body).toMatchObject({ p_pending_only: true });
+  expect(callsTo(storage, 'DELETE')).toHaveLength(1);
+});
+
 it.each([true, false])(
   'discards an uncertain upload only if pending deletion wins (%s)',
   async (won) => {

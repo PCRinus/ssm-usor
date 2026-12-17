@@ -183,6 +183,7 @@ export class ImportLimitError extends Error {
 const transientDatabaseCodes = new Set([
   '57014',
   '40P01',
+  '55P03',
   '53300',
   '57P01',
   'PGRST000',
