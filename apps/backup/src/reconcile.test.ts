@@ -269,6 +269,9 @@ describe('reconcileSnapshot', () => {
     post.mockClear();
     expect(await run()).toEqual(verified);
     expect(post.mock.calls.some(([name]) => name.startsWith('register_'))).toBe(false);
+    expect(post.mock.calls.filter(([name]) => name === 'snapshot_file_obligations')).toHaveLength(
+      2
+    );
   });
 
   it('resumes the same capture after losing a registration response without replaying the committed file', async () => {
@@ -304,7 +307,7 @@ describe('reconcileSnapshot', () => {
 
   it('refuses a newer save returned in place of the captured draft on the second ledger read', async () => {
     const { run, ledger, rpc, register, deliver } = fixture();
-    [1, 2, 4].forEach(register);
+    register(1);
     deliver();
     const read = rpc.snapshot_file_obligations!;
     let passes = 0;
@@ -472,6 +475,7 @@ describe('reconcileSnapshot', () => {
       [{ position: 1, obligation: ledger.get(2) }],
       [{ position: 1, obligation: { ...ledger.get(1), extra: draft } }],
     ]) {
+      ledger.delete(1);
       let reads = 0;
       rpc.snapshot_file_obligations = (args) => (++reads === 3 ? bad : original(args));
       expect(await run()).toEqual(failed);

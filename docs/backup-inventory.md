@@ -593,7 +593,10 @@ signature. Invoices have no independent source digest. For those measurements th
 scanner requests a fresh URL and rejects responses marked as cached. Check the hosted
 Storage cache behavior before activation. A nonce alone cannot prove freshness.
 
-The runner reads the obligations again and verifies the independent copies. It returns
+If any version lacks an obligation, the runner reads the ledger again after the
+registration pass and checks that every previously seen or returned ID still matches.
+A fully registered snapshot needs just one ledger pass. Both paths verify the independent
+copies, including their bytes and retirement markers. The runner returns
 `snapshotId`, `status` and `verifiedCutoff`. Only `verified` carries a non-null cutoff.
 Keep that UTC string exactly as returned, including fractional seconds.
 

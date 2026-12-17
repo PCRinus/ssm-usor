@@ -162,15 +162,17 @@ export async function reconcileSnapshot(
 
     const items: SnapshotItem[] = [];
     const results = await measureSnapshot(header, snapshotSource(db, id, items));
-    const before = await obligations(db, id, items);
-    const ids = new Map(
-      Array.from(before, ([position, row]) => [position, row.manifest.versionId])
-    );
-    await registerMissing(db, results, ids);
-    const current = await obligations(db, id, items);
-    for (const [position, versionId] of ids) {
-      if (current.get(position)?.manifest.versionId !== versionId)
-        throw new BackupIntegrityError('Missing or changed obligation');
+    let current = await obligations(db, id, items);
+    if (items.some((item) => item.kind !== 'signature' && !current.has(item.position))) {
+      const ids = new Map(
+        Array.from(current, ([position, row]) => [position, row.manifest.versionId])
+      );
+      await registerMissing(db, results, ids);
+      current = await obligations(db, id, items);
+      for (const [position, versionId] of ids) {
+        if (current.get(position)?.manifest.versionId !== versionId)
+          throw new BackupIntegrityError('Missing or changed obligation');
+      }
     }
     const report = await verifySnapshotCoverage(reader, header, results, [...current.values()]);
     return { status: report.verifiedCutoff ? 'verified' : 'incomplete', ...report } as const;
