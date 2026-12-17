@@ -95,7 +95,11 @@ export interface RetentionReader extends BackupReader {
 export type RetentionInventory = z.input<typeof inventory>;
 type ReconciliationReport = Awaited<ReturnType<typeof reconcileSnapshot>>;
 
-export function checkVerifiedObligations(versions: RetentionInventory['versions'], asOf: string) {
+export function checkVerifiedObligations(
+  versions: RetentionInventory['versions'],
+  asOf: string,
+  cutoff: string
+) {
   const ids = new Set<string>();
   const identities = new Set<string>();
   const livePaths = new Set<string>();
@@ -119,11 +123,11 @@ export function checkVerifiedObligations(versions: RetentionInventory['versions'
       if (
         retirement.organizationId !== organizationId ||
         retirement.versionId !== versionId ||
-        precedes(retirement.retiredAt, committedAt) ||
-        precedes(asOf, retirement.retiredAt)
+        precedes(retirement.retiredAt, committedAt)
       )
         throw new BackupIntegrityError('Invalid retirement');
-    } else {
+    }
+    if (!retirement || !precedes(retirement.retiredAt, cutoff)) {
       const path = JSON.stringify([manifest.bucket, manifest.path]);
       if (livePaths.has(path)) throw new BackupIntegrityError('Duplicate live path');
       livePaths.add(path);
@@ -154,7 +158,7 @@ function expectedKeys(scan: RetentionInventory, report: ReconciliationReport, as
     throw new BackupIntegrityError('Incomplete reconciliation');
 
   const keys = new Set<string>();
-  checkVerifiedObligations(versions, asOf);
+  checkVerifiedObligations(versions, asOf, cutoff);
   for (const { manifest, retirement } of versions) {
     keys.add(objectKey(manifest));
     keys.add(manifestKey(manifest));

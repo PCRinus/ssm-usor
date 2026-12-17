@@ -255,7 +255,7 @@ Allow time for delivery. A later process can call
 `await verifySyntheticCopy(target, descriptor, env, reader)` with the independently
 pinned target and parsed JSON. Use the same scoped `env` as
 [reconciliation](#running-reconciliation). The verifier rebuilds the PDF from the nonce
-and checks its length and digest. The read-only `synthetic_file_obligation` RPC
+and checks its length and digest. The read-only `synthetic_file_obligation` RPC times out after 15 seconds and
 requires the recording marker, organization, client, file ID, SHA-256 and length.
 Only the reconciler can look up the verified, unretired client PDF at that exact
 path. Pending, missing or conflicting evidence fails the check.
@@ -779,7 +779,7 @@ missing key and throw on read errors. Bound read times in the adapter.
 
 Use the unmodified verified [reconciliation report](#running-reconciliation).
 With the scoped reconciler, call `await readRestoreInventory(env, report)` from
-`apps/backup/src/reconcile.ts` to page the obligations for that snapshot, including
+`apps/backup/src/reconcile.ts` to page the obligations for that snapshot with a 15-second deadline per page, including
 earlier signed versions. Transfer them privately to the recovery process. Keep that
 process independent of the primary database. The caller must establish provenance.
 A cutoff older than 26 hours, a future cutoff, an unverified entry, duplicate versions
@@ -788,7 +788,8 @@ or an empty set fails the check.
 A version retired after capture remains eligible. A sampled retirement already in the
 ledger requires an exact marker. If the marker arrived after the inventory read, the
 sample still verifies the original bytes and requires a valid marker dated between
-the cutoff and the check. Earlier retirements conflict with the snapshot.
+the cutoff and the time of the read, allowing five seconds of database clock skew.
+The receipt keeps the start time. Earlier retirements conflict with the snapshot.
 
 The inventory must fit in memory. The check sorts by version UUID and reads up to
 ten distinct versions. It advances ten places each Monday at 00:00 UTC and wraps

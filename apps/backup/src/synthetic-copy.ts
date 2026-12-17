@@ -140,13 +140,17 @@ async function verify(
   const { organizationId, clientId } = scope;
   const db = scopedSupabase(env, env.RECONCILER_TOKEN, 'file_backup_reconciler');
   const obligation = fileObligationSchema.parse(
-    await db.rpc('synthetic_file_obligation', {
-      p_organization_id: organizationId,
-      p_client_id: clientId,
-      p_file_id: fileId,
-      p_sha256: digest,
-      p_size_bytes: sizeBytes,
-    })
+    await db.rpc(
+      'synthetic_file_obligation',
+      {
+        p_organization_id: organizationId,
+        p_client_id: clientId,
+        p_file_id: fileId,
+        p_sha256: digest,
+        p_size_bytes: sizeBytes,
+      },
+      AbortSignal.timeout(15_000)
+    )
   );
   const { manifest, verifiedAt, retirement } = obligation;
   if (

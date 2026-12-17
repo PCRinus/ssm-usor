@@ -10,16 +10,18 @@ const sampleSize = 10;
 const week = 7 * 86_400_000;
 const firstMonday = Date.UTC(1970, 0, 5);
 const maxCoverageAge = 26 * 60 * 60_000;
-const uuid = z.uuid().lowercase();
-export const restoreReportSchema = z.strictObject({
-  status: z.literal('verified'),
-  snapshotId: uuid,
-  verifiedCutoff: utc,
-  itemCount: z.int().positive(),
-  verifiedVersions: z.int().positive(),
-  errors: z.literal(0),
-  gapPositions: z.tuple([]),
-});
+const clockSkew = 5000;
+export const restoreReportSchema = z
+  .strictObject({
+    status: z.literal('verified'),
+    snapshotId: z.uuid().lowercase(),
+    verifiedCutoff: utc,
+    itemCount: z.int().positive(),
+    verifiedVersions: z.int().positive(),
+    errors: z.literal(0),
+    gapPositions: z.tuple([]),
+  })
+  .refine((r) => r.verifiedVersions <= r.itemCount);
 
 type ReconciliationReport = Awaited<ReturnType<typeof reconcileSnapshot>>;
 
@@ -28,18 +30,25 @@ function selectSample(
   obligations: readonly SnapshotObligation[],
   checkedAt: string
 ) {
-  const { verifiedCutoff, verifiedVersions, itemCount } = restoreReportSchema.parse(report);
+  const { verifiedCutoff, verifiedVersions } = restoreReportSchema.parse(report);
   const now = Date.parse(checkedAt);
   if (
     precedes(checkedAt, verifiedCutoff) ||
-    precedes(verifiedCutoff, new Date(now - maxCoverageAge).toISOString()) ||
-    verifiedVersions > itemCount
+    precedes(verifiedCutoff, new Date(now - maxCoverageAge).toISOString())
   )
     return [];
 
   const live = z.array(fileObligationSchema).length(verifiedVersions).parse(obligations);
-  checkVerifiedObligations(live, checkedAt);
-  if (live.some(({ retirement }) => retirement && precedes(retirement.retiredAt, verifiedCutoff)))
+  checkVerifiedObligations(live, checkedAt, verifiedCutoff);
+  const latestRetirement = new Date(now + clockSkew).toISOString();
+  if (
+    live.some(
+      ({ retirement }) =>
+        retirement &&
+        (precedes(retirement.retiredAt, verifiedCutoff) ||
+          precedes(latestRetirement, retirement.retiredAt))
+    )
+  )
     return [];
 
   live.sort((a, b) => (a.manifest.versionId < b.manifest.versionId ? -1 : 1));
@@ -70,7 +79,11 @@ export async function verifyRestoreSample(
         version,
         report.verifiedCutoff ?? undefined
       );
-      if (retirement && precedes(checkedAt, retirement.retiredAt)) failures++;
+      if (
+        retirement &&
+        precedes(new Date(Date.now() + clockSkew).toISOString(), retirement.retiredAt)
+      )
+        failures++;
     } catch {
       failures++;
     }

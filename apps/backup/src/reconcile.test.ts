@@ -295,7 +295,10 @@ describe('reconcileSnapshot', () => {
     await run();
     deliver();
     const report = await run();
+    fetch.mockClear();
     const inventory = await readRestoreInventory(env, report);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetch.mock.calls) expect(init.signal).toBeInstanceOf(AbortSignal);
     expect(inventory).toEqual([ledger.get(1), ledger.get(2), ledger.get(4)]);
     fetch.mockClear();
     const checkedAt = '2026-12-17T10:02:00.000Z';

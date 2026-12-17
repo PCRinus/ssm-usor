@@ -84,7 +84,11 @@ async function* snapshotVersions(db: Database, id: string, count: number) {
       .min(1)
       .max(limit)
       .parse(
-        await db.rpc('snapshot_file_obligations', { p_id: id, p_after: after, p_limit: limit })
+        await db.rpc(
+          'snapshot_file_obligations',
+          { p_id: id, p_after: after, p_limit: limit },
+          AbortSignal.timeout(15_000)
+        )
       );
     for (const { position, obligation } of page) {
       if (position !== after + 1) throw new BackupIntegrityError('Invalid obligation position');

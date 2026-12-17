@@ -179,6 +179,7 @@ it('posts the app upload contract once and verifies only after the normal copy a
   expect(rpc).toHaveBeenCalledTimes(2);
   const [endpoint, request] = rpc.mock.calls[1]!;
   expect(endpoint).toBe(env.SUPABASE_URL + '/rest/v1/rpc/synthetic_file_obligation');
+  expect(request?.signal).toBeInstanceOf(AbortSignal);
   expect(JSON.parse(String(request?.body))).toEqual({
     p_organization_id: organizationId,
     p_client_id: clientId,

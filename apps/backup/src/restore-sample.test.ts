@@ -152,6 +152,51 @@ describe('weekly restore sample', () => {
     expect(await run()).toEqual({ ...failed, checked: 1, failures: 1 });
   });
 
+  it('checks a late marker at read time while dating the receipt at the start', async () => {
+    const { reader, files, obligations, run } = fixture(2);
+    const versionId = obligations[1]!.manifest.versionId;
+    const key = retirementKey({ organizationId, versionId });
+    const get = reader.get.getMockImplementation()!;
+    reader.get.mockImplementation(async (name) => {
+      if (name === key) vi.setSystemTime(new Date('2026-12-21T00:01:00Z'));
+      return get(name);
+    });
+    const marker = {
+      organizationId,
+      versionId,
+      reason: 'deleted' as const,
+      retiredAt: '2026-12-21T00:01:05Z',
+    };
+    files.set(key, encodeMetadata(marker));
+    expect(await run()).toEqual({ status: 'verified', checkedAt, checked: 2, failures: 0 });
+    vi.setSystemTime(new Date(checkedAt));
+    files.set(key, encodeMetadata({ ...marker, retiredAt: '2026-12-21T00:01:05.000001Z' }));
+    expect(await run()).toEqual({ ...failed, checked: 2, failures: 1 });
+  });
+
+  it('tolerates a small retirement clock lead but requires distinct paths at capture', async () => {
+    const { reader, files, obligations, report } = fixture(2);
+    const [first, second] = obligations;
+    const retirement = {
+      organizationId,
+      versionId: first!.manifest.versionId,
+      reason: 'deleted' as const,
+      retiredAt: '2026-12-21T00:00:00.399Z',
+    };
+    files.set(retirementKey(first!.manifest), encodeMetadata(retirement));
+    const retired = { ...first!, retirement };
+    expect(await verifyRestoreSample(reader, report, [retired, second!])).toEqual({
+      status: 'verified',
+      checkedAt,
+      checked: 2,
+      failures: 0,
+    });
+    const reused = { ...second!, manifest: { ...second!.manifest, path: first!.manifest.path } };
+    reader.get.mockClear();
+    expect(await verifyRestoreSample(reader, report, [retired, reused])).toEqual(failed);
+    expect(reader.get).not.toHaveBeenCalled();
+  });
+
   it('counts failures per attempt and keeps reading after corrupt, missing and inaccessible evidence', async () => {
     const { reader, files, obligations, run } = fixture(8);
     const manifest = (i: number) => obligations[i]!.manifest;
