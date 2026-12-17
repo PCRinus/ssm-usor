@@ -789,6 +789,47 @@ Run `pnpm --filter @ssm-usor/backup exec vitest run src/restore-sample.test.ts s
 locally. The synthetic exercise reconciles a draft and a signature chain, recovers
 all three versions, then loses the earlier PDF and expects one failure.
 
+### Independent backup reports
+
+Run `monitorBackups(source)` from `apps/backup/src/monitor.ts` every five minutes in a
+trusted operator process outside the backup Workers. The function provides no trigger
+or storage. Use isolated rehearsal credentials for drills. Keep shared non-production
+disconnected.
+
+Supply the scoped [ledger reader](#checking-ledger-health) settings as `ledger`, the
+read-only [database archive](database-backup.md#observing-nightly-exports) listing and
+HEAD adapter as `archives`, a dedicated Discord `webhook` and an independent UTC clock
+`now()`. Keep network traces off. Bound each read and the whole run at the caller.
+Supply asynchronous readers for independently held evidence, scoped to this
+environment. Preserve the original UTC timestamp strings and return the latest
+attempt even on failure.
+
+- `readBaseline()` returns the complete prior ledger observation. Establish it manually
+  as above. `readHeartbeat()` returns the previous monitor run's UTC timestamp. A gap
+  over fifteen minutes raises an alarm. Watch for silence independently outside the
+  Workers and the monitor itself. A stopped process cannot send its own alarm.
+  A heartbeat only establishes liveness.
+- `readReconciliation()` returns the unmodified latest `reconcileSnapshot` result.
+  `readVerifiedCutoff()` returns the last verified cutoff, retained across failed passes.
+  Require a complete verified pass with that exact cutoff in the last 26 hours.
+  Signature positions can make the item count larger than the version count.
+- `readSyntheticCopy()` returns `{ status, startedAt, checkedAt }`. Require a verified
+  copy started within 26 hours and checked between its start and the monitor time.
+  `readRestoreSample()` returns `{ status, checkedAt, checked, failures }`. Require
+  a verified, nonempty sample with zero failures within eight days.
+- `readLastDelivery()` returns only the previous successful `receipt` or null. With
+  a valid clock each message includes the summary. A healthy run sends once per
+  UTC day. Unchanged alarms repeat after one hour. Changed codes and recovery
+  send immediately. A missing, malformed or future receipt cannot suppress a send.
+
+Inspect `issues` and `delivery` separately. Store only non-null replacements. The
+`receipt` holds the run time as `sentAt` and its issue codes after a successful post.
+A failed send leaves the receipt unchanged. Investigate delivery failures independently.
+Save `nextBaseline` only when present. A valid loss comparison can advance it during
+unrelated delivery, export and delay alarms. Invalid or stale observations and unresolved
+loss never advance it. Keep the heartbeat separate from both. Reports expose counts,
+times and the snapshot UUID, with no gap positions. No result authorizes pruning.
+
 ## Signed-sheet drill
 
 With Docker running, Node 24, pnpm and Python 3.13, from the repository root:

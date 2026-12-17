@@ -28,7 +28,7 @@ const otherDeadline = 15n * minute;
 const cohortWindow = 24n * 60n * minute;
 const overdue = 30n * minute;
 
-function micros(iso: string) {
+export function micros(iso: string) {
   // Date.parse truncates PostgreSQL's last three fractional digits at the alarm boundary.
   const tail = /\.\d{3}(\d{1,3})/.exec(iso)?.[1] ?? '';
   return BigInt(Date.parse(iso)) * 1000n + BigInt(tail.padEnd(3, '0'));
@@ -89,23 +89,26 @@ export async function readBackupHealth(env: SupabaseEnv & { MONITOR_TOKEN: strin
   throw new Error('Invalid backup health observation');
 }
 
-type Reason =
-  | 'invalid_clock'
-  | 'missing_observation'
-  | 'invalid_observation'
-  | 'future_observation'
-  | 'stale_observation'
-  | 'missing_baseline'
-  | 'invalid_baseline'
-  | 'unordered_samples'
-  | 'stale_baseline'
-  | 'counters_rewound'
-  | 'mass_deletion'
-  | 'copy_overdue'
-  | 'marker_overdue'
-  | 'removal_overdue'
-  | 'priority_target_missed'
-  | 'other_target_missed';
+export const healthReasons = [
+  'invalid_clock',
+  'missing_observation',
+  'invalid_observation',
+  'future_observation',
+  'stale_observation',
+  'missing_baseline',
+  'invalid_baseline',
+  'unordered_samples',
+  'stale_baseline',
+  'counters_rewound',
+  'mass_deletion',
+  'copy_overdue',
+  'marker_overdue',
+  'removal_overdue',
+  'priority_target_missed',
+  'other_target_missed',
+] as const;
+
+type Reason = (typeof healthReasons)[number];
 
 function assessLoss(
   sample: BackupHealthObservation,
