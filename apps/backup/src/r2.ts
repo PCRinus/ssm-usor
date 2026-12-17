@@ -5,7 +5,7 @@ export function r2(bucket: R2Bucket): BackupStore {
     async get(key) {
       return (await bucket.get(key))?.body ?? null;
     },
-    async createIfAbsent(key, body, sizeBytes) {
+    async createIfAbsent(key, body, sizeBytes, sha256) {
       const { readable, writable } = new FixedLengthStream(sizeBytes);
       const stop = new AbortController();
       let streamError: unknown;
@@ -14,6 +14,7 @@ export function r2(bucket: R2Bucket): BackupStore {
       });
       try {
         const stored = await bucket.put(key, readable, {
+          sha256,
           onlyIf: new Headers({ 'If-None-Match': '*' }),
         });
         // R2 can reject the condition before consuming the stream.
