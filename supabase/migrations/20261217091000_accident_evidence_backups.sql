@@ -159,7 +159,8 @@ begin
     end if;
   else
     update public.work_accident_evidence_files set deleting_at = clock_timestamp()
-    where id = p_file_id and case_id = p_case_id and deleting_at is null
+    where organization_id = org and client_id = p_client_id and case_id = p_case_id
+      and id = p_file_id and deleting_at is null
       and (not p_pending_only or (ready_at is null and uploaded_by = auth.uid()));
   end if;
 
@@ -171,14 +172,16 @@ begin
       and (not p_pending_only or (ready_at is null and uploaded_by = auth.uid()))
     returning storage_path
   )
-  select array(
-    select storage_path from deleted d
+  select array(select storage_path from deleted) into paths;
+
+  -- A backup can finish while the delete waits. Check holds in a fresh snapshot after the deferral triggers.
+  return array(
+    select candidate from unnest(paths) as candidate
     where not exists (
       select from private.file_backup_versions
-      where bucket = 'client-files' and path = d.storage_path and verified_at is null
+      where bucket = 'client-files' and path = candidate and verified_at is null
     )
-  ) into paths;
-  return paths;
+  );
 end;
 $$;
 

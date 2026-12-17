@@ -174,6 +174,24 @@ select is_empty($$ delete from storage.objects where bucket_id = 'client-files' 
 select is_empty($$ update storage.objects set metadata = '{}' returning id $$, 'no direct replacement');
 select is((select count(*) from storage.objects), 2::bigint, 'both published versions are readable');
 reset role;
+savepoint concurrent_verification;
+create function pg_temp.verify_during_delete() returns trigger language plpgsql as $$
+begin
+  perform public.complete_file_backup(v.version_id, c.claim_token)
+  from private.file_backup_versions v
+  cross join lateral public.claim_file_backup(v.version_id) c
+  where v.path = old.storage_path;
+  return old;
+end;
+$$;
+create trigger verify_during_delete before delete on public.work_accident_evidence_files
+  for each row execute function pg_temp.verify_during_delete();
+select pg_temp.member(2);
+select is(pg_temp.remove(41), array[:'held_path'], 'verification during deletion releases the path');
+reset role;
+select is_empty($$ select from private.deferred_file_removals $$, 'the trigger saw a verified source');
+rollback to concurrent_verification;
+
 savepoint marker_missing;
 delete from private.file_backup_deployment;
 select pg_temp.member(2);
