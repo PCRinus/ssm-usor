@@ -149,18 +149,20 @@ describe('the processing page', () => {
     ).toBe('50');
     expect(screen.getByRole('heading', { name: '1 din 2' })).toBeTruthy();
     expect(screen.getByTestId('import-steps').textContent).toContain(
-      'La confirmare, rămân 7 fișiere la client, în Alte documente'
+      'Estimăm că la confirmare rămân 7 fișiere la client, în Alte documente'
     );
     expect(screen.queryByRole('link', { name: 'Alte documente' })).toBeNull();
     expect(screen.getByText('pentru datele firmei').parentElement?.textContent).toContain('4');
     expect(screen.getByText('cu instrucțiuni proprii').parentElement?.textContent).toContain('1');
 
+    expect(screen.getByTestId('import-now').querySelector('[aria-live]')).toBeNull();
     const filesLink = screen.getByRole('link', { name: 'Fișierele importului' });
     expect(filesLink.getAttribute('href')).toBe(`/clienti/import/${importId}/fisiere`);
     await userEvent.click(filesLink);
     const documents = await screen.findByTestId('import-group-documents');
     expect(screen.queryByTestId('import-steps')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Fișierele importului' })).toBeTruthy();
+    expect(screen.getByTestId('import-abandon').textContent).toBe('Oprește importul');
     expect(documents.textContent).toContain('Toate în lucru, se termină împreună');
     expect(within(documents).getAllByTestId('import-file-row')[1]!.textContent).toContain(
       'Instrucțiuni proprii, 2 pagini'

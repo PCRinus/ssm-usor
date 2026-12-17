@@ -73,7 +73,7 @@ export function ClientReading({
           </Link>
           <p className="mt-1 text-[13px] text-muted-foreground">
             {sorted
-              ? `La confirmare, ${kept.length === 1 ? 'rămâne' : 'rămân'} ${filesLabel(kept.length)} la client, în `
+              ? `Estimăm că la confirmare ${kept.length === 1 ? 'rămâne' : 'rămân'} ${filesLabel(kept.length)} la client, în `
               : 'La confirmare, păstrăm fișierele firmei în '}
             {detail.client ? (
               <Link

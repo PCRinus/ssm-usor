@@ -180,6 +180,18 @@ describe('openImportsOf', () => {
     ]);
   });
 
+  it('keeps sheets in preparation while the pages are counted', () => {
+    const sorting = item({
+      kind: 'employees',
+      status: 'sorting',
+      client: hotel,
+      progress: { files: 2, prepared: 2, scans: 5, scansRead: 0 },
+    });
+    expect(openImportsOf([sorting], 'employees', now).reading).toMatchObject([
+      { state: 'Se pregătesc fișele', progress: null, stateNote: null },
+    ]);
+  });
+
   it('describes the people of an employee import and links to its client', () => {
     const ready = item({
       kind: 'employees',

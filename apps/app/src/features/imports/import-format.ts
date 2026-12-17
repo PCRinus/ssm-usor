@@ -18,9 +18,6 @@ export const photosLabel = (count: number) =>
 export const pagesLabel = (count: number) =>
   count === 1 ? 'o pagină' : countOf(count, '', 'pagini');
 
-export const documentsLabel = (count: number) =>
-  count === 1 ? 'un document' : countOf(count, '', 'documente');
-
 export const documentKindLabels: Record<string, string> = {
   decision: 'Decizie',
   own_instructions: 'Instrucțiuni proprii',

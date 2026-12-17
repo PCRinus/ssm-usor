@@ -57,6 +57,9 @@ export function SheetReading({
         ) : undefined
       }
     >
+      <p className="sr-only" role="status">
+        Pasul {current + 1} din {steps.length}: {steps[current]!.label}.
+      </p>
       {files.length > 0 && (
         <div
           className="grid gap-3 p-4 @2xl:px-6 @2xl:py-[21px]"

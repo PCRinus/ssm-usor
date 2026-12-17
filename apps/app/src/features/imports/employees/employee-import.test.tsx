@@ -394,6 +394,8 @@ describe('reading the photographs', () => {
           .getAttribute('aria-valuenow')
       ).toBe('40');
       expect(within(steps).getByRole('heading', { name: '2 din 5' })).toBeTruthy();
+      const stage = within(steps).getByRole('status');
+      expect(stage.textContent).toBe('Pasul 2 din 3: Citirea fișelor.');
       const notice = screen.getByTestId('employee-processing-can-leave');
       expect(notice.textContent).toContain('Citirea continuă în fundal.');
       expect(
@@ -421,9 +423,11 @@ describe('reading the photographs', () => {
         'current',
         'next',
       ]);
+      expect(stage.textContent).toBe('Pasul 2 din 3: Citirea fișelor.');
       detail.status = 'checking';
       await vi.advanceTimersByTimeAsync(pollMs);
       expect(await screen.findByText('Grupăm fișele pe persoane')).toBeTruthy();
+      expect(stage.textContent).toBe('Pasul 3 din 3: Grupare și verificare.');
       expect(screen.getByRole('progressbar').hasAttribute('aria-valuenow')).toBe(false);
       Object.assign(detail, employeeDetail());
       await vi.advanceTimersByTimeAsync(pollMs);

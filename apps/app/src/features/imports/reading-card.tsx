@@ -150,12 +150,10 @@ export function ReadingCard({
       >
         <Scanner>{image}</Scanner>
         <div className="min-w-0 flex-1 text-[13px] text-muted-foreground @2xl:text-sm">
-          <div aria-live="polite" aria-atomic="true">
-            <p>{status.label}</p>
-            <h2 className="mt-1 text-[19px] leading-tight font-semibold tracking-[-0.03em] wrap-anywhere text-foreground tabular-nums @2xl:text-[27px]">
-              {status.title}
-            </h2>
-          </div>
+          <p>{status.label}</p>
+          <h2 className="mt-1 text-[19px] leading-tight font-semibold tracking-[-0.03em] wrap-anywhere text-foreground tabular-nums @2xl:text-[27px]">
+            {status.title}
+          </h2>
           <Progress
             value={status.percent ?? null}
             aria-label={status.label}

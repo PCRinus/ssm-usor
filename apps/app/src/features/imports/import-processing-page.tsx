@@ -364,7 +364,7 @@ export function ProcessingView({
               data-testid="import-abandon"
               onClick={() => setAbandoning(true)}
             >
-              Renunță la import
+              {running ? 'Oprește importul' : 'Renunță la import'}
             </Button>
           )}
           {detail.status === 'confirmed' && <ReportImportButton importId={detail.id} />}
@@ -630,7 +630,7 @@ const steps: Step[] = [
     },
   },
   {
-    label: 'Le sortăm',
+    label: 'Sortăm documentele',
     detail: ({ files }) => countsAfterSorting(files),
   },
   {
