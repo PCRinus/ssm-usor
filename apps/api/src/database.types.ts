@@ -11234,6 +11234,7 @@ export type Database = {
         Args: { p_statement_id: string; p_user_id: string };
         Returns: boolean;
       };
+      capture_file_backup_snapshot: { Args: { p_id: string }; Returns: Json };
       change_organization_member_role: {
         Args: {
           member_user_id: string;
@@ -11712,6 +11713,10 @@ export type Database = {
           import_id: string;
           part: Database['public']['Enums']['import_library_part'];
         }[];
+      };
+      file_backup_snapshot_page: {
+        Args: { p_after: number; p_id: string; p_limit: number };
+        Returns: Json;
       };
       finalize_agreement_signature: {
         Args: { p_evidence: Json; p_size_bytes: number };
@@ -12629,6 +12634,18 @@ export type Database = {
           version: number;
         }[];
       };
+      register_snapshot_file: {
+        Args: {
+          p_content_type: string;
+          p_object_id: string;
+          p_position: number;
+          p_sha256: string;
+          p_size_bytes: number;
+          p_snapshot_id: string;
+        };
+        Returns: string;
+      };
+      register_snapshot_sheet: { Args: { p_resolution: Json }; Returns: Json };
       remove_document_signed_copy: {
         Args: {
           p_expected_confirmed: boolean;
@@ -12901,6 +12918,18 @@ export type Database = {
           overage: number;
           used: number;
         }[];
+      };
+      snapshot_file_obligations: {
+        Args: { p_after: number; p_id: string; p_limit: number };
+        Returns: Json;
+      };
+      snapshot_object_metadata: {
+        Args: { p_bucket: string; p_id: string; p_path: string };
+        Returns: Json;
+      };
+      snapshot_sheet_paths: {
+        Args: { p_after: string; p_id: string; p_prefix: string };
+        Returns: Json;
       };
       split_import: { Args: { p_file_ids: string[]; p_import_id: string }; Returns: Json };
       start_impersonation: {

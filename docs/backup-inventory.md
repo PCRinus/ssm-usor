@@ -286,10 +286,16 @@ A paid invoice, test proforma or full refund gets its own immutable candidate in
 
 ## Reconciliation snapshot
 
-The database owner calls `private.capture_file_backup_snapshot(p_id uuid)` in a fresh
-READ COMMITTED statement. Choose a UUID before sending the request. With the deployment
-marker absent, capture returns null and paging returns no rows. Neither function grants
-access to Storage. No application or worker role can call them.
+Use an expiring JWT for `file_backup_reconciler` with the publishable key. Only the
+authenticator assumes this dedicated role. Keep its credentials separate from the API,
+dispatcher and copier. It has no direct access to private tables and cannot claim,
+verify, retire or remove a version.
+
+POST JSON to the public RPCs below in separate READ COMMITTED requests. Without the
+deployment marker all seven return null, even for an existing snapshot. Treat null
+as unavailable. Choose a UUID before calling `capture_file_backup_snapshot(p_id uuid)`.
+It calls the private capture function and returns `id`, `cutoff`, `item_count` and
+`unknown_buckets`.
 
 The header in `private.file_backup_snapshots` and all items commit together. The
 `visibility` field records the PostgreSQL snapshot used for every source and the bucket
@@ -318,8 +324,8 @@ new snapshot before resuming writers. Discard any cutoff taken during the transi
 
 Retry the same ID after interruption, even after losing the commit response. The first
 successful capture wins. Start a new ID to observe later commits. Read `item_count` and
-`unknown_buckets` from the header and call `private.file_backup_snapshot_page(id, after, limit)`
-with `after` initially zero and a positive limit up to 1,000. Persist the last processed
+`unknown_buckets` from the header and call `file_backup_snapshot_page(p_id, p_after, p_limit)`
+with `p_after` initially zero and a positive limit up to 1,000. Persist the last processed
 `position` with the results. Positions are contiguous from one within a snapshot only.
 Require every position through `item_count` and investigate a missing header, early end or
 unknown bucket. The bucket list excludes known temporary, improvement and template buckets.
@@ -356,17 +362,21 @@ header or interrupted page rejects the pass without results. Retry the same snap
 
 Implement `SnapshotSource` with trusted reads independent of the backup ledger.
 
-- `page(id, after, limit)` returns the ordered rows of `private.file_backup_snapshot_page`.
-  The scanner continues from the last position, including after a short page.
-- `list(prefix, cursor)` pages the exact version prefix in `documents`. Return full
-  object paths and a fresh `next` cursor. Start with null and return `next: null` only
-  after a complete listing. Throw on interruptions or uncertain completeness.
-- `metadata(bucket, path)` reads the live object before and after each stream. Return
-  its exact bucket, path, Storage UUID (`object_id`), `size_bytes`, `content_type` and
-  optional SHA-256 (`sha256`). Return null for missing or deleted objects.
-- `open(object)` streams the complete immutable object identified by that metadata.
-  Reject a different object or a partial response. The scanner reads one body at a
-  time through EOF. It keeps the snapshot evidence and measurements in memory.
+- `page(id, after, limit)` reads the ordered JSON array from `file_backup_snapshot_page`.
+  Continue from the last position, including after a short page.
+- `list(prefix, cursor)` calls `snapshot_sheet_paths(p_id, p_prefix, p_after)` with the
+  exact version prefix in `documents`. Start with null. Each page contains up to 1,000
+  full `paths` in name order. Pass `next` unchanged as the next cursor until it is null.
+  An invalid scope returns null for the whole response and stops the scan.
+- `metadata(bucket, path)` calls `snapshot_object_metadata(p_id, p_bucket, p_path)`
+  before and after each stream. It returns `bucket`, `path`, Storage UUID (`object_id`),
+  `size_bytes` and `content_type`. Missing, archived, deleted and out-of-scope objects
+  return null.
+- `open(object)` uses an authenticated Storage GET. While recording is enabled the role
+  can download eligible sources from **any retained snapshot**. Only the listing and
+  metadata RPCs narrow the read to the supplied snapshot ID. Storage denies bucket
+  listing, signed URLs and writes. Reject a different object or a partial response.
+  Read one body at a time through EOF and keep the evidence and measurements in memory.
 
 Pass the returned `SnapshotResult[]` directly to `verifySnapshotCoverage` with the
 same header. For registration, use each ordinary file's position and measurement and
@@ -385,14 +395,14 @@ and lowercase SHA-256. Use immutable uploads. The snapshot contains no Storage o
 and an invoice has no source digest. SQL cannot detect a substitution that predates
 measurement when there is no independent digest. Treat uncertain provenance as a gap.
 
-The database owner calls
-`private.register_snapshot_file(p_snapshot_id uuid, p_position bigint, p_object_id uuid, p_size_bytes bigint, p_content_type text, p_sha256 text)`
+Call
+`register_snapshot_file(p_snapshot_id uuid, p_position bigint, p_object_id uuid, p_size_bytes bigint, p_content_type text, p_sha256 text)`
 in a separate READ COMMITTED transaction per item, after measurement. Without the
 deployment marker it returns null. Otherwise it locks the owning rows in publication
 order, checks the live reference and Storage metadata, then calls
 `private.register_file_backup`. Repeating a live match returns the same version UUID.
-The dispatcher can pick it up after commit. No application or worker role can register
-an item directly.
+The dispatcher can pick it up after commit. The reconciler cannot supply a path or
+choose a different identity.
 
 The measured object ID stays bound to the version in `private.reconciled_file_objects`
 independently of snapshot cleanup. A delayed deletion or overwrite of a pending object
@@ -442,16 +452,16 @@ the affected position when known, with no partial registration results.
 
 ### Registering a complete sheet
 
-The database owner passes the entire successful result unchanged to
-`private.register_snapshot_sheet(p_resolution jsonb)` in one READ COMMITTED transaction
+Pass the entire successful result unchanged to
+`register_snapshot_sheet(p_resolution jsonb)` in one READ COMMITTED transaction
 per sheet or ITM signing round. Include `ok`, `snapshot_id`, `organization_id`, `file_role`,
 `source_id`, `versions` and `signatures`. The two arrays can be in any order. The scanner
 is responsible for listing every scoped candidate and hashing each through EOF. SQL
 cannot detect an omitted alternative upload with identical bytes.
 
-With recording disabled the function returns no rows. Otherwise expect one
-`(item_position bigint, version_id uuid)` per measured version, including the current
-file. Match by snapshot position. Signature positions have no separate backup ID.
+Expect a JSON array with one `item_position` and `version_id` pair per measured version,
+including the current file. Match by snapshot position. Signature positions have no
+separate backup ID.
 Registration locks the current publication and checks the group's snapshot positions,
 audit paths, live signature ownership and digest transitions. It checks and pins every
 Storage object through the same registration path as other files. Any failure rolls
@@ -475,10 +485,20 @@ Use safe integers for counts and positions. Build `results` independently of the
 - Supply a `gap` with its snapshot ID and position for any unresolved input. Never skip
   a failed measurement or pass a partial listing to the resolver.
 
-Supply exactly the corresponding ledger obligations with the expected `manifest`,
-`verifiedAt` and first `retirement` event (null while live). Registration may follow capture.
+Page `snapshot_file_obligations(p_id, p_after, p_limit)` like the snapshot items.
+Check every `position` in the returned array before passing the non-null `obligation`
+values to the verifier. Signatures have no separate obligation. A missing file or
+history obligation blocks coverage. Registration may follow capture.
+
+Each obligation includes the expected `manifest`, `verifiedAt` and first `retirement`
+event (null while live). Preserve the exact UTC timestamp text, including microseconds.
+The manifest must match `claim_file_backup` byte for byte. Converting through a
+JavaScript Date can lose precision or change the offset spelling.
+
 The reader checks each independent manifest, streams the exact bytes and checks the
-retirement marker. Investigate any retirement timestamp before the cutoff.
+retirement marker. A concurrent deletion can stamp a retirement before the cutoff
+and commit after capture. Investigate the discrepancy, withhold that cutoff and start
+a fresh snapshot after the transaction settles.
 
 Record `verifiedCutoff` only when non-null. Alerts can use the counts and snapshot UUID
 with up to ten `gapPositions`. The result covers only the supplied snapshot. It cannot
@@ -515,7 +535,7 @@ both PDFs byte for byte.
 
 ## Deployment boundary
 
-The migration grants separate roles to the dispatcher and copier. It leaves recording disabled.
+The migrations grant separate roles to the dispatcher, copier and reconciler. Recording starts disabled.
 CI bundles both Workers in dry runs. No workflow deploys them or attaches a producer to the API.
 Signing without a binding still commits. A lost enqueue leaves the version due for dispatch.
 
@@ -531,8 +551,9 @@ PR 10 must run the following checks before it applies production migrations or a
   out of the API and shared non-production, except for the API's production send-only binding.
 - Deploy and test the consumer and dead-letter queue before connecting a producer. Use a
   disposable project with synthetic data to exercise the enabled path. Use separately scoped,
-  expiring JWTs for `file_backup_copier` and `file_backup_dispatcher`. Neither role needs the
-  service key. Test token rotation and a replacement consumer without interrupting recording.
+  expiring JWTs for `file_backup_copier`, `file_backup_dispatcher` and `file_backup_reconciler`.
+  None needs the service key. Test token rotation and a replacement consumer without
+  interrupting recording.
 - Bind the queue only in the validated production API bundle. Keep the dispatcher separate.
   Verify bucket protections, an independent restore path and the rollback procedure before
   installing the recording marker. Never give the API access to R2.

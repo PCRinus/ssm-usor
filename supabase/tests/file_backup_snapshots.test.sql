@@ -362,6 +362,161 @@ create function pg_temp.resolved(n int) returns jsonb language sql as $$
   from pdfs p where p.source_id = pg_temp.k(n)::text group by p.file_role,p.source_id;
 $$;
 
+savepoint access;
+grant file_backup_reconciler to postgres;
+select ok(pg_has_role('authenticator','file_backup_reconciler','member') and not exists (
+  select from pg_roles where rolname = 'file_backup_reconciler' and (
+    rolcanlogin or rolbypassrls or has_schema_privilege(oid,'private','usage')
+    or has_table_privilege(oid,'storage.objects','insert,update,delete,truncate')
+    or has_table_privilege(oid,'public.signed_sheets','select')
+    or exists (select from pg_class c where c.relnamespace = 'private'::regnamespace and c.relkind = 'r'
+      and has_table_privilege(pg_roles.oid,c.oid,'select,insert,update,delete,truncate'))
+  )), 'the authenticator can assume the role without giving it direct data or write grants');
+create temp view endpoints as
+  select oid, proname from pg_proc where pronamespace = 'public'::regnamespace and proname in (
+    'capture_file_backup_snapshot','file_backup_snapshot_page','snapshot_sheet_paths','snapshot_object_metadata',
+    'register_snapshot_file','register_snapshot_sheet','snapshot_file_obligations');
+select results_eq($$select proname from pg_proc where pronamespace = 'public'::regnamespace and prosecdef
+    and has_function_privilege('file_backup_reconciler',oid,'execute') order by 1$$,
+  $$select proname from endpoints order by 1$$,'only reconciliation RPCs can run with owner privileges');
+select is_empty($$select r.rolname, e.proname from pg_roles r cross join endpoints e
+  where r.rolname in ('anon','authenticated','service_role','file_backup_copier','file_backup_dispatcher')
+    and (pg_has_role(r.oid,'file_backup_reconciler','member') or has_function_privilege(r.oid,e.oid,'execute'))$$,
+  'API and other backup roles cannot assume the role or use any reconciliation RPC');
+
+select pg_temp.k(100) as run, pg_temp.prefix(1) as prefix, pg_temp.resolved(71) as proof,
+  position, object_id, bucket, path, bytes, mime, digest from measured where file_role = 'invoice' \gset
+insert into storage.objects (bucket_id,name)
+select 'documents', :'prefix' || suffix from unnest(array[
+  '1-deadbeef.pdf','3-deadbeef.pdf','4-deadbeef.pdf','5-deadbeef.pdf','2-abcdef00.pdf.tmp',
+  '02-deadbeef.pdf','2-DEADBEEF.pdf','2-deadbeef.pdf/other','2-deadbeefxpdf'
+]) suffix;
+insert into storage.objects (bucket_id,name)
+select 'client-files',storage_path from public.client_files where ready_at is null
+union all select 'client-files', :'path'
+union all select 'documents', replace(path,'1.pdf','1-abcdef00.pdf') from pdfs where file_role='itm-report' and revision=1;
+update storage.objects set archived_at = now() where name = pg_temp.doc(10,1,'pdf');
+update storage.objects set is_delete_marker = true where name = pg_temp.doc(10,2,'docx');
+set local role file_backup_reconciler;
+set local storage.operation = 'storage.object.get_authenticated';
+select array_agg(bucket_id || '/' || name order by bucket_id,name) as visible from storage.objects \gset
+select public.snapshot_sheet_paths(:'run', :'prefix', null) as listing,
+  public.snapshot_object_metadata(:'run', :'bucket', :'path') as metadata,
+  public.capture_file_backup_snapshot(:'run') as header,
+  public.file_backup_snapshot_page(:'run',0,1000) as page \gset
+set local storage.operation = 'storage.object.sign';
+select count(*) as signable from storage.objects \gset
+reset role;
+select is(:signable,0,'no signed links that would outlive the recording marker');
+select is(:'visible'::text[], array(
+  select bucket || '/' || path from (
+    select bucket,path from measured where path not in (pg_temp.doc(10,1,'pdf'),pg_temp.doc(10,2,'docx'))
+    union select 'documents',path from pdfs
+    union select 'documents', :'prefix' || '2-deadbeef.pdf'
+  ) allowed order by bucket,path
+), 'downloads include exact published files and candidates only for unresolved slots');
+select is(:'metadata'::jsonb, jsonb_build_object('object_id',:'object_id'::uuid,'bucket',:'bucket'::text,
+  'path',:'path'::text,'size_bytes',:bytes,'content_type',:'mime'::text),'exact live Storage metadata');
+select is(:'header'::jsonb, (select to_jsonb(s) - 'visibility' from private.file_backup_snapshots s where id = :'run'),
+  'capture replays the original header');
+select is(:'page'::jsonb,(select jsonb_agg(s order by position) from snapshot s),'all evidence in position order');
+select is(:'listing'::jsonb,jsonb_build_object('paths',array(
+  select name from storage.objects where name = :'prefix' || '2-deadbeef.pdf'
+    or name in (select path from pdfs where source_id = pg_temp.k(71)::text) order by name
+), 'next',null),'listing includes the same candidates as downloads and ends with null');
+select is(public.snapshot_sheet_paths(:'run',prefix,null), null::jsonb,'reject arbitrary or incomplete prefixes')
+from unnest(array['',pg_temp.k(1)::text,pg_temp.prefix(999),:'prefix' || '2',replace(:'prefix','ssm','%')]) prefix;
+select is(public.snapshot_object_metadata(:'run',bucket_id,name), null::jsonb,'no metadata outside eligible paths')
+from storage.objects where not ((bucket_id || '/' || name) = any(:'visible'::text[]));
+select ok(public.snapshot_object_metadata(pg_temp.k(999),:'bucket',:'path') is null
+  and public.snapshot_object_metadata(null,:'bucket',:'path') is null
+  and public.snapshot_sheet_paths(pg_temp.k(999),:'prefix',null) is null
+  and public.file_backup_snapshot_page(pg_temp.k(999),0,1000) is null
+  and public.snapshot_file_obligations(pg_temp.k(999),0,1000) is null,'a missing run grants no scope or empty success');
+select ok(jsonb_array_length(public.file_backup_snapshot_page(pg_temp.k(101),0,5000)) = 1000
+  and jsonb_array_length(public.snapshot_file_obligations(pg_temp.k(101),0,5000)) = 1000
+  and public.file_backup_snapshot_page(pg_temp.k(101),1000,1) #>> '{0,position}' = '1001'
+  and public.snapshot_file_obligations(pg_temp.k(101),1000,1) = '[{"position":1001,"obligation":null}]'::jsonb,
+  'both position cursors resume after the cap even with an empty ledger');
+
+savepoint many;
+insert into storage.objects (bucket_id,name)
+select 'documents', :'prefix' || '2-' || lpad(to_hex(n),8,'0') || '.pdf' from generate_series(1,997) n;
+select public.snapshot_sheet_paths(:'run',:'prefix',null) as first \gset
+select ok(jsonb_array_length(:'first'::jsonb -> 'paths') = 1000
+  and :'first'::jsonb ->> 'next' = :'first'::jsonb #>> '{paths,999}'
+  and public.snapshot_sheet_paths(:'run',:'prefix',:'first'::jsonb ->> 'next') =
+    jsonb_build_object('paths',array[:'prefix' || '3-87654321.pdf', :'prefix' || '4-12345678.pdf'],'next',null),
+  'sheet listing uses the last included full key and preserves the next two keys');
+rollback to many;
+
+savepoint flagged;
+update private.file_backup_snapshot_items set gap = 'invalid_digest'
+where snapshot_id = :'run' and source_id = pg_temp.k(71)::text and revision = 2;
+select ok(public.snapshot_sheet_paths(:'run',:'prefix',null) is null
+  and public.snapshot_object_metadata(:'run','documents',:'prefix' || '4-12345678.pdf') is null,
+  'a flagged slot closes the group');
+rollback to flagged;
+
+select throws_ok(format('select public.register_snapshot_file(%L,%s,%L,%s,%L,%L)',
+  :'run',:position,(select id from storage.objects where name = :'prefix' || '4-deadbeef.pdf'),:bytes,:'mime',:'digest'),
+  'P0001','file_backup_snapshot_object_mismatch','a different upload cannot be registered at the captured position');
+select throws_ok(format('select public.register_snapshot_file(%L,%s,%L,%s,%L,%L)',
+  :'run',position,object_id,bytes,mime,digest), 'P0001','file_backup_snapshot_unresolved',
+  'the ordinary file endpoint cannot bypass sheet proof')
+from measured where source_id = pg_temp.k(71)::text;
+
+savepoint unproven;
+update private.file_backup_snapshot_items set sha256 = null
+where snapshot_id = :'run' and source_id = pg_temp.k(71)::text and revision = 3;
+select throws_ok($$ select public.register_snapshot_sheet(pg_temp.resolved(71)) $$,
+  'P0001','file_backup_snapshot_unresolved','an unsigned historical path alone cannot prove its digest');
+select is_empty($$select from private.file_backup_versions$$,'missing proof rolls back the entire sheet');
+rollback to unproven;
+
+delete from private.file_backup_deployment;
+set local role file_backup_reconciler;
+set local storage.operation = 'storage.object.get_authenticated';
+select (public.capture_file_backup_snapshot(:'run') is null and public.file_backup_snapshot_page(:'run',0,1000) is null
+  and public.snapshot_sheet_paths(:'run',:'prefix',null) is null
+  and public.snapshot_object_metadata(:'run',:'bucket',:'path') is null
+  and public.register_snapshot_file(:'run',:position,:'object_id',:bytes,:'mime',:'digest') is null
+  and public.register_snapshot_sheet(:'proof') is null and public.snapshot_file_obligations(:'run',0,1000) is null
+  and not exists (select from storage.objects)) as closed \gset
+reset role;
+select ok(:'closed'::boolean,'removing the marker closes all RPCs and downloads for existing snapshots');
+
+insert into private.file_backup_deployment values (true);
+set local role file_backup_reconciler;
+select public.register_snapshot_sheet(:'proof') as sheet,
+  public.register_snapshot_file(:'run',:position,:'object_id',:bytes,:'mime',:'digest') as invoice \gset
+reset role;
+select is(jsonb_array_length(:'sheet'::jsonb),4,'register every measured PDF, including the signed path-only input');
+select results_eq($$select (value ->> 'item_position')::bigint, (value ->> 'version_id')::uuid
+    from jsonb_array_elements(public.register_snapshot_sheet(pg_temp.resolved(71))) order by 1$$,
+  $$select p.position,v.version_id from pdfs p join private.file_backup_versions v
+    using (file_role,source_id,revision) order by 1$$,'sheet replay returns exactly the registered positions and IDs');
+update private.file_backup_versions set committed_at = '2026-12-01T10:00:00.123456Z';
+select manifest as claimed from public.claim_file_backup(:'invoice') \gset
+update private.file_backup_versions set claim_token = null, claim_until = null, verified_at = '2026-12-01T10:00:01.123457Z'
+where version_id = :'invoice';
+insert into private.file_backup_retirements values (:'invoice','deleted','2026-12-01T10:00:02.123458Z');
+set local timezone = 'Europe/Bucharest';
+set local role file_backup_reconciler;
+select public.snapshot_file_obligations(:'run',0,1000) as obligations \gset
+reset role;
+select is(:'obligations'::jsonb -> (:position - 1) -> 'obligation', jsonb_build_object(
+  'manifest', :'claimed'::jsonb,'verifiedAt','2026-12-01T10:00:01.123457+00:00',
+  'retirement',jsonb_build_object('organizationId',pg_temp.k(1),'versionId',:'invoice'::uuid,
+    'reason','deleted','retiredAt','2026-12-01T10:00:02.123458+00:00')),
+  'retired obligations preserve the copier manifest and every UTC microsecond');
+select results_eq($$select (value ->> 'position')::bigint, value #>> '{obligation,manifest,versionId}'
+    from jsonb_array_elements(public.snapshot_file_obligations(pg_temp.k(100),0,1000))$$,
+  $$select s.position,v.version_id::text from snapshot s left join private.file_backup_versions v
+    using (organization_id,file_role,source_id,revision) order by s.position$$,
+  'one obligation per position, including history, null signatures and missing versions');
+rollback to access;
+
 savepoint disabled;
 delete from private.file_backup_deployment;
 select is_empty($$select * from private.register_snapshot_sheet(pg_temp.resolved(71))$$,
