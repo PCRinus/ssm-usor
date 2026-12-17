@@ -62,15 +62,6 @@ insert into storage.objects values ('excluded');
 insert into public.signed_sheets (organization_id,signer,digest)
   values ('10000000-0000-4000-8000-000000000001',1,'sheet-a'),
          ('20000000-0000-4000-8000-000000000002',1,'sheet-b');
-insert into public.client_files (id, organization_id, version_id, path, sha256, size_bytes, ready_at)
-select gen_random_uuid(), owner, gen_random_uuid(), owner || '/' || body || '.txt',
-       encode(sha256(convert_to(body, 'UTF8')), 'hex'), octet_length(body), ready_at
-from (values
-  ('upload-1', timestamptz '2026-12-16 01:10:00Z'),
-  ('upload-2', timestamptz '2026-12-16 01:11:00Z'),
-  ('upload-3', timestamptz '2026-12-16 01:12:00Z')
-) uploads(body, ready_at)
-cross join (values ('10000000-0000-4000-8000-000000000001'::uuid)) tenant(owner);
 insert into audit.events values (1);
 insert into private.records values (42);
 insert into private.file_backup_deployment values (true);
@@ -120,6 +111,7 @@ PY
 file_evidence() {
   docker exec -i "$1" psql -XqAt -U postgres -v ON_ERROR_STOP=1 <<'SQL'
 set role authenticated;
+set timezone = 'UTC';
 set app.organization_id='10000000-0000-4000-8000-000000000001';
 select json_agg(f order by ready_at) from public.client_files f;
 SQL
@@ -128,10 +120,11 @@ files() {
   (cd ../backup && node --import tsx ../database-backup/test/files.mjs "$work/files.json" "$@")
 }
 
+files archive | "${sql[@]}" -c 'copy public.client_files
+  (id, organization_id, version_id, path, sha256, size_bytes, ready_at) from stdin with (format csv)'
 [[ "$("${sql[@]}" -Atc 'select count(*) from private.file_backup_deployment')" == 1 ]]
 start_exporter
 request 200 > "$work/data.age"
-file_evidence "$source_id" | files archive
 "${sql[@]}" -c 'revoke select on public.signed_sheets from database_export'
 request 500
 "${sql[@]}" -c 'grant select on public.signed_sheets to database_export'

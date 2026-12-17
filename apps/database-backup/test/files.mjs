@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { Blob, Buffer } from 'node:buffer';
 import console from 'node:console';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import process from 'node:process';
 import { WritableStream } from 'node:stream/web';
@@ -14,9 +15,32 @@ import {
   readRetirement,
   retirementKey,
 } from '../../backup/src/storage.ts';
+import { syntheticPdf } from '../../backup/src/synthetic-copy.ts';
 
 const [, , file, action, started] = process.argv;
-const rows = JSON.parse(readFileSync(0, 'utf8'));
+function pdf(id) {
+  return Buffer.from(syntheticPdf(id)).toString();
+}
+
+function uploads() {
+  const organization = '10000000-0000-4000-8000-000000000001';
+  const client = randomUUID();
+  return [10, 11, 12].map((minute) => {
+    const id = randomUUID();
+    const body = pdf(id);
+    return {
+      id,
+      organization_id: organization,
+      version_id: randomUUID(),
+      path: `${organization}/${client}/${id}.pdf`,
+      sha256: createHash('sha256').update(body).digest('hex'),
+      size_bytes: Buffer.byteLength(body),
+      ready_at: `2026-12-16T01:${minute}:00+00:00`,
+    };
+  });
+}
+
+const rows = action === 'archive' ? uploads() : JSON.parse(readFileSync(0, 'utf8'));
 assert.equal(rows.length, 3);
 const versions = rows.map((row) => ({
   organizationId: row.organization_id,
@@ -27,7 +51,7 @@ const versions = rows.map((row) => ({
   fileRole: 'client-file',
   path: row.path,
   sizeBytes: row.size_bytes,
-  contentType: 'text/plain',
+  contentType: 'application/pdf',
   sha256: row.sha256,
   committedAt: row.ready_at,
 }));
@@ -35,9 +59,9 @@ const [lost, changed, deleted] = versions;
 
 function archive() {
   const objects = {};
-  for (const [index, version] of versions.entries()) {
+  for (const version of versions) {
     objects[manifestKey(version)] = encodeMetadata(version);
-    objects[objectKey(version)] = `upload-${index + 1}`;
+    objects[objectKey(version)] = pdf(version.sourceId);
   }
   objects[retirementKey(deleted)] = encodeMetadata({
     organizationId: deleted.organizationId,
@@ -83,13 +107,14 @@ async function recover(objects, current) {
 
 if (action === 'archive') {
   archive();
+  for (const row of rows) console.log(Object.values(row).join(','));
 } else {
   assert.equal(action, 'recover');
   const { objects, current } = JSON.parse(readFileSync(file, 'utf8'));
   const destination = new Map(Object.entries(current));
   const point = await recover(objects, destination);
   assert.equal(Date.parse(point), Date.parse('2026-12-16T01:12:00Z'));
-  assert.equal(destination.get(lost.path), 'upload-1');
+  assert.equal(destination.get(lost.path), pdf(lost.sourceId));
   assert.equal(destination.get(changed.path), 'newer work');
   assert.ok(!destination.has(deleted.path));
   const elapsedMs = (process.hrtime.bigint() - BigInt(started)) / 1_000_000n;
@@ -102,7 +127,7 @@ if (action === 'archive') {
       'Manifest mismatch',
     ],
     [objectKey(changed), null, 'Missing object'],
-    [objectKey(deleted), 'upload-X', 'File digest mismatch'],
+    [objectKey(deleted), objects[objectKey(lost)], 'File digest mismatch'],
     [retirementKey(deleted), null, 'Missing deletion marker'],
   ]) {
     const damaged = { ...objects };

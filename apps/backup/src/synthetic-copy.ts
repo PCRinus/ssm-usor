@@ -58,7 +58,7 @@ export interface SyntheticCopyReceipt {
   checkedAt: string;
 }
 
-function syntheticPdf(nonce: string) {
+export function syntheticPdf(nonce: string) {
   let pdf = `%PDF-1.4\n% Synthetic backup check ${nonce}\n`;
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',

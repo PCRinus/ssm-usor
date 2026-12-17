@@ -25,7 +25,7 @@ volumes, network and temporary files on exit.
 
 ### Reading the rehearsal result
 
-The fixture has three text uploads in one organization. The test saves their manifests
+The fixture has three synthetic PDF uploads in one organization. The test saves their manifests
 and bytes outside PostgreSQL. It runs the file reader with the backup workspace's
 `tsx` dependency. The restored rows supply the version IDs, owner, paths, lengths,
 SHA-256 digests and publication times. The other organization sees none of those rows.
