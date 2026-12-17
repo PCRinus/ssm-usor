@@ -189,7 +189,13 @@ async function drill() {
           modules: true,
           scriptPath: '.wrangler/copier/consumer.js',
           r2Buckets: ['FILES'],
-          bindings: { ...env, COPIER_TOKEN: copier },
+          bindings: {
+            ...env,
+            COPIER_TOKEN: copier,
+            DISPATCHER_TOKEN: dispatcher,
+            RETIREMENT_TOKEN: jwt('file_backup_retirement_writer'),
+          },
+          queueProducers: { FILE_BACKUPS: queue },
           queueConsumers: { [queue]: { maxBatchSize: 1 } },
           async outboundService(request) {
             if (request.url.endsWith('/complete_file_backup') && !interrupted) {
@@ -205,14 +211,6 @@ async function drill() {
               duplex: 'half',
             });
           },
-        },
-        {
-          name: 'dispatcher',
-          compatibilityDate: '2026-12-08',
-          modules: true,
-          scriptPath: '.wrangler/dispatcher/dispatcher.js',
-          queueProducers: { FILE_BACKUPS: queue },
-          bindings: { ...env, DISPATCHER_TOKEN: dispatcher },
         },
       ],
     })
@@ -258,7 +256,7 @@ async function drill() {
       "update private.file_backup_versions set claim_until=now()-interval '1 minute' where claim_until is not null"
     );
     async function dispatch() {
-      assert.equal((await (await mf.getWorker('dispatcher')).scheduled()).outcome, 'ok');
+      assert.equal((await consumer.scheduled()).outcome, 'ok');
       const verified = () =>
         sql('select bool_and(verified_at is not null) from private.file_backup_versions');
       for (let i = 0; i < 30 && verified() !== 't'; i++) await setTimeout(200);
@@ -584,6 +582,13 @@ async function drill() {
       assert.equal(poster.fileRole, 'evacuation-plan');
       await checkRecovery(poster, bytes);
     }
+    await dispatch();
+    assert.equal(
+      sql(`select count(*) from private.file_backup_retirements r
+      join private.file_backup_versions v using (version_id)
+      where v.source_id = '${planId}' and r.marker_verified_at is not null`),
+      '2'
+    );
     console.log('Recovered both deleted plan PDFs newest first after losing the first response');
   } finally {
     await mf.dispose();

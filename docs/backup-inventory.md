@@ -46,7 +46,7 @@ For agreements, the API calls `finalize_agreement_signature` with the evidence a
 
 The dispatcher and copier have separate grants. Neither the API nor user roles can call the following functions. Validate nullable results at the boundary because generated function types omit SQL nullability.
 
-- `dispatch_file_backups(p_limit)` returns up to 1,000 due `version_id` rows, skipping active leases. Each selected version is eligible again in five minutes if delivery fails. Dispatch never marks it verified.
+- `dispatch_file_backups(p_limit)` returns up to 1,000 due `version_id` rows, skipping active leases. Retries follow the [dispatch backoff](#deployment-boundary). Dispatch never marks it verified.
 - `claim_file_backup(p_version_id)` returns no row for an unknown ID or disabled deployment. Only `claimed` carries a five-minute `claim_token`, `claim_until`, the ledger’s `organization_id` and a manifest for `fileBackupManifestSchema`. Compare the manifest’s owner to that column. The claim serializes commit time in UTC so retries produce identical manifests. A `busy` delivery must leave the existing lease alone. A `verified` duplicate can be acknowledged.
 - Call `complete_file_backup(p_version_id, p_claim_token)` only after verifying the object and manifest. A false result means the worker has no current lease. A new claim always gets a new token.
 
@@ -60,10 +60,10 @@ After deleting the source rows, `delete_archived_client` checks the complete set
 
 ### Retirement markers and recovery
 
-The dedicated Worker in `apps/backup/src/retirements.ts` exports a `scheduled` handler.
-Each invocation processes up to ten batches of ten markers. It stops after a short
-batch and handles one marker at a time. Its configuration has no trigger, queue or
-public route.
+The copy Worker's scheduled handler runs dispatch and retirement delivery independently.
+Each invocation of `deliverRetirements` in `apps/backup/src/retirements.ts` processes
+up to ten batches of ten markers. It stops after a short batch and handles one marker
+at a time. A failure in either task still lets the other finish.
 
 Supply `FILES`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and an expiring
 `RETIREMENT_TOKEN` for `file_backup_retirement_writer`. Supabase grants that role
@@ -98,34 +98,12 @@ before inferring that the file is live. Investigate missing copies and conflicti
 
 ### Previewing retention
 
-In a trusted Node process with `--import tsx`, call
-`await previewRetention(reader, report, abnormalLoss, asOf)` from
-`apps/backup/scripts/retention.mjs`. Pass the unmodified verified result of
-[running reconciliation](#running-reconciliation), an independent loss signal and the
-actual preview time in UTC. Keep the original timestamp strings, including microseconds.
-
-Use a trusted `psql` on `PATH`. Supply `PGHOST`, `PGDATABASE`, `PGUSER`, `PGPASSFILE`,
-`PGSSLROOTCERT` and optionally `PGPORT` outside the repository. Provision a separate
-login that can assume only `file_backup_inventory_reader`. This role cannot log in
-or be assumed through the API. It has no access to the shared private schema.
-The adapter runs `psql -XqAt -w -v ON_ERROR_STOP=1` with `PGSSLMODE=verify-full`,
-`PGGSSENCMODE=disable` and a 15-second connection timeout. It sets the role locally
-inside a read-only transaction. Verify those permissions and TLS on the target
-endpoint before activation.
-
-The adapter queries `backup_inventory.file_backup_retention_inventory` once for the
-verified snapshot UUID. It checks the header, contiguous positions, ordered versions
-and independent totals across all organizations, including earlier retirements.
-Only a complete stream and confirmed success within five minutes reach
-`dryRunRetention`, which validates the obligations and checks the bucket.
-
-No rows means unavailable. A disabled or missing capture, unknown bucket, gap, missing
-copy verification or unconfirmed retirement marker blocks the stream. A verified empty
-inventory requires a header with independent zero counts and two successful empty
-bucket listings. Only an explicit false from an independent loss check permits a
-preview. Investigate `retention_suspended` using its stage (input, connection,
-process, stream or verification). Keep raw diagnostics, records and candidates out
-of logs.
+Retention is a local rehearsal only. Do not provision a retention login or schedule
+a preview or deletion job. The [isolated drill](#signed-sheet-drill) exercises
+`dryRunRetention` against a known inventory. Only an explicit false from an independent
+loss check permits a preview. An absent, partial or conflicting inventory suspends it.
+Before implementing pruning, account for previously pruned versions and verify the
+full inventory independently, including retirement markers and bucket locks.
 
 Use `r2Inventory(bucket)` from `apps/backup/src/r2.ts` with independently scoped
 read-only access. The adapter exposes only `get(key)` and `listPage('files/', cursor)`.
@@ -143,8 +121,7 @@ concurrent work settles.
 Only replaced drafts qualify after seven full days. Other retirements require thirty.
 The preview holds the inventory in memory and never removes anything. Two listings
 cannot guarantee a consistent snapshot during writes or detect matching omissions in
-untrusted inputs. Activation still requires separately provisioned read access and
-independent loss monitoring. Any future pruning requires fresh checks under separate
+untrusted inputs. Any future pruning requires fresh checks under separate
 authority and the safeguards in ADR 055.
 
 ### Deferred primary removal
@@ -203,7 +180,7 @@ expiry, response loss, key reuse and a mixed batch with a pending copy. If inter
 - Drain pre-activation writers before the [first reconciliation snapshot](#reconciliation-snapshot).
 - Keep the production marker in place once recording begins. A deletion with recording off produces no retirement or deferred removal. Reinstalling the marker cannot recreate either event. Reconciliation must flag missing sources and block pruning until the gaps are resolved.
 - Check that each writer records retirement. Holding bytes alone does not establish a retirement date.
-- Schedule and monitor the retirement writer in production, measure its backlog and reconcile the markers against independent coverage.
+- Include retirement delivery in the production copy schedule, measure its backlog and reconcile the markers against independent coverage.
 - Verify the Storage operation, version targeting, header forwarding and trigger behavior on the deployment target before enabling cleanup. Monitor unresolved requests and missing sources separately. Keep every new reference writer in the reservation and live-reference checks.
 
 ## Ordinary client and employee uploads
@@ -658,12 +635,14 @@ against the original snapshot before counting them toward coverage.
 
 ### Verifying one snapshot
 
-Call `verifySnapshotCoverage(reader, header, results, obligations)` in
+Call `verifySnapshotCoverage(reader, header, results, obligations, reread)` in
 `apps/backup/src/coverage.ts` with the original header and every position across all pages.
 Use safe integers for counts and positions. Build `results` independently of the ledger.
 
 - For an ordinary `file`, keep the snapshot fields and attach `measured` with the Storage
-  object ID, bucket, path, digest, length and media type.
+  object ID, bucket, path, digest, length and media type. Use null only for confirmed
+  absence with a captured digest. See [running reconciliation](#running-reconciliation)
+  for the independent proof required in that case.
 - For each sheet or ITM round, pass one `sheet` group with all `rows` and measured
   `candidates`. The verifier runs the history resolver and counts each signature position.
 - Supply a `gap` with its snapshot ID and position for any unresolved input. Never skip
@@ -680,7 +659,9 @@ The manifest must match `claim_file_backup` byte for byte. Converting through a
 JavaScript Date can lose precision or change the offset spelling.
 
 The reader checks each independent manifest, streams the exact bytes and checks the
-retirement marker. A concurrent deletion can stamp a retirement before the cutoff
+retirement marker. Supply `reread(position)` to return that position’s latest obligation.
+A late marker without a matching reread blocks coverage. A concurrent replacement or
+deletion can stamp a retirement before the cutoff
 and commit after capture. Investigate the discrepancy, withhold that cutoff and start
 a fresh snapshot after the transaction settles.
 
@@ -977,12 +958,17 @@ both PDFs byte for byte.
 ## Deployment boundary
 
 The migrations grant separate roles to the dispatcher, copier, retirement writer, reconciler, monitor and primary cleanup Worker. Recording starts disabled.
-CI bundles all five Workers in dry runs. No workflow deploys them or attaches a producer to the API.
+CI bundles three Workers. The copy Worker handles queue delivery, dispatch and retirement
+markers. The monitor has no bucket binding. Only the cleanup Worker can remove held primary
+files, and it has no backup bucket access. No workflow deploys them or attaches a producer to the API.
 Signing without a binding still commits. A lost enqueue leaves the version due for dispatch.
 
-The dispatcher sends at most 100 IDs per run. A delivery during a lease retries.
-A failed dispatch becomes eligible after five minutes. A scheduler tick just before the
-deadline can defer the retry until the following tick.
+After validating the consumer, schedule the copy Worker every five minutes. The dispatcher
+sends at most 100 IDs per run. A delivery during a lease retries. Each dispatch sets the
+next eligible time based on the version’s age at dispatch. Retry after five minutes for
+the first thirty minutes, hourly until a day old and every six hours thereafter. A scheduler
+tick just before a deadline can defer the retry until the following tick. An operator can
+requeue a corrected version by ID without waiting for dispatch. Claims still enforce leases.
 
 The copier logs `backup_mismatch` and retries a failed integrity check, including a digest
 mismatch or a malformed claimed manifest. Other copy errors log `backup_failed` and
@@ -990,12 +976,12 @@ retry without an immediate alert.
 The dead-letter consumer logs `backup_dead_letter` and acknowledges each exhausted
 delivery. It leaves the ledger entry available for investigation and retry.
 
-After processing a batch, the copier sends one Discord alert for integrity failures or
-exhausted deliveries. It counts deliveries and samples up to ten distinct version UUIDs
+The copier sends one Discord alert per batch for first-attempt integrity failures
+or exhausted deliveries. Queue retries still log mismatches and a fresh dispatch can
+alert again. It counts deliveries and samples up to ten distinct version UUIDs
 from valid queue messages. Malformed dead letters count without contributing an ID.
 An absent or blank webhook disables alerts, including in the local drill. A failed post
-is logged and dropped without changing acknowledgements or retries. Persistent failures
-can alert again on subsequent deliveries and on the dead-letter queue.
+is logged and dropped without changing acknowledgements or retries.
 
 PR 10 must run the following checks before it applies production migrations or activates recording.
 
@@ -1012,7 +998,7 @@ PR 10 must run the following checks before it applies production migrations or a
   `file_backup_reconciler`, `file_backup_monitor` and `file_removal_worker`.
   None needs the service key. Test token rotation and a replacement consumer without
   interrupting recording.
-- Bind the queue only in the validated production API bundle. Keep the dispatcher separate.
+- Bind the queue only in the validated production API bundle. Keep dispatch in the copy Worker.
   Verify bucket protections, an independent restore path and the rollback procedure before
   installing the recording marker. Never give the API access to R2.
 

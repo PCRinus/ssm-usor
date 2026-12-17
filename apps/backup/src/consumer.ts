@@ -2,12 +2,13 @@ import { fileBackupMessageSchema } from '@ssm-usor/contracts';
 
 import { backupWebhook } from './alerts';
 import { copyFileBackup } from './copy';
+import { dispatchCopies, type DispatcherBindings } from './dispatcher';
 import { r2 } from './r2';
+import { deliverRetirements, type RetirementBindings } from './retirements';
 import { BackupIntegrityError } from './storage';
-import { BackupRequestError, source, type SupabaseEnv } from './supabase';
+import { BackupRequestError, source } from './supabase';
 
-interface CopierBindings extends SupabaseEnv {
-  FILES: R2Bucket;
+interface CopierBindings extends DispatcherBindings, RetirementBindings {
   COPIER_TOKEN: string;
   DISCORD_BACKUP_WEBHOOK?: string;
 }
@@ -28,6 +29,11 @@ async function alertCopier(
 }
 
 export default {
+  async scheduled(_event, env) {
+    const results = await Promise.allSettled([dispatchCopies(env), deliverRetirements(env)]);
+    if (results.some((result) => result.status === 'rejected'))
+      throw new Error('Scheduled backup delivery incomplete');
+  },
   async queue(batch, env) {
     const copier = { ...source(env), store: r2(env.FILES) };
     const deadLetter = batch.queue === 'ssm-usor-backup-dead-letter';
@@ -48,7 +54,7 @@ export default {
         else message.retry();
       } catch (error) {
         const mismatch = error instanceof BackupIntegrityError;
-        if (mismatch) failures.push(versionId);
+        if (mismatch && message.attempts === 1) failures.push(versionId);
         console.error({
           event: mismatch ? 'backup_mismatch' : 'backup_failed',
           versionId,

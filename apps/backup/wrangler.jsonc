@@ -10,6 +10,8 @@
       "SUPABASE_URL",
       "SUPABASE_PUBLISHABLE_KEY",
       "COPIER_TOKEN",
+      "DISPATCHER_TOKEN",
+      "RETIREMENT_TOKEN",
       "DISCORD_BACKUP_WEBHOOK",
     ],
   },
@@ -17,6 +19,7 @@
     { "binding": "FILES", "bucket_name": "ssm-usor-backup-files", "jurisdiction": "eu" },
   ],
   "queues": {
+    "producers": [{ "binding": "FILE_BACKUPS", "queue": "ssm-usor-backup" }],
     "consumers": [
       {
         "queue": "ssm-usor-backup",

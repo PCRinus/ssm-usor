@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
 import consumer from '../src/consumer.ts';
-import dispatcher from '../src/dispatcher.ts';
+import { dispatchCopies } from '../src/dispatcher.ts';
 import { source } from '../src/supabase.ts';
 
 const versionId = 'c1c1c1c1-0000-4000-8000-000000000001';
@@ -14,8 +14,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function deliverBatch(bodies, { queue = 'ssm-usor-backup', ...bindings } = {}) {
-  const messages = bodies.map((body) => ({ body, ack: vi.fn(), retry: vi.fn() }));
+async function deliverBatch(bodies, { queue = 'ssm-usor-backup', attempts = 1, ...bindings } = {}) {
+  const messages = bodies.map((body) => ({ body, attempts, ack: vi.fn(), retry: vi.fn() }));
   await consumer.queue(
     { queue, messages },
     { ...env, COPIER_TOKEN: 'copier', FILES: {}, ...bindings }
@@ -245,10 +245,7 @@ it('sends only version IDs from a bounded dispatcher query', async () => {
   const fetch = vi.fn(async () => Response.json([{ version_id: versionId, path: 'private' }]));
   vi.stubGlobal('fetch', fetch);
   const sendBatch = vi.fn();
-  await dispatcher.scheduled(
-    {},
-    { ...env, DISPATCHER_TOKEN: 'dispatcher', FILE_BACKUPS: { sendBatch } }
-  );
+  await dispatchCopies({ ...env, DISPATCHER_TOKEN: 'dispatcher', FILE_BACKUPS: { sendBatch } });
   expect(fetch).toHaveBeenCalledWith(
     env.SUPABASE_URL + '/rest/v1/rpc/dispatch_file_backups',
     expect.objectContaining({
@@ -276,3 +273,26 @@ it.each(['documents', 'billing-invoices', 'client-files', 'work-accident-stateme
     );
   }
 );
+
+it('logs and retries a repeated mismatch without paging again for this delivery', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const fetch = vi.fn(async () => claimed(crypto.randomUUID()));
+  vi.stubGlobal('fetch', fetch);
+  const [message] = await deliverBatch([{ versionId }], {
+    attempts: 2,
+    DISCORD_BACKUP_WEBHOOK: webhook,
+  });
+  expect(message.retry).toHaveBeenCalledOnce();
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(log).toHaveBeenCalledWith(expect.objectContaining({ event: 'backup_mismatch' }));
+});
+
+it('finishes dispatch even if retirement claims fail', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.stubGlobal('fetch', async () => Response.json([{ version_id: versionId }]));
+  const sendBatch = vi.fn();
+  await expect(
+    consumer.scheduled({}, { ...env, DISPATCHER_TOKEN: 'dispatcher', FILE_BACKUPS: { sendBatch } })
+  ).rejects.toThrow('Scheduled backup delivery incomplete');
+  expect(sendBatch).toHaveBeenCalledWith([{ body: { versionId }, contentType: 'json' }]);
+});

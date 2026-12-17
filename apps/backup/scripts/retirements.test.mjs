@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import worker from '../src/retirements.ts';
+import { deliverRetirements } from '../src/retirements.ts';
 import { encodeMetadata, retirementKey } from '../src/storage.ts';
 
 function claim() {
@@ -60,7 +60,7 @@ function fixture(rows) {
   });
   vi.stubGlobal('fetch', fetch);
   return {
-    run: (overrides = {}) => worker.scheduled({}, { ...env, FILES, ...overrides }),
+    run: (overrides = {}) => deliverRetirements({ ...env, FILES, ...overrides }),
     objects,
     FILES,
     complete,

@@ -1,5 +1,5 @@
 begin;
-select plan(24);
+select plan(28);
 set local timezone = 'UTC';
 
 select is_empty(
@@ -48,6 +48,19 @@ select results_eq($$ select version_id from public.dispatch_file_backups(1) $$,
 update private.file_backup_versions set dispatch_at = now() - interval '1 minute' where revision = 2;
 select results_eq($$ select version_id from public.dispatch_file_backups(10) $$,
   $$ select id from first_version $$, 'a lost dispatch becomes eligible again without another write');
+
+select ok(dispatch_at between now() + interval '5 minutes' and clock_timestamp() + interval '5 minutes',
+  'recent versions keep their five-minute retry') from private.file_backup_versions where revision = 2;
+savepoint backoff;
+update private.file_backup_versions set dispatch_at = now(),
+  committed_at = now() - case when revision = 2 then interval '30 minutes' else interval '24 hours' end;
+select is((select count(*) from public.dispatch_file_backups(10)), 2::bigint,
+  'old pending jobs remain eligible for automatic recovery');
+select ok(dispatch_at between now() + interval '1 hour' and clock_timestamp() + interval '1 hour',
+  'overdue versions back off to hourly') from private.file_backup_versions where revision = 2;
+select ok(dispatch_at between now() + interval '6 hours' and clock_timestamp() + interval '6 hours',
+  'day-old failures back off to four attempts per day') from private.file_backup_versions where revision = 3;
+rollback to backoff;
 
 select is_empty($$ select * from public.claim_file_backup(gen_random_uuid()) $$, 'unknown IDs authorize no copy');
 create temp table first_claim as select * from public.claim_file_backup((select id from first_version));
