@@ -151,8 +151,10 @@ export function sheetScope(rows: readonly unknown[]) {
   const sheet = parseSheet(rows);
   if (!sheet.ok) return null;
   const { prefix, itm, slots } = sheet;
+  const paths = Array.from(slots.values(), (slot) => slot.path);
   return {
     prefix,
+    paths: paths.every((path) => path !== null) ? paths : null,
     includes(path: string) {
       const revision = revisionOf(path, prefix, itm);
       if (revision === undefined) return false;

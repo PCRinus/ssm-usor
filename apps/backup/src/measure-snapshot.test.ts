@@ -153,6 +153,31 @@ describe('measureSnapshot', () => {
     expect(await scan()).toEqual([gap(1)]);
   });
 
+  it('rejects oversized uploads before opening their bodies', async () => {
+    const doc = { ...file, bucket: 'documents', size_bytes: null };
+    const plan = {
+      ...doc,
+      file_role: 'evacuation-plan',
+      path: [owner, client, 'evacuation-plans', id(6), source, id(7) + '.pdf'].join('/'),
+    };
+    const signed = {
+      ...doc,
+      file_role: 'signed-copy',
+      path: [owner, client, id(6), '2-' + 'b'.repeat(32) + '.signed.pdf'].join('/'),
+    };
+    for (const [row, size_bytes] of [
+      [{ ...file, size_bytes: 26214401 }, 26214401],
+      [paper, 26214401],
+      [signed, 15728641],
+      [plan, 6000001],
+    ] as const) {
+      const { adapter, scan } = fixture([row]);
+      adapter.metadata = async (bucket, path) => ({ ...object, bucket, path, size_bytes });
+      expect(await scan()).toEqual([gap(1)]);
+      expect(adapter.open).not.toHaveBeenCalled();
+    }
+  });
+
   it('accepts each ordinary publication shape and preserves null evidence', async () => {
     const document = [owner, client, id(6), '2-' + 'b'.repeat(32)].join('/');
     const doc = { ...file, bucket: 'documents', size_bytes: null };
@@ -281,6 +306,32 @@ function rounds() {
 }
 
 describe('scoped sheet listings', () => {
+  it('opens known sheet paths without listing the folder', async () => {
+    const prefix = [owner, 'test-sheets', client, id(5), id(6), 'v'].join('/');
+    const first = {
+      ...file,
+      bucket: 'documents',
+      file_role: 'test-sheet',
+      size_bytes: null,
+      path: prefix + '1-12345678.pdf',
+    };
+    const history = { ...first, kind: 'history' as const, version_prefix: prefix };
+    const next = { ...first, position: 2, revision: 2, path: prefix + '2-12345678.pdf' };
+    for (const rows of [[first], [history, next]]) {
+      const { adapter, scan } = fixture(rows);
+      adapter.list = vi.fn(adapter.list);
+      adapter.metadata = async (bucket, path) => ({
+        ...object,
+        bucket,
+        path,
+        object_id: path === first.path ? id(20) : id(21),
+      });
+      expect(await scan()).toMatchObject([{ kind: 'sheet', rows }]);
+      expect(adapter.list).not.toHaveBeenCalled();
+      expect(adapter.open).toHaveBeenCalledTimes(rows.length);
+    }
+  });
+
   it('separates interleaved rounds in the same folder and skips unrelated uploads before lookup', async () => {
     const { a, b, adapter, scan, items } = rounds();
     const results = await scan();
@@ -344,6 +395,7 @@ describe('scoped sheet listings', () => {
     const { a, b, adapter, scan } = rounds();
     const paths = [a.first, a.second];
     for (const end of [null, 'repeat', 'missing', 'duplicate']) {
+      vi.mocked(adapter.open).mockClear();
       adapter.list = async (prefix, cursor) => {
         if (prefix === b.prefix) return { paths: [b.first, b.second], next: null };
         if (!cursor) return { paths: end === 'missing' ? [a.second] : paths, next: 'more' };
@@ -359,6 +411,7 @@ describe('scoped sheet listings', () => {
         gap(5),
         expect.objectContaining({ kind: 'sheet' }),
       ]);
+      if (end === 'duplicate') expect(adapter.open).toHaveBeenCalledTimes(2);
     }
   });
 });

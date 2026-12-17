@@ -380,9 +380,10 @@ Implement `SnapshotSource` with trusted reads independent of the backup ledger.
 
 Pass the returned `SnapshotResult[]` directly to `verifySnapshotCoverage` with the
 same header. For registration, use each ordinary file's position and measurement and
-call `resolveSheetHistory(group.rows, group.candidates)` for each sheet. A known path
-excludes other uploads at that revision. Digest-only evidence requires every scoped
-candidate. A failed read, incomplete listing or unresolved sheet leaves every affected
+call `resolveSheetHistory(group.rows, group.candidates)` for each sheet. When all paths
+are known, read those objects directly. Otherwise finish listing the scoped candidates
+before opening any PDF. Ignore other uploads at a known revision. Reject duplicate
+candidate paths. A failed read, incomplete listing or unresolved sheet leaves every affected
 position as a gap. Keep paths and evidence out of alerts. Registration still has to
 recheck the live records and object identity.
 

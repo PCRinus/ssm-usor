@@ -221,27 +221,34 @@ const listing = z.object({ paths: z.array(z.string().min(1)), next: z.string().m
 async function measureSheet(source: SnapshotSource, rows: SnapshotItem[]): Promise<SnapshotResult> {
   const scope = sheetScope(rows);
   if (!scope) throw new BackupIntegrityError('Invalid sheet');
+  const paths = new Set(scope.paths);
+  if (!scope.paths) {
+    const cursors = new Set<string>();
+    let cursor: string | null = null;
+    do {
+      const page = listing.parse(await source.list(scope.prefix, cursor));
+      cursor = page.next;
+      if (cursor !== null) {
+        if (cursors.has(cursor)) throw new BackupIntegrityError('Repeated cursor');
+        cursors.add(cursor);
+      }
+      for (const path of page.paths) {
+        if (!scope.includes(path)) continue;
+        if (paths.has(path)) throw new BackupIntegrityError('Repeated sheet path');
+        paths.add(path);
+      }
+    } while (cursor !== null);
+  }
   const candidates = [];
-  const cursors = new Set<string>();
-  let cursor: string | null = null;
-  do {
-    const page = listing.parse(await source.list(scope.prefix, cursor));
-    cursor = page.next;
-    if (cursor !== null) {
-      if (cursors.has(cursor)) throw new BackupIntegrityError('Repeated cursor');
-      cursors.add(cursor);
-    }
-    for (const path of page.paths) {
-      if (!scope.includes(path)) continue;
-      const measured = await readObject(source, {
-        bucket: 'documents',
-        path,
-        content_type: pdf,
-        size_bytes: null,
-      });
-      candidates.push({ ...measured, content_type: pdf } as const);
-    }
-  } while (cursor !== null);
+  for (const path of paths) {
+    const measured = await readObject(source, {
+      bucket: 'documents',
+      path,
+      content_type: pdf,
+      size_bytes: null,
+    });
+    candidates.push({ ...measured, content_type: pdf } as const);
+  }
   if (!resolveSheetHistory(rows, candidates).ok) throw new BackupIntegrityError('Unresolved sheet');
   return { kind: 'sheet', rows, candidates };
 }
