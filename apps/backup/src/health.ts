@@ -105,7 +105,7 @@ export const healthReasons = [
 
 type Reason = (typeof healthReasons)[number];
 
-export function assessLoss(
+function assessLoss(
   sample: BackupHealthObservation,
   baseline: unknown
 ): { abnormalLoss: boolean | null; reason?: Reason } {
@@ -137,10 +137,13 @@ export function assessBackupHealth(input: unknown, baseline: unknown, asOf: stri
     if (age < -clockSkew) reasons.push('future_observation');
     if (age > 5n * minute) reasons.push('stale_observation');
   }
-  if (!sample || reasons.length)
+  const usable = !reasons.length;
+  const loss = sample && assessLoss(sample, baseline);
+  if (loss?.reason && (usable || loss.abnormalLoss)) reasons.push(loss.reason);
+  if (!sample || !loss || !usable)
     return {
       reasons,
-      abnormalLoss: null,
+      abnormalLoss: loss?.abnormalLoss ? true : null,
       oldestCopyAgeMs: null,
       oldestMarkerAgeMs: null,
       oldestRemovalAgeMs: null,
@@ -148,8 +151,7 @@ export function assessBackupHealth(input: unknown, baseline: unknown, asOf: stri
       otherGoalMet: null,
     };
 
-  const { abnormalLoss, reason } = assessLoss(sample, baseline);
-  if (reason) reasons.push(reason);
+  const { abnormalLoss } = loss;
   const observed = micros(sample.observedAt);
   function pendingAge(oldest: string | null, reason: Reason) {
     if (oldest === null) return null;

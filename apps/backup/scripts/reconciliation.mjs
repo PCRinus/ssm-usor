@@ -101,6 +101,7 @@ export async function interruptReconciliation({ env, sql, bucket, publish }) {
       assert.equal(result.status, status);
       assert.equal(result.checked, 3);
       assert.equal(result.failures, failures);
+      return result;
     }
     await sample('verified', 0);
     const key = objectKey(manifest);
@@ -120,11 +121,12 @@ export async function interruptReconciliation({ env, sql, bucket, publish }) {
     });
     assert.equal((await scan(snapshotId)).verifiedCutoff, originalCutoff);
     await bucket.put(key, copy);
-    await sample('verified', 0);
+    const restoreSample = await sample('verified', 0);
     assert.equal((await scan(later)).verifiedCutoff, cutoff(later));
     console.log(
       'Verified both cutoffs and excluded the orphan. R2 loss blocked coverage and the weekly sample'
     );
+    return { reconciliation: latest, restoreSample };
   }
 
   return { versionId, verifyCoverage };

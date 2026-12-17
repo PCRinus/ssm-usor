@@ -165,9 +165,9 @@ scoped read-only R2 access and the monitor's current UTC ISO timestamp. A run be
 Count starts in the 01:17 UTC minute. A manual export outside that minute can be
 the latest upload but cannot fill a missed night. The latest due night determines
 `healthy` or `missing`. Alert on `missing` or `unavailable` and report older gaps in
-the daily summary. The [monitor feed](backup-inventory.md#independent-backup-reports)
-uses `checkedAt` from the successful check to reject stale results and results
-from before the latest deadline.
+the daily summary. Send the result to the [monitor](backup-inventory.md#independent-backup-reports)
+after 01:47 UTC and after repairs. It rejects checks from before the latest deadline.
+An archive lost after a successful check may go undetected until the next check.
 
 `latestScheduledAt` names the newest observed schedule, even during grace. `latestUploadedAt`
 is the latest upload for that schedule. Retries count once. Both times are null for an empty

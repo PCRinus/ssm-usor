@@ -19,6 +19,7 @@ import { publishPlan, removePlan } from '../../api/src/modules/evacuation-plans/
 import { readPlan } from '../../api/src/modules/evacuation-plans/rows.ts';
 import { supabaseSheetStore } from '../../api/src/modules/signed-sheets/store.ts';
 import { currentSheetPdf } from '../../api/src/modules/signed-sheets/stored.ts';
+import { readExportHealth } from '../src/export-health.ts';
 import { r2 } from '../src/r2.ts';
 import { listFileBackups, recoverFileBackup } from '../src/recovery.ts';
 import { objectKey } from '../src/storage.ts';
@@ -114,10 +115,12 @@ async function exerciseSyntheticCopy(adminEnv, reconciler, bucket, dispatch) {
   await bucket.put(key, stored);
   assert.equal((await check()).status, 'failed');
   await bucket.put(key, uploaded);
-  assert.equal((await check()).status, 'verified');
+  const result = await check();
+  assert.equal(result.status, 'verified');
   console.log(
     'Verified a synthetic client upload through the dispatcher and rejected same-size corruption'
   );
+  return result;
 }
 
 async function drill() {
@@ -179,15 +182,43 @@ async function drill() {
   await files.writeDocument(path.replace('v3-abcde123', 'v2-deadbeef'), signed, { replace: false });
   let interrupted = false;
   const queue = 'ssm-usor-backup';
+  const messages = [];
   const mf = new Miniflare(
     convertV4MiniflareOptions({
       workers: [
+        {
+          name: 'monitor',
+          modules: true,
+          scriptPath: '.wrangler/monitor/monitor.js',
+          compatibilityDate: '2026-12-17',
+          durableObjects: { MONITOR: { className: 'BackupMonitor', useSQLite: true } },
+          bindings: {
+            ...env,
+            SUPABASE_URL: 'https://db.example.test',
+            MONITOR_TOKEN: jwt('file_backup_monitor'),
+            DISCORD_BACKUP_WEBHOOK: 'https://discord.example.test/report',
+            HEARTBEAT_URL: 'https://heartbeat.example.test/success',
+          },
+          async outboundService(request) {
+            if (request.url === 'https://db.example.test/rest/v1/rpc/file_backup_health')
+              return fetch(API_URL + '/rest/v1/rpc/file_backup_health', {
+                method: 'POST',
+                headers: Object.fromEntries(request.headers),
+                body: '{}',
+                redirect: 'manual',
+              });
+            if (request.url === 'https://discord.example.test/report')
+              messages.push((await request.json()).content);
+            else assert.equal(request.url, 'https://heartbeat.example.test/success');
+            return new Response(null, { status: 204 });
+          },
+        },
         {
           name: 'copier',
           compatibilityDate: '2026-12-08',
           modules: true,
           scriptPath: '.wrangler/copier/consumer.js',
-          r2Buckets: ['FILES'],
+          r2Buckets: ['FILES', 'ARCHIVES'],
           bindings: { ...env, COPIER_TOKEN: copier },
           queueProducers: { FILE_BACKUPS: queue },
           queueConsumers: { [queue]: { maxBatchSize: 1 } },
@@ -330,9 +361,22 @@ async function drill() {
       'Recovered PDF and evidence verified, adjacent file preserved, second organization denied'
     );
 
-    await verifyCoverage(manifest);
-
-    await exerciseSyntheticCopy(adminEnv, reconciler, bucket, dispatch);
+    const reports = await verifyCoverage(manifest);
+    const syntheticCopy = await exerciseSyntheticCopy(adminEnv, reconciler, bucket, dispatch);
+    const namespace = await mf.getDurableObjectNamespace('MONITOR', 'monitor');
+    const monitor = namespace.get(namespace.idFromName('backups'));
+    const archives = await mf.getR2Bucket('ARCHIVES', 'copier');
+    await monitor.record({
+      ...reports,
+      syntheticCopy,
+      exports: await readExportHealth(archives, new Date().toISOString()),
+    });
+    await monitor.poll();
+    assert.deepEqual(messages[0].split('\n').slice(1, 3), ['missing_baseline', 'exports_missing']);
+    assert.match(messages[0], /Verified versions: 3/);
+    assert.doesNotMatch(messages[0], /unverified|unavailable|coverage_|missing_observation/);
+    assert.ok(!messages[0].includes(manifest.organizationId));
+    console.log('Verified monitor receipts and detected an empty archive bucket');
 
     async function checkRecovery(entry, bytes) {
       const recovered = [];

@@ -12,16 +12,21 @@ const bindings = {
   MONITOR_TOKEN: encode({ alg: 'HS256' }) + '.' + role + '.test',
   SUPABASE_URL: 'https://db.example.test',
   SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
-  EVIDENCE_URL: 'https://evidence.example.test/latest',
-  EVIDENCE_TOKEN: 'test',
   DISCORD_BACKUP_WEBHOOK: 'https://discord.example.test/report',
   HEARTBEAT_URL: 'https://heartbeat.example.test/success',
 };
 
-function sample(age, versionCount) {
+let count = 10;
+let discordStatus = 204;
+let pings = 0;
+let reads = 0;
+const messages = [];
+
+function observe() {
   return {
-    observedAt: new Date(Date.now() - age).toISOString(),
-    versionCount,
+    // Each read is later than the last even when two polls share a millisecond.
+    observedAt: new Date(Date.now() - 1000 + reads++).toISOString(),
+    versionCount: count,
     deletionCount: 0,
     pendingCopies: 0,
     overdueCopies: 0,
@@ -35,10 +40,7 @@ function sample(age, versionCount) {
   };
 }
 
-let count = 9;
-let pings = 0;
-const messages = [];
-const start = () =>
+const start = (approval) =>
   new Miniflare(
     convertV4MiniflareOptions({
       modules: true,
@@ -46,14 +48,13 @@ const start = () =>
       compatibilityDate: '2026-12-17',
       durableObjects: { MONITOR: { className: 'BackupMonitor', useSQLite: true } },
       resourcePersistencePath: dir,
-      bindings,
+      bindings: approval ? { ...bindings, APPROVED_INCIDENT: approval } : bindings,
       async outboundService(request) {
         if (request.url === bindings.SUPABASE_URL + '/rest/v1/rpc/file_backup_health')
-          return Response.json(sample(1000, count));
-        if (request.url === bindings.EVIDENCE_URL) return Response.json({});
+          return Response.json(observe());
         if (request.url === bindings.DISCORD_BACKUP_WEBHOOK) {
           messages.push((await request.json()).content);
-          return new Response(null, { status: count === 9 ? 500 : 204 });
+          return new Response(null, { status: discordStatus });
         }
         if (request.url === bindings.HEARTBEAT_URL) {
           pings++;
@@ -64,22 +65,42 @@ const start = () =>
     })
   );
 
+function stubFor(namespace) {
+  return namespace.get(namespace.idFromName('backups'));
+}
+
 let mf = start();
 try {
-  const namespace = await mf.getDurableObjectNamespace('MONITOR');
-  const stub = namespace.get(namespace.idFromName('backups'));
-  await stub.approveBaseline(sample(60000, 10), []);
-  await assert.rejects(stub.poll(), /Backup monitor poll failed/);
-  assert.match(messages[0], /counters_rewound/);
+  let stub = stubFor(await mf.getDurableObjectNamespace('MONITOR'));
+  const startedAt = new Date().toISOString();
+  await stub.record({ syntheticCopy: { status: 'verified', startedAt, checkedAt: startedAt } });
+  await stub.poll();
+  assert.match(messages[0], /missing_baseline/);
   assert.match(messages[0], /coverage_unavailable/);
-  assert.equal(pings, 0);
+  assert.doesNotMatch(messages[0], /synthetic_unverified/);
+  assert.equal(pings, 1);
+  const [, approval] = /APPROVED_INCIDENT to `(.+)`/.exec(messages[0]);
   await mf.dispose();
+
+  mf = start(approval);
+  stub = stubFor(await mf.getDurableObjectNamespace('MONITOR'));
+  await stub.poll();
+  assert.doesNotMatch(messages[1], /missing_baseline/);
+  assert.doesNotMatch(messages[1], /synthetic_unverified/);
+  count = 9;
+  discordStatus = 500;
+  await assert.rejects(stub.poll(), /Backup monitor poll failed/);
+  assert.match(messages[2], /counters_rewound/);
+  assert.equal(pings, 2);
+  await mf.dispose();
+
   count = 10;
-  mf = start();
+  discordStatus = 204;
+  mf = start(approval);
   const worker = await mf.getWorker();
   assert.equal((await worker.scheduled()).outcome, 'ok');
-  assert.match(messages[1], /counters_rewound/);
-  assert.equal(pings, 1);
+  assert.match(messages[3], /counters_rewound/);
+  assert.equal(pings, 3);
 } finally {
   await mf.dispose();
   await rm(dir, { recursive: true, force: true });

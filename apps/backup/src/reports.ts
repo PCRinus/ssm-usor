@@ -6,7 +6,7 @@ const snapshotId = z.uuid().lowercase();
 const count = z.int().nonnegative();
 const totals = { snapshotId, itemCount: count, verifiedVersions: count };
 
-export const verifiedReportSchema = z
+const verifiedReportSchema = z
   .strictObject({
     ...totals,
     status: z.literal('verified'),

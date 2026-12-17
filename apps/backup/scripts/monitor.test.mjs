@@ -12,7 +12,8 @@ vi.mock('cloudflare:workers', () => ({
 }));
 
 const now = '2026-12-17T10:00:00.123000+00:00';
-const future = '2026-12-17T10:00:00.123001Z';
+const ahead = '2026-12-17T10:00:05.123Z';
+const future = '2026-12-17T10:00:05.123001Z';
 const cutoff = '2026-12-16T08:00:00.123000Z';
 const expired = '2026-12-16T08:00:00.122999Z';
 const snapshotId = 'c142cbdd-19e9-45f4-988a-25b17aa2edcc';
@@ -60,6 +61,12 @@ const today = {
   latestScheduledAt: '2026-12-17T01:17:00Z',
   latestUploadedAt: '2026-12-17T01:18:00Z',
 };
+const receipts = {
+  reconciliation: verified,
+  syntheticCopy: probe,
+  restoreSample: sample,
+  exports: today,
+};
 const privateData = 'private/path/@everyone';
 const encode = (value) => btoa(JSON.stringify(value)).replace(/=+$/, '');
 const env = {
@@ -70,29 +77,39 @@ const env = {
     '.' +
     encode({ role: 'file_backup_monitor', exp: Math.floor(Date.parse(now) / 1000) + 86400 }) +
     '.test',
-  EVIDENCE_URL: 'https://evidence.example.test/latest',
-  EVIDENCE_TOKEN: privateData,
   DISCORD_BACKUP_WEBHOOK: 'https://discord.example.test/' + privateData,
   HEARTBEAT_URL: 'https://heartbeat.example.test/' + privateData,
 };
 const ledger = vi.fn();
 const discord = vi.fn();
 const ping = vi.fn();
-const evidence = vi.fn();
-let receipts;
 let saved;
 let monitor;
 
 function restart(changes = {}) {
-  const storage = {
-    kv: { get: () => structuredClone(saved), put: (_, value) => (saved = structuredClone(value)) },
-    sync: vi.fn(),
+  const kv = {
+    get: (key) => structuredClone(saved.get(key)),
+    put: (key, value) => saved.set(key, structuredClone(value)),
   };
-  return new BackupMonitor({ storage }, { ...env, ...changes });
+  monitor = new BackupMonitor({ storage: { kv } }, { ...env, ...changes });
 }
 
-function payload() {
-  return JSON.parse(discord.mock.lastCall[1].body);
+const state = () => saved.get('state');
+const issues = () => state().delivered.issues;
+const payload = () => JSON.parse(discord.mock.lastCall[1].body);
+const exposed = () => JSON.stringify([...saved, payload(), console.error.mock.calls]);
+
+function advance(minutes, changes = {}) {
+  const at = new Date(Date.parse(now) + minutes * 60_000);
+  vi.setSystemTime(at);
+  const observedAt = at.toISOString();
+  ledger.mockImplementation(async () => Response.json({ ...baseline, observedAt, ...changes }));
+  monitor.record({
+    reconciliation: { ...verified, verifiedCutoff: now },
+    syntheticCopy: { ...probe, startedAt: now },
+    restoreSample: { ...sample, checkedAt: now },
+    exports: { ...today, checkedAt: observedAt },
+  });
 }
 
 beforeEach(() => {
@@ -103,23 +120,14 @@ beforeEach(() => {
     if (url === env.SUPABASE_URL + '/rest/v1/rpc/file_backup_health') return ledger(url, init);
     if (url === env.DISCORD_BACKUP_WEBHOOK) return discord(url, init);
     if (url === env.HEARTBEAT_URL) return ping(url, init);
-    if (url === env.EVIDENCE_URL) return evidence(url, init);
     throw new Error('Unexpected request');
   });
   ledger.mockImplementation(async () => Response.json(observation));
   discord.mockImplementation(async () => new Response(null, { status: 204 }));
   ping.mockImplementation(async () => new Response(null, { status: 204 }));
-  evidence.mockImplementation(async () => Response.json(receipts));
-  receipts = {
-    reconciliation: verified,
-    verifiedCutoff: cutoff,
-    syntheticCopy: probe,
-    restoreSample: sample,
-    exports: { ...today },
-  };
-  saved = undefined;
-  monitor = restart();
-  monitor.approveBaseline(baseline, []);
+  saved = new Map([['state', { baseline, incident: null, delivered: null }]]);
+  restart();
+  monitor.record(receipts);
 });
 
 afterEach(() => {
@@ -134,32 +142,29 @@ it('posts one summary, keeps historical misses informational and pings independe
     Response.json({ ...observation, priority: { due: 1, onTime: 0 } })
   );
   await monitor.poll();
-  expect(saved.receipt.issues).toEqual([]);
-  expect(evidence).toHaveBeenCalledWith(
-    env.EVIDENCE_URL,
-    expect.objectContaining({
-      headers: { Authorization: 'Bearer ' + privateData },
-      redirect: 'manual',
-      cache: 'no-store',
-      signal: expect.any(AbortSignal),
-    })
-  );
+  expect(issues()).toEqual([]);
   expect(payload().allowed_mentions).toEqual({ parse: [] });
   for (const field of [
     'Daily backup summary',
+    'Ledger now: 100 versions, 0 deletions',
     observation.oldestPendingAt,
     today.latestUploadedAt,
     'Missing exports (7 nights): 1',
     snapshotId,
     cutoff,
+    'Reconciliations: 1/1 verified',
     '0/1 on time (missed)',
     'none due',
   ])
     expect(payload().content).toContain(field);
   expect(payload().content).not.toContain(privateData);
-  receipts.exports.missingRuns = 2;
-  ledger.mockResolvedValueOnce(Response.json({ ...observation, observedAt: future }));
-  await restart().poll();
+  expect(payload().content).not.toContain('APPROVED_INCIDENT');
+  restart();
+  monitor.record({ exports: { ...today, missingRuns: 2 } });
+  ledger.mockResolvedValueOnce(
+    Response.json({ ...observation, observedAt: '2026-12-17T10:00:00.123001Z' })
+  );
+  await monitor.poll();
   expect(discord).toHaveBeenCalledOnce();
   expect(ping).toHaveBeenCalledTimes(2);
   expect(ping).toHaveBeenCalledWith(env.HEARTBEAT_URL, {
@@ -170,20 +175,20 @@ it('posts one summary, keeps historical misses informational and pings independe
 });
 
 it.each([
-  ['verifiedCutoff', null, 'cutoff_unverified'],
-  ['verifiedCutoff', now, 'cutoff_unverified'],
   ['reconciliation', null, 'coverage_unavailable'],
   ['reconciliation', { status: 'failed', snapshotId, verifiedCutoff: null }, 'coverage_failed'],
   ['reconciliation', { status: 'disabled', snapshotId, verifiedCutoff: null }, 'coverage_disabled'],
+  ['reconciliation', { ...verified, verifiedCutoff: future }, 'coverage_unavailable'],
   ['reconciliation', { ...verified, errors: 1 }, 'coverage_unavailable'],
   ['reconciliation', { ...verified, gapPositions: [1] }, 'coverage_unavailable'],
   ['reconciliation', { ...verified, verifiedVersions: 0 }, 'coverage_unavailable'],
   ['reconciliation', { ...verified, verifiedVersions: 4 }, 'coverage_unavailable'],
   ['reconciliation', { ...verified, snapshotId: privateData }, 'coverage_unavailable'],
   ['reconciliation', { ...verified, path: privateData }, 'coverage_unavailable'],
+  ['syntheticCopy', null, 'synthetic_unverified'],
   ['syntheticCopy', { ...probe, startedAt: expired }, 'synthetic_unverified'],
   ['syntheticCopy', { ...probe, checkedAt: future }, 'synthetic_unverified'],
-  ['syntheticCopy', { ...probe, checkedAt: expired }, 'synthetic_unverified'],
+  ['syntheticCopy', { ...probe, startedAt: now, checkedAt: cutoff }, 'synthetic_unverified'],
   ['syntheticCopy', { ...probe, status: 'failed' }, 'synthetic_unverified'],
   ['syntheticCopy', { ...probe, file: privateData }, 'synthetic_unverified'],
   ['restoreSample', { ...sample, checkedAt: '2026-12-09T10:00:00.122999Z' }, 'restore_unverified'],
@@ -192,8 +197,9 @@ it.each([
   ['restoreSample', { ...sample, failures: 1 }, 'restore_unverified'],
   ['restoreSample', { ...sample, status: 'failed' }, 'restore_unverified'],
   ['restoreSample', { ...sample, checked: 11 }, 'restore_unverified'],
-  ['exports', { ...today, checkedAt: '2026-12-17T09:55:00Z' }, 'exports_unavailable'],
-  ['exports', { ...today, checkedAt: '2026-12-17T10:00:05.123001Z' }, 'exports_unavailable'],
+  ['exports', { status: 'unavailable', missingRuns: null }, 'exports_unavailable'],
+  ['exports', { ...today, checkedAt: '2026-12-17T01:46:59Z' }, 'exports_unavailable'],
+  ['exports', { ...today, checkedAt: future }, 'exports_unavailable'],
   ['exports', { ...today, latestUploadedAt: null }, 'exports_unavailable'],
   ['exports', { ...today, latestUploadedAt: '2026-12-17T01:15:00Z' }, 'exports_unavailable'],
   ['exports', { ...today, missingRuns: 7 }, 'exports_unavailable'],
@@ -209,53 +215,82 @@ it.each([
     },
     'exports_missing',
   ],
-])('rejects unusable %s evidence %j', async (key, value, issue) => {
-  receipts[key] = value;
+])('lets an unusable %s result replace the last good one: %j', async (key, value, code) => {
+  monitor.record({ [key]: value });
   await monitor.poll();
-  expect(saved.receipt.issues).toEqual([issue]);
-  expect(saved.baseline).toEqual(observation);
-  expect(JSON.stringify([saved, payload(), console.error.mock.calls])).not.toContain(privateData);
+  expect(issues()).toEqual([code]);
+  expect(state().baseline).toEqual(observation);
+  expect(payload().content).toContain(`Last verified cutoff: ${cutoff}`);
+  expect(exposed()).not.toContain(privateData);
 });
 
-it.each([expired, future])('rejects matching but unusable cutoff %s', async (verifiedCutoff) => {
-  receipts.reconciliation = { ...verified, verifiedCutoff };
-  receipts.verifiedCutoff = verifiedCutoff;
+it('keeps the nightly export check until the next deadline while other results expire', async () => {
+  monitor.record({ exports: { ...today, checkedAt: '2026-12-17T01:47:00Z' } });
   await monitor.poll();
-  expect(saved.receipt.issues).toEqual(['cutoff_unverified']);
+  expect(issues()).toEqual([]);
+  const at = new Date(Date.parse(now) + 301_000);
+  vi.setSystemTime(at);
+  ledger.mockImplementation(async () =>
+    Response.json({ ...baseline, observedAt: at.toISOString() })
+  );
+  await monitor.poll();
+  expect(issues()).toEqual(['cutoff_unverified', 'synthetic_unverified', 'restore_unverified']);
+});
+
+it('reports every check as unverified until its first result', async () => {
+  saved.delete('reconciliations');
+  for (const key of ['syntheticCopy', 'restoreSample', 'exports']) saved.delete(key);
+  await monitor.poll();
+  expect(issues()).toEqual([
+    'exports_unavailable',
+    'coverage_unavailable',
+    'cutoff_unverified',
+    'synthetic_unverified',
+    'restore_unverified',
+  ]);
+  expect(payload().content).toContain('Reconciliations: none');
 });
 
 it('reports counts alone for gaps and keeps the last verified cutoff', async () => {
-  receipts.reconciliation = {
-    ...verified,
-    status: 'incomplete',
-    itemCount: 100000,
-    verifiedCutoff: null,
-    errors: 2,
-    gapPositions: [98765],
-  };
+  monitor.record({
+    reconciliation: {
+      ...verified,
+      status: 'incomplete',
+      itemCount: 100000,
+      verifiedCutoff: null,
+      errors: 2,
+      gapPositions: [98765],
+    },
+  });
   await monitor.poll();
-  expect(saved.receipt.issues).toEqual(['coverage_incomplete']);
+  expect(issues()).toEqual(['coverage_incomplete']);
   const { content } = payload();
   expect(content).toContain('Coverage errors: 2');
   expect(content).toContain(snapshotId);
   expect(content).toContain(cutoff);
-  expect(JSON.stringify([saved, payload()])).not.toContain('98765');
+  expect(content).not.toContain('98765');
 });
 
-function advance(minutes, changes = {}) {
-  const at = new Date(Date.parse(now) + minutes * 60_000);
-  vi.setSystemTime(at);
-  const observedAt = at.toISOString();
-  ledger.mockImplementation(async () => Response.json({ ...baseline, observedAt, ...changes }));
-  receipts = {
-    ...receipts,
-    reconciliation: { ...verified, verifiedCutoff: now },
-    verifiedCutoff: now,
-    syntheticCopy: { ...probe, startedAt: now },
-    restoreSample: { ...sample, checkedAt: now },
-    exports: { ...today, checkedAt: observedAt },
-  };
-}
+it('keeps the latest attempt per snapshot, fourteen runs and the newest verified cutoff', async () => {
+  const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const run = (n, verifiedCutoff) =>
+    monitor.record({ reconciliation: { ...verified, snapshotId: id(n), verifiedCutoff } });
+  const history = () => saved.get('reconciliations');
+  const failed = { status: 'failed', snapshotId: id(1), verifiedCutoff: null };
+  monitor.record({ reconciliation: failed });
+  expect(history().runs[0]).toEqual({ at: new Date(now).toISOString(), report: failed });
+  run(1, now);
+  expect(history().runs.map(({ report }) => report.status)).toEqual(['verified', 'verified']);
+  run(2, cutoff);
+  expect(history().cutoff).toBe(now);
+  monitor.record({ reconciliation: null });
+  monitor.record({ reconciliation: null });
+  const [latest, earlier] = history().runs;
+  expect([latest.report, earlier.report]).toEqual([null, null]);
+  for (let n = 3; n < 20; n++) run(n, expired);
+  expect(history().runs).toHaveLength(14);
+  expect(history().cutoff).toBe(now);
+});
 
 it('announces latest missed export, changed issues, recovery and only one summary each UTC day', async () => {
   await monitor.poll();
@@ -267,225 +302,296 @@ it('announces latest missed export, changed issues, recovery and only one summar
   };
   for (let i = 5; i <= 70; i += 5) {
     advance(i);
-    receipts.exports = { ...missing, checkedAt: new Date().toISOString() };
+    monitor.record({ exports: { ...missing, checkedAt: new Date().toISOString() } });
     await monitor.poll();
   }
   expect(discord).toHaveBeenCalledTimes(2);
   expect(payload().content).toContain('Backup alarm');
-  expect(saved.receipt.issues).toEqual(['exports_missing']);
+  expect(issues()).toEqual(['exports_missing']);
   advance(75);
-  receipts.syntheticCopy = null;
+  monitor.record({ syntheticCopy: { ...probe, status: 'failed' } });
   await monitor.poll();
-  expect(saved.receipt.issues).toEqual(['synthetic_unverified']);
+  expect(issues()).toEqual(['synthetic_unverified']);
   advance(80);
   await monitor.poll();
   expect(payload().content).toContain('Backup recovered');
   expect(discord).toHaveBeenCalledTimes(4);
-  advance(14 * 60);
-  await monitor.poll();
-  expect(payload().content).toContain('Backup alarm');
-  expect(saved.receipt.issues).toEqual(['stale_baseline']);
-  advance(14 * 60 + 5);
-  await monitor.poll();
-  expect(discord).toHaveBeenCalledTimes(5);
-  advance(14 * 60 + 6);
-  monitor.approveBaseline({ ...baseline, observedAt: new Date().toISOString() }, []);
-  advance(14 * 60 + 10);
-  await monitor.poll();
-  expect(payload().content).toContain('Backup recovered');
 });
 
 it.each([
-  ['counters_rewound', { versionCount: 99 }],
-  ['mass_deletion', { deletionCount: 10 }],
+  ['counters_rewound', { versionCount: 99 }, 'Ledger now: 99 versions, 0 deletions'],
+  ['mass_deletion', { deletionCount: 10 }, 'Ledger now: 100 versions, 10 deletions'],
 ])(
-  'keeps %s after failed delivery and rebound until verified operator clearance',
-  async (code, changes) => {
+  'keeps %s after failed delivery, a restart and a rebound until the operator names it',
+  async (code, changes, counts) => {
     await monitor.poll();
     advance(5, changes);
+    const id = new Date().toISOString();
     discord.mockRejectedValueOnce(new Error(privateData));
     await expect(monitor.poll()).rejects.toThrow('Backup monitor poll failed');
-    expect(saved).toMatchObject({ baseline: observation, loss: [code], receipt: { issues: [] } });
+    expect(state()).toMatchObject({
+      incident: { id, codes: [code], before: observation },
+      delivered: { issues: [], incidentId: null },
+    });
     expect(ping).toHaveBeenCalledOnce();
-    monitor = restart();
-    advance(10);
+    restart();
+    advance(10, changes);
     await monitor.poll();
-    expect(saved.receipt.issues).toEqual([code]);
-    expect(payload().content).toContain('Backup alarm');
-    advance(75);
-    await monitor.poll();
-    expect(saved.baseline).toEqual(observation);
-    expect(discord).toHaveBeenCalledTimes(3);
-    advance(76);
-    const fresh = { ...baseline, observedAt: new Date().toISOString() };
-    for (const invalid of [
-      null,
-      observation,
-      { ...fresh, secret: privateData },
-      { ...fresh, pendingCopies: 1 },
-      { ...fresh, observedAt: '2026-12-17T11:17:00Z' },
+    expect(issues()).toEqual([code]);
+    for (const field of [
+      'Backup alarm',
+      'Ledger before the incident: 100 versions, 0 deletions',
+      counts,
+      `set APPROVED_INCIDENT to \`${id}\``,
     ])
-      expect(() => monitor.approveBaseline(invalid, [code])).toThrow('Backup baseline refused');
-    expect(() => monitor.approveBaseline(fresh, [])).toThrow('Backup baseline refused');
-    monitor.approveBaseline(fresh, [code]);
-    expect(() => monitor.approveBaseline(fresh, [code])).toThrow('Backup baseline refused');
-    advance(80);
+      expect(payload().content).toContain(field);
+    for (const [minutes, approval] of [
+      [15, ''],
+      [20, now],
+      [25, state().baseline.observedAt],
+    ]) {
+      restart({ APPROVED_INCIDENT: approval });
+      advance(minutes);
+      await monitor.poll();
+      expect(state().incident?.codes).toContain(code);
+    }
+    const latest = state().incident.id;
+    restart({ APPROVED_INCIDENT: latest + '\n' });
+    advance(30);
     await monitor.poll();
-    expect(saved.loss).toEqual([]);
-    expect(saved.receipt.issues).toEqual([]);
+    expect(state().incident).toBeNull();
+    expect(issues()).toEqual([]);
     expect(payload().content).toContain('Backup recovered');
     expect(JSON.stringify(console.error.mock.calls)).not.toContain(privateData);
   }
 );
 
-it('coalesces overlapping polls and persists loss before the clock or any other evidence can fail', async () => {
-  const reading = Promise.withResolvers();
-  const release = Promise.withResolvers();
-  ledger.mockResolvedValueOnce(Response.json({ ...observation, versionCount: 99 }));
-  evidence.mockImplementationOnce(async () => {
-    reading.resolve();
-    await release.promise;
-    vi.setSystemTime(new Date(baseline.observedAt));
-    return Response.json(receipts);
-  });
-  const first = monitor.poll();
-  await reading.promise;
-  expect(saved).toMatchObject({ baseline, loss: ['counters_rewound'], receipt: null });
-  const second = monitor.poll();
-  expect(() => monitor.approveBaseline(observation, ['counters_rewound'])).toThrow();
-  release.resolve();
-  await expect(Promise.all([first, second])).rejects.toThrow('Backup monitor poll failed');
-  expect(ledger).toHaveBeenCalledOnce();
-  expect(discord).not.toHaveBeenCalled();
-  expect(ping).not.toHaveBeenCalled();
-  advance(5);
-  await restart().poll();
-  expect(saved.receipt.issues).toEqual(['counters_rewound']);
-});
-
-it('does not silently bootstrap, replace stale evidence, or advance through invalid samples', async () => {
-  expect(() => monitor.approveBaseline(observation, [])).toThrow('Backup baseline refused');
-  saved = undefined;
-  await monitor.poll();
-  expect(saved.receipt.issues).toEqual(['missing_baseline']);
-  expect(saved.baseline).toBeNull();
-  advance(1);
-  monitor.approveBaseline({ ...baseline, observedAt: new Date().toISOString() }, []);
-  const approved = saved.baseline;
-  advance(20);
-  await monitor.poll();
-  expect(saved.receipt.issues).toEqual(['stale_baseline']);
-  ledger.mockResolvedValueOnce(Response.json({ ...observation, deletionCount: 101 }));
-  await monitor.poll();
-  expect(saved.receipt.issues).toEqual(['invalid_observation']);
-  expect(payload().content).toContain('Oldest pending copy: unknown');
-  ledger.mockResolvedValueOnce(Response.json(observation));
-  await monitor.poll();
-  expect(saved.receipt.issues).toEqual(['stale_observation']);
-  expect(saved.baseline).toEqual(approved);
-});
-
-it('redacts malformed or unavailable evidence, refuses insecure destinations and never follows redirects', async () => {
-  ledger.mockImplementation(async () => {
-    throw new Error(privateData);
-  });
-  evidence
-    .mockRejectedValueOnce(new Error(privateData))
-    .mockResolvedValueOnce(new Response(privateData, { status: 302 }))
-    .mockResolvedValueOnce(Response.json({ padding: 'x'.repeat(16384) }));
-  for (let i = 0; i < 3; i++) {
-    await monitor.poll();
-    expect(saved.receipt.issues).toEqual(['missing_observation', 'evidence_unavailable']);
-  }
-  await restart({ EVIDENCE_URL: 'http://insecure.example.test' }).poll();
-  expect(evidence).toHaveBeenCalledTimes(3);
-  expect(discord).toHaveBeenCalledOnce();
-  expect(JSON.stringify([saved, payload(), console.error.mock.calls])).not.toContain(privateData);
-});
-
-it('retries Discord errors but not a recorded post after an unsuccessful heartbeat', async () => {
-  discord.mockResolvedValueOnce(new Response(privateData, { status: 302 }));
-  await expect(monitor.poll()).rejects.toThrow('Backup monitor poll failed');
-  expect(saved.receipt).toBeNull();
-  expect(saved.baseline).toEqual(observation);
-  expect(ping).not.toHaveBeenCalled();
-  advance(5);
-  ping.mockResolvedValueOnce(new Response(privateData, { status: 302 }));
-  await expect(monitor.poll()).rejects.toThrow('Backup monitor poll failed');
-  advance(10);
-  await restart().poll();
-  expect(discord).toHaveBeenCalledTimes(2);
-  expect(ping).toHaveBeenCalledTimes(2);
-  expect(JSON.stringify(console.error.mock.calls)).not.toContain(privateData);
-  advance(15);
-  await expect(restart({ HEARTBEAT_URL: 'http://insecure.example.test' }).poll()).rejects.toThrow(
-    'Backup monitor poll failed'
-  );
-  expect(ping).toHaveBeenCalledTimes(2);
-});
-
-it('sends one daily summary even if the same incident remains open at midnight', async () => {
-  advance(14 * 60 - 5);
-  await monitor.poll();
-  expect(saved.receipt.issues).toEqual(['stale_baseline']);
-  advance(14 * 60);
-  await monitor.poll();
-  expect(payload().content).toContain('Daily backup summary');
-  expect(payload().content).toContain('stale_baseline');
-  advance(14 * 60 + 5);
-  await monitor.poll();
-  expect(discord).toHaveBeenCalledTimes(2);
-});
-
-it('accepts verified empty coverage without relaxing the weekly sample', async () => {
-  receipts.reconciliation = { ...verified, itemCount: 0, verifiedVersions: 0 };
-  receipts.restoreSample = { ...sample, checked: 0 };
-  await monitor.poll();
-  expect(payload().content).toContain('restore_unverified');
-  expect(payload().content).not.toContain('coverage_unavailable');
-  expect(payload().content).toContain('Verified versions: 0');
-});
-
 it.each([true, false])(
-  'alerts on renewed loss after clearance even across failed delivery (%s)',
+  'alerts on further loss even with the earlier incident approved (failed delivery: %s)',
   async (fail) => {
     advance(5, { deletionCount: 10 });
     await monitor.poll();
-    expect(saved.loss).toEqual(['mass_deletion']);
-    advance(6);
-    monitor.approveBaseline(
-      { ...baseline, observedAt: new Date().toISOString(), deletionCount: 10 },
-      ['mass_deletion']
-    );
+    const first = state().incident.id;
+    restart({ APPROVED_INCIDENT: first });
     advance(10, { deletionCount: 20 });
     if (fail) {
       discord.mockRejectedValueOnce(new Error(privateData));
       await expect(monitor.poll()).rejects.toThrow('Backup monitor poll failed');
-      monitor = restart();
       advance(15, { deletionCount: 20 });
     }
     await monitor.poll();
     expect(discord).toHaveBeenCalledTimes(fail ? 3 : 2);
     expect(payload().content).toContain('Backup alarm');
-    expect(payload().content).toContain('mass_deletion');
+    expect(state().incident.id).not.toBe(first);
+    expect(state().incident.before).toEqual(baseline);
+    expect(issues()).toEqual(['mass_deletion']);
     advance(20, { deletionCount: 20 });
     await monitor.poll();
     expect(discord).toHaveBeenCalledTimes(fail ? 3 : 2);
   }
 );
 
-it('allows a five second export reader clock lead', async () => {
-  receipts.exports.checkedAt = '2026-12-17T10:00:05.123Z';
+it('requires approval for a first, lost or stale baseline', async () => {
+  saved.delete('state');
   await monitor.poll();
-  expect(saved.receipt.issues).toEqual([]);
+  expect(issues()).toEqual(['missing_baseline']);
+  expect(payload().content).toContain('Ledger before the incident: unknown');
+  expect(state()).toMatchObject({ baseline: observation, incident: { before: null } });
+  advance(5);
+  await monitor.poll();
+  expect(issues()).toEqual(['missing_baseline']);
+  expect(discord).toHaveBeenCalledOnce();
+  restart({ APPROVED_INCIDENT: state().incident.id });
+  advance(10);
+  await monitor.poll();
+  expect(payload().content).toContain('Backup recovered');
+  advance(26);
+  await monitor.poll();
+  expect(issues()).toEqual(['stale_baseline']);
+  advance(31);
+  await monitor.poll();
+  expect(issues()).toEqual(['stale_baseline']);
+  expect(discord).toHaveBeenCalledTimes(3);
+  restart({ APPROVED_INCIDENT: state().incident.id });
+  advance(120);
+  ledger.mockRejectedValueOnce(new Error(privateData));
+  await monitor.poll();
+  expect(issues()).toEqual(['stale_baseline', 'missing_observation']);
+  await monitor.poll();
+  expect(issues()).toEqual(['stale_baseline']);
 });
 
-it('accepts a baseline from a database up to five seconds ahead', () => {
-  saved = undefined;
-  const approve = (observedAt, loss = []) =>
-    monitor.approveBaseline({ ...baseline, observedAt }, loss);
-  expect(() => approve(now, '')).toThrow('Backup baseline refused');
-  expect(() => approve('2026-12-17T10:00:05.123001Z')).toThrow('Backup baseline refused');
-  approve('2026-12-17T10:00:05.123Z');
-  expect(saved.baseline.observedAt).toBe('2026-12-17T10:00:05.123Z');
+it('reports unusable observations without moving the baseline', async () => {
+  advance(6);
+  const at = Date.now();
+  for (const [value, code] of [
+    [null, 'missing_observation'],
+    [{ ...observation, deletionCount: 101 }, 'invalid_observation'],
+    [observation, 'stale_observation'],
+    [{ ...observation, observedAt: new Date(at + 5001).toISOString() }, 'future_observation'],
+  ]) {
+    ledger.mockImplementationOnce(async () => Response.json(value));
+    await monitor.poll();
+    expect(issues()).toEqual([code]);
+    expect(payload().content).toContain('Oldest pending copy: unknown');
+    expect(state()).toMatchObject({ baseline, incident: null });
+  }
+  await monitor.poll();
+  expect(issues()).toEqual([]);
+  const latest = state().baseline;
+  const earlier = { ...latest, observedAt: new Date(at - 1).toISOString(), versionCount: 99 };
+  ledger.mockImplementationOnce(async () => Response.json(earlier));
+  await monitor.poll();
+  expect(issues()).toEqual(['unordered_samples']);
+  expect(state().baseline).toEqual(latest);
+});
+
+it('coalesces overlapping polls and keeps a result recorded during one', async () => {
+  const reading = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  discord.mockImplementationOnce(async () => {
+    reading.resolve();
+    await release.promise;
+    return new Response(null, { status: 204 });
+  });
+  const first = monitor.poll();
+  await reading.promise;
+  const second = monitor.poll();
+  monitor.record({ restoreSample: { ...sample, status: 'failed', failures: 1 } });
+  release.resolve();
+  await Promise.all([first, second]);
+  expect(ledger).toHaveBeenCalledOnce();
+  expect(discord).toHaveBeenCalledOnce();
+  expect(ping).toHaveBeenCalledOnce();
+  ledger.mockImplementation(async () =>
+    Response.json({ ...observation, observedAt: '2026-12-17T10:00:00.123001Z' })
+  );
+  await monitor.poll();
+  expect(issues()).toEqual(['restore_unverified']);
+});
+
+it('stops and withholds the heartbeat on unreadable state instead of starting afresh', async () => {
+  for (const [key, value] of [
+    ['state', { baseline, delivered: null }],
+    ['state', { baseline: { ...baseline, versionCount: -1 }, incident: null, delivered: null }],
+    ['reconciliations', { runs: [] }],
+  ]) {
+    const good = saved.get(key);
+    saved.set(key, value);
+    await expect(monitor.poll()).rejects.toThrow('Backup monitor poll failed');
+    saved.set(key, good);
+  }
+  expect(discord).not.toHaveBeenCalled();
+  expect(ping).not.toHaveBeenCalled();
+});
+
+it('retries Discord errors but not a recorded post after an unsuccessful heartbeat', async () => {
+  discord.mockResolvedValueOnce(new Response(privateData, { status: 302 }));
+  await expect(monitor.poll()).rejects.toThrow('Backup monitor poll failed');
+  expect(state()).toEqual({ baseline: observation, incident: null, delivered: null });
+  expect(ping).not.toHaveBeenCalled();
+  advance(5);
+  ping.mockResolvedValueOnce(new Response(privateData, { status: 302 }));
+  await expect(monitor.poll()).rejects.toThrow('Backup monitor poll failed');
+  restart();
+  advance(10);
+  await monitor.poll();
+  expect(discord).toHaveBeenCalledTimes(2);
+  expect(ping).toHaveBeenCalledTimes(2);
+  expect(JSON.stringify(console.error.mock.calls)).not.toContain(privateData);
+  restart({ HEARTBEAT_URL: 'http://insecure.example.test' });
+  advance(15);
+  await expect(monitor.poll()).rejects.toThrow('Backup monitor poll failed');
+  expect(ping).toHaveBeenCalledTimes(2);
+});
+
+it('sends one daily summary even if the same incident remains open at midnight', async () => {
+  advance(14 * 60 - 5);
+  await monitor.poll();
+  const { id } = state().incident;
+  advance(14 * 60);
+  await monitor.poll();
+  for (const field of ['Daily backup summary', 'stale_baseline', id])
+    expect(payload().content).toContain(field);
+  advance(14 * 60 + 5);
+  await monitor.poll();
+  expect(discord).toHaveBeenCalledTimes(2);
+});
+
+it('accepts verified empty coverage without relaxing the weekly sample', async () => {
+  monitor.record({
+    reconciliation: { ...verified, itemCount: 0, verifiedVersions: 0 },
+    restoreSample: { ...sample, checked: 0 },
+  });
+  await monitor.poll();
+  expect(issues()).toEqual(['restore_unverified']);
+  expect(payload().content).toContain('Verified versions: 0');
+});
+
+it('allows check jobs and the database a five second clock lead', async () => {
+  monitor.record({
+    reconciliation: { ...verified, verifiedCutoff: ahead },
+    syntheticCopy: { ...probe, checkedAt: ahead },
+    restoreSample: { ...sample, checkedAt: ahead },
+    exports: { ...today, checkedAt: ahead },
+  });
+  ledger.mockResolvedValueOnce(Response.json({ ...observation, observedAt: ahead }));
+  await monitor.poll();
+  expect(issues()).toEqual([]);
+});
+
+it.each([
+  ['stale_observation', -6],
+  ['future_observation', 1],
+])('keeps a rewind found in a %s across a rebound', async (code, offset) => {
+  advance(5);
+  const observedAt = new Date(Date.now() + offset * 60_000).toISOString();
+  ledger.mockResolvedValueOnce(Response.json({ ...baseline, observedAt, versionCount: 90 }));
+  await monitor.poll();
+  expect(issues()).toContain(code);
+  expect(issues()).toContain('counters_rewound');
+  expect(state().baseline).toEqual(baseline);
+  advance(10);
+  restart();
+  await monitor.poll();
+  expect(issues()).toEqual(['counters_rewound']);
+});
+
+it('keeps an approved incident open until a fresh ordered reading confirms it', async () => {
+  advance(5, { versionCount: 90 });
+  await monitor.poll();
+  const { id } = state().incident;
+  restart({ APPROVED_INCIDENT: id });
+  ledger.mockRejectedValueOnce(new Error(privateData));
+  await monitor.poll();
+  expect(state().incident?.id).toBe(id);
+  await monitor.poll();
+  expect(state().incident?.id).toBe(id);
+  advance(10);
+  await monitor.poll();
+  expect(state().incident).toBeNull();
+});
+
+it('refuses to combine an earlier report with a newer verified cutoff', async () => {
+  monitor.record({ reconciliation: { ...verified, verifiedCutoff: now } });
+  monitor.record({ reconciliation: { ...verified, verifiedCutoff: expired } });
+  await monitor.poll();
+  expect(issues()).toContain('cutoff_unverified');
+});
+
+it('records loss before refusing a backwards clock, then retries without a false recovery', async () => {
+  await monitor.poll();
+  advance(5);
+  ledger.mockImplementationOnce(async () => {
+    vi.setSystemTime(new Date(Date.parse(now) - 60000));
+    return Response.json({ ...baseline, observedAt: '2026-12-17T10:05:00Z', versionCount: 90 });
+  });
+  await expect(monitor.poll()).rejects.toThrow('Backup monitor poll failed');
+  expect(discord).toHaveBeenCalledOnce();
+  expect(ping).toHaveBeenCalledOnce();
+  expect(state().incident.codes).toContain('counters_rewound');
+  restart();
+  advance(10);
+  await monitor.poll();
+  expect(issues()).toEqual(['counters_rewound']);
 });

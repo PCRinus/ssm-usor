@@ -621,11 +621,10 @@ zero. Reject observations older than five minutes. Preserve microseconds.
   reveal a rewind or a deletion burst, but it cannot clear this check. Other missing
   or unusable evidence gives null. Only an explicit false clears the loss check.
 
-An operator must verify and establish the first baseline. Advance it only when
-the loss check returns false, independently of delay and export alarms. After a
-loss incident, keep the previous evidence until an operator
-investigates and clears the incident. Never automatically replace a stale baseline.
-These functions do not schedule checks, persist evidence or send alerts.
+The monitor compares successive fresh, ordered observations. It preserves the
+counts from before an incident until the operator clears it. Even a stale or
+future observation can reveal a loss if it follows the previous database sample.
+It cannot advance the comparison or clear an incident.
 
 ### Weekly recovery sample
 
@@ -659,8 +658,8 @@ manifest, length and SHA-256, then checks retirement evidence.
 Keep only `status`, the start time `checkedAt`, the number attempted (`checked`) and
 the number that failed (`failures`). Invalid input yields `failed` with both counts
 zero. Only a nonempty sample with no failures yields `verified`. The independent
-monitor must reject missing or malformed receipts, future timestamps and receipts
-older than eight days.
+monitor must reject missing or malformed receipts, clock lead over five seconds
+and receipts older than eight days.
 The sample cannot establish coverage or authorize pruning. It schedules and sends
 nothing.
 
@@ -670,60 +669,46 @@ all three versions, then loses the earlier PDF and expects one failure.
 
 ### Independent backup reports
 
-The scheduled Worker in `apps/backup/monitor.jsonc` has no public route, active trigger
-or bucket binding. At activation, run it every five minutes in production only.
-Give it the [aggregate ledger credentials](#checking-ledger-health), its own
-`DISCORD_BACKUP_WEBHOOK`, the read-only evidence credentials and a separate heartbeat
-URL. Keep subrequest tracing off. Never give it a service key, access to primary files,
-a recovery key or the ability to write check results. Keep the independent checks
-running on quiet days. A poll reads their results without starting those jobs.
+At activation schedule `apps/backup/monitor.jsonc` every five minutes in production.
+Give it [aggregate ledger access](#checking-ledger-health), `DISCORD_BACKUP_WEBHOOK`
+and `HEARTBEAT_URL`. Keep public routes, bucket bindings and subrequest tracing off.
 
-Serve one private HTTPS JSON document per environment at `EVIDENCE_URL`. Give the
-monitor an `EVIDENCE_TOKEN` that permits only GET of that document via Bearer
-authentication. Disable caching, reject redirects and return HTTP 200 with at most
-16 KiB of UTF-8 JSON. Keep the latest attempt even on failure. Preserve UTC strings
-including microseconds. The trusted check runner supplies these five fields.
+Trusted check jobs bind to `BackupMonitor` in `ssm-usor-backup-monitor` and call
+`await env.MONITOR.getByName('backups').record({ reconciliation })` with any
+subset of these results. Send the final attempt even on failure. An unusable
+result replaces the previous one. Preserve UTC precision and allow at most five
+seconds of clock lead. Keep file details, tokens and errors out of receipts.
 
-- `reconciliation` holds the latest [reconciliation result](#running-reconciliation).
-  `verifiedCutoff` retains the last verified cutoff across failed attempts. A complete
-  pass must match it exactly and be at most 26 hours old.
+- `reconciliation` holds the [nightly result](#running-reconciliation). The monitor
+  keeps the latest verified cutoff across failures and up to 14 compact results.
+  A retry replaces that snapshot's result. The latest run must verify the newest
+  cutoff, at most 26 hours old.
 - `syntheticCopy` holds the [ordinary upload receipt](#checking-a-copy-on-a-quiet-day).
-  The upload must have started within 26 hours and passed verification between
-  its start and the current time. Keep its private descriptor out of this feed.
-- `restoreSample` holds the [weekly recovery receipt](#weekly-recovery-sample).
-  Require one to ten verified files, zero failures and an age of at most eight days.
-- `exports` holds the result of [readExportHealth](database-backup.md#observing-nightly-exports)
-  using separate read-only archive access. Refresh it on demand or every two minutes. Allow up to five seconds of clock lead. Require the latest
-  due night even at 01:47 UTC.
+  Start within 26 hours and verify after publication. Keep the descriptor private.
+- `restoreSample` holds the [weekly result](#weekly-recovery-sample). Require one
+  to ten verified files, zero failures and an age of at most eight days.
+- `exports` holds the [nightly check](database-backup.md#observing-nightly-exports).
+  Use independent read-only access. Submit after 01:47 UTC before the next poll
+  and again after repairs. The previous night expires at the deadline.
 
-The Worker allows 15 seconds for the ledger and ten for the feed. A failed feed
-raises one `evidence_unavailable` alarm. Check access and the independent runner.
-Investigate overdue queues, missing checks, failed coverage or the latest missed
-export immediately. The first message each UTC day includes the summary, even
-during an incident. Historical export gaps and five- and fifteen-minute targets
-appear in the summary. Only changed alarm codes or recovery prompt another post.
-A failed post leaves the last delivered codes intact for the next poll. An
-interruption after Discord accepts a post can duplicate it. No report authorizes pruning.
+A poll allows 15 seconds for the ledger. It reports changed alarms, a new incident
+or recovery immediately, plus one summary per UTC day. Earlier export gaps and
+missed timing targets appear in the summary. A failed Discord post retries on
+the next poll. Interruption after acceptance can duplicate it.
 
 ### Baseline and independent heartbeat
 
-One SQLite-backed Durable Object named `backups` holds the baseline, loss codes and
-delivery receipt. Overlapping ticks share one poll. A counter rewind or mass deletion
-freezes the baseline and is saved before reading any other evidence. A restart, a
-counter rebound or failed post cannot clear it. Preserve this object across releases
-and credential rotations. Investigate missing state as a potential loss.
+Preserve the SQLite-backed Durable Object named `backups` across releases.
+Overlapping polls share one read. A missing baseline, a gap over 15 minutes,
+a counter rewind or a burst of deletions opens an incident. The monitor saves
+it before delivery and retains it through restarts and counter rebounds.
 
-For initial setup, after a stale baseline or after investigating and reconciling a
-loss, independently verify a new full `readBackupHealth` observation. From a private
-operator-only Durable Object binding to `BackupMonitor`, call
-`await MONITOR.getByName('backups').approveBaseline(observation, expectedLoss)`.
-Pass an empty array for setup or a stale baseline. For clearance, name every held
-code in order, `counters_rewound` then `mass_deletion` if both apply. Use an
-observation newer than the last poll and baseline, at most five minutes old
-with up to five seconds of database clock lead.
-Retry with fresh evidence if a poll intervenes. Clearing a loss forces a new
-notification on the next successful poll, even if the same loss code recurs. Keep the binding out of the API
-and check producers. Never automate approval or expose the method over HTTP.
+Verify the ledger independently on initial setup and after any gap. Investigate
+and reconcile losses before clearance. From `apps/backup` in the production account,
+run `pnpm exec wrangler secret put APPROVED_INCIDENT --config monitor.jsonc` and
+enter the exact ID in the latest alarm. Only a later, fresh observation showing
+no further loss can clear it. A new loss changes the ID and requires another
+investigation. Never automate approval or give check jobs secret-management access.
 
 Point `HEARTBEAT_URL` at a secret HTTPS success URL on an independent service such
 as Healthchecks.io, or an equivalent receiver in front of Gatus. Accept an empty
@@ -736,8 +721,9 @@ sends no ping. The receiver gets no check results, IDs or credentials for other 
 Run `pnpm --filter @ssm-usor/backup test` locally. The Miniflare rehearsal restarts
 the bundled monitor after a simulated Discord 500, then checks the scheduled handler
 reports the held loss after counters recover. It uses synthetic data and mocked
-outbound requests. Activation still requires a trusted evidence feed, operator access,
-a schedule and independent heartbeat monitoring.
+outbound requests. Before activation, configure and test producer schedules, private
+bindings, incident clearance and independent heartbeat monitoring. No schedules
+are enabled here.
 
 ## Signed-sheet drill
 
@@ -751,6 +737,9 @@ pnpm --filter @ssm-usor/backup drill
 ```
 
 Leave ports 57430–57432 free. The drill creates a temporary Supabase project from migrations, seeds a synthetic sheet and two signature requests and runs the bundled Workers against local Queues and R2 in Miniflare. It uses only synthetic credentials, a throwaway CA and an in-process signer. It removes the project and files on exit. If killed, remove only the printed `backup-…` project with `pnpm exec supabase stop --project-id <id> --no-backup`.
+
+The monitor receives the actual reconciliation, synthetic copy, restore sample and
+empty archive results. It must report the missing export and initial baseline.
 
 The trainee signs with the marker absent. The commit must return no ID, the ledger must
 stay empty and reconciliation must report `disabled`. The drill also uploads an
