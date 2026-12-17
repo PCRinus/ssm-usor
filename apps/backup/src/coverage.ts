@@ -7,9 +7,10 @@ import type { BackupReader } from './storage';
 
 const uuid = z.uuid().lowercase();
 const instant = z.iso.datetime({ offset: true });
-const headerSchema = z.object({
+export const snapshotHeaderSchema = z.object({
   id: uuid,
   cutoff: instant,
+  visibility: z.string().optional(),
   item_count: z.int().nonnegative(),
   unknown_buckets: z.array(z.string()),
 });
@@ -77,11 +78,11 @@ function identity(owner: string, role: string, source: string, revision: number)
 
 export async function verifySnapshotCoverage(
   store: BackupReader,
-  header: z.input<typeof headerSchema> | null,
+  header: z.input<typeof snapshotHeaderSchema> | null,
   results: readonly SnapshotResult[],
   obligations: readonly SnapshotObligation[]
 ) {
-  const parsed = headerSchema.safeParse(header);
+  const parsed = snapshotHeaderSchema.safeParse(header);
   if (!parsed.success)
     return {
       snapshotId: null,

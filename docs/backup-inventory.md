@@ -346,6 +346,36 @@ Any `gap`, missing match, ambiguity or contradiction blocks coverage. A prefix, 
 or listing alone never proves publication. These tables retain snapshots until explicit
 cleanup. Capturing one never authorizes pruning.
 
+### Measuring snapshot sources
+
+Call `measureSnapshot(header, source)` in `apps/backup/src/measure-snapshot.ts` with the
+original header. Use PostgreSQL JSON values, including an ISO cutoff with its UTC offset
+and original precision, safe integer counts, positions and sizes, and explicit nulls.
+The scanner checks the whole position sequence before opening any object. An invalid
+header or interrupted page rejects the pass without results. Retry the same snapshot.
+
+Implement `SnapshotSource` with trusted reads independent of the backup ledger.
+
+- `page(id, after, limit)` returns the ordered rows of `private.file_backup_snapshot_page`.
+  The scanner continues from the last position, including after a short page.
+- `list(prefix, cursor)` pages the exact version prefix in `documents`. Return full
+  object paths and a fresh `next` cursor. Start with null and return `next: null` only
+  after a complete listing. Throw on interruptions or uncertain completeness.
+- `metadata(bucket, path)` reads the live object before and after each stream. Return
+  its exact bucket, path, Storage UUID (`object_id`), `size_bytes`, `content_type` and
+  optional SHA-256 (`sha256`). Return null for missing or deleted objects.
+- `open(object)` streams the complete immutable object identified by that metadata.
+  Reject a different object or a partial response. The scanner reads one body at a
+  time through EOF. It keeps the snapshot evidence and measurements in memory.
+
+Pass the returned `SnapshotResult[]` directly to `verifySnapshotCoverage` with the
+same header. For registration, use each ordinary file's position and measurement and
+call `resolveSheetHistory(group.rows, group.candidates)` for each sheet. A known path
+excludes other uploads at that revision. Digest-only evidence requires every scoped
+candidate. A failed read, incomplete listing or unresolved sheet leaves every affected
+position as a gap. Keep paths and evidence out of alerts. Registration still has to
+recheck the live records and object identity.
+
 ### Registering a live file
 
 Use the sheet history procedure below for `signed-sheet`, `test-sheet` and `itm-report`,

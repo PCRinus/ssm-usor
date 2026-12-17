@@ -4,6 +4,8 @@ import type { FileBackupManifest, FileBackupRetirement } from '@ssm-usor/contrac
 import { describe, expect, it } from 'vitest';
 
 import { type SnapshotObligation, type SnapshotResult, verifySnapshotCoverage } from './coverage';
+import { measureSnapshot, type SnapshotItem } from './measure-snapshot';
+import { resolveSheetHistory } from './sheet-history';
 import { encodeMetadata, manifestKey, objectKey, retirementKey } from './storage';
 
 const id = (n: number) => '90000000-0000-4000-8000-' + String(n).padStart(12, '0');
@@ -98,10 +100,10 @@ function signedSheet() {
     sha256: digest(n),
     path: version_prefix + n + '-1234abcd.pdf',
   }));
-  const history = { ...shared, kind: 'history', revision: 1, position: 3, sha256: null };
+  const history = { ...shared, kind: 'history' as const, revision: 1, position: 3, sha256: null };
   const signature = {
     ...shared,
-    kind: 'signature',
+    kind: 'signature' as const,
     revision: null,
     position: 2,
     signature_id: id(9),
@@ -110,7 +112,7 @@ function signedSheet() {
   };
   const current = {
     ...shared,
-    kind: 'file',
+    kind: 'file' as const,
     revision: 2,
     position: 4,
     version_prefix: null,
@@ -153,6 +155,57 @@ describe('verifySnapshotCoverage', () => {
       verifiedVersions: 3,
       errors: 0,
       gapPositions: [],
+    });
+  });
+
+  it('measures a paged invoice and signing history before checking their independent copies', async () => {
+    const { file, current, history, signature, sheet, verify, versions, obligation } =
+      signedSheet();
+    const { measured, ...invoice } = file;
+    const rows: SnapshotItem[] = [
+      { ...invoice, signature_id: null, digest_before: null, version_prefix: null },
+      signature,
+      history,
+      current,
+    ];
+    const objects = [measured, ...sheet.candidates];
+    const pages: number[] = [];
+    const results = await measureSnapshot(
+      { ...header, visibility: '100:102:101', item_count: rows.length },
+      {
+        async page(snapshot, after, limit) {
+          expect(snapshot).toBe(header.id);
+          expect(limit).toBeLessThanOrEqual(1000);
+          pages.push(after);
+          return rows.slice(after, after + 2);
+        },
+        async list(prefix, cursor) {
+          expect(prefix).toBe(history.version_prefix);
+          return cursor === null
+            ? { paths: [current.path], next: 'more' }
+            : { paths: [sheet.candidates[0]!.path], next: null };
+        },
+        async metadata(bucket, path) {
+          const object = objects.find((o) => o.bucket === bucket && o.path === path)!;
+          return { ...object, sha256: undefined };
+        },
+        async open({ path }) {
+          return new Blob([pdf(path === current.path ? 2 : 1)]).stream();
+        },
+      }
+    );
+    expect(pages).toEqual([0, 2]);
+    expect(results).toContainEqual({ ...rows[0], measured });
+    const group = results.find((result) => result.kind === 'sheet')!;
+    expect(group.rows).toEqual(rows.slice(1));
+    expect(resolveSheetHistory(group.rows, group.candidates)).toMatchObject({
+      ok: true,
+      signatures: [{ position: 2, before_position: 3, after_position: 4 }],
+    });
+    expect(await verify(results, [obligation, ...versions], 4)).toMatchObject({
+      verifiedCutoff: cutoff,
+      verifiedVersions: 3,
+      errors: 0,
     });
   });
 

@@ -1,20 +1,12 @@
-import { sha256 } from '@noble/hashes/sha2.js';
-import { bytesToHex } from '@noble/hashes/utils.js';
 import { z } from 'zod';
 
-import { BackupIntegrityError } from './storage';
+import { BackupIntegrityError, measureSource, sourceMetadataSchema } from './storage';
 
 const id = z.uuid().lowercase();
 const digest = z.string().regex(/^[0-9a-f]{64}$/);
 const positive = z.int().positive();
 const pdf = { bucket: z.literal('documents'), content_type: z.literal('application/pdf') };
-const metadataSchema = z.object({
-  ...pdf,
-  object_id: id,
-  path: z.string().min(1),
-  size_bytes: positive,
-  sha256: digest.optional(),
-});
+const metadataSchema = sourceMetadataSchema.extend(pdf);
 const candidate = metadataSchema.required();
 type Candidate = z.infer<typeof candidate>;
 
@@ -27,22 +19,7 @@ export async function measureSheetCandidate(
     await body.cancel().catch(() => undefined);
     throw new BackupIntegrityError('Invalid sheet metadata');
   }
-  const hash = sha256.create();
-  let remaining = expected.data.size_bytes;
-  await body.pipeTo(
-    new WritableStream<Uint8Array>({
-      write(chunk) {
-        if (chunk.byteLength > remaining) throw new BackupIntegrityError('Oversized sheet');
-        remaining -= chunk.byteLength;
-        hash.update(chunk);
-      },
-    })
-  );
-  if (remaining !== 0) throw new BackupIntegrityError('Truncated sheet');
-  const measured = bytesToHex(hash.digest());
-  if (expected.data.sha256 !== undefined && expected.data.sha256 !== measured)
-    throw new BackupIntegrityError('Sheet digest mismatch');
-  return { ...expected.data, sha256: measured };
+  return measureSource(expected.data, body);
 }
 
 export const sheetRole = z.enum(['signed-sheet', 'test-sheet', 'itm-report']);
@@ -168,6 +145,21 @@ function parseSheet(snapshot: readonly unknown[]) {
     return gap('invalid_itm_signature_count', current.position);
 
   return { ok: true, current, prefix, slots, evidence, itm } as const;
+}
+
+export function sheetScope(rows: readonly unknown[]) {
+  const sheet = parseSheet(rows);
+  if (!sheet.ok) return null;
+  const { prefix, itm, slots } = sheet;
+  return {
+    prefix,
+    includes(path: string) {
+      const revision = revisionOf(path, prefix, itm);
+      if (revision === undefined) return false;
+      const expected = slots.get(revision)?.path;
+      return expected === null || expected === path;
+    },
+  };
 }
 
 export function resolveSheetHistory(

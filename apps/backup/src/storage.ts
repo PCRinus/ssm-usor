@@ -97,6 +97,40 @@ export function verifyManifest(stored: FileBackupManifest | null, expected: File
     throw new BackupIntegrityError('Manifest mismatch');
 }
 
+export const sourceMetadataSchema = z.object({
+  object_id: id,
+  bucket: z.string(),
+  path: z.string().min(1),
+  size_bytes: z.int().positive(),
+  content_type: z.string(),
+  sha256: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
+});
+
+export async function measureSource<T extends z.infer<typeof sourceMetadataSchema>>(
+  metadata: T,
+  body: ReadableStream<Uint8Array>
+) {
+  const hash = sha256.create();
+  let remaining = metadata.size_bytes;
+  await body.pipeTo(
+    new WritableStream<Uint8Array>({
+      write(chunk) {
+        if (chunk.byteLength > remaining) throw new BackupIntegrityError('Oversized source');
+        remaining -= chunk.byteLength;
+        hash.update(chunk);
+      },
+    })
+  );
+  if (remaining !== 0) throw new BackupIntegrityError('Truncated source');
+  const measured = bytesToHex(hash.digest());
+  if (metadata.sha256 !== undefined && metadata.sha256 !== measured)
+    throw new BackupIntegrityError('Source digest mismatch');
+  return { ...metadata, sha256: measured };
+}
+
 export function verifiedStream(body: ReadableStream<Uint8Array>, manifest: FileBackupManifest) {
   const reader = body.getReader();
   const hash = sha256.create();
