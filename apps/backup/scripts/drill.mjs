@@ -394,8 +394,10 @@ async function drill() {
         mode: 'nightly',
         snapshotId: randomUUID(),
         previousVerifiedCutoff: reports.reconciliation.verifiedCutoff,
+        fullVerifiedAt: reports.reconciliation.verifiedCutoff,
       }
     );
+    assert.equal(verification.scanMode, 'nightly');
     assert.equal(verification.status, 'failed');
     assert.equal(verification.results.exports.status, 'missing');
     assert.equal(verification.copySource, 'publication');

@@ -27,6 +27,7 @@ const nightly = {
   mode: 'nightly',
   snapshotId,
   previousVerifiedCutoff,
+  fullVerifiedAt: previousVerifiedCutoff,
   restoreVerifiedAt: '2026-12-14T02:05:00.000Z',
 } as const;
 const part = (data: object) => btoa(JSON.stringify(data)).replace(/=+$/, '');
@@ -192,7 +193,7 @@ const submitted = (record: ReturnType<typeof fixture>['record']) =>
 it('proves a recent real delivery without an upload and reports each result once', async () => {
   const { addReal, run, order, upload, record, reader } = fixture();
   addReal('2026-12-10T10:00:00.000Z');
-  const { manifest } = addReal('2026-12-16T10:00:00.000001Z');
+  const { manifest } = addReal('2026-12-17T01:30:00.000001Z');
   const result = await run();
   expect(result).toMatchObject({
     status: 'verified',
@@ -210,7 +211,7 @@ it('proves a recent real delivery without an upload and reports each result once
   );
   expect(order).toEqual(['exports', 'scan', 'reconciliation', 'delivery']);
   expect(record).toHaveBeenLastCalledWith({
-    delivery: { status: 'verified', startedAt: now, checkedAt: now },
+    delivery: { status: 'verified', startedAt: manifest.committedAt, checkedAt: now },
   });
   expect(reader.get.mock.calls.flat()).toEqual([
     manifestKey(manifest),
@@ -224,7 +225,7 @@ it.each([undefined, null, 'bad', '2026-12-17T02:00:00.000001Z'])(
   'scans in full and samples without a usable earlier result (%s)',
   async (value) => {
     const { addReal, run } = fixture();
-    addReal('2026-12-16T10:00:00.000Z');
+    addReal('2026-12-17T01:30:00.000Z');
     const result = await run({
       mode: 'nightly',
       snapshotId,
@@ -250,17 +251,17 @@ it.each([
   ['2026-12-11T02:05:00.000Z', false],
 ])('samples every seventh night even if it starts early (%s)', async (restoreVerifiedAt, due) => {
   const { addReal, run } = fixture();
-  addReal('2026-12-16T10:00:00.000Z');
+  addReal('2026-12-17T01:30:00.000Z');
   const { results } = await run({ ...nightly, restoreVerifiedAt });
   expect('restoreSample' in results).toBe(due);
 });
 
 it.each([
-  { committedAt: '2026-12-16T01:59:59.999999Z' },
-  { committedAt: '2026-12-16T10:00:00.000Z', verifiedAt: null },
-  { committedAt: '2026-12-16T10:00:00.000Z', verifiedAt: '2026-12-17T02:00:00.000001Z' },
-  { committedAt: '2026-12-16T10:00:00.000Z', retired: true },
-  { committedAt: '2026-12-16T10:00:00.000Z', marker: true },
+  { committedAt: '2026-12-17T00:59:59.999999Z' },
+  { committedAt: '2026-12-17T01:30:00.000Z', verifiedAt: null },
+  { committedAt: '2026-12-17T01:30:00.000Z', verifiedAt: '2026-12-17T02:00:00.000001Z' },
+  { committedAt: '2026-12-17T01:30:00.000Z', retired: true },
+  { committedAt: '2026-12-17T01:30:00.000Z', marker: true },
 ])('uploads a synthetic file when no real delivery qualifies (%o)', async (change) => {
   const { addReal, inventory, files, run, upload, deliverAfter } = fixture();
   const version = addReal(change.committedAt);
@@ -297,7 +298,7 @@ it('does not count a synthetic file as a real delivery', async () => {
 
 it('reports an unreadable real copy as a failed restore even when the synthetic copy passes', async () => {
   const { addReal, files, run, record } = fixture();
-  const { manifest } = addReal('2026-12-16T10:00:00.000Z');
+  const { manifest } = addReal('2026-12-17T01:30:00.000Z');
   files.delete(objectKey(manifest));
   const result = await run();
   expect(result).toMatchObject({
@@ -309,6 +310,15 @@ it('reports an unreadable real copy as a failed restore even when the synthetic 
     restoreSample: { status: 'failed', checkedAt: now, checked: 1, failures: 1 },
     delivery: { status: 'verified' },
   });
+});
+
+it('reports the full sample failure before trying a synthetic upload', async () => {
+  const { addReal, files, run, order } = fixture();
+  for (const at of ['2026-12-17T01:15:00Z', '2026-12-17T01:30:00Z'])
+    files.delete(objectKey(addReal(at).manifest));
+  const result = await run({ ...nightly, restoreVerifiedAt: null });
+  expect(result.results.restoreSample).toMatchObject({ status: 'failed', checked: 2, failures: 2 });
+  expect(order.slice(-3)).toEqual(['restoreSample', 'upload', 'delivery']);
 });
 
 it('submits one failed receipt for the same upload when delivery never arrives', async () => {
@@ -350,7 +360,7 @@ it('does not wait for delivery after a refused upload', async () => {
 
 it('keeps the earlier cutoff and still checks delivery after failed coverage', async () => {
   const { addReal, addSynthetic, run, release, record } = fixture();
-  addReal('2026-12-16T10:00:00.000Z');
+  addReal('2026-12-17T01:30:00.000Z');
   addSynthetic('2026-12-15T02:00:00.000Z');
   addSynthetic('2026-12-16T02:00:00.000Z');
   const failure = {
@@ -378,7 +388,7 @@ it('keeps the earlier cutoff and still checks delivery after failed coverage', a
 
 it('never moves the verified cutoff backwards when an older snapshot is retried', async () => {
   const { addReal, run } = fixture();
-  addReal('2026-12-16T10:00:00.000Z');
+  addReal('2026-12-17T01:30:00.000Z');
   const newer = '2026-12-17T01:59:00.123457+00:00';
   const { next } = await run({ ...nightly, previousVerifiedCutoff: newer });
   expect(next?.previousVerifiedCutoff).toBe(newer);
@@ -399,7 +409,7 @@ it('uploads nothing while recording is off', async () => {
 
 it('fails the sample when the inventory is unreadable, even before it is due', async () => {
   const { addReal, run, release } = fixture();
-  addReal('2026-12-16T10:00:00.000Z');
+  addReal('2026-12-17T01:30:00.000Z');
   vi.mocked(readRestoreInventory).mockRejectedValue(new Error('private details'));
   const result = await run();
   expect(result).toMatchObject({
@@ -416,7 +426,7 @@ it('fails the sample when the inventory is unreadable, even before it is due', a
 
 it('continues after a refused submission, retries it at the end and returns what is left', async () => {
   const { addReal, run, record } = fixture();
-  addReal('2026-12-16T10:00:00.000Z');
+  addReal('2026-12-17T01:30:00.000Z');
   record.mockRejectedValueOnce(new Error('private details'));
   const recovered = await run();
   expect(recovered).toMatchObject({ status: 'verified', unsubmitted: {} });
@@ -431,7 +441,7 @@ it('continues after a refused submission, retries it at the end and returns what
 
 it('reports a missing export and still runs the other checks', async () => {
   const { addReal, run, archives } = fixture();
-  addReal('2026-12-16T10:00:00.000Z');
+  addReal('2026-12-17T01:30:00.000Z');
   archives.list.mockRejectedValue(new Error('private details'));
   expect(await run()).toMatchObject({
     status: 'failed',
@@ -441,7 +451,7 @@ it('reports a missing export and still runs the other checks', async () => {
 
 it('releases only older verified synthetic files of the exact client', async () => {
   const { addReal, addSynthetic, add, inventory, run, release, order } = fixture();
-  addReal('2026-12-16T10:00:00.000Z');
+  addReal('2026-12-17T01:30:00.000Z');
   const newest = addSynthetic('2026-12-16T09:00:00.000Z');
   const old = addSynthetic('2026-12-15T02:00:00.000Z');
   const oldest = addSynthetic('2026-12-14T02:00:00.000Z');
@@ -478,7 +488,7 @@ it('releases only older verified synthetic files of the exact client', async () 
 
 it('leaves files from a check that may still be running', async () => {
   const { addReal, addSynthetic, run, release } = fixture();
-  addReal('2026-12-16T10:00:00.000Z');
+  addReal('2026-12-17T01:30:00.000Z');
   addSynthetic('2026-12-17T01:00:00.000Z');
   addSynthetic('2026-12-17T01:30:00.000Z');
   await run();
@@ -487,7 +497,7 @@ it('leaves files from a check that may still be running', async () => {
 
 it('caps releases and reports failures without changing the receipt', async () => {
   const { addReal, addSynthetic, run, release } = fixture();
-  addReal('2026-12-16T10:00:00.000Z');
+  addReal('2026-12-17T01:30:00.000Z');
   for (let i = 0; i < 12; i++) addSynthetic(`2026-12-15T02:00:${10 + i}.000Z`);
   release.mockRejectedValueOnce(new Error('private details'));
   expect(await run()).toMatchObject({
@@ -502,7 +512,7 @@ it.each([{ clientId: crypto.randomUUID() }, { clientId: 'malformed' }])(
   'refuses to release through an account with another scope (%o)',
   async (change) => {
     const { addReal, addSynthetic, run, release, deps } = fixture();
-    addReal('2026-12-16T10:00:00.000Z');
+    addReal('2026-12-17T01:30:00.000Z');
     addSynthetic('2026-12-14T02:00:00.000Z');
     addSynthetic('2026-12-15T02:00:00.000Z');
     Object.assign(deps.synthetic.account, { scope: { ...target, ...change } });
@@ -519,7 +529,7 @@ it('keeps every synthetic file when delivery or a restore fails', async () => {
   const { addReal, addSynthetic, files, run, release, deliverAfter } = fixture();
   addSynthetic('2026-12-14T02:00:00.000Z');
   addSynthetic('2026-12-15T02:00:00.000Z');
-  const { manifest } = addReal('2026-12-16T10:00:00.000Z');
+  const { manifest } = addReal('2026-12-17T01:30:00.000Z');
   files.delete(objectKey(manifest));
   expect(await run()).toMatchObject({ results: { delivery: { status: 'verified' } } });
   files.clear();
@@ -530,13 +540,49 @@ it('keeps every synthetic file when delivery or a restore fails', async () => {
 
 it('keeps the original when a synthetic backup has been damaged since the scan', async () => {
   const { addReal, addSynthetic, files, run, release } = fixture();
-  addReal('2026-12-16T10:00:00.000Z');
+  addReal('2026-12-17T01:30:00.000Z');
   const old = addSynthetic('2026-12-14T02:00:00.000Z');
   addSynthetic('2026-12-15T02:00:00.000Z');
   const key = objectKey(old.manifest);
   const bytes = new Uint8Array(await files.get(key)!.arrayBuffer());
   bytes[bytes.length - 2] = 0;
   files.set(key, new Blob([bytes]));
-  expect(await run()).toMatchObject({ status: 'failed', cleanup: { released: 0, failures: 1 } });
+  expect(await run()).toMatchObject({
+    status: 'failed',
+    cleanup: { released: 0, failures: 1 },
+    results: { restoreSample: { status: 'failed', failures: 1 } },
+    next: { previousVerifiedCutoff: null, restoreVerifiedAt: null },
+  });
   expect(release).not.toHaveBeenCalled();
+});
+
+it('checks all bytes again after 30 days and keeps the full scan due until it passes', async () => {
+  const { addReal, run } = fixture();
+  addReal('2026-12-17T01:30:00.000Z');
+  const fullVerifiedAt = '2026-11-17T02:00:00.000Z';
+  vi.mocked(reconcileSnapshot).mockResolvedValueOnce({
+    status: 'failed',
+    startedAt: now,
+    capturedAt: null,
+    snapshotId,
+    verifiedCutoff: null,
+  });
+  const first = await run({ ...nightly, fullVerifiedAt });
+  expect(first.next?.fullVerifiedAt).toBe(fullVerifiedAt);
+  const retry = await run({ ...nightly, ...first.next });
+  expect(retry.next?.fullVerifiedAt).toBe(cutoff);
+  expect(vi.mocked(reconcileSnapshot).mock.calls.map((call) => call[3])).toEqual(['full', 'full']);
+});
+
+it('refuses to count a test upload when the pinned organization is malformed', async () => {
+  const { addSynthetic, run, deps, upload } = fixture();
+  addSynthetic('2026-12-17T01:30:00.000Z');
+  Object.assign(deps.synthetic, {
+    target: { ...target, organizationId: organizationId.toUpperCase() },
+  });
+  expect(await run()).toMatchObject({
+    status: 'failed',
+    results: { delivery: { status: 'failed' } },
+  });
+  expect(upload).not.toHaveBeenCalled();
 });

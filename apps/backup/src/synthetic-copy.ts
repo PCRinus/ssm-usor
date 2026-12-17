@@ -17,19 +17,19 @@ import { fileObligationSchema, scopedSupabase } from './supabase';
 import { micros, precedes } from './time';
 
 const uuid = z.uuid().lowercase();
-const tenant = z.strictObject({
+export const syntheticTenant = z.strictObject({
   synthetic: z.literal(true),
   organizationId: uuid,
   clientId: uuid,
   userId: uuid,
 });
 
-export type SyntheticTenant = z.infer<typeof tenant>;
+export type SyntheticTenant = z.infer<typeof syntheticTenant>;
 
 const publication = z.strictObject({
   status: z.literal('published'),
   startedAt: z.iso.datetime({ precision: 3 }),
-  scope: tenant,
+  scope: syntheticTenant,
   nonce: z.uuidv4().lowercase(),
   fileId: uuid,
   sizeBytes: z.int().positive(),
@@ -85,8 +85,8 @@ export function syntheticPdf(nonce: string) {
 }
 
 async function upload(target: SyntheticTenant, uploader: SyntheticUploader) {
-  const scope = tenant.parse(target);
-  if (!matchesTarget(scope, tenant.parse(uploader.scope))) return null;
+  const scope = syntheticTenant.parse(target);
+  if (!matchesTarget(scope, syntheticTenant.parse(uploader.scope))) return null;
   const { clientId, userId } = scope;
 
   const nonce = crypto.randomUUID();
@@ -142,7 +142,7 @@ async function verify(
   evidence: Publication
 ) {
   const { scope, startedAt, fileId, nonce, digest, sizeBytes } = evidence;
-  if (!matchesTarget(tenant.parse(target), scope)) return false;
+  if (!matchesTarget(syntheticTenant.parse(target), scope)) return false;
   const body = syntheticPdf(nonce);
   if (body.byteLength !== sizeBytes || bytesToHex(sha256(body)) !== digest) return false;
 
@@ -222,8 +222,8 @@ export async function releaseSyntheticCopies(
   reader: BackupReader,
   inventory: readonly (StoredVersion & { verifiedAt: string | null })[]
 ) {
-  const scope = tenant.safeParse(target).data;
-  const authenticated = tenant.safeParse(account.scope).data;
+  const scope = syntheticTenant.safeParse(target).data;
+  const authenticated = syntheticTenant.safeParse(account.scope).data;
   if (!scope || !authenticated || !matchesTarget(scope, authenticated))
     return { released: 0, failures: 1 };
   const { organizationId, clientId } = scope;
@@ -249,6 +249,10 @@ export async function releaseSyntheticCopies(
     if (released + failures === maxReleases || !precedes(copy.manifest.committedAt, settled)) break;
     try {
       if (!(await isSyntheticCopy(reader, copy))) continue;
+    } catch {
+      return { released, failures: failures + 1, unreadable: true };
+    }
+    try {
       await account.release({ organizationId, clientId, fileId: copy.manifest.sourceId });
       released++;
     } catch {

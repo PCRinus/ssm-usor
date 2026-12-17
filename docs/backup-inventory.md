@@ -142,6 +142,9 @@ metadata removal. Physical byte reclamation is internal to the provider.
 
 If a request remains open for two hours, check the last scheduled run, the
 copy and marker queues, any live reference and the exact Storage object.
+Expect a bulk closure of 1,000 files to take at least ten hourly runs. The
+two-hour alarm can fire while this queue is draining. Check progress and the
+oldest outstanding key before attributing the alarm to volume.
 Keep the source whenever the evidence conflicts. The seven- and thirty-day
 retention windows apply to backup copies only.
 
@@ -190,12 +193,16 @@ It sends failures too. Keep this job separate from the API and copier.
 
 - Use `{ mode: 'nightly', snapshotId, ...next }` with a fresh UUID. Save the
   returned `next` privately per generation, even on failure. Serialize runs.
-  Omit both hints at rollout, during recovery and for a full rehearsal.
-  A failed sample clears both hints so the next run reads every file.
+  Omit the saved state at rollout, during recovery and for a full rehearsal.
+  The job reads all files when the last verified full scan is missing or at
+  least 30 days old. A failed sample forces a full scan on the next run.
+  Save the job’s `scanMode`, `copySource` and results with the activation
+  evidence. The monitor’s status alone cannot establish that a scan was full.
 - A recent, live publication outside the test organization can prove delivery.
   The job reads its backup in full. An unreadable copy fails the restore check
   even if a subsequent test upload succeeds. Otherwise, when no delivery from
-  the past 24 hours qualifies, the job exercises the ordinary upload path.
+  the last hour qualifies, the job exercises the ordinary upload path. That
+  leaves at least 25 hours of the 26-hour window for the next nightly check.
 - Investigate a failed run. Retry any `unsubmitted` results with their original
   timestamps through the [monitor binding](#independent-backup-reports).
   Inspect cleanup failures separately. For incomplete coverage, retry the same
@@ -228,7 +235,9 @@ After successful coverage, delivery and any due sample, the job keeps the newest
 candidate and skips files less than an hour old. It releases at most five older
 test uploads per run. It verifies the backup bytes and reconstructs the PDF from
 its nonce before calling the member's ordinary delete action. Resolve an already
-removed file only when its absence is confirmed. Throw on uncertainty. These
+removed file only when its absence is confirmed. Throw on uncertainty.
+An unreadable backup stops cleanup, raises a restore alarm and forces a full
+scan. A failed member delete leaves the file for retry. These
 deletions count toward loss monitoring and start normal retirement. A lost
 upload response can leave a committed file for a later run.
 
@@ -751,7 +760,8 @@ out of receipts.
   take a new snapshot with a fresh UUID. The verified cutoff must be at most
   26 hours old.
 - `delivery` holds the [publication or test upload result](#running-the-nightly-checks).
-  Start within 26 hours and verify after publication.
+  The 26-hour window starts when the publication committed or the test upload
+  began. Rechecking an older file cannot clear a later failed deployment test.
 - `restoreSample` holds the [weekly result](#weekly-recovery-sample). Require one
   to ten verified files, zero failures and an age of at most eight days.
 - `exports` holds the [nightly check](database-backup.md#observing-nightly-exports).

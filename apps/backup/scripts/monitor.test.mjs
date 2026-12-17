@@ -809,3 +809,19 @@ it('reports an invalid monitor credential without exposing the value', async () 
   expect(ledger).not.toHaveBeenCalled();
   expect(exposed()).not.toContain(privateData);
 });
+
+it('keeps a failed deployment alarm when a pre-deployment file is rechecked later', async () => {
+  monitor.record({
+    delivery: {
+      status: 'failed',
+      startedAt: '2026-12-17T09:55:00Z',
+      checkedAt: '2026-12-17T09:56:00Z',
+    },
+  });
+  restart();
+  monitor.record({
+    delivery: { status: 'verified', startedAt: '2026-12-17T09:30:00Z', checkedAt: now },
+  });
+  await monitor.poll();
+  expect(issues()).toEqual(['delivery_unverified']);
+});
