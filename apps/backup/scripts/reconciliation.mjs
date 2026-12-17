@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
-import { r2 } from '../src/r2.ts';
+import { r2Inventory } from '../src/r2.ts';
 import { reconcileSnapshot } from '../src/reconcile.ts';
+import { dryRunRetention } from '../src/retention.ts';
 import { manifestKey, objectKey } from '../src/storage.ts';
 
 export async function interruptReconciliation({ env, sql, bucket, publish }) {
   const snapshotId = randomUUID();
-  const { get } = r2(bucket);
-  const scan = (id) => reconcileSnapshot(env, id, { get });
+  const reader = r2Inventory(bucket);
+  const scan = (id) => reconcileSnapshot(env, id, reader);
   const versions = () =>
     sql('select version_id from private.file_backup_versions order by version_id')
       .split('\n')
@@ -70,11 +71,13 @@ export async function interruptReconciliation({ env, sql, bucket, publish }) {
 
   async function verifyCoverage(manifest) {
     const later = randomUUID();
+    let latest;
     for (const [id, items, count] of [
       [snapshotId, 3, 2],
       [later, 5, 3],
     ]) {
       const report = await scan(id);
+      if (id === later) latest = report;
       assert.deepEqual(report, {
         status: 'verified',
         snapshotId: id,
@@ -92,9 +95,30 @@ export async function interruptReconciliation({ env, sql, bucket, publish }) {
     });
     assert.deepEqual((await bucket.list()).objects.map((object) => object.key).sort(), keys.sort());
 
+    // The drill has only this sheet, with no retirements or concurrent writes at this point.
+    const rows = JSON.parse(sql(`select public.snapshot_file_obligations('${later}', 0, 1000)`));
+    const inventory = {
+      snapshotId: later,
+      cutoff: cutoff(later),
+      snapshotVersionIds: rows.map(({ obligation }) => obligation?.manifest.versionId ?? null),
+      versionCount: versions().length,
+      retirementCount: Number(sql('select count(*) from private.file_backup_retirements')),
+      versions: rows.flatMap(({ obligation }) => (obligation ? [obligation] : [])),
+      abnormalLoss: false,
+    };
+    const preview = () =>
+      dryRunRetention(
+        reader,
+        latest,
+        inventory,
+        JSON.parse(sql("set timezone = 'UTC'; select to_json(clock_timestamp())"))
+      );
+    const intact = { status: 'verified', candidates: [] };
+    assert.deepEqual(await preview(), intact);
     const key = objectKey(manifest);
     const copy = await (await bucket.get(key)).arrayBuffer();
     await bucket.delete(key);
+    assert.deepEqual(await preview(), { status: 'suspended' });
     const position = sql(`select position from private.file_backup_snapshot_items
       where snapshot_id = '${later}' and kind = 'file'`);
     assert.deepEqual(await scan(later), {
@@ -108,6 +132,7 @@ export async function interruptReconciliation({ env, sql, bucket, publish }) {
     });
     assert.equal((await scan(snapshotId)).verifiedCutoff, originalCutoff);
     await bucket.put(key, copy);
+    assert.deepEqual(await preview(), intact);
     assert.equal((await scan(later)).verifiedCutoff, cutoff(later));
     console.log('Verified both cutoffs, excluded the orphan and blocked coverage after R2 loss');
   }

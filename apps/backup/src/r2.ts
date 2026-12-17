@@ -1,10 +1,32 @@
 import type { BackupStore } from './copy';
+import type { RetentionReader } from './retention';
+
+async function read(bucket: Pick<R2Bucket, 'get'>, key: string) {
+  return (await bucket.get(key))?.body ?? null;
+}
+
+export function r2Inventory(bucket: Pick<R2Bucket, 'get' | 'list'>): RetentionReader {
+  return {
+    get: (key) => read(bucket, key),
+    async listPage(prefix, cursor) {
+      const page = await bucket.list(cursor === null ? { prefix } : { prefix, cursor });
+      if (
+        page.delimitedPrefixes.length ||
+        typeof page.truncated !== 'boolean' ||
+        (page.truncated && !page.cursor)
+      )
+        throw new Error('Incomplete R2 listing');
+      return {
+        keys: page.objects.map((object) => object.key),
+        next: page.truncated ? page.cursor : null,
+      };
+    },
+  };
+}
 
 export function r2(bucket: R2Bucket): BackupStore {
   return {
-    async get(key) {
-      return (await bucket.get(key))?.body ?? null;
-    },
+    get: (key) => read(bucket, key),
     async createIfAbsent(key, body, sizeBytes) {
       const { readable, writable } = new FixedLengthStream(sizeBytes);
       const stop = new AbortController();

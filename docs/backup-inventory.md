@@ -115,7 +115,9 @@ and the complete history in `inventory`.
 - Supply `abnormalLoss` from an independent loss check. Only an explicit false permits a
   preview. If that check is unavailable, keep retention suspended.
 
-Give the reader only `get(key)` and `listPage('files/', cursor)`. Start with null. Return
+Use `r2Inventory(bucket)` from `apps/backup/src/r2.ts` with independently scoped
+read-only access. The adapter exposes only `get(key)` and `listPage('files/', cursor)`.
+It cannot restrict the underlying credential. Start with null. Return
 up to 1,000 full keys in `keys` and the opaque continuation in `next`, with null only at
 confirmed completion. List recursively without filtering by organization, key kind or
 age. Throw on listing or read errors. The preview checks the entire key set before and
@@ -129,7 +131,7 @@ Only replaced drafts qualify after seven full days. Other retirements require th
 The preview holds the inventory in memory and never removes anything. Two listings
 cannot guarantee a consistent snapshot during writes or detect matching omissions in
 untrusted inputs. Integration still requires a trusted reader for the complete ledger
-and its totals, a read-only bucket adapter and independent loss monitoring. Any future
+and its totals, separately provisioned read access and independent loss monitoring. Any future
 pruning requires fresh checks under separate authority and the safeguards in ADR 055.
 
 ### Deferred primary removal
@@ -689,6 +691,8 @@ fresh snapshot. The ledger keeps the same three IDs and R2 holds only their obje
 and manifests. Removing the trainer's R2 object must block the later cutoff even though
 the ledger still marks it verified. The earlier snapshot must still verify both of its
 versions. Restoring the missing object must let the later snapshot verify again.
+The read-only retention preview must return no candidates before and after the loss
+and suspend while the object is absent, even with the earlier successful report.
 
 The drill saves two different Word files to the same draft before delivering either version. It delivers the second save first and recovers both files byte for byte from R2.
 
