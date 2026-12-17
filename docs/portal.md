@@ -223,8 +223,8 @@ description are fixed. The home page title, for example, is the participant's na
 A test shows its question and all offered options, including the organization's own wording.
 The shared patterns mask recognizable CNPs, phone numbers and emails. They cannot recognize
 arbitrary names. The checkbox covers the option, stays out of replay and autocapture, and drives
-the visible check and highlight through CSS. Portal replay omits pointer movements because
-positions over a blocked checkbox can give away the selection. The result screen is excluded.
+the visible check and highlight through CSS. The portal disables heatmaps and
+replay pointer movements because positions over a blocked checkbox can give away the selection. The result screen is excluded.
 
 Both applications use [the shared replay policy](../packages/observability/src/replay.ts) for
 file inputs, hidden fields, labels and links. Static assets and layout attributes stay visible.

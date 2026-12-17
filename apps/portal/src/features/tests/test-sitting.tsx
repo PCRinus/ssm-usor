@@ -167,10 +167,11 @@ export function TestSitting({
                     'has-[:checked]:border-primary has-[:checked]:bg-accent/60 hover:not-has-[:checked]:bg-muted/50'
                   )}
                 >
+                  {/* A click on even the border must hit the blocked input, or replay identifies the option. */}
                   <input
                     type="checkbox"
                     data-no-replay
-                    className="ph-no-capture peer absolute inset-0 z-10 size-full cursor-pointer opacity-0"
+                    className="ph-no-capture peer absolute -inset-px z-10 size-[calc(100%+2px)] cursor-pointer opacity-0 disabled:cursor-default"
                     checked={checked}
                     disabled={busy}
                     onChange={() => toggle(at)}
@@ -196,7 +197,7 @@ export function TestSitting({
 
       {failure && (
         <Notice variant="destructive" data-testid="test-sitting-error">
-          {i18n._(failure)}
+          <span data-replay-copy>{i18n._(failure)}</span>
         </Notice>
       )}
 

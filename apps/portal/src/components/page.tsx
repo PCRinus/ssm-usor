@@ -71,9 +71,21 @@ export function PageHeader({
   );
 }
 
-export function SectionLabel({ id, children }: { id?: string; children: ReactNode }) {
+export function SectionLabel({
+  id,
+  children,
+  replayCopy,
+}: {
+  id?: string;
+  children: ReactNode;
+  replayCopy?: boolean;
+}) {
   return (
-    <h2 id={id} className="text-[0.8125rem] font-semibold text-muted-foreground">
+    <h2
+      data-replay-copy={replayCopy || undefined}
+      id={id}
+      className="text-[0.8125rem] font-semibold text-muted-foreground"
+    >
       {children}
     </h2>
   );

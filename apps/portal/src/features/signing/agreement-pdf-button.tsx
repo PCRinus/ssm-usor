@@ -81,6 +81,7 @@ export function AgreementPdfButton({
     return (
       <FileLinkButton
         variant="outline"
+        data-replay-copy
         data-testid="agreement-pdf"
         className={cn('h-10 w-fit', className)}
         link={link}
@@ -95,6 +96,7 @@ export function AgreementPdfButton({
       <Button
         type="button"
         variant="outline"
+        data-replay-copy
         data-testid="agreement-pdf"
         className="h-10 w-fit"
         disabled={busy}

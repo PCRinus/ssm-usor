@@ -200,7 +200,9 @@ export function SigningCodeStep({
       </div>
       {resent && (
         <Notice variant="info" data-testid="signing-code-resent">
-          <Trans>Am trimis un cod nou. Folosește-l pe cel mai recent.</Trans>
+          <span data-replay-copy>
+            <Trans>Am trimis un cod nou. Folosește-l pe cel mai recent.</Trans>
+          </span>
         </Notice>
       )}
       {refused && (
@@ -229,6 +231,7 @@ export function SigningCodeStep({
           {error && (
             <p
               id="signing-code-error"
+              data-replay-copy
               data-testid="signing-code-error"
               data-kind={error.kind}
               role="alert"
@@ -276,7 +279,7 @@ export function SigningCodeStep({
       ) : (
         resend.failure && (
           <Notice variant="destructive" data-testid="signing-resend-error">
-            {i18n._(resend.failure.message)}
+            <span data-replay-copy>{i18n._(resend.failure.message)}</span>
           </Notice>
         )
       )}

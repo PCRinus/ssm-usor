@@ -24,7 +24,12 @@ export function AccountMenu({ participation }: { participation: Participation })
   return (
     <div className="flex items-center gap-3">
       {failed && (
-        <p role="alert" data-testid="account-menu-error" className="text-sm text-destructive">
+        <p
+          data-replay-copy
+          role="alert"
+          data-testid="account-menu-error"
+          className="text-sm text-destructive"
+        >
           <Trans>Nu am putut ieși din cont.</Trans>
         </p>
       )}
@@ -51,20 +56,21 @@ export function AccountMenu({ participation }: { participation: Participation })
         <DropdownMenuContent align="end" sideOffset={8} className="w-64">
           {participations.length > 1 && (
             <DropdownMenuItem asChild data-testid="account-menu-switch">
-              <Link to="/alege">
+              <Link data-replay-copy to="/alege">
                 <ArrowLeftRight aria-hidden="true" />
                 <Trans>Schimbă clientul</Trans>
               </Link>
             </DropdownMenuItem>
           )}
           <DropdownMenuItem asChild data-testid="account-menu-account">
-            <Link to="/contul-meu">
+            <Link data-replay-copy to="/contul-meu">
               <CircleUserRound aria-hidden="true" />
               <Trans>Contul meu</Trans>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
+            data-replay-copy
             data-testid="account-menu-sign-out"
             disabled={busy}
             onSelect={() => void signOut()}

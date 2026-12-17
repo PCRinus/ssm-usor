@@ -43,7 +43,7 @@ export function StudyCard({
   return (
     <div className="grid gap-6">
       <section aria-labelledby="study-card-title" className="grid gap-2.5">
-        <SectionLabel id="study-card-title">{t`Ce trebuie să știi`}</SectionLabel>
+        <SectionLabel replayCopy id="study-card-title">{t`Ce trebuie să știi`}</SectionLabel>
         {card.explanations.length > 0 ? (
           <ul
             data-testid="study-card-explanations"
@@ -60,7 +60,7 @@ export function StudyCard({
             ))}
           </ul>
         ) : (
-          <p className="text-[0.9375rem] leading-relaxed text-foreground/80">
+          <p data-replay-copy className="text-[0.9375rem] leading-relaxed text-foreground/80">
             <Trans>Testul nu are explicații pe scurt.</Trans>
           </p>
         )}
@@ -68,12 +68,12 @@ export function StudyCard({
       <MaterialRow participantId={participantId} domain={domain} material={card.material} />
       {awaiting ? (
         <div className="grid gap-3">
-          <p className="text-sm leading-relaxed text-muted-foreground">
+          <p data-replay-copy className="text-sm leading-relaxed text-muted-foreground">
             {t`Zece întrebări, fără limită de timp. Promovezi cu cel puțin ${passScore} răspunsuri corecte și poți relua testul oricând.`}
           </p>
           {startFailure && (
             <Notice variant="destructive" data-testid="test-start-error">
-              {startFailure}
+              <span data-replay-copy>{startFailure}</span>
             </Notice>
           )}
           <Button
@@ -89,7 +89,9 @@ export function StudyCard({
         </div>
       ) : (
         <Notice variant="info" data-testid="test-not-awaiting">
-          <Trans>Testul nu te așteaptă acum. Când va fi de susținut, apare pe Acasă.</Trans>
+          <span data-replay-copy>
+            <Trans>Testul nu te așteaptă acum. Când va fi de susținut, apare pe Acasă.</Trans>
+          </span>
         </Notice>
       )}
     </div>
@@ -146,6 +148,7 @@ function MaterialRow({
       </div>
       <FileLinkButton
         variant="outline"
+        data-replay-copy
         data-testid="test-material-open"
         className="h-11 w-full sm:w-fit"
         link={link}

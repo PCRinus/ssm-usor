@@ -36,6 +36,8 @@ export function loadPostHog(): Promise<PostHog | null> {
         api_host: 'https://e.ssmusor.ro',
         ui_host: 'https://eu.posthog.com',
         defaults: '2026-05-30',
+        // Heatmaps collect coordinates independently of replay, even on blocked answer inputs.
+        capture_heatmaps: false,
         capture_pageview: false,
         capture_pageleave: false,
         autocapture: { dom_event_allowlist: ['click', 'submit'] },

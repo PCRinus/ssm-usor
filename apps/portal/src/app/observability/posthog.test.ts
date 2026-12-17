@@ -49,6 +49,7 @@ describe('session replay', () => {
     expect(client?.init).toHaveBeenCalledWith(
       'phc_test',
       expect.objectContaining({
+        capture_heatmaps: false,
         session_recording: expect.objectContaining({
           maskTextSelector: '*',
           maskTextFn: maskPortalText,

@@ -41,6 +41,7 @@ export function ClientSignaturesPage() {
   return (
     <Page testId="client-signatures-page">
       <Link
+        data-replay-copy
         to="/angajati"
         className="-mb-3 -ml-1 inline-flex min-h-11 w-fit items-center gap-1 rounded-sm px-1 text-sm font-medium focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:-mb-5"
       >
@@ -48,6 +49,7 @@ export function ClientSignaturesPage() {
         <Trans>Lucrători</Trans>
       </Link>
       <PageHeader
+        replayCopy
         eyebrow={participation.clientName}
         title={t`Semnături`}
         description={t`Actele adiționale care așteaptă semnătura angajatorului și instruirile pe care lucrătorii nu le-au semnat încă.`}
@@ -74,7 +76,7 @@ function Agreements({ participation }: { participation: Participation }) {
   return (
     <section aria-labelledby="agreements-title" className="grid gap-2.5" data-testid="agreements">
       <div className="flex items-end justify-between gap-3">
-        <SectionLabel id="agreements-title">
+        <SectionLabel replayCopy id="agreements-title">
           <Trans>Acte adiționale de semnat de angajator</Trans>
         </SectionLabel>
       </div>
@@ -86,6 +88,7 @@ function Agreements({ participation }: { participation: Participation }) {
         <>
           {awaiting.length === 0 ? (
             <p
+              data-replay-copy
               data-testid="agreements-none"
               className="rounded-xl border border-dashed px-4 py-4 text-sm text-foreground/80 sm:px-5"
             >
@@ -100,7 +103,12 @@ function Agreements({ participation }: { participation: Participation }) {
               </ul>
               {awaiting.length > 1 && (
                 <Button asChild className="h-12 w-full text-base sm:w-fit sm:px-6">
-                  <Link to="/semneaza" search={{ doar: 'acte' }} data-testid="agreements-sign-all">
+                  <Link
+                    to="/semneaza"
+                    search={{ doar: 'acte' }}
+                    data-replay-copy
+                    data-testid="agreements-sign-all"
+                  >
                     <PenLine aria-hidden="true" />
                     {t`Semnează toate (${awaiting.length})`}
                   </Link>
@@ -166,7 +174,12 @@ function AgreementRow({
         />
         {item.awaitingEmployer && (
           <Button asChild className="h-10 px-4">
-            <Link to="/semneaza" search={{ acord: item.employee.id }} data-testid="agreement-sign">
+            <Link
+              to="/semneaza"
+              search={{ acord: item.employee.id }}
+              data-replay-copy
+              data-testid="agreement-sign"
+            >
               <Trans>Semnează</Trans>
             </Link>
           </Button>
@@ -191,7 +204,7 @@ function PendingRequests({ participantId }: { participantId: string }) {
       className="grid gap-2.5"
       data-testid="client-pending-requests"
     >
-      <SectionLabel id="pending-title">
+      <SectionLabel replayCopy id="pending-title">
         <Trans>Semnături în așteptare</Trans>
       </SectionLabel>
       {requests.isPending ? (
@@ -200,6 +213,7 @@ function PendingRequests({ participantId }: { participantId: string }) {
         <PageFailed onRetry={() => void requests.refetch()} />
       ) : byEmployee.size === 0 ? (
         <p
+          data-replay-copy
           data-testid="client-pending-none"
           className="flex items-center gap-2 rounded-xl border border-dashed px-4 py-4 text-sm text-foreground/80 sm:px-5"
         >

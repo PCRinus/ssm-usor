@@ -30,12 +30,14 @@ export function TrainingSummary({
     <section aria-labelledby="training-summary-title" className="grid gap-3 sm:gap-3.5">
       <div className="flex items-baseline justify-between gap-3">
         <h2
+          data-replay-copy
           id="training-summary-title"
           className="text-lg font-semibold tracking-tight sm:text-[1.1875rem]"
         >
           <Trans>Instruirea ta</Trans>
         </h2>
         <Link
+          data-replay-copy
           to="/instruiri"
           data-testid="training-summary-link"
           className="text-sm font-medium underline-offset-4 hover:underline"
@@ -86,7 +88,7 @@ function DomainCard({
         <>
           <dl className="grid grid-cols-2 gap-3">
             <div className="grid content-start gap-0.5">
-              <dt className="text-xs text-muted-foreground sm:text-[0.8125rem]">
+              <dt data-replay-copy className="text-xs text-muted-foreground sm:text-[0.8125rem]">
                 <Trans>Următoarea</Trans>
               </dt>
               <dd
@@ -97,7 +99,7 @@ function DomainCard({
               </dd>
             </div>
             <div className="grid content-start gap-0.5">
-              <dt className="text-xs text-muted-foreground sm:text-[0.8125rem]">
+              <dt data-replay-copy className="text-xs text-muted-foreground sm:text-[0.8125rem]">
                 <Trans>Ultima</Trans>
               </dt>
               <dd

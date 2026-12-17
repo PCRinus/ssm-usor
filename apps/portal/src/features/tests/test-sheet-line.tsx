@@ -92,7 +92,7 @@ export function TestSheetLine({
     <div data-testid="training-test-sheet" className="grid gap-1.5">
       <div className="flex items-center justify-between gap-3">
         <p className="grid gap-0.5 text-[0.8125rem]">
-          <span className="font-medium">
+          <span data-replay-copy className="font-medium">
             <Trans>Fișa de test</Trans>
           </span>
           <span
@@ -107,6 +107,7 @@ export function TestSheetLine({
         {result.sheet.available ? (
           <FileLinkButton
             variant="outline"
+            data-replay-copy
             data-testid="training-test-sheet-open"
             className="h-10 shrink-0 px-3.5"
             link={link}
@@ -116,6 +117,7 @@ export function TestSheetLine({
         ) : (
           <Button
             variant="outline"
+            data-replay-copy
             data-testid="training-test-sheet-open"
             className="h-10 shrink-0 px-3.5"
             disabled={busy}
@@ -132,10 +134,11 @@ export function TestSheetLine({
           className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-warning px-2.5 py-1.5 text-[0.8125rem] text-warning-foreground"
         >
           <PenLine aria-hidden="true" className="size-3.5 shrink-0" />
-          <span className="min-w-0 flex-1">
+          <span data-replay-copy className="min-w-0 flex-1">
             <Trans>Fișa de test așteaptă semnătura ta, la Semnături.</Trans>
           </span>
           <Link
+            data-replay-copy
             to="/semneaza"
             data-testid="training-test-sheet-sign"
             className="font-semibold underline underline-offset-4"

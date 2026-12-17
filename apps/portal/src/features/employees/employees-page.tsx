@@ -44,7 +44,7 @@ function EmployeeList({ participantId }: { participantId: string }) {
         className="grid justify-items-center gap-3 rounded-xl border border-dashed px-4 py-8 text-center"
       >
         <UsersRound aria-hidden="true" className="size-8 text-muted-foreground" />
-        <p className="text-muted-foreground">
+        <p data-replay-copy className="text-muted-foreground">
           <Trans>Niciun lucrător înregistrat încă.</Trans>
         </p>
       </div>
@@ -65,17 +65,17 @@ function EmployeeList({ participantId }: { participantId: string }) {
         >
           <PenLine aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
           <span className="grid flex-1 gap-0.5">
-            <span className="font-medium">
+            <span data-replay-copy className="font-medium">
               <Trans>Semnături</Trans>
             </span>
-            <span className="text-sm text-muted-foreground">
+            <span data-replay-copy className="text-sm text-muted-foreground">
               <Trans>Acte adiționale de semnat și instruiri nesemnate</Trans>
             </span>
           </span>
           <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
         </Link>
         <label className="relative block">
-          <span className="sr-only">
+          <span data-replay-copy className="sr-only">
             <Trans>Caută un lucrător după nume</Trans>
           </span>
           <Search
@@ -92,7 +92,11 @@ function EmployeeList({ participantId }: { participantId: string }) {
           />
         </label>
         {shown.length === 0 ? (
-          <p data-testid="employees-no-match" className="py-4 text-center text-muted-foreground">
+          <p
+            data-replay-copy
+            data-testid="employees-no-match"
+            className="py-4 text-center text-muted-foreground"
+          >
             <Trans>Niciun lucrător cu acest nume.</Trans>
           </p>
         ) : (

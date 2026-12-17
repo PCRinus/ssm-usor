@@ -24,10 +24,21 @@ export function PortalFooter({ participation }: { participation: Participation }
           <Trans>Prestator SSM: {participation.organizationName}</Trans>
         </p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <Link to="/informare" data-testid="footer-privacy-notice" className={footerLink}>
+          <Link
+            data-replay-copy
+            to="/informare"
+            data-testid="footer-privacy-notice"
+            className={footerLink}
+          >
             <Trans>Cum folosim datele tale</Trans>
           </Link>
-          <a href={privacyPolicyUrl} target="_blank" rel="noreferrer" className={footerLink}>
+          <a
+            data-replay-copy
+            href={privacyPolicyUrl}
+            target="_blank"
+            rel="noreferrer"
+            className={footerLink}
+          >
             <Trans>Politica de confidențialitate</Trans>
           </a>
           <CommitVersion className="text-[0.8125rem]" />
