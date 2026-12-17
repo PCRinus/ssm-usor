@@ -15,13 +15,12 @@ import {
 } from './measure-snapshot';
 import { resolveSheetHistory } from './sheet-history';
 import { BackupIntegrityError, type BackupReader, sourceMetadataSchema } from './storage';
-import { supabase, type SupabaseEnv } from './supabase';
+import { scopedSupabase, type SupabaseEnv, utc } from './supabase';
 
-type Database = ReturnType<typeof supabase>;
+type Database = ReturnType<typeof scopedSupabase>;
 type ReconcilerEnv = SupabaseEnv & { RECONCILER_TOKEN: string };
 
 const uuid = z.uuid().lowercase();
-const utc = z.iso.datetime({ offset: true }).regex(/T\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|\+00:00)$/);
 const capture = snapshotHeaderSchema.omit({ visibility: true }).extend({ cutoff: utc }).strict();
 const metadata = sourceMetadataSchema.omit({ sha256: true }).strict().nullable();
 const listing = z.strictObject({
@@ -34,24 +33,11 @@ const obligationRow = z.strictObject({
     .strictObject({
       manifest: fileBackupManifestSchema.refine((m) => utc.safeParse(m.committedAt).success),
       verifiedAt: utc.nullable(),
-      retirement: fileBackupRetirementSchema
-        .refine((r) => utc.safeParse(r.retiredAt).success)
-        .nullable(),
+      retirement: fileBackupRetirementSchema.extend({ retiredAt: utc }).nullable(),
     })
     .nullable(),
 });
 const registered = z.strictObject({ item_position: z.int().positive(), version_id: uuid });
-
-function connect(env: ReconcilerEnv) {
-  z.string().startsWith('sb_publishable_').parse(env.SUPABASE_PUBLISHABLE_KEY);
-  const token = z.jwt().parse(env.RECONCILER_TOKEN);
-  const payload = token.split('.')[1]!.replaceAll('-', '+').replaceAll('_', '/');
-  z.object({
-    role: z.literal('file_backup_reconciler'),
-    exp: z.int().gt(Date.now() / 1000),
-  }).parse(JSON.parse(atob(payload)));
-  return supabase(env, token);
-}
 
 function snapshotSource(db: Database, id: string, items: SnapshotItem[]): SnapshotSource {
   return {
@@ -161,7 +147,7 @@ export async function reconcileSnapshot(
   const id = uuid.safeParse(snapshotId).data;
   try {
     if (!id) throw new BackupIntegrityError('Invalid snapshot ID');
-    const db = connect(env);
+    const db = scopedSupabase(env, env.RECONCILER_TOKEN, 'file_backup_reconciler');
     const header = capture
       .nullable()
       .parse(await db.rpc('capture_file_backup_snapshot', { p_id: id }));

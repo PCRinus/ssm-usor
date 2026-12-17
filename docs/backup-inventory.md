@@ -58,9 +58,31 @@ After deleting the source rows, `delete_archived_client` checks the complete set
 
 ### Retirement markers and recovery
 
-Pass the first committed event to `writeRetirement(store, event)` in `apps/backup/src/retention.ts`.
-It creates `files/{organizationId}/retirements/{versionId}.json` even if the copy is still pending.
-It reads the marker back and accepts an identical retry. Preserve the exact timestamp on retries.
+The dedicated Worker in `apps/backup/src/retirements.ts` exports a `scheduled` handler.
+Invoke it once per batch. Its configuration has no trigger, queue or public route.
+Supply `FILES`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and an expiring
+`RETIREMENT_TOKEN` for `file_backup_retirement_writer`. Supabase grants that role
+only the two delivery RPCs. It cannot read primary files, change copy status or
+release deferred removals. The API and other backup roles cannot call these RPCs.
+
+- `claim_file_backup_retirements()` leases up to ten due events, oldest due first.
+  Parallel runs skip locked rows. Each event gets a fresh token and moves to the back
+  of the waiting work with a five-minute delay. A missed run, interrupted batch or
+  lost claim response leaves the events available for a later run. Without the
+  deployment marker the claim returns no rows and completion returns false.
+- The Worker passes each event to `writeRetirement(store, event)` in
+  `apps/backup/src/retention.ts` even if the copy is still pending. The event carries
+  only the organization and version UUIDs, first reason and original UTC timestamp.
+  Keep the database spelling, including microseconds, identical to
+  `snapshot_file_obligations` across retries.
+- Only a matching read-back of `files/{organizationId}/retirements/{versionId}.json`
+  permits `complete_file_backup_retirement(p_version_id, p_claim_token)`. A current
+  lease records `marker_verified_at`. An interrupted completion either committed or
+  leaves the event due after expiry. An identical marker is safe to replay.
+- A conflict leaves the existing marker untouched. Investigate `retirement_mismatch`
+  and `retirement_failed` by version ID. The handler waits for the other events before
+  reporting failure. Successful acknowledgements stand. Marker delivery alone cannot
+  prove coverage or authorize pruning.
 
 During isolated recovery, call `readRetirement(reader, { organizationId, versionId })` from
 `apps/backup/src/storage.ts` before making a restored record live. Apply retirements even when
@@ -79,7 +101,7 @@ It never removes anything.
 - Drain pre-activation writers before the [first reconciliation snapshot](#reconciliation-snapshot).
 - Keep the production marker in place once recording begins. A deletion with recording off produces no retirement or deferred removal. Reinstalling the marker cannot recreate either event. Reconciliation must flag missing sources and block pruning until the gaps are resolved.
 - Check that each writer records retirement. Holding bytes alone does not establish a retirement date.
-- Deliver every committed retirement to the marker writer and reconcile the markers against independent coverage.
+- Schedule and monitor the retirement writer in production, measure its backlog and reconcile the markers against independent coverage.
 - A separate cleanup role must check the deployment, claim, ownership, live references and outstanding versions again before removal. A missing source before verification is a gap. A removal request never authorizes backup pruning.
 - Keep removed keys out of circulation. Writers and reconciliation must serialize registration with deletion through the owning row or an equivalent reservation and reject stale registrations.
 
@@ -567,8 +589,8 @@ both PDFs byte for byte.
 
 ## Deployment boundary
 
-The migrations grant separate roles to the dispatcher, copier and reconciler. Recording starts disabled.
-CI bundles both Workers in dry runs. No workflow deploys them or attaches a producer to the API.
+The migrations grant separate roles to the dispatcher, copier, retirement writer and reconciler. Recording starts disabled.
+CI bundles all three Workers in dry runs. No workflow deploys them or attaches a producer to the API.
 Signing without a binding still commits. A lost enqueue leaves the version due for dispatch.
 
 The dispatcher sends at most 100 IDs per run. A delivery during a lease retries. Exhausted
@@ -583,7 +605,8 @@ PR 10 must run the following checks before it applies production migrations or a
   out of the API and shared non-production, except for the API's production send-only binding.
 - Deploy and test the consumer and dead-letter queue before connecting a producer. Use a
   disposable project with synthetic data to exercise the enabled path. Use separately scoped,
-  expiring JWTs for `file_backup_copier`, `file_backup_dispatcher` and `file_backup_reconciler`.
+  expiring JWTs for `file_backup_copier`, `file_backup_dispatcher`, `file_backup_retirement_writer`
+  and `file_backup_reconciler`.
   None needs the service key. Test token rotation and a replacement consumer without
   interrupting recording.
 - Bind the queue only in the validated production API bundle. Keep the dispatcher separate.

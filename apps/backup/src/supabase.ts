@@ -69,6 +69,25 @@ export function supabase(env: SupabaseEnv, token: string) {
   };
 }
 
+export const utc = z.iso
+  .datetime({ offset: true })
+  .regex(/T\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|\+00:00)$/);
+
+export function scopedSupabase(
+  env: SupabaseEnv,
+  jwt: string,
+  role: 'file_backup_reconciler' | 'file_backup_retirement_writer'
+) {
+  z.string().startsWith('sb_publishable_').parse(env.SUPABASE_PUBLISHABLE_KEY);
+  const token = z.jwt().parse(jwt);
+  const payload = token.split('.')[1]!.replaceAll('-', '+').replaceAll('_', '/');
+  z.object({
+    role: z.literal(role),
+    exp: z.int().gt(Date.now() / 1000),
+  }).parse(JSON.parse(atob(payload)));
+  return supabase(env, token);
+}
+
 const claims = z
   .array(
     z.discriminatedUnion('status', [

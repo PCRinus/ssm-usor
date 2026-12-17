@@ -11302,6 +11302,13 @@ export type Database = {
           status: string;
         }[];
       };
+      claim_file_backup_retirements: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          claim_token: string;
+          retirement: Json;
+        }[];
+      };
       claim_sms_send: {
         Args: {
           p_allowance: number;
@@ -11340,6 +11347,10 @@ export type Database = {
         } & 'the function public.closed_at with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache';
       };
       complete_file_backup: {
+        Args: { p_claim_token: string; p_version_id: string };
+        Returns: boolean;
+      };
+      complete_file_backup_retirement: {
         Args: { p_claim_token: string; p_version_id: string };
         Returns: boolean;
       };
