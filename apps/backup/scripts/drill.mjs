@@ -14,6 +14,8 @@ import { adminFileStore } from '../../api/src/lib/files.ts';
 import { publishDraft } from '../../api/src/modules/documents/publication.ts';
 import { recordSignedCopy, removeSignedCopy } from '../../api/src/modules/documents/revisions.ts';
 import { issuedOf, readDocument } from '../../api/src/modules/documents/rows.ts';
+import { publishPlan, removePlan } from '../../api/src/modules/evacuation-plans/publication.ts';
+import { readPlan } from '../../api/src/modules/evacuation-plans/rows.ts';
 import { supabaseSheetStore } from '../../api/src/modules/signed-sheets/store.ts';
 import { currentSheetPdf } from '../../api/src/modules/signed-sheets/stored.ts';
 import { r2 } from '../src/r2.ts';
@@ -439,6 +441,65 @@ async function drill() {
     console.log(
       'Raced two signed replacements, removed the winner and recovered both commits newest first'
     );
+
+    const workplaceId = randomUUID();
+    const planId = randomUUID();
+    sql(`insert into public.client_workplaces (id, organization_id, client_id, name, kind)
+      values ('${workplaceId}', '${organizationId}', '${clientId}', 'Atelier', 'fixed_space')`);
+    const planIds = [];
+    const writer = {
+      db,
+      storage: files,
+      member: { userId: owner, organizationId },
+      enqueue: (id) => planIds.push(id),
+    };
+    const plan = { planId, workplaceId, clientId, previous: null };
+    const scene = {
+      version: 1,
+      meta: { levelTitle: 'Parter', paperFormat: 'A4' },
+      postingPoints: [],
+    };
+    const lostResponse = {
+      rpc: (...args) => ({
+        async single() {
+          await db
+            .rpc(...args)
+            .single()
+            .throwOnError();
+          const previous = await readPlan(member, planId);
+          await publishPlan(writer, { ...plan, previous }, scene, first);
+          await assert.rejects(ownerFiles.download('documents', previous.pdf_path));
+          return { error: { code: '' }, status: 0 };
+        },
+      }),
+    };
+    await assert.rejects(publishPlan({ ...writer, db: lostResponse }, plan, scene, before), {
+      code: 'service_unavailable',
+    });
+    const latest = await readPlan(member, planId);
+    assert.equal(latest.version, 2);
+    assert.equal(
+      digest(await new Response(await ownerFiles.download('documents', latest.pdf_path)).bytes()),
+      digest(first)
+    );
+    await removePlan(writer, latest);
+    await assert.rejects(ownerFiles.download('documents', latest.pdf_path));
+    await assert.rejects(publishPlan(writer, plan, scene, signed), { code: 'conflict' });
+    assert.equal(planIds.length, 1);
+    assert.equal((await deliver(planIds[0])).explicitAcks.length, 1);
+    const due = await supabase(env, dispatcher).rpc('dispatch_file_backups', { p_limit: 100 });
+    assert.equal(due.length, 1);
+    assert.equal((await deliver(due[0].version_id)).explicitAcks.length, 1);
+    const posters = (await Array.fromAsync(listFileBackups(store, organizationId)))
+      .map((item) => item.manifest)
+      .filter((item) => item.sourceId === planId);
+    assert.equal(posters.length, 2);
+    for (const [index, bytes] of [before, first].entries()) {
+      const poster = posters.find((item) => item.revision === index + 1);
+      assert.equal(poster.fileRole, 'evacuation-plan');
+      await checkRecovery(poster, bytes);
+    }
+    console.log('Recovered both deleted plan PDFs newest first after losing the first response');
   } finally {
     await mf.dispose();
   }

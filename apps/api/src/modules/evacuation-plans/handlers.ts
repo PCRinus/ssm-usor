@@ -11,9 +11,10 @@ import {
   fromDatabaseError,
 } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
-import { ApiError, failureLabel } from '../../lib/errors';
-import { createFileStore, type FileStore } from '../../lib/files';
+import { ApiError } from '../../lib/errors';
+import { createFileStore } from '../../lib/files';
 import { isPdf } from '../../lib/pdf';
+import { conflict, planWriter, publishPlan, removePlan } from './publication';
 import type {
   deleteEvacuationPlanRoute,
   getEvacuationPlanPdfRoute,
@@ -25,7 +26,6 @@ import {
   activeFixedSpace,
   clientPlanInventory,
   listPlans,
-  pdfFolder,
   pdfName,
   pdfPath,
   planColumns,
@@ -132,9 +132,6 @@ async function posterPdf(base64: string, scene: EvacuationPlanScene) {
   return bytes;
 }
 
-const conflict = () =>
-  new ApiError('conflict', 'The plan changed or the workplace is no longer editable.');
-
 function checkWritable(client: PlanRow['clients'], workplace: PlanRow['client_workplaces']) {
   if (client.archived_at) throw archivedClientError();
   if (client.stage === 'lead') throw clientIsLeadError();
@@ -153,6 +150,7 @@ async function checkWorkplace(db: DataClient, clientId: string, workplaceId: str
   if (error) throw fromDatabaseError(error, 'find evacuation plan workplace');
   if (!data) throw new ApiError('not_found');
   checkWritable(data.clients, data);
+  return { clients: data.clients, client_workplaces: data };
 }
 
 async function currentPlan(db: DataClient, planId: string, version: number) {
@@ -163,25 +161,10 @@ async function currentPlan(db: DataClient, planId: string, version: number) {
   return row;
 }
 
-async function discard(files: FileStore, path: string) {
-  try {
-    await files.removeDocument(path);
-  } catch (error) {
-    console.error('Evacuation plan PDF cleanup failed', failureLabel(error));
-  }
-}
-
-function writeError(error: { code: string }) {
-  if (error.code === 'EVP01' || error.code === '23505') return conflict();
-  if (error.code === 'EVP02') return new ApiError('service_unavailable');
-  return fromDatabaseError(error, 'write evacuation plan');
-}
-
 export const saveEvacuationPlan: RouteHandler<typeof saveEvacuationPlanRoute, ApiEnv> = async (
   c
 ) => {
   const db = createDataClient(c, { detached: true });
-  const files = createFileStore(c, { detached: true });
   const { organizationId } = c.get('membership');
   const planId = c.req.valid('param').planId.toLowerCase();
   const body = c.req.valid('json');
@@ -194,42 +177,31 @@ export const saveEvacuationPlan: RouteHandler<typeof saveEvacuationPlanRoute, Ap
   const previous = body.expectedVersion
     ? await currentPlan(db, planId, body.expectedVersion)
     : null;
-  if (!previous) await checkWorkplace(db, clientId, workplaceId);
-  else if (previous.client_id !== clientId || previous.workplace_id !== workplaceId) {
+  if (previous && (previous.client_id !== clientId || previous.workplace_id !== workplaceId)) {
     throw conflict();
   }
-
-  const path =
-    pdfFolder(organizationId, clientId, workplaceId, planId) + crypto.randomUUID() + '.pdf';
-  const values = { scene, pdf_path: path };
-  const table = db.from('client_evacuation_plans');
-  let saved: PlanRow;
-  try {
-    await files.writeDocument(path, bytes, { replace: false });
-    const mutation = previous
-      ? table
-          .update(values)
-          .eq('id', planId)
-          .eq('version', previous.version)
-          .eq('pdf_path', previous.pdf_path)
-      : table.insert({
-          id: planId,
-          organization_id: organizationId,
-          client_id: clientId,
-          workplace_id: workplaceId,
-          ...values,
-        });
-    const { data, error } = await mutation.select(planColumns).maybeSingle();
-    if (error) throw writeError(error);
-    if (!data) throw conflict();
-    saved = data;
-  } catch (error) {
-    // A lost database response may mean a committed save. Storage refuses to delete a referenced PDF.
-    await discard(files, path);
-    throw error;
-  }
-  if (previous) await discard(files, previous.pdf_path);
-  return c.json({ plan: { ...summary(saved, true), scene: JSON.stringify(scene) } }, 200);
+  const workplace = previous ?? (await checkWorkplace(db, clientId, workplaceId));
+  const saved = await publishPlan(
+    planWriter(c),
+    { planId, clientId, workplaceId, previous },
+    scene,
+    bytes
+  );
+  const plan = summary(
+    {
+      ...workplace,
+      ...saved,
+      id: planId,
+      organization_id: organizationId,
+      client_id: clientId,
+      workplace_id: workplaceId,
+      level_title: scene.meta.levelTitle,
+      paper_format: scene.meta.paperFormat,
+      posting_points: scene.postingPoints.length,
+    },
+    true
+  );
+  return c.json({ plan: { ...plan, scene: JSON.stringify(scene) } }, 200);
 };
 
 export const deleteEvacuationPlan: RouteHandler<typeof deleteEvacuationPlanRoute, ApiEnv> = async (
@@ -239,16 +211,6 @@ export const deleteEvacuationPlan: RouteHandler<typeof deleteEvacuationPlanRoute
   const { planId } = c.req.valid('param');
   const { version } = c.req.valid('query');
   const row = await currentPlan(db, planId, version);
-  const { data, error } = await db
-    .from('client_evacuation_plans')
-    .delete()
-    .eq('id', planId)
-    .eq('version', version)
-    .eq('pdf_path', row.pdf_path)
-    .select('id')
-    .maybeSingle();
-  if (error) throw writeError(error);
-  if (!data) throw conflict();
-  await discard(createFileStore(c, { detached: true }), row.pdf_path);
+  await removePlan(planWriter(c), row);
   return c.body(null, 204);
 };

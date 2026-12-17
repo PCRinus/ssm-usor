@@ -59,7 +59,7 @@ After deleting the source rows, `delete_archived_client` checks the complete set
 ### Remaining work before activation
 
 - Keep the production marker in place once recording begins. A deletion with recording off produces no retirement or deferred removal. Reinstalling the marker cannot recreate either event. Reconciliation must flag missing sources and block pruning until the gaps are resolved.
-- Connect retirement to each remaining writer as it lands, including replacements of plans. Holding bytes alone does not establish a retirement date.
+- Check that each writer records retirement. Holding bytes alone does not establish a retirement date.
 - Verify an immutable R2 marker for each retirement using `fileBackupRetirementSchema`. Restore must consult markers newer than the database export.
 - A separate cleanup role must check the deployment, claim, ownership, live references and outstanding versions again before removal. A missing source before verification is a gap. A removal request never authorizes backup pruning.
 - Keep removed keys out of circulation. Writers and reconciliation must serialize registration with deletion through the owning row or an equivalent reservation and reject stale registrations.
@@ -220,6 +220,29 @@ deletion. After commit the API enqueues only the returned version ID and removes
 only a released path. A lost response leaves the obligation due for dispatch.
 Private candidates from failed or interrupted attempts need reconciliation.
 
+## Evacuation plans
+
+Scan `client_evacuation_plans` by organization, plan ID and `version`. Read the PDF at
+`pdf_path`, measure it and check its digest against `pdf_sha256`. Each accepted save
+advances the version, even for identical bytes or with recording disabled. Opening
+a plan, downloading it or editing a browser-only drawing creates no work.
+
+The API validates the scene and PDF and uploads those exact bytes once under a fresh
+UUID. Only the service can call `publish_evacuation_plan`. It checks the audited
+actor and effective membership, locks the active client and fixed workplace and
+matches the expected plan version and path. It checks the Storage ID, path, length
+and PDF type and commits the scene, PDF reference, digest and obligation together.
+
+Members can read only the current PDF, including on an archived client or workplace.
+Replacement, explicit deletion and workplace deletion (including an archived-client
+sweep) retire the previous version and hold any unverified bytes. Deleted plan IDs
+stay reserved so a delayed create cannot publish revision one again.
+
+Only a confirmed conflict (`EVP01` with HTTP 400) permits discarding the attempted
+upload. An uncertain response leaves the file in place, even if a later save already
+replaced it. The dispatcher can recover a missed enqueue. Reconciliation must
+distinguish private orphan uploads from committed versions.
+
 ## Confirmed import copies
 
 Confirmation reserves one hidden destination per client file. The Worker checks SHA-256
@@ -265,6 +288,11 @@ The drill also publishes a returned contract, races two owner replacements again
 same copy, then removes the winner before delivery. Only the two committed versions
 reach the queue. It checks that the owner loses access to each retired path and recovers
 both PDFs byte for byte after delivering the newest first.
+
+The plan drill loses the first publication response after a replacement commits.
+It deletes the plan before delivery and rejects a delayed create with the same ID.
+It delivers the second save first, dispatches the missed first save and recovers
+both PDFs byte for byte.
 
 ## Deployment boundary
 

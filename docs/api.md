@@ -446,6 +446,13 @@ document access rules apply to copies. Only owners can change a contract. A lead
 `GET /clients/{clientId}/documents` lists one documentation set only, and
 `POST /documents/{documentId}/regenerate` answers `409` for a document that is in neither.
 
+`PUT /evacuation-plans/{planId}` saves a scene and its printable PDF together.
+`expectedVersion: 0` creates a plan at an active fixed workplace. Later saves and
+`DELETE /evacuation-plans/{planId}?version=…` must match the current version.
+A stale write or an attempt to recreate a deleted plan returns `409`. Members can
+still download the current PDF after archival. [Publication and retirement](backup-inventory.md#evacuation-plans)
+keep retired PDFs available for verification after members lose access.
+
 Nothing under an archived client changes. The database refuses the write with `CLA01`, which
 `fromDatabaseError` turns into `409` with the reason `client_archived` for every route at
 once. Issuing, saving and deleting a draft ask first, because they touch files before rows. See the [data model](data-model.md) for the schema and policies.

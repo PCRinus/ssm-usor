@@ -4,8 +4,9 @@ import {
 } from '@ssm-usor/contracts';
 import { unzipSync } from 'fflate';
 import { PageSizes, PDFDocument } from 'pdf-lib';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { sha256 } from '../../lib/hash';
 import { apiRequest } from '../../test/request';
 import {
   callsTo,
@@ -13,7 +14,10 @@ import {
   membershipRow,
   mockUpstream,
   stubFetch,
+  testEnv,
   testOrganizationId as organizationId,
+  testSecretKey,
+  testUser,
   upstreamCalls,
   type UpstreamRoutes,
 } from '../../test/upstream';
@@ -23,6 +27,11 @@ const workplaceId = 'a0a0a0a0-0000-4000-8000-000000000001';
 const planId = 'e0e0e0e0-0000-4000-8000-000000000001';
 const url = `/evacuation-plans/${planId}`;
 const table = '/rest/v1/client_evacuation_plans';
+const publish = '/rest/v1/rpc/publish_evacuation_plan';
+const deletion = '/rest/v1/rpc/remove_evacuation_plan';
+const objectId = crypto.randomUUID();
+const backupId = crypto.randomUUID();
+const env = testEnv({ SUPABASE_SECRET_KEY: testSecretKey });
 const workplaces = '/rest/v1/client_workplaces';
 const storage = '/storage/v1/object/documents';
 const signed = '/storage/v1/object/sign/documents/';
@@ -51,6 +60,12 @@ const row = {
   updated_at: '2026-12-01T10:00:00Z',
   pdf_path: oldPath,
 };
+const saved = {
+  version: 1,
+  updated_at: row.updated_at,
+  backup_version_id: null,
+  remove_path: null,
+};
 let pdfBase64: string;
 beforeAll(async () => {
   const pdf = await PDFDocument.create();
@@ -63,7 +78,7 @@ function upstream(overrides: UpstreamRoutes = {}) {
   mockUpstream(overrides, {
     [workplaces]: () => [{ ...workplace, clients: client }],
     [`GET ${table}`]: () => [row],
-    [`POST ${storage}/*`]: () => ({ Key: 'saved' }),
+    [`POST ${storage}/*`]: () => ({ Key: 'saved', Id: objectId }),
     [`DELETE ${storage}`]: () => [],
     [`POST ${signed}*`]: ({ url }) => ({
       signedURL: url.pathname.slice('/storage/v1'.length) + '?token=test',
@@ -74,19 +89,24 @@ function upstream(overrides: UpstreamRoutes = {}) {
   });
 }
 
-const save = (expectedVersion: number, fields = {}) =>
-  apiRequest(url, {
-    method: 'PUT',
-    body: {
-      clientId,
-      workplaceId,
-      expectedVersion,
-      scene: JSON.stringify(scene),
-      pdfBase64,
-      ...fields,
+const save = (expectedVersion: number, fields = {}, bindings = env) =>
+  apiRequest(
+    url,
+    {
+      method: 'PUT',
+      body: {
+        clientId,
+        workplaceId,
+        expectedVersion,
+        scene: JSON.stringify(scene),
+        pdfBase64,
+        ...fields,
+      },
     },
-  });
-const remove = (version: number) => apiRequest(`${url}?version=${version}`, { method: 'DELETE' });
+    bindings
+  );
+const remove = (version: number) =>
+  apiRequest(`${url}?version=${version}`, { method: 'DELETE' }, env);
 const objects = () => upstreamCalls().filter(({ url }) => url.pathname.startsWith('/storage/'));
 
 describe('evacuation plans', () => {
@@ -146,7 +166,7 @@ describe('evacuation plans', () => {
   });
 
   it('creates a scoped row from the parsed scene and uploads once without upsert', async () => {
-    upstream({ [`POST ${table}`]: () => [row] });
+    upstream({ [publish]: () => saved });
     const response = await save(0, { scene: JSON.stringify({ ...scene, unknown: true }) });
     const { plan } = evacuationPlanResponseSchema.parse(await response.json());
     const parsed = JSON.parse(plan.scene);
@@ -157,14 +177,23 @@ describe('evacuation plans', () => {
     expect(upload?.headers.get('content-type')).toBe('application/pdf');
     const path = upload!.url.pathname.slice(storage.length + 1);
     expect(path.startsWith(folder)).toBe(true);
-    expect(callsTo(table, 'POST')[0]?.body).toEqual({
-      id: planId,
-      client_id: clientId,
-      organization_id: organizationId,
-      workplace_id: workplaceId,
-      scene: parsed,
-      pdf_path: path,
+    const bytes = Uint8Array.from(atob(pdfBase64), (char) => char.charCodeAt(0));
+    expect(upload?.secret).toBe(true);
+    expect(upload?.init?.body).toEqual(bytes);
+    const [commit] = callsTo(publish);
+    expect(commit?.secret).toBe(true);
+    expect(commit?.headers.get('x-audit-actor')).toBe(testUser.id);
+    expect(commit?.body).toEqual({
+      p_plan_id: planId,
+      p_client_id: clientId,
+      p_organization_id: organizationId,
+      p_workplace_id: workplaceId,
+      p_member_id: testUser.id,
+      p_expected_version: 0,
+      p_scene: parsed,
+      p_file: { path, id: objectId, size: bytes.byteLength, sha256: await sha256(bytes) },
     });
+    expect(callsTo(workplaces)[0]?.secret).toBe(false);
     const query = callsTo(workplaces)[0]!.url.searchParams;
     expect(query.get('client_id')).toBe(`eq.${clientId}`);
     expect(query.get('id')).toBe(`eq.${workplaceId}`);
@@ -210,45 +239,76 @@ describe('evacuation plans', () => {
     expect((await remove(1)).status).toBe(500);
     expect((await save(1)).status).toBe(500);
     expect(objects()).toHaveLength(0);
-    expect(callsTo(table, 'DELETE')).toHaveLength(0);
+    expect(callsTo(deletion)).toHaveLength(0);
   });
 
-  it('replaces only the version opened and removes the old file after success', async () => {
-    upstream({ [`PATCH ${table}`]: () => [{ ...row, version: 2 }] });
-    expect((await save(1)).status).toBe(200);
-    const patch = callsTo(table, 'PATCH')[0]!;
-    expect(patch.url.searchParams.get('version')).toBe('eq.1');
-    expect(patch.url.searchParams.get('pdf_path')).toBe(`eq.${oldPath}`);
-    expect(patch.body).toMatchObject({
-      pdf_path: objects()[0]!.url.pathname.slice(storage.length + 1),
-      scene: { version: 1 },
+  it('publishes the opened version and only queues its opaque ID in production', async () => {
+    const send = vi.fn(async () => {});
+    const production = { ...env, ENVIRONMENT: 'production' as const, FILE_BACKUPS: { send } };
+    upstream({ [publish]: () => ({ ...saved, version: 2, backup_version_id: backupId }) });
+    expect((await save(1, {}, { ...env, FILE_BACKUPS: { send } })).status).toBe(200);
+    expect(send).not.toHaveBeenCalled();
+    const response = await save(1, {}, production);
+    expect(response.status).toBe(200);
+    const result = await response.json();
+    expect(result).toMatchObject({ plan: { version: 2 } });
+    expect(JSON.stringify(result)).not.toContain(backupId);
+    expect(callsTo(publish)[1]?.body).toMatchObject({
+      p_expected_version: 1,
+      p_expected_path: oldPath,
+      p_file: { path: objects()[1]!.url.pathname.slice(storage.length + 1) },
+      p_scene: { version: 1 },
     });
+    expect(send).toHaveBeenCalledExactlyOnceWith({ versionId: backupId });
+    expect(callsTo(storage, 'DELETE')).toHaveLength(0);
+
+    upstream({ [publish]: () => ({ ...saved, version: 2, remove_path: oldPath }) });
+    expect((await save(1, {}, production)).status).toBe(200);
+    expect(send).toHaveBeenCalledTimes(1);
     expect(callsTo(storage, 'DELETE')[0]?.body).toEqual({ prefixes: [oldPath] });
   });
 
-  it('keeps the previous pair if uploading fails and leaves a committed save intact if cleanup fails', async () => {
+  it('forbids read-only writes before the service client is used', async () => {
+    upstream({ '/rest/v1/rpc/current_membership': () => [membershipRow({ access: 'read_only' })] });
+    expect((await save(1)).status).toBe(403);
+    expect((await remove(1)).status).toBe(403);
+    expect(upstreamCalls().some((call) => call.secret)).toBe(false);
+  });
+
+  it('does not publish an uncertain upload or roll back a save when cleanup fails', async () => {
     const unavailable = () => Response.json({ message: 'Storage unavailable' }, { status: 503 });
     upstream({ [`POST ${storage}/*`]: unavailable });
     expect((await save(1)).status).toBe(503);
-    expect(callsTo(table, 'PATCH')).toHaveLength(0);
-    expect(callsTo(storage, 'DELETE')[0]?.body).toEqual({
-      prefixes: [objects()[0]!.url.pathname.slice(storage.length + 1)],
-    });
+    expect(callsTo(publish)).toHaveLength(0);
+    expect(callsTo(storage, 'DELETE')).toHaveLength(0);
 
     upstream({
-      [`PATCH ${table}`]: () => [{ ...row, version: 2 }],
+      [publish]: () => ({ ...saved, version: 2, remove_path: oldPath }),
       [`DELETE ${storage}`]: unavailable,
     });
     const response = await save(1);
     expect(evacuationPlanResponseSchema.parse(await response.json()).plan.version).toBe(2);
-    expect(callsTo(storage, 'DELETE')[1]?.body).toEqual({ prefixes: [oldPath] });
+    expect(callsTo(storage, 'DELETE')[0]?.body).toEqual({ prefixes: [oldPath] });
   });
 
-  it('discards only the attempted upload on a concurrent create or update', async () => {
+  it('never removes an upload or queues work after an uncertain publication', async () => {
+    const send = vi.fn(async () => {});
+    const bindings = { ...env, ENVIRONMENT: 'production' as const, FILE_BACKUPS: { send } };
     upstream({
-      [`PATCH ${table}`]: () => [],
-      [`POST ${table}`]: () => databaseError('23505', 'duplicate'),
+      [publish]: () => {
+        throw new Error('lost response');
+      },
     });
+    expect((await save(0, {}, bindings)).status).toBe(503);
+    expect((await save(1, {}, bindings)).status).toBe(503);
+    upstream({ [publish]: () => databaseError('EVP01', 'gateway failure', 502) });
+    expect((await save(1, {}, bindings)).ok).toBe(false);
+    expect(callsTo(storage, 'DELETE')).toHaveLength(0);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('discards only the attempted upload on a confirmed concurrent create or update', async () => {
+    upstream({ [publish]: () => databaseError('EVP01', 'conflict') });
     expect((await save(0)).status).toBe(409);
     expect((await save(1)).status).toBe(409);
     const uploads = objects()
@@ -261,16 +321,26 @@ describe('evacuation plans', () => {
     );
   });
 
-  it('does not delete any file on a stale or lost delete and cleans up after a successful delete', async () => {
-    upstream({ [`DELETE ${table}`]: () => [] });
+  it('removes only a released PDF after deletion', async () => {
+    upstream({ [deletion]: () => databaseError('EVP01', 'stale') });
     expect((await save(2)).status).toBe(409);
     expect((await remove(2)).status).toBe(409);
-    expect(callsTo(table, 'DELETE')).toHaveLength(0);
+    expect(callsTo(deletion)).toHaveLength(0);
     expect((await remove(1)).status).toBe(409);
-    expect(objects()).toHaveLength(0);
-    upstream({ [`DELETE ${table}`]: () => [{ id: planId }] });
+    upstream({ [deletion]: () => ({ remove_path: null }) });
     expect((await remove(1)).status).toBe(204);
-    expect(callsTo(table, 'DELETE')[1]?.url.searchParams.get('version')).toBe('eq.1');
+    expect(objects()).toHaveLength(0);
+    upstream({ [deletion]: () => ({ remove_path: oldPath }) });
+    expect((await remove(1)).status).toBe(204);
+    expect(callsTo(deletion)[2]?.body).toEqual({
+      p_plan_id: planId,
+      p_client_id: clientId,
+      p_organization_id: organizationId,
+      p_workplace_id: workplaceId,
+      p_member_id: testUser.id,
+      p_expected_version: 1,
+      p_expected_path: oldPath,
+    });
     expect(callsTo(storage, 'DELETE')[0]?.body).toEqual({ prefixes: [oldPath] });
   });
 });

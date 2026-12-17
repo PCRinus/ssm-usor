@@ -462,6 +462,7 @@ export type Database = {
           organization_id: string;
           paper_format: string;
           pdf_path: string;
+          pdf_sha256: string | null;
           posting_points: number;
           scene: NonNullable<Json>;
           updated_at: string;
@@ -477,6 +478,7 @@ export type Database = {
           organization_id: string;
           paper_format?: never;
           pdf_path: string;
+          pdf_sha256?: string | null;
           posting_points?: never;
           scene: NonNullable<Json>;
           updated_at?: string;
@@ -491,6 +493,7 @@ export type Database = {
           organization_id?: string;
           paper_format?: never;
           pdf_path?: string;
+          pdf_sha256?: string | null;
           posting_points?: never;
           scene?: NonNullable<Json>;
           updated_at?: string;
@@ -12404,6 +12407,25 @@ export type Database = {
           uploaded_at: string;
         }[];
       };
+      publish_evacuation_plan: {
+        Args: {
+          p_client_id: string;
+          p_expected_path?: string;
+          p_expected_version: number;
+          p_file: Json;
+          p_member_id: string;
+          p_organization_id: string;
+          p_plan_id: string;
+          p_scene: Json;
+          p_workplace_id: string;
+        };
+        Returns: {
+          backup_version_id: string;
+          remove_path: string;
+          updated_at: string;
+          version: number;
+        }[];
+      };
       publish_import_file: {
         Args: {
           p_file_id: string;
@@ -12613,6 +12635,20 @@ export type Database = {
           p_expected_path: string;
           p_member_id: string;
           p_revision_id: string;
+        };
+        Returns: {
+          remove_path: string;
+        }[];
+      };
+      remove_evacuation_plan: {
+        Args: {
+          p_client_id: string;
+          p_expected_path: string;
+          p_expected_version: number;
+          p_member_id: string;
+          p_organization_id: string;
+          p_plan_id: string;
+          p_workplace_id: string;
         };
         Returns: {
           remove_path: string;
