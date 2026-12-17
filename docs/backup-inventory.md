@@ -627,16 +627,30 @@ The migrations grant separate roles to the dispatcher, copier, retirement writer
 CI bundles all three Workers in dry runs. No workflow deploys them or attaches a producer to the API.
 Signing without a binding still commits. A lost enqueue leaves the version due for dispatch.
 
-The dispatcher sends at most 100 IDs per run. A delivery during a lease retries. Exhausted
-deliveries log only the opaque ID and leave the ledger entry available for investigation.
-A failed dispatch becomes eligible after five minutes. A scheduler tick just before the deadline
-can defer the retry until the following tick.
+The dispatcher sends at most 100 IDs per run. A delivery during a lease retries.
+A failed dispatch becomes eligible after five minutes. A scheduler tick just before the
+deadline can defer the retry until the following tick.
+
+The copier logs `backup_mismatch` and retries a failed integrity check, including a digest
+mismatch. Other copy errors log `backup_failed` and retry without an immediate alert.
+The dead-letter consumer logs `backup_dead_letter` and acknowledges each exhausted
+delivery. It leaves the ledger entry available for investigation and retry.
+
+After processing a batch, the copier sends one Discord alert for integrity failures or
+exhausted deliveries. It counts deliveries and samples up to ten distinct version UUIDs
+from valid queue messages. Malformed dead letters count without contributing an ID.
+An absent or blank webhook disables alerts, including in the local drill. A failed post
+is logged and dropped without changing acknowledgements or retries.
 
 PR 10 must run the following checks before it applies production migrations or activates recording.
 
 - Verify the production project, private EU Standard bucket, queues, consumer version and
   credentials. Fail deployment on missing configuration. Keep backup credentials and bindings
   out of the API and shared non-production, except for the API's production send-only binding.
+- Require a dedicated, nonblank `DISCORD_BACKUP_WEBHOOK` secret on the production copier
+  only. Keep subrequest tracing off to protect the URL. Verify both alert types with
+  synthetic deliveries before connecting a producer. Check that alerts and logs omit
+  paths, credentials and request or response bodies.
 - Deploy and test the consumer and dead-letter queue before connecting a producer. Use a
   disposable project with synthetic data to exercise the enabled path. Use separately scoped,
   expiring JWTs for `file_backup_copier`, `file_backup_dispatcher`, `file_backup_retirement_writer`

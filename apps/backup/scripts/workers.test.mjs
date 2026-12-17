@@ -6,19 +6,25 @@ import { source } from '../src/supabase.ts';
 
 const versionId = 'c1c1c1c1-0000-4000-8000-000000000001';
 const env = { SUPABASE_URL: 'https://db.example.test', SUPABASE_PUBLISHABLE_KEY: 'test' };
+const webhook = 'https://alerts.example.test/secret';
+const deadLetter = 'ssm-usor-backup-dead-letter';
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-async function deliver(body, queue = 'ssm-usor-backup') {
-  const message = { body, ack: vi.fn(), retry: vi.fn() };
+async function deliverBatch(bodies, { queue = 'ssm-usor-backup', ...bindings } = {}) {
+  const messages = bodies.map((body) => ({ body, ack: vi.fn(), retry: vi.fn() }));
   await consumer.queue(
-    { queue, messages: [message] },
-    { ...env, COPIER_TOKEN: 'copier', FILES: {} }
+    { queue, messages },
+    { ...env, COPIER_TOKEN: 'copier', FILES: {}, ...bindings }
   );
-  return message;
+  return messages;
+}
+
+async function deliver(body, queue) {
+  return (await deliverBatch([body], { queue }))[0];
 }
 
 it.each([
@@ -28,7 +34,7 @@ it.each([
 ])('handles claim status %s without touching the source', async (status, ack) => {
   const fetch = vi.fn(async () => Response.json(status ? [{ status }] : []));
   vi.stubGlobal('fetch', fetch);
-  const message = await deliver({ versionId });
+  const [message] = await deliverBatch([{ versionId }], { DISCORD_BACKUP_WEBHOOK: webhook });
   expect(message.ack).toHaveBeenCalledTimes(Number(ack));
   expect(message.retry).toHaveBeenCalledTimes(Number(!ack));
   expect(fetch).toHaveBeenCalledOnce();
@@ -42,36 +48,157 @@ it.each([
   );
 });
 
-it('retries a mismatched claim and reports an integrity failure', async () => {
-  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+function claimed(id) {
   const organizationId = '11111111-0000-4000-8000-000000000001';
-  vi.stubGlobal('fetch', async () =>
-    Response.json([
-      {
-        status: 'claimed',
-        claim_token: crypto.randomUUID(),
-        claim_until: '2026-12-16T08:35:00Z',
-        organization_id: organizationId,
-        manifest: {
-          organizationId,
-          versionId: '22222222-0000-4000-8000-000000000002',
-          sourceId: crypto.randomUUID(),
-          fileRole: 'signed-sheet',
-          revision: 2,
-          bucket: 'documents',
-          path: organizationId + '/sheet.pdf',
-          sha256: 'a'.repeat(64),
-          sizeBytes: 120,
-          contentType: 'application/pdf',
-          committedAt: '2026-12-16T08:30:00Z',
-        },
+  return Response.json([
+    {
+      status: 'claimed',
+      claim_token: crypto.randomUUID(),
+      claim_until: '2026-12-16T08:35:00Z',
+      organization_id: organizationId,
+      manifest: {
+        organizationId,
+        versionId: id,
+        sourceId: crypto.randomUUID(),
+        fileRole: 'signed-sheet',
+        revision: 2,
+        bucket: 'documents',
+        path: organizationId + '/sheet.pdf',
+        sha256: 'a'.repeat(64),
+        sizeBytes: 3,
+        contentType: 'application/pdf',
+        committedAt: '2026-12-16T08:30:00Z',
       },
-    ])
-  );
+    },
+  ]);
+}
+
+it('retries a mismatched claim and reports an integrity failure without a webhook', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const fetch = vi.fn(async () => claimed(crypto.randomUUID()));
+  vi.stubGlobal('fetch', fetch);
   const message = await deliver({ versionId });
+  expect(fetch).toHaveBeenCalledOnce();
   expect(message.retry).toHaveBeenCalledOnce();
   expect(message.ack).not.toHaveBeenCalled();
   expect(log).toHaveBeenCalledWith({ event: 'backup_mismatch', versionId, status: undefined });
+});
+
+it('alerts once for a bad digest and a mismatched claim, excluding ordinary retries', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const second = crypto.randomUUID();
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(claimed(versionId))
+    .mockResolvedValueOnce(claimed(crypto.randomUUID()))
+    .mockResolvedValueOnce(new Response('private', { status: 403 }))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }));
+  vi.stubGlobal('fetch', fetch);
+  const messages = await deliverBatch(
+    [
+      { versionId },
+      { versionId: second },
+      { versionId: crypto.randomUUID() },
+      { versionId, path: 'private' },
+    ],
+    {
+      DISCORD_BACKUP_WEBHOOK: webhook,
+      FILES: { get: async (key) => (key.includes('/objects/') ? new Response('bad') : null) },
+    }
+  );
+  for (const message of messages) {
+    expect(message.retry).toHaveBeenCalledOnce();
+    expect(message.ack).not.toHaveBeenCalled();
+  }
+  expect(log).toHaveBeenCalledWith({ event: 'backup_mismatch', versionId, status: undefined });
+  expect(fetch).toHaveBeenCalledTimes(4);
+  const [url, init] = fetch.mock.calls.at(-1);
+  expect(url).toBe(webhook);
+  expect(init).toMatchObject({ method: 'POST', redirect: 'manual' });
+  expect(init.headers).toEqual({ 'Content-Type': 'application/json' });
+  expect(JSON.parse(init.body)).toEqual({
+    content: `🔴 **Backup integrity failures**\nDeliveries: 2\nVersion IDs: ${versionId}, ${second}`,
+    allowed_mentions: { parse: [] },
+  });
+});
+
+it('counts every dead letter but includes only a bounded sample of distinct validated IDs', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const fetch = vi.fn(async () => new Response(null, { status: 204 }));
+  vi.stubGlobal('fetch', fetch);
+  const ids = Array.from({ length: 60 }, () => crypto.randomUUID());
+  const messages = await deliverBatch(
+    [
+      { versionId: 'private' },
+      { versionId, path: 'private' },
+      { versionId: ids[0] },
+      ...ids.map((versionId) => ({ versionId })),
+    ],
+    { queue: deadLetter, DISCORD_BACKUP_WEBHOOK: webhook }
+  );
+  for (const message of messages) {
+    expect(message.ack).toHaveBeenCalledOnce();
+    expect(message.retry).not.toHaveBeenCalled();
+  }
+  expect(log).toHaveBeenCalledTimes(messages.length);
+  expect(JSON.stringify(log.mock.calls)).not.toContain('private');
+  expect(fetch).toHaveBeenCalledOnce();
+  const [url, init] = fetch.mock.calls[0];
+  expect(url).toBe(webhook);
+  expect(JSON.parse(init.body)).toEqual({
+    content: `🔴 **Backup retries exhausted**\nDeliveries: 63\nVersion IDs: ${ids.slice(0, 10).join(', ')}`,
+    allowed_mentions: { parse: [] },
+  });
+});
+
+it.each([deadLetter, 'ssm-usor-backup'])(
+  'keeps %s delivery decisions and logs safe when the webhook fails',
+  async (queue) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const fetch = vi.fn(async (url) => {
+      if (url === webhook) throw new Error(`${url} private`);
+      return claimed(crypto.randomUUID());
+    });
+    vi.stubGlobal('fetch', fetch);
+    const dead = queue === deadLetter;
+    const [message] = await deliverBatch([dead ? { versionId: 'private' } : { versionId }], {
+      queue,
+      DISCORD_BACKUP_WEBHOOK: webhook,
+    });
+    expect(message.ack).toHaveBeenCalledTimes(Number(dead));
+    expect(message.retry).toHaveBeenCalledTimes(Number(!dead));
+    expect(fetch).toHaveBeenCalledTimes(dead ? 1 : 2);
+    expect(fetch.mock.calls.at(-1)[0]).toBe(webhook);
+    if (dead)
+      expect(JSON.parse(fetch.mock.calls[0][1].body).content).toBe(
+        '🔴 **Backup retries exhausted**\nDeliveries: 1'
+      );
+    expect(log.mock.calls).toEqual([
+      [
+        dead
+          ? { event: 'backup_dead_letter', versionId: undefined }
+          : { event: 'backup_mismatch', versionId, status: undefined },
+      ],
+      ['A backup alert was not posted: Webhook request failed.'],
+    ]);
+  }
+);
+
+it('drops a refused alert without logging the response body or retrying the dead letter', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const fetch = vi.fn(async () => new Response('private', { status: 403 }));
+  vi.stubGlobal('fetch', fetch);
+  const [message] = await deliverBatch([{ versionId }], {
+    queue: deadLetter,
+    DISCORD_BACKUP_WEBHOOK: webhook,
+  });
+  expect(message.ack).toHaveBeenCalledOnce();
+  expect(message.retry).not.toHaveBeenCalled();
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(log.mock.calls).toEqual([
+    [{ event: 'backup_dead_letter', versionId }],
+    ['A backup alert was not posted: Discord answered 403.'],
+  ]);
 });
 
 it('cancels a denied response and only logs the status and opaque ID', async () => {
@@ -89,7 +216,7 @@ it('never opens the ledger for malformed or dead-letter messages', async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.stubGlobal('fetch', fetch);
   expect((await deliver({ versionId, path: 'private' })).retry).toHaveBeenCalledOnce();
-  expect((await deliver({ versionId }, 'ssm-usor-backup-dead-letter')).ack).toHaveBeenCalledOnce();
+  expect((await deliver({ versionId }, deadLetter)).ack).toHaveBeenCalledOnce();
   expect(fetch).not.toHaveBeenCalled();
   expect(log).toHaveBeenLastCalledWith({ event: 'backup_dead_letter', versionId });
   expect(JSON.stringify(log.mock.calls)).not.toContain('private');

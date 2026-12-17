@@ -5,7 +5,14 @@
   "compatibility_date": "2026-12-16",
   "workers_dev": false,
   "preview_urls": false,
-  "secrets": { "required": ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "COPIER_TOKEN"] },
+  "secrets": {
+    "required": [
+      "SUPABASE_URL",
+      "SUPABASE_PUBLISHABLE_KEY",
+      "COPIER_TOKEN",
+      "DISCORD_BACKUP_WEBHOOK",
+    ],
+  },
   "r2_buckets": [
     { "binding": "FILES", "bucket_name": "ssm-usor-backup-files", "jurisdiction": "eu" },
   ],
@@ -23,5 +30,6 @@
       { "queue": "ssm-usor-backup-dead-letter", "max_batch_size": 10 },
     ],
   },
-  "observability": { "enabled": true, "traces": { "enabled": true } },
+  // The webhook URL carries a secret in its path. Keep it out of subrequest traces.
+  "observability": { "enabled": true, "traces": { "enabled": false } },
 }
