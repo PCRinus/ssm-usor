@@ -43,6 +43,13 @@ describe('allowed capture', () => {
     });
   });
 
+  it('is off for a purpose or a default the payload does not carry', () => {
+    const withoutReplay = { grantedByDefault: true, analytics: granted } as CaptureChoices;
+    expect(allowed(withoutReplay)).toEqual({ analytics: true, replay: false });
+    const withoutDefault = { analytics: null, replay: null } as unknown as CaptureChoices;
+    expect(allowed(withoutDefault)).toEqual(none);
+  });
+
   it('is off until the choices are read and when they cannot be', () => {
     for (const status of ['loading', 'failed'] as const) {
       expect(

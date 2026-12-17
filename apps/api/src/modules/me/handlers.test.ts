@@ -545,6 +545,7 @@ describe("the caller's analytics choices", () => {
     ['replay', { granted: 'yes', noticeVersion: '2026-12-17' }],
     ['replay', { granted: true }],
     ['replay', { granted: true, noticeVersion: 'latest' }],
+    ['replay', { granted: true, noticeVersion: '2099-12-31' }],
   ])('refuses %s with %o', async (purpose, body) => {
     mockUpstream();
     expect((await choose(purpose, body)).status).toBe(400);

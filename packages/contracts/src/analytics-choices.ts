@@ -34,8 +34,9 @@ export type AnalyticsChoices = z.infer<typeof analyticsChoicesSchema>;
 
 export const setAnalyticsChoiceRequestSchema = z.object({
   granted: z.boolean(),
-  // The version of the notice the person was shown, which an older build may have behind.
-  noticeVersion: z.iso.date(),
+  // The version of the notice the person was shown, which an older build may have behind. One
+  // that does not exist yet would outlast every later notice.
+  noticeVersion: z.iso.date().refine((version) => version <= currentAnalyticsNoticeVersion),
 });
 
 export type SetAnalyticsChoiceRequest = z.infer<typeof setAnalyticsChoiceRequestSchema>;

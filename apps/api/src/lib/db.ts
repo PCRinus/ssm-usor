@@ -85,8 +85,7 @@ export const archivedClientError = () =>
     'The client is archived; nothing under it changes until it is restored.'
   );
 
-// Raised by current_membership() and current_participations() for a token whose session has
-// ended: signed out, or the account deleted (ADR 053).
+// Raised for a token whose session has ended: signed out, or the account deleted (ADR 053).
 const sessionEndedCode = 'SES01';
 
 // Raised by the triggers that keep employees, positions, workplaces and documents off a lead.

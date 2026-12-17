@@ -34,8 +34,11 @@ export function choiceAllows(
   purpose: CapturePurpose,
   currentNoticeVersion: string
 ) {
-  const choice = choices[purpose];
-  if (!choice) return choices.grantedByDefault;
+  // The payload is trusted by its type, never checked: a purpose or a default that an API of
+  // another version does not send must read as off, not as unanswered.
+  const { grantedByDefault, [purpose]: choice } = choices as Partial<CaptureChoices>;
+  if (choice === undefined) return false;
+  if (choice === null) return grantedByDefault === true;
   // Versions are ISO dates, so they compare as text. A build older than the notice agreed to
   // collects no more than that notice says.
   return choice.granted && choice.noticeVersion >= currentNoticeVersion;
