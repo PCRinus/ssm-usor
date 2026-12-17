@@ -238,10 +238,8 @@ select is_empty(
   'nor delete it'
 );
 
-select ok(
-  not public.is_writable_client_file_path('11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000001/f0000000-0000-4000-8000-000000000001.pdf'),
-  'nor remove its object'
-);
+select is_empty($$ select * from public.delete_client_file('cccccccc-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001') $$,
+  'nor delete it through the API function');
 
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000002');
 
@@ -277,10 +275,10 @@ reset role;
 update public.client_files set ready_at = now() where id = 'f0000000-0000-4000-8000-000000000004';
 select pg_temp.act_as('bbbbbbbb-0000-4000-8000-000000000001');
 
-select ok(
-  public.is_writable_client_file_path('11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000003/f0000000-0000-4000-8000-000000000004.jpg'),
-  'which they may delete through the app'
-);
+savepoint remove_photo;
+select isnt_empty($$ select * from public.delete_client_file('cccccccc-0000-4000-8000-000000000003', 'f0000000-0000-4000-8000-000000000004') $$,
+  'the uploader can delete their own photo');
+rollback to remove_photo;
 
 select results_eq(
   $$ delete from public.client_files where id = 'f0000000-0000-4000-8000-000000000001' returning id $$,
@@ -326,10 +324,8 @@ select throws_ok(
   'nor joined by a new one'
 );
 
-select ok(
-  not public.is_writable_client_file_path('11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000003/f0000000-0000-4000-8000-000000000004.jpg'),
-  'and its object is not removed'
-);
+select throws_ok($$ select * from public.delete_client_file('cccccccc-0000-4000-8000-000000000003', 'f0000000-0000-4000-8000-000000000004') $$,
+  'CLA01', null, 'the deletion function reports the client archive');
 
 select results_eq(
   $$ delete from public.client_files where id = 'f0000000-0000-4000-8000-000000000002' returning id $$,

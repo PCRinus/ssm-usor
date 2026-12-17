@@ -13,18 +13,7 @@ returns boolean language sql stable security invoker set search_path = '' as $$
   select exists (select from public.client_files where storage_path = p_path);
 $$;
 
-create or replace function public.is_writable_client_file_path(p_path text)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (
-    select from public.client_files f join public.clients c on c.id = f.client_id
-    where f.storage_path = p_path and (f.ready_at is not null or f.import_id is not null)
-      and f.organization_id = public.current_organization_id()
-      and (not f.owners_only or public.is_organization_owner())
-      and (f.uploaded_by = auth.uid() or public.is_organization_owner())
-      and c.archived_at is null
-      and (c.stage <> 'lead' or public.organization_has_offers(c.organization_id))
-  );
-$$;
+drop function public.is_writable_client_file_path(text);
 
 -- An insert waiting on a concurrent delete must see its newly committed ledger entry.
 create function private.check_client_file_identity()
@@ -144,15 +133,16 @@ declare
   candidate text;
 begin
   perform from public.clients
-  where id = p_client_id and organization_id = public.current_organization_id() and archived_at is null
+  where id = p_client_id and organization_id = public.current_organization_id()
   for share;
   if not found then return; end if;
-  select storage_path into candidate from public.client_files
+  delete from public.client_files
   where id = p_file_id and client_id = p_client_id and organization_id = public.current_organization_id()
-  for update;
-  if not found or not public.is_writable_client_file_path(candidate) then return; end if;
-
-  delete from public.client_files where id = p_file_id;
+    and (ready_at is not null or import_id is not null)
+    and (not owners_only or public.is_organization_owner())
+    and (uploaded_by = auth.uid() or public.is_organization_owner())
+  returning storage_path into candidate;
+  if not found then return; end if;
   if not exists (
     select from private.file_backup_versions
     where bucket = 'client-files' and path = candidate and verified_at is null

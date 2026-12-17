@@ -59,7 +59,7 @@ After deleting the source rows, `delete_archived_client` checks the complete set
 ### Remaining work before activation
 
 - Keep the production marker in place once recording begins. A deletion with recording off produces no retirement or deferred removal. Reinstalling the marker cannot recreate either event. Reconciliation must flag missing sources and block pruning until the gaps are resolved.
-- Connect retirement to each remaining writer as it lands, including client files, documents, signed copies, plans and accident files. Holding bytes alone does not establish a retirement date.
+- Connect retirement to each remaining writer as it lands, including documents, signed copies, plans and accident files. Holding bytes alone does not establish a retirement date.
 - Verify an immutable R2 marker for each retirement using `fileBackupRetirementSchema`. Restore must consult markers newer than the database export.
 - A separate cleanup role must check the deployment, claim, ownership, live references and outstanding versions again before removal. A missing source before verification is a gap. A removal request never authorizes backup pruning.
 - Keep removed keys out of circulation. Writers and reconciliation must serialize registration with deletion through the owning row or an equivalent reservation and reject stale registrations.
@@ -82,7 +82,10 @@ rows and policies.
 Deleting a row retires its registered version and defers removal if verification is
 outstanding. The member loses row and Storage access at commit. Only an unheld path
 returned by `delete_client_file` goes to immediate removal. A new reservation cannot
-reuse an existing object or a registered identity.
+reuse an existing object or a registered identity. Reconciliation must report stale
+hidden reservations and orphaned Storage objects separately. Losing a reservation
+or upload response, or failing to remove an unheld source after deletion, can leave
+one behind. An orphan is never a committed file.
 
 ## Billing PDFs
 

@@ -236,10 +236,8 @@ select ok(
   'Start writes no file of a lead''s draft to Storage'
 );
 
-select ok(
-  not public.is_writable_client_file_path((select storage_path from public.client_files where id = 'ffffffff-0000-4000-8000-000000000001')),
-  'Start refuses deletion of a lead file'
-);
+select throws_ok($$ select * from public.delete_client_file('cccccccc-0000-4000-8000-000000000002', 'ffffffff-0000-4000-8000-000000000001') $$,
+  'CLL03', null, 'Start reports the missing offers feature on deletion');
 
 select results_eq(
   $$ select legal_name from public.clients where id = 'cccccccc-0000-4000-8000-000000000002' $$,
@@ -283,10 +281,8 @@ select ok(
   'Profesional writes the file of a lead''s draft'
 );
 
-select ok(
-  public.is_writable_client_file_path((select storage_path from public.client_files where id = 'ffffffff-0000-4000-8000-000000000001')),
-  'Profesional allows deletion of a lead file'
-);
+select isnt_empty($$ select * from public.delete_client_file('cccccccc-0000-4000-8000-000000000002', 'ffffffff-0000-4000-8000-000000000001') $$,
+  'Profesional allows deletion of a lead file');
 
 select * from finish();
 rollback;

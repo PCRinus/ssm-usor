@@ -890,9 +890,10 @@ or an old Office file, and looks for `word/document.xml` or `xl/workbook.xml` in
 `.xlsx`, which also passes as an old Office file when it is password-protected. A specialist
 asking for `ownersOnly` gets `403`, and a lead's file is for owners only whatever is asked.
 The member reserves a hidden row. The API stores the validated bytes once and publishes the
-row with the returned Storage object ID. Lists, counts and download links include ordinary
-uploads only after publication. On failure, the API discards the upload only if it can
-delete the still-pending reservation.
+row with the returned Storage object ID. Lists, counts and download links include uploads
+and imported files only after individual publication. After a failure the API can discard
+an ordinary upload only if Storage returned an object ID and the API successfully deleted the
+still-pending reservation.
 
 `PATCH` takes `name` and `note` (`null` or an empty string clears the note). `PUT
 …/owners-only` takes `{ ownersOnly }`, from an owner; for a lead's file it answers `409` with

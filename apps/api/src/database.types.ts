@@ -11812,7 +11812,6 @@ export type Database = {
         Args: { p_kind: string; p_path: string; p_prefix: string };
         Returns: boolean;
       };
-      is_writable_client_file_path: { Args: { p_path: string }; Returns: boolean };
       issue_document_revision: {
         Args: {
           p_docx_sha256: string;

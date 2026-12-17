@@ -370,8 +370,9 @@ An archived client is read-only. Triggers on `employees`, `job_positions`,
 and `client_files` refuse every insert, update and delete under it with the code `CLA01`, and the client's own row
 takes only the restore. They are triggers because an update policy that fails matches no row,
 which the API would report as "not found" for a row the caller can read; and because issuing
-a revision runs as its function's owner, past the policies. `is_draft_document_path` and
-`is_writable_client_file_path` ask for an active client too, so the files follow. The secret key passes. Recording a leaver of an
+a revision runs as its function's owner, past the policies. Draft Storage writes use `is_draft_document_path`.
+Client file publication checks the active client under lock and deletion relies on
+the same archived-client guard as a member write. The secret key bypasses the archived-client triggers. Recording a leaver of an
 archived client used to be allowed; with restoring one click away it no longer is.
 
 `delete_archived_client(organization, client)` deletes an archived client outright with every row
@@ -1607,7 +1608,7 @@ writes and removes these objects. The accident evidence policies cover separate 
 
 `publish_client_file` checks the audited actor, effective membership, client, employee,
 reservation and Storage object before setting `ready_at`. Only the service can call it.
-`delete_client_file` checks the member through `is_writable_client_file_path` and returns
+`delete_client_file` checks the uploader and owner rules on the row it deletes and returns
 a path for removal only when no unverified version needs it. The deletion trigger also
 covers direct row deletion and the archived-client sweep. See the [backup inventory](backup-inventory.md).
 
