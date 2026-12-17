@@ -1,3 +1,4 @@
 export * from './capture';
-export * from './pseudonym';
+export * from './private-event';
 export * from './replay';
+export * from './session';

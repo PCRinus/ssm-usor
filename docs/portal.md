@@ -209,12 +209,16 @@ through the same proxy (`src/app/observability/posthog.ts`). Locally
 it is optional, as in the app ([App](app.md#local-configuration)); without the token no PostHog
 code loads.
 
-PostHog starts in `ParticipantGate`, so never on `/sign-in`. It identifies the Supabase user
-with `name` (the chosen participation's), `email` or `phone` (the sign-in address), groups the
-events under the chosen client as group type `client`, and registers `participant_kind` and
-`organization_name` on every event. The provider's organization id stays out of PostHog
-because `/portal/me` does not send it. Page views, clicks, unhandled errors, failed API calls
-(`api_request_failed`) and sessions are captured. Replay masks text by default.
+PostHog starts in `ParticipantGate`, so never on `/sign-in`, and follows the participant's stored
+choices from `/portal/me` through the same shared session as the app. What each combination sends
+and stores is in [App](app.md#local-configuration). With either choice on, events and recordings
+carry the account: the Supabase user id as distinct id, and a person with `name` (the chosen
+participation's), `email` or `phone` (the sign-in address). With analytics on, events are grouped
+under the chosen client as group type `client` (with its name and `organization_name`), and carry
+`participant_kind` and `organization_name`. The provider's organization id stays out of PostHog
+because `/portal/me` does not send it. PostHog's device and session ids are also renewed when the
+chosen participation changes, in an open page or across a reload.
+Replay masks text by default.
 Only the direct text of elements marked `data-replay-copy` is readable. Mark reviewed interface
 copy such as navigation, headings, field labels and actions. Leave personal values in unmarked
 elements, including inside a marked label. Page headers opt in only where both title and
@@ -228,7 +232,7 @@ replay pointer movements because positions over a blocked checkbox can give away
 
 Both applications use [the shared replay policy](../packages/observability/src/replay.ts) for
 file inputs, hidden fields, labels and links. Static assets and layout attributes stay visible.
-There is no Support widget. Sign-out resets the identity and stops recording.
+There is no Support widget. Sign-out stops capture and clears what PostHog stored in the tab.
 
 ## New builds and an outdated portal
 
