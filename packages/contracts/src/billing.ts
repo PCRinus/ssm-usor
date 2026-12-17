@@ -20,6 +20,18 @@ export const billingCurrency = 'eur';
 // Apple Pay and Google Pay are cards to Stripe. Link stays off (ADR 029).
 export const paymentMethodTypes = ['card', 'revolut_pay'] as const;
 
+/** By Stripe's `card.brand`, which can also hold a brand not listed here. */
+export const cardBrands: Record<string, { name: string; short: string }> = {
+  visa: { name: 'Visa', short: 'VISA' },
+  mastercard: { name: 'Mastercard', short: 'MC' },
+  amex: { name: 'American Express', short: 'AMEX' },
+  maestro: { name: 'Maestro', short: 'MAE' },
+  discover: { name: 'Discover', short: 'DISC' },
+  diners: { name: 'Diners Club', short: 'DC' },
+  jcb: { name: 'JCB', short: 'JCB' },
+  unionpay: { name: 'UnionPay', short: 'UP' },
+};
+
 // Added on top of every price, never included in it.
 export const vatPercent = 21;
 

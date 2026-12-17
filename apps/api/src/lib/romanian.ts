@@ -54,6 +54,10 @@ export function romanianDay(moment: Date | string) {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
+/** Between two ISO dates, negative when `to` is the earlier one. */
+export const calendarDaysBetween = (from: string, to: string) =>
+  (Date.parse(to) - Date.parse(from)) / 86_400_000;
+
 export const printedDay = (moment: Date | string) => printedDate(romanianDay(moment));
 
 const romanianTimeFormat = new Intl.DateTimeFormat('en', {

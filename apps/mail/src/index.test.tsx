@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import AccessNotice from './emails/access-notice';
 import BillingPaymentNotice from './emails/billing-payment-notice';
+import CardExpiring from './emails/card-expiring';
 import EmployeesOverStepNotice from './emails/employees-over-step-notice';
 import ExtrasNotice from './emails/extras-notice';
 import OrganizationInvitation from './emails/organization-invitation';
@@ -440,6 +441,15 @@ const cases: { method: keyof Mail; send: (mail: Mail) => Promise<MailReceipt>; e
             subscriptionUrl="https://app.ssmusor.ro/organizatie/abonament"
           />
         ),
+      },
+    },
+    {
+      method: 'sendCardExpiring',
+      send: (mail) => mail.sendCardExpiring({ to, ...CardExpiring.PreviewProps }),
+      email: {
+        to,
+        subject: 'Cardul pentru abonamentul SSM Ușor expiră în 30 de zile, pe 31.01.2027',
+        body: <CardExpiring {...CardExpiring.PreviewProps} />,
       },
     },
   ];

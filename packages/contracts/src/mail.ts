@@ -313,6 +313,28 @@ export const accessNoticeEmailSchema = z.discriminatedUnion('kind', [
 
 export type AccessNoticeEmail = z.infer<typeof accessNoticeEmailSchema>;
 
+/**
+ * Tells an organization's owner that the card its subscription is charged to is about to expire
+ * (ADR 029).
+ */
+export const cardExpiringEmailSchema = z.object({
+  to: z.email(),
+  organizationName: z.string().trim().min(2).max(200),
+  /** "Visa"; null for a brand the app has no name for. */
+  cardBrand: z.string().trim().min(2).max(40).nullable(),
+  last4: z.string().regex(/^\d{4}$/),
+  // Romanian calendar days until `expiresOn`: 0 on the card's last valid day.
+  daysLeft: z.int().min(0).max(30),
+  /** The last day the card can still be charged. */
+  expiresOn: z.iso.date(),
+  /** The plan's next renewal, before or after the card expires. */
+  renewsOn: z.iso.date(),
+  /** The Abonament tab in the SPA. */
+  subscriptionUrl: z.url(),
+});
+
+export type CardExpiringEmail = z.infer<typeof cardExpiringEmailSchema>;
+
 /** `id` is the provider's message id, or null when the email was only logged. */
 export type MailReceipt = { id: string | null };
 
@@ -340,4 +362,5 @@ export interface MailService {
   sendExtrasNotice(input: ExtrasNoticeEmail): Promise<MailReceipt>;
   sendBillingPaymentNotice(input: BillingPaymentNoticeEmail): Promise<MailReceipt>;
   sendAccessNotice(input: AccessNoticeEmail): Promise<MailReceipt>;
+  sendCardExpiring(input: CardExpiringEmail): Promise<MailReceipt>;
 }

@@ -4,15 +4,10 @@ import { type AdminClient, adminClient } from '../../lib/admin-db';
 import { fromDatabaseError } from '../../lib/db';
 import { type ApiEnv, subscriptionUrl } from '../../lib/env';
 import { errorMessage } from '../../lib/errors';
-import { romanianDay } from '../../lib/romanian';
-import {
-  claimCustomerNotice,
-  releaseCustomerNotice,
-  subscriptionEndedKey,
-} from './customer-notices';
+import { calendarDaysBetween, romanianDay } from '../../lib/romanian';
+import { sendOwnerNoticeOnce, subscriptionEndedKey } from './customer-notices';
 import { deletesAtOf } from './rules';
 import type { SubscriptionRow } from './store';
-import { noticeRecipient } from './usage-notices';
 
 const dayMs = 86_400_000;
 
@@ -35,9 +30,6 @@ export type AccessNotice = {
   day: string;
   content: Content<AccessNoticeEmail>;
 };
-
-const calendarDaysBetween = (from: string, to: string) =>
-  (Date.parse(to) - Date.parse(from)) / dayMs;
 
 export function accessNoticeDue(row: AccessRow, now: Date): AccessNotice | null {
   if (!row.access_until) return null;
@@ -77,40 +69,31 @@ const noticeKey = (row: AccessRow, notice: AccessNotice) =>
     ? subscriptionEndedKey(row.stripe_subscription_id)
     : `${notice.name}:${row.organization_id}:${notice.day}`;
 
-async function deliver(
+const deliver = (
   env: ApiEnv['Bindings'],
   db: AdminClient,
   mail: MailService,
   row: AccessRow,
   notice: AccessNotice
-): Promise<'sent' | 'duplicate'> {
-  const organizationId = row.organization_id;
-  const claimId = await claimCustomerNotice(db, {
-    organizationId,
-    source: 'cron',
-    details: {
-      notice: notice.name,
-      access_until_day: notice.day,
-      notice_key: noticeKey(row, notice),
+) =>
+  sendOwnerNoticeOnce(
+    db,
+    {
+      organizationId: row.organization_id,
+      source: 'cron',
+      details: {
+        notice: notice.name,
+        access_until_day: notice.day,
+        notice_key: noticeKey(row, notice),
+      },
     },
-  });
-  if (claimId === null) return 'duplicate';
-  try {
-    const recipient = await noticeRecipient(db, organizationId);
-    if (!recipient) throw new Error('no owner to tell');
-    await mail.sendAccessNotice({
-      ...notice.content,
-      ...recipient,
-      subscriptionUrl: subscriptionUrl(env),
-    });
-    return 'sent';
-  } catch (error) {
-    await releaseCustomerNotice(db, claimId).catch(() => {
-      console.error(`Access notice ${notice.name} for ${organizationId} stays claimed, unsent.`);
-    });
-    throw error;
-  }
-}
+    (recipient) =>
+      mail.sendAccessNotice({
+        ...notice.content,
+        ...recipient,
+        subscriptionUrl: subscriptionUrl(env),
+      })
+  );
 
 export type AccessNoticesResult = { sent: number; skipped: number; failed: number };
 

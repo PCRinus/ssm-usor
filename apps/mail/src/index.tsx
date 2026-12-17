@@ -3,6 +3,8 @@ import {
   accessNoticeEmailSchema,
   type BillingPaymentNoticeEmail,
   billingPaymentNoticeEmailSchema,
+  type CardExpiringEmail,
+  cardExpiringEmailSchema,
   type EmployeesOverStepNoticeEmail,
   employeesOverStepNoticeEmailSchema,
   type ExtrasNoticeEmail,
@@ -44,6 +46,7 @@ import AccessNotice, { subject as accessNoticeSubject } from './emails/access-no
 import BillingPaymentNotice, {
   subject as billingPaymentNoticeSubject,
 } from './emails/billing-payment-notice';
+import CardExpiring, { subject as cardExpiringSubject } from './emails/card-expiring';
 import EmployeesOverStepNotice, {
   subject as employeesOverStepNoticeSubject,
 } from './emails/employees-over-step-notice';
@@ -256,6 +259,16 @@ export class Mail extends WorkerEntrypoint<MailEnv> implements MailService {
       to,
       subject: accessNoticeSubject(notice),
       body: <AccessNotice {...notice} />,
+    });
+  }
+
+  async sendCardExpiring(input: CardExpiringEmail): Promise<MailReceipt> {
+    const { to, ...notice } = cardExpiringEmailSchema.parse(input);
+
+    return sendEmail(this.env, {
+      to,
+      subject: cardExpiringSubject(notice),
+      body: <CardExpiring {...notice} />,
     });
   }
 }

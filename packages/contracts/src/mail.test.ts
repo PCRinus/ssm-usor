@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { accessNoticeEmailSchema, billingPaymentNoticeEmailSchema } from './mail';
+import {
+  accessNoticeEmailSchema,
+  billingPaymentNoticeEmailSchema,
+  cardExpiringEmailSchema,
+} from './mail';
 
 const base = {
   to: 'olga@exemplu.example',
@@ -88,5 +92,28 @@ describe('accessNoticeEmailSchema', () => {
   it('rejects a trial already over and a read-only account without a deletion day', () => {
     expect(() => accessNoticeEmailSchema.parse({ ...trialEnding, daysLeft: -1 })).toThrow();
     expect(() => accessNoticeEmailSchema.parse({ ...readOnly, deletesOn: null })).toThrow();
+  });
+});
+
+describe('cardExpiringEmailSchema', () => {
+  const expiring = {
+    ...base,
+    cardBrand: 'Visa',
+    last4: '4242',
+    daysLeft: 0,
+    expiresOn: '2027-01-31',
+    renewsOn: '2027-02-14',
+  };
+
+  it('accepts a card on its last valid day, of a brand without a name too', () => {
+    expect(cardExpiringEmailSchema.parse(expiring)).toEqual(expiring);
+    expect(cardExpiringEmailSchema.parse({ ...expiring, cardBrand: null }).cardBrand).toBeNull();
+  });
+
+  it('rejects an expired card and more than the last four digits', () => {
+    expect(() => cardExpiringEmailSchema.parse({ ...expiring, daysLeft: -1 })).toThrow();
+    expect(() =>
+      cardExpiringEmailSchema.parse({ ...expiring, last4: '4242424242424242' })
+    ).toThrow();
   });
 });
