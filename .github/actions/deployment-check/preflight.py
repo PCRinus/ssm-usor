@@ -80,9 +80,9 @@ def check(stage):
 
     required = {
         p.name[:14] for p in Path("supabase/migrations").glob("2026121709*.sql")
-        if "20261217090100" <= p.name[:14] <= "20261217093100"
+        if "20261217090100" <= p.name[:14] <= "20261217093200"
     }
-    if len(required) != 32:
+    if len(required) != 33:
         sys.exit("Incomplete file publication release.")
 
     if stage == "migrate":
@@ -90,7 +90,8 @@ def check(stage):
             select to_regclass('private.file_backup_deployment') is not null as ledger,
               (to_regclass('public.imports') is not null or
                to_regclass('public.regeneration_jobs') is not null) as has_jobs,
-              count(*) filter (where table_name = 'objects' and column_name in
+              to_regprocedure('storage.allow_only_operation(text)') is not null
+              and count(*) filter (where table_name = 'objects' and column_name in
                 ('id', 'bucket_id', 'name', 'version', 'metadata', 'created_at',
                  'archived_at', 'is_delete_marker', 'is_versioned')) = 9
               and count(*) filter (where table_name = 'buckets' and column_name in
@@ -98,15 +99,14 @@ def check(stage):
             from information_schema.columns where table_schema = 'storage'
         """)
         if storage["ready"] is not True:
-            sys.exit("Hosted Storage lacks required objects or buckets columns. See docs/ci-cd.md.")
+            sys.exit("Hosted Storage lacks a required operation helper or versioning column. See docs/ci-cd.md.")
         if storage["ledger"] is False:
             return cutover(remote, storage["has_jobs"])
 
     state = query("""
         select not pg_catalog.row_security_active('private.file_backup_deployment')
           and not exists (select from private.file_backup_deployment) as disabled,
-          coalesce((select json_agg(version) from supabase_migrations.schema_migrations
-                    where version between '20261217090100' and '20261217093100'), '[]') as applied
+          (select json_agg(version) from supabase_migrations.schema_migrations) as applied
     """)
     if state["disabled"] is not True:
         sys.exit("Recording is active. This release has no verified backup infrastructure or producer.")

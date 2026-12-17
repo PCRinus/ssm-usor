@@ -122,10 +122,7 @@ export function scopedSupabase(
   env: SupabaseEnv,
   jwt: string,
   role:
-    | 'file_backup_reconciler'
-    | 'file_backup_retirement_writer'
-    | 'file_removal_worker'
-    | 'file_backup_monitor'
+    'file_backup_reconciler' | 'file_backup_copier' | 'file_removal_worker' | 'file_backup_monitor'
 ) {
   z.string().startsWith('sb_publishable_').parse(env.SUPABASE_PUBLISHABLE_KEY);
   const token = z.jwt().parse(jwt);
@@ -152,8 +149,16 @@ const claims = z
   )
   .max(1);
 
-export function source(env: SupabaseEnv & { COPIER_TOKEN: string }): Omit<Copier, 'store'> {
-  const db = supabase(env, env.COPIER_TOKEN);
+export interface CopyEnv extends SupabaseEnv {
+  COPIER_TOKEN: string;
+}
+
+export function copyDatabase(env: CopyEnv) {
+  return scopedSupabase(env, env.COPIER_TOKEN, 'file_backup_copier');
+}
+
+export function source(env: CopyEnv): Omit<Copier, 'store'> {
+  const db = copyDatabase(env);
   return {
     ledger: {
       async claim(versionId) {

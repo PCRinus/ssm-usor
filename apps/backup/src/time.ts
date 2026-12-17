@@ -11,6 +11,6 @@ export function micros(iso: string) {
   return BigInt(Date.parse(iso)) * 1000n + BigInt(tail.padEnd(3, '0'));
 }
 
-export function precedes(first: string, second: string, daysAfterSecond = 0) {
-  return micros(first) < micros(second) + BigInt(daysAfterSecond) * 86_400_000_000n;
+export function precedes(first: string, second: string) {
+  return micros(first) < micros(second);
 }

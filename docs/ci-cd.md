@@ -55,12 +55,12 @@ The matching signing release on `main` includes the first three backup migration
 through `20261217090300`. Confirm each environment's migration history and deployed
 API revision independently. A matching signing release can continue serving traffic.
 
-**Before merging the remaining backup stack** (starting at `20261217090400`), disable
-**Deploy non-prod** in Actions, freeze production releases and drain pending deployments,
-approvals and reruns. Keep that freeze until the full stack and this guard land.
-The current workflow would push each migration on merge. Recording off does not
-protect the old API from changed grants, Storage policies and publication RPCs.
-If automatic deployments must stay on, land a separate deployment hold on `main` first.
+Land the remaining stack (starting at `20261217090400`) in one
+[atomic stack merge](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests#merge-methods).
+Refresh it against `main`, check the complete stack and finish maintenance setup below
+before merging. Leave **Deploy non-prod** enabled. Never merge a partial stack here.
+An intermediate push could deploy incompatible grants, Storage policies and RPCs
+while the old API still serves requests, even with backup recording off.
 
 Before the window, confirm the CI token can use the
 [read-only query endpoint](https://supabase.com/docs/reference/api/v1-read-only-query)
@@ -68,7 +68,8 @@ with `database_read` in each project. Verify visibility of the migration history
 recording marker, Storage catalog and job counts. Stop if row policies hide jobs.
 
 Use a quiet window for each environment in turn. This procedure assumes no customers,
-only controlled test accounts. Keep merges and other deployments frozen until both are done.
+only controlled test accounts. Finish earlier deployments and keep unrelated merges,
+releases and reruns out of the window.
 
 1. Check that the release includes the full stack and this workflow. Stop interactive writes,
    local APIs, seed runs and direct Supabase clients, including tabs with outstanding uploads.
@@ -90,10 +91,11 @@ only controlled test accounts. Keep merges and other deployments frozen until bo
    finished. Keep direct access quiet. The HTTP probe and database checks cannot see an
    outstanding external request or stop a new direct writer.
 
-3. Re-enable **Deploy non-prod** and run it manually on the complete `main` revision to
-   select everything. Verify normal signing and an upload there without backup work.
-   For production, repeat steps 1 and 2, then run **Deploy production** with the tag empty
-   and verify the chosen SHA before approval. In each environment check the deployed API
+3. For non-prod, merge the top PR with every layer below it in one operation.
+   Confirm the resulting push to `main` triggers **Deploy non-prod** for the complete
+   revision. Verify normal signing and an upload there without backup work.
+   For production, repeat steps 1 and 2, then run **Deploy production** with the tag empty.
+   Check the chosen SHA against the successful non-prod run before approval. In each environment check the deployed API
    SHA, smoke tests and clients before resuming delivery and writers. Retry missed jobs.
 4. On failure keep maintenance in place. If the new Worker is already live and unsafe,
    reinstall maintenance. Fix forward and retry the complete deployment, using the published
@@ -104,11 +106,11 @@ only controlled test accounts. Keep merges and other deployments frozen until bo
 
 Migrations wait for selected builds. Before the first push or a partial retry, the job
 requires the matching API build, the maintenance response, no writer locks or prepared
-transactions, and drained jobs. Before any push it checks the hosted Storage columns,
+transactions, and drained jobs. Before any push it checks `storage.allow_only_operation(text)` and the Storage columns,
 including `objects.archived_at`, `objects.is_delete_marker`, `objects.is_versioned` and
 `buckets.versioning_status`. If missing, stop and resolve the hosted Storage version with
 Supabase. Never patch its tables. The API job independently checks all cutover migration
-versions through `20261217093100`, including on API-only releases. Completed environments
+versions through `20261217093200`, including on API-only releases. Completed environments
 need no further maintenance for this change.
 
 Both jobs refuse active recording. This release has no verified production backup

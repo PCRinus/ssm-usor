@@ -138,8 +138,7 @@ async function drill() {
       encode({ role, sub, exp: Math.floor(Date.now() / 1000) + 600 });
     return data + '.' + createHmac('sha256', JWT_SECRET).update(data).digest('base64url');
   }
-  const copier = jwt('file_backup_copier'),
-    dispatcher = jwt('file_backup_dispatcher');
+  const copier = jwt('file_backup_copier');
   const adminEnv = { ...env, SUPABASE_SECRET_KEY: SECRET_KEY };
   const files = adminFileStore(adminEnv);
   const original = path.replace('v3-abcde123', 'v1-00000000');
@@ -189,12 +188,7 @@ async function drill() {
           modules: true,
           scriptPath: '.wrangler/copier/consumer.js',
           r2Buckets: ['FILES'],
-          bindings: {
-            ...env,
-            COPIER_TOKEN: copier,
-            DISPATCHER_TOKEN: dispatcher,
-            RETIREMENT_TOKEN: jwt('file_backup_retirement_writer'),
-          },
+          bindings: { ...env, COPIER_TOKEN: copier },
           queueProducers: { FILE_BACKUPS: queue },
           queueConsumers: { [queue]: { maxBatchSize: 1 } },
           async outboundService(request) {
@@ -226,10 +220,7 @@ async function drill() {
     });
     const reader = supabase(env, copier);
     await assert.rejects(reader.download('documents', path));
-    await assert.rejects(reader.rpc('dispatch_file_backups', { p_limit: 1 }));
-    await assert.rejects(
-      supabase(env, dispatcher).rpc('claim_file_backup', { p_version_id: versionId })
-    );
+    await assert.rejects(reader.rpc('claim_deferred_file_removals', {}));
     const consumer = await mf.getWorker('copier');
     const dlq = await consumer.queue(queue + '-dead-letter', [
       { id: randomUUID(), timestamp: new Date(), attempts: 1, body: { versionId } },
@@ -570,7 +561,7 @@ async function drill() {
     await assert.rejects(publishPlan(writer, plan, scene, signed), { code: 'conflict' });
     assert.equal(planIds.length, 1);
     assert.equal((await deliver(planIds[0])).explicitAcks.length, 1);
-    const due = await supabase(env, dispatcher).rpc('dispatch_file_backups', { p_limit: 100 });
+    const due = await reader.rpc('dispatch_file_backups', { p_limit: 100 });
     assert.equal(due.length, 1);
     assert.equal((await deliver(due[0].version_id)).explicitAcks.length, 1);
     const posters = (await Array.fromAsync(listFileBackups(store, organizationId)))

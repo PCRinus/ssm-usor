@@ -583,7 +583,7 @@ select is_empty(
 select pg_temp.act_as_postgres();
 select is_empty(
   $$ select from pg_roles r cross join pg_proc p
-     where r.rolname in ('anon','authenticated','file_backup_copier','file_backup_dispatcher')
+     where r.rolname in ('anon','authenticated','file_backup_copier')
        and p.proname in ('pending_import_copies','publish_import_file','complete_import_folder_copy')
        and has_function_privilege(r.oid,p.oid,'execute') $$,
   'members and backup workers cannot publish imports'

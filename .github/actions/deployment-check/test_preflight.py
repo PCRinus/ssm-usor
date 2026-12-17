@@ -9,7 +9,7 @@ import preflight
 
 
 CATALOG = {"ready": True, "ledger": True, "has_jobs": True}
-VERSIONS = [f"2026121709{i:02d}00" for i in range(1, 32)] + ["20261217091501"]
+VERSIONS = [f"2026121709{i:02d}00" for i in range(1, 33)] + ["20261217091501"]
 COMPLETE = {"disabled": True, "applied": VERSIONS}
 
 
@@ -90,8 +90,8 @@ class Deployment(unittest.TestCase):
             sql_result({"idle": True}), sql_result({"drained": True}),
         )
 
-    def test_missing_final_dispatch_migration_blocks_api(self):
-        partial = dict(COMPLETE, applied=[v for v in VERSIONS if v != "20261217093100"])
+    def test_missing_final_delivery_migration_blocks_api(self):
+        partial = dict(COMPLETE, applied=[v for v in VERSIONS if v != "20261217093200"])
         with self.assertRaisesRegex(SystemExit, "complete"):
             self.run_check("api", sql_result(partial))
 

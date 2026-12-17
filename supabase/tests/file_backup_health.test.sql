@@ -29,8 +29,7 @@ select results_eq(
 );
 select is_empty(
   $$ select rolname from pg_roles where rolname in ('anon','authenticated','service_role','authenticator',
-       'file_backup_copier','file_backup_dispatcher','file_backup_reconciler','file_backup_retirement_writer',
-       'file_backup_inventory_reader','file_removal_worker')
+       'file_backup_copier','file_backup_reconciler','file_removal_worker')
      and has_function_privilege(oid,'public.file_backup_health()','execute') $$,
   'application and other backup roles cannot read health'
 );

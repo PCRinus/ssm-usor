@@ -7,7 +7,7 @@ $$;
 
 select is_empty(
   $$ select rolname from pg_roles where rolname in
-       ('anon','authenticated','service_role','file_backup_copier','file_backup_dispatcher') and (
+       ('anon','authenticated','service_role','file_backup_copier') and (
        has_function_privilege(oid, 'private.capture_file_backup_snapshot(uuid)', 'execute')
        or has_function_privilege(oid, 'private.file_backup_snapshot_page(uuid,bigint,integer)', 'execute')
        or has_table_privilege(oid, 'private.file_backup_snapshots', 'select,insert,update,delete,truncate')
@@ -225,7 +225,7 @@ savepoint reconciliation;
 
 select is_empty(
   $$ select r.rolname from pg_roles r where r.rolname in
-       ('anon','authenticated','service_role','file_backup_copier','file_backup_dispatcher') and (
+       ('anon','authenticated','service_role','file_backup_copier') and (
        has_table_privilege(r.oid, 'private.reconciled_file_objects', 'select,insert,update,delete,truncate')
        or exists (select from pg_proc p where p.pronamespace = 'private'::regnamespace
          and p.proname in ('register_snapshot_file','lock_snapshot_file','lock_snapshot_document',
@@ -380,8 +380,7 @@ select results_eq($$select proname from pg_proc where pronamespace = 'public'::r
     and has_function_privilege('file_backup_reconciler',oid,'execute') order by 1$$,
   $$select proname from endpoints order by 1$$,'only reconciliation RPCs can run with owner privileges');
 select is_empty($$select r.rolname, e.proname from pg_roles r cross join endpoints e
-  where r.rolname in ('anon','authenticated','service_role','file_backup_copier','file_backup_dispatcher',
-    'file_backup_retirement_writer','file_backup_inventory_reader','file_backup_monitor','file_removal_worker')
+  where r.rolname in ('anon','authenticated','service_role','file_backup_copier','file_backup_monitor','file_removal_worker')
     and (pg_has_role(r.oid,'file_backup_reconciler','member') or has_function_privilege(r.oid,e.oid,'execute'))$$,
   'API and other backup roles cannot assume the role or use any reconciliation RPC');
 

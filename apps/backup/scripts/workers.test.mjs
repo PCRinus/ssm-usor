@@ -5,9 +5,19 @@ import { dispatchCopies } from '../src/dispatcher.ts';
 import { source } from '../src/supabase.ts';
 
 const versionId = 'c1c1c1c1-0000-4000-8000-000000000001';
-const env = { SUPABASE_URL: 'https://db.example.test', SUPABASE_PUBLISHABLE_KEY: 'test' };
+const env = {
+  COPIER_TOKEN: token(),
+  SUPABASE_URL: 'https://db.example.test',
+  SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+};
 const webhook = 'https://alerts.example.test/secret';
 const deadLetter = 'ssm-usor-backup-dead-letter';
+
+function token(role = 'file_backup_copier') {
+  const part = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const exp = Math.floor(Date.now() / 1000) + 300;
+  return part({ alg: 'HS256' }) + '.' + part({ role, exp }) + '.test';
+}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -16,10 +26,7 @@ afterEach(() => {
 
 async function deliverBatch(bodies, { queue = 'ssm-usor-backup', attempts = 1, ...bindings } = {}) {
   const messages = bodies.map((body) => ({ body, attempts, ack: vi.fn(), retry: vi.fn() }));
-  await consumer.queue(
-    { queue, messages },
-    { ...env, COPIER_TOKEN: 'copier', FILES: {}, ...bindings }
-  );
+  await consumer.queue({ queue, messages }, { ...env, FILES: {}, ...bindings });
   return messages;
 }
 
@@ -41,7 +48,7 @@ it.each([
   expect(fetch).toHaveBeenCalledWith(
     env.SUPABASE_URL + '/rest/v1/rpc/claim_file_backup',
     expect.objectContaining({
-      headers: expect.objectContaining({ Authorization: 'Bearer copier' }),
+      headers: expect.objectContaining({ Authorization: 'Bearer ' + env.COPIER_TOKEN }),
       body: JSON.stringify({ p_version_id: versionId }),
       redirect: 'manual',
     })
@@ -245,11 +252,17 @@ it('sends only version IDs from a bounded dispatcher query', async () => {
   const fetch = vi.fn(async () => Response.json([{ version_id: versionId, path: 'private' }]));
   vi.stubGlobal('fetch', fetch);
   const sendBatch = vi.fn();
-  await dispatchCopies({ ...env, DISPATCHER_TOKEN: 'dispatcher', FILE_BACKUPS: { sendBatch } });
+  const COPIER_TOKEN = token();
+  const bindings = { ...env, COPIER_TOKEN, FILE_BACKUPS: { sendBatch } };
+  await expect(
+    dispatchCopies({ ...bindings, COPIER_TOKEN: token('service_role') })
+  ).rejects.toThrow();
+  expect(fetch).not.toHaveBeenCalled();
+  await dispatchCopies(bindings);
   expect(fetch).toHaveBeenCalledWith(
     env.SUPABASE_URL + '/rest/v1/rpc/dispatch_file_backups',
     expect.objectContaining({
-      headers: expect.objectContaining({ Authorization: 'Bearer dispatcher' }),
+      headers: expect.objectContaining({ Authorization: 'Bearer ' + COPIER_TOKEN }),
       body: JSON.stringify({ p_limit: 100 }),
     })
   );
@@ -262,13 +275,13 @@ it.each(['documents', 'billing-invoices', 'client-files', 'work-accident-stateme
     const fetch = vi.fn(async () => new Response('bytes'));
     vi.stubGlobal('fetch', fetch);
     const path = versionId + '/a/file.pdf';
-    const body = await source({ ...env, COPIER_TOKEN: 'copier' }).openSource({ bucket, path });
+    const body = await source(env).openSource({ bucket, path });
     expect(await new Response(body).text()).toBe('bytes');
     expect(fetch).toHaveBeenCalledWith(
       env.SUPABASE_URL + '/storage/v1/object/authenticated/' + bucket + '/' + path,
       expect.objectContaining({
         redirect: 'manual',
-        headers: expect.objectContaining({ Authorization: 'Bearer copier' }),
+        headers: expect.objectContaining({ Authorization: 'Bearer ' + env.COPIER_TOKEN }),
       })
     );
   }
@@ -289,10 +302,26 @@ it('logs and retries a repeated mismatch without paging again for this delivery'
 
 it('finishes dispatch even if retirement claims fail', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  vi.stubGlobal('fetch', async () => Response.json([{ version_id: versionId }]));
+  vi.stubGlobal('fetch', async (url) =>
+    url.endsWith('/dispatch_file_backups')
+      ? Response.json([{ version_id: versionId }])
+      : new Response(null, { status: 503 })
+  );
   const sendBatch = vi.fn();
   await expect(
-    consumer.scheduled({}, { ...env, DISPATCHER_TOKEN: 'dispatcher', FILE_BACKUPS: { sendBatch } })
+    consumer.scheduled({}, { ...env, COPIER_TOKEN: token(), FILE_BACKUPS: { sendBatch } })
   ).rejects.toThrow('Scheduled backup delivery incomplete');
   expect(sendBatch).toHaveBeenCalledWith([{ body: { versionId }, contentType: 'json' }]);
+});
+
+it('refuses a wrong-role delivery credential without blocking dead letters', async () => {
+  const fetch = vi.fn(async () => Response.json([{ status: 'verified' }]));
+  vi.stubGlobal('fetch', fetch);
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const wrong = { COPIER_TOKEN: token('service_role') };
+  const [delivery] = await deliverBatch([{ versionId }], wrong);
+  const [exhausted] = await deliverBatch([{ versionId }], { ...wrong, queue: deadLetter });
+  expect(delivery.retry).toHaveBeenCalledOnce();
+  expect(exhausted.ack).toHaveBeenCalledOnce();
+  expect(fetch).not.toHaveBeenCalled();
 });

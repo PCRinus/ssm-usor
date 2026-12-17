@@ -29,17 +29,12 @@ function selectSample(
     return [];
 
   const live = z.array(fileObligationSchema).length(verifiedVersions).parse(obligations);
-  checkVerifiedObligations(live, checkedAt, verifiedCutoff);
-  const latestRetirement = new Date(now + clockSkew).toISOString();
-  if (
-    live.some(
-      ({ retirement }) =>
-        retirement &&
-        (precedes(retirement.retiredAt, verifiedCutoff) ||
-          precedes(latestRetirement, retirement.retiredAt))
-    )
-  )
-    return [];
+  checkVerifiedObligations(
+    live,
+    checkedAt,
+    verifiedCutoff,
+    new Date(now + clockSkew).toISOString()
+  );
 
   live.sort((a, b) => (a.manifest.versionId < b.manifest.versionId ? -1 : 1));
   const start = Math.floor((now - firstMonday) / week) * sampleSize;

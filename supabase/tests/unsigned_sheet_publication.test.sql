@@ -11,7 +11,7 @@ insert into public.employees (id, organization_id, client_id, job_position_id, l
 
 select is_empty(
   $$ select r.rolname, f.proname from pg_roles r cross join pg_proc f
-     where r.rolname in ('anon', 'authenticated', 'file_backup_copier', 'file_backup_dispatcher')
+     where r.rolname in ('anon', 'authenticated', 'file_backup_copier')
        and f.proname in ('publish_signed_sheet', 'publish_test_sheet', 'start_itm_report_signing', 'replayed_sheet_backup')
        and has_function_privilege(r.oid, f.oid, 'execute') $$,
   'only the service can publish a PDF'

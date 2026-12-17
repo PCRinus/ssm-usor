@@ -130,23 +130,23 @@ it('leaves uncertain outcomes to the database and finishes the other leases', as
   await expect(run()).rejects.toThrow(/^Removal claim failed$/);
 });
 
-it('drains at most ten batches sequentially and stops on a short batch', async () => {
-  for (const total of [13, 110]) {
-    const rows = Array.from({ length: total }, claim);
-    const { request, run } = fixture(rows.splice(0, 10));
-    let active = 0;
-    let peak = 0;
-    request.mockImplementation(async (_, { method }) => {
-      active++;
-      peak = Math.max(peak, active);
-      await Promise.resolve();
-      active--;
-      return method === 'POST' ? Response.json(rows.splice(0, 10)) : new Response('{}');
-    });
-    await run();
-    expect(peak).toBe(1);
-    expect(request).toHaveBeenCalledTimes(total === 13 ? 15 : 110);
-  }
+it('removes one file at a time from a single bounded claim', async () => {
+  const { request, run } = fixture(Array.from({ length: 100 }, claim));
+  let active = 0;
+  let peak = 0;
+  request.mockImplementation(async () => {
+    active++;
+    peak = Math.max(peak, active);
+    await Promise.resolve();
+    active--;
+    return new Response('{}');
+  });
+  await run();
+  expect(peak).toBe(1);
+  expect(request).toHaveBeenCalledTimes(101);
+  const oversized = fixture(Array.from({ length: 101 }, claim));
+  await expect(oversized.run()).rejects.toThrow('Removal claim failed');
+  expect(oversized.request).toHaveBeenCalledOnce();
 });
 
 it('logs only the event, validated object ID and available HTTP status', async () => {

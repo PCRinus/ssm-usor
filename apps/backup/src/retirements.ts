@@ -4,12 +4,11 @@ import { z } from 'zod';
 import { r2 } from './r2';
 import { writeRetirement } from './retention';
 import { BackupIntegrityError } from './storage';
-import { BackupRequestError, scopedSupabase, type SupabaseEnv } from './supabase';
+import { BackupRequestError, copyDatabase, type CopyEnv } from './supabase';
 import { utc } from './time';
 
-export interface RetirementBindings extends SupabaseEnv {
+export interface RetirementBindings extends CopyEnv {
   FILES: R2Bucket;
-  RETIREMENT_TOKEN: string;
 }
 
 const claim = z.strictObject({
@@ -17,51 +16,44 @@ const claim = z.strictObject({
   retirement: fileBackupRetirementSchema.extend({ retiredAt: utc }),
 });
 
-const batchSize = 10;
-const batchLimit = 10;
+async function claimRetirements(env: RetirementBindings) {
+  const db = copyDatabase(env);
+  const rows = z
+    .array(z.unknown())
+    .max(100)
+    .parse(await db.rpc('claim_file_backup_retirements', {}));
+  return { db, rows };
+}
 
 export async function deliverRetirements(env: RetirementBindings) {
-  const store = r2(env.FILES);
-  let failure: string | undefined;
-  for (let batch = 0; batch < batchLimit; batch++) {
-    let db;
-    let rows;
-    try {
-      db = scopedSupabase(env, env.RETIREMENT_TOKEN, 'file_backup_retirement_writer');
-      rows = z
-        .array(z.unknown())
-        .max(batchSize)
-        .parse(await db.rpc('claim_file_backup_retirements', {}));
-    } catch (error) {
-      console.error({
-        event: 'retirement_claim_failed',
-        status: error instanceof BackupRequestError ? error.status : undefined,
-      });
-      failure = 'Retirement claim failed';
-      break;
-    }
+  const { db, rows } = await claimRetirements(env).catch((error: unknown) => {
+    console.error({
+      event: 'retirement_claim_failed',
+      status: error instanceof BackupRequestError ? error.status : undefined,
+    });
+    throw new Error('Retirement claim failed');
+  });
 
-    for (const row of rows) {
-      const parsed = claim.safeParse(row);
-      try {
-        if (!parsed.success) throw new BackupIntegrityError('Invalid retirement claim');
-        const { retirement, claim_token } = parsed.data;
-        await writeRetirement(store, retirement);
-        const completed = await db.rpc('complete_file_backup_retirement', {
-          p_version_id: retirement.versionId,
-          p_claim_token: claim_token,
-        });
-        if (completed !== true) throw new Error('Retirement lease lost');
-      } catch (error) {
-        failure = 'Retirement delivery incomplete';
-        console.error({
-          event:
-            error instanceof BackupIntegrityError ? 'retirement_mismatch' : 'retirement_failed',
-          versionId: parsed.data?.retirement.versionId,
-        });
-      }
+  const store = r2(env.FILES);
+  let incomplete = false;
+  for (const row of rows) {
+    const parsed = claim.safeParse(row);
+    try {
+      if (!parsed.success) throw new BackupIntegrityError('Invalid retirement claim');
+      const { retirement, claim_token } = parsed.data;
+      await writeRetirement(store, retirement);
+      const completed = await db.rpc('complete_file_backup_retirement', {
+        p_version_id: retirement.versionId,
+        p_claim_token: claim_token,
+      });
+      if (completed !== true) throw new Error('Retirement lease lost');
+    } catch (error) {
+      incomplete = true;
+      console.error({
+        event: error instanceof BackupIntegrityError ? 'retirement_mismatch' : 'retirement_failed',
+        versionId: parsed.data?.retirement.versionId,
+      });
     }
-    if (rows.length < batchSize) break;
   }
-  if (failure) throw new Error(failure);
+  if (incomplete) throw new Error('Retirement delivery incomplete');
 }

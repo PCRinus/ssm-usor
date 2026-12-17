@@ -1,21 +1,22 @@
 begin;
-select plan(8);
+select plan(7);
 
-select ok(has_function_privilege('file_backup_dispatcher','public.dispatch_file_backups(integer)','execute')
-  and not has_function_privilege('file_backup_dispatcher','public.claim_file_backup(uuid)','execute')
-  and not has_function_privilege('file_backup_dispatcher','public.complete_file_backup(uuid,uuid)','execute')
-  and not has_table_privilege('file_backup_dispatcher','storage.objects','select'),
-  'dispatch cannot read or acknowledge files');
-select ok(has_function_privilege('file_backup_copier','public.claim_file_backup(uuid)','execute')
-  and has_function_privilege('file_backup_copier','public.complete_file_backup(uuid,uuid)','execute')
-  and not has_function_privilege('file_backup_copier','public.dispatch_file_backups(integer)','execute')
-  and not has_table_privilege('file_backup_copier','storage.objects','insert, update, delete, truncate'),
-  'the copier can claim and complete but cannot dispatch or modify the source');
+select results_eq(
+  $$ select proname::text collate "default" from pg_proc where pronamespace = 'public'::regnamespace and prosecdef
+     and has_function_privilege('file_backup_copier',oid,'execute') order by 1 $$,
+  $$ values ('claim_file_backup'), ('claim_file_backup_retirements'), ('complete_file_backup'),
+       ('complete_file_backup_retirement'), ('dispatch_file_backups') $$,
+  'only dispatch, copying and marker delivery can elevate the copy Worker'
+);
 select is_empty(
-  $$ select rolname from pg_roles where rolname in ('file_backup_copier','file_backup_dispatcher')
-     and (rolcanlogin or rolbypassrls or has_table_privilege(oid,'private.file_backup_versions','select, update')
+  $$ select rolname from pg_roles where rolname = 'file_backup_copier'
+     and (rolcanlogin or rolbypassrls or has_schema_privilege(oid,'private','usage')
+       or has_table_privilege(oid,'storage.objects','insert, update, delete, truncate')
+       or has_table_privilege(oid,'private.file_backup_versions','select, insert, update, delete')
+       or has_table_privilege(oid,'private.file_backup_retirements','select, insert, update, delete')
+       or has_table_privilege(oid,'private.deferred_file_removals','select, insert, update, delete')
        or has_table_privilege(oid,'public.signed_sheets','select')) $$,
-  'worker roles have no login, bypass or direct ledger or sheet access'
+  'the copy Worker has no login, bypass, source writes or direct ledger, cleanup or sheet access'
 );
 
 insert into private.file_backup_deployment values (true);

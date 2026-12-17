@@ -75,7 +75,7 @@ returns table (committed boolean, backup_version_id uuid, attested_backup_versio
 $$;
 
 select is_empty($$ select rolname from pg_roles where rolname in
-  ('anon','authenticated','file_backup_copier','file_backup_dispatcher')
+  ('anon','authenticated','file_backup_copier')
   and has_function_privilege(oid, 'public.finalize_statement_signature(jsonb,text,jsonb,text)', 'execute') $$,
   'only the service can publish');
 select ok(not has_table_privilege('service_role', 'public.work_accident_statement_signatures', 'insert'),

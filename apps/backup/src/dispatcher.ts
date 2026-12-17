@@ -1,17 +1,16 @@
 import { type FileBackupMessage, fileBackupMessageSchema } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
-import { supabase, type SupabaseEnv } from './supabase';
+import { copyDatabase, type CopyEnv } from './supabase';
 
-export interface DispatcherBindings extends SupabaseEnv {
+export interface DispatcherBindings extends CopyEnv {
   FILE_BACKUPS: Queue<FileBackupMessage>;
-  DISPATCHER_TOKEN: string;
 }
 
 const due = z.array(z.object({ version_id: z.uuid() })).max(100);
 
 export async function dispatchCopies(env: DispatcherBindings) {
-  const db = supabase(env, env.DISPATCHER_TOKEN);
+  const db = copyDatabase(env);
   const rows = due.parse(await db.rpc('dispatch_file_backups', { p_limit: 100 }));
   if (rows.length) {
     await env.FILE_BACKUPS.sendBatch(

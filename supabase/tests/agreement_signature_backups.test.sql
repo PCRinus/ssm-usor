@@ -49,7 +49,7 @@ $$;
 
 select is_empty(
   $$ select rolname from pg_roles where rolname in
-       ('anon', 'authenticated', 'file_backup_copier', 'file_backup_dispatcher')
+       ('anon', 'authenticated', 'file_backup_copier')
      and has_function_privilege(oid, 'public.finalize_agreement_signature(jsonb,bigint)', 'execute') $$,
   'ordinary accounts and backup workers cannot finalize signatures'
 );

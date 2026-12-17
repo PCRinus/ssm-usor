@@ -4,14 +4,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { type BackupLedger, type BackupStore, type Copier, copyFileBackup } from './copy';
 import type { SnapshotObligation } from './coverage';
 import { listFileBackups, recoverFileBackup } from './recovery';
-import { dryRunRetention, writeRetirement } from './retention';
+import { checkVerifiedObligations, writeRetirement } from './retention';
 import {
   BackupIntegrityError,
   encodeMetadata,
   manifestKey,
   objectKey,
   readRetirement,
-  retirementKey,
 } from './storage';
 import { source } from './supabase';
 
@@ -90,8 +89,13 @@ it('retries a copy with a cache hit and still verifies its bytes', async () => {
   const copier = fixture();
   const env = {
     SUPABASE_URL: 'https://db.example.test',
-    SUPABASE_PUBLISHABLE_KEY: 'test',
-    COPIER_TOKEN: 'copier',
+    SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+    COPIER_TOKEN:
+      'eyJhbGciOiJIUzI1NiJ9.' +
+      btoa(
+        JSON.stringify({ role: 'file_backup_copier', exp: Math.floor(Date.now() / 1000) + 600 })
+      ).replace(/=+$/, '') +
+      '.test',
   };
   const headers = { 'CF-Cache-Status': 'HIT' };
   vi.stubGlobal(
@@ -527,273 +531,28 @@ describe('retirement markers', () => {
   });
 });
 
-describe('retention dry run', () => {
-  const cutoff = '2027-01-01T08:00:00.123457+00:00';
-  const later = '2030-01-01T00:00:00Z';
-  const verifiedAt = '2026-12-17T00:00:00Z';
-  const retirement = { ...deleted, retiredAt: '2027-01-01T08:00:00.123456Z' };
-  const retired = { manifest: sheet, retirement, verifiedAt };
-  const active = {
+it('refuses a shared version ID or a retirement that cannot belong to its file', () => {
+  const asOf = '2027-01-02T00:00:00Z';
+  const row = { manifest: sheet, retirement: deleted, verifiedAt: '2026-12-17T00:00:00Z' };
+  const other = {
+    ...row,
     manifest: {
       ...sheet,
       organizationId: otherId,
-      versionId: otherId,
       path: sheet.path.replace(organizationId, otherId),
     },
     retirement: null,
-    verifiedAt,
   };
-  const suspended = { status: 'suspended' };
-  const empty = { status: 'verified', candidates: [] };
-
-  function preview(versions: SnapshotObligation[] = [retired, active]) {
-    const store = new MemoryStore();
-    const snapshotVersionIds: string[] = [];
-    for (const { manifest, retirement } of versions) {
-      store.files.set(objectKey(manifest), pdf);
-      store.files.set(manifestKey(manifest), encode(encodeMetadata(manifest)));
-      if (retirement) store.files.set(retirementKey(manifest), encode(encodeMetadata(retirement)));
-      else snapshotVersionIds.push(manifest.versionId);
-    }
-    const reader = {
-      get: vi.fn((key: string) => store.get(key)),
-      listPage: vi.fn(async (prefix: string, cursor: string | null) => {
-        const keys = [...store.files.keys()].filter((key) => key.startsWith(prefix)).sort();
-        const start = cursor === null ? 0 : Number(cursor);
-        return {
-          keys: keys.slice(start, start + 2),
-          next: start + 2 < keys.length ? String(start + 2) : null,
-        };
-      }),
-    };
-    const report = {
-      status: 'verified' as const,
-      snapshotId: sourceId,
-      verifiedCutoff: cutoff,
-      verifiedVersions: snapshotVersionIds.length,
-      itemCount: snapshotVersionIds.length,
-      errors: 0,
-      gapPositions: [] as number[],
-    };
-    const scan = {
-      snapshotId: sourceId,
-      cutoff,
-      snapshotVersionIds,
-      abnormalLoss: false,
-      versionCount: versions.length,
-      retirementCount: versions.length - snapshotVersionIds.length,
-      versions,
-    };
-    const run = (asOf = later) => dryRunRetention(reader, report, scan, asOf);
-    return { reader, files: store.files, report, scan, run };
-  }
-
-  it.each([
-    ['draft-pdf', 'replaced', 7],
-    ['draft-word', 'replaced', 7],
-    ['draft-pdf', 'deleted', 30],
-    ['signed-copy', 'replaced', 30],
-    ['issued-pdf', 'deleted', 30],
-  ] as const)('keeps %s after %s for %i full days', async (fileRole, reason, days) => {
-    const event = { ...retirement, reason };
-    const { run, files } = preview([
-      { ...retired, manifest: { ...sheet, fileRole }, retirement: event },
-      active,
-    ]);
-    const original = new Map(files);
-    const date = days === 7 ? '2027-01-08' : '2027-01-31';
-    expect(await run(date + 'T08:00:00.123455Z')).toEqual(empty);
-    expect(await run(date + 'T08:00:00.123456Z')).toEqual({
-      status: 'verified',
-      candidates: [event],
-    });
-    expect(files).toEqual(original);
-  });
-
-  it('distinguishes a checked empty bucket and live history from suspension', async () => {
-    const { run, reader } = preview([]);
-    expect(await run()).toEqual(empty);
-    expect(reader.listPage).toHaveBeenCalledWith('files/', null);
-    expect(await preview([active]).run()).toEqual(empty);
-    expect(await preview([{ ...active, verifiedAt: null }]).run()).toEqual(suspended);
-  });
-
-  it('requires successful coverage and a matching cutoff before reading the bucket', async () => {
-    const { reader, report, scan } = preview();
-    for (const invalid of [
-      { ...report, status: 'incomplete' as const, verifiedCutoff: null },
-      { status: 'disabled' as const, snapshotId: sourceId, verifiedCutoff: null },
-      { status: 'failed' as const, snapshotId: null, verifiedCutoff: null },
-      { ...report, snapshotId: otherId },
-      { ...report, verifiedCutoff: '2027-01-01T08:00:00.123458+00:00' },
-      { ...report, verifiedVersions: 0 },
-      { ...report, itemCount: 0 },
-      { ...report, errors: 1 },
-      { ...report, gapPositions: [1] },
-    ])
-      expect(await dryRunRetention(reader, invalid, scan, later)).toEqual(suspended);
-    for (const asOf of ['invalid', retirement.retiredAt])
-      expect(await dryRunRetention(reader, report, scan, asOf)).toEqual(suspended);
-    expect(reader.listPage).not.toHaveBeenCalled();
-    expect(reader.get).not.toHaveBeenCalled();
-  });
-
-  it('suspends on abnormal loss, missing obligations, duplicate identities and unsafe inputs', async () => {
-    const { reader, report, scan } = preview();
-    for (const change of [
-      { abnormalLoss: true },
-      { versionCount: 3 },
-      { retirementCount: 0 },
-      { snapshotVersionIds: [otherId, otherId] },
-      { versions: [active] },
-      { versions: [retired, retired] },
-      { versions: [retired, { ...active, manifest: { ...sheet, versionId: otherId } }] },
-      { versions: [retired, { ...active, manifest: { ...active.manifest, versionId } }] },
-      { versions: [retired, { ...active, manifest: { ...active.manifest, path: '../escape' } }] },
-      { versions: [retired, { ...active, verifiedAt: '2026-12-16T08:29:59.999999Z' }] },
-      {
-        versions: [{ ...retired, retirement: { ...retirement, organizationId: otherId } }, active],
-      },
-    ])
-      expect(await dryRunRetention(reader, report, { ...scan, ...change }, later)).toEqual(
-        suspended
-      );
-    expect(reader.listPage).not.toHaveBeenCalled();
-    expect(reader.get).not.toHaveBeenCalled();
-  });
-
-  it.each(['2026-12-16T08:29:59.999999Z', cutoff, '2027-01-01T08:00:00.123458Z'])(
-    'suspends on retirement before publication or at or after the cutoff (%s)',
-    async (retiredAt) => {
-      expect(
-        await preview([{ ...retired, retirement: { ...retirement, retiredAt } }]).run()
-      ).toEqual(suspended);
-    }
-  );
-
-  it.each([objectKey(sheet), manifestKey(sheet), retirementKey(sheet), 'files/unclassified'])(
-    'detects even a lone orphan key from an omitted organization (%s)',
-    async (key) => {
-      const { run, files } = preview([active]);
-      files.set(key, pdf);
-      expect(await run()).toEqual(suspended);
-    }
-  );
-
-  it('suspends if the listing omits an entire organization despite successful point reads', async () => {
-    const { run, reader } = preview();
-    reader.listPage.mockResolvedValue({
-      keys: [manifestKey(active.manifest), objectKey(active.manifest)],
-      next: null,
-    });
-    expect(await run()).toEqual(suspended);
-  });
-
-  it('allows reuse of a retired path but rejects two live claims on it', async () => {
-    const next = { ...active, manifest: { ...sheet, versionId: otherId, revision: 2 } };
-    expect(await preview([retired, next]).run()).toEqual({
-      status: 'verified',
-      candidates: [retirement],
-    });
-    expect(await preview([{ ...retired, retirement: null }, next]).run()).toEqual(suspended);
-  });
-
-  it('accepts a final empty page only after accounting for every key', async () => {
-    const { reader, run, files } = preview([active]);
-    const keys = [...files.keys()];
-    reader.listPage.mockImplementation(async (_, cursor) =>
-      cursor === null ? { keys, next: 'more' } : { keys: [], next: null }
+  const check = (...rows: SnapshotObligation[]) =>
+    checkVerifiedObligations(rows, asOf, sheet.committedAt, asOf);
+  expect(() => check(row)).not.toThrow();
+  expect(() => check(row, other)).toThrow('Invalid obligation');
+  for (const change of [
+    { organizationId: otherId },
+    { versionId: otherId },
+    { retiredAt: '2026-12-16T08:29:59.999999Z' },
+  ])
+    expect(() => check({ ...row, retirement: { ...deleted, ...change } })).toThrow(
+      'Invalid retirement'
     );
-    expect(await run()).toEqual(empty);
-    expect(reader.listPage).toHaveBeenCalledTimes(4);
-    keys.pop();
-    expect(await run()).toEqual(suspended);
-  });
-
-  it('rejects a retired version reported as live even when the totals agree', async () => {
-    const { reader, report, scan } = preview([retired]);
-    const liveReport = { ...report, itemCount: 1, verifiedVersions: 1 };
-    const inconsistent = { ...scan, snapshotVersionIds: [versionId], retirementCount: 0 };
-    expect(await dryRunRetention(reader, liveReport, inconsistent, later)).toEqual(suspended);
-    expect(reader.listPage).not.toHaveBeenCalled();
-  });
-
-  it('requires distinct live positions and at least one file for signature evidence', async () => {
-    const { reader, report, scan } = preview([active]);
-    const duplicate = { ...scan, snapshotVersionIds: [otherId, otherId] };
-    expect(await dryRunRetention(reader, { ...report, itemCount: 2 }, duplicate, later)).toEqual(
-      suspended
-    );
-    const vacant = preview([]);
-    expect(
-      await dryRunRetention(
-        vacant.reader,
-        { ...vacant.report, itemCount: 1 },
-        { ...vacant.scan, snapshotVersionIds: [null] },
-        later
-      )
-    ).toEqual(suspended);
-  });
-
-  it('rejects a version ID shared across organizations and future verification', async () => {
-    const duplicate = { ...active, manifest: { ...active.manifest, versionId } };
-    expect(await preview([retired, duplicate]).run()).toEqual(suspended);
-    const future = { ...active, verifiedAt: '2030-01-01T00:00:00.000001Z' };
-    expect(await preview([future]).run()).toEqual(suspended);
-  });
-
-  it('requires a complete listing with unique keys and a terminating cursor', async () => {
-    const { reader, run, files } = preview();
-    const keys = [...files.keys()];
-    reader.listPage.mockResolvedValueOnce({ keys: [...keys, keys[0]!], next: null });
-    expect(await run()).toEqual(suspended);
-    reader.listPage
-      .mockResolvedValueOnce({ keys, next: 'more' })
-      .mockRejectedValueOnce(new Error('interrupted'));
-    expect(await run()).toEqual(suspended);
-    reader.listPage
-      .mockResolvedValueOnce({ keys: keys.slice(0, 2), next: '2' })
-      .mockResolvedValueOnce({ keys: keys.slice(2), next: '2' });
-    expect(await run()).toEqual(suspended);
-    reader.listPage
-      .mockResolvedValueOnce({ keys: [], next: '2' })
-      .mockResolvedValueOnce({ keys, next: null });
-    expect(await run()).toEqual(suspended);
-  });
-
-  it('checks for an unexpected retirement even when the listing missed it', async () => {
-    const { reader, files, run } = preview([active]);
-    reader.listPage.mockResolvedValue({ keys: [...files.keys()], next: null });
-    const event = { ...retirement, organizationId: otherId, versionId: otherId };
-    files.set(retirementKey(event), encode(encodeMetadata(event)));
-    expect(await run()).toEqual(suspended);
-  });
-
-  it('withholds candidates if a marker appears after the live check', async () => {
-    const { reader, files, run } = preview();
-    const get = reader.get.getMockImplementation()!;
-    reader.get.mockImplementation(async (key) => {
-      const result = await get(key);
-      if (key === retirementKey(active.manifest)) files.set(key, pdf);
-      return result;
-    });
-    expect(await run()).toEqual(suspended);
-  });
-
-  it.each(['missing marker', 'wrong reason', 'missing manifest', 'live digest', 'read error'])(
-    'withholds all candidates on %s',
-    async (failure) => {
-      const { reader, files, run } = preview();
-      if (failure === 'missing marker') files.delete(retirementKey(sheet));
-      if (failure === 'wrong reason')
-        files.set(
-          retirementKey(sheet),
-          encode(encodeMetadata({ ...retirement, reason: 'replaced' }))
-        );
-      if (failure === 'missing manifest') files.delete(manifestKey(sheet));
-      if (failure === 'live digest') files.set(objectKey(active.manifest), replacement);
-      if (failure === 'read error') reader.get.mockRejectedValueOnce(new Error('unavailable'));
-      expect(await run()).toEqual(suspended);
-    }
-  );
 });

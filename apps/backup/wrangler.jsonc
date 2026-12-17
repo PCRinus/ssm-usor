@@ -10,8 +10,6 @@
       "SUPABASE_URL",
       "SUPABASE_PUBLISHABLE_KEY",
       "COPIER_TOKEN",
-      "DISPATCHER_TOKEN",
-      "RETIREMENT_TOKEN",
       "DISCORD_BACKUP_WEBHOOK",
     ],
   },

@@ -26,7 +26,7 @@ function fixture(rows) {
   const env = {
     SUPABASE_URL: 'https://db.example.test',
     SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
-    RETIREMENT_TOKEN: jwt('file_backup_retirement_writer'),
+    COPIER_TOKEN: jwt('file_backup_copier'),
   };
   vi.stubGlobal(
     'FixedLengthStream',
@@ -51,11 +51,10 @@ function fixture(rows) {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   const complete = vi.fn(() => Response.json(true));
   const fetch = vi.fn(async (url, init) => {
-    expect(init.headers.Authorization).toBe('Bearer ' + env.RETIREMENT_TOKEN);
+    expect(init.headers.Authorization).toBe('Bearer ' + env.COPIER_TOKEN);
     expect(init.redirect).toBe('manual');
     const rpc = env.SUPABASE_URL + '/rest/v1/rpc/';
-    if (url === rpc + 'claim_file_backup_retirements')
-      return Response.json(typeof rows === 'function' ? rows() : rows);
+    if (url === rpc + 'claim_file_backup_retirements') return Response.json(rows);
     expect(url).toBe(rpc + 'complete_file_backup_retirement');
     return complete(JSON.parse(init.body));
   });
@@ -141,8 +140,8 @@ it('reports a lost lease even after successful read-back', async () => {
 });
 
 it('rejects misconfigured credentials and oversized or interrupted claims without exposing details', async () => {
-  const { run, fetch, jwt, objects } = fixture(Array.from({ length: 11 }, claim));
-  await expect(run({ RETIREMENT_TOKEN: jwt('service_role') })).rejects.toThrow(
+  const { run, fetch, jwt, objects } = fixture(Array.from({ length: 101 }, claim));
+  await expect(run({ COPIER_TOKEN: jwt('service_role') })).rejects.toThrow(
     'Retirement claim failed'
   );
   await expect(run({ SUPABASE_PUBLISHABLE_KEY: 'sb_secret_test' })).rejects.toThrow(
@@ -155,18 +154,12 @@ it('rejects misconfigured credentials and oversized or interrupted claims withou
   expect(objects.size).toBe(0);
 });
 
-it('drains full batches up to a bounded limit and stops at the last short batch', async () => {
-  const backlog = Array.from({ length: 113 }, claim);
-  const next = vi.fn(() => backlog.splice(0, 10));
-  const { run, complete, objects } = fixture(next);
+it('delivers every marker from a single claim', async () => {
+  const { run, fetch, complete, objects } = fixture(Array.from({ length: 100 }, claim));
   await run();
-  expect(next).toHaveBeenCalledTimes(10);
+  expect(fetch).toHaveBeenCalledTimes(101);
   expect(complete).toHaveBeenCalledTimes(100);
   expect(objects.size).toBe(100);
-  await run();
-  expect(next).toHaveBeenCalledTimes(12);
-  expect(complete).toHaveBeenCalledTimes(113);
-  expect(objects.size).toBe(113);
 });
 
 it('reports a claim HTTP status without logging credentials or the response body', async () => {
@@ -179,9 +172,9 @@ it('reports a claim HTTP status without logging credentials or the response body
 it('finishes markers and logs only status when dispatch is refused', async () => {
   const { env, FILES, complete, fetch, log } = fixture([claim()]);
   fetch.mockResolvedValueOnce(new Response('private ledger details', { status: 401 }));
-  await expect(
-    consumer.scheduled({}, { ...env, FILES, DISPATCHER_TOKEN: 'private' })
-  ).rejects.toThrow('Scheduled backup delivery incomplete');
+  await expect(consumer.scheduled({}, { ...env, FILES })).rejects.toThrow(
+    'Scheduled backup delivery incomplete'
+  );
   expect(complete).toHaveBeenCalledOnce();
   expect(log.mock.calls).toEqual([[{ event: 'dispatch_failed', status: 401 }]]);
 });

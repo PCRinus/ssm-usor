@@ -9,7 +9,6 @@ import { BackupIntegrityError } from './storage';
 import { BackupRequestError, source } from './supabase';
 
 interface CopierBindings extends DispatcherBindings, RetirementBindings {
-  COPIER_TOKEN: string;
   DISCORD_BACKUP_WEBHOOK?: string;
 }
 
@@ -42,7 +41,6 @@ export default {
       throw new Error('Scheduled backup delivery incomplete');
   },
   async queue(batch, env) {
-    const copier = { ...source(env), store: r2(env.FILES) };
     const deadLetter = batch.queue === 'ssm-usor-backup-dead-letter';
     const failures: (string | undefined)[] = [];
     for (const message of batch.messages) {
@@ -56,7 +54,7 @@ export default {
       }
       try {
         if (!parsed.success) throw new Error('Invalid message');
-        const status = await copyFileBackup(parsed.data, copier);
+        const status = await copyFileBackup(parsed.data, { ...source(env), store: r2(env.FILES) });
         if (status === 'verified') message.ack();
         else message.retry();
       } catch (error) {

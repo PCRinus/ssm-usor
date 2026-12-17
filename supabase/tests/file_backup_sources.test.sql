@@ -10,7 +10,7 @@ $$;
 
 select is_empty(
   $$ select rolname from pg_roles where rolname in
-       ('anon', 'authenticated', 'service_role', 'file_backup_copier', 'file_backup_dispatcher')
+       ('anon', 'authenticated', 'service_role', 'file_backup_copier')
      and has_function_privilege(oid, 'private.register_file_backup(uuid,text,text,integer,text,text,bigint,text)', 'execute') $$,
   'only trusted publication functions can register arbitrary source metadata'
 );

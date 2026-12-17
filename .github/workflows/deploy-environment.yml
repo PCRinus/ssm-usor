@@ -100,7 +100,7 @@ jobs:
         if: inputs.only != 'marketing'
         shell: bash
         run: |
-          if [[ ! -f .github/actions/deployment-check/preflight.py || ! -f supabase/migrations/20261217093100_backup_dispatch_backoff.sql ]]; then
+          if [[ ! -f .github/actions/deployment-check/preflight.py || ! -f supabase/migrations/20261217093200_simplify_backup_delivery.sql ]]; then
             echo "::error::This release predates the coordinated schema and API deployment. See docs/ci-cd.md."
             exit 1
           fi

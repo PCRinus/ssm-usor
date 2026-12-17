@@ -3,7 +3,7 @@ select plan(6);
 
 select is_empty(
   $$ select r.rolname, p.proname from pg_roles r cross join pg_proc p
-     where r.rolname in ('anon', 'authenticated', 'service_role', 'file_backup_copier', 'file_backup_dispatcher')
+     where r.rolname in ('anon', 'authenticated', 'service_role', 'file_backup_copier')
        and p.pronamespace = 'private'::regnamespace
        and p.proname = 'retire_deleted_files'
        and has_function_privilege(r.oid, p.oid, 'execute') $$,
@@ -11,7 +11,7 @@ select is_empty(
 );
 select is_empty(
   $$ select rolname from pg_roles where rolname in
-       ('anon', 'authenticated', 'service_role', 'file_backup_copier', 'file_backup_dispatcher')
+       ('anon', 'authenticated', 'service_role', 'file_backup_copier')
      and (has_table_privilege(oid, 'private.file_backup_retirements', 'select, insert, update, delete')
        or has_table_privilege(oid, 'private.deferred_file_removals', 'select, insert, update, delete')) $$,
   'the events and removal requests stay private'

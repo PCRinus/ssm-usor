@@ -3,8 +3,7 @@ select no_plan();
 
 select is_empty(
   $$ select rolname from pg_roles where rolname in
-       ('anon','authenticated','service_role','file_backup_copier','file_backup_dispatcher',
-        'file_backup_retirement_writer','file_backup_reconciler') and
+       ('anon','authenticated','service_role','file_backup_copier','file_backup_reconciler') and
        (has_function_privilege(oid,'public.claim_deferred_file_removals()','execute')
         or has_function_privilege(oid,'private.leased_removal(storage.objects)','execute')
         or pg_has_role(oid,'file_removal_worker','member')) $$,

@@ -44,7 +44,7 @@ Only the deployment owner can insert the single `true` row in `private.file_back
 
 For agreements, the API calls `finalize_agreement_signature` with the evidence and signed PDF byte count. Only the service can call it. The evidence triggers check the signer and session and settle the agreement or renewal in the transaction that registers the version. A replay must match the immutable evidence at that path and supply a valid byte count. When recording is enabled, the count and digest must match the original ledger entry. A missing entry is a gap for reconciliation.
 
-The dispatcher and copier have separate grants. Neither the API nor user roles can call the following functions. Validate nullable results at the boundary because generated function types omit SQL nullability.
+The copy Worker uses one scoped credential for dispatch, copying and retirement delivery. Neither the API nor user roles can call the following functions. Validate nullable results at the boundary because generated function types omit SQL nullability.
 
 - `dispatch_file_backups(p_limit)` returns up to 1,000 due `version_id` rows, skipping active leases. Retries follow the [dispatch backoff](#deployment-boundary). Dispatch never marks it verified.
 - `claim_file_backup(p_version_id)` returns no row for an unknown ID or disabled deployment. Only `claimed` carries a five-minute `claim_token`, `claim_until`, the ledger’s `organization_id` and a manifest for `fileBackupManifestSchema`. Compare the manifest’s owner to that column. The claim serializes commit time in UTC so retries produce identical manifests. A `busy` delivery must leave the existing lease alone. A `verified` duplicate can be acknowledged.
@@ -60,17 +60,12 @@ After deleting the source rows, `delete_archived_client` checks the complete set
 
 ### Retirement markers and recovery
 
-The copy Worker's scheduled handler runs dispatch and retirement delivery independently.
-Each invocation of `deliverRetirements` in `apps/backup/src/retirements.ts` processes
-up to ten batches of ten markers. It stops after a short batch and handles one marker
-at a time. A failure in either task still lets the other finish.
+The copy Worker uses `FILES`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and an
+expiring `COPIER_TOKEN` for `file_backup_copier`. Dispatch and retirement delivery
+run independently. A failure in either still lets the other finish. The token can
+claim and complete copies and retirement markers but cannot remove primary files.
 
-Supply `FILES`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and an expiring
-`RETIREMENT_TOKEN` for `file_backup_retirement_writer`. Supabase grants that role
-only the two delivery RPCs. It cannot read primary files, change copy status or
-release deferred removals. The API and other backup roles cannot call these RPCs.
-
-- `claim_file_backup_retirements()` leases up to ten due events, oldest due first.
+- `claim_file_backup_retirements()` leases up to 100 due events, oldest due first.
   Parallel runs skip locked rows. Each event gets a fresh token and moves to the back
   of the waiting work with a five-minute delay. A missed run, interrupted batch or
   lost claim response leaves the events available for a later run. Without the
@@ -96,33 +91,12 @@ During isolated recovery, call `readRetirement(reader, { organizationId, version
 they postdate the export. A null result means no marker was found. Check independent coverage
 before inferring that the file is live. Investigate missing copies and conflicting evidence.
 
-### Previewing retention
+### Backup retention
 
-Retention is a local rehearsal only. Do not provision a retention login or schedule
-a preview or deletion job. The SQL inventory role stays without a login for policy tests. The [isolated drill](#signed-sheet-drill) exercises
-`dryRunRetention` against a known inventory. Only an explicit false from an independent
-loss check permits a preview. An absent, partial or conflicting inventory suspends it.
-Before implementing pruning, account for previously pruned versions and verify the
-full inventory independently, including retirement markers and bucket locks.
-
-Use `r2Inventory(bucket)` from `apps/backup/src/r2.ts` with independently scoped
-read-only access. The adapter exposes only `get(key)` and `listPage('files/', cursor)`.
-It cannot restrict the underlying credential. Start with null. Return
-up to 1,000 full keys in `keys` and the opaque continuation in `next`, with null only at
-confirmed completion. A final page can be empty, but a page with a continuation
-must contain keys. List recursively without filtering by organization, key kind or
-age. Throw on listing or read errors. The preview checks the entire key set before and
-after verifying every manifest, object and marker. Live IDs must exactly match the
-verified snapshot. A retirement at or after the cutoff, a new unmatched version or any
-unexplained key suspends the pass. Investigate and reconcile a fresh snapshot after
-concurrent work settles.
-
-`suspended` carries no candidates. `verified` can have an empty `candidates` array.
-Only replaced drafts qualify after seven full days. Other retirements require thirty.
-The preview holds the inventory in memory and never removes anything. Two listings
-cannot guarantee a consistent snapshot during writes or detect matching omissions in
-untrusted inputs. Any future pruning requires fresh checks under separate
-authority and the safeguards in ADR 055.
+Leave backup pruning disabled. Preserve the first retirement event for each version.
+Before implementing deletion, test the [retention rules](architecture/adr-055-backups-and-recovery.md#retention-and-deletion)
+against bucket locks, incomplete inventory, abnormal losses and keys already pruned.
+Removing a primary source under the safeguards below never removes a backup.
 
 ### Deferred primary removal
 
@@ -142,11 +116,10 @@ The seven- and thirty-day windows apply to backup copies, which this Worker cann
   while holding the same key. A batch that locks several keys in the opposite order
   to a concurrent deferral can still receive `40P01`. Retry after rollback from a fresh
   read of the source.
-- `claim_deferred_file_removals()` takes no arguments and returns up to ten rows.
+- `claim_deferred_file_removals()` takes no arguments and returns up to 100 rows.
   Each contains `organization_id`, `bucket`, `path`, `object_id`, `object_version`
   and a fresh five-minute `claim_token`. Parallel calls skip locked requests.
-  The Worker handles one lease at a time, stopping at a short batch or ten batches
-  per invocation. Failures log only the event, HTTP status when available and the
+  The Worker claims once per invocation and handles one lease at a time. Failures log only the event, HTTP status when available and the
   validated object UUID for a failed removal. With the deployment marker absent
   there are no claims or removals.
 - The private bucket must have versioning disabled and exactly one current object at
@@ -510,164 +483,45 @@ the ledger, retirements, audit evidence and files intact.
 
 After seven days without a capture or page read, start a fresh reconciliation with a new
 UUID. Reusing an expired UUID would create a new cutoff. Discard saved positions and use
-the fresh verified report for the weekly restore sample and retention preview.
+the fresh verified report for the weekly restore sample.
 
 ### Measuring snapshot sources
 
-Call `measureSnapshot(header, source)` in `apps/backup/src/measure-snapshot.ts` with the
-original header. Use PostgreSQL JSON values, including an ISO cutoff with its UTC offset
-and original precision, safe integer counts, positions and sizes, and explicit nulls.
-The scanner checks the whole position sequence before opening any object. An invalid
-header or interrupted page rejects the pass without results. Retry the same snapshot.
+Run [reconciliation](#running-reconciliation) against the original capture. The runner
+checks every position before opening a file. It reads each object through EOF, compares
+its SHA-256, size and media type with the available evidence and checks Storage identity
+before and after the read. An incomplete listing, interrupted read or contradictory
+measurement blocks verification. Invoices have no independent source digest. Investigate
+any uncertainty about their origin.
 
-Implement `SnapshotSource` with trusted reads independent of the backup ledger.
+While recording is enabled the reconciler can download eligible sources from **any
+retained snapshot**. The listing and metadata RPCs restrict reads to the given snapshot
+ID. Storage denies bucket listing, signed URLs and writes. Keep identifiers, paths and
+evidence out of alerts except for the bounded report fields below.
 
-- `page(id, after, limit)` reads the ordered JSON array from `file_backup_snapshot_page`.
-  Continue from the last position, including after a short page.
-- `list(prefix, cursor)` calls `snapshot_sheet_paths(p_id, p_prefix, p_after)` with the
-  exact version prefix in `documents`. Start with null. Each page contains up to 1,000
-  full `paths` in name order. Pass `next` unchanged as the next cursor until it is null.
-  An invalid scope returns null for the whole response and stops the scan.
-- `metadata(bucket, path)` calls `snapshot_object_metadata(p_id, p_bucket, p_path)`
-  before and after each stream. It returns `bucket`, `path`, Storage UUID (`object_id`),
-  `size_bytes` and `content_type`. Missing, archived, deleted and out-of-scope objects
-  return null.
-- `open(object)` uses an authenticated Storage GET. While recording is enabled the role
-  can download eligible sources from **any retained snapshot**. Only the listing and
-  metadata RPCs narrow the read to the supplied snapshot ID. Storage denies bucket
-  listing, signed URLs and writes. Reject a different object or a partial response.
-  Read one body at a time through EOF and keep the evidence and measurements in memory.
-
-Pass the returned `SnapshotResult[]` directly to `verifySnapshotCoverage` with the
-same header. For registration, use each ordinary file's position and measurement and
-call `resolveSheetHistory(group.rows, group.candidates)` for each sheet. When all paths
-are known, read those objects directly. Otherwise finish listing the scoped candidates
-before opening any PDF. Ignore other uploads at a known revision. Reject duplicate
-candidate paths. A failed read, incomplete listing or unresolved sheet leaves every affected
-position as a gap. Keep paths and evidence out of alerts. Registration still has to
-recheck the live records and object identity.
-
-### Registering a live file
-
-Use the sheet history procedure below for `signed-sheet`, `test-sheet` and `itm-report`,
-including revision one. For any other `file` item with no gap, read the exact object at the
-snapshot bucket and path, identify its Storage UUID and measure its length, media type
-and lowercase SHA-256. Use immutable uploads. The snapshot contains no Storage object ID
-and an invoice has no source digest. SQL cannot detect a substitution that predates
-measurement when there is no independent digest. Treat uncertain provenance as a gap.
-
-Call
-`register_snapshot_file(p_snapshot_id uuid, p_position bigint, p_object_id uuid, p_size_bytes bigint, p_content_type text, p_sha256 text)`
-in a separate READ COMMITTED transaction per item, after measurement. Without the
-deployment marker it returns null. Otherwise it locks the owning rows in publication
-order, checks the live reference and Storage metadata, then calls
-`private.register_file_backup`. Repeating a live match returns the same version UUID.
-The dispatcher can pick it up after commit. The reconciler cannot supply a path or
-choose a different identity.
-
-The measured object ID stays bound to the version in `private.reconciled_file_objects`
-independently of snapshot cleanup. A delayed deletion or overwrite of a pending object
-fails with `reconciled_file_pending`. The usual retirement and deferred removal rules
-still apply. An issued file can share its exact final draft object after retirement.
-
-Keep the position unresolved on any failure.
-
-- `file_backup_snapshot_item_missing` means the position was absent.
-  `file_backup_snapshot_unresolved` also rejects all sheet and signing round items.
-- `file_backup_snapshot_measurement_mismatch` rejects invalid measurements or disagreement
-  with the snapshot. `file_backup_snapshot_object_mismatch` rejects a missing, different
-  or inconsistent Storage object.
-- `file_backup_snapshot_stale` means the committed reference no longer matches or a case
-  is being deleted. This check applies even if the ledger already contains the version.
-- `file_backup_snapshot_path_conflict` rejects a retired identity, a pending removal or
-  incompatible use of a key. `file_backup_version_mismatch` comes from normal registration
-  when the version already has different metadata.
-
-For an older snapshot, independently match the original identity and metadata to its
-ledger entry and verify the corresponding backup bytes and manifest. Never substitute
-the current file or advance the cutoff on the strength of a returned ID. Resolving
-history and signature evidence, hashing Storage bytes and verifying R2 coverage belong
-to the scanner and verifier.
+For a missing ordinary version, `register_snapshot_file` locks the owning records
+and rechecks the live reference and measured object. The caller cannot supply a path.
+A retry of a live match reuses the same version UUID. The Storage pin in
+`private.reconciled_file_objects` survives snapshot expiry. An attempt to remove or
+overwrite a pending pinned object fails with `reconciled_file_pending`.
 
 ### Resolving sheet history
 
-Give `resolveSheetHistory` in `apps/backup/src/sheet-history.ts` every snapshot row for one
-organization, role and sheet or signing round, across all pages. Supply the complete set of
-scoped candidates. Call `measureSheetCandidate(metadata, body)` with the Storage `object_id`,
-`bucket`, `path`, `content_type`, `size_bytes` and optional `sha256`. It hashes the stream
-through EOF, checks the exact length and compares any supplied digest. A failed read or
-incomplete listing must stop the pass.
+For each training sheet, test sheet or ITM signing round, verify the current version
+and every earlier revision together. Use the committed paths when available. Otherwise
+finish listing the document's own version prefix and hash the eligible candidates.
+Reject conflicting audit evidence, duplicate paths and ambiguous matches.
 
-The resolver checks the current path and digest and enforces every recorded audit
-path and digest. Each signature must identify exactly one consecutive pair by both
-digests in the same version prefix. An unsigned change can separate pairs on a training
-or test sheet. An ITM round requires a signature for every transition.
+Each signature must prove exactly one consecutive pair of revisions by input and output
+digest. Unsigned changes can separate pairs on training and test sheets. ITM rounds
+require a signature on every transition. Without an audit digest or matching signature,
+an old path alone cannot establish the bytes.
 
-An audited path alone cannot detect corruption. Without a matching signature or an
-audited digest, the resolver reports `missing_digest` for that position and blocks
-coverage of the group. Unrelated uploads provide no evidence.
-
-Success returns measured `versions` by snapshot position and `signatures` linking each
-signature position and ID to its input and output positions. Failure returns a `gap` and
-the affected position when known, with no partial registration results.
-
-### Registering a complete sheet
-
-Pass the entire successful result unchanged to
-`register_snapshot_sheet(p_resolution jsonb)` in one READ COMMITTED transaction
-per sheet or ITM signing round. Include `ok`, `snapshot_id`, `organization_id`, `file_role`,
-`source_id`, `versions` and `signatures`. The two arrays can be in any order. The scanner
-is responsible for listing every scoped candidate and hashing each through EOF. SQL
-cannot detect an omitted alternative upload with identical bytes.
-
-Expect a JSON array with one `item_position` and `version_id` pair per measured version,
-including the current file. Match by snapshot position. Signature positions have no
-separate backup ID.
-Registration locks the current publication and checks the group's snapshot positions,
-audit paths, live signature ownership and digest transitions. It checks and pins every
-Storage object through the same registration path as other files. Any failure rolls
-back the whole group. Leave it unresolved and retry after lock contention, including
-SQLSTATE `55P03` when a signing transaction holds a training row.
-
-A retry of a live group reuses the same IDs. A later save or deletion makes the group
-stale even if all versions were already registered. Verify those versions independently
-against the original snapshot before counting them toward coverage.
-
-### Verifying one snapshot
-
-Call `verifySnapshotCoverage(reader, header, results, obligations, reread)` in
-`apps/backup/src/coverage.ts` with the original header and every position across all pages.
-Use safe integers for counts and positions. Build `results` independently of the ledger.
-
-- For an ordinary `file`, keep the snapshot fields and attach `measured` with the Storage
-  object ID, bucket, path, digest, length and media type. Use null only for confirmed
-  absence with a captured digest. See [running reconciliation](#running-reconciliation)
-  for the independent proof required in that case.
-- For each sheet or ITM round, pass one `sheet` group with all `rows` and measured
-  `candidates`. The verifier runs the history resolver and counts each signature position.
-- Supply a `gap` with its snapshot ID and position for any unresolved input. Never skip
-  a failed measurement or pass a partial listing to the resolver.
-
-Page `snapshot_file_obligations(p_id, p_after, p_limit)` like the snapshot items.
-Check every `position` in the returned array before passing the non-null `obligation`
-values to the verifier. Signatures have no separate obligation. A missing file or
-history obligation blocks coverage. Registration may follow capture.
-
-Each obligation includes the expected `manifest`, `verifiedAt` and first `retirement`
-event (null while live). Preserve the exact UTC timestamp text, including microseconds.
-The manifest must match `claim_file_backup` byte for byte. Converting through a
-JavaScript Date can lose precision or change the offset spelling.
-
-The reader checks each independent manifest, streams the exact bytes and checks the
-retirement marker. Supply `reread(position)` to return that position’s latest obligation.
-A late marker without a matching reread blocks coverage. A concurrent replacement or
-deletion can stamp a retirement before the cutoff
-and commit after capture. Investigate the discrepancy, withhold that cutoff and start
-a fresh snapshot after the transaction settles.
-
-Record `verifiedCutoff` only when non-null. Alerts can use the counts and snapshot UUID
-with up to ten `gapPositions`. The result covers only the supplied snapshot. It cannot
-establish completeness of the wider inventory, cover later writes or authorize pruning.
+`register_snapshot_sheet` rechecks the live publication, signature ownership, transitions
+and Storage objects in one transaction. Either the complete group registers or none of
+it does. Retry lock contention (`55P03`) after the other writer finishes. A later save
+can make registration stale. An already registered version still needs independent
+verification against the original capture.
 
 ### Running reconciliation
 
@@ -924,9 +778,7 @@ fresh snapshot. The ledger keeps the same three IDs and R2 holds only their obje
 and manifests. Removing the trainer's R2 object must block the later cutoff even though
 the ledger still marks it verified. The earlier snapshot must still verify both of its
 versions. Restoring the missing object must let the later snapshot verify again.
-The read-only retention preview must return no candidates before and after the loss
-and suspend while the object is absent, even with the earlier successful report.
-The weekly restore sample uses that same report and the three live obligations from
+The weekly restore sample uses the verified report and the three live obligations from
 the snapshot. It must check all three versions each time, record one failure while the
 trainer's PDF is missing and verify again after restoration.
 
@@ -957,7 +809,7 @@ both PDFs byte for byte.
 
 ## Deployment boundary
 
-The migrations grant separate roles to the dispatcher, copier, retirement writer, reconciler, monitor and primary cleanup Worker. Recording starts disabled.
+Copying, reconciliation, monitoring and primary cleanup each use a separate role. Recording starts disabled.
 CI bundles three Workers. The copy Worker handles queue delivery, dispatch and retirement
 markers. The monitor has no bucket binding. Only the cleanup Worker can remove held primary
 files, and it has no backup bucket access. No workflow deploys them or attaches a producer to the API.
@@ -999,9 +851,10 @@ Follow the [deployment checks](ci-cd.md#first-file-publication-cutover) for migr
   paths, credentials and request or response bodies.
 - Deploy and test the consumer and dead-letter queue before connecting a producer. Use a
   disposable project with synthetic data to exercise the enabled path. Use separately scoped,
-  expiring JWTs for `file_backup_copier`, `file_backup_dispatcher`, `file_backup_retirement_writer`,
+  expiring JWTs for `file_backup_copier`,
   `file_backup_reconciler`, `file_backup_monitor` and `file_removal_worker`.
-  None needs the service key. Test token rotation and a replacement consumer without
+  None needs the service key. Verify each batch can finish within the five-minute
+  lease. Test token rotation and a replacement consumer without
   interrupting recording.
 - Bind the queue only in the validated production API bundle. Keep dispatch in the copy Worker.
   Verify bucket protections, an independent restore path and the rollback procedure before
