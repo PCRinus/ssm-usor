@@ -7,7 +7,7 @@ import {
 import {
   BackupIntegrityError,
   type BackupReader,
-  encodeManifest,
+  encodeMetadata,
   manifestKey,
   objectKey,
   readManifest,
@@ -50,7 +50,7 @@ export async function copyFileBackup(message: unknown, { ledger, openSource, sto
     throw new BackupIntegrityError('Claim mismatch');
   }
 
-  const json = new Blob([encodeManifest(manifest)]);
+  const json = new Blob([encodeMetadata(manifest)]);
   const inventoryKey = manifestKey(manifest);
   const existing = await readManifest(store, inventoryKey);
   if (existing) verifyManifest(existing, manifest);

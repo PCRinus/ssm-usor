@@ -3,7 +3,15 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { type BackupLedger, type BackupStore, type Copier, copyFileBackup } from './copy';
 import { listFileBackups, recoverFileBackup } from './recovery';
-import { BackupIntegrityError, encodeManifest, manifestKey, objectKey } from './storage';
+import { dryRunRetention, writeRetirement } from './retention';
+import {
+  BackupIntegrityError,
+  encodeMetadata,
+  manifestKey,
+  objectKey,
+  readRetirement,
+  retirementKey,
+} from './storage';
 
 const organizationId = 'aaaa1111-0000-4000-8000-000000000001';
 const otherId = '22222222-0000-4000-8000-000000000002';
@@ -245,7 +253,7 @@ describe('immutable copies', () => {
 
   it.each([
     [objectKey(sheet), replacement],
-    [manifestKey(sheet), encode(encodeManifest({ ...sheet, sourceId: otherId }))],
+    [manifestKey(sheet), encode(encodeMetadata({ ...sheet, sourceId: otherId }))],
   ] as const)('verifies the winner of a concurrent create at %s', async (collision, bytes) => {
     const copier = fixture();
     const { store, ledger } = copier;
@@ -386,9 +394,9 @@ describe('recovery without the primary database', () => {
 
   it.each([
     encode('not JSON'),
-    encode(encodeManifest({ ...sheet, versionId: otherId })),
+    encode(encodeMetadata({ ...sheet, versionId: otherId })),
     encode(
-      encodeManifest({
+      encodeMetadata({
         ...sheet,
         organizationId: otherId,
         path: sheet.path.replace(organizationId, otherId),
@@ -420,9 +428,177 @@ describe('recovery without the primary database', () => {
     const copier = fixture();
     await copyFileBackup(message, copier);
     const { store } = copier;
-    store.files.set(manifestKey(sheet), encode(encodeManifest({ ...sheet, sourceId: otherId })));
+    store.files.set(manifestKey(sheet), encode(encodeMetadata({ ...sheet, sourceId: otherId })));
     await expect(recover(store, sheet)).rejects.toThrow('Manifest mismatch');
     store.files.delete(manifestKey(sheet));
     await expect(recover(store, sheet)).rejects.toThrow('Missing manifest');
   });
+});
+
+const deleted = {
+  organizationId,
+  versionId,
+  reason: 'deleted',
+  retiredAt: '2027-01-01T10:00:00+02:00',
+} as const;
+
+describe('retirement markers', () => {
+  const key = `files/${organizationId}/retirements/${versionId}.json`;
+
+  it('records retirement before copying and accepts only identical retries', async () => {
+    const copier = fixture();
+    const { store } = copier;
+    expect(await readRetirement(store, sheet)).toBeNull();
+    await writeRetirement(store, deleted);
+    expect([...store.files.keys()]).toEqual([key]);
+    expect(await inventory(store)).toEqual([]);
+    await writeRetirement(store, deleted);
+    await expect(writeRetirement(store, { ...deleted, reason: 'replaced' })).rejects.toThrow(
+      'Retirement mismatch'
+    );
+    await expect(
+      writeRetirement(store, { ...deleted, retiredAt: sheet.committedAt })
+    ).rejects.toThrow('Retirement mismatch');
+    expect(await copyFileBackup(message, copier)).toBe('verified');
+    expect(await readRetirement(store, sheet)).toEqual(deleted);
+    expect(await recover(store, sheet)).toEqual(pdf);
+  });
+
+  it('rejects invalid events and unsafe lookup IDs before storage access', async () => {
+    const store = new MemoryStore();
+    await expect(writeRetirement(store, { ...deleted, retiredAt: 'yesterday' })).rejects.toThrow();
+    await expect(
+      writeRetirement(store, { ...deleted, organizationId: organizationId.toUpperCase() })
+    ).rejects.toThrow();
+    expect(store.files.size).toBe(0);
+    const get = vi.spyOn(store, 'get');
+    await expect(
+      readRetirement(store, { organizationId, versionId: '../other' })
+    ).rejects.toThrow();
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('requires a verified read after creation', async () => {
+    const store = new MemoryStore();
+    store.get = async () => null;
+    await expect(writeRetirement(store, deleted)).rejects.toThrow('Missing retirement');
+  });
+
+  it.each([
+    encode('not JSON'),
+    encode(encodeMetadata({ ...deleted, versionId: otherId })),
+    encode(encodeMetadata({ ...deleted, organizationId: otherId })),
+    encode(encodeMetadata(deleted) + '\n'),
+    encode(JSON.stringify({ ...deleted, path: sheet.path })),
+    new Uint8Array(65537),
+  ])('rejects a corrupt or misfiled marker %# on read and retry', async (bytes) => {
+    const store = new MemoryStore();
+    store.files.set(key, bytes);
+    await expect(readRetirement(store, sheet)).rejects.toThrow(BackupIntegrityError);
+    await expect(writeRetirement(store, deleted)).rejects.toThrow(BackupIntegrityError);
+    expect(store.files.get(key)).toBe(bytes);
+  });
+});
+
+describe('retention dry run', () => {
+  const verified = { coverage: 'verified', abnormalLoss: false } as const;
+  const later = new Date('2030-01-01T00:00:00Z');
+
+  it.each([
+    ['draft-pdf', 'replaced', 7],
+    ['draft-word', 'replaced', 7],
+    ['draft-pdf', 'deleted', 30],
+    ['signed-copy', 'replaced', 30],
+    ['issued-pdf', 'deleted', 30],
+  ] as const)('keeps %s after %s for %i full days', async (fileRole, reason, days) => {
+    const copier = fixture();
+    const { store } = copier;
+    const manifest = { ...sheet, fileRole };
+    const retirement = { ...deleted, reason };
+    copier.ledger.claim.mockResolvedValue({ manifest, organizationId, token: 'lease' });
+    await copyFileBackup(message, copier);
+    await writeRetirement(store, retirement);
+    const original = new Map(store.files);
+    const scan = { ...verified, versions: [{ manifest, retirement }] };
+    const deadline = Date.UTC(2027, 0, 1 + days, 8);
+    expect(await dryRunRetention(store, scan, new Date(deadline - 1))).toEqual([]);
+    expect(await dryRunRetention(store, scan, new Date(deadline))).toEqual([retirement]);
+    expect(store.files).toEqual(original);
+  });
+
+  it('never rounds a fractional retirement time down to an earlier deadline', async () => {
+    const copier = fixture();
+    const retirement = { ...deleted, retiredAt: '2027-01-01T08:00:00.123456Z' };
+    await copyFileBackup(message, copier);
+    await writeRetirement(copier.store, retirement);
+    const scan = { ...verified, versions: [{ manifest: sheet, retirement }] };
+    const at = Date.UTC(2027, 0, 31, 8, 0, 0, 123);
+    expect(await dryRunRetention(copier.store, scan, new Date(at))).toEqual([]);
+    expect(await dryRunRetention(copier.store, scan, new Date(at + 1))).toEqual([retirement]);
+  });
+
+  it('rejects a retirement that predates publication', async () => {
+    const copier = fixture();
+    const manifest = { ...sheet, committedAt: '2026-12-16T08:30:00.123456Z' };
+    const retirement = { ...deleted, retiredAt: '2026-12-16T08:30:00.123455Z' };
+    copier.ledger.claim.mockResolvedValue({ manifest, organizationId, token: 'lease' });
+    await writeRetirement(copier.store, retirement);
+    await copyFileBackup(message, copier);
+    const scan = { ...verified, versions: [{ manifest, retirement }] };
+    await expect(dryRunRetention(copier.store, scan, later)).rejects.toThrow(
+      'Invalid retirement time'
+    );
+  });
+
+  it('keeps old live history and rejects a conflicting marker', async () => {
+    const copier = fixture();
+    await copyFileBackup(message, copier);
+    const scan = { ...verified, versions: [{ manifest: sheet, retirement: null }] };
+    expect(await dryRunRetention(copier.store, scan, later)).toEqual([]);
+    await writeRetirement(copier.store, deleted);
+    await expect(dryRunRetention(copier.store, scan, later)).rejects.toThrow(
+      'Unexpected retirement'
+    );
+  });
+
+  it.each([{ coverage: 'incomplete' }, { coverage: 'failed' }, { abnormalLoss: true }] as const)(
+    'suspends the entire run on unsafe coverage %#',
+    async (unsafe) => {
+      const copier = fixture();
+      await copyFileBackup(message, copier);
+      await writeRetirement(copier.store, deleted);
+      const scan = { ...verified, ...unsafe, versions: [{ manifest: sheet, retirement: deleted }] };
+      expect(await dryRunRetention(copier.store, scan, later)).toEqual([]);
+    }
+  );
+
+  it.each(['missing marker', 'wrong reason', 'missing manifest', 'bad digest'])(
+    'returns no partial result after a later failure (%s)',
+    async (failure) => {
+      const copier = fixture();
+      const { store } = copier;
+      await copyFileBackup(message, copier);
+      await writeRetirement(store, deleted);
+      const manifest = { ...sheet, versionId: otherId, revision: 2 };
+      const retirement = { ...deleted, versionId: otherId };
+      copier.ledger.claim.mockResolvedValue({ manifest, organizationId, token: 'lease' });
+      await copyFileBackup({ versionId: otherId }, copier);
+      await writeRetirement(store, retirement);
+      if (failure === 'missing marker') store.files.delete(retirementKey(manifest));
+      if (failure === 'wrong reason')
+        store.files.set(
+          retirementKey(manifest),
+          encode(encodeMetadata({ ...retirement, reason: 'replaced' }))
+        );
+      if (failure === 'missing manifest') store.files.delete(manifestKey(manifest));
+      if (failure === 'bad digest') store.files.set(objectKey(manifest), replacement);
+      const versions = [
+        { manifest: sheet, retirement: deleted },
+        { manifest, retirement },
+      ];
+      await expect(dryRunRetention(store, { ...verified, versions }, later)).rejects.toThrow(
+        BackupIntegrityError
+      );
+    }
+  );
 });

@@ -1,6 +1,12 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
-import { type FileBackupManifest, fileBackupManifestSchema } from '@ssm-usor/contracts';
+import {
+  type FileBackupManifest,
+  fileBackupManifestSchema,
+  type FileBackupRetirement,
+  fileBackupRetirementSchema,
+} from '@ssm-usor/contracts';
+import { z } from 'zod';
 
 export interface BackupReader {
   get(key: string): Promise<ReadableStream<Uint8Array> | null>;
@@ -20,27 +26,41 @@ export function manifestKey({ organizationId, versionId }: FileBackupManifest) {
   return `${manifestPrefix(organizationId)}${versionId}.json`;
 }
 
-const maxManifestBytes = 64 * 1024;
+type Version = Pick<FileBackupRetirement, 'organizationId' | 'versionId'>;
+const id = z.uuid().lowercase();
 
-export function encodeManifest(manifest: FileBackupManifest) {
-  const json = JSON.stringify(manifest, Object.keys(manifest).sort());
-  if (new TextEncoder().encode(json).length > maxManifestBytes)
-    throw new BackupIntegrityError('Oversized manifest');
+export function retirementKey({ organizationId, versionId }: Version) {
+  return `files/${id.parse(organizationId)}/retirements/${id.parse(versionId)}.json`;
+}
+
+type Metadata = FileBackupManifest | FileBackupRetirement;
+const maxMetadataBytes = 64 * 1024;
+
+export function encodeMetadata(record: Metadata) {
+  const json = JSON.stringify(record, Object.keys(record).sort());
+  if (new TextEncoder().encode(json).length > maxMetadataBytes)
+    throw new BackupIntegrityError('Oversized metadata');
   return json;
 }
 
-export async function readManifest(store: BackupReader, key: string) {
+async function readMetadata<T extends Metadata>(
+  store: BackupReader,
+  key: string,
+  kind: 'manifest' | 'retirement',
+  schema: z.ZodType<T>,
+  keyOf: (record: T) => string
+) {
   const body = await store.get(key);
   if (!body) return null;
-  const bytes = new Uint8Array(maxManifestBytes);
+  const bytes = new Uint8Array(maxMetadataBytes);
   let length = 0;
   const reader = body.getReader();
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
-    if (length + value.length > maxManifestBytes) {
+    if (length + value.length > maxMetadataBytes) {
       await reader.cancel().catch(() => undefined);
-      throw new BackupIntegrityError('Oversized manifest');
+      throw new BackupIntegrityError(`Oversized ${kind}`);
     }
     bytes.set(value, length);
     length += value.length;
@@ -49,17 +69,31 @@ export async function readManifest(store: BackupReader, key: string) {
     const json = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
       bytes.subarray(0, length)
     );
-    const manifest = fileBackupManifestSchema.parse(JSON.parse(json));
-    if (json === encodeManifest(manifest) && manifestKey(manifest) === key) return manifest;
+    const record = schema.parse(JSON.parse(json));
+    if (json === encodeMetadata(record) && keyOf(record) === key) return record;
   } catch {
-    throw new BackupIntegrityError('Invalid manifest');
+    throw new BackupIntegrityError(`Invalid ${kind}`);
   }
-  throw new BackupIntegrityError('Manifest mismatch');
+  throw new BackupIntegrityError(`Mismatched ${kind}`);
+}
+
+export function readManifest(store: BackupReader, key: string) {
+  return readMetadata(store, key, 'manifest', fileBackupManifestSchema, manifestKey);
+}
+
+export async function readRetirement(store: BackupReader, version: Version) {
+  return readMetadata(
+    store,
+    retirementKey(version),
+    'retirement',
+    fileBackupRetirementSchema,
+    retirementKey
+  );
 }
 
 export function verifyManifest(stored: FileBackupManifest | null, expected: FileBackupManifest) {
   if (!stored) throw new BackupIntegrityError('Missing manifest');
-  if (encodeManifest(stored) !== encodeManifest(expected))
+  if (encodeMetadata(stored) !== encodeMetadata(expected))
     throw new BackupIntegrityError('Manifest mismatch');
 }
 

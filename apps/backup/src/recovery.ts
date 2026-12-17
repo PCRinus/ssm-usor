@@ -43,6 +43,7 @@ export async function recoverFileBackup(
     const object = await store.get(objectKey(manifest));
     if (!object) throw new BackupIntegrityError('Missing object');
     await verifiedStream(object, manifest).pipeTo(destination, { preventAbort: true });
+    return manifest;
   } catch (error) {
     await destination.abort(error).catch(() => undefined);
     throw error;

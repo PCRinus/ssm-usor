@@ -56,11 +56,29 @@ Deleting an archived client retires every revision of each deleted signed sheet,
 
 After deleting the source rows, `delete_archived_client` checks the complete set of Storage keys, including prefix matches and earlier PDFs. The new statement sees publishers that committed while deletion waited. A key stays out of the removal list while **any** version at that bucket and path remains unverified, even between leases. Recording adds one request per held key to `private.deferred_file_removals`. A restored database without the deployment marker still withholds pending sources but records no new events or removals.
 
+### Retirement markers and recovery
+
+Pass the first committed event to `writeRetirement(store, event)` in `apps/backup/src/retention.ts`.
+It creates `files/{organizationId}/retirements/{versionId}.json` even if the copy is still pending.
+It reads the marker back and accepts an identical retry. Preserve the exact timestamp on retries.
+
+During isolated recovery, call `readRetirement(reader, { organizationId, versionId })` from
+`apps/backup/src/storage.ts` before making a restored record live. Apply retirements even when
+they postdate the export. A null result means no marker was found. Check independent coverage
+before inferring that the file is live. Investigate missing copies and conflicting evidence.
+
+`dryRunRetention(reader, scan, asOf)` takes the reconciliation result and a Date. Supply
+`coverage: 'verified'` only after a complete, successful pass, the `abnormalLoss` finding and
+`versions` with each expected manifest and retirement (null for live versions). The dry run
+rechecks the markers, manifests and bytes. A verification error rejects the entire run.
+It reports replaced drafts after seven days and other retirements after thirty days.
+It never removes anything.
+
 ### Remaining work before activation
 
 - Keep the production marker in place once recording begins. A deletion with recording off produces no retirement or deferred removal. Reinstalling the marker cannot recreate either event. Reconciliation must flag missing sources and block pruning until the gaps are resolved.
 - Check that each writer records retirement. Holding bytes alone does not establish a retirement date.
-- Verify an immutable R2 marker for each retirement using `fileBackupRetirementSchema`. Restore must consult markers newer than the database export.
+- Deliver every committed retirement to the marker writer and reconcile the markers against independent coverage.
 - A separate cleanup role must check the deployment, claim, ownership, live references and outstanding versions again before removal. A missing source before verification is a gap. A removal request never authorizes backup pruning.
 - Keep removed keys out of circulation. Writers and reconciliation must serialize registration with deletion through the owning row or an equivalent reservation and reject stale registrations.
 
