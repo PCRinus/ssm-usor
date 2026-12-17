@@ -8,6 +8,12 @@ work=$(mktemp -d)
 image="database-export-drill-$$-$RANDOM"
 network=$(docker network create --internal "$image")
 
+# Bash 3.2 can continue after a false [[ ... ]] even under set -e.
+fail() {
+  echo "Drill failed: $1" >&2
+  exit 1
+}
+
 cleanup() {
   set +e
   for id in "$source_id" "$exporter" "$target"; do
@@ -21,11 +27,10 @@ trap cleanup EXIT
 remove_database() {
   local volume
   volume=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Name}}{{end}}{{end}}' "$1")
-  [[ -n "$volume" ]]
+  [[ -n "$volume" ]] || fail 'missing database volume'
   docker rm -fv "$1" >/dev/null
   if docker volume inspect "$volume" >/dev/null 2>&1; then
-    echo 'Drill database volume was not removed' >&2
-    exit 1
+    fail 'database volume was not removed'
   fi
 }
 docker build -q -t "$image" container >/dev/null
@@ -103,10 +108,12 @@ if response.status == 200:
 else:
     assert b"age-encryption" not in data
 PY
-  [[ -z "$(docker logs "$exporter" 2>&1)" ]]
+  local logs
+  logs=$(docker logs "$exporter" 2>&1) || fail 'could not read exporter logs'
+  [[ -z "$logs" ]] || fail 'unexpected exporter logs'
 }
 
-[[ "$("${sql[@]}" -Atc 'select count(*) from private.file_backup_deployment')" == 1 ]]
+[[ "$("${sql[@]}" -Atc 'select count(*) from private.file_backup_deployment')" == 1 ]] || fail 'source recording is disabled'
 start_exporter
 request 200 > "$work/data.age"
 "${sql[@]}" -c 'revoke select on public.signed_sheets from database_export'
@@ -134,8 +141,8 @@ restore() {
 docker run --rm --network none "$image" age-keygen > "$work/wrong" 2>/dev/null
 head -c "$(( $(wc -c < "$work/data.age") - 1 ))" "$work/data.age" > "$work/truncated.age"
 expect_failure() {
-  if target=$(restore "$1" "$2" 2>"$work/error"); then exit 1; fi
-  [[ "$(tail -1 "$work/error")" == "Recovery failed during $3" ]]
+  if target=$(restore "$1" "$2" 2>"$work/error"); then fail 'restore unexpectedly succeeded'; fi
+  [[ "$(tail -1 "$work/error")" == "Recovery failed during $3" ]] || fail 'unexpected restore failure stage'
 }
 expect_failure "$work/data.age" "$work/wrong" 'decrypt archive'
 expect_failure "$work/truncated.age" "$work/key" 'decrypt archive'
@@ -149,7 +156,7 @@ echo 'insert into private.file_backup_deployment values (true);' |
 expect_failure "$work/unsafe.age" "$work/key" 'verify disabled recording'
 
 target=$(restore "$work/data.age" "$work/key")
-[[ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$target")" == none ]]
+[[ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$target")" == none ]] || fail 'restore target is not isolated'
 actual=$(docker exec -i "$target" psql -XqAt -U postgres -v ON_ERROR_STOP=1 <<'SQL'
 select email, encrypted_password, provider, secret, extra is null, normalized=email from auth.users u
 join auth.identities i on i.user_id=u.id join auth.mfa_factors f on f.user_id=u.id;
@@ -167,7 +174,7 @@ set app.organization_id='10';
 select digest from public.signed_sheets;
 SQL
 )
-[[ "$actual" == $'canary@example.invalid|synthetic-hash|email|synthetic-factor|t|t\n0\n20261216\n42\n0\n1\n3\n0\n2\nsheet-a' ]]
+[[ "$actual" == $'canary@example.invalid|synthetic-hash|email|synthetic-factor|t|t\n0\n20261216\n42\n0\n1\n3\n0\n2\nsheet-a' ]] || fail 'restored data or access checks differ'
 remove_database "$target"
 target=
 echo 'Encrypted export, isolated restore, access policies and failure checks passed.'
