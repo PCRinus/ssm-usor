@@ -128,6 +128,16 @@ select is_empty($$ delete from storage.objects where bucket_id = 'client-files' 
 select is_empty($$ update storage.objects set metadata = '{}' where bucket_id = 'client-files' returning id $$,
   'nor replace it');
 reset role;
+savepoint direct_delete;
+select pg_temp.member(1);
+delete from public.client_files where id = 'f0000000-0000-4000-8000-000000000002';
+reset role;
+select is((select count(*) from private.file_backup_retirements where reason = 'deleted'), 1::bigint,
+  'a direct member deletion retires the published upload');
+select is((select count(*) from private.deferred_file_removals), 1::bigint,
+  'a direct member deletion also defers the held source');
+rollback to direct_delete;
+
 alter table private.deferred_file_removals add constraint refuse_cleanup check (false);
 select pg_temp.member(1);
 select throws_ok($$ select from pg_temp.remove(2) $$, '23514', null, 'failed deferral aborts deletion');

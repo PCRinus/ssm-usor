@@ -115,19 +115,27 @@ begin
 end;
 $$;
 
-create function private.retire_deleted_client_file()
+create trigger retire_deleted_client_file after delete on public.client_files
+  for each row execute function private.retire_deleted_files('client-file');
+
+-- A member can also delete the row directly through PostgREST.
+create function private.defer_deleted_client_file()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  perform private.retire_file_backup(old.organization_id, v.version_id, 'deleted', clock_timestamp())
-  from private.file_backup_versions v
-  where v.organization_id = old.organization_id and v.file_role = 'client-file' and v.source_id = old.id::text;
-  perform private.defer_file_removal(old.organization_id, 'client-files', old.storage_path);
+  if exists (select from private.file_backup_deployment) and exists (
+    select from private.file_backup_versions
+    where bucket = 'client-files' and path = old.storage_path and verified_at is null
+  ) then
+    insert into private.deferred_file_removals (organization_id, bucket, path)
+    values (old.organization_id, 'client-files', old.storage_path)
+    on conflict do nothing;
+  end if;
   return null;
 end;
 $$;
 
-create trigger retire_deleted_client_file after delete on public.client_files
-  for each row execute function private.retire_deleted_client_file();
+create trigger defer_deleted_client_file after delete on public.client_files
+  for each row execute function private.defer_deleted_client_file();
 
 create function public.delete_client_file(p_client_id uuid, p_file_id uuid)
 returns table (remove_path text)
@@ -145,14 +153,17 @@ begin
   if not found or not public.is_writable_client_file_path(candidate) then return; end if;
 
   delete from public.client_files where id = p_file_id;
-  if not private.file_backup_source_held('client-files', candidate) then
+  if not exists (
+    select from private.file_backup_versions
+    where bucket = 'client-files' and path = candidate and verified_at is null
+  ) then
     remove_path := candidate;
   end if;
   return next;
 end;
 $$;
 
-revoke all on function private.check_client_file_identity, private.retire_deleted_client_file,
+revoke all on function private.check_client_file_identity, private.defer_deleted_client_file,
   public.publish_client_file, public.delete_client_file from public, anon, authenticated, service_role;
 grant execute on function public.publish_client_file to service_role;
 grant execute on function public.delete_client_file to authenticated;
