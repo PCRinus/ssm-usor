@@ -162,8 +162,19 @@ async function uploadEvidence(
   } catch (failure) {
     try {
       const cleanupDb = createDataClient(c, { detached: true });
-      await markForDeletion(cleanupDb, file);
-      await removeEvidence(cleanupDb, createFileStore(c, { detached: true }), [file]);
+      // A timeout can hide a committed upload. Only an unpublished reservation can be discarded.
+      const cleanup = await cleanupDb
+        .from('work_accident_evidence_files')
+        .update({ deleting_at: new Date().toISOString() })
+        .eq('id', file.id)
+        .is('ready_at', null)
+        .is('deleting_at', null)
+        .select('id')
+        .maybeSingle();
+      if (cleanup.error) throw workAccidentDatabaseError(cleanup.error, 'discard pending evidence');
+      if (cleanup.data) {
+        await removeEvidence(cleanupDb, createFileStore(c, { detached: true }), [file]);
+      }
     } catch (cleanup) {
       console.warn('Accident evidence cleanup failed', failureLabel(cleanup));
     }

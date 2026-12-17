@@ -560,12 +560,44 @@ it('reserves a new evidence version and exposes it only after the object upload'
   expect(callsTo(`${storage}/${version.storage_path}`)).toHaveLength(1);
 });
 
+it('preserves the evidence when publication may already have committed', async () => {
+  upstream({
+    [evidenceRows]: (call) => {
+      if (call.method === 'POST') return Response.json({ ...file, ready_at: null });
+      if (call.method === 'PATCH' && Object.hasOwn(call.body as object, 'ready_at')) {
+        return new Response(null, { status: 504 });
+      }
+      return Response.json(
+        call.url.searchParams.get('ready_at') === 'is.null' ? [] : [{ id: fileId }]
+      );
+    },
+    [`${storage}/${file.storage_path}`]: () => ({ Key: file.storage_path }),
+    [storage]: () => [],
+  });
+  const response = await apiRequest(
+    `${path}/evidence?fileName=Nota.pdf&explanation=Rampa`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: new Blob(['%PDF-1.7']),
+    },
+    env
+  );
+  expect(response.status).toBeGreaterThanOrEqual(500);
+  expect(callsTo(storage, 'DELETE')).toHaveLength(0);
+  expect(callsTo(evidenceRows, 'DELETE')).toHaveLength(0);
+});
+
 it('cleans up a reserved upload when the request aborts during the Storage write', async () => {
   const abort = new AbortController();
   upstream({
     [evidenceRows]: (call) => {
       if (call.method === 'POST') return Response.json({ ...file, ready_at: null });
       expect(call.init?.signal?.aborted).toBe(false);
+      if (call.method === 'PATCH') {
+        expect(call.url.searchParams.get('ready_at')).toBe('is.null');
+        return Response.json([{ id: fileId }]);
+      }
       return Response.json(null);
     },
     [`${storage}/${file.storage_path}`]: () => {
