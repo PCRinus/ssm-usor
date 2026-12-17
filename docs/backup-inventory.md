@@ -94,7 +94,9 @@ publish it. Each successful publication registers revision 1 under the destinati
 including when one photograph supplies several employees. Temporary sources and
 improvement copies are excluded.
 
-The Worker asks for the first 100 pending destinations each time. It can resume after
+The invitation list uses the employee links established at confirmation. It does not expose
+pending files. The Worker tries all of the first 100 pending destinations in each delivery
+before reporting a failure. It can resume after
 a partial failure without recopying verified files or skipping rows deleted between
 deliveries. A lost enqueue leaves the obligation due for dispatch. The folder completion
 time permits later cleanup of the temporary sources and cannot establish individual

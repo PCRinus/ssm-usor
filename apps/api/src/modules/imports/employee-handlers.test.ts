@@ -924,12 +924,13 @@ describe('GET /imports for employee imports', () => {
           }),
         ]);
       }
-      if (url.pathname === '/rest/v1/employees') {
+      if (url.pathname === '/rest/v1/rpc/import_portal_invitees') {
         return Response.json([
-          { id: lazar, client_files: [{ import_id: importId }, { import_id: importId }] },
-          { id: pop, client_files: [{ import_id: olderId }] },
-          { id: toma, client_files: [{ import_id: olderId }, { import_id: importId }] },
-          { id: ene, client_files: [{ import_id: olderId }] },
+          { employee_id: lazar, import_id: importId },
+          { employee_id: pop, import_id: olderId },
+          { employee_id: toma, import_id: olderId },
+          { employee_id: toma, import_id: importId },
+          { employee_id: ene, import_id: olderId },
         ]);
       }
       if (url.pathname === '/rest/v1/client_participants') {
@@ -956,10 +957,8 @@ describe('GET /imports for employee imports', () => {
         { id: olderId, uninvited: 2 },
       ],
     });
-    const [employees] = callsTo('/rest/v1/employees');
-    expect(employees!.url.searchParams.get('client_files.import_id')).toBe(
-      `in.(${importId},${olderId})`
-    );
+    const [employees] = callsTo('/rest/v1/rpc/import_portal_invitees');
+    expect(employees!.body).toEqual({ p_client_id: clientId, p_import_ids: [importId, olderId] });
     expect(employees!.url.searchParams.get('status')).toBe('eq.active');
     const [list] = callsTo('/rest/v1/imports');
     expect(list!.url.searchParams.get('status')).toBe('eq.confirmed');

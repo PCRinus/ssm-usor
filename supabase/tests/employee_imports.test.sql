@@ -1,5 +1,5 @@
 begin;
-select plan(57);
+select plan(62);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -568,6 +568,35 @@ select results_eq(
      ) as v (p) order by p $$,
   'the copy job copies the converted photographs and the pages'' images into each employee''s file, and the PDF into the client''s'
 );
+
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-000000000001');
+select is_empty(
+  $$ select from public.client_files where import_id = '10000000-0000-4000-8000-000000000001' $$,
+  'pending copies are hidden even from the importing member');
+select results_eq(
+  $$ select last_name from public.import_portal_invitees('cccccccc-0000-4000-8000-000000000001',
+     array['10000000-0000-4000-8000-000000000001']::uuid[]) order by last_name $$,
+  $$ values ('Dumitru'), ('Ionescu'), ('Popescu') $$,
+  'all employees are available for invitations at confirmation, once each regardless of page count');
+select is_empty(
+  $$ select from public.import_portal_invitees('cccccccc-0000-4000-8000-000000000003',
+     array['10000000-0000-4000-8000-000000000001']::uuid[]) $$,
+  'another client cannot supply the import roster');
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000002');
+select is_empty(
+  $$ select from public.import_portal_invitees('cccccccc-0000-4000-8000-000000000001',
+     array['10000000-0000-4000-8000-000000000001']::uuid[]) $$,
+  'another organization cannot see contacts for the import');
+select pg_temp.act_as_postgres();
+savepoint partial_folder;
+update public.client_files set ready_at = clock_timestamp() where id = (
+  select id from public.client_files where employee_id is not null and import_id = '10000000-0000-4000-8000-000000000001' limit 1
+);
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-000000000001');
+select is((select count(*) from public.import_portal_invitees('cccccccc-0000-4000-8000-000000000001',
+     array['10000000-0000-4000-8000-000000000001']::uuid[])), 3::bigint,
+  'a partially published folder keeps the whole invitation list');
+rollback to partial_folder;
 
 savepoint verified_pages;
 insert into private.file_backup_deployment values (true);

@@ -11761,6 +11761,19 @@ export type Database = {
         Args: { p_allowed: string[]; p_object: Json; p_what: string };
         Returns: undefined;
       };
+      import_portal_invitees: {
+        Args: { p_client_id: string; p_import_ids: string[] };
+        Returns: {
+          email: string;
+          employee_id: string;
+          first_name: string;
+          import_id: string;
+          last_name: string;
+          phone: string;
+          position_name: string;
+          status: Database['public']['Enums']['employee_status'];
+        }[];
+      };
       import_reference: { Args: { p_item: Json; p_keys: Json; p_name: string }; Returns: string };
       import_risk_text: { Args: { p_value: Json }; Returns: string };
       imported_risk_evaluation: {

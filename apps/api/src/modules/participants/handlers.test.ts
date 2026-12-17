@@ -125,6 +125,7 @@ function mockUpstream(overrides: Partial<typeof upstreamDefaults> = {}) {
     '/rest/v1/client_participants': ({ url }) =>
       selects(url) === 'employee_id' ? upstream.activeParticipants() : upstream.participants(),
     '/rest/v1/employees': () => upstream.employees(),
+    '/rest/v1/rpc/import_portal_invitees': () => upstream.employees(),
     '/rest/v1/imports': () => upstream.imports(),
     '/rest/v1/clients': ({ url }) => {
       if (selects(url) === 'legal_name') {
@@ -978,14 +979,14 @@ describe('POST /clients/{clientId}/employee-participant-invitations', () => {
 describe('GET /clients/{clientId}/imports/{importId}/portal-invitees', () => {
   const invitees = `/clients/${clientId}/imports/${importId}/portal-invitees`;
   const row = (id: string, lastName: string, extra: Record<string, unknown> = {}) => ({
-    id,
+    employee_id: id,
     last_name: lastName,
     first_name: 'Ion',
     email: null,
     phone: null,
     status: 'active',
-    job_positions: { name: 'Brutar' },
-    client_files: [{ import_id: importId }],
+    position_name: 'Brutar',
+    import_id: importId,
     ...extra,
   });
 
@@ -1016,8 +1017,8 @@ describe('GET /clients/{clientId}/imports/{importId}/portal-invitees', () => {
       ['Neagu', true, null],
     ]);
     expect(items[0]?.position).toBe('Brutar');
-    const [query] = callsTo('/rest/v1/employees');
-    expect(query?.url.searchParams.get('client_files.import_id')).toBe(`eq.${importId}`);
+    const [query] = callsTo('/rest/v1/rpc/import_portal_invitees');
+    expect(query?.body).toEqual({ p_client_id: clientId, p_import_ids: [importId] });
     const [found] = callsTo('/rest/v1/imports');
     expect(found?.url.searchParams.get('kind')).toBe('eq.employees');
     expect(found?.url.searchParams.get('status')).toBe('eq.confirmed');

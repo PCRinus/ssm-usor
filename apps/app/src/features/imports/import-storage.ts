@@ -4,9 +4,11 @@ import { supabase } from '@/lib/supabase';
 // own session, while the file is uploading (ADR 030): the API never carries the bytes.
 export async function uploadImportObject(storagePath: string, file: Blob, contentType: string) {
   if (!supabase) throw new Error('Supabase is not configured.');
+  // Storage sends a Blob as multipart and uses the part's MIME type, ignoring contentType.
+  const body = file.type === contentType ? file : file.slice(0, file.size, contentType);
   const { error } = await supabase.storage
     .from('imports')
-    .upload(storagePath, file, { contentType, upsert: false });
+    .upload(storagePath, body, { upsert: false });
   if (error) throw error;
 }
 

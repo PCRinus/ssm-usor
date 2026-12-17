@@ -4,7 +4,6 @@ import {
   type BulkInvitationResult,
   bulkInvitationSkipReasons,
   type ClientParticipant,
-  type EmployeeStatus,
   type ImportInvitee,
   type ParticipantChannel,
   participantErrorReasons,
@@ -249,24 +248,12 @@ export const listClientParticipants: RouteHandler<
   );
 };
 
-interface InviteeRow {
-  id: string;
-  last_name: string;
-  first_name: string;
-  email: string | null;
-  phone: string | null;
-  status: EmployeeStatus;
-  job_positions: { name: string } | null;
-}
-
 export const listImportPortalInvitees: RouteHandler<
   typeof listImportPortalInviteesRoute,
   ApiEnv
 > = async (c) => {
   const { clientId, importId } = c.req.valid('param');
   const db = createDataClient(c);
-  // An import records no employees of its own; the sheets it filed name each one it created or
-  // completed, and stay after its proposal is dropped.
   const [found, employees, standings] = await Promise.all([
     db
       .from('imports')
@@ -277,16 +264,10 @@ export const listImportPortalInvitees: RouteHandler<
       .eq('status', 'confirmed')
       .maybeSingle(),
     db
-      .from('employees')
-      .select(
-        'id, last_name, first_name, email, phone, status, job_positions(name), client_files!client_files_employee_of_client!inner(import_id)'
-      )
-      .eq('client_id', clientId)
-      .eq('client_files.import_id', importId)
-      .is('archived_at', null)
+      .rpc('import_portal_invitees', { p_client_id: clientId, p_import_ids: [importId] })
       .order('last_name')
       .order('first_name')
-      .limit(1000),
+      .order('employee_id'),
     portalStandings(db, clientId),
   ]);
   if (found.error) throw fromDatabaseError(found.error, 'portal invitees import');
@@ -294,15 +275,15 @@ export const listImportPortalInvitees: RouteHandler<
   if (!found.data) {
     throw new ApiError('not_found', 'No confirmed employee import of this client has this id.');
   }
-  const items: ImportInvitee[] = (employees.data as unknown as InviteeRow[]).map((row) => ({
-    employeeId: row.id,
+  const items: ImportInvitee[] = employees.data.map((row) => ({
+    employeeId: row.employee_id,
     lastName: row.last_name,
     firstName: row.first_name,
-    position: row.job_positions?.name ?? '',
+    position: row.position_name,
     email: row.email,
     phone: row.phone,
     current: row.status === 'active',
-    portal: standings.get(row.id) ?? null,
+    portal: standings.get(row.employee_id) ?? null,
   }));
   return c.json({ items }, 200);
 };

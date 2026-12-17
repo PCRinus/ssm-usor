@@ -1,6 +1,6 @@
 import type { PortalStanding } from '@ssm-usor/contracts';
 
-import { type DataClient, fromDatabaseError } from '../../lib/db';
+import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
 
 export async function portalStandings(db: DataClient, clientId: string) {
   const [participants, invitations] = await Promise.all([
@@ -29,28 +29,25 @@ export async function portalStandings(db: DataClient, clientId: string) {
   return standings;
 }
 
-/** Per import, how many current employees whose sheets it filed are neither participants nor invited. */
 export async function uninvitedOfImports(db: DataClient, clientId: string, importIds: string[]) {
   const counts = new Map<string, number>();
   if (importIds.length === 0) return counts;
   const [employees, standings] = await Promise.all([
-    db
-      .from('employees')
-      .select('id, client_files!client_files_employee_of_client!inner(import_id)')
-      .eq('client_id', clientId)
-      .eq('status', 'active')
-      .is('archived_at', null)
-      .in('client_files.import_id', importIds)
-      .limit(5000),
+    everyRow(
+      (from, to) =>
+        db
+          .rpc('import_portal_invitees', { p_client_id: clientId, p_import_ids: importIds })
+          .select('employee_id, import_id')
+          .eq('status', 'active')
+          .order('import_id')
+          .order('employee_id')
+          .range(from, to),
+      'uninvited import employees'
+    ),
     portalStandings(db, clientId),
   ]);
-  if (employees.error) throw fromDatabaseError(employees.error, 'uninvited import employees');
-  const rows = employees.data as unknown as { id: string; client_files: { import_id: string }[] }[];
-  for (const row of rows) {
-    if (standings.has(row.id)) continue;
-    for (const importId of new Set(row.client_files.map((file) => file.import_id))) {
-      counts.set(importId, (counts.get(importId) ?? 0) + 1);
-    }
+  for (const { employee_id, import_id } of employees) {
+    if (!standings.has(employee_id)) counts.set(import_id, (counts.get(import_id) ?? 0) + 1);
   }
   return counts;
 }

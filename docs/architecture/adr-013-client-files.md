@@ -56,7 +56,7 @@ The files of an archived client are listed and downloaded, and nothing else: no 
 
 ### Storage
 
-A private bucket of its own, `client-files`, with the allowed types and the size limit set on the bucket. Objects are stored as `<organization>/<client>/<file id>.<extension>`; the original name lives in the row and is given back in the download's `Content-Disposition`, so no character of a user's file name reaches a storage path. The row is written first and the policy accepts only the path a row of the caller's organization names, as for instruction modules.
+A private bucket of its own, `client-files`, with the allowed types and the size limit set on the bucket. Objects are stored as `<organization>/<client>/<file id>.<extension>`; the original name lives in the row and is given back in the download's `Content-Disposition`, so no character of a user's file name reaches a storage path. The member reserves a hidden row. The API uploads to its generated path and publishes the file only after checking the stored object. Members read published files through Storage policies. Only the API writes and removes ordinary client files ([ADR 055](adr-055-backups-and-recovery.md)).
 
 The documents bucket was not reused: its policies are written around revisions and drafts, its type list is narrower, and a separate bucket can be backed up, emptied or moved on its own.
 

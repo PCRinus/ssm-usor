@@ -109,3 +109,25 @@ revoke all on function public.pending_import_copies, public.publish_import_file,
   from public, anon, authenticated;
 grant execute on function public.pending_import_copies, public.publish_import_file, public.complete_import_folder_copy
   to service_role;
+
+-- Membership in a confirmed import is known before its files are ready.
+-- Do not expose pending file rows, paths or contents to the member.
+create function public.import_portal_invitees(p_client_id uuid, p_import_ids uuid[])
+returns table (
+  import_id uuid, employee_id uuid, last_name text, first_name text, email text, phone text,
+  status public.employee_status, position_name text
+)
+language sql stable security definer set search_path = '' as $$
+  select distinct f.import_id, e.id, e.last_name, e.first_name, e.email, e.phone, e.status, j.name
+  from public.client_files f
+  join public.imports i on i.id = f.import_id and i.client_id = f.client_id and i.organization_id = f.organization_id
+  join public.employees e on e.id = f.employee_id and e.client_id = f.client_id and e.organization_id = f.organization_id
+  join public.job_positions j on j.id = e.job_position_id and j.client_id = e.client_id
+  where f.client_id = p_client_id and f.import_id = any(p_import_ids)
+    and f.organization_id = (select public.current_organization_id())
+    and (not f.owners_only or (select public.is_organization_owner()))
+    and i.kind = 'employees' and i.status = 'confirmed' and e.archived_at is null;
+$$;
+
+revoke all on function public.import_portal_invitees from public, anon, service_role;
+grant execute on function public.import_portal_invitees to authenticated;

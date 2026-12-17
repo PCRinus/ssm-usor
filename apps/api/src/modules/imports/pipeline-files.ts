@@ -502,6 +502,7 @@ export async function copyFolder(deps: PipelineDeps, importId: string) {
   if (!row || row.status !== 'confirmed' || row.files_copied_at) return true;
   const copies = await deps.store.folderCopies(importId);
   const batchSize = 4;
+  let failure: PromiseRejectedResult | undefined;
   for (let start = 0; start < copies.length; start += batchSize) {
     const batch = copies.slice(start, start + batchSize);
     const files = await Promise.allSettled(
@@ -511,10 +512,9 @@ export async function copyFolder(deps: PipelineDeps, importId: string) {
         if (version) await deps.enqueueBackup(version);
       })
     );
-    for (const file of files) {
-      if (file.status === 'rejected') throw file.reason;
-    }
+    failure ??= files.find((file) => file.status === 'rejected');
   }
+  if (failure) throw failure.reason;
   if (await deps.store.markCopied(importId)) return true;
   if (!copies.length) throw new Error('Missing import copy source');
   await requireQueue(deps).send({ type: 'copy', importId });

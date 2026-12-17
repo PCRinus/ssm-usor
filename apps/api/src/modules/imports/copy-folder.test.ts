@@ -222,6 +222,19 @@ describe('confirmed import copies', () => {
     expect(callsTo(`${target}/org/client/0.pdf`, 'GET')).toHaveLength(1);
   });
 
+  it('publishes the rest of the delivery when the first copy fails', async () => {
+    const { run, markCopied, next } = folder(
+      {
+        [`GET ${source}/org/import/0.pdf`]: () => new Response(null, { status: 404 }),
+      },
+      40
+    );
+    await expect(run()).rejects.toMatchObject({ diagnosticCode: 'storage.404' });
+    expect(callsTo(publish)).toHaveLength(39);
+    expect(markCopied).not.toHaveBeenCalled();
+    expect(next).not.toHaveBeenCalled();
+  });
+
   it('requires every existing destination to match, including on retry', async () => {
     let mismatch = true;
     const { run, markCopied } = folder(
