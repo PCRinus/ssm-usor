@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
+import { readExportHealth } from '../src/export-health.ts';
 import { BackupMonitor } from '../src/monitor.ts';
 
 vi.mock('cloudflare:workers', () => ({
@@ -766,4 +767,13 @@ it('does not hide malformed results behind a fast producer clock', async () => {
     'synthetic_unverified',
     'restore_unverified',
   ]);
+});
+
+it('ignores a delayed archive read failure after a newer healthy check', async () => {
+  const store = { list: vi.fn().mockRejectedValue(new Error(privateData)) };
+  const failed = await readExportHealth(store, '2026-12-17T09:00:00Z');
+  monitor.record({ exports: failed });
+  await monitor.poll();
+  expect(issues()).toEqual([]);
+  expect(exposed()).not.toContain(privateData);
 });

@@ -180,6 +180,7 @@ it('finishes markers and logs only status when dispatch is refused', async () =>
 });
 
 it('bounds marker RPCs and leaves the rest of an expiring batch for retry', async () => {
+  const timeout = vi.spyOn(AbortSignal, 'timeout');
   const { fetch, run, complete, objects } = fixture([claim(), claim()]);
   const start = Date.now();
   const clock = vi.spyOn(Date, 'now').mockReturnValue(start);
@@ -191,6 +192,7 @@ it('bounds marker RPCs and leaves the rest of an expiring batch for retry', asyn
   expect(objects.size).toBe(1);
   expect(fetch).toHaveBeenCalledTimes(2);
   for (const [, init] of fetch.mock.calls) expect(init.signal).toBeInstanceOf(AbortSignal);
+  expect(timeout.mock.calls).toEqual([[15_000], [15_000]]);
 });
 
 it('leaves a marker pending when its read-back uses up the lease window', async () => {

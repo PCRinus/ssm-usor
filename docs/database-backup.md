@@ -172,7 +172,9 @@ An archive lost after a successful check may go undetected until the next check.
 `latestScheduledAt` names the newest observed schedule, even during grace. `latestUploadedAt`
 is the latest upload for that schedule. Retries count once. Both times are null for an empty
 listing. An incomplete list, inconsistent metadata or read error gives `unavailable` with
-all three values null. The reader lists the full `database/v1/` prefix and rejects more than
+null counts and upload times. Preserve `checkedAt` even on failure so a delayed
+failure cannot replace a newer check. An invalid clock leaves `checkedAt` null.
+The reader lists the full `database/v1/` prefix and rejects more than
 1,000 objects and empty archives. An upload up to five seconds ahead of the monitor
 clock waits for the next check. Larger discrepancies invalidate the observation.
 The reader checks the newest attempt for each due night and the latest run against HEAD,

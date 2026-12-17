@@ -168,6 +168,7 @@ it('logs only the event, validated object ID and available HTTP status', async (
 });
 
 it('stops issuing deletes near lease expiry', async () => {
+  const timeout = vi.spyOn(AbortSignal, 'timeout');
   const { request, run } = fixture([claim(), claim()]);
   const start = Date.now();
   const clock = vi.spyOn(Date, 'now').mockReturnValue(start);
@@ -177,4 +178,5 @@ it('stops issuing deletes near lease expiry', async () => {
   });
   await expect(run()).rejects.toThrow('Backup batch deadline reached');
   expect(request).toHaveBeenCalledTimes(2);
+  expect(timeout.mock.calls).toEqual([[15_000], [15_000]]);
 });

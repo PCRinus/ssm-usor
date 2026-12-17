@@ -66,7 +66,8 @@ run independently. A failure in either still lets the other finish. The token ca
 claim and complete copies and retirement markers but cannot remove primary files.
 
 Retirement and removal batches stop starting rows 270 seconds after requesting
-the lease. Dispatch, claim, completion and Storage DELETE requests time out after 15 seconds.
+the lease. The dispatcher query, retirement and removal claims, marker completion
+and Storage DELETE requests time out after 15 seconds.
 A slow bucket write can still outlast the window. Leave unconfirmed work for
 retry after lease expiry.
 
@@ -86,6 +87,8 @@ retry after lease expiry.
   leaves the event due after expiry. An identical marker is safe to replay.
 - A failed claim logs `retirement_claim_failed` and the HTTP status when available.
   Check the writer credentials and service health before retrying.
+- `retirement_deadline` means the batch ran out of time. Unconfirmed rows retry
+  after lease expiry. Check R2 and database latency if it repeats.
 - A conflict leaves the existing marker untouched. Investigate `retirement_mismatch`
   and `retirement_failed` by version ID. The handler continues with other events
   before reporting individual failures. Successful acknowledgements stand.
@@ -571,7 +574,7 @@ after its ledger page, the runner rereads just that position and requires the sa
 manifest and verification time plus the exact retirement event. The runner returns
 `snapshotId`, `startedAt`, `status` and `verifiedCutoff`. Only `verified` carries a
 non-null `verifiedCutoff`. An incomplete or failed scan includes `capturedAt` from
-the snapshot header when available. It orders attempts but proves no coverage.
+the snapshot header when available. It orders captures but proves no coverage.
 Preserve the exact UTC strings, including fractional seconds.
 
 - `disabled` means capture returned null because recording is off.
@@ -731,7 +734,10 @@ run `pnpm exec wrangler secret put APPROVED_INCIDENT --config monitor.jsonc` and
 enter the random ID from the latest alarm. A bad database timestamp cannot set
 the clearance time. Correct clock drift and wait for a fresh, ordered observation
 with no further loss. Any further deletion during a mass-deletion incident
-changes the ID and requires a new investigation. Never automate approval or give
+changes the ID and requires a new investigation. If deletions continue, use the
+[writer pause and drain](#reconciliation-snapshot) with recording and monitoring
+still enabled. Reconcile the final count and confirm it stays stable through
+the next poll before approving the latest ID. Never automate approval or give
 check jobs secret-management access.
 
 Point `HEARTBEAT_URL` at a secret HTTPS success URL on an independent service such

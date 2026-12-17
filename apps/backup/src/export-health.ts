@@ -76,8 +76,10 @@ function matchesHead(listed: R2Object, head: R2Object | null) {
 }
 
 export async function readExportHealth(bucket: Archives, asOf: string) {
+  const checkedAt = utc.safeParse(asOf).data ?? null;
   try {
-    const now = Date.parse(utc.parse(asOf));
+    if (!checkedAt) throw new Error('Invalid clock');
+    const now = Date.parse(checkedAt);
     if (!Number.isFinite(now)) throw new Error('Invalid clock');
     const due = lastSchedule(now - grace);
     const runs = new Map<number, R2Object>();
@@ -121,7 +123,7 @@ export async function readExportHealth(bucket: Archives, asOf: string) {
     const missingRuns = nights - runs.size;
     return {
       status: runs.has(due) ? 'healthy' : 'missing',
-      checkedAt: asOf,
+      checkedAt,
       missingRuns,
       latestScheduledAt: latest ? new Date(latestTime).toISOString() : null,
       latestUploadedAt: latest ? latest.uploaded.toISOString() : null,
@@ -129,6 +131,7 @@ export async function readExportHealth(bucket: Archives, asOf: string) {
   } catch {
     return {
       status: 'unavailable',
+      checkedAt,
       missingRuns: null,
       latestScheduledAt: null,
       latestUploadedAt: null,

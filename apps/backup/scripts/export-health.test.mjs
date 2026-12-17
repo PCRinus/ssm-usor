@@ -8,6 +8,7 @@ import { parseExportReceipt, readExportHealth } from '../src/export-health.ts';
 
 const asOf = '2027-01-01T01:47:00Z';
 const unavailable = {
+  checkedAt: asOf,
   status: 'unavailable',
   missingRuns: null,
   latestScheduledAt: null,
@@ -141,7 +142,6 @@ it('counts deliveries in the scheduled minute and defers uploads just after the 
 it('distinguishes an empty bucket from unavailable evidence', async () => {
   expect(await readExportHealth(bucket(page([])), asOf)).toEqual({
     ...unavailable,
-    checkedAt: asOf,
     status: 'missing',
     missingRuns: 7,
   });
@@ -230,7 +230,7 @@ it.each(['2027-01-01', '2027-02-30T12:00:00Z', '2027-01-01T04:00:00+02:00'])(
   'refuses a malformed or non-UTC clock %s before listing',
   async (time) => {
     const store = bucket(page(week));
-    expect(await readExportHealth(store, time)).toEqual(unavailable);
+    expect(await readExportHealth(store, time)).toEqual({ ...unavailable, checkedAt: null });
     expect(store.list).not.toHaveBeenCalled();
   }
 );
