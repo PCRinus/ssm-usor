@@ -252,7 +252,7 @@ describe('the setup guide on a first load', () => {
     expect(card.textContent).toContain('Adaugă primul client');
     const withAi = within(card).getByTestId('setup-step-action-0');
     expect(withAi.textContent).toBe('Adaugă cu AI');
-    expect(withAi.getAttribute('href')).toBe('/clienti?import=true');
+    expect(withAi.getAttribute('href')).toBe('/clienti/import/nou');
     const manual = within(card).getByTestId('setup-step-action-1');
     expect(manual.textContent).toBe('Adaugă manual');
     expect(manual.getAttribute('href')).toBe('/clienti/nou');
@@ -269,7 +269,7 @@ describe('the setup guide on a first load', () => {
     expect(guide.dataset.view).toBe('collapsed');
     const next = screen.getByTestId('setup-guide-next');
     expect(next.textContent).toBe('Adaugă primul client');
-    expect(next.getAttribute('href')).toBe('/clienti?import=true');
+    expect(next.getAttribute('href')).toBe('/clienti/import/nou');
   });
 
   it('remembers that it opened, so the next load is collapsed', async () => {
@@ -557,12 +557,12 @@ describe('the steps', () => {
     const card = step('employees');
     const withAi = within(card).getByTestId('setup-step-action-0');
     expect(withAi.textContent).toBe('Adaugă cu AI');
-    expect(withAi.getAttribute('href')).toBe(`/clienti/${clientId}/angajati?import=true`);
+    expect(withAi.getAttribute('href')).toBe(`/clienti/${clientId}/angajati/import/nou`);
     const action = within(card).getByTestId('setup-step-action-1');
     expect(action.textContent).toBe('Adaugă manual');
     expect(action.getAttribute('href')).toBe(`/clienti/${clientId}/angajati/nou`);
     expect(step('responsible-persons').getAttribute('href')).toBe(`/clienti/${clientId}/instruire`);
-    expect(step('client').getAttribute('href')).toBe('/clienti?import=true');
+    expect(step('client').getAttribute('href')).toBe('/clienti/import/nou');
 
     await user.click(action);
     expect(captureEvent).toHaveBeenCalledWith('setup_step_clicked', {

@@ -33,7 +33,6 @@ import { openedHere } from '@/app/opener';
 import { BackLink } from '@/components/back-link';
 import { whiteBlock } from '@/components/page-spacing';
 import { useMe } from '@/features/account/use-me';
-import { ImportUploadDialog } from '@/features/imports/import-upload-dialog';
 import { libraryDay } from '@/features/imports/library/library-model';
 
 import { type ClientArchiveChange, ClientArchiveDialog } from './client-archive-dialog';
@@ -65,7 +64,6 @@ export function ClientHome() {
   const isOwner = me.data?.membership?.role === 'owner';
   const [archiveChange, setArchiveChange] = useState<ClientArchiveChange | null>(null);
   const [deleting, setDeleting] = useState<ClientToDelete | null>(null);
-  const [importing, setImporting] = useState(false);
   const navigate = useNavigate();
   const { request, ready, key } = useApi();
   // Every visit asks again: a change made in a section must not leave its row behind here.
@@ -116,7 +114,13 @@ export function ClientHome() {
                   variant="secondary"
                   size="sm"
                   data-testid="client-import"
-                  onClick={() => setImporting(true)}
+                  onClick={() =>
+                    void navigate({
+                      to: '/clienti/$clientId/import',
+                      params: { clientId: client.id },
+                      state: openedHere,
+                    })
+                  }
                 >
                   <Sparkles aria-hidden="true" />
                   Importă cu AI
@@ -197,18 +201,6 @@ export function ClientHome() {
         client={deleting}
         onClose={() => setDeleting(null)}
         onDeleted={() => navigate({ to: '/clienti', search: { status: 'archived' } })}
-      />
-      <ImportUploadDialog
-        open={importing}
-        client={client}
-        onClose={() => setImporting(false)}
-        onStarted={(importId) =>
-          void navigate({
-            to: '/clienti/import/$importId',
-            params: { importId },
-            state: openedHere,
-          })
-        }
       />
     </div>
   );

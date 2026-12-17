@@ -21,7 +21,6 @@ const searchSchema = listPageSearchSchema(clientSortKeys).extend({
   attention: filterSearchSchema(clientAttentionFilters),
   county: filterSearchSchema(countyCodes),
   contract: filterSearchSchema(clientContractFilters),
-  import: z.literal(true).optional().catch(undefined),
 });
 
 export const Route = createFileRoute('/_authenticated/clienti/')({

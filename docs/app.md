@@ -1160,15 +1160,15 @@ their tab bars read.
   `signed`, left out while the contract is still loading so the warning never flashes for a
   signed one.
 - Imports from documents ([ADR 030](architecture/adr-030-import-from-documents.md)), in
-  `src/features/imports/`. "Importă din documente" on `/clienti`, beside "Adaugă client", and
-  the empty list's second card open the upload dialog for a new client; "Completează din
-  documentație" in a client's header opens it for that client, naming it and its CUI. The
-  dialog takes files, a folder (`webkitdirectory`, or a dropped folder read through
+  `src/features/imports/`. "Adaugă cu AI" on `/clienti` opens `/clienti/import/nou`.
+  "Importă cu AI" in the client's header opens `/clienti/:clientId/import` with its name and CUI.
+  Both pages share the credit estimate and mobile action bar with the training sheets upload.
+  The page takes files, a folder (`webkitdirectory`, or a dropped folder read through
   `webkitGetAsEntry`) or a ZIP, which `fflate` opens in the browser: entries past 20 MiB are
   never inflated, paths that climb out are dropped, and `.7z`/`.rar` are refused with
   "Dezarhivează-l și trage folderul aici". Before anything is sent it lists what will be read,
-  a zip or folder as one row with its files under it and loose photographs as one row with
-  thumbnails, and what is set aside (types not read, empty or oversized files, system files
+  with a searchable list grouped by folder or ZIP, individual removal, thumbnails for loose
+  photographs, and what is set aside (types not read, empty or oversized files, system files
   counted). Past 150 files or 100 MiB it asks for fewer. "Încarcă și citește" hashes each file
   (SHA-256, Web Crypto), creates the import, registers the files in batches of 50, uploads each
   straight to the `imports` bucket with the member's Supabase session (`import-storage.ts`,
@@ -1306,8 +1306,9 @@ their tab bars read.
   was created, held in memory for that visit (`employees-imported-notice.tsx`), on later visits
   with the day of the import and how many are left. "Ascunde" hides it for that import in this
   browser (`localStorage`, keyed by the import), and the next import with someone left shows
-  instead. The upload dialog
-  (`employee-upload-dialog.tsx`) reuses the client import's selection with the employee caps
+  instead. The upload page at `/clienti/:clientId/angajati/import/nou`
+  (`employee-upload-page.tsx`, with `?found=true` to select the available sheets) reuses
+  the client import's selection with the employee caps
   (photographs and PDFs only, 500 photographs or PDF pages with a PDF's pages estimated in the
   browser, 25 MiB a file, 1 GiB in all, two counters), offers the found sheets ("Din
   documentația importată pe …", "Adaugă-le"), warns a client without posts, and before hashing
@@ -1877,7 +1878,7 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   page's end. It saves at once. Owners change it; other members read the value, and on Start it
   is on and locked, with a link to the plans ([document branding](document-branding.md)).
 - `?setari=ghiduri`: the [setup guide](#setup-guide) with its progress and **Arată ghidul**, which
-  closes the window so that the guide is in sight. On an editor page, which never shows the guide,
+  closes the window so that the guide is in sight. On editor and import upload pages,
   the button is off and says why.
 
 "Setări" in the account menu opens the settings over the current page
@@ -1910,9 +1911,9 @@ field labels of `missing`, and the notes of a done step (_Făcut de <owner>_ for
 _Gata_ among several owners).
 
 - `SetupGuideProvider`, in the shell, holds the query, the guide's size and the actions. It hides
-  the guide on `editorPage` routes, while access is read-only, during an impersonation, without
+  the guide on `editorPage` and `importUpload` routes, while access is read-only, during an impersonation, without
   a membership and once `finished`, and holds it back while the releases load or the update
-  dialog shows. While read-only or impersonating it does not ask for the guide at all, except in
+  dialog shows. During upload, read-only access or impersonation it does not ask for the guide at all, except in
   Setări → Ghiduri. A response that does not parse as the contract, or lacks one of the fifteen steps or
   repeats one, keeps it hidden.
 - Three views: expanded (372 px at the bottom right, the four groups as an accordion with the

@@ -320,10 +320,10 @@ describe('a page that asks before it is left', () => {
     ).toBe(false);
   });
 
-  it('asks when leaving the settings closes a dialog the address holds', () => {
+  it('asks when leaving the settings changes the list filter', () => {
     expect(
       onlySettingsChange({
-        current: at('/clienti', { import: true, setari: 'profil' }),
+        current: at('/clienti', { q: 'client', setari: 'profil' }),
         next: at('/clienti'),
       })
     ).toBe(false);

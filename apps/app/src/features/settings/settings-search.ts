@@ -39,7 +39,7 @@ export const settingsSectionLink = (section: SettingsSection) =>
   linkOptions({ ...settingsLink(section), state: keepEntry, replace: true });
 
 // An editor asks before its page is left, and the settings only open over it. Any other parameter
-// that changes along with them can still close the editor, such as the import dialog's `import`.
+// that changes along with them can still close the editor.
 export function onlySettingsChange({
   current,
   next,

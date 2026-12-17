@@ -146,10 +146,10 @@ function deferred() {
   return { promise, resolve };
 }
 
-async function openDialog(button: 'employees-start-import' | 'employees-start-found') {
+async function openUpload(button: 'employees-start-import' | 'employees-start-found') {
   mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/angajati`);
   await userEvent.click(await screen.findByTestId(button));
-  return screen.findByTestId('employee-upload-dialog');
+  return screen.findByTestId('employee-upload-page');
 }
 
 const refused = (reason: string, status = 422) =>
@@ -160,19 +160,19 @@ installFetchMock();
 describe('photographs over the caps until they are shrunk', () => {
   it('takes a 30 MB photograph, and refuses it before uploading when it cannot be shrunk', async () => {
     mockUpload({ found: () => foundOf([]) });
-    const dialog = await openDialog('employees-start-import');
-    fireEvent.change(within(dialog).getByTestId('employee-upload-files-input'), {
+    const page = await openUpload('employees-start-import');
+    fireEvent.change(within(page).getByTestId('employee-upload-files-input'), {
       target: {
         files: [
           new File([new Uint8Array(30 * 1024 * 1024)], 'IMG_4001.jpg', { type: 'image/jpeg' }),
         ],
       },
     });
-    expect((await within(dialog).findByTestId('employee-upload-chosen')).textContent).toContain(
+    expect((await within(page).findByTestId('employee-upload-chosen')).textContent).toContain(
       'cam 1 MB'
     );
-    await userEvent.click(within(dialog).getByTestId('employee-upload-submit'));
-    expect((await within(dialog).findByTestId('import-upload-error')).textContent).toBe(
+    await userEvent.click(within(page).getByTestId('employee-upload-submit'));
+    expect((await within(page).findByTestId('import-upload-error')).textContent).toBe(
       'Fotografia „IMG_4001.jpg” are peste 25 MB și nu am putut-o micșora. Salveaz-o mai mică sau fotografiaz-o din nou, apoi alege fotografiile din nou.'
     );
     expect(requestsTo('/imports', 'POST')).toEqual([]);
@@ -200,7 +200,7 @@ describe('how much fits in one import', () => {
         : fallback(input, init)
     );
 
-    await openDialog('employees-start-found');
+    await openUpload('employees-start-found');
 
     await waitFor(() => {
       for (const index of [1, 2]) {
@@ -214,11 +214,11 @@ describe('how much fits in one import', () => {
 
   it('leaves the caps out while the selection is far below them', async () => {
     mockUpload();
-    const dialog = await openDialog('employees-start-found');
-    await within(dialog).findByTestId('employee-upload-chosen');
-    expect(within(dialog).queryByTestId('employee-upload-limits')).toBeNull();
+    const page = await openUpload('employees-start-found');
+    await within(page).findByTestId('employee-upload-chosen');
+    expect(within(page).queryByTestId('employee-upload-limits')).toBeNull();
     expect(
-      within(dialog).getByRole('link', { name: 'Află mai mult' }).getAttribute('data-help-topic')
+      within(page).getByRole('link', { name: 'Află mai mult' }).getAttribute('data-help-topic')
     ).toBe('import.angajati');
   });
 
@@ -230,12 +230,12 @@ describe('how much fits in one import', () => {
         return found;
       },
     });
-    const dialog = await openDialog('employees-start-found');
-    const meters = await within(dialog).findByTestId('employee-upload-limits');
+    const page = await openUpload('employees-start-found');
+    const meters = await within(page).findByTestId('employee-upload-limits');
     expect(meters.textContent).toContain('1 din 500 de fotografii și pagini');
     expect(meters.textContent).toContain('din 1 GB');
     expect(
-      within(dialog)
+      within(page)
         .getByRole('link', { name: 'Ajutor: cât intră într-un import' })
         .getAttribute('data-help-topic')
     ).toBe('import.limite');
@@ -255,20 +255,40 @@ describe('an upload that fails after the import was created', () => {
       },
       abandon: () => abandoning.promise,
     });
-    const dialog = await openDialog('employees-start-found');
+    const page = await openUpload('employees-start-found');
     await waitFor(() =>
-      expect(within(dialog).getByTestId('employee-upload-chosen').textContent).toContain(
+      expect(within(page).getByTestId('employee-upload-chosen').textContent).toContain(
         '2 fotografii de citit'
       )
     );
-    await userEvent.click(within(dialog).getByTestId('employee-upload-submit'));
+    await userEvent.click(within(page).getByTestId('employee-upload-submit'));
     await waitFor(() => expect(requestsTo(`/imports/${importId}/abandon`, 'POST')).toHaveLength(1));
-    expect(within(dialog).queryByTestId('import-upload-error')).toBeNull();
-    expect(within(dialog).getByTestId('employee-upload-submit')).toHaveProperty('disabled', true);
+    expect(within(page).queryByTestId('import-upload-error')).toBeNull();
+    expect(within(page).getByTestId('employee-upload-submit')).toHaveProperty('disabled', true);
 
     abandoning.resolve(Response.json({ import: { ...uploading, status: 'abandoned' } }));
-    await within(dialog).findByTestId('import-upload-error');
-    expect(within(dialog).getByTestId('employee-upload-submit')).toHaveProperty('disabled', false);
+    await within(page).findByTestId('import-upload-error');
+    expect(within(page).getByTestId('employee-upload-submit')).toHaveProperty('disabled', false);
+  });
+
+  it('keeps the error when another import takes the last selected sheet', async () => {
+    let taken = false;
+    mockUpload({
+      found: () => (taken ? { items: [], total: 0 } : foundOf([1])),
+      addFound: () => {
+        taken = true;
+        return refused('import_no_found_sheets');
+      },
+    });
+    const page = await openUpload('employees-start-found');
+    await within(page).findByTestId('employee-upload-chosen');
+    await userEvent.click(within(page).getByTestId('employee-upload-submit'));
+    const error = await within(page).findByTestId('import-upload-error');
+    expect(error.textContent).toContain(
+      'Fotografiile găsite în documentație nu mai sunt disponibile'
+    );
+    expect(within(page).queryByTestId('employee-upload-chosen')).toBeNull();
+    expect(within(page).getByTestId('employee-upload-submit')).toHaveProperty('disabled', true);
   });
 
   it('drops the sheets another import took meanwhile and sends only the rest', async () => {
@@ -281,21 +301,21 @@ describe('an upload that fails after the import was created', () => {
         return refused('import_no_found_sheets');
       },
     });
-    const dialog = await openDialog('employees-start-found');
+    const page = await openUpload('employees-start-found');
     await waitFor(() =>
-      expect(within(dialog).getByTestId('employee-upload-chosen').textContent).toContain(
+      expect(within(page).getByTestId('employee-upload-chosen').textContent).toContain(
         '2 fotografii de citit'
       )
     );
-    await userEvent.click(within(dialog).getByTestId('employee-upload-submit'));
-    await within(dialog).findByTestId('import-upload-error');
+    await userEvent.click(within(page).getByTestId('employee-upload-submit'));
+    await within(page).findByTestId('import-upload-error');
     await waitFor(() =>
-      expect(within(dialog).getByTestId('employee-upload-chosen').textContent).toContain(
+      expect(within(page).getByTestId('employee-upload-chosen').textContent).toContain(
         'O fotografie de citit'
       )
     );
 
-    await userEvent.click(within(dialog).getByTestId('employee-upload-submit'));
+    await userEvent.click(within(page).getByTestId('employee-upload-submit'));
     await waitFor(() =>
       expect(requestsTo(`/imports/${importId}/found-sheets`, 'POST')).toHaveLength(2)
     );
@@ -309,18 +329,18 @@ describe('a client without job positions', () => {
   it('hides the way to the documentation import while the photographs upload', async () => {
     const creating = deferred();
     mockUpload({ jobPositions: [], create: () => creating.promise });
-    const dialog = await openDialog('employees-start-found');
-    expect(await within(dialog).findByTestId('employee-upload-no-posts')).toBeTruthy();
+    const page = await openUpload('employees-start-found');
+    expect(await within(page).findByTestId('employee-upload-no-posts')).toBeTruthy();
     await waitFor(() =>
-      expect(within(dialog).getByTestId('employee-upload-chosen').textContent).toContain(
+      expect(within(page).getByTestId('employee-upload-chosen').textContent).toContain(
         '2 fotografii de citit'
       )
     );
-    await userEvent.click(within(dialog).getByTestId('employee-upload-submit'));
+    await userEvent.click(within(page).getByTestId('employee-upload-submit'));
     await waitFor(() => expect(requestsTo('/imports', 'POST')).toHaveLength(1));
-    expect(within(dialog).queryByTestId('employee-upload-no-posts')).toBeNull();
+    expect(within(page).queryByTestId('employee-upload-no-posts')).toBeNull();
     creating.resolve(refused('import_unavailable', 503));
-    await within(dialog).findByTestId('import-upload-error');
+    await within(page).findByTestId('import-upload-error');
   });
 });
 
@@ -330,16 +350,16 @@ describe('the chosen photographs', () => {
 
   async function choose(files: File[]) {
     mockUpload({ found: () => foundOf([]) });
-    const dialog = await openDialog('employees-start-import');
-    fireEvent.change(within(dialog).getByTestId('employee-upload-files-input'), {
+    const page = await openUpload('employees-start-import');
+    fireEvent.change(within(page).getByTestId('employee-upload-files-input'), {
       target: { files },
     });
-    await within(dialog).findByTestId('employee-upload-chosen');
-    return dialog;
+    await within(page).findByTestId('employee-upload-chosen');
+    return page;
   }
 
-  const chosenTitle = (dialog: HTMLElement) =>
-    within(dialog).queryByTestId('employee-upload-chosen')?.querySelector('#employee-upload-chosen')
+  const chosenTitle = (page: HTMLElement) =>
+    within(page).queryByTestId('employee-upload-chosen')?.querySelector('#employee-upload-chosen')
       ?.textContent;
 
   it('opens a photograph large, steps through them, and lets its object URL go', async () => {
@@ -347,13 +367,13 @@ describe('the chosen photographs', () => {
     const revoked: string[] = [];
     vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:photo-${(made += 1)}`);
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url) => void revoked.push(url));
-    const dialog = await choose([
+    const page = await choose([
       photo('WhatsApp Image 2026-10-30 at 09.12.01.jpeg'),
       photo('IMG_2.jpg'),
       photo('IMG_3.HEIC', 'image/heic'),
     ]);
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Deschide IMG_3.HEIC' }));
+    await userEvent.click(within(page).getByRole('button', { name: 'Deschide IMG_3.HEIC' }));
     const preview = await screen.findByTestId('photo-preview');
     expect(within(preview).getByRole('heading').textContent).toBe('IMG_3.HEIC');
     expect(within(preview).getByTestId('photo-preview-position').textContent).toBe('2 din 3');
@@ -375,80 +395,78 @@ describe('the chosen photographs', () => {
 
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByTestId('photo-preview')).toBeNull());
-    expect(screen.getByTestId('employee-upload-dialog')).toBeTruthy();
+    expect(screen.getByTestId('employee-upload-page')).toBeTruthy();
     vi.restoreAllMocks();
   });
 
   it('takes one out from its corner or from the preview, and counts again', async () => {
-    const dialog = await choose([photo('IMG_1.jpg'), photo('IMG_2.jpg'), photo('IMG_3.jpg')]);
-    expect(chosenTitle(dialog)).toBe('3 fotografii de citit');
+    const page = await choose([photo('IMG_1.jpg'), photo('IMG_2.jpg'), photo('IMG_3.jpg')]);
+    expect(chosenTitle(page)).toBe('3 fotografii de citit');
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Scoate IMG_1.jpg' }));
-    expect(chosenTitle(dialog)).toBe('2 fotografii de citit');
+    await userEvent.click(within(page).getByRole('button', { name: 'Scoate IMG_1.jpg' }));
+    expect(chosenTitle(page)).toBe('2 fotografii de citit');
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Deschide IMG_2.jpg' }));
+    await userEvent.click(within(page).getByRole('button', { name: 'Deschide IMG_2.jpg' }));
     const preview = await screen.findByTestId('photo-preview');
     await userEvent.click(within(preview).getByTestId('photo-preview-remove'));
-    expect(chosenTitle(dialog)).toBe('O fotografie de citit');
+    expect(chosenTitle(page)).toBe('O fotografie de citit');
     expect(within(preview).getByRole('heading').textContent).toBe('IMG_3.jpg');
     expect(within(preview).getByTestId('photo-preview-position').textContent).toBe('1 din 1');
 
     await userEvent.click(within(preview).getByTestId('photo-preview-remove'));
     await waitFor(() => expect(screen.queryByTestId('photo-preview')).toBeNull());
-    expect(within(dialog).queryByTestId('employee-upload-chosen')).toBeNull();
+    expect(within(page).queryByTestId('employee-upload-chosen')).toBeNull();
   });
 
   it('reads a photograph chosen twice once, and takes the copy out with the one kept', async () => {
     const sheet = (name: string, text: string) => new File([text], name, { type: 'image/jpeg' });
-    const dialog = await choose([
+    const page = await choose([
       sheet('WhatsApp Image 2026-11-07 at 14.01.34.jpeg', 'fișa Popescu'),
       sheet('WhatsApp Image 2026-11-07 at 14.02.06 (5).jpeg', 'fișa Popescu'),
       sheet('WhatsApp Image 2026-11-07 at 14.02.06.jpeg', 'fișa Ionescu'),
     ]);
-    expect(chosenTitle(dialog)).toBe('2 fotografii de citit');
-    expect(within(dialog).getByTestId('import-credits-line').textContent).toContain(
+    expect(chosenTitle(page)).toBe('2 fotografii de citit');
+    expect(within(page).getByTestId('import-credits-line').textContent).toContain(
       'Folosește 2 credite AI, unul pe fotografie.'
     );
-    const aside = within(dialog).getByTestId('import-set-aside');
+    const aside = within(page).getByTestId('import-set-aside');
     expect(within(aside).getByRole('heading').textContent).toBe('Puse deoparte, nu le citim');
     expect(within(aside).getByTestId('import-set-aside-row').textContent).toBe(
       'WhatsApp Image 2026-11-07 at 14.02.06 (5).jpeg, aceeași fotografie ca WhatsApp Image 2026-11-07 at 14.01.34.jpeg'
     );
 
     await userEvent.click(
-      within(dialog).getByRole('button', {
+      within(page).getByRole('button', {
         name: 'Scoate WhatsApp Image 2026-11-07 at 14.01.34.jpeg',
       })
     );
-    expect(chosenTitle(dialog)).toBe('O fotografie de citit');
+    expect(chosenTitle(page)).toBe('O fotografie de citit');
     expect(
-      within(dialog).queryByRole('button', {
+      within(page).queryByRole('button', {
         name: 'Deschide WhatsApp Image 2026-11-07 at 14.02.06 (5).jpeg',
       })
     ).toBeNull();
-    expect(within(dialog).queryByTestId('import-set-aside')).toBeNull();
+    expect(within(page).queryByTestId('import-set-aside')).toBeNull();
   });
 
   it('gives a sheet from the documentation back to the offer it came from', async () => {
     mockUpload();
-    const dialog = await openDialog('employees-start-found');
-    await waitFor(() => expect(chosenTitle(dialog)).toBe('2 fotografii de citit'));
-    expect(within(dialog).queryByTestId('employee-upload-found')).toBeNull();
+    const page = await openUpload('employees-start-found');
+    await waitFor(() => expect(chosenTitle(page)).toBe('2 fotografii de citit'));
+    expect(within(page).queryByTestId('employee-upload-found')).toBeNull();
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Scoate IMG_1.HEIC' }));
-    expect(chosenTitle(dialog)).toBe('O fotografie de citit');
-    expect(within(dialog).getByTestId('employee-upload-found').textContent).toContain(
-      'o fotografie'
-    );
+    await userEvent.click(within(page).getByRole('button', { name: 'Scoate IMG_1.HEIC' }));
+    expect(chosenTitle(page)).toBe('O fotografie de citit');
+    expect(within(page).getByTestId('employee-upload-found').textContent).toContain('o fotografie');
   });
 });
 
 describe('the credits an employee import uses', () => {
   it('counts one for each photograph and says what is left', async () => {
     mockUpload({ me: meWithCredits() });
-    const dialog = await openDialog('employees-start-found');
+    const page = await openUpload('employees-start-found');
     await waitFor(() =>
-      expect(within(dialog).getByTestId('import-credits-line').textContent).toBe(
+      expect(within(page).getByTestId('import-credits-line').textContent).toBe(
         'Folosește 2 credite AI, unul pe fotografie. Îți mai rămân 1.270 din 1.500 luna aceasta și 7.840 din cadoul de bun venit.'
       )
     );
@@ -456,18 +474,18 @@ describe('the credits an employee import uses', () => {
 
   it('keeps the button off while the photographs need more than is left, until some come out', async () => {
     mockUpload({ me: meWithCredits({ left: 1, giftLeft: 0, state: 'near' }) });
-    const dialog = await openDialog('employees-start-found');
+    const page = await openUpload('employees-start-found');
 
-    const short = await within(dialog).findByTestId('import-credits-short');
+    const short = await within(page).findByTestId('import-credits-short');
     expect(short.textContent).toContain('Nu ajung creditele AI pentru toate fotografiile');
     expect(short.textContent).toContain(
       'Cele 2 fotografii folosesc 2 credite AI, iar ție îți mai rămâne 1 până pe 14 noiembrie. Scoate o parte și păstreaz-o pentru un import după reînnoire, cu toate fotografiile unei persoane în același import.'
     );
-    expect(within(dialog).getByTestId('employee-upload-submit')).toHaveProperty('disabled', true);
+    expect(within(page).getByTestId('employee-upload-submit')).toHaveProperty('disabled', true);
 
-    await userEvent.click(within(dialog).getAllByRole('button', { name: /^Scoate IMG_/ })[0]!);
-    await waitFor(() => expect(within(dialog).queryByTestId('import-credits-short')).toBeNull());
-    expect(within(dialog).getByTestId('employee-upload-submit')).toHaveProperty('disabled', false);
+    await userEvent.click(within(page).getAllByRole('button', { name: /^Scoate IMG_/ })[0]!);
+    await waitFor(() => expect(within(page).queryByTestId('import-credits-short')).toBeNull());
+    expect(within(page).getByTestId('employee-upload-submit')).toHaveProperty('disabled', false);
   });
 
   const withPdf = () => {
@@ -483,9 +501,9 @@ describe('the credits an employee import uses', () => {
 
   it('counts a PDF found in the client documents by its pages, as the start charges it', async () => {
     mockUpload({ found: withPdf, me: meWithCredits() });
-    const dialog = await openDialog('employees-start-found');
+    const page = await openUpload('employees-start-found');
     await waitFor(() =>
-      expect(within(dialog).getByTestId('import-credits-line').textContent).toContain(
+      expect(within(page).getByTestId('import-credits-line').textContent).toContain(
         'Folosește 5 credite AI, unul pe fotografie sau pagină.'
       )
     );
@@ -493,29 +511,29 @@ describe('the credits an employee import uses', () => {
 
   it('refuses found sheets whose pages need more credits than are left', async () => {
     mockUpload({ found: withPdf, me: meWithCredits({ left: 4, giftLeft: 0, state: 'near' }) });
-    const dialog = await openDialog('employees-start-found');
-    const short = await within(dialog).findByTestId('import-credits-short');
+    const page = await openUpload('employees-start-found');
+    const short = await within(page).findByTestId('import-credits-short');
     expect(short.textContent).toContain('folosesc 5 credite AI');
-    expect(within(dialog).getByTestId('employee-upload-submit')).toHaveProperty('disabled', true);
+    expect(within(page).getByTestId('employee-upload-submit')).toHaveProperty('disabled', true);
   });
 
   it("sends a PDF's pages as the browser counted them, which the start is charged for", async () => {
     mockUpload({ found: () => foundOf([]) });
-    const dialog = await openDialog('employees-start-import');
+    const page = await openUpload('employees-start-import');
     const pdf = new File(
       ['%PDF-1.4 /Type /Page /Type /Page /Type /Page /Type /Pages /Count 3'],
       'fise scanate.pdf',
       { type: 'application/pdf' }
     );
-    fireEvent.change(within(dialog).getByTestId('employee-upload-files-input'), {
+    fireEvent.change(within(page).getByTestId('employee-upload-files-input'), {
       target: { files: [pdf] },
     });
     await waitFor(() =>
-      expect(within(dialog).getByTestId('import-credits-line').textContent).toContain(
+      expect(within(page).getByTestId('import-credits-line').textContent).toContain(
         'Folosește 3 credite AI, unul pe fotografie sau pagină.'
       )
     );
-    await userEvent.click(within(dialog).getByTestId('employee-upload-submit'));
+    await userEvent.click(within(page).getByTestId('employee-upload-submit'));
     await waitFor(() => expect(requestsTo(`/imports/${importId}/files`, 'POST')).toHaveLength(1));
     expect(bodyOf(`/imports/${importId}/files`, 'POST')).toMatchObject({
       files: [{ uploadPath: 'fise scanate.pdf', mimeType: 'application/pdf', pages: 3 }],

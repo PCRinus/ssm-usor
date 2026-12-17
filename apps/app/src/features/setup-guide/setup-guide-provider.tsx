@@ -1,7 +1,7 @@
 import type { SetupStepId } from '@ssm-usor/contracts';
 import { useIsMobile } from '@ssm-usor/ui/hooks/use-mobile';
 import { useQueryClient } from '@tanstack/react-query';
-import { useLocation } from '@tanstack/react-router';
+import { useLocation, useMatches } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { getGetMySetupGuideQueryKey, type SetupGuide, type SetupStep } from '@/api/generated/api';
@@ -44,13 +44,18 @@ export function SetupGuideProvider({
   const me = useMe();
   const membership = me.data?.membership;
   const pathname = useLocation({ select: (location) => location.pathname });
+  const uploadPage = useMatches({
+    select: (matches) => matches.some((match) => match.staticData.importUpload),
+  });
   const inSettings = useSettingsSection() === 'ghiduri';
   // A platform admin acting as an owner would close or skip on their own account.
   const hiddenBecause: GuideHiddenReason | null = me.data?.impersonation
     ? 'impersonation'
     : me.data?.subscription?.access === 'read_only'
       ? 'read-only'
-      : null;
+      : uploadPage
+        ? 'import-upload'
+        : null;
   const query = useSetupGuideQuery(Boolean(membership) && (!hiddenBecause || inSettings));
   const changes = useSetupGuideChanges();
   const phone = useIsMobile();

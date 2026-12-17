@@ -46,7 +46,6 @@ import { useListSearch } from '@/components/list-filters/use-list-search';
 import { LoadFailed } from '@/components/load-failed';
 import { SearchInput } from '@/components/search-input';
 import { useMe } from '@/features/account/use-me';
-import { ImportUploadDialog } from '@/features/imports/import-upload-dialog';
 import { StartWays } from '@/features/imports/start-ways';
 import { noOrganizationMessage } from '@/lib/api-errors';
 import { isEmptyOrLoading } from '@/lib/list-state';
@@ -209,16 +208,6 @@ export function ClientsPage() {
       }),
     [isOwner]
   );
-  const [importing, setImporting] = useState(false);
-  const closeImport = () => {
-    setImporting(false);
-    if (search.import)
-      void navigate({
-        replace: true,
-        resetScroll: false,
-        search: (prev) => ({ ...prev, import: undefined }),
-      });
-  };
   const { changeQuery, changeFilters, onSortChange, onPageChange } = useListSearch({
     search,
     navigate,
@@ -254,7 +243,10 @@ export function ClientsPage() {
                 Adaugă manual
               </Link>
             </Button>
-            <Button data-testid="clients-import" onClick={() => setImporting(true)}>
+            <Button
+              data-testid="clients-import"
+              onClick={() => void navigate({ to: '/clienti/import/nou', state: openedHere })}
+            >
               <Sparkles aria-hidden="true" />
               Adaugă cu AI
             </Button>
@@ -387,7 +379,11 @@ export function ClientsPage() {
                 icon={Users}
                 title="Niciun client încă"
                 data-testid="clients-empty"
-                actions={<StartWays onImport={() => setImporting(true)} />}
+                actions={
+                  <StartWays
+                    onImport={() => void navigate({ to: '/clienti/import/nou', state: openedHere })}
+                  />
+                }
               >
                 Adaugă prima companie pentru a începe să îi organizezi documentele și termenele.
               </EmptyState>
@@ -397,17 +393,6 @@ export function ClientsPage() {
       </div>
       <ClientArchiveDialog change={archiveChange} onClose={() => setArchiveChange(null)} />
       <ClientDeleteDialog client={deleting} onClose={() => setDeleting(null)} />
-      <ImportUploadDialog
-        open={importing || search.import === true}
-        onClose={closeImport}
-        onStarted={(importId) =>
-          void navigate({
-            to: '/clienti/import/$importId',
-            params: { importId },
-            state: openedHere,
-          })
-        }
-      />
     </div>
   );
 }

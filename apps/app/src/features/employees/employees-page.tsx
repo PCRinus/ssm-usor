@@ -42,8 +42,6 @@ import {
   EmployeeStartWays,
   OpenEmployeeImports,
 } from '@/features/imports/employees/employee-import-entry';
-import { EmployeeUploadDialog } from '@/features/imports/employees/employee-upload-dialog';
-import { ImportUploadDialog } from '@/features/imports/import-upload-dialog';
 import { EmployeesOverStepNotice } from '@/features/subscription/employees-over-step-notice';
 import { isEmptyOrLoading } from '@/lib/list-state';
 
@@ -81,7 +79,6 @@ export function EmployeesPage() {
   const { clientId } = employeesRoute.useParams();
   const { client } = clientRoute.useLoaderData();
   const readOnly = client.archivedAt !== null;
-  const [importing, setImporting] = useState<'found' | 'new' | 'documentation' | null>(null);
   const search = employeesRoute.useSearch();
   const { status, page = 1, order = defaultSort.order, q } = search;
   const former = status === 'terminated';
@@ -181,20 +178,14 @@ export function EmployeesPage() {
       },
     });
   };
-  const dropImportParam = () => {
-    if (search.import)
-      void navigate({
-        state: keepOpener,
-        replace: true,
-        resetScroll: false,
-        search: (prev) => ({ ...prev, import: undefined }),
-      });
-  };
-  const closeImport = () => {
-    setImporting(null);
-    dropImportParam();
-  };
-  const fromGuide = search.import === true && !readOnly && importing === null;
+  function startImport(way: 'found' | 'new') {
+    void navigate({
+      to: '/clienti/$clientId/angajati/import/nou',
+      params: { clientId },
+      search: { found: way === 'found' || undefined },
+      state: openedFromRecord(`/clienti/${clientId}/angajati`),
+    });
+  }
 
   return (
     <div data-testid="employees-page">
@@ -266,7 +257,7 @@ export function EmployeesPage() {
             {!readOnly &&
               !former &&
               !(startsFromEmpty && isEmptyOrLoading(listStatus, unfilteredTotal)) && (
-                <EmployeeImportButtons clientId={clientId} onStart={setImporting} />
+                <EmployeeImportButtons clientId={clientId} onStart={startImport} />
               )}
           </ListActions>
         </ListCardHeader>
@@ -322,9 +313,7 @@ export function EmployeesPage() {
                 title={former ? 'Niciun fost lucrător' : 'Niciun lucrător încă'}
                 data-testid="employees-empty"
                 actions={
-                  startsFromEmpty && (
-                    <EmployeeStartWays clientId={clientId} onStart={setImporting} />
-                  )
+                  startsFromEmpty && <EmployeeStartWays clientId={clientId} onStart={startImport} />
                 }
               >
                 {former
@@ -336,35 +325,6 @@ export function EmployeesPage() {
         />
       </div>
       <EmployeeStatusDialog clientId={clientId} change={change} onClose={() => setChange(null)} />
-      <EmployeeUploadDialog
-        open={importing === 'found' || importing === 'new' || fromGuide}
-        withFound={importing === 'found'}
-        client={client}
-        onClose={closeImport}
-        onStarted={(importId) =>
-          void navigate({
-            to: '/clienti/$clientId/angajati/import/$importId',
-            state: openedFromRecord(`/clienti/${clientId}/angajati`),
-            params: { clientId, importId },
-          })
-        }
-        onImportDocumentation={() => {
-          setImporting('documentation');
-          dropImportParam();
-        }}
-      />
-      <ImportUploadDialog
-        open={importing === 'documentation'}
-        client={client}
-        onClose={closeImport}
-        onStarted={(importId) =>
-          void navigate({
-            to: '/clienti/import/$importId',
-            params: { importId },
-            state: openedHere,
-          })
-        }
-      />
     </div>
   );
 }

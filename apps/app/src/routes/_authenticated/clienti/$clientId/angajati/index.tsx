@@ -15,7 +15,6 @@ import {
 const searchSchema = listPageSearchSchema(employeeSortKeys)
   .extend({
     status: z.literal('terminated').optional().catch(undefined),
-    import: z.literal(true).optional().catch(undefined),
     ...clientWorkerFilterSearch,
     ...legacyWorkerFilterSearch,
   })

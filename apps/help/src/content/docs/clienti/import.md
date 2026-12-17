@@ -89,7 +89,13 @@ sources:
   - apps/app/src/features/imports/review-items.tsx
   - apps/app/src/features/job-positions/job-position-dialog.tsx
   - apps/app/src/features/imports/review-summary.ts
-  - apps/app/src/features/imports/import-upload-dialog.tsx
+  - apps/app/src/features/imports/import-upload-page.tsx
+  - apps/app/src/features/imports/upload-page.tsx
+  - apps/app/src/features/imports/upload-parts.tsx
+  - apps/app/src/features/imports/use-import-upload.ts
+  - apps/app/src/routes/_authenticated/clienti/import/nou.tsx
+  - apps/app/src/routes/_authenticated/clienti/$clientId/import.tsx
+  - apps/app/src/routes/_authenticated/clienti/$clientId/angajati/import/nou.tsx
   - apps/app/src/features/imports/import-processing-page.tsx
   - apps/app/src/features/imports/reading-card.tsx
   - apps/app/src/features/imports/reading-status.ts
@@ -122,7 +128,7 @@ sources:
   - apps/app/src/features/imports/import-ready-notices.ts
   - apps/app/src/features/imports/open-imports.ts
   - apps/app/src/features/imports/employees/employee-import-entry.tsx
-  - apps/app/src/features/imports/employees/employee-upload-dialog.tsx
+  - apps/app/src/features/imports/employees/employee-upload-page.tsx
   - apps/app/src/features/imports/employees/employee-processing.tsx
   - apps/app/src/features/imports/employees/employee-hub.tsx
   - apps/app/src/features/imports/employees/review-groups.tsx
@@ -171,7 +177,7 @@ Sunt două importuri, în această ordine: întâi clientul, din documentația l
 
 Citirea documentelor și a fotografiilor se socotește în credite AI. Un credit AI înseamnă o fotografie sau o pagină scanată citită.
 
-- **Importul unui client** folosește 25 de credite pentru citirea documentelor, oricât de lungi ar fi, plus câte unul pentru fiecare fotografie și pagină scanată. Un PDF cu text, salvat din Word de exemplu, intră în cele 25. La un PDF scanat, se numără și coperta și paginile citite din care nu se preiau date. O pagină citită și pentru evaluări se numără o singură dată. Care pagini ale unui PDF sunt scanate se află abia la citire, așa că fereastra de încărcare îți spune: „Folosește 25 de credite, plus 1 pentru fiecare pagină scanată.” Tot ea îți spune că, dacă le găsim, instrucțiunile proprii folosesc încă 25 (IPSSM) și 10 (IPSU), iar evaluările de risc încă 15.
+- **Importul unui client** folosește 25 de credite pentru citirea documentelor, oricât de lungi ar fi, plus câte unul pentru fiecare fotografie și pagină scanată. Un PDF cu text, salvat din Word de exemplu, intră în cele 25. La un PDF scanat, se numără și coperta și paginile citite din care nu se preiau date. O pagină citită și pentru evaluări se numără o singură dată. Care pagini ale unui PDF sunt scanate se află abia la citire, așa că pagina de încărcare îți spune: „Folosește 25 de credite, plus 1 pentru fiecare pagină scanată.” Tot ea îți spune că, dacă le găsim, instrucțiunile proprii folosesc încă 25 (IPSSM) și 10 (IPSU), iar evaluările de risc încă 15.
 - **Importul lucrătorilor** folosește un credit pentru fiecare fotografie și pentru fiecare pagină a unui PDF.
 - **Instrucțiunile proprii** din documentația unui client se citesc separat, pentru biblioteca ta de instrucțiuni proprii: 25 de credite pentru cele SSM și 10 pentru cele SU, de fiecare dată când le citim. Dacă citirea lor nu reușește, creditele ei îți sunt returnate.
 - **Evaluările de risc** din documentația unui client se citesc tot separat, pentru biblioteca ta de evaluări de risc și pentru fișele clientului: 15 credite de fiecare dată când le citim, returnate dacă citirea nu reușește.
@@ -182,13 +188,17 @@ Citirea documentelor și a fotografiilor se socotește în credite AI. Un credit
 
 La prima plată primești, o singură dată, creditele AI de bun venit, ca să-ți aduci toți clienții în aplicație: 10 pentru fiecare lucrător al treptei, cel mult 10.000. Ele nu expiră și se folosesc după cele ale lunii. Dacă treci pe o treaptă mai mare sau de la Start la Profesional, primești pe loc diferența de credite a lunii; creditele de bun venit rămân cele primite la prima plată.
 
-Înainte să pornești un import, fereastra de încărcare îți arată cât folosește și câte credite îți mai rămân luna aceasta și din cadoul de bun venit, plus, dacă adminul a pornit creditele AI extra, că importul poate folosi și credite extra; adminul vede și câte mai poate folosi până la plafon. Câte mai ai vezi oricând și pe pagina **Abonament**, în bara creditelor (vezi [Creditele AI](/organizatie/abonament/#creditele-ai)).
+Dacă ai deschis ghidul de configurare, acesta se ascunde cât timp alegi și încarci fișierele. Reapare când ieși de pe pagina de încărcare.
 
-Dacă organizația are de mai bine de o lună mai mulți lucrători activi decât treapta abonamentului, fereastra de încărcare îți spune asta înainte să pornești. Importul din fișe poate completa lucrătorii pe care îi ai deja, dar nu poate adăuga lucrători noi: lasă-i deoparte pe cei noi, care nu se creează, ca să confirmi restul. Un client nou care vine cu lucrători se confirmă abia după ce treci pe o treaptă mai mare sau arhivezi clienții cu care nu mai lucrezi, ori îi treci la foști pe lucrătorii care nu mai lucrează la clienți (vezi [Cât folosești](/organizatie/abonament/#cât-folosești)).
+Pe pagina de încărcare, la **Credite AI**, vezi estimarea pentru fișierele alese. La documentele unui client, intervalul include și ce am putea găsi în ele. Dacă alegi PDF-uri, vezi costul de pornire. Numărul paginilor scanate îl aflăm abia la citire.
+
+Deschide **Detalii despre credite** ca să vezi câte credite mai ai din cele ale lunii și din cadoul de bun venit. Dacă adminul a pornit creditele AI extra, detaliile se deschid automat. Adminul vede și câte credite mai poate folosi până la plafon. Câte mai ai vezi oricând și pe pagina **Abonament**, în bara creditelor (vezi [Creditele AI](/organizatie/abonament/#creditele-ai)).
+
+Dacă organizația are de mai bine de o lună mai mulți lucrători activi decât treapta abonamentului, pagina de încărcare îți spune asta înainte să pornești. Importul din fișe poate completa lucrătorii pe care îi ai deja, dar nu poate adăuga lucrători noi: lasă-i deoparte pe cei noi, care nu se creează, ca să confirmi restul. Un client nou care vine cu lucrători se confirmă abia după ce treci pe o treaptă mai mare sau arhivezi clienții cu care nu mai lucrezi, ori îi treci la foști pe lucrătorii care nu mai lucrează la clienți (vezi [Cât folosești](/organizatie/abonament/#cât-folosești)).
 
 ### Când nu ajung creditele
 
-Un import nou pornește doar dacă creditele rămase acoperă ce se știe dinainte: cele 25 ale citirii și fotografiile, la un client; toate fotografiile și paginile, la lucrători. Creditele rămase sunt cele ale lunii, cele de bun venit și, dacă adminul a pornit creditele AI extra, cele pe care le mai permite plafonul lui lunar (vezi [Extra](/organizatie/abonament/#extra)). Altfel **Încarcă și citește** rămâne oprit, iar fereastra îți spune câte credite trebuie, câte îți mai rămân și când primești altele. La lucrători poți scoate o parte dintre fotografii și le imporți după reînnoire, cu toate fotografiile unei persoane în același import.
+Un import nou pornește doar dacă creditele rămase acoperă ce se știe dinainte: cele 25 ale citirii și fotografiile, la un client; toate fotografiile și paginile, la lucrători. Creditele rămase sunt cele ale lunii, cele de bun venit și, dacă adminul a pornit creditele AI extra, cele pe care le mai permite plafonul lui lunar (vezi [Extra](/organizatie/abonament/#extra)). Altfel **Încarcă și citește** rămâne oprit, iar pagina îți spune câte credite trebuie, câte îți mai rămân și când primești altele. La lucrători poți scoate o parte dintre fotografii și le imporți după reînnoire, cu toate fotografiile unei persoane în același import.
 
 Cu creditele AI extra pornite, după creditele lunii și cele de bun venit se folosesc credite extra, în pachete de 100, câte 1,50 € pachetul, plus TVA, pe factura următoare, până la plafonul ales.
 
@@ -201,6 +211,8 @@ Dacă un import se oprește înainte să fie gata de verificat, primești înapo
 ## Importul unui client din documente
 
 Pornești din **Clienți**, cu **Adaugă cu AI**, pentru un client nou, sau de pe pagina unui client existent, cu **Importă cu AI**. Încarci documentația unei singure firme: fișiere, un folder sau o arhivă ZIP, în PDF, DOC, DOCX, JPG, PNG sau HEIC, cel mult 150 de fișiere și 100 MB în total. Arhiva o deschide aplicația înainte de încărcare, așa că vezi ce intră. Un fișier ales de două ori, chiar sub alt nume sau din alt folder, se încarcă, se citește și se socotește o singură dată: copia apare la „Puse deoparte, nu se încarcă”, cu fișierul pe care îl repetă. Când scoți un fișier, îi scoți și copiile.
+
+Înainte de **Încarcă și citește**, poți căuta un document după numele lui sau al folderului, inclusiv fără diacritice. Pe telefon, dacă ai ales un singur folder sau o arhivă, apasă săgeata de lângă nume ca să vezi lista. Căutarea nu schimbă ce trimiți. Scoți un fișier cu semnul de închidere de pe rândul lui sau refaci selecția cu **Scoate toate**.
 
 Firma o recunoaștem după CUI și după denumire. Nu contează cum e scrisă forma juridică de la începutul sau de la sfârșitul denumirii, prescurtată sau în întregime: „S.P.N. Popescu”, „SPN Popescu” și „Societatea Profesională Notarială Popescu” sunt aceeași firmă, la fel „Popescu Ion PFA” și „Popescu Ion Persoană Fizică Autorizată” sau „Popescu Ion II” și „Popescu Ion Întreprindere Individuală”. La un cabinet medical nu contează nici „Dr.” din fața numelui. Ținem seama de formele societăților, ale cooperativelor și societăților agricole, ale persoanelor fizice autorizate, ale întreprinderilor individuale și familiale și ale vechilor asociații familiale, de birourile și societățile notariale, de cabinetele și societățile de avocați, medicale, de executori judecătorești și de insolvență. Două denumiri cu forme juridice diferite rămân două firme, de exemplu „Cabinet de avocat Ionescu” și „Cabinet Medical Individual Ionescu”, sau „Alfa SA” și „Alfa SRL”, afară de cazul în care le leagă același CUI. Dacă printre documente apare totuși altă firmă, îți spunem, iar documentele ei le încarci separat.
 
@@ -379,7 +391,7 @@ Dacă clientul nu are încă posturi de lucru, încărcarea îți recomandă să
 
 ### Fișele găsite în documentație
 
-Când documentația importată a unui client conține fotografii de fișe de instruire, aplicația ți le oferă cât timp niciun import de lucrători nu le-a folosit: pe pagina **Lucrători** a clientului, ca a doua cale, și în fereastra de încărcare, „Din documentația importată pe …”, cu **Adaugă-le**. Astfel le găsești și dacă ai pornit de la fotografii noi.
+Când documentația importată a unui client conține fotografii de fișe de instruire, aplicația ți le oferă cât timp niciun import de lucrători nu le-a folosit: pe pagina **Lucrători** a clientului, ca a doua cale, și pe pagina de încărcare, „Din documentația importată pe …”, cu **Adaugă-le**. Astfel le găsești și dacă ai pornit de la fotografii noi.
 
 O fotografie găsită se citește și se păstrează la fel ca una încărcată de tine. Dacă importul care a luat-o e abandonat sau se oprește, ți se oferă din nou.
 
@@ -395,11 +407,11 @@ O pagină pe fotografie, întreagă, dreaptă și clară, cu rubricile de semnă
 
 Poți încărca fotografii JPG, PNG și HEIC, PDF-uri scanate, un folder sau o arhivă ZIP. Arhiva o deschide aplicația înainte de încărcare, așa că vezi ce intră; o arhivă 7z sau RAR o dezarhivezi întâi și tragi folderul. Ce nu e fotografie sau PDF e pus deoparte și nu se încarcă. O fotografie sau un PDF ales de două ori, chiar sub alt nume, se încarcă, se citește și se socotește o singură dată: copia apare la „Puse deoparte, nu le citim”, cu fișierul pe care îl repetă. Când scoți un fișier, îi scoți și copiile. Fotografiile le micșorăm înainte de încărcare, ca să urce mai repede.
 
-Fotografiile alese le vezi în fereastră ca miniaturi. Un clic pe una o deschide mare, ca să verifici că fișa se citește; treci la următoarea cu butoanele de jos sau cu săgețile tastaturii. O fotografie greșită sau în plus o scoți cu semnul x din colțul miniaturii, care apare când treci cu mouse-ul peste ea și se vede mereu pe telefon, ori cu **Scoate fotografia** din fotografia deschisă. Numărul fotografiilor și totalurile se actualizează pe loc, iar o fișă găsită în documentație, odată scoasă, îți rămâne oferită cu **Adaugă-le**. PDF-urile și, în cele mai multe browsere, fotografiile HEIC nu se pot arăta înainte de încărcare, dar se citesc la fel ca celelalte.
+Fotografiile alese apar ca miniaturi numerotate. Apasă pe una ca să vezi dacă fișa se citește. Treci la următoarea cu butoanele de jos sau cu săgețile tastaturii. Scoți o fotografie greșită cu **Scoate fotografia** în fotografia deschisă. Pe calculator poți folosi și semnul de închidere din colțul miniaturii, care apare când treci cu mouse-ul peste ea. Numărul fotografiilor și totalurile se actualizează pe loc, iar o fișă găsită în documentație, odată scoasă, îți rămâne oferită cu **Adaugă-le**. PDF-urile și, în cele mai multe browsere, fotografiile HEIC nu se pot arăta înainte de încărcare, dar se citesc la fel ca celelalte.
 
 ### Cât intră într-un import
 
-Într-un import de lucrători intră cel mult 500 de fotografii sau pagini PDF, cel mult 25 MB un fișier și 1 GB în total. În fereastra de încărcare vezi câte fotografii ai ales și cât ocupă; când te apropii de una dintre limite, vezi și cât ai folosit din fiecare.
+Într-un import de lucrători intră cel mult 500 de fotografii sau pagini PDF, cel mult 25 MB un fișier și 1 GB în total. Pe pagina de încărcare vezi câte fotografii ai ales și cât ocupă; când te apropii de una dintre limite, vezi și cât ai folosit din fiecare.
 
 Fotografiile JPG și PNG se socotesc după ce le micșorăm, așa că o fotografie mare nu e oprită când o alegi, iar totalul îl vezi aproximativ, de exemplu „cam 250 MB”. Dacă o fotografie are tot peste 25 MB după micșorare, îți spunem care e. Un PDF sau o fotografie HEIC de peste 25 MB e pusă deoparte de cum o alegi.
 

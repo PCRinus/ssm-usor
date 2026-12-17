@@ -96,7 +96,7 @@ const refusedStart = (reason: string) => () =>
 async function uploadFrom(path: string, files: File[]) {
   const runtime = mountApp(authFixture(makeSession()).client, path);
   await userEvent.click(await screen.findByTestId('clients-start-import'));
-  await screen.findByTestId('import-upload-dialog');
+  await screen.findByTestId('import-upload-page');
   choose(files);
   await screen.findByTestId('import-chosen');
   await userEvent.click(screen.getByTestId('import-upload-submit'));
@@ -132,21 +132,68 @@ describe('starting an import from the client list', () => {
     const ways = await screen.findByTestId('clients-start-ways');
     expect(within(ways).getByTestId('clients-start-form').textContent).toContain('Adaugă manual');
     await userEvent.click(within(ways).getByTestId('clients-start-import'));
-    const dialog = await screen.findByTestId('import-upload-dialog');
-    expect(within(dialog).getByRole('heading', { name: 'Client nou din documente' })).toBeTruthy();
-    expect(within(dialog).getByTestId('import-upload-one-client').textContent).toContain(
-      'Un import creează un singur client.'
+    const page = await screen.findByTestId('import-upload-page');
+    expect(within(page).getByRole('heading', { name: 'Client nou din documente' })).toBeTruthy();
+    expect(within(page).getByTestId('import-upload-one-client').textContent).toContain(
+      'Documentația SSM și SU a unei singure firme'
     );
   });
 
-  it('opens on a link from the setup guide and leaves the address when closed', async () => {
+  it('returns to clients from a direct upload link', async () => {
     mockImportApi();
-    const runtime = mountApp(authFixture(makeSession()).client, '/clienti?import=true');
+    const runtime = mountApp(authFixture(makeSession()).client, '/clienti/import/nou');
 
-    await screen.findByTestId('import-upload-dialog');
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByTestId('import-upload-dialog')).toBeNull());
-    expect(runtime.router.state.location.search).toEqual({});
+    await screen.findByTestId('import-upload-page');
+    await userEvent.click(screen.getByTestId('page-back'));
+    await waitFor(() => expect(screen.queryByTestId('import-upload-page')).toBeNull());
+    expect(runtime.router.state.location.pathname).toBe('/clienti');
+  });
+
+  it('filters a folder without changing the selection and removes just the matching file', async () => {
+    mockImportApi();
+    const page = await openUpload();
+    choose([zip({ 'Plan de evacuare.docx': 'plan', 'Instruire periodică.docx': 'instruire' })]);
+    const list = await within(page).findByTestId('import-chosen');
+    expect(page.textContent).toContain('25–75 de credite AI');
+    await userEvent.click(within(list).getByRole('button', { name: 'Vezi fișierele' }));
+    const search = within(list).getByRole('searchbox');
+    await userEvent.type(search, 'PERIODICA{Enter}');
+    expect(within(list).queryByText('Plan de evacuare.docx')).toBeNull();
+    expect(list.textContent).toContain('2 fișiere alese');
+    expect(requestsTo('/imports', 'POST')).toHaveLength(0);
+    await userEvent.click(
+      within(list).getByRole('button', { name: 'Scoate Instruire periodică.docx' })
+    );
+    expect(list.textContent).toContain('Un fișier ales');
+    await userEvent.clear(search);
+    expect(within(list).getByText('Plan de evacuare.docx')).toBeTruthy();
+    await userEvent.click(within(list).getByRole('button', { name: 'Scoate toate' }));
+    expect(within(page).getByTestId('import-upload-submit')).toHaveProperty('disabled', true);
+  });
+
+  it('keeps the whole-folder removal hidden while search filters its contents', async () => {
+    mockImportApi();
+    const page = await openUpload();
+    choose([zip({ 'Plan.docx': 'one', 'Decizie.docx': 'two' }), word()]);
+    const list = await within(page).findByTestId('import-chosen');
+    const remove = { name: 'Scoate dosar-ssm-spicul-auriu.zip' };
+    expect(within(list).getByRole('button', remove)).toBeTruthy();
+    await userEvent.type(within(list).getByRole('searchbox'), 'plan');
+    expect(within(list).queryByRole('button', remove)).toBeNull();
+    expect(within(list).getByRole('button', { name: 'Scoate Plan.docx' })).toBeTruthy();
+  });
+
+  it('shows the archive warning again after clearing the selection and choosing it again', async () => {
+    mockImportApi();
+    const page = await openUpload();
+    const archive = new File(['rar'], 'acte.rar');
+    choose([word(), archive]);
+    const warning = await within(page).findByTestId('import-archive-refused');
+    await userEvent.click(within(warning).getByRole('button', { name: 'Închide mesajul' }));
+    expect(within(page).queryByTestId('import-archive-refused')).toBeNull();
+    await userEvent.click(within(page).getByRole('button', { name: 'Scoate toate' }));
+    choose([archive]);
+    expect(await within(page).findByTestId('import-archive-refused')).toBeTruthy();
   });
 
   it('shows what a zip holds and what is set aside, then hashes, registers, uploads and starts', async () => {
@@ -154,7 +201,7 @@ describe('starting an import from the client list', () => {
     const runtime = mountApp(authFixture(makeSession()).client, '/clienti');
 
     await userEvent.click(await screen.findByTestId('clients-start-import'));
-    await screen.findByTestId('import-upload-dialog');
+    await screen.findByTestId('import-upload-page');
     choose([
       zip({
         'Decizie 1 organizare SSM 2024.docx': 'decizie',
@@ -213,7 +260,7 @@ describe('starting an import from the client list', () => {
     mountApp(authFixture(makeSession()).client, '/clienti');
 
     await userEvent.click(await screen.findByTestId('clients-start-import'));
-    await screen.findByTestId('import-upload-dialog');
+    await screen.findByTestId('import-upload-page');
     choose(Array.from({ length: 151 }, (_, index) => new File([`%PDF ${index}`], `f${index}.pdf`)));
 
     const over = await screen.findByTestId('import-upload-over');
@@ -227,7 +274,7 @@ describe('starting an import from the client list', () => {
     mountApp(authFixture(makeSession()).client, '/clienti');
 
     await userEvent.click(await screen.findByTestId('clients-start-import'));
-    await screen.findByTestId('import-upload-dialog');
+    await screen.findByTestId('import-upload-page');
     choose([
       zip(Object.fromEntries(Array.from({ length: 151 }, (_, index) => [`f${index}.pdf`, 'x']))),
     ]);
@@ -242,7 +289,7 @@ describe('starting an import from the client list', () => {
     mockImportApi();
     mountApp(authFixture(makeSession()).client, '/clienti');
     await userEvent.click(await screen.findByTestId('clients-start-import'));
-    await screen.findByTestId('import-upload-dialog');
+    await screen.findByTestId('import-upload-page');
     choose([new File(['%PDF'], 'Contract 2019.pdf')]);
     await screen.findByTestId('import-chosen');
 
@@ -264,7 +311,7 @@ describe('starting an import from the client list', () => {
     mockImportApi();
     mountApp(authFixture(makeSession()).client, '/clienti');
     await userEvent.click(await screen.findByTestId('clients-start-import'));
-    await screen.findByTestId('import-upload-dialog');
+    await screen.findByTestId('import-upload-page');
 
     const folder = {
       isFile: false,
@@ -297,7 +344,7 @@ describe('starting an import from the client list', () => {
     mountApp(authFixture(makeSession()).client, '/clienti');
 
     await userEvent.click(await screen.findByTestId('clients-start-import'));
-    await screen.findByTestId('import-upload-dialog');
+    await screen.findByTestId('import-upload-page');
     choose([new File(['%PDF a'], 'a.pdf'), new File(['%PDF b'], 'b.pdf')]);
     await screen.findByTestId('import-chosen');
     await userEvent.click(screen.getByTestId('import-upload-submit'));
@@ -405,7 +452,7 @@ describe('an upload that does not go through', () => {
     expect(within(stalled).queryByRole('button', { name: 'Citește fără ele' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Renunță' }));
 
-    await waitFor(() => expect(screen.queryByTestId('import-upload-dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('import-upload-page')).toBeNull());
     expect(requestsTo(`/imports/${importId}/abandon`, 'POST')).toHaveLength(1);
     expect(requestsTo(`/imports/${importId}/start`, 'POST')).toHaveLength(0);
   });
@@ -428,21 +475,21 @@ describe('an upload that does not go through', () => {
       'Niciun fișier nu a ajuns la noi'
     );
     expect(screen.queryByRole('button', { name: 'Încearcă din nou' })).toBeNull();
-    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByTestId('page-back'));
 
-    await waitFor(() => expect(screen.queryByTestId('import-upload-dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('import-upload-page')).toBeNull());
     expect(requestsTo(`/imports/${importId}/abandon`, 'POST')).toHaveLength(1);
   });
 });
 
 describe('while the files go up', () => {
-  it('keeps a file dropped on the dialog from replacing the app', async () => {
+  it('keeps a file dropped on the page from replacing the app', async () => {
     mockImportApi();
     vi.mocked(uploadImportObject).mockImplementation(() => new Promise(() => undefined));
     await uploadFrom('/clienti', [new File(['%PDF'], 'a.pdf')]);
     await screen.findByTestId('import-upload-progress');
 
-    const dropped = fireEvent.drop(screen.getByTestId('import-upload-dialog'), {
+    const dropped = fireEvent.drop(screen.getByTestId('import-upload-page'), {
       dataTransfer: { types: ['Files'], files: [] },
     });
     expect(dropped).toBe(false);
@@ -461,7 +508,7 @@ describe('while the files go up', () => {
         'Fișierele încă se încarcă. Dacă pleci acum, renunți la import. Pleci?'
       )
     );
-    expect(runtime.router.state.location.pathname).toBe('/clienti');
+    expect(runtime.router.state.location.pathname).toBe('/clienti/import/nou');
     expect(requestsTo(`/imports/${importId}/abandon`, 'POST')).toHaveLength(0);
 
     confirm.mockReturnValue(true);
@@ -480,9 +527,9 @@ describe('completing a client from its documentation', () => {
     mountApp(authFixture(makeSession()).client, `/clienti/${clientId}`);
 
     await userEvent.click(await screen.findByTestId('client-import'));
-    const dialog = await screen.findByTestId('import-upload-dialog');
-    expect(within(dialog).getByRole('heading', { name: 'Importă cu AI' })).toBeTruthy();
-    expect(within(dialog).getByTestId('import-upload-one-client').textContent).toContain(
+    const page = await screen.findByTestId('import-upload-page');
+    expect(within(page).getByRole('heading', { name: 'Importă cu AI' })).toBeTruthy();
+    expect(within(page).getByTestId('import-upload-one-client').textContent).toContain(
       'Documentele trebuie să fie ale firmei Brutăria Spicul Auriu SRL (CUI RO31458207).'
     );
     choose([new File(['%PDF'], 'a.pdf')]);
@@ -512,10 +559,10 @@ describe('the client list', () => {
   });
 });
 
-async function openDialog() {
+async function openUpload() {
   mountApp(authFixture(makeSession()).client, '/clienti');
   await userEvent.click(await screen.findByTestId('clients-start-import'));
-  return screen.findByTestId('import-upload-dialog');
+  return screen.findByTestId('import-upload-page');
 }
 
 const word = () =>
@@ -533,7 +580,7 @@ const creditsLine = () =>
 describe('the credits an import uses', () => {
   it('says what the reading uses and what is left this month and of the gift', async () => {
     mockImportApi([], undefined, meWithCredits());
-    await openDialog();
+    await openUpload();
 
     expect((await creditsLine()).textContent).toBe(
       'Folosește 25 de credite AI, plus 1 pentru fiecare pagină scanată. Dacă le găsim, instrucțiunile proprii folosesc încă 25 (IPSSM) și 10 (IPSU), iar evaluările de risc încă 15. Îți mai rămân 1.270 din 1.500 luna aceasta și 7.840 din cadoul de bun venit.'
@@ -550,19 +597,19 @@ describe('the credits an import uses', () => {
         subscriptionSummaryOf(trialSubscription())
       )
     );
-    const dialog = await openDialog();
+    const page = await openUpload();
 
     expect((await creditsLine()).textContent).toBe(
       'Folosește 25 de credite AI, plus 1 pentru fiecare pagină scanată. Dacă le găsim, instrucțiunile proprii folosesc încă 25 (IPSSM) și 10 (IPSU), iar evaluările de risc încă 15. Îți mai rămân 266 din cele 300 ale perioadei de probă.'
     );
-    expect(dialog.textContent).toContain(
+    expect(page.textContent).toContain(
       'La prima plată primești și creditele AI de bun venit, ca să-ți aduci toți clienții în aplicație: 10 pentru fiecare lucrător al treptei alese, cel mult 10.000. Nu expiră.'
     );
   });
 
   it('keeps the button off under 25 left, says when they renew and offers Abonament to the owner', async () => {
     mockImportApi([], undefined, meWithCredits({ left: 18, giftLeft: 0, state: 'near' }));
-    await openDialog();
+    await openUpload();
     choose([word()]);
     await screen.findByTestId('import-chosen');
 
@@ -571,7 +618,7 @@ describe('the credits an import uses', () => {
     expect(short.textContent).toContain(
       'Citirea documentelor unui client folosește 25 de credite AI, iar ție îți mai rămân 18. Pe 14 noiembrie primești alte 1.500 și poți porni importul.'
     );
-    expect(screen.getByTestId('import-upload-dialog').textContent).not.toContain('Scrie-ne');
+    expect(screen.getByTestId('import-upload-page').textContent).not.toContain('Scrie-ne');
     expect(within(short).getByTestId('import-credits-subscription').getAttribute('href')).toBe(
       '/organizatie/abonament'
     );
@@ -586,7 +633,7 @@ describe('the credits an import uses', () => {
       ...meWithCredits({ left: 18, giftLeft: 0 }),
       membership: { ...meResponse.membership, role: 'specialist' },
     });
-    await openDialog();
+    await openUpload();
 
     const short = await screen.findByTestId('import-credits-short');
     expect(within(short).queryByTestId('import-credits-subscription')).toBeNull();
@@ -594,14 +641,14 @@ describe('the credits an import uses', () => {
 
   it('says nothing is left, and only closes, when the credits are gone', async () => {
     mockImportApi([], undefined, meWithCredits({ left: 0, giftLeft: 0, state: 'out' }));
-    const dialog = await openDialog();
+    const page = await openUpload();
 
     const none = await screen.findByTestId('import-credits-none');
     expect(none.textContent).toContain('Nu mai ai credite AI');
     expect(none.textContent).toContain(
       'Ai folosit cele 1.500 de credite AI ale lunii și pe cele de bun venit. Pe 14 noiembrie primești alte 1.500'
     );
-    expect(dialog.textContent).toContain(
+    expect(page.textContent).toContain(
       'Importurile pornite deja merg până la capăt. Dacă găsesc mai multe pagini scanate decât credite AI, diferența se scade din creditele lunii viitoare.'
     );
     expect(screen.queryByTestId('import-upload-drop')).toBeNull();
@@ -609,11 +656,11 @@ describe('the credits an import uses', () => {
     expect(screen.getByTestId('import-credits-subscription').textContent).toBe(
       'Deschide Abonament'
     );
-    await userEvent.click(within(dialog).getByTestId('import-credits-close'));
-    await waitFor(() => expect(screen.queryByTestId('import-upload-dialog')).toBeNull());
+    await userEvent.click(within(page).getByTestId('import-credits-close'));
+    await waitFor(() => expect(screen.queryByTestId('import-upload-page')).toBeNull());
   });
 
-  it("shows the API's refusal when the balance changed after the dialog opened, and lets the import go", async () => {
+  it("shows the API's refusal when the balance changed after the page opened, and lets the import go", async () => {
     mockImportApi([], () =>
       Response.json(
         {
@@ -636,21 +683,21 @@ describe('the credits an import uses', () => {
     await waitFor(() => expect(requestsTo(`/imports/${importId}/abandon`, 'POST')).toHaveLength(1));
     await waitFor(() => expect(requestsTo('/me').length).toBeGreaterThan(1));
     expect((screen.getByTestId('import-upload-submit') as HTMLButtonElement).disabled).toBe(true);
-    expect(runtime.router.state.location.pathname).toBe('/clienti');
+    expect(runtime.router.state.location.pathname).toBe('/clienti/import/nou');
   });
 });
 
 describe('files chosen twice', () => {
   const photo = (name: string, text: string) => new File([text], name, { type: 'image/jpeg' });
   const pdf = (name: string, text: string) => new File([text], name, { type: 'application/pdf' });
-  const setAsideLines = (dialog: HTMLElement) =>
-    within(within(dialog).getByTestId('import-set-aside'))
+  const setAsideLines = (page: HTMLElement) =>
+    within(within(page).getByTestId('import-set-aside'))
       .getAllByTestId('import-set-aside-row')
       .map((row) => row.textContent);
 
   it('uploads one of identical files and names the others under what is set aside', async () => {
     mockImportApi([], undefined, meWithCredits());
-    const dialog = await openDialog();
+    const page = await openUpload();
     choose([
       zip({
         'Dosar SSM/Decizie numire.pdf': '%PDF decizie',
@@ -663,11 +710,11 @@ describe('files chosen twice', () => {
       photo('IMG_2034.jpg', 'poza 2034'),
     ]);
 
-    const chosen = await within(dialog).findByTestId('import-chosen');
+    const chosen = await within(page).findByTestId('import-chosen');
     expect(chosen.textContent).toContain('4 fișiere alese');
     expect(chosen.textContent).toContain('Deschisă: 2 fișiere');
     expect(chosen.textContent).toContain('2 fotografii');
-    expect(setAsideLines(dialog)).toEqual([
+    expect(setAsideLines(page)).toEqual([
       'dosar-ssm-spicul-auriu.zip/Dosar SSM/plan evacuare.dwg, tip de fișier pe care nu-l citim',
       'dosar-ssm-spicul-auriu.zip/Copie/Decizie numire.pdf, același fișier ca dosar-ssm-spicul-auriu.zip/Dosar SSM/Decizie numire.pdf',
       'IMG_2031 (1).jpg, aceeași fotografie ca IMG_2031.jpg',
@@ -676,7 +723,7 @@ describe('files chosen twice', () => {
       'Folosește 27 de credite AI (25 + 2 fotografii)'
     );
 
-    await userEvent.click(within(dialog).getByTestId('import-upload-submit'));
+    await userEvent.click(within(page).getByTestId('import-upload-submit'));
     await waitFor(() => expect(requestsTo(`/imports/${importId}/files`, 'POST')).toHaveLength(1));
     const registered = bodyOf(`/imports/${importId}/files`, 'POST') as {
       files: { uploadPath: string }[];
@@ -691,13 +738,13 @@ describe('files chosen twice', () => {
 
   it('takes the copy out with the file taken out', async () => {
     mockImportApi();
-    const dialog = await openDialog();
+    const page = await openUpload();
     choose([pdf('Plan.pdf', '%PDF plan'), pdf('Plan (1).pdf', '%PDF plan')]);
-    await within(dialog).findByTestId('import-chosen');
-    expect(setAsideLines(dialog)).toEqual(['Plan (1).pdf, același fișier ca Plan.pdf']);
+    await within(page).findByTestId('import-chosen');
+    expect(setAsideLines(page)).toEqual(['Plan (1).pdf, același fișier ca Plan.pdf']);
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Scoate Plan.pdf' }));
-    expect(within(dialog).queryByTestId('import-chosen')).toBeNull();
-    expect(within(dialog).queryByTestId('import-set-aside')).toBeNull();
+    await userEvent.click(within(page).getByRole('button', { name: 'Scoate Plan.pdf' }));
+    expect(within(page).queryByTestId('import-chosen')).toBeNull();
+    expect(within(page).queryByTestId('import-set-aside')).toBeNull();
   });
 });
