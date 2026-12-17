@@ -1,8 +1,6 @@
-import { countOf } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Card } from '@ssm-usor/ui/components/card';
 import { Notice } from '@ssm-usor/ui/components/notice';
-import { Progress } from '@ssm-usor/ui/components/progress';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
@@ -18,12 +16,13 @@ import { ImportThumbnail } from '../import-thumbnail';
 import { inPathOrder } from '../path-order';
 import { ImportFileView, PhotoPreviewDialog } from '../photo-preview-dialog';
 import { ImportSteps } from '../processing-parts';
+import { ReadingActions, ReadingHeader, ReadingNotice } from '../reading-card';
+import { sheetFileLabel, sheetFileState } from '../reading-status';
 import { ReportImportButton } from '../report-import-button';
 import { useCanReportImport } from '../use-can-report-import';
 import { useUploadStalled } from '../use-upload-stalled';
 import { onlyPhotos, sheetFilesLabel } from './review-format';
-
-type ImportFile = ImportDetail['files'][number];
+import { SheetReading } from './sheet-reading';
 
 const steps = [
   'Pregătim fotografiile',
@@ -32,47 +31,13 @@ const steps = [
   'Verificăm datele',
 ] as const;
 
-// The pages are grouped and checked in one step of the pipeline.
-const stepOfStatus: Record<string, number> = {
-  uploading: -1,
-  preparing: 0,
-  sorting: 1,
-  reading: 1,
-  checking: 2,
-};
-
 function reachedStep(detail: ImportDetail) {
   if (detail.status === 'failed') {
     if (detail.files.some((file) => file.state === 'read')) return 1;
     return detail.files.every((file) => file.state !== 'uploaded') ? 1 : 0;
   }
-  return stepOfStatus[detail.status] ?? steps.length;
+  return detail.status === 'uploading' ? -1 : steps.length;
 }
-
-// Seconds a page takes to be read, from the evaluation of 2026-10-30 (ADR 032).
-const secondsPerPage = 9.4;
-
-function remaining(pages: number) {
-  const minutes = Math.ceil((pages * secondsPerPage) / 60);
-  if (minutes <= 1) return 'Mai durează cam un minut.';
-  return `Mai durează cam ${countOf(minutes, 'minut', 'minute')}.`;
-}
-
-const fileState = (file: ImportFile) =>
-  file.state === 'read'
-    ? 'read'
-    : file.state === 'failed' || file.state === 'set_aside'
-      ? 'failed'
-      : 'waiting';
-
-const stateLabel = (file: ImportFile) => {
-  const state = fileState(file);
-  return state === 'read'
-    ? 'Citită'
-    : state === 'failed'
-      ? (file.reason ?? 'Nu se poate citi')
-      : 'Urmează';
-};
 
 export function EmployeeProcessing({
   detail,
@@ -93,7 +58,7 @@ export function EmployeeProcessing({
   const photos = onlyPhotos(files);
   const filesText = sheetFilesLabel(files);
   const read = files.filter((file) => file.state === 'read').length;
-  const failed = files.filter((file) => fileState(file) === 'failed');
+  const failed = files.filter((file) => sheetFileState(file) === 'failed');
   const shown = expanded ? files : files.slice(0, 24);
   const open = !['confirmed', 'abandoned'].includes(detail.status);
   const { scans, scansRead } = detail.progress;
@@ -112,20 +77,66 @@ export function EmployeeProcessing({
                 : 'Se încarcă fișierele'
             : 'Citim fișele';
 
+  const back = (
+    <BackLink to="/clienti/$clientId/angajati" params={{ clientId }} label="Înapoi la lucrători" />
+  );
+  const dialogs = (
+    <>
+      <PhotoPreviewDialog
+        photos={files.map((file) => ({
+          key: file.id,
+          name: file.fileName,
+          detail: sheetFileLabel(file, photos),
+          view: <ImportFileView importId={detail.id} file={file} />,
+        }))}
+        current={previewing}
+        onCurrent={setPreviewing}
+        onClose={() => setPreviewing(null)}
+      />
+      <AbandonImportDialog
+        importId={abandoning ? detail.id : null}
+        running={running}
+        employees
+        onClose={() => setAbandoning(false)}
+        onAbandoned={() =>
+          void navigate({ to: '/clienti/$clientId/angajati', params: { clientId } })
+        }
+      />
+    </>
+  );
+
+  if (running) {
+    return (
+      <div className="grid gap-6" data-testid="employee-processing">
+        <ReadingHeader title={title} back={back} onStop={() => setAbandoning(true)}>
+          <CurrentClientFact className="text-[13px] [&>span]:hidden" />
+          <span className="max-sm:basis-full">
+            <span className="max-sm:hidden">· </span>
+            {filesText}
+          </span>
+        </ReadingHeader>
+        <div className="mx-auto grid w-full min-w-0 max-w-[824px] gap-[18px] sm:mt-3">
+          <SheetReading
+            detail={detail}
+            files={files}
+            shown={shown}
+            failed={failed}
+            read={read}
+            onPreview={setPreviewing}
+            onExpand={() => setExpanded(true)}
+          />
+          <ReadingNotice kind="employees" />
+        </div>
+        <ReadingActions kind="employees" />
+        {dialogs}
+      </div>
+    );
+  }
+
   return (
     <div className="grid gap-6" data-testid="employee-processing">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <TitleWithBack
-          line="text-2xl"
-          className="min-w-64 flex-1"
-          back={
-            <BackLink
-              to="/clienti/$clientId/angajati"
-              params={{ clientId }}
-              label="Înapoi la lucrători"
-            />
-          }
-        >
+        <TitleWithBack line="text-2xl" className="min-w-64 flex-1" back={back}>
           <div className="grid gap-1">
             <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
             <CurrentClientFact />
@@ -137,17 +148,11 @@ export function EmployeeProcessing({
         </TitleWithBack>
         {open && (
           <Button variant="outline" size="sm" onClick={() => setAbandoning(true)}>
-            {running ? 'Oprește importul' : 'Renunță la import'}
+            Renunță la import
           </Button>
         )}
         {detail.status === 'confirmed' && <ReportImportButton importId={detail.id} />}
       </div>
-      {running && (
-        <Notice variant="info" data-testid="employee-processing-can-leave">
-          Poți închide pagina. Importul rămâne pe pagina Lucrători a clientului, cu pasul la care a
-          ajuns, și îl deschizi de acolo când persoanele sunt gata de verificat.
-        </Notice>
-      )}
       {stalled && (
         <Notice variant="warning">
           Fotografiile nu au ajuns toate, așa că citirea n-a pornit. Renunță la import și încarcă-le
@@ -196,28 +201,6 @@ export function EmployeeProcessing({
             reached={reached}
             failed={detail.status === 'failed'}
           />
-          {running && reached === 1 && scans > 0 && (
-            <div className="grid gap-2 rounded-lg bg-muted/50 p-4">
-              <p className="text-sm">
-                <span className="font-medium tabular-nums">
-                  Fotografii citite: {scansRead} din {scans}.
-                </span>{' '}
-                <span className="text-muted-foreground">
-                  Le citim una câte una, ca să nu amestecăm rândurile a două fișe.{' '}
-                  {remaining(scans - scansRead)}
-                </span>
-              </p>
-              <Progress
-                value={(scansRead / scans) * 100}
-                aria-label="Fotografii citite"
-                className="h-1.5 max-w-md"
-              />
-              <p className="text-sm text-muted-foreground">
-                Când le citim pe toate, punem la un loc paginile fiecărei persoane. Paginile pe care
-                nu le putem lega de nimeni ți le arătăm, să le atribui tu.
-              </p>
-            </div>
-          )}
         </Card>
       )}
       {files.length > 0 && (
@@ -238,7 +221,7 @@ export function EmployeeProcessing({
             aria-label="Fotografiile fișelor, în ordinea încărcării"
           >
             {shown.map((file, position) => {
-              const state = fileState(file);
+              const state = sheetFileState(file);
               return (
                 <li
                   key={file.id}
@@ -261,7 +244,7 @@ export function EmployeeProcessing({
                     {photos ? 'Fotografia' : 'Fișierul'} {position + 1}
                   </span>
                   <span
-                    title={stateLabel(file)}
+                    title={sheetFileLabel(file, photos)}
                     className={cn(
                       'line-clamp-2 min-h-8 text-xs',
                       state === 'read' && 'text-foreground',
@@ -269,7 +252,7 @@ export function EmployeeProcessing({
                       state === 'waiting' && 'text-muted-foreground'
                     )}
                   >
-                    {stateLabel(file)}
+                    {sheetFileLabel(file, photos)}
                   </span>
                 </li>
               );
@@ -280,17 +263,6 @@ export function EmployeeProcessing({
               Arată toate cele {files.length}
             </Button>
           )}
-          <PhotoPreviewDialog
-            photos={files.map((file) => ({
-              key: file.id,
-              name: file.fileName,
-              detail: stateLabel(file),
-              view: <ImportFileView importId={detail.id} file={file} />,
-            }))}
-            current={previewing}
-            onCurrent={setPreviewing}
-            onClose={() => setPreviewing(null)}
-          />
         </Card>
       )}
       {detail.status === 'confirmed' && (
@@ -307,15 +279,7 @@ export function EmployeeProcessing({
           Lucrătorii din acest import au fost creați.
         </Notice>
       )}
-      <AbandonImportDialog
-        importId={abandoning ? detail.id : null}
-        running={running}
-        employees
-        onClose={() => setAbandoning(false)}
-        onAbandoned={() =>
-          void navigate({ to: '/clienti/$clientId/angajati', params: { clientId } })
-        }
-      />
+      {dialogs}
     </div>
   );
 }

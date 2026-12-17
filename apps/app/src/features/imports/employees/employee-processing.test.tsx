@@ -121,15 +121,39 @@ describe('the page of an employee import that is not ready', () => {
     });
     await heading();
     const tiles = screen.getAllByTestId('employee-processing-photo');
-    expect(tiles.map((tile) => tile.textContent)).toEqual([
-      'Fotografia 1Citită',
-      'Fotografia 2Fotografia e prea neclară ca să citim rândurile.',
-      'Fotografia 3Citită',
-      'Fotografia 4Citită',
-      'Fotografia 5Citită',
+    expect(tiles.map((tile) => within(tile).getByRole('button').title)).toEqual([
+      'IMG_p1.jpg',
+      'WhatsApp Image 2026-11-07 at 14.05.45 (3).jpeg',
+      'IMG_p3.jpg',
+      'IMG_p4.jpg',
+      'IMG_p5.jpg',
     ]);
-    expect(within(tiles[1]!).getByText('Fotografia 2').title).toBe(
-      'WhatsApp Image 2026-11-07 at 14.05.45 (3).jpeg'
+    expect(screen.getByText(/Fotografia e prea neclară/, { selector: 'p' })).toBeTruthy();
+  });
+
+  it('counts multi-page PDFs as files and does not mark a failed scan as read', async () => {
+    const detail = employeeDetail({
+      status: 'reading',
+      employees: null,
+      people: null,
+      progress: { files: 5, prepared: 5, scans: 5, scansRead: 2 },
+    });
+    detail.files[0]!.mimeType = 'application/pdf';
+    detail.files[0]!.pageCount = 6;
+    detail.files[1]!.state = 'failed';
+    for (const file of detail.files.slice(2)) file.state = 'prepared';
+    mount(detail);
+    await heading();
+    expect(
+      screen.getByRole('progressbar', { name: 'Fișiere procesate' }).getAttribute('aria-valuenow')
+    ).toBe('40');
+    expect(screen.getAllByTestId('employee-processing-photo')[1]!.textContent).toContain(
+      'Nu se poate citi'
+    );
+    expect(screen.queryByText('Fotografii citite')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Oprește importul' }));
+    expect((await screen.findByTestId('import-abandon-dialog')).textContent).toContain(
+      'Nu se creează și nu se modifică niciun lucrător.'
     );
   });
 

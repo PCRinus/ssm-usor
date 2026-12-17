@@ -91,6 +91,10 @@ sources:
   - apps/app/src/features/imports/review-summary.ts
   - apps/app/src/features/imports/import-upload-dialog.tsx
   - apps/app/src/features/imports/import-processing-page.tsx
+  - apps/app/src/features/imports/reading-card.tsx
+  - apps/app/src/features/imports/reading-status.ts
+  - apps/app/src/features/imports/client-reading.tsx
+  - apps/app/src/features/imports/employees/sheet-reading.tsx
   - apps/app/src/features/imports/read-set-aside-button.tsx
   - apps/app/src/features/imports/training-category.ts
   - apps/app/src/features/imports/phone-diff.ts
@@ -254,7 +258,9 @@ Același fișier poate completa datele clientului și poate da instrucțiuni pro
 
 Numele reprezentantului legal, al persoanei de contact și ale persoanelor cu atribuții le căutăm în toate documentele încărcate, și în cele citite separat pentru bibliotecă, ca instrucțiunile proprii. Când un document scrie numele cu una sau două litere altfel, de exemplu „Ionescu” într-unul și „Ioanescu” în altul, primești ambele scrieri ca variante, fiecare cu fișierul ei și cu **Vezi în document**. La reprezentantul legal și la persoana de contact alegi una dintre ele, ca la orice valoare pe care documentele o dau diferit, sau scrii alta cu **Altă valoare**. La o persoană cu atribuții, rândul ei îți spune „Documentele scriu numele în 2 feluri”, cu numele citit ales din start; dacă cealaltă scriere e cea corectă, o alegi tu.
 
-Nu trebuie să aștepți citirea: importul rămâne în **Importuri AI**, din meniul lateral, până creezi clientul sau renunți. Lista **Clienți** arată doar clienții creați, așa că un client nou din documente apare în ea abia după ce îl creezi. Dacă ai pornit tu importul și lucrezi între timp pe altă pagină din aplicație, îți apare o notificare când propunerea e gata, cu **Verifică propunerea**, sau când citirea s-a oprit.
+Pe pagina **Citim documentele** vezi la ce pas a ajuns importul, de la pregătirea și sortarea fișierelor până la citirea și verificarea datelor. După sortare vezi câte fișiere vor rămâne la client. Un fișier poate apărea în mai multe categorii, de exemplu dacă are și datele firmei, și instrucțiuni proprii. Deschide **Fișierele importului** ca să vezi lista. Dacă apar documente ale altei firme, poți porni un alt import cu **Importă separat**.
+
+Cu **Înapoi la importuri** revii la **Importuri AI**, în fila **Clienți**. Poți și să închizi pagina. Citirea continuă, iar importul rămâne în listă până confirmi sau renunți. Lista **Clienți** arată doar clienții creați, așa că un client nou din documente apare în ea abia după ce îl creezi. Dacă ai pornit tu importul și lucrezi între timp pe altă pagină din aplicație, îți apare o notificare când propunerea e gata, cu **Verifică propunerea**, sau când citirea s-a oprit.
 
 Toate importurile echipei le găsești pe pagina **Importuri AI**, din meniul lateral, grupate în **De verificat**, **Se citesc** și **S-au oprit**. Cât timp un import te așteaptă la verificare, numărul lor stă lângă **Importuri AI** în meniul lateral, iar pe telefon îl vezi adunat pe butonul care deschide meniul. Vezi [Importuri AI](/clienti/importuri-ai/).
 
@@ -399,7 +405,9 @@ Un client mai mare îl imporți în mai multe importuri, cu fișele fiecărei pe
 
 ### Citirea fișelor
 
-După **Încarcă și citește**, aplicația pregătește fotografiile, citește fiecare pagină, le grupează pe persoane și verifică datele. Durează câteva secunde pe pagină. Poți închide pagina: cât se citește, deasupra listei din pagina **Lucrători** a clientului vezi un rând cu câte fotografii s-au citit și **Vezi importul**. Când persoanele sunt gata de verificat, rândul spune câte te așteaptă, cu **Continuă importul**. Cât timp citim, un clic pe o fotografie o deschide mare, cu pasul la care a ajuns citirea ei. Dacă ai pornit tu importul și lucrezi între timp pe altă pagină din aplicație, îți apare o notificare când fișele sunt citite, cu câte persoane te așteaptă și **Verifică persoanele**, care te duce direct la ele. Până confirmi sau renunți, îl regăsești și pe pagina **Importuri AI**, pe tabul **Lucrători**.
+După **Încarcă și citește**, pe pagina **Citim fișele** vezi trei pași. Aplicația pregătește fișierele, citește fișele, apoi grupează paginile pe persoane și verifică datele. O bifă pe miniatură arată că fișierul a fost citit. Dacă ai încărcat și PDF-uri, numărătoarea este pe fișiere. Un PDF cu mai multe pagini se numără o singură dată. Apasă pe o fotografie ca să o vezi mărită.
+
+Cu **Înapoi la importuri** revii la **Importuri AI**, în fila **Lucrători**. Poți și să închizi pagina. Cât timp se citesc fișele, deasupra listei din pagina **Lucrători** a clientului vezi un rând cu câte fotografii s-au citit și **Vezi importul**. Când persoanele sunt gata de verificat, rândul spune câte te așteaptă, cu **Continuă importul**. Dacă ai pornit tu importul și lucrezi între timp pe altă pagină din aplicație, îți apare o notificare când fișele sunt citite, cu câte persoane te așteaptă și **Verifică persoanele**, care te duce direct la ele.
 
 O pagină ajunge la o persoană după CNP, dacă cifra lui de control se potrivește; fără un CNP valid, după nume, chiar dacă e scris puțin diferit pe pagini sau cu prenumele înaintea numelui; fără CNP și fără nume, după marcă. Două prenume care diferă doar printr-o literă la sfârșit, ca Daniel și Daniela, sau doar prin terminația de feminin, ca Alexandru și Alexandra, sunt două persoane, de exemplu un soț și o soție cu același nume de familie. Două pagini cu același nume, dar cu date de naștere diferite, scrise pe fișă sau citite din CNP, rămân la persoane diferite; o singură cifră diferită sau ziua și luna citite una în locul celeilalte nu le despart, pentru că pot fi o greșeală de citire. Pe o pagină cu CNP valid contează data din CNP. Invers, aceeași dată de naștere ține la un loc paginile unei persoane chiar dacă numele ei e citit greșit în mai multe litere pe una dintre ele. Paginile cu nume, CNP sau marcă se grupează primele, oricare ar fi ordinea în care le-ai încărcat. O pagină de continuare fără niciunul dintre ele merge apoi la persoana a cărei funcție o scrie, în coloana „Specialitatea” sau „Ocupația”, și e semnalată „O pagină pusă după funcție”. Dacă pagina nu scrie funcția sau funcția nu arată spre o singură persoană, merge după pagina dinaintea ei, în ordinea încărcării, și e semnalată „O pagină pusă după ordine”.
 
