@@ -101,6 +101,14 @@ A default that is on is not consent. It is acceptable only while every account w
 - Only the person can read or set their choices. The organization's owner, the employer, the provider and the admin area cannot. The API's secret key has no access to them in the database.
 - Masking, excluded screens, session-scoped pseudonyms and the retention targets apply as written above.
 
+### What building the capture session found
+
+- **All four combinations can be isolated.** With replay alone, `before_send` lets only `$snapshot` through. The request for the project's settings is the one technical request beside it.
+- **Web vitals cannot be switched off and on again in an open page**, because their observers cannot be removed. They start only with a page that loads with analytics on, and stay off until the next load after a withdrawal.
+- **A plain `reset()` keeps PostHog's device id**, which would join two accounts on one device. Each pseudonym starts with a new one.
+- **The Support chat can honor the choices, on a separate client.** On the routine client it sends the recording's address next to the reporter's name, and verifying the reporter ties the account id to the routine session. It also sends the full address of the page with each new report, which the SDK offers no way to reduce.
+- **The pseudonym does not hide what a recording shows.** The app's menu and organization page mask the member's organization, but client names, and documents that quote the organization, are readable wherever they are not marked. A recording can still be traced to a customer.
+
 ### When it ends
 
 Before the registration link is public and the waitlist email goes out, set the default to off and build the prompt. [#1631](https://github.com/PCRinus/ssm-usor/issues/1631), which carries what is left of [#179](https://github.com/PCRinus/ssm-usor/issues/179), tracks both.

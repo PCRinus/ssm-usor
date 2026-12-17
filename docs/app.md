@@ -12,24 +12,43 @@ members. Leave it absent to keep all PostHog code dormant. The API also needs
 browser never receives this secret. The report button falls back to email if Support is not
 configured or cannot load.
 
-PostHog starts only after the app has loaded an authenticated membership. It identifies the
-Supabase user, associates ordinary member events with their organization, captures signed-in
-page views and unhandled browser errors, and records all eligible sessions. During impersonation,
-it keeps the real administrator as the actor and marks the target member and organization as
-context, and records no session: a recording would keep a member organization's pages under the
-administrator's identity. Recording is off from opt-in until the session knows whether it acts
-as a member. The replay masks text, input values, and element attributes; network recording includes
-URL, method, status, and timing but excludes headers and bodies. The Support widget attaches the
-replay link and current URL to a new report. Sign-out clears the PostHog and Support identities.
-Registration and onboarding never buffer events for a later member session
-([ADR 056](architecture/adr-056-analytics-and-session-replay.md)).
+PostHog starts only for an authenticated member whose stored choices allow it
+([ADR 056](architecture/adr-056-analytics-and-session-replay.md)). `usePostHogSession` reads them
+from `/me` and hands them to the capture session both applications share
+(`packages/observability/src/session.ts`). While they load, after a failed read, with both refused
+and during impersonation, the SDK is not loaded, or stops where it runs already. A change in
+**Setări → Confidențialitate** takes effect without a reload, both ways.
+
+| Analytics | Replay | PostHog receives                                                                                           | The tab's session storage holds              |
+| --------- | ------ | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| on        | on     | Page views, clicks and submits, named events, unhandled errors, web vitals and the masked recording        | The pseudonym and the SDK's ids and settings |
+| on        | off    | The same without the recording                                                                             | The same                                     |
+| off       | on     | The recording (`$snapshot`) with its request names and timings, and the request for the project's settings | The same                                     |
+| off       | off    | Nothing                                                                                                    | Nothing                                      |
+
+Events and recordings carry a random pseudonym of the session, never the account. It changes, with
+PostHog's own device and session ids, at sign-out, when both choices go off and when the account
+changes. `before_send` reduces every address to its route (`/clienti/:id`, without query or
+fragment), removes the page title and keeps the message only of errors the browser raises itself.
+Anything waiting to be sent when a choice is withdrawn is dropped. Web vitals are the exception to
+turning on live: their observers cannot be removed, so after analytics was off they wait for the
+next page load. The replay masks text, input values, and element attributes; network recording
+includes the route, method, status, and timing but excludes headers and bodies.
+
+**Raportează o problemă** opens the Support chat whatever the choices. The chat runs on a PostHog
+client of its own (`src/app/observability/support.ts`), loaded on the first report, or at start
+while a conversation is open, so its answers reach the sidebar's badge. That client captures
+nothing, keeps its ids in memory and sends the member's name, email and signed account id with the
+messages. It shares no id with the routine session, so a report leads to no recording. A new report
+also carries the full address of the page it was written on. Sign-out closes the conversation on
+the device.
 
 In each EU PostHog project, enable Error Tracking, Session Replay, and Support. Enable the Support
 widget for the app domain and set its greeting, button text, and new-ticket email notification in
 the dashboard. Configure replay sampling to 100% for the pilot, and review product retention and
 deletion settings before external users join. The floating PostHog launcher is hidden because the
 sidebar report button opens the widget. PostHog changes to the widget DOM may require updating
-the adapter in `src/app/observability/posthog.ts`.
+the adapter in `src/app/observability/support.ts`.
 
 Copy `apps/app/.env.example` to `apps/app/.env.local` and set the project's URL and
 publishable key:
@@ -2085,9 +2104,9 @@ and is mounted by `AppShell`, which owns its open state and sends `search_opened
   with a controlled selection that returns to the first row whenever the rows change.
 - **The term.** It lives only in the box's state; the box never puts it in the address or in
   analytics. The row to a list opens that list's own search, whose term is in the address as on
-  every list. Analytics masks `q` in the addresses it sends (`withPrivateAddressPartsMasked`).
-  Recordings mask links in full except for static assets. They mask `q` in page and request
-  URLs (`maskSearchTerm`). Each opening mounts a fresh body. From `searchMinLength` characters, `useSearchRecords` asks
+  every list. Analytics and recordings keep no query of an address
+  (`addressTemplate`), and recordings mask links in full except for static assets.
+  Each opening mounts a fresh body. From `searchMinLength` characters, `useSearchRecords` asks
   `GET /search` 200 ms after the last keystroke and keeps the previous results while it loads.
   Pages and help are matched in the browser at any length (`match.ts`: folded with `searchTerms`,
   every term against the label or a written keyword, a term of one or two letters only at a word's
