@@ -908,10 +908,22 @@ the ledger still marks it verified. The earlier snapshot must still verify both 
 versions. Restoring the missing object must let the later snapshot verify again.
 The read-only retention preview must return no candidates before and after the loss
 and suspend while the object is absent, even with the earlier successful report.
+The weekly restore sample uses that same report and the three live obligations from
+the snapshot. It must check all three versions each time, record one failure while the
+trainer's PDF is missing and verify again after restoration.
+
+With no other copies pending, a dedicated specialist signs in to the disposable project.
+The quiet-day probe posts a unique PDF to the in-process API through the ordinary
+client-file upload route. The publication transaction must leave a ready file and a
+pending obligation. The probe must fail before dispatch and verify after the scheduled
+dispatcher and copier run. The drill compares the R2 bytes with the request body, flips
+one bit without changing the length and requires a failed receipt. Restoring the original
+bytes must make the same check pass again. The drill invokes the checks directly and
+sends no notifications. It does not test hosted delivery or scheduling.
 
 The drill saves two different Word files to the same draft before delivering either version. It delivers the second save first and recovers both files byte for byte from R2.
 
-The same drill publishes a synthetic invoice through the billing transaction and registers client and statement objects directly in the ledger. It recovers each through the queue and verifies distinct bytes at an identical path in `billing-invoices` and `client-files`. This checks transport and access control independently of the writers.
+The same drill publishes a synthetic invoice through the billing transaction and registers separate client and statement objects directly in the ledger. It recovers each through the queue and verifies distinct bytes at an identical path in `billing-invoices` and `client-files`. This checks transport and access control independently of the writers.
 
 The drill also publishes a returned contract, races two owner replacements against that
 same copy, then removes the winner before delivery. Only the two committed versions

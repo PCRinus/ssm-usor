@@ -8,6 +8,7 @@ import { setTimeout } from 'node:timers/promises';
 
 import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
 
+import { createApp } from '../../api/src/app.ts';
 import { adminClient } from '../../api/src/lib/admin-db.ts';
 import { createDataClient } from '../../api/src/lib/db.ts';
 import { adminFileStore } from '../../api/src/lib/files.ts';
@@ -20,7 +21,9 @@ import { supabaseSheetStore } from '../../api/src/modules/signed-sheets/store.ts
 import { currentSheetPdf } from '../../api/src/modules/signed-sheets/stored.ts';
 import { r2 } from '../src/r2.ts';
 import { listFileBackups, recoverFileBackup } from '../src/recovery.ts';
+import { objectKey } from '../src/storage.ts';
 import { supabase } from '../src/supabase.ts';
+import { publishSyntheticCopy } from '../src/synthetic-copy.ts';
 import { interruptReconciliation } from './reconciliation.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'backup-drill-'));
@@ -57,6 +60,55 @@ const employeeId = 'e1e1e1e1-0000-4000-8000-000000000001';
 const path = `${organizationId}/signed-sheets/${clientId}/${employeeId}/ssm-1/v3-abcde123.pdf`;
 const owner = 'aaaaaaaa-0000-4000-8000-000000000001';
 const outsider = 'bbbbbbbb-0000-4000-8000-000000000001';
+
+async function verifySyntheticCopy(adminEnv, reader, bucket, dispatch) {
+  const credentials = { email: 'probe@example.test', password: randomUUID() };
+  const { auth } = adminClient(adminEnv);
+  const created = await auth.admin.createUser({ ...credentials, email_confirm: true });
+  assert.ifError(created.error);
+  const userId = created.data.user.id;
+  sql(`insert into public.organization_members (user_id, organization_id, role)
+    values ('${userId}', '${organizationId}', 'specialist')`);
+  const login = await auth.signInWithPassword(credentials);
+  assert.ifError(login.error);
+  const probe = { synthetic: true, organizationId, clientId, userId };
+  let uploaded;
+  let status;
+  const check = await publishSyntheticCopy(probe, {
+    scope: { ...probe, userId: login.data.user.id },
+    async upload(path, init) {
+      assert.equal(path.split('?')[0], `/clients/${clientId}/files`);
+      uploaded = Buffer.from(init.body);
+      const headers = {
+        ...init.headers,
+        Authorization: 'Bearer ' + login.data.session.access_token,
+      };
+      const response = await createApp().request(path, { ...init, headers }, adminEnv);
+      status = response.status;
+      return response;
+    },
+  });
+  assert.equal(status, 201);
+  const probeId = sql(`select v.version_id from private.file_backup_versions v
+    join public.client_files f on f.id::text = v.source_id
+    where v.file_role = 'client-file' and v.verified_at is null and f.ready_at is not null
+      and f.uploaded_by = '${userId}'`);
+  assert.ok(probeId);
+  assert.equal((await check(reader)).status, 'failed');
+  await dispatch();
+  assert.equal((await check(reader)).status, 'verified');
+  const key = objectKey({ organizationId, versionId: probeId });
+  const stored = Buffer.from(await (await bucket.get(key)).arrayBuffer());
+  assert.deepEqual(stored, uploaded);
+  stored[0] ^= 1;
+  await bucket.put(key, stored);
+  assert.equal((await check(reader)).status, 'failed');
+  await bucket.put(key, uploaded);
+  assert.equal((await check(reader)).status, 'verified');
+  console.log(
+    'Verified a synthetic client upload through the dispatcher and rejected same-size corruption'
+  );
+}
 
 async function drill() {
   const [trainee, trainer] = JSON.parse(signer('sign'));
@@ -194,17 +246,22 @@ async function drill() {
     sql(
       "update private.file_backup_versions set claim_until=now()-interval '1 minute' where claim_until is not null"
     );
-    assert.equal((await (await mf.getWorker('dispatcher')).scheduled()).outcome, 'ok');
-    const verified = () =>
-      sql('select bool_and(verified_at is not null) from private.file_backup_versions');
-    for (let i = 0; i < 30 && verified() !== 't'; i++) await setTimeout(200);
-    assert.equal(verified(), 't');
+    async function dispatch() {
+      assert.equal((await (await mf.getWorker('dispatcher')).scheduled()).outcome, 'ok');
+      const verified = () =>
+        sql('select bool_and(verified_at is not null) from private.file_backup_versions');
+      for (let i = 0; i < 30 && verified() !== 't'; i++) await setTimeout(200);
+      assert.equal(verified(), 't');
+    }
+    await dispatch();
     assert.equal((await deliver()).explicitAcks.length, 1);
     console.log('Interrupted completion recovered through the scheduled dispatcher and queue');
     const store = {
-      ...r2(bucket),
+      get: r2(bucket).get,
       async *list(prefix) {
-        for (const obj of (await bucket.list({ prefix })).objects) yield obj.key;
+        const page = await bucket.list({ prefix });
+        assert.equal(page.truncated, false);
+        for (const obj of page.objects) yield obj.key;
       },
     };
     const sheets = await Array.fromAsync(listFileBackups(store, organizationId));
@@ -274,6 +331,8 @@ async function drill() {
     );
 
     await verifyCoverage(manifest);
+
+    await verifySyntheticCopy(adminEnv, store, bucket, dispatch);
 
     async function checkRecovery(entry, bytes) {
       const recovered = [];

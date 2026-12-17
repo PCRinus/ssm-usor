@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 
 import { r2Inventory } from '../src/r2.ts';
 import { reconcileSnapshot } from '../src/reconcile.ts';
+import { verifyRestoreSample } from '../src/restore-sample.ts';
 import { dryRunRetention } from '../src/retention.ts';
 import { manifestKey, objectKey } from '../src/storage.ts';
 
@@ -113,11 +114,19 @@ export async function interruptReconciliation({ env, sql, bucket, publish }) {
         inventory,
         JSON.parse(sql("set timezone = 'UTC'; select to_json(clock_timestamp())"))
       );
+    async function sample(status, failures) {
+      const result = await verifyRestoreSample(reader, latest, inventory.versions);
+      assert.equal(result.status, status);
+      assert.equal(result.checked, 3);
+      assert.equal(result.failures, failures);
+    }
     const intact = { status: 'verified', candidates: [] };
+    await sample('verified', 0);
     assert.deepEqual(await preview(), intact);
     const key = objectKey(manifest);
     const copy = await (await bucket.get(key)).arrayBuffer();
     await bucket.delete(key);
+    await sample('failed', 1);
     assert.deepEqual(await preview(), { status: 'suspended' });
     const position = sql(`select position from private.file_backup_snapshot_items
       where snapshot_id = '${later}' and kind = 'file'`);
@@ -132,9 +141,12 @@ export async function interruptReconciliation({ env, sql, bucket, publish }) {
     });
     assert.equal((await scan(snapshotId)).verifiedCutoff, originalCutoff);
     await bucket.put(key, copy);
+    await sample('verified', 0);
     assert.deepEqual(await preview(), intact);
     assert.equal((await scan(later)).verifiedCutoff, cutoff(later));
-    console.log('Verified both cutoffs, excluded the orphan and blocked coverage after R2 loss');
+    console.log(
+      'Verified both cutoffs and excluded the orphan. R2 loss blocked coverage and the weekly sample'
+    );
   }
 
   return { versionId, verifyCoverage };
