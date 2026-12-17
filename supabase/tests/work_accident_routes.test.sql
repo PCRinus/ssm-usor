@@ -36,11 +36,11 @@ begin
     original_file_name, explanation, mime_type, sha256, size_bytes, purpose, report_number, report_received_on)
   values (file_id, '9b200000-0000-4000-8000-000000000001', '9b300000-0000-4000-8000-000000000001', case_id, replaces,
     'Act.pdf', 'Act', 'application/pdf', repeat('a', 64), 8, purpose, report_number, report_received_on);
-  insert into storage.objects (bucket_id, name)
-  select 'client-files', storage_path from public.work_accident_evidence_files where id = file_id;
 end;
 $$;
-create function pg_temp.ready(file_id uuid) returns void language sql as $$
+create function pg_temp.ready(file_id uuid) returns void language sql security definer as $$
+  insert into storage.objects (bucket_id, name)
+  select 'client-files', storage_path from public.work_accident_evidence_files where id = file_id;
   update public.work_accident_evidence_files set ready_at = clock_timestamp() where id = file_id;
 $$;
 create function pg_temp.completed_steps(case_id uuid) returns text[] language sql stable as $$
@@ -76,10 +76,11 @@ where id = '9b600000-0000-4000-8000-000000000001';
 select is((select paper_received_at from public.work_accident_statements
     where id = '9b600000-0000-4000-8000-000000000001'),
   '2026-12-08 09:30:00+02'::timestamptz, 'a member reads the date the paper declaration came back');
-update public.work_accident_evidence_files set deleting_at = now() where id = '9b500000-0000-4000-8000-000000000001';
+select public.delete_work_accident_evidence('9b300000-0000-4000-8000-000000000001', pg_temp.the('declaration'),
+  '9b500000-0000-4000-8000-000000000001');
 select throws_ok($$
   update public.work_accident_cases set ending = 'declaration_archived', closed_at = now() where id = pg_temp.the('declaration') $$,
-  'WAC04', null, 'a certificate being deleted does not count');
+  'WAC04', null, 'a deleted certificate does not count');
 select pg_temp.add_file('9b500000-0000-4000-8000-000000000002', pg_temp.the('declaration'), 'medical_certificate');
 select pg_temp.ready('9b500000-0000-4000-8000-000000000002');
 select lives_ok($$
@@ -128,7 +129,8 @@ select pg_temp.add_file('9b500000-0000-4000-8000-000000000012', pg_temp.the('itm
 select pg_temp.ready('9b500000-0000-4000-8000-000000000012');
 select is((select itm_report_received_on from public.work_accident_cases where id = pg_temp.the('itm')), '2026-12-09'::date,
   'a new version replaces the report date');
-update public.work_accident_evidence_files set deleting_at = now() where id = '9b500000-0000-4000-8000-000000000012';
+select public.delete_work_accident_evidence('9b300000-0000-4000-8000-000000000001', pg_temp.the('itm'),
+  '9b500000-0000-4000-8000-000000000012');
 select is((select itm_report_received_on from public.work_accident_cases where id = pg_temp.the('itm')), '2026-12-08'::date,
   'deleting the new version restores the earlier report date');
 
@@ -190,7 +192,8 @@ select pg_temp.act_as('9b100000-0000-4000-8000-000000000002');
 select pg_temp.ready('9b500000-0000-4000-8000-000000000013');
 select is((select itm_report_received_on from public.work_accident_cases where id = pg_temp.the('itm')), '2026-12-10'::date,
   'the new report after the follow-up sets the report date');
-update public.work_accident_evidence_files set deleting_at = now() where id = '9b500000-0000-4000-8000-000000000013';
+select public.delete_work_accident_evidence('9b300000-0000-4000-8000-000000000001', pg_temp.the('itm'),
+  '9b500000-0000-4000-8000-000000000013');
 select is((select itm_report_received_on from public.work_accident_cases where id = pg_temp.the('itm')), null::date,
   'a report from before the follow-up does not set the report date');
 

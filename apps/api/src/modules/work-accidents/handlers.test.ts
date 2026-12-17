@@ -12,6 +12,7 @@ import { PDFDocument } from 'pdf-lib';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { sha256 } from '../../lib/hash';
+import { stubDigestStream } from '../../test/digest-stream';
 import { apiRequest } from '../../test/request';
 import {
   callsTo,
@@ -137,6 +138,10 @@ const file: EvidenceRow = {
 
 const getRows = '/rest/v1/work_accident_cases';
 const evidenceRows = '/rest/v1/work_accident_evidence_files';
+const publishEvidence = '/rest/v1/rpc/publish_work_accident_evidence';
+const deleteEvidence = '/rest/v1/rpc/delete_work_accident_evidence';
+const objectId = '9a500000-0000-4000-8000-000000000003';
+const versionId = '9a500000-0000-4000-8000-000000000004';
 const saveCase = '/rest/v1/rpc/save_work_accident';
 const saveStep = '/rest/v1/rpc/save_work_accident_step';
 const saveSending = '/rest/v1/rpc/add_work_accident_sending';
@@ -519,6 +524,20 @@ it('rejects sending changes outside the three editable fields and respects both 
   expect(callsTo(sendings)).toHaveLength(0);
 });
 
+function evidenceUpload(version: EvidenceRow, overrides: UpstreamRoutes = {}) {
+  stubDigestStream();
+  upstream({
+    [evidenceRows]: () => Response.json({ ...version, ready_at: null }),
+    [`${storage}/${version.storage_path}`]: () => ({ Id: objectId, Key: version.storage_path }),
+    'POST /storage/v1/object/sign/client-files/*': ({ url }) => ({
+      signedURL: url.pathname.slice('/storage/v1'.length) + '?token=test',
+    }),
+    'GET /storage/v1/object/sign/client-files/*': () => new Response('%PDF-1.7'),
+    [publishEvidence]: () => ({ evidence: version, backup_version_id: null }),
+    ...overrides,
+  });
+}
+
 it('reserves a new evidence version and exposes it only after the object upload', async () => {
   const version = {
     ...file,
@@ -527,13 +546,15 @@ it('reserves a new evidence version and exposes it only after the object upload'
     dossier_section: 'r',
     storage_path: file.storage_path!.replace(fileId, replacementId),
   };
-  upstream({
+  const send = vi.fn(async () => {});
+  evidenceUpload(version, {
     [getRows]: () => [
       { ...row, work_accident_evidence_files: [{ ...file, dossier_section: 'r' }] },
     ],
-    [evidenceRows]: (call) =>
-      Response.json(call.method === 'POST' ? { ...version, ready_at: null } : version),
-    [`${storage}/${version.storage_path}`]: () => ({ Key: version.storage_path }),
+    [publishEvidence]: () => {
+      expect(send).not.toHaveBeenCalled();
+      return { evidence: version, backup_version_id: versionId };
+    },
   });
   const response = await apiRequest(
     `${path}/evidence/${fileId}/replacement?fileName=Not%C4%83.pdf&explanation=Rampa`,
@@ -542,36 +563,79 @@ it('reserves a new evidence version and exposes it only after the object upload'
       headers: { 'Content-Type': 'application/octet-stream' },
       body: new Blob(['%PDF-1.7']),
     },
-    env
+    { ...env, ENVIRONMENT: 'production', FILE_BACKUPS: { send } }
   );
   expect(response.status).toBe(201);
+  expect(send.mock.calls).toEqual([[{ versionId }]]);
+  expect(await response.clone().text()).not.toContain(versionId);
   expect(workAccidentEvidenceResponseSchema.parse(await response.json()).file).toMatchObject({
     id: replacementId,
     replacesId: fileId,
     lockedAt: null,
     dossierSection: 'r',
   });
-  expect(callsTo(evidenceRows).map(({ method }) => method)).toEqual(['POST', 'PATCH']);
+  expect(callsTo(evidenceRows).map(({ method }) => method)).toEqual(['POST']);
+  expect(callsTo(evidenceRows)[0]?.secret).toBe(false);
   expect(callsTo(evidenceRows)[0]?.body).toMatchObject({
     replaces_id: fileId,
     original_file_name: 'Notă.pdf',
     dossier_section: 'r',
   });
-  expect(callsTo(`${storage}/${version.storage_path}`)).toHaveLength(1);
+  const [upload] = callsTo(`${storage}/${version.storage_path}`);
+  expect(upload?.secret).toBe(true);
+  expect(upload?.headers.get('x-upsert')).toBe('false');
+  const [publish] = callsTo(publishEvidence);
+  expect(publish?.secret).toBe(true);
+  expect(publish?.headers.get('x-audit-actor')).toBe(testUser.id);
+  expect(publish?.body).toEqual({
+    p_client_id: clientId,
+    p_case_id: caseId,
+    p_organization_id: organizationId,
+    p_member_id: testUser.id,
+    p_file_id: replacementId,
+    p_replaces_id: fileId,
+    p_object_id: objectId,
+    p_path: version.storage_path,
+    p_sha256: await sha256('%PDF-1.7'),
+    p_size_bytes: 8,
+    p_mime_type: 'application/pdf',
+  });
 });
 
-it('preserves the evidence when publication may already have committed', async () => {
-  upstream({
-    [evidenceRows]: (call) => {
-      if (call.method === 'POST') return Response.json({ ...file, ready_at: null });
-      if (call.method === 'PATCH' && Object.hasOwn(call.body as object, 'ready_at')) {
-        return new Response(null, { status: 504 });
-      }
-      return Response.json(
-        call.url.searchParams.get('ready_at') === 'is.null' ? [] : [{ id: fileId }]
-      );
-    },
-    [`${storage}/${file.storage_path}`]: () => ({ Key: file.storage_path }),
+it.each([true, false])(
+  'discards an uncertain upload only if pending deletion wins (%s)',
+  async (won) => {
+    const send = vi.fn(async () => {});
+    evidenceUpload(file, {
+      [publishEvidence]: () => new Response(null, { status: 504 }),
+      [deleteEvidence]: () => (won ? [file.storage_path] : []),
+      [storage]: () => [],
+    });
+    const response = await apiRequest(
+      `${path}/evidence?fileName=Nota.pdf&explanation=Rampa`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: new Blob(['%PDF-1.7']),
+      },
+      { ...env, ENVIRONMENT: 'production', FILE_BACKUPS: { send } }
+    );
+    expect(response.status).toBeGreaterThanOrEqual(500);
+    expect(send).not.toHaveBeenCalled();
+    expect(callsTo(deleteEvidence)[0]?.body).toEqual({
+      p_client_id: clientId,
+      p_case_id: caseId,
+      p_file_id: fileId,
+      p_pending_only: true,
+    });
+    expect(callsTo(storage, 'DELETE')).toHaveLength(won ? 1 : 0);
+  }
+);
+
+it.each(['%PDF-1.6', '%PDF'])('refuses different stored bytes (%s)', async (stored) => {
+  evidenceUpload(file, {
+    'GET /storage/v1/object/sign/client-files/*': () => new Response(stored),
+    [deleteEvidence]: () => [file.storage_path],
     [storage]: () => [],
   });
   const response = await apiRequest(
@@ -583,22 +647,18 @@ it('preserves the evidence when publication may already have committed', async (
     },
     env
   );
-  expect(response.status).toBeGreaterThanOrEqual(500);
-  expect(callsTo(storage, 'DELETE')).toHaveLength(0);
-  expect(callsTo(evidenceRows, 'DELETE')).toHaveLength(0);
+  expect(response.status).toBe(503);
+  expect(callsTo(publishEvidence)).toHaveLength(0);
+  expect(callsTo(storage, 'DELETE')[0]?.body).toEqual({ prefixes: [file.storage_path] });
 });
 
 it('cleans up a reserved upload when the request aborts during the Storage write', async () => {
   const abort = new AbortController();
-  upstream({
-    [evidenceRows]: (call) => {
-      if (call.method === 'POST') return Response.json({ ...file, ready_at: null });
+  evidenceUpload(file, {
+    [deleteEvidence]: (call) => {
       expect(call.init?.signal?.aborted).toBe(false);
-      if (call.method === 'PATCH') {
-        expect(call.url.searchParams.get('ready_at')).toBe('is.null');
-        return Response.json([{ id: fileId }]);
-      }
-      return Response.json(null);
+      expect(call.body).toMatchObject({ p_pending_only: true });
+      return [file.storage_path];
     },
     [`${storage}/${file.storage_path}`]: () => {
       abort.abort();
@@ -620,7 +680,7 @@ it('cleans up a reserved upload when the request aborts during the Storage write
     env
   );
   expect(response.status).toBeGreaterThanOrEqual(500);
-  expect(callsTo(evidenceRows).map(({ method }) => method)).toEqual(['POST', 'PATCH', 'DELETE']);
+  expect(callsTo(publishEvidence)).toHaveLength(0);
   expect(callsTo(storage)).toHaveLength(1);
 });
 
@@ -658,11 +718,30 @@ it.each([
 );
 
 it('stops locked evidence deletion before touching Storage even when the lock was concurrent', async () => {
-  upstream({ [evidenceRows]: (call) => (call.method === 'PATCH' ? dbError('WAC03') : [file]) });
+  upstream({ [evidenceRows]: () => [file], [deleteEvidence]: () => dbError('WAC03') });
   const response = await request(`${path}/evidence/${fileId}`, 'DELETE');
   expect(response.status).toBe(409);
   expect(await reasonOf(response)).toBe('work_accident_evidence_locked');
   expect(callsTo(storage)).toHaveLength(0);
+});
+
+it.each([true, false])('only removes a released evidence path (held %s)', async (held) => {
+  upstream({
+    [evidenceRows]: () => [file],
+    [deleteEvidence]: () => (held ? [] : [file.storage_path]),
+    [storage]: () => [],
+  });
+  expect((await request(`${path}/evidence/${fileId}`, 'DELETE')).status).toBe(204);
+  expect(callsTo(deleteEvidence)[0]).toMatchObject({
+    secret: false,
+    body: { p_client_id: clientId, p_case_id: caseId, p_file_id: fileId, p_pending_only: false },
+  });
+  expect(callsTo(storage, 'DELETE')).toHaveLength(held ? 0 : 1);
+  if (!held)
+    expect(callsTo(storage)[0]).toMatchObject({
+      secret: true,
+      body: { prefixes: [file.storage_path] },
+    });
 });
 
 it('permits only case owners to start deletion and returns the communication conflict', async () => {
@@ -886,8 +965,8 @@ it('empties the statement folder and the case documents before deleting the case
   const statementObject = `${statements}/${statementId}/signed.pdf`;
   const documentObject = `${folder}/${documentId}/rev-1.docx`;
   upstream({
-    [prepareDelete]: () => [],
-    [evidenceRows]: () => [],
+    [prepareDelete]: () => [file, { ...file, id: replacementId }],
+    [deleteEvidence]: () => [file.storage_path],
     '/rest/v1/client_documents': () => [{ id: documentId }],
     '/storage/v1/object/list/work-accident-statements': ({ body }) => {
       const prefix = (body as { prefix: string }).prefix;
@@ -904,6 +983,12 @@ it('empties the statement folder and the case documents before deleting the case
     [getRows]: (call) => (call.method === 'DELETE' ? [{ id: caseId }] : [row]),
   });
   expect((await request(path, 'DELETE')).status).toBe(204);
+  expect(callsTo(deleteEvidence)[0]?.body).toEqual({
+    p_client_id: clientId,
+    p_case_id: caseId,
+    p_pending_only: false,
+  });
+  expect(callsTo(storage)[0]?.body).toEqual({ prefixes: [file.storage_path] });
   const documents = callsTo('/rest/v1/client_documents')[0]!.url.searchParams;
   expect(documents.get('work_accident_case_id')).toBe(`eq.${caseId}`);
   expect(documents.get('client_id')).toBe(`eq.${clientId}`);
@@ -1795,11 +1880,8 @@ it('requires the ITM report number and receipt date and records them on the uplo
     report_number: '923',
     report_received_on: '2026-12-05',
   };
-  upstream({
+  evidenceUpload(itmReport, {
     [getRows]: () => [{ ...row, route_override: 'itm' }],
-    [evidenceRows]: (call) =>
-      Response.json(call.method === 'POST' ? { ...itmReport, ready_at: null } : itmReport),
-    [`${storage}/${file.storage_path}`]: () => ({ Key: file.storage_path }),
   });
   const upload = (query: string) =>
     apiRequest(

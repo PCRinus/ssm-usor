@@ -11523,6 +11523,15 @@ export type Database = {
           remove_path: string;
         }[];
       };
+      delete_work_accident_evidence: {
+        Args: {
+          p_case_id: string;
+          p_client_id: string;
+          p_file_id?: string;
+          p_pending_only?: boolean;
+        };
+        Returns: string[];
+      };
       dismiss_risk_sheet_suggestion: {
         Args: { p_job_position_id: string; p_suggestion_id: string };
         Returns: undefined;
@@ -12353,6 +12362,25 @@ export type Database = {
           backup_version_id: string;
           committed: boolean;
           sheet: Database['public']['Tables']['test_sheets']['Row'];
+        }[];
+      };
+      publish_work_accident_evidence: {
+        Args: {
+          p_case_id: string;
+          p_client_id: string;
+          p_file_id: string;
+          p_member_id: string;
+          p_mime_type: string;
+          p_object_id: string;
+          p_organization_id: string;
+          p_path: string;
+          p_replaces_id?: string;
+          p_sha256: string;
+          p_size_bytes: number;
+        };
+        Returns: {
+          backup_version_id: string;
+          evidence: Database['public']['Tables']['work_accident_evidence_files']['Row'];
         }[];
       };
       radar_results: {

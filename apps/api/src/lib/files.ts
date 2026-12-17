@@ -100,20 +100,20 @@ function fileStore(
     return bytes;
   }
 
-  async function importFileFacts(bucket: string, path: string, maxBytes: number) {
+  async function storedFileFacts(bucket: string, path: string, maxBytes: number) {
     const { data, error } = await storage.from(bucket).createSignedUrl(path, 60, {
       cacheNonce: crypto.randomUUID(),
     });
-    if (error || !data) throw fileError('sign import file for verification', error);
+    if (error || !data) throw fileError('sign stored file for verification', error);
     const response = await fetchFile(data.signedUrl, {
       headers: { 'Accept-Encoding': 'identity' },
       redirect: 'manual',
     }).catch(() => {
-      throw fileError('download import file', null);
+      throw fileError('download stored file', null);
     });
     if (response.status !== 200 || !response.body) {
       await response.body?.cancel().catch(() => undefined);
-      throw fileError('download import file', { status: response.status });
+      throw fileError('download stored file', { status: response.status });
     }
 
     const length = response.headers.get('content-length');
@@ -130,10 +130,10 @@ function fileStore(
       await writer.close();
     } catch {
       await writer.close().catch(() => undefined);
-      throw fileError('read import file', null);
+      throw fileError('read stored file', null);
     }
     if (!sizeBytes || sizeBytes > maxBytes || (length !== null && sizeBytes !== Number(length))) {
-      throw fileError('invalid import file length', null);
+      throw fileError('invalid stored file length', null);
     }
     return { sha256: hex(new Uint8Array(await hash.digest)), sizeBytes };
   }
@@ -203,6 +203,9 @@ function fileStore(
       if (error) throw fileError('write client file', error);
       return data.id;
     },
+
+    clientFileFacts: (path: string, maxBytes: number) =>
+      storedFileFacts(clientFilesBucket, path, maxBytes),
 
     async removeClientFile(path: string) {
       const { error } = await storage.from(clientFilesBucket).remove([path]);
@@ -302,12 +305,12 @@ function fileStore(
 
     async copyImportToClient(from: string, to: string) {
       // A failed extraction can leave the import row with the browser's digest and size.
-      const source = await importFileFacts(importsBucket, from, maxClientFileBytes);
+      const source = await storedFileFacts(importsBucket, from, maxClientFileBytes);
       const { error } = await storage
         .from(importsBucket)
         .copy(from, to, { destinationBucket: clientFilesBucket });
       if (error && !alreadyExists(error)) throw fileError('copy import to client', error);
-      const target = await importFileFacts(clientFilesBucket, to, source.sizeBytes);
+      const target = await storedFileFacts(clientFilesBucket, to, source.sizeBytes);
       if (target.sizeBytes !== source.sizeBytes || target.sha256 !== source.sha256) {
         const mismatch = new ApiError('service_unavailable');
         mismatch.diagnosticCode = 'storage.copy_mismatch';

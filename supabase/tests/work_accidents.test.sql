@@ -1,5 +1,5 @@
 begin;
-select plan(60);
+select plan(61);
 
 insert into auth.users (id, email, raw_app_meta_data) values
   ('9a100000-0000-4000-8000-000000000001', 'accident-owner@example.test', '{"provider":"email"}'),
@@ -58,16 +58,22 @@ values ('9a500000-0000-4000-8000-000000000001', '9a200000-0000-4000-8000-0000000
 select throws_ok($$ select pg_temp.send_communication(array['9a500000-0000-4000-8000-000000000001'::uuid]) $$,
   'WAC04', null, 'a sending cannot include a pending upload');
 select is((select count(*) from public.work_accident_sendings), 0::bigint, 'the rejected sending was rolled back');
-select lives_ok($$ insert into storage.objects (bucket_id, name) values
+select throws_ok($$ insert into storage.objects (bucket_id, name) values
   ('client-files', pg_temp.path_of('9a500000-0000-4000-8000-000000000001')) $$,
-  'the uploading member can store the object at its case path');
+  '42501', null, 'the uploader cannot put unverified bytes at the case path');
+reset role;
+insert into storage.objects (bucket_id, name) values ('client-files', pg_temp.path_of('9a500000-0000-4000-8000-000000000001'));
 update public.work_accident_evidence_files set ready_at = now() where id = '9a500000-0000-4000-8000-000000000001';
+set local role authenticated;
 select lives_ok($$ select pg_temp.send_communication(array['9a500000-0000-4000-8000-000000000001'::uuid]) $$,
   'a sending can include the stored file');
 select ok((select locked_at is not null from public.work_accident_evidence_files), 'the sending locks the evidence');
 select throws_ok($$ update public.work_accident_evidence_files set deleting_at = now() $$,
   'WAC03', null, 'a sent file cannot be marked for deletion');
 
+select throws_ok($$ select public.delete_work_accident_evidence('9a300000-0000-4000-8000-000000000001',
+    pg_temp.case_id(), '9a500000-0000-4000-8000-000000000001') $$,
+  'WAC03', null, 'the removal RPC cannot delete evidence included in a sending');
 select throws_ok($$ update public.work_accident_evidence_files set locked_at = null $$,
   '42501', null, 'a member cannot write the evidence lock directly');
 select set_config('storage.allow_delete_query', 'true', true);
@@ -121,8 +127,10 @@ insert into public.work_accident_evidence_files (id, organization_id, client_id,
 values ('9a500000-0000-4000-8000-000000000002', '9a200000-0000-4000-8000-000000000001',
   '9a300000-0000-4000-8000-000000000001', current_setting('work_accidents.test_draft')::uuid,
   'Notă.pdf', 'Rampa', 'application/pdf', repeat('a', 64), 8);
+reset role;
 insert into storage.objects (bucket_id, name) values ('client-files', pg_temp.path_of('9a500000-0000-4000-8000-000000000002'));
 update public.work_accident_evidence_files set ready_at = now() where id = '9a500000-0000-4000-8000-000000000002';
+set local role authenticated;
 select lives_ok($$ insert into public.work_accident_evidence_files (id, organization_id, client_id, case_id, replaces_id, original_file_name, explanation, mime_type, sha256, size_bytes)
   values ('9a500000-0000-4000-8000-000000000003', '9a200000-0000-4000-8000-000000000001',
     '9a300000-0000-4000-8000-000000000001', current_setting('work_accidents.test_draft')::uuid,
@@ -142,11 +150,9 @@ select is((select count(*) from public.prepare_work_accident_delete(
 select is((select updated_at::text from public.work_accident_cases where id = current_setting('work_accidents.test_draft')::uuid),
   current_setting('work_accidents.test_deletion_version'), 'retrying prepare does not touch the case');
 select throws_ok($$ delete from public.work_accident_evidence_files where id = '9a500000-0000-4000-8000-000000000002' $$,
-  'WAC04', null, 'the evidence row stays until the stored object has been removed');
--- The test created storage metadata only, so there is no stored object to remove through the API.
-select set_config('storage.allow_delete_query', 'true', true);
-delete from storage.objects where name = pg_temp.path_of('9a500000-0000-4000-8000-000000000002');
-delete from public.work_accident_evidence_files where case_id = current_setting('work_accidents.test_draft')::uuid;
+  '42501', null, 'a member cannot bypass the evidence removal list');
+select public.delete_work_accident_evidence(
+  '9a300000-0000-4000-8000-000000000001', current_setting('work_accidents.test_draft')::uuid);
 select lives_ok($$ delete from public.work_accident_cases where id = current_setting('work_accidents.test_draft')::uuid $$,
   'the owner can finish deletion after removing evidence');
 select is((select count(*) from public.work_accident_cases where id = current_setting('work_accidents.test_draft')::uuid), 0::bigint,
@@ -228,8 +234,8 @@ update public.work_accident_cases set ending = 'not_work_accident', closed_at = 
 select throws_ok($$ select pg_temp.save_edit(null, pg_temp.edit_version()) $$,
   'WAC01', null, 'a closed case cannot be edited');
 select lives_ok($$
-  update public.work_accident_evidence_files set deleting_at = now() where id = '9a500000-0000-4000-8000-000000000004';
-  delete from public.work_accident_evidence_files where id = '9a500000-0000-4000-8000-000000000004'; $$,
+  select public.delete_work_accident_evidence('9a300000-0000-4000-8000-000000000001',
+    pg_temp.edit_case(), '9a500000-0000-4000-8000-000000000004'); $$,
   'a stranded pending upload can be discarded after closing');
 select lives_ok($$
   update public.work_accident_cases set ending = 'none', closed_at = null where id = pg_temp.edit_case() $$,
