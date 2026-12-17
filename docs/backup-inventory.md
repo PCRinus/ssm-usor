@@ -232,7 +232,9 @@ Use `const check = await publishSyntheticCopy(target, uploader)` from
 only after an operator provisions a synthetic organization, an active synthetic
 client and a dedicated ordinary member with access only to that organization.
 Pin their lowercase UUIDs in `{ synthetic: true, organizationId, clientId, userId }`.
-Keep shared non-production and real tenants out of the check.
+Keep shared non-production and real tenants out of the check. Synchronize the
+operator clock to UTC. Rebuild the probe with the API release or rollback whenever
+the app contract changes. Check for HTTP 426 if an upload fails before authentication.
 
 The trusted uploader must establish its own `scope` from the authenticated account
 and its provisioned client. The probe checks that scope against the pinned target

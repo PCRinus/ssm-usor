@@ -186,6 +186,8 @@ it.each([
 
 it.each([
   { originalFileName: 'previous.pdf' },
+  { employee: { id: crypto.randomUUID(), firstName: 'Ana', lastName: 'Pop' } },
+  { importId: crypto.randomUUID() },
   { id: 'invalid' },
   { uploadedBy: { id: crypto.randomUUID(), fullName: null } },
   { mimeType: 'image/png' },
@@ -289,7 +291,11 @@ it('fails on missing, corrupted or extended bytes, retirement and duplicate mani
   } as const;
   files.set(retirementKey(manifest), new Blob([encodeMetadata(retired)]));
   expect(await check(store)).toEqual(failed);
+  files.delete(retirementKey(manifest));
   const duplicate = { ...manifest, versionId: crypto.randomUUID() };
+  files.set(objectKey(duplicate), pdf);
+  files.set(manifestKey(duplicate), new Blob(['unreadable']));
+  expect(await check(store)).toEqual(failed);
   files.set(manifestKey(duplicate), new Blob([encodeMetadata(duplicate)]));
   store.get.mockClear();
   expect(await check(store)).toEqual(failed);

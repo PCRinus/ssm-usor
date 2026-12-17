@@ -2,7 +2,11 @@
   "extends": ["//"],
   "tasks": {
     "test": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/database-backup/src/store.ts"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/api/openapi.json",
+        "$TURBO_ROOT$/apps/database-backup/src/store.ts"
+      ]
     },
     "build": {
       "outputs": []

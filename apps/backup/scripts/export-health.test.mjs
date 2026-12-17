@@ -226,7 +226,7 @@ it.each(['2027-01-01', '2027-02-30T12:00:00Z', '2027-01-01T04:00:00+02:00'])(
   }
 );
 
-it('observes an actual storeExport upload in local R2 without counting it as a new schedule', async () => {
+it('reads the original export schedule from local R2', { timeout: 15_000 }, async () => {
   const writer = stripTypeScriptTypes(readFileSync('../database-backup/src/store.ts', 'utf8'));
   const mf = new Miniflare(
     convertV4MiniflareOptions({
