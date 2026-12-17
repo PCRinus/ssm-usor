@@ -714,6 +714,42 @@ all checks pass. After an incident, keep the previous evidence until an operator
 investigates and clears the incident. Never automatically replace a stale baseline.
 These functions do not schedule checks, persist evidence or send alerts.
 
+### Weekly recovery sample
+
+Once a week, call `await verifyRestoreSample(reader, report, obligations)` from
+`apps/backup/src/restore-sample.ts` in a trusted process with a synchronized UTC clock.
+Give it a separately scoped read-only `BackupReader`. Return null only for a confirmed
+missing key and throw on read errors. Bound read times in the adapter.
+
+Supply the unmodified verified [reconciliation report](#running-reconciliation) and
+the complete live obligations independently checked for that same snapshot. Include
+earlier signed versions and omit null signature positions. Preserve manifest and
+verification timestamps exactly. The caller must establish provenance and completeness.
+Counts cannot detect a substituted inventory, and a bucket listing cannot establish
+which files are live. A cutoff older than 26 hours, a future cutoff, a retired or
+unverified entry, duplicate versions or an empty set fails the check. Reconcile again
+if a retirement raced the snapshot.
+
+The inventory must fit in memory. The check sorts by version UUID and reads up to
+ten distinct versions. It advances ten places each Monday at 00:00 UTC and wraps
+at the end.
+Retries in the same week select the same versions for unchanged input. Changes to
+the set can shift the selection. Total bytes depend on the selected file sizes.
+Recovery streams one file at a time through EOF into a discard sink, checks the
+manifest, length and SHA-256, then confirms absence of a retirement marker.
+
+Keep only `status`, the start time `checkedAt`, the number attempted (`checked`) and
+the number that failed (`failures`). Invalid input yields `failed` with both counts
+zero. Only a nonempty sample with no failures yields `verified`. The independent
+monitor must reject missing or malformed receipts, future timestamps and receipts
+older than eight days.
+The sample cannot establish coverage or authorize pruning. It schedules and sends
+nothing.
+
+Run `pnpm --filter @ssm-usor/backup exec vitest run src/restore-sample.test.ts src/reconcile.test.ts`
+locally. The synthetic exercise reconciles a draft and a signature chain, recovers
+all three versions, then loses the earlier PDF and expects one failure.
+
 ## Signed-sheet drill
 
 With Docker running, Node 24, pnpm and Python 3.13, from the repository root:

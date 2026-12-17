@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SnapshotObligation } from './coverage';
 import type { SnapshotItem } from './measure-snapshot';
 import { reconcileSnapshot } from './reconcile';
+import { verifyRestoreSample } from './restore-sample';
 import { dryRunRetention } from './retention';
 import { encodeMetadata, manifestKey, objectKey, retirementKey } from './storage';
 import { BackupRequestError, supabase } from './supabase';
@@ -274,6 +275,26 @@ describe('reconcileSnapshot', () => {
     expect(post.mock.calls.filter(([name]) => name === 'snapshot_file_obligations')).toHaveLength(
       2
     );
+  });
+
+  it('restores a synthetic draft and both sides of a signature, then detects lost history', async () => {
+    const { run, ledger, copies, reader, deliver, fetch } = fixture();
+    await run();
+    deliver();
+    const report = await run();
+    fetch.mockClear();
+    const checkedAt = '2026-12-17T10:02:00.000Z';
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(checkedAt));
+      const sample = () => verifyRestoreSample(reader, report, [...ledger.values()]);
+      expect(await sample()).toEqual({ status: 'verified', checkedAt, checked: 3, failures: 0 });
+      copies.delete(objectKey(ledger.get(2)!.manifest));
+      expect(await sample()).toEqual({ status: 'failed', checkedAt, checked: 3, failures: 1 });
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('binds retention to every verified position including registrations after capture', async () => {
