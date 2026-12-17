@@ -1,6 +1,8 @@
-import { BookOpen, FileSearch, Folder, FolderOpen } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { BookOpen, ChevronRight, FileSearch, Folder, FolderOpen } from 'lucide-react';
 
 import type { ImportDetail } from '@/api/generated/api';
+import { openedHere } from '@/app/opener';
 
 import { filesLabel } from './import-format';
 import { ReadingCard } from './reading-card';
@@ -57,17 +59,35 @@ export function ClientReading({
       testId="import-steps"
       status={clientReadingStatus(detail, documents, scans)}
     >
-      <div className="flex items-start gap-3 px-4 py-3 text-sm @2xl:px-[22px] @2xl:py-4">
-        <FolderOpen aria-hidden="true" className="mt-0.5 size-[18px] shrink-0" />
+      <div className="relative grid grid-cols-[auto_1fr] items-start gap-x-3 px-4 py-3 text-sm hover:bg-muted/40 @2xl:px-[22px] @2xl:py-4">
+        <FolderOpen aria-hidden="true" className="mt-0.5 size-[18px]" />
         <div>
-          <p className="font-semibold">
-            {sorted
-              ? `La confirmare, ${kept.length === 1 ? 'rămâne' : 'rămân'} ${filesLabel(kept.length)} la client.`
-              : 'Unde rămân fișierele?'}
-          </p>
+          <Link
+            to="/clienti/import/$importId/fisiere"
+            params={{ importId: detail.id }}
+            state={openedHere}
+            className="flex items-center justify-between gap-2 font-semibold after:absolute after:inset-0 hover:underline underline-offset-4"
+          >
+            Fișierele importului
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </Link>
           <p className="mt-1 text-[13px] text-muted-foreground">
-            Păstrăm fișierele firmei în „Alte documente”, inclusiv pe cele din care nu extragem
-            date.
+            {sorted
+              ? `La confirmare, ${kept.length === 1 ? 'rămâne' : 'rămân'} ${filesLabel(kept.length)} la client, în `
+              : 'La confirmare, păstrăm fișierele firmei în '}
+            {detail.client ? (
+              <Link
+                to="/clienti/$clientId/alte-documente"
+                params={{ clientId: detail.client.id }}
+                state={openedHere}
+                className="relative font-medium text-foreground underline underline-offset-4 hover:no-underline"
+              >
+                Alte documente
+              </Link>
+            ) : (
+              'Alte documente'
+            )}
+            , inclusiv cele din care nu extragem date.
             {sorted && stats.length > 1 && ' Un fișier poate apărea în mai multe categorii.'}
           </p>
         </div>

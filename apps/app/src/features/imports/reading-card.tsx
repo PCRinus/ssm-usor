@@ -30,7 +30,7 @@ export function ReadingHeader({
     <div className="flex items-start gap-3">
       <TitleWithBack back={back} line="text-xl sm:text-2xl" className="flex-1">
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
-        <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-[13px] wrap-anywhere text-muted-foreground">
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-[13px] wrap-anywhere text-muted-foreground [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:no-underline">
           {children}
         </div>
       </TitleWithBack>

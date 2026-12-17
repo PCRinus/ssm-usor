@@ -148,12 +148,19 @@ describe('the processing page', () => {
       screen.getByRole('progressbar', { name: 'Scanări citite' }).getAttribute('aria-valuenow')
     ).toBe('50');
     expect(screen.getByRole('heading', { name: '1 din 2' })).toBeTruthy();
-    expect(screen.getByText('La confirmare, rămân 7 fișiere la client.')).toBeTruthy();
+    expect(screen.getByTestId('import-steps').textContent).toContain(
+      'La confirmare, rămân 7 fișiere la client, în Alte documente'
+    );
+    expect(screen.queryByRole('link', { name: 'Alte documente' })).toBeNull();
     expect(screen.getByText('pentru datele firmei').parentElement?.textContent).toContain('4');
     expect(screen.getByText('cu instrucțiuni proprii').parentElement?.textContent).toContain('1');
 
-    await userEvent.click(screen.getByText('Fișierele importului'));
-    const documents = screen.getByTestId('import-group-documents');
+    const filesLink = screen.getByRole('link', { name: 'Fișierele importului' });
+    expect(filesLink.getAttribute('href')).toBe(`/clienti/import/${importId}/fisiere`);
+    await userEvent.click(filesLink);
+    const documents = await screen.findByTestId('import-group-documents');
+    expect(screen.queryByTestId('import-steps')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Fișierele importului' })).toBeTruthy();
     expect(documents.textContent).toContain('Toate în lucru, se termină împreună');
     expect(within(documents).getAllByTestId('import-file-row')[1]!.textContent).toContain(
       'Instrucțiuni proprii, 2 pagini'
@@ -184,6 +191,38 @@ describe('the processing page', () => {
         new URL(String(input)).searchParams.get('file')
       )
     ).toEqual(['IMG_2041.jpg']);
+  });
+
+  it('links to an existing client and its documents while reading', async () => {
+    const client = {
+      id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
+      legalName: 'Brutăria Spicul Auriu SRL',
+    };
+    mockImport(readingDetail({ client, intoExistingClient: true }));
+    mount();
+    expect((await screen.findByRole('link', { name: 'Alte documente' })).getAttribute('href')).toBe(
+      `/clienti/${client.id}/alte-documente`
+    );
+    expect(screen.getByRole('link', { name: client.legalName }).getAttribute('href')).toBe(
+      `/clienti/${client.id}`
+    );
+  });
+
+  it('keeps the file list open when reading finishes and links to the proposal', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const detail = readingDetail();
+    mockImport(detail);
+    mountApp(authFixture(makeSession()).client, `/clienti/import/${importId}/fisiere`);
+    await screen.findByTestId('import-group-documents');
+    expect(screen.getByTestId('page-back').getAttribute('href')).toBe(
+      `/clienti/import/${importId}`
+    );
+    Object.assign(detail, readyDetail());
+    await vi.advanceTimersByTimeAsync(pollMs);
+    expect(
+      (await screen.findByRole('link', { name: 'Verifică propunerea' })).getAttribute('href')
+    ).toBe(`/clienti/import/${importId}`);
+    expect(screen.getByRole('heading', { name: 'Fișierele importului' })).toBeTruthy();
   });
 
   it('stays on the reported stage until polling returns the proposal', async () => {

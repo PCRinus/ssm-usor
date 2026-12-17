@@ -27,7 +27,7 @@ import {
   splitImport,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
-import { openedFromRecord } from '@/app/opener';
+import { openedFromRecord, openedHere } from '@/app/opener';
 import { TitleWithBack } from '@/components/back-link';
 import { Masked } from '@/components/replay';
 
@@ -110,12 +110,21 @@ function progressAnnouncement(detail: ImportDetail, stalled: boolean) {
   return `${title(detail, stalled)}.`;
 }
 
-export function ProcessingView({ detail, back }: { detail: ImportDetail; back: ReactNode }) {
+export function ProcessingView({
+  detail,
+  back,
+  filesPage = false,
+}: {
+  detail: ImportDetail;
+  back: ReactNode;
+  filesPage?: boolean;
+}) {
   const navigate = useNavigate();
   const [abandoning, setAbandoning] = useState(false);
   const stalled = useUploadStalled(detail);
   const canReport = useCanReportImport();
   const running = isRunning(detail.status);
+  const showReading = running && !filesPage;
   const open = !['confirmed', 'abandoned'].includes(detail.status);
   const files = useMemo(() => inPathOrder(detail.files), [detail.files]);
   const failed = files.filter((file) => file.state === 'failed');
@@ -310,7 +319,7 @@ export function ProcessingView({ detail, back }: { detail: ImportDetail; back: R
       <p role="status" className="sr-only" data-testid="import-announcement">
         {announcement === arrivedAt ? '' : announcement}
       </p>
-      {running ? (
+      {showReading ? (
         <ReadingHeader
           back={back}
           title={title(detail, stalled)}
@@ -318,7 +327,17 @@ export function ProcessingView({ detail, back }: { detail: ImportDetail; back: R
         >
           {company && (
             <Masked>
-              {company}
+              {detail.client ? (
+                <Link
+                  to="/clienti/$clientId"
+                  params={{ clientId: detail.client.id }}
+                  state={openedHere}
+                >
+                  {company}
+                </Link>
+              ) : (
+                company
+              )}
               <span className="max-sm:hidden"> ·</span>
             </Masked>
           )}
@@ -328,7 +347,9 @@ export function ProcessingView({ detail, back }: { detail: ImportDetail; back: R
         <div className="flex flex-wrap items-start justify-between gap-4">
           <TitleWithBack className="min-w-64 flex-1" back={back}>
             <div className="grid gap-1">
-              <h1 className="text-3xl font-semibold tracking-tight">{title(detail, stalled)}</h1>
+              <h1 className="text-3xl font-semibold tracking-tight">
+                {running ? 'Fișierele importului' : title(detail, stalled)}
+              </h1>
               {summary && (
                 <p className="text-sm text-muted-foreground" data-testid="import-upload-summary">
                   {summary}, încărcate {uploadedWhen(detail.startedAt ?? detail.createdAt)}
@@ -398,12 +419,27 @@ export function ProcessingView({ detail, back }: { detail: ImportDetail; back: R
         </Notice>
       )}
       {detail.status === 'ready' && (
-        <Notice variant="success" data-testid="import-ready">
+        <Notice
+          variant="success"
+          data-testid="import-ready"
+          action={
+            filesPage &&
+            detail.proposal && (
+              <Link
+                to="/clienti/import/$importId"
+                params={{ importId: detail.id }}
+                className="font-medium underline underline-offset-4 hover:no-underline"
+              >
+                Verifică propunerea
+              </Link>
+            )
+          }
+        >
           Propunerea e gata de verificat.
         </Notice>
       )}
-      <div className={cn('grid min-w-0 gap-6', running && 'gap-[18px] sm:mt-3')}>
-        {running && (
+      <div className={cn('grid min-w-0 gap-6', showReading && 'gap-[18px] sm:mt-3')}>
+        {showReading && (
           <ClientReading
             detail={detail}
             current={reached}
@@ -439,22 +475,7 @@ export function ProcessingView({ detail, back }: { detail: ImportDetail; back: R
             )}
           />
         )}
-        {running && files.length > failed.length ? (
-          <details className="group min-w-0">
-            <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium hover:underline">
-              <ChevronDown className="size-4 group-open:rotate-180" aria-hidden="true" />
-              Fișierele importului
-            </summary>
-            <div className="mt-3 grid gap-4">
-              <p className="text-sm text-muted-foreground">
-                Încărcate {uploadedWhen(detail.startedAt ?? detail.createdAt)}
-              </p>
-              {groups}
-            </div>
-          </details>
-        ) : (
-          groups
-        )}
+        {!showReading && groups}
       </div>
       <AbandonImportDialog
         importId={abandoning ? detail.id : null}
