@@ -38,14 +38,14 @@ function fixture(itemCount = 2) {
     cutoff,
     itemCount,
     versionCount: itemCount,
-    retirementCount: 1,
+    retirementCount: itemCount ? 1 : 0,
   };
   const report = {
     status: 'verified',
     snapshotId,
     verifiedCutoff: cutoff,
     itemCount,
-    verifiedVersions: itemCount - 1,
+    verifiedVersions: itemCount - header.retirementCount,
     errors: 0,
     gapPositions: [],
   };
@@ -217,13 +217,22 @@ it('suspends on a wrong scope, missing, reordered or malformed rows and incomple
   expect(reader.listPage).not.toHaveBeenCalled();
 });
 
-it('does not verify a header with no inventory even for an empty reconciliation', async () => {
+it('verifies an empty ledger only with a header and two empty bucket listings', async () => {
   const { reader, report, rows } = fixture(0);
-  psql(output([{ ...rows[0], retirementCount: 0 }]));
-  expect(await previewRetention(reader, { ...report, verifiedVersions: 0 }, false, asOf)).toEqual(
-    suspended
-  );
+  psql('');
+  expect(await previewRetention(reader, report, false, asOf)).toEqual(suspended);
   expect(reader.listPage).not.toHaveBeenCalled();
+
+  psql(output(rows));
+  expect(await previewRetention(reader, report, false, asOf)).toEqual({
+    status: 'verified',
+    candidates: [],
+  });
+  expect(reader.listPage).toHaveBeenCalledTimes(2);
+
+  reader.listPage.mockResolvedValueOnce({ keys: ['files/unexplained'], next: null });
+  psql(output(rows));
+  expect(await previewRetention(reader, report, false, asOf)).toEqual(suspended);
 });
 
 it('requires a clean stream and a confirmed successful close even after the last row', async () => {

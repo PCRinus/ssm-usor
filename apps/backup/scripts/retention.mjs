@@ -23,7 +23,7 @@ const header = z.strictObject({
   snapshotId: uuid,
   cutoff: utc,
   itemCount: count,
-  versionCount: z.int().positive(),
+  versionCount: count,
   retirementCount: count,
 });
 const position = z.strictObject({
