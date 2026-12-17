@@ -215,7 +215,171 @@ select results_eq(
 select is(private.capture_file_backup_snapshot(pg_temp.k(102)),pg_temp.k(102),'start a fresh run');
 select is_empty($$select from private.file_backup_snapshot_page(pg_temp.k(102),0,1000)
   where organization_id = pg_temp.k(8)$$,'a fresh snapshot observes the deletion');
+
+savepoint reconciliation;
+
+select is_empty(
+  $$ select r.rolname from pg_roles r where r.rolname in
+       ('anon','authenticated','service_role','file_backup_copier','file_backup_dispatcher') and (
+       has_table_privilege(r.oid, 'private.reconciled_file_objects', 'select,insert,update,delete,truncate')
+       or exists (select from pg_proc p where p.pronamespace = 'private'::regnamespace
+         and p.proname in ('register_snapshot_file','lock_snapshot_file','lock_snapshot_document',
+           'lock_snapshot_statement','keep_reconciled_file') and has_function_privilege(r.oid,p.oid,'execute'))) $$,
+  'only the owner can reconcile files or change the object bindings'
+);
+
+set local session_replication_role = replica;
+insert into public.organizations (id,name) values (pg_temp.k(1),'Atelier');
+insert into public.clients (id,organization_id,legal_name,cui,stage)
+values (pg_temp.k(2),pg_temp.k(1),'Atelier','1590082','client');
+insert into public.work_accident_cases
+  (id,organization_id,client_id,kind,occurred_at,outside_company_name,outside_address,description,suggested_route,start)
+values (pg_temp.k(3),pg_temp.k(1),pg_temp.k(2),'accident',now(),'Atelier','Cluj','Cădere','commission','event');
+insert into public.client_workplaces (id,organization_id,client_id,name,kind)
+values (pg_temp.k(4),pg_temp.k(1),pg_temp.k(2),'Atelier','fixed_space');
+
+create temp table measured as
+select position, file_role, source_id, bucket, path, gen_random_uuid() as object_id,
+  coalesce(size_bytes, 85) as bytes, coalesce(content_type,'image/png') as mime, coalesce(sha256, repeat('5',64)) as digest
+from snapshot where kind = 'file' and gap is null;
+insert into storage.objects (id,bucket_id,name,metadata)
+select object_id,bucket,path,jsonb_build_object('size',bytes,'mimetype',mime) from measured;
+set local session_replication_role = origin;
+
+create function pg_temp.register(n integer, role_name text) returns uuid language sql as $$
+  select private.register_snapshot_file(pg_temp.k(100),position,object_id,bytes,mime,digest) from measured
+  where file_role = role_name and source_id = coalesce(pg_temp.k(n)::text,'in_Stored');
+$$;
+select throws_ok($$ select private.register_snapshot_file(pg_temp.k(100),0,null,null,null,null) $$,
+  'P0001','file_backup_snapshot_item_missing','missing positions cannot create work');
+select throws_ok(format('select private.register_snapshot_file(pg_temp.k(100),%s,null,null,null,null)',position),
+  'P0001','file_backup_snapshot_unresolved','refuse ' || coalesce(gap,kind))
+from snapshot where gap is not null or kind <> 'file';
+
+select throws_ok(format('select private.register_snapshot_file(pg_temp.k(100),%s,%L,%L,%L,%L)',
+    position,oid_arg,size_arg,mime_arg,digest_arg),'P0001',err,description)
+from measured cross join lateral (values
+  (null::uuid,bytes,mime,digest,'file_backup_snapshot_measurement_mismatch','missing ID'),
+  (object_id,null,mime,digest,'file_backup_snapshot_measurement_mismatch','missing length'),
+  (object_id,bytes,null,digest,'file_backup_snapshot_measurement_mismatch','missing type'),
+  (object_id,bytes,mime,null,'file_backup_snapshot_measurement_mismatch','missing digest'),
+  (object_id,0,mime,digest,'file_backup_snapshot_measurement_mismatch','empty file'),
+  (object_id,9007199254740992,mime,digest,'file_backup_snapshot_measurement_mismatch','unsafe length'),
+  (object_id,bytes,mime,repeat('A',64),'file_backup_snapshot_measurement_mismatch','invalid hash'),
+  (object_id,bytes,mime,repeat('d',64),'file_backup_snapshot_measurement_mismatch','changed hash'),
+  (object_id,bytes,'image/png',digest,'file_backup_snapshot_measurement_mismatch','changed type'),
+  (object_id,bytes+1,mime,digest,'file_backup_snapshot_measurement_mismatch','changed length'),
+  (gen_random_uuid(),bytes,mime,digest,'file_backup_snapshot_object_mismatch','wrong Storage ID')
+) t(oid_arg,size_arg,mime_arg,digest_arg,err,description)
+where source_id = pg_temp.k(40)::text;
+
+savepoint substitutions;
+update storage.objects set bucket_id = 'documents' where name = (select path from measured where file_role='invoice');
+select throws_ok($$ select pg_temp.register(null,'invoice') $$,
+  'P0001','file_backup_snapshot_object_mismatch','same key in another bucket');
+update storage.objects set name = name || '.old' where name = pg_temp.doc(10,3,'docx');
+select throws_ok($$ select pg_temp.register(22,'draft-word') $$,
+  'P0001','file_backup_snapshot_object_mismatch','same object at another path');
+update storage.objects set metadata = metadata || '{"size":86}' where bucket_id = 'client-files';
+select throws_ok($$ select pg_temp.register(41,'client-file') $$,
+  'P0001','file_backup_snapshot_object_mismatch','Storage length must agree with the confirmed copy');
+update storage.objects set metadata = metadata || '{"mimetype":"application/pdf"}'
+where name = (select path from measured where file_role = 'paper-original');
+select throws_ok($$ select pg_temp.register(61,'paper-original') $$,
+  'P0001','file_backup_snapshot_object_mismatch','Storage must confirm even an initially unknown type');
+update storage.objects set archived_at = now() where name = pg_temp.doc(10,1,'pdf');
+select throws_ok($$ select pg_temp.register(20,'issued-pdf') $$,
+  'P0001','file_backup_snapshot_object_mismatch','an archived Storage object is no longer the current file');
+update storage.objects set is_delete_marker = true where name = pg_temp.doc(10,2,'docx');
+select throws_ok($$ select pg_temp.register(21,'issued-word') $$,
+  'P0001','file_backup_snapshot_object_mismatch','a delete marker cannot stand in for the file');
+rollback to substitutions;
+
+savepoint changed;
+set local session_replication_role = replica;
+update public.document_revisions set draft_save = draft_save + 1 where id = pg_temp.k(22);
+update public.document_signed_copy_counts set attachments = attachments + 1;
+update public.client_evacuation_plans set version = version + 1;
+update public.client_files set ready_at = null where id = pg_temp.k(40);
+update public.signed_sheets set version = version + 1;
+delete from public.agreement_signatures where id = pg_temp.k(51);
+update public.work_accident_cases set deleting_at = now();
+set local session_replication_role = origin;
+select throws_ok(format('select pg_temp.register(%s,%L)',n,role_name),'P0001','file_backup_snapshot_stale',why)
+from (values (22,'draft-word','later save at the same path'),(20,'signed-copy','replacement attachment'),
+  (30,'evacuation-plan','later plan'),(40,'client-file','unpublished reservation'),
+  (71,'signed-sheet','advanced sheet'),(51,'signing-agreement','removed evidence'),
+  (44,'accident-evidence','prepared case evidence'),(24,'draft-pdf','prepared case dossier'),
+  (61,'paper-original','prepared case statement')) t(n,role_name,why);
+select is_empty($$select from private.file_backup_versions$$,'all refusals leave an empty ledger');
+rollback to changed;
+
+savepoint reused;
+select private.register_file_backup(pg_temp.k(1),'client-file',pg_temp.k(48)::text,1,path,digest,bytes,mime)
+from measured where source_id = pg_temp.k(40)::text;
+select throws_ok($$ select pg_temp.register(40,'client-file') $$,
+  'P0001','file_backup_snapshot_path_conflict','another identity holds this key');
+select is((select count(*) from private.file_backup_versions),1::bigint,'the conflicting registration rolls back');
+rollback to reused;
+
+savepoint deferred;
+insert into private.deferred_file_removals (organization_id,bucket,path)
+select pg_temp.k(1),bucket,path from measured where source_id = pg_temp.k(40)::text;
+select throws_ok($$ select pg_temp.register(40,'client-file') $$,
+  'P0001','file_backup_snapshot_path_conflict','a deferred removal keeps a path out of circulation');
+rollback to deferred;
+
+create temp table registered as
+select *,private.register_snapshot_file(pg_temp.k(100),position,object_id,bytes,mime,digest) as version_id from measured;
+select results_eq($$select version_id,bucket,path,sha256,size_bytes,content_type from private.file_backup_versions order by 1$$,
+  $$select version_id,bucket,path,digest,bytes,mime from registered order by 1$$,
+  'every measured file uses the ordinary ledger with its exact metadata');
+select is((select count(distinct file_role) from registered),17::bigint,'every permanent role registered');
+select results_eq($$select private.register_snapshot_file(pg_temp.k(100),position,object_id,bytes,mime,digest)
+    from registered order by position$$,$$select version_id from registered order by position$$,
+  'all live retries return the same version IDs');
+select throws_ok($$select private.register_snapshot_file(pg_temp.k(100),position,object_id,bytes,mime,repeat('6',64))
+    from measured where file_role='invoice'$$,
+  'P0001','file_backup_version_mismatch','an invoice retry cannot change the measured digest');
+select is_empty($$select from private.file_backup_versions where verified_at is not null or claim_token is not null$$,
+  'registration never verifies or claims work');
+
+savepoint retired;
+insert into private.file_backup_retirements select version_id,'deleted',now() from registered where file_role='invoice';
+select throws_ok($$ select pg_temp.register(null,'invoice') $$,
+  'P0001','file_backup_snapshot_path_conflict','even a matching ledger row cannot revive a retired version');
+rollback to retired;
+
+savepoint issue;
+set local session_replication_role = replica;
+update public.document_revisions set status = 'superseded', superseded_at = now() where id = pg_temp.k(23);
+update public.document_revisions set status = 'issued', issued_at = now(), pdf_sha256 = draft_sha256 where id = pg_temp.k(24);
+set local session_replication_role = origin;
+select private.retire_document_draft(r) from public.document_revisions r where id = pg_temp.k(24);
+select throws_ok($$ select pg_temp.register(24,'draft-pdf') $$,
+  'P0001','file_backup_snapshot_stale','even an already registered draft is stale after issue');
+select private.capture_file_backup_snapshot(pg_temp.k(103));
+select ok((select private.register_snapshot_file(s.snapshot_id,s.position,m.object_id,m.bytes,m.mime,m.digest)
+  from private.file_backup_snapshot_page(pg_temp.k(103),0,1000) s join measured m using (path)
+  where s.source_id = pg_temp.k(24)::text and s.file_role='issued-pdf') is not null,
+  'the issued role can reuse its own retired draft object');
+rollback to issue;
+
+set local storage.allow_delete_query = 'true';
+delete from private.file_backup_snapshots where id = pg_temp.k(100);
+select throws_ok($$delete from storage.objects where bucket_id='billing-invoices'$$,
+  '23514','reconciled_file_pending','discarding a snapshot cannot release pending bytes');
+select throws_ok($$update storage.objects set metadata='{}' where bucket_id='client-files'$$,
+  '23514','reconciled_file_pending','a late overwrite cannot replace a measured object');
+select ok(public.complete_file_backup(r.version_id,c.claim_token),'the normal copier can complete a reconciled file')
+from registered r cross join lateral public.claim_file_backup(r.version_id) c where r.file_role='invoice';
+select lives_ok($$delete from storage.objects where bucket_id='billing-invoices'$$,
+  'verification releases the reconciled hold');
+rollback to reconciliation;
+
 delete from private.file_backup_deployment;
+select is(private.register_snapshot_file(pg_temp.k(100),1,null,null,null,null),null::uuid,
+  'a disabled deployment cannot reconcile an existing snapshot');
 select is_empty($$select from private.file_backup_snapshot_page(pg_temp.k(101),0,1000)$$,
   'without the marker even saved results cannot be paged');
 select * from finish();

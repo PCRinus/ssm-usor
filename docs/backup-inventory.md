@@ -323,9 +323,49 @@ Rows count evidence, so several rows can describe one version.
   uses `1.pdf` and the prefix already includes the signing round ID.
 
 Any `gap`, missing match, ambiguity or contradiction blocks coverage. A prefix, counter
-or listing alone never proves publication. A later pass must verify bytes and evidence,
-recheck live ownership before registration and verify independent backup coverage.
-These tables retain snapshots until explicit cleanup. Capturing one never authorizes pruning.
+or listing alone never proves publication. These tables retain snapshots until explicit
+cleanup. Capturing one never authorizes pruning.
+
+### Registering a live file
+
+For a `file` item with no gap, the trusted scanner must read the exact object at the
+snapshot bucket and path, identify its Storage UUID and measure its length, media type
+and lowercase SHA-256. Use immutable uploads. The snapshot contains no Storage object ID
+and an invoice has no source digest. SQL cannot detect a substitution that predates
+measurement when there is no independent digest. Treat uncertain provenance as a gap.
+
+The database owner calls
+`private.register_snapshot_file(p_snapshot_id uuid, p_position bigint, p_object_id uuid, p_size_bytes bigint, p_content_type text, p_sha256 text)`
+in a separate READ COMMITTED transaction per item, after measurement. Without the
+deployment marker it returns null. Otherwise it locks the owning rows in publication
+order, checks the live reference and Storage metadata, then calls
+`private.register_file_backup`. Repeating a live match returns the same version UUID.
+The dispatcher can pick it up after commit. No application or worker role can register
+an item directly.
+
+The measured object ID stays bound to the version in `private.reconciled_file_objects`
+independently of snapshot cleanup. A delayed deletion or overwrite of a pending object
+fails with `reconciled_file_pending`. The usual retirement and deferred removal rules
+still apply. An issued file can share its exact final draft object after retirement.
+
+Keep the position unresolved on any failure.
+
+- `file_backup_snapshot_item_missing` means the position was absent.
+  `file_backup_snapshot_unresolved` also rejects history and signature items.
+- `file_backup_snapshot_measurement_mismatch` rejects invalid measurements or disagreement
+  with the snapshot. `file_backup_snapshot_object_mismatch` rejects a missing, different
+  or inconsistent Storage object.
+- `file_backup_snapshot_stale` means the committed reference no longer matches or a case
+  is being deleted. This check applies even if the ledger already contains the version.
+- `file_backup_snapshot_path_conflict` rejects a retired identity, a pending removal or
+  incompatible use of a key. `file_backup_version_mismatch` comes from normal registration
+  when the version already has different metadata.
+
+For an older snapshot, independently match the original identity and metadata to its
+ledger entry and verify the corresponding backup bytes and manifest. Never substitute
+the current file or advance the cutoff on the strength of a returned ID. Resolving
+history and signature evidence, hashing Storage bytes and verifying R2 coverage belong
+to the scanner and verifier.
 
 ## Signed-sheet drill
 
