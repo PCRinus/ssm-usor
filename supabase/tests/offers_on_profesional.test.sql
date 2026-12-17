@@ -201,16 +201,12 @@ select throws_ok(
     '{"document_id":"dddddddd-0000-4000-8000-000000000001"}') $$,
   'CLL03', null, 'Start drafts no contract of a lead'
 );
-set local role authenticated;
 select throws_ok(
-  $$ insert into public.document_signed_copies (revision_id, organization_id, document_id, storage_path, sha256)
-     values ('eeeeeeee-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'dddddddd-0000-4000-8000-000000000001',
-             '11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000002/dddddddd-0000-4000-8000-000000000001/1.signed.pdf',
-             repeat('b', 64)) $$,
-  'CLL03',
-  null,
-  'Start attaches no signed copy to a lead''s contract'
+  $$ select public.publish_document_signed_copy('eeeeeeee-0000-4000-8000-000000000001',0,false,'{}',
+    p_member_id => 'aaaaaaaa-0000-4000-8000-000000000001') $$,
+  'CLL03', null, 'Start attaches no signed copy to a lead''s contract'
 );
+set local role authenticated;
 
 select throws_ok(
   $$ insert into public.service_contract_sends (organization_id, document_id, revision_id, sent_to)

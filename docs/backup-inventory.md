@@ -59,7 +59,7 @@ After deleting the source rows, `delete_archived_client` checks the complete set
 ### Remaining work before activation
 
 - Keep the production marker in place once recording begins. A deletion with recording off produces no retirement or deferred removal. Reinstalling the marker cannot recreate either event. Reconciliation must flag missing sources and block pruning until the gaps are resolved.
-- Connect retirement to each remaining writer as it lands, including replacements of signed copies and plans. Holding bytes alone does not establish a retirement date.
+- Connect retirement to each remaining writer as it lands, including replacements of plans. Holding bytes alone does not establish a retirement date.
 - Verify an immutable R2 marker for each retirement using `fileBackupRetirementSchema`. Restore must consult markers newer than the database export.
 - A separate cleanup role must check the deployment, claim, ownership, live references and outstanding versions again before removal. A missing source before verification is a gap. A removal request never authorizes backup pruning.
 - Keep removed keys out of circulation. Writers and reconciliation must serialize registration with deletion through the owning row or an equivalent reservation and reject stale registrations.
@@ -197,6 +197,27 @@ The API enqueues only returned version IDs. If a response is lost, the dispatche
 can recover the work. Failed or interrupted writes and failed cleanup can leave
 private objects for reconciliation. The signed attachment has its own writer.
 
+## Signed copies
+
+Scan `document_signed_copies` for received and confirmed copies, including those on
+superseded revisions. Join `document_signed_copy_counts` on `revision_id`. The revision
+UUID and `attachments` give the source ID and publication number for `signed-copy`.
+Read the PDF at `storage_path`, measure its length and verify it against `sha256`.
+A counter alone after removal represents no live attachment.
+
+Each attempt uploads to its own private key in the document folder. The service-only
+`publish_document_signed_copy` checks the Storage ID, path, length and media type.
+It locks the issued revision and checks the expected attachment count, path and
+confirmation state. Return links also require the same live send and counted attempt.
+The transaction advances the count even with recording disabled. Confirmation changes
+no bytes and creates no new work.
+
+Replacement and removal retire the exact preceding attachment as `replaced` or
+`deleted`. A pending version holds the source through removal and client or case
+deletion. After commit the API enqueues only the returned version ID and removes
+only a released path. A lost response leaves the obligation due for dispatch.
+Private candidates from failed or interrupted attempts need reconciliation.
+
 ## Confirmed import copies
 
 Confirmation reserves one hidden destination per client file. The Worker checks SHA-256
@@ -237,6 +258,11 @@ The trainee signs with the marker absent. The commit must return no ID and leave
 The drill saves two different Word files to the same draft before delivering either version. It delivers the second save first and recovers both files byte for byte from R2.
 
 The same drill publishes a synthetic invoice through the billing transaction and registers client and statement objects directly in the ledger. It recovers each through the queue and verifies distinct bytes at an identical path in `billing-invoices` and `client-files`. This checks transport and access control independently of the writers.
+
+The drill also publishes a returned contract, races two owner replacements against that
+same copy, then removes the winner before delivery. Only the two committed versions
+reach the queue. It checks that the owner loses access to each retired path and recovers
+both PDFs byte for byte after delivering the newest first.
 
 ## Deployment boundary
 

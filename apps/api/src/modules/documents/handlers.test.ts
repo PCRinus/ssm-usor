@@ -443,7 +443,12 @@ type Upstream =
   | 'testResults'
   | 'offers';
 
+const signedPath = `${organizationId}/${clientId}/${documentId}/1-${'a'.repeat(32)}.signed.pdf`;
+const signedPublication = '/rest/v1/rpc/publish_document_signed_copy';
+const signedConfirmation = '/rest/v1/rpc/confirm_document_signed_copy';
+const signedRemoval = '/rest/v1/rpc/remove_document_signed_copy';
 const confirmedCopy = {
+  storage_path: signedPath,
   revision_id: revisionId,
   source: 'owner',
   confirmed_at: '2026-09-21T11:00:00+00:00',
@@ -518,8 +523,13 @@ function mockUpstream(handlers: Partial<Record<Upstream, Handler>> = {}) {
         : Response.json({ issue_date: '2026-01-19', first_decision_number: 3 })),
     '/rest/v1/instruction_module_versions': ({ init, url }) =>
       handlers.moduleVersions?.(init, url) ?? Response.json([]),
-    '/rest/v1/document_signed_copies': ({ init, url }) =>
-      handlers.signedCopies?.(init, url) ?? new Response(null, { status: 201 }),
+    [signedPublication]: ({ init, url }) =>
+      handlers.signedCopies?.(init, url) ??
+      Response.json({ backup_version_id: null, remove_path: null }),
+    [signedConfirmation]: ({ init, url }) =>
+      handlers.signedCopies?.(init, url) ?? new Response(null, { status: 204 }),
+    [signedRemoval]: ({ init, url }) =>
+      handlers.signedCopies?.(init, url) ?? Response.json({ remove_path: signedPath }),
     '/rest/v1/rpc/delete_document_draft': () =>
       Response.json({ remove_path: revisionRow.docx_path }),
     '/rest/v1/rpc/issue_document_revision': ({ init, url }) =>
@@ -3122,6 +3132,7 @@ describe('POST /documents/{documentId}/draft', () => {
 describe('the copy received through the return link', () => {
   const receivedCopy = {
     revision_id: revisionId,
+    storage_path: signedPath,
     source: 'client',
     confirmed_at: null,
     uploaded_at: '2026-09-22T09:00:00+00:00',
@@ -3147,10 +3158,11 @@ describe('the copy received through the return link', () => {
         return Response.json(url?.searchParams.has('id') ? document : [document]);
       },
       signedCopies: (init) => {
-        expect(init?.method).toBe('PATCH');
-        expect(JSON.parse(String(init?.body))).toMatchObject({
-          confirmed_at: expect.any(String),
-          confirmed_by: user.id,
+        expect(init?.method).toBe('POST');
+        expect(JSON.parse(String(init?.body))).toEqual({
+          p_member_id: user.id,
+          p_revision_id: revisionId,
+          p_expected_path: signedPath,
         });
         confirmed = true;
         return new Response(null, { status: 204 });
@@ -3169,6 +3181,20 @@ describe('the copy received through the return link', () => {
     expect(document.issued).toMatchObject({ hasSignedCopy: true, receivedCopy: null });
   });
 
+  it('reports the existing conflict when the copy changes during confirmation', async () => {
+    mockUpstream({
+      documents: () =>
+        Response.json({
+          ...documentRow,
+          document_revisions: [{ ...issuedRevision, document_signed_copies: receivedCopy }],
+        }),
+      signedCopies: () => Response.json({ code: 'DOC02', message: 'changed' }, { status: 400 }),
+    });
+    const response = await confirm();
+    expect(response.status).toBe(409);
+    expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('no_received_copy');
+  });
+
   it('cannot be confirmed twice, nor where nothing was received', async () => {
     mockUpstream({
       documents: () =>
@@ -3180,7 +3206,7 @@ describe('the copy received through the return link', () => {
     const response = await confirm();
     expect(response.status).toBe(409);
     expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('no_received_copy');
-    expect(calls('/rest/v1/document_signed_copies', 'PATCH')).toHaveLength(0);
+    expect(calls(signedConfirmation, 'POST')).toHaveLength(0);
   });
 });
 
@@ -3198,32 +3224,57 @@ describe('the signed copy of an issued revision', () => {
     );
   const issuedDocument = () =>
     Response.json({ ...documentRow, document_revisions: [issuedRevision] });
-  const signedPath = `${organizationId}/${clientId}/${documentId}/1.signed.pdf`;
 
-  it('records the copy with its hash beside the issued revision, then stores the file', async () => {
-    mockUpstream({ documents: issuedDocument });
-    const response = await attach();
+  it('publishes the measured upload once before queuing its ID and releasing the predecessor', async () => {
+    const versionId = crypto.randomUUID();
+    const send = vi.fn(async () => {});
+    mockUpstream({
+      documents: () =>
+        Response.json({
+          ...documentRow,
+          document_revisions: [
+            {
+              ...issuedRevision,
+              document_signed_copies: confirmedCopy,
+              document_signed_copy_counts: { attachments: 3 },
+            },
+          ],
+        }),
+      signedCopies: () => {
+        expect(send).not.toHaveBeenCalled();
+        expect(calls('/storage/v1/object/documents/', 'POST')).toHaveLength(1);
+        expect(calls('/storage/v1/object/documents', 'DELETE')).toHaveLength(0);
+        return Response.json({ backup_version_id: versionId, remove_path: signedPath });
+      },
+    });
+    const response = await apiRequest(
+      `/documents/${documentId}/signed-copy`,
+      { method: 'PUT', headers: { 'Content-Type': 'application/pdf' }, body: pdf },
+      { ...env, ENVIRONMENT: 'production', FILE_BACKUPS: { send } }
+    );
     expect(response.status).toBe(200);
     clientDocumentResponseSchema.parse(await response.json());
-
-    const { url: input, init } = calls('/rest/v1/document_signed_copies', 'POST')[0]!;
-    expect(input.searchParams.get('on_conflict')).toBe('revision_id');
-    const row = JSON.parse(String(init?.body));
-    expect(row).toMatchObject({
-      revision_id: revisionId,
-      organization_id: organizationId,
-      document_id: documentId,
-      storage_path: signedPath,
-      uploaded_by: user.id,
-    });
-    expect(row.sha256).toMatch(/^[0-9a-f]{64}$/);
     const [written] = calls('/storage/v1/object/documents/', 'POST');
-    expect(String(written!.url)).toContain('/1.signed.pdf');
-    // The row is written before the file: the policies let a file in only where a row says.
-    const order = fetchMock.mock.calls.map(([call]) => new URL(String(call)).pathname);
-    expect(order.indexOf('/rest/v1/document_signed_copies')).toBeLessThan(
-      order.findIndex((path) => path.endsWith('/1.signed.pdf'))
-    );
+    const path = written!.url.pathname.split('/documents/')[1];
+    expect(path).toMatch(/\/1-[0-9a-f]{32}\.signed\.pdf$/);
+    expect(path).not.toBe(signedPath);
+    expect(written!.headers.get('x-upsert')).toBe('false');
+    expect(written!.secret).toBe(true);
+    expect(callsTo(signedPublication)[0]).toMatchObject({
+      secret: true,
+      body: {
+        p_member_id: user.id,
+        p_revision_id: revisionId,
+        p_expected_path: signedPath,
+        p_expected_count: 3,
+        p_expected_confirmed: true,
+        p_file: { path, id: 'object-id', size: pdf.length, sha256: await sha256(pdf) },
+      },
+    });
+    expect(send.mock.calls).toEqual([[{ versionId }]]);
+    expect(calls('/storage/v1/object/documents', 'DELETE')[0]!.body).toEqual({
+      prefixes: [signedPath],
+    });
   });
 
   it('says that a revision has one, and links to it under a name that says what it is', async () => {
@@ -3268,33 +3319,38 @@ describe('the signed copy of an issued revision', () => {
     expect(response.status).toBe(404);
   });
 
-  it('takes the first copy back when its file cannot be stored, and keeps an earlier one', async () => {
+  it('does not publish after an upload error or remove a source after an uncertain commit', async () => {
     mockUpstream({
       documents: issuedDocument,
       upload: () => Response.json({ message: 'down' }, { status: 500 }),
     });
     expect((await attach()).status).toBeGreaterThanOrEqual(500);
-    const [recorded] = calls('/rest/v1/document_signed_copies', 'POST');
-    const { uploaded_at: uploadedAt } = recorded!.body as {
-      uploaded_at: string;
-    };
-    const [removed] = calls('/rest/v1/document_signed_copies', 'DELETE');
-    const removedWhere = removed!.url.searchParams;
-    expect(removedWhere.get('revision_id')).toBe(`eq.${revisionId}`);
-    // A copy that came through the return link meanwhile is newer than this try, and stays.
-    expect(removedWhere.get('uploaded_at')).toBe(`eq.${uploadedAt}`);
-
-    fetchMock.mockClear();
+    expect(callsTo(signedPublication)).toHaveLength(0);
     mockUpstream({
-      documents: () =>
-        Response.json({
-          ...documentRow,
-          document_revisions: [{ ...issuedRevision, document_signed_copies: confirmedCopy }],
-        }),
-      upload: () => Response.json({ message: 'down' }, { status: 500 }),
+      documents: issuedDocument,
+      signedCopies: () => {
+        throw new TypeError('lost response');
+      },
     });
     expect((await attach()).status).toBeGreaterThanOrEqual(500);
-    expect(calls('/rest/v1/document_signed_copies', 'DELETE')).toHaveLength(0);
+    expect(callsTo(signedPublication)).toHaveLength(1);
+    expect(calls('/storage/v1/object/documents', 'DELETE')).toHaveLength(0);
+  });
+
+  it('leaves a held file in Storage and surfaces a stale removal as a conflict', async () => {
+    const documents = () =>
+      Response.json({
+        ...documentRow,
+        document_revisions: [{ ...issuedRevision, document_signed_copies: confirmedCopy }],
+      });
+    mockUpstream({ documents, signedCopies: () => Response.json({ remove_path: null }) });
+    expect((await request(`/documents/${documentId}/signed-copy`, 'DELETE')).status).toBe(204);
+    mockUpstream({
+      documents,
+      signedCopies: () => Response.json({ code: 'DOC02', message: 'changed' }, { status: 400 }),
+    });
+    expect((await request(`/documents/${documentId}/signed-copy`, 'DELETE')).status).toBe(409);
+    expect(calls('/storage/v1/object/documents', 'DELETE')).toHaveLength(0);
   });
 
   it('refuses what is not a PDF, a document with nothing issued, and an archived client', async () => {
@@ -3311,7 +3367,7 @@ describe('the signed copy of an issued revision', () => {
       clients: () => Response.json({ ...clientRow, archived_at: '2026-09-01T00:00:00+00:00' }),
     });
     expect((await attach()).status).toBe(409);
-    expect(calls('/rest/v1/document_signed_copies', 'POST')).toHaveLength(0);
+    expect(calls(signedPublication, 'POST')).toHaveLength(0);
   });
 
   it('removes only the file released by the deletion transaction, and refuses when there is none', async () => {
@@ -3325,7 +3381,12 @@ describe('the signed copy of an issued revision', () => {
     expect((await request(`/documents/${documentId}/signed-copy`, 'DELETE')).status).toBe(204);
     const [file] = calls('/storage/v1/object/documents', 'DELETE');
     expect(file!.body).toEqual({ prefixes: [signedPath] });
-    expect(calls('/rest/v1/document_signed_copies', 'DELETE')).toHaveLength(1);
+    expect(callsTo(signedRemoval)[0]!.body).toEqual({
+      p_member_id: user.id,
+      p_revision_id: revisionId,
+      p_expected_path: signedPath,
+      p_expected_confirmed: true,
+    });
 
     mockUpstream({ documents: issuedDocument });
     expect((await request(`/documents/${documentId}/signed-copy`, 'DELETE')).status).toBe(409);
@@ -5133,6 +5194,7 @@ describe('the document a change answers with', () => {
     fetchMock.mockClear();
     const received = {
       revision_id: revisionId,
+      storage_path: signedPath,
       source: 'client',
       confirmed_at: null,
       uploaded_at: '2026-09-22T09:00:00+00:00',

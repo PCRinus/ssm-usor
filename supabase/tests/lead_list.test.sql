@@ -58,9 +58,9 @@ insert into public.service_contract_sends (organization_id, document_id, revisio
 
 insert into public.document_signed_copies (revision_id, organization_id, document_id, storage_path, sha256, source, uploaded_at, confirmed_at) values
   ('e1e1e1e1-0000-4000-8000-000000000051', '11111111-0000-4000-8000-000000000001', 'd1d1d1d1-0000-4000-8000-000000000005',
-   '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000005/d1d1d1d1-0000-4000-8000-000000000005/1.signed.pdf', repeat('c', 64), 'client', '2026-10-05T10:00:00Z', null),
+   '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000005/d1d1d1d1-0000-4000-8000-000000000005/1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.signed.pdf', repeat('c', 64), 'client', '2026-10-05T10:00:00Z', null),
   ('e1e1e1e1-0000-4000-8000-000000000061', '11111111-0000-4000-8000-000000000001', 'd1d1d1d1-0000-4000-8000-000000000006',
-   '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000006/d1d1d1d1-0000-4000-8000-000000000006/1.signed.pdf', repeat('c', 64), 'owner', '2026-10-06T10:00:00Z', '2026-10-06T10:00:00Z');
+   '11111111-0000-4000-8000-000000000001/c1c1c1c1-0000-4000-8000-000000000006/d1d1d1d1-0000-4000-8000-000000000006/1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.signed.pdf', repeat('c', 64), 'owner', '2026-10-06T10:00:00Z', '2026-10-06T10:00:00Z');
 
 create or replace function pg_temp.act_as(user_id text)
 returns void language sql as $$

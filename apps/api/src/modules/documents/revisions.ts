@@ -1,5 +1,6 @@
 import {
   confirmSignedCopyConflictReason,
+  contractReturnConflictReasons,
   dutiesAcknowledgementErrorReasons,
   isDocumentEditable,
   type IssueDocumentRequest,
@@ -7,10 +8,10 @@ import {
 } from '@ssm-usor/contracts';
 import { documentText } from '@ssm-usor/document-engine';
 
+import type { AdminClient } from '../../lib/admin-db';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 import { maxDocxBytes, requireDocx } from '../../lib/docx';
 import { ApiError } from '../../lib/errors';
-import type { FileStore } from '../../lib/files';
 import { sha256 } from '../../lib/hash';
 import { requireOffersFor } from '../../lib/offers';
 import { isPdf, type PdfConverter } from '../../lib/pdf';
@@ -255,68 +256,66 @@ export function requireSignedCopy(bytes: Uint8Array) {
   if (!isPdf(bytes)) throw new ApiError('validation_error', 'The signed copy is a PDF.');
 }
 
-const signedCopyPathOf = (sourcePath: string) => sourcePath.replace(/\.(docx|pdf)$/, '.signed.pdf');
-
-/**
- * The row first, with the hash of the file, because the policies let a file be written only
- * where a row says it lives.
- */
-export async function recordSignedCopy(
-  db: DataClient,
-  files: FileStore,
-  copy: {
-    revision: { id: string; docxPath: string; hasCopy: boolean };
-    documentId: string;
-    organizationId: string;
-    bytes: Uint8Array;
-    uploadedBy: string | null;
-    source: 'owner' | 'client';
-    context: string;
-  }
-) {
-  const { revision, bytes } = copy;
-  const path = signedCopyPathOf(revision.docxPath);
-  const uploadedAt = new Date().toISOString();
-  // An owner looked at what they attach; a copy from the return link waits for one.
-  const confirmed = copy.source === 'owner';
-  const recorded = await db.from('document_signed_copies').upsert(
-    {
-      revision_id: revision.id,
-      organization_id: copy.organizationId,
-      document_id: copy.documentId,
-      storage_path: path,
-      sha256: await sha256(bytes),
-      uploaded_by: copy.uploadedBy,
-      uploaded_at: uploadedAt,
-      source: copy.source,
-      confirmed_at: confirmed ? uploadedAt : null,
-      confirmed_by: confirmed ? copy.uploadedBy : null,
-    },
-    { onConflict: 'revision_id' }
+export const returnLinkClosed = () =>
+  ApiError.conflict(
+    contractReturnConflictReasons.closed,
+    'This link no longer takes a signed copy.'
   );
-  if (recorded.error) throw fromDatabaseError(recorded.error, copy.context);
-  try {
-    await files.writeDocument(path, bytes, { replace: true });
-  } catch (error) {
-    // Only a first copy: after a failed replacement the row still describes the earlier file,
-    // under a hash the next attempt corrects. Only this attempt's row: an owner and the return
-    // link write the same row, and the other may have replaced it and stored its file meanwhile.
-    if (!revision.hasCopy) {
-      await db
-        .from('document_signed_copies')
-        .delete()
-        .eq('revision_id', revision.id)
-        .eq('uploaded_at', uploadedAt);
-    }
-    throw error;
-  }
-  return uploadedAt;
+
+function signedCopyError(error: { code: string; message: string }) {
+  if (error.code === 'DOC01') return new ApiError('not_found', 'This document is unavailable.');
+  if (error.code === 'DOC02') return new ApiError('conflict', 'This signed copy has changed.');
+  return publicationError(error);
 }
 
-/** Attaches what came back signed to the issued revision, or replaces what was attached. */
+export async function recordSignedCopy(
+  { db, storage, enqueue }: ReturnType<RevisionFiles['publisher']>,
+  copy: {
+    revision: {
+      id: string;
+      revision: number;
+      document_signed_copy_counts?: { attachments: number } | null;
+      document_signed_copies?: { storage_path: string; confirmed_at: string | null } | null;
+    };
+    documentId: string;
+    clientId: string;
+    organizationId: string;
+    bytes: Uint8Array;
+  } & ({ memberId: string } | { sendId: string; tokenHash: string; attempt: number })
+) {
+  const { revision, bytes } = copy;
+  const previous = revision.document_signed_copies;
+  const file = await uploadRevisionFile(
+    storage,
+    copy,
+    { clientId: copy.clientId, documentId: copy.documentId, revision: revision.revision },
+    bytes,
+    'signed.pdf'
+  );
+  const { data, error } = await db
+    .rpc('publish_document_signed_copy', {
+      p_revision_id: revision.id,
+      p_expected_count: revision.document_signed_copy_counts?.attachments ?? 0,
+      p_expected_path: previous?.storage_path,
+      p_expected_confirmed: Boolean(previous?.confirmed_at),
+      p_file: file,
+      ...('memberId' in copy
+        ? { p_member_id: copy.memberId }
+        : { p_send_id: copy.sendId, p_token_hash: copy.tokenHash, p_attempt: copy.attempt }),
+    })
+    .single();
+  if (error) {
+    if ('sendId' in copy && error.code === 'DOC02') throw returnLinkClosed();
+    throw signedCopyError(error);
+  }
+  if (data.backup_version_id) await enqueue(data.backup_version_id);
+  await removeReleasedFile(storage, data.remove_path);
+  return data.uploaded_at;
+}
+
 export async function attachSignedCopy(
   db: DataClient,
-  files: FileStore,
+  files: RevisionFiles,
   actor: Actor,
   documentId: string,
   bytes: Uint8Array
@@ -329,42 +328,52 @@ export async function attachSignedCopy(
     throw ApiError.conflict('not_issued', 'Only an issued document has a signed copy.');
   }
   await requireActiveClient(db, document.client_id);
-  await recordSignedCopy(db, files, {
-    revision: {
-      id: issued.id,
-      docxPath: issued.docx_path ?? issued.pdf_path!,
-      hasCopy: Boolean(issued.document_signed_copies),
-    },
+  await recordSignedCopy(files.publisher(), {
+    revision: issued,
     documentId: document.id,
+    clientId: document.client_id,
     organizationId: actor.organizationId,
+    memberId: actor.userId,
     bytes,
-    uploadedBy: actor.createdBy,
-    source: 'owner',
-    context: 'record signed copy',
   });
   return presentChanged(db, actor, documentId);
 }
 
-/** The owner accepts what came through the return link as the signed copy. */
-export async function confirmSignedCopy(db: DataClient, actor: Actor, documentId: string) {
+const noReceivedCopy = () =>
+  ApiError.conflict(
+    confirmSignedCopyConflictReason,
+    'This document has no received copy to confirm.'
+  );
+
+export async function confirmSignedCopy(
+  db: DataClient,
+  admin: AdminClient,
+  actor: Actor,
+  documentId: string
+) {
   const document = await readDocument(db, documentId);
+  requireCaseRevisionAddress(document);
   const issued = issuedOf(document);
   if (!issued?.document_signed_copies || issued.document_signed_copies.confirmed_at) {
-    throw ApiError.conflict(
-      confirmSignedCopyConflictReason,
-      'This document has no received copy to confirm.'
-    );
+    throw noReceivedCopy();
   }
   await requireActiveClient(db, document.client_id);
-  const { error } = await db
-    .from('document_signed_copies')
-    .update({ confirmed_at: new Date().toISOString(), confirmed_by: actor.createdBy })
-    .eq('revision_id', issued.id);
-  if (error) throw fromDatabaseError(error, 'confirm signed copy');
+  const { error } = await admin.rpc('confirm_document_signed_copy', {
+    p_member_id: actor.userId,
+    p_revision_id: issued.id,
+    p_expected_path: issued.document_signed_copies.storage_path,
+  });
+  if (error?.code === 'DOC02') throw noReceivedCopy();
+  if (error) throw signedCopyError(error);
   return presentChanged(db, actor, documentId);
 }
 
-export async function removeSignedCopy(db: DataClient, files: FileStore, documentId: string) {
+export async function removeSignedCopy(
+  db: DataClient,
+  files: RevisionFiles,
+  actor: Actor,
+  documentId: string
+) {
   const document = await readDocument(db, documentId);
   requireCaseRevisionAddress(document);
   const issued = issuedOf(document);
@@ -372,8 +381,15 @@ export async function removeSignedCopy(db: DataClient, files: FileStore, documen
     throw new ApiError('conflict', 'This document has no signed copy to remove.');
   }
   await requireActiveClient(db, document.client_id);
-  // The file while the policies still allow it: they follow the row.
-  await files.removeDocument(signedCopyPathOf(issued.docx_path ?? issued.pdf_path!));
-  const { error } = await db.from('document_signed_copies').delete().eq('revision_id', issued.id);
-  if (error) throw fromDatabaseError(error, 'remove signed copy');
+  const { db: admin, storage } = files.publisher();
+  const { data, error } = await admin
+    .rpc('remove_document_signed_copy', {
+      p_member_id: actor.userId,
+      p_revision_id: issued.id,
+      p_expected_path: issued.document_signed_copies.storage_path,
+      p_expected_confirmed: Boolean(issued.document_signed_copies.confirmed_at),
+    })
+    .single();
+  if (error) throw signedCopyError(error);
+  await removeReleasedFile(storage, data.remove_path);
 }

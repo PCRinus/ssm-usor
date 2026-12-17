@@ -1924,6 +1924,37 @@ export type Database = {
           },
         ];
       };
+      document_signed_copy_counts: {
+        Row: {
+          attachments: number;
+          revision_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attachments: number;
+          revision_id: string;
+        };
+        Update: {
+          attachments?: number;
+          revision_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'document_signed_copy_counts_revision_id_fkey';
+            columns: ['revision_id'];
+            isOneToOne: true;
+            referencedRelation: 'document_revisions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'document_signed_copy_counts_revision_id_fkey';
+            columns: ['revision_id'];
+            isOneToOne: true;
+            referencedRelation: 'employee_duty_acknowledgement_states';
+            referencedColumns: ['revision_id'];
+          },
+        ];
+      };
       document_template_versions: {
         Row: {
           created_at: string;
@@ -11313,6 +11344,10 @@ export type Database = {
         Returns: string;
       };
       complete_import_folder_copy: { Args: { p_import_id: string }; Returns: boolean };
+      confirm_document_signed_copy: {
+        Args: { p_expected_path: string; p_member_id: string; p_revision_id: string };
+        Returns: undefined;
+      };
       copy_risk_factors: {
         Args: { p_evaluation_id: string; p_from_evaluation_id: string };
         Returns: number;
@@ -11852,7 +11887,6 @@ export type Database = {
       is_readable_client_file_path: { Args: { p_path: string }; Returns: boolean };
       is_readable_document_path: { Args: { p_path: string }; Returns: boolean };
       is_readable_import_path: { Args: { p_path: string }; Returns: boolean };
-      is_signed_copy_path: { Args: { p_path: string }; Returns: boolean };
       is_uploadable_import_path: { Args: { p_path: string }; Returns: boolean };
       is_work_accident_commission_member: {
         Args: { p_case_id: string; p_user_id: string };
@@ -12352,6 +12386,24 @@ export type Database = {
           revision_id: string;
         }[];
       };
+      publish_document_signed_copy: {
+        Args: {
+          p_attempt?: number;
+          p_expected_confirmed: boolean;
+          p_expected_count: number;
+          p_expected_path?: string;
+          p_file: Json;
+          p_member_id?: string;
+          p_revision_id: string;
+          p_send_id?: string;
+          p_token_hash?: string;
+        };
+        Returns: {
+          backup_version_id: string;
+          remove_path: string;
+          uploaded_at: string;
+        }[];
+      };
       publish_import_file: {
         Args: {
           p_file_id: string;
@@ -12553,6 +12605,17 @@ export type Database = {
           created: boolean;
           template_version_id: string;
           version: number;
+        }[];
+      };
+      remove_document_signed_copy: {
+        Args: {
+          p_expected_confirmed: boolean;
+          p_expected_path: string;
+          p_member_id: string;
+          p_revision_id: string;
+        };
+        Returns: {
+          remove_path: string;
         }[];
       };
       remove_organization_member: { Args: { member_user_id: string }; Returns: boolean };

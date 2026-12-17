@@ -50,8 +50,8 @@ from (values
 join public.client_documents d on d.id = v.document_id;
 
 insert into public.document_signed_copies (revision_id, organization_id, document_id, storage_path, sha256, confirmed_at)
-select r.id, r.organization_id, r.document_id, regexp_replace(r.docx_path, '\.docx$', '.signed.pdf'), repeat('b', 64), now()
-from public.document_revisions r
+select r.id, r.organization_id, r.document_id, d.organization_id || '/' || d.client_id || '/' || d.id || '/1-' || repeat('a',32) || '.signed.pdf', repeat('b', 64), now()
+from public.document_revisions r join public.client_documents d on d.id = r.document_id
 where r.status = 'issued';
 
 insert into public.service_contract_sends (organization_id, document_id, revision_id, sent_to)

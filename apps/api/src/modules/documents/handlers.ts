@@ -241,7 +241,7 @@ export const attachDocumentSignedCopy: RouteHandler<
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   const document = await attachSignedCopy(
     createDataClient(c),
-    createFileStore(c),
+    revisionFiles(c),
     actorOf(c),
     documentId,
     bytes
@@ -254,7 +254,12 @@ export const confirmDocumentSignedCopy: RouteHandler<
   ApiEnv
 > = async (c) => {
   const { documentId } = c.req.valid('param');
-  const document = await confirmSignedCopy(createDataClient(c), actorOf(c), documentId);
+  const document = await confirmSignedCopy(
+    createDataClient(c),
+    createAdminClient(c),
+    actorOf(c),
+    documentId
+  );
   return c.json({ document }, 200);
 };
 
@@ -263,7 +268,7 @@ export const removeDocumentSignedCopy: RouteHandler<
   ApiEnv
 > = async (c) => {
   const { documentId } = c.req.valid('param');
-  await removeSignedCopy(createDataClient(c), createFileStore(c), documentId);
+  await removeSignedCopy(createDataClient(c), revisionFiles(c), actorOf(c), documentId);
   return c.body(null, 204);
 };
 

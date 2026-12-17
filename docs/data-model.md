@@ -1528,20 +1528,23 @@ they could not already do: the link only uploads a copy to a contract they attac
 
 ### Signed copies
 
-`document_signed_copies` keeps what came back signed for an issued revision (ADR 007): one
-row per revision (`revision_id` is the key), with `storage_path` and `sha256`. It is a table
-and not columns of `document_revisions` because an issued revision never changes, which a
-trigger and the column grants both hold, and a signed copy arrives after issuing and can be
-replaced. `check_signed_copy` refuses a draft (`DOC04`), a revision of another document, and
-any path except the source file's name with its extension changed to `.signed.pdf`. `source` says who put it there, `owner` in the app or
-`client` through the return link, and `confirmed_at` with `confirmed_by` when an owner accepted
-it; a check keeps an owner's own copy confirmed from the start, so only a client's copy waits,
-as the **received copy** that does not yet make the contract signed. Whoever reaches the
-document reads, attaches, replaces, confirms and removes (reads through the caller's policy on
-`client_documents`, writes through `can_access_document`), so a
-contract's copy is its owners'. The
-archived-client trigger applies. The signed copy row must exist before `is_signed_copy_path` accepts its file.
-`is_readable_document_path` controls reads. A superseded revision keeps the copy it had.
+`document_signed_copies` holds the current signed attachment of an issued revision (ADR 007).
+Its key is `revision_id`. Each upload gets a fresh `<revision>-<32 hex digits>.signed.pdf`
+in the document folder. The row records the exact `storage_path` and SHA-256. A superseded
+revision keeps its attachment. The issued revision stays
+immutable. A separate `document_signed_copy_counts` row counts successful attachments
+and survives removal until the revision itself is deleted.
+
+A member who can read the document can read the copy and count. The contract is restricted
+to owners. `is_readable_document_path` checks the stored path, so private uploads and retired
+files awaiting verification stay hidden. Only the service can publish, confirm or remove
+a copy. The transactions check the audited member and the document under the same locks
+as issuance. The archived client and accident case restrictions apply.
+
+An attachment made in the app has `source = 'owner'` and starts confirmed. A return link
+has its own authorization through the locked send. It can replace an unconfirmed copy
+and writes `source = 'client'`. The owner can set `confirmed_at` and `confirmed_by` once
+for the exact received file. Confirmation leaves the attachment number unchanged.
 
 ## Client files
 

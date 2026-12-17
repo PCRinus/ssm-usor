@@ -6,6 +6,7 @@ import {
 } from '@ssm-usor/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { sha256 } from '../../lib/hash';
 import { hashToken } from '../../lib/tokens';
 import { apiRequest } from '../../test/request';
 import {
@@ -35,6 +36,7 @@ const revisionId = 'e7d6c5b4-a3f2-4e1d-8c9b-0a1b2c3d4e5f';
 const ownerId = '0f7c8d96-479c-47b3-b49e-01f4555a0221';
 const docxPath = `${organizationId}/${clientId}/${documentId}/1.docx`;
 
+const publication = '/rest/v1/rpc/publish_document_signed_copy';
 const sendRow = {
   id: 'f1e2d3c4-b5a6-4978-8a9b-0c1d2e3f4a5b',
   document_id: documentId,
@@ -64,11 +66,11 @@ function mockUpstream(
       handlers.sign?.(init, url) ??
       Response.json({ signedURL: `${url.pathname.slice('/storage/v1'.length)}?token=t` }),
     '/storage/v1/object/documents*': ({ init, url }) =>
-      handlers.upload?.(init, url) ?? Response.json({ Key: 'documents/x' }),
+      handlers.upload?.(init, url) ?? Response.json({ Id: 'object-id', Key: 'documents/x' }),
     '/auth/v1/admin/users/*': () => Response.json({ id: ownerId, email: 'olga@safety.example' }),
     '/rest/v1/service_contract_sends': ({ init, url, method }) =>
       handlers.sends?.(init, url) ??
-      (method === 'PATCH' ? new Response(null, { status: 204 }) : Response.json(sendRow)),
+      (method === 'PATCH' ? Response.json({ return_uploads: 1 }) : Response.json(sendRow)),
     '/rest/v1/document_revisions': ({ init, url }) =>
       handlers.revision?.(init, url) ?? Response.json(revisionRow),
     '/rest/v1/client_documents': () =>
@@ -84,8 +86,13 @@ function mockUpstream(
       }),
     '/rest/v1/service_contracts': () =>
       Response.json({ contract_number: 51, contract_date: '2026-02-15' }),
-    '/rest/v1/document_signed_copies': ({ init, url }) =>
-      handlers.copies?.(init, url) ?? new Response(null, { status: 201 }),
+    [publication]: ({ init, url }) =>
+      handlers.copies?.(init, url) ??
+      Response.json({
+        backup_version_id: null,
+        remove_path: null,
+        uploaded_at: '2026-09-22T09:00:00+00:00',
+      }),
   });
 }
 
@@ -99,14 +106,18 @@ const post = (path: string, body: unknown) =>
   apiRequest(path, { method: 'POST', body, token: null }, env);
 
 const pdf = new Uint8Array([...new TextEncoder().encode('%PDF-1.7 semnat'), 1, 2, 3]);
-const upload = (bytes: Uint8Array = pdf, withToken = token) => {
+const upload = (bytes: Uint8Array = pdf, withToken = token, bindings = env) => {
   const form = new FormData();
   form.append('token', withToken);
   form.append(
     'file',
     new File([new Uint8Array(bytes)], 'contract semnat.pdf', { type: 'application/pdf' })
   );
-  return apiRequest('/contract-returns/upload', { method: 'POST', body: form, token: null }, env);
+  return apiRequest(
+    '/contract-returns/upload',
+    { method: 'POST', body: form, token: null },
+    bindings
+  );
 };
 
 stubFetch();
@@ -204,7 +215,7 @@ describe('the return link', () => {
     expect(apiErrorResponseSchema.parse(await download.json()).reason).toBe('return_link_closed');
     const uploaded = await upload();
     expect(uploaded.status).toBe(409);
-    expect(callsTo('/rest/v1/document_signed_copies', 'POST')).toHaveLength(0);
+    expect(callsTo(publication, 'POST')).toHaveLength(0);
     expect(storedFiles()).toHaveLength(0);
   });
 
@@ -217,21 +228,24 @@ describe('the return link', () => {
       receivedAt: expect.any(String),
     });
 
-    const [recorded] = callsTo('/rest/v1/document_signed_copies', 'POST');
-    expect(recorded!.body).toMatchObject({
-      revision_id: revisionId,
-      organization_id: organizationId,
-      document_id: documentId,
-      storage_path: docxPath.replace(/\.docx$/, '.signed.pdf'),
-      sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
-      uploaded_by: null,
-      source: 'client',
-      confirmed_at: null,
+    const [stored] = storedFiles();
+    const path = stored!.url.pathname.split('/documents/')[1];
+    expect(path).toMatch(/\/1-[0-9a-f]{32}\.signed\.pdf$/);
+    expect(stored!.headers.get('x-upsert')).toBe('false');
+    expect(stored!.secret).toBe(true);
+    expect(callsTo(publication)[0]!.body).toEqual({
+      p_revision_id: revisionId,
+      p_send_id: sendRow.id,
+      p_token_hash: await hashToken(token),
+      p_attempt: 1,
+      p_expected_count: 0,
+      p_expected_confirmed: false,
+      p_file: { path, id: 'object-id', size: pdf.length, sha256: await sha256(pdf) },
     });
     const [counted] = callsTo('/rest/v1/service_contract_sends', 'PATCH');
     expect(counted!.body).toEqual({ return_uploads: 1 });
-    const [stored] = storedFiles();
-    expect(String(stored!.url)).toContain('/1.signed.pdf');
+    expect(counted!.url.searchParams.get('token_hash')).toBe(`eq.${await hashToken(token)}`);
+    expect(counted!.url.searchParams.get('return_uploads')).toBe('eq.0');
     expect(new Uint8Array(await new Response(stored!.init?.body).arrayBuffer())).toEqual(pdf);
     expect(sendSignedCopyReceived).toHaveBeenCalledWith({
       to: 'olga@safety.example',
@@ -240,6 +254,27 @@ describe('the return link', () => {
       contractDate: '2026-02-15',
       leadUrl: `https://app.ssmusor.ro/oferte/${clientId}`,
     });
+  });
+
+  it('queues just the returned version ID, and no work with recording off', async () => {
+    const send = vi.fn(async () => {});
+    const bindings = { ...env, ENVIRONMENT: 'production' as const, FILE_BACKUPS: { send } };
+    mockUpstream();
+    expect((await upload(pdf, token, bindings)).status).toBe(200);
+    expect(send).not.toHaveBeenCalled();
+    const versionId = crypto.randomUUID();
+    mockUpstream({
+      copies: () => {
+        expect(send).not.toHaveBeenCalled();
+        return Response.json({
+          backup_version_id: versionId,
+          remove_path: null,
+          uploaded_at: '2026-09-22T09:00:00+00:00',
+        });
+      },
+    });
+    expect((await upload(pdf, token, bindings)).status).toBe(200);
+    expect(send.mock.calls).toEqual([[{ versionId }]]);
   });
 
   it('points the owner of a client, not a lead, to the Contract tab', async () => {
@@ -252,35 +287,54 @@ describe('the return link', () => {
     );
   });
 
-  it('takes a first copy back when its file cannot be stored, and keeps an earlier one', async () => {
+  it('counts an upload failure without touching the received copy or notifying the owner', async () => {
     mockUpstream({ upload: () => Response.json({ message: 'down' }, { status: 500 }) });
     expect((await upload()).status).toBeGreaterThanOrEqual(500);
-    const [recorded] = callsTo('/rest/v1/document_signed_copies', 'POST');
-    const { uploaded_at: uploadedAt } = recorded!.body as {
-      uploaded_at: string;
-    };
-    const [removed] = callsTo('/rest/v1/document_signed_copies', 'DELETE');
-    const removedWhere = removed!.url.searchParams;
-    expect(removedWhere.get('revision_id')).toBe(`eq.${revisionId}`);
-    expect(removedWhere.get('uploaded_at')).toBe(`eq.${uploadedAt}`);
+    expect(callsTo(publication)).toHaveLength(0);
     expect(callsTo('/rest/v1/service_contract_sends', 'PATCH')).toHaveLength(1);
     expect(sendSignedCopyReceived).not.toHaveBeenCalled();
+  });
 
-    fetchMock.mockClear();
+  it('stops before uploading if the send changed, and rejects a return closed during upload', async () => {
+    mockUpstream({
+      sends: (init) => (init?.method === 'PATCH' ? Response.json(null) : Response.json(sendRow)),
+    });
+    expect((await upload()).status).toBe(409);
+    expect(storedFiles()).toHaveLength(0);
+    mockUpstream({
+      copies: () => Response.json({ code: 'DOC02', message: 'changed' }, { status: 400 }),
+    });
+    const response = await upload();
+    expect(response.status).toBe(409);
+    expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('return_link_closed');
+    expect(storedFiles()).toHaveLength(1);
+    expect(sendSignedCopyReceived).not.toHaveBeenCalled();
+  });
+
+  it('keeps the previous and candidate files when publication has no response', async () => {
     mockUpstream({
       revision: () =>
         Response.json({
           ...revisionRow,
+          document_signed_copy_counts: { attachments: 2 },
           document_signed_copies: {
             source: 'client',
             confirmed_at: null,
             uploaded_at: '2026-09-22T09:00:00+00:00',
+            storage_path: 'received.signed.pdf',
           },
         }),
-      upload: () => Response.json({ message: 'down' }, { status: 500 }),
+      copies: () => {
+        throw new TypeError('lost response');
+      },
     });
     expect((await upload()).status).toBeGreaterThanOrEqual(500);
-    expect(callsTo('/rest/v1/document_signed_copies', 'DELETE')).toHaveLength(0);
+    expect(callsTo(publication)[0]!.body).toMatchObject({
+      p_expected_count: 2,
+      p_expected_path: 'received.signed.pdf',
+    });
+    expect(upstreamCalls().some(({ method }) => method === 'DELETE')).toBe(false);
+    expect(sendSignedCopyReceived).not.toHaveBeenCalled();
   });
 
   it('refuses a form past the 15 MB file before reading it or the link, and takes 15 MB', async () => {
@@ -301,7 +355,7 @@ describe('the return link', () => {
     mockUpstream();
     const notPdf = await upload(new TextEncoder().encode('hello'));
     expect(notPdf.status).toBe(400);
-    expect(callsTo('/rest/v1/document_signed_copies', 'POST')).toHaveLength(0);
+    expect(callsTo(publication, 'POST')).toHaveLength(0);
 
     mockUpstream({
       sends: (init) =>

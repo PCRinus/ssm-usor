@@ -12,6 +12,8 @@ import { adminClient } from '../../api/src/lib/admin-db.ts';
 import { createDataClient } from '../../api/src/lib/db.ts';
 import { adminFileStore } from '../../api/src/lib/files.ts';
 import { publishDraft } from '../../api/src/modules/documents/publication.ts';
+import { recordSignedCopy, removeSignedCopy } from '../../api/src/modules/documents/revisions.ts';
+import { issuedOf, readDocument } from '../../api/src/modules/documents/rows.ts';
 import { supabaseSheetStore } from '../../api/src/modules/signed-sheets/store.ts';
 import { currentSheetPdf } from '../../api/src/modules/signed-sheets/stored.ts';
 import { r2 } from '../src/r2.ts';
@@ -351,6 +353,92 @@ async function drill() {
       await assert.rejects(reader.download(sourceBucket, key));
     }
     console.log('Recovered all four source buckets, including different bytes at the same path');
+
+    const documentId = randomUUID();
+    const revisionId = randomUUID();
+    const sendId = randomUUID();
+    sql(`
+      insert into public.client_documents (id, organization_id, client_id, type_key, title, document_group, owners_only)
+      values ('${documentId}', '${organizationId}', '${clientId}', 'service_contract', 'Contract', 'other', true);
+      insert into public.document_revisions (id, organization_id, document_id, revision, docx_path, status, issued_at, docx_sha256)
+      values ('${revisionId}', '${organizationId}', '${documentId}', 1, '${organizationId}/contract.docx', 'issued', now(), repeat('a',64));
+      insert into public.service_contract_sends (id, organization_id, document_id, revision_id, sent_to, token_hash, return_uploads, return_expires_at)
+      values ('${sendId}', '${organizationId}', '${documentId}', '${revisionId}', 'lead@example.test', '${digest(sendId)}', 1, now()+interval '1 day');
+    `);
+    const memberToken = jwt('authenticated', owner);
+    const member = createDataClient({
+      env,
+      get: () => memberToken,
+      req: { raw: new Request(API_URL) },
+    });
+    const issued = async () => issuedOf(await readDocument(member, documentId));
+    const ids = [];
+    const publisher = {
+      db,
+      storage: files,
+      enqueue: (id) => ids.push(id),
+    };
+    const target = { documentId, clientId, organizationId };
+    await recordSignedCopy(
+      { ...publisher, db: adminClient(adminEnv) },
+      {
+        ...target,
+        revision: await issued(),
+        bytes: before,
+        sendId,
+        tokenHash: digest(sendId),
+        attempt: 1,
+      }
+    );
+    const received = await issued();
+    const receivedPath = received.document_signed_copies.storage_path;
+    const ownerFiles = supabase(env, memberToken);
+    assert.equal(
+      digest(await new Response(await ownerFiles.download('documents', receivedPath)).bytes()),
+      digest(before)
+    );
+    const attempts = [first, signed];
+    const results = await Promise.allSettled(
+      attempts.map((bytes) =>
+        recordSignedCopy(publisher, {
+          ...target,
+          revision: received,
+          bytes,
+          memberId: owner,
+        })
+      )
+    );
+    assert.equal(results.filter((result) => result.status === 'fulfilled').length, 1);
+    assert.equal(results.find((result) => result.status === 'rejected').reason.code, 'conflict');
+    assert.equal(ids.length, 2);
+    const winner = attempts[results.findIndex((result) => result.status === 'fulfilled')];
+    const current = await issued();
+    assert.equal(current.document_signed_copy_counts.attachments, 2);
+    assert.equal(current.document_signed_copies.sha256, digest(winner));
+    await assert.rejects(ownerFiles.download('documents', receivedPath));
+    await removeSignedCopy(
+      member,
+      { publisher: () => publisher },
+      { userId: owner, organizationId, createdBy: owner },
+      documentId
+    );
+    await assert.rejects(
+      ownerFiles.download('documents', current.document_signed_copies.storage_path)
+    );
+
+    for (const id of ids.reverse()) assert.equal((await deliver(id)).explicitAcks.length, 1);
+    const copies = (await Array.fromAsync(listFileBackups(store, organizationId)))
+      .map((item) => item.manifest)
+      .filter((item) => item.sourceId === revisionId);
+    assert.equal(copies.length, 2);
+    for (const [index, bytes] of [before, winner].entries()) {
+      const copy = copies.find((item) => item.revision === index + 1);
+      assert.equal(copy.fileRole, 'signed-copy');
+      await checkRecovery(copy, bytes);
+    }
+    console.log(
+      'Raced two signed replacements, removed the winner and recovered both commits newest first'
+    );
   } finally {
     await mf.dispose();
   }

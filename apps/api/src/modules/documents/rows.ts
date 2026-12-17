@@ -23,13 +23,14 @@ export type RevisionRow = Pick<
     Tables['document_template_versions']['Row'],
     'version' | 'kind' | 'note'
   > | null;
+  document_signed_copy_counts?: { attachments: number } | null;
   // One to one, so PostgREST embeds an object, or null where nothing was attached.
   document_signed_copies?: {
     revision_id: string;
     source: string;
     confirmed_at: string | null;
     uploaded_at: string;
-    storage_path?: string;
+    storage_path: string;
     sha256?: string;
   } | null;
 };
@@ -39,7 +40,7 @@ export type DocumentRow = Pick<
 > & { document_revisions: RevisionRow[]; work_accident_case_id?: string | null };
 
 export const documentColumns =
-  'id, client_id, type_key, title, decision_number, period, document_group, document_revisions(id, revision, status, docx_path, pdf_path, generation_id, data_snapshot, edited_at, issued_at, created_at, document_generations(issue_date, first_decision_number), document_template_versions(version, kind, note), document_signed_copies(revision_id, source, confirmed_at, uploaded_at, storage_path, sha256))';
+  'id, client_id, type_key, title, decision_number, period, document_group, document_revisions(id, revision, status, docx_path, pdf_path, generation_id, data_snapshot, edited_at, issued_at, created_at, document_generations(issue_date, first_decision_number), document_template_versions(version, kind, note), document_signed_copy_counts(attachments), document_signed_copies(revision_id, source, confirmed_at, uploaded_at, storage_path, sha256))';
 
 export type Actor = { userId: string; organizationId: string; createdBy: string };
 

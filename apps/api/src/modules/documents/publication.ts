@@ -34,10 +34,10 @@ type Target = { documentId: string; clientId: string; revision: number; draft?: 
 
 export async function uploadRevisionFile(
   storage: FileStore,
-  actor: Actor,
+  actor: Pick<Actor, 'organizationId'>,
   target: Target,
   bytes: Uint8Array,
-  format: 'docx' | 'pdf'
+  format: 'docx' | 'pdf' | 'signed.pdf'
 ) {
   const name = `${target.revision}-${crypto.randomUUID().replaceAll('-', '')}.${format}`;
   const path = `${actor.organizationId}/${target.clientId}/${target.documentId}/${name}`;

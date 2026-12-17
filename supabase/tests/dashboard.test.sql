@@ -133,13 +133,14 @@ from (values
 ) as v (document_id, revision, status, template_sha);
 
 insert into public.document_signed_copies (revision_id, organization_id, document_id, storage_path, sha256, source, confirmed_at)
-select r.id, r.organization_id, r.document_id, regexp_replace(r.docx_path, '\.docx$', '.signed.pdf'), repeat('b', 64), 'client', v.confirmed_at
+select r.id, r.organization_id, r.document_id, d.organization_id || '/' || d.client_id || '/' || d.id || '/1-' || repeat('a',32) || '.signed.pdf', repeat('b', 64), 'client', v.confirmed_at
 from (values
   ('d1d1d1d1-0000-4000-8000-000000000011', null::timestamptz),
   ('d1d1d1d1-0000-4000-8000-000000000012', now()),
   ('d1d1d1d1-0000-4000-8000-000000000013', null)
 ) as v (document_id, confirmed_at)
-join public.document_revisions r on r.document_id = v.document_id::uuid and r.revision = 1;
+join public.document_revisions r on r.document_id = v.document_id::uuid and r.revision = 1
+join public.client_documents d on d.id = r.document_id;
 
 insert into public.document_revisions (organization_id, document_id, revision, status, docx_path) values
   ('11111111-0000-4000-8000-000000000001', 'd1d1d1d1-0000-4000-8000-000000000011', 2, 'draft', '11111111-0000-4000-8000-000000000001/11/2.docx');

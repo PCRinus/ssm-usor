@@ -41,7 +41,7 @@ select throws_ok(
 select throws_ok(
   $$ insert into public.document_signed_copies (revision_id, organization_id, document_id, storage_path, sha256, source)
      values ('eeeeeeee-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'dddddddd-0000-4000-8000-000000000001',
-             '11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000001/dddddddd-0000-4000-8000-000000000001/1.signed.pdf', repeat('c', 64), 'owner') $$,
+             '11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000001/dddddddd-0000-4000-8000-000000000001/1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.signed.pdf', repeat('c', 64), 'owner') $$,
   '23514',
   null,
   'a copy an owner attached is confirmed on the spot'
@@ -50,7 +50,7 @@ select throws_ok(
 select lives_ok(
   $$ insert into public.document_signed_copies (revision_id, organization_id, document_id, storage_path, sha256, source)
      values ('eeeeeeee-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'dddddddd-0000-4000-8000-000000000001',
-             '11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000001/dddddddd-0000-4000-8000-000000000001/1.signed.pdf', repeat('c', 64), 'client') $$,
+             '11111111-0000-4000-8000-000000000001/cccccccc-0000-4000-8000-000000000001/dddddddd-0000-4000-8000-000000000001/1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.signed.pdf', repeat('c', 64), 'client') $$,
   'a copy received through the link waits for confirmation'
 );
 

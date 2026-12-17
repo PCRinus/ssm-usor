@@ -179,7 +179,7 @@ access token in the Authorization header; the publishable API key is not a user 
 | `POST /documents/{documentId}/draft`                                   | Verified user with a membership       | `{ "document": { … } }` with a draft copied from its issued revision                                                                                                                                                                     |
 | `DELETE /documents/{documentId}/draft`                                 | Verified user with a membership       | `204` after deleting the draft and its file                                                                                                                                                                                              |
 | `PUT /documents/{documentId}/signed-copy`                              | Verified user with a membership       | `{ "document": { … } }` after attaching or replacing the signed copy of the issued revision                                                                                                                                              |
-| `DELETE /documents/{documentId}/signed-copy`                           | Verified user with a membership       | `204` after removing the signed copy and its file                                                                                                                                                                                        |
+| `DELETE /documents/{documentId}/signed-copy`                           | Verified user with a membership       | `204` after detaching the signed copy                                                                                                                                                                                                    |
 | `POST /documents/{documentId}/signed-copy/confirm`                     | Verified user with a membership       | `{ "document": { … } }` after accepting the copy received through the return link as the signed copy                                                                                                                                     |
 | `POST /contract-returns/lookup`                                        | Public, by emailed token              | What the return page shows: the contract, the parties, and whether the link still takes a copy                                                                                                                                           |
 | `POST /contract-returns/download`                                      | Public, by emailed token              | A short-lived link to the PDF that was sent                                                                                                                                                                                              |
@@ -421,27 +421,29 @@ replaced, with `receivedAt`), `confirmed`, `superseded` (a newer revision was is
 send), or `expired` (also for an archived client); an unknown token is `404`. `POST
 /contract-returns/download` signs a one-minute link to the PDF of the revision that was sent,
 and `POST /contract-returns/upload` (`multipart/form-data`, `token` and `file`) keeps one PDF
-of up to 15 MB as the **received copy**: the same row and path as a signed copy, with `source`
-`client` and no `confirmed_at`, replacing an earlier unconfirmed one; the owner who sent the
-contract is emailed (`sendSignedCopyReceived`). Both answer `409` with `return_link_closed`
+of up to 15 MB as the **received copy**. It replaces an earlier unconfirmed copy at a fresh
+path, with `source` set to `client` and no `confirmed_at`. Only after publication does the
+owner who sent the contract receive an email (`sendSignedCopyReceived`). Both routes answer
+`409` with `return_link_closed`
 once the status is not `open` or `received`, and the upload with
-`return_link_too_many_uploads` past twenty tries on one send. Every path and row comes from
-the send the token names, never from the request.
+`return_link_too_many_uploads` past twenty tries on one send. The API counts a try
+before uploading. Publication checks the send, token hash, expiry and attempt again under
+lock. A newer attempt, confirmation, archive or new issuance can close a pending return.
 
 `PUT /documents/{documentId}/signed-copy` takes the bytes of a PDF, up to 15 MB, that starts
 with `%PDF-`: a scan of the signed paper, or the file signed with the signer's own
-certificate. The row is written first, with the file's SHA-256, because the policies let a
-file in only where a row says it lives; a first copy whose file cannot be stored is taken
-back, and a failed replacement keeps the earlier row. `409` with `not_issued` for a document
-with nothing issued. The app records that a file was attached, not that it is signed.
+certificate. The API checks the length of the private upload and publishes its path and
+SHA-256 only while the same revision and attachment state are current. A failed upload
+preserves the previous copy. Concurrent changes can return `409`. A document with nothing
+issued returns `409` with `not_issued`. The app does not verify the signature.
 Revisions carry `hasSignedCopy`, true only for a confirmed copy, and `receivedCopy` with its
 `uploadedAt` while a copy from the return link waits; `POST …/signed-copy/confirm` turns the
 one into the other (`409` with `no_received_copy` otherwise). `GET …/download?format=signed`
-links to either under a name that ends in "- semnat.pdf", and `DELETE` removes the file and
-then the row. These are
-routes of any document, reachable by whoever reaches it; the contract's is its owners'. A
-lead's `serviceContractState` becomes `signed` when the revision in force has a copy, ahead
-of `sent`. `GET /clients/{clientId}/documents` lists one documentation set only, and
+links to either under a name that ends in "- semnat.pdf", and `DELETE` detaches the copy. Only a
+path released by the transaction can be removed from Storage immediately. The same
+document access rules apply to copies. Only owners can change a contract. A lead's
+`serviceContractState` becomes `signed` when the current revision has a confirmed copy.
+`GET /clients/{clientId}/documents` lists one documentation set only, and
 `POST /documents/{documentId}/regenerate` answers `409` for a document that is in neither.
 
 Nothing under an archived client changes. The database refuses the write with `CLA01`, which
