@@ -7,7 +7,7 @@ import { getSupportIdentity } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { useAuth } from '@/features/auth/auth-context';
 
-import { loadPostHog, openSupportChat, sendPendingEvents, stopPostHog } from './posthog';
+import { loadPostHog, openSupportChat, stopPostHog } from './posthog';
 
 export function usePostHogSession(me: MeResponse | undefined) {
   const { session } = useAuth();
@@ -83,7 +83,6 @@ export function usePostHogSession(me: MeResponse | undefined) {
         target_organization_id: targetOrganizationId,
       }),
     });
-    sendPendingEvents(client, userId);
   }, [
     client,
     userId,

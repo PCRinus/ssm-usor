@@ -20,7 +20,6 @@ import {
 } from '@/api/generated/api';
 import { apiErrorReason, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
-import { captureAsMember } from '@/app/observability/posthog';
 import { replayShow } from '@/app/observability/replay-masking';
 import { PublicFrame, PublicFrameAction } from '@/app/public-frame';
 import { Field, FieldMessage } from '@/components/form-field';
@@ -182,11 +181,7 @@ function OnboardingForm({ me, onCreated }: { me: MeResponse; onCreated: () => vo
         cui,
         lookup.status === 'found' ? lookup.company : null
       );
-      captureAsMember(me.user.id, 'organization_created', {
-        with_cui: details !== null,
-        details_from_anaf: details?.fromAnaf ?? false,
-      });
-      if (details) await saveDetails(details.request);
+      if (details) await saveDetails(details);
     }
     await queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() });
     // Someone who turned out to be a member already has nothing to set up here.

@@ -16,7 +16,6 @@ vi.mock('@/app/observability/posthog', () => ({
   captureEvent: vi.fn(),
   loadPostHog: vi.fn(() => Promise.resolve(null)),
   openSupportChat: vi.fn(() => Promise.resolve(false)),
-  sendPendingEvents: vi.fn(),
   stopPostHog: vi.fn(),
 }));
 
