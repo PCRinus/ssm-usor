@@ -12,11 +12,9 @@ import { meRecord, meResponse } from '@/test/records';
 
 import { useSearchShortcut } from './search-shortcut';
 
-vi.mock('@/app/observability/posthog', () => ({
+vi.mock('@/app/observability/posthog', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/app/observability/posthog')>()),
   captureEvent: vi.fn(),
-  loadPostHog: vi.fn(() => Promise.resolve(null)),
-  openSupportChat: vi.fn(() => Promise.resolve(false)),
-  stopPostHog: vi.fn(),
 }));
 
 const clientId = '11111111-1111-4111-8111-111111111111';

@@ -66,6 +66,7 @@ import {
 import type { MeResponseFeatures } from '@/api/generated/api';
 import { replayMask } from '@/app/observability/replay-masking';
 import { usePostHogSession } from '@/app/observability/use-posthog-session';
+import { useSupportChat } from '@/app/observability/use-support-chat';
 import { useMe } from '@/features/account/use-me';
 import { useAuth } from '@/features/auth/auth-context';
 import { endImpersonationBeforeSignOut } from '@/features/impersonation/end-before-sign-out';
@@ -441,7 +442,7 @@ function AppNavigation({
                     <span
                       data-testid="account-organization"
                       className="truncate text-xs text-muted-foreground"
-                      {...(!organizationName && replayMask)}
+                      {...replayMask}
                     >
                       {organizationName ?? email}
                     </span>
@@ -471,6 +472,7 @@ function AppNavigation({
                     <span
                       data-testid="account-menu-organization"
                       className="mt-1 truncate text-xs font-normal text-muted-foreground"
+                      {...replayMask}
                     >
                       {organizationName}
                     </span>
@@ -535,7 +537,8 @@ export function AppShell() {
   const email = session?.user.email ?? 'Contul meu';
   // A failed load leaves the menu with the email alone; the pages report the failure.
   const me = useMe();
-  const { openSupport, unreadCount } = usePostHogSession(me.data);
+  usePostHogSession(me);
+  const { openSupport, unreadCount } = useSupportChat(me.data);
   const releases = useReleases();
   const updateDialogOpen = useUpdateDialogOpen();
   const shippedTag = releaseTag();

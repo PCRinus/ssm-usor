@@ -1,100 +1,118 @@
 import '@/test/api-mock';
 
+import { watchOutbound } from '@ssm-usor/observability/testing';
 import { screen, waitFor } from '@testing-library/react';
-import type { PostHog } from 'posthog-js';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  useGetPortalMe,
-  useGetPortalSigningAgreementState,
-  useListPortalSignatureRequests,
-  useListPortalSigningAgreements,
-} from '@/api/generated/api';
+import { useGetPortalMe } from '@/api/generated/api';
 import {
   disposeRuntimes,
   fakeAuthClient,
   fakeSession,
+  mockFailure,
   mockQuery,
   mountPortal,
   participation,
   portalMe,
+  stubEmployeePortal,
 } from '@/test/portal';
 
-const posthog = vi.hoisted(() => ({
-  opt_in_capturing: vi.fn(),
-  opt_out_capturing: vi.fn(),
-  startSessionRecording: vi.fn(),
-  stopSessionRecording: vi.fn(),
-  identify: vi.fn(),
-  group: vi.fn(),
-  resetGroups: vi.fn(),
-  register: vi.fn(),
-  unregister: vi.fn(),
-  capture: vi.fn(),
-  reset: vi.fn(),
-}));
+import { captureSession } from './posthog';
 
-vi.mock('./posthog', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./posthog')>()),
-  loadPostHog: async () => posthog as unknown as PostHog,
-}));
+vi.mock('./project-token', () => ({ projectToken: 'phc_test' }));
 
-beforeEach(() => {
-  Object.values(posthog).forEach((mock) => mock.mockReset());
-  mockQuery(useGetPortalMe, portalMe(participation()));
-  mockQuery(useGetPortalSigningAgreementState, { agreement: null, unavailable: null });
-  mockQuery(useListPortalSignatureRequests, { items: [] });
-  mockQuery(useListPortalSigningAgreements, { items: [] });
+const on = { analytics: true, replay: true };
+const off = { analytics: false, replay: false };
+const ana = participation();
+const { participantId } = ana;
+const other = participation({
+  participantId: '6f0c3e43-0c1b-4f4b-8a1e-000000000002',
+  clientName: 'Altă Firmă S.R.L.',
 });
 
-afterEach(() => disposeRuntimes());
+beforeEach(() => stubEmployeePortal());
 
-describe('PostHog in the portal', () => {
-  it('names the participant by their sign-in address and groups them under their client', async () => {
+afterEach(() => {
+  disposeRuntimes();
+  vi.restoreAllMocks();
+});
+
+describe('what the session may capture', () => {
+  const apply = vi.fn<typeof captureSession.follow>();
+  beforeEach(() => {
+    apply.mockReset();
+    vi.spyOn(captureSession, 'follow').mockImplementation(apply);
+  });
+
+  it('follows the choices, as a session of the participation', async () => {
+    mockQuery(useGetPortalMe, {
+      ...portalMe(ana),
+      analyticsChoices: {
+        grantedByDefault: true,
+        analytics: null,
+        replay: { granted: false, noticeVersion: '2999-01-01', chosenAt: '2026-12-17T10:00:00Z' },
+      },
+    });
     mountPortal(fakeAuthClient(fakeSession()), '/');
-    await screen.findByTestId('portal-bar');
-
     await waitFor(() =>
-      expect(posthog.identify).toHaveBeenCalledWith('user-1', {
-        name: 'Pop Ana',
-        email: 'ana@example.ro',
-        phone: undefined,
-      })
+      expect(apply).toHaveBeenLastCalledWith(
+        { analytics: true, replay: false },
+        { accountId: 'user-1', participationId: participantId }
+      )
     );
-    expect(posthog.opt_in_capturing).toHaveBeenCalled();
-    expect(posthog.group).toHaveBeenCalledWith('client', participation().clientId, {
-      name: 'Mobilă Bună S.A.',
-      organization_name: 'Prevenție Vest S.R.L.',
-    });
-    expect(posthog.register).toHaveBeenCalledWith({
-      participant_kind: 'employee',
-      organization_name: 'Prevenție Vest S.R.L.',
-    });
-    expect(posthog.capture).toHaveBeenCalledWith('$pageview', {
-      $current_url: 'http://localhost:5174/',
-    });
   });
 
-  it('names a participant who signed in by phone by that number', async () => {
-    mountPortal(fakeAuthClient(fakeSession({ email: '', phone: '40722123456' })), '/');
-
+  it('has no participation until one of several is chosen', async () => {
+    mockQuery(useGetPortalMe, portalMe(ana, other));
+    mountPortal(fakeAuthClient(fakeSession()), '/');
     await waitFor(() =>
-      expect(posthog.identify).toHaveBeenCalledWith('user-1', {
-        name: 'Pop Ana',
-        email: undefined,
-        phone: '40722123456',
+      expect(apply).toHaveBeenLastCalledWith(on, {
+        accountId: 'user-1',
+        participationId: undefined,
       })
     );
   });
 
-  it('forgets the participant and stops recording on sign-out', async () => {
+  it('is nothing when the choices could not be read', async () => {
+    mockFailure(useGetPortalMe, 500);
+    mountPortal(fakeAuthClient(fakeSession()), '/');
+    await screen.findByTestId('portal-load-error');
+    expect(apply.mock.calls.map(([allowed]) => allowed)).toEqual([off]);
+  });
+
+  it('ends on sign-out', async () => {
+    const stop = vi.spyOn(captureSession, 'stop');
     const runtime = mountPortal(fakeAuthClient(fakeSession()), '/');
-    await waitFor(() => expect(posthog.identify).toHaveBeenCalled());
-
+    await waitFor(() => expect(apply).toHaveBeenCalled());
     await runtime.auth.signOut();
-
-    await waitFor(() => expect(posthog.reset).toHaveBeenCalled());
-    expect(posthog.stopSessionRecording).toHaveBeenCalled();
-    expect(posthog.opt_out_capturing).toHaveBeenCalled();
+    await waitFor(() => expect(stop).toHaveBeenCalled());
   });
 });
+
+// One test, as the SDK keeps its client for as long as the page is open.
+it('sends nothing that names the participant, the employer or the provider', async () => {
+  const outbound = watchOutbound();
+  mountPortal(fakeAuthClient(fakeSession({ phone: '40722123456' })), '/');
+  await screen.findByTestId('portal-home');
+  await waitFor(() => expect(outbound.urls()).toContain('/e/'));
+  await userEvent.click(screen.getByTestId('home-my-data'));
+  await waitFor(() => expect(outbound.urls()).toContain('/s/'), { timeout: 10_000 });
+
+  const events = await outbound.events();
+  const sent = JSON.stringify([events, outbound.urls()]);
+  for (const text of [
+    'user-1',
+    'ana@example.ro',
+    '722123456',
+    'Pop Ana',
+    ana.participantId,
+    ana.clientId,
+    ana.clientName,
+    ana.organizationName,
+    ana.employeeId!,
+  ]) {
+    expect(sent).not.toContain(text);
+  }
+  expect(sent).toContain('$snapshot');
+}, 20_000);

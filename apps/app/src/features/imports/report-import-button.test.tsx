@@ -17,37 +17,24 @@ import {
 import { mountApp } from '@/test/mount';
 import { clientRecord, meResponse } from '@/test/records';
 
-const { posthog } = vi.hoisted(() => ({
-  posthog: {
+const { support } = vi.hoisted(() => ({
+  support: {
     client: null as PostHog | null,
     openSupportChat: vi.fn<(client: PostHog) => Promise<boolean>>(),
   },
 }));
-vi.mock('@/app/observability/posthog', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/app/observability/posthog')>()),
-  loadPostHog: () => Promise.resolve(posthog.client),
-  openSupportChat: posthog.openSupportChat,
-  stopPostHog: () => {},
+vi.mock('@/app/observability/support', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/app/observability/support')>()),
+  loadSupport: () => Promise.resolve(support.client),
+  openSupportChat: support.openSupportChat,
 }));
 
-function fakePostHog() {
-  return {
-    opt_in_capturing: vi.fn(),
-    startSessionRecording: vi.fn(),
-    stopSessionRecording: vi.fn(),
-    identify: vi.fn(),
-    resetGroups: vi.fn(),
-    unregister: vi.fn(),
-    group: vi.fn(),
-    register: vi.fn(),
-    capture: vi.fn(),
-    setIdentity: vi.fn(),
-    conversations: {
-      isAvailable: () => true,
-      getTickets: () => Promise.resolve({ results: [] }),
-    },
-  };
-}
+const supportClient = {
+  conversations: {
+    isAvailable: () => true,
+    getTickets: () => Promise.resolve({ results: [] }),
+  },
+} as unknown as PostHog;
 
 const client = clientRecord({
   legalName: 'Brutăria Spicul Auriu SRL',
@@ -95,9 +82,6 @@ function mockImport(
   mockApi(
     (init, url) => {
       const method = init?.method ?? 'GET';
-      if (url.pathname === '/me/support-identity') {
-        return Response.json({ distinctId: 'user-one', hash: 'support-hash' });
-      }
       if (url.pathname === `/imports/${importId}` && method === 'GET') {
         return Response.json({ import: detail });
       }
@@ -145,39 +129,35 @@ const failureReason = 'Citirea s-a oprit din cauza unei erori.';
 installFetchMock();
 
 beforeEach(() => {
-  posthog.client = null;
-  posthog.openSupportChat.mockReset().mockResolvedValue(true);
+  support.client = null;
+  support.openSupportChat.mockReset().mockResolvedValue(true);
   me = meResponse;
 });
 
 describe('reporting a problem with an import', () => {
   it('records the report on the client import and opens the support chat after it', async () => {
-    const fake = fakePostHog();
-    posthog.client = fake as unknown as PostHog;
+    support.client = supportClient;
     mockImport(readyDetail());
     mount(`/clienti/import/${importId}`);
 
     await screen.findByTestId('import-review-hub');
-    await waitFor(() => expect(fake.setIdentity).toHaveBeenCalled());
     await userEvent.click(await reportButton());
 
-    await waitFor(() => expect(posthog.openSupportChat).toHaveBeenCalledWith(fake));
+    await waitFor(() => expect(support.openSupportChat).toHaveBeenCalledWith(supportClient));
     const [reported] = requestsTo(`/imports/${importId}/report`, 'POST');
     expect(reported).toBeDefined();
     expect(
       fetchMock.mock.invocationCallOrder[fetchMock.mock.calls.indexOf(reported!)]
-    ).toBeLessThan(posthog.openSupportChat.mock.invocationCallOrder[0]!);
+    ).toBeLessThan(support.openSupportChat.mock.invocationCallOrder[0]!);
     expect(screen.queryByTestId('report-problem-dialog')).toBeNull();
   });
 
   it('says the report was recorded and gives the support address when the chat cannot open', async () => {
-    const fake = fakePostHog();
-    posthog.client = fake as unknown as PostHog;
-    posthog.openSupportChat.mockResolvedValue(false);
+    support.client = supportClient;
+    support.openSupportChat.mockResolvedValue(false);
     mockImport(readyDetail());
     mount(`/clienti/import/${importId}`);
 
-    await waitFor(() => expect(fake.setIdentity).toHaveBeenCalled());
     await userEvent.click(await reportButton());
 
     const dialog = await emailDialog();
@@ -196,24 +176,22 @@ describe('reporting a problem with an import', () => {
 
     expect((await emailDialog()).textContent).toContain(recorded);
     expect(requestsTo(`/imports/${importId}/report`, 'POST')).toHaveLength(1);
-    expect(posthog.openSupportChat).not.toHaveBeenCalled();
+    expect(support.openSupportChat).not.toHaveBeenCalled();
   });
 
   it('says the report failed, and opens neither the chat nor the address, when the API refuses it', async () => {
-    const fake = fakePostHog();
-    posthog.client = fake as unknown as PostHog;
+    support.client = supportClient;
     mockImport(readyDetail(), () =>
       Response.json({ code: 'internal_error', message: 'Boom.' }, { status: 500 })
     );
     mount(`/clienti/import/${importId}`);
 
-    await waitFor(() => expect(fake.setIdentity).toHaveBeenCalled());
     await userEvent.click(await reportButton());
 
     expect(
       await screen.findByText('Nu am putut trimite semnalarea. Încearcă din nou.')
     ).toBeTruthy();
-    expect(posthog.openSupportChat).not.toHaveBeenCalled();
+    expect(support.openSupportChat).not.toHaveBeenCalled();
     expect(screen.queryByTestId('report-problem-dialog')).toBeNull();
   });
 
