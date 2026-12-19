@@ -328,6 +328,56 @@ describe('two-factor management', () => {
     auth.dispose();
   });
 
+  it('preserves the freshly verified factor when removing another verified factor fails during disable', async () => {
+    const base = withFactor(makeSession());
+    base.user.factors = [
+      ...base.user.factors!,
+      {
+        id: 'factor-two',
+        factor_type: 'totp',
+        status: 'verified',
+        created_at: '2026-11-02T00:00:00Z',
+        updated_at: '2026-11-02T00:00:00Z',
+      },
+    ];
+    const fixture = authFixture(base, 'aal1');
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+
+    fixture.client.mfa.unenroll.mockResolvedValueOnce({
+      error: { message: 'Service Unavailable', status: 503 },
+    });
+
+    const result = await auth.disableTwoFactor('123456');
+
+    expect(result).toEqual({ status: 'partial', remainingFactorIds: ['factor-one', 'factor-two'] });
+    expect(fixture.client.mfa.unenroll.mock.calls.map(([arg]) => arg.factorId)).toEqual([
+      'factor-two',
+    ]);
+    expect(auth.getSnapshot().session?.user.factors?.map((f) => f.id)).toEqual([
+      'factor-one',
+      'factor-two',
+    ]);
+    auth.dispose();
+  });
+
+  it('reconciles a lost unenroll response to disabled when live and refreshed factors confirm removal', async () => {
+    const fixture = authFixture(withFactor(makeSession()), 'aal2');
+    const realUnenroll = fixture.client.mfa.unenroll.getMockImplementation()!;
+    fixture.client.mfa.unenroll.mockImplementationOnce(async (params) => {
+      await realUnenroll(params);
+      return { error: { message: 'network connection lost', status: 0 } };
+    });
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+
+    const result = await auth.disableTwoFactor('123456');
+
+    expect(result).toEqual({ status: 'disabled' });
+    expect(auth.getSnapshot().session?.user.factors).toEqual([]);
+    auth.dispose();
+  });
+
   it('aborts disable without unenrolling another account’s factor if the session switches mid-flight', async () => {
     const fixture = authFixture(withFactor(makeSession('user-one', 'one@example.test')), 'aal2');
     const realVerify = fixture.client.mfa.challengeAndVerify.getMockImplementation()!;

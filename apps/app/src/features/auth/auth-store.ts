@@ -583,10 +583,6 @@ export function createAuthStore(
     const toRemove = replacingFactorIds.filter((id) => id !== factorId);
     const removal = await removeFactors(toRemove, expectedUserId);
     if (removal.aborted) return { status: 'failed', reason: 'signed-out' };
-    if (removal.remaining.length > 0) {
-      await refreshSessionFactors();
-      return { status: 'cleanup-failed', factorId, remainingOldFactorIds: removal.remaining };
-    }
 
     const reconciled = await refreshTwoFactorSession({
       kind: 'enabled',
@@ -597,9 +593,7 @@ export function createAuthStore(
     if (reconciled.status === 'session-changed') {
       return { status: 'failed', reason: 'signed-out' };
     }
-    if (reconciled.status === 'refresh-failed') {
-      return { status: 'refresh-failed', userId: expectedUserId, factorId };
-    }
+    if (reconciled.status === 'confirmed') return { status: 'verified' };
     if (reconciled.status === 'mismatch') {
       if (reconciled.remainingFactorIds.length > 0) {
         return {
@@ -610,7 +604,10 @@ export function createAuthStore(
       }
       return { status: 'failed', reason: 'factor-missing' };
     }
-    return { status: 'verified' };
+    if (removal.remaining.length > 0) {
+      return { status: 'cleanup-failed', factorId, remainingOldFactorIds: removal.remaining };
+    }
+    return { status: 'refresh-failed', userId: expectedUserId, factorId };
   }
 
   async function removeReplacedFactors(
@@ -634,10 +631,7 @@ export function createAuthStore(
     const toRemove = factorIds.filter((id) => id !== expectedActiveFactorId);
     const removal = await removeFactors(toRemove, expectedUserId);
     if (removal.aborted) return { status: 'active-factor-missing' };
-    if (removal.remaining.length > 0) {
-      await refreshSessionFactors();
-      return { status: 'cleanup-failed', remainingFactorIds: removal.remaining };
-    }
+
     const reconciled = await refreshTwoFactorSession({
       kind: 'enabled',
       userId: expectedUserId,
@@ -645,16 +639,17 @@ export function createAuthStore(
       removedFactorIds: toRemove,
     });
     if (reconciled.status === 'session-changed') return { status: 'active-factor-missing' };
-    if (reconciled.status === 'refresh-failed') {
-      return { status: 'refresh-failed', userId: expectedUserId };
-    }
+    if (reconciled.status === 'confirmed') return { status: 'done' };
     if (reconciled.status === 'mismatch') {
       if (reconciled.remainingFactorIds.length > 0) {
         return { status: 'cleanup-failed', remainingFactorIds: reconciled.remainingFactorIds };
       }
       return { status: 'active-factor-missing' };
     }
-    return { status: 'done' };
+    if (removal.remaining.length > 0) {
+      return { status: 'cleanup-failed', remainingFactorIds: removal.remaining };
+    }
+    return { status: 'refresh-failed', userId: expectedUserId };
   }
 
   async function disableTwoFactor(code: string): Promise<DisableTwoFactorResult> {
@@ -684,22 +679,35 @@ export function createAuthStore(
       if (!verifiedTotps.some((item) => item.id === factor.id)) {
         return { status: 'failed', reason: 'factor-missing' };
       }
-      // Unenroll the freshly verified factor last: Supabase drops the session to aal1 when the
-      // factor that elevated it is removed, which would reject removing any other verified factor.
-      const orderedIds = [
-        ...verifiedTotps.filter((item) => item.id !== factor.id).map((item) => item.id),
-        factor.id,
-      ];
-      const removal = await removeFactors(orderedIds, expectedUserId);
-      if (removal.aborted) return { status: 'failed', reason: 'signed-out' };
-      if (removal.remaining.length > 0) {
-        await refreshSessionFactors();
-        return { status: 'partial', remainingFactorIds: removal.remaining };
+
+      // Unenroll other verified factors first and keep the freshly verified factor intact if any
+      // secondary removal fails: removing the elevating factor drops the session to aal1 and
+      // could leave the member locked behind an authenticator they no longer possess.
+      const otherIds = verifiedTotps.filter((item) => item.id !== factor.id).map((item) => item.id);
+      if (otherIds.length > 0) {
+        const others = await removeFactors(otherIds, expectedUserId);
+        if (others.aborted) return { status: 'failed', reason: 'signed-out' };
+        if (others.remaining.length > 0) {
+          const liveAfterOthers = await listVerifiedTotpIds();
+          if (!(await sessionStillMatchesUser(expectedUserId))) {
+            return { status: 'failed', reason: 'signed-out' };
+          }
+          const stillPresentOthers = liveAfterOthers
+            ? liveAfterOthers.filter((id) => id !== factor.id)
+            : others.remaining;
+          if (stillPresentOthers.length > 0) {
+            await refreshSessionFactors();
+            return {
+              status: 'partial',
+              remainingFactorIds: liveAfterOthers ?? [...others.remaining, factor.id],
+            };
+          }
+        }
       }
 
-      if (!(await sessionStillMatchesUser(expectedUserId))) {
-        return { status: 'failed', reason: 'signed-out' };
-      }
+      const self = await removeFactors([factor.id], expectedUserId);
+      if (self.aborted) return { status: 'failed', reason: 'signed-out' };
+
       const reconciled = await refreshTwoFactorSession({
         kind: 'disabled',
         userId: expectedUserId,
@@ -707,13 +715,14 @@ export function createAuthStore(
       if (reconciled.status === 'session-changed') {
         return { status: 'failed', reason: 'signed-out' };
       }
-      if (reconciled.status === 'refresh-failed') {
-        return { status: 'refresh-failed', userId: expectedUserId };
-      }
+      if (reconciled.status === 'confirmed') return { status: 'disabled' };
       if (reconciled.status === 'mismatch') {
         return { status: 'partial', remainingFactorIds: reconciled.remainingFactorIds };
       }
-      return { status: 'disabled' };
+      if (self.remaining.length > 0) {
+        return { status: 'partial', remainingFactorIds: self.remaining };
+      }
+      return { status: 'refresh-failed', userId: expectedUserId };
     } catch {
       return { status: 'failed', reason: 'unreachable' };
     }
