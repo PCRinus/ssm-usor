@@ -207,4 +207,54 @@ describe('the second factor in the member app', () => {
 
     await screen.findByTestId('reset-password-invalid');
   });
+
+  it('lets a locked-out member recover with a one-time recovery code and shows support contact', async () => {
+    const auth = authFixture(withFactor(makeSession()));
+    let recovered = false;
+    mockApi((init, { pathname }) => {
+      if (pathname === '/dashboard/summary') return Response.json(quietSummary);
+      if (pathname === '/me/two-factor/recovery-codes') {
+        return Response.json({ remaining: 0, generatedAt: null });
+      }
+      if (pathname === '/me/two-factor/recover' && init?.method === 'POST') {
+        const body = JSON.parse(String(init.body)) as { code: string };
+        if (body.code === 'WRONG23456') {
+          return Response.json(
+            {
+              error: 'unprocessable',
+              message: 'Invalid',
+              reason: 'invalid_recovery_code',
+            },
+            { status: 422 }
+          );
+        }
+        recovered = true;
+        auth.clearServerFactors();
+        return Response.json({ recovered: true });
+      }
+      return undefined;
+    });
+    const runtime = mountApp(auth.client, '/dashboard');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTestId('second-factor-use-recovery'));
+    await screen.findByTestId('second-factor-recovery-page');
+    expect(screen.getByTestId('recovery-support-help').textContent).toContain('contact@ssmusor.ro');
+
+    await user.type(screen.getByTestId('recovery-code-input'), 'WRONG-23456');
+    await user.click(screen.getByTestId('recovery-code-submit'));
+    expect((await screen.findByTestId('recovery-code-input-error')).textContent).toContain(
+      'nu este valid'
+    );
+    expect(recovered).toBe(false);
+
+    await user.clear(screen.getByTestId('recovery-code-input'));
+    await user.type(screen.getByTestId('recovery-code-input'), 'ABCDE-23456');
+    await user.click(screen.getByTestId('recovery-code-submit'));
+
+    await waitFor(() =>
+      expect(runtime.router.state.location.href).toBe('/dashboard?setari=securitate')
+    );
+    expect(recovered).toBe(true);
+  });
 });

@@ -10,10 +10,11 @@ import {
 import { Input } from '@ssm-usor/ui/components/input';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Switch } from '@ssm-usor/ui/components/switch';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, Download } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { replayMask } from '@/app/observability/replay-masking';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Field } from '@/components/form-field';
 import { SectionCard } from '@/components/section-card';
 import { useAuth } from '@/features/auth/auth-context';
@@ -180,6 +181,46 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
             </div>
           )}
 
+          {enabled && !setupOpen && state.recoveryCodes && <RecoveryCodesPanel state={state} />}
+
+          {enabled && !setupOpen && !state.recoveryCodes && (
+            <div
+              data-testid="two-factor-recovery-row"
+              className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-3.5"
+            >
+              <div className="grid gap-0.5 text-sm">
+                <span className="font-medium">Coduri de recuperare</span>
+                <p className="text-muted-foreground">
+                  {state.recoveryStatusLoading
+                    ? 'Se încarcă…'
+                    : (state.recoveryStatus?.remaining ?? 0) > 0
+                      ? `${state.recoveryStatus!.remaining} ${state.recoveryStatus!.remaining === 1 ? 'cod nefolosit' : 'coduri nefolosite'} — îți permit să intri în cont dacă pierzi telefonul.`
+                      : 'Generează coduri de rezervă pentru cazul în care pierzi accesul la aplicația de autentificare.'}
+                </p>
+                {state.codesError && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {state.codesError}
+                  </p>
+                )}
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                data-testid="two-factor-generate-codes"
+                disabled={state.generatingCodes}
+                className="shrink-0 max-sm:w-full"
+                onClick={state.requestRegenerateCodes}
+              >
+                {state.generatingCodes
+                  ? 'Se generează…'
+                  : (state.recoveryStatus?.remaining ?? 0) > 0
+                    ? 'Generează coduri noi'
+                    : 'Generează coduri'}
+              </Button>
+            </div>
+          )}
+
           {enabled && !setupOpen && (
             <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-3.5">
               <p className="text-sm text-muted-foreground">
@@ -201,7 +242,116 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
       </SectionCard>
 
       <DisableTwoFactorDialog state={state} platformAdmin={platformAdmin} />
+
+      <ConfirmDialog
+        open={state.regenerateConfirmOpen}
+        onOpenChange={state.setRegenerateConfirmOpen}
+        title="Generezi coduri de recuperare noi?"
+        description="Codurile de recuperare anterioare nu vor mai funcționa. Vei primi un set nou de 10 coduri de unică folosință."
+        confirmLabel="Generează coduri noi"
+        cancelLabel="Renunță"
+        busy={state.generatingCodes}
+        onConfirm={() => void state.confirmRegenerateCodes()}
+      />
     </>
+  );
+}
+
+function RecoveryCodesPanel({ state }: { state: TwoFactorControls }) {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  if (!state.recoveryCodes) return null;
+  const codes = state.recoveryCodes;
+
+  async function copyAll() {
+    try {
+      await navigator.clipboard.writeText(codes.join('\n'));
+      setCopied(true);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard access can be blocked outside secure contexts; codes stay selectable.
+    }
+  }
+
+  function downloadTxt() {
+    const content = [
+      'Coduri de recuperare SSM Ușor',
+      'Fiecare cod poate fi folosit o singură dată dacă pierzi accesul la aplicația de autentificare.',
+      '',
+      ...codes,
+      '',
+    ].join('\n');
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'coduri-recuperare-ssm-usor.txt';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div data-testid="two-factor-recovery-codes" className="grid gap-4 p-4 sm:p-6">
+      <div className="grid gap-1 text-sm">
+        <span className="font-medium">Salvează codurile de recuperare</span>
+        <p className="max-w-xl text-muted-foreground">
+          Aceste coduri sunt afișate o singură dată. Păstrează-le într-un manager de parole sau
+          într-un loc sigur — dacă pierzi telefonul, poți folosi unul dintre ele ca să intri din nou
+          în cont.
+        </p>
+      </div>
+
+      <ul
+        data-no-replay=""
+        className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-lg border bg-secondary/50 p-4 font-mono text-sm tracking-wider tabular-nums"
+      >
+        {codes.map((item) => (
+          <li key={item} data-testid="recovery-code-item" className="select-all" {...replayMask}>
+            {item}
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <Button
+          type="button"
+          variant="bordered"
+          size="sm"
+          data-testid="two-factor-copy-codes"
+          className="max-sm:w-full"
+          onClick={() => void copyAll()}
+        >
+          {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+          {copied ? 'Copiate' : 'Copiază codurile'}
+        </Button>
+        <Button
+          type="button"
+          variant="bordered"
+          size="sm"
+          data-testid="two-factor-download-codes"
+          className="max-sm:w-full"
+          onClick={downloadTxt}
+        >
+          <Download aria-hidden="true" />
+          Descarcă (.txt)
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          data-testid="two-factor-dismiss-codes"
+          className="sm:ml-auto max-sm:w-full"
+          onClick={state.dismissRecoveryCodes}
+        >
+          Am salvat codurile
+        </Button>
+      </div>
+    </div>
   );
 }
 

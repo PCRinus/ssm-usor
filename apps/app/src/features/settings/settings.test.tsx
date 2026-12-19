@@ -531,24 +531,58 @@ describe('two-factor authentication', () => {
       : base;
     const session = withExistingFactor ? withFactor(withAdmin) : withAdmin;
     const auth = authFixture(session, withExistingFactor ? 'aal2' : 'aal1');
-    mockApi((_init, { pathname }) =>
-      pathname === '/me'
-        ? Response.json(
-            meRecord(
-              impersonating
-                ? {
-                    impersonation: {
-                      targetMemberId: '0e0c1d36-5a4e-4b19-9d4b-8a1f1b6f9f10',
-                      targetOrganizationId: '4d1c2a9e-7b3f-4e8a-9c5d-2f6b8a0e1c3d',
-                      expiresAt: new Date(Date.now() + 60 * 60_000).toISOString(),
-                      targetName: 'Ana Popescu',
-                    },
-                  }
-                : undefined
-            )
+    let recoveryRemaining = withExistingFactor ? 10 : 0;
+    mockApi((init, { pathname }) => {
+      if (pathname === '/me/two-factor/recovery-codes') {
+        if (init?.method === 'POST') {
+          recoveryRemaining = 10;
+          return Response.json(
+            {
+              codes: [
+                'AB2CD-EF3GH',
+                'JK4MN-PQ5RS',
+                'TU6VW-XY7Z2',
+                'A2B3C-D4E5F',
+                'G6H7J-K8M9N',
+                'P2Q3R-S4T5U',
+                'V6W7X-Y8Z9A',
+                'B2C3D-E4F5G',
+                'H6J7K-M8N9P',
+                'Q2R3S-T4U5V',
+              ],
+              remaining: 10,
+              generatedAt: '2026-12-20T10:00:00.000Z',
+            },
+            { status: 201 }
+          );
+        }
+        if (init?.method === 'DELETE') {
+          recoveryRemaining = 0;
+          return new Response(null, { status: 204 });
+        }
+        return Response.json({
+          remaining: recoveryRemaining,
+          generatedAt: recoveryRemaining > 0 ? '2026-12-20T10:00:00.000Z' : null,
+        });
+      }
+      if (pathname === '/me') {
+        return Response.json(
+          meRecord(
+            impersonating
+              ? {
+                  impersonation: {
+                    targetMemberId: '0e0c1d36-5a4e-4b19-9d4b-8a1f1b6f9f10',
+                    targetOrganizationId: '4d1c2a9e-7b3f-4e8a-9c5d-2f6b8a0e1c3d',
+                    expiresAt: new Date(Date.now() + 60 * 60_000).toISOString(),
+                    targetName: 'Ana Popescu',
+                  },
+                }
+              : undefined
           )
-        : undefined
-    );
+        );
+      }
+      return undefined;
+    });
     const runtime = mountApp(auth.client, '/actualizari?setari=securitate');
     return { auth, runtime, user: userEvent.setup() };
   }
@@ -603,6 +637,30 @@ describe('two-factor authentication', () => {
     expect(screen.getByTestId('two-factor-active-status').textContent).toContain('Activă');
     expect(screen.getByTestId('change-password-code')).toBeTruthy();
     expect(await screen.findByText('Autentificarea în doi pași a fost activată.')).toBeTruthy();
+
+    const codesPanel = await screen.findByTestId('two-factor-recovery-codes');
+    expect(within(codesPanel).getAllByTestId('recovery-code-item')).toHaveLength(10);
+    expect(codesPanel.querySelector('[data-no-replay]')).toBeTruthy();
+    await user.click(screen.getByTestId('two-factor-dismiss-codes'));
+    await waitFor(() => expect(screen.queryByTestId('two-factor-recovery-codes')).toBeNull());
+    expect((await screen.findByTestId('two-factor-recovery-row')).textContent).toContain(
+      '10 coduri nefolosite'
+    );
+  });
+
+  it('regenerates recovery codes after confirmation', async () => {
+    const { user } = mountSecurity({ withExistingFactor: true });
+    await waitFor(() =>
+      expect(screen.getByTestId('two-factor-recovery-row').textContent).toContain(
+        '10 coduri nefolosite'
+      )
+    );
+
+    await user.click(screen.getByTestId('two-factor-generate-codes'));
+    await user.click(await screen.findByRole('button', { name: 'Generează coduri noi' }));
+
+    const panel = await screen.findByTestId('two-factor-recovery-codes');
+    expect(within(panel).getAllByTestId('recovery-code-item')).toHaveLength(10);
   });
 
   it('cleans up an unverified factor when setup is cancelled', async () => {

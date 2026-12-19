@@ -32,6 +32,7 @@ const members: AdminMemberList = {
       organization: { id: '9c1d6d2a-1d4e-4d7b-9a40-8e3a7c1b2f11', name: 'SSM Ușor Test' },
       role: 'owner',
       subscription: null,
+      hasMfa: true,
       lastSignInAt: '2026-11-10T08:00:00+00:00',
     },
     {
@@ -41,6 +42,7 @@ const members: AdminMemberList = {
       organization,
       role: 'specialist',
       subscription: { plan: 'profesional', status: 'past_due' },
+      hasMfa: true,
       lastSignInAt: '2026-11-09T14:30:00+00:00',
     },
     {
@@ -50,6 +52,7 @@ const members: AdminMemberList = {
       organization,
       role: 'owner',
       subscription: { plan: 'start', status: 'trialing' },
+      hasMfa: false,
       lastSignInAt: null,
     },
   ],
@@ -92,6 +95,8 @@ let startAnswer: (() => Response | Promise<Response>) | null;
 let membersAnswer: (() => Response) | null;
 let activeAnswer: (() => Response) | null;
 let endAnswer: (() => Response) | null;
+let resetMfaAnswer: (() => Response) | null;
+let ionHasMfa: boolean;
 
 const noImports: AdminImportList = { items: [], page: 1, pageSize: 25, total: 0 };
 
@@ -108,6 +113,8 @@ beforeEach(() => {
   membersAnswer = null;
   activeAnswer = null;
   endAnswer = null;
+  resetMfaAnswer = null;
+  ionHasMfa = true;
   vi.stubEnv('VITE_APP_URL', 'http://localhost:5199');
   vi.stubGlobal('open', open);
   open.mockReset();
@@ -115,7 +122,22 @@ beforeEach(() => {
     const method = init?.method ?? 'GET';
     if (url.pathname === '/api/me')
       return Response.json({ id: adminId, email: 'mircea@example.ro' });
-    if (url.pathname === '/api/members') return membersAnswer?.() ?? Response.json(members);
+    if (url.pathname === '/api/members') {
+      return (
+        membersAnswer?.() ??
+        Response.json({
+          ...members,
+          items: members.items.map((item) =>
+            item.userId === ionId ? { ...item, hasMfa: ionHasMfa } : item
+          ),
+        })
+      );
+    }
+    if (url.pathname === `/api/members/${ionId}/reset-mfa` && method === 'POST') {
+      if (resetMfaAnswer) return resetMfaAnswer();
+      ionHasMfa = false;
+      return Response.json({ reset: true, factorsRemoved: 1 });
+    }
     if (url.pathname === '/api/impersonations') return Response.json(history);
     if (url.pathname === '/api/imports') return Response.json(noImports);
     if (url.pathname === '/api/impersonation' && method === 'GET') {
@@ -613,5 +635,81 @@ describe('recent impersonations', () => {
     await waitFor(() =>
       expect(requestsTo('/api/impersonations').at(-1)!.url.searchParams.get('page')).toBe('2')
     );
+  });
+});
+
+describe('resetting a member’s 2FA', () => {
+  it('shows Reset 2FA only for other members with 2FA enabled', async () => {
+    mountAdmin('/members');
+    const rows = await screen.findAllByTestId('member-row');
+    await waitFor(() => expect(within(rows[1]!).queryByTestId('reset-mfa')).toBeTruthy());
+
+    expect(within(rows[0]!).queryByTestId('reset-mfa')).toBeNull();
+    expect(within(rows[1]!).getByTestId('member-mfa').textContent).toBe('On');
+    expect(within(rows[2]!).getByTestId('member-mfa').textContent).toBe('—');
+    expect(within(rows[2]!).queryByTestId('reset-mfa')).toBeNull();
+  });
+
+  it('requires a reason, sends the reset request, shows confirmation and refreshes the row', async () => {
+    mountAdmin('/members');
+    const user = userEvent.setup();
+    const rows = await screen.findAllByTestId('member-row');
+    await user.click(within(rows[1]!).getByTestId('reset-mfa'));
+
+    const dialog = await screen.findByTestId('reset-mfa-dialog');
+    expect(within(dialog).getByTestId('reset-mfa-member').textContent).toContain('Ion Popescu');
+
+    await user.type(within(dialog).getByTestId('reset-mfa-reason'), '   ');
+    await user.click(within(dialog).getByTestId('reset-mfa-submit'));
+    expect(within(dialog).getByTestId('reset-mfa-reason-error').textContent).toBe(
+      'Give the reason for resetting this member’s two-factor authentication.'
+    );
+    expect(requestsTo(`/api/members/${ionId}/reset-mfa`, 'POST')).toHaveLength(0);
+
+    await user.clear(within(dialog).getByTestId('reset-mfa-reason'));
+    await user.type(
+      within(dialog).getByTestId('reset-mfa-reason'),
+      '  Member lost phone and verified identity  '
+    );
+    await user.click(within(dialog).getByTestId('reset-mfa-submit'));
+
+    await waitFor(() => expect(screen.queryByTestId('reset-mfa-dialog')).toBeNull());
+    const calls = requestsTo(`/api/members/${ionId}/reset-mfa`, 'POST');
+    expect(calls.map((request) => request.body)).toEqual([
+      { reason: 'Member lost phone and verified identity' },
+    ]);
+    expect((await screen.findByTestId('reset-mfa-confirmed')).textContent).toContain(
+      'Two-factor authentication was reset for Ion Popescu.'
+    );
+    await waitFor(() => {
+      const updatedRows = screen.getAllByTestId('member-row');
+      expect(within(updatedRows[1]!).getByTestId('member-mfa').textContent).toBe('—');
+      expect(within(updatedRows[1]!).queryByTestId('reset-mfa')).toBeNull();
+    });
+  });
+
+  it('shows API errors in the dialog without closing it', async () => {
+    resetMfaAnswer = () =>
+      Response.json(
+        {
+          error: 'unprocessable',
+          reason: 'mfa_not_enabled',
+          message: 'Two-factor authentication is not enabled.',
+        } satisfies ApiErrorResponse,
+        { status: 422 }
+      );
+    mountAdmin('/members');
+    const user = userEvent.setup();
+    const rows = await screen.findAllByTestId('member-row');
+    await user.click(within(rows[1]!).getByTestId('reset-mfa'));
+
+    const dialog = await screen.findByTestId('reset-mfa-dialog');
+    await user.type(within(dialog).getByTestId('reset-mfa-reason'), 'Lost phone');
+    await user.click(within(dialog).getByTestId('reset-mfa-submit'));
+
+    expect((await within(dialog).findByTestId('reset-mfa-error')).textContent).toContain(
+      'This member does not have two-factor authentication enabled.'
+    );
+    expect(screen.getByTestId('reset-mfa-dialog')).toBeTruthy();
   });
 });

@@ -19,6 +19,7 @@ import SignupConfirmation from './emails/signup-confirmation';
 import SmsUsageNotice from './emails/sms-usage-notice';
 import StatementCorrection from './emails/statement-correction';
 import StatementRequest from './emails/statement-request';
+import TwoFactorReset from './emails/two-factor-reset';
 import WaitlistConfirmation from './emails/waitlist-confirmation';
 import { Mail } from './index';
 import type { OutgoingEmail } from './provider';
@@ -450,6 +451,25 @@ const cases: { method: keyof Mail; send: (mail: Mail) => Promise<MailReceipt>; e
         to,
         subject: 'Cardul pentru abonamentul SSM Ușor expiră în 30 de zile, pe 31.01.2027',
         body: <CardExpiring {...CardExpiring.PreviewProps} />,
+      },
+    },
+    {
+      method: 'sendTwoFactorReset',
+      send: (mail) =>
+        mail.sendTwoFactorReset({
+          to,
+          reason: 'recovery_code',
+          securityUrl: 'https://app.ssmusor.ro/dashboard?setari=securitate',
+        }),
+      email: {
+        to,
+        subject: 'Autentificarea în doi pași a contului tău SSM Ușor a fost resetată',
+        body: (
+          <TwoFactorReset
+            reason="recovery_code"
+            securityUrl="https://app.ssmusor.ro/dashboard?setari=securitate"
+          />
+        ),
       },
     },
   ];

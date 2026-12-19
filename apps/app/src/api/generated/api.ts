@@ -472,6 +472,33 @@ export interface PendingInvitationListResponse {
   items: PendingInvitationListResponseItemsItem[];
 }
 
+export interface TwoFactorRecoveryStatus {
+  /** @minimum 0 */
+  remaining: number;
+  /** @nullable */
+  generatedAt: string | null;
+}
+
+export interface TwoFactorRecoveryCodesResponse {
+  /** @items.pattern ^[A-Z2-9]{5}-[A-Z2-9]{5}$ */
+  codes: string[];
+  /** @minimum 0 */
+  remaining: number;
+  generatedAt: string;
+}
+
+export interface TwoFactorRecoverResponse {
+  recovered: true;
+}
+
+export interface TwoFactorRecoverRequest {
+  /**
+   * @minLength 1
+   * @maxLength 32
+   */
+  code: string;
+}
+
 /**
  * @nullable
  */
@@ -24574,6 +24601,387 @@ export const useEndMyImpersonation = <TError = ErrorType<ApiErrorResponse>, TCon
   queryClient?: QueryClient
 ): UseMutationResult<Awaited<ReturnType<typeof endMyImpersonation>>, TError, void, TContext> => {
   return useMutation(getEndMyImpersonationMutationOptions(options), queryClient);
+};
+
+export const getGetTwoFactorRecoveryCodesUrl = () => {
+  return `/me/two-factor/recovery-codes`;
+};
+
+/**
+ * @summary Read how many unused two-factor recovery codes remain for the signed-in account
+ */
+export const getTwoFactorRecoveryCodes = async (
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<TwoFactorRecoveryStatus> => {
+  return apiFetch<TwoFactorRecoveryStatus>(getGetTwoFactorRecoveryCodesUrl(), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetTwoFactorRecoveryCodesQueryKey = () => {
+  return [`/me/two-factor/recovery-codes`] as const;
+};
+
+export const getGetTwoFactorRecoveryCodesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTwoFactorRecoveryCodes>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getTwoFactorRecoveryCodes>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTwoFactorRecoveryCodesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getTwoFactorRecoveryCodes>>> = ({
+    signal,
+  }) => getTwoFactorRecoveryCodes({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTwoFactorRecoveryCodes>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetTwoFactorRecoveryCodesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTwoFactorRecoveryCodes>>
+>;
+export type GetTwoFactorRecoveryCodesQueryError = ErrorType<ApiErrorResponse>;
+
+/** @summary Read how many unused two-factor recovery codes remain for the signed-in account */
+export function useGetTwoFactorRecoveryCodes<
+  TData = Awaited<ReturnType<typeof getTwoFactorRecoveryCodes>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getTwoFactorRecoveryCodes>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTwoFactorRecoveryCodes>>,
+          TError,
+          Awaited<ReturnType<typeof getTwoFactorRecoveryCodes>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Read how many unused two-factor recovery codes remain for the signed-in account */
+export function useGetTwoFactorRecoveryCodes<
+  TData = Awaited<ReturnType<typeof getTwoFactorRecoveryCodes>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getTwoFactorRecoveryCodes>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTwoFactorRecoveryCodes>>,
+          TError,
+          Awaited<ReturnType<typeof getTwoFactorRecoveryCodes>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Read how many unused two-factor recovery codes remain for the signed-in account */
+export function useGetTwoFactorRecoveryCodes<
+  TData = Awaited<ReturnType<typeof getTwoFactorRecoveryCodes>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getTwoFactorRecoveryCodes>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Read how many unused two-factor recovery codes remain for the signed-in account */
+export function useGetTwoFactorRecoveryCodes<
+  TData = Awaited<ReturnType<typeof getTwoFactorRecoveryCodes>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getTwoFactorRecoveryCodes>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetTwoFactorRecoveryCodesQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGenerateTwoFactorRecoveryCodesUrl = () => {
+  return `/me/two-factor/recovery-codes`;
+};
+
+/**
+ * @summary Generate a fresh set of one-time recovery codes, invalidating any previous ones
+ */
+export const generateTwoFactorRecoveryCodes = async (
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<TwoFactorRecoveryCodesResponse> => {
+  return apiFetch<TwoFactorRecoveryCodesResponse>(getGenerateTwoFactorRecoveryCodesUrl(), {
+    ...options,
+    method: 'POST',
+  });
+};
+
+export const getGenerateTwoFactorRecoveryCodesMutationKey = () =>
+  ['generateTwoFactorRecoveryCodes'] as const;
+
+export const getGenerateTwoFactorRecoveryCodesMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateTwoFactorRecoveryCodes>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateTwoFactorRecoveryCodes>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getGenerateTwoFactorRecoveryCodesMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateTwoFactorRecoveryCodes>>,
+    void
+  > = () => {
+    return generateTwoFactorRecoveryCodes(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateTwoFactorRecoveryCodesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateTwoFactorRecoveryCodes>>
+>;
+
+export type GenerateTwoFactorRecoveryCodesMutationError = ErrorType<ApiErrorResponse>;
+
+/** @summary Generate a fresh set of one-time recovery codes, invalidating any previous ones */
+export const useGenerateTwoFactorRecoveryCodes = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof generateTwoFactorRecoveryCodes>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof generateTwoFactorRecoveryCodes>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getGenerateTwoFactorRecoveryCodesMutationOptions(options), queryClient);
+};
+
+export const getClearTwoFactorRecoveryCodesUrl = () => {
+  return `/me/two-factor/recovery-codes`;
+};
+
+/**
+ * @summary Clear stored recovery codes after disabling two-factor authentication
+ */
+export const clearTwoFactorRecoveryCodes = async (
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<void> => {
+  return apiFetch<void>(getClearTwoFactorRecoveryCodesUrl(), {
+    ...options,
+    method: 'DELETE',
+  });
+};
+
+export const getClearTwoFactorRecoveryCodesMutationKey = () =>
+  ['clearTwoFactorRecoveryCodes'] as const;
+
+export const getClearTwoFactorRecoveryCodesMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof clearTwoFactorRecoveryCodes>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof clearTwoFactorRecoveryCodes>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getClearTwoFactorRecoveryCodesMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof clearTwoFactorRecoveryCodes>>,
+    void
+  > = () => {
+    return clearTwoFactorRecoveryCodes(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ClearTwoFactorRecoveryCodesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof clearTwoFactorRecoveryCodes>>
+>;
+
+export type ClearTwoFactorRecoveryCodesMutationError = ErrorType<ApiErrorResponse>;
+
+/** @summary Clear stored recovery codes after disabling two-factor authentication */
+export const useClearTwoFactorRecoveryCodes = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof clearTwoFactorRecoveryCodes>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof clearTwoFactorRecoveryCodes>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getClearTwoFactorRecoveryCodesMutationOptions(options), queryClient);
+};
+
+export const getRecoverTwoFactorUrl = () => {
+  return `/me/two-factor/recover`;
+};
+
+/**
+ * Callable from an aal1 session after password or Google sign-in. Consumes one recovery code, deletes all TOTP factors on the account, clears remaining codes, and notifies the account owner by email.
+ * @summary Consume a one-time recovery code to remove a lost authenticator factor
+ */
+export const recoverTwoFactor = async (
+  twoFactorRecoverRequest: TwoFactorRecoverRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<TwoFactorRecoverResponse> => {
+  return apiFetch<TwoFactorRecoverResponse>(getRecoverTwoFactorUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(twoFactorRecoverRequest),
+  });
+};
+
+export const getRecoverTwoFactorMutationKey = () => ['recoverTwoFactor'] as const;
+
+export const getRecoverTwoFactorMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recoverTwoFactor>>,
+    TError,
+    RecoverTwoFactorMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recoverTwoFactor>>,
+  TError,
+  RecoverTwoFactorMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRecoverTwoFactorMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recoverTwoFactor>>,
+    RecoverTwoFactorMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return recoverTwoFactor(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecoverTwoFactorMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recoverTwoFactor>>
+>;
+export type RecoverTwoFactorMutationBody = TwoFactorRecoverRequest;
+export type RecoverTwoFactorMutationError = ErrorType<ApiErrorResponse>;
+export type RecoverTwoFactorMutationVariables = { data: TwoFactorRecoverRequest };
+
+/**
+ * Callable from an aal1 session after password or Google sign-in. Consumes one recovery code, deletes all TOTP factors on the account, clears remaining codes, and notifies the account owner by email.
+ * @summary Consume a one-time recovery code to remove a lost authenticator factor
+ */
+export const useRecoverTwoFactor = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof recoverTwoFactor>>,
+      TError,
+      RecoverTwoFactorMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof recoverTwoFactor>>,
+  TError,
+  RecoverTwoFactorMutationVariables,
+  TContext
+> => {
+  return useMutation(getRecoverTwoFactorMutationOptions(options), queryClient);
 };
 
 export const getGetMySetupGuideUrl = () => {

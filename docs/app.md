@@ -420,7 +420,16 @@ the new password without the token, for the session the link signed in only. The
 account's id in `sessionStorage` until the password is set or the session ends, so reloading the
 code page does not lose it. In Setări → Securitate, replacing an active authenticator requires
 a fresh code from the current one before generating a new secret, and turning it off requires a
-fresh code in a confirmation dialog. The password form asks for the code too; because checking
+fresh code in a confirmation dialog. Activating 2FA automatically generates 10 single-use
+recovery codes (`POST /me/two-factor/recovery-codes`), stored hashed in `public.mfa_recovery_codes`
+and shown once with copy/download actions; members can view how many remain (`GET /me/two-factor/recovery-codes`)
+and regenerate the set at any time, and disabling 2FA clears unused codes (`DELETE /me/two-factor/recovery-codes`).
+On `/verificare-cod`, a member who lost their authenticator can switch to **Folosește un cod de recuperare**,
+submit a recovery code (`POST /me/two-factor/recover`, rate-limited at 5 failed attempts per 15 minutes),
+which consumes the code, removes all TOTP factors and remaining recovery codes, sends a security notice email,
+and refreshes the session straight into Setări → Securitate (or back to `/resetare-parola` when recovering
+a forgotten password). Members who lost both their authenticator and recovery codes are directed to
+`contact@ssmusor.ro` for an audited admin reset ([admin app](admin.md#a-lost-authenticator)). The password form asks for the code too; because checking
 the current password does not replace the active `aal2` session, a wrong code is reported inline
 on the field without leaving Settings or losing unsaved work underneath.
 

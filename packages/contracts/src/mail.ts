@@ -41,6 +41,16 @@ export const passwordChangedEmailSchema = z.object({
 
 export type PasswordChangedEmail = z.infer<typeof passwordChangedEmailSchema>;
 
+/** Tells the owner of an account that its two-factor authentication was reset via recovery code or support. */
+export const twoFactorResetEmailSchema = z.object({
+  to: z.email(),
+  reason: z.enum(['recovery_code', 'admin_reset']),
+  /** The Securitate section in Settings, where a new authenticator can be configured. */
+  securityUrl: z.url(),
+});
+
+export type TwoFactorResetEmail = z.infer<typeof twoFactorResetEmailSchema>;
+
 export const signupConfirmationEmailSchema = z.object({
   to: z.email(),
   /** The confirmation page in the SPA, carrying Supabase's signup token hash. */
@@ -347,6 +357,7 @@ export interface MailService {
   sendOrganizationInvitation(input: OrganizationInvitationEmail): Promise<MailReceipt>;
   sendPasswordReset(input: PasswordResetEmail): Promise<MailReceipt>;
   sendPasswordChanged(input: PasswordChangedEmail): Promise<MailReceipt>;
+  sendTwoFactorReset(input: TwoFactorResetEmail): Promise<MailReceipt>;
   sendSignupConfirmation(input: SignupConfirmationEmail): Promise<MailReceipt>;
   sendServiceContract(input: ServiceContractEmail): Promise<MailReceipt>;
   sendSignedCopyReceived(input: SignedCopyReceivedEmail): Promise<MailReceipt>;

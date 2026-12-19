@@ -1,4 +1,8 @@
-import { adminImpersonationErrorReasons, impersonationErrorReasons } from './admin-impersonation';
+import {
+  adminImpersonationErrorReasons,
+  adminResetMfaErrorReasons,
+  impersonationErrorReasons,
+} from './admin-impersonation';
 import { adminLegislationErrorReasons } from './admin-legislation';
 import {
   billingChoiceProblemReasonSchema,
@@ -32,6 +36,7 @@ import { signatureErrorReasons } from './signatures';
 import { statementIdReadErrorReasons } from './statement-id-read';
 import { readOnlyReason } from './subscriptions';
 import { testErrorReasons } from './tests';
+import { twoFactorErrorReasons } from './two-factor';
 import { workAccidentStatementErrorReasons } from './work-accident-statements';
 import { workAccidentErrorReasons } from './work-accidents';
 import {
@@ -114,6 +119,7 @@ const otherApiErrorReasons = [
 
 export const apiErrorReasons = [
   ...valuesOf(adminImpersonationErrorReasons),
+  adminResetMfaErrorReasons.mfaNotEnabled,
   ...valuesOf(impersonationErrorReasons),
   ...valuesOf(adminLegislationErrorReasons),
   ...billingChoiceProblemReasonSchema.options,
@@ -148,6 +154,7 @@ export const apiErrorReasons = [
   ...valuesOf(statementIdReadErrorReasons),
   readOnlyReason,
   ...valuesOf(testErrorReasons),
+  ...valuesOf(twoFactorErrorReasons),
   ...valuesOf(workAccidentErrorReasons),
   ...valuesOf(workAccidentStatementErrorReasons),
   ...riskSheetCopyReasons,

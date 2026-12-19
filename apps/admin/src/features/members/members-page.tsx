@@ -3,6 +3,7 @@ import { Badge } from '@ssm-usor/ui/components/badge';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Label } from '@ssm-usor/ui/components/label';
+import { Notice } from '@ssm-usor/ui/components/notice';
 import { TableCell, TableRow } from '@ssm-usor/ui/components/table';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate, useRouteContext } from '@tanstack/react-router';
@@ -25,6 +26,7 @@ import {
   roleLabels,
   subscriptionStatusLabels,
 } from './api';
+import { ResetMfaDialog } from './reset-mfa-dialog';
 
 const columns = [
   'Name',
@@ -32,6 +34,7 @@ const columns = [
   'Organization',
   'Role',
   'Plan',
+  '2FA',
   'Last sign-in',
   <span key="actions" className="sr-only">
     Actions
@@ -67,7 +70,10 @@ export function MembersPage({ search }: { search: MembersSearch }) {
   });
   const [text, setText] = useState(search.search ?? '');
   const [chosen, setChosen] = useState<AdminMemberListItem | null>(null);
+  const [resetTarget, setResetTarget] = useState<AdminMemberListItem | null>(null);
+  const [resetNotice, setResetNotice] = useState<string | null>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const resetOpener = useRef<HTMLElement | null>(null);
   const active = useActiveImpersonation();
   const actingAs = active.data?.target.userId;
 
@@ -112,6 +118,12 @@ export function MembersPage({ search }: { search: MembersSearch }) {
         />
       </div>
 
+      {resetNotice && (
+        <Notice variant="info" data-testid="reset-mfa-confirmed" className="mb-4">
+          {resetNotice}
+        </Notice>
+      )}
+
       <ListTable
         query={members}
         testId="members-table"
@@ -146,20 +158,39 @@ export function MembersPage({ search }: { search: MembersSearch }) {
             <TableCell>
               <Plan subscription={member.subscription} />
             </TableCell>
+            <TableCell data-testid="member-mfa">
+              {member.hasMfa ? 'On' : <span className="text-muted-foreground">—</span>}
+            </TableCell>
             <TableCell className="tabular-nums">{formatDateTime(member.lastSignInAt)}</TableCell>
             <TableCell className="text-right">
               {me.data && member.userId !== me.data.id && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  data-testid="act-as"
-                  onClick={(event) => {
-                    opener.current = event.currentTarget;
-                    setChosen(member);
-                  }}
-                >
-                  Act as
-                </Button>
+                <div className="inline-flex items-center justify-end gap-2">
+                  {member.hasMfa && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      data-testid="reset-mfa"
+                      onClick={(event) => {
+                        resetOpener.current = event.currentTarget;
+                        setResetNotice(null);
+                        setResetTarget(member);
+                      }}
+                    >
+                      Reset 2FA
+                    </Button>
+                  )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    data-testid="act-as"
+                    onClick={(event) => {
+                      opener.current = event.currentTarget;
+                      setChosen(member);
+                    }}
+                  >
+                    Act as
+                  </Button>
+                </div>
               )}
             </TableCell>
           </TableRow>
@@ -176,6 +207,17 @@ export function MembersPage({ search }: { search: MembersSearch }) {
       <RecentImpersonations />
 
       <StartImpersonationDialog member={chosen} opener={opener} onClose={() => setChosen(null)} />
+
+      <ResetMfaDialog
+        member={resetTarget}
+        opener={resetOpener}
+        onClose={() => setResetTarget(null)}
+        onReset={(member) =>
+          setResetNotice(
+            `Two-factor authentication was reset for ${member.fullName ?? member.email ?? 'the member'}.`
+          )
+        }
+      />
     </AdminShell>
   );
 }

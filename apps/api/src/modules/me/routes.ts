@@ -7,10 +7,15 @@ import {
   profileSchema,
   setAnalyticsChoiceRequestSchema,
   supportIdentitySchema,
+  twoFactorRecoverRequestSchema,
+  twoFactorRecoverResponseSchema,
+  twoFactorRecoveryCodesResponseSchema,
+  twoFactorRecoveryStatusSchema,
   updateProfileRequestSchema,
 } from '@ssm-usor/contracts';
 
 import { requireAuth } from '../../lib/auth';
+import { refuseDuringImpersonation } from '../../lib/impersonation';
 import { authErrors, bearerSecurity, errorContent } from '../../lib/openapi';
 
 export const meRoute = createRoute({
@@ -149,6 +154,116 @@ export const listMyInvitationsRoute = createRoute({
           }),
         },
       },
+    },
+    ...authErrors,
+  },
+});
+
+export const getTwoFactorRecoveryCodesRoute = createRoute({
+  method: 'get',
+  path: '/me/two-factor/recovery-codes',
+  operationId: 'getTwoFactorRecoveryCodes',
+  summary: 'Read how many unused two-factor recovery codes remain for the signed-in account',
+  security: bearerSecurity,
+  middleware: [requireAuth, refuseDuringImpersonation] as const,
+  responses: {
+    200: {
+      description: 'Recovery code status',
+      content: {
+        'application/json': {
+          schema: twoFactorRecoveryStatusSchema.meta({ id: 'TwoFactorRecoveryStatus' }),
+        },
+      },
+    },
+    403: {
+      description: 'Two-factor verification required or impersonation active',
+      content: errorContent,
+    },
+    ...authErrors,
+  },
+});
+
+export const generateTwoFactorRecoveryCodesRoute = createRoute({
+  method: 'post',
+  path: '/me/two-factor/recovery-codes',
+  operationId: 'generateTwoFactorRecoveryCodes',
+  summary: 'Generate a fresh set of one-time recovery codes, invalidating any previous ones',
+  security: bearerSecurity,
+  middleware: [requireAuth, refuseDuringImpersonation] as const,
+  responses: {
+    201: {
+      description: 'Newly generated recovery codes (returned once)',
+      content: {
+        'application/json': {
+          schema: twoFactorRecoveryCodesResponseSchema.meta({
+            id: 'TwoFactorRecoveryCodesResponse',
+          }),
+        },
+      },
+    },
+    403: {
+      description: 'Two-factor verification required or impersonation active',
+      content: errorContent,
+    },
+    409: {
+      description: 'Two-factor authentication is not enabled',
+      content: errorContent,
+    },
+    ...authErrors,
+  },
+});
+
+export const clearTwoFactorRecoveryCodesRoute = createRoute({
+  method: 'delete',
+  path: '/me/two-factor/recovery-codes',
+  operationId: 'clearTwoFactorRecoveryCodes',
+  summary: 'Clear stored recovery codes after disabling two-factor authentication',
+  security: bearerSecurity,
+  middleware: [requireAuth, refuseDuringImpersonation] as const,
+  responses: {
+    204: { description: 'Recovery codes cleared' },
+    403: {
+      description: 'A verified authenticator is still active or impersonation is active',
+      content: errorContent,
+    },
+    ...authErrors,
+  },
+});
+
+export const recoverTwoFactorRoute = createRoute({
+  method: 'post',
+  path: '/me/two-factor/recover',
+  operationId: 'recoverTwoFactor',
+  summary: 'Consume a one-time recovery code to remove a lost authenticator factor',
+  description:
+    'Callable from an aal1 session after password or Google sign-in. Consumes one recovery code, deletes all TOTP factors on the account, clears remaining codes, and notifies the account owner by email.',
+  security: bearerSecurity,
+  middleware: [requireAuth, refuseDuringImpersonation] as const,
+  request: {
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: twoFactorRecoverRequestSchema.meta({ id: 'TwoFactorRecoverRequest' }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Authenticator factors removed',
+      content: {
+        'application/json': {
+          schema: twoFactorRecoverResponseSchema.meta({ id: 'TwoFactorRecoverResponse' }),
+        },
+      },
+    },
+    400: { description: 'Invalid recovery code format', content: errorContent },
+    403: { description: 'Impersonation active', content: errorContent },
+    409: { description: 'Two-factor authentication is not enabled', content: errorContent },
+    422: {
+      description: 'Invalid recovery code or rate limited',
+      content: errorContent,
     },
     ...authErrors,
   },

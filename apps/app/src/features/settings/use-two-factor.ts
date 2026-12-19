@@ -1,6 +1,14 @@
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import {
+  clearTwoFactorRecoveryCodes,
+  generateTwoFactorRecoveryCodes,
+  getGetTwoFactorRecoveryCodesQueryKey,
+  type TwoFactorRecoveryStatus,
+  useGetTwoFactorRecoveryCodes,
+} from '@/api/generated/api';
+import { useApi } from '@/api/use-api';
 import { useAuth } from '@/features/auth/auth-context';
 import {
   type TwoFactorEnrolment,
@@ -27,8 +35,11 @@ type SetupState =
       expectation: TwoFactorRefreshExpectation;
     };
 
-export function useTwoFactor() {
+export function useTwoFactor({
+  canReadRecoveryCodes = false,
+}: { canReadRecoveryCodes?: boolean } = {}) {
   const { auth, session } = useAuth();
+  const { request, ready, key, queryClient } = useApi();
   const activeFactor = verifiedSecondFactor(session);
   const [setup, setSetup] = useState<SetupState>({ kind: 'idle' });
   const [reauthCode, setReauthCode] = useState('');
@@ -40,6 +51,14 @@ export function useTwoFactor() {
   const [verifying, setVerifying] = useState(false);
   const [retrying, setRetrying] = useState(false);
 
+  const [recoveryCodesState, setRecoveryCodesState] = useState<{
+    userId: string;
+    codes: string[];
+  } | null>(null);
+  const [generatingCodes, setGeneratingCodes] = useState(false);
+  const [codesError, setCodesError] = useState<string | null>(null);
+  const [regenerateConfirmOpen, setRegenerateConfirmOpen] = useState(false);
+
   const [disableOpen, setDisableOpen] = useState(false);
   const [disableCode, setDisableCode] = useState('');
   const [disableError, setDisableError] = useState<string | null>(null);
@@ -48,6 +67,66 @@ export function useTwoFactor() {
   const mountedRef = useRef(true);
   const attemptRef = useRef(0);
   const unverifiedFactorIdRef = useRef<string | null>(null);
+  const currentUserId = session?.user.id;
+  const userIdRef = useRef<string | undefined>(currentUserId);
+
+  useEffect(() => {
+    userIdRef.current = currentUserId;
+  }, [currentUserId]);
+
+  const recoveryCodes =
+    recoveryCodesState && recoveryCodesState.userId === currentUserId
+      ? recoveryCodesState.codes
+      : null;
+
+  const recoveryQueryKey = key(getGetTwoFactorRecoveryCodesQueryKey());
+  const recoveryStatusQuery = useGetTwoFactorRecoveryCodes({
+    request,
+    query: {
+      queryKey: recoveryQueryKey,
+      enabled: ready && canReadRecoveryCodes && Boolean(activeFactor),
+    },
+  });
+
+  const generateFreshRecoveryCodes = useCallback(
+    async ({ silentOnError = false } = {}) => {
+      const targetUserId = userIdRef.current;
+      if (!targetUserId) return false;
+      setGeneratingCodes(true);
+      setCodesError(null);
+      try {
+        const generated = await generateTwoFactorRecoveryCodes(request);
+        if (!mountedRef.current || userIdRef.current !== targetUserId) return false;
+        setRecoveryCodesState({ userId: targetUserId, codes: generated.codes });
+        queryClient.setQueryData<TwoFactorRecoveryStatus>(recoveryQueryKey, {
+          remaining: generated.remaining,
+          generatedAt: generated.generatedAt,
+        });
+        return true;
+      } catch {
+        if (!mountedRef.current || userIdRef.current !== targetUserId) return false;
+        if (!silentOnError) {
+          setCodesError(
+            'Nu am putut genera codurile de recuperare. Verifică conexiunea și încearcă din nou.'
+          );
+        }
+        return false;
+      } finally {
+        if (mountedRef.current) setGeneratingCodes(false);
+      }
+    },
+    [queryClient, recoveryQueryKey, request]
+  );
+
+  const clearStoredRecoveryCodes = useCallback(() => {
+    setRecoveryCodesState(null);
+    setCodesError(null);
+    queryClient.setQueryData<TwoFactorRecoveryStatus>(recoveryQueryKey, {
+      remaining: 0,
+      generatedAt: null,
+    });
+    void clearTwoFactorRecoveryCodes(request).catch(() => undefined);
+  }, [queryClient, recoveryQueryKey, request]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -220,8 +299,11 @@ export function useTwoFactor() {
         ? 'Aplicația de autentificare a fost schimbată.'
         : 'Autentificarea în doi pași a fost activată.'
     );
+    if (!replacing) {
+      void generateFreshRecoveryCodes({ silentOnError: true });
+    }
     return true;
-  }, [auth, code, setup, verifying]);
+  }, [auth, code, generateFreshRecoveryCodes, setup, verifying]);
 
   const retryCleanup = useCallback(async () => {
     if (setup.kind !== 'cleanup-failed' || retrying) return;
@@ -294,6 +376,7 @@ export function useTwoFactor() {
       return;
     }
     setSetup({ kind: 'idle' });
+    if (action === 'disable') clearStoredRecoveryCodes();
     toast.success(
       action === 'disable'
         ? 'Autentificarea în doi pași a fost oprită.'
@@ -301,7 +384,7 @@ export function useTwoFactor() {
           ? 'Aplicația de autentificare a fost schimbată.'
           : 'Autentificarea în doi pași a fost activată.'
     );
-  }, [auth, retrying, setup]);
+  }, [auth, clearStoredRecoveryCodes, retrying, setup]);
 
   const openDisable = useCallback(() => {
     setDisableOpen(true);
@@ -352,8 +435,27 @@ export function useTwoFactor() {
     }
     setDisableOpen(false);
     setDisableCode('');
+    clearStoredRecoveryCodes();
     toast.success('Autentificarea în doi pași a fost oprită.');
-  }, [auth, disableCode, disabling]);
+  }, [auth, clearStoredRecoveryCodes, disableCode, disabling]);
+
+  const requestRegenerateCodes = useCallback(() => {
+    if ((recoveryStatusQuery.data?.remaining ?? 0) > 0) {
+      setRegenerateConfirmOpen(true);
+    } else {
+      void generateFreshRecoveryCodes();
+    }
+  }, [generateFreshRecoveryCodes, recoveryStatusQuery.data?.remaining]);
+
+  const confirmRegenerateCodes = useCallback(async () => {
+    setRegenerateConfirmOpen(false);
+    await generateFreshRecoveryCodes();
+  }, [generateFreshRecoveryCodes]);
+
+  const dismissRecoveryCodes = useCallback(() => {
+    setRecoveryCodesState(null);
+    setCodesError(null);
+  }, []);
 
   return {
     activeFactor,
@@ -391,12 +493,29 @@ export function useTwoFactor() {
     openDisable,
     closeDisable,
     submitDisable,
+    recoveryCodes,
+    recoveryStatus: recoveryStatusQuery.data,
+    recoveryStatusLoading: recoveryStatusQuery.isPending,
+    generatingCodes,
+    codesError,
+    regenerateConfirmOpen,
+    setRegenerateConfirmOpen,
+    requestRegenerateCodes,
+    confirmRegenerateCodes,
+    dismissRecoveryCodes,
     hasUnsaved:
       setup.kind === 'enrolling' ||
       setup.kind === 'reauth' ||
       setup.kind === 'cleanup-failed' ||
-      setup.kind === 'refresh-failed',
-    busy: setup.kind === 'starting' || reauthing || verifying || disabling || retrying,
+      setup.kind === 'refresh-failed' ||
+      recoveryCodes !== null,
+    busy:
+      setup.kind === 'starting' ||
+      reauthing ||
+      verifying ||
+      disabling ||
+      retrying ||
+      generatingCodes,
   };
 }
 

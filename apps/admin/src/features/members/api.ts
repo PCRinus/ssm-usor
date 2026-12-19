@@ -1,5 +1,7 @@
 import type {
   AdminMemberList,
+  AdminResetMfaRequest,
+  AdminResetMfaResponse,
   OrganizationRole,
   SubscriptionPlan,
   SubscriptionStatus,
@@ -38,6 +40,18 @@ export function fetchMembers(
   });
   if (search.search) query.set('search', search.search);
   return apiFetch<AdminMemberList>(`/api/members?${query}`, options);
+}
+
+export function resetMemberMfa(
+  userId: string,
+  body: AdminResetMfaRequest,
+  options: ApiRequestOptions
+) {
+  return apiFetch<AdminResetMfaResponse>(`/api/members/${userId}/reset-mfa`, {
+    ...options,
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
 }
 
 export const roleLabels: Record<OrganizationRole, string> = {

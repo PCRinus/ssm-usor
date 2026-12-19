@@ -10,6 +10,7 @@ import {
   getActiveImpersonation,
   listImpersonations,
   listMembers,
+  resetMemberMfa,
   startImpersonation,
 } from './modules/admin-impersonation/handlers';
 import { getImport, getImportFileLink, listImports } from './modules/admin-imports/handlers';
@@ -39,6 +40,7 @@ export function createAdminApp() {
   app.get('/imports/:id', getImport);
   app.get('/imports/:id/files', getImportFileLink);
   app.get('/members', listMembers);
+  app.post('/members/:userId/reset-mfa', resetMemberMfa);
   app.get('/impersonation', getActiveImpersonation);
   app.post('/impersonation', startImpersonation);
   app.delete('/impersonation', endImpersonation);
