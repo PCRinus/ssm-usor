@@ -3,12 +3,8 @@ import type { QueryClient } from '@tanstack/react-query';
 
 export type AuthError = { message: string; code?: string; status?: number; name?: string };
 
-// supabase-js reports a request that never got an answer with status 0, and gateway/timeout
-// responses with AuthRetryableFetchError or 5xx status codes.
-export const unreachable = (error: AuthError) =>
-  error.status === 0 ||
-  error.name === 'AuthRetryableFetchError' ||
-  (error.status !== undefined && error.status >= 500);
+// supabase-js reports a request that never got an answer with status 0.
+export const unreachable = (error: AuthError) => error.status === 0;
 
 export const verifiedTotps = (session: Session) =>
   (session.user.factors ?? [])

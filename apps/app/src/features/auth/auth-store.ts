@@ -238,7 +238,13 @@ export function createAuthStore(
   }
 
   function mapMfaError(error: AuthError): Exclude<VerifyResult, 'verified'> {
-    if (unreachable(error)) return 'unreachable';
+    if (
+      unreachable(error) ||
+      error.name === 'AuthRetryableFetchError' ||
+      (error.status !== undefined && error.status >= 500)
+    ) {
+      return 'unreachable';
+    }
     if (error.status === 429) return 'rate-limited';
     if (error.status === 404 || error.code === 'mfa_factor_not_found') return 'factor-missing';
     return isSignedOut(error) ? 'signed-out' : 'invalid';
