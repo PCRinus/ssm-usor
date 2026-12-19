@@ -4,6 +4,8 @@ import {
   type BillingPreview,
   capitalized,
   planStep,
+  type ProfesionalFeatureId,
+  profesionalFeatures,
   vatPercent,
 } from '@ssm-usor/contracts';
 import { Button } from '@ssm-usor/ui/components/button';
@@ -59,11 +61,16 @@ function changeKind(current: BillingChoice, target: BillingChoice, inTrial: bool
   return 'toAnnual';
 }
 
+const proLossByFeature: Record<ProfesionalFeatureId, string> = {
+  radar: 'Radar pentru firme noi și angajări în zona ta',
+  offers: 'oferte și contracte pentru clienți noi: ofertele de până acum rămân doar de citit',
+  branding: 'opțiunea de a scoate marca SSM Ușor din documente: pe Start, documentele noi o poartă',
+  support: 'suport prioritar',
+};
+
 const proLosses = [
   `${billingPlans.profesional.members} utilizatori: Start are ${billingPlans.start.members}`,
-  'fiecare coleg își vede doar clienții lui',
-  'opțiunea de a scoate marca SSM Ușor din documente: pe Start, documentele noi o poartă',
-  'suport în aceeași zi lucrătoare',
+  ...profesionalFeatures.map((feature) => proLossByFeature[feature.id]),
 ];
 
 const includes = (choice: BillingChoice) => {
@@ -165,7 +172,7 @@ function copyFor(kind: ChangeKind, current: BillingChoice, preview: BillingPrevi
     case 'upgrade':
       return {
         title: `Treci la ${targetName}?`,
-        lead: `${targetName} începe azi: ${stepLabel(target.step)}, ${billingPlans[target.plan].members} utilizatori, ${includes(target)}, fiecare coleg își vede clienții lui și poți scoate marca SSM Ușor din documente, din Setări.`,
+        lead: `${targetName} începe azi: ${stepLabel(target.step)}, ${billingPlans[target.plan].members} utilizatori, ${includes(target)}, Radar, oferte și contracte pentru clienți noi, suport prioritar și opțiunea de a scoate marca SSM Ușor din documente, din Setări.`,
         rows: nowRows(),
         note: prorationNote,
         confirm: `Treci la ${targetName}`,

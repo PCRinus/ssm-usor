@@ -3,6 +3,8 @@ import {
   countOf,
   creditsExtra,
   paidPlans,
+  planWho,
+  profesionalFeatures,
   selfServeLimits,
   smsOverage,
   trialDays as appTrialDays,
@@ -313,6 +315,27 @@ describe('the copy', () => {
     for (const plan of [profesional, enterprise]) {
       expect(plan.lines.find((line) => line.href === radar)?.text).toContain('Radar');
     }
+  });
+
+  it('the Profesional card and comparison table match the shared feature list', () => {
+    expect(start.who).toBe(planWho.start);
+    expect(profesional.who).toBe(planWho.profesional);
+    expect(profesional.lines.map(({ text }) => text)).toEqual([
+      'Tot ce include Start',
+      '10 utilizatori',
+      ...profesionalFeatures.map((feature) => feature.label),
+    ]);
+    expect(cells('Suport')).toEqual(['Pe email', 'Prioritar', 'Persoană dedicată']);
+    expect(cells('Fiecare coleg își vede clienții lui')).toBeUndefined();
+    const copyText = [
+      start.who,
+      profesional.who,
+      ...profesional.lines.map(({ text }) => text),
+      ...compare.groups.flatMap((group) =>
+        group.rows.flatMap((row) => [row.label, ...row.cells.map(String)])
+      ),
+    ].join(' ');
+    expect(copyText).not.toMatch(/clienții lui|munca împărțită|aceeași zi lucrătoare/i);
   });
 
   it('the comparison table follows the rules', () => {

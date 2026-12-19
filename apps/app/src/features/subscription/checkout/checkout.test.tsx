@@ -1,4 +1,4 @@
-import type { BillingChoice, BillingOverview } from '@ssm-usor/contracts';
+import { type BillingChoice, type BillingOverview, profesionalFeatures } from '@ssm-usor/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactNode, useEffect } from 'react';
@@ -178,6 +178,9 @@ describe('choosing a plan', () => {
       '100 de coduri SMS și 1.250 de credite AI pe lună'
     );
     expect(screen.getByTestId('plan-option-profesional').textContent).toContain('74 €');
+    for (const feature of profesionalFeatures) {
+      expect(screen.getByTestId('plan-option-profesional').textContent).toContain(feature.label);
+    }
     await screen.findByTestId('payment-element');
     expect(stripe.elementsOptions.at(-1)).toMatchObject({
       mode: 'subscription',
@@ -614,6 +617,40 @@ describe('choosing a plan', () => {
       /^Treci la treapta de 1\.500 de lucrători de pe /
     );
     expect(dialog.textContent).toContain('rămâi pe treapta de acum');
+  });
+
+  it('lists the Profesional features lost when moving down to Start', async () => {
+    const subscription = activeSubscription({ plan: 'profesional', interval: 'month', step: 500 });
+    mockApi({
+      overview: overviewWith({
+        subscription,
+        employees: 300,
+        owner: ownerPart(),
+        limits: { employees: 500, members: 10, sms: 100 },
+      }),
+      routes: {
+        'POST /billing/preview': (init) =>
+          Response.json(
+            previewFor(JSON.parse(String(init?.body)) as BillingChoice, {
+              appliesAt: subscription.currentPeriodEnd!,
+            })
+          ),
+      },
+    });
+    mount();
+
+    await userEvent.click(await screen.findByTestId('plan-option-start'));
+    const submit = screen.getByTestId('checkout-submit');
+    await waitFor(() => expect((submit as HTMLButtonElement).disabled).toBe(false));
+    await userEvent.click(submit);
+
+    const dialog = await screen.findByTestId('change-dialog');
+    expect(await within(dialog).findByText('Pe Start nu mai ai:')).toBeTruthy();
+    expect(dialog.textContent).toContain('Radar pentru firme noi și angajări în zona ta');
+    expect(dialog.textContent).toContain('oferte și contracte pentru clienți noi');
+    expect(dialog.textContent).toContain('marca SSM Ușor din documente');
+    expect(dialog.textContent).toContain('suport prioritar');
+    expect(dialog.textContent).not.toMatch(/clienții lui|aceeași zi lucrătoare/i);
   });
 
   it('starts from a link to the next step', async () => {

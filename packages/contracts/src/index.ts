@@ -70,6 +70,7 @@ export * from './participants';
 export * from './pdf';
 export * from './person-names';
 export * from './phone';
+export * from './plan-copy';
 export * from './plan-features';
 export * from './profile';
 export * from './protective-equipment';

@@ -1,4 +1,10 @@
 /** Prices are in euro, without VAT. */
+import {
+  planWho,
+  type ProfesionalFeatureId,
+  profesionalFeatures,
+} from '@ssm-usor/contracts/plan-copy';
+
 import { links } from './copy';
 
 export type BillingPeriod = 'monthly' | 'annual';
@@ -61,7 +67,7 @@ const startUsers = 3;
 export const start: SteppedPlan = {
   id: 'start',
   name: 'Start',
-  who: 'Tot ce îți trebuie ca să ții la zi SSM și SU pentru toți clienții tăi.',
+  who: planWho.start,
   users: startUsers,
   steps: [250, 500, 750],
   firstPrice: 39,
@@ -76,17 +82,25 @@ export const start: SteppedPlan = {
   ],
 };
 
-const radarLine = {
-  text: 'Radar îți arată firmele noi din zonă',
-  href: '/functionalitati/radar/',
+const profesionalFeatureLinks: Partial<Record<ProfesionalFeatureId, string>> = {
+  radar: '/functionalitati/radar/',
 };
+
+const profesionalFeatureLines: PlanLine[] = profesionalFeatures.map(({ id, label }) => {
+  const href = profesionalFeatureLinks[id];
+  return href ? { text: label, href } : { text: label };
+});
+
+const radarLine = profesionalFeatureLines.find(
+  (line) => line.href === profesionalFeatureLinks.radar
+)!;
 
 const profesionalUsers = 10;
 
 export const profesional: SteppedPlan = {
   id: 'profesional',
   name: 'Profesional',
-  who: 'Pentru firma care crește: clienți noi, munca împărțită, ajutor mai repede.',
+  who: planWho.profesional,
   users: profesionalUsers,
   steps: [500, 1000, 1500, 2000, 3000, 4000, 5000],
   firstPrice: 89,
@@ -95,10 +109,7 @@ export const profesional: SteppedPlan = {
   lines: [
     { text: 'Tot ce include Start' },
     { text: `${profesionalUsers} utilizatori` },
-    { text: 'Fiecare coleg își vede clienții lui' },
-    radarLine,
-    { text: 'Oferte și contracte pentru clienți noi' },
-    { text: 'Suport în aceeași zi lucrătoare' },
+    ...profesionalFeatureLines,
   ],
 };
 
@@ -419,17 +430,14 @@ export const compare = {
     },
     {
       title: 'Echipă',
-      rows: [
-        { label: 'Fiecare coleg își vede clienții lui', cells: [false, true, true] },
-        { label: 'Autentificare unică cu contul firmei', cells: [false, false, 'La cerere'] },
-      ],
+      rows: [{ label: 'Autentificare unică cu contul firmei', cells: [false, false, 'La cerere'] }],
     },
     {
       title: 'Ajutor',
       rows: [
         {
           label: 'Suport',
-          cells: ['Pe email', 'Prioritar, răspuns în aceeași zi lucrătoare', 'Persoană dedicată'],
+          cells: ['Pe email', 'Prioritar', 'Persoană dedicată'],
         },
         { label: 'Ajutor la mutarea clienților existenți', cells: [false, false, true] },
       ],

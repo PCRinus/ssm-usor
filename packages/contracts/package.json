@@ -35,6 +35,10 @@
     "./free-tool-feedback": {
       "types": "./dist/free-tool-feedback.d.ts",
       "import": "./dist/free-tool-feedback.js"
+    },
+    "./plan-copy": {
+      "types": "./dist/plan-copy.d.ts",
+      "import": "./dist/plan-copy.js"
     }
   },
   "scripts": {
