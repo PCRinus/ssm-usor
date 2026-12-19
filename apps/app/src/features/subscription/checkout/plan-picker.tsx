@@ -1,4 +1,11 @@
-import { billingPlans, formatCount, type PaidPlan, stepFor } from '@ssm-usor/contracts';
+import {
+  billingPlans,
+  formatCount,
+  type PaidPlan,
+  planWho,
+  profesionalFeatures,
+  stepFor,
+} from '@ssm-usor/contracts';
 import { cn } from '@ssm-usor/ui/lib/utils';
 import { Check, Minus, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -16,16 +23,14 @@ import { employeeStops, minimumStop, type Pick, unavailableReason } from './chec
 
 const planCopy: Record<PaidPlan, { who: string; lines: string[] }> = {
   start: {
-    who: 'Tot ce îți trebuie ca să ții la zi SSM și SU pentru toți clienții tăi.',
-    lines: ['Oricâți clienți', '3 utilizatori'],
+    who: planWho.start,
+    lines: ['Oricâți clienți', `${billingPlans.start.members} utilizatori`],
   },
   profesional: {
-    who: 'Pentru firma care crește: clienți noi, munca împărțită, ajutor mai repede.',
+    who: planWho.profesional,
     lines: [
-      '10 utilizatori',
-      'Fiecare coleg își vede clienții lui',
-      'Poți scoate marca SSM Ușor din documente',
-      'Suport în aceeași zi lucrătoare',
+      `${billingPlans.profesional.members} utilizatori`,
+      ...profesionalFeatures.map((feature) => feature.label),
     ],
   },
 };
