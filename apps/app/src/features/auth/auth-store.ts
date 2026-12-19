@@ -104,28 +104,29 @@ export type EnrolmentCompleteResult =
   | { status: 'already-enabled' }
   | { status: 'failed'; reason: Exclude<VerifyResult, 'verified'> }
   | { status: 'cleanup-failed'; factorId: string; remainingOldFactorIds: readonly string[] }
-  | { status: 'refresh-failed'; factorId: string };
+  | { status: 'refresh-failed'; userId: string; factorId: string };
 
 export type CleanupFactorsResult =
   | { status: 'done' }
   | { status: 'cleanup-failed'; remainingFactorIds: readonly string[] }
-  | { status: 'refresh-failed' }
+  | { status: 'refresh-failed'; userId: string }
   | { status: 'active-factor-missing' };
 
 export type DisableTwoFactorResult =
   | { status: 'disabled' }
   | { status: 'failed'; reason: Exclude<VerifyResult, 'verified'> }
   | { status: 'partial'; remainingFactorIds: readonly string[] }
-  | { status: 'refresh-failed' };
+  | { status: 'refresh-failed'; userId: string };
 
 export type TwoFactorRefreshExpectation =
-  | { kind: 'disabled' }
-  | { kind: 'enabled'; factorId: string; removedFactorIds?: readonly string[] };
+  | { kind: 'disabled'; userId: string }
+  | { kind: 'enabled'; userId: string; factorId: string; removedFactorIds?: readonly string[] };
 
 export type RefreshTwoFactorResult =
   | { status: 'confirmed' }
   | { status: 'refresh-failed' }
-  | { status: 'mismatch'; remainingFactorIds: readonly string[] };
+  | { status: 'mismatch'; remainingFactorIds: readonly string[] }
+  | { status: 'session-changed' };
 
 const replacementProofTtlMs = 5 * 60_000;
 const staleUnverifiedFactorAgeMs = 60 * 60_000;
@@ -279,22 +280,21 @@ export function createAuthStore(
   }
 
   async function refreshTwoFactorSession(
-    expected: TwoFactorRefreshExpectation,
-    expectedUserId?: string
+    expected: TwoFactorRefreshExpectation
   ): Promise<RefreshTwoFactorResult> {
-    if (expectedUserId && !(await sessionStillMatchesUser(expectedUserId))) {
-      return { status: 'refresh-failed' };
+    if (!(await sessionStillMatchesUser(expected.userId))) {
+      return { status: 'session-changed' };
     }
     const refreshed = await refreshSessionFactors();
     if (!refreshed) return { status: 'refresh-failed' };
-    if (expectedUserId && !(await sessionStillMatchesUser(expectedUserId))) {
-      return { status: 'refresh-failed' };
+    if (!(await sessionStillMatchesUser(expected.userId))) {
+      return { status: 'session-changed' };
     }
 
     const liveVerified = await listVerifiedTotpIds();
     if (!liveVerified) return { status: 'refresh-failed' };
-    if (expectedUserId && !(await sessionStillMatchesUser(expectedUserId))) {
-      return { status: 'refresh-failed' };
+    if (!(await sessionStillMatchesUser(expected.userId))) {
+      return { status: 'session-changed' };
     }
     const sessionVerified = verifiedTotpIdsInSession(currentSession());
 
@@ -588,16 +588,17 @@ export function createAuthStore(
       return { status: 'cleanup-failed', factorId, remainingOldFactorIds: removal.remaining };
     }
 
-    const reconciled = await refreshTwoFactorSession(
-      {
-        kind: 'enabled',
-        factorId,
-        removedFactorIds: toRemove,
-      },
-      expectedUserId
-    );
+    const reconciled = await refreshTwoFactorSession({
+      kind: 'enabled',
+      userId: expectedUserId,
+      factorId,
+      removedFactorIds: toRemove,
+    });
+    if (reconciled.status === 'session-changed') {
+      return { status: 'failed', reason: 'signed-out' };
+    }
     if (reconciled.status === 'refresh-failed') {
-      return { status: 'refresh-failed', factorId };
+      return { status: 'refresh-failed', userId: expectedUserId, factorId };
     }
     if (reconciled.status === 'mismatch') {
       if (reconciled.remainingFactorIds.length > 0) {
@@ -621,7 +622,7 @@ export function createAuthStore(
 
     // Confirm the replacement factor still exists before deleting any older authenticator.
     const liveBefore = await listVerifiedTotpIds();
-    if (!liveBefore) return { status: 'refresh-failed' };
+    if (!liveBefore) return { status: 'cleanup-failed', remainingFactorIds: [...factorIds] };
     if (!(await sessionStillMatchesUser(expectedUserId))) {
       return { status: 'active-factor-missing' };
     }
@@ -637,15 +638,16 @@ export function createAuthStore(
       await refreshSessionFactors();
       return { status: 'cleanup-failed', remainingFactorIds: removal.remaining };
     }
-    const reconciled = await refreshTwoFactorSession(
-      {
-        kind: 'enabled',
-        factorId: expectedActiveFactorId,
-        removedFactorIds: toRemove,
-      },
-      expectedUserId
-    );
-    if (reconciled.status === 'refresh-failed') return { status: 'refresh-failed' };
+    const reconciled = await refreshTwoFactorSession({
+      kind: 'enabled',
+      userId: expectedUserId,
+      factorId: expectedActiveFactorId,
+      removedFactorIds: toRemove,
+    });
+    if (reconciled.status === 'session-changed') return { status: 'active-factor-missing' };
+    if (reconciled.status === 'refresh-failed') {
+      return { status: 'refresh-failed', userId: expectedUserId };
+    }
     if (reconciled.status === 'mismatch') {
       if (reconciled.remainingFactorIds.length > 0) {
         return { status: 'cleanup-failed', remainingFactorIds: reconciled.remainingFactorIds };
@@ -676,13 +678,19 @@ export function createAuthStore(
         return { status: 'failed', reason: 'signed-out' };
       }
 
-      const verifiedIds = factors.data.all
-        .filter((item) => item.factor_type === 'totp' && item.status === 'verified')
-        .map((item) => item.id);
-      if (!verifiedIds.includes(factor.id)) {
+      const verifiedTotps = factors.data.all.filter(
+        (item) => item.factor_type === 'totp' && item.status === 'verified'
+      );
+      if (!verifiedTotps.some((item) => item.id === factor.id)) {
         return { status: 'failed', reason: 'factor-missing' };
       }
-      const removal = await removeFactors(verifiedIds, expectedUserId);
+      // Unenroll the freshly verified factor last: Supabase drops the session to aal1 when the
+      // factor that elevated it is removed, which would reject removing any other verified factor.
+      const orderedIds = [
+        ...verifiedTotps.filter((item) => item.id !== factor.id).map((item) => item.id),
+        factor.id,
+      ];
+      const removal = await removeFactors(orderedIds, expectedUserId);
       if (removal.aborted) return { status: 'failed', reason: 'signed-out' };
       if (removal.remaining.length > 0) {
         await refreshSessionFactors();
@@ -692,8 +700,16 @@ export function createAuthStore(
       if (!(await sessionStillMatchesUser(expectedUserId))) {
         return { status: 'failed', reason: 'signed-out' };
       }
-      const reconciled = await refreshTwoFactorSession({ kind: 'disabled' }, expectedUserId);
-      if (reconciled.status === 'refresh-failed') return { status: 'refresh-failed' };
+      const reconciled = await refreshTwoFactorSession({
+        kind: 'disabled',
+        userId: expectedUserId,
+      });
+      if (reconciled.status === 'session-changed') {
+        return { status: 'failed', reason: 'signed-out' };
+      }
+      if (reconciled.status === 'refresh-failed') {
+        return { status: 'refresh-failed', userId: expectedUserId };
+      }
       if (reconciled.status === 'mismatch') {
         return { status: 'partial', remainingFactorIds: reconciled.remainingFactorIds };
       }

@@ -303,6 +303,31 @@ describe('two-factor management', () => {
     auth.dispose();
   });
 
+  it('unenrolls other verified factors before the freshly verified factor so the session stays at aal2', async () => {
+    const base = withFactor(makeSession());
+    base.user.factors = [
+      ...base.user.factors!,
+      {
+        id: 'factor-two',
+        factor_type: 'totp',
+        status: 'verified',
+        created_at: '2026-11-02T00:00:00Z',
+        updated_at: '2026-11-02T00:00:00Z',
+      },
+    ];
+    const fixture = authFixture(base, 'aal1');
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+
+    expect(await auth.disableTwoFactor('123456')).toEqual({ status: 'disabled' });
+    expect(fixture.client.mfa.unenroll.mock.calls.map(([arg]) => arg.factorId)).toEqual([
+      'factor-two',
+      'factor-one',
+    ]);
+    expect(auth.getSnapshot().session?.user.factors).toEqual([]);
+    auth.dispose();
+  });
+
   it('aborts disable without unenrolling another account’s factor if the session switches mid-flight', async () => {
     const fixture = authFixture(withFactor(makeSession('user-one', 'one@example.test')), 'aal2');
     const realVerify = fixture.client.mfa.challengeAndVerify.getMockImplementation()!;
@@ -399,6 +424,22 @@ describe('two-factor management', () => {
     auth.dispose();
   });
 
+  it('keeps cleanup-failed when the preliminary factor lookup fails during cleanup retry', async () => {
+    const fixture = authFixture(withFactor(makeSession()), 'aal2');
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+    fixture.client.mfa.listFactors.mockResolvedValueOnce({
+      data: null,
+      error: { message: 'offline', status: 0 },
+    });
+
+    const retry = await auth.removeReplacedFactors(['factor-one'], 'factor-new-1');
+
+    expect(retry).toEqual({ status: 'cleanup-failed', remainingFactorIds: ['factor-one'] });
+    expect(fixture.client.mfa.unenroll).not.toHaveBeenCalled();
+    auth.dispose();
+  });
+
   it('fails disable when listFactors fails instead of silently removing only one factor', async () => {
     const fixture = authFixture(withFactor(makeSession()), 'aal2');
     const auth = createAuthStore(fixture.client, createQueryClient());
@@ -426,13 +467,32 @@ describe('two-factor management', () => {
 
     const result = await auth.disableTwoFactor('123456');
 
-    expect(result).toEqual({ status: 'refresh-failed' });
+    expect(result).toEqual({ status: 'refresh-failed', userId: 'user-one' });
     expect(auth.getSnapshot().session?.user.factors).toHaveLength(1);
 
-    expect(await auth.refreshTwoFactorSession({ kind: 'disabled' })).toEqual({
+    expect(await auth.refreshTwoFactorSession({ kind: 'disabled', userId: 'user-one' })).toEqual({
       status: 'confirmed',
     });
     expect(auth.getSnapshot().session?.user.factors).toEqual([]);
+    auth.dispose();
+  });
+
+  it('refuses a manual refresh retry when the active account changed', async () => {
+    const fixture = authFixture(withFactor(makeSession('user-one', 'one@example.test')), 'aal2');
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+    fixture.client.refreshSession.mockResolvedValueOnce({
+      data: { session: null },
+      error: { message: 'offline', status: 0 },
+    });
+
+    const result = await auth.disableTwoFactor('123456');
+    expect(result).toEqual({ status: 'refresh-failed', userId: 'user-one' });
+
+    fixture.emit('SIGNED_IN', makeSession('user-two', 'two@example.test'));
+    expect(await auth.refreshTwoFactorSession({ kind: 'disabled', userId: 'user-one' })).toEqual({
+      status: 'session-changed',
+    });
     auth.dispose();
   });
 

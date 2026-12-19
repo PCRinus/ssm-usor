@@ -47,6 +47,10 @@ export function authFixture(
   // Like the real client, getSession() answers with the session last announced.
   let current = session;
   let level = signedInLevel;
+  let verifiedByFactorId: string | null =
+    signedInLevel === 'aal2'
+      ? (session?.user.factors?.find((factor) => factor.status === 'verified')?.id ?? null)
+      : null;
   const unsubscribe = vi.fn(() => {
     listener = undefined;
   });
@@ -162,6 +166,11 @@ export function authFixture(
           });
         }
         serverFactors = serverFactors.filter((factor) => factor.id !== factorId);
+        // Supabase downgrades the session to aal1 when the factor that elevated it is unenrolled.
+        if (factorId === verifiedByFactorId) {
+          verifiedByFactorId = null;
+          level = 'aal1';
+        }
         return Promise.resolve({ error: null });
       }),
       // Accepts 123456, the way a fresh code from the authenticator would be.
@@ -192,6 +201,7 @@ export function authFixture(
         );
         syncSessionFactors();
         level = 'aal2';
+        verifiedByFactorId = factorId;
         listener?.('MFA_CHALLENGE_VERIFIED', current);
         return Promise.resolve({ data: {}, error: null });
       }),
@@ -203,7 +213,10 @@ export function authFixture(
     emit: (event: AuthChangeEvent, next: Session | null) => {
       current = next;
       serverFactors = [...(next?.user.factors ?? [])];
-      if (event === 'SIGNED_IN') level = 'aal1';
+      if (event === 'SIGNED_IN') {
+        level = 'aal1';
+        verifiedByFactorId = null;
+      }
       listener?.(event, next);
     },
   };

@@ -197,6 +197,7 @@ export function useTwoFactor() {
         action: replacing ? 'replace' : 'enable',
         expectation: {
           kind: 'enabled',
+          userId: result.userId,
           factorId: result.factorId,
           removedFactorIds: enrolment.replacingFactorIds,
         },
@@ -233,7 +234,12 @@ export function useTwoFactor() {
       setSetup({
         kind: 'refresh-failed',
         action: 'replace',
-        expectation: { kind: 'enabled', factorId, removedFactorIds: remainingOldFactorIds },
+        expectation: {
+          kind: 'enabled',
+          userId: result.userId,
+          factorId,
+          removedFactorIds: remainingOldFactorIds,
+        },
       });
       return;
     }
@@ -256,6 +262,10 @@ export function useTwoFactor() {
     if (!mountedRef.current) return;
     setRetrying(false);
     if (result.status === 'refresh-failed') return;
+    if (result.status === 'session-changed') {
+      setSetup({ kind: 'idle' });
+      return;
+    }
     if (result.status === 'mismatch') {
       if (
         action === 'replace' &&
@@ -328,7 +338,7 @@ export function useTwoFactor() {
       setSetup({
         kind: 'refresh-failed',
         action: 'disable',
-        expectation: { kind: 'disabled' },
+        expectation: { kind: 'disabled', userId: result.userId },
       });
       return;
     }
