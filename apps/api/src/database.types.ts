@@ -5221,6 +5221,78 @@ export type Database = {
         };
         Relationships: [];
       };
+      mfa_recovery_attempts: {
+        Row: {
+          attempted_at: string;
+          id: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempted_at?: string;
+          id?: never;
+          user_id: string;
+        };
+        Update: {
+          attempted_at?: string;
+          id?: never;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      mfa_recovery_codes: {
+        Row: {
+          code_hash: string;
+          created_at: string;
+          id: string;
+          used_at: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code_hash: string;
+          created_at?: string;
+          id?: string;
+          used_at?: string | null;
+          user_id: string;
+        };
+        Update: {
+          code_hash?: string;
+          created_at?: string;
+          id?: string;
+          used_at?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      mfa_resets: {
+        Row: {
+          admin_user_id: string;
+          created_at: string;
+          factors_removed: number;
+          id: string;
+          reason: string;
+          target_user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          admin_user_id: string;
+          created_at?: string;
+          factors_removed: number;
+          id?: string;
+          reason: string;
+          target_user_id: string;
+        };
+        Update: {
+          admin_user_id?: string;
+          created_at?: string;
+          factors_removed?: number;
+          id?: string;
+          reason?: string;
+          target_user_id?: string;
+        };
+        Relationships: [];
+      };
       organization_invitations: {
         Row: {
           accepted_at: string | null;
@@ -11086,6 +11158,7 @@ export type Database = {
         Returns: {
           email: string;
           full_name: string;
+          has_mfa: boolean;
           last_sign_in_at: string;
           organization_id: string;
           organization_name: string;
@@ -11305,6 +11378,7 @@ export type Database = {
         Args: { p_id: string; p_lease_seconds?: number; p_type: string };
         Returns: string;
       };
+      clear_mfa_recovery_codes: { Args: { p_user_id: string }; Returns: undefined };
       client_search_name: {
         Args: { '': Database['public']['Tables']['clients']['Row'] };
         Returns: {
@@ -11330,6 +11404,14 @@ export type Database = {
       complete_import_copy: {
         Args: { p_import_id: string; p_part?: Database['public']['Enums']['import_library_part'] };
         Returns: string;
+      };
+      consume_mfa_recovery_code: {
+        Args: { p_code_hash: string; p_user_id: string };
+        Returns: {
+          remaining: number;
+          retry_after_seconds: number;
+          status: string;
+        }[];
       };
       copy_risk_factors: {
         Args: { p_evaluation_id: string; p_from_evaluation_id: string };
@@ -12070,6 +12152,13 @@ export type Database = {
         };
       };
       member_mfa_satisfied: { Args: Record<PropertyKey, never>; Returns: boolean };
+      mfa_recovery_status: {
+        Args: { p_user_id: string };
+        Returns: {
+          generated_at: string;
+          remaining: number;
+        }[];
+      };
       my_analytics_choices: {
         Args: { p_application: Database['public']['Enums']['analytics_application'] };
         Returns: {
@@ -12441,6 +12530,13 @@ export type Database = {
       reorder_risk_factors: {
         Args: { p_evaluation_id: string; p_factor_ids: string[] };
         Returns: boolean;
+      };
+      replace_mfa_recovery_codes: {
+        Args: { p_code_hashes: string[]; p_user_id: string };
+        Returns: {
+          generated_at: string;
+          remaining: number;
+        }[];
       };
       replace_work_accident_commission: {
         Args: {

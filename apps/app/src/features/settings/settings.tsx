@@ -37,7 +37,9 @@ export function Settings({ section: asked, phone }: { section: SettingsSection; 
   const close = useCloseSettings();
   const profileForm = useProfileForm(me.data);
   const passwordForm = useChangePasswordForm();
-  const twoFactor = useTwoFactor();
+  const twoFactor = useTwoFactor({
+    canReadRecoveryCodes: section === 'securitate' && me.isSuccess && !me.data.impersonation,
+  });
   const profileChanged = profileForm.formState.isDirty;
   const saving =
     profileForm.formState.isSubmitting || passwordForm.formState.isSubmitting || twoFactor.busy;

@@ -827,6 +827,7 @@ export function createAuthStore(
     removeReplacedFactors,
     disableTwoFactor,
     refreshTwoFactorSession,
+    refreshAfterRecovery: refreshSessionFactors,
     isRecoverySession: (session: Session | null) =>
       recoveredUserId !== null && session?.user.id === recoveredUserId,
     async signIn(email: string, password: string, captchaToken?: string) {

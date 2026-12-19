@@ -37,6 +37,7 @@ export const adminMemberListItemSchema = z.object({
     .object({ plan: subscriptionPlanSchema, status: subscriptionStatusSchema })
     .nullable(),
   lastSignInAt: timestamp.nullable(),
+  hasMfa: z.boolean(),
 });
 
 export type AdminMemberListItem = z.infer<typeof adminMemberListItemSchema>;
@@ -86,6 +87,25 @@ export type AdminImpersonationListQuery = z.infer<typeof adminImpersonationListQ
 export const adminImpersonationListSchema = pageSchema(adminImpersonationSchema);
 
 export type AdminImpersonationList = z.infer<typeof adminImpersonationListSchema>;
+
+export const adminResetMfaRequestSchema = z.object({
+  reason: z.string().trim().min(1).max(maxImpersonationReasonLength),
+});
+
+export type AdminResetMfaRequest = z.infer<typeof adminResetMfaRequestSchema>;
+
+export const adminResetMfaResponseSchema = z.object({
+  reset: z.literal(true),
+  factorsRemoved: z.int().min(0),
+});
+
+export type AdminResetMfaResponse = z.infer<typeof adminResetMfaResponseSchema>;
+
+export const adminResetMfaErrorReasons = {
+  targetNotMember: 'target_not_member',
+  targetIsSelf: 'target_is_self',
+  mfaNotEnabled: 'mfa_not_enabled',
+} as const;
 
 // The `reason` of a refused start, which the admin app words itself.
 export const adminImpersonationErrorReasons = {

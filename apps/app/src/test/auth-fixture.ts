@@ -210,6 +210,11 @@ export function authFixture(
   return {
     client,
     unsubscribe,
+    clearServerFactors: () => {
+      serverFactors = [];
+      level = 'aal1';
+      verifiedByFactorId = null;
+    },
     emit: (event: AuthChangeEvent, next: Session | null) => {
       current = next;
       serverFactors = [...(next?.user.factors ?? [])];

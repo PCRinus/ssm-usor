@@ -9,20 +9,26 @@ import { meRecord } from '@/test/records';
 
 // Only the pages behind the login call the API.
 function mockApi() {
-  mockRoutes(() => undefined, {
-    me: meRecord({
-      profile: {
-        fullName: 'Ana Popescu',
-        professionalTitle: null,
-        termsVersion: null,
-        termsAcceptedAt: null,
-      },
-      membership: {
-        organization: { id: '4d1c2a9e-7b3f-4e8a-9c5d-2f6b8a0e1c3d', name: 'Protect SSM' },
-        role: 'specialist',
-      },
-    }),
-  });
+  mockRoutes(
+    (_init, { pathname }) =>
+      pathname === '/me/two-factor/recovery-codes'
+        ? Response.json({ remaining: 10, generatedAt: '2026-12-20T10:00:00.000Z' })
+        : undefined,
+    {
+      me: meRecord({
+        profile: {
+          fullName: 'Ana Popescu',
+          professionalTitle: null,
+          termsVersion: null,
+          termsAcceptedAt: null,
+        },
+        membership: {
+          organization: { id: '4d1c2a9e-7b3f-4e8a-9c5d-2f6b8a0e1c3d', name: 'Protect SSM' },
+          role: 'specialist',
+        },
+      }),
+    }
+  );
 }
 
 const authError = (code: string) => ({ message: code, code });

@@ -10,10 +10,11 @@ import {
 import { Input } from '@ssm-usor/ui/components/input';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Switch } from '@ssm-usor/ui/components/switch';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, Download } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { replayMask } from '@/app/observability/replay-masking';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Field } from '@/components/form-field';
 import { SectionCard } from '@/components/section-card';
 import { useAuth } from '@/features/auth/auth-context';
@@ -72,10 +73,10 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
                 {setupOpen
                   ? enabled
                     ? 'Aplicația actuală rămâne activă până confirmi codul din noua aplicație.'
-                    : 'Finalizează pașii de mai jos pentru a activa codul la autentificare.'
+                    : 'Urmează pașii de mai jos ca să pornești codul la autentificare.'
                   : enabled
                     ? `${configuredDate ? `Configurată la ${configuredDate}. ` : ''}Contul cere un cod de 6 cifre la autentificare și la schimbarea parolei.`
-                    : 'La fiecare autentificare, pe lângă parolă, introduci un cod de 6 cifre generat de managerul tău de parole (1Password, Bitwarden, Apple Passwords) sau de o aplicație de autentificare (Google Authenticator, Authy).'}
+                    : 'Pe lângă parolă, la autentificare introduci și un cod de 6 cifre din managerul tău de parole (1Password, Bitwarden, Apple Passwords) sau dintr-o aplicație de autentificare (Google Authenticator, Authy).'}
               </p>
             </div>
             <Switch
@@ -142,8 +143,8 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
           {setup.kind === 'cleanup-failed' && (
             <div className="grid gap-3 p-4 sm:px-6 sm:py-5">
               <Notice variant="destructive" data-testid="two-factor-cleanup-error">
-                Noua aplicație este activă, dar aplicația veche nu a putut fi eliminată. Păstrează
-                ambele aplicații până finalizezi eliminarea.
+                Noua aplicație merge, dar pe cea veche nu am reușit să o scoatem. Păstrează-le pe
+                amândouă până o scoatem și pe cea veche.
               </Notice>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -162,8 +163,7 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
           {setup.kind === 'refresh-failed' && (
             <div className="grid gap-3 p-4 sm:px-6 sm:py-5">
               <Notice variant="destructive" data-testid="two-factor-refresh-error">
-                Nu am putut confirma starea actualizată a autentificării în doi pași.
-                Reîmprospătează pentru a verifica.
+                Nu am putut verifica dacă schimbarea s-a aplicat. Încearcă să reîmprospătezi.
               </Notice>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -177,6 +177,48 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
                   {state.retrying ? 'Se reîmprospătează…' : 'Reîmprospătează'}
                 </Button>
               </div>
+            </div>
+          )}
+
+          {enabled && !setupOpen && state.recoveryCodes && <RecoveryCodesPanel state={state} />}
+
+          {enabled && !setupOpen && !state.recoveryCodes && (
+            <div
+              data-testid="two-factor-recovery-row"
+              className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-3.5"
+            >
+              <div className="grid gap-0.5 text-sm">
+                <span className="font-medium">Coduri de recuperare</span>
+                <p className="text-muted-foreground">
+                  {state.recoveryStatusLoading
+                    ? 'Se încarcă…'
+                    : (state.recoveryStatus?.remaining ?? 0) === 1
+                      ? '1 cod nefolosit. Îl poți folosi ca să intri în cont dacă rămâi fără telefon.'
+                      : (state.recoveryStatus?.remaining ?? 0) > 1
+                        ? `${state.recoveryStatus!.remaining} coduri nefolosite. Le poți folosi ca să intri în cont dacă rămâi fără telefon.`
+                        : 'Nu ai coduri de recuperare. Generează un set ca să poți intra în cont dacă rămâi fără telefon.'}
+                </p>
+                {state.codesError && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {state.codesError}
+                  </p>
+                )}
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                data-testid="two-factor-generate-codes"
+                disabled={state.generatingCodes}
+                className="shrink-0 max-sm:w-full"
+                onClick={state.requestRegenerateCodes}
+              >
+                {state.generatingCodes
+                  ? 'Se generează…'
+                  : (state.recoveryStatus?.remaining ?? 0) > 0
+                    ? 'Generează coduri noi'
+                    : 'Generează coduri'}
+              </Button>
             </div>
           )}
 
@@ -201,7 +243,119 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
       </SectionCard>
 
       <DisableTwoFactorDialog state={state} platformAdmin={platformAdmin} />
+
+      <ConfirmDialog
+        open={state.regenerateConfirmOpen}
+        onClose={() => state.setRegenerateConfirmOpen(false)}
+        testId="two-factor-regenerate-codes"
+        title="Generezi coduri de recuperare noi?"
+        confirmLabel="Generează coduri noi"
+        pendingLabel="Se generează…"
+        cancelLabel="Renunță"
+        destructive={false}
+        busy={state.generatingCodes}
+        onConfirm={() => state.confirmRegenerateCodes()}
+      >
+        Codurile vechi nu vor mai merge și primești 10 coduri noi, fiecare valabil o singură dată.
+      </ConfirmDialog>
     </>
+  );
+}
+
+function RecoveryCodesPanel({ state }: { state: TwoFactorControls }) {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  if (!state.recoveryCodes) return null;
+  const codes = state.recoveryCodes;
+
+  async function copyAll() {
+    try {
+      await navigator.clipboard.writeText(codes.join('\n'));
+      setCopied(true);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard access can be blocked outside secure contexts; codes stay selectable.
+    }
+  }
+
+  function downloadTxt() {
+    const content = [
+      'Coduri de recuperare SSM Ușor',
+      'Fiecare cod merge o singură dată, dacă nu mai ai acces la aplicația de autentificare.',
+      '',
+      ...codes,
+      '',
+    ].join('\n');
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'coduri-recuperare-ssm-usor.txt';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div data-testid="two-factor-recovery-codes" className="grid gap-4 p-4 sm:p-6">
+      <div className="grid gap-1 text-sm">
+        <span className="font-medium">Salvează codurile de recuperare</span>
+        <p className="max-w-xl text-muted-foreground">
+          Le vezi doar acum. Salvează-le într-un manager de parole sau într-un loc sigur, ca să poți
+          intra în cont dacă rămâi fără telefon.
+        </p>
+      </div>
+
+      <ul
+        data-no-replay=""
+        className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-lg border bg-secondary/50 p-4 font-mono text-sm tracking-wider tabular-nums"
+      >
+        {codes.map((item) => (
+          <li key={item} data-testid="recovery-code-item" className="select-all" {...replayMask}>
+            {item}
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <Button
+          type="button"
+          variant="bordered"
+          size="sm"
+          data-testid="two-factor-copy-codes"
+          className="max-sm:w-full"
+          onClick={() => void copyAll()}
+        >
+          {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+          {copied ? 'Copiate' : 'Copiază codurile'}
+        </Button>
+        <Button
+          type="button"
+          variant="bordered"
+          size="sm"
+          data-testid="two-factor-download-codes"
+          className="max-sm:w-full"
+          onClick={downloadTxt}
+        >
+          <Download aria-hidden="true" />
+          Descarcă (.txt)
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          data-testid="two-factor-dismiss-codes"
+          className="sm:ml-auto max-sm:w-full"
+          onClick={state.dismissRecoveryCodes}
+        >
+          Am salvat codurile
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -223,8 +377,7 @@ function ReauthPanel({ state }: { state: TwoFactorControls }) {
       onSubmit={(event) => void handleSubmit(event)}
     >
       <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
-        Înainte să configurezi o aplicație nouă, confirmă cu codul curent din aplicația de
-        autentificare existentă.
+        Confirmă mai întâi cu codul din aplicația pe care o folosești acum.
       </p>
       <Field
         id="two-factor-reauth-code"

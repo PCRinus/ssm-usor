@@ -96,6 +96,7 @@ export * from './tests';
 export * from './training-categories';
 export * from './training-sheets';
 export * from './trainings';
+export * from './two-factor';
 export * from './waitlist';
 export * from './worker-risk-factor-sheets';
 

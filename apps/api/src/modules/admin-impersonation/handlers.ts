@@ -8,13 +8,17 @@ import {
   type AdminMemberList,
   type AdminMemberListItem,
   adminMemberListQuerySchema,
+  adminResetMfaErrorReasons,
+  adminResetMfaRequestSchema,
+  type AdminResetMfaResponse,
 } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
+import { z } from 'zod';
 
 import type { Database } from '../../database.types';
 import { type AdminClient, createAdminClient } from '../../lib/admin-db';
 import { createDataClient, fromDatabaseError } from '../../lib/db';
-import type { ApiEnv } from '../../lib/env';
+import { type ApiEnv, appOrigin } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import {
   endActiveImpersonation,
@@ -73,6 +77,7 @@ export async function listMembers(c: Context<ApiEnv>) {
           ? { plan: row.subscription_plan, status: row.subscription_status }
           : null,
       lastSignInAt: row.last_sign_in_at,
+      hasMfa: row.has_mfa,
     })),
     page,
     pageSize,
@@ -218,4 +223,95 @@ export async function listImpersonations(c: Context<ApiEnv>) {
     pageSize,
     total,
   } satisfies AdminImpersonationList);
+}
+
+const memberIdParamSchema = z.object({ userId: z.uuid() });
+
+export async function resetMemberMfa(c: Context<ApiEnv>) {
+  const { userId: targetUserId } = parsed(memberIdParamSchema, c.req.param());
+  const { reason } = parsed(adminResetMfaRequestSchema, await c.req.json().catch(() => undefined));
+  const adminUser = c.get('user');
+  if (targetUserId === adminUser.id) {
+    throw new ApiError(
+      'unprocessable',
+      'You cannot reset two-factor authentication on your own account here.',
+      undefined,
+      adminResetMfaErrorReasons.targetIsSelf
+    );
+  }
+
+  const admin = createAdminClient(c);
+  const accounts = await accountsOf(c, [targetUserId]);
+  const target = accounts.get(targetUserId);
+  if (!target?.organization_id) {
+    throw new ApiError(
+      'unprocessable',
+      'Only a member of an organization can have two-factor authentication reset here.',
+      undefined,
+      adminResetMfaErrorReasons.targetNotMember
+    );
+  }
+
+  const listed = await admin.auth.admin.mfa.listFactors({ userId: targetUserId });
+  if (listed.error || !listed.data) {
+    throw new ApiError('service_unavailable', 'Authentication service is temporarily unavailable.');
+  }
+  const totpFactors = listed.data.factors.filter((factor) => factor.factor_type === 'totp');
+  if (!totpFactors.some((factor) => factor.status === 'verified')) {
+    throw new ApiError(
+      'unprocessable',
+      'This member does not have two-factor authentication enabled.',
+      undefined,
+      adminResetMfaErrorReasons.mfaNotEnabled
+    );
+  }
+
+  // Record the reset before removing factors so a failed audit write can never leave an unaudited
+  // 2FA removal behind.
+  const { error: auditError } = await admin.from('mfa_resets').insert({
+    admin_user_id: adminUser.id,
+    target_user_id: targetUserId,
+    reason,
+    factors_removed: totpFactors.length,
+  });
+  if (auditError) throw fromDatabaseError(auditError, 'record MFA reset');
+
+  for (const factor of totpFactors) {
+    const deleted = await admin.auth.admin.mfa.deleteFactor({
+      userId: targetUserId,
+      id: factor.id,
+    });
+    if (deleted.error && deleted.error.status !== 404) {
+      throw new ApiError(
+        'service_unavailable',
+        'Could not remove the member authenticator factor. Try again.'
+      );
+    }
+  }
+
+  const { error: clearError } = await admin.rpc('clear_mfa_recovery_codes', {
+    p_user_id: targetUserId,
+  });
+  if (clearError) throw fromDatabaseError(clearError, 'clear recovery codes');
+
+  if (target.email && c.env.MAIL) {
+    try {
+      const securityUrl = `${appOrigin(c.env)}/dashboard?setari=securitate`;
+      await c.env.MAIL.sendTwoFactorReset({
+        to: target.email,
+        reason: 'admin_reset',
+        securityUrl,
+      });
+    } catch (failure: unknown) {
+      console.error(
+        'Admin MFA reset notification email failed:',
+        failure instanceof Error ? failure.message : failure
+      );
+    }
+  }
+
+  return c.json({
+    reset: true,
+    factorsRemoved: totpFactors.length,
+  } satisfies AdminResetMfaResponse);
 }

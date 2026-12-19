@@ -37,6 +37,8 @@ import {
   statementCorrectionEmailSchema,
   type StatementRequestEmail,
   statementRequestEmailSchema,
+  type TwoFactorResetEmail,
+  twoFactorResetEmailSchema,
   type WaitlistConfirmationEmail,
   waitlistConfirmationEmailSchema,
 } from '@ssm-usor/contracts/mail';
@@ -74,6 +76,7 @@ import StatementCorrection, {
   subject as statementCorrectionSubject,
 } from './emails/statement-correction';
 import StatementRequest, { subject as statementRequestSubject } from './emails/statement-request';
+import TwoFactorReset, { subject as twoFactorResetSubject } from './emails/two-factor-reset';
 import WaitlistConfirmation, { subject as waitlistSubject } from './emails/waitlist-confirmation';
 import type { MailEnv } from './env';
 import { sendEmail } from './send';
@@ -116,6 +119,16 @@ export class Mail extends WorkerEntrypoint<MailEnv> implements MailService {
       to,
       subject: passwordChangedSubject,
       body: <PasswordChanged {...notice} />,
+    });
+  }
+
+  async sendTwoFactorReset(input: TwoFactorResetEmail): Promise<MailReceipt> {
+    const { to, ...notice } = twoFactorResetEmailSchema.parse(input);
+
+    return sendEmail(this.env, {
+      to,
+      subject: twoFactorResetSubject,
+      body: <TwoFactorReset {...notice} />,
     });
   }
 

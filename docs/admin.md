@@ -319,8 +319,15 @@ or delete the factor first (below), after which the reset email needs no code.
 
 ## A lost authenticator
 
-Delete the account's factors with the secret key; the next sign-in then asks for a new
-authenticator, as the first did. From `apps/admin`, which has `@supabase/supabase-js`:
+For a member who lost both their authenticator app and their recovery codes, reset their 2FA
+from the admin app under **Members → Reset 2FA** (`POST /members/:userId/reset-mfa`). The
+dialog asks for a reason (recorded in `public.mfa_resets` and `audit.events` with action
+`mfa_reset`), removes the member's TOTP factors and recovery codes, and emails the member a
+security notice.
+
+For a platform admin's own account (the admin app refuses self-reset), delete the account's
+factors with the secret key; the next sign-in then asks for a new authenticator, as the first
+did. From `apps/admin`, which has `@supabase/supabase-js`:
 
 ```bash
 SUPABASE_URL=https://<project>.supabase.co SUPABASE_SECRET_KEY=sb_secret_… ADMIN_ID=<user id> \

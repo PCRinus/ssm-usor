@@ -3,7 +3,10 @@ import {
   adminImpersonationListSchema,
   adminImpersonationSchema,
   adminMemberListSchema,
+  adminResetMfaErrorReasons,
+  adminResetMfaResponseSchema,
   apiErrorResponseSchema,
+  type MailService,
 } from '@ssm-usor/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -28,7 +31,14 @@ const leftId = '5c2e7b1a-8d4f-4e3a-9b6c-1f0e2d3c4b5a';
 const impersonationId = 'b1b1b1b1-0000-4000-8000-000000000001';
 const pastId = 'b1b1b1b1-0000-4000-8000-000000000002';
 
-const env = testEnv({ SUPABASE_SECRET_KEY: testSecretKey });
+const sendTwoFactorReset = vi.fn<MailService['sendTwoFactorReset']>();
+const mail = { sendTwoFactorReset } as unknown as MailService;
+const env = testEnv({
+  SUPABASE_SECRET_KEY: testSecretKey,
+  APP_ORIGIN: 'http://localhost:5173',
+  MAIL: mail,
+});
+const targetFactorId = 'f2222222-2222-4222-8222-222222222222';
 
 const token = accessTokenAt('aal2', admin.id);
 
@@ -42,6 +52,7 @@ const memberRow = {
   subscription_plan: 'start',
   subscription_status: 'trialing',
   last_sign_in_at: '2026-11-10T08:00:00+00:00',
+  has_mfa: true,
   total: 3,
 };
 
@@ -89,6 +100,9 @@ let active: unknown = null;
 let history: unknown[] = [];
 let startError: { code: string; message: string } | null = null;
 let accountsFail = false;
+let resetAuditFails = false;
+let targetFactors: { id: string; factor_type: string; status: string }[] = [];
+let recordedResets: Record<string, unknown>[] = [];
 
 type RpcBody = Record<string, unknown>;
 
@@ -118,6 +132,19 @@ function mockUpstream() {
       });
     },
     '/rest/v1/rpc/current_impersonation': () => Response.json(active),
+    '/rest/v1/rpc/clear_mfa_recovery_codes': () => new Response(null, { status: 204 }),
+    '/rest/v1/mfa_resets': ({ body }) => {
+      if (resetAuditFails) {
+        return Response.json({ code: '57014', message: 'audit write failed' }, { status: 500 });
+      }
+      recordedResets.push(body as Record<string, unknown>);
+      return Response.json(body, { status: 201 });
+    },
+    [`/auth/v1/admin/users/${targetId}/factors`]: () => Response.json(targetFactors),
+    [`/auth/v1/admin/users/${targetId}/factors/${targetFactorId}`]: () => {
+      targetFactors = targetFactors.filter((factor) => factor.id !== targetFactorId);
+      return Response.json({ id: targetFactorId });
+    },
     'PATCH /rest/v1/impersonations': () => new Response(null, { status: 204 }),
     'GET /rest/v1/impersonations': ({ url }) => {
       const from = Number(url.searchParams.get('offset') ?? 0);
@@ -177,6 +204,10 @@ beforeEach(() => {
   history = [];
   startError = null;
   accountsFail = false;
+  resetAuditFails = false;
+  targetFactors = [{ id: targetFactorId, factor_type: 'totp', status: 'verified' }];
+  recordedResets = [];
+  sendTwoFactorReset.mockReset().mockResolvedValue({ id: 'mail-reset-1' });
   mockUpstream();
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -219,6 +250,7 @@ describe('GET /admin/members', () => {
         role: 'owner',
         subscription: { plan: 'start', status: 'trialing' },
         lastSignInAt: '2026-11-10T08:00:00+00:00',
+        hasMfa: true,
       },
       expect.objectContaining({
         userId: leftId,
@@ -453,5 +485,83 @@ describe('GET /admin/impersonations', () => {
       pageSize: 1,
       total: 2,
     });
+  });
+});
+
+describe('POST /admin/members/:userId/reset-mfa', () => {
+  it('deletes the member’s TOTP factors, clears recovery codes, records the audit row, and sends a notice email', async () => {
+    const response = await request(`/admin/members/${targetId}/reset-mfa`, {
+      method: 'POST',
+      body: JSON.stringify({ reason: 'Lost phone, verified by call' }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(adminResetMfaResponseSchema.parse(await response.json())).toEqual({
+      reset: true,
+      factorsRemoved: 1,
+    });
+    expect(targetFactors).toEqual([]);
+    expect(recordedResets).toEqual([
+      {
+        admin_user_id: admin.id,
+        target_user_id: targetId,
+        reason: 'Lost phone, verified by call',
+        factors_removed: 1,
+      },
+    ]);
+    expect(sendTwoFactorReset).toHaveBeenCalledWith({
+      to: 'ana@example.ro',
+      reason: 'admin_reset',
+      securityUrl: 'http://localhost:5173/dashboard?setari=securitate',
+    });
+  });
+
+  it('refuses resetting the admin’s own account', async () => {
+    const response = await request(`/admin/members/${admin.id}/reset-mfa`, {
+      method: 'POST',
+      body: JSON.stringify({ reason: 'Lost my own phone' }),
+    });
+
+    expect(response.status).toBe(422);
+    expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe(
+      adminResetMfaErrorReasons.targetIsSelf
+    );
+  });
+
+  it('refuses when the member has no verified two-factor authenticator', async () => {
+    targetFactors = [];
+    const response = await request(`/admin/members/${targetId}/reset-mfa`, {
+      method: 'POST',
+      body: JSON.stringify({ reason: 'Check reset' }),
+    });
+
+    expect(response.status).toBe(422);
+    expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe(
+      adminResetMfaErrorReasons.mfaNotEnabled
+    );
+  });
+
+  it('refuses when the target is not a member of an organization', async () => {
+    const response = await request(`/admin/members/${leftId}/reset-mfa`, {
+      method: 'POST',
+      body: JSON.stringify({ reason: 'Former member' }),
+    });
+
+    expect(response.status).toBe(422);
+    expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe(
+      adminResetMfaErrorReasons.targetNotMember
+    );
+  });
+
+  it('leaves the member’s authenticators intact when recording the audit row fails', async () => {
+    resetAuditFails = true;
+    const response = await request(`/admin/members/${targetId}/reset-mfa`, {
+      method: 'POST',
+      body: JSON.stringify({ reason: 'Lost phone, verified by call' }),
+    });
+
+    expect(response.status).toBe(500);
+    expect(targetFactors).toHaveLength(1);
+    expect(sendTwoFactorReset).not.toHaveBeenCalled();
   });
 });
