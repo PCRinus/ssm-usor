@@ -97,6 +97,7 @@ export function loadWorkspaceGraph(repoRoot) {
 }
 
 function isHostedE2eFile(file) {
+  if (file === 'apps/app/e2e/api.spec.ts') return false;
   if (file.startsWith('apps/api/e2e/')) return true;
   if (file.startsWith('apps/app/e2e/') && !file.startsWith('apps/app/e2e/flows/')) return true;
   if (file.startsWith('apps/portal/e2e/') && !file.startsWith('apps/portal/e2e/flows/')) {
@@ -161,6 +162,7 @@ function isCodeFile(file) {
     file.startsWith('scripts/') ||
     file.startsWith('patches/') ||
     file.startsWith('.github/') ||
+    file.startsWith('.lefthook/') ||
     GLOBAL_BUILD_FILES.has(file) ||
     file === 'orval.config.ts'
   );
@@ -264,9 +266,12 @@ function selectGenerators(changedFiles) {
     if (
       file.startsWith('apps/api/src/') ||
       file === 'apps/api/openapi.json' ||
+      file === 'apps/api/scripts/generate-openapi.ts' ||
       file.startsWith('packages/contracts/src/') ||
+      file.startsWith('packages/import/src/') ||
       file === 'orval.config.ts' ||
       file === 'scripts/generate-client-contracts.mjs' ||
+      file === 'scripts/client-contract-fingerprint.mjs' ||
       file.startsWith('apps/app/src/api/generated/') ||
       file.startsWith('apps/portal/src/api/generated/')
     ) {
@@ -285,6 +290,7 @@ function selectGenerators(changedFiles) {
     if (
       file.startsWith('packages/document-engine/templates/') ||
       file.startsWith('packages/document-engine/scripts/') ||
+      file.startsWith('packages/document-engine/tools/') ||
       file.startsWith('packages/document-engine/src/')
     ) {
       selected.add('citations');
@@ -472,6 +478,24 @@ export function selectAffected({
     if (file.startsWith('apps/database-backup/')) {
       database_backup = true;
     }
+    if (file === 'scripts/client-contract-fingerprint.mjs') {
+      forceApiTests = true;
+    }
+    if (file === 'apps/app/e2e/api.spec.ts') {
+      projects.add('api');
+      forceApiTests = true;
+    } else if (/^apps\/app\/playwright\.config\.[cm]?[jt]s$/.test(file)) {
+      projects.add('api');
+      projects.add('app');
+    }
+    if (file.startsWith('apps/app/e2e/')) {
+      forceApiTests = true;
+    }
+    if (file === 'apps/api/scripts/e2e-server.ts') {
+      app_flows = true;
+      portal_flows = true;
+      forceApiTests = true;
+    }
     if (file.startsWith('apps/app/e2e/flows/') || file === 'apps/app/playwright.flows.config.ts') {
       app_flows = true;
     }
@@ -486,12 +510,27 @@ export function selectAffected({
       file === 'apps/api/scripts/lib/register-templates.ts'
     ) {
       templates = true;
+      app_flows = true;
       forceApiTests = true;
+    }
+    if (
+      file === 'packages/document-engine/src/template-store.ts' ||
+      file === 'packages/document-engine/package.json'
+    ) {
+      templates = true;
     }
     if (file.startsWith('packages/document-engine/templates/')) {
       templates = true;
+      app_flows = true;
       convert_templates = true;
       forceAppTests = true;
+    }
+    if (
+      file === 'packages/document-engine/src/annex.test.ts' ||
+      file === 'packages/document-engine/src/templates/converted-words.test.ts' ||
+      file === 'packages/document-engine/src/test/converter.ts'
+    ) {
+      convert_templates = true;
     }
 
     const wsDir = workspaceDirForFile(file, graph);
@@ -505,7 +544,11 @@ export function selectAffected({
       if (wsDir === 'apps/api') {
         database_checks = true;
       }
-      if (wsDir === 'packages/document-engine' || wsDir === 'apps/pdf') {
+      if (
+        wsDir === 'packages/document-engine' ||
+        wsDir === 'packages/contracts' ||
+        wsDir === 'apps/pdf'
+      ) {
         convert_templates = true;
       }
     }

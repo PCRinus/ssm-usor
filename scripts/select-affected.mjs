@@ -101,12 +101,10 @@ if (!everything && !args.only) {
     'diff',
     '--no-renames',
     '--name-only',
+    '-z',
     `${args.base}..${args.head}`,
   ]);
-  changedFiles = raw
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
+  changedFiles = raw.split('\0').filter(Boolean);
 }
 
 const readMigrationDiff = (file) => {

@@ -258,3 +258,96 @@ test('every deployable app selects itself on its own runtime source', () => {
     assert.ok(res.projects.includes(app), `expected apps/${app}/src/index.ts to select ${app}`);
   }
 });
+
+test('generator scripts, flow infra, conversion tests, hosted API spec, and hooks are covered', () => {
+  const importSchema = selectAffected({
+    repoRoot: REPO_ROOT,
+    changedFiles: ['packages/import/src/instructions-schema.ts'],
+  });
+  assert.ok(importSchema.generators.includes('api'));
+
+  const openapiGen = selectAffected({
+    repoRoot: REPO_ROOT,
+    changedFiles: ['apps/api/scripts/generate-openapi.ts'],
+  });
+  assert.ok(openapiGen.generators.includes('api'));
+
+  const fingerprint = selectAffected({
+    repoRoot: REPO_ROOT,
+    changedFiles: ['scripts/client-contract-fingerprint.mjs'],
+  });
+  assert.ok(fingerprint.generators.includes('api'));
+  assert.equal(fingerprint.test_api, true);
+
+  const citationsTool = selectAffected({
+    repoRoot: REPO_ROOT,
+    changedFiles: ['packages/document-engine/tools/citations.ts'],
+  });
+  assert.ok(citationsTool.generators.includes('citations'));
+
+  const e2eServer = selectAffected({
+    repoRoot: REPO_ROOT,
+    changedFiles: ['apps/api/scripts/e2e-server.ts'],
+  });
+  assert.deepEqual(e2eServer.projects, []);
+  assert.equal(e2eServer.app_flows, true);
+  assert.equal(e2eServer.portal_flows, true);
+  assert.equal(e2eServer.test_api, true);
+
+  const registerTemplates = selectAffected({
+    repoRoot: REPO_ROOT,
+    changedFiles: ['apps/api/scripts/register-templates.ts'],
+  });
+  assert.equal(registerTemplates.templates, true);
+  assert.equal(registerTemplates.app_flows, true);
+
+  const templateStore = selectAffected({
+    repoRoot: REPO_ROOT,
+    changedFiles: ['packages/document-engine/src/template-store.ts'],
+  });
+  assert.equal(templateStore.templates, true);
+
+  const conversionTest = selectAffected({
+    repoRoot: REPO_ROOT,
+    changedFiles: ['packages/document-engine/src/templates/converted-words.test.ts'],
+  });
+  assert.equal(conversionTest.convert_templates, true);
+
+  const romanianContract = selectAffected({
+    repoRoot: REPO_ROOT,
+    changedFiles: ['packages/contracts/src/romanian.ts'],
+  });
+  assert.equal(romanianContract.convert_templates, true);
+
+  const hostedApiSpec = selectAffected({
+    repoRoot: REPO_ROOT,
+    changedFiles: ['apps/app/e2e/api.spec.ts'],
+  });
+  assert.deepEqual(hostedApiSpec.projects, ['api']);
+  assert.equal(hostedApiSpec.test_api, true);
+
+  const appPlaywrightCfg = selectAffected({
+    repoRoot: REPO_ROOT,
+    changedFiles: ['apps/app/playwright.config.ts'],
+  });
+  assert.deepEqual(appPlaywrightCfg.projects, ['api', 'app']);
+
+  const appFlowFixture = selectAffected({
+    repoRoot: REPO_ROOT,
+    changedFiles: ['apps/app/e2e/flows/risk.spec.ts'],
+  });
+  assert.equal(appFlowFixture.test_api, true);
+
+  const commitHook = selectAffected({
+    repoRoot: REPO_ROOT,
+    changedFiles: ['.lefthook/commit-msg/conventional-commit.sh'],
+    mode: 'pr',
+  });
+  assert.equal(commitHook.code, true);
+
+  const nonAsciiMarketing = selectAffected({
+    repoRoot: REPO_ROOT,
+    changedFiles: ['apps/marketing/src/assets/blog/posts/șantier.png'],
+  });
+  assert.deepEqual(nonAsciiMarketing.projects, ['marketing']);
+});
