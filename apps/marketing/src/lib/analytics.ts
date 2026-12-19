@@ -42,7 +42,7 @@ async function load() {
   try {
     const [{ default: posthog }] = await Promise.all([
       import('posthog-js'),
-      // DNS blockers refuse scripts PostHog fetches from /static/ on the proxy host.
+      // Content blockers refuse scripts PostHog fetches from /static/ on the proxy host.
       import('posthog-js/dist/web-vitals-with-attribution'),
     ]);
     posthog.init(token!, {
@@ -127,12 +127,22 @@ export function startAnalytics() {
     return;
   }
   watchPage();
-  // After load and idle so the bundle never competes with LCP fonts or hero images.
+  // After load and idle so the bundle never competes with LCP fonts or hero images, with a
+  // bounded fallback so slow subresources do not drop short visits.
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    void load();
+  };
   const schedule = () => {
-    const start = () => void load();
     if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1500 });
     else setTimeout(start, 300);
   };
-  if (document.readyState === 'complete') schedule();
-  else window.addEventListener('load', schedule, { once: true });
+  if (document.readyState === 'complete') {
+    schedule();
+  } else {
+    window.addEventListener('load', schedule, { once: true });
+    setTimeout(start, 2500);
+  }
 }
