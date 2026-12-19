@@ -3370,6 +3370,8 @@ request past the cap is answered as if sent, and every new request invalidates t
 code, sent or not. Code requests and code checks, by email and by SMS alike, are also limited per
 IP address: 150 of each in 5 minutes (`sign_in_sign_ups` and `token_verifications`, pushed with
 the file), since a room of employees signing in to the portal on one network shares an address.
+Supabase fixes each bucket's burst at 30, so the higher rate refills it faster rather than letting
+more through at once, and code checks are not behind the CAPTCHA.
 
 ### Supabase Auth SMS
 
