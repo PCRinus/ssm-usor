@@ -99,17 +99,25 @@ jobs:
       templates: ${{ steps.select.outputs.templates }}
       projects: ${{ steps.select.outputs.projects }}
       generators: ${{ steps.select.outputs.generators }}
-      typecheck_all: ${{ steps.select.outputs.typecheck_all }}
-      typecheck_packages: ${{ steps.select.outputs.typecheck_packages }}
       test_app: ${{ steps.select.outputs.test_app }}
       test_api: ${{ steps.select.outputs.test_api }}
-      test_document_engine: ${{ steps.select.outputs.test_document_engine }}
       test_other_packages: ${{ steps.select.outputs.test_other_packages }}
       has_deployable: ${{ steps.deployable.outputs.value }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
+
+      # Rollbacks check out a historical release SHA that predates this selector, so load the
+      # selector itself from the workflow's own commit.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            scripts/select-affected.mjs
+            scripts/lib/select-affected.mjs
+          sparse-checkout-cone-mode: false
 
       # The commit is compared with the commit of the caller's last run that succeeded, not with
       # the push or release before it: a run that was cancelled, superseded or failed deployed
@@ -155,11 +163,11 @@ jobs:
         shell: bash
         run: |
           if [[ -n "$ONLY" ]]; then
-            node scripts/select-affected.mjs --only "$ONLY"
+            node .ci-tools/scripts/select-affected.mjs --repo-root . --mode deploy --only "$ONLY"
           elif [[ "$EVERYTHING" == true ]]; then
-            node scripts/select-affected.mjs --everything
+            node .ci-tools/scripts/select-affected.mjs --repo-root . --mode deploy --everything
           else
-            node scripts/select-affected.mjs --base "$BASE" --head "$HEAD"
+            node .ci-tools/scripts/select-affected.mjs --repo-root . --mode deploy --base "$BASE" --head "$HEAD"
           fi
 
       - name: Record whether anything deploys
@@ -204,8 +212,6 @@ jobs:
         with:
           database: ${{ needs.changes.outputs.database_checks }}
           generators: ${{ needs.changes.outputs.generators }}
-          typecheck-all: ${{ needs.changes.outputs.typecheck_all }}
-          typecheck-packages: ${{ needs.changes.outputs.typecheck_packages }}
 
   test-packages:
     name: Test affected packages
@@ -264,8 +270,8 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
-          turbo-cache: 'true'
-          cache-scope: test-app-${{ matrix.shard }}
+          turbo-cache: restore-only
+          cache-scope: test
 
       - name: Build workspace dependencies
         run: pnpm exec turbo run build --filter=@ssm-usor/app^...
@@ -296,8 +302,8 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
-          turbo-cache: 'true'
-          cache-scope: test-api-${{ matrix.shard }}
+          turbo-cache: restore-only
+          cache-scope: test
 
       - name: Build workspace dependencies
         run: pnpm exec turbo run build --filter=@ssm-usor/api^...
@@ -305,44 +311,12 @@ jobs:
       - name: Run API tests
         run: pnpm --filter @ssm-usor/api exec vitest run --shard=${{ matrix.shard }}/2
 
-  test-document-engine:
-    name: Test document engine (${{ matrix.shard }}/2)
-    needs: changes
-    if: >-
-      !inputs.skip-checks &&
-      needs.changes.outputs.has_deployable == 'true' &&
-      needs.changes.outputs.test_document_engine == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    concurrency:
-      group: deploy-test-document-engine-${{ matrix.shard }}-${{ inputs.environment }}${{ inputs.only && format('-{0}', inputs.only) || '' }}
-      cancel-in-progress: true
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.sha }}
-
-      - uses: ./.github/actions/setup
-        with:
-          turbo-cache: 'true'
-          cache-scope: test-document-engine-${{ matrix.shard }}
-
-      - name: Build workspace dependencies
-        run: pnpm exec turbo run build --filter=@ssm-usor/document-engine^...
-
-      - name: Run document engine tests
-        run: pnpm --filter @ssm-usor/document-engine exec vitest run --shard=${{ matrix.shard }}/2
-
   # Single gate for every deployment job: confirms that every required check succeeded and none
   # was skipped unexpectedly. When skip-checks is true, runs in parallel with the build job and
   # adds nothing to the critical path.
   checks:
     name: Confirm checks passed
-    needs: [changes, validate, test-packages, test-app, test-api, test-document-engine]
+    needs: [changes, validate, test-packages, test-app, test-api]
     if: >-
       always() &&
       !cancelled() &&
@@ -351,8 +325,7 @@ jobs:
       needs.validate.result != 'cancelled' &&
       needs.test-packages.result != 'cancelled' &&
       needs.test-app.result != 'cancelled' &&
-      needs.test-api.result != 'cancelled' &&
-      needs.test-document-engine.result != 'cancelled'
+      needs.test-api.result != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -363,11 +336,9 @@ jobs:
           TEST_PACKAGES: ${{ needs.test-packages.result }}
           TEST_APP: ${{ needs.test-app.result }}
           TEST_API: ${{ needs.test-api.result }}
-          TEST_DOC_ENGINE: ${{ needs.test-document-engine.result }}
           NEED_OTHER: ${{ needs.changes.outputs.test_other_packages != '[]' }}
           NEED_APP: ${{ needs.changes.outputs.test_app }}
           NEED_API: ${{ needs.changes.outputs.test_api }}
-          NEED_DOC_ENGINE: ${{ needs.changes.outputs.test_document_engine }}
         shell: bash
         run: |
           check_job() {
@@ -385,7 +356,6 @@ jobs:
           check_job test-packages "$TEST_PACKAGES" "$NEED_OTHER"
           check_job test-app "$TEST_APP" "$NEED_APP"
           check_job test-api "$TEST_API" "$NEED_API"
-          check_job test-document-engine "$TEST_DOC_ENGINE" "$NEED_DOC_ENGINE"
 
   build:
     name: Build applications
@@ -479,9 +449,9 @@ jobs:
           path: |
             apps/marketing/node_modules/.astro/assets
             apps/marketing/node_modules/.astro/fonts
-          key: ${{ runner.os }}-astro-marketing-v1-${{ hashFiles('apps/marketing/src/assets/**', 'apps/marketing/astro.config.mjs', 'pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-astro-marketing-v2-${{ hashFiles('apps/marketing/astro.config.mjs', 'pnpm-lock.yaml') }}-${{ hashFiles('apps/marketing/src/assets/**') }}
           restore-keys: |
-            ${{ runner.os }}-astro-marketing-v1-
+            ${{ runner.os }}-astro-marketing-v2-${{ hashFiles('apps/marketing/astro.config.mjs', 'pnpm-lock.yaml') }}-
 
       - name: Build and validate the Cloudflare packages
         shell: bash
@@ -503,6 +473,14 @@ jobs:
             if [[ "$project" != api && "$project" != mail && "$project" != sms && "$project" != pdf && "$project" != legislation ]]; then
               cp -R "apps/$project/dist" "$RUNNER_TEMP/release-$project/dist"
             fi
+            case "$project" in
+              marketing|help)
+                test -f "$RUNNER_TEMP/release-$project/worker/worker.js"
+                ;;
+              api|mail|sms|pdf|legislation|admin)
+                test -f "$RUNNER_TEMP/release-$project/worker/index.js"
+                ;;
+            esac
           done
 
       - name: Upload validated api release
@@ -618,7 +596,10 @@ jobs:
   deploy-database:
     name: Deploy database migrations
     needs: [changes, checks]
-    if: needs.changes.outputs.database_migrations == 'true'
+    if: >-
+      !cancelled() &&
+      needs.changes.outputs.database_migrations == 'true' &&
+      needs.checks.result == 'success'
     runs-on: ubuntu-latest
     # Never beside a deployment of the same thing, and never cancelled halfway: a newer run
     # waits its turn.
@@ -705,8 +686,8 @@ jobs:
           ref: ${{ inputs.sha }}
       - uses: ./.github/actions/setup
         with:
-          turbo-cache: 'true'
-          cache-scope: templates
+          turbo-cache: restore-only
+          cache-scope: build-${{ inputs.environment }}
 
       # The script reads the manifests through the document engine and validates each entry with
       # the contracts package; both resolve to their built output.
@@ -721,7 +702,11 @@ jobs:
   deploy-pdf:
     name: Deploy PDF Worker
     needs: [changes, checks, build]
-    if: needs.changes.outputs.pdf == 'true'
+    if: >-
+      !cancelled() &&
+      needs.changes.outputs.pdf == 'true' &&
+      needs.checks.result == 'success' &&
+      needs.build.result == 'success'
     runs-on: ubuntu-latest
     # Never beside a deployment of the same thing, and never cancelled halfway: a newer run
     # waits its turn.
@@ -735,7 +720,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: ./.github/actions/setup-wrangler
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            .github/actions/setup-wrangler
+          sparse-checkout-cone-mode: false
+      - uses: ./.ci-tools/.github/actions/setup-wrangler
 
       - uses: actions/download-artifact@v8
         with:
@@ -765,7 +757,11 @@ jobs:
   deploy-mail:
     name: Deploy mail Worker
     needs: [changes, checks, build]
-    if: needs.changes.outputs.mail == 'true'
+    if: >-
+      !cancelled() &&
+      needs.changes.outputs.mail == 'true' &&
+      needs.checks.result == 'success' &&
+      needs.build.result == 'success'
     runs-on: ubuntu-latest
     # Never beside a deployment of the same thing, and never cancelled halfway: a newer run
     # waits its turn.
@@ -781,7 +777,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: ./.github/actions/setup-wrangler
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            .github/actions/setup-wrangler
+          sparse-checkout-cone-mode: false
+      - uses: ./.ci-tools/.github/actions/setup-wrangler
 
       - uses: actions/download-artifact@v8
         with:
@@ -813,7 +816,11 @@ jobs:
   deploy-sms:
     name: Deploy SMS Worker
     needs: [changes, checks, build]
-    if: needs.changes.outputs.sms == 'true'
+    if: >-
+      !cancelled() &&
+      needs.changes.outputs.sms == 'true' &&
+      needs.checks.result == 'success' &&
+      needs.build.result == 'success'
     runs-on: ubuntu-latest
     # Never beside a deployment of the same thing, and never cancelled halfway: a newer run
     # waits its turn.
@@ -833,7 +840,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: ./.github/actions/setup-wrangler
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            .github/actions/setup-wrangler
+          sparse-checkout-cone-mode: false
+      - uses: ./.ci-tools/.github/actions/setup-wrangler
 
       - uses: actions/download-artifact@v8
         with:
@@ -909,7 +923,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: ./.github/actions/setup-wrangler
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            .github/actions/setup-wrangler
+          sparse-checkout-cone-mode: false
+      - uses: ./.ci-tools/.github/actions/setup-wrangler
 
       - uses: actions/download-artifact@v8
         with:
@@ -1233,7 +1254,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: ./.github/actions/setup-wrangler
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            .github/actions/setup-wrangler
+          sparse-checkout-cone-mode: false
+      - uses: ./.ci-tools/.github/actions/setup-wrangler
 
       - uses: actions/download-artifact@v8
         with:
@@ -1351,7 +1379,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: ./.github/actions/setup-wrangler
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            .github/actions/setup-wrangler
+          sparse-checkout-cone-mode: false
+      - uses: ./.ci-tools/.github/actions/setup-wrangler
 
       - uses: actions/download-artifact@v8
         with:
@@ -1400,7 +1435,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: ./.github/actions/setup-wrangler
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            .github/actions/setup-wrangler
+          sparse-checkout-cone-mode: false
+      - uses: ./.ci-tools/.github/actions/setup-wrangler
 
       - uses: actions/download-artifact@v8
         with:
@@ -1499,7 +1541,11 @@ jobs:
   deploy-marketing:
     name: Deploy marketing site
     needs: [changes, checks, build]
-    if: needs.changes.outputs.marketing == 'true'
+    if: >-
+      !cancelled() &&
+      needs.changes.outputs.marketing == 'true' &&
+      needs.checks.result == 'success' &&
+      needs.build.result == 'success'
     outputs:
       deployed: ${{ steps.deployed.outputs.value }}
     runs-on: ubuntu-latest
@@ -1516,7 +1562,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: ./.github/actions/setup-wrangler
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            .github/actions/setup-wrangler
+          sparse-checkout-cone-mode: false
+      - uses: ./.ci-tools/.github/actions/setup-wrangler
 
       - uses: actions/download-artifact@v8
         with:
@@ -1547,7 +1600,11 @@ jobs:
   deploy-help:
     name: Deploy help site
     needs: [changes, checks, build]
-    if: needs.changes.outputs.help == 'true'
+    if: >-
+      !cancelled() &&
+      needs.changes.outputs.help == 'true' &&
+      needs.checks.result == 'success' &&
+      needs.build.result == 'success'
     runs-on: ubuntu-latest
     # Never beside a deployment of the same thing, and never cancelled halfway: a newer run
     # waits its turn.
@@ -1562,7 +1619,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: ./.github/actions/setup-wrangler
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            .github/actions/setup-wrangler
+          sparse-checkout-cone-mode: false
+      - uses: ./.ci-tools/.github/actions/setup-wrangler
 
       - uses: actions/download-artifact@v8
         with:
@@ -1581,7 +1645,7 @@ jobs:
           workingDirectory: apps/help
           packageManager: npm
           command: >-
-            deploy .wrangler/release/worker/index.js --no-bundle
+            deploy .wrangler/release/worker/worker.js --no-bundle
             --assets .wrangler/release/dist
             --tag ${{ inputs.sha }}
             --message "${{ steps.metadata.outputs.message }}"

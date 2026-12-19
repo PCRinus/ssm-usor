@@ -24,12 +24,6 @@ inputs:
       Comma-separated generator names for check:generated, "all" for every generator, or empty to
       skip when no generator input changed.
     default: all
-  typecheck-all:
-    description: '"true" to type-check the whole repository instead of typecheck-packages.'
-    default: 'true'
-  typecheck-packages:
-    description: JSON list of affected workspace package names to type-check when typecheck-all is false.
-    default: '[]'
 
 runs:
   using: composite
@@ -94,24 +88,9 @@ runs:
       run: node --test scripts/lib/*.test.mjs .lefthook/commit-msg/conventional-commit.test.mjs
 
     - name: Type-check
-      if: >-
-        inputs.mode == 'full' &&
-        (inputs.typecheck-all == 'true' || (inputs.typecheck-packages != '' && inputs.typecheck-packages != '[]'))
-      env:
-        TYPECHECK_ALL: ${{ inputs.typecheck-all }}
-        TYPECHECK_PACKAGES: ${{ inputs.typecheck-packages }}
+      if: inputs.mode == 'full'
       shell: bash
-      run: |
-        if [[ "$TYPECHECK_ALL" == 'true' ]]; then
-          pnpm typecheck
-        else
-          mapfile -t packages < <(jq -r '.[]' <<< "$TYPECHECK_PACKAGES")
-          filters=()
-          for pkg in "${packages[@]}"; do
-            filters+=("--filter=$pkg")
-          done
-          pnpm exec turbo run typecheck "${filters[@]}"
-        fi
+      run: pnpm typecheck
 
     - name: Check migrations, policies, and generated database types
       if: inputs.mode == 'full' && inputs.database == 'true'
@@ -137,9 +116,9 @@ runs:
         path: |
           apps/marketing/node_modules/.astro/assets
           apps/marketing/node_modules/.astro/fonts
-        key: ${{ runner.os }}-astro-marketing-v1-${{ hashFiles('apps/marketing/src/assets/**', 'apps/marketing/astro.config.mjs', 'pnpm-lock.yaml') }}
+        key: ${{ runner.os }}-astro-marketing-v2-${{ hashFiles('apps/marketing/astro.config.mjs', 'pnpm-lock.yaml') }}-${{ hashFiles('apps/marketing/src/assets/**') }}
         restore-keys: |
-          ${{ runner.os }}-astro-marketing-v1-
+          ${{ runner.os }}-astro-marketing-v2-${{ hashFiles('apps/marketing/astro.config.mjs', 'pnpm-lock.yaml') }}-
 
     # Packaging without access to any environment. The deployment workflow builds once per
     # environment, in its own job, with the real public settings. Each wrangler.jsonc is

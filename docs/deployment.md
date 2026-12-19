@@ -631,7 +631,7 @@ Two workflows do it:
   - **Only files under them differ:** it starts **Blog deploy** for the commit.
   - **Anything else under the filter differs too:** the posts wait for the next release, which
     deploys them with everything else. Discord says so once, for the merge that brought the
-    post. The `*shared` part holds `pnpm-lock.yaml` and `.github/workflows/deploy-environment.yml`, so a dependency
+    post. The filter also holds `pnpm-lock.yaml` and `.github/workflows/deploy-environment.yml`, so a dependency
     bump or a deployment workflow change merged since the last release holds every post back until the
     next one.
   - **A Deploy production run is in progress or waiting for approval:** the posts wait, and go

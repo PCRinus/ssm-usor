@@ -94,7 +94,13 @@ const selected = parseSelection(process.argv.slice(2));
 const watchedPaths = selected.flatMap((name) => generators[name].paths);
 const before = snapshot(watchedPaths);
 
-await Promise.all(selected.map(runGenerator));
+// lingui extract scans apps/portal/src/** including routeTree.gen.ts, so wait for routes first.
+const deferPortalI18n = selected.includes('routes') && selected.includes('portal-i18n');
+const firstWave = deferPortalI18n ? selected.filter((name) => name !== 'portal-i18n') : selected;
+await Promise.all(firstWave.map(runGenerator));
+if (deferPortalI18n) {
+  await runGenerator('portal-i18n');
+}
 
 const after = snapshot(watchedPaths);
 const changed = [...new Set([...before.keys(), ...after.keys()])].filter(

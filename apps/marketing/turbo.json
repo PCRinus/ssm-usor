@@ -19,6 +19,16 @@
         "PUBLIC_POSTHOG_PROJECT_TOKEN"
       ]
     },
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.github/filters.yml",
+        "$TURBO_ROOT$/.github/workflows/deploy-environment.yml",
+        "$TURBO_ROOT$/.github/workflows/deploy-production.yml",
+        "$TURBO_ROOT$/.github/workflows/blog-deploy.yml",
+        "$TURBO_ROOT$/.github/workflows/blog-publish.yml"
+      ]
+    },
     "dev": {
       "env": [
         "GIT_COMMIT_SHA",

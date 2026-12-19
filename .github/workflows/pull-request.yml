@@ -31,11 +31,8 @@ jobs:
       portal_flows: ${{ steps.select.outputs.portal_flows }}
       convert_templates: ${{ steps.select.outputs.convert_templates }}
       generators: ${{ steps.select.outputs.generators }}
-      typecheck_all: ${{ steps.select.outputs.typecheck_all }}
-      typecheck_packages: ${{ steps.select.outputs.typecheck_packages }}
       test_app: ${{ steps.select.outputs.test_app }}
       test_api: ${{ steps.select.outputs.test_api }}
-      test_document_engine: ${{ steps.select.outputs.test_document_engine }}
       test_other_packages: ${{ steps.select.outputs.test_other_packages }}
     steps:
       # The merge commit and its first parent, the base branch, which the selector compares with.
@@ -49,9 +46,9 @@ jobs:
         run: |
           base=$(git rev-parse --verify HEAD^1 2>/dev/null || true)
           if [[ -n "$base" ]]; then
-            node scripts/select-affected.mjs --base "$base" --head HEAD
+            node scripts/select-affected.mjs --mode pr --base "$base" --head HEAD
           else
-            node scripts/select-affected.mjs --everything
+            node scripts/select-affected.mjs --mode pr --everything
           fi
 
   validate:
@@ -82,8 +79,6 @@ jobs:
           database: ${{ needs.changes.outputs.database_checks }}
           projects: ${{ needs.changes.outputs.projects }}
           generators: ${{ needs.changes.outputs.generators }}
-          typecheck-all: ${{ needs.changes.outputs.typecheck_all }}
-          typecheck-packages: ${{ needs.changes.outputs.typecheck_packages }}
 
       # The signer container's Python service (apps/pdf/signer), which pnpm test does not reach.
       - name: Set up Python for the signer
@@ -155,8 +150,8 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
-          turbo-cache: 'true'
-          cache-scope: test-app-${{ matrix.shard }}
+          turbo-cache: restore-only
+          cache-scope: test
 
       - name: Build workspace dependencies
         run: pnpm exec turbo run build --filter=@ssm-usor/app^...
@@ -179,38 +174,14 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
-          turbo-cache: 'true'
-          cache-scope: test-api-${{ matrix.shard }}
+          turbo-cache: restore-only
+          cache-scope: test
 
       - name: Build workspace dependencies
         run: pnpm exec turbo run build --filter=@ssm-usor/api^...
 
       - name: Run API tests
         run: pnpm --filter @ssm-usor/api exec vitest run --shard=${{ matrix.shard }}/2
-
-  test-document-engine:
-    name: Test document engine (${{ matrix.shard }}/2)
-    needs: changes
-    if: needs.changes.outputs.test_document_engine == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: ./.github/actions/setup
-        with:
-          turbo-cache: 'true'
-          cache-scope: test-document-engine-${{ matrix.shard }}
-
-      - name: Build workspace dependencies
-        run: pnpm exec turbo run build --filter=@ssm-usor/document-engine^...
-
-      - name: Run document engine tests
-        run: pnpm --filter @ssm-usor/document-engine exec vitest run --shard=${{ matrix.shard }}/2
 
   # Browser flows that create users: invitations, member management, passwords, documents.
   # They run against a throwaway local stack (local Supabase, the API served by Node with an
@@ -259,8 +230,8 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
-          turbo-cache: 'true'
-          cache-scope: flows-app-${{ matrix.shard }}
+          turbo-cache: restore-only
+          cache-scope: validate
 
       - name: Read the Playwright version
         id: playwright
@@ -390,8 +361,8 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
-          turbo-cache: 'true'
-          cache-scope: flows-portal
+          turbo-cache: restore-only
+          cache-scope: validate
 
       - name: Read the Playwright version
         id: playwright
@@ -482,8 +453,8 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
-          turbo-cache: 'true'
-          cache-scope: convert-templates
+          turbo-cache: restore-only
+          cache-scope: validate
 
       - name: Build the document engine dependencies
         run: pnpm exec turbo run build --filter=@ssm-usor/document-engine^...
