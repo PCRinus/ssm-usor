@@ -80,6 +80,14 @@ export function useTwoFactor() {
           toast.info('Autentificarea în doi pași este deja activă pe acest cont.');
           return;
         }
+        if (result.status === 'refresh-failed') {
+          setSetup({
+            kind: 'refresh-failed',
+            action: 'enable',
+            expectation: { kind: 'enabled', userId: result.userId, factorId: result.factorId },
+          });
+          return;
+        }
         if (result.status === 'reauth-required') {
           setSetup({ kind: 'reauth' });
           setReauthCode('');

@@ -98,7 +98,8 @@ export type VerifyReplacementResult =
 export type StartTwoFactorEnrolmentResult =
   | { status: 'started'; enrolment: TwoFactorEnrolment }
   | { status: 'already-enabled' }
-  | { status: 'reauth-required' };
+  | { status: 'reauth-required' }
+  | { status: 'refresh-failed'; userId: string; factorId: string };
 
 export type EnrolmentCompleteResult =
   | { status: 'verified' }
@@ -454,9 +455,19 @@ export function createAuthStore(
       }
       replacingFactorIds = verifiedIds;
     } else if (verifiedIds.length > 0) {
-      // Another tab already activated 2FA: never silently replace a verified factor without proof.
-      await refreshSessionFactors();
-      return { status: 'already-enabled' };
+      // Another tab already activated 2FA: never silently replace a verified factor without proof,
+      // and confirm the refreshed session reflects it before telling the UI it is active.
+      const existingId = verifiedIds[0]!;
+      const reconciled = await refreshTwoFactorSession({
+        kind: 'enabled',
+        userId: expectedUserId,
+        factorId: existingId,
+      });
+      if (reconciled.status === 'session-changed') {
+        throw { message: 'Session changed', status: 401, code: 'session_not_found' };
+      }
+      if (reconciled.status === 'confirmed') return { status: 'already-enabled' };
+      return { status: 'refresh-failed', userId: expectedUserId, factorId: existingId };
     }
 
     const existingNames = new Set(
@@ -590,14 +601,22 @@ export function createAuthStore(
       if (!(await sessionStillMatchesUser(expectedUserId))) {
         return { status: 'failed', reason: 'signed-out' };
       }
-      const otherVerified = factors.data.all.some(
+      const otherVerifiedId = factors.data.all.find(
         (factor) =>
           factor.factor_type === 'totp' && factor.status === 'verified' && factor.id !== factorId
-      );
-      if (otherVerified) {
+      )?.id;
+      if (otherVerifiedId) {
         await client.mfa.unenroll({ factorId }).catch(() => undefined);
-        await refreshSessionFactors();
-        return { status: 'already-enabled' };
+        const reconciled = await refreshTwoFactorSession({
+          kind: 'enabled',
+          userId: expectedUserId,
+          factorId: otherVerifiedId,
+        });
+        if (reconciled.status === 'session-changed') {
+          return { status: 'failed', reason: 'signed-out' };
+        }
+        if (reconciled.status === 'confirmed') return { status: 'already-enabled' };
+        return { status: 'refresh-failed', userId: expectedUserId, factorId: otherVerifiedId };
       }
     }
 
@@ -755,11 +774,18 @@ export function createAuthStore(
             ? liveAfterOthers.filter((id) => id !== verifiedFactorId)
             : others.remaining;
           if (stillPresentOthers.length > 0) {
-            await refreshSessionFactors();
-            return {
-              status: 'partial',
-              remainingFactorIds: liveAfterOthers ?? [...others.remaining, verifiedFactorId],
-            };
+            const reconciled = await refreshTwoFactorSession({
+              kind: 'disabled',
+              userId: expectedUserId,
+            });
+            if (reconciled.status === 'session-changed') {
+              return { status: 'failed', reason: 'signed-out' };
+            }
+            if (reconciled.status === 'confirmed') return { status: 'disabled' };
+            if (reconciled.status === 'mismatch') {
+              return { status: 'partial', remainingFactorIds: reconciled.remainingFactorIds };
+            }
+            return { status: 'refresh-failed', userId: expectedUserId };
           }
         }
       }

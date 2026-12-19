@@ -214,6 +214,26 @@ describe('two-factor management', () => {
     auth.dispose();
   });
 
+  it('returns refresh-failed instead of already-enabled when concurrent activation cannot refresh the session', async () => {
+    const fixture = authFixture(withFactor(makeSession()), 'aal2');
+    fixture.client.refreshSession.mockResolvedValueOnce({
+      data: { session: null },
+      error: { message: 'offline', status: 0 },
+    });
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+
+    const result = await auth.startTwoFactorEnrolment();
+
+    expect(result).toEqual({
+      status: 'refresh-failed',
+      userId: 'user-one',
+      factorId: 'factor-one',
+    });
+    expect(fixture.client.mfa.enroll).not.toHaveBeenCalled();
+    auth.dispose();
+  });
+
   it('requires fresh proof bound to the live verified factor before starting replacement', async () => {
     const base = withFactor(makeSession());
     base.user.factors![0]!.friendly_name = 'SSM Ușor';
@@ -303,6 +323,30 @@ describe('two-factor management', () => {
     expect(auth.getSnapshot().session?.user.factors?.map((f) => f.id)).toEqual([
       started.enrolment.factorId,
     ]);
+    auth.dispose();
+  });
+
+  it('reconciles a gateway timeout (504 / AuthRetryableFetchError) after server activation instead of returning invalid', async () => {
+    const fixture = authFixture(makeSession(), 'aal1');
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+
+    const started = await auth.startTwoFactorEnrolment();
+    expect(started.status).toBe('started');
+    if (started.status !== 'started') return;
+
+    const realVerify = fixture.client.mfa.challengeAndVerify.getMockImplementation()!;
+    fixture.client.mfa.challengeAndVerify.mockImplementationOnce(async (params) => {
+      await realVerify(params);
+      return {
+        data: null,
+        error: { message: 'Gateway Timeout', name: 'AuthRetryableFetchError', status: 504 },
+      };
+    });
+
+    const result = await auth.completeTwoFactorEnrolment(started.enrolment.factorId, '123456', []);
+
+    expect(result).toEqual({ status: 'verified' });
     auth.dispose();
   });
 
@@ -452,6 +496,39 @@ describe('two-factor management', () => {
     expect(auth.getSnapshot().session?.user.factors?.map((f) => f.id)).toEqual([
       'factor-one',
       'factor-two',
+    ]);
+    auth.dispose();
+  });
+
+  it('returns refresh-failed instead of partial when secondary removal fails and the refreshed session is empty', async () => {
+    const base = withFactor(makeSession());
+    base.user.factors = [
+      ...base.user.factors!,
+      {
+        id: 'factor-two',
+        factor_type: 'totp',
+        status: 'verified',
+        created_at: '2026-11-02T00:00:00Z',
+        updated_at: '2026-11-02T00:00:00Z',
+      },
+    ];
+    const fixture = authFixture(base, 'aal1');
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+
+    fixture.client.mfa.unenroll.mockResolvedValueOnce({
+      error: { message: 'Service Unavailable', status: 503 },
+    });
+    fixture.client.refreshSession.mockResolvedValueOnce({
+      data: { session: makeSession() },
+      error: null,
+    });
+
+    const result = await auth.disableTwoFactor('123456');
+
+    expect(result).toEqual({ status: 'refresh-failed', userId: 'user-one' });
+    expect(fixture.client.mfa.unenroll.mock.calls.map(([arg]) => arg.factorId)).toEqual([
+      'factor-one',
     ]);
     auth.dispose();
   });

@@ -299,7 +299,11 @@ describe('Supabase helpers', () => {
 
   it('tells a request that got no answer from a refusal', () => {
     expect(unreachable({ message: 'Failed to fetch', status: 0 })).toBe(true);
+    expect(unreachable({ message: 'Gateway Timeout', status: 504 })).toBe(true);
+    expect(unreachable({ message: 'Timeout', status: 524 })).toBe(true);
+    expect(unreachable({ message: 'Retryable', name: 'AuthRetryableFetchError' })).toBe(true);
     expect(unreachable({ message: 'Invalid code', status: 403 })).toBe(false);
+    expect(unreachable({ message: 'Invalid code', status: 422 })).toBe(false);
     expect(unreachable({ message: 'Unknown' })).toBe(false);
   });
 
