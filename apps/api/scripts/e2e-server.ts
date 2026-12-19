@@ -45,6 +45,8 @@ const mail: MailService = {
   sendSignupConfirmation: ({ to, confirmUrl }) => record('signup-confirmation', to, confirmUrl),
   sendPasswordChanged: ({ to, forgotPasswordUrl }) =>
     record('password-changed', to, forgotPasswordUrl),
+  sendTwoFactorReset: ({ to, reason, securityUrl }) =>
+    record('two-factor-reset', to, `${securityUrl} reason=${reason}`),
   sendServiceContract: ({ to, senderEmail, attachment, returnUrl }) =>
     record(
       'service-contract',

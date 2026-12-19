@@ -266,6 +266,16 @@ export async function resetMemberMfa(c: Context<ApiEnv>) {
     );
   }
 
+  // Record the reset before removing factors so a failed audit write can never leave an unaudited
+  // 2FA removal behind.
+  const { error: auditError } = await admin.from('mfa_resets').insert({
+    admin_user_id: adminUser.id,
+    target_user_id: targetUserId,
+    reason,
+    factors_removed: totpFactors.length,
+  });
+  if (auditError) throw fromDatabaseError(auditError, 'record MFA reset');
+
   for (const factor of totpFactors) {
     const deleted = await admin.auth.admin.mfa.deleteFactor({
       userId: targetUserId,
@@ -279,15 +289,10 @@ export async function resetMemberMfa(c: Context<ApiEnv>) {
     }
   }
 
-  await admin.rpc('clear_mfa_recovery_codes', { p_user_id: targetUserId });
-
-  const { error: auditError } = await admin.from('mfa_resets').insert({
-    admin_user_id: adminUser.id,
-    target_user_id: targetUserId,
-    reason,
-    factors_removed: totpFactors.length,
+  const { error: clearError } = await admin.rpc('clear_mfa_recovery_codes', {
+    p_user_id: targetUserId,
   });
-  if (auditError) throw fromDatabaseError(auditError, 'record MFA reset');
+  if (clearError) throw fromDatabaseError(clearError, 'clear recovery codes');
 
   if (target.email && c.env.MAIL) {
     try {

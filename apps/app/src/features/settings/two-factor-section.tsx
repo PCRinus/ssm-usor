@@ -245,14 +245,19 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
 
       <ConfirmDialog
         open={state.regenerateConfirmOpen}
-        onOpenChange={state.setRegenerateConfirmOpen}
+        onClose={() => state.setRegenerateConfirmOpen(false)}
+        testId="two-factor-regenerate-codes"
         title="Generezi coduri de recuperare noi?"
-        description="Codurile de recuperare anterioare nu vor mai funcționa. Vei primi un set nou de 10 coduri de unică folosință."
         confirmLabel="Generează coduri noi"
+        pendingLabel="Se generează…"
         cancelLabel="Renunță"
+        destructive={false}
         busy={state.generatingCodes}
-        onConfirm={() => void state.confirmRegenerateCodes()}
-      />
+        onConfirm={() => state.confirmRegenerateCodes()}
+      >
+        Codurile de recuperare anterioare nu vor mai funcționa. Vei primi un set nou de 10 coduri de
+        unică folosință.
+      </ConfirmDialog>
     </>
   );
 }

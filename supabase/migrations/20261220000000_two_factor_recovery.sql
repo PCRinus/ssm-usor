@@ -172,6 +172,10 @@ alter table audit.events add constraint events_action_known check (
     'impersonation_started',
     'impersonation_ended',
     'client_deleted',
+    'import_copy_opened',
+    'import_copy_file_opened',
+    'legal_change_resolved',
+    'legal_act_verified',
     'mfa_reset'
   )
 );

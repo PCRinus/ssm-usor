@@ -192,7 +192,8 @@ export const recoverTwoFactor: RouteHandler<typeof recoverTwoFactorRoute, ApiEnv
   }
 
   // Remaining codes belonged to the removed authenticator; a fresh set is generated on re-enrolment.
-  await admin.rpc('clear_mfa_recovery_codes', { p_user_id: user.id });
+  const { error: clearError } = await admin.rpc('clear_mfa_recovery_codes', { p_user_id: user.id });
+  if (clearError) throw fromDatabaseError(clearError, 'clear recovery codes');
 
   if (user.email && c.env.MAIL) {
     try {

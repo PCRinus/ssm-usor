@@ -100,6 +100,7 @@ let active: unknown = null;
 let history: unknown[] = [];
 let startError: { code: string; message: string } | null = null;
 let accountsFail = false;
+let resetAuditFails = false;
 let targetFactors: { id: string; factor_type: string; status: string }[] = [];
 let recordedResets: Record<string, unknown>[] = [];
 
@@ -133,6 +134,9 @@ function mockUpstream() {
     '/rest/v1/rpc/current_impersonation': () => Response.json(active),
     '/rest/v1/rpc/clear_mfa_recovery_codes': () => new Response(null, { status: 204 }),
     '/rest/v1/mfa_resets': ({ body }) => {
+      if (resetAuditFails) {
+        return Response.json({ code: '57014', message: 'audit write failed' }, { status: 500 });
+      }
       recordedResets.push(body as Record<string, unknown>);
       return Response.json(body, { status: 201 });
     },
@@ -200,6 +204,7 @@ beforeEach(() => {
   history = [];
   startError = null;
   accountsFail = false;
+  resetAuditFails = false;
   targetFactors = [{ id: targetFactorId, factor_type: 'totp', status: 'verified' }];
   recordedResets = [];
   sendTwoFactorReset.mockReset().mockResolvedValue({ id: 'mail-reset-1' });
@@ -546,5 +551,17 @@ describe('POST /admin/members/:userId/reset-mfa', () => {
     expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe(
       adminResetMfaErrorReasons.targetNotMember
     );
+  });
+
+  it('leaves the member’s authenticators intact when recording the audit row fails', async () => {
+    resetAuditFails = true;
+    const response = await request(`/admin/members/${targetId}/reset-mfa`, {
+      method: 'POST',
+      body: JSON.stringify({ reason: 'Lost phone, verified by call' }),
+    });
+
+    expect(response.status).toBe(500);
+    expect(targetFactors).toHaveLength(1);
+    expect(sendTwoFactorReset).not.toHaveBeenCalled();
   });
 });
