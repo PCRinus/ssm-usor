@@ -596,7 +596,7 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
     display: flex;
     align-items: center;
     gap: 28px;
-    height: 76px;
+    height: var(--header-height);
   }
   .brand {
     flex: none;
@@ -1185,7 +1185,6 @@ const drawerCtaHref = onFeature ? '#cont' : `${home}#cont`;
   @media (max-width: 900px) {
     .bar {
       gap: 8px;
-      height: 64px;
     }
     .brand :global(img) {
       height: 32px;
