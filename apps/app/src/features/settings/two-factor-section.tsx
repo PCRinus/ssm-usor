@@ -162,8 +162,8 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
           {setup.kind === 'refresh-failed' && (
             <div className="grid gap-3 p-4 sm:px-6 sm:py-5">
               <Notice variant="destructive" data-testid="two-factor-refresh-error">
-                Modificarea a fost salvată, dar sesiunea nu a putut fi reîmprospătată. Reîncearcă
-                pentru a vedea starea actualizată.
+                Nu am putut confirma starea actualizată a autentificării în doi pași.
+                Reîmprospătează pentru a verifica.
               </Notice>
               <div className="flex flex-wrap gap-2">
                 <Button

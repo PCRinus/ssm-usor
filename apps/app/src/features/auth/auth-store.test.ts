@@ -321,10 +321,44 @@ describe('two-factor management', () => {
 
     expect(await auth.disableTwoFactor('123456')).toEqual({ status: 'disabled' });
     expect(fixture.client.mfa.unenroll.mock.calls.map(([arg]) => arg.factorId)).toEqual([
-      'factor-two',
       'factor-one',
+      'factor-two',
     ]);
     expect(auth.getSnapshot().session?.user.factors).toEqual([]);
+    auth.dispose();
+  });
+
+  it('verifies a code from either verified authenticator when an interrupted replacement left two factors', async () => {
+    const base = withFactor(makeSession());
+    base.user.factors = [
+      ...base.user.factors!,
+      {
+        id: 'factor-new',
+        factor_type: 'totp',
+        status: 'verified',
+        created_at: '2026-12-19T12:00:00Z',
+        updated_at: '2026-12-19T12:00:00Z',
+      },
+    ];
+    const fixture = authFixture(base, 'aal1');
+    fixture.client.mfa.challengeAndVerify.mockImplementation(({ factorId, code }) => {
+      const valid =
+        (factorId === 'factor-one' && code === '111111') ||
+        (factorId === 'factor-new' && code === '222222');
+      if (!valid) {
+        return Promise.resolve({
+          data: null,
+          error: { message: 'Invalid TOTP code', code: 'mfa_verification_failed', status: 422 },
+        });
+      }
+      return Promise.resolve({ data: {}, error: null });
+    });
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+
+    expect(await auth.verifySecondFactor('222222')).toBe('verified');
+    expect(await auth.verifySecondFactor('111111')).toBe('verified');
+    expect(await auth.verifySecondFactor('000000')).toBe('invalid');
     auth.dispose();
   });
 
@@ -352,7 +386,7 @@ describe('two-factor management', () => {
 
     expect(result).toEqual({ status: 'partial', remainingFactorIds: ['factor-one', 'factor-two'] });
     expect(fixture.client.mfa.unenroll.mock.calls.map(([arg]) => arg.factorId)).toEqual([
-      'factor-two',
+      'factor-one',
     ]);
     expect(auth.getSnapshot().session?.user.factors?.map((f) => f.id)).toEqual([
       'factor-one',
@@ -374,6 +408,30 @@ describe('two-factor management', () => {
     const result = await auth.disableTwoFactor('123456');
 
     expect(result).toEqual({ status: 'disabled' });
+    expect(auth.getSnapshot().session?.user.factors).toEqual([]);
+    auth.dispose();
+  });
+
+  it('returns refresh-failed when both the unenroll response and reconciliation fail so manual refresh can confirm disable', async () => {
+    const fixture = authFixture(withFactor(makeSession()), 'aal2');
+    const realUnenroll = fixture.client.mfa.unenroll.getMockImplementation()!;
+    fixture.client.mfa.unenroll.mockImplementationOnce(async (params) => {
+      await realUnenroll(params);
+      return { error: { message: 'network connection lost', status: 0 } };
+    });
+    fixture.client.refreshSession.mockResolvedValueOnce({
+      data: { session: null },
+      error: { message: 'offline', status: 0 },
+    });
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+
+    const result = await auth.disableTwoFactor('123456');
+
+    expect(result).toEqual({ status: 'refresh-failed', userId: 'user-one' });
+    expect(await auth.refreshTwoFactorSession({ kind: 'disabled', userId: 'user-one' })).toEqual({
+      status: 'confirmed',
+    });
     expect(auth.getSnapshot().session?.user.factors).toEqual([]);
     auth.dispose();
   });

@@ -242,10 +242,54 @@ export function createAuthStore(
     return isSignedOut(error) ? 'signed-out' : 'invalid';
   }
 
-  const verifiedTotpIdsInSession = (session: Session | null) =>
+  const verifiedTotpsInSession = (session: Session | null) =>
     (session?.user.factors ?? [])
       .filter((factor) => factor.factor_type === 'totp' && factor.status === 'verified')
-      .map((factor) => factor.id);
+      .toSorted(
+        (a, b) => (Date.parse(b.created_at ?? '') || 0) - (Date.parse(a.created_at ?? '') || 0)
+      );
+
+  const verifiedTotpIdsInSession = (session: Session | null) =>
+    verifiedTotpsInSession(session).map((factor) => factor.id);
+
+  // Tries every verified TOTP factor (newest first) so an interrupted replacement that left two
+  // verified factors never locks out a member who already switched to the new authenticator.
+  async function verifyAnyVerifiedFactor(
+    code: string,
+    expectedUserId: string
+  ): Promise<VerifyReplacementResult> {
+    const current = currentSession();
+    if (client && !current) return { status: 'failed', reason: 'signed-out' };
+    if (!client || !current || current.user.id !== expectedUserId) {
+      return { status: 'failed', reason: 'signed-out' };
+    }
+    const candidates = verifiedTotpsInSession(current);
+    if (candidates.length === 0) return { status: 'failed', reason: 'unreachable' };
+
+    let lastFailure: Exclude<VerifyResult, 'verified'> = 'invalid';
+    for (const candidate of candidates) {
+      if (!(await sessionStillMatchesUser(expectedUserId))) {
+        return { status: 'failed', reason: 'signed-out' };
+      }
+      try {
+        const { error } = await client.mfa.challengeAndVerify({ factorId: candidate.id, code });
+        if (!(await sessionStillMatchesUser(expectedUserId))) {
+          return { status: 'failed', reason: 'signed-out' };
+        }
+        if (!error) {
+          return { status: 'verified', factorId: candidate.id };
+        }
+        const reason = mapMfaError(error);
+        if (reason === 'rate-limited' || reason === 'unreachable' || reason === 'signed-out') {
+          return { status: 'failed', reason };
+        }
+        lastFailure = reason;
+      } catch {
+        return { status: 'failed', reason: 'unreachable' };
+      }
+    }
+    return { status: 'failed', reason: lastFailure };
+  }
 
   async function listVerifiedTotpIds(): Promise<string[] | null> {
     if (!client) return null;
@@ -328,44 +372,35 @@ export function createAuthStore(
   async function verifySecondFactor(code: string): Promise<VerifyResult> {
     const current = currentSession();
     if (client && !current) return 'signed-out';
-    const factor = current && verifiedTotp(current);
-    if (!client || !factor) return 'unreachable';
-    try {
-      const { error } = await client.mfa.challengeAndVerify({ factorId: factor.id, code });
-      if (error) return mapMfaError(error);
-      await refreshSnapshot();
-      return 'verified';
-    } catch {
-      return 'unreachable';
-    }
+    if (!client || !current) return 'unreachable';
+    const verified = await verifyAnyVerifiedFactor(code, current.user.id);
+    if (verified.status !== 'verified') return verified.reason;
+    await refreshSnapshot();
+    return 'verified';
   }
 
   async function verifyReplacementFactor(code: string): Promise<VerifyReplacementResult> {
     const current = currentSession();
     if (client && !current) return { status: 'failed', reason: 'signed-out' };
-    const factor = current && verifiedTotp(current);
-    if (!client || !factor) return { status: 'failed', reason: 'unreachable' };
-    try {
-      const { error } = await client.mfa.challengeAndVerify({ factorId: factor.id, code });
-      if (error) return { status: 'failed', reason: mapMfaError(error) };
-      await refreshSnapshot();
-      if (!(await sessionStillMatchesUser(current.user.id))) {
-        return { status: 'failed', reason: 'signed-out' };
-      }
-      const liveVerifiedIds = await listVerifiedTotpIds();
-      if (!liveVerifiedIds || !liveVerifiedIds.includes(factor.id)) {
-        return { status: 'failed', reason: 'factor-missing' };
-      }
-      replacementProof = {
-        userId: current.user.id,
-        factorId: factor.id,
-        snapshotVerifiedIds: liveVerifiedIds,
-        verifiedAt: Date.now(),
-      };
-      return { status: 'verified', factorId: factor.id };
-    } catch {
-      return { status: 'failed', reason: 'unreachable' };
+    if (!client || !current) return { status: 'failed', reason: 'unreachable' };
+    const expectedUserId = current.user.id;
+    const verified = await verifyAnyVerifiedFactor(code, expectedUserId);
+    if (verified.status !== 'verified') return verified;
+    await refreshSnapshot();
+    if (!(await sessionStillMatchesUser(expectedUserId))) {
+      return { status: 'failed', reason: 'signed-out' };
     }
+    const liveVerifiedIds = await listVerifiedTotpIds();
+    if (!liveVerifiedIds || !liveVerifiedIds.includes(verified.factorId)) {
+      return { status: 'failed', reason: 'factor-missing' };
+    }
+    replacementProof = {
+      userId: expectedUserId,
+      factorId: verified.factorId,
+      snapshotVerifiedIds: liveVerifiedIds,
+      verifiedAt: Date.now(),
+    };
+    return { status: 'verified', factorId: verified.factorId };
   }
 
   async function startTwoFactorEnrolment(params?: {
@@ -655,17 +690,16 @@ export function createAuthStore(
   async function disableTwoFactor(code: string): Promise<DisableTwoFactorResult> {
     const current = currentSession();
     if (client && !current) return { status: 'failed', reason: 'signed-out' };
-    const factor = current && verifiedTotp(current);
-    if (!client || !current || !factor) return { status: 'failed', reason: 'unreachable' };
+    if (!client || !current || verifiedTotpsInSession(current).length === 0) {
+      return { status: 'failed', reason: 'unreachable' };
+    }
     const expectedUserId = current.user.id;
     try {
       // Verifying first proves possession now and elevates the session to aal2, which Supabase
       // requires before unenrolling a verified factor.
-      const verified = await client.mfa.challengeAndVerify({ factorId: factor.id, code });
-      if (verified.error) return { status: 'failed', reason: mapMfaError(verified.error) };
-      if (!(await sessionStillMatchesUser(expectedUserId))) {
-        return { status: 'failed', reason: 'signed-out' };
-      }
+      const verified = await verifyAnyVerifiedFactor(code, expectedUserId);
+      if (verified.status !== 'verified') return verified;
+      const verifiedFactorId = verified.factorId;
 
       const factors = await client.mfa.listFactors();
       if (factors.error) return { status: 'failed', reason: mapMfaError(factors.error) };
@@ -676,14 +710,16 @@ export function createAuthStore(
       const verifiedTotps = factors.data.all.filter(
         (item) => item.factor_type === 'totp' && item.status === 'verified'
       );
-      if (!verifiedTotps.some((item) => item.id === factor.id)) {
+      if (!verifiedTotps.some((item) => item.id === verifiedFactorId)) {
         return { status: 'failed', reason: 'factor-missing' };
       }
 
       // Unenroll other verified factors first and keep the freshly verified factor intact if any
       // secondary removal fails: removing the elevating factor drops the session to aal1 and
       // could leave the member locked behind an authenticator they no longer possess.
-      const otherIds = verifiedTotps.filter((item) => item.id !== factor.id).map((item) => item.id);
+      const otherIds = verifiedTotps
+        .filter((item) => item.id !== verifiedFactorId)
+        .map((item) => item.id);
       if (otherIds.length > 0) {
         const others = await removeFactors(otherIds, expectedUserId);
         if (others.aborted) return { status: 'failed', reason: 'signed-out' };
@@ -693,19 +729,19 @@ export function createAuthStore(
             return { status: 'failed', reason: 'signed-out' };
           }
           const stillPresentOthers = liveAfterOthers
-            ? liveAfterOthers.filter((id) => id !== factor.id)
+            ? liveAfterOthers.filter((id) => id !== verifiedFactorId)
             : others.remaining;
           if (stillPresentOthers.length > 0) {
             await refreshSessionFactors();
             return {
               status: 'partial',
-              remainingFactorIds: liveAfterOthers ?? [...others.remaining, factor.id],
+              remainingFactorIds: liveAfterOthers ?? [...others.remaining, verifiedFactorId],
             };
           }
         }
       }
 
-      const self = await removeFactors([factor.id], expectedUserId);
+      const self = await removeFactors([verifiedFactorId], expectedUserId);
       if (self.aborted) return { status: 'failed', reason: 'signed-out' };
 
       const reconciled = await refreshTwoFactorSession({
@@ -718,9 +754,6 @@ export function createAuthStore(
       if (reconciled.status === 'confirmed') return { status: 'disabled' };
       if (reconciled.status === 'mismatch') {
         return { status: 'partial', remainingFactorIds: reconciled.remainingFactorIds };
-      }
-      if (self.remaining.length > 0) {
-        return { status: 'partial', remainingFactorIds: self.remaining };
       }
       return { status: 'refresh-failed', userId: expectedUserId };
     } catch {
