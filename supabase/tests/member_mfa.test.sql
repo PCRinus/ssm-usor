@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(16);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -29,6 +29,9 @@ insert into public.clients (id, organization_id, legal_name, cui) values
   ('c1c1c1c1-0000-4000-8000-000000000011', '11111111-0000-4000-8000-000000000011', 'Client MFA SRL', '1590082');
 insert into public.client_participants (organization_id, client_id, user_id, kind, full_name) values
   ('11111111-0000-4000-8000-000000000011', 'c1c1c1c1-0000-4000-8000-000000000011', 'aaaaaaaa-0000-4000-8000-000000000012', 'client_administrator', 'Enrolled User');
+insert into public.analytics_choices (account_id, application, purpose, granted, notice_version) values
+  ('aaaaaaaa-0000-4000-8000-000000000012', 'app', 'analytics', true, '2026-12-17'),
+  ('aaaaaaaa-0000-4000-8000-000000000012', 'portal', 'analytics', false, '2026-12-17');
 
 create or replace function pg_temp.act_as(user_id text, session_id text, aal text default 'aal1')
 returns void language sql as $$
@@ -73,6 +76,20 @@ select throws_ok(
   'aal2_required',
   'enrolled member at aal1 cannot change app analytics choices'
 );
+select results_eq(
+  $$ select application::text from public.analytics_choices $$,
+  $$ values ('portal') $$,
+  'direct analytics_choices SELECT hides app rows at aal1 while keeping portal rows'
+);
+select is_empty(
+  $$ select * from public.my_analytics_choices('app') $$,
+  'my_analytics_choices(app) returns no rows at aal1'
+);
+select results_eq(
+  $$ select purpose::text from public.my_analytics_choices('portal') $$,
+  $$ values ('analytics') $$,
+  'my_analytics_choices(portal) stays available at aal1'
+);
 
 -- Portal participation stays open at aal1.
 select results_eq(
@@ -88,6 +105,11 @@ select results_eq(
   $$ select role::text from public.current_membership() $$,
   $$ values ('specialist') $$,
   'enrolled member reads membership at aal2'
+);
+select results_eq(
+  $$ select application::text from public.analytics_choices order by application $$,
+  $$ values ('app'), ('portal') $$,
+  'direct analytics_choices SELECT returns app and portal rows at aal2'
 );
 
 select * from finish();

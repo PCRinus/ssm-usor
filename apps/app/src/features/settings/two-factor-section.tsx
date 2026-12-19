@@ -85,7 +85,7 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
               checked={enabled}
               disabled={setupOpen || state.disabling}
               onCheckedChange={(next) => {
-                if (next) void state.startEnrolment(false);
+                if (next) void state.startEnrolment();
                 else state.openDisable();
               }}
             />
@@ -115,7 +115,13 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
                   type="button"
                   variant="secondary"
                   className="max-sm:w-full"
-                  onClick={() => void state.startEnrolment(setup.replacing)}
+                  onClick={() =>
+                    void state.startEnrolment(
+                      setup.replacingFactorId
+                        ? { replacingFactorId: setup.replacingFactorId }
+                        : undefined
+                    )
+                  }
                 >
                   Încearcă din nou
                 </Button>
@@ -378,7 +384,7 @@ function EnrolmentPanel({ state }: { state: TwoFactorControls }) {
               type="button"
               data-testid="two-factor-restart-setup"
               className="max-sm:w-full"
-              onClick={() => void state.startEnrolment(replacing)}
+              onClick={() => (replacing ? state.beginReconfigure() : void state.startEnrolment())}
             >
               Pornește configurarea din nou
             </Button>

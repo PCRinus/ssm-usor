@@ -18,12 +18,12 @@ export async function verifyCurrentPassword(credentials: {
   options: { captchaToken?: string };
 }) {
   if (!url || !publishableKey) {
-    return { error: { message: 'Authentication is not configured.' } };
+    return { userId: null, error: { message: 'Authentication is not configured.' } };
   }
   const ephemeral = createClient(url, publishableKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
-  const { error } = await ephemeral.auth.signInWithPassword(credentials);
+  const { data, error } = await ephemeral.auth.signInWithPassword(credentials);
   if (!error) await ephemeral.auth.signOut({ scope: 'local' }).catch(() => undefined);
-  return { error };
+  return { userId: data.user?.id ?? null, error };
 }

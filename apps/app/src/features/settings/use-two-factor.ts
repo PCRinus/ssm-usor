@@ -2,22 +2,30 @@ import { toast } from '@ssm-usor/ui/lib/toast';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/features/auth/auth-context';
-import { type TwoFactorEnrolment, verifiedSecondFactor } from '@/features/auth/auth-store';
+import {
+  type TwoFactorEnrolment,
+  type TwoFactorRefreshExpectation,
+  verifiedSecondFactor,
+} from '@/features/auth/auth-store';
 import { codeFailureMessages, codeField } from '@/features/auth/second-factor';
 
 type SetupState =
   | { kind: 'idle' }
   | { kind: 'reauth' }
-  | { kind: 'starting'; replacing: boolean }
-  | { kind: 'failed'; replacing: boolean }
+  | { kind: 'starting'; replacingFactorId?: string }
+  | { kind: 'failed'; replacingFactorId?: string }
   | {
       kind: 'enrolling';
       enrolment: TwoFactorEnrolment;
       replacing: boolean;
       factorMissing?: boolean;
     }
-  | { kind: 'cleanup-failed'; remainingOldFactorIds: readonly string[] }
-  | { kind: 'refresh-failed'; action: 'enable' | 'replace' | 'disable' };
+  | { kind: 'cleanup-failed'; factorId: string; remainingOldFactorIds: readonly string[] }
+  | {
+      kind: 'refresh-failed';
+      action: 'enable' | 'replace' | 'disable';
+      expectation: TwoFactorRefreshExpectation;
+    };
 
 export function useTwoFactor() {
   const { auth, session } = useAuth();
@@ -53,22 +61,40 @@ export function useTwoFactor() {
   }, [auth]);
 
   const startEnrolment = useCallback(
-    async (replacing = false) => {
+    async (options?: { replacingFactorId?: string }) => {
+      const replacingFactorId = options?.replacingFactorId;
       const attempt = ++attemptRef.current;
-      setSetup({ kind: 'starting', replacing });
+      setSetup({ kind: 'starting', replacingFactorId });
       setCode('');
       setCodeError(null);
       try {
-        const enrolment = await auth.startTwoFactorEnrolment();
+        const result = await auth.startTwoFactorEnrolment(options);
         if (attemptRef.current !== attempt || !mountedRef.current) {
-          void auth.cancelTwoFactorEnrolment(enrolment.factorId);
+          if (result.status === 'started') {
+            void auth.cancelTwoFactorEnrolment(result.enrolment.factorId);
+          }
           return;
         }
-        unverifiedFactorIdRef.current = enrolment.factorId;
-        setSetup({ kind: 'enrolling', enrolment, replacing });
+        if (result.status === 'already-enabled') {
+          setSetup({ kind: 'idle' });
+          toast.info('Autentificarea în doi pași este deja activă pe acest cont.');
+          return;
+        }
+        if (result.status === 'reauth-required') {
+          setSetup({ kind: 'reauth' });
+          setReauthCode('');
+          setReauthError('Confirmă din nou cu codul curent din aplicația de autentificare.');
+          return;
+        }
+        unverifiedFactorIdRef.current = result.enrolment.factorId;
+        setSetup({
+          kind: 'enrolling',
+          enrolment: result.enrolment,
+          replacing: Boolean(replacingFactorId),
+        });
       } catch {
         if (attemptRef.current !== attempt || !mountedRef.current) return;
-        setSetup({ kind: 'failed', replacing });
+        setSetup({ kind: 'failed', replacingFactorId });
       }
     },
     [auth]
@@ -89,16 +115,16 @@ export function useTwoFactor() {
     }
     setReauthing(true);
     setReauthError(null);
-    const result = await auth.verifySecondFactor(parsed.data);
+    const result = await auth.verifyReplacementFactor(parsed.data);
     if (!mountedRef.current) return false;
     setReauthing(false);
-    if (result !== 'verified') {
+    if (result.status !== 'verified') {
       setReauthCode('');
-      setReauthError(codeFailureMessages[result]);
+      setReauthError(codeFailureMessages[result.reason]);
       return false;
     }
     setReauthCode('');
-    await startEnrolment(true);
+    await startEnrolment({ replacingFactorId: result.factorId });
     return true;
   }, [auth, reauthCode, reauthing, setup.kind, startEnrolment]);
 
@@ -138,6 +164,12 @@ export function useTwoFactor() {
     if (!mountedRef.current) return result.status === 'verified';
     setVerifying(false);
 
+    if (result.status === 'already-enabled') {
+      setSetup({ kind: 'idle' });
+      setCode('');
+      toast.info('Autentificarea în doi pași este deja activă pe acest cont.');
+      return true;
+    }
     if (result.status === 'failed') {
       if (result.reason === 'invalid' || result.reason === 'rate-limited') {
         unverifiedFactorIdRef.current = enrolment.factorId;
@@ -151,12 +183,24 @@ export function useTwoFactor() {
     }
     if (result.status === 'cleanup-failed') {
       setCode('');
-      setSetup({ kind: 'cleanup-failed', remainingOldFactorIds: result.remainingOldFactorIds });
+      setSetup({
+        kind: 'cleanup-failed',
+        factorId: result.factorId,
+        remainingOldFactorIds: result.remainingOldFactorIds,
+      });
       return false;
     }
     if (result.status === 'refresh-failed') {
       setCode('');
-      setSetup({ kind: 'refresh-failed', action: replacing ? 'replace' : 'enable' });
+      setSetup({
+        kind: 'refresh-failed',
+        action: replacing ? 'replace' : 'enable',
+        expectation: {
+          kind: 'enabled',
+          factorId: result.factorId,
+          removedFactorIds: enrolment.replacingFactorIds,
+        },
+      });
       return false;
     }
 
@@ -172,16 +216,32 @@ export function useTwoFactor() {
 
   const retryCleanup = useCallback(async () => {
     if (setup.kind !== 'cleanup-failed' || retrying) return;
+    const { factorId, remainingOldFactorIds } = setup;
     setRetrying(true);
-    const result = await auth.removeReplacedFactors(setup.remainingOldFactorIds);
+    const result = await auth.removeReplacedFactors(remainingOldFactorIds, factorId);
     if (!mountedRef.current) return;
     setRetrying(false);
     if (result.status === 'cleanup-failed') {
-      setSetup({ kind: 'cleanup-failed', remainingOldFactorIds: result.remainingFactorIds });
+      setSetup({
+        kind: 'cleanup-failed',
+        factorId,
+        remainingOldFactorIds: result.remainingFactorIds,
+      });
       return;
     }
     if (result.status === 'refresh-failed') {
-      setSetup({ kind: 'refresh-failed', action: 'replace' });
+      setSetup({
+        kind: 'refresh-failed',
+        action: 'replace',
+        expectation: { kind: 'enabled', factorId, removedFactorIds: remainingOldFactorIds },
+      });
+      return;
+    }
+    if (result.status === 'active-factor-missing') {
+      setSetup({ kind: 'idle' });
+      toast.error(
+        'Starea autentificării în doi pași s-a schimbat între timp. Verifică starea afișată mai jos.'
+      );
       return;
     }
     setSetup({ kind: 'idle' });
@@ -190,12 +250,31 @@ export function useTwoFactor() {
 
   const retryRefresh = useCallback(async () => {
     if (setup.kind !== 'refresh-failed' || retrying) return;
-    const action = setup.action;
+    const { action, expectation } = setup;
     setRetrying(true);
-    const refreshed = await auth.refreshTwoFactorSession();
+    const result = await auth.refreshTwoFactorSession(expectation);
     if (!mountedRef.current) return;
     setRetrying(false);
-    if (!refreshed) return;
+    if (result.status === 'refresh-failed') return;
+    if (result.status === 'mismatch') {
+      if (
+        action === 'replace' &&
+        expectation.kind === 'enabled' &&
+        result.remainingFactorIds.length > 0
+      ) {
+        setSetup({
+          kind: 'cleanup-failed',
+          factorId: expectation.factorId,
+          remainingOldFactorIds: result.remainingFactorIds,
+        });
+        return;
+      }
+      setSetup({ kind: 'idle' });
+      toast.error(
+        'Starea autentificării în doi pași s-a schimbat între timp. Verifică starea afișată mai jos.'
+      );
+      return;
+    }
     setSetup({ kind: 'idle' });
     toast.success(
       action === 'disable'
@@ -246,7 +325,11 @@ export function useTwoFactor() {
     if (result.status === 'refresh-failed') {
       setDisableOpen(false);
       setDisableCode('');
-      setSetup({ kind: 'refresh-failed', action: 'disable' });
+      setSetup({
+        kind: 'refresh-failed',
+        action: 'disable',
+        expectation: { kind: 'disabled' },
+      });
       return;
     }
     setDisableOpen(false);

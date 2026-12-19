@@ -217,6 +217,12 @@ begin
 end;
 $$;
 
+alter policy "People read their own analytics choices" on public.analytics_choices
+  using (
+    account_id = (select auth.uid())
+    and (application <> 'app' or (select public.member_mfa_satisfied()))
+  );
+
 create or replace function public.my_analytics_choices(p_application public.analytics_application)
 returns table (
   purpose public.analytics_purpose,

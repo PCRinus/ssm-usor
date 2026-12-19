@@ -639,15 +639,19 @@ describe('two-factor authentication', () => {
   });
 
   it('does not allow discarding or unenrolling a factor once verification is in flight', async () => {
-    let settleVerify!: (value: { data: unknown; error: null }) => void;
-    const pendingVerify = new Promise<{ data: unknown; error: null }>((resolve) => {
-      settleVerify = resolve;
+    let releaseVerify!: () => void;
+    const verifyGate = new Promise<void>((resolve) => {
+      releaseVerify = resolve;
     });
     const { auth, runtime, user } = mountSecurity();
     await user.click(await twoFactorSwitch());
     await user.type(await screen.findByTestId('two-factor-setup-code'), '123456');
 
-    auth.client.mfa.challengeAndVerify.mockReturnValueOnce(pendingVerify);
+    const realVerify = auth.client.mfa.challengeAndVerify.getMockImplementation()!;
+    auth.client.mfa.challengeAndVerify.mockImplementationOnce(async (params) => {
+      await verifyGate;
+      return realVerify(params);
+    });
     await user.click(screen.getByTestId('two-factor-verify-submit'));
 
     // Navigate away while verification is still pending: discard must stay disabled and never unenroll.
@@ -656,7 +660,7 @@ describe('two-factor authentication', () => {
     expect(confirm.disabled).toBe(true);
     expect(auth.client.mfa.unenroll).not.toHaveBeenCalled();
 
-    settleVerify({ data: {}, error: null });
+    releaseVerify();
     await waitFor(() => expect(screen.queryByTestId('two-factor-setup')).toBeNull());
     expect(auth.client.mfa.unenroll).not.toHaveBeenCalled();
   });
@@ -712,7 +716,7 @@ describe('two-factor authentication', () => {
     expect(await screen.findByText('Aplicația de autentificare a fost schimbată.')).toBeTruthy();
   });
 
-  it('offers a restart action when an unverified setup factor was superseded in another tab', async () => {
+  it('offers a restart action when an unverified setup factor was superseded in another tab, and does not bypass reauth if the other tab finished', async () => {
     const { auth, user } = mountSecurity();
     await user.click(await twoFactorSwitch());
     await screen.findByTestId('two-factor-setup');
@@ -724,7 +728,26 @@ describe('two-factor authentication', () => {
     await user.type(screen.getByTestId('two-factor-setup-code'), '123456');
     await user.click(screen.getByTestId('two-factor-verify-submit'));
 
-    expect(await screen.findByTestId('two-factor-restart-setup')).toBeTruthy();
+    const restart = await screen.findByTestId('two-factor-restart-setup');
+    const enrollCallsBeforeRestart = auth.client.mfa.enroll.mock.calls.length;
+
+    auth.client.mfa.listFactors.mockResolvedValueOnce({
+      data: {
+        all: [
+          {
+            id: 'factor-other-tab',
+            factor_type: 'totp',
+            status: 'verified',
+            created_at: '2026-12-19T11:00:00Z',
+          },
+        ],
+      },
+      error: null,
+    });
+    await user.click(restart);
+
+    await waitFor(() => expect(screen.queryByTestId('two-factor-setup')).toBeNull());
+    expect(auth.client.mfa.enroll).toHaveBeenCalledTimes(enrollCallsBeforeRestart);
   });
 
   it('requires a fresh code before disabling 2FA and hides the password code field afterwards', async () => {

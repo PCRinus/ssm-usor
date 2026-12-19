@@ -31,7 +31,7 @@ export type VerifyCurrentPassword = (credentials: {
   email: string;
   password: string;
   options: CaptchaOptions;
-}) => Promise<{ error: AuthError | null }>;
+}) => Promise<{ userId: string | null; error: AuthError | null }>;
 
 export interface AuthClient extends SessionClient {
   refreshSession(): Promise<{ data: { session: Session | null }; error: AuthError | null }>;
@@ -90,22 +90,45 @@ export interface AuthClient extends SessionClient {
 export type VerifyResult =
   'verified' | 'invalid' | 'rate-limited' | 'unreachable' | 'signed-out' | 'factor-missing';
 
+export type VerifyReplacementResult =
+  | { status: 'verified'; factorId: string }
+  | { status: 'failed'; reason: Exclude<VerifyResult, 'verified'> };
+
+export type StartTwoFactorEnrolmentResult =
+  | { status: 'started'; enrolment: TwoFactorEnrolment }
+  | { status: 'already-enabled' }
+  | { status: 'reauth-required' };
+
 export type EnrolmentCompleteResult =
   | { status: 'verified' }
+  | { status: 'already-enabled' }
   | { status: 'failed'; reason: Exclude<VerifyResult, 'verified'> }
-  | { status: 'cleanup-failed'; remainingOldFactorIds: readonly string[] }
-  | { status: 'refresh-failed' };
+  | { status: 'cleanup-failed'; factorId: string; remainingOldFactorIds: readonly string[] }
+  | { status: 'refresh-failed'; factorId: string };
 
 export type CleanupFactorsResult =
   | { status: 'done' }
   | { status: 'cleanup-failed'; remainingFactorIds: readonly string[] }
-  | { status: 'refresh-failed' };
+  | { status: 'refresh-failed' }
+  | { status: 'active-factor-missing' };
 
 export type DisableTwoFactorResult =
   | { status: 'disabled' }
   | { status: 'failed'; reason: Exclude<VerifyResult, 'verified'> }
   | { status: 'partial'; remainingFactorIds: readonly string[] }
   | { status: 'refresh-failed' };
+
+export type TwoFactorRefreshExpectation =
+  | { kind: 'disabled' }
+  | { kind: 'enabled'; factorId: string; removedFactorIds?: readonly string[] };
+
+export type RefreshTwoFactorResult =
+  | { status: 'confirmed' }
+  | { status: 'refresh-failed' }
+  | { status: 'mismatch'; remainingFactorIds: readonly string[] };
+
+const replacementProofTtlMs = 5 * 60_000;
+const staleUnverifiedFactorAgeMs = 60 * 60_000;
 
 const signedOutCodes = new Set(['session_not_found', 'session_expired', 'bad_jwt']);
 
@@ -159,9 +182,24 @@ export function createAuthStore(
     storeRecoveredUser(userId);
   };
 
+  let activeUserId: string | null = null;
+  let replacementProof: {
+    userId: string;
+    factorId: string;
+    snapshotVerifiedIds: readonly string[];
+    verifiedAt: number;
+  } | null = null;
+  const ownedUnverifiedFactors = new Set<string>();
+
   const { store, publish, refreshSnapshot } = createSessionStore(client, queryClient, {
     onPublish: (session) => {
-      if (recoveredUserId !== null && session?.user.id !== recoveredUserId) setRecoveredUser(null);
+      const nextUserId = session?.user.id ?? null;
+      if (nextUserId !== activeUserId) {
+        activeUserId = nextUserId;
+        replacementProof = null;
+        ownedUnverifiedFactors.clear();
+      }
+      if (recoveredUserId !== null && nextUserId !== recoveredUserId) setRecoveredUser(null);
     },
   });
   const { ready } = store;
@@ -203,6 +241,30 @@ export function createAuthStore(
     return isSignedOut(error) ? 'signed-out' : 'invalid';
   }
 
+  const verifiedTotpIdsInSession = (session: Session | null) =>
+    (session?.user.factors ?? [])
+      .filter((factor) => factor.factor_type === 'totp' && factor.status === 'verified')
+      .map((factor) => factor.id);
+
+  async function listVerifiedTotpIds(): Promise<string[] | null> {
+    if (!client) return null;
+    try {
+      const factors = await client.mfa.listFactors();
+      if (factors.error) return null;
+      return factors.data.all
+        .filter((factor) => factor.factor_type === 'totp' && factor.status === 'verified')
+        .map((factor) => factor.id);
+    } catch {
+      return null;
+    }
+  }
+
+  async function sessionStillMatchesUser(expectedUserId: string): Promise<boolean> {
+    if (!client || currentSession()?.user.id !== expectedUserId) return false;
+    const { data, error } = await client.getSession();
+    return !error && data.session?.user.id === expectedUserId;
+  }
+
   // `mfa.unenroll` does not update the cached JWT or user.factors until the session is refreshed.
   async function refreshSessionFactors(): Promise<boolean> {
     if (!client) return false;
@@ -214,6 +276,43 @@ export function createAuthStore(
     } catch {
       return false;
     }
+  }
+
+  async function refreshTwoFactorSession(
+    expected: TwoFactorRefreshExpectation
+  ): Promise<RefreshTwoFactorResult> {
+    const refreshed = await refreshSessionFactors();
+    if (!refreshed) return { status: 'refresh-failed' };
+
+    const liveVerified = await listVerifiedTotpIds();
+    if (!liveVerified) return { status: 'refresh-failed' };
+    const sessionVerified = verifiedTotpIdsInSession(currentSession());
+
+    if (expected.kind === 'disabled') {
+      if (liveVerified.length > 0) {
+        return { status: 'mismatch', remainingFactorIds: liveVerified };
+      }
+      if (sessionVerified.length > 0) {
+        return { status: 'refresh-failed' };
+      }
+      return { status: 'confirmed' };
+    }
+
+    const removed = expected.removedFactorIds ?? [];
+    const stillLiveRemoved = removed.filter((id) => liveVerified.includes(id));
+    if (stillLiveRemoved.length > 0) {
+      return { status: 'mismatch', remainingFactorIds: stillLiveRemoved };
+    }
+    if (!liveVerified.includes(expected.factorId)) {
+      return { status: 'mismatch', remainingFactorIds: [] };
+    }
+    if (
+      !sessionVerified.includes(expected.factorId) ||
+      removed.some((id) => sessionVerified.includes(id))
+    ) {
+      return { status: 'refresh-failed' };
+    }
+    return { status: 'confirmed' };
   }
 
   async function verifySecondFactor(code: string): Promise<VerifyResult> {
@@ -231,41 +330,130 @@ export function createAuthStore(
     }
   }
 
-  async function startTwoFactorEnrolment(): Promise<TwoFactorEnrolment> {
+  async function verifyReplacementFactor(code: string): Promise<VerifyReplacementResult> {
+    const current = currentSession();
+    if (client && !current) return { status: 'failed', reason: 'signed-out' };
+    const factor = current && verifiedTotp(current);
+    if (!client || !factor) return { status: 'failed', reason: 'unreachable' };
+    try {
+      const { error } = await client.mfa.challengeAndVerify({ factorId: factor.id, code });
+      if (error) return { status: 'failed', reason: mapMfaError(error) };
+      await refreshSnapshot();
+      if (!(await sessionStillMatchesUser(current.user.id))) {
+        return { status: 'failed', reason: 'signed-out' };
+      }
+      const liveVerifiedIds = await listVerifiedTotpIds();
+      if (!liveVerifiedIds || !liveVerifiedIds.includes(factor.id)) {
+        return { status: 'failed', reason: 'factor-missing' };
+      }
+      replacementProof = {
+        userId: current.user.id,
+        factorId: factor.id,
+        snapshotVerifiedIds: liveVerifiedIds,
+        verifiedAt: Date.now(),
+      };
+      return { status: 'verified', factorId: factor.id };
+    } catch {
+      return { status: 'failed', reason: 'unreachable' };
+    }
+  }
+
+  async function startTwoFactorEnrolment(params?: {
+    replacingFactorId?: string;
+  }): Promise<StartTwoFactorEnrolmentResult> {
     if (!client) throw new Error('Authentication is not configured.');
+    const current = currentSession();
+    if (!current) throw { message: 'Session ended', status: 401, code: 'session_not_found' };
+
     const factors = await client.mfa.listFactors();
     if (factors.error) throw factors.error;
-    const existingNames = new Set<string>();
-    const replacingFactorIds: string[] = [];
-    for (const factor of factors.data.all) {
-      if (factor.factor_type !== 'totp') continue;
-      if (factor.status === 'verified') {
-        replacingFactorIds.push(factor.id);
-        if (factor.friendly_name) existingNames.add(factor.friendly_name);
-        continue;
+    const totpFactors = factors.data.all.filter((factor) => factor.factor_type === 'totp');
+    const verifiedIds = totpFactors
+      .filter((factor) => factor.status === 'verified')
+      .map((factor) => factor.id);
+
+    let replacingFactorIds: string[] = [];
+    if (params?.replacingFactorId) {
+      const proof = replacementProof;
+      const proofFresh =
+        proof !== null &&
+        proof.userId === current.user.id &&
+        proof.factorId === params.replacingFactorId &&
+        Date.now() - proof.verifiedAt <= replacementProofTtlMs;
+      const snapshot = new Set(proof?.snapshotVerifiedIds ?? []);
+      const liveMatchesProof =
+        proofFresh &&
+        verifiedIds.includes(params.replacingFactorId) &&
+        verifiedIds.every((id) => snapshot.has(id));
+      if (!liveMatchesProof) {
+        replacementProof = null;
+        await refreshSessionFactors();
+        return { status: 'reauth-required' };
       }
-      const { error } = await client.mfa.unenroll({ factorId: factor.id });
-      if (error) throw error;
+      replacingFactorIds = verifiedIds;
+    } else if (verifiedIds.length > 0) {
+      // Another tab already activated 2FA: never silently replace a verified factor without proof.
+      await refreshSessionFactors();
+      return { status: 'already-enabled' };
     }
+
+    const existingNames = new Set(
+      totpFactors
+        .map((factor) => factor.friendly_name)
+        .filter((name): name is string => Boolean(name))
+    );
     // Supabase rejects a second TOTP factor whose friendlyName collides with an existing one.
-    const friendlyName = existingNames.has('SSM Ușor') ? `SSM Ușor (${Date.now()})` : 'SSM Ușor';
-    const { data, error } = await client.mfa.enroll({
+    const pickFriendlyName = () =>
+      existingNames.has('SSM Ușor')
+        ? `SSM Ușor (${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)})`
+        : 'SSM Ușor';
+
+    let enrolled = await client.mfa.enroll({
       factorType: 'totp',
       issuer: 'SSM Ușor',
-      friendlyName,
+      friendlyName: pickFriendlyName(),
     });
-    if (error) throw error;
+
+    // Never sweep live unverified factors proactively: a concurrent tab may verify its factor
+    // between listFactors() and unenroll(). Only remove abandoned (>1h) factors on the factor cap.
+    if (enrolled.error?.code === 'mfa_too_many_enrolled_factors') {
+      const cutoff = Date.now() - staleUnverifiedFactorAgeMs;
+      const staleUnverified = totpFactors.filter(
+        (factor) =>
+          factor.status !== 'verified' &&
+          factor.created_at !== undefined &&
+          Date.parse(factor.created_at) < cutoff
+      );
+      for (const factor of staleUnverified) {
+        await client.mfa.unenroll({ factorId: factor.id }).catch(() => undefined);
+      }
+      if (staleUnverified.length > 0) {
+        enrolled = await client.mfa.enroll({
+          factorType: 'totp',
+          issuer: 'SSM Ușor',
+          friendlyName: pickFriendlyName(),
+        });
+      }
+    }
+
+    if (enrolled.error) throw enrolled.error;
+    if (params?.replacingFactorId) replacementProof = null;
+    ownedUnverifiedFactors.add(enrolled.data.id);
     return {
-      factorId: data.id,
-      qrCode: data.totp.qr_code,
-      secret: data.totp.secret,
-      replacingFactorIds,
+      status: 'started',
+      enrolment: {
+        factorId: enrolled.data.id,
+        qrCode: enrolled.data.totp.qr_code,
+        secret: enrolled.data.totp.secret,
+        replacingFactorIds,
+      },
     };
   }
 
-  // Only removes an unverified factor, so a race with verification can never delete an active one.
+  // Only removes an unverified factor created by this store that has not entered verification.
   async function cancelTwoFactorEnrolment(factorId: string) {
-    if (!client) return;
+    if (!client || !ownedUnverifiedFactors.has(factorId)) return;
+    ownedUnverifiedFactors.delete(factorId);
     try {
       const factors = await client.mfa.listFactors();
       if (factors.error) return;
@@ -301,9 +489,27 @@ export function createAuthStore(
     const current = currentSession();
     if (client && !current) return { status: 'failed', reason: 'signed-out' };
     if (!client) return { status: 'failed', reason: 'unreachable' };
+
+    ownedUnverifiedFactors.delete(factorId);
+
+    if (replacingFactorIds.length === 0) {
+      const liveBefore = await listVerifiedTotpIds();
+      if (liveBefore && liveBefore.some((id) => id !== factorId)) {
+        await client.mfa.unenroll({ factorId }).catch(() => undefined);
+        await refreshSessionFactors();
+        return { status: 'already-enabled' };
+      }
+    }
+
     try {
       const { error } = await client.mfa.challengeAndVerify({ factorId, code });
-      if (error) return { status: 'failed', reason: mapMfaError(error) };
+      if (error) {
+        const reason = mapMfaError(error);
+        if (reason === 'invalid' || reason === 'rate-limited') {
+          ownedUnverifiedFactors.add(factorId);
+        }
+        return { status: 'failed', reason };
+      }
     } catch {
       return { status: 'failed', reason: 'unreachable' };
     }
@@ -312,24 +518,51 @@ export function createAuthStore(
     const remainingOldFactorIds = await removeFactors(toRemove);
     if (remainingOldFactorIds.length > 0) {
       await refreshSessionFactors();
-      return { status: 'cleanup-failed', remainingOldFactorIds };
+      return { status: 'cleanup-failed', factorId, remainingOldFactorIds };
     }
 
-    const refreshed = await refreshSessionFactors();
-    if (!refreshed) return { status: 'refresh-failed' };
+    const reconciled = await refreshTwoFactorSession({
+      kind: 'enabled',
+      factorId,
+      removedFactorIds: toRemove,
+    });
+    if (reconciled.status === 'refresh-failed') {
+      return { status: 'refresh-failed', factorId };
+    }
+    if (reconciled.status === 'mismatch') {
+      if (reconciled.remainingFactorIds.length > 0) {
+        return {
+          status: 'cleanup-failed',
+          factorId,
+          remainingOldFactorIds: reconciled.remainingFactorIds,
+        };
+      }
+      return { status: 'failed', reason: 'factor-missing' };
+    }
     return { status: 'verified' };
   }
 
   async function removeReplacedFactors(
-    factorIds: readonly string[]
+    factorIds: readonly string[],
+    expectedActiveFactorId: string
   ): Promise<CleanupFactorsResult> {
     const remainingFactorIds = await removeFactors(factorIds);
     if (remainingFactorIds.length > 0) {
       await refreshSessionFactors();
       return { status: 'cleanup-failed', remainingFactorIds };
     }
-    const refreshed = await refreshSessionFactors();
-    if (!refreshed) return { status: 'refresh-failed' };
+    const reconciled = await refreshTwoFactorSession({
+      kind: 'enabled',
+      factorId: expectedActiveFactorId,
+      removedFactorIds: factorIds,
+    });
+    if (reconciled.status === 'refresh-failed') return { status: 'refresh-failed' };
+    if (reconciled.status === 'mismatch') {
+      if (reconciled.remainingFactorIds.length > 0) {
+        return { status: 'cleanup-failed', remainingFactorIds: reconciled.remainingFactorIds };
+      }
+      return { status: 'active-factor-missing' };
+    }
     return { status: 'done' };
   }
 
@@ -356,8 +589,11 @@ export function createAuthStore(
         return { status: 'partial', remainingFactorIds };
       }
 
-      const refreshed = await refreshSessionFactors();
-      if (!refreshed) return { status: 'refresh-failed' };
+      const reconciled = await refreshTwoFactorSession({ kind: 'disabled' });
+      if (reconciled.status === 'refresh-failed') return { status: 'refresh-failed' };
+      if (reconciled.status === 'mismatch') {
+        return { status: 'partial', remainingFactorIds: reconciled.remainingFactorIds };
+      }
       return { status: 'disabled' };
     } catch {
       return { status: 'failed', reason: 'unreachable' };
@@ -368,12 +604,13 @@ export function createAuthStore(
     ...store,
     needsSecondFactor,
     verifySecondFactor,
+    verifyReplacementFactor,
     startTwoFactorEnrolment,
     cancelTwoFactorEnrolment,
     completeTwoFactorEnrolment,
     removeReplacedFactors,
     disableTwoFactor,
-    refreshTwoFactorSession: refreshSessionFactors,
+    refreshTwoFactorSession,
     isRecoverySession: (session: Session | null) =>
       recoveredUserId !== null && session?.user.id === recoveredUserId,
     async signIn(email: string, password: string, captchaToken?: string) {
@@ -449,9 +686,8 @@ export function createAuthStore(
       }
       return exchange;
     },
-    // Proves the person at the keyboard knows the current password before changing it. When an
-    // isolated password verifier is available, the active aal2 session is preserved so a wrong
-    // authenticator code stays inline without leaving Settings (ADR 057).
+    // Proves the person at the keyboard knows the current password on an isolated client so the
+    // active aal2 session is preserved and a wrong authenticator code stays inline (ADR 057).
     async changePassword(
       email: string,
       currentPassword: string,
@@ -461,30 +697,31 @@ export function createAuthStore(
     ) {
       if (!client) throw new Error('Authentication is not configured.');
       const verifyPassword = options?.verifyCurrentPassword ?? client.verifyCurrentPassword;
-      if (verifyPassword) {
-        const { error } = await verifyPassword({
-          email,
-          password: currentPassword,
-          options: { captchaToken },
-        });
-        if (error) throw error;
-        if (code !== undefined) {
-          const verified = await verifySecondFactor(code);
-          if (verified !== 'verified') throw new SecondFactorError(verified);
-        }
-      } else {
-        const { data, error } = await client.signInWithPassword({
-          email,
-          password: currentPassword,
-          options: { captchaToken },
-        });
-        if (error) throw error;
-        if (data.session) publish(data.session);
-        if (code !== undefined && (await needsSecondFactor())) {
-          const verified = await verifySecondFactor(code);
-          if (verified !== 'verified') throw new SecondFactorError(verified);
+      if (!verifyPassword) throw new Error('Password verification is not configured.');
+
+      const expectedUserId = currentSession()?.user.id;
+      if (!expectedUserId) {
+        throw { message: 'Session ended', status: 401, code: 'session_not_found' };
+      }
+
+      const { userId, error } = await verifyPassword({
+        email,
+        password: currentPassword,
+        options: { captchaToken },
+      });
+      if (error) throw error;
+      if (userId !== expectedUserId || !(await sessionStillMatchesUser(expectedUserId))) {
+        throw { message: 'Session changed', status: 401, code: 'session_not_found' };
+      }
+
+      if (code !== undefined) {
+        const verified = await verifySecondFactor(code);
+        if (verified !== 'verified') throw new SecondFactorError(verified);
+        if (!(await sessionStillMatchesUser(expectedUserId))) {
+          throw { message: 'Session changed', status: 401, code: 'session_not_found' };
         }
       }
+
       await updatePassword(newPassword);
     },
   };

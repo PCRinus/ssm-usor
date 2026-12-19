@@ -78,8 +78,8 @@ export function authFixture(
     }),
     verifyCurrentPassword: vi.fn<NonNullable<AuthClient['verifyCurrentPassword']>>(
       async (credentials) => {
-        const { error } = await signInWithPassword(credentials);
-        return { error };
+        const { data, error } = await signInWithPassword(credentials);
+        return { userId: error ? null : (data.session?.user.id ?? null), error };
       }
     ),
     onAuthStateChange: vi.fn<AuthClient['onAuthStateChange']>((callback) => {
