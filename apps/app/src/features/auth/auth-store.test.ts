@@ -189,7 +189,7 @@ describe('two-factor management', () => {
     const fixture = authFixture(session);
     fixture.client.mfa.enroll.mockResolvedValueOnce({
       data: null,
-      error: { message: 'Too many factors', code: 'mfa_too_many_enrolled_factors', status: 422 },
+      error: { message: 'Too many factors', code: 'too_many_enrolled_mfa_factors', status: 422 },
     });
     const auth = createAuthStore(fixture.client, createQueryClient());
     await auth.ready;
@@ -243,6 +243,45 @@ describe('two-factor management', () => {
     auth.dispose();
   });
 
+  it('consumes a replacement proof at most once when two starts run concurrently', async () => {
+    const fixture = authFixture(withFactor(makeSession()), 'aal2');
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+
+    const proof = await auth.verifyReplacementFactor('123456');
+    expect(proof).toEqual({ status: 'verified', factorId: 'factor-one' });
+
+    const [first, second] = await Promise.all([
+      auth.startTwoFactorEnrolment({ replacingFactorId: 'factor-one' }),
+      auth.startTwoFactorEnrolment({ replacingFactorId: 'factor-one' }),
+    ]);
+
+    expect([first.status, second.status].sort()).toEqual(['reauth-required', 'started']);
+    expect(fixture.client.mfa.enroll).toHaveBeenCalledTimes(1);
+    auth.dispose();
+  });
+
+  it('fails closed during initial enrolment when the live factor lookup fails', async () => {
+    const fixture = authFixture(makeSession(), 'aal1');
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+
+    const started = await auth.startTwoFactorEnrolment();
+    expect(started.status).toBe('started');
+    if (started.status !== 'started') return;
+
+    fixture.client.mfa.listFactors.mockResolvedValueOnce({
+      data: null,
+      error: { message: 'offline', status: 0 },
+    });
+
+    const result = await auth.completeTwoFactorEnrolment(started.enrolment.factorId, '123456', []);
+
+    expect(result).toEqual({ status: 'failed', reason: 'unreachable' });
+    expect(fixture.client.mfa.challengeAndVerify).not.toHaveBeenCalled();
+    auth.dispose();
+  });
+
   it('verifies a fresh code before unenrolling a verified factor', async () => {
     const fixture = authFixture(withFactor(makeSession()), 'aal1');
     const auth = createAuthStore(fixture.client, createQueryClient());
@@ -261,6 +300,32 @@ describe('two-factor management', () => {
     });
     expect(fixture.client.mfa.unenroll).toHaveBeenCalledWith({ factorId: 'factor-one' });
     expect(fixture.client.refreshSession).toHaveBeenCalledOnce();
+    auth.dispose();
+  });
+
+  it('aborts disable without unenrolling another account’s factor if the session switches mid-flight', async () => {
+    const fixture = authFixture(withFactor(makeSession('user-one', 'one@example.test')), 'aal2');
+    const realVerify = fixture.client.mfa.challengeAndVerify.getMockImplementation()!;
+    let releaseVerify!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      releaseVerify = resolve;
+    });
+    fixture.client.mfa.challengeAndVerify.mockImplementationOnce(async (params) => {
+      const res = await realVerify(params);
+      await gate;
+      return res;
+    });
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+
+    const pending = auth.disableTwoFactor('123456');
+    const secondAccount = withFactor(makeSession('user-two', 'two@example.test'));
+    secondAccount.user.factors![0]!.id = 'factor-two';
+    fixture.emit('SIGNED_IN', secondAccount);
+    releaseVerify();
+
+    expect(await pending).toEqual({ status: 'failed', reason: 'signed-out' });
+    expect(fixture.client.mfa.unenroll).not.toHaveBeenCalled();
     auth.dispose();
   });
 
@@ -321,7 +386,7 @@ describe('two-factor management', () => {
     auth.dispose();
   });
 
-  it('reports active-factor-missing if the new factor disappeared before replacement cleanup retry', async () => {
+  it('preserves the existing factor and reports active-factor-missing if the new factor disappeared before cleanup retry', async () => {
     const fixture = authFixture(withFactor(makeSession()), 'aal2');
     const auth = createAuthStore(fixture.client, createQueryClient());
     await auth.ready;
@@ -329,6 +394,8 @@ describe('two-factor management', () => {
     const retry = await auth.removeReplacedFactors(['factor-one'], 'factor-missing-id');
 
     expect(retry).toEqual({ status: 'active-factor-missing' });
+    expect(fixture.client.mfa.unenroll).not.toHaveBeenCalled();
+    expect(auth.getSnapshot().session?.user.factors?.map((f) => f.id)).toEqual(['factor-one']);
     auth.dispose();
   });
 

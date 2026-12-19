@@ -654,7 +654,6 @@ describe('two-factor authentication', () => {
     });
     await user.click(screen.getByTestId('two-factor-verify-submit'));
 
-    // Navigate away while verification is still pending: discard must stay disabled and never unenroll.
     act(() => void runtime.router.navigate({ to: '/actualizari' }));
     const confirm = await screen.findByTestId<HTMLButtonElement>('settings-unsaved-confirm');
     expect(confirm.disabled).toBe(true);

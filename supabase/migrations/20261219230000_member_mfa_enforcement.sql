@@ -93,6 +93,24 @@ alter policy "users update their profile" on public.profiles
     and (select public.member_mfa_satisfied())
   );
 
+alter policy "users read their own skipped steps" on public.setup_step_skips
+  using (
+    user_id = (select auth.uid())
+    and (select public.member_mfa_satisfied())
+  );
+
+alter policy "users skip their own steps" on public.setup_step_skips
+  with check (
+    user_id = (select auth.uid())
+    and (select public.member_mfa_satisfied())
+  );
+
+alter policy "users undo their own skips" on public.setup_step_skips
+  using (
+    user_id = (select auth.uid())
+    and (select public.member_mfa_satisfied())
+  );
+
 create or replace function public.my_open_invitations()
 returns table (
   organization_name text,

@@ -1,11 +1,11 @@
 begin;
-select plan(16);
+select plan(19);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
   ('aaaaaaaa-0000-4000-8000-000000000011', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'unenrolled@test', 'x', now(), '{"provider":"email"}', '{}', now(), now()),
   ('aaaaaaaa-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000000', 'authenticated', 'authenticated', 'enrolled@test', 'x', now(), '{"provider":"email"}', '{}', now(), now()),
-  ('aaaaaaaa-0000-4000-8000-000000000013', '00000000-0000-4000-8000-000000000000', 'authenticated', 'authenticated', 'unverified@test', 'x', now(), '{"provider":"email"}', '{}', now(), now());
+  ('aaaaaaaa-0000-4000-8000-000000000013', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'unverified@test', 'x', now(), '{"provider":"email"}', '{}', now(), now());
 
 insert into auth.sessions (id, user_id, not_after) values
   ('5e550000-0000-4000-8000-000000000011', 'aaaaaaaa-0000-4000-8000-000000000011', null),
@@ -32,6 +32,8 @@ insert into public.client_participants (organization_id, client_id, user_id, kin
 insert into public.analytics_choices (account_id, application, purpose, granted, notice_version) values
   ('aaaaaaaa-0000-4000-8000-000000000012', 'app', 'analytics', true, '2026-12-17'),
   ('aaaaaaaa-0000-4000-8000-000000000012', 'portal', 'analytics', false, '2026-12-17');
+insert into public.setup_step_skips (user_id, step) values
+  ('aaaaaaaa-0000-4000-8000-000000000012', 'client');
 
 create or replace function pg_temp.act_as(user_id text, session_id text, aal text default 'aal1')
 returns void language sql as $$
@@ -39,7 +41,6 @@ returns void language sql as $$
          set_config('request.jwt.claims', json_build_object('sub', user_id, 'session_id', session_id, 'role', 'authenticated', 'aal', aal)::text, true);
 $$;
 
--- Unenrolled member at aal1 stays authorized.
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000011', '5e550000-0000-4000-8000-000000000011', 'aal1');
 select is(public.member_mfa_satisfied(), true, 'unenrolled member satisfies MFA at aal1');
 select results_eq(
@@ -48,11 +49,9 @@ select results_eq(
   'unenrolled member reads membership at aal1'
 );
 
--- Unverified factor alone does not block aal1.
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000013', '5e550000-0000-4000-8000-000000000013', 'aal1');
 select is(public.member_mfa_satisfied(), true, 'unverified factor does not block aal1');
 
--- Enrolled member at aal1 is refused across member functions and RLS.
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000012', '5e550000-0000-4000-8000-000000000012', 'aal1');
 select is(public.member_mfa_satisfied(), false, 'enrolled member fails MFA check at aal1');
 select throws_ok(
@@ -70,6 +69,17 @@ select is_empty(
   $$ select user_id from public.profiles $$,
   'enrolled member at aal1 reads no profiles under RLS'
 );
+select is_empty(
+  $$ select step from public.setup_step_skips $$,
+  'enrolled member at aal1 reads no setup_step_skips under RLS'
+);
+select throws_ok(
+  $$ insert into public.setup_step_skips (user_id, step) values ('aaaaaaaa-0000-4000-8000-000000000012', 'training') $$,
+  '42501',
+  null,
+  'enrolled member at aal1 cannot insert setup_step_skips under RLS'
+);
+delete from public.setup_step_skips where step = 'client';
 select throws_ok(
   $$ select * from public.set_analytics_choice('app', 'analytics', false, '2026-12-17') $$,
   'MFA01',
@@ -90,21 +100,23 @@ select results_eq(
   $$ values ('analytics') $$,
   'my_analytics_choices(portal) stays available at aal1'
 );
-
--- Portal participation stays open at aal1.
 select results_eq(
   $$ select client_name from public.current_participations() $$,
   $$ values ('Client MFA SRL') $$,
   'portal participations stay available at aal1'
 );
 
--- Enrolled member at aal2 is authorized.
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000012', '5e550000-0000-4000-8000-000000000012', 'aal2');
 select is(public.member_mfa_satisfied(), true, 'enrolled member satisfies MFA at aal2');
 select results_eq(
   $$ select role::text from public.current_membership() $$,
   $$ values ('specialist') $$,
   'enrolled member reads membership at aal2'
+);
+select results_eq(
+  $$ select step from public.setup_step_skips $$,
+  $$ values ('client') $$,
+  'enrolled member reads surviving setup_step_skips at aal2 after aal1 delete was blocked'
 );
 select results_eq(
   $$ select application::text from public.analytics_choices order by application $$,

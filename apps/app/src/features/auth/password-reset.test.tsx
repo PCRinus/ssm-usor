@@ -307,7 +307,6 @@ describe('change password in the settings', () => {
       const runtime = mountApp(auth.client, '/dashboard?setari=securitate');
       const user = userEvent.setup();
 
-      // Open Profil first and dirty it so we also prove unsaved form state stays intact.
       await user.click(await screen.findByRole('link', { name: 'Profil' }));
       await user.type(await screen.findByTestId('profile-professional-title'), 'Ciornă nesalvată');
       await user.click(screen.getByRole('link', { name: 'Securitate' }));
