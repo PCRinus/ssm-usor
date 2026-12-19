@@ -84,7 +84,13 @@ const image = new URL(preview.path, Astro.site);
     background: #ffffff;
   }
   :global(html) {
-    scroll-padding-top: 76px;
+    --header-height: 76px;
+    scroll-padding-top: var(--header-height);
+  }
+  @media (max-width: 900px) {
+    :global(html) {
+      --header-height: 64px;
+    }
   }
   /* Short pages still fill the window, so the footer sits at its bottom edge. */
   .flux {

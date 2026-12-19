@@ -391,7 +391,7 @@ const hasContents = sections.length >= 3;
   /* 50vw against 50% stretches the bar to the window's edges while its text stays on the column. */
   .contents-bar {
     position: sticky;
-    top: 76px;
+    top: var(--header-height);
     z-index: 4;
     margin: 0 calc(50% - 50vw) 28px;
     padding-inline: calc(50vw - 50%);
@@ -740,9 +740,6 @@ const hasContents = sections.length >= 3;
     }
     .byline {
       margin-top: 32px;
-    }
-    .contents-bar {
-      top: 66px;
     }
     .prose {
       font-size: 17px;
