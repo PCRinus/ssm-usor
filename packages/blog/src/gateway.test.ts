@@ -271,10 +271,65 @@ describe('gatewayModels().structured', () => {
 
   it('produces strict OpenAI schemas without $schema for review and drawing review', () => {
     for (const schema of [reviewSchema, drawingReviewSchema]) {
-      const json = strictJsonSchema(schema);
+      const json = strictJsonSchema(schema) as {
+        $schema?: unknown;
+        additionalProperties?: unknown;
+        required?: unknown;
+        properties: {
+          claims: { items: { additionalProperties?: unknown; required?: unknown } };
+          language: { items: { additionalProperties?: unknown; required?: unknown } };
+        };
+      };
       expect(json.$schema).toBeUndefined();
       expect(json.additionalProperties).toBe(false);
       expect(json.required).toEqual(['claims', 'language']);
+      expect(json.properties.claims.items.additionalProperties).toBe(false);
+      expect(json.properties.claims.items.required).toEqual(
+        expect.arrayContaining(['claim', 'verdict', 'article', 'quote', 'note'])
+      );
+      expect(json.properties.language.items.additionalProperties).toBe(false);
+      expect(json.properties.language.items.required).toEqual(
+        expect.arrayContaining(['text', 'problem', 'suggestion'])
+      );
     }
+  });
+
+  it('raises PaidAnswerError with usage on OpenAI structured refusal, length stop, or empty text', async () => {
+    const structuredReq = {
+      model: 'gpt-6.2-sol' as const,
+      system: 'S',
+      user: 'U',
+      schema: reviewSchema,
+      effort: 'high' as const,
+      step: 'review',
+    };
+
+    const refused = gatewayModels(gateway, {
+      fetcher: async () =>
+        reply(200, {
+          choices: [{ finish_reason: 'stop', message: { refusal: 'no' } }],
+          usage: { prompt_tokens: 1_000, completion_tokens: 50 },
+        }),
+    });
+    await expect(refused.structured(structuredReq)).rejects.toMatchObject({
+      name: 'PaidAnswerError',
+      usage: { input: 1_000, output: 50 },
+    });
+
+    const truncated = gatewayModels(gateway, {
+      fetcher: async () => reply(200, completion('{"claims":[', 'length')),
+    });
+    await expect(truncated.structured(structuredReq)).rejects.toMatchObject({
+      name: 'PaidAnswerError',
+      usage: { input: 3_348, output: 3_766 },
+    });
+
+    const empty = gatewayModels(gateway, {
+      fetcher: async () => reply(200, completion('   ', 'stop')),
+    });
+    await expect(empty.structured(structuredReq)).rejects.toMatchObject({
+      name: 'PaidAnswerError',
+      usage: { input: 3_348, output: 3_766 },
+    });
   });
 });

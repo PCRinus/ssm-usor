@@ -108,7 +108,7 @@ const schemaName = (step: string) =>
     .slice(0, 64) || 'answer';
 
 // OpenAI strict mode requires every object to list all properties in `required`, forbid extra
-// properties, and omit the top-level `$schema` key.
+// properties, and omit the top-level `$schema` key; optional fields must use `.nullable()`.
 export function strictJsonSchema(schema: z.ZodType): Record<string, unknown> {
   const tighten = (node: unknown): unknown => {
     if (Array.isArray(node)) return node.map(tighten);
