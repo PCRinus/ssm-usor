@@ -4,9 +4,10 @@ import type { PosterLayoutId } from './copy';
 interface Props {
   variant: 'hero' | PosterLayoutId;
   ariaLabel?: string;
+  eager?: boolean;
 }
 
-const { variant, ariaLabel } = Astro.props;
+const { variant, ariaLabel, eager = false } = Astro.props;
 const layout = variant === 'hero' ? 'ro_frame' : variant;
 ---
 
@@ -15,7 +16,8 @@ const layout = variant === 'hero' ? 'ro_frame' : variant;
   class:list={['poster-svg', variant === 'hero' ? 'hero-poster' : 'mini-poster']}
   width="840"
   height="594"
-  loading={variant === 'hero' ? 'eager' : 'lazy'}
+  loading={eager ? 'eager' : 'lazy'}
+  fetchpriority={eager ? 'high' : undefined}
   alt={ariaLabel ?? ''}
 />
 

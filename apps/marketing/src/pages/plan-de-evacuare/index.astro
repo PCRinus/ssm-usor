@@ -77,7 +77,7 @@ const structuredData = jsonForScript(evacuationPlanStructuredData(Astro.site ?? 
 
       <figure class="stage">
         <div class="stage-sheet">
-          <PosterPreviews variant="hero" ariaLabel={evacuationHero.previewAriaLabel} />
+          <PosterPreviews variant="hero" ariaLabel={evacuationHero.previewAriaLabel} eager />
         </div>
         <figcaption class="stage-caption">{evacuationHero.previewCaption}</figcaption>
       </figure>

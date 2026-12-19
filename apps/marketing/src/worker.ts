@@ -24,6 +24,16 @@ function permanentSlashRedirect(response: Response, url: URL): Response | undefi
   return new Response(null, { status: 308, headers: response.headers });
 }
 
+function withSecurityHeaders(response: Response): Response {
+  const secured = new Response(response.body, response);
+  secured.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  secured.headers.set('X-Content-Type-Options', 'nosniff');
+  secured.headers.set('X-Frame-Options', 'DENY');
+  secured.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  secured.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  return secured;
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -31,26 +41,29 @@ export default {
     if (url.hostname.startsWith('www.')) {
       url.hostname = url.hostname.slice('www.'.length);
       url.protocol = 'https:';
-      return Response.redirect(url, 308);
+      return withSecurityHeaders(Response.redirect(url, 308));
     }
 
     if (url.protocol === 'http:') {
       url.protocol = 'https:';
-      return Response.redirect(url, 308);
+      return withSecurityHeaders(Response.redirect(url, 308));
     }
 
     // Only a deployment that opts in is indexed, so non-prod and previews stay out of search.
     const indexable = env.SEARCH_INDEXING === 'allow';
 
     if (url.pathname === '/robots.txt') {
-      return new Response(robotsTxt(indexable, url.origin), {
-        headers: { 'content-type': 'text/plain; charset=utf-8' },
-      });
+      return withSecurityHeaders(
+        new Response(robotsTxt(indexable, url.origin), {
+          headers: { 'content-type': 'text/plain; charset=utf-8' },
+        })
+      );
     }
 
     const assetResponse = await env.ASSETS.fetch(request);
-    const response =
-      permanentSlashRedirect(assetResponse, url) ?? new Response(assetResponse.body, assetResponse);
+    const response = withSecurityHeaders(
+      permanentSlashRedirect(assetResponse, url) ?? assetResponse
+    );
 
     // Static assets serve .txt as bare text/plain, and llms.txt is Romanian.
     if (response.headers.get('content-type') === 'text/plain') {

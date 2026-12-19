@@ -114,7 +114,7 @@
   --lime: var(--brand-lime);
   --lime-soft: #eaf2d6;
   --moss: #2a5045;
-  --muted-ink: #7b8782;
+  --muted-ink: var(--muted-foreground);
   --sans: var(--font-inter);
   --display: var(--font-inter-tight);
   color: var(--ink);

@@ -24,6 +24,7 @@ const postDates = postLastmods(fileURLToPath(new URL('./src/content/blog', impor
 export default defineConfig({
   site: process.env.PUBLIC_SITE_URL || 'https://ssmusor.ro',
   output: 'static',
+  build: { inlineStylesheets: 'always' },
   markdown: { processor: satteri({ mdastPlugins: [drawingsPlugin] }) },
   // Pages reached only from an emailed link stay out of the sitemap.
   integrations: [

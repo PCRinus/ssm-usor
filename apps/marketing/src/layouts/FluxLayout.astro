@@ -58,8 +58,8 @@ const image = new URL(preview.path, Astro.site);
     <meta name="twitter:image" content={image} />
     <meta name="twitter:image:alt" content={preview.alt} />
     <title>{title}</title>
+    <Font cssVariable="--font-inter-tight" preload />
     <Font cssVariable="--font-inter" preload />
-    <Font cssVariable="--font-inter-tight" />
     <Font cssVariable="--font-bad-script" />
     <slot name="head" />
   </head>
