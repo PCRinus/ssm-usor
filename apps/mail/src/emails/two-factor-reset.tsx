@@ -22,12 +22,11 @@ export default function TwoFactorReset({ reason, securityUrl }: TwoFactorResetPr
       <Title>Autentificarea în doi pași a fost resetată</Title>
       <Paragraph>
         {byRecovery
-          ? 'Autentificarea în doi pași a contului tău SSM Ușor a fost oprită cu unul dintre codurile tale de recuperare. Dacă tu ai folosit codul, îți recomandăm să configurezi o aplicație nouă din Setări, la Securitate.'
-          : 'Autentificarea în doi pași a contului tău SSM Ușor a fost resetată de echipa SSM Ușor la cererea ta. Te poți autentifica din nou și poți configura o aplicație nouă din Setări, la Securitate.'}
+          ? 'Autentificarea în doi pași a contului tău SSM Ușor a fost oprită cu unul dintre codurile tale de recuperare. Dacă tu ai făcut asta, intră în Setări, la Securitate, și configurează o aplicație nouă.'
+          : 'Echipa SSM Ușor a resetat autentificarea în doi pași pentru contul tău, la cererea ta. Acum te poți autentifica din nou și poți configura o aplicație nouă în Setări, la Securitate.'}
       </Paragraph>
       <Paragraph>
-        Dacă nu ai cerut această modificare, cineva ar putea avea acces la contul tău. Schimbă-ți
-        parola imediat și scrie-ne la contact@ssmusor.ro.
+        Dacă nu ai cerut tu asta, schimbă-ți parola imediat și scrie-ne la contact@ssmusor.ro.
       </Paragraph>
       <Action href={securityUrl}>Deschide setările de securitate</Action>
       <FallbackLink href={securityUrl} />

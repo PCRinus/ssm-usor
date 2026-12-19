@@ -31,7 +31,7 @@ describe('two-factor reset', () => {
     });
 
     for (const body of [email.html, email.text]) {
-      expect(body).toContain('echipa SSM Ușor');
+      expect(body).toContain('Echipa SSM Ușor');
       expect(body).toContain(securityUrl);
       expect(body).toContain('contact@ssmusor.ro');
     }

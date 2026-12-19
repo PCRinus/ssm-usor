@@ -52,9 +52,7 @@ export function SecondFactorPage({ continueTo }: { continueTo: string }) {
     if (recovering) return;
     const normalized = normalizeRecoveryCode(recoveryCode);
     if (!/^[A-Z2-9]{10}$/.test(normalized)) {
-      setRecoveryError(
-        'Introdu un cod de recuperare valid de 10 caractere (de forma XXXXX-XXXXX).'
-      );
+      setRecoveryError('Introdu un cod de 10 caractere, de forma XXXXX-XXXXX.');
       return;
     }
     setRecovering(true);
@@ -69,7 +67,7 @@ export function SecondFactorPage({ continueTo }: { continueTo: string }) {
         return;
       }
       toast.success(
-        'Autentificarea în doi pași a fost oprită cu codul de recuperare. Poți configura o aplicație nouă în Securitate.'
+        'Autentificarea în doi pași a fost oprită. Poți configura o aplicație nouă aici, în Securitate.'
       );
       if (continueTo.startsWith('/resetare-parola')) {
         await navigate({ href: continueTo, replace: true });
@@ -107,7 +105,7 @@ export function SecondFactorPage({ continueTo }: { continueTo: string }) {
       <PublicFrame
         testId="second-factor-recovery-page"
         title="Folosește un cod de recuperare"
-        description="Introdu unul dintre codurile de recuperare salvate când ai activat autentificarea în doi pași. Autentificarea în doi pași va fi oprită, apoi poți configura o aplicație nouă."
+        description="Introdu unul dintre codurile salvate când ai pornit autentificarea în doi pași. O vom opri ca să poți intra în cont și să configurezi o aplicație nouă."
       >
         <form
           className="grid gap-5"
@@ -167,11 +165,11 @@ export function SecondFactorPage({ continueTo }: { continueTo: string }) {
             data-testid="recovery-support-help"
             className="rounded-lg bg-secondary/60 px-3.5 py-3 text-center text-xs leading-relaxed text-muted-foreground"
           >
-            Nu mai ai nici codurile de recuperare? Scrie-ne de pe adresa contului tău la{' '}
+            Nu mai ai nici codurile? Scrie-ne de pe adresa contului tău la{' '}
             <a href="mailto:contact@ssmusor.ro" className="font-medium text-foreground underline">
               contact@ssmusor.ro
             </a>{' '}
-            și te ajutăm să recuperezi accesul după verificarea identității.
+            și îți resetăm autentificarea în doi pași după ce verificăm că ești titularul contului.
           </p>
         </form>
       </PublicFrame>

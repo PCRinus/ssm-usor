@@ -73,10 +73,10 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
                 {setupOpen
                   ? enabled
                     ? 'Aplicația actuală rămâne activă până confirmi codul din noua aplicație.'
-                    : 'Finalizează pașii de mai jos pentru a activa codul la autentificare.'
+                    : 'Urmează pașii de mai jos ca să pornești codul la autentificare.'
                   : enabled
                     ? `${configuredDate ? `Configurată la ${configuredDate}. ` : ''}Contul cere un cod de 6 cifre la autentificare și la schimbarea parolei.`
-                    : 'La fiecare autentificare, pe lângă parolă, introduci un cod de 6 cifre generat de managerul tău de parole (1Password, Bitwarden, Apple Passwords) sau de o aplicație de autentificare (Google Authenticator, Authy).'}
+                    : 'Pe lângă parolă, la autentificare introduci și un cod de 6 cifre din managerul tău de parole (1Password, Bitwarden, Apple Passwords) sau dintr-o aplicație de autentificare (Google Authenticator, Authy).'}
               </p>
             </div>
             <Switch
@@ -143,8 +143,8 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
           {setup.kind === 'cleanup-failed' && (
             <div className="grid gap-3 p-4 sm:px-6 sm:py-5">
               <Notice variant="destructive" data-testid="two-factor-cleanup-error">
-                Noua aplicație este activă, dar aplicația veche nu a putut fi eliminată. Păstrează
-                ambele aplicații până finalizezi eliminarea.
+                Noua aplicație merge, dar pe cea veche nu am reușit să o scoatem. Păstrează-le pe
+                amândouă până o scoatem și pe cea veche.
               </Notice>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -163,8 +163,7 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
           {setup.kind === 'refresh-failed' && (
             <div className="grid gap-3 p-4 sm:px-6 sm:py-5">
               <Notice variant="destructive" data-testid="two-factor-refresh-error">
-                Nu am putut confirma starea actualizată a autentificării în doi pași.
-                Reîmprospătează pentru a verifica.
+                Nu am putut verifica dacă schimbarea s-a aplicat. Încearcă să reîmprospătezi.
               </Notice>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -194,8 +193,8 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
                   {state.recoveryStatusLoading
                     ? 'Se încarcă…'
                     : (state.recoveryStatus?.remaining ?? 0) > 0
-                      ? `${state.recoveryStatus!.remaining} ${state.recoveryStatus!.remaining === 1 ? 'cod nefolosit' : 'coduri nefolosite'} — îți permit să intri în cont dacă pierzi telefonul.`
-                      : 'Generează coduri de rezervă pentru cazul în care pierzi accesul la aplicația de autentificare.'}
+                      ? `${state.recoveryStatus!.remaining} ${state.recoveryStatus!.remaining === 1 ? 'cod nefolosit' : 'coduri nefolosite'}. Le poți folosi ca să intri în cont dacă rămâi fără telefon.`
+                      : 'Nu ai coduri de recuperare. Generează un set ca să poți intra în cont dacă rămâi fără telefon.'}
                 </p>
                 {state.codesError && (
                   <p role="alert" className="text-sm text-destructive">
@@ -255,8 +254,7 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
         busy={state.generatingCodes}
         onConfirm={() => state.confirmRegenerateCodes()}
       >
-        Codurile de recuperare anterioare nu vor mai funcționa. Vei primi un set nou de 10 coduri de
-        unică folosință.
+        Codurile vechi nu vor mai merge și primești 10 coduri noi, fiecare valabil o singură dată.
       </ConfirmDialog>
     </>
   );
@@ -288,7 +286,7 @@ function RecoveryCodesPanel({ state }: { state: TwoFactorControls }) {
   function downloadTxt() {
     const content = [
       'Coduri de recuperare SSM Ușor',
-      'Fiecare cod poate fi folosit o singură dată dacă pierzi accesul la aplicația de autentificare.',
+      'Fiecare cod merge o singură dată, dacă nu mai ai acces la aplicația de autentificare.',
       '',
       ...codes,
       '',
@@ -306,9 +304,8 @@ function RecoveryCodesPanel({ state }: { state: TwoFactorControls }) {
       <div className="grid gap-1 text-sm">
         <span className="font-medium">Salvează codurile de recuperare</span>
         <p className="max-w-xl text-muted-foreground">
-          Aceste coduri sunt afișate o singură dată. Păstrează-le într-un manager de parole sau
-          într-un loc sigur — dacă pierzi telefonul, poți folosi unul dintre ele ca să intri din nou
-          în cont.
+          Le vezi doar acum. Salvează-le într-un manager de parole sau într-un loc sigur, ca să poți
+          intra în cont dacă rămâi fără telefon.
         </p>
       </div>
 
@@ -378,8 +375,7 @@ function ReauthPanel({ state }: { state: TwoFactorControls }) {
       onSubmit={(event) => void handleSubmit(event)}
     >
       <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
-        Înainte să configurezi o aplicație nouă, confirmă cu codul curent din aplicația de
-        autentificare existentă.
+        Confirmă mai întâi cu codul din aplicația pe care o folosești acum.
       </p>
       <Field
         id="two-factor-reauth-code"

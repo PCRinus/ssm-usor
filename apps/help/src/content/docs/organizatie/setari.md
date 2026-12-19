@@ -37,12 +37,12 @@ Dacă închizi setările cu un nume schimbat, o parolă nouă scrisă, o configu
 În **Setări**, la **Securitate**, poți porni autentificarea în doi pași cu orice manager de parole (1Password, Bitwarden, Apple Passwords) sau aplicație de autentificare (Google Authenticator, Authy).
 
 - Pentru a o activa, pornește comutatorul **Cod din aplicația de autentificare**, scanează codul QR sau copiază cheia manuală în aplicația aleasă și introdu codul de 6 cifre afișat pentru SSM Ușor.
-- Imediat după activare primești 10 **coduri de recuperare** de unică folosință. Sunt afișate o singură dată: le poți copia sau descărca într-un fișier și păstra într-un manager de parole sau într-un loc sigur. Oricând poți crea un set nou cu **Generează coduri noi**, ceea ce anulează codurile anterioare.
+- Imediat după activare primești 10 **coduri de recuperare**, fiecare valabil o singură dată. Le vezi doar atunci: le poți copia sau descărca și salva într-un manager de parole sau într-un loc sigur. Oricând poți crea un set nou cu **Generează coduri noi**, iar codurile vechi nu vor mai merge.
 - După activare, la fiecare autentificare și la schimbarea parolei vei introduce și codul de 6 cifre din aplicație.
 - Dacă schimbi telefonul sau managerul de parole, folosește **Configurează altă aplicație**: confirmi întâi cu un cod curent din aplicația existentă, apoi scanezi codul nou, iar aplicația veche rămâne activă până confirmi codul noii aplicații.
 - Pentru a opri autentificarea în doi pași, oprește comutatorul și confirmă cu un cod curent din aplicație.
-- Dacă pierzi accesul la aplicația de autentificare, apasă **Folosește un cod de recuperare** pe ecranul unde ți se cere codul și introdu unul dintre codurile salvate. Autentificarea în doi pași va fi oprită, primești un email de confirmare și ajungi în **Securitate** ca să configurezi o aplicație nouă.
-- Dacă nu mai ai nici aplicația de autentificare, nici codurile de recuperare, scrie-ne de pe adresa contului tău la **contact@ssmusor.ro** și echipa SSM Ușor îți va reseta autentificarea în doi pași după verificarea identității.
+- Dacă rămâi fără aplicația de autentificare, apasă **Folosește un cod de recuperare** pe ecranul unde ți se cere codul și introdu unul dintre codurile salvate. Autentificarea în doi pași se oprește, primești un email de confirmare și ajungi în **Securitate** ca să configurezi o aplicație nouă.
+- Dacă nu mai ai nici aplicația, nici codurile de recuperare, scrie-ne de pe adresa contului tău la **contact@ssmusor.ro** și îți resetăm autentificarea în doi pași după ce verificăm că ești titularul contului.
 
 ## Analiza utilizării și înregistrarea sesiunilor
 
