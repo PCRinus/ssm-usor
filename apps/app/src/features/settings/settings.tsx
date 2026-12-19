@@ -7,6 +7,7 @@ import { ProfileCard } from '@/features/account/profile-card';
 import { useChangePasswordForm } from '@/features/account/use-change-password-form';
 import { useMe } from '@/features/account/use-me';
 import { useProfileForm } from '@/features/account/use-profile-form';
+import { useAuth } from '@/features/auth/auth-context';
 import { useFocusRequest } from '@/features/missing-data/focus';
 import { SetupGuideSection } from '@/features/setup-guide/setup-guide-section';
 
@@ -15,11 +16,14 @@ import { DocumentBrandingSection } from './document-branding-section';
 import { SettingsPage } from './settings-page';
 import { opensSettings, type SettingsSection, visibleSettingsSections } from './settings-search';
 import { SettingsWindow } from './settings-window';
+import { TwoFactorSection } from './two-factor-section';
 import { useCloseSettings, useSettingsField } from './use-settings';
+import { useTwoFactor } from './use-two-factor';
 
 // The forms live above both views: a phone turned on its side crosses from the page to the
 // window, and moving between sections unmounts the fields.
 export function Settings({ section: asked, phone }: { section: SettingsSection; phone: boolean }) {
+  const { session } = useAuth();
   const me = useMe();
   const sections = visibleSettingsSections(Boolean(me.data?.impersonation));
   const section = sections.includes(asked) ? asked : 'profil';
@@ -27,12 +31,17 @@ export function Settings({ section: asked, phone }: { section: SettingsSection; 
   const close = useCloseSettings();
   const profileForm = useProfileForm(me.data);
   const passwordForm = useChangePasswordForm();
+  const twoFactor = useTwoFactor();
   const profileChanged = profileForm.formState.isDirty;
-  const saving = profileForm.formState.isSubmitting || passwordForm.formState.isSubmitting;
+  const saving =
+    profileForm.formState.isSubmitting || passwordForm.formState.isSubmitting || twoFactor.busy;
+  const email = me.data?.user.email ?? session?.user.email ?? '';
 
   // The current password alone does not count: browsers fill it in by themselves.
   const unsaved = () =>
-    profileChanged || passwordForm.getValues(['newPassword', 'code']).some(Boolean);
+    profileChanged ||
+    passwordForm.getValues(['newPassword', 'code']).some(Boolean) ||
+    twoFactor.hasUnsaved;
   const leaving = useBlocker({
     shouldBlockFn: ({ next }) => !opensSettings(next) && unsaved(),
     enableBeforeUnload: unsaved,
@@ -52,6 +61,11 @@ export function Settings({ section: asked, phone }: { section: SettingsSection; 
       <DocumentBrandingSection />
     ) : section === 'confidentialitate' ? (
       <AnalyticsChoicesSection />
+    ) : section === 'securitate' ? (
+      <div className="grid gap-8">
+        <TwoFactorSection state={twoFactor} />
+        {email && <ChangePasswordCard form={passwordForm} email={email} />}
+      </div>
     ) : me.isPending ? (
       <p role="status" data-testid="profile-loading">
         Se încarcă profilul…
@@ -61,12 +75,7 @@ export function Settings({ section: asked, phone }: { section: SettingsSection; 
         Nu am putut încărca profilul.
       </LoadFailed>
     ) : (
-      <div className="grid gap-8">
-        <ProfileCard form={profileForm} email={me.data.user.email ?? ''} />
-        {me.data.user.email && (
-          <ChangePasswordCard form={passwordForm} email={me.data.user.email} />
-        )}
-      </div>
+      <ProfileCard form={profileForm} email={me.data.user.email ?? ''} />
     );
 
   return (
@@ -88,7 +97,10 @@ export function Settings({ section: asked, phone }: { section: SettingsSection; 
         confirmLabel="Închide fără salvare"
         pendingLabel="Se închide…"
         cancelLabel="Rămâi în setări"
-        onConfirm={() => leaving.proceed?.()}
+        onConfirm={() => {
+          twoFactor.cancelEnrolment();
+          leaving.proceed?.();
+        }}
         onClose={() => leaving.reset?.()}
       >
         Ce ai completat și nu ai salvat se pierde.

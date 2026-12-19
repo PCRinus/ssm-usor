@@ -50,8 +50,23 @@ export function authFixture(
   const unsubscribe = vi.fn(() => {
     listener = undefined;
   });
+  let nextFactor = 1;
+  const setFactors = (factors: NonNullable<Session['user']['factors']>) => {
+    if (!current) return;
+    current = {
+      ...current,
+      user: {
+        ...current.user,
+        factors,
+      },
+    };
+  };
+  const currentFactors = () => current?.user.factors ?? [];
   const client = {
     getSession: vi.fn<AuthClient['getSession']>(() =>
+      Promise.resolve({ data: { session: current }, error: null })
+    ),
+    refreshSession: vi.fn<AuthClient['refreshSession']>(() =>
       Promise.resolve({ data: { session: current }, error: null })
     ),
     onAuthStateChange: vi.fn<AuthClient['onAuthStateChange']>((callback) => {
@@ -97,8 +112,50 @@ export function authFixture(
             error: null,
           })
       ),
+      listFactors: vi.fn<AuthClient['mfa']['listFactors']>(() =>
+        Promise.resolve({ data: { all: [...currentFactors()] }, error: null })
+      ),
+      enroll: vi.fn<AuthClient['mfa']['enroll']>(({ friendlyName }) => {
+        const id = `factor-new-${nextFactor++}`;
+        const createdAt = '2026-12-19T10:00:00Z';
+        setFactors([
+          ...currentFactors(),
+          {
+            id,
+            factor_type: 'totp',
+            status: 'unverified',
+            friendly_name: friendlyName,
+            created_at: createdAt,
+            updated_at: createdAt,
+          },
+        ]);
+        return Promise.resolve({
+          data: {
+            id,
+            totp: {
+              qr_code: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"/>',
+              secret: 'JBSWY3DPEHPK3PXP',
+            },
+          },
+          error: null,
+        });
+      }),
+      unenroll: vi.fn<AuthClient['mfa']['unenroll']>(({ factorId }) => {
+        const target = currentFactors().find((factor) => factor.id === factorId);
+        if (target?.status === 'verified' && level !== 'aal2') {
+          return Promise.resolve({
+            error: {
+              message: 'AAL2 required to unenroll verified factor',
+              code: 'insufficient_aal',
+              status: 422,
+            },
+          });
+        }
+        setFactors(currentFactors().filter((factor) => factor.id !== factorId));
+        return Promise.resolve({ error: null });
+      }),
       // Accepts 123456, the way a fresh code from the authenticator would be.
-      challengeAndVerify: vi.fn<AuthClient['mfa']['challengeAndVerify']>(({ code }) => {
+      challengeAndVerify: vi.fn<AuthClient['mfa']['challengeAndVerify']>(({ factorId, code }) => {
         if (code !== '123456') {
           return Promise.resolve({
             data: null,
@@ -109,6 +166,11 @@ export function authFixture(
             },
           });
         }
+        setFactors(
+          currentFactors().map((factor) =>
+            factor.id === factorId ? { ...factor, status: 'verified' } : factor
+          )
+        );
         level = 'aal2';
         listener?.('MFA_CHALLENGE_VERIFIED', current);
         return Promise.resolve({ data: {}, error: null });

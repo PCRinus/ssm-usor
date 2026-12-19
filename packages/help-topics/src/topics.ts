@@ -1903,6 +1903,12 @@ export const helpTopics = {
     title: 'Abonamentul',
     heading: 'Anularea abonamentului',
   },
+  'organizatie.autentificare-doi-pasi': {
+    path: '/organizatie/setari/',
+    anchor: 'autentificare-în-doi-pași',
+    title: 'Setările',
+    heading: 'Autentificare în doi pași',
+  },
   'organizatie.colegii': {
     path: '/organizatie/abonament/',
     anchor: 'ce-văd-colegii',

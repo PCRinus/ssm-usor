@@ -11,8 +11,24 @@ import type { QueryClient } from '@tanstack/react-query';
 // Supabase Auth refuses a gated call without a Turnstile token once CAPTCHA is on (ADR 004).
 type CaptchaOptions = { captchaToken?: string };
 
+type Factor = {
+  id: string;
+  factor_type: string;
+  status: string;
+  friendly_name?: string;
+  created_at?: string;
+};
+
+export interface TwoFactorEnrolment {
+  factorId: string;
+  qrCode: string;
+  secret: string;
+  replacingFactorIds: readonly string[];
+}
+
 // A small SDK boundary keeps session behavior testable without network requests.
 export interface AuthClient extends SessionClient {
+  refreshSession(): Promise<{ data: { session: Session | null }; error: AuthError | null }>;
   signInWithPassword(credentials: {
     email: string;
     password: string;
@@ -45,6 +61,18 @@ export interface AuthClient extends SessionClient {
       data: { currentLevel: string | null; nextLevel: string | null } | null;
       error: AuthError | null;
     }>;
+    listFactors(): Promise<
+      { data: { all: Factor[] }; error: null } | { data: null; error: AuthError }
+    >;
+    enroll(params: {
+      factorType: 'totp';
+      issuer: string;
+      friendlyName?: string;
+    }): Promise<
+      | { data: { id: string; totp: { qr_code: string; secret: string } }; error: null }
+      | { data: null; error: AuthError }
+    >;
+    unenroll(params: { factorId: string }): Promise<{ error: AuthError | null }>;
     challengeAndVerify(params: {
       factorId: string;
       code: string;
@@ -89,8 +117,10 @@ export class SecondFactorError extends Error {
   }
 }
 
-export const hasSecondFactor = (session: Session | null) =>
-  Boolean(session && verifiedTotp(session));
+export const verifiedSecondFactor = (session: Session | null) =>
+  session ? verifiedTotp(session) : undefined;
+
+export const hasSecondFactor = (session: Session | null) => Boolean(verifiedSecondFactor(session));
 
 export function createAuthStore(client: AuthClient | null, queryClient: QueryClient) {
   // The account whose session a recovery link signed in, until it sets its new password.
@@ -137,6 +167,23 @@ export function createAuthStore(client: AuthClient | null, queryClient: QueryCli
     return data?.currentLevel === 'aal1' && data.nextLevel === 'aal2';
   }
 
+  function mapMfaError(error: AuthError): Exclude<VerifyResult, 'verified'> {
+    if (unreachable(error)) return 'unreachable';
+    if (error.status === 429) return 'rate-limited';
+    return isSignedOut(error) ? 'signed-out' : 'invalid';
+  }
+
+  // `mfa.unenroll` does not update the cached JWT or user.factors until the session is refreshed.
+  async function refreshSessionFactors() {
+    if (!client) return;
+    const { data, error } = await client.refreshSession();
+    if (!error && data.session) {
+      publish(data.session);
+      return;
+    }
+    await refreshSnapshot();
+  }
+
   async function verifySecondFactor(code: string): Promise<VerifyResult> {
     const current = currentSession();
     if (client && !current) return 'signed-out';
@@ -144,12 +191,97 @@ export function createAuthStore(client: AuthClient | null, queryClient: QueryCli
     if (!client || !factor) return 'unreachable';
     try {
       const { error } = await client.mfa.challengeAndVerify({ factorId: factor.id, code });
-      if (error) {
-        if (unreachable(error)) return 'unreachable';
-        if (error.status === 429) return 'rate-limited';
-        return isSignedOut(error) ? 'signed-out' : 'invalid';
-      }
+      if (error) return mapMfaError(error);
       await refreshSnapshot();
+      return 'verified';
+    } catch {
+      return 'unreachable';
+    }
+  }
+
+  async function startTwoFactorEnrolment(): Promise<TwoFactorEnrolment> {
+    if (!client) throw new Error('Authentication is not configured.');
+    const factors = await client.mfa.listFactors();
+    if (factors.error) throw factors.error;
+    const existingNames = new Set<string>();
+    const replacingFactorIds: string[] = [];
+    for (const factor of factors.data.all) {
+      if (factor.factor_type !== 'totp') continue;
+      if (factor.status === 'verified') {
+        replacingFactorIds.push(factor.id);
+        if (factor.friendly_name) existingNames.add(factor.friendly_name);
+        continue;
+      }
+      const { error } = await client.mfa.unenroll({ factorId: factor.id });
+      if (error) throw error;
+    }
+    // Supabase rejects a second TOTP factor whose friendlyName collides with an existing one.
+    const friendlyName = existingNames.has('SSM Ușor') ? `SSM Ușor (${Date.now()})` : 'SSM Ușor';
+    const { data, error } = await client.mfa.enroll({
+      factorType: 'totp',
+      issuer: 'SSM Ușor',
+      friendlyName,
+    });
+    if (error) throw error;
+    return {
+      factorId: data.id,
+      qrCode: data.totp.qr_code,
+      secret: data.totp.secret,
+      replacingFactorIds,
+    };
+  }
+
+  async function cancelTwoFactorEnrolment(factorId: string) {
+    if (!client) return;
+    await client.mfa.unenroll({ factorId }).catch(() => undefined);
+  }
+
+  async function completeTwoFactorEnrolment(
+    factorId: string,
+    code: string,
+    replacingFactorIds: readonly string[] = []
+  ): Promise<VerifyResult> {
+    const current = currentSession();
+    if (client && !current) return 'signed-out';
+    if (!client) return 'unreachable';
+    try {
+      const { error } = await client.mfa.challengeAndVerify({ factorId, code });
+      if (error) return mapMfaError(error);
+      for (const oldFactorId of replacingFactorIds) {
+        if (oldFactorId === factorId) continue;
+        await client.mfa.unenroll({ factorId: oldFactorId }).catch(() => undefined);
+      }
+      await refreshSessionFactors();
+      return 'verified';
+    } catch {
+      return 'unreachable';
+    }
+  }
+
+  async function disableTwoFactor(code: string): Promise<VerifyResult> {
+    const current = currentSession();
+    if (client && !current) return 'signed-out';
+    const factor = current && verifiedTotp(current);
+    if (!client || !factor) return 'unreachable';
+    try {
+      // Verifying first proves possession now and elevates the session to aal2, which Supabase
+      // requires before unenrolling a verified factor.
+      const verified = await client.mfa.challengeAndVerify({ factorId: factor.id, code });
+      if (verified.error) return mapMfaError(verified.error);
+
+      const factors = await client.mfa.listFactors();
+      const verifiedIds = factors.error
+        ? [factor.id]
+        : factors.data.all
+            .filter((item) => item.factor_type === 'totp' && item.status === 'verified')
+            .map((item) => item.id);
+      const toRemove = verifiedIds.length > 0 ? verifiedIds : [factor.id];
+
+      for (const id of toRemove) {
+        const { error } = await client.mfa.unenroll({ factorId: id });
+        if (error) return mapMfaError(error);
+      }
+      await refreshSessionFactors();
       return 'verified';
     } catch {
       return 'unreachable';
@@ -160,6 +292,10 @@ export function createAuthStore(client: AuthClient | null, queryClient: QueryCli
     ...store,
     needsSecondFactor,
     verifySecondFactor,
+    startTwoFactorEnrolment,
+    cancelTwoFactorEnrolment,
+    completeTwoFactorEnrolment,
+    disableTwoFactor,
     isRecoverySession: (session: Session | null) =>
       recoveredUserId !== null && session?.user.id === recoveredUserId,
     async signIn(email: string, password: string, captchaToken?: string) {

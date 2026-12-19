@@ -97,7 +97,16 @@ const appKeywords: Partial<Record<AppPageTo, readonly string[]>> = {
 };
 
 const settingsKeywords: Record<SettingsSection, readonly string[]> = {
-  profil: ['profilul meu', 'cont', 'parolă', 'titlu profesional'],
+  profil: ['profilul meu', 'cont', 'titlu profesional'],
+  securitate: [
+    'parolă',
+    'autentificare în doi pași',
+    '2FA',
+    'cod',
+    'aplicație de autentificare',
+    'OTP',
+    'TOTP',
+  ],
   confidentialitate: ['analiza utilizării', 'înregistrarea sesiunilor', 'GDPR'],
   documente: ['marca ssm ușor', 'subsol', 'branding'],
   ghiduri: ['ghid de configurare'],
