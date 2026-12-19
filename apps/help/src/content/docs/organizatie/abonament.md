@@ -31,6 +31,8 @@ topics:
 sources:
   - docs/architecture/adr-029-billing-plans-and-trials.md
   - packages/contracts/src/billing.ts
+  - packages/contracts/src/plan-copy.ts
+  - packages/contracts/src/plan-features.ts
   - packages/contracts/src/subscriptions.ts
   - apps/api/src/modules/billing/service.ts
   - apps/api/src/modules/billing/confirmation.ts

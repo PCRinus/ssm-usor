@@ -529,6 +529,9 @@ describe('choosing a plan', () => {
       await within(dialog).findByRole('heading', { name: 'Treci la Profesional?' })
     ).toBeTruthy();
     expect(dialog.textContent).toContain('până la 500 de lucrători, 10 utilizatori');
+    expect(dialog.textContent).toContain('Radar, oferte și contracte pentru clienți noi');
+    expect(dialog.textContent).toContain('suport prioritar');
+    expect(dialog.textContent).not.toMatch(/clienții lui|aceeași zi lucrătoare/i);
     await userEvent.click(within(dialog).getByTestId('change-confirm'));
 
     await waitFor(() => expect(requestsTo('/billing/subscription', 'PATCH')).toHaveLength(1));
@@ -647,7 +650,9 @@ describe('choosing a plan', () => {
     const dialog = await screen.findByTestId('change-dialog');
     expect(await within(dialog).findByText('Pe Start nu mai ai:')).toBeTruthy();
     expect(dialog.textContent).toContain('Radar pentru firme noi și angajări în zona ta');
-    expect(dialog.textContent).toContain('oferte și contracte pentru clienți noi');
+    expect(dialog.textContent).toContain(
+      'oferte și contracte pentru clienți noi: pe cele de până acum le poți citi, descărca și transforma în clienți, dar nu le mai poți modifica'
+    );
     expect(dialog.textContent).toContain('marca SSM Ușor din documente');
     expect(dialog.textContent).toContain('suport prioritar');
     expect(dialog.textContent).not.toMatch(/clienții lui|aceeași zi lucrătoare/i);

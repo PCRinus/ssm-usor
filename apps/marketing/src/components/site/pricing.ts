@@ -2,6 +2,7 @@
 import {
   planWho,
   type ProfesionalFeatureId,
+  profesionalFeatureLabels,
   profesionalFeatures,
 } from '@ssm-usor/contracts/plan-copy';
 
@@ -91,9 +92,10 @@ const profesionalFeatureLines: PlanLine[] = profesionalFeatures.map(({ id, label
   return href ? { text: label, href } : { text: label };
 });
 
-const radarLine = profesionalFeatureLines.find(
-  (line) => line.href === profesionalFeatureLinks.radar
-)!;
+const radarLine: PlanLine = {
+  text: profesionalFeatureLabels.radar,
+  href: profesionalFeatureLinks.radar,
+};
 
 const profesionalUsers = 10;
 

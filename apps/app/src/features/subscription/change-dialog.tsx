@@ -63,10 +63,25 @@ function changeKind(current: BillingChoice, target: BillingChoice, inTrial: bool
 
 const proLossByFeature: Record<ProfesionalFeatureId, string> = {
   radar: 'Radar pentru firme noi și angajări în zona ta',
-  offers: 'oferte și contracte pentru clienți noi: ofertele de până acum rămân doar de citit',
+  offers:
+    'oferte și contracte pentru clienți noi: pe cele de până acum le poți citi, descărca și transforma în clienți, dar nu le mai poți modifica',
   branding: 'opțiunea de a scoate marca SSM Ușor din documente: pe Start, documentele noi o poartă',
   support: 'suport prioritar',
 };
+
+const proGainByFeature: Record<ProfesionalFeatureId, string> = {
+  radar: 'Radar',
+  offers: 'oferte și contracte pentru clienți noi',
+  branding: 'opțiunea de a scoate marca SSM Ușor din documente, din Setări',
+  support: 'suport prioritar',
+};
+
+const joinRomanianList = (items: string[]) =>
+  items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} și ${items.at(-1)}`;
+
+const proGainsText = joinRomanianList(
+  profesionalFeatures.map((feature) => proGainByFeature[feature.id])
+);
 
 const proLosses = [
   `${billingPlans.profesional.members} utilizatori: Start are ${billingPlans.start.members}`,
@@ -172,7 +187,7 @@ function copyFor(kind: ChangeKind, current: BillingChoice, preview: BillingPrevi
     case 'upgrade':
       return {
         title: `Treci la ${targetName}?`,
-        lead: `${targetName} începe azi: ${stepLabel(target.step)}, ${billingPlans[target.plan].members} utilizatori, ${includes(target)}, Radar, oferte și contracte pentru clienți noi, suport prioritar și opțiunea de a scoate marca SSM Ușor din documente, din Setări.`,
+        lead: `${targetName} începe azi: ${stepLabel(target.step)}, ${billingPlans[target.plan].members} utilizatori, ${includes(target)}, ${proGainsText}.`,
         rows: nowRows(),
         note: prorationNote,
         confirm: `Treci la ${targetName}`,
