@@ -3362,12 +3362,16 @@ is unconfirmed Supabase sends its `signup` confirmation instead, with the code a
 a participant's account is created unconfirmed; a `signup` for an account whose `app_metadata`
 has `participant: true` is therefore a sign-in code too, and every other `signup` stays the
 registration's confirmation link. The code works for `otp_expiry`, the setting that also governs
-the recovery link: an hour. Supabase sends at most 60 of these emails an hour for the whole
+the recovery link: an hour. Supabase sends at most 300 of these emails an hour for the whole
 project (`[auth.rate_limit] email_sent` in `supabase/config.toml`, which `config push` does not
 manage, so the deploy workflow sets it through the Management API; the default of 2 applied to
 the hook too and silently dropped the third code of an hour on 2026-10-19). A
 request past the cap is answered as if sent, and every new request invalidates the previous
-code, sent or not.
+code, sent or not. Code requests and code checks, by email and by SMS alike, are also limited per
+IP address: 150 of each in 5 minutes (`sign_in_sign_ups` and `token_verifications`, pushed with
+the file), since a room of employees signing in to the portal on one network shares an address.
+Supabase fixes each bucket's burst at 30, so the higher rate refills it faster rather than letting
+more through at once, and code checks are not behind the CAPTCHA.
 
 ### Supabase Auth SMS
 
@@ -3385,10 +3389,10 @@ any other answers `403`, so a stranger's number costs nothing. It answers `503` 
 or the `SMS` binding is missing and `500` when the Worker fails.
 
 Declared in `supabase/config.toml` and pushed by CI: phone sign-in on, phone confirmation on, one
-code per number per minute, the hook, and a cap of 100 SMS an hour for the project. Two
+code per number per minute, the hook, and a cap of 200 SMS an hour for the project. Two
 settings the file cannot hold are set by the configuration job through the Management API after
 the push: the code's expiry, 10 minutes (`sms_otp_exp`, which `SMS_OTP_EXPIRY_MINUTES` in the
-auth-hooks module repeats to the reader), and the cap of 60 auth emails an hour
+auth-hooks module repeats to the reader), and the cap of 300 auth emails an hour
 (`rate_limit_email_sent`, which `config push` declares unmanaged). Locally the
 code works 100 minutes, which the CLI fixes. Nothing has to be clicked in the dashboard. After
 the first deployment, check that **Authentication → Sign In / Providers → Phone** is on with the

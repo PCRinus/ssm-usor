@@ -133,16 +133,28 @@ secret = "1x0000000000000000000000000000000AA"
 enroll_enabled = true
 verify_enabled = true
 
-# Per hour, for the whole project. The default of 30 is less than a client onboarding a floor of
-# employees in one afternoon needs, and the cap is what bounds the cost of misuse (ADR 022).
-# Emails go through the Send Email hook, which the default of 2 still applies to: the third
-# sign-in code of an hour was silently never sent (2026-10-19). One a minute is a floor of
-# employees signing in on the same afternoon. `config push` does not manage `email_sent`, so
-# the deploy workflow sets it through the Management API (rate_limit_email_sent); the value
-# here keeps the local stack the same and documents the choice.
+# Sized for a training day: about 30 employees signing in to the portal in one room,
+# some asking for a second code or mistyping one, and up to two such sessions on one network or
+# five at different clients in the same hour.
+# `sign_in_sign_ups` (code requests; registration, reset and resend get their own buckets at the
+# same rate) and `token_verifications` (code checks) count per IP address over 5 minutes, and a
+# room of employees on one Wi-Fi shares one address: the default of 30 stops the session
+# halfway. Supabase fixes every such bucket's burst at 30, so raising the rate only refills it
+# faster: one request every 2 seconds at 150.
+# Code checks carry no CAPTCHA, and an email code works an hour (`otp_expiry`): at 150 one
+# address can try about 1,800 of the million codes an hour instead of 360. Accepted, since an
+# attacker with many addresses was never bounded by this limit.
+# `sms_sent` and `email_sent` count per hour for the whole project; the Send Email and Send SMS
+# hooks count against them, and a request past either is answered as if sent (the third sign-in
+# code of 2026-10-19 was never sent under the default of 2). The SMS cap is what bounds the cost
+# of a loop in our own code (ADR 022). `config push` does not manage `email_sent`, so the deploy
+# workflow sets it through the Management API (rate_limit_email_sent); the value here keeps the
+# local stack the same and documents the choice.
 [auth.rate_limit]
-sms_sent = 100
-email_sent = 60
+sign_in_sign_ups = 150
+token_verifications = 150
+sms_sent = 200
+email_sent = 300
 
 [realtime]
 enabled = false
