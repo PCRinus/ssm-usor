@@ -1211,8 +1211,8 @@ jobs:
             -X PATCH "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_ID/config/auth" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             -H 'Content-Type: application/json' \
-            -d '{"sms_otp_exp": 600, "rate_limit_email_sent": 60}' \
-            | jq -e '.sms_otp_exp == 600 and .rate_limit_email_sent == 60 and .sms_autoconfirm == false' > /dev/null
+            -d '{"sms_otp_exp": 600, "rate_limit_email_sent": 300}' \
+            | jq -e '.sms_otp_exp == 600 and .rate_limit_email_sent == 300 and .sms_autoconfirm == false' > /dev/null
 
   deploy-app:
     name: Deploy SPA

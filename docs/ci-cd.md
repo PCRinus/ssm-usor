@@ -238,7 +238,7 @@ reach the other environment's database. It needs
 `SUPABASE_AUTH_HOOK_SECRET` and `SUPABASE_AUTH_SMS_HOOK_SECRET`, which the API deployment uploads
 too, and `TURNSTILE_SECRET_KEY`, and so does the migrations job, whose `supabase link` reads the file. After the push it
 sets through the Management API the two sign-in settings the file cannot hold: the texted
-code's expiry and the cap of 60 auth emails an hour, which `config push` leaves unmanaged.
+code's expiry and the cap of 300 auth emails an hour, which `config push` leaves unmanaged.
 
 Selection compares with the last run that succeeded, so what a failed, cancelled or
 superseded run carried is selected again by the next one, whatever that one touches. The database and configuration
