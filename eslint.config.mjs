@@ -30,8 +30,10 @@ const orderedImports = {
 export default defineConfig([
   globalIgnores([
     '**/.astro/**',
+    '**/.cache/**',
     '**/.turbo/**',
     '**/.wrangler/**',
+    '.claude/worktrees/**',
     '**/dist/**',
     '**/dist-e2e/**',
     'apps/app/src/api/generated/**',

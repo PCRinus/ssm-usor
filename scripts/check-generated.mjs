@@ -1,23 +1,65 @@
-import { execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import console from 'node:console';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 
-const paths = [
-  'apps/api/openapi.json',
-  'apps/app/src/api/generated',
-  'apps/portal/src/api/generated',
-  'packages/contracts/src/client-contracts.gen.ts',
-  'apps/app/src/routeTree.gen.ts',
-  'apps/portal/src/routeTree.gen.ts',
-  'apps/admin/src/routeTree.gen.ts',
-  'apps/portal/src/locales',
-  'packages/document-engine/templates/citations.json',
-  'packages/help-topics/src/topics.ts',
-];
-function snapshot() {
+const generators = {
+  api: {
+    paths: [
+      'apps/api/openapi.json',
+      'apps/app/src/api/generated',
+      'apps/portal/src/api/generated',
+      'packages/contracts/src/client-contracts.gen.ts',
+    ],
+    commands: [['pnpm', ['generate:api']]],
+  },
+  routes: {
+    paths: [
+      'apps/app/src/routeTree.gen.ts',
+      'apps/portal/src/routeTree.gen.ts',
+      'apps/admin/src/routeTree.gen.ts',
+    ],
+    commands: [['pnpm', ['generate:routes']]],
+  },
+  'portal-i18n': {
+    paths: ['apps/portal/src/locales'],
+    commands: [
+      ['pnpm', ['--filter', '@ssm-usor/portal', 'i18n:extract']],
+      ['pnpm', ['--filter', '@ssm-usor/portal', 'i18n:compile']],
+    ],
+  },
+  citations: {
+    paths: ['packages/document-engine/templates/citations.json'],
+    commands: [['pnpm', ['--filter', '@ssm-usor/document-engine', 'citations']]],
+  },
+  'help-topics': {
+    paths: ['packages/help-topics/src/topics.ts'],
+    commands: [['pnpm', ['generate:help-topics']]],
+  },
+};
+
+function parseSelection(argv) {
+  const onlyArg = argv.find((arg) => arg.startsWith('--only='));
+  if (!onlyArg) return Object.keys(generators);
+  const raw = onlyArg.slice('--only='.length).trim();
+  if (!raw || raw === 'all') return Object.keys(generators);
+  const names = raw
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+  for (const name of names) {
+    if (!(name in generators)) {
+      throw new Error(
+        `Unknown generator "${name}". Expected one of: ${Object.keys(generators).join(', ')}`
+      );
+    }
+  }
+  return names;
+}
+
+function snapshot(paths) {
   const files = new Map();
   function visit(path) {
     if (!existsSync(path)) return;
@@ -31,14 +73,30 @@ function snapshot() {
   return files;
 }
 
-const before = snapshot();
-execFileSync('pnpm', ['generate:api'], { stdio: 'inherit' });
-execFileSync('pnpm', ['generate:routes'], { stdio: 'inherit' });
-execFileSync('pnpm', ['--filter', '@ssm-usor/portal', 'i18n:extract'], { stdio: 'inherit' });
-execFileSync('pnpm', ['--filter', '@ssm-usor/portal', 'i18n:compile'], { stdio: 'inherit' });
-execFileSync('pnpm', ['--filter', '@ssm-usor/document-engine', 'citations'], { stdio: 'inherit' });
-execFileSync('pnpm', ['generate:help-topics'], { stdio: 'inherit' });
-const after = snapshot();
+function runCommand(cmd, args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, args, { stdio: 'inherit' });
+    child.on('error', reject);
+    child.on('close', (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(`${cmd} ${args.join(' ')} exited with code ${code}`));
+    });
+  });
+}
+
+async function runGenerator(name) {
+  for (const [cmd, args] of generators[name].commands) {
+    await runCommand(cmd, args);
+  }
+}
+
+const selected = parseSelection(process.argv.slice(2));
+const watchedPaths = selected.flatMap((name) => generators[name].paths);
+const before = snapshot(watchedPaths);
+
+await Promise.all(selected.map(runGenerator));
+
+const after = snapshot(watchedPaths);
 const changed = [...new Set([...before.keys(), ...after.keys()])].filter(
   (path) => before.get(path) !== after.get(path)
 );

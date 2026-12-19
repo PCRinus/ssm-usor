@@ -97,6 +97,39 @@ describe('registering built-in templates', () => {
     );
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it('registers multiple templates concurrently while preserving result order', async () => {
+    const { db, fetchMock } = fixture();
+    const templates = [
+      { ...template, typeKey: 'decision_first_aid', bytes: new Uint8Array([1]) },
+      { ...template, typeKey: 'decision_training', bytes: new Uint8Array([2]) },
+      { ...template, typeKey: 'prevention_plan', bytes: new Uint8Array([3]) },
+    ];
+    let inFlight = 0;
+    let maxInFlight = 0;
+
+    fetchMock.mockImplementation(async (input, init) => {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      inFlight -= 1;
+
+      if (init?.method === 'HEAD') {
+        return new Response(null, { status: 200 });
+      }
+      const body = JSON.parse(String(init?.body)) as { p_type_key: string };
+      const version = templates.findIndex((t) => t.typeKey === body.p_type_key) + 1;
+      return Response.json([{ template_version_id: body.p_type_key, version, created: false }]);
+    });
+
+    const results = await registerTemplates(db, templates, 2);
+    expect(results).toEqual([
+      { typeKey: 'decision_first_aid', version: 1, created: false },
+      { typeKey: 'decision_training', version: 2, created: false },
+      { typeKey: 'prevention_plan', version: 3, created: false },
+    ]);
+    expect(maxInFlight).toBe(2);
+  });
 });
 
 describe('a version that resolves legal changes', () => {

@@ -1,6 +1,7 @@
 **/dist
 **/dist-e2e
 **/.astro
+**/.cache
 **/.turbo
 **/.wrangler
 node_modules

@@ -1,8 +1,8 @@
 name: Pull request
 
 # What a pull request has to pass. Nothing here deploys, and nothing here has access to
-# production: the deployment workflow runs on main. Each job pays its own checkout and install,
-# so the checks live in few jobs, and the slow starts inside them overlap.
+# production: the deployment workflow runs on main. Work is scoped to the blast radius of
+# changed files, and the heavy test and browser-flow suites run in parallel shards.
 on:
   pull_request:
 
@@ -21,34 +21,38 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      pull-requests: read
     outputs:
-      app: ${{ steps.filter.outputs.app }}
-      portal: ${{ steps.filter.outputs.portal }}
-      api: ${{ steps.filter.outputs.api }}
-      database: ${{ steps.filter.outputs.database }}
-      database_backup: ${{ steps.filter.outputs.database_backup }}
-      pdf: ${{ steps.filter.outputs.pdf }}
-      code: ${{ steps.filter.outputs.code }}
-      projects: ${{ steps.projects.outputs.projects }}
+      projects: ${{ steps.select.outputs.projects }}
+      database_checks: ${{ steps.select.outputs.database_checks }}
+      pdf_signer: ${{ steps.select.outputs.pdf_signer }}
+      database_backup: ${{ steps.select.outputs.database_backup }}
+      code: ${{ steps.select.outputs.code }}
+      app_flows: ${{ steps.select.outputs.app_flows }}
+      portal_flows: ${{ steps.select.outputs.portal_flows }}
+      convert_templates: ${{ steps.select.outputs.convert_templates }}
+      generators: ${{ steps.select.outputs.generators }}
+      typecheck_all: ${{ steps.select.outputs.typecheck_all }}
+      typecheck_packages: ${{ steps.select.outputs.typecheck_packages }}
+      test_app: ${{ steps.select.outputs.test_app }}
+      test_api: ${{ steps.select.outputs.test_api }}
+      test_document_engine: ${{ steps.select.outputs.test_document_engine }}
+      test_other_packages: ${{ steps.select.outputs.test_other_packages }}
     steps:
+      # The merge commit and its first parent, the base branch, which the selector compares with.
       - uses: actions/checkout@v7
-
-      # GitHub's list of the files the pull request changes.
-      - name: Detect changes across the pull request
-        id: filter
-        uses: dorny/paths-filter@v4
         with:
-          filters: .github/filters.yml
+          fetch-depth: 2
 
-      # Only the deployable workspaces; the other filters select checks, not applications.
-      - name: Select deployable applications
-        id: projects
-        env:
-          CHANGES: ${{ steps.filter.outputs.changes }}
+      - name: Compute blast radius
+        id: select
         shell: bash
         run: |
-          echo "projects=$(jq -c 'map(select(IN("api", "app", "portal", "admin", "mail", "sms", "pdf", "legislation", "marketing", "help")))' <<< "$CHANGES")" >> "$GITHUB_OUTPUT"
+          base=$(git rev-parse --verify HEAD^1 2>/dev/null || true)
+          if [[ -n "$base" ]]; then
+            node scripts/select-affected.mjs --base "$base" --head HEAD
+          else
+            node scripts/select-affected.mjs --everything
+          fi
 
   validate:
     name: Validate repository
@@ -70,17 +74,20 @@ jobs:
         continue-on-error: true
         run: pnpm --filter @ssm-usor/help check:sources HEAD^1
 
-      # A change that touches no code, which in practice means documentation, is only checked
-      # for formatting and lint.
+      # A change that touches no code, which in practice means documentation or skills, is only
+      # checked for formatting and lint.
       - uses: ./.github/actions/validate
         with:
           mode: ${{ needs.changes.outputs.code == 'true' && 'full' || 'light' }}
-          database: ${{ needs.changes.outputs.database == 'true' || needs.changes.outputs.api == 'true' }}
+          database: ${{ needs.changes.outputs.database_checks }}
           projects: ${{ needs.changes.outputs.projects }}
+          generators: ${{ needs.changes.outputs.generators }}
+          typecheck-all: ${{ needs.changes.outputs.typecheck_all }}
+          typecheck-packages: ${{ needs.changes.outputs.typecheck_packages }}
 
       # The signer container's Python service (apps/pdf/signer), which pnpm test does not reach.
       - name: Set up Python for the signer
-        if: needs.changes.outputs.pdf == 'true'
+        if: needs.changes.outputs.pdf_signer == 'true'
         uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -88,19 +95,21 @@ jobs:
           cache-dependency-path: apps/pdf/signer/requirements-dev.txt
 
       - name: Lint and test the signer
-        if: needs.changes.outputs.pdf == 'true'
+        if: needs.changes.outputs.pdf_signer == 'true'
         run: |
           pnpm --filter @ssm-usor/pdf setup:signer
           apps/pdf/signer/.venv/bin/ruff format --check apps/pdf/signer
           apps/pdf/signer/.venv/bin/ruff check apps/pdf/signer
           pnpm --filter @ssm-usor/pdf test:signer
 
-  # Beside validation rather than inside it: the tests alone take about as long as every other
-  # check together.
-  test:
-    name: Run tests
+  test-packages:
+    name: Test affected packages
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: >-
+      needs.changes.outputs.code == 'true' && (
+        needs.changes.outputs.test_other_packages != '[]' ||
+        needs.changes.outputs.database_backup == 'true'
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -111,8 +120,18 @@ jobs:
           turbo-cache: 'true'
           cache-scope: test
 
-      - name: Test
-        run: pnpm test
+      - name: Test affected packages
+        if: needs.changes.outputs.test_other_packages != '[]'
+        env:
+          PACKAGES: ${{ needs.changes.outputs.test_other_packages }}
+        shell: bash
+        run: |
+          mapfile -t packages < <(jq -r '.[]' <<< "$PACKAGES")
+          filters=()
+          for pkg in "${packages[@]}"; do
+            filters+=("--filter=$pkg")
+          done
+          pnpm exec turbo run test --concurrency=4 "${filters[@]}"
 
       - name: Restore a synthetic encrypted database in isolation
         if: needs.changes.outputs.database_backup == 'true'
@@ -121,21 +140,92 @@ jobs:
           sudo apt-get install -y age
           pnpm --filter @ssm-usor/database-backup test:restore
 
+  test-app:
+    name: Test SPA (${{ matrix.shard }}/2)
+    needs: changes
+    if: needs.changes.outputs.test_app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+        with:
+          turbo-cache: 'true'
+          cache-scope: test-app-${{ matrix.shard }}
+
+      - name: Build workspace dependencies
+        run: pnpm exec turbo run build --filter=@ssm-usor/app^...
+
+      - name: Run SPA tests
+        run: pnpm --filter @ssm-usor/app exec vitest run --shard=${{ matrix.shard }}/2
+
+  test-api:
+    name: Test API (${{ matrix.shard }}/2)
+    needs: changes
+    if: needs.changes.outputs.test_api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+        with:
+          turbo-cache: 'true'
+          cache-scope: test-api-${{ matrix.shard }}
+
+      - name: Build workspace dependencies
+        run: pnpm exec turbo run build --filter=@ssm-usor/api^...
+
+      - name: Run API tests
+        run: pnpm --filter @ssm-usor/api exec vitest run --shard=${{ matrix.shard }}/2
+
+  test-document-engine:
+    name: Test document engine (${{ matrix.shard }}/2)
+    needs: changes
+    if: needs.changes.outputs.test_document_engine == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+        with:
+          turbo-cache: 'true'
+          cache-scope: test-document-engine-${{ matrix.shard }}
+
+      - name: Build workspace dependencies
+        run: pnpm exec turbo run build --filter=@ssm-usor/document-engine^...
+
+      - name: Run document engine tests
+        run: pnpm --filter @ssm-usor/document-engine exec vitest run --shard=${{ matrix.shard }}/2
+
   # Browser flows that create users: invitations, member management, passwords, documents.
   # They run against a throwaway local stack (local Supabase, the API served by Node with an
   # in-memory mailer, a preview build of the SPA), never against production. They run here
-  # and not again after the merge: the deployment does not wait for them, and repeating them
-  # there took six runner minutes a merge for what this run has already shown.
-  flows:
-    name: Browser flow tests
+  # and not again after the merge: the deployment does not wait for them.
+  app-flows:
+    name: SPA browser flows (${{ matrix.shard }}/3)
     needs: changes
-    if: >-
-      needs.changes.outputs.app == 'true' ||
-      needs.changes.outputs.portal == 'true' ||
-      needs.changes.outputs.api == 'true' ||
-      needs.changes.outputs.database == 'true'
+    if: needs.changes.outputs.app_flows == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     env:
       LOCAL_SUPABASE_URL: http://127.0.0.1:54321
       LOCAL_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
@@ -170,7 +260,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           turbo-cache: 'true'
-          cache-scope: flows
+          cache-scope: flows-app-${{ matrix.shard }}
 
       - name: Read the Playwright version
         id: playwright
@@ -191,23 +281,20 @@ jobs:
         if: steps.chromium-cache.outputs.cache-hit == 'true'
         run: pnpm --filter @ssm-usor/app exec playwright install-deps chromium
 
-      # The API's e2e server imports these packages from their build output.
-      - name: Build the packages the API imports from their build output
-        run: pnpm --filter @ssm-usor/contracts --filter @ssm-usor/document-engine --filter @ssm-usor/import --filter @ssm-usor/discord --filter @ssm-usor/legislation-check build
+      - name: Build the packages the API and SPA import from their build output
+        run: pnpm exec turbo run build --filter=@ssm-usor/api^... --filter=@ssm-usor/app^...
 
-      # The builds the flows serve bake in the local stack's address and publishable key. Both
-      # are the pinned CLI's defaults, so the builds need not wait for the stack, which the step
-      # after it is up checks. The other values are the ports of the playwright.flows.config.ts
-      # files, and Cloudflare's Turnstile test key, which pairs with the local stack's test secret.
-      - name: Build the SPA and the portal while the local stack starts
+      # The build the flows serve bakes in the local stack's address and publishable key. Both
+      # are the pinned CLI's defaults, so the build need not wait for the stack, which the step
+      # after it is up checks.
+      - name: Build the SPA while the local stack starts
         env:
           VITE_SUPABASE_URL: ${{ env.LOCAL_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ env.LOCAL_SUPABASE_PUBLISHABLE_KEY }}
           VITE_API_URL: http://localhost:8797
+          VITE_HELP_URL: http://localhost:4331
           VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
-        run: |
-          VITE_HELP_URL=http://localhost:4331 pnpm --filter @ssm-usor/app exec vite build --outDir dist-e2e --logLevel warn
-          pnpm --filter @ssm-usor/portal exec vite build --outDir dist-e2e --logLevel warn
+        run: pnpm --filter @ssm-usor/app exec vite build --outDir dist-e2e --logLevel warn
 
       - name: Wait for the local Supabase stack
         shell: bash
@@ -221,7 +308,7 @@ jobs:
           fi
 
       # Without E2E_PREBUILT the flows build again with what the stack reports.
-      - name: Use the early builds if the local stack matches them
+      - name: Use the early build if the local stack matches it
         shell: bash
         run: |
           status=$(supabase status --output json | sed -n '/^{/,$p')
@@ -229,7 +316,7 @@ jobs:
                 "$(jq -r .PUBLISHABLE_KEY <<< "$status")" == "$LOCAL_SUPABASE_PUBLISHABLE_KEY" ]]; then
             echo "E2E_PREBUILT=1" >> "$GITHUB_ENV"
           else
-            echo "::warning::The local stack's address or publishable key is not the default; the flows build the SPA and the portal again."
+            echo "::warning::The local stack's address or publishable key is not the default; the flows build the SPA again."
           fi
 
       # Generating documents reads the templates from Storage.
@@ -256,54 +343,175 @@ jobs:
 
       - name: Run the browser flows
         id: app-flows
-        if: >-
-          needs.changes.outputs.app == 'true' ||
-          needs.changes.outputs.api == 'true' ||
-          needs.changes.outputs.database == 'true'
         env:
           GOTENBERG_URL: http://localhost:3300
-        run: pnpm --filter @ssm-usor/app test:e2e:flows
-
-      # After the app's: both serve the API on the port the local stack's hooks call.
-      - name: Run the portal's browser flows
-        id: portal-flows
-        if: >-
-          !cancelled() && (
-            needs.changes.outputs.portal == 'true' ||
-            needs.changes.outputs.api == 'true' ||
-            needs.changes.outputs.database == 'true'
-          )
-        run: pnpm --filter @ssm-usor/portal test:e2e:flows
-
-      # The tests job has no converter, so the engine's tests that convert skip there: the
-      # annexes' pages, and every word of every template's samples on the converted pages.
-      - name: Convert the templates and the own instructions' annexes
-        id: convert-templates
-        if: >-
-          !cancelled() && steps.converter.outcome == 'success' &&
-          needs.changes.outputs.api == 'true'
-        env:
-          GOTENBERG_URL: http://localhost:3300
-        run: pnpm --filter @ssm-usor/document-engine exec vitest run src/annex.test.ts src/templates/converted-words.test.ts
+        run: pnpm --filter @ssm-usor/app exec playwright test --config playwright.flows.config.ts --shard=${{ matrix.shard }}/3
 
       - name: Print the PDF converter logs
-        if: >-
-          failure() && steps.converter.outcome == 'success' && (
-            steps.app-flows.outcome == 'failure' ||
-            steps.portal-flows.outcome == 'failure' ||
-            steps.convert-templates.outcome == 'failure'
-          )
+        if: failure() && steps.converter.outcome == 'success' && steps.app-flows.outcome == 'failure'
         run: docker logs gotenberg || true
 
       - name: Upload the flow test report
         if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-flows
+          name: playwright-app-flows-${{ matrix.shard }}
           path: |
             apps/app/playwright-report-flows/
             apps/app/test-results-flows/
+          retention-days: 7
+          overwrite: true
+
+  # Independent of the SPA flows: needs no Gotenberg container and no template registration.
+  portal-flows:
+    name: Portal browser flows
+    needs: changes
+    if: needs.changes.outputs.portal_flows == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LOCAL_SUPABASE_URL: http://127.0.0.1:54321
+      LOCAL_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+
+      - name: Start the local Supabase stack in the background
+        shell: bash
+        run: |
+          # shellcheck disable=SC2016
+          nohup bash -c '
+            supabase start -x studio,imgproxy,mailpit,postgres-meta,edge-runtime,logflare,vector,supavisor,realtime \
+              > "$RUNNER_TEMP/supabase-start.log" 2>&1
+            echo $? > "$RUNNER_TEMP/supabase-start.exit"
+          ' > /dev/null 2>&1 &
+
+      - uses: ./.github/actions/setup
+        with:
+          turbo-cache: 'true'
+          cache-scope: flows-portal
+
+      - name: Read the Playwright version
+        id: playwright
+        run: echo "version=$(pnpm --filter @ssm-usor/portal exec playwright --version | tr -cd '0-9.')" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the Chromium download
+        id: chromium-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium
+        if: steps.chromium-cache.outputs.cache-hit != 'true'
+        run: pnpm --filter @ssm-usor/portal exec playwright install --with-deps chromium
+
+      - name: Install Chromium's system packages
+        if: steps.chromium-cache.outputs.cache-hit == 'true'
+        run: pnpm --filter @ssm-usor/portal exec playwright install-deps chromium
+
+      - name: Build the packages the API and portal import from their build output
+        run: pnpm exec turbo run build --filter=@ssm-usor/api^... --filter=@ssm-usor/portal^...
+
+      - name: Build the portal while the local stack starts
+        env:
+          VITE_SUPABASE_URL: ${{ env.LOCAL_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ env.LOCAL_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_API_URL: http://localhost:8797
+          VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+        run: pnpm --filter @ssm-usor/portal exec vite build --outDir dist-e2e --logLevel warn
+
+      - name: Wait for the local Supabase stack
+        shell: bash
+        run: |
+          # shellcheck disable=SC2016
+          timeout 600 bash -c 'until [[ -f "$RUNNER_TEMP/supabase-start.exit" ]]; do sleep 2; done' || true
+          if [[ "$(cat "$RUNNER_TEMP/supabase-start.exit" 2>/dev/null)" != 0 ]]; then
+            echo "The local Supabase stack did not start:"
+            cat "$RUNNER_TEMP/supabase-start.log" || true
+            exit 1
+          fi
+
+      - name: Use the early build if the local stack matches it
+        shell: bash
+        run: |
+          status=$(supabase status --output json | sed -n '/^{/,$p')
+          if [[ "$(jq -r .API_URL <<< "$status")" == "$LOCAL_SUPABASE_URL" &&
+                "$(jq -r .PUBLISHABLE_KEY <<< "$status")" == "$LOCAL_SUPABASE_PUBLISHABLE_KEY" ]]; then
+            echo "E2E_PREBUILT=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::The local stack's address or publishable key is not the default; the flows build the portal again."
+          fi
+
+      - name: Run the portal's browser flows
+        run: pnpm --filter @ssm-usor/portal test:e2e:flows
+
+      - name: Upload the flow test report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-portal-flows
+          path: |
             apps/portal/playwright-report-flows/
             apps/portal/test-results-flows/
           retention-days: 7
           overwrite: true
+
+  # The unit test jobs have no PDF converter, so the engine's conversion tests run here when
+  # the document engine, its contract inputs, or the converter image change.
+  convert-templates:
+    name: Convert templates and annexes
+    needs: changes
+    if: needs.changes.outputs.convert_templates == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the PDF converter in the background
+        shell: bash
+        run: |
+          # shellcheck disable=SC2016
+          nohup bash -c '
+            docker build --quiet -t gotenberg - < apps/pdf/Dockerfile \
+              > "$RUNNER_TEMP/gotenberg-build.log" 2>&1
+            echo $? > "$RUNNER_TEMP/gotenberg-build.exit"
+          ' > /dev/null 2>&1 &
+
+      - uses: ./.github/actions/setup
+        with:
+          turbo-cache: 'true'
+          cache-scope: convert-templates
+
+      - name: Build the document engine dependencies
+        run: pnpm exec turbo run build --filter=@ssm-usor/document-engine^...
+
+      - name: Start the PDF converter
+        id: converter
+        shell: bash
+        run: |
+          # shellcheck disable=SC2016
+          timeout 600 bash -c 'until [[ -f "$RUNNER_TEMP/gotenberg-build.exit" ]]; do sleep 1; done' || true
+          if [[ "$(cat "$RUNNER_TEMP/gotenberg-build.exit" 2>/dev/null)" != 0 ]]; then
+            echo "The PDF converter image did not build:"
+            cat "$RUNNER_TEMP/gotenberg-build.log" || true
+            exit 1
+          fi
+          docker run -d --name gotenberg -p 3300:3000 gotenberg
+          if ! timeout 180 bash -c 'until curl -sf localhost:3300/health >/dev/null; do sleep 1; done'; then
+            echo "The PDF converter did not start:"
+            docker logs gotenberg || true
+            exit 1
+          fi
+
+      - name: Convert the templates and the own instructions' annexes
+        id: convert-templates
+        env:
+          GOTENBERG_URL: http://localhost:3300
+        run: pnpm --filter @ssm-usor/document-engine exec vitest run src/annex.test.ts src/templates/converted-words.test.ts
+
+      - name: Print the PDF converter logs
+        if: failure() && steps.converter.outcome == 'success' && steps.convert-templates.outcome == 'failure'
+        run: docker logs gotenberg || true

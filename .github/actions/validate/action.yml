@@ -3,14 +3,13 @@ description: >-
   The checks a change has to pass, shared by the pull request and the deployment workflows so
   the two cannot drift apart. Run it after the setup action, in one job, so the slow start of
   the local Supabase stack overlaps with the checks instead of following them. The unit tests
-  are not here: they take as long as everything else together and run in a job of their own
-  beside this one.
+  run in parallel jobs beside this one.
 
 inputs:
   mode:
     description: >-
       "full" runs everything. "light" only checks formatting and lint, for a change that
-      touches no code: documentation, workflow files.
+      touches no code: documentation, skills.
     default: full
   database:
     description: '"true" to also check migrations, policies and the generated database types.'
@@ -19,6 +18,17 @@ inputs:
     description: >-
       A JSON list of applications to package as a dry run, as a pull request does. Empty or
       "[]" skips it; the deployment workflow builds them in its own job.
+    default: '[]'
+  generators:
+    description: >-
+      Comma-separated generator names for check:generated, "all" for every generator, or empty to
+      skip when no generator input changed.
+    default: all
+  typecheck-all:
+    description: '"true" to type-check the whole repository instead of typecheck-packages.'
+    default: 'true'
+  typecheck-packages:
+    description: JSON list of affected workspace package names to type-check when typecheck-all is false.
     default: '[]'
 
 runs:
@@ -41,19 +51,67 @@ runs:
           echo $? > "$RUNNER_TEMP/supabase-start.exit"
         ' > /dev/null 2>&1 &
 
-    - name: Check generated API contract and client
-      if: inputs.mode == 'full'
+    - name: Restore lint and format cache
+      uses: actions/cache@v6
+      with:
+        path: .cache/lint
+        key: ${{ runner.os }}-lint-v1-${{ hashFiles('eslint.config.mjs', '.prettierrc.json', '.prettierignore', 'pnpm-lock.yaml') }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          ${{ runner.os }}-lint-v1-${{ hashFiles('eslint.config.mjs', '.prettierrc.json', '.prettierignore', 'pnpm-lock.yaml') }}-
+
+    - name: Check generated files
+      if: inputs.mode == 'full' && inputs.generators != ''
+      env:
+        GENERATORS: ${{ inputs.generators }}
       shell: bash
-      run: pnpm check:generated
+      run: node scripts/check-generated.mjs --only="$GENERATORS"
 
     - name: Lint and check formatting
       shell: bash
-      run: pnpm lint
+      run: |
+        mkdir -p .cache/lint
+        pnpm exec eslint . --cache --cache-location .cache/lint/eslint --cache-strategy content \
+          > "$RUNNER_TEMP/eslint.log" 2>&1 &
+        eslint_pid=$!
+        pnpm exec prettier --check . --cache --cache-location .cache/lint/prettier --cache-strategy content \
+          > "$RUNNER_TEMP/prettier.log" 2>&1 &
+        prettier_pid=$!
 
-    - name: Type-check
+        eslint_status=0
+        prettier_status=0
+        wait "$eslint_pid" || eslint_status=$?
+        wait "$prettier_pid" || prettier_status=$?
+
+        cat "$RUNNER_TEMP/eslint.log"
+        cat "$RUNNER_TEMP/prettier.log"
+        if [[ "$eslint_status" != 0 || "$prettier_status" != 0 ]]; then
+          exit 1
+        fi
+
+    - name: Test repository tooling scripts
       if: inputs.mode == 'full'
       shell: bash
-      run: pnpm typecheck
+      run: node --test scripts/lib/*.test.mjs .lefthook/commit-msg/conventional-commit.test.mjs
+
+    - name: Type-check
+      if: >-
+        inputs.mode == 'full' &&
+        (inputs.typecheck-all == 'true' || (inputs.typecheck-packages != '' && inputs.typecheck-packages != '[]'))
+      env:
+        TYPECHECK_ALL: ${{ inputs.typecheck-all }}
+        TYPECHECK_PACKAGES: ${{ inputs.typecheck-packages }}
+      shell: bash
+      run: |
+        if [[ "$TYPECHECK_ALL" == 'true' ]]; then
+          pnpm typecheck
+        else
+          mapfile -t packages < <(jq -r '.[]' <<< "$TYPECHECK_PACKAGES")
+          filters=()
+          for pkg in "${packages[@]}"; do
+            filters+=("--filter=$pkg")
+          done
+          pnpm exec turbo run typecheck "${filters[@]}"
+        fi
 
     - name: Check migrations, policies, and generated database types
       if: inputs.mode == 'full' && inputs.database == 'true'
@@ -71,6 +129,17 @@ runs:
           echo "apps/api/src/database.types.ts is stale. Run pnpm generate:db and commit the result."
           exit 1
         fi
+
+    - name: Restore Astro marketing asset cache
+      if: inputs.mode == 'full' && contains(inputs.projects, '"marketing"')
+      uses: actions/cache@v6
+      with:
+        path: |
+          apps/marketing/node_modules/.astro/assets
+          apps/marketing/node_modules/.astro/fonts
+        key: ${{ runner.os }}-astro-marketing-v1-${{ hashFiles('apps/marketing/src/assets/**', 'apps/marketing/astro.config.mjs', 'pnpm-lock.yaml') }}
+        restore-keys: |
+          ${{ runner.os }}-astro-marketing-v1-
 
     # Packaging without access to any environment. The deployment workflow builds once per
     # environment, in its own job, with the real public settings. Each wrangler.jsonc is

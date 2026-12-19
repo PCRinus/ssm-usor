@@ -51,67 +51,105 @@ the issue. Update the directory values by hand in `packages/contracts/src/itm-di
 
 ## Change selection
 
-`dorny/paths-filter` reads `.github/filters.yml`. For PRs it uses GitHub's changed-file list.
-A deployment compares its commit with the last commit deployed to the same environment, so
-everything since the last complete deployment there is in the comparison: non-prod with the
-commit of the last run of `deploy-non-prod.yml` on `main` that succeeded (or, without one, the
-push before), production with the release the last successful run of `deploy-production.yml`
-deployed (or, without one, everything). A run started by hand skips the comparison and selects
-everything (see below). The workflow itself is not path-filtered, so **Validate repository** remains
-available as a required PR check, including on documentation-only changes.
+`scripts/select-affected.mjs` decides what each run has to validate, test, build, and deploy.
+On pull requests it diffs `HEAD^1..HEAD` on GitHub's merge commit. A deployment compares its
+commit with the last commit deployed to the same environment, so everything since the last
+complete deployment there is in the comparison: non-prod with the commit of the last run of
+`deploy-non-prod.yml` on `main` that succeeded (or, without one, the push before), production
+with the release the last successful run of `deploy-production.yml` deployed (or, without one,
+everything). A run started by hand skips the comparison and selects everything (see below). The
+workflow itself is not path-filtered, so **Validate repository** remains available as a required
+PR check, including on documentation-only changes.
 
-| Changed files                                                                                                                             | Build/deployment targets                              |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `apps/marketing/**`                                                                                                                       | Marketing                                             |
-| `apps/help/**`                                                                                                                            | Help site                                             |
-| `apps/app/**`, `packages/help-topics/**`                                                                                                  | SPA                                                   |
-| `apps/portal/**`                                                                                                                          | Portal                                                |
-| `apps/admin/**`                                                                                                                           | Admin app ([guide](admin.md))                         |
-| `packages/api-http/**`                                                                                                                    | SPA, portal and admin app                             |
-| `packages/observability/**`                                                                                                               | SPA and portal                                        |
-| `packages/spa-runtime/**`                                                                                                                 | SPA, portal and admin app                             |
-| `apps/api/**` (except the shared contract below)                                                                                          | API                                                   |
-| `apps/mail/**`                                                                                                                            | Mail Worker                                           |
-| `apps/sms/**`                                                                                                                             | SMS Worker ([guide](sms.md))                          |
-| `apps/pdf/**`, `packages/contracts/src/pdf.ts`, `signer*.ts` and `extractor*.ts` in the same folder                                       | PDF Worker and its container images ([guide](pdf.md)) |
-| `apps/database-backup/**`                                                                                                                 | [Restore drill](database-backup.md) only              |
-| `apps/legislation/**`, `packages/legislation/**`, `packages/document-engine/**`                                                           | Legislation Worker                                    |
-| `packages/document-engine/package.json`, `tsconfig*.json` and `src/token-diff.ts` in the same folder                                      | SPA and admin app                                     |
-| `packages/document-engine/src/signing.ts`, `packages/document-engine/tools/import/signing.ro.json`                                        | SPA                                                   |
-| `packages/ui/**`                                                                                                                          | SPA, portal, admin app and marketing                  |
-| `packages/design-tokens/**`                                                                                                               | SPA, portal, admin app, marketing and help site       |
-| `packages/contracts/**`                                                                                                                   | API, SPA, portal, admin app, mail and SMS Workers     |
-| `apps/api/openapi.json`                                                                                                                   | API and SPA                                           |
-| `orval.config.ts`                                                                                                                         | SPA                                                   |
-| `supabase/config.toml`, `supabase/migrations/**`, workflow/action/filter files                                                            | Database (hosted migrations and configuration)        |
-| Root package/lockfile/workspace configuration, Node version, shared TypeScript/Turbo configuration, patches, workflow/action/filter files | All of them                                           |
-| Root documentation, lint/format configuration, other files not matched by the filters                                                     | No deployment; validation still runs                  |
+The selector reads the workspace dependency graph from `apps/*/package.json` and
+`packages/*/package.json`, and narrows the coarsest shared inputs instead of fanning every edit
+out to every target:
 
-Rules are intentionally conservative: an application-local test or configuration change also
-selects that application. A lockfile change selects all of them; we do not maintain custom
-lockfile dependency analysis. Add shared build inputs to both the filters and Turbo's cache
-inputs when introducing them. Generated API files must still be committed and pass
-`pnpm check:generated`.
+- **`pnpm-lock.yaml` (`scripts/lib/lockfile-diff.mjs`):** diffs the lockfile's per-importer
+  dependency closures and marks only the workspaces whose resolved package graph changed (falling
+  back to every target when root dependencies, lockfile settings, or `patchedDependencies` change,
+  or when a lockfile diff cannot be parsed cleanly).
+- **`packages/contracts/src/**`:** traces each application's actual runtime imports from
+  `@ssm-usor/contracts` (both subpath imports and named barrel imports) and diffs generated
+  client blocks inside `client-contracts.gen.ts`, so editing one domain contract selects only
+  the applications that import it.
+- **`packages/document-engine/**` and `packages/evacuation-plan/**`:** narrow subpath edges
+  keep UI-only or signing-only helpers from triggering unrelated workers.
+- **Tests, E2E suites, and docs:** test-only and E2E-only edits run the relevant test suites
+  without triggering builds or deployments; documentation-only changes run lint and formatting
+  and skip tests and builds.
+- **Database and templates:** `supabase/migrations/**` selects database migrations and local DB
+  checks without forcing `supabase config push` or template re-registration; `supabase/config.toml`
+  selects hosted config push; `supabase/tests/**` selects local DB checks only; template changes
+  under `packages/document-engine/tools/import/**` or `apps/api/scripts/**` select template
+  registration separately from unrelated API changes.
+- **`.github/filters.yml`:** kept for `apps/marketing/scripts/blog-publish.ts`, which uses its
+  `marketing` path list to decide whether a merged blog post can go out without a full release.
+
+| Changed files                                                                                                                   | Build/deployment targets                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `apps/marketing/**`                                                                                                             | Marketing                                                                  |
+| `apps/help/**`                                                                                                                  | Help site                                                                  |
+| `apps/app/**`, `packages/help-topics/**`                                                                                        | SPA                                                                        |
+| `apps/portal/**`                                                                                                                | Portal                                                                     |
+| `apps/admin/**`                                                                                                                 | Admin app ([guide](admin.md))                                              |
+| `packages/api-http/**`, `packages/spa-runtime/**`, `packages/ui/**`                                                             | SPA, portal and admin app                                                  |
+| `packages/observability/**`                                                                                                     | SPA and portal                                                             |
+| `apps/api/**` (runtime files; excluding tests and `scripts/**`)                                                                 | API                                                                        |
+| `apps/api/scripts/**`, `packages/document-engine/tools/import/**` (non-test), `apps/pdf/**`                                     | Template registration (and PDF Worker for `apps/pdf/**`)                   |
+| `apps/mail/**`                                                                                                                  | Mail Worker                                                                |
+| `apps/sms/**`                                                                                                                   | SMS Worker ([guide](sms.md))                                               |
+| `apps/pdf/**`, `packages/contracts/src/{pdf,signer,extractor}*.ts`                                                              | PDF Worker and its container images ([guide](pdf.md))                      |
+| `apps/database-backup/**`                                                                                                       | [Restore drill](database-backup.md) only                                   |
+| `apps/legislation/**`, `packages/legislation/**`, `packages/document-engine/**` (runtime)                                       | Legislation Worker (and API for `document-engine`)                         |
+| `packages/document-engine/src/token-diff.ts`, `src/signing.ts`, `tools/import/signing.ro.json`                                  | SPA (and admin app for `token-diff.ts`)                                    |
+| `packages/design-tokens/**`                                                                                                     | SPA, portal, admin app, marketing and help site                            |
+| `packages/contracts/src/**`                                                                                                     | Only the applications that import the changed contract files/symbols       |
+| `apps/api/openapi.json`, `orval.config.ts`                                                                                      | API and/or SPA                                                             |
+| `supabase/migrations/**`                                                                                                        | Database migrations (and local DB checks)                                  |
+| `supabase/config.toml`                                                                                                          | Hosted Supabase auth/project config push                                   |
+| `supabase/tests/**`                                                                                                             | Local DB checks only (no hosted deploy)                                    |
+| `pnpm-lock.yaml`                                                                                                                | Workspaces whose resolved dependency closure changed (or all on root edit) |
+| Root `package.json`, `pnpm-workspace.yaml`, `.nvmrc`, `tsconfig.base.json`, `turbo.json`, `patches/**`, shared workflow/actions | All of them                                                                |
+| Root documentation, lint/format configuration, test-only or other files with no runtime impact                                  | No deployment; relevant checks/tests still run                             |
+
+Add shared build inputs to both `scripts/lib/select-affected.mjs` and Turbo's cache inputs when
+introducing them. Generated API files must still be committed and pass `pnpm check:generated`.
 
 ## Validation, builds, and artifacts
 
-Generated-code checks, lint and type checks run repository-wide once per revision, in one job,
-**Validate repository**. The unit and integration tests (`pnpm test`) run once per revision in
-a job of their own, **Run tests**, beside it: they take about as long as every other check
-together, so after them they would double the job. Both jobs restore and save Turbo's cache, in
-scopes of their own. When the database or API is selected, validation also starts a local
-Supabase database in Docker, applies every migration from scratch, runs the pgTAP policy tests,
-and fails if `apps/api/src/database.types.ts` no longer matches the schema. The stack starts
-in the background at the top of the job and is collected before the database tests, so its
-minute and a half of pulling and booting overlaps with the other checks. On PRs, selected
-applications are also built and packaged with Wrangler's dry run, without access to any
-environment or publishing, once for each environment in `wrangler.jsonc` (production at the
-top level, then `non-prod`), so a mistake in either fails before the merge.
+Generated-code checks, lint, and type checks run once per revision in **Validate repository**
+(`.github/actions/validate`). Inside that job:
 
-A pull request that touches no code (the `code` filter: applications, packages, Supabase,
-root configuration, workflow files) only has its formatting and lint checked, and skips the
-tests. In practice that is documentation. In a deployment, validation and the tests run only
-when something is selected to deploy.
+- **ESLint and Prettier** run in parallel with `--cache --cache-strategy content` persisted in
+  `.cache/lint`, so unchanged files are skipped across runs.
+- **`pnpm check:generated`** runs independent generators in parallel and supports `--only=...`
+  so PR and deploy runs only run generators whose inputs changed (or all of them on shared
+  config/lockfile changes).
+- **`turbo run typecheck`** runs across the affected workspace filter when `typecheck_filter`
+  is narrowed, or repository-wide when shared config changed.
+- When `database_checks` is selected (migrations, `supabase/tests/**`, `apps/api` runtime, or
+  database types), validation also starts a local Supabase database in Docker in the background
+  at the top of the job, applies every migration from scratch, runs the pgTAP policy tests, and
+  fails if `apps/api/src/database.types.ts` no longer matches the schema.
+- On PRs, selected applications are also built and packaged with Wrangler's dry run, without
+  access to any environment or publishing, once for each environment in `wrangler.jsonc`
+  (production at the top level, then `non-prod`), so a mistake in either fails before the merge.
+
+Unit and integration tests run beside validation, split by blast radius so heavy packages run
+in parallel and unaffected packages are skipped:
+
+- **Test packages**: affected packages other than the heavy suites below.
+- **Test SPA (1/2, 2/2)**: `apps/app` Vitest suite sharded 2-way (`--shard=1/2`, `--shard=2/2`).
+- **Test API**: `apps/api` Vitest suite.
+- **Test document engine**: `packages/document-engine` Vitest suite.
+
+A pull request that touches no code only has its formatting and lint checked, and skips the
+tests. In a deployment, validation and the tests run only when something is selected to deploy
+and `skip-checks` is not set. **Deploy production** and **Blog deploy** pass `skip-checks: true`
+because both only ever deploy commits that **Deploy non-prod** has already validated and tested
+on `main` (and **Deploy production**'s `Choose the release` uses a blobless clone,
+`filter: blob:none`, to avoid downloading full blob history).
 
 `pnpm check:generated` also regenerates the help topics (`packages/help-topics/src/topics.ts`)
 from the articles' front matter, and the help site's build fails when a topic's anchor is not
@@ -138,9 +176,13 @@ dry-run task depends on that build.
 
 Each build uploads a `release-<application>-<environment>-<commit>` artifact, retained for seven
 days. The artifact includes the Wrangler bundle and, for the frontends, the static `dist`
-assets. Deployment jobs download their matching artifact. API, mail, PDF, legislation, marketing, help and the admin app upload the
-already-bundled Worker with `--no-bundle`; SPA uploads the built static assets. No deployment
-job runs lint, tests, application builds, or code generation again before publishing.
+assets. Deployment jobs download their matching artifact and use `.github/actions/setup-wrangler`
+(cached standalone `wrangler` pinned to `pnpm-lock.yaml`, without installing the workspace
+monorepo) instead of `.github/actions/setup`. API, mail, PDF, legislation, marketing, help and
+the admin app upload the already-bundled Worker with `--no-bundle`; SPA uploads the built static
+assets. No deployment job runs lint, tests, application builds, or code generation again before
+publishing. Template registration (`apps/api/scripts/lib/register-templates.ts`) runs with
+bounded concurrency (8 in-flight templates) when `templates` is selected.
 
 Every job that runs Wrangler gets `CLOUDFLARE_ENV` for the whole workflow: `non-prod`, or empty
 for production, which is the top level of each `wrangler.jsonc`. It reaches every Wrangler
@@ -180,7 +222,7 @@ without it the job only leaves a notice, and `POST /run` answers `404`. So is
 without it the job warns and nothing is posted. The job also sets `ENVIRONMENT`, which the
 notices name.
 
-When `supabase/config.toml` or a migration changes, a last job applies the file to the
+When `supabase/config.toml` changes, a last job applies the file to the
 environment's project with `supabase config push`, after the API, because the Send Email hook it declares
 must not point at an endpoint that is not deployed yet, and after the SPA, the portal and the admin app, because
 the CAPTCHA it turns on refuses a sign-in without the Turnstile token only the new pages send. Only properties the file declares are
@@ -201,15 +243,23 @@ deployments do nothing when there is nothing to apply, which is why workflow fil
 them: the commit that fixes a broken workflow retries them. A job that waits for the API
 treats a skipped API deployment as fine only when the API was not selected; selected and
 skipped means something before it failed.
-**Browser flow tests** run beside validation on pull requests only, when the SPA, the portal,
-the API, or the database is selected: the SPA's flows unless only the portal is, then the
-portal's (`apps/portal/e2e/flows`, a sign-in by code) unless only the SPA is. The two run one
-after the other because both serve the API on the port the local stack's auth hooks call. They are not repeated after the merge: no deployment waits for them,
-and the pull request has just run them. Their three slow starts, the Supabase containers, the
-PDF converter's image and the browser, do not depend on one another, so the first two start in
-the background and are collected where they are needed. They use a local Supabase stack, the API served by Node
-with an in-memory mailer and SMS sender, and a preview build of the SPA or the portal, so they
-can create users and "send" email and codes without touching production. No deployment waits for them.
+**Browser flow tests** run beside validation on pull requests only, split into independent
+parallel jobs so each runs only the services it needs:
+
+- **SPA browser flows (1/3, 2/3, 3/3)**: runs when the SPA, API, or database migrations/config
+  change (or SPA flow files change), sharded 3-way across runners with local Supabase, the API
+  served by Node with an in-memory mailer and SMS sender, a preview build of the SPA, and a
+  local PDF converter container.
+- **Portal browser flows**: runs when the portal, API, or database migrations/config change (or
+  portal flow files change), with local Supabase and the portal preview build (no Gotenberg
+  container or template seeding).
+- **Template conversion check**: runs only when `convert_templates` is selected (templates,
+  document-engine conversion logic, or `apps/pdf`), starting Gotenberg alone without Supabase
+  or Chromium.
+
+They are not repeated after the merge: no deployment waits for them, and the pull request has
+just run them. Inside each flow job, independent slow starts (Supabase containers, PDF
+converter image, Playwright Chromium) overlap in the background.
 
 Browser tests run in their own job, **Verify deployed SPA**, after the SPA deployment has
 finished and been reported, and fail the workflow run if they fail. Because the SPA is already
@@ -326,16 +376,21 @@ rename's own merge starts.
 ## Caching
 
 `.github/actions/setup/action.yml` centralizes pnpm/Node setup and frozen-lockfile installation.
-The existing pnpm dependency cache is retained. Validation and build jobs also use
-`actions/cache` for `.turbo`, with a build scope per environment; deployment jobs need only the
-dependency cache and artifacts.
+The existing pnpm dependency cache is retained. Validation, test, and build jobs also use
+`actions/cache` for `.turbo`, with a build scope per environment. Artifact-only deployment jobs
+use `.github/actions/setup-wrangler`, which caches the standalone `wrangler` binary keyed by its
+version in `pnpm-lock.yaml` instead of restoring the full monorepo.
 
 Cache keys separate operating system, Node major, lockfile, job scope, run, and retry attempt.
-Restore prefixes permit reuse from earlier runs and other build jobs with the same lockfile.
-Turbo decides which restored task results are valid using its own input hashes. The root
-TypeScript configuration and Node version file are global hash inputs. A missing or evicted
-cache only costs execution time; deployment artifacts are required and cannot be substituted
-with arbitrary cached files.
+Restore prefixes permit reuse from earlier runs with the same lockfile, and fall back to
+lockfile-independent prefixes for `.turbo` so a single dependency bump does not invalidate
+unrelated workspace task hashes (`turbo.json` caps cache age at 7 days and size at 1 GB).
+Validation also caches `.cache/lint` (ESLint and Prettier content-hashed caches) and both
+validation and deploy builds cache `apps/marketing/node_modules/.astro/{assets,fonts}` so Astro
+reuses Sharp-encoded marketing images across builds. Turbo decides which restored task results
+are valid using its own input hashes. The root TypeScript configuration and Node version file are
+global hash inputs. A missing or evicted cache only costs execution time; deployment artifacts
+are required and cannot be substituted with arbitrary cached files.
 
 ## Concurrency and recovery
 

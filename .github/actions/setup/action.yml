@@ -19,6 +19,9 @@ runs:
         cache: true
         install: false
 
+    # Fall back past the lockfile hash too: Turbo includes each package's resolved dependencies
+    # in its own task hash, so a dependency added to one workspace still reuses cached results
+    # for the untouched packages.
     - name: Restore Turbo task cache
       if: inputs.turbo-cache == 'true'
       uses: actions/cache@v6
@@ -28,6 +31,8 @@ runs:
         restore-keys: |
           ${{ runner.os }}-node24-turbo-v1-${{ hashFiles('pnpm-lock.yaml') }}-${{ inputs.cache-scope }}-
           ${{ runner.os }}-node24-turbo-v1-${{ hashFiles('pnpm-lock.yaml') }}-
+          ${{ runner.os }}-node24-turbo-v1-${{ inputs.cache-scope }}-
+          ${{ runner.os }}-node24-turbo-v1-
 
     - name: Install dependencies
       shell: bash
