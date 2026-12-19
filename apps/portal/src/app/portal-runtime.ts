@@ -1,3 +1,4 @@
+import { createAuthLimitReporter } from '@ssm-usor/api-http/auth-limits';
 import { createQueryClient } from '@ssm-usor/spa-runtime/query-client';
 import { invalidateOnSessionChange } from '@ssm-usor/spa-runtime/session';
 import type { QueryClient } from '@tanstack/react-query';
@@ -15,7 +16,7 @@ export function createPortalRuntime(
   apiBaseUrl = import.meta.env.VITE_API_URL ??
     (import.meta.env.DEV ? 'http://localhost:8787' : undefined)
 ) {
-  const auth = createAuthStore(client, queryClient);
+  const auth = createAuthStore(client, queryClient, createAuthLimitReporter(apiBaseUrl));
   const apiRequest: ApiRequestOptions = {
     baseUrl: apiBaseUrl,
     getAccessToken: () => auth.getAccessToken(),

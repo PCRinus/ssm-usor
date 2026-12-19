@@ -1,3 +1,4 @@
+import type { AuthLimitReporter } from '@ssm-usor/api-http/auth-limits';
 import {
   type AuthError,
   createSessionStore,
@@ -24,7 +25,11 @@ export interface AuthClient extends SessionClient {
 export type CodeRequestResult = 'requested' | 'unreachable' | 'challenge-failed';
 export type CodeVerificationResult = 'signed-in' | 'invalid' | 'rate-limited' | 'unreachable';
 
-export function createAuthStore(client: AuthClient | null, queryClient: QueryClient) {
+export function createAuthStore(
+  client: AuthClient | null,
+  queryClient: QueryClient,
+  reportLimit: AuthLimitReporter = () => undefined
+) {
   const { store, publish } = createSessionStore(client, queryClient);
   const { ready } = store;
 
@@ -44,6 +49,7 @@ export function createAuthStore(client: AuthClient | null, queryClient: QueryCli
           options: { shouldCreateUser: false, captchaToken },
         });
         if (error && unreachable(error)) return 'unreachable';
+        if (error) reportLimit(error, 'portal_code_request');
         return error?.code === 'captcha_failed' ? 'challenge-failed' : 'requested';
       } catch {
         return 'unreachable';
@@ -60,6 +66,7 @@ export function createAuthStore(client: AuthClient | null, queryClient: QueryCli
         );
         if (error) {
           if (unreachable(error)) return 'unreachable';
+          reportLimit(error, 'portal_code_check');
           return error.status === 429 ? 'rate-limited' : 'invalid';
         }
         if (!data.session) return 'invalid';

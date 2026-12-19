@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/http.ts",
+    "./auth-limits": "./src/auth-limits.ts",
     "./file-link": "./src/file-link.ts"
   },
   "scripts": {

@@ -150,6 +150,10 @@ AI readings outside the four document imports — the identity card read on a wo
 
 The help articles and privacy pages do not change: Discord receives no personal data, and `public.ai_reading_runs` is service-role-only and stores no document content.
 
+## Amendment 2026-12-20: Supabase Auth limit alerts
+
+The same channel takes the Supabase Auth limit alerts (#517): the hooks' sends nearing an hourly cap (🟡 week), a hook that did not send (5xx, or 400 or 422 to a signed call) and a refusal at a limit reported by the sign-in pages (🔴 now), at most one per kind per clock hour across Worker isolates through `public.auth_limit_hours` and `public.record_auth_limit_event(...)`, releasing the claim if Discord drops the post. The messages carry the kind of limit, the page and counts; never an address or a number. See [API](../api.md#supabase-auth-limit-alerts).
+
 ## Consequences
 
 - Every import, abandoned and failed ones included, now leaves its documents with us for 12 months, where before an abandoned import's were gone in 14 days and a confirmed import's proposal in 30. What members see does not change.

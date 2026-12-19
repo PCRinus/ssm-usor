@@ -5,8 +5,10 @@ import { z } from 'zod';
 import { adminClient } from '../../lib/admin-db';
 import { appOrigin } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
+import { later } from '../../lib/later';
 import { isParticipantAccount } from '../../lib/participant-account';
 import { createRouter } from '../../router';
+import { type AuthChannel, authLimitWatch } from '../auth-limits/watch';
 import { smsSenderOf } from '../sms-usage/sender';
 import { signInOrganization } from '../sms-usage/sign-in';
 import { smsUsageStore } from '../sms-usage/store';
@@ -118,7 +120,23 @@ async function handOver(kind: 'email' | 'SMS', send: () => Promise<unknown>) {
   return Response.json({}, { status: 200 });
 }
 
+const hookChannels: Record<string, AuthChannel> = {
+  '/hooks/supabase/send-email': 'email',
+  '/hooks/supabase/send-sms': 'sms',
+};
+
 export const authHooksRouter = createRouter()
+  // The portal shows a code on its way whatever the hook answers, so a failure shows only here.
+  // A 400 or 422 to a signed call is a payload we no longer understand; a 403 is a refusal we
+  // meant, and a 401 an unsigned caller.
+  .use('/hooks/supabase/*', async (c, next) => {
+    await next();
+    const channel = hookChannels[c.req.path];
+    const status = c.res.status;
+    if (channel && (status >= 500 || status === 400 || status === 422)) {
+      later(c, authLimitWatch(c.env).hookFailed(channel, status));
+    }
+  })
   .post('/hooks/supabase/send-email', async (c) => {
     const secret = c.env.SUPABASE_AUTH_HOOK_SECRET;
     const mail = c.env.MAIL;
@@ -126,6 +144,8 @@ export const authHooksRouter = createRouter()
 
     const signed = await readSignedPayload(c, secret);
     if ('failure' in signed) return signed.failure;
+    // Supabase takes the email from its hourly cap before it calls the hook, whatever we answer.
+    later(c, authLimitWatch(c.env).sent('email'));
     const payload = sendEmailPayloadSchema.safeParse(signed.json);
     if (!payload.success) return hookError(400, 'The payload is not a Send Email hook payload.');
     const { user, email_data: emailData } = payload.data;
@@ -173,6 +193,7 @@ export const authHooksRouter = createRouter()
 
     const signed = await readSignedPayload(c, secret);
     if ('failure' in signed) return signed.failure;
+    later(c, authLimitWatch(c.env).sent('sms'));
     const payload = sendSmsPayloadSchema.safeParse(signed.json);
     if (!payload.success) return hookError(400, 'The payload is not a Send SMS hook payload.');
     const { user, sms: message } = payload.data;

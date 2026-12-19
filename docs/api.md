@@ -49,6 +49,7 @@ access token in the Authorization header; the publishable API key is not a user 
 | `GET /waitlist/confirm`                                                | Public, by emailed token              | `303` to the marketing site's confirmed or invalid-link page                                                                                                                                                                             |
 | `POST /hooks/supabase/send-email`                                      | Supabase Auth, by signature           | `200 {}` after handing the recovery, signup, password-changed or sign-in code email to the mail Worker                                                                                                                                   |
 | `POST /hooks/supabase/send-sms`                                        | Supabase Auth, by signature           | `200 {}` after handing the portal's sign-in code to the SMS Worker                                                                                                                                                                       |
+| `POST /auth-limits/refusals`                                           | Public                                | `204`; a Discord alert at most once an hour per limit ([Supabase Auth limit alerts](#supabase-auth-limit-alerts))                                                                                                                        |
 | `GET /me`                                                              | Verified, non-anonymous Supabase user | `{ "user", "profile", "membership", "impersonation", "subscription", "smsThisMonth", "creditsThisMonth", "features", "employeesOverStep", "analyticsChoices" }`; null when absent                                                        |
 | `DELETE /me/impersonation`                                             | Platform admin past the second factor | `204` after ending the caller's active impersonation, or when none is active                                                                                                                                                             |
 | `PATCH /me/profile`                                                    | Verified, non-anonymous Supabase user | The saved profile; creates it when the account has none                                                                                                                                                                                  |
@@ -3180,6 +3181,9 @@ to preview a page behind Access; the day summary has none. `ADMIN_ORIGIN` is
 | 🔴 AI reading failed                     | an AI reading outside the imports fails          | the gateway or provider refused (401/403/429/5xx), was unreachable, timed out, returned no usable answer, failed to render a scan, or threw an unexpected error (`aiReadingReporter`)          |
 | 🟡 AI reading fell back                  | an AI reading's fallback model answers           | the fallback answered after the primary failed (ID read); at most once per UTC day per `(kind, fallback_reason)` via `ai_reading_runs`                                                         |
 | 🔴 AI reading credit refund failed       | a credit refund fails after a reading fails      | refunding the charged credit threw or returned a database error (`aiReadingReporter`)                                                                                                          |
+| 🟡 Auth sends near a cap                 | the Send Email and Send SMS hooks                | 80 % of an hourly cap in a clock hour ([Supabase Auth limit alerts](#supabase-auth-limit-alerts))                                                                                              |
+| 🔴 Auth hook did not send                | the Send Email and Send SMS hooks                | a signed call answered 5xx, 400 or 422; once an hour per hook                                                                                                                                  |
+| 🔴 Auth refused at a limit               | `POST /auth-limits/refusals`                     | the app or the portal reports Supabase's 429 at a limit; once an hour per limit                                                                                                                |
 
 The thresholds are the constants of `import-alerts.ts`. AI readings outside the document imports
 (work-accident statement ID read, safety data sheet reading, and future AI readings) report through
@@ -3402,6 +3406,33 @@ SMS provider, switch the phone provider on there once with the hook selected and
 The hook itself, the password rules, and closed signup are declared in `supabase/config.toml`
 and applied to the hosted project by CI; see [CI/CD](ci-cd.md).
 
+### Supabase Auth limit alerts
+
+A request Supabase refuses at a limit never reaches the hooks, and the portal shows it as a code
+on its way (the app as a wait-and-retry message), so the API learns of it from two sides and posts to the alerts channel
+(`DISCORD_ALERTS_WEBHOOK`, see [Improvement copies and alerts](#improvement-copies-and-alerts)),
+at most once an hour per kind, counted in `auth_limit_hours` (#517):
+
+- **Near a cap (🟡).** Each signed call of either hook is counted, whatever it answers, since
+  Supabase takes it from the hourly cap before calling. At 240 emails or 160 SMS in a clock hour,
+  80 % of the caps (`AUTH_EMAILS_PER_HOUR` and `AUTH_SMS_PER_HOUR` in the auth-limits module,
+  which must match `[auth.rate_limit]`), it posts a warning.
+- **A hook not sending (🔴).** A hook answering 5xx, or 400 or 422 to a signed call (a payload it no
+  longer understands), posts on the first of the hour; a 403 is a refusal the hook means.
+
+Each message says what to do: where to raise a cap (and that the deploy puts the old one back
+unless `config.toml`, the deploy workflow and the module's constants change with it), which
+per-IP bucket a page filled, or which logs to read.
+
+- **A refusal (🔴).** `POST /auth-limits/refusals`, public and exempt from the client contract, takes
+  `{ limit, surface }` from the app's and the portal's sign-in, registration, reset, second-factor
+  and code pages: `email` or `sms` when Supabase answers `over_email_send_rate_limit` or
+  `over_sms_send_rate_limit` with its cap's message ("rate limit exceeded"; the same codes with "you
+  can only request this after" are one account's minute between codes, not reported), `requests`
+  on `over_request_rate_limit`, which Supabase counts per IP address. It answers `204` and posts on the first report of the hour for
+  that limit, naming the page. Both fields are closed lists, so an anonymous caller can put no text
+  in the channel, and a forged report costs at most one false alert an hour per limit.
+
 ## Source layout
 
 ```text
@@ -3447,7 +3478,8 @@ release after refuses it (`missingContractPasses` in `src/lib/client-contract.ts
 preflight is never checked, nor the routes no client of ours calls, listed in
 `contractExemptPaths` beside the check: `/health`, `/billing/stripe-webhook`, the
 `/hooks/supabase/…` hooks, `/waitlist` and `/waitlist/confirm`, `/files/download` (opened by the
-browser as a link), `/openapi.json` and `/docs`. A new route is checked unless it is added there.
+browser as a link), `/auth-limits/refusals` (a plain fetch from the sign-in pages, which an
+outdated page must still be able to send), `/openapi.json` and `/docs`. A new route is checked unless it is added there.
 The `Admin` entrypoint (ADR 038) is not checked.
 
 Upstream error details are not returned to callers; database failures are logged by context
