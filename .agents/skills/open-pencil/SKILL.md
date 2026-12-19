@@ -22,8 +22,8 @@ Use OpenPencil (via the `open-pencil` MCP server) as the shared visual canvas fo
    Wait briefly (~2–3 seconds) and call `list_documents` again.
 3. Choose the target document:
    - If the user already has a relevant document open, inspect it (`get_page_tree` / `get_document_info`) and work in it.
-   - If the repository has an existing `.fig` file (e.g., under `designs/`), open it with `open_document`.
-   - Otherwise, create a new document with `create_document` (default `kind: "design"`).
+   - If the repository has an existing design file under `designs/`, open it with `open_document` (or `open -a OpenPencil <repo-root>/designs/<feature-name>.fig` if the stdio bridge returns `forbidden path`—opening through macOS grants OpenPencil write access so `save_document` works in place).
+   - Otherwise, create a new document with `create_document` (default `kind: "design"`), passing `path` as `<repo-root>/designs/<feature-name>.fig` (`.jam` for boards, `.deck` for slides) so it is named from the start. If `create_document` rejects `path` with `forbidden path`, create it without `path` and bind it on save in Step 5.
 
 ## 2. Gather Context Before Drawing
 
@@ -51,5 +51,10 @@ Always verify the rendered output—never assume a `render` call looks right wit
 
 ## 5. Save & Hand Off Cleanly
 
-- Save the `.fig` file to a consistent repo location (e.g., `designs/<feature-name>.fig`) via `save_document` when the user wants it tracked, so any other agent or human can reopen and continue iterating on it.
-- In your reply, summarize what was designed/changed, note any saved `.fig` path, and embed or share the exported preview image when helpful.
+**Every design iteration must end with a saved file.** A round is incomplete while the document is `Untitled` or has unsaved edits.
+
+1. **Save via `save_document`:**
+   - If the document already has a path (reported by `list_documents`), call `save_document` with its `document_id`.
+   - If the document is `Untitled`, save it to `<repo-root>/designs/<feature-name>.fig` (`.jam` for boards, `.deck` for slides), using a kebab-case feature name (e.g., `designs/two-factor-auth.fig`). Create `designs/` first if it does not exist.
+   - If `save_document` fails with `forbidden path` (OpenPencil's Tauri sandbox rejects brand-new repo paths sent over the `openpencil-mcp` stdio bridge), ask the user to press `Cmd+S` in OpenPencil once to save to `<repo-root>/designs/<feature-name>.fig`. Once saved via the native dialog (or opened with `open -a OpenPencil <path>`), `save_document` with `document_id` saves in place on every future iteration. Never leave the document silently unsaved.
+2. **Confirm the save:** Verify `save_document` succeeded and include the saved file path in your reply alongside a summary of what changed and the exported preview image when helpful.
