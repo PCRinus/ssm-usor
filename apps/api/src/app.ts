@@ -11,6 +11,7 @@ import { ApiError, errorStatus, fromEngineError } from './lib/errors';
 import { guardMessagesDuringImpersonation } from './lib/impersonation';
 import { documentIdentityConflict, openApiConfig } from './lib/openapi';
 import { authHooksRouter } from './modules/auth-hooks';
+import { authLimitsRouter } from './modules/auth-limits';
 import { billingRouter } from './modules/billing';
 import { fromStripeError } from './modules/billing/stripe';
 import { clientFilesRouter } from './modules/client-files';
@@ -166,6 +167,7 @@ export function createApp() {
   app.route('/', signingRouter);
   app.route('/', waitlistRouter);
   app.route('/', authHooksRouter);
+  app.route('/', authLimitsRouter);
   app.route('/', workAccidentsRouter);
 
   app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {

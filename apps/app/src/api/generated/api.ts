@@ -20345,6 +20345,34 @@ export interface WaitlistSubscribeRequest {
   turnstileToken: string;
 }
 
+export type AuthLimitRefusalLimit =
+  (typeof AuthLimitRefusalLimit)[keyof typeof AuthLimitRefusalLimit];
+
+export const AuthLimitRefusalLimit = {
+  email: 'email',
+  sms: 'sms',
+  requests: 'requests',
+} as const;
+
+export type AuthLimitRefusalSurface =
+  (typeof AuthLimitRefusalSurface)[keyof typeof AuthLimitRefusalSurface];
+
+export const AuthLimitRefusalSurface = {
+  app_sign_in: 'app_sign_in',
+  app_sign_up: 'app_sign_up',
+  app_password_reset: 'app_password_reset',
+  app_email_link: 'app_email_link',
+  app_password_change: 'app_password_change',
+  app_second_factor: 'app_second_factor',
+  portal_code_request: 'portal_code_request',
+  portal_code_check: 'portal_code_check',
+} as const;
+
+export interface AuthLimitRefusal {
+  limit: AuthLimitRefusalLimit;
+  surface: AuthLimitRefusalSurface;
+}
+
 export type WorkAccidentCaseDocumentsResponseMissingDossierItemsItemSection =
   (typeof WorkAccidentCaseDocumentsResponseMissingDossierItemsItemSection)[keyof typeof WorkAccidentCaseDocumentsResponseMissingDossierItemsItemSection];
 
@@ -58652,6 +58680,95 @@ export function useConfirmWaitlistSubscription<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getReportAuthLimitRefusalUrl = () => {
+  return `/auth-limits/refusals`;
+};
+
+/**
+ * Public, called by the app and the portal when Supabase Auth answers 429 at a rate limit, which the portal shows as a code on its way and the app as a wait-and-retry message. Carries the kind of limit and the page only, never an address. Posts to the operators at most once an hour per kind of limit.
+ * @summary Report that Supabase Auth refused a request at a rate limit
+ */
+export const reportAuthLimitRefusal = async (
+  authLimitRefusal: AuthLimitRefusal,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<void> => {
+  return apiFetch<void>(getReportAuthLimitRefusalUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(authLimitRefusal),
+  });
+};
+
+export const getReportAuthLimitRefusalMutationKey = () => ['reportAuthLimitRefusal'] as const;
+
+export const getReportAuthLimitRefusalMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reportAuthLimitRefusal>>,
+    TError,
+    ReportAuthLimitRefusalMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reportAuthLimitRefusal>>,
+  TError,
+  ReportAuthLimitRefusalMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReportAuthLimitRefusalMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reportAuthLimitRefusal>>,
+    ReportAuthLimitRefusalMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return reportAuthLimitRefusal(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReportAuthLimitRefusalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reportAuthLimitRefusal>>
+>;
+export type ReportAuthLimitRefusalMutationBody = AuthLimitRefusal;
+export type ReportAuthLimitRefusalMutationError = ErrorType<ApiErrorResponse>;
+export type ReportAuthLimitRefusalMutationVariables = { data: AuthLimitRefusal };
+
+/**
+ * Public, called by the app and the portal when Supabase Auth answers 429 at a rate limit, which the portal shows as a code on its way and the app as a wait-and-retry message. Carries the kind of limit and the page only, never an address. Posts to the operators at most once an hour per kind of limit.
+ * @summary Report that Supabase Auth refused a request at a rate limit
+ */
+export const useReportAuthLimitRefusal = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof reportAuthLimitRefusal>>,
+      TError,
+      ReportAuthLimitRefusalMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof reportAuthLimitRefusal>>,
+  TError,
+  ReportAuthLimitRefusalMutationVariables,
+  TContext
+> => {
+  return useMutation(getReportAuthLimitRefusalMutationOptions(options), queryClient);
+};
 
 export const getListWorkAccidentDocumentsUrl = (clientId: string, caseId: string) => {
   return `/clients/${clientId}/work-accidents/${caseId}/documents`;

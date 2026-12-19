@@ -1,16 +1,22 @@
-import { clientContractFingerprints, clientContractHeader } from '@ssm-usor/contracts';
+import {
+  authLimitRefusalPath,
+  clientContractFingerprints,
+  clientContractHeader,
+} from '@ssm-usor/contracts';
 import { createMiddleware } from 'hono/factory';
 
 import type { ApiEnv } from './env';
 import { ApiError } from './errors';
 
 // Routes no generated client calls: a service's webhook, a link opened in a browser, the
-// marketing site's form and the API's own docs. Every other route is checked (ADR 040).
+// marketing site's form, the sign-in pages' limit report (which an outdated page must still be
+// able to send) and the API's own docs. Every other route is checked (ADR 040).
 export const contractExemptPaths = new Set([
   '/health',
   '/billing/stripe-webhook',
   '/hooks/supabase/send-email',
   '/hooks/supabase/send-sms',
+  authLimitRefusalPath,
   '/waitlist',
   '/waitlist/confirm',
   '/files/download',

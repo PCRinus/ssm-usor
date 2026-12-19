@@ -1,3 +1,5 @@
+import type { AuthLimitReporter } from '@ssm-usor/api-http/auth-limits';
+import type { AuthLimitSurface } from '@ssm-usor/contracts';
 import {
   type AuthError,
   createSessionStore,
@@ -176,8 +178,13 @@ export const hasSecondFactor = (session: Session | null) => Boolean(verifiedSeco
 export function createAuthStore(
   client: AuthClient | null,
   queryClient: QueryClient,
-  options?: { verifyCurrentPassword?: VerifyCurrentPassword }
+  options?: { verifyCurrentPassword?: VerifyCurrentPassword; reportLimit?: AuthLimitReporter }
 ) {
+  const refused = (error: AuthError, surface: AuthLimitSurface) => {
+    options?.reportLimit?.(error, surface);
+    return error;
+  };
+
   // The account whose session a recovery link signed in, until it sets its new password.
   let recoveredUserId = readRecoveredUser();
   const setRecoveredUser = (userId: string | null) => {
@@ -222,7 +229,9 @@ export function createAuthStore(
   async function updatePassword(password: string, { acceptCurrent = false } = {}) {
     if (!client) throw new Error('Authentication is not configured.');
     const { error } = await client.updateUser({ password });
-    if (error && !(acceptCurrent && error.code === 'same_password')) throw error;
+    if (error && !(acceptCurrent && error.code === 'same_password')) {
+      throw refused(error, 'app_password_change');
+    }
     setRecoveredUser(null);
     // The password is already changed; failing to end other sessions is not worth an error.
     await client.signOut({ scope: 'others' }).catch(() => undefined);
@@ -238,6 +247,7 @@ export function createAuthStore(
   }
 
   function mapMfaError(error: AuthError): Exclude<VerifyResult, 'verified'> {
+    refused(error, 'app_second_factor');
     if (
       unreachable(error) ||
       error.name === 'AuthRetryableFetchError' ||
@@ -838,7 +848,7 @@ export function createAuthStore(
         password,
         options: { captchaToken },
       });
-      if (error) throw error;
+      if (error) throw refused(error, 'app_sign_in');
       if (!data.session) throw new Error('No session was returned.');
       publish(data.session);
     },
@@ -848,7 +858,7 @@ export function createAuthStore(
     async signUp(email: string, password: string, captchaToken?: string) {
       if (!client) throw new Error('Authentication is not configured.');
       const { data, error } = await client.signUp({ email, password, options: { captchaToken } });
-      if (error) throw error;
+      if (error) throw refused(error, 'app_sign_up');
       if (data.session) publish(data.session);
     },
     // Uses up the token from a confirmation email and signs its owner in. As with a recovery
@@ -857,7 +867,7 @@ export function createAuthStore(
       if (!client) throw new Error('Authentication is not configured.');
       await ready;
       const { data, error } = await client.verifyOtp({ token_hash: tokenHash, type: 'email' });
-      if (error) throw error;
+      if (error) throw refused(error, 'app_email_link');
       if (!data.session) throw new Error('No session was returned.');
       publish(data.session);
     },
@@ -865,7 +875,7 @@ export function createAuthStore(
     async requestPasswordReset(email: string, captchaToken?: string) {
       if (!client) throw new Error('Authentication is not configured.');
       const { error } = await client.resetPasswordForEmail(email, { captchaToken });
-      if (error) throw error;
+      if (error) throw refused(error, 'app_password_reset');
     },
     // Uses up the token from a recovery email and signs its owner in. Call it only when
     // the person submits a new password, never on page load: mail scanners open links.
@@ -873,7 +883,7 @@ export function createAuthStore(
       if (!client) throw new Error('Authentication is not configured.');
       await ready;
       const { data, error } = await client.verifyOtp({ token_hash: tokenHash, type: 'recovery' });
-      if (error) throw error;
+      if (error) throw refused(error, 'app_email_link');
       if (!data.session) throw new Error('No session was returned.');
       setRecoveredUser(data.session.user.id);
       publish(data.session);
@@ -895,7 +905,7 @@ export function createAuthStore(
         exchange = ready
           .then(() => client.exchangeCodeForSession(code))
           .then(({ data, error }) => {
-            if (error) throw error;
+            if (error) throw refused(error, 'app_sign_in');
             if (!data.session) throw new Error('No session was returned.');
             publish(data.session);
           });
@@ -926,7 +936,7 @@ export function createAuthStore(
         password: currentPassword,
         options: { captchaToken },
       });
-      if (error) throw error;
+      if (error) throw refused(error, 'app_password_change');
       if (userId !== expectedUserId || !(await sessionStillMatchesUser(expectedUserId))) {
         throw { message: 'Session changed', status: 401, code: 'session_not_found' };
       }

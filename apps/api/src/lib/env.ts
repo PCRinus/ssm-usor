@@ -123,8 +123,8 @@ export type ApiEnv = {
     // https://gateway.ai.cloudflare.com/v1/<account>/<gateway>, and a token with AI Gateway Run.
     AI_GATEWAY_URL?: string;
     AI_GATEWAY_TOKEN?: string;
-    // A Discord webhook, one per environment, for the imports' alerts (ADR 037); without it
-    // they are skipped.
+    // A Discord webhook, one per environment, for the imports' alerts (ADR 037) and the Supabase
+    // Auth limit alerts (#517); without it they are skipped.
     DISCORD_ALERTS_WEBHOOK?: string;
     // A Discord webhook, one channel per environment, for invoicing problems (ADR 029); without
     // it they are skipped.

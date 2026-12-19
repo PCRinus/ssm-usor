@@ -784,3 +784,39 @@ describe('two-factor management', () => {
     auth.dispose();
   });
 });
+
+describe('a refusal at a Supabase Auth limit', () => {
+  const limited = {
+    name: 'AuthApiError',
+    status: 429,
+    code: 'over_email_send_rate_limit',
+    message: 'email rate limit exceeded',
+  };
+
+  it('is reported with the page it happened on and still thrown to the form', async () => {
+    const fixture = authFixture();
+    fixture.client.resetPasswordForEmail.mockResolvedValue({ error: limited as never });
+    const reportLimit = vi.fn();
+    const auth = createAuthStore(fixture.client, createQueryClient(), { reportLimit });
+
+    await expect(auth.requestPasswordReset('ana@example.ro')).rejects.toBe(limited);
+
+    expect(reportLimit).toHaveBeenCalledWith(limited, 'app_password_reset');
+    auth.dispose();
+  });
+
+  it('is reported from a sign-in', async () => {
+    const fixture = authFixture();
+    fixture.client.signInWithPassword.mockResolvedValue({
+      data: { session: null },
+      error: limited as never,
+    });
+    const reportLimit = vi.fn();
+    const auth = createAuthStore(fixture.client, createQueryClient(), { reportLimit });
+
+    await expect(auth.signIn('ana@example.ro', 'parola')).rejects.toBe(limited);
+
+    expect(reportLimit).toHaveBeenCalledWith(limited, 'app_sign_in');
+    auth.dispose();
+  });
+});

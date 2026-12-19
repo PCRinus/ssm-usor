@@ -168,10 +168,11 @@ is production's and is what `wrangler dev` reads. A Worker without it counts as 
 production, so a production API deployed by any other way must be given `ENVIRONMENT=production`
 or every member sees the line.
 
-### Discord alerts for imports
+### Discord alerts for imports and sign-in limits
 
 The API posts alerts and the daily summary for document imports and other AI readings (work-accident
-statement ID reads, safety data sheet readings) to a Discord channel through a webhook
+statement ID reads, safety data sheet readings), and the Supabase Auth limit alerts
+([API](api.md#supabase-auth-limit-alerts)), to a Discord channel through a webhook
 ([ADR 037](architecture/adr-037-import-quality-and-alerts.md)), one channel per environment, so
 that non-prod's test noise stays out of production's. The deploy workflow uploads the GitHub
 environment secret `DISCORD_ALERTS_WEBHOOK` to the API Worker when it is set, and warns without

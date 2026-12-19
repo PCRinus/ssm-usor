@@ -33433,6 +33433,30 @@
         },
         "required": ["email", "consentVersion", "turnstileToken"]
       },
+      "AuthLimitRefusal": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "string",
+            "enum": ["email", "sms", "requests"]
+          },
+          "surface": {
+            "type": "string",
+            "enum": [
+              "app_sign_in",
+              "app_sign_up",
+              "app_password_reset",
+              "app_email_link",
+              "app_password_change",
+              "app_second_factor",
+              "portal_code_request",
+              "portal_code_check"
+            ]
+          }
+        },
+        "required": ["limit", "surface"],
+        "additionalProperties": false
+      },
       "WorkAccidentCaseDocumentsResponse": {
         "type": "object",
         "properties": {
@@ -74286,6 +74310,48 @@
         "responses": {
           "303": {
             "description": "Redirect to the confirmed or the invalid-link page"
+          }
+        }
+      }
+    },
+    "/auth-limits/refusals": {
+      "post": {
+        "operationId": "reportAuthLimitRefusal",
+        "summary": "Report that Supabase Auth refused a request at a rate limit",
+        "description": "Public, called by the app and the portal when Supabase Auth answers 429 at a rate limit, which the portal shows as a code on its way and the app as a wait-and-retry message. Carries the kind of limit and the page only, never an address. Posts to the operators at most once an hour per kind of limit.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthLimitRefusal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Received"
+          },
+          "400": {
+            "description": "Invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }

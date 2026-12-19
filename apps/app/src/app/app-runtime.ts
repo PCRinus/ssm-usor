@@ -1,3 +1,4 @@
+import { createAuthLimitReporter } from '@ssm-usor/api-http/auth-limits';
 import { invalidateOnSessionChange } from '@ssm-usor/spa-runtime/session';
 import type { QueryClient } from '@tanstack/react-query';
 import type { RouterHistory } from '@tanstack/react-router';
@@ -23,7 +24,10 @@ export function createAppRuntime(
     (import.meta.env.DEV ? 'http://localhost:8787' : undefined),
   verifyCurrentPassword?: VerifyCurrentPassword
 ) {
-  const auth = createAuthStore(client, queryClient, { verifyCurrentPassword });
+  const auth = createAuthStore(client, queryClient, {
+    verifyCurrentPassword,
+    reportLimit: createAuthLimitReporter(apiBaseUrl),
+  });
   const identity = createPageIdentity({
     queryClient,
     userId: () => auth.getSnapshot().session?.user.id,

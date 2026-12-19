@@ -208,8 +208,8 @@ a queue that does not exist; the deployment token needs **Queues → Edit** for 
 an existing queue is left as it is. The API job also uploads the repository's `AI_GATEWAY_URL`
 variable and `AI_GATEWAY_TOKEN` secret to the Worker, as secrets, when they are set, for imports
 from documents ([deployment guide](deployment.md#the-same-gateway-for-imports-from-documents)),
-and the environment's `DISCORD_ALERTS_WEBHOOK` secret when it is set, for the imports' alerts
-([deployment guide](deployment.md#discord-alerts-for-imports)), and `DISCORD_BILLING_WEBHOOK`
+and the environment's `DISCORD_ALERTS_WEBHOOK` secret when it is set, for the imports' and the
+sign-in limits' alerts ([deployment guide](deployment.md#discord-alerts-for-imports-and-sign-in-limits)), and `DISCORD_BILLING_WEBHOOK`
 for the alerts on invoicing problems ([deployment guide](deployment.md#discord-alerts-for-invoicing));
 without either the deployment warns and those alerts are skipped.
 The legislation Worker deploys after the migrations, since its cron writes to a table they

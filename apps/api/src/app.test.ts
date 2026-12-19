@@ -351,6 +351,7 @@ it('documents bearer security on every operation except the public ones', () => 
       'POST /invitations/accept',
       'POST /waitlist',
       'GET /waitlist/confirm',
+      'POST /auth-limits/refusals',
     ].sort()
   );
 });

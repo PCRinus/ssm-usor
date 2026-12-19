@@ -277,6 +277,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      auth_limit_hours: {
+        Row: {
+          alerted: boolean;
+          events: number;
+          hour: string;
+          kind: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          alerted?: boolean;
+          events?: number;
+          hour: string;
+          kind: string;
+        };
+        Update: {
+          alerted?: boolean;
+          events?: number;
+          hour?: string;
+          kind?: string;
+        };
+        Relationships: [];
+      };
       billing_invoices: {
         Row: {
           amount_cents: number;
@@ -12453,6 +12475,14 @@ export type Database = {
           run_id: string;
         }[];
       };
+      record_auth_limit_event: {
+        Args: { p_alert_at: number; p_kind: string };
+        Returns: {
+          alert_claimed: boolean;
+          events: number;
+          hour: string;
+        }[];
+      };
       record_import_copy: {
         Args: { p_import_id: string; p_part?: Database['public']['Enums']['import_library_part'] };
         Returns: string;
@@ -12526,6 +12556,7 @@ export type Database = {
           version: number;
         }[];
       };
+      release_auth_limit_alert: { Args: { p_hour: string; p_kind: string }; Returns: undefined };
       remove_organization_member: { Args: { member_user_id: string }; Returns: boolean };
       reorder_risk_factors: {
         Args: { p_evaluation_id: string; p_factor_ids: string[] };

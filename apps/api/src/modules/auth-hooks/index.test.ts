@@ -510,3 +510,66 @@ describe('POST /hooks/supabase/send-sms', () => {
     expect(Object.keys(document.paths)).not.toContain('/hooks/supabase/send-sms');
   });
 });
+
+describe('the Auth limit alerts', () => {
+  stubFetch();
+
+  const watched = { ...env, DISCORD_ALERTS_WEBHOOK: 'https://discord.com/api/webhooks/1/alerts' };
+
+  beforeEach(() => {
+    routeUpstream({
+      'POST /rest/v1/rpc/record_auth_limit_event': () => ({
+        hour: '2026-12-20T10:00:00+00:00',
+        events: 1,
+        alert_claimed: false,
+      }),
+    });
+  });
+
+  const recordedKinds = () =>
+    callsTo('/rest/v1/rpc/record_auth_limit_event').map(
+      (call) => (call.body as { p_kind: string }).p_kind
+    );
+
+  it('counts every signed email Supabase asks for against the hourly cap', async () => {
+    const body = JSON.stringify(payload());
+
+    const response = await post(body, await sign(body), watched);
+
+    expect(response.status).toBe(200);
+    await vi.waitFor(() => expect(recordedKinds()).toEqual(['email_sent']));
+  });
+
+  it('counts nothing for a request without a valid signature', async () => {
+    const body = JSON.stringify(payload());
+
+    const response = await post(body, await sign(body, { withKey: smsKey }), watched);
+
+    expect(response.status).toBe(401);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(recordedKinds()).toEqual([]);
+  });
+
+  it('records a hook that answers 5xx, since the person is told a code is on its way', async () => {
+    sendPasswordReset.mockRejectedValue(new Error('Resend rejected the email'));
+    const body = JSON.stringify(payload());
+
+    const response = await post(body, await sign(body), watched);
+
+    expect(response.status).toBe(500);
+    await vi.waitFor(() =>
+      expect([...recordedKinds()].sort()).toEqual(['email_hook_failed', 'email_sent'])
+    );
+  });
+
+  it('records a signed payload the hook does not understand', async () => {
+    const body = JSON.stringify(payload('reauthentication'));
+
+    const response = await post(body, await sign(body), watched);
+
+    expect(response.status).toBe(422);
+    await vi.waitFor(() =>
+      expect([...recordedKinds()].sort()).toEqual(['email_hook_failed', 'email_sent'])
+    );
+  });
+});
