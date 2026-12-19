@@ -58,11 +58,11 @@ const sizes = {
     </nav>
 
     <ol class:list={['posts', layout]}>
-      {shown.map((post) => (
+      {shown.map((post, index) => (
         <li>
           <article>
             <a class="picture" href={postPath(post.id)} tabindex="-1" aria-hidden="true">
-              <PostPicture post={post} frame="card" sizes={sizes} />
+              <PostPicture post={post} frame="card" sizes={sizes} eager={index === 0} />
             </a>
             <div class="text">
               <p class="meta">

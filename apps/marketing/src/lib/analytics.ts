@@ -40,7 +40,11 @@ function enabled(): boolean {
 
 async function load() {
   try {
-    const { default: posthog } = await import('posthog-js');
+    const [{ default: posthog }] = await Promise.all([
+      import('posthog-js'),
+      // Content blockers refuse scripts PostHog fetches from /static/ on the proxy host.
+      import('posthog-js/dist/web-vitals-with-attribution'),
+    ]);
     posthog.init(token!, {
       // PostHog's managed proxy on our domain, as in the app: Firefox's tracking protection
       // blocks PostHog's own hosts.
@@ -60,6 +64,7 @@ async function load() {
       disable_session_recording: true,
       disable_surveys: true,
       advanced_disable_flags: true,
+      disable_external_dependency_loading: true,
     });
     client = posthog;
     for (const [event, properties] of pending.splice(0)) track(event, properties);
@@ -122,8 +127,22 @@ export function startAnalytics() {
     return;
   }
   watchPage();
-  // After the page settles: the bundle is not worth a slower first paint.
-  const start = () => void load();
-  if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1500 });
-  else setTimeout(start, 300);
+  // After load and idle so the bundle never competes with LCP fonts or hero images, with a
+  // bounded fallback so slow subresources do not drop short visits.
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    void load();
+  };
+  const schedule = () => {
+    if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1500 });
+    else setTimeout(start, 300);
+  };
+  if (document.readyState === 'complete') {
+    schedule();
+  } else {
+    window.addEventListener('load', schedule, { once: true });
+    setTimeout(start, 2500);
+  }
 }
