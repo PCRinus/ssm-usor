@@ -231,6 +231,22 @@ not announced twice and failures of IndexNow or Discord only warn.
 - **The style pass** (added 2 December 2026) adds one Sol call per draft, two when the post is revised: $0.02–0.03 per post in the comparison above.
 - **Reading the law:** 7.9 seconds for those five articles, straight from the portal on a home network; the total above includes it.
 
+### Amendment 2026-12-19: Opus 5.5 for writing and drawings, GPT-6.2 Sol for style and legal review
+
+A four-way comparison on `planul-de-prevenire-si-protectie` (GPT-6.1 Sol, GPT-6.2 Sol, Claude Sonnet 5.5 and Claude Opus 5.5, all at high effort on the same brief and fact sheet) showed Claude Opus 5.5 writing noticeably clearer, more natural Romanian and stronger structure than the other three, while GPT-6.2 Sol improved on GPT-6.1 Sol and stayed strictest against the fact sheet. With monthly Anthropic API credits available via `ANTHROPIC_API_KEY` passthrough, the pipeline now assigns models by strength while keeping writer and legal reviewer in different families:
+
+| Step                                        | Model               | Billing path                        |
+| ------------------------------------------- | ------------------- | ----------------------------------- |
+| Fact sheet                                  | `claude-sonnet-5-5` | Anthropic (`ANTHROPIC_API_KEY`)     |
+| Writer and revision                         | `claude-opus-5-5`   | Anthropic (`ANTHROPIC_API_KEY`)     |
+| Style pass                                  | `gpt-6.2-sol`       | OpenAI (AI Gateway Unified Billing) |
+| Legal and language review (post + drawings) | `gpt-6.2-sol`       | OpenAI (AI Gateway Unified Billing) |
+| SVG drawings and visual check               | `claude-opus-5-5`   | Anthropic (`ANTHROPIC_API_KEY`)     |
+| Photo search phrases and pick               | `claude-sonnet-5-5` | Anthropic (`ANTHROPIC_API_KEY`)     |
+| Weekly news scan                            | `claude-haiku-5-5`  | Anthropic (`ANTHROPIC_API_KEY`)     |
+
+`packages/blog/src/gateway.ts` now supports OpenAI strict `json_schema` structured outputs (including base64 `image_url` blocks for drawing review) alongside Anthropic structured outputs.
+
 ## Confirmed with Mircea
 
 He accepted these on 2 December 2026, with the rest of this ADR:

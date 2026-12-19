@@ -164,8 +164,8 @@ describe('findPhoto', () => {
     expect(outcome.photo.kind.ext).toBe('jpg');
     expect(outcome.photo.runnersUp.map((each) => each.id)).toEqual(['1867751', '3205567']);
     expect(steps.map((step) => [step.step, step.model, step.cost])).toEqual([
-      ['photo phrases', 'claude-haiku-5-5', 0.0011],
-      ['photo pick', 'claude-haiku-5-5', 0.0011],
+      ['photo phrases', 'claude-sonnet-5-5', 0.022],
+      ['photo pick', 'claude-sonnet-5-5', 0.022],
     ]);
     expect(logs.join('\n')).toContain('5 photos found, 3 at least 1200 px wide.');
     expect(logs.join('\n')).not.toContain(key);
