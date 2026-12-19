@@ -73,14 +73,14 @@ const result: ChainResult = {
   steps: [
     {
       step: 'draft',
-      model: 'gpt-6.1-sol',
+      model: 'claude-opus-5-5',
       usage: { input: 3_000, output: 4_000 },
-      cost: 0.046,
+      cost: 0.092,
       seconds: 80.4,
     },
     {
       step: 'review',
-      model: 'claude-sonnet-5-5',
+      model: 'gpt-6.2-sol',
       usage: { input: 9_000, output: 5_000 },
       cost: 0.068,
       seconds: 60,
@@ -98,6 +98,9 @@ describe('pullRequestBody', () => {
 
   it('lists every claim with its verdict and article, escaping table pipes', () => {
     expect(body).toContain(
+      "gpt-6.2-sol checked every claim against the law's text as read on 2026-12-02:"
+    );
+    expect(body).toContain(
       '| 1 | Raportul \\| se trimite în 15 zile | supported | art. 34 alin. (2) |'
     );
     expect(body).toContain('| 2 | Cei mai mulți uită | unsupported | – |');
@@ -109,7 +112,7 @@ describe('pullRequestBody', () => {
     expect(body).toContain(
       '- [H.G. nr. 1425/2006](https://legislatie.just.ro/Public/DetaliiDocument/76337), consolidated form of 2022-03-07: art. 34'
     );
-    expect(body).toContain('| **Total** | | | | | **$0.1140** |');
+    expect(body).toContain('| **Total** | | | | | **$0.1600** |');
   });
 
   it('carries no update block for members', () => {
@@ -157,9 +160,9 @@ describe('pullRequestBody with a photo', () => {
       ...result.steps,
       {
         step: 'photo pick',
-        model: 'claude-haiku-5-5',
+        model: 'claude-sonnet-5-5',
         usage: { input: 9_000, output: 100 },
-        cost: 0.001,
+        cost: 0.019,
         seconds: 4,
       },
     ],
@@ -213,8 +216,8 @@ describe('pullRequestBody with a photo', () => {
   });
 
   it("counts the photo's calls in the cost", () => {
-    expect(body).toContain('| photo pick | claude-haiku-5-5 | 9000 | 100 | 4 | $0.0010 |');
-    expect(body).toContain('| **Total** | | | | | **$0.1150** |');
+    expect(body).toContain('| photo pick | claude-sonnet-5-5 | 9000 | 100 | 4 | $0.0190 |');
+    expect(body).toContain('| **Total** | | | | | **$0.1790** |');
   });
 
   it('says at the top when the post has no photo', () => {

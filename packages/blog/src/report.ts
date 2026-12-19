@@ -10,7 +10,7 @@ import {
   limits,
   wordCount,
 } from './checks';
-import { type ModelId, type Usage } from './gateway';
+import { type ModelId, reviewerModel, type Usage } from './gateway';
 import { actName, type ActReading } from './law';
 import { type Claim, datedClaims, flaggedClaims, type Review } from './review';
 
@@ -183,9 +183,10 @@ export function pullRequestBody(result: ChainResult) {
 
   if (result.drawings) lines.push(...drawingsSection(result.drawings));
 
+  const reviewer = result.steps.find((step) => step.step === 'review')?.model ?? reviewerModel;
   lines.push('## Review', '');
   lines.push(
-    `Claude checked every claim against the law's text as read on ${result.readOn}: ${verdictLine(result)}.`,
+    `${reviewer} checked every claim against the law's text as read on ${result.readOn}: ${verdictLine(result)}.`,
     ''
   );
   lines.push('| # | Claim | Verdict | Article |', '| - | ----- | ------- | ------- |');

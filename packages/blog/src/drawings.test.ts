@@ -115,7 +115,7 @@ describe('drawPost', () => {
     });
     expect(calls.map((call) => call.step)).toEqual(['drawings']);
     expect(calls[0]).toMatchObject({
-      model: 'claude-sonnet-5-5',
+      model: 'claude-opus-5-5',
       effort: 'medium',
       system: 'ILLUSTRATOR',
     });
@@ -159,7 +159,7 @@ describe('drawPost', () => {
 
     const review = calls.find((call) => call.step === 'drawing review')!;
     expect(review).toMatchObject({
-      model: 'claude-sonnet-5-5',
+      model: 'gpt-6.2-sol',
       system: 'REVIEWER',
       effort: 'high',
     });
@@ -430,7 +430,7 @@ describe('drawPost', () => {
     expect(outcome.steps).toEqual([
       expect.objectContaining({
         step: 'drawings',
-        cost: 0.5,
+        cost: 1,
         usage: { input: 10_000, output: 48_000 },
       }),
     ]);

@@ -1,32 +1,35 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { Agent } from 'undici';
-import type { z } from 'zod';
+import { z } from 'zod';
 
-export const factSheetModel = 'gpt-6.1-sol';
-export const writerModel = 'gpt-6.1-sol';
-export const reviewerModel = 'claude-sonnet-5-5';
+export const factSheetModel = 'claude-sonnet-5-5';
+export const writerModel = 'claude-opus-5-5';
+export const reviewerModel = 'gpt-6.2-sol';
 // The news scan's classifier: Haiku answers through the structured path below, so its verdicts
 // are decoded against the schema, at Luna's price.
 export const newsModel = 'claude-haiku-5-5';
-export const photoModel = 'claude-haiku-5-5';
-export const illustratorModel = 'claude-sonnet-5-5';
-export const styleModel = 'gpt-6.1-sol';
+export const photoModel = 'claude-sonnet-5-5';
+export const illustratorModel = 'claude-opus-5-5';
+export const styleModel = 'gpt-6.2-sol';
 
 export type ModelId =
   | typeof factSheetModel
   | typeof writerModel
   | typeof reviewerModel
   | typeof newsModel
+  | typeof photoModel
+  | typeof illustratorModel
   | typeof styleModel;
 
 const isClaude = (model: ModelId) => model.startsWith('claude-');
 
 // USD per million tokens at list price.
 export const modelRates: Record<ModelId, { input: number; output: number }> = {
-  'gpt-6.1-sol': { input: 2, output: 10 },
+  'claude-opus-5-5': { input: 4, output: 20 },
   'claude-sonnet-5-5': { input: 2, output: 10 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5 },
+  'gpt-6.2-sol': { input: 2, output: 10 },
 };
 
 export type Usage = { input: number; output: number };
@@ -98,27 +101,48 @@ const patientFetch: typeof fetch = (input, init) =>
 
 const metadata = (step: string) => JSON.stringify({ purpose: 'blog', step });
 
+const schemaName = (step: string) =>
+  step
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 64) || 'answer';
+
+// OpenAI strict mode requires every object to list all properties in `required`, forbid extra
+// properties, and omit the top-level `$schema` key; optional fields must use `.nullable()`.
+export function strictJsonSchema(schema: z.ZodType): Record<string, unknown> {
+  const tighten = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(tighten);
+    if (node === null || typeof node !== 'object') return node;
+    const result: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(node)) {
+      if (key === '$schema') continue;
+      result[key] = tighten(value);
+    }
+    if (result.type === 'object' && result.properties) {
+      result.required = Object.keys(result.properties as object);
+      result.additionalProperties = false;
+    }
+    return result;
+  };
+  return tighten(z.toJSONSchema(schema)) as Record<string, unknown>;
+}
+
 export function gatewayModels(
   gateway: Gateway,
   { fetcher = patientFetch, sleep = (ms: number) => new Promise((r) => setTimeout(r, ms)) } = {}
 ): Models {
   const base = gateway.url.replace(/\/+$/, '');
 
-  async function openai(request: TextRequest): Promise<TextAnswer> {
+  async function openaiChat(step: string, payload: Record<string, unknown>): Promise<TextAnswer> {
     for (let attempt = 0; ; attempt++) {
       const response = await fetcher(`${base}/openai/chat/completions`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
           'cf-aig-authorization': `Bearer ${gateway.token}`,
-          'cf-aig-metadata': metadata(request.step),
+          'cf-aig-metadata': metadata(step),
         },
-        body: JSON.stringify({
-          model: request.model,
-          reasoning_effort: request.effort,
-          max_completion_tokens: maxTokens,
-          messages: [{ role: 'system', content: request.system }, ...request.messages],
-        }),
+        body: JSON.stringify(payload),
         signal: AbortSignal.timeout(600_000),
       });
       if (!response.ok) {
@@ -127,7 +151,7 @@ export function gatewayModels(
           await sleep(2_000 * 2 ** attempt);
           continue;
         }
-        throw new Error(`${request.step}: the gateway answered ${response.status}: ${text}`);
+        throw new Error(`${step}: the gateway answered ${response.status}: ${text}`);
       }
       const body = (await response.json()) as {
         choices?: { finish_reason?: string; message?: { content?: string; refusal?: string } }[];
@@ -139,19 +163,61 @@ export function gatewayModels(
         output: body.usage?.completion_tokens ?? 0,
       };
       if (choice?.message?.refusal) {
-        throw new PaidAnswerError(
-          `${request.step}: the model refused: ${choice.message.refusal}`,
-          usage
-        );
+        throw new PaidAnswerError(`${step}: the model refused: ${choice.message.refusal}`, usage);
       }
       if (choice?.finish_reason !== 'stop') {
         throw new PaidAnswerError(
-          `${request.step}: the answer stopped early (${choice?.finish_reason}).`,
+          `${step}: the answer stopped early (${choice?.finish_reason}).`,
           usage
         );
       }
       return { text: choice.message?.content ?? '', usage };
     }
+  }
+
+  function openai(request: TextRequest): Promise<TextAnswer> {
+    return openaiChat(request.step, {
+      model: request.model,
+      reasoning_effort: request.effort,
+      max_completion_tokens: maxTokens,
+      messages: [{ role: 'system', content: request.system }, ...request.messages],
+    });
+  }
+
+  async function openaiStructured<T>(request: StructuredRequest<T>): Promise<StructuredAnswer> {
+    const userContent = request.images?.length
+      ? [
+          ...request.images.flatMap((image) => [
+            { type: 'text' as const, text: image.label },
+            {
+              type: 'image_url' as const,
+              image_url: { url: `data:${image.mediaType};base64,${image.data}` },
+            },
+          ]),
+          { type: 'text' as const, text: request.user },
+        ]
+      : request.user;
+    const { text, usage } = await openaiChat(request.step, {
+      model: request.model,
+      reasoning_effort: request.effort,
+      max_completion_tokens: maxTokens,
+      messages: [
+        { role: 'system', content: request.system },
+        { role: 'user', content: userContent },
+      ],
+      response_format: {
+        type: 'json_schema',
+        json_schema: {
+          name: schemaName(request.step),
+          strict: true,
+          schema: strictJsonSchema(request.schema),
+        },
+      },
+    });
+    if (!text.trim()) {
+      throw new PaidAnswerError(`${request.step}: the answer holds no text.`, usage);
+    }
+    return { raw: text, usage };
   }
 
   const anthropicKey = gateway.anthropicApiKey?.trim();
@@ -191,52 +257,55 @@ export function gatewayModels(
     return { text: text.join(''), usage };
   }
 
+  async function claudeStructured<T>(request: StructuredRequest<T>): Promise<StructuredAnswer> {
+    const message = await anthropic.beta.messages.create(
+      {
+        model: request.model,
+        max_tokens: maxTokens,
+        output_config: { effort: request.effort, format: betaZodOutputFormat(request.schema) },
+        system: request.system,
+        messages: [
+          {
+            role: 'user',
+            content: request.images?.length
+              ? [
+                  ...request.images.flatMap((image) => [
+                    { type: 'text' as const, text: image.label },
+                    {
+                      type: 'image' as const,
+                      source: {
+                        type: 'base64' as const,
+                        media_type: image.mediaType,
+                        data: image.data,
+                      },
+                    },
+                  ]),
+                  { type: 'text' as const, text: request.user },
+                ]
+              : request.user,
+          },
+        ],
+      },
+      { headers: { 'cf-aig-metadata': metadata(request.step) } }
+    );
+    const usage = { input: message.usage.input_tokens, output: message.usage.output_tokens };
+    if (message.stop_reason !== 'end_turn') {
+      throw new PaidAnswerError(
+        `${request.step}: the answer stopped early (${message.stop_reason}).`,
+        usage
+      );
+    }
+    const text = message.content.find((block) => block.type === 'text');
+    if (text?.type !== 'text') {
+      throw new PaidAnswerError(`${request.step}: the answer holds no text.`, usage);
+    }
+    return { raw: text.text, usage };
+  }
+
   return {
     text: (request) => (isClaude(request.model) ? claude(request) : openai(request)),
-    async structured<T>(request: StructuredRequest<T>): Promise<StructuredAnswer> {
-      const message = await anthropic.beta.messages.create(
-        {
-          model: request.model,
-          max_tokens: maxTokens,
-          output_config: { effort: request.effort, format: betaZodOutputFormat(request.schema) },
-          system: request.system,
-          messages: [
-            {
-              role: 'user',
-              content: request.images?.length
-                ? [
-                    ...request.images.flatMap((image) => [
-                      { type: 'text' as const, text: image.label },
-                      {
-                        type: 'image' as const,
-                        source: {
-                          type: 'base64' as const,
-                          media_type: image.mediaType,
-                          data: image.data,
-                        },
-                      },
-                    ]),
-                    { type: 'text' as const, text: request.user },
-                  ]
-                : request.user,
-            },
-          ],
-        },
-        { headers: { 'cf-aig-metadata': metadata(request.step) } }
-      );
-      const usage = { input: message.usage.input_tokens, output: message.usage.output_tokens };
-      if (message.stop_reason !== 'end_turn') {
-        throw new PaidAnswerError(
-          `${request.step}: the answer stopped early (${message.stop_reason}).`,
-          usage
-        );
-      }
-      const text = message.content.find((block) => block.type === 'text');
-      if (text?.type !== 'text') {
-        throw new PaidAnswerError(`${request.step}: the answer holds no text.`, usage);
-      }
-      return { raw: text.text, usage };
-    },
+    structured: (request) =>
+      isClaude(request.model) ? claudeStructured(request) : openaiStructured(request),
   };
 }
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { costOf, gatewayModels, PaidAnswerError } from './gateway';
+import { drawingReviewSchema } from './drawings';
+import { costOf, gatewayModels, PaidAnswerError, strictJsonSchema } from './gateway';
+import { reviewSchema } from './review';
 
 const gateway = { url: 'https://gateway.example/v1/account/ssm-usor/', token: 'secret' };
 
@@ -13,7 +15,7 @@ const completion = (content: string, finish = 'stop') => ({
 });
 
 const request = {
-  model: 'gpt-6.1-sol' as const,
+  model: 'gpt-6.2-sol' as const,
   system: 'S',
   messages: [{ role: 'user' as const, content: 'U' }],
   effort: 'high' as const,
@@ -21,8 +23,9 @@ const request = {
 };
 
 describe('costOf', () => {
-  it('prices Sol as the voice test measured it', () => {
-    expect(costOf('gpt-6.1-sol', { input: 3_348, output: 3_766 })).toBeCloseTo(0.044356, 6);
+  it('prices Sol and Opus at list rates', () => {
+    expect(costOf('gpt-6.2-sol', { input: 3_348, output: 3_766 })).toBeCloseTo(0.044356, 6);
+    expect(costOf('claude-opus-5-5', { input: 3_348, output: 3_766 })).toBeCloseTo(0.088712, 6);
   });
 });
 
@@ -44,7 +47,7 @@ describe('gatewayModels().text', () => {
     expect(headers['cf-aig-authorization']).toBe('Bearer secret');
     expect(headers.authorization).toBeUndefined();
     const body = JSON.parse(String(calls[0]!.init.body));
-    expect(body).toMatchObject({ model: 'gpt-6.1-sol', reasoning_effort: 'high' });
+    expect(body).toMatchObject({ model: 'gpt-6.2-sol', reasoning_effort: 'high' });
     expect(body.messages).toEqual([
       { role: 'system', content: 'S' },
       { role: 'user', content: 'U' },
@@ -217,5 +220,116 @@ describe('gatewayModels().structured', () => {
       { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'AAAA' } },
       { type: 'text', text: 'Which one?' },
     ]);
+  });
+
+  it('asks OpenAI with a strict json_schema and image_url blocks when given an OpenAI model', async () => {
+    const calls: { url: string; headers: Headers; body: Record<string, unknown> }[] = [];
+    const models = gatewayModels(gateway, {
+      fetcher: async (url, init) => {
+        calls.push({
+          url: String(url),
+          headers: new Headers(init?.headers),
+          body: JSON.parse(String(init?.body)),
+        });
+        return reply(200, completion('{"claims":[],"language":[]}'));
+      },
+    });
+    const answer = await models.structured({
+      model: 'gpt-6.2-sol',
+      system: 'S',
+      user: 'Check this drawing',
+      images: [{ label: 'Drawing 1', mediaType: 'image/png', data: 'BBBB' }],
+      schema: drawingReviewSchema,
+      effort: 'high',
+      step: 'drawing review',
+    });
+    expect(answer).toEqual({
+      raw: '{"claims":[],"language":[]}',
+      usage: { input: 3_348, output: 3_766 },
+    });
+    expect(calls[0]!.url).toBe(
+      'https://gateway.example/v1/account/ssm-usor/openai/chat/completions'
+    );
+    expect(calls[0]!.headers.get('cf-aig-authorization')).toBe('Bearer secret');
+    expect(calls[0]!.body).toMatchObject({
+      model: 'gpt-6.2-sol',
+      reasoning_effort: 'high',
+      response_format: {
+        type: 'json_schema',
+        json_schema: {
+          name: 'drawing_review',
+          strict: true,
+        },
+      },
+    });
+    expect((calls[0]!.body.messages as { content: unknown }[])[1]!.content).toEqual([
+      { type: 'text', text: 'Drawing 1' },
+      { type: 'image_url', image_url: { url: 'data:image/png;base64,BBBB' } },
+      { type: 'text', text: 'Check this drawing' },
+    ]);
+  });
+
+  it('produces strict OpenAI schemas without $schema for review and drawing review', () => {
+    for (const schema of [reviewSchema, drawingReviewSchema]) {
+      const json = strictJsonSchema(schema) as {
+        $schema?: unknown;
+        additionalProperties?: unknown;
+        required?: unknown;
+        properties: {
+          claims: { items: { additionalProperties?: unknown; required?: unknown } };
+          language: { items: { additionalProperties?: unknown; required?: unknown } };
+        };
+      };
+      expect(json.$schema).toBeUndefined();
+      expect(json.additionalProperties).toBe(false);
+      expect(json.required).toEqual(['claims', 'language']);
+      expect(json.properties.claims.items.additionalProperties).toBe(false);
+      expect(json.properties.claims.items.required).toEqual(
+        expect.arrayContaining(['claim', 'verdict', 'article', 'quote', 'note'])
+      );
+      expect(json.properties.language.items.additionalProperties).toBe(false);
+      expect(json.properties.language.items.required).toEqual(
+        expect.arrayContaining(['text', 'problem', 'suggestion'])
+      );
+    }
+  });
+
+  it('raises PaidAnswerError with usage on OpenAI structured refusal, length stop, or empty text', async () => {
+    const structuredReq = {
+      model: 'gpt-6.2-sol' as const,
+      system: 'S',
+      user: 'U',
+      schema: reviewSchema,
+      effort: 'high' as const,
+      step: 'review',
+    };
+
+    const refused = gatewayModels(gateway, {
+      fetcher: async () =>
+        reply(200, {
+          choices: [{ finish_reason: 'stop', message: { refusal: 'no' } }],
+          usage: { prompt_tokens: 1_000, completion_tokens: 50 },
+        }),
+    });
+    await expect(refused.structured(structuredReq)).rejects.toMatchObject({
+      name: 'PaidAnswerError',
+      usage: { input: 1_000, output: 50 },
+    });
+
+    const truncated = gatewayModels(gateway, {
+      fetcher: async () => reply(200, completion('{"claims":[', 'length')),
+    });
+    await expect(truncated.structured(structuredReq)).rejects.toMatchObject({
+      name: 'PaidAnswerError',
+      usage: { input: 3_348, output: 3_766 },
+    });
+
+    const empty = gatewayModels(gateway, {
+      fetcher: async () => reply(200, completion('   ', 'stop')),
+    });
+    await expect(empty.structured(structuredReq)).rejects.toMatchObject({
+      name: 'PaidAnswerError',
+      usage: { input: 3_348, output: 3_766 },
+    });
   });
 });
