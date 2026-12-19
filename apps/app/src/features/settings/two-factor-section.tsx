@@ -52,14 +52,14 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
                 </span>
                 {enabled && (
                   <span
-                    data-testid="two-factor-active-badge"
-                    className="inline-flex items-center gap-1 rounded-full border border-success-border bg-success px-2 py-0.5 text-xs font-medium text-success-foreground"
+                    data-testid="two-factor-active-status"
+                    className="inline-flex items-center gap-1 text-[13px] font-medium text-success-foreground"
                   >
-                    <Check className="size-3" aria-hidden="true" />
+                    <Check className="size-3.5" aria-hidden="true" />
                     Activă
                   </span>
                 )}
-                {!enabled && setupOpen && (
+                {!enabled && setupOpen && setup.kind !== 'refresh-failed' && (
                   <span
                     data-testid="two-factor-pending-status"
                     className="text-[13px] font-medium text-warning-foreground"
@@ -90,6 +90,8 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
               }}
             />
           </div>
+
+          {setup.kind === 'reauth' && <ReauthPanel state={state} />}
 
           {setup.kind === 'starting' && (
             <div className="p-4 sm:px-6 sm:py-5">
@@ -131,6 +133,47 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
 
           {setup.kind === 'enrolling' && <EnrolmentPanel state={state} />}
 
+          {setup.kind === 'cleanup-failed' && (
+            <div className="grid gap-3 p-4 sm:px-6 sm:py-5">
+              <Notice variant="destructive" data-testid="two-factor-cleanup-error">
+                Noua aplicație este activă, dar aplicația veche nu a putut fi eliminată. Păstrează
+                ambele aplicații până finalizezi eliminarea.
+              </Notice>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  data-testid="two-factor-retry-cleanup"
+                  disabled={state.retrying}
+                  className="max-sm:w-full"
+                  onClick={() => void state.retryCleanup()}
+                >
+                  {state.retrying ? 'Se elimină…' : 'Elimină aplicația veche'}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {setup.kind === 'refresh-failed' && (
+            <div className="grid gap-3 p-4 sm:px-6 sm:py-5">
+              <Notice variant="destructive" data-testid="two-factor-refresh-error">
+                Modificarea a fost salvată, dar sesiunea nu a putut fi reîmprospătată. Reîncearcă
+                pentru a vedea starea actualizată.
+              </Notice>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  data-testid="two-factor-retry-refresh"
+                  disabled={state.retrying}
+                  className="max-sm:w-full"
+                  onClick={() => void state.retryRefresh()}
+                >
+                  {state.retrying ? 'Se reîmprospătează…' : 'Reîmprospătează'}
+                </Button>
+              </div>
+            </div>
+          )}
+
           {enabled && !setupOpen && (
             <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-3.5">
               <p className="text-sm text-muted-foreground">
@@ -142,7 +185,7 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
                 size="sm"
                 data-testid="two-factor-reconfigure"
                 className="max-sm:w-full"
-                onClick={() => void state.startEnrolment(true)}
+                onClick={state.beginReconfigure}
               >
                 Configurează altă aplicație
               </Button>
@@ -153,6 +196,74 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
 
       <DisableTwoFactorDialog state={state} platformAdmin={platformAdmin} />
     </>
+  );
+}
+
+function ReauthPanel({ state }: { state: TwoFactorControls }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    const ok = await state.submitReauth();
+    if (!ok) inputRef.current?.focus();
+  }
+
+  return (
+    <form
+      data-testid="two-factor-reauth"
+      className="grid gap-4 p-4 sm:p-6"
+      aria-busy={state.reauthing}
+      noValidate
+      onSubmit={(event) => void handleSubmit(event)}
+    >
+      <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
+        Înainte să configurezi o aplicație nouă, confirmă cu codul curent din aplicația de
+        autentificare existentă.
+      </p>
+      <Field
+        id="two-factor-reauth-code"
+        label="Cod curent din aplicația de autentificare"
+        error={state.reauthError ? { type: 'validate', message: state.reauthError } : undefined}
+      >
+        <Input
+          ref={inputRef}
+          id="two-factor-reauth-code"
+          data-testid="two-factor-reauth-code"
+          className="w-full font-mono text-lg tracking-[0.25em] tabular-nums max-sm:text-center sm:w-48"
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={6}
+          placeholder="000000"
+          autoFocus
+          disabled={state.reauthing}
+          aria-invalid={Boolean(state.reauthError)}
+          aria-describedby={state.reauthError ? 'two-factor-reauth-code-error' : undefined}
+          value={state.reauthCode}
+          onChange={(event) => state.setReauthCode(event.target.value)}
+        />
+      </Field>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <Button
+          type="submit"
+          data-testid="two-factor-reauth-submit"
+          disabled={state.reauthing}
+          className="max-sm:w-full"
+        >
+          {state.reauthing ? 'Se verifică…' : 'Continuă'}
+        </Button>
+        <Button
+          type="button"
+          variant="bordered"
+          data-testid="two-factor-reauth-cancel"
+          disabled={state.reauthing}
+          className="max-sm:w-full"
+          onClick={state.cancelEnrolment}
+        >
+          Renunță
+        </Button>
+      </div>
+    </form>
   );
 }
 
@@ -168,7 +279,7 @@ function EnrolmentPanel({ state }: { state: TwoFactorControls }) {
   }, []);
 
   if (state.setup.kind !== 'enrolling') return null;
-  const { enrolment, replacing } = state.setup;
+  const { enrolment, replacing, factorMissing } = state.setup;
 
   async function copySecret() {
     try {
@@ -226,10 +337,10 @@ function EnrolmentPanel({ state }: { state: TwoFactorControls }) {
             </code>
             <Button
               type="button"
-              variant="outline"
+              variant="bordered"
               size="sm"
               data-testid="two-factor-copy-secret"
-              className="shrink-0 bg-card"
+              className="shrink-0"
               onClick={() => void copySecret()}
             >
               {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
@@ -262,18 +373,29 @@ function EnrolmentPanel({ state }: { state: TwoFactorControls }) {
         </Field>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <Button
-            type="submit"
-            data-testid="two-factor-verify-submit"
-            disabled={state.verifying}
-            className="max-sm:w-full"
-          >
-            {state.verifying
-              ? 'Se verifică…'
-              : replacing
-                ? 'Confirmă noua aplicație'
-                : 'Verifică și activează'}
-          </Button>
+          {factorMissing ? (
+            <Button
+              type="button"
+              data-testid="two-factor-restart-setup"
+              className="max-sm:w-full"
+              onClick={() => void state.startEnrolment(replacing)}
+            >
+              Pornește configurarea din nou
+            </Button>
+          ) : (
+            <Button
+              type="submit"
+              data-testid="two-factor-verify-submit"
+              disabled={state.verifying}
+              className="max-sm:w-full"
+            >
+              {state.verifying
+                ? 'Se verifică…'
+                : replacing
+                  ? 'Confirmă noua aplicație'
+                  : 'Verifică și activează'}
+            </Button>
+          )}
           <Button
             type="button"
             variant="bordered"
@@ -312,8 +434,8 @@ function DisableTwoFactorDialog({
           <DialogHeader>
             <DialogTitle>Oprești autentificarea în doi pași?</DialogTitle>
             <DialogDescription>
-              Contul tău va putea fi accesat doar cu parola. Introdu codul curent din aplicația de
-              autentificare ca să confirmi.
+              La autentificare nu ți se va mai cere codul din aplicația de autentificare. Introdu
+              codul curent ca să confirmi.
               {platformAdmin &&
                 ' Contul tău are acces în zona de administrare, care îți va cere să configurezi din nou autentificarea în doi pași.'}
             </DialogDescription>

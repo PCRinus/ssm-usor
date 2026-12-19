@@ -37,7 +37,7 @@ Dacă închizi setările cu un nume schimbat, o parolă nouă scrisă sau o conf
 
 - Pentru a o activa, pornește comutatorul **Cod din aplicația de autentificare**, scanează codul QR sau copiază cheia manuală în aplicația aleasă și introdu codul de 6 cifre afișat pentru SSM Ușor.
 - După activare, la fiecare autentificare și la schimbarea parolei vei introduce și codul de 6 cifre din aplicație.
-- Dacă schimbi telefonul sau managerul de parole, folosește **Configurează altă aplicație**: aplicația veche rămâne activă până confirmi codul noii aplicații.
+- Dacă schimbi telefonul sau managerul de parole, folosește **Configurează altă aplicație**: confirmi întâi cu un cod curent din aplicația existentă, apoi scanezi codul nou, iar aplicația veche rămâne activă până confirmi codul noii aplicații.
 - Pentru a opri autentificarea în doi pași, oprește comutatorul și confirmă cu un cod curent din aplicație.
 
 ## Analiza utilizării și înregistrarea sesiunilor

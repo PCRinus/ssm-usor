@@ -21,6 +21,8 @@ export const codeFailureMessages: Record<Exclude<VerifyResult, 'verified'>, stri
   'rate-limited': 'Prea multe încercări. Așteaptă un minut și încearcă din nou.',
   unreachable: 'Nu am putut verifica codul. Verifică conexiunea și încearcă din nou.',
   'signed-out': 'Sesiunea ta a expirat. Autentifică-te din nou pentru a continua.',
+  'factor-missing':
+    'Configurarea a expirat sau a fost pornită în altă filă. Pornește configurarea din nou.',
 };
 
 export async function requireSecondFactor(auth: AuthStore, href: string) {

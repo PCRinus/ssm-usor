@@ -51,32 +51,42 @@ export function authFixture(
     listener = undefined;
   });
   let nextFactor = 1;
-  const setFactors = (factors: NonNullable<Session['user']['factors']>) => {
+  // Separate live server factors from the cached session snapshot: like Supabase's SDK,
+  // `mfa.unenroll` mutates server state without refreshing the cached session until `refreshSession`.
+  let serverFactors: NonNullable<Session['user']['factors']> = [...(current?.user.factors ?? [])];
+  const syncSessionFactors = () => {
     if (!current) return;
     current = {
       ...current,
       user: {
         ...current.user,
-        factors,
+        factors: [...serverFactors],
       },
     };
   };
-  const currentFactors = () => current?.user.factors ?? [];
+  const signInWithPassword = vi.fn<AuthClient['signInWithPassword']>().mockResolvedValue({
+    data: { session: null },
+    error: { message: 'Invalid login credentials', code: 'invalid_credentials' },
+  });
   const client = {
     getSession: vi.fn<AuthClient['getSession']>(() =>
       Promise.resolve({ data: { session: current }, error: null })
     ),
-    refreshSession: vi.fn<AuthClient['refreshSession']>(() =>
-      Promise.resolve({ data: { session: current }, error: null })
+    refreshSession: vi.fn<AuthClient['refreshSession']>(() => {
+      syncSessionFactors();
+      return Promise.resolve({ data: { session: current }, error: null });
+    }),
+    verifyCurrentPassword: vi.fn<NonNullable<AuthClient['verifyCurrentPassword']>>(
+      async (credentials) => {
+        const { error } = await signInWithPassword(credentials);
+        return { error };
+      }
     ),
     onAuthStateChange: vi.fn<AuthClient['onAuthStateChange']>((callback) => {
       listener = callback;
       return { data: { subscription: { unsubscribe } } };
     }),
-    signInWithPassword: vi.fn<AuthClient['signInWithPassword']>().mockResolvedValue({
-      data: { session: null },
-      error: { message: 'Invalid login credentials', code: 'invalid_credentials' },
-    }),
+    signInWithPassword,
     signOut: vi.fn<AuthClient['signOut']>().mockResolvedValue({ error: null }),
     resetPasswordForEmail: vi
       .fn<AuthClient['resetPasswordForEmail']>()
@@ -104,7 +114,7 @@ export function authFixture(
             data: current
               ? {
                   currentLevel: level,
-                  nextLevel: current.user.factors?.some((factor) => factor.status === 'verified')
+                  nextLevel: serverFactors.some((factor) => factor.status === 'verified')
                     ? 'aal2'
                     : level,
                 }
@@ -113,13 +123,13 @@ export function authFixture(
           })
       ),
       listFactors: vi.fn<AuthClient['mfa']['listFactors']>(() =>
-        Promise.resolve({ data: { all: [...currentFactors()] }, error: null })
+        Promise.resolve({ data: { all: [...serverFactors] }, error: null })
       ),
       enroll: vi.fn<AuthClient['mfa']['enroll']>(({ friendlyName }) => {
         const id = `factor-new-${nextFactor++}`;
         const createdAt = '2026-12-19T10:00:00Z';
-        setFactors([
-          ...currentFactors(),
+        serverFactors = [
+          ...serverFactors,
           {
             id,
             factor_type: 'totp',
@@ -128,7 +138,7 @@ export function authFixture(
             created_at: createdAt,
             updated_at: createdAt,
           },
-        ]);
+        ];
         return Promise.resolve({
           data: {
             id,
@@ -141,7 +151,7 @@ export function authFixture(
         });
       }),
       unenroll: vi.fn<AuthClient['mfa']['unenroll']>(({ factorId }) => {
-        const target = currentFactors().find((factor) => factor.id === factorId);
+        const target = serverFactors.find((factor) => factor.id === factorId);
         if (target?.status === 'verified' && level !== 'aal2') {
           return Promise.resolve({
             error: {
@@ -151,11 +161,22 @@ export function authFixture(
             },
           });
         }
-        setFactors(currentFactors().filter((factor) => factor.id !== factorId));
+        serverFactors = serverFactors.filter((factor) => factor.id !== factorId);
         return Promise.resolve({ error: null });
       }),
       // Accepts 123456, the way a fresh code from the authenticator would be.
       challengeAndVerify: vi.fn<AuthClient['mfa']['challengeAndVerify']>(({ factorId, code }) => {
+        const target = serverFactors.find((factor) => factor.id === factorId);
+        if (!target) {
+          return Promise.resolve({
+            data: null,
+            error: {
+              message: 'Factor not found',
+              code: 'mfa_factor_not_found',
+              status: 404,
+            },
+          });
+        }
         if (code !== '123456') {
           return Promise.resolve({
             data: null,
@@ -166,11 +187,10 @@ export function authFixture(
             },
           });
         }
-        setFactors(
-          currentFactors().map((factor) =>
-            factor.id === factorId ? { ...factor, status: 'verified' } : factor
-          )
+        serverFactors = serverFactors.map((factor) =>
+          factor.id === factorId ? { ...factor, status: 'verified' } : factor
         );
+        syncSessionFactors();
         level = 'aal2';
         listener?.('MFA_CHALLENGE_VERIFIED', current);
         return Promise.resolve({ data: {}, error: null });
@@ -182,6 +202,7 @@ export function authFixture(
     unsubscribe,
     emit: (event: AuthChangeEvent, next: Session | null) => {
       current = next;
+      serverFactors = [...(next?.user.factors ?? [])];
       if (event === 'SIGNED_IN') level = 'aal1';
       listener?.(event, next);
     },

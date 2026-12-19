@@ -143,16 +143,94 @@ describe('two-factor management', () => {
     const auth = createAuthStore(fixture.client, createQueryClient());
     await auth.ready;
 
-    expect(await auth.disableTwoFactor('000000')).toBe('invalid');
+    expect(await auth.disableTwoFactor('000000')).toEqual({
+      status: 'failed',
+      reason: 'invalid',
+    });
     expect(fixture.client.mfa.unenroll).not.toHaveBeenCalled();
 
-    expect(await auth.disableTwoFactor('123456')).toBe('verified');
+    expect(await auth.disableTwoFactor('123456')).toEqual({ status: 'disabled' });
     expect(fixture.client.mfa.challengeAndVerify).toHaveBeenLastCalledWith({
       factorId: 'factor-one',
       code: '123456',
     });
     expect(fixture.client.mfa.unenroll).toHaveBeenCalledWith({ factorId: 'factor-one' });
     expect(fixture.client.refreshSession).toHaveBeenCalledOnce();
+    auth.dispose();
+  });
+
+  it('reports cleanup-failed when removing the old factor fails during replacement, and lets retry finish', async () => {
+    const fixture = authFixture(withFactor(makeSession()), 'aal2');
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+
+    const enrolment = await auth.startTwoFactorEnrolment();
+    fixture.client.mfa.unenroll.mockResolvedValueOnce({
+      error: { message: 'network error', status: 0 },
+    });
+
+    const first = await auth.completeTwoFactorEnrolment(
+      enrolment.factorId,
+      '123456',
+      enrolment.replacingFactorIds
+    );
+    expect(first).toEqual({
+      status: 'cleanup-failed',
+      remainingOldFactorIds: ['factor-one'],
+    });
+
+    const retry = await auth.removeReplacedFactors(['factor-one']);
+    expect(retry).toEqual({ status: 'done' });
+    expect(auth.getSnapshot().session?.user.factors?.map((f) => f.id)).toEqual([
+      enrolment.factorId,
+    ]);
+    auth.dispose();
+  });
+
+  it('fails disable when listFactors fails instead of silently removing only one factor', async () => {
+    const fixture = authFixture(withFactor(makeSession()), 'aal2');
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+    fixture.client.mfa.listFactors.mockResolvedValueOnce({
+      data: null,
+      error: { message: 'offline', status: 0 },
+    });
+
+    const result = await auth.disableTwoFactor('123456');
+
+    expect(result).toEqual({ status: 'failed', reason: 'unreachable' });
+    expect(fixture.client.mfa.unenroll).not.toHaveBeenCalled();
+    auth.dispose();
+  });
+
+  it('reports refresh-failed instead of disabled when refreshSession fails after unenroll', async () => {
+    const fixture = authFixture(withFactor(makeSession()), 'aal2');
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+    fixture.client.refreshSession.mockResolvedValueOnce({
+      data: { session: null },
+      error: { message: 'offline', status: 0 },
+    });
+
+    const result = await auth.disableTwoFactor('123456');
+
+    expect(result).toEqual({ status: 'refresh-failed' });
+    // Cached session still holds the old factor until refresh succeeds.
+    expect(auth.getSnapshot().session?.user.factors).toHaveLength(1);
+
+    expect(await auth.refreshTwoFactorSession()).toBe(true);
+    expect(auth.getSnapshot().session?.user.factors).toEqual([]);
+    auth.dispose();
+  });
+
+  it('never unenrolls a factor that is already verified when cancelling enrolment', async () => {
+    const fixture = authFixture(withFactor(makeSession()), 'aal2');
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+
+    await auth.cancelTwoFactorEnrolment('factor-one');
+
+    expect(fixture.client.mfa.unenroll).not.toHaveBeenCalled();
     auth.dispose();
   });
 });

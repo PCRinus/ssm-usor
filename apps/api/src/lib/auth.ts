@@ -213,7 +213,9 @@ async function authenticate(c: Context<ApiEnv>) {
   // is_platform_admin(), it gives an admin's power only to a session that passed its second
   // factor (ADR 038).
   const adminClaim = roleOf(claims.app_metadata) === 'admin';
-  const platformAdmin = adminClaim && claims.aal === 'aal2';
+  const aal2 = claims.aal === 'aal2';
+  const platformAdmin = adminClaim && aal2;
+  c.set('aal2', aal2);
   c.set('adminClaim', adminClaim);
   c.set('platformAdmin', platformAdmin);
   c.set('mayImpersonate', platformAdmin);
@@ -264,7 +266,9 @@ export const requireAuthForAdmin = createMiddleware<ApiEnv>(async (c, next) => {
   setUser(c, user.id, user.email);
   const adminClaim = roleOf(user.app_metadata) === 'admin';
   const claims = tokenClaims(token);
-  const platformAdmin = adminClaim && claims?.aal === 'aal2';
+  const aal2 = claims?.aal === 'aal2';
+  const platformAdmin = adminClaim && aal2;
+  c.set('aal2', aal2);
   c.set('adminClaim', adminClaim);
   c.set('platformAdmin', platformAdmin);
   // is_platform_admin() reads the token's claims, which outlive a role removed since it was

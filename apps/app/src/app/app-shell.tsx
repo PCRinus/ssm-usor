@@ -744,6 +744,7 @@ export function AppShell() {
               access={{
                 isOwner: me.data?.membership?.role === 'owner',
                 features: me.data?.features,
+                impersonating: !me.isSuccess || Boolean(me.data.impersonation),
               }}
             />
             <SetupGuidePanel />

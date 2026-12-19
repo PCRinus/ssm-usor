@@ -398,30 +398,31 @@ counts as done, because the person is signed in with the password they asked for
 distinct error would confirm a guess to whoever holds the link. An expired, used, or missing token leads to
 a page that offers a new link.
 
-Setări → Profil changes the password of a signed-in user. It asks for the current password
-and checks it with `signInWithPassword` before `updateUser`, so an unlocked screen is not
-enough to take over the account. There, a new password equal to the current one is reported
-on the field.
+Setări → Securitate changes the password of a signed-in user. It checks the current password
+on an isolated non-persisting auth client before `updateUser`, so an unlocked screen is not
+enough to take over the account and an active `aal2` session is never downgraded. There, a new
+password equal to the current one is reported on the field.
 
 ## Second factor
 
-Only a platform admin's account has an authenticator (TOTP), enrolled in the admin app
-([admin app](admin.md#the-member-app-and-the-second-factor)); the member app never enrols one.
-Such an account's session is `aal1` after a password, Google or a confirmation link, and
-Supabase Auth ends `aal1` sessions when a code is verified elsewhere and refuses a password
-change at `aal1`. So `/_authenticated`, `/configurare` and `/invitatie` send an `aal1` session of
-an account with a verified factor to `/verificare-cod` (`requireSecondFactor`, from
-`mfa.getAuthenticatorAssuranceLevel`), with the page asked for in `redirect`, a path inside the
-app or nothing. The page calls `mfa.challengeAndVerify` and then opens that page. A session
-Supabase no longer knows (401, 403, `session_not_found`) is told to sign in again, and a session
-that ends on the page goes to `/autentificare`. After a recovery link, `/resetare-parola`
-verifies the token, sends the session to the code, and on its return takes the new password
-without the token, for the session the link signed in only. The tab keeps that account's id in
-`sessionStorage` until the password is set or the session ends, so reloading the code page does
-not lose it. The profile's password form asks for the code too, since checking the current
-password signs in again at `aal1`. A code that fails there leaves the session at `aal1`, so the
-form sends it to `/verificare-cod` with the failure and the profile in `redirect`, and the
-password stays unchanged.
+Any member can enable, replace or disable a TOTP authenticator from Setări → Securitate (using
+any password manager or authenticator app via QR code or manual secret key), and platform
+admins enrol one in the admin app ([admin app](admin.md#the-member-app-and-the-second-factor)).
+An enrolled account's session is `aal1` after a password, Google or a confirmation link, and
+both the router (`/verificare-cod`, via `requireSecondFactor`) and the database/API
+(`member_mfa_satisfied()`, raising `MFA01` / `403 aal2_required` on member routes while leaving
+portal participation unaffected) require `aal2` before member data is read or changed.
+`/verificare-cod` calls `mfa.challengeAndVerify` and opens the requested path inside the app. A
+session Supabase no longer knows (401, 403, `session_not_found`) is told to sign in again, and a
+session that ends on the page goes to `/autentificare`. After a recovery link,
+`/resetare-parola` verifies the token, sends the session to the code, and on its return takes
+the new password without the token, for the session the link signed in only. The tab keeps that
+account's id in `sessionStorage` until the password is set or the session ends, so reloading the
+code page does not lose it. In Setări → Securitate, replacing an active authenticator requires
+a fresh code from the current one before generating a new secret, and turning it off requires a
+fresh code in a confirmation dialog. The password form asks for the code too; because checking
+the current password does not replace the active `aal2` session, a wrong code is reported inline
+on the field without leaving Settings or losing unsaved work underneath.
 
 The rules live in `src/features/auth/password-schema.ts` and mirror `newPasswordSchema` in the
 contracts and the policy in `supabase/config.toml`. The accept-invitation page uses the same
@@ -1917,7 +1918,10 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   `PATCH /me/profile`, with the email read-only. The title is printed next to the person's
   name in generated documents; emptying it sends `null`. Saving refreshes `/me`, so the
   account menu follows.
-  The password form is under it.
+- `?setari=securitate`: TOTP two-factor authentication (enable via QR or manual key, replace
+  after confirming with the current authenticator, and code-gated disable) and the password
+  change form. Hidden from navigation, search and direct access while `/me` is unresolved or an
+  admin acts as a member.
 - `?setari=confidentialitate`: the member's two choices of
   [ADR 056](architecture/adr-056-analytics-and-session-replay.md), usage analytics and session
   replay, each saved at once, also while the organization is read-only. A switch shows what

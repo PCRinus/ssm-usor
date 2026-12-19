@@ -68,11 +68,13 @@ function mockUpstream({
     full_name: string | null;
     email: string;
   } | null,
+  mfaSatisfied = true,
   choices = () => Response.json([]),
 } = {}) {
   mockSignedInUpstream({
     'PATCH /rest/v1/impersonations': () => new Response(null, { status: 204 }),
     '/rest/v1/rpc/current_impersonation': () => Response.json(impersonation),
+    '/rest/v1/rpc/member_mfa_satisfied': () => Response.json(mfaSatisfied),
     '/rest/v1/rpc/my_analytics_choices': choices,
     '/rest/v1/rpc/set_analytics_choice': choices,
     '/rest/v1/rpc/organization_member_list': () =>
@@ -80,16 +82,18 @@ function mockUpstream({
         ? Response.json({ user_id: targetMemberId, ...impersonated })
         : Response.json({ code: '42501', message: 'permission denied' }, { status: 403 }),
     '/rest/v1/rpc/current_membership': () =>
-      member
-        ? [
-            membershipRow({
-              user_id: memberUserId,
-              organization_id: organization.id,
-              role,
-              access,
-            }),
-          ]
-        : [],
+      !mfaSatisfied
+        ? databaseError('MFA01', 'aal2_required')
+        : member
+          ? [
+              membershipRow({
+                user_id: memberUserId,
+                organization_id: organization.id,
+                role,
+                access,
+              }),
+            ]
+          : [],
     '/rest/v1/rpc/current_organization_has_offers': () =>
       offers === 'error'
         ? Response.json({ code: '42883', message: 'missing' }, { status: 404 })
@@ -464,6 +468,23 @@ describe('GET /me', () => {
     expect(meResponseSchema.parse(await response.json()).impersonation).toBeNull();
   });
 
+  it('refuses an enrolled member at aal1 with 403 aal2_required', async () => {
+    mockUpstream({ mfaSatisfied: false });
+
+    const response = await request('/me');
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ reason: 'aal2_required' });
+  });
+
+  it('allows an enrolled member at aal2', async () => {
+    mockUpstream({ mfaSatisfied: true });
+
+    const response = await request('/me', {}, env, tokenFor('aal2'));
+
+    expect(response.status).toBe(200);
+  });
+
   it('reads no impersonation for someone who cannot have one', async () => {
     mockUpstream({ impersonation: activeImpersonation });
 
@@ -612,6 +633,19 @@ describe('GET /me/support-identity', () => {
       distinctId: user.id,
       hash: '479f4b157ac17b5f3fbf9ed7a2987a43ef5140d87b950c9ccdc8e1a43a32d768',
     });
+  });
+
+  it('refuses an enrolled member at aal1 on support identity without calling HMAC', async () => {
+    mockUpstream({ mfaSatisfied: false });
+
+    const response = await request(
+      '/me/support-identity',
+      {},
+      { ...env, POSTHOG_SUPPORT_SECRET_KEY: 'test-support-secret' }
+    );
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ reason: 'aal2_required' });
   });
 
   it('does not issue unsigned identities when Support is unconfigured', async () => {

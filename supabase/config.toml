@@ -128,7 +128,7 @@ enabled = true
 provider = "turnstile"
 secret = "1x0000000000000000000000000000000AA"
 
-# The admin app requires an authenticator code (ADR 038); no member app offers enrolment.
+# The admin app requires an authenticator code (ADR 038); members can enrol and manage one in Setări → Securitate.
 [auth.mfa.totp]
 enroll_enabled = true
 verify_enabled = true

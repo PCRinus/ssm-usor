@@ -27,8 +27,15 @@ export interface TwoFactorEnrolment {
 }
 
 // A small SDK boundary keeps session behavior testable without network requests.
+export type VerifyCurrentPassword = (credentials: {
+  email: string;
+  password: string;
+  options: CaptchaOptions;
+}) => Promise<{ error: AuthError | null }>;
+
 export interface AuthClient extends SessionClient {
   refreshSession(): Promise<{ data: { session: Session | null }; error: AuthError | null }>;
+  verifyCurrentPassword?: VerifyCurrentPassword;
   signInWithPassword(credentials: {
     email: string;
     password: string;
@@ -80,7 +87,25 @@ export interface AuthClient extends SessionClient {
   };
 }
 
-export type VerifyResult = 'verified' | 'invalid' | 'rate-limited' | 'unreachable' | 'signed-out';
+export type VerifyResult =
+  'verified' | 'invalid' | 'rate-limited' | 'unreachable' | 'signed-out' | 'factor-missing';
+
+export type EnrolmentCompleteResult =
+  | { status: 'verified' }
+  | { status: 'failed'; reason: Exclude<VerifyResult, 'verified'> }
+  | { status: 'cleanup-failed'; remainingOldFactorIds: readonly string[] }
+  | { status: 'refresh-failed' };
+
+export type CleanupFactorsResult =
+  | { status: 'done' }
+  | { status: 'cleanup-failed'; remainingFactorIds: readonly string[] }
+  | { status: 'refresh-failed' };
+
+export type DisableTwoFactorResult =
+  | { status: 'disabled' }
+  | { status: 'failed'; reason: Exclude<VerifyResult, 'verified'> }
+  | { status: 'partial'; remainingFactorIds: readonly string[] }
+  | { status: 'refresh-failed' };
 
 const signedOutCodes = new Set(['session_not_found', 'session_expired', 'bad_jwt']);
 
@@ -122,7 +147,11 @@ export const verifiedSecondFactor = (session: Session | null) =>
 
 export const hasSecondFactor = (session: Session | null) => Boolean(verifiedSecondFactor(session));
 
-export function createAuthStore(client: AuthClient | null, queryClient: QueryClient) {
+export function createAuthStore(
+  client: AuthClient | null,
+  queryClient: QueryClient,
+  options?: { verifyCurrentPassword?: VerifyCurrentPassword }
+) {
   // The account whose session a recovery link signed in, until it sets its new password.
   let recoveredUserId = readRecoveredUser();
   const setRecoveredUser = (userId: string | null) => {
@@ -170,18 +199,21 @@ export function createAuthStore(client: AuthClient | null, queryClient: QueryCli
   function mapMfaError(error: AuthError): Exclude<VerifyResult, 'verified'> {
     if (unreachable(error)) return 'unreachable';
     if (error.status === 429) return 'rate-limited';
+    if (error.status === 404 || error.code === 'mfa_factor_not_found') return 'factor-missing';
     return isSignedOut(error) ? 'signed-out' : 'invalid';
   }
 
   // `mfa.unenroll` does not update the cached JWT or user.factors until the session is refreshed.
-  async function refreshSessionFactors() {
-    if (!client) return;
-    const { data, error } = await client.refreshSession();
-    if (!error && data.session) {
+  async function refreshSessionFactors(): Promise<boolean> {
+    if (!client) return false;
+    try {
+      const { data, error } = await client.refreshSession();
+      if (error || !data.session) return false;
       publish(data.session);
-      return;
+      return true;
+    } catch {
+      return false;
     }
-    await refreshSnapshot();
   }
 
   async function verifySecondFactor(code: string): Promise<VerifyResult> {
@@ -231,60 +263,104 @@ export function createAuthStore(client: AuthClient | null, queryClient: QueryCli
     };
   }
 
+  // Only removes an unverified factor, so a race with verification can never delete an active one.
   async function cancelTwoFactorEnrolment(factorId: string) {
     if (!client) return;
-    await client.mfa.unenroll({ factorId }).catch(() => undefined);
+    try {
+      const factors = await client.mfa.listFactors();
+      if (factors.error) return;
+      const target = factors.data.all.find((factor) => factor.id === factorId);
+      if (!target || target.status === 'verified') return;
+      await client.mfa.unenroll({ factorId });
+    } catch {
+      // Best-effort cleanup of an abandoned unverified factor.
+    }
+  }
+
+  async function removeFactors(factorIds: readonly string[]): Promise<string[]> {
+    if (!client) return [...factorIds];
+    const remaining: string[] = [];
+    for (const factorId of factorIds) {
+      try {
+        const { error } = await client.mfa.unenroll({ factorId });
+        if (error && error.status !== 404 && error.code !== 'mfa_factor_not_found') {
+          remaining.push(factorId);
+        }
+      } catch {
+        remaining.push(factorId);
+      }
+    }
+    return remaining;
   }
 
   async function completeTwoFactorEnrolment(
     factorId: string,
     code: string,
     replacingFactorIds: readonly string[] = []
-  ): Promise<VerifyResult> {
+  ): Promise<EnrolmentCompleteResult> {
     const current = currentSession();
-    if (client && !current) return 'signed-out';
-    if (!client) return 'unreachable';
+    if (client && !current) return { status: 'failed', reason: 'signed-out' };
+    if (!client) return { status: 'failed', reason: 'unreachable' };
     try {
       const { error } = await client.mfa.challengeAndVerify({ factorId, code });
-      if (error) return mapMfaError(error);
-      for (const oldFactorId of replacingFactorIds) {
-        if (oldFactorId === factorId) continue;
-        await client.mfa.unenroll({ factorId: oldFactorId }).catch(() => undefined);
-      }
-      await refreshSessionFactors();
-      return 'verified';
+      if (error) return { status: 'failed', reason: mapMfaError(error) };
     } catch {
-      return 'unreachable';
+      return { status: 'failed', reason: 'unreachable' };
     }
+
+    const toRemove = replacingFactorIds.filter((id) => id !== factorId);
+    const remainingOldFactorIds = await removeFactors(toRemove);
+    if (remainingOldFactorIds.length > 0) {
+      await refreshSessionFactors();
+      return { status: 'cleanup-failed', remainingOldFactorIds };
+    }
+
+    const refreshed = await refreshSessionFactors();
+    if (!refreshed) return { status: 'refresh-failed' };
+    return { status: 'verified' };
   }
 
-  async function disableTwoFactor(code: string): Promise<VerifyResult> {
+  async function removeReplacedFactors(
+    factorIds: readonly string[]
+  ): Promise<CleanupFactorsResult> {
+    const remainingFactorIds = await removeFactors(factorIds);
+    if (remainingFactorIds.length > 0) {
+      await refreshSessionFactors();
+      return { status: 'cleanup-failed', remainingFactorIds };
+    }
+    const refreshed = await refreshSessionFactors();
+    if (!refreshed) return { status: 'refresh-failed' };
+    return { status: 'done' };
+  }
+
+  async function disableTwoFactor(code: string): Promise<DisableTwoFactorResult> {
     const current = currentSession();
-    if (client && !current) return 'signed-out';
+    if (client && !current) return { status: 'failed', reason: 'signed-out' };
     const factor = current && verifiedTotp(current);
-    if (!client || !factor) return 'unreachable';
+    if (!client || !factor) return { status: 'failed', reason: 'unreachable' };
     try {
       // Verifying first proves possession now and elevates the session to aal2, which Supabase
       // requires before unenrolling a verified factor.
       const verified = await client.mfa.challengeAndVerify({ factorId: factor.id, code });
-      if (verified.error) return mapMfaError(verified.error);
+      if (verified.error) return { status: 'failed', reason: mapMfaError(verified.error) };
 
       const factors = await client.mfa.listFactors();
-      const verifiedIds = factors.error
-        ? [factor.id]
-        : factors.data.all
-            .filter((item) => item.factor_type === 'totp' && item.status === 'verified')
-            .map((item) => item.id);
-      const toRemove = verifiedIds.length > 0 ? verifiedIds : [factor.id];
+      if (factors.error) return { status: 'failed', reason: mapMfaError(factors.error) };
 
-      for (const id of toRemove) {
-        const { error } = await client.mfa.unenroll({ factorId: id });
-        if (error) return mapMfaError(error);
+      const verifiedIds = factors.data.all
+        .filter((item) => item.factor_type === 'totp' && item.status === 'verified')
+        .map((item) => item.id);
+      const remainingFactorIds = await removeFactors(verifiedIds);
+      if (remainingFactorIds.length > 0) {
+        await refreshSessionFactors();
+        return { status: 'partial', remainingFactorIds };
       }
-      await refreshSessionFactors();
-      return 'verified';
+
+      const refreshed = await refreshSessionFactors();
+      if (!refreshed) return { status: 'refresh-failed' };
+      return { status: 'disabled' };
     } catch {
-      return 'unreachable';
+      return { status: 'failed', reason: 'unreachable' };
     }
   }
 
@@ -295,7 +371,9 @@ export function createAuthStore(client: AuthClient | null, queryClient: QueryCli
     startTwoFactorEnrolment,
     cancelTwoFactorEnrolment,
     completeTwoFactorEnrolment,
+    removeReplacedFactors,
     disableTwoFactor,
+    refreshTwoFactorSession: refreshSessionFactors,
     isRecoverySession: (session: Session | null) =>
       recoveredUserId !== null && session?.user.id === recoveredUserId,
     async signIn(email: string, password: string, captchaToken?: string) {
@@ -371,9 +449,9 @@ export function createAuthStore(client: AuthClient | null, queryClient: QueryCli
       }
       return exchange;
     },
-    // Proves the person at the keyboard knows the current password before changing it. Signing
-    // in again leaves the session at aal1, so an account with a second factor gives its code too,
-    // and after a SecondFactorError the session stays at aal1 until a code is verified.
+    // Proves the person at the keyboard knows the current password before changing it. When an
+    // isolated password verifier is available, the active aal2 session is preserved so a wrong
+    // authenticator code stays inline without leaving Settings (ADR 057).
     async changePassword(
       email: string,
       currentPassword: string,
@@ -382,16 +460,30 @@ export function createAuthStore(client: AuthClient | null, queryClient: QueryCli
       code?: string
     ) {
       if (!client) throw new Error('Authentication is not configured.');
-      const { data, error } = await client.signInWithPassword({
-        email,
-        password: currentPassword,
-        options: { captchaToken },
-      });
-      if (error) throw error;
-      if (data.session) publish(data.session);
-      if (code !== undefined && (await needsSecondFactor())) {
-        const verified = await verifySecondFactor(code);
-        if (verified !== 'verified') throw new SecondFactorError(verified);
+      const verifyPassword = options?.verifyCurrentPassword ?? client.verifyCurrentPassword;
+      if (verifyPassword) {
+        const { error } = await verifyPassword({
+          email,
+          password: currentPassword,
+          options: { captchaToken },
+        });
+        if (error) throw error;
+        if (code !== undefined) {
+          const verified = await verifySecondFactor(code);
+          if (verified !== 'verified') throw new SecondFactorError(verified);
+        }
+      } else {
+        const { data, error } = await client.signInWithPassword({
+          email,
+          password: currentPassword,
+          options: { captchaToken },
+        });
+        if (error) throw error;
+        if (data.session) publish(data.session);
+        if (code !== undefined && (await needsSecondFactor())) {
+          const verified = await verifySecondFactor(code);
+          if (verified !== 'verified') throw new SecondFactorError(verified);
+        }
       }
       await updatePassword(newPassword);
     },

@@ -20,10 +20,13 @@ export const settingsSections = [
 export type SettingsSection = (typeof settingsSections)[number];
 
 // An admin acting as a member would read and change their own security or privacy settings,
-// not the member's.
-export const visibleSettingsSections = (impersonating: boolean): readonly SettingsSection[] =>
+// not the member's. While `/me` has not confirmed impersonation status, fail closed.
+export const visibleSettingsSections = (
+  impersonating: boolean | undefined
+): readonly SettingsSection[] =>
   settingsSections.filter(
-    (section) => !impersonating || (section !== 'confidentialitate' && section !== 'securitate')
+    (section) =>
+      impersonating === false || (section !== 'confidentialitate' && section !== 'securitate')
   );
 
 // `camp` is not the pages' own `focus`: the page under the settings still reads that one.

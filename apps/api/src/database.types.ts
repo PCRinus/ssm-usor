@@ -12624,6 +12624,7 @@ export type Database = {
         Args: { p_client_terms: string[]; p_employee_terms: string[] };
         Returns: Json;
       };
+      member_mfa_satisfied: { Args: Record<PropertyKey, never>; Returns: boolean };
       session_is_active: { Args: Record<PropertyKey, never>; Returns: boolean };
       set_analytics_choice: {
         Args: {

@@ -19,6 +19,15 @@ describe('fromDatabaseError', () => {
     );
   });
 
+  it('answers MFA01 with 403 aal2_required for an enrolled member at aal1', () => {
+    expect(
+      fromDatabaseError({ code: 'MFA01', message: 'aal2_required' }, 'membership')
+    ).toMatchObject({
+      code: 'forbidden',
+      reason: 'aal2_required',
+    });
+  });
+
   it('logs only the code of an error the database raised', () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const error = fromDatabaseError(

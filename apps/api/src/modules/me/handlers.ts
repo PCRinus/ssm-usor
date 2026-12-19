@@ -205,6 +205,18 @@ export const endMyImpersonation: RouteHandler<typeof endMyImpersonationRoute, Ap
 };
 
 export const getSupportIdentity: RouteHandler<typeof supportIdentityRoute, ApiEnv> = async (c) => {
+  if (!c.get('aal2')) {
+    const { data, error } = await createDataClient(c).rpc('member_mfa_satisfied');
+    if (error) throw fromDatabaseError(error, 'support identity mfa');
+    if (!data) {
+      throw new ApiError(
+        'forbidden',
+        'Sign in with a second factor first.',
+        undefined,
+        'aal2_required'
+      );
+    }
+  }
   const secret = c.env.POSTHOG_SUPPORT_SECRET_KEY;
   if (!secret) throw new ApiError('service_unavailable', 'Support is not configured.');
 

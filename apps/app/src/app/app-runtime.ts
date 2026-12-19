@@ -4,7 +4,11 @@ import type { RouterHistory } from '@tanstack/react-router';
 
 import { getMe } from '@/api/generated/api';
 import type { ApiRequestOptions } from '@/api/http';
-import { type AuthClient, createAuthStore } from '@/features/auth/auth-store';
+import {
+  type AuthClient,
+  createAuthStore,
+  type VerifyCurrentPassword,
+} from '@/features/auth/auth-store';
 import { createPageIdentity } from '@/features/impersonation/identity';
 import { isPlatformAdmin } from '@/features/impersonation/platform-admin';
 import { createQueryClient } from '@/lib/query-client';
@@ -16,9 +20,10 @@ export function createAppRuntime(
   queryClient: QueryClient = createQueryClient(),
   history?: RouterHistory,
   apiBaseUrl = import.meta.env.VITE_API_URL ??
-    (import.meta.env.DEV ? 'http://localhost:8787' : undefined)
+    (import.meta.env.DEV ? 'http://localhost:8787' : undefined),
+  verifyCurrentPassword?: VerifyCurrentPassword
 ) {
-  const auth = createAuthStore(client, queryClient);
+  const auth = createAuthStore(client, queryClient, { verifyCurrentPassword });
   const identity = createPageIdentity({
     queryClient,
     userId: () => auth.getSnapshot().session?.user.id,
