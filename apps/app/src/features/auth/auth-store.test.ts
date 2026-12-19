@@ -282,6 +282,67 @@ describe('two-factor management', () => {
     auth.dispose();
   });
 
+  it('reconciles a lost enrolment verification response when the server activated the factor', async () => {
+    const fixture = authFixture(makeSession(), 'aal1');
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+
+    const started = await auth.startTwoFactorEnrolment();
+    expect(started.status).toBe('started');
+    if (started.status !== 'started') return;
+
+    const realVerify = fixture.client.mfa.challengeAndVerify.getMockImplementation()!;
+    fixture.client.mfa.challengeAndVerify.mockImplementationOnce(async (params) => {
+      await realVerify(params);
+      return { data: null, error: { message: 'network connection lost', status: 0 } };
+    });
+
+    const result = await auth.completeTwoFactorEnrolment(started.enrolment.factorId, '123456', []);
+
+    expect(result).toEqual({ status: 'verified' });
+    expect(auth.getSnapshot().session?.user.factors?.map((f) => f.id)).toEqual([
+      started.enrolment.factorId,
+    ]);
+    auth.dispose();
+  });
+
+  it('offers manual refresh instead of unreachable when both verification response and live check fail', async () => {
+    const fixture = authFixture(makeSession(), 'aal1');
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+
+    const started = await auth.startTwoFactorEnrolment();
+    expect(started.status).toBe('started');
+    if (started.status !== 'started') return;
+
+    const realVerify = fixture.client.mfa.challengeAndVerify.getMockImplementation()!;
+    fixture.client.mfa.challengeAndVerify.mockImplementationOnce(async (params) => {
+      await realVerify(params);
+      fixture.client.mfa.listFactors.mockResolvedValueOnce({
+        data: null,
+        error: { message: 'offline', status: 0 },
+      });
+      return { data: null, error: { message: 'network connection lost', status: 0 } };
+    });
+
+    const result = await auth.completeTwoFactorEnrolment(started.enrolment.factorId, '123456', []);
+
+    expect(result).toEqual({
+      status: 'refresh-failed',
+      userId: 'user-one',
+      factorId: started.enrolment.factorId,
+    });
+    expect(
+      await auth.refreshTwoFactorSession({
+        kind: 'enabled',
+        userId: 'user-one',
+        factorId: started.enrolment.factorId,
+        removedFactorIds: [],
+      })
+    ).toEqual({ status: 'confirmed' });
+    auth.dispose();
+  });
+
   it('verifies a fresh code before unenrolling a verified factor', async () => {
     const fixture = authFixture(withFactor(makeSession()), 'aal1');
     const auth = createAuthStore(fixture.client, createQueryClient());
@@ -462,7 +523,37 @@ describe('two-factor management', () => {
     auth.dispose();
   });
 
-  it('reports partial instead of disabled when a concurrent verified factor exists after refresh', async () => {
+  it('reports partial when a concurrent verified factor is present in both live state and the refreshed session', async () => {
+    const fixture = authFixture(withFactor(makeSession()), 'aal2');
+    const auth = createAuthStore(fixture.client, createQueryClient());
+    await auth.ready;
+
+    const concurrentFactor = {
+      id: 'factor-concurrent',
+      factor_type: 'totp' as const,
+      status: 'verified' as const,
+      created_at: '2026-12-19T12:00:00Z',
+      updated_at: '2026-12-19T12:00:00Z',
+    };
+    fixture.client.refreshSession.mockImplementationOnce(async () => {
+      fixture.client.mfa.listFactors.mockResolvedValueOnce({
+        data: { all: [concurrentFactor] },
+        error: null,
+      });
+      const base = makeSession();
+      return {
+        data: { session: { ...base, user: { ...base.user, factors: [concurrentFactor] } } },
+        error: null,
+      };
+    });
+
+    const result = await auth.disableTwoFactor('123456');
+
+    expect(result).toEqual({ status: 'partial', remainingFactorIds: ['factor-concurrent'] });
+    auth.dispose();
+  });
+
+  it('reports refresh-failed instead of partial when live factors remain but the refreshed session has none', async () => {
     const fixture = authFixture(withFactor(makeSession()), 'aal2');
     const auth = createAuthStore(fixture.client, createQueryClient());
     await auth.ready;
@@ -480,7 +571,7 @@ describe('two-factor management', () => {
 
     const result = await auth.disableTwoFactor('123456');
 
-    expect(result).toEqual({ status: 'partial', remainingFactorIds: ['factor-concurrent'] });
+    expect(result).toEqual({ status: 'refresh-failed', userId: 'user-one' });
     auth.dispose();
   });
 

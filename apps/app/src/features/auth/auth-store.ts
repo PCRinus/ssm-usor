@@ -4,6 +4,7 @@ import {
   type SessionClient,
   unreachable,
   verifiedTotp,
+  verifiedTotps,
 } from '@ssm-usor/spa-runtime/session';
 import type { Session } from '@supabase/supabase-js';
 import type { QueryClient } from '@tanstack/react-query';
@@ -243,11 +244,7 @@ export function createAuthStore(
   }
 
   const verifiedTotpsInSession = (session: Session | null) =>
-    (session?.user.factors ?? [])
-      .filter((factor) => factor.factor_type === 'totp' && factor.status === 'verified')
-      .toSorted(
-        (a, b) => (Date.parse(b.created_at ?? '') || 0) - (Date.parse(a.created_at ?? '') || 0)
-      );
+    session ? verifiedTotps(session) : [];
 
   const verifiedTotpIdsInSession = (session: Session | null) =>
     verifiedTotpsInSession(session).map((factor) => factor.id);
@@ -344,6 +341,11 @@ export function createAuthStore(
 
     if (expected.kind === 'disabled') {
       if (liveVerified.length > 0) {
+        // Only offer an immediate code retry when the refreshed session also sees a live factor;
+        // otherwise require a refresh first so retry cannot fail with an empty session factor list.
+        if (!liveVerified.some((id) => sessionVerified.includes(id))) {
+          return { status: 'refresh-failed' };
+        }
         return { status: 'mismatch', remainingFactorIds: liveVerified };
       }
       if (sessionVerified.length > 0) {
@@ -602,17 +604,38 @@ export function createAuthStore(
     if (!(await sessionStillMatchesUser(expectedUserId))) {
       return { status: 'failed', reason: 'signed-out' };
     }
+    let verifyAmbiguous = false;
     try {
       const { error } = await client.mfa.challengeAndVerify({ factorId, code });
       if (error) {
         const reason = mapMfaError(error);
-        if (reason === 'invalid' || reason === 'rate-limited') {
-          ownedUnverifiedFactors.add(factorId);
+        if (reason === 'unreachable') {
+          verifyAmbiguous = true;
+        } else {
+          if (reason === 'invalid' || reason === 'rate-limited') {
+            ownedUnverifiedFactors.add(factorId);
+          }
+          return { status: 'failed', reason };
         }
-        return { status: 'failed', reason };
       }
     } catch {
-      return { status: 'failed', reason: 'unreachable' };
+      verifyAmbiguous = true;
+    }
+
+    if (verifyAmbiguous) {
+      // A lost response may have arrived after Supabase activated the factor: check live state
+      // before telling the user setup is still off.
+      const liveAfter = await listVerifiedTotpIds();
+      if (!(await sessionStillMatchesUser(expectedUserId))) {
+        return { status: 'failed', reason: 'signed-out' };
+      }
+      if (!liveAfter) {
+        return { status: 'refresh-failed', userId: expectedUserId, factorId };
+      }
+      if (!liveAfter.includes(factorId)) {
+        ownedUnverifiedFactors.add(factorId);
+        return { status: 'failed', reason: 'unreachable' };
+      }
     }
 
     const toRemove = replacingFactorIds.filter((id) => id !== factorId);
