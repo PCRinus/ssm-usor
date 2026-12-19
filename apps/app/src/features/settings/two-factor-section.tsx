@@ -192,9 +192,11 @@ export function TwoFactorSection({ state }: { state: TwoFactorControls }) {
                 <p className="text-muted-foreground">
                   {state.recoveryStatusLoading
                     ? 'Se încarcă…'
-                    : (state.recoveryStatus?.remaining ?? 0) > 0
-                      ? `${state.recoveryStatus!.remaining} ${state.recoveryStatus!.remaining === 1 ? 'cod nefolosit' : 'coduri nefolosite'}. Le poți folosi ca să intri în cont dacă rămâi fără telefon.`
-                      : 'Nu ai coduri de recuperare. Generează un set ca să poți intra în cont dacă rămâi fără telefon.'}
+                    : (state.recoveryStatus?.remaining ?? 0) === 1
+                      ? '1 cod nefolosit. Îl poți folosi ca să intri în cont dacă rămâi fără telefon.'
+                      : (state.recoveryStatus?.remaining ?? 0) > 1
+                        ? `${state.recoveryStatus!.remaining} coduri nefolosite. Le poți folosi ca să intri în cont dacă rămâi fără telefon.`
+                        : 'Nu ai coduri de recuperare. Generează un set ca să poți intra în cont dacă rămâi fără telefon.'}
                 </p>
                 {state.codesError && (
                   <p role="alert" className="text-sm text-destructive">
