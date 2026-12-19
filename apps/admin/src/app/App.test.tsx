@@ -148,6 +148,51 @@ describe('the admin sign-in', () => {
     expect(client.mfa.enroll).not.toHaveBeenCalled();
   });
 
+  it('verifies a newer authenticator when an interrupted replacement left two verified factors', async () => {
+    mockAdminApi((url) =>
+      url.pathname === '/api/me'
+        ? Response.json({ id: '0f7c8d96-479c-47b3-b49e-01f4555a0221', email: 'mircea@example.ro' })
+        : undefined
+    );
+    const aal1 = adminSession('aal1', 'verified');
+    aal1.user.factors = [
+      {
+        id: 'factor-old',
+        factor_type: 'totp',
+        status: 'verified',
+        created_at: '2026-11-01T00:00:00Z',
+        updated_at: '2026-11-01T00:00:00Z',
+      },
+      {
+        id: 'factor-new',
+        factor_type: 'totp',
+        status: 'verified',
+        created_at: '2026-12-19T12:00:00Z',
+        updated_at: '2026-12-19T12:00:00Z',
+      },
+    ];
+    const aal2 = adminSession('aal2', 'verified');
+    const client = fakeClient(aal1, aal1, aal2);
+    const baseVerify = client.mfa.challengeAndVerify.getMockImplementation()!;
+    client.mfa.challengeAndVerify.mockImplementation(async (params) => {
+      if (params.factorId !== 'factor-new') {
+        return { data: null, error: { message: 'Invalid', status: 422 } };
+      }
+      return baseVerify(params);
+    });
+    mountAdmin('/', client);
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByTestId('code'), '123456');
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect((await screen.findByTestId('admin-email')).textContent).toContain('mircea@example.ro');
+    expect(client.mfa.challengeAndVerify).toHaveBeenCalledWith({
+      factorId: 'factor-new',
+      code: '123456',
+    });
+  });
+
   it('keeps an aal1 session away from the home page', async () => {
     const client = fakeClient(
       adminSession('aal1', 'verified'),

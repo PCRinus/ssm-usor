@@ -277,14 +277,15 @@ project's SQL editor grants it there; the app never grants it.
 
 ## The member app and the second factor
 
-An account with a verified authenticator gives its code in the member app too. After a sign-in
+An account with a verified authenticator gives its code in the member app too (and members can
+enrol, replace or disable their own TOTP authenticator in Setări → Securitate). After a sign-in
 with a password, with Google or by a confirmation link, every page that uses the session sends
 an `aal1` session to `/verificare-cod`, which asks for the code (`mfa.challengeAndVerify`) and
 then goes on to the page that was asked for. After a recovery link, the reset page verifies the
 link, asks for the code the same way, and comes back for the new password, which has to be
-typed again. Changing the password in the settings signs in again with the current one,
-which gives an `aal1` session, so the form asks for the code as well. An account without a
-verified factor sees none of this; the member app never enrols one. The portal asks for no code:
+typed again. Changing the password in Setări → Securitate verifies the current password on an
+isolated client so the active `aal2` session stays intact, and asks for a fresh authenticator
+code too. An account without a verified factor sees none of this. The portal asks for no code:
 its sign-in is the participants', and the admin's power is not used there.
 
 The member app needs this because of two rules of Supabase Auth:

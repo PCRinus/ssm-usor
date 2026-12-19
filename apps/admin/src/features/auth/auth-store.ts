@@ -4,6 +4,7 @@ import {
   type SessionClient,
   unreachable,
   verifiedTotp,
+  verifiedTotps,
 } from '@ssm-usor/spa-runtime/session';
 import type { Session } from '@supabase/supabase-js';
 import type { QueryClient } from '@tanstack/react-query';
@@ -131,6 +132,31 @@ export function createAuthStore(client: AuthClient | null, queryClient: QueryCli
       } catch {
         return 'unreachable';
       }
+    },
+    // Tries every verified TOTP factor (newest first) so an interrupted replacement from member
+    // Settings never locks an admin out of the admin app.
+    async verifySecondFactor(code: string): Promise<VerifyResult> {
+      if (!client) return 'unreachable';
+      const current = currentSession();
+      const candidates = current ? verifiedTotps(current) : [];
+      if (candidates.length === 0) return 'unreachable';
+
+      let lastFailure: Exclude<VerifyResult, 'verified'> = 'invalid';
+      for (const candidate of candidates) {
+        try {
+          const { error } = await client.mfa.challengeAndVerify({ factorId: candidate.id, code });
+          if (!error) {
+            await refreshSnapshot();
+            return 'verified';
+          }
+          if (unreachable(error)) return 'unreachable';
+          if (error.status === 429) return 'rate-limited';
+          lastFailure = 'invalid';
+        } catch {
+          return 'unreachable';
+        }
+      }
+      return lastFailure;
     },
   };
 }

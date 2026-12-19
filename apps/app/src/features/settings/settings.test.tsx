@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { MeResponse } from '@/api/generated/api';
 import { meQueryKey } from '@/features/account/use-me';
 import { installFetchMock, mockApi } from '@/test/api';
-import { authFixture, makeSession } from '@/test/auth-fixture';
+import { authFixture, makeSession, withFactor } from '@/test/auth-fixture';
 import { mountApp } from '@/test/mount';
 import { meRecord } from '@/test/records';
 
@@ -87,14 +87,14 @@ describe('on a desktop', () => {
   });
 
   it('asks before a typed password is thrown away', async () => {
-    const { user, href } = mount('/actualizari?setari=profil');
+    const { user, href } = mount('/actualizari?setari=securitate');
     await user.type(await screen.findByTestId('new-password'), 'ParolaNoua1');
 
     await user.keyboard('{Escape}');
     await user.click(await screen.findByRole('button', { name: 'Rămâi în setări' }));
     await waitFor(() => expect(screen.queryByTestId('settings-unsaved-dialog')).toBeNull());
     expect(screen.getByTestId<HTMLInputElement>('new-password').value).toBe('ParolaNoua1');
-    expect(href()).toBe('/actualizari?setari=profil');
+    expect(href()).toBe('/actualizari?setari=securitate');
 
     await user.keyboard('{Escape}');
     await user.click(await screen.findByTestId('settings-unsaved-confirm'));
@@ -105,6 +105,7 @@ describe('on a desktop', () => {
   it.each(['Escape', 'Back'])('asks on %s when opened from the menu', async (way) => {
     const { runtime, user, href } = mountInBrowser('/actualizari?luna=2026-11');
     await openFromMenu(user);
+    await user.click(await screen.findByRole('link', { name: 'Securitate' }));
     await user.type(await screen.findByTestId('new-password'), 'ParolaNoua1');
     const leave = () =>
       way === 'Escape' ? user.keyboard('{Escape}') : act(() => runtime.router.history.back());
@@ -113,7 +114,7 @@ describe('on a desktop', () => {
     await user.click(await screen.findByRole('button', { name: 'Rămâi în setări' }));
     await waitFor(() => expect(screen.queryByTestId('settings-unsaved-dialog')).toBeNull());
     expect(screen.getByTestId<HTMLInputElement>('new-password').value).toBe('ParolaNoua1');
-    expect(window.location.search).toBe('?luna=2026-11&setari=profil');
+    expect(window.location.search).toBe('?luna=2026-11&setari=securitate');
 
     await leave();
     await user.click(await screen.findByTestId('settings-unsaved-confirm'));
@@ -122,7 +123,7 @@ describe('on a desktop', () => {
   });
 
   it('closes at once after a link to a section, on an address that had them open', async () => {
-    const { runtime, user, href } = mountInBrowser('/actualizari?setari=profil');
+    const { runtime, user, href } = mountInBrowser('/actualizari?setari=securitate');
     await screen.findByTestId('new-password');
     await act(() => runtime.router.navigate(settingsLink('ghiduri')));
     await screen.findByTestId('settings-guides');
@@ -133,7 +134,7 @@ describe('on a desktop', () => {
   });
 
   it('does not hand a typed password to the next person who signs in', async () => {
-    const { auth, user } = mount('/actualizari?setari=profil');
+    const { auth, user } = mount('/actualizari?setari=securitate');
     await user.type(await screen.findByTestId('new-password'), 'ParolaNoua1');
 
     act(() => auth.emit('SIGNED_IN', makeSession('user-two')));
@@ -143,7 +144,7 @@ describe('on a desktop', () => {
   });
 
   it('asks nothing over a current password alone, which browsers fill in', async () => {
-    const { user, href } = mount('/actualizari?setari=profil');
+    const { user, href } = mount('/actualizari?setari=securitate');
     await user.type(await screen.findByTestId('current-password'), 'ParolaVeche1');
 
     await user.keyboard('{Escape}');
@@ -151,12 +152,12 @@ describe('on a desktop', () => {
   });
 
   it('keeps what was typed while another section is open', async () => {
-    const { user } = mount('/actualizari?setari=profil');
+    const { user } = mount('/actualizari?setari=securitate');
     await user.type(await screen.findByTestId('new-password'), 'ParolaNoua1');
 
     await user.click(screen.getByRole('link', { name: 'Ghiduri' }));
     await screen.findByTestId('settings-guides');
-    await user.click(screen.getByRole('link', { name: 'Profil' }));
+    await user.click(screen.getByRole('link', { name: 'Securitate' }));
     expect((await screen.findByTestId<HTMLInputElement>('new-password')).value).toBe('ParolaNoua1');
   });
 
@@ -180,7 +181,7 @@ describe('on a phone', () => {
   });
 
   it('keeps what was typed when the phone is turned', async () => {
-    const { user } = mount('/actualizari?setari=profil', 390);
+    const { user } = mount('/actualizari?setari=securitate', 390);
     await user.type(await screen.findByTestId('new-password'), 'ParolaNoua1');
 
     turnTo(932);
@@ -501,12 +502,334 @@ describe('the privacy choices', () => {
           },
         },
       });
-      await screen.findByTestId('new-password');
+      await screen.findByTestId('profile-full-name');
       expect(screen.getByRole('link', { name: 'Ghiduri' })).toBeTruthy();
       expect(screen.queryByRole('link', { name: 'Confidențialitate' })).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Securitate' })).toBeNull();
       expect(screen.queryByRole('switch')).toBeNull();
     }
   );
+});
+
+describe('two-factor authentication', () => {
+  function mountSecurity({
+    withExistingFactor = false,
+    admin = false,
+    width: startWidth = 1280,
+    impersonating = false,
+  }: {
+    withExistingFactor?: boolean;
+    admin?: boolean;
+    width?: number;
+    impersonating?: boolean;
+  } = {}) {
+    installWidth(startWidth);
+    vi.stubGlobal('scrollTo', vi.fn());
+    const base = makeSession();
+    const withAdmin = admin
+      ? { ...base, user: { ...base.user, app_metadata: { role: 'admin' } } }
+      : base;
+    const session = withExistingFactor ? withFactor(withAdmin) : withAdmin;
+    const auth = authFixture(session, withExistingFactor ? 'aal2' : 'aal1');
+    mockApi((_init, { pathname }) =>
+      pathname === '/me'
+        ? Response.json(
+            meRecord(
+              impersonating
+                ? {
+                    impersonation: {
+                      targetMemberId: '0e0c1d36-5a4e-4b19-9d4b-8a1f1b6f9f10',
+                      targetOrganizationId: '4d1c2a9e-7b3f-4e8a-9c5d-2f6b8a0e1c3d',
+                      expiresAt: new Date(Date.now() + 60 * 60_000).toISOString(),
+                      targetName: 'Ana Popescu',
+                    },
+                  }
+                : undefined
+            )
+          )
+        : undefined
+    );
+    const runtime = mountApp(auth.client, '/actualizari?setari=securitate');
+    return { auth, runtime, user: userEvent.setup() };
+  }
+
+  const twoFactorSwitch = () => screen.findByTestId<HTMLButtonElement>('two-factor-switch');
+
+  it.each([1280, 390])(
+    'starts off and shows the password card beside it, %i px wide',
+    async (w) => {
+      mountSecurity({ width: w });
+      expect((await twoFactorSwitch()).getAttribute('aria-checked')).toBe('false');
+      expect(screen.getByTestId('change-password-card')).toBeTruthy();
+      expect(screen.queryByTestId('change-password-code')).toBeNull();
+      expect(screen.getByRole('link', { name: 'Securitate' }).getAttribute('aria-current')).toBe(
+        'page'
+      );
+    }
+  );
+
+  it('enrols via QR or secret key, validates the code, and enables 2FA', async () => {
+    const { auth, user } = mountSecurity();
+    await user.click(await twoFactorSwitch());
+
+    const qr = await screen.findByTestId('two-factor-qr');
+    expect(qr.closest('[data-no-replay]')).toBeTruthy();
+    const secret = screen.getByTestId('two-factor-secret');
+    expect(secret.textContent).toBe('JBSW Y3DP EHPK 3PXP');
+    expect(secret.hasAttribute('data-replay-mask')).toBe(true);
+    expect(screen.getByTestId('two-factor-pending-status').textContent).toBe(
+      'În curs de configurare'
+    );
+
+    await user.type(screen.getByTestId('two-factor-setup-code'), '123');
+    await user.click(screen.getByTestId('two-factor-verify-submit'));
+    expect((await screen.findByTestId('two-factor-setup-code-error')).textContent).toBe(
+      'Introdu cele 6 cifre ale codului.'
+    );
+    expect(auth.client.mfa.challengeAndVerify).not.toHaveBeenCalled();
+
+    await user.clear(screen.getByTestId('two-factor-setup-code'));
+    await user.type(screen.getByTestId('two-factor-setup-code'), '000000');
+    await user.click(screen.getByTestId('two-factor-verify-submit'));
+    expect((await screen.findByTestId('two-factor-setup-code-error')).textContent).toContain(
+      'Codul nu este corect'
+    );
+
+    await user.type(screen.getByTestId('two-factor-setup-code'), '123456');
+    await user.click(screen.getByTestId('two-factor-verify-submit'));
+
+    await waitFor(() => expect(screen.queryByTestId('two-factor-setup')).toBeNull());
+    expect((await twoFactorSwitch()).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByTestId('two-factor-active-status').textContent).toContain('Activă');
+    expect(screen.getByTestId('change-password-code')).toBeTruthy();
+    expect(await screen.findByText('Autentificarea în doi pași a fost activată.')).toBeTruthy();
+  });
+
+  it('cleans up an unverified factor when setup is cancelled', async () => {
+    const { auth, user } = mountSecurity();
+    await user.click(await twoFactorSwitch());
+    await screen.findByTestId('two-factor-setup');
+
+    await user.click(screen.getByTestId('two-factor-setup-cancel'));
+    await waitFor(() => expect(screen.queryByTestId('two-factor-setup')).toBeNull());
+    expect(auth.client.mfa.unenroll).toHaveBeenCalledWith({ factorId: 'factor-new-1' });
+    expect((await twoFactorSwitch()).getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('keeps an open setup when the phone is turned, without enrolling twice', async () => {
+    const { auth, user } = mountSecurity({ width: 390 });
+    await user.click(await twoFactorSwitch());
+    await user.type(await screen.findByTestId('two-factor-setup-code'), '482');
+
+    turnTo(932);
+    await screen.findByTestId('settings-window');
+    expect(screen.getByTestId<HTMLInputElement>('two-factor-setup-code').value).toBe('482');
+    expect(auth.client.mfa.enroll).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks before closing settings during an open setup and cleans up on confirm', async () => {
+    const { auth, user } = mountSecurity();
+    await user.click(await twoFactorSwitch());
+    await screen.findByTestId('two-factor-setup');
+
+    await user.keyboard('{Escape}');
+    await user.click(await screen.findByTestId('settings-unsaved-confirm'));
+    await waitFor(() => expect(screen.queryByTestId('settings-window')).toBeNull());
+    expect(auth.client.mfa.unenroll).toHaveBeenCalledWith({ factorId: 'factor-new-1' });
+  });
+
+  it('does not allow discarding or unenrolling a factor once verification is in flight', async () => {
+    let releaseVerify!: () => void;
+    const verifyGate = new Promise<void>((resolve) => {
+      releaseVerify = resolve;
+    });
+    const { auth, runtime, user } = mountSecurity();
+    await user.click(await twoFactorSwitch());
+    await user.type(await screen.findByTestId('two-factor-setup-code'), '123456');
+
+    const realVerify = auth.client.mfa.challengeAndVerify.getMockImplementation()!;
+    auth.client.mfa.challengeAndVerify.mockImplementationOnce(async (params) => {
+      await verifyGate;
+      return realVerify(params);
+    });
+    await user.click(screen.getByTestId('two-factor-verify-submit'));
+
+    act(() => void runtime.router.navigate({ to: '/actualizari' }));
+    const confirm = await screen.findByTestId<HTMLButtonElement>('settings-unsaved-confirm');
+    expect(confirm.disabled).toBe(true);
+    expect(auth.client.mfa.unenroll).not.toHaveBeenCalled();
+
+    releaseVerify();
+    await waitFor(() => expect(screen.queryByTestId('two-factor-setup')).toBeNull());
+    expect(auth.client.mfa.unenroll).not.toHaveBeenCalled();
+  });
+
+  it('requires fresh verification of the current authenticator before replacing it', async () => {
+    const { auth, user } = mountSecurity({ withExistingFactor: true });
+    expect((await twoFactorSwitch()).getAttribute('aria-checked')).toBe('true');
+
+    await user.click(screen.getByTestId('two-factor-reconfigure'));
+    await screen.findByTestId('two-factor-reauth');
+    expect(auth.client.mfa.enroll).not.toHaveBeenCalled();
+
+    await user.type(screen.getByTestId('two-factor-reauth-code'), '000000');
+    await user.click(screen.getByTestId('two-factor-reauth-submit'));
+    expect((await screen.findByTestId('two-factor-reauth-code-error')).textContent).toContain(
+      'Codul nu este corect'
+    );
+    expect(auth.client.mfa.enroll).not.toHaveBeenCalled();
+
+    await user.type(screen.getByTestId('two-factor-reauth-code'), '123456');
+    await user.click(screen.getByTestId('two-factor-reauth-submit'));
+
+    await screen.findByTestId('two-factor-setup');
+    expect(auth.client.mfa.unenroll).not.toHaveBeenCalled();
+
+    await user.type(screen.getByTestId('two-factor-setup-code'), '123456');
+    await user.click(screen.getByTestId('two-factor-verify-submit'));
+
+    await waitFor(() => expect(screen.queryByTestId('two-factor-setup')).toBeNull());
+    expect(auth.client.mfa.unenroll).toHaveBeenCalledWith({ factorId: 'factor-one' });
+    expect((await twoFactorSwitch()).getAttribute('aria-checked')).toBe('true');
+    expect(await screen.findByText('Aplicația de autentificare a fost schimbată.')).toBeTruthy();
+  });
+
+  it('shows a retry notice instead of success when old factor removal fails during replacement', async () => {
+    const { auth, user } = mountSecurity({ withExistingFactor: true });
+    await user.click(await screen.findByTestId('two-factor-reconfigure'));
+    await user.type(await screen.findByTestId('two-factor-reauth-code'), '123456');
+    await user.click(screen.getByTestId('two-factor-reauth-submit'));
+    await screen.findByTestId('two-factor-setup');
+
+    auth.client.mfa.unenroll.mockResolvedValueOnce({
+      error: { message: 'offline', status: 0 },
+    });
+    await user.type(screen.getByTestId('two-factor-setup-code'), '123456');
+    await user.click(screen.getByTestId('two-factor-verify-submit'));
+
+    expect(await screen.findByTestId('two-factor-cleanup-error')).toBeTruthy();
+    expect(screen.queryByText('Aplicația de autentificare a fost schimbată.')).toBeNull();
+
+    await user.click(screen.getByTestId('two-factor-retry-cleanup'));
+    await waitFor(() => expect(screen.queryByTestId('two-factor-cleanup-error')).toBeNull());
+    expect(await screen.findByText('Aplicația de autentificare a fost schimbată.')).toBeTruthy();
+  });
+
+  it('offers a restart action when an unverified setup factor was superseded in another tab, and does not bypass reauth if the other tab finished', async () => {
+    const { auth, user } = mountSecurity();
+    await user.click(await twoFactorSwitch());
+    await screen.findByTestId('two-factor-setup');
+
+    auth.client.mfa.challengeAndVerify.mockResolvedValueOnce({
+      data: null,
+      error: { message: 'Factor not found', code: 'mfa_factor_not_found', status: 404 },
+    });
+    await user.type(screen.getByTestId('two-factor-setup-code'), '123456');
+    await user.click(screen.getByTestId('two-factor-verify-submit'));
+
+    const restart = await screen.findByTestId('two-factor-restart-setup');
+    const enrollCallsBeforeRestart = auth.client.mfa.enroll.mock.calls.length;
+
+    auth.client.mfa.listFactors.mockResolvedValueOnce({
+      data: {
+        all: [
+          {
+            id: 'factor-other-tab',
+            factor_type: 'totp',
+            status: 'verified',
+            created_at: '2026-12-19T11:00:00Z',
+          },
+        ],
+      },
+      error: null,
+    });
+    await user.click(restart);
+
+    await waitFor(() => expect(screen.queryByTestId('two-factor-setup')).toBeNull());
+    expect(auth.client.mfa.enroll).toHaveBeenCalledTimes(enrollCallsBeforeRestart);
+  });
+
+  it('requires a fresh code before disabling 2FA and hides the password code field afterwards', async () => {
+    const { auth, user } = mountSecurity({ withExistingFactor: true });
+    expect(await screen.findByTestId('change-password-code')).toBeTruthy();
+
+    await user.click(await twoFactorSwitch());
+    await screen.findByTestId('two-factor-disable-dialog');
+
+    await user.type(screen.getByTestId('two-factor-disable-code'), '000000');
+    await user.click(screen.getByTestId('two-factor-disable-confirm'));
+    expect((await screen.findByTestId('two-factor-disable-code-error')).textContent).toContain(
+      'Codul nu este corect'
+    );
+    expect(auth.client.mfa.unenroll).not.toHaveBeenCalled();
+
+    await user.type(screen.getByTestId('two-factor-disable-code'), '123456');
+    await user.click(screen.getByTestId('two-factor-disable-confirm'));
+
+    await waitFor(() => expect(screen.queryByTestId('two-factor-disable-dialog')).toBeNull());
+    expect(auth.client.mfa.unenroll).toHaveBeenCalledWith({ factorId: 'factor-one' });
+    expect((await twoFactorSwitch()).getAttribute('aria-checked')).toBe('false');
+    expect(screen.queryByTestId('change-password-code')).toBeNull();
+    expect(await screen.findByText('Autentificarea în doi pași a fost oprită.')).toBeTruthy();
+  });
+
+  it('shows a refresh retry instead of success when refreshSession fails after disabling', async () => {
+    const { auth, user } = mountSecurity({ withExistingFactor: true });
+    await user.click(await twoFactorSwitch());
+    await screen.findByTestId('two-factor-disable-dialog');
+
+    auth.client.refreshSession.mockResolvedValueOnce({
+      data: { session: null },
+      error: { message: 'offline', status: 0 },
+    });
+    await user.type(screen.getByTestId('two-factor-disable-code'), '123456');
+    await user.click(screen.getByTestId('two-factor-disable-confirm'));
+
+    expect(await screen.findByTestId('two-factor-refresh-error')).toBeTruthy();
+    expect(screen.queryByText('Autentificarea în doi pași a fost oprită.')).toBeNull();
+
+    await user.click(screen.getByTestId('two-factor-retry-refresh'));
+    await waitFor(() => expect(screen.queryByTestId('two-factor-refresh-error')).toBeNull());
+    expect((await twoFactorSwitch()).getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('notes admin-area re-enrolment when a platform admin opens the disable dialog', async () => {
+    const { user } = mountSecurity({ withExistingFactor: true, admin: true });
+    await user.click(await twoFactorSwitch());
+    const dialog = await screen.findByTestId('two-factor-disable-dialog');
+    expect(dialog.textContent).toContain('zona de administrare');
+  });
+
+  it('is hidden while an admin acts as a member', async () => {
+    mountSecurity({ impersonating: true });
+    await screen.findByTestId('profile-full-name');
+    expect(screen.queryByTestId('settings-two-factor')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Securitate' })).toBeNull();
+  });
+
+  it('fails closed without rendering credential controls while /me is pending or fails', async () => {
+    installWidth(1280);
+    vi.stubGlobal('scrollTo', vi.fn());
+    let resolveMe!: (response: Response) => void;
+    let attempt = 0;
+    mockApi((_init, { pathname }) => {
+      if (pathname !== '/me') return undefined;
+      attempt += 1;
+      if (attempt === 1) return new Promise<Response>((resolve) => (resolveMe = resolve));
+      return Response.json({ error: 'internal' }, { status: 500 });
+    });
+    mountApp(authFixture(makeSession()).client, '/actualizari?setari=securitate');
+
+    expect(await screen.findByTestId('security-loading')).toBeTruthy();
+    expect(screen.queryByTestId('settings-two-factor')).toBeNull();
+    expect(screen.queryByTestId('change-password-card')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Securitate' })).toBeNull();
+
+    resolveMe(Response.json({ error: 'internal' }, { status: 500 }));
+    expect(await screen.findByText('Nu am putut încărca setările de securitate.')).toBeTruthy();
+    expect(screen.queryByTestId('settings-two-factor')).toBeNull();
+    expect(screen.queryByTestId('change-password-card')).toBeNull();
+  });
 });
 
 describe('a page that asks before it is left', () => {

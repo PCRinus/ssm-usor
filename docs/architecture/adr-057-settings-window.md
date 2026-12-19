@@ -27,5 +27,5 @@ Mircea chose a window over the page on a desktop, and a page with tabs on a phon
 ## Consequences
 
 - A page's own `useBlocker` has to let the settings open over it (`onlySettingsChange`), because the page is not left.
-- A wrong authenticator code during a password change goes to the code page without asking, since the session is no longer fully signed in, and an unsaved document under the window is lost. Only platform admins have a second factor today; this needs an answer before members can add one.
+- Checking the current password during a password change runs on an isolated non-persisting auth client so the active `aal2` session is never downgraded to `aal1`; a wrong authenticator code reports inline on the field without leaving Settings or losing an unsaved document underneath.
 - A dialog of the page that links into the settings closes itself first: on a phone it would stay on top of them.

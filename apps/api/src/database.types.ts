@@ -12069,6 +12069,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      member_mfa_satisfied: { Args: Record<PropertyKey, never>; Returns: boolean };
       my_analytics_choices: {
         Args: { p_application: Database['public']['Enums']['analytics_application'] };
         Returns: {

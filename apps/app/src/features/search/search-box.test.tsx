@@ -316,6 +316,36 @@ describe('SearchBox', () => {
     await user.keyboard('{Control>}k{/Control}');
     await waitFor(() => expect(screen.queryByTestId('search-box')).toBeNull());
   });
+
+  it('hides security and privacy settings while /me is pending or fails', async () => {
+    let resolveMe!: (response: Response) => void;
+    let meCalls = 0;
+    mockApi((_init, url) => {
+      if (url.pathname === '/me') {
+        meCalls += 1;
+        if (meCalls === 1) return new Promise<Response>((resolve) => (resolveMe = resolve));
+        return Response.json({ error: 'internal' }, { status: 500 });
+      }
+      if (url.pathname === '/search') return Response.json(nothingFound);
+      return undefined;
+    });
+    mountApp(authFixture(makeSession()).client, '/actualizari');
+    const { user, box, input } = await openBox();
+
+    await user.type(input, 'securitate');
+    expect(within(box).queryAllByTestId('search-page')).toHaveLength(0);
+
+    await user.clear(input);
+    await user.type(input, 'confidentialitate');
+    expect(within(box).queryAllByTestId('search-page')).toHaveLength(0);
+
+    resolveMe(Response.json({ error: 'internal' }, { status: 500 }));
+    await waitFor(() => expect(meCalls).toBeGreaterThanOrEqual(1));
+
+    await user.clear(input);
+    await user.type(input, 'securitate');
+    expect(within(box).queryAllByTestId('search-page')).toHaveLength(0);
+  });
 });
 
 describe('useSearchShortcut', () => {

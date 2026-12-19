@@ -14,6 +14,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { newPasswordErrorMessage } from '@/features/auth/auth-errors';
 import { hasSecondFactor, SecondFactorError } from '@/features/auth/auth-store';
 import { newPasswordHint } from '@/features/auth/password-schema';
+import { codeFailureMessages } from '@/features/auth/second-factor';
 
 import type { ChangePasswordFormControls } from './use-change-password-form';
 
@@ -50,16 +51,23 @@ export function ChangePasswordCard({
       toast.success('Parola a fost schimbată.');
     } catch (cause) {
       if (cause instanceof SecondFactorError) {
-        // Checking the password signed in again without the second factor, in every tab: the
-        // code page restores it before anything else runs on a weaker session.
-        toast.error('Parola nu a fost schimbată. Introdu codul ca să continui.');
-        await navigate({
-          to: '/verificare-cod',
-          search: { redirect: currentHref },
-          state: { codeFailure: cause.result },
-          replace: true,
-          ignoreBlocker: true,
-        });
+        if (await auth.needsSecondFactor()) {
+          toast.error('Parola nu a fost schimbată. Introdu codul ca să continui.');
+          await navigate({
+            to: '/verificare-cod',
+            search: { redirect: currentHref },
+            state: { codeFailure: cause.result },
+            replace: true,
+            ignoreBlocker: true,
+          });
+        } else {
+          form.setValue('code', '');
+          form.setError(
+            'code',
+            { message: codeFailureMessages[cause.result] },
+            { shouldFocus: true }
+          );
+        }
       } else if (codeOf(cause) === 'invalid_credentials') {
         form.setError('currentPassword', { message: 'Parola curentă nu este corectă.' });
       } else {

@@ -19,7 +19,7 @@ export const Route = createFileRoute('/parola-uitata')({
   beforeLoad: async ({ context: { auth } }) => {
     await auth.ready;
     if (auth.getSnapshot().session) {
-      throw redirect({ to: '/dashboard', search: { setari: 'profil' }, replace: true });
+      throw redirect({ to: '/dashboard', search: { setari: 'securitate' }, replace: true });
     }
   },
   component: ForgotPasswordPage,

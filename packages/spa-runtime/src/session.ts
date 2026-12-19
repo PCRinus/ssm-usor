@@ -6,6 +6,11 @@ export type AuthError = { message: string; code?: string; status?: number; name?
 // supabase-js reports a request that never got an answer with status 0.
 export const unreachable = (error: AuthError) => error.status === 0;
 
+export const verifiedTotps = (session: Session) =>
+  (session.user.factors ?? [])
+    .filter((factor) => factor.factor_type === 'totp' && factor.status === 'verified')
+    .sort((a, b) => (Date.parse(b.created_at ?? '') || 0) - (Date.parse(a.created_at ?? '') || 0));
+
 export const verifiedTotp = (session: Session) =>
   session.user.factors?.find(
     (factor) => factor.factor_type === 'totp' && factor.status === 'verified'

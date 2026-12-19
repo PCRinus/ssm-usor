@@ -67,6 +67,7 @@ test('the settings change the password after checking the current one', async ({
   await signInThroughForm(page, account.email);
   await page.getByTestId('account-menu').click();
   await page.getByTestId('account-settings').click();
+  await page.getByRole('link', { name: 'Securitate' }).click();
 
   await page.getByTestId('current-password').fill('Nu-e-parola-mea-1');
   await page.getByTestId('new-password').fill(newPassword);

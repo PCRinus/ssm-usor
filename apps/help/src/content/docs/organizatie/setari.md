@@ -1,7 +1,9 @@
 ---
 title: Setările
-description: Ce găsești în Setări, cum oprești analiza utilizării și înregistrarea sesiunilor și cum scoți marca SSM Ușor din documente.
+description: Ce găsești în Setări, cum activezi autentificarea în doi pași, cum oprești analiza utilizării și înregistrarea sesiunilor și cum scoți marca SSM Ușor din documente.
 topics:
+  - id: organizatie.autentificare-doi-pasi
+    heading: Autentificare în doi pași
   - id: organizatie.confidentialitate
     heading: Analiza utilizării și înregistrarea sesiunilor
   - id: organizatie.marca-documente
@@ -12,20 +14,31 @@ sources:
   - docs/document-branding.md
   - apps/app/src/features/setup-guide/setup-guide-section.tsx
   - apps/app/src/features/settings/settings-sections.ts
+  - apps/app/src/features/settings/two-factor-section.tsx
   - apps/app/src/features/settings/analytics-choices-section.tsx
   - apps/app/src/features/settings/document-branding-section.tsx
   - apps/portal/src/features/account/analytics-choices-section.tsx
   - apps/api/src/lib/branding.ts
 ---
 
-Setările se deschid din meniul contului tău, aflat în partea de jos a meniului lateral, cu **Setări**. Pe calculator apar într-o fereastră peste pagina pe care ești, iar pe telefon sunt o pagină cu taburi. Au patru secțiuni:
+Setările se deschid din meniul contului tău, aflat în partea de jos a meniului lateral, cu **Setări**. Pe calculator apar într-o fereastră peste pagina pe care ești, iar pe telefon sunt o pagină cu taburi. Au cinci secțiuni:
 
-- **Profil**: numele tău, titlul profesional și parola;
+- **Profil**: numele tău, titlul profesional și adresa de email;
+- **Securitate**: autentificarea în doi pași și schimbarea parolei;
 - **Confidențialitate**: ce poate vedea echipa SSM Ușor când folosești aplicația;
 - **Documente**: marca SSM Ușor din documentele generate, pentru toată organizația;
 - **Ghiduri**: ghidul de configurare, pe care îl poți arăta din nou dacă l-ai închis. Dacă alegi fișiere pentru un import, ieși mai întâi de pe pagina de încărcare.
 
-Dacă închizi setările cu un nume schimbat sau cu o parolă nouă scrisă și nesalvată, aplicația te întreabă înainte să le piardă.
+Dacă închizi setările cu un nume schimbat, o parolă nouă scrisă sau o configurare în doi pași nefinalizată, aplicația te întreabă înainte să le piardă.
+
+## Autentificare în doi pași
+
+În **Setări**, la **Securitate**, poți porni autentificarea în doi pași cu orice manager de parole (1Password, Bitwarden, Apple Passwords) sau aplicație de autentificare (Google Authenticator, Authy).
+
+- Pentru a o activa, pornește comutatorul **Cod din aplicația de autentificare**, scanează codul QR sau copiază cheia manuală în aplicația aleasă și introdu codul de 6 cifre afișat pentru SSM Ușor.
+- După activare, la fiecare autentificare și la schimbarea parolei vei introduce și codul de 6 cifre din aplicație.
+- Dacă schimbi telefonul sau managerul de parole, folosește **Configurează altă aplicație**: confirmi întâi cu un cod curent din aplicația existentă, apoi scanezi codul nou, iar aplicația veche rămâne activă până confirmi codul noii aplicații.
+- Pentru a opri autentificarea în doi pași, oprește comutatorul și confirmă cu un cod curent din aplicație.
 
 ## Analiza utilizării și înregistrarea sesiunilor
 

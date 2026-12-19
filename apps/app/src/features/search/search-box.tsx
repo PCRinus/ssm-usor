@@ -301,7 +301,11 @@ function SearchBody({
   const navigate = useNavigate();
   const { request, ready, key } = useApi();
   const current = useCurrentRecords();
-  const access = { ...memberAccess, impersonating: Boolean(useMe().data?.impersonation) };
+  const me = useMe();
+  const access = {
+    ...memberAccess,
+    impersonating: memberAccess.impersonating ?? (!me.isSuccess || Boolean(me.data.impersonation)),
+  };
 
   const [query, setQuery] = useState('');
   const term = query.trim();

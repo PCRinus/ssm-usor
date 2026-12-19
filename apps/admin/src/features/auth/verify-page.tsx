@@ -15,7 +15,7 @@ export function VerifyPage() {
       description="Open the authenticator app and enter the code it shows for SSM Ușor admin."
     >
       {factorId && (
-        <CodeForm submitLabel="Continue" verify={(code) => auth.verifyCode(factorId, code)} />
+        <CodeForm submitLabel="Continue" verify={(code) => auth.verifySecondFactor(code)} />
       )}
       <SignOutButton />
     </Frame>

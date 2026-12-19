@@ -88,6 +88,9 @@ export const archivedClientError = () =>
 // Raised for a token whose session has ended: signed out, or the account deleted (ADR 053).
 const sessionEndedCode = 'SES01';
 
+// Raised when an account with a verified MFA factor calls member data at aal1.
+const mfaRequiredCode = 'MFA01';
+
 // Raised by the triggers that keep employees, positions, workplaces and documents off a lead.
 const leadCode = 'CLL01';
 
@@ -226,6 +229,13 @@ export function fromDatabaseError(error: PostgrestError, context: string): ApiEr
     case 'PGRST301':
     case sessionEndedCode:
       return new ApiError('unauthorized');
+    case mfaRequiredCode:
+      return new ApiError(
+        'forbidden',
+        'Sign in with a second factor first.',
+        undefined,
+        'aal2_required'
+      );
     case archivedClientCode:
       return archivedClientError();
     case leadCode:
