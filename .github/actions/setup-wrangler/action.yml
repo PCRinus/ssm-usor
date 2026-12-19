@@ -1,0 +1,47 @@
+name: Set up Wrangler
+description: >-
+  Install and cache only the pinned Wrangler CLI from pnpm-lock.yaml, avoiding a full monorepo
+  pnpm install in deployment jobs that upload already-bundled artifacts.
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+
+    - name: Read pinned Wrangler version
+      id: wrangler
+      shell: bash
+      run: |
+        version=$(node -e "
+          const fs = require('node:fs');
+          const lock = fs.readFileSync('pnpm-lock.yaml', 'utf8');
+          const match = lock.match(/^\s+'?wrangler@([0-9]+\.[0-9]+\.[0-9]+(?:-[^':\s]+)?)'?:/m);
+          if (!match) process.exit(1);
+          console.log(match[1]);
+        ")
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Wrangler cache
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/wrangler-ci/${{ steps.wrangler.outputs.version }}
+        key: wrangler-ci-${{ runner.os }}-${{ hashFiles('.nvmrc') }}-${{ steps.wrangler.outputs.version }}
+
+    - name: Install Wrangler
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        dir="$HOME/.cache/wrangler-ci/${{ steps.wrangler.outputs.version }}"
+        mkdir -p "$dir"
+        npm install --prefix "$dir" --no-audit --no-fund "wrangler@${{ steps.wrangler.outputs.version }}"
+
+    - name: Expose Wrangler to PATH and npx --no-install
+      shell: bash
+      run: |
+        dir="$HOME/.cache/wrangler-ci/${{ steps.wrangler.outputs.version }}"
+        ln -sfn "$dir/node_modules" "$GITHUB_WORKSPACE/node_modules"
+        echo "$dir/node_modules/.bin" >> "$GITHUB_PATH"

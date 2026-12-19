@@ -1,141 +1,27 @@
-# These are deployment/build targets, not every package in the workspace.
-# Keep shared build inputs conservative; lint and documentation alone do not deploy.
-api:
-  - &shared
-    - 'package.json'
-    - 'pnpm-lock.yaml'
-    - 'pnpm-workspace.yaml'
-    - '.npmrc'
-    - '.nvmrc'
-    - 'tsconfig.base.json'
-    - 'turbo.json'
-    - '.github/filters.yml'
-    - '.github/actions/**'
-    - '.github/workflows/**'
-    - 'patches/**'
-  - 'apps/api/**'
-  - 'packages/contracts/**'
-  - 'packages/discord/**'
-  - 'packages/document-engine/**'
-  - 'packages/evacuation-plan/package.json'
-  - 'packages/evacuation-plan/src/schema.ts'
-  - 'packages/import/**'
-  - 'packages/legislation/**'
-app:
-  - *shared
-  - 'apps/app/**'
-  - 'packages/evacuation-plan/**'
-  - 'packages/help-topics/**'
-  - &ui
-    - 'packages/ui/**'
-    - 'packages/design-tokens/**'
-  - 'packages/api-http/**'
-  - 'packages/observability/**'
-  - 'packages/spa-runtime/**'
-  # The generated client is not a workspace dependency on contracts.
-  - 'packages/contracts/**'
-  - 'apps/api/openapi.json'
-  - 'orval.config.ts'
-  # The SPA imports only the engine's token diff and signing clause; it adds any other engine file it imports.
-  - 'packages/document-engine/package.json'
-  - 'packages/document-engine/tsconfig*.json'
-  - 'packages/document-engine/src/token-diff.ts'
-  - 'packages/document-engine/src/signing.ts'
-  - 'packages/document-engine/tools/import/signing.ro.json'
-portal:
-  - *shared
-  - *ui
-  - 'apps/portal/**'
-  - 'packages/api-http/**'
-  - 'packages/observability/**'
-  - 'packages/spa-runtime/**'
-  - 'packages/contracts/**'
-  - 'apps/api/openapi.json'
-  - 'orval.config.ts'
-admin:
-  - *shared
-  - *ui
-  - 'apps/admin/**'
-  - 'packages/api-http/**'
-  - 'packages/spa-runtime/**'
-  - 'packages/contracts/**'
-  # The admin app imports only the engine's token diff; it adds any other engine file it imports.
-  - 'packages/document-engine/package.json'
-  - 'packages/document-engine/tsconfig*.json'
-  - 'packages/document-engine/src/token-diff.ts'
-# Mail and SMS import their contract by its own subpath, never the package entry, which would
-# bundle every contract. One that starts importing another contract adds its file here, or a
-# change to that file never reaches it.
-mail:
-  - *shared
-  - 'apps/mail/**'
-  - 'packages/contracts/package.json'
-  - 'packages/contracts/src/mail.ts'
-  - 'packages/contracts/src/romanian.ts'
-sms:
-  - *shared
-  - 'apps/sms/**'
-  - 'packages/contracts/package.json'
-  - 'packages/contracts/src/sms.ts'
-  - 'packages/contracts/src/romanian.ts'
-pdf:
-  - *shared
-  - 'apps/pdf/**'
-  - 'packages/contracts/src/pdf.ts'
-  - 'packages/contracts/src/signer.ts'
-  - 'packages/contracts/src/signer-http.ts'
-  - 'packages/contracts/src/extractor.ts'
-  - 'packages/contracts/src/extractor-http.ts'
-# The Worker bundles the act list from the engine.
-legislation:
-  - *shared
-  - 'apps/legislation/**'
-  - 'packages/legislation/**'
-  - 'packages/document-engine/**'
-  - 'packages/discord/**'
+# Marketing site inputs, read by apps/marketing/scripts/blog-publish.ts to decide when a
+# blog post can publish to production without waiting for a full release (ADR 047).
+# Pull-request and deployment workflows select affected targets through scripts/select-affected.mjs.
 marketing:
-  - *shared
-  - *ui
-  - 'apps/marketing/**'
-  - 'packages/evacuation-plan/**'
-help:
-  - *shared
-  - 'packages/design-tokens/**'
-  - 'apps/help/**'
-database_backup:
-  - 'apps/database-backup/**'
-  - '.github/workflows/pull-request.yml'
-# Schema and configuration changes deploy to the hosted Supabase project from main. Both
-# deployments do nothing when there is nothing to apply, so the workflow files select them
-# too: a run that failed because of the workflow is then retried by the commit that fixes it.
-database:
-  - '.github/filters.yml'
-  - '.github/actions/**'
-  - '.github/workflows/**'
-  - 'supabase/config.toml'
-  - 'supabase/migrations/**'
-  - 'supabase/tests/**'
-# The built-in Word templates are uploaded to Storage and registered from main. The deployment
-# workflow compares with the last deployment, so a run that is superseded hands these on.
-templates:
-  - '.github/filters.yml'
+  - 'package.json'
+  - 'pnpm-lock.yaml'
+  - 'pnpm-workspace.yaml'
+  - '.npmrc'
+  - '.nvmrc'
+  - 'tsconfig.base.json'
+  - 'turbo.json'
+  - 'patches/**'
+  - '.github/actions/deployment-message/**'
+  - '.github/actions/setup/**'
+  - '.github/actions/setup-wrangler/**'
   - '.github/workflows/deploy-environment.yml'
-  - 'packages/document-engine/templates/**'
-  - 'apps/api/scripts/register-templates.ts'
-  - 'apps/api/scripts/lib/register-templates.ts'
-  - 'packages/document-engine/package.json'
-  - 'packages/document-engine/src/template-store.ts'
-  - 'supabase/migrations/**'
-# Anything the full validation has something to say about, workflow files included, since
-# running them is how they are tested. A pull request outside it, which in practice means
-# documentation, only gets its formatting and lint checked.
-code:
-  - *shared
-  - 'apps/**'
-  - 'packages/**'
-  - 'supabase/**'
-  - 'orval.config.ts'
-  - 'eslint.config.*'
-  - '.prettierrc*'
-  - '.prettierignore'
-  - 'lefthook.yml'
+  - 'apps/marketing/**'
+  - 'packages/design-tokens/**'
+  - 'packages/evacuation-plan/package.json'
+  - 'packages/evacuation-plan/tsconfig*.json'
+  - 'packages/evacuation-plan/src/*.ts'
+  - 'packages/evacuation-plan/src/layouts/**'
+  - 'packages/contracts/package.json'
+  - 'packages/contracts/tsconfig*.json'
+  - 'packages/contracts/src/free-tool-feedback.ts'
+  - 'packages/contracts/src/risk-levels.ts'
+  - 'packages/contracts/src/romanian.ts'

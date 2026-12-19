@@ -174,6 +174,7 @@ jobs:
         if: inputs.tag == ''
         with:
           fetch-depth: 0
+          filter: blob:none
 
       # The update covers what was merged since the newest release in the commit's history, not
       # since the release production runs: after a rollback, or a release whose deployment failed,
@@ -393,6 +394,10 @@ jobs:
       everything: ${{ inputs.tag != '' }}
       baseline: ${{ needs.check.outputs.baseline }}
       release: ${{ needs.check.outputs.tag }}
+      # The check job above verified that Deploy non-prod already validated, tested, and ran
+      # this exact commit on main, so production builds its own bundles and skips re-running
+      # environment-independent checks.
+      skip-checks: true
     secrets: inherit
 
   # Non-prod already runs the commit, so its row is written as soon as the release is published.

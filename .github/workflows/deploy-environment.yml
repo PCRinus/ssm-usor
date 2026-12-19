@@ -1,9 +1,9 @@
 name: Deploy an environment
 
 # Everything that deploys one environment (ADR 025): deploy-non-prod.yml calls it for non-prod on
-# every push to main, deploy-production.yml for production when it is run by hand. One workflow
-# for both, so what non-prod tries is what production runs. Each job pays its own checkout and
-# install, which is why the builds share one job and why nothing runs that has nothing to do.
+# every push to main, deploy-production.yml for production when it is run by hand, and
+# blog-deploy.yml for blog-only marketing publishes. One workflow for all of them, so what
+# non-prod tries is what production runs.
 on:
   workflow_call:
     inputs:
@@ -41,6 +41,12 @@ on:
           caller has decided. Empty selects by what changed.
         type: string
         default: ''
+      skip-checks:
+        description: >-
+          Skip repository validation and unit tests when the caller has already verified a
+          passing Deploy non-prod run for this exact commit on main.
+        type: boolean
+        default: false
     outputs:
       marketing-deployed:
         description: Whether the marketing site was deployed.
@@ -59,14 +65,13 @@ env:
 
 # No queue across the workflow. Runs used to wait for one another from start to finish, so
 # three merges in a row meant three full runs. Now a newer run cancels an older one that is
-# still validating or building, which has deployed nothing yet; each deployment job has a group
-# of its own that is never cancelled, so nothing is interrupted halfway and the same thing is
-# never deployed twice at once. What a cancelled run carried is selected again by the next one,
-# because the comparison below is with the last run that succeeded. Every group names the
-# environment, so non-prod and production never wait for or cancel each other. A run limited to
-# one application (`only`) validates, tests and builds in groups of its own: in the shared ones a
-# blog publish would cancel a release's validation, and the release would deploy nothing. Its
-# deployment job keeps the shared group, so the two still deploy one after the other.
+# still validating, testing or building, which has deployed nothing yet; each deployment job
+# has a group of its own that is never cancelled, so nothing is interrupted halfway and the same
+# thing is never deployed twice at once. What a cancelled run carried is selected again by the
+# next one, because the comparison below is with the last run that succeeded. Every group names
+# the environment, so non-prod and production never wait for or cancel each other. A run limited
+# to one application (`only`) builds in a group of its own so a blog publish does not cancel a
+# release's build; its deployment job keeps the shared group so the two still deploy serially.
 
 jobs:
   changes:
@@ -88,13 +93,31 @@ jobs:
       legislation: ${{ steps.select.outputs.legislation }}
       marketing: ${{ steps.select.outputs.marketing }}
       help: ${{ steps.select.outputs.help }}
-      database: ${{ steps.select.outputs.database }}
+      database_migrations: ${{ steps.select.outputs.database_migrations }}
+      database_config: ${{ steps.select.outputs.database_config }}
+      database_checks: ${{ steps.select.outputs.database_checks }}
       templates: ${{ steps.select.outputs.templates }}
       projects: ${{ steps.select.outputs.projects }}
+      generators: ${{ steps.select.outputs.generators }}
+      test_app: ${{ steps.select.outputs.test_app }}
+      test_api: ${{ steps.select.outputs.test_api }}
+      test_other_packages: ${{ steps.select.outputs.test_other_packages }}
+      has_deployable: ${{ steps.select.outputs.has_deployable }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
+
+      # Rollbacks check out a historical release SHA that predates this selector, so load the
+      # selector itself from the workflow's own commit.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            scripts/select-affected.mjs
+            scripts/lib/select-affected.mjs
+          sparse-checkout-cone-mode: false
 
       # The commit is compared with the commit of the caller's last run that succeeded, not with
       # the push or release before it: a run that was cancelled, superseded or failed deployed
@@ -130,49 +153,29 @@ jobs:
             echo "No usable successful run and no push before; deploying everything."
           fi
 
-      - name: Detect changes since the last deployment
-        id: filter
-        if: steps.baseline.outputs.base != ''
-        uses: dorny/paths-filter@v4
-        with:
-          base: ${{ steps.baseline.outputs.base }}
-          ref: ${{ inputs.sha }}
-          filters: .github/filters.yml
-
-      # One step builds every output, so a selective run and a run of everything cannot drift
-      # apart. The database and templates filters select their own jobs, not a deployable
-      # workspace.
-      - name: Select what to deploy
+      - name: Compute blast radius
         id: select
         env:
           EVERYTHING: ${{ inputs.everything || steps.baseline.outputs.base == '' }}
-          CHANGES: ${{ steps.filter.outputs.changes || '[]' }}
+          BASE: ${{ steps.baseline.outputs.base }}
+          HEAD: ${{ inputs.sha }}
           ONLY: ${{ inputs.only }}
         shell: bash
         run: |
-          all='["api","app","portal","admin","mail","sms","pdf","legislation","marketing","help","database","templates"]'
-          if [[ "$EVERYTHING" == true ]]; then CHANGES=$all; fi
           if [[ -n "$ONLY" ]]; then
-            if [[ $(jq --arg only "$ONLY" 'index($only) != null' <<< "$all") != true ]]; then
-              echo "::error::$ONLY is not an application this workflow deploys."
-              exit 1
-            fi
-            CHANGES=$(jq -cn --arg only "$ONLY" '[$only]')
+            node .ci-tools/scripts/select-affected.mjs --repo-root . --mode deploy --only "$ONLY"
+          elif [[ "$EVERYTHING" == true ]]; then
+            node .ci-tools/scripts/select-affected.mjs --repo-root . --mode deploy --everything
+          else
+            node .ci-tools/scripts/select-affected.mjs --repo-root . --mode deploy --base "$BASE" --head "$HEAD"
           fi
-          for name in $(jq -r '.[]' <<< "$all"); do
-            echo "$name=$(jq --arg name "$name" 'index($name) != null' <<< "$CHANGES")" >> "$GITHUB_OUTPUT"
-          done
-          echo "projects=$(jq -c 'map(select(IN("api", "app", "portal", "admin", "mail", "sms", "pdf", "legislation", "marketing", "help")))' <<< "$CHANGES")" >> "$GITHUB_OUTPUT"
 
   validate:
     name: Validate repository
     needs: changes
-    # Only when there is something to deploy: a push of documentation alone was validated by
-    # its pull request and would spend six minutes here to deploy nothing.
-    if: >-
-      needs.changes.outputs.projects != '[]' ||
-      needs.changes.outputs.database == 'true' ||
-      needs.changes.outputs.templates == 'true'
+    # Only when there is something to deploy and the caller has not already verified this SHA
+    # through a passing Deploy non-prod run.
+    if: ${{ !inputs.skip-checks && needs.changes.outputs.has_deployable == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # A newer run replaces this one while it has deployed nothing.
@@ -192,21 +195,20 @@ jobs:
       # after everything else that was merged before it. The browser flows are not repeated here.
       - uses: ./.github/actions/validate
         with:
-          database: ${{ needs.changes.outputs.database == 'true' || needs.changes.outputs.api == 'true' }}
+          database: ${{ needs.changes.outputs.database_checks }}
+          generators: ${{ needs.changes.outputs.generators }}
 
-  test:
-    name: Run tests
-    # Beside validation rather than inside it, as in the pull request: the tests alone take
-    # about as long as every other check together.
+  test-packages:
+    name: Test affected packages
     needs: changes
     if: >-
-      needs.changes.outputs.projects != '[]' ||
-      needs.changes.outputs.database == 'true' ||
-      needs.changes.outputs.templates == 'true'
+      !inputs.skip-checks &&
+      needs.changes.outputs.has_deployable == 'true' &&
+      needs.changes.outputs.test_other_packages != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
-      group: deploy-test-${{ inputs.environment }}${{ inputs.only && format('-{0}', inputs.only) || '' }}
+      group: deploy-test-packages-${{ inputs.environment }}${{ inputs.only && format('-{0}', inputs.only) || '' }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
@@ -218,15 +220,132 @@ jobs:
           turbo-cache: 'true'
           cache-scope: test
 
-      - name: Test
-        run: pnpm test
+      - name: Test affected packages
+        env:
+          PACKAGES: ${{ needs.changes.outputs.test_other_packages }}
+        shell: bash
+        run: |
+          mapfile -t packages < <(jq -r '.[]' <<< "$PACKAGES")
+          filters=()
+          for pkg in "${packages[@]}"; do
+            filters+=("--filter=$pkg")
+          done
+          pnpm exec turbo run test --concurrency=4 "${filters[@]}"
+
+  test-app:
+    name: Test SPA (${{ matrix.shard }}/2)
+    needs: changes
+    if: >-
+      !inputs.skip-checks &&
+      needs.changes.outputs.has_deployable == 'true' &&
+      needs.changes.outputs.test_app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-test-app-${{ matrix.shard }}-${{ inputs.environment }}${{ inputs.only && format('-{0}', inputs.only) || '' }}
+      cancel-in-progress: true
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+
+      - uses: ./.github/actions/setup
+        with:
+          turbo-cache: restore-only
+          cache-scope: test
+
+      - name: Build workspace dependencies
+        run: pnpm exec turbo run build --filter=@ssm-usor/app^...
+
+      - name: Run SPA tests
+        run: pnpm --filter @ssm-usor/app exec vitest run --shard=${{ matrix.shard }}/2
+
+  test-api:
+    name: Test API (${{ matrix.shard }}/2)
+    needs: changes
+    if: >-
+      !inputs.skip-checks &&
+      needs.changes.outputs.has_deployable == 'true' &&
+      needs.changes.outputs.test_api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-test-api-${{ matrix.shard }}-${{ inputs.environment }}${{ inputs.only && format('-{0}', inputs.only) || '' }}
+      cancel-in-progress: true
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+
+      - uses: ./.github/actions/setup
+        with:
+          turbo-cache: restore-only
+          cache-scope: test
+
+      - name: Build workspace dependencies
+        run: pnpm exec turbo run build --filter=@ssm-usor/api^...
+
+      - name: Run API tests
+        run: pnpm --filter @ssm-usor/api exec vitest run --shard=${{ matrix.shard }}/2
+
+  # Single gate for every deployment job: confirms that every required check succeeded and none
+  # was skipped unexpectedly. When skip-checks is true, runs in parallel with the build job and
+  # adds nothing to the critical path.
+  checks:
+    name: Confirm checks passed
+    needs: [changes, validate, test-packages, test-app, test-api]
+    if: >-
+      always() &&
+      !cancelled() &&
+      needs.changes.result == 'success' &&
+      needs.changes.outputs.has_deployable == 'true' &&
+      needs.validate.result != 'cancelled' &&
+      needs.test-packages.result != 'cancelled' &&
+      needs.test-app.result != 'cancelled' &&
+      needs.test-api.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify required checks
+        env:
+          SKIP_CHECKS: ${{ inputs.skip-checks }}
+          VALIDATE: ${{ needs.validate.result }}
+          TEST_PACKAGES: ${{ needs.test-packages.result }}
+          TEST_APP: ${{ needs.test-app.result }}
+          TEST_API: ${{ needs.test-api.result }}
+          NEED_OTHER: ${{ needs.changes.outputs.test_other_packages != '[]' }}
+          NEED_APP: ${{ needs.changes.outputs.test_app }}
+          NEED_API: ${{ needs.changes.outputs.test_api }}
+        shell: bash
+        run: |
+          check_job() {
+            local name=$1 result=$2 required=$3
+            if [[ "$result" == success ]]; then
+              return 0
+            fi
+            if [[ "$result" == skipped && ( "$SKIP_CHECKS" == true || "$required" != true ) ]]; then
+              return 0
+            fi
+            echo "::error::Required check $name did not succeed (result=$result, required=$required, skip-checks=$SKIP_CHECKS)."
+            return 1
+          }
+          check_job validate "$VALIDATE" true
+          check_job test-packages "$TEST_PACKAGES" "$NEED_OTHER"
+          check_job test-app "$TEST_APP" "$NEED_APP"
+          check_job test-api "$TEST_API" "$NEED_API"
 
   build:
     name: Build applications
-    # Alongside validation, to keep it off the critical path. Nothing built here is deployed
-    # unless validation and the tests succeed too: every deployment job needs all three. One job
-    # for all of them: a job per application repeated the checkout and install for a build of
-    # under a minute.
+    # Alongside validation and tests, to keep it off the critical path. Nothing built here is
+    # deployed unless checks succeed too: every deployment job needs both checks and build.
     needs: changes
     if: needs.changes.outputs.projects != '[]'
     runs-on: ubuntu-latest
@@ -308,6 +427,17 @@ jobs:
           turbo-cache: 'true'
           cache-scope: build-${{ inputs.environment }}
 
+      - name: Restore Astro marketing asset cache
+        if: needs.changes.outputs.marketing == 'true'
+        uses: actions/cache@v6
+        with:
+          path: |
+            apps/marketing/node_modules/.astro/assets
+            apps/marketing/node_modules/.astro/fonts
+          key: ${{ runner.os }}-astro-marketing-v2-${{ hashFiles('apps/marketing/astro.config.mjs', 'pnpm-lock.yaml') }}-${{ hashFiles('apps/marketing/src/assets/**') }}
+          restore-keys: |
+            ${{ runner.os }}-astro-marketing-v2-${{ hashFiles('apps/marketing/astro.config.mjs', 'pnpm-lock.yaml') }}-
+
       - name: Build and validate the Cloudflare packages
         shell: bash
         run: |
@@ -328,6 +458,14 @@ jobs:
             if [[ "$project" != api && "$project" != mail && "$project" != sms && "$project" != pdf && "$project" != legislation ]]; then
               cp -R "apps/$project/dist" "$RUNNER_TEMP/release-$project/dist"
             fi
+            case "$project" in
+              marketing|help)
+                test -f "$RUNNER_TEMP/release-$project/worker/worker.js"
+                ;;
+              api|mail|sms|pdf|legislation|admin)
+                test -f "$RUNNER_TEMP/release-$project/worker/index.js"
+                ;;
+            esac
           done
 
       - name: Upload validated api release
@@ -442,8 +580,11 @@ jobs:
 
   deploy-database:
     name: Deploy database migrations
-    needs: [changes, validate, test]
-    if: needs.changes.outputs.database == 'true'
+    needs: [changes, checks]
+    if: >-
+      !cancelled() &&
+      needs.changes.outputs.database_migrations == 'true' &&
+      needs.checks.result == 'success'
     runs-on: ubuntu-latest
     # Never beside a deployment of the same thing, and never cancelled halfway: a newer run
     # waits its turn.
@@ -499,19 +640,15 @@ jobs:
 
   deploy-templates:
     name: Register document templates
-    needs: [changes, validate, test, deploy-database]
-    # When a template, the script or a migration changed since the last deployment. It used to
-    # run on every push, as a way around a comparison that lost what superseded runs carried;
-    # the comparison no longer does, and a job that does nothing still pays for its setup.
+    needs: [changes, checks, deploy-database]
     # After the migrations: the registry and the bucket come from one. A skipped migration job
-    # is fine only when the database was not selected.
+    # is fine only when database migrations were not selected.
     if: >-
       !cancelled() &&
       needs.changes.outputs.templates == 'true' &&
-      needs.validate.result == 'success' &&
-      needs.test.result == 'success' &&
+      needs.checks.result == 'success' &&
       (needs.deploy-database.result == 'success' ||
-        (needs.deploy-database.result == 'skipped' && needs.changes.outputs.database != 'true'))
+        (needs.deploy-database.result == 'skipped' && needs.changes.outputs.database_migrations != 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -533,11 +670,14 @@ jobs:
         with:
           ref: ${{ inputs.sha }}
       - uses: ./.github/actions/setup
+        with:
+          turbo-cache: restore-only
+          cache-scope: build-${{ inputs.environment }}
 
       # The script reads the manifests through the document engine and validates each entry with
       # the contracts package; both resolve to their built output.
       - name: Build the contracts and document engine packages
-        run: pnpm --filter @ssm-usor/contracts --filter @ssm-usor/document-engine build
+        run: pnpm exec turbo run build --filter=@ssm-usor/contracts --filter=@ssm-usor/document-engine
 
       # A file already in Storage is not sent again, and a hash already registered stays the
       # version it was, so this does nothing when no template changed.
@@ -546,8 +686,12 @@ jobs:
 
   deploy-pdf:
     name: Deploy PDF Worker
-    needs: [changes, validate, test, build]
-    if: needs.changes.outputs.pdf == 'true'
+    needs: [changes, checks, build]
+    if: >-
+      !cancelled() &&
+      needs.changes.outputs.pdf == 'true' &&
+      needs.checks.result == 'success' &&
+      needs.build.result == 'success'
     runs-on: ubuntu-latest
     # Never beside a deployment of the same thing, and never cancelled halfway: a newer run
     # waits its turn.
@@ -561,7 +705,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            .github/actions/setup-wrangler
+          sparse-checkout-cone-mode: false
+      - uses: ./.ci-tools/.github/actions/setup-wrangler
 
       - uses: actions/download-artifact@v8
         with:
@@ -582,7 +733,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: apps/pdf
-          packageManager: pnpm
+          packageManager: npm
           command: >-
             deploy .wrangler/release/worker/index.js --no-bundle
             --tag ${{ inputs.sha }}
@@ -590,8 +741,12 @@ jobs:
 
   deploy-mail:
     name: Deploy mail Worker
-    needs: [changes, validate, test, build]
-    if: needs.changes.outputs.mail == 'true'
+    needs: [changes, checks, build]
+    if: >-
+      !cancelled() &&
+      needs.changes.outputs.mail == 'true' &&
+      needs.checks.result == 'success' &&
+      needs.build.result == 'success'
     runs-on: ubuntu-latest
     # Never beside a deployment of the same thing, and never cancelled halfway: a newer run
     # waits its turn.
@@ -607,7 +762,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            .github/actions/setup-wrangler
+          sparse-checkout-cone-mode: false
+      - uses: ./.ci-tools/.github/actions/setup-wrangler
 
       - uses: actions/download-artifact@v8
         with:
@@ -628,7 +790,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: apps/mail
-          packageManager: pnpm
+          packageManager: npm
           command: >-
             deploy .wrangler/release/worker/index.js --no-bundle
             --tag ${{ inputs.sha }}
@@ -638,8 +800,12 @@ jobs:
 
   deploy-sms:
     name: Deploy SMS Worker
-    needs: [changes, validate, test, build]
-    if: needs.changes.outputs.sms == 'true'
+    needs: [changes, checks, build]
+    if: >-
+      !cancelled() &&
+      needs.changes.outputs.sms == 'true' &&
+      needs.checks.result == 'success' &&
+      needs.build.result == 'success'
     runs-on: ubuntu-latest
     # Never beside a deployment of the same thing, and never cancelled halfway: a newer run
     # waits its turn.
@@ -659,7 +825,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            .github/actions/setup-wrangler
+          sparse-checkout-cone-mode: false
+      - uses: ./.ci-tools/.github/actions/setup-wrangler
 
       - uses: actions/download-artifact@v8
         with:
@@ -680,7 +853,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: apps/sms
-          packageManager: pnpm
+          packageManager: npm
           command: >-
             deploy .wrangler/release/worker/index.js --no-bundle
             --tag ${{ inputs.sha }}
@@ -694,17 +867,16 @@ jobs:
 
   deploy-legislation:
     name: Deploy legislation Worker
-    needs: [changes, validate, test, build, deploy-database]
+    needs: [changes, checks, build, deploy-database]
     # After the migrations: the check records every run in a table one of them creates. A
-    # skipped migration job is fine only when the database was not selected.
+    # skipped migration job is fine only when database migrations were not selected.
     if: >-
       !cancelled() &&
       needs.changes.outputs.legislation == 'true' &&
-      needs.validate.result == 'success' &&
-      needs.test.result == 'success' &&
+      needs.checks.result == 'success' &&
       needs.build.result == 'success' &&
       (needs.deploy-database.result == 'success' ||
-        (needs.deploy-database.result == 'skipped' && needs.changes.outputs.database != 'true'))
+        (needs.deploy-database.result == 'skipped' && needs.changes.outputs.database_migrations != 'true'))
     runs-on: ubuntu-latest
     # Never beside a deployment of the same thing, and never cancelled halfway: a newer run
     # waits its turn.
@@ -736,7 +908,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            .github/actions/setup-wrangler
+          sparse-checkout-cone-mode: false
+      - uses: ./.ci-tools/.github/actions/setup-wrangler
 
       - uses: actions/download-artifact@v8
         with:
@@ -761,7 +940,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: apps/legislation
-          packageManager: pnpm
+          packageManager: npm
           command: >-
             deploy .wrangler/release/worker/index.js --no-bundle
             --tag ${{ inputs.sha }}
@@ -781,19 +960,23 @@ jobs:
 
   deploy-api:
     name: Deploy API
-    needs: [changes, validate, test, build, deploy-database, deploy-mail, deploy-sms, deploy-pdf]
-    # Migrations and the mail and SMS Workers land before code that depends on them: the API's
-    # service bindings cannot deploy against a Worker that does not exist. Skipped jobs are fine.
+    needs: [changes, checks, build, deploy-database, deploy-mail, deploy-sms, deploy-pdf]
+    # Migrations and the mail, SMS and PDF Workers land before code that depends on them: the
+    # API's service bindings cannot deploy against a Worker that does not exist. A skipped job
+    # is fine only when its target was not selected.
     if: >-
       !cancelled() &&
       needs.changes.outputs.api == 'true' &&
-      needs.validate.result == 'success' &&
-      needs.test.result == 'success' &&
+      needs.checks.result == 'success' &&
       needs.build.result == 'success' &&
-      (needs.deploy-database.result == 'success' || needs.deploy-database.result == 'skipped') &&
-      (needs.deploy-mail.result == 'success' || needs.deploy-mail.result == 'skipped') &&
-      (needs.deploy-sms.result == 'success' || needs.deploy-sms.result == 'skipped') &&
-      (needs.deploy-pdf.result == 'success' || needs.deploy-pdf.result == 'skipped')
+      (needs.deploy-database.result == 'success' ||
+        (needs.deploy-database.result == 'skipped' && needs.changes.outputs.database_migrations != 'true')) &&
+      (needs.deploy-mail.result == 'success' ||
+        (needs.deploy-mail.result == 'skipped' && needs.changes.outputs.mail != 'true')) &&
+      (needs.deploy-sms.result == 'success' ||
+        (needs.deploy-sms.result == 'skipped' && needs.changes.outputs.sms != 'true')) &&
+      (needs.deploy-pdf.result == 'success' ||
+        (needs.deploy-pdf.result == 'skipped' && needs.changes.outputs.pdf != 'true'))
     runs-on: ubuntu-latest
     # Never beside a deployment of the same thing, and never cancelled halfway: a newer run
     # waits its turn.
@@ -944,7 +1127,7 @@ jobs:
 
   deploy-auth-config:
     name: Deploy Supabase configuration
-    needs: [changes, validate, test, deploy-api, deploy-app, deploy-portal, deploy-admin]
+    needs: [changes, checks, deploy-api, deploy-app, deploy-portal, deploy-admin]
     # After the API: the Send Email and Send SMS hooks must not point at an endpoint that is not
     # deployed yet. After the SPA, the portal and the admin app too: Supabase Auth's CAPTCHA
     # refuses a sign-in without a Turnstile token, and ignores one while it is off, so the pages
@@ -953,9 +1136,8 @@ jobs:
     # selected and skipped, something before it failed.
     if: >-
       !cancelled() &&
-      needs.changes.outputs.database == 'true' &&
-      needs.validate.result == 'success' &&
-      needs.test.result == 'success' &&
+      needs.changes.outputs.database_config == 'true' &&
+      needs.checks.result == 'success' &&
       (needs.deploy-api.result == 'success' ||
         (needs.deploy-api.result == 'skipped' && needs.changes.outputs.api != 'true')) &&
       (needs.deploy-app.result == 'success' ||
@@ -1034,13 +1216,12 @@ jobs:
 
   deploy-app:
     name: Deploy SPA
-    needs: [changes, validate, test, build, deploy-api]
+    needs: [changes, checks, build, deploy-api]
     # Explicitly allow a skipped API job on SPA-only releases, but never a failed one.
     if: >-
       !cancelled() &&
       needs.changes.outputs.app == 'true' &&
-      needs.validate.result == 'success' &&
-      needs.test.result == 'success' &&
+      needs.checks.result == 'success' &&
       needs.build.result == 'success' &&
       (needs.deploy-api.result == 'success' ||
         (needs.deploy-api.result == 'skipped' && needs.changes.outputs.api != 'true'))
@@ -1058,7 +1239,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            .github/actions/setup-wrangler
+          sparse-checkout-cone-mode: false
+      - uses: ./.ci-tools/.github/actions/setup-wrangler
 
       - uses: actions/download-artifact@v8
         with:
@@ -1075,7 +1263,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: apps/app
-          packageManager: pnpm
+          packageManager: npm
           command: >-
             deploy --assets .wrangler/release/dist
             --tag ${{ inputs.sha }}
@@ -1152,14 +1340,13 @@ jobs:
 
   deploy-portal:
     name: Deploy portal
-    needs: [changes, validate, test, build, deploy-api]
+    needs: [changes, checks, build, deploy-api]
     # Like the SPA, after the API it calls, and a skipped API job only on releases without it.
     # It does not wait for the SPA: the two share nothing at runtime.
     if: >-
       !cancelled() &&
       needs.changes.outputs.portal == 'true' &&
-      needs.validate.result == 'success' &&
-      needs.test.result == 'success' &&
+      needs.checks.result == 'success' &&
       needs.build.result == 'success' &&
       (needs.deploy-api.result == 'success' ||
         (needs.deploy-api.result == 'skipped' && needs.changes.outputs.api != 'true'))
@@ -1177,7 +1364,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            .github/actions/setup-wrangler
+          sparse-checkout-cone-mode: false
+      - uses: ./.ci-tools/.github/actions/setup-wrangler
 
       - uses: actions/download-artifact@v8
         with:
@@ -1194,7 +1388,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: apps/portal
-          packageManager: pnpm
+          packageManager: npm
           command: >-
             deploy --assets .wrangler/release/dist
             --tag ${{ inputs.sha }}
@@ -1202,15 +1396,14 @@ jobs:
 
   deploy-admin:
     name: Deploy admin app
-    needs: [changes, validate, test, build, deploy-api]
+    needs: [changes, checks, build, deploy-api]
     # After the API: `wrangler deploy` refuses a service binding to the API's Admin entrypoint
     # before a deployment of the API exports it (ADR 038). A skipped API job only on releases
     # without it.
     if: >-
       !cancelled() &&
       needs.changes.outputs.admin == 'true' &&
-      needs.validate.result == 'success' &&
-      needs.test.result == 'success' &&
+      needs.checks.result == 'success' &&
       needs.build.result == 'success' &&
       (needs.deploy-api.result == 'success' ||
         (needs.deploy-api.result == 'skipped' && needs.changes.outputs.api != 'true'))
@@ -1227,7 +1420,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            .github/actions/setup-wrangler
+          sparse-checkout-cone-mode: false
+      - uses: ./.ci-tools/.github/actions/setup-wrangler
 
       - uses: actions/download-artifact@v8
         with:
@@ -1244,7 +1444,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: apps/admin
-          packageManager: pnpm
+          packageManager: npm
           command: >-
             deploy .wrangler/release/worker/index.js --no-bundle
             --assets .wrangler/release/dist
@@ -1325,8 +1525,12 @@ jobs:
 
   deploy-marketing:
     name: Deploy marketing site
-    needs: [changes, validate, test, build]
-    if: needs.changes.outputs.marketing == 'true'
+    needs: [changes, checks, build]
+    if: >-
+      !cancelled() &&
+      needs.changes.outputs.marketing == 'true' &&
+      needs.checks.result == 'success' &&
+      needs.build.result == 'success'
     outputs:
       deployed: ${{ steps.deployed.outputs.value }}
     runs-on: ubuntu-latest
@@ -1343,7 +1547,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            .github/actions/setup-wrangler
+          sparse-checkout-cone-mode: false
+      - uses: ./.ci-tools/.github/actions/setup-wrangler
 
       - uses: actions/download-artifact@v8
         with:
@@ -1360,7 +1571,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: apps/marketing
-          packageManager: pnpm
+          packageManager: npm
           command: >-
             deploy .wrangler/release/worker/worker.js --no-bundle
             --assets .wrangler/release/dist
@@ -1373,8 +1584,12 @@ jobs:
 
   deploy-help:
     name: Deploy help site
-    needs: [changes, validate, test, build]
-    if: needs.changes.outputs.help == 'true'
+    needs: [changes, checks, build]
+    if: >-
+      !cancelled() &&
+      needs.changes.outputs.help == 'true' &&
+      needs.checks.result == 'success' &&
+      needs.build.result == 'success'
     runs-on: ubuntu-latest
     # Never beside a deployment of the same thing, and never cancelled halfway: a newer run
     # waits its turn.
@@ -1389,7 +1604,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
-      - uses: ./.github/actions/setup
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-tools
+          sparse-checkout: |
+            .github/actions/setup-wrangler
+          sparse-checkout-cone-mode: false
+      - uses: ./.ci-tools/.github/actions/setup-wrangler
 
       - uses: actions/download-artifact@v8
         with:
@@ -1406,7 +1628,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: apps/help
-          packageManager: pnpm
+          packageManager: npm
           command: >-
             deploy .wrangler/release/worker/worker.js --no-bundle
             --assets .wrangler/release/dist

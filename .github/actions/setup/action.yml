@@ -3,7 +3,7 @@ description: Install the pinned pnpm workspace and optionally restore Turbo task
 
 inputs:
   turbo-cache:
-    description: Cache Turbo results for validation and build jobs.
+    description: Cache Turbo results for validation and build jobs ("true", "restore-only", or "false").
     default: 'false'
   cache-scope:
     description: Distinguish concurrent cache writers.
@@ -19,15 +19,30 @@ runs:
         cache: true
         install: false
 
-    - name: Restore Turbo task cache
+    # Fall back past the lockfile hash too: Turbo includes each package's resolved dependencies
+    # in its own task hash, so a dependency added to one workspace still reuses cached results
+    # for the untouched packages.
+    - name: Restore and save Turbo task cache
       if: inputs.turbo-cache == 'true'
       uses: actions/cache@v6
       with:
         path: .turbo
-        key: ${{ runner.os }}-node24-turbo-v1-${{ hashFiles('pnpm-lock.yaml') }}-${{ inputs.cache-scope }}-${{ github.run_id }}-${{ github.run_attempt }}
+        key: ${{ runner.os }}-node24-turbo-v2-${{ inputs.cache-scope }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.run_id }}-${{ github.run_attempt }}
         restore-keys: |
-          ${{ runner.os }}-node24-turbo-v1-${{ hashFiles('pnpm-lock.yaml') }}-${{ inputs.cache-scope }}-
-          ${{ runner.os }}-node24-turbo-v1-${{ hashFiles('pnpm-lock.yaml') }}-
+          ${{ runner.os }}-node24-turbo-v2-${{ inputs.cache-scope }}-${{ hashFiles('pnpm-lock.yaml') }}-
+          ${{ runner.os }}-node24-turbo-v2-${{ inputs.cache-scope }}-
+          ${{ runner.os }}-node24-turbo-v2-
+
+    - name: Restore Turbo task cache
+      if: inputs.turbo-cache == 'restore-only'
+      uses: actions/cache/restore@v6
+      with:
+        path: .turbo
+        key: ${{ runner.os }}-node24-turbo-v2-${{ inputs.cache-scope }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          ${{ runner.os }}-node24-turbo-v2-${{ inputs.cache-scope }}-${{ hashFiles('pnpm-lock.yaml') }}-
+          ${{ runner.os }}-node24-turbo-v2-${{ inputs.cache-scope }}-
+          ${{ runner.os }}-node24-turbo-v2-
 
     - name: Install dependencies
       shell: bash

@@ -70,6 +70,8 @@ jobs:
       environment: production
       sha: ${{ inputs.sha }}
       only: marketing
+      # Check above verified that Deploy non-prod already validated and tested this commit on main.
+      skip-checks: true
     secrets: inherit
 
   announce:

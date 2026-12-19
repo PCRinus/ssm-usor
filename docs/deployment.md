@@ -625,23 +625,23 @@ Two workflows do it:
   production's marketing site runs: the later of the last successful **Deploy production** run's
   release and the last **Blog deploy** run that deployed the marketing site. A run that failed,
   or that deployed nothing, does not count. It then compares that commit with the new one under
-  the `marketing` filter of `.github/filters.yml`, its shared and `packages/ui` parts included:
+  the `marketing` filter of `.github/filters.yml`, its shared and contract parts included:
   - **No file differs under `apps/marketing/src/content/blog/` (the posts) or
     `apps/marketing/src/assets/blog/posts/` (their photos and drawings):** nothing happens.
   - **Only files under them differ:** it starts **Blog deploy** for the commit.
   - **Anything else under the filter differs too:** the posts wait for the next release, which
     deploys them with everything else. Discord says so once, for the merge that brought the
-    post. The `*shared` part holds `pnpm-lock.yaml` and `.github/workflows/**`, so a dependency
-    bump or a workflow change merged since the last release holds every post back until the
+    post. The filter also holds `pnpm-lock.yaml` and `.github/workflows/deploy-environment.yml`, so a dependency
+    bump or a deployment workflow change merged since the last release holds every post back until the
     next one.
   - **A Deploy production run is in progress or waiting for approval:** the posts wait, and go
     out with the release if it includes them, or with the next merge after it.
 - **Blog deploy** (`.github/workflows/blog-deploy.yml`) runs one at a time and checks again before
   it deploys, against what the run before it left. It runs `deploy-environment.yml` for
-  production with `only: marketing`: validation, tests and the marketing build, then the
-  marketing Worker alone. Then it sends the new, changed and removed posts' addresses and
-  `/blog/` to IndexNow, and posts their titles and links to Discord. A failure of either is a
-  warning; the posts are live by then.
+  production with `only: marketing` and `skip-checks: true`: the marketing build and marketing
+  Worker alone (validation and tests already passed in **Deploy non-prod**). Then it sends the
+  new, changed and removed posts' addresses and `/blog/` to IndexNow, and posts their titles and
+  links to Discord. A failure of either is a warning; the posts are live by then.
 
 When posts or marketing pages go out inside a **Deploy production** release instead, its
 **Announce the blog posts** job runs after the release succeeds if the release deployed the
