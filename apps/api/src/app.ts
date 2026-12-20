@@ -37,6 +37,7 @@ import { jobPositionsRouter } from './modules/job-positions';
 import { legislationRouter } from './modules/legislation';
 import { meRouter } from './modules/me';
 import { organizationRouter } from './modules/organization';
+import { organizationExportsRouter } from './modules/organization-exports';
 import { participantsRouter } from './modules/participants';
 import { portalRouter } from './modules/portal';
 import { protectiveEquipmentRouter } from './modules/protective-equipment';
@@ -157,6 +158,7 @@ export function createApp() {
   app.route('/', searchRouter);
   app.route('/', contractReturnsRouter);
   app.route('/', organizationRouter);
+  app.route('/', organizationExportsRouter);
   app.route('/', itmReportsRouter);
   app.route('/', billingRouter);
   app.route('/', extrasRouter);

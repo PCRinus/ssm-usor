@@ -50,6 +50,7 @@ export const ApiErrorResponseError = {
   conflict: 'conflict',
   unprocessable: 'unprocessable',
   service_unavailable: 'service_unavailable',
+  not_implemented: 'not_implemented',
   internal_error: 'internal_error',
   client_outdated: 'client_outdated',
 } as const;
@@ -17075,6 +17076,111 @@ export const ChangeMemberRoleRequestRole = {
 
 export interface ChangeMemberRoleRequest {
   role: ChangeMemberRoleRequestRole;
+}
+
+export type OrganizationExportKind =
+  (typeof OrganizationExportKind)[keyof typeof OrganizationExportKind];
+
+export const OrganizationExportKind = {
+  client_documentation: 'client_documentation',
+  employees: 'employees',
+  uploaded_files: 'uploaded_files',
+  work_accidents: 'work_accidents',
+  itm_reports: 'itm_reports',
+  library: 'library',
+  evacuation_plans: 'evacuation_plans',
+  invoices: 'invoices',
+  offers: 'offers',
+} as const;
+
+export interface OrganizationExportChoice {
+  /** @minItems 1 */
+  kinds: OrganizationExportKind[];
+  includeArchived: boolean;
+}
+
+export type CurrentOrganizationExportResponseArchive =
+  | {
+      id: string;
+      choice: OrganizationExportChoice;
+      /** @nullable */
+      requestedByName: string | null;
+      requestedAt: string;
+      state: 'preparing';
+    }
+  | {
+      id: string;
+      choice: OrganizationExportChoice;
+      /** @nullable */
+      requestedByName: string | null;
+      requestedAt: string;
+      state: 'ready';
+      readyAt: string;
+      expiresAt: string;
+      /** @minimum 0 */
+      sizeBytes: number;
+    }
+  | {
+      id: string;
+      choice: OrganizationExportChoice;
+      /** @nullable */
+      requestedByName: string | null;
+      requestedAt: string;
+      state: 'failed';
+    }
+  | null;
+
+export interface CurrentOrganizationExportResponse {
+  archive: CurrentOrganizationExportResponseArchive;
+}
+
+export type OrganizationExport =
+  | {
+      id: string;
+      choice: OrganizationExportChoice;
+      /** @nullable */
+      requestedByName: string | null;
+      requestedAt: string;
+      state: 'preparing';
+    }
+  | {
+      id: string;
+      choice: OrganizationExportChoice;
+      /** @nullable */
+      requestedByName: string | null;
+      requestedAt: string;
+      state: 'ready';
+      readyAt: string;
+      expiresAt: string;
+      /** @minimum 0 */
+      sizeBytes: number;
+    }
+  | {
+      id: string;
+      choice: OrganizationExportChoice;
+      /** @nullable */
+      requestedByName: string | null;
+      requestedAt: string;
+      state: 'failed';
+    };
+
+export interface OrganizationExportResponse {
+  archive: OrganizationExport;
+}
+
+export interface CreateOrganizationExportRequest {
+  /**
+   * @minItems 1
+   * @maxItems 9
+   */
+  kinds: OrganizationExportKind[];
+  includeArchived?: boolean;
+}
+
+export interface OrganizationExportDownloadResponse {
+  url: string;
+  /** @minLength 1 */
+  fileName: string;
 }
 
 export type ItmReportState = (typeof ItmReportState)[keyof typeof ItmReportState];
@@ -52129,6 +52235,390 @@ export const useRemoveMember = <TError = ErrorType<ApiErrorResponse>, TContext =
 > => {
   return useMutation(getRemoveMemberMutationOptions(options), queryClient);
 };
+
+export const getGetCurrentOrganizationExportUrl = () => {
+  return `/organization/exports/current`;
+};
+
+/**
+ * Owners only (ADR 029). Returns the latest archive when it is preparing, ready (and not yet expired), or failed; returns null when there is none or the last one has expired. `expiresAt` is the earlier of the 7-day retention window and the organization’s scheduled data deletion, computed when read.
+ * @summary Read the organization's current data archive
+ */
+export const getCurrentOrganizationExport = async (
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<CurrentOrganizationExportResponse> => {
+  return apiFetch<CurrentOrganizationExportResponse>(getGetCurrentOrganizationExportUrl(), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetCurrentOrganizationExportQueryKey = () => {
+  return [`/organization/exports/current`] as const;
+};
+
+export const getGetCurrentOrganizationExportQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCurrentOrganizationExport>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getCurrentOrganizationExport>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCurrentOrganizationExportQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCurrentOrganizationExport>>> = ({
+    signal,
+  }) => getCurrentOrganizationExport({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCurrentOrganizationExport>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetCurrentOrganizationExportQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCurrentOrganizationExport>>
+>;
+export type GetCurrentOrganizationExportQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * Owners only (ADR 029). Returns the latest archive when it is preparing, ready (and not yet expired), or failed; returns null when there is none or the last one has expired. `expiresAt` is the earlier of the 7-day retention window and the organization’s scheduled data deletion, computed when read.
+ * @summary Read the organization's current data archive
+ */
+export function useGetCurrentOrganizationExport<
+  TData = Awaited<ReturnType<typeof getCurrentOrganizationExport>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCurrentOrganizationExport>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCurrentOrganizationExport>>,
+          TError,
+          Awaited<ReturnType<typeof getCurrentOrganizationExport>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only (ADR 029). Returns the latest archive when it is preparing, ready (and not yet expired), or failed; returns null when there is none or the last one has expired. `expiresAt` is the earlier of the 7-day retention window and the organization’s scheduled data deletion, computed when read.
+ * @summary Read the organization's current data archive
+ */
+export function useGetCurrentOrganizationExport<
+  TData = Awaited<ReturnType<typeof getCurrentOrganizationExport>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCurrentOrganizationExport>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCurrentOrganizationExport>>,
+          TError,
+          Awaited<ReturnType<typeof getCurrentOrganizationExport>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only (ADR 029). Returns the latest archive when it is preparing, ready (and not yet expired), or failed; returns null when there is none or the last one has expired. `expiresAt` is the earlier of the 7-day retention window and the organization’s scheduled data deletion, computed when read.
+ * @summary Read the organization's current data archive
+ */
+export function useGetCurrentOrganizationExport<
+  TData = Awaited<ReturnType<typeof getCurrentOrganizationExport>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCurrentOrganizationExport>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only (ADR 029). Returns the latest archive when it is preparing, ready (and not yet expired), or failed; returns null when there is none or the last one has expired. `expiresAt` is the earlier of the 7-day retention window and the organization’s scheduled data deletion, computed when read.
+ * @summary Read the organization's current data archive
+ */
+export function useGetCurrentOrganizationExport<
+  TData = Awaited<ReturnType<typeof getCurrentOrganizationExport>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCurrentOrganizationExport>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetCurrentOrganizationExportQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateOrganizationExportUrl = () => {
+  return `/organization/exports`;
+};
+
+/**
+ * Owners only, allowed while the organization is read-only, and refused during impersonation (`impersonation_refused`). Replaces any existing ready archive. Refused with `export_in_progress` while another archive is still being prepared.
+ * @summary Request a new organization data archive
+ */
+export const createOrganizationExport = async (
+  createOrganizationExportRequest: CreateOrganizationExportRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<OrganizationExportResponse> => {
+  return apiFetch<OrganizationExportResponse>(getCreateOrganizationExportUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createOrganizationExportRequest),
+  });
+};
+
+export const getCreateOrganizationExportMutationKey = () => ['createOrganizationExport'] as const;
+
+export const getCreateOrganizationExportMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createOrganizationExport>>,
+    TError,
+    CreateOrganizationExportMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createOrganizationExport>>,
+  TError,
+  CreateOrganizationExportMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateOrganizationExportMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createOrganizationExport>>,
+    CreateOrganizationExportMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createOrganizationExport(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateOrganizationExportMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createOrganizationExport>>
+>;
+export type CreateOrganizationExportMutationBody = CreateOrganizationExportRequest;
+export type CreateOrganizationExportMutationError = ErrorType<ApiErrorResponse>;
+export type CreateOrganizationExportMutationVariables = { data: CreateOrganizationExportRequest };
+
+/**
+ * Owners only, allowed while the organization is read-only, and refused during impersonation (`impersonation_refused`). Replaces any existing ready archive. Refused with `export_in_progress` while another archive is still being prepared.
+ * @summary Request a new organization data archive
+ */
+export const useCreateOrganizationExport = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createOrganizationExport>>,
+      TError,
+      CreateOrganizationExportMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof createOrganizationExport>>,
+  TError,
+  CreateOrganizationExportMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateOrganizationExportMutationOptions(options), queryClient);
+};
+
+export const getGetOrganizationExportDownloadUrl = (exportId: string) => {
+  return `/organization/exports/${exportId}/download`;
+};
+
+/**
+ * Owners only, refused during impersonation (`impersonation_refused`). Checks expiry at the moment of the request and answers with a 60-second signed Storage URL under the archive’s file name.
+ * @summary Get a short-lived download URL for a ready organization archive
+ */
+export const getOrganizationExportDownload = async (
+  exportId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<OrganizationExportDownloadResponse> => {
+  return apiFetch<OrganizationExportDownloadResponse>(
+    getGetOrganizationExportDownloadUrl(exportId),
+    {
+      ...options,
+      method: 'GET',
+    }
+  );
+};
+
+export const getGetOrganizationExportDownloadQueryKey = (exportId: string) => {
+  return [`/organization/exports/${exportId}/download`] as const;
+};
+
+export const getGetOrganizationExportDownloadQueryOptions = <
+  TData = Awaited<ReturnType<typeof getOrganizationExportDownload>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  exportId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getOrganizationExportDownload>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetOrganizationExportDownloadQueryKey(exportId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrganizationExportDownload>>> = ({
+    signal,
+  }) => getOrganizationExportDownload(exportId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: exportId !== null && exportId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getOrganizationExportDownload>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetOrganizationExportDownloadQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getOrganizationExportDownload>>
+>;
+export type GetOrganizationExportDownloadQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * Owners only, refused during impersonation (`impersonation_refused`). Checks expiry at the moment of the request and answers with a 60-second signed Storage URL under the archive’s file name.
+ * @summary Get a short-lived download URL for a ready organization archive
+ */
+export function useGetOrganizationExportDownload<
+  TData = Awaited<ReturnType<typeof getOrganizationExportDownload>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  exportId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getOrganizationExportDownload>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationExportDownload>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationExportDownload>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only, refused during impersonation (`impersonation_refused`). Checks expiry at the moment of the request and answers with a 60-second signed Storage URL under the archive’s file name.
+ * @summary Get a short-lived download URL for a ready organization archive
+ */
+export function useGetOrganizationExportDownload<
+  TData = Awaited<ReturnType<typeof getOrganizationExportDownload>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  exportId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getOrganizationExportDownload>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationExportDownload>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationExportDownload>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only, refused during impersonation (`impersonation_refused`). Checks expiry at the moment of the request and answers with a 60-second signed Storage URL under the archive’s file name.
+ * @summary Get a short-lived download URL for a ready organization archive
+ */
+export function useGetOrganizationExportDownload<
+  TData = Awaited<ReturnType<typeof getOrganizationExportDownload>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  exportId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getOrganizationExportDownload>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Owners only, refused during impersonation (`impersonation_refused`). Checks expiry at the moment of the request and answers with a 60-second signed Storage URL under the archive’s file name.
+ * @summary Get a short-lived download URL for a ready organization archive
+ */
+export function useGetOrganizationExportDownload<
+  TData = Awaited<ReturnType<typeof getOrganizationExportDownload>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  exportId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getOrganizationExportDownload>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetOrganizationExportDownloadQueryOptions(exportId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getListItmReportsUrl = () => {
   return `/organization/itm-reports`;

@@ -40,6 +40,7 @@
               "conflict",
               "unprocessable",
               "service_unavailable",
+              "not_implemented",
               "internal_error",
               "client_outdated"
             ]
@@ -26102,6 +26103,286 @@
           }
         },
         "required": ["role"]
+      },
+      "CurrentOrganizationExportResponse": {
+        "type": "object",
+        "properties": {
+          "archive": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "choice": {
+                    "$ref": "#/components/schemas/OrganizationExportChoice"
+                  },
+                  "requestedByName": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "requestedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": ["preparing"]
+                  }
+                },
+                "required": ["id", "choice", "requestedByName", "requestedAt", "state"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "choice": {
+                    "$ref": "#/components/schemas/OrganizationExportChoice"
+                  },
+                  "requestedByName": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "requestedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": ["ready"]
+                  },
+                  "readyAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "sizeBytes": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "id",
+                  "choice",
+                  "requestedByName",
+                  "requestedAt",
+                  "state",
+                  "readyAt",
+                  "expiresAt",
+                  "sizeBytes"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "choice": {
+                    "$ref": "#/components/schemas/OrganizationExportChoice"
+                  },
+                  "requestedByName": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "requestedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": ["failed"]
+                  }
+                },
+                "required": ["id", "choice", "requestedByName", "requestedAt", "state"]
+              },
+              {
+                "nullable": true
+              }
+            ]
+          }
+        },
+        "required": ["archive"]
+      },
+      "OrganizationExportChoice": {
+        "type": "object",
+        "properties": {
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganizationExportKind"
+            },
+            "minItems": 1
+          },
+          "includeArchived": {
+            "type": "boolean"
+          }
+        },
+        "required": ["kinds", "includeArchived"]
+      },
+      "OrganizationExportKind": {
+        "type": "string",
+        "enum": [
+          "client_documentation",
+          "employees",
+          "uploaded_files",
+          "work_accidents",
+          "itm_reports",
+          "library",
+          "evacuation_plans",
+          "invoices",
+          "offers"
+        ]
+      },
+      "OrganizationExportResponse": {
+        "type": "object",
+        "properties": {
+          "archive": {
+            "$ref": "#/components/schemas/OrganizationExport"
+          }
+        },
+        "required": ["archive"]
+      },
+      "OrganizationExport": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "choice": {
+                "$ref": "#/components/schemas/OrganizationExportChoice"
+              },
+              "requestedByName": {
+                "type": "string",
+                "nullable": true
+              },
+              "requestedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "state": {
+                "type": "string",
+                "enum": ["preparing"]
+              }
+            },
+            "required": ["id", "choice", "requestedByName", "requestedAt", "state"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "choice": {
+                "$ref": "#/components/schemas/OrganizationExportChoice"
+              },
+              "requestedByName": {
+                "type": "string",
+                "nullable": true
+              },
+              "requestedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "state": {
+                "type": "string",
+                "enum": ["ready"]
+              },
+              "readyAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "sizeBytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "id",
+              "choice",
+              "requestedByName",
+              "requestedAt",
+              "state",
+              "readyAt",
+              "expiresAt",
+              "sizeBytes"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "choice": {
+                "$ref": "#/components/schemas/OrganizationExportChoice"
+              },
+              "requestedByName": {
+                "type": "string",
+                "nullable": true
+              },
+              "requestedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "state": {
+                "type": "string",
+                "enum": ["failed"]
+              }
+            },
+            "required": ["id", "choice", "requestedByName", "requestedAt", "state"]
+          }
+        ]
+      },
+      "CreateOrganizationExportRequest": {
+        "type": "object",
+        "properties": {
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganizationExportKind"
+            },
+            "minItems": 1,
+            "maxItems": 9
+          },
+          "includeArchived": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": ["kinds"]
+      },
+      "OrganizationExportDownloadResponse": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "fileName": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["url", "fileName"]
       },
       "ItmReportListResponse": {
         "type": "object",
@@ -63980,6 +64261,279 @@
         }
       }
     },
+    "/organization/exports/current": {
+      "get": {
+        "operationId": "getCurrentOrganizationExport",
+        "summary": "Read the organization's current data archive",
+        "description": "Owners only (ADR 029). Returns the latest archive when it is preparing, ready (and not yet expired), or failed; returns null when there is none or the last one has expired. `expiresAt` is the earlier of the 7-day retention window and the organization’s scheduled data deletion, computed when read.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The current archive, or null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentOrganizationExportResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organization/exports": {
+      "post": {
+        "operationId": "createOrganizationExport",
+        "summary": "Request a new organization data archive",
+        "description": "Owners only, allowed while the organization is read-only, and refused during impersonation (`impersonation_refused`). Replaces any existing ready archive. Refused with `export_in_progress` while another archive is still being prepared.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrganizationExportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The archive has been queued and is being prepared",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationExportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization, or is a platform admin impersonating a member (reason `impersonation_refused`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An archive is already being prepared (`export_in_progress`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/organization/exports/{exportId}/download": {
+      "get": {
+        "operationId": "getOrganizationExportDownload",
+        "summary": "Get a short-lived download URL for a ready organization archive",
+        "description": "Owners only, refused during impersonation (`impersonation_refused`). Checks expiry at the moment of the request and answers with a 60-second signed Storage URL under the archive’s file name.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "exportId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A short-lived signed download URL and file name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationExportDownloadResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not an owner of an organization, or is a platform admin impersonating a member (reason `impersonation_refused`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such archive in the organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The archive has expired (`export_expired`) or is not ready to download (`export_not_ready`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/organization/itm-reports": {
       "get": {
         "security": [
@@ -71519,6 +72073,113 @@
           },
           "503": {
             "description": "Storage is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portal/participants/{participantId}/archive": {
+      "get": {
+        "operationId": "getPortalEmployeeArchive",
+        "tags": ["portal"],
+        "summary": "Download all of the employee's own portal documents and data as a zip archive",
+        "description": "Employees only, for the client the portal has open (ADR 029, GDPR art. 15(3)). Built on demand and returned as `application/zip`, working in read-only access too. Answers `503` when the PDF Worker is unavailable (`pdf_unavailable`).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "participantId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The zip archive, named in `Content-Disposition`",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a participant of any client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The participation is not the account's, or it is a client administrator's who is not an employee",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Supabase is unavailable, or the PDF converter is unavailable (reason `pdf_unavailable`)",
             "content": {
               "application/json": {
                 "schema": {

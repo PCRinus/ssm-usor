@@ -104,6 +104,7 @@ export const ApiErrorResponseError = {
   conflict: 'conflict',
   unprocessable: 'unprocessable',
   service_unavailable: 'service_unavailable',
+  not_implemented: 'not_implemented',
   internal_error: 'internal_error',
   client_outdated: 'client_outdated',
 } as const;
@@ -7139,6 +7140,156 @@ export function useGetPortalAccidentDocumentLink<
     documentId,
     options
   );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetPortalEmployeeArchiveUrl = (participantId: string) => {
+  return `/portal/participants/${participantId}/archive`;
+};
+
+/**
+ * Employees only, for the client the portal has open (ADR 029, GDPR art. 15(3)). Built on demand and returned as `application/zip`, working in read-only access too. Answers `503` when the PDF Worker is unavailable (`pdf_unavailable`).
+ * @summary Download all of the employee's own portal documents and data as a zip archive
+ */
+export const getPortalEmployeeArchive = async (
+  participantId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<Blob> => {
+  return apiFetch<Blob>(getGetPortalEmployeeArchiveUrl(participantId), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetPortalEmployeeArchiveQueryKey = (participantId: string) => {
+  return [`/portal/participants/${participantId}/archive`] as const;
+};
+
+export const getGetPortalEmployeeArchiveQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPortalEmployeeArchive>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPortalEmployeeArchive>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPortalEmployeeArchiveQueryKey(participantId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPortalEmployeeArchive>>> = ({
+    signal,
+  }) => getPortalEmployeeArchive(participantId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: participantId !== null && participantId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getPortalEmployeeArchive>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetPortalEmployeeArchiveQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPortalEmployeeArchive>>
+>;
+export type GetPortalEmployeeArchiveQueryError = ErrorType<ApiErrorResponse>;
+
+/**
+ * Employees only, for the client the portal has open (ADR 029, GDPR art. 15(3)). Built on demand and returned as `application/zip`, working in read-only access too. Answers `503` when the PDF Worker is unavailable (`pdf_unavailable`).
+ * @summary Download all of the employee's own portal documents and data as a zip archive
+ */
+export function useGetPortalEmployeeArchive<
+  TData = Awaited<ReturnType<typeof getPortalEmployeeArchive>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPortalEmployeeArchive>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalEmployeeArchive>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalEmployeeArchive>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Employees only, for the client the portal has open (ADR 029, GDPR art. 15(3)). Built on demand and returned as `application/zip`, working in read-only access too. Answers `503` when the PDF Worker is unavailable (`pdf_unavailable`).
+ * @summary Download all of the employee's own portal documents and data as a zip archive
+ */
+export function useGetPortalEmployeeArchive<
+  TData = Awaited<ReturnType<typeof getPortalEmployeeArchive>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPortalEmployeeArchive>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalEmployeeArchive>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalEmployeeArchive>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Employees only, for the client the portal has open (ADR 029, GDPR art. 15(3)). Built on demand and returned as `application/zip`, working in read-only access too. Answers `503` when the PDF Worker is unavailable (`pdf_unavailable`).
+ * @summary Download all of the employee's own portal documents and data as a zip archive
+ */
+export function useGetPortalEmployeeArchive<
+  TData = Awaited<ReturnType<typeof getPortalEmployeeArchive>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPortalEmployeeArchive>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * Employees only, for the client the portal has open (ADR 029, GDPR art. 15(3)). Built on demand and returned as `application/zip`, working in read-only access too. Answers `503` when the PDF Worker is unavailable (`pdf_unavailable`).
+ * @summary Download all of the employee's own portal documents and data as a zip archive
+ */
+export function useGetPortalEmployeeArchive<
+  TData = Awaited<ReturnType<typeof getPortalEmployeeArchive>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  participantId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPortalEmployeeArchive>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetPortalEmployeeArchiveQueryOptions(participantId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
