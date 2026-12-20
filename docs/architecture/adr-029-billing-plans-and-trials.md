@@ -608,7 +608,7 @@ The join holds a lease on the export's row: a holder id and a heartbeat. Each in
 - The global limit is `file_size_limit` in `supabase/config.toml`, applied by the deploy's `supabase config push`. It rises from 25 MB to 5 GB, and the export bucket's limit is 5 GB too.
 - Every other bucket must then have its own limit. Today `work-accident-statements` has none, and the global 25 MB is its only cap. The migration that adds the export's bucket therefore gives it 25 MB and no list of file types: its uploads take PDF, images including HEIC from phones, and Word and Excel files. The export's bucket has no list of file types either. The comment in `config.toml` changes to say that every bucket sets its own limit.
 - A large organization comes to a few hundred megabytes: tens of clients, each with its documents and some uploads of at most 25 MB. 5 GB leaves room for ten times that. An archive past it fails with the alert.
-- A limit above 50 MB needs the Pro plan, so the database step checks both projects first.
+- A limit above 50 MB needs the Pro plan. Both projects already have it, in the `ssm-usor` organization ([ADR 025](adr-025-non-production-environment.md), amendment of 2026-10-24).
 
 The archive is one file, not split. [#1655](https://github.com/PCRinus/ssm-usor/issues/1655) revisits this, and the limit, after measuring the largest archive on non-prod.
 
