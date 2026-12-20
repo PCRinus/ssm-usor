@@ -20,7 +20,7 @@ import type { Context } from 'hono';
 import type { DataClient } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
-import { createFileStore } from '../../lib/files';
+import { createFileStore, type FileStore } from '../../lib/files';
 import { createPdfConverter, type PdfConverter, pdfUnavailable } from '../../lib/pdf';
 import { arrayBufferOf } from '../../lib/pdf-signing';
 import { builtInTemplates, merge } from '../../lib/templates';
@@ -273,8 +273,11 @@ export async function renderItmReportForSigning(
   );
 }
 
-export function itmReportServices(c: Context<ApiEnv>, db: DataClient): ItmReportServices {
-  const files = createFileStore(c);
+export function itmReportServicesFor(
+  db: DataClient,
+  files: Pick<FileStore, 'readTemplate'>,
+  pdf: PdfConverter | null
+): ItmReportServices {
   return {
     async readWordTemplate(typeKey) {
       const [template] = await builtInTemplates(db, [typeKey]);
@@ -289,6 +292,10 @@ export function itmReportServices(c: Context<ApiEnv>, db: DataClient): ItmReport
       }
       return files.readTemplate(template.storagePath);
     },
-    pdf: createPdfConverter(c),
+    pdf,
   };
+}
+
+export function itmReportServices(c: Context<ApiEnv>, db: DataClient): ItmReportServices {
+  return itmReportServicesFor(db, createFileStore(c), createPdfConverter(c));
 }

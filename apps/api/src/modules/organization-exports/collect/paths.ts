@@ -1,0 +1,87 @@
+import { type CsvCellValue, encodeCsv } from '../archive/csv';
+import { sanitizeFileName, sanitizeFolderName } from '../archive/names';
+import type { ArchiveFileSource } from '../slice-source';
+
+export class PathRegistry {
+  private readonly usedByFolder = new Map<string, Set<string>>();
+
+  private usedFor(parentPath: string): Set<string> {
+    let used = this.usedByFolder.get(parentPath);
+    if (!used) {
+      used = new Set<string>();
+      this.usedByFolder.set(parentPath, used);
+    }
+    return used;
+  }
+
+  folder(parentPath: string, rawName: string, maxLength?: number): string {
+    const normalizedParent = parentPath.replace(/^\/+|\/+$/g, '');
+    const used = this.usedFor(normalizedParent);
+    const segment = sanitizeFolderName(rawName, {
+      parentPath: normalizedParent,
+      maxLength,
+      used,
+    });
+    used.add(segment);
+    return normalizedParent ? `${normalizedParent}/${segment}` : segment;
+  }
+
+  file(parentPath: string, rawName: string, maxLength?: number): string {
+    const normalizedParent = parentPath.replace(/^\/+|\/+$/g, '');
+    const used = this.usedFor(normalizedParent);
+    const segment = sanitizeFileName(rawName, {
+      parentPath: normalizedParent,
+      maxLength,
+      used,
+    });
+    used.add(segment);
+    return normalizedParent ? `${normalizedParent}/${segment}` : segment;
+  }
+}
+
+export function dateOf(iso: string | null | undefined, fallback: Date): Date {
+  if (!iso) return fallback;
+  const parsed = Date.parse(iso);
+  return Number.isNaN(parsed) ? fallback : new Date(parsed);
+}
+
+export function csvFile(
+  path: string,
+  headers: readonly string[],
+  rows: readonly (readonly CsvCellValue[])[],
+  modifiedAt: Date
+): ArchiveFileSource {
+  return {
+    path,
+    size: null,
+    modifiedAt,
+    read: async () => encodeCsv(headers, rows),
+  };
+}
+
+export function cellString(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return JSON.stringify(value);
+}
+
+export function extensionFromFileName(fileName: string): string {
+  const dot = fileName.lastIndexOf('.');
+  if (dot <= 0) return '';
+  const ext = fileName.slice(dot).toLowerCase();
+  return ext.length <= 16 && !/\s/.test(ext) ? ext : '';
+}
+
+export function folderWithSuffix(
+  rawBase: string,
+  rawSuffix: string,
+  maxLength: number,
+  maxSuffixLength = 16
+): string {
+  const cleanSuffix = sanitizeFolderName(rawSuffix, { maxLength: maxSuffixLength });
+  const suffixPart = ` (${cleanSuffix})`;
+  const room = Math.max(1, maxLength - suffixPart.length);
+  const cleanBase = sanitizeFolderName(rawBase, { maxLength: room });
+  return `${cleanBase}${suffixPart}`;
+}

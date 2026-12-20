@@ -145,10 +145,11 @@ function fileStore(
     readTemplate: (path: string) => read(templatesBucket, path, 'read template'),
     readDocument: (path: string, maxBytes?: number) =>
       read(documentsBucket, path, 'read document', maxBytes),
-    readClientFile: (path: string, maxBytes: number) =>
+    readClientFile: (path: string, maxBytes?: number) =>
       read(clientFilesBucket, path, 'read client file', maxBytes),
-    readWorkAccidentStatement: (path: string, maxBytes: number) =>
+    readWorkAccidentStatement: (path: string, maxBytes?: number) =>
       read(workAccidentStatementsBucket, path, 'read accident statement', maxBytes),
+    readBillingInvoice: (path: string) => read(billingInvoicesBucket, path, 'read billing invoice'),
 
     async writeDocument(path: string, bytes: Uint8Array, options: { replace: boolean }) {
       const { error } = await storage.from(documentsBucket).upload(path, bytes, {
