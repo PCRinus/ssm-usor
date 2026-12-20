@@ -558,7 +558,7 @@ Of every document, only **the version in force** goes in, which is the issued re
 
 Its slices are rows of `organization_export_parts`: the slice, where it starts, when it was taken, its state, its chunks and their sizes, the list of its entries, and anything it left out.
 
-At most one row per organization is `preparing` or `ready`. Asking while one is `preparing` is refused (`409 export_in_progress`). Asking while one is `ready` replaces it: the old row becomes `expired` and its file is deleted when the new one is asked for, so there is one archive at a time, as the tab says. If the new one fails, there is none until the owner asks again. Keeping the old one meanwhile would mean showing two archives, and it would expire within days anyway. A `failed` row keeps its choice, so the form opens with it.
+At most one row per organization is `preparing`, and at most one is `ready`. Asking while one is `preparing` is refused (`409 export_in_progress`). Asking while one is `ready` keeps it until the new one is ready. Meanwhile the tab shows only the new one being prepared, so the owner never chooses between two archives. The database call that makes the new one `ready` makes the old one `expired` in the same transaction, and its file is then deleted. If the new one fails, the tab shows the old one again, with a line saying the new one could not be prepared, until the old one expires on its own date: asking again never extends it. Deleting the old one at the request would leave the owner with nothing whenever the new one fails. A `failed` row keeps its choice, so the form opens with it.
 
 Owners read their organization's rows. Only the API writes them, with the secret key. [ADR 033](adr-033-audit-log.md)'s trigger is attached to inserts only, and the table joins ADR 033's list with the kinds ticked as the value kept; the audit test's count of audited tables changes with it. The API inserts with the `x-audit-actor` header, so the event names the owner. An insert is a request for an archive, which is what the log should show. Updates and deletes come from the queue and the jobs: the join's progress alone would write an event every few minutes. `organization_export_parts` is not audited. A download is a read and is not recorded, as ADR 033's "What is not stored" says of reads.
 
@@ -682,7 +682,7 @@ A new article, `organizatie/export-date.md` (topic `organizatie.export-date`), e
 - that only the version in force of each document goes in;
 - how long preparing takes, and that the page can be closed meanwhile;
 - the 7 days, and the earlier expiry with the account;
-- that there is one archive at a time, and a new one replaces it;
+- that there is one archive at a time, that a new one replaces it once ready, and that the old one comes back if the new one fails;
 - who gets the email, and why the link needs a sign-in.
 
 The canvas lists these explanations in its row „Ce trece în articolul de ajutor”. The portal has no help site, so its card carries its one line itself.
