@@ -48,7 +48,7 @@ Nobody changes or removes an event. No API role has a grant, and a trigger raise
 
 ### Triggers: one function, statement-level
 
-One generic trigger function, `audit.record_changes()` (plpgsql, security definer, `search_path = ''`), runs as three `after … for each statement` triggers per table, with transition tables. A bulk write, such as an import that inserts hundreds of employees in one statement, writes its events in one `insert … select` instead of calling a function per row. The trigger's arguments are the key column and the columns whose values are kept. An update that changes nothing but `updated_at` records nothing.
+One generic trigger function, `audit.record_changes()` (plpgsql, security definer, `search_path = ''`), runs as three `after … for each statement` triggers per table, with transition tables (`organization_exports` has only the insert one, [ADR 029](adr-029-billing-plans-and-trials.md#how-it-is-built)). A bulk write, such as an import that inserts hundreds of employees in one statement, writes its events in one `insert … select` instead of calling a function per row. The trigger's arguments are the key column and the columns whose values are kept. An update that changes nothing but `updated_at` records nothing.
 
 The write-once triggers on the evidence tables run before the statement and refuse it, so a refused update or delete leaves no audit event.
 

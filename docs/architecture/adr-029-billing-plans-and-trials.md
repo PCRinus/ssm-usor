@@ -533,7 +533,7 @@ Of every document, only **the version in force** goes in, which is the issued re
 
 **Sheets signed only on paper** are not printed for the archive. Their training records are in the CSV, and the signed paper is the employer's original. Printing them would mean one conversion per employee and per set: hours of the PDF Worker for a large organization.
 
-**Rows become CSV** in UTF-8 with a byte-order mark, separated by `;`, so that Excel set up for Romanian opens them in columns. The repository has no spreadsheet library, and CSV needs none. A cell that begins with `=`, `@`, a tab or a carriage return, or with `+` or `-` not followed by a digit, gets a leading apostrophe, so Excel never runs text someone typed as a formula. Phone numbers such as `+40…` and negative numbers stay as they are.
+**Rows become CSV** in UTF-8 with a byte-order mark, separated by `;`, so that Excel set up for Romanian opens them in columns. The repository has no spreadsheet library, and CSV needs none. A cell that begins with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe, so Excel never runs text someone typed as a formula. The one exception is a cell that is wholly a number or a phone number: an optional sign, then digits, spaces, dots, brackets, slashes and dashes. Such a cell stays as it is, so `+40 722 …` and negative numbers read normally.
 
 **Always left out:** the audit log, Radar, imports and their improvement copies, usage counts, and members' accounts and settings. These are the platform's records or the provider's working state, not the provider's documentation. The lead line's „toate datele organizației” is read that way, and the help article says so.
 
@@ -544,7 +544,7 @@ Of every document, only **the version in force** goes in, which is the issued re
 - `Clienți arhivați/<client>/…` when the box is ticked;
 - `Rapoarte ITM`, `Biblioteca`, `Facturi` and `Oferte`.
 
-**Names.** The request fixes the client and employee folder names before any slice runs, so slices running apart never collide. Two clients with the same name get their CUI after it, and two employees with the same name get their position or, failing that, „ (2)”. Within a folder, a slice makes file names unique against the entries already recorded for that client, so a slice that continues another sees what it wrote. Characters Windows refuses are replaced, and trailing dots and spaces are dropped, so „S.R.L.” becomes „S.R.L”. Folder names are cut to 60 characters, so paths stay within Windows' 260.
+**Names.** The request fixes the client and employee folder names before any slice runs, so slices running apart never collide. Two clients with the same name get their CUI after it, and two employees with the same name get their position or, failing that, „ (2)”. Within a folder, a slice makes file names unique against the entries already recorded for that client, so a slice that continues another sees what it wrote. Characters Windows refuses are replaced, and trailing dots and spaces are dropped, so „S.R.L.” becomes „S.R.L”. Folder and file names are cut so that a whole path stays within Windows' 260 characters, and made unique after cutting.
 
 ### How it is built
 
@@ -553,10 +553,10 @@ Of every document, only **the version in force** goes in, which is the issued re
 - the organization, who asked and when;
 - the choice: the kinds ticked, and whether archived clients and former employees are added;
 - the state: `preparing`, `ready`, `failed` or `expired`;
-- while joining: when the join started, the resumable upload's address and how far it got. The export is still `preparing` meanwhile;
+- while joining: when the join started, the lease's holder id and heartbeat, the bytes of `Cuprins.txt`, and the resumable upload's address. The export is still `preparing` meanwhile;
 - once ready: when it became ready, when it expires, its size and its Storage path.
 
-Its slices are rows of `organization_export_parts`: the slice, its state, its part's path and size, and the list of its entries.
+Its slices are rows of `organization_export_parts`: the slice, where it starts, when it was taken, its state, its chunks and their sizes, the list of its entries, and anything it left out.
 
 At most one row per organization is `preparing` or `ready`. Asking while one is `preparing` is refused (`409 export_in_progress`). Asking while one is `ready` replaces it: the old row becomes `expired` and its file is deleted when the new one is asked for, so there is one archive at a time, as the tab says. If the new one fails, there is none until the owner asks again. Keeping the old one meanwhile would mean showing two archives, and it would expire within days anyway. A `failed` row keeps its choice, so the form opens with it.
 
@@ -579,20 +579,20 @@ The API Worker's CPU limit is raised to 5 minutes (`limits.cpu_ms`), for all its
 
 **Slices.** One invocation cannot read a whole organization: that is thousands of files. The request plans the export as slices, one row of `organization_export_parts` and one message each:
 
-- per client, clients only: offers are client rows at the `lead` stage, and they go only under „Ofertele”, archived ones included;
+- per client, clients only: offers are client rows at the `lead` stage, and they go only under „Ofertele”, archived offers only when the box for archived clients is ticked;
 - per organization-level kind (the library, the ITM reports, the invoices, the offers).
 
 Sizes are not known in advance, since most files have no stored size, so a slice cuts itself. When it has written 500 MB or 1,000 files, or has run for 10 minutes, it stops after the current file. In the same database call that records its part, it adds a row for the rest, starting where it stopped, and sends that row's message. The count of slices still to do stays right.
 
 Each slice:
 
-- reads up to six files ahead, as the per-client download does. A file enters the read-ahead only if its size, from Storage's listing or the response's length, fits in what is left of the slice's 32 MB, which the chunk being written shares. Each file is read whole, since its header carries its checksum before its bytes; an uploaded file is at most 25 MB (every bucket that takes uploads has that limit, below);
+- reads up to six files ahead, as the per-client download does. A file enters the read-ahead only if its size, from Storage's listing or the response's length, fits in what is left of the slice's 32 MB, which the chunk being written shares. When nothing else is held, the next file is always admitted. Each file is read whole, since its header carries its checksum before its bytes; an uploaded file is at most 25 MB (every bucket that takes uploads has that limit, below);
 - stores files without compressing them, since PDF and Word files are compressed already and CSV files are small;
 - writes, for each file, a zip local header, then its bytes. No central directory: the part is a run of entries, not a zip. fflate's streaming writer always ends with a central directory, so this small writer is our own. Every header sets the UTF-8 name flag (bit 11), so Windows shows the diacritics, and carries the DOS time the central directory repeats;
 - uploads the run as numbered chunk objects of at most 8 MB, each an ordinary upload of known length, under a path of its own attempt: `parts/<export>/<slice>/<attempt>/<n>`, where the attempt is a fresh id for each invocation, since two deliveries can carry the same attempt count. No object is ever overwritten, so neither an upsert nor Storage's cache can mix two attempts;
 - in one database call, records its chunks and their sizes, and each entry's name, size, CRC, flags, time and offset within the part, and marks itself done.
 
-**Deliveries come at least once.** A delivery for a slice already done, or for an export no longer `preparing`, is acknowledged and dropped. Two deliveries of one slice may run at once. Each writes under its own attempt, only the first to record itself done counts, and the other's chunks are deleted. The call that marks a slice done also checks whether it was the last. It moves the export to its join once, however many deliveries arrive, and only then is the join's message sent. A message cannot be sent inside the database call, so a Worker can die between the two. A delivery for a slice already done therefore sends its successor's message, or the join's, again when that work has not started. The rest of the work drops any duplicate this makes.
+**Deliveries come at least once.** A delivery for an export no longer `preparing` is acknowledged and dropped. A delivery for a slice already done does no work of its own (it only re-sends the next message, below). Two deliveries of one slice may run at once. Each writes under its own attempt, only the first to record itself done counts, and the other's chunks are deleted. The call that marks a slice done also checks whether it was the last. It moves the export to its join once, however many deliveries arrive, and only then is the join's message sent. A message cannot be sent inside the database call, so a Worker can die between the two. Such a delivery therefore sends its successor's message, or the join's, again when that work has not been taken. The rest of the work drops any duplicate this makes.
 
 **The join.** One more message writes the final zip through Supabase Storage's resumable upload. The upload's length is known before it starts: the chunks' sizes plus `Cuprins.txt` and the central directory, both computed from the recorded entries. Its chunks must be exactly 6 MB. It writes:
 
@@ -601,7 +601,7 @@ Each slice:
 3. the central directory, each entry's offset being its part's start plus its offset within the part, with the same flags and time as its local header;
 4. ZIP64 fields for every entry that starts past 4 GiB, and ZIP64 end records when the archive passes 4 GiB or 65,535 entries.
 
-The join holds a lease on the export's row: a token and a heartbeat, carried in the message it sends itself to continue. A join delivery that finds another token's live lease acknowledges and drops. The upload's address is kept on the row too, created under a path of its own join attempt, and lasts 24 hours, far longer than a join. A join that nears the 15 minutes sends itself a new message and stops. It does not ask for a retry, which would spend the queue's retries. A continued or retried join asks Storage how far the upload got (`HEAD`) and resumes there; an offset conflict means asking again, not failing. The archive is written under `archives/<export>/`. When the upload is complete, the join deletes everything under `parts/<export>/`, so the chunks of a crashed attempt go too.
+The join holds a lease on the export's row: a holder id and a heartbeat. Each invocation takes the lease with a compare-and-set to a fresh holder id. The message it sends itself to continue carries that id, so the next invocation can take over from it. A delivery whose holder id is no longer the lease's, while the lease is live, acknowledges and drops. Two copies of one message therefore cannot both run. The upload's address is kept on the row too, created under a path of its own join attempt, and lasts 24 hours, far longer than a join. A join that nears the 15 minutes sends itself a new message and stops. It does not ask for a retry, which would spend the queue's retries. A continued or retried join asks Storage how far the upload got (`HEAD`) and resumes there; an offset conflict means asking again, not failing. The archive is written under `archives/<export>/`. When the upload is complete, the join deletes everything under `parts/<export>/`, so the chunks of a crashed attempt go too.
 
 **Storage.** Supabase Storage is chosen over R2 because it is already in the privacy texts as the store of this data, in the EU. Storage refuses a file over the lower of the project's global upload limit and the bucket's limit.
 
@@ -616,7 +616,7 @@ The `organization-exports` bucket and `organization_export_parts` have no policy
 
 **Failure.** An export is failed only while it is still `preparing`. It is marked `failed` when a slice's or the join's last delivery fails, or when a message reaches the dead-letter queue, which has a consumer of its own as the import's has. The person who asked gets an email, and the operator gets an alert in the import alerts' channel ([ADR 037](adr-037-import-quality-and-alerts.md)). Everything under `parts/<export>/`, and any unfinished upload, is deleted.
 
-An export that has made no progress for 2 hours since its first slice was taken has lost a message. No slice recorded and no join started or continued means that. Counting from the first slice, not from the request, spares an export that only waits behind a large one. The hourly cron first sends the pending work's messages again, and fails the export when the next check still finds no progress. The cron runs this check besides the Stripe retries.
+An export that has made no progress for 2 hours since its first slice was taken has lost a message. No slice recorded and no join started or continued means that. Counting from the first slice, not from the request, spares an export that only waits behind a large one. The hourly cron first sends the pending work's messages again, and fails the export when the next check still finds no progress. An export whose first slice is never taken, because the request died before sending its messages, is re-sent the same way and failed after 24 hours. When a message for a slice already done reaches the dead-letter queue, its consumer re-sends the next message instead of failing the export. The cron runs this check besides the Stripe retries.
 
 **Ready.** The export becomes `ready`, with its size, and the person who asked gets an email. It expires 7 days later. If the organization's data is deleted before that, the archive goes with it. The tab shows the earlier of the two, worked out when it is read, so subscribing again restores the 7 days. An archive asked for on day 28 of read-only access therefore expires with the account.
 
@@ -661,6 +661,7 @@ Two other places were drawn and turned down:
 **What it never holds:**
 
 - sheets not signed electronically: the employer holds the paper original, and drawing them would mean a conversion per sheet;
+- the scanned pages an import kept: they copy paper originals the employer holds, and nothing checks that a page shows only this worker;
 - other people's statements and evidence;
 - drafts;
 - open cases;
