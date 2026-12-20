@@ -417,7 +417,7 @@ export const featurePages: FeaturePageData[] = [
       },
       {
         q: 'Până când trebuie trimis?',
-        a: 'În 15 zile de la încheierea semestrului, la ITM-ul de care ține sediul serviciului (art.\u00a034 din H.G.\u00a0nr.\u00a01425/2006). Din prima zi după semestru, raportul apare în Ce ai de făcut, cu termenul lui.',
+        a: 'În 15 zile de la încheierea semestrului, la ITM-ul pe raza căruia serviciul își are sediul social (art.\u00a034 alin.\u00a0(2) din H.G.\u00a0nr.\u00a01425/2006). Din prima zi după semestru, raportul apare în Ce ai de făcut, cu termenul lui.',
       },
     ],
     related: ['portal-instruiri', 'accidente-de-munca'],
