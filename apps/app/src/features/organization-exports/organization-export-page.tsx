@@ -30,6 +30,21 @@ const defaultChoice: OrganizationExportChoice = {
   includeArchived: false,
 };
 
+function preparingMessage(
+  requestedByMe: boolean,
+  requestedByName: string | null,
+  userEmail: string | null
+) {
+  if (requestedByMe) {
+    return userEmail
+      ? `Durează câteva minute. Îți scriem la ${userEmail} când e gata, așa că poți închide pagina.`
+      : 'Durează câteva minute. Îți scriem pe email când e gata, așa că poți închide pagina.';
+  }
+  return requestedByName
+    ? `Durează câteva minute. Trimitem un email către ${requestedByName} când e gata, așa că poți închide pagina.`
+    : 'Durează câteva minute. Trimitem un email persoanei care a cerut arhiva când e gata, așa că poți închide pagina.';
+}
+
 export function OrganizationExportPage({ userEmail }: { userEmail: string | null }) {
   const current = useCurrentOrganizationExport();
   const requestExport = useRequestOrganizationExport();
@@ -108,9 +123,7 @@ export function OrganizationExportPage({ userEmail }: { userEmail: string | null
             className="mt-0.5 size-5 shrink-0 animate-spin text-muted-foreground"
           />
           <p className="max-w-[68ch] text-sm leading-relaxed">
-            {userEmail
-              ? `Durează câteva minute. Îți scriem la ${userEmail} când e gata, așa că poți închide pagina.`
-              : 'Durează câteva minute. Îți scriem pe email când e gata, așa că poți închide pagina.'}
+            {preparingMessage(archive.requestedByMe, archive.requestedByName, userEmail)}
           </p>
         </div>
       </SectionCard>
@@ -124,6 +137,12 @@ export function OrganizationExportPage({ userEmail }: { userEmail: string | null
         help="organizatie.export-date"
         data-testid="organization-export-card"
       >
+        {archive.replacementFailed && (
+          <Notice variant="warning" data-testid="organization-export-replacement-failed">
+            Arhiva nouă nu a putut fi pregătită. Poți descărca în continuare arhiva de dinainte sau
+            poți pregăti alta.
+          </Notice>
+        )}
         <div data-testid="organization-export-ready" className="grid gap-4">
           <div className="grid gap-1.5">
             <p data-testid="organization-export-meta" className="text-sm text-foreground">

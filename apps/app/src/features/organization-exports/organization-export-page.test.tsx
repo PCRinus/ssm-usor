@@ -40,6 +40,7 @@ const preparingArchive = (
   state: 'preparing',
   choice: defaultChoice,
   requestedByName: 'Ana Popescu',
+  requestedByMe: true,
   requestedAt: '2026-12-20T14:41:00+02:00',
   ...overrides,
 });
@@ -51,10 +52,12 @@ const readyArchive = (
   state: 'ready',
   choice: customChoice,
   requestedByName: 'Ana Popescu',
+  requestedByMe: true,
   requestedAt: '2026-12-20T14:41:00+02:00',
   readyAt: '2026-12-20T14:45:00+02:00',
   expiresAt: '2026-12-27T14:45:00+02:00',
   sizeBytes: 312 * 1024 * 1024,
+  replacementFailed: false,
   ...overrides,
 });
 
@@ -65,6 +68,7 @@ const failedArchive = (
   state: 'failed',
   choice: customChoice,
   requestedByName: 'Ana Popescu',
+  requestedByMe: true,
   requestedAt: '2026-12-20T14:41:00+02:00',
   ...overrides,
 });
@@ -253,6 +257,36 @@ describe('Export date tab', () => {
     expect(requestsTo('/organization/exports/current')).toHaveLength(2);
   });
 
+  it('names the requester in the preparing state when another owner requested the archive', async () => {
+    mockExportApi({
+      current: () =>
+        Response.json({
+          archive: preparingArchive({ requestedByMe: false, requestedByName: 'Mihai Ionescu' }),
+        }),
+    });
+    mount();
+
+    const preparing = await screen.findByTestId('organization-export-preparing');
+    expect(preparing.textContent).toBe(
+      'Durează câteva minute. Trimitem un email către Mihai Ionescu când e gata, așa că poți închide pagina.'
+    );
+  });
+
+  it('uses a neutral phrase in the preparing state when another requester has no stored name', async () => {
+    mockExportApi({
+      current: () =>
+        Response.json({
+          archive: preparingArchive({ requestedByMe: false, requestedByName: null }),
+        }),
+    });
+    mount();
+
+    const preparing = await screen.findByTestId('organization-export-preparing');
+    expect(preparing.textContent).toBe(
+      'Durează câteva minute. Trimitem un email persoanei care a cerut arhiva când e gata, așa că poți închide pagina.'
+    );
+  });
+
   it('keeps showing the preparing state when a background poll fails', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let phase: 'preparing' | 'failing' | 'ready' = 'preparing';
@@ -306,6 +340,7 @@ describe('Export date tab', () => {
 
     const card = await screen.findByTestId('organization-export-card');
     expect(within(card).getByRole('heading', { name: 'Arhiva e gata' })).toBeTruthy();
+    expect(screen.queryByTestId('organization-export-replacement-failed')).toBeNull();
     expect(card.querySelector('[data-help-topic="organizatie.export-date"]')).toBeTruthy();
     expect(screen.getByTestId('organization-export-meta').textContent).toBe(
       'Cerută de Ana Popescu pe 20 decembrie, la 14:41 · 312 MB'
@@ -346,6 +381,20 @@ describe('Export date tab', () => {
 
     await user.click(screen.getByTestId('organization-export-cancel'));
     await screen.findByTestId('organization-export-ready');
+  });
+
+  it('shows a notice above the previous ready archive when its replacement failed', async () => {
+    mockExportApi({
+      current: () => Response.json({ archive: readyArchive({ replacementFailed: true }) }),
+    });
+    mount();
+
+    const notice = await screen.findByTestId('organization-export-replacement-failed');
+    expect(notice.textContent).toBe(
+      'Arhiva nouă nu a putut fi pregătită. Poți descărca în continuare arhiva de dinainte sau poți pregăti alta.'
+    );
+    const ready = screen.getByTestId('organization-export-ready');
+    expect(notice.compareDocumentPosition(ready) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('shows the failed state with the prior choice and retries with that choice', async () => {

@@ -58,7 +58,7 @@ Arhiva rămâne disponibilă **7 zile** de când e gata. După cele 7 zile se ș
 
 Dacă organizația se află în perioada doar pentru citire și datele urmează să se șteargă mai devreme de 7 zile, arhiva expiră odată cu ștergerea datelor contului. Dacă reactivezi abonamentul înainte de ștergere, arhiva păstrează cele 7 zile întregi.
 
-Organizația are **o singură arhivă odată**. Când apeși **Pregătește o arhivă nouă** și pornești pregătirea, arhiva veche este înlocuită și nu mai poate fi descărcată. Nu există o listă de arhive vechi.
+Organizația are **o singură arhivă odată**. Cât timp se pregătește una nouă, cea veche nu mai apare pe pagină. Când arhiva nouă e gata, o înlocuiește pe cea veche. Dacă pregătirea nu reușește, pagina îți arată din nou arhiva veche, până la data la care expiră. Nu există o listă de arhive vechi.
 
 ## Fișierele CSV în Excel
 
