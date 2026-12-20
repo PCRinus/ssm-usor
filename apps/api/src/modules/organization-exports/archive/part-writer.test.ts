@@ -22,10 +22,14 @@ describe('crc32', () => {
 });
 
 describe('dosDateTime', () => {
-  it('packs UTC timestamps into MS-DOS time and date fields', () => {
-    const { dosTime, dosDate } = dosDateTime(new Date('2026-12-20T14:35:42Z'));
-    expect(dosDate).toBe(((2026 - 1980) << 9) | (12 << 5) | 20);
-    expect(dosTime).toBe((14 << 11) | (35 << 5) | 21);
+  it('packs Bucharest local time into MS-DOS time and date fields', () => {
+    const winter = dosDateTime(new Date('2026-12-20T14:35:42Z'));
+    expect(winter.dosDate).toBe(((2026 - 1980) << 9) | (12 << 5) | 20);
+    expect(winter.dosTime).toBe((16 << 11) | (35 << 5) | 21);
+
+    const summerMidnight = dosDateTime(new Date('2026-07-31T21:30:00Z'));
+    expect(summerMidnight.dosDate).toBe(((2026 - 1980) << 9) | (8 << 5) | 1);
+    expect(summerMidnight.dosTime).toBe((0 << 11) | (30 << 5) | 0);
   });
 
   it('clamps timestamps outside the MS-DOS year range (1980-2107)', () => {

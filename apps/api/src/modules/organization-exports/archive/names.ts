@@ -8,7 +8,7 @@ export type SanitizeNameOptions = {
 };
 
 const FORBIDDEN_WINDOWS_CHARS = new Set(['<', '>', ':', '"', '/', '\\', '|', '?', '*']);
-const WINDOWS_RESERVED_NAME = /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i;
+const WINDOWS_RESERVED_NAME = /^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])$/i;
 const MAX_EXTENSION_LENGTH = 16;
 
 function replaceForbiddenChars(raw: string): string {

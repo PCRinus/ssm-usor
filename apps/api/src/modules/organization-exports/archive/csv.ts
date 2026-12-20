@@ -16,8 +16,7 @@ export function escapeCsvFormula(text: string): string {
 
 export function formatCsvCell(value: CsvCellValue): string {
   if (value === null || value === undefined) return '';
-  const raw = typeof value === 'string' ? value : String(value);
-  const safe = escapeCsvFormula(raw);
+  const safe = typeof value === 'string' ? escapeCsvFormula(value) : String(value);
   if (!NEEDS_QUOTING.test(safe)) return safe;
   return `"${safe.replaceAll('"', '""')}"`;
 }

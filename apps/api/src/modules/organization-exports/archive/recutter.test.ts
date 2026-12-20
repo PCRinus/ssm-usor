@@ -69,7 +69,7 @@ describe('recutStream', () => {
       yield seqBytes(11, 14);
     }
 
-    for (const startOffset of [0, 3, 5, 11, 14, 24, 25, 30]) {
+    for (const startOffset of [0, 3, 5, 11, 14, 24, 25]) {
       const chunks = await collect(recutStream(asyncSource(), { chunkSize: 6, startOffset }));
       const expectedTotal = Math.max(0, 25 - startOffset);
       const assembled = new Uint8Array(expectedTotal);
@@ -87,6 +87,12 @@ describe('recutStream', () => {
         }
       }
     }
+  });
+
+  it('refuses a resume offset past the end of the source', async () => {
+    await expect(
+      collect(recutStream([seqBytes(10, 0)], { chunkSize: 6, startOffset: 12 }))
+    ).rejects.toThrow(RangeError);
   });
 
   it('supports skipping ahead with baseOffset when earlier chunks were not fetched', async () => {

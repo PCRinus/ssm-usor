@@ -34,7 +34,9 @@ export type ArchivePartDescriptor = {
 
 export type ArchiveLayoutInput = {
   manifestBytes: Uint8Array;
-  manifestModifiedAt?: Date;
+  // Stored on the export row with the manifest bytes: a continued join must repeat the time it
+  // already wrote in the local header.
+  manifestModifiedAt: Date;
   parts: readonly ArchivePartDescriptor[];
 };
 
@@ -75,7 +77,7 @@ function planArchive(input: ArchiveLayoutInput, computeManifestCrc: boolean): Pl
   const manifestSize = input.manifestBytes.byteLength;
   assertValidEntrySize(manifestSize);
 
-  const { dosTime, dosDate } = dosDateTime(input.manifestModifiedAt ?? new Date());
+  const { dosTime, dosDate } = dosDateTime(input.manifestModifiedAt);
   const manifestEntry: ZipEntryRecord = {
     name: MANIFEST_FILE_NAME,
     size: manifestSize,

@@ -61,8 +61,36 @@ export function assertValidEntrySize(size: number): void {
   }
 }
 
+// Windows and unzip read DOS times as local time, and the archive's readers are in Romania.
+const bucharestParts = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Bucharest',
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  second: 'numeric',
+  hourCycle: 'h23',
+});
+
+function bucharestClock(date: Date) {
+  const parts: Record<string, number> = {};
+  for (const part of bucharestParts.formatToParts(date)) {
+    if (part.type !== 'literal') parts[part.type] = Number(part.value);
+  }
+  return {
+    year: parts.year!,
+    month: parts.month!,
+    day: parts.day!,
+    hour: parts.hour!,
+    minute: parts.minute!,
+    second: parts.second!,
+  };
+}
+
 export function dosDateTime(date: Date): DosDateTime {
-  const year = date.getUTCFullYear();
+  const clock = bucharestClock(date);
+  const year = clock.year;
   if (year < 1980) {
     return { dosTime: 0, dosDate: (0 << 9) | (1 << 5) | 1 };
   }
@@ -73,13 +101,8 @@ export function dosDateTime(date: Date): DosDateTime {
     };
   }
   const dosTime =
-    ((date.getUTCHours() & 0x1f) << 11) |
-    ((date.getUTCMinutes() & 0x3f) << 5) |
-    ((date.getUTCSeconds() >> 1) & 0x1f);
-  const dosDate =
-    (((year - 1980) & 0x7f) << 9) |
-    (((date.getUTCMonth() + 1) & 0x0f) << 5) |
-    (date.getUTCDate() & 0x1f);
+    ((clock.hour & 0x1f) << 11) | ((clock.minute & 0x3f) << 5) | ((clock.second >> 1) & 0x1f);
+  const dosDate = (((year - 1980) & 0x7f) << 9) | ((clock.month & 0x0f) << 5) | (clock.day & 0x1f);
   return { dosTime, dosDate };
 }
 

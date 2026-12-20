@@ -81,6 +81,9 @@ async function* iterateRecut(
     }
   }
 
+  if (skipped < bytesToSkip) {
+    throw new RangeError('The source ended before the resume offset');
+  }
   if (filled > 0 && buffer !== null) {
     yield { offset: emittedOffset, bytes: buffer.slice(0, filled) };
   }

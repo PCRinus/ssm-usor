@@ -1,7 +1,15 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  ftruncateSync,
+  mkdtempSync,
+  openSync,
+  rmSync,
+  writeFileSync,
+  writeSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join as join_ } from 'node:path';
 
 import { unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
@@ -290,8 +298,8 @@ describe('full archive assembly', () => {
       ctx.skip('system unzip is not installed');
     }
     const { archiveBytes } = await buildThreePartArchive();
-    const dir = mkdtempSync(join(tmpdir(), 'ssm-usor-archive-'));
-    const zipPath = join(dir, 'arhiva.zip');
+    const dir = mkdtempSync(join_(tmpdir(), 'ssm-usor-archive-'));
+    const zipPath = join_(dir, 'arhiva.zip');
     try {
       writeFileSync(zipPath, archiveBytes);
       const output = execFileSync('unzip', ['-t', zipPath], { encoding: 'utf8' });
@@ -425,5 +433,56 @@ describe('ZIP64 central directory', () => {
     expect(parsed.zip64Locator?.totalDisks).toBe(1);
     expect(parsed.eocd.entriesOnDisk).toBe(UINT16_MAX);
     expect(parsed.eocd.totalEntries).toBe(UINT16_MAX);
+  });
+});
+
+describe('ZIP64 archive read by an independent reader', () => {
+  it('passes system unzip -t on a sparse archive whose second part starts past 4 GiB', (ctx) => {
+    if (!hasSystemUnzip()) {
+      ctx.skip('system unzip is not installed');
+    }
+    const modifiedAt = new Date('2026-12-20T12:00:00Z');
+    const first = createPartWriter().add({
+      name: 'Clienți/Prevent S.R.L/Fișă.pdf',
+      bytes: utf8('prima'),
+      modifiedAt,
+    });
+    const second = createPartWriter().add({
+      name: 'Clienți arhivați/Ușor S.R.L/Notă.txt',
+      bytes: utf8('a doua'),
+      modifiedAt,
+    });
+    const gapPartSize = 4_500_000_000;
+    const join = buildArchiveJoinData({
+      manifestBytes: utf8('Cuprins'),
+      manifestModifiedAt: modifiedAt,
+      parts: [
+        { size: gapPartSize, entries: [first.entry] },
+        { size: second.header.byteLength + second.bytes.byteLength, entries: [second.entry] },
+      ],
+    });
+
+    const dir = mkdtempSync(join_(tmpdir(), 'zip64-'));
+    const zipPath = join_(dir, 'arhivă.zip');
+    const fd = openSync(zipPath, 'w');
+    try {
+      writeSync(fd, join.manifestPrefix, 0, join.manifestPrefix.byteLength, 0);
+      writeSync(fd, concat([first.header, first.bytes]), 0, undefined, join.partStartOffsets[0]!);
+      writeSync(fd, concat([second.header, second.bytes]), 0, undefined, join.partStartOffsets[1]!);
+      writeSync(
+        fd,
+        join.centralDirectory,
+        0,
+        join.centralDirectory.byteLength,
+        join.centralDirectoryOffset
+      );
+      ftruncateSync(fd, join.totalLength);
+      closeSync(fd);
+      const output = execFileSync('unzip', ['-t', zipPath], { encoding: 'utf8' });
+      expect(output).toContain('No errors detected');
+      expect(output.match(/\bOK\b/g)).toHaveLength(3);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
