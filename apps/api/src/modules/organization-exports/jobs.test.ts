@@ -241,7 +241,7 @@ describe('hourly organization export watchdog', () => {
           id: exportId,
           requested_at: '2026-12-20T12:00:00Z',
           first_slice_taken_at: '2026-12-20T12:05:00Z',
-          last_progressed_at: '2026-12-20T12:10:00Z',
+          last_progressed_at: '2026-12-20T12:10:00.123456+00:00',
           join_started_at: null,
           join_lease_holder: null,
           join_lease_heartbeat_at: null,
@@ -250,7 +250,7 @@ describe('hourly organization export watchdog', () => {
       ],
       'PATCH /rest/v1/organization_exports': (call) => {
         expect(call.url.searchParams.get('last_progressed_at')).toBe(
-          'lte.2026-12-20T12:10:00.000Z'
+          'lte.2026-12-20T12:10:00.123456+00:00'
         );
         return [{ id: exportId, organization_id: testOrganizationId, requested_by: testUser.id }];
       },
@@ -278,7 +278,7 @@ describe('hourly organization export watchdog', () => {
           id: exportId,
           requested_at: '2026-12-20T12:00:00Z',
           first_slice_taken_at: '2026-12-20T12:05:00Z',
-          last_progressed_at: '2026-12-20T12:10:00Z',
+          last_progressed_at: '2026-12-20T12:10:00.123456+00:00',
           join_started_at: null,
           join_lease_holder: null,
           join_lease_heartbeat_at: null,
@@ -287,7 +287,7 @@ describe('hourly organization export watchdog', () => {
       ],
       'PATCH /rest/v1/organization_exports': (call) => {
         expect(call.url.searchParams.get('last_progressed_at')).toBe(
-          'lte.2026-12-20T12:10:00.000Z'
+          'lte.2026-12-20T12:10:00.123456+00:00'
         );
         return [];
       },

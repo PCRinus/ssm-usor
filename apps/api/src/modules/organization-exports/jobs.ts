@@ -336,12 +336,11 @@ export async function runOrganizationExportWatchdog(
       if (nowMs - progressMs < stallWindowMs) continue;
 
       if (row.watchdog_resent_at !== null && Date.parse(row.watchdog_resent_at) >= progressMs) {
-        const maxLastProgressedAt =
-          row.last_progressed_at === null ? null : new Date(progressMs).toISOString();
+        // The stored value, not a Date: Postgres keeps microseconds that a Date would truncate.
         if (
           await failOrganizationExport(deps, row.id, 'watchdog_stalled', {
             now,
-            maxLastProgressedAt,
+            maxLastProgressedAt: row.last_progressed_at,
           })
         ) {
           result.failed += 1;
