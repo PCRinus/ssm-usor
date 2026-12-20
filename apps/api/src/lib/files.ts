@@ -73,7 +73,11 @@ function fileStore(
     const response = await fetchFile(data.signedUrl);
     if (!response.ok) throw fileError(context, { status: response.status });
     if (maxBytes === undefined || !response.body) {
-      return new Uint8Array(await response.arrayBuffer());
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (maxBytes !== undefined && bytes.byteLength > maxBytes) {
+        throw ApiError.conflict('dossier_too_large', 'The dossier exceeds its file size limit.');
+      }
+      return bytes;
     }
     const reader = response.body.getReader();
     const chunks: Uint8Array[] = [];
@@ -145,11 +149,12 @@ function fileStore(
     readTemplate: (path: string) => read(templatesBucket, path, 'read template'),
     readDocument: (path: string, maxBytes?: number) =>
       read(documentsBucket, path, 'read document', maxBytes),
-    readClientFile: (path: string, maxBytes?: number) =>
+    readClientFile: (path: string, maxBytes: number) =>
       read(clientFilesBucket, path, 'read client file', maxBytes),
-    readWorkAccidentStatement: (path: string, maxBytes?: number) =>
+    readWorkAccidentStatement: (path: string, maxBytes: number) =>
       read(workAccidentStatementsBucket, path, 'read accident statement', maxBytes),
-    readBillingInvoice: (path: string) => read(billingInvoicesBucket, path, 'read billing invoice'),
+    readBillingInvoice: (path: string, maxBytes: number) =>
+      read(billingInvoicesBucket, path, 'read billing invoice', maxBytes),
 
     async writeDocument(path: string, bytes: Uint8Array, options: { replace: boolean }) {
       const { error } = await storage.from(documentsBucket).upload(path, bytes, {

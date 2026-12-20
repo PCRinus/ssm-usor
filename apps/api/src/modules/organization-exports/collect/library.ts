@@ -27,7 +27,13 @@ import {
 import type { CsvCellValue } from '../archive/csv';
 import type { OrganizationExportQueueDeps } from '../queue';
 import type { ArchiveFileSource, SliceExport, SliceListing } from '../slice-source';
-import { csvFile, dateOf, type PathRegistry } from './paths';
+import {
+  csvFile,
+  dateOf,
+  documentsBucketMaxBytes,
+  type PathRegistry,
+  shouldSkipKey,
+} from './paths';
 
 type Tables = Database['public']['Tables'];
 
@@ -138,7 +144,8 @@ function parseQuestionOptions(raw: Json): TestQuestionOption[] {
 export async function collectLibrary(
   deps: OrganizationExportQueueDeps,
   paths: PathRegistry,
-  exportRow: SliceExport
+  exportRow: SliceExport,
+  afterKey?: string
 ): Promise<SliceListing> {
   const organizationId = exportRow.organizationId;
 
@@ -245,6 +252,8 @@ export async function collectLibrary(
     for (const module of sortedModules) {
       const version = latestVersionByModule.get(module.id);
       if (!version) continue;
+      const key = `instruction_modules:${module.id}:docx`;
+      if (shouldSkipKey(key, afterKey)) continue;
       const annexData = {
         branding: printsBranding(organization),
         issueDate,
@@ -262,15 +271,18 @@ export async function collectLibrary(
       const domain = module.domain;
       const body = version.body as InstructionBody;
       files.push({
+        key,
         path: paths.file(domainFolder[domain], `${fileNameOf(module.title)}.docx`),
         size: null,
+        maxBytes: documentsBucketMaxBytes,
         modifiedAt: dateOf(version.created_at, exportRow.requestedAt),
         read: async () => renderInstructionAnnex(domain, body, annexData),
       });
     }
   }
 
-  if (profiles.length > 0) {
+  const riskKey = `evaluation_profiles:${organizationId}:csv`;
+  if (profiles.length > 0 && !shouldSkipKey(riskKey, afterKey)) {
     const sortedProfiles = [...profiles].sort(
       (a, b) => collator.compare(a.name, b.name) || a.id.localeCompare(b.id)
     );
@@ -340,6 +352,7 @@ export async function collectLibrary(
 
     files.push(
       csvFile(
+        riskKey,
         paths.file('Biblioteca', 'Evaluări de risc.csv'),
         riskLibraryHeaders,
         riskRows,
@@ -348,7 +361,8 @@ export async function collectLibrary(
     );
   }
 
-  if (questions.length > 0) {
+  const questionsKey = `test_questions:${organizationId}:csv`;
+  if (questions.length > 0 && !shouldSkipKey(questionsKey, afterKey)) {
     const hiddenSet = new Set(hides.map((row) => row.question_id));
     const questionRows: CsvCellValue[][] = questions.map((question) => {
       const options = parseQuestionOptions(question.options);
@@ -377,6 +391,7 @@ export async function collectLibrary(
 
     files.push(
       csvFile(
+        questionsKey,
         paths.file('Biblioteca', 'Bancă de întrebări.csv'),
         testLibraryHeaders,
         questionRows,

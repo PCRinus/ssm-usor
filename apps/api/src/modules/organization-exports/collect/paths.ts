@@ -1,6 +1,13 @@
 import { type CsvCellValue, encodeCsv } from '../archive/csv';
 import { sanitizeFileName, sanitizeFolderName } from '../archive/names';
-import type { ArchiveFileSource } from '../slice-source';
+import { type ArchiveFileSource, compareArchiveFileKeys } from '../slice-source';
+
+// Match each bucket's file_size_limit in supabase/migrations.
+export const documentsBucketMaxBytes = 20 * 1024 * 1024;
+export const clientFilesBucketMaxBytes = 25 * 1024 * 1024;
+export const workAccidentStatementsBucketMaxBytes = 25 * 1024 * 1024;
+export const billingInvoicesBucketMaxBytes = 5 * 1024 * 1024;
+const generatedCsvAdmissionBytes = 1024 * 1024;
 
 export class PathRegistry {
   private readonly usedByFolder = new Map<string, Set<string>>();
@@ -12,6 +19,28 @@ export class PathRegistry {
       this.usedByFolder.set(parentPath, used);
     }
     return used;
+  }
+
+  // Reserve only leaf file names from earlier parts so continuations re-enter existing folders
+  // without bumping their suffixes while still guaranteeing unique file names across parts.
+  seedFiles(existingPaths: readonly string[]): void {
+    for (const fullPath of existingPaths) {
+      const normalized = fullPath.replace(/^\/+|\/+$/g, '');
+      if (!normalized) continue;
+      const slash = normalized.lastIndexOf('/');
+      const parent = slash === -1 ? '' : normalized.slice(0, slash);
+      const leaf = slash === -1 ? normalized : normalized.slice(slash + 1);
+      if (leaf) this.usedFor(parent).add(leaf);
+    }
+  }
+
+  reserveFolder(fullFolderPath: string): void {
+    const normalized = fullFolderPath.replace(/^\/+|\/+$/g, '');
+    if (!normalized) return;
+    const slash = normalized.lastIndexOf('/');
+    const parent = slash === -1 ? '' : normalized.slice(0, slash);
+    const leaf = slash === -1 ? normalized : normalized.slice(slash + 1);
+    if (leaf) this.usedFor(parent).add(leaf);
   }
 
   folder(parentPath: string, rawName: string, maxLength?: number): string {
@@ -39,6 +68,10 @@ export class PathRegistry {
   }
 }
 
+export function shouldSkipKey(key: string, afterKey: string | undefined): boolean {
+  return afterKey !== undefined && compareArchiveFileKeys(key, afterKey) <= 0;
+}
+
 export function dateOf(iso: string | null | undefined, fallback: Date): Date {
   if (!iso) return fallback;
   const parsed = Date.parse(iso);
@@ -46,14 +79,17 @@ export function dateOf(iso: string | null | undefined, fallback: Date): Date {
 }
 
 export function csvFile(
+  key: string,
   path: string,
   headers: readonly string[],
   rows: readonly (readonly CsvCellValue[])[],
   modifiedAt: Date
 ): ArchiveFileSource {
   return {
+    key,
     path,
     size: null,
+    maxBytes: generatedCsvAdmissionBytes,
     modifiedAt,
     read: async () => encodeCsv(headers, rows),
   };

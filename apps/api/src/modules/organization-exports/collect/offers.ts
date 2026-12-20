@@ -7,7 +7,14 @@ import { documentColumns, type DocumentRow } from '../../documents/rows';
 import { sanitizeFolderName } from '../archive/names';
 import type { OrganizationExportQueueDeps } from '../queue';
 import type { ArchiveFileSource, SliceExport, SliceListing } from '../slice-source';
-import { csvFile, dateOf, folderWithSuffix, type PathRegistry } from './paths';
+import {
+  clientFilesBucketMaxBytes,
+  csvFile,
+  dateOf,
+  folderWithSuffix,
+  type PathRegistry,
+  shouldSkipKey,
+} from './paths';
 import { collectServiceContractFiles } from './service-contract';
 
 type Tables = Database['public']['Tables'];
@@ -121,7 +128,8 @@ async function fetchInBatches<T>(
 export async function collectOffers(
   deps: OrganizationExportQueueDeps,
   paths: PathRegistry,
-  exportRow: SliceExport
+  exportRow: SliceExport,
+  afterKey?: string
 ): Promise<SliceListing> {
   const organizationId = exportRow.organizationId;
 
@@ -219,39 +227,43 @@ export async function collectOffers(
     const contractMeta = contractMetaByClient.get(offer.id) ?? null;
     const contractDoc = contractDocByClient.get(offer.id) ?? null;
 
-    files.push(
-      csvFile(
-        paths.file(offerDir, 'Date ofertă.csv'),
-        offerHeaders,
-        [
+    const offerCsvKey = `offers:${offer.id}:csv`;
+    if (!shouldSkipKey(offerCsvKey, afterKey)) {
+      files.push(
+        csvFile(
+          offerCsvKey,
+          paths.file(offerDir, 'Date ofertă.csv'),
+          offerHeaders,
           [
-            offer.legal_name,
-            offer.cui,
-            offer.vat_payer ? 'Da' : 'Nu',
-            offer.caen_code,
-            offer.trade_register_number,
-            offer.county_code,
-            offer.locality,
-            offer.address_line,
-            offer.legal_representative_name,
-            offer.legal_representative_role,
-            offer.declared_employee_count,
-            offer.contact_name,
-            offer.contact_email,
-            offer.contact_phone,
-            note?.body ?? null,
-            offer.archived_at,
-            offer.created_at,
-            contractMeta?.contract_number ?? null,
-            contractMeta?.contract_date ?? null,
-            contractMeta?.start_date ?? null,
-            contractMeta?.duration_months ?? null,
-            contractMeta ? (contractMeta.renews_automatically ? 'Da' : 'Nu') : null,
+            [
+              offer.legal_name,
+              offer.cui,
+              offer.vat_payer ? 'Da' : 'Nu',
+              offer.caen_code,
+              offer.trade_register_number,
+              offer.county_code,
+              offer.locality,
+              offer.address_line,
+              offer.legal_representative_name,
+              offer.legal_representative_role,
+              offer.declared_employee_count,
+              offer.contact_name,
+              offer.contact_email,
+              offer.contact_phone,
+              note?.body ?? null,
+              offer.archived_at,
+              offer.created_at,
+              contractMeta?.contract_number ?? null,
+              contractMeta?.contract_date ?? null,
+              contractMeta?.start_date ?? null,
+              contractMeta?.duration_months ?? null,
+              contractMeta ? (contractMeta.renews_automatically ? 'Da' : 'Nu') : null,
+            ],
           ],
-        ],
-        dateOf(note?.updated_at ?? offer.updated_at, exportRow.requestedAt)
-      )
-    );
+          dateOf(note?.updated_at ?? offer.updated_at, exportRow.requestedAt)
+        )
+      );
+    }
 
     files.push(
       ...collectServiceContractFiles(
@@ -260,7 +272,8 @@ export async function collectOffers(
         offerDir,
         contractDoc,
         contractMeta,
-        exportRow.requestedAt
+        exportRow.requestedAt,
+        afterKey
       )
     );
 
@@ -268,12 +281,16 @@ export async function collectOffers(
     if (attachedFiles.length > 0) {
       const filesDir = paths.folder(offerDir, 'Fișiere');
       for (const file of attachedFiles) {
+        const key = `client_files:${file.id}`;
+        if (shouldSkipKey(key, afterKey)) continue;
         const storagePath = file.storage_path;
         files.push({
+          key,
           path: paths.file(filesDir, file.original_file_name),
           size: file.size_bytes,
+          maxBytes: clientFilesBucketMaxBytes,
           modifiedAt: dateOf(file.updated_at, exportRow.requestedAt),
-          read: () => deps.files.readClientFile(storagePath),
+          read: () => deps.files.readClientFile(storagePath, clientFilesBucketMaxBytes),
         });
       }
     }

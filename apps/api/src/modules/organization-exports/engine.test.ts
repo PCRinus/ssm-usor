@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { adminClient } from '../../lib/admin-db';
 import type { AlertMessage, AlertSender } from '../../lib/alerts';
 import type { ApiEnv, OrganizationExportMessage, OrganizationExportQueue } from '../../lib/env';
+import { ApiError } from '../../lib/errors';
 import { adminFileStore } from '../../lib/files';
 import {
   routeUpstream,
@@ -21,9 +22,14 @@ import {
 } from '../../test/upstream';
 import { createOrganizationExportDispatcher } from './engine';
 import { retentionExpiresAt } from './expiry';
-import { maxArchiveSizeBytes } from './join';
+import { joinLiveLeaseRetryDelaySeconds, maxArchiveSizeBytes } from './join';
 import { consumeOrganizationExportBatch, type OrganizationExportQueueDeps } from './queue';
-import type { ArchiveFileSource, ListSliceFiles, SliceListing } from './slice-source';
+import type {
+  ArchiveFileSource,
+  ListSliceFiles,
+  SliceListing,
+  SliceListingContext,
+} from './slice-source';
 
 stubFetch();
 
@@ -153,6 +159,7 @@ function matchesFilter(row: Record<string, unknown>, key: string, expr: string):
     return String(value) === expected;
   }
   if (expr.startsWith('lt.')) {
+    if (typeof value === 'number') return value < Number(expr.slice(3));
     if (typeof value !== 'string') return false;
     return Date.parse(value) < Date.parse(expr.slice(3));
   }
@@ -208,6 +215,18 @@ function createFakeBackend(options?: {
     patchIndex: number
   ) => Response | void;
   onStorageDelete?: (prefixes: string[]) => Response | void;
+  onCompletePartRpc?: (
+    args: {
+      p_part_id: string;
+      p_chunks: unknown;
+      p_entries: unknown;
+      p_omissions?: unknown;
+      p_next_cursor?: unknown;
+      p_attempt_id?: string | null;
+    },
+    commit: () => unknown
+  ) => Response | unknown | undefined;
+  onFinalizeRpc?: () => void;
   onQueueSend?: (body: OrganizationExportMessage) => Promise<void> | void;
 }) {
   const organizationName = options?.organizationName ?? 'Prevenire Plus SRL';
@@ -268,71 +287,80 @@ function createFakeBackend(options?: {
         p_next_cursor?: unknown;
         p_attempt_id?: string | null;
       };
-      const part = partsTable.find((p) => p.id === args.p_part_id);
-      if (!part) {
-        return [{ recorded: false, next_part_id: null, start_join: false, export_id: null }];
-      }
-      const exportRow = exportsTable.find((e) => e.id === part.export_id)!;
-      if (exportRow.state !== 'preparing' || part.state !== 'pending') {
-        return [
-          { recorded: false, next_part_id: null, start_join: false, export_id: exportRow.id },
-        ];
-      }
+      const commit = () => {
+        const part = partsTable.find((p) => p.id === args.p_part_id);
+        if (!part) {
+          return [{ recorded: false, next_part_id: null, start_join: false, export_id: null }];
+        }
+        const exportRow = exportsTable.find((e) => e.id === part.export_id)!;
+        if (exportRow.state !== 'preparing' || part.state !== 'pending') {
+          return [
+            { recorded: false, next_part_id: null, start_join: false, export_id: exportRow.id },
+          ];
+        }
 
-      const nowIso = now().toISOString();
-      part.state = 'done';
-      part.chunks = args.p_chunks;
-      part.entries = args.p_entries;
-      part.omissions = args.p_omissions ?? [];
-      part.attempt_id = args.p_attempt_id ?? part.attempt_id;
-      part.taken_at = part.taken_at ?? nowIso;
-      part.completed_at = nowIso;
+        const nowIso = now().toISOString();
+        part.state = 'done';
+        part.chunks = args.p_chunks;
+        part.entries = args.p_entries;
+        part.omissions = args.p_omissions ?? [];
+        part.attempt_id = args.p_attempt_id ?? part.attempt_id;
+        part.taken_at = part.taken_at ?? nowIso;
+        part.completed_at = nowIso;
 
-      exportRow.first_slice_taken_at = exportRow.first_slice_taken_at ?? nowIso;
-      exportRow.last_progressed_at = nowIso;
-
-      let nextPartId: string | null = null;
-      let startJoin = false;
-      if (args.p_next_cursor !== null && args.p_next_cursor !== undefined) {
-        nextPartId = makePartUuid(nextPartSeq++);
-        partsTable.push({
-          id: nextPartId,
-          export_id: part.export_id,
-          organization_id: part.organization_id,
-          slice_kind: part.slice_kind,
-          client_id: part.client_id,
-          folder_name: part.folder_name,
-          part_order: part.part_order,
-          continuation: part.continuation + 1,
-          cursor: args.p_next_cursor,
-          taken_at: null,
-          state: 'pending',
-          attempt_id: null,
-          chunks: [],
-          entries: [],
-          omissions: [],
-          completed_at: null,
-          created_at: nowIso,
-        });
-      } else if (
-        exportRow.join_started_at === null &&
-        !partsTable.some((p) => p.export_id === exportRow.id && p.state === 'pending')
-      ) {
-        exportRow.join_started_at = nowIso;
+        exportRow.first_slice_taken_at = exportRow.first_slice_taken_at ?? nowIso;
         exportRow.last_progressed_at = nowIso;
-        startJoin = true;
-      }
 
-      return [
-        {
-          recorded: true,
-          next_part_id: nextPartId,
-          start_join: startJoin,
-          export_id: exportRow.id,
-        },
-      ];
+        let nextPartId: string | null = null;
+        let startJoin = false;
+        if (args.p_next_cursor !== null && args.p_next_cursor !== undefined) {
+          nextPartId = makePartUuid(nextPartSeq++);
+          partsTable.push({
+            id: nextPartId,
+            export_id: part.export_id,
+            organization_id: part.organization_id,
+            slice_kind: part.slice_kind,
+            client_id: part.client_id,
+            folder_name: part.folder_name,
+            part_order: part.part_order,
+            continuation: part.continuation + 1,
+            cursor: args.p_next_cursor,
+            taken_at: null,
+            state: 'pending',
+            attempt_id: null,
+            chunks: [],
+            entries: [],
+            omissions: [],
+            completed_at: null,
+            created_at: nowIso,
+          });
+        } else if (
+          exportRow.join_started_at === null &&
+          !partsTable.some((p) => p.export_id === exportRow.id && p.state === 'pending')
+        ) {
+          exportRow.join_started_at = nowIso;
+          exportRow.last_progressed_at = nowIso;
+          startJoin = true;
+        }
+
+        return [
+          {
+            recorded: true,
+            next_part_id: nextPartId,
+            start_join: startJoin,
+            export_id: exportRow.id,
+          },
+        ];
+      };
+
+      if (options?.onCompletePartRpc) {
+        const override = options.onCompletePartRpc(args, commit);
+        if (override !== undefined) return override;
+      }
+      return commit();
     },
     'POST /rest/v1/rpc/finalize_organization_export': (call) => {
+      options?.onFinalizeRpc?.();
       const args = call.body as {
         p_export_id: string;
         p_lease_holder: string | null;
@@ -370,7 +398,6 @@ function createFakeBackend(options?: {
       exportRow.expires_at = args.p_expires_at;
       exportRow.size_bytes = args.p_size_bytes;
       exportRow.storage_path = args.p_storage_path;
-      exportRow.parts_cleaned_at = now().toISOString();
       exportRow.last_progressed_at = args.p_ready_at;
       exportRow.join_lease_holder = null;
       exportRow.join_lease_heartbeat_at = null;
@@ -459,6 +486,7 @@ function createFakeBackend(options?: {
     },
 
     'POST /storage/v1/upload/resumable': (call) => {
+      expect(call.init?.redirect).toBe('error');
       expect(call.headers.get('Tus-Resumable')).toBe('1.0.0');
       expect(call.headers.get('Authorization')).toBe(`Bearer ${testSecretKey}`);
       expect(call.headers.get('apikey')).toBe(testSecretKey);
@@ -489,6 +517,7 @@ function createFakeBackend(options?: {
       });
     },
     'HEAD /storage/v1/upload/resumable/*': (call) => {
+      expect(call.init?.redirect).toBe('error');
       expect(call.headers.get('Tus-Resumable')).toBe('1.0.0');
       expect(call.headers.get('Authorization')).toBe(`Bearer ${testSecretKey}`);
       expect(call.headers.get('apikey')).toBe(testSecretKey);
@@ -509,6 +538,7 @@ function createFakeBackend(options?: {
       });
     },
     'PATCH /storage/v1/upload/resumable/*': async (call) => {
+      expect(call.init?.redirect).toBe('error');
       expect(call.headers.get('Tus-Resumable')).toBe('1.0.0');
       expect(call.headers.get('Authorization')).toBe(`Bearer ${testSecretKey}`);
       expect(call.headers.get('apikey')).toBe(testSecretKey);
@@ -644,7 +674,7 @@ function createFakeBackend(options?: {
       organization_id: testOrganizationId,
       slice_kind: 'client',
       client_id: client1Id,
-      folder_name: 'Alfa SRL',
+      folder_name: 'Clienți/Alfa SRL',
       part_order: 0,
       continuation: 0,
       cursor: null,
@@ -685,12 +715,14 @@ function createFakeBackend(options?: {
 function makeFile(
   path: string,
   content: string | Uint8Array,
-  options?: { size?: number | null; modifiedAt?: Date }
+  options?: { key?: string; size?: number | null; maxBytes?: number; modifiedAt?: Date }
 ): ArchiveFileSource {
   const bytes = typeof content === 'string' ? utf8(content) : content;
   return {
+    key: options?.key ?? `file:${path}`,
     path,
     size: options?.size === undefined ? bytes.byteLength : options.size,
+    ...(options?.maxBytes !== undefined ? { maxBytes: options.maxBytes } : {}),
     modifiedAt: options?.modifiedAt ?? new Date('2026-12-20T11:00:00.000Z'),
     read: async () => bytes,
   };
@@ -787,6 +819,7 @@ describe('organization export engine: slices', () => {
       return {
         files: [
           {
+            key: 'doc:1',
             path: 'Clienți/Alfa SRL/doc.pdf',
             size: 32,
             modifiedAt: new Date('2026-12-20T11:00:00.000Z'),
@@ -829,13 +862,15 @@ describe('organization export engine: slices', () => {
     expect(backend.sentQueue).toEqual([{ type: 'join', exportId }]);
   });
 
-  it('cuts at 1,000 files, records a continuation with cursor { index: 1000 } and sends the next slice', async () => {
+  it('cuts at 1,000 files, records a continuation with afterKey and sends the next slice', async () => {
     const backend = createFakeBackend();
     backend.seedExport({ kinds: ['client_documentation'] });
     const part1 = backend.seedPart({ id: part1Id, part_order: 0 });
 
     const allFiles: ArchiveFileSource[] = Array.from({ length: 1_005 }, (_, index) =>
-      makeFile(`Clienți/Alfa SRL/f-${String(index).padStart(4, '0')}.txt`, `payload-${index}`)
+      makeFile(`Clienți/Alfa SRL/f-${String(index).padStart(4, '0')}.txt`, `payload-${index}`, {
+        key: `doc:${String(index).padStart(4, '0')}`,
+      })
     );
 
     const listFiles: ListSliceFiles = async () => ({
@@ -859,7 +894,7 @@ describe('organization export engine: slices', () => {
     const continuation = backend.partsTable[1]!;
     expect(continuation.part_order).toBe(0);
     expect(continuation.continuation).toBe(1);
-    expect(continuation.cursor).toEqual({ index: 1_000 });
+    expect(continuation.cursor).toEqual({ afterKey: 'doc:0999' });
     expect(continuation.state).toBe('pending');
     expect(backend.sentQueue).toEqual([{ type: 'slice', exportId, partId: continuation.id }]);
 
@@ -930,6 +965,7 @@ describe('organization export engine: slices', () => {
       const payload = new Uint8Array(600);
       payload.fill(index);
       return {
+        key: `file:${String(index).padStart(2, '0')}`,
         path: `Clienți/Alfa SRL/file-${index}.bin`,
         size: payload.byteLength,
         modifiedAt: new Date('2026-12-20T11:00:00.000Z'),
@@ -967,7 +1003,7 @@ describe('organization export engine: slices', () => {
       continuation: 1,
       state: 'pending',
       taken_at: null,
-      cursor: { index: 1_000 },
+      cursor: { afterKey: 'doc:0999' },
     });
 
     const listFiles = vi.fn<ListSliceFiles>();
@@ -1005,6 +1041,7 @@ describe('organization export engine: slices', () => {
           return {
             files: [
               {
+                key: 'lib:fail',
                 path: 'Biblioteca/fail.txt',
                 size: 10,
                 modifiedAt: new Date(clockMs),
@@ -1048,13 +1085,14 @@ describe('organization export engine: slices', () => {
     expect(part1.state).toBe('done');
     expect((part1.entries as unknown[]).length).toBe(1);
     const continuation = backend.partsTable.find((p) => p.continuation === 1)!;
-    expect(continuation.cursor).toEqual({ index: 1 });
+    expect(continuation.cursor).toEqual({ afterKey: 'file:Clienți/Alfa SRL/a.bin' });
 
     const durationDispatch = createOrganizationExportDispatcher({
       listFiles: async () => ({
         files: [
           makeFile('Clienți/Alfa SRL/a.bin', 'a'),
           {
+            key: 'file:Clienți/Alfa SRL/b.bin',
             path: 'Clienți/Alfa SRL/b.bin',
             size: 1,
             modifiedAt: new Date(clockMs),
@@ -1079,7 +1117,306 @@ describe('organization export engine: slices', () => {
     expect(continuation.state).toBe('done');
     expect((continuation.entries as unknown[]).length).toBe(1);
     const continuation2 = backend.partsTable.find((p) => p.continuation === 2)!;
-    expect(continuation2.cursor).toEqual({ index: 2 });
+    expect(continuation2.cursor).toEqual({ afterKey: 'file:Clienți/Alfa SRL/b.bin' });
+  });
+
+  it('bounds in-flight memory for size: null sources using their cap while always admitting the first file', async () => {
+    const backend = createFakeBackend();
+    backend.seedExport();
+    backend.seedPart({ id: part1Id });
+
+    let activeUnknown = 0;
+    let maxActiveUnknown = 0;
+    const files: ArchiveFileSource[] = Array.from({ length: 4 }, (_, index) => ({
+      key: `doc:${index}`,
+      path: `Clienți/Alfa SRL/unknown-${index}.pdf`,
+      size: null,
+      maxBytes: 20 * 1024 * 1024,
+      modifiedAt: new Date('2026-12-20T11:00:00.000Z'),
+      read: async () => {
+        activeUnknown += 1;
+        maxActiveUnknown = Math.max(maxActiveUnknown, activeUnknown);
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        activeUnknown -= 1;
+        return new Uint8Array(64);
+      },
+    }));
+
+    const dispatch = createOrganizationExportDispatcher({
+      listFiles: async () => ({ files, omissions: [] }),
+    });
+
+    await dispatch(
+      backend.deps,
+      { type: 'slice', exportId, partId: part1Id },
+      { messageId: 'm-unknown', attempts: 1 }
+    );
+
+    expect(maxActiveUnknown).toBe(1);
+  });
+
+  it('handles RPC errors after commit: keeps chunks when our attempt won, deletes when another won, leaves and rethrows when pending', async () => {
+    const errored = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    {
+      const backend = createFakeBackend({
+        onCompletePartRpc: (_args, commit) => {
+          commit();
+          return new Response('Gateway Timeout', { status: 504 });
+        },
+      });
+      backend.seedExport();
+      const part1 = backend.seedPart({ id: part1Id });
+      const dispatch = createOrganizationExportDispatcher({
+        listFiles: async () => ({
+          files: [makeFile('Clienți/Alfa SRL/a.txt', 'hello')],
+          omissions: [],
+        }),
+        slice: { createAttemptId: () => 'our-attempt' },
+      });
+
+      await dispatch(
+        backend.deps,
+        { type: 'slice', exportId, partId: part1Id },
+        { messageId: 'm1', attempts: 1 }
+      );
+
+      expect(part1.state).toBe('done');
+      expect(part1.attempt_id).toBe('our-attempt');
+      expect(backend.storageObjects.has(`parts/${exportId}/${part1Id}/our-attempt/0`)).toBe(true);
+      expect(backend.deletedStoragePaths).toEqual([]);
+      expect(backend.sentQueue).toEqual([{ type: 'join', exportId }]);
+    }
+
+    {
+      const backend = createFakeBackend({
+        onCompletePartRpc: () => {
+          const part = backend.partsTable.find((p) => p.id === part1Id)!;
+          part.state = 'done';
+          part.attempt_id = 'other-attempt';
+          return new Response('Gateway Timeout', { status: 504 });
+        },
+      });
+      backend.seedExport();
+      backend.seedPart({ id: part1Id });
+      const dispatch = createOrganizationExportDispatcher({
+        listFiles: async () => ({
+          files: [makeFile('Clienți/Alfa SRL/a.txt', 'hello')],
+          omissions: [],
+        }),
+        slice: { createAttemptId: () => 'losing-attempt' },
+      });
+
+      await dispatch(
+        backend.deps,
+        { type: 'slice', exportId, partId: part1Id },
+        { messageId: 'm2', attempts: 1 }
+      );
+
+      expect(backend.storageObjects.has(`parts/${exportId}/${part1Id}/losing-attempt/0`)).toBe(
+        false
+      );
+      expect(backend.deletedStoragePaths).toContain(
+        `parts/${exportId}/${part1Id}/losing-attempt/0`
+      );
+    }
+
+    {
+      const backend = createFakeBackend({
+        onCompletePartRpc: () => new Response('Gateway Timeout', { status: 504 }),
+      });
+      backend.seedExport();
+      const part1 = backend.seedPart({ id: part1Id });
+      const dispatch = createOrganizationExportDispatcher({
+        listFiles: async () => ({
+          files: [makeFile('Clienți/Alfa SRL/a.txt', 'hello')],
+          omissions: [],
+        }),
+        slice: { createAttemptId: () => 'pending-attempt' },
+      });
+
+      await expect(
+        dispatch(
+          backend.deps,
+          { type: 'slice', exportId, partId: part1Id },
+          { messageId: 'm3', attempts: 1 }
+        )
+      ).rejects.toThrow();
+
+      expect(part1.state).toBe('pending');
+      expect(backend.storageObjects.has(`parts/${exportId}/${part1Id}/pending-attempt/0`)).toBe(
+        true
+      );
+      expect(backend.deletedStoragePaths).toEqual([]);
+    }
+
+    errored.mockRestore();
+  });
+
+  it('continues stably by key when rows are added or removed between parts and passes existingPaths and employeeFolders', async () => {
+    const backend = createFakeBackend();
+    backend.seedExport({ kinds: ['employees'] });
+    const part1 = backend.seedPart({ id: part1Id, part_order: 0 });
+
+    const seenContexts: (SliceListingContext | undefined)[] = [];
+    let rows = [
+      makeFile('Clienți/Alfa SRL/a.txt', 'A', { key: 'k:02' }),
+      makeFile('Clienți/Alfa SRL/b.txt', 'B', { key: 'k:04' }),
+      makeFile('Clienți/Alfa SRL/c.txt', 'C', { key: 'k:06' }),
+      makeFile('Clienți/Alfa SRL/d.txt', 'D', { key: 'k:08' }),
+    ];
+
+    const listFiles: ListSliceFiles = async (_deps, _target, _exportRow, context) => {
+      seenContexts.push(context);
+      return {
+        files: rows,
+        omissions: [],
+        employeeFolders: { 'emp-1': 'Clienți/Alfa SRL/Lucrători/Popescu Ion' },
+      };
+    };
+
+    const dispatch = createOrganizationExportDispatcher({
+      listFiles,
+      slice: { maxFiles: 2 },
+    });
+
+    await dispatch(
+      backend.deps,
+      { type: 'slice', exportId, partId: part1Id },
+      { messageId: 'm1', attempts: 1 }
+    );
+
+    expect((part1.entries as { name: string }[]).map((e) => e.name)).toEqual([
+      'Clienți/Alfa SRL/a.txt',
+      'Clienți/Alfa SRL/b.txt',
+    ]);
+    const contMsg = backend.sentQueue.shift()!;
+    expect(contMsg.type).toBe('slice');
+    const contPart = backend.partsTable.find((p) => p.continuation === 1)!;
+    expect(contPart.cursor).toEqual({
+      afterKey: 'k:04',
+      employeeFolders: { 'emp-1': 'Clienți/Alfa SRL/Lucrători/Popescu Ion' },
+    });
+
+    rows = [
+      makeFile('Clienți/Alfa SRL/early.txt', 'E', { key: 'k:01' }),
+      makeFile('Clienți/Alfa SRL/b.txt', 'B', { key: 'k:04' }),
+      makeFile('Clienți/Alfa SRL/c.txt', 'C', { key: 'k:06' }),
+      makeFile('Clienți/Alfa SRL/mid.txt', 'M', { key: 'k:07' }),
+      makeFile('Clienți/Alfa SRL/d.txt', 'D', { key: 'k:08' }),
+    ];
+
+    await dispatch(backend.deps, contMsg, { messageId: 'm2', attempts: 1 });
+    const cont2Msg = backend.sentQueue.shift()!;
+    expect(cont2Msg.type).toBe('slice');
+    await dispatch(backend.deps, cont2Msg, { messageId: 'm3', attempts: 1 });
+
+    const allRecordedNames = backend.partsTable
+      .sort((a, b) => a.continuation - b.continuation)
+      .flatMap((p) => (p.entries as { name: string }[]).map((e) => e.name));
+    expect(allRecordedNames).toEqual([
+      'Clienți/Alfa SRL/a.txt',
+      'Clienți/Alfa SRL/b.txt',
+      'Clienți/Alfa SRL/c.txt',
+      'Clienți/Alfa SRL/mid.txt',
+      'Clienți/Alfa SRL/d.txt',
+    ]);
+    expect(seenContexts[1]).toEqual({
+      afterKey: 'k:04',
+      employeeFolders: { 'emp-1': 'Clienți/Alfa SRL/Lucrători/Popescu Ion' },
+      existingPaths: ['Clienți/Alfa SRL/a.txt', 'Clienți/Alfa SRL/b.txt'],
+    });
+  });
+
+  it('skips missing files (storage 404 and annex_not_in_library) as Romanian omissions on every continuation while still throwing other errors', async () => {
+    const backend = createFakeBackend();
+    const exportRow = backend.seedExport({ kinds: ['client_documentation'] });
+    backend.seedPart({ id: part1Id, part_order: 0 });
+
+    const missingStorageError = new ApiError('service_unavailable', 'missing');
+    missingStorageError.diagnosticCode = 'storage.404';
+    const missingAnnexError = ApiError.conflict('annex_not_in_library', 'missing annex');
+    const transientError = new ApiError('service_unavailable', 'temporary');
+    transientError.diagnosticCode = 'storage.503';
+
+    const listFiles: ListSliceFiles = async () => ({
+      files: [
+        {
+          key: 'k:1',
+          path: 'Clienți/Alfa SRL/lipsa.pdf',
+          size: null,
+          modifiedAt: new Date('2026-12-20T11:00:00.000Z'),
+          read: async () => {
+            throw missingStorageError;
+          },
+        },
+        makeFile('Clienți/Alfa SRL/ok.pdf', 'ok-bytes', { key: 'k:2' }),
+        {
+          key: 'k:3',
+          path: 'Clienți/Alfa SRL/anexa-lipsa.docx',
+          size: null,
+          modifiedAt: new Date('2026-12-20T11:00:00.000Z'),
+          read: async () => {
+            throw missingAnnexError;
+          },
+        },
+      ],
+      omissions: ['Factura SSMUSOR-0001: PDF-ul nu este salvat încă.'],
+    });
+
+    const dispatch = createOrganizationExportDispatcher({
+      listFiles,
+      slice: { maxFiles: 2 },
+    });
+
+    await dispatch(
+      backend.deps,
+      { type: 'slice', exportId, partId: part1Id },
+      { messageId: 'm1', attempts: 1 }
+    );
+    const contMsg = backend.sentQueue.shift()!;
+    await dispatch(backend.deps, contMsg, { messageId: 'm2', attempts: 1 });
+    const joinMsg = backend.sentQueue.shift()!;
+    expect(joinMsg).toEqual({ type: 'join', exportId });
+
+    await dispatch(backend.deps, joinMsg, { messageId: 'j1', attempts: 1 });
+
+    expect(exportRow.state).toBe('ready');
+    const extracted = unzipSync(backend.storageObjects.get(exportRow.storage_path!)!);
+    const manifest = strFromU8(extracted['Cuprins.txt']!);
+    expect(manifest).toContain('Factura SSMUSOR-0001: PDF-ul nu este salvat încă.');
+    expect(manifest).toContain('Clienți/Alfa SRL/lipsa.pdf: fișierul lipsește din stocare.');
+    expect(manifest).toContain(
+      'Clienți/Alfa SRL/anexa-lipsa.docx: o instrucțiune anexată nu se mai află în bibliotecă.'
+    );
+    expect(Object.keys(extracted).sort()).toEqual(['Clienți/Alfa SRL/ok.pdf', 'Cuprins.txt']);
+
+    const retryBackend = createFakeBackend();
+    retryBackend.seedExport({ kinds: ['client_documentation'] });
+    retryBackend.seedPart({ id: part1Id, part_order: 0 });
+    const retryDispatch = createOrganizationExportDispatcher({
+      listFiles: async () => ({
+        files: [
+          {
+            key: 'k:1',
+            path: 'Clienți/Alfa SRL/transient.pdf',
+            size: null,
+            modifiedAt: new Date('2026-12-20T11:00:00.000Z'),
+            read: async () => {
+              throw transientError;
+            },
+          },
+        ],
+        omissions: [],
+      }),
+    });
+    await expect(
+      retryDispatch(
+        retryBackend.deps,
+        { type: 'slice', exportId, partId: part1Id },
+        { messageId: 'm-retry', attempts: 1 }
+      )
+    ).rejects.toBe(transientError);
   });
 });
 
@@ -1338,7 +1675,7 @@ describe('organization export engine: join', () => {
     expect(strFromU8(extracted['Biblioteca/Instructiune.docx']!)).toBe('D'.repeat(700));
   });
 
-  it('drops a second join delivery while another holder holds a live lease', async () => {
+  it('retries a join delivery after 150s while another holder holds a live lease, and acks when no longer preparing', async () => {
     const nowMs = Date.parse('2026-12-20T12:01:00.000Z');
     const backend = createFakeBackend({ now: () => new Date(nowMs) });
     const exportRow = backend.seedExport({
@@ -1352,18 +1689,72 @@ describe('organization export engine: join', () => {
       join: { now: () => new Date(nowMs), createLeaseHolder: () => 'challenger-holder' },
     });
 
-    await dispatch(backend.deps, { type: 'join', exportId }, { messageId: 'j1', attempts: 1 });
-    await dispatch(
+    const msg1 = {
+      id: 'j1',
+      body: { type: 'join', exportId },
+      attempts: 1,
+      acked: false,
+      retried: [] as { delaySeconds?: number }[],
+      ack() {
+        this.acked = true;
+      },
+      retry(opts?: { delaySeconds?: number }) {
+        this.retried.push(opts ?? {});
+      },
+    };
+    const msg2 = {
+      id: 'j2',
+      body: { type: 'join', exportId, leaseHolder: 'stale-other-holder' },
+      attempts: 1,
+      acked: false,
+      retried: [] as { delaySeconds?: number }[],
+      ack() {
+        this.acked = true;
+      },
+      retry(opts?: { delaySeconds?: number }) {
+        this.retried.push(opts ?? {});
+      },
+    };
+
+    await consumeOrganizationExportBatch(
+      { messages: [msg1, msg2] },
+      backend.env,
       backend.deps,
-      { type: 'join', exportId, leaseHolder: 'stale-other-holder' },
-      { messageId: 'j2', attempts: 1 }
+      dispatch
     );
 
+    expect(msg1.acked).toBe(false);
+    expect(msg1.retried).toEqual([{ delaySeconds: joinLiveLeaseRetryDelaySeconds }]);
+    expect(msg2.acked).toBe(false);
+    expect(msg2.retried).toEqual([{ delaySeconds: joinLiveLeaseRetryDelaySeconds }]);
     expect(exportRow.join_lease_holder).toBe('active-holder');
     expect(exportRow.state).toBe('preparing');
     expect(backend.tusCreates).toHaveLength(0);
     expect(backend.tusHeads).toHaveLength(0);
     expect(backend.tusPatches).toHaveLength(0);
+
+    exportRow.state = 'ready';
+    const msgDone = {
+      id: 'j3',
+      body: { type: 'join', exportId },
+      attempts: 1,
+      acked: false,
+      retried: [] as { delaySeconds?: number }[],
+      ack() {
+        this.acked = true;
+      },
+      retry(opts?: { delaySeconds?: number }) {
+        this.retried.push(opts ?? {});
+      },
+    };
+    await consumeOrganizationExportBatch(
+      { messages: [msgDone] },
+      backend.env,
+      backend.deps,
+      dispatch
+    );
+    expect(msgDone.acked).toBe(true);
+    expect(msgDone.retried).toEqual([]);
   });
 
   it('takes over a stale lease older than two minutes and completes the join', async () => {
@@ -1566,6 +1957,51 @@ describe('organization export engine: join', () => {
     expect(exportRow.state).toBe('ready');
     expect(priorRow.state).toBe('expired');
     expect(priorRow.file_deleted_at).toBeNull();
+    expect(backend.sentEmails).toHaveLength(1);
+    expect(backend.sentEmails[0]!.kind).toBe('ready');
+    expect(errored).toHaveBeenCalledWith(expect.stringContaining('left for nightly clean-up'));
+    errored.mockRestore();
+  });
+
+  it('finalizes before deleting parts and still succeeds if post-finalize parts cleanup fails', async () => {
+    const errored = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const events: string[] = [];
+    const partChunkPath = `parts/${exportId}/${part1Id}/att-1/0`;
+
+    const backend = createFakeBackend({
+      onFinalizeRpc: () => {
+        events.push('finalize');
+      },
+      onStorageDelete: (prefixes) => {
+        if (prefixes.includes(partChunkPath)) {
+          events.push('delete-parts');
+          return new Response('Storage error', { status: 500 });
+        }
+        return undefined;
+      },
+    });
+    backend.storageObjects.set(partChunkPath, utf8('part-bytes'));
+    const exportRow = backend.seedExport({
+      kinds: ['library'],
+      join_started_at: '2026-12-20T12:00:00.000Z',
+    });
+    backend.seedPart({
+      id: part1Id,
+      slice_kind: 'library',
+      client_id: null,
+      folder_name: null,
+      state: 'done',
+      chunks: [],
+      entries: [],
+      omissions: [],
+    });
+
+    const dispatch = createOrganizationExportDispatcher();
+    await dispatch(backend.deps, { type: 'join', exportId }, { messageId: 'j1', attempts: 1 });
+
+    expect(events).toEqual(['finalize', 'delete-parts']);
+    expect(exportRow.state).toBe('ready');
+    expect(exportRow.parts_cleaned_at).toBeNull();
     expect(backend.sentEmails).toHaveLength(1);
     expect(backend.sentEmails[0]!.kind).toBe('ready');
     expect(errored).toHaveBeenCalledWith(expect.stringContaining('left for nightly clean-up'));

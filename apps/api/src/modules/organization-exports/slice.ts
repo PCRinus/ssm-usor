@@ -2,8 +2,8 @@ import type { OrganizationExportKind } from '@ssm-usor/contracts';
 import { z } from 'zod';
 
 import type { AdminClient } from '../../lib/admin-db';
-import { fromDatabaseError } from '../../lib/db';
-import { errorMessage } from '../../lib/errors';
+import { everyRow, fromDatabaseError } from '../../lib/db';
+import { ApiError, errorMessage } from '../../lib/errors';
 import {
   canAdmitToReadAhead,
   createPartChunker,
@@ -13,12 +13,22 @@ import {
 } from './archive';
 import { listSliceFiles as defaultListSliceFiles } from './collect';
 import { type OrganizationExportQueueDeps, resendNextForDonePart } from './queue';
-import type { ArchiveFileSource, ListSliceFiles, SliceExport, SliceTarget } from './slice-source';
+import {
+  type ArchiveFileSource,
+  compareArchiveFileKeys,
+  type ListSliceFiles,
+  type SliceCursor,
+  type SliceExport,
+  type SliceListingContext,
+  type SliceTarget,
+} from './slice-source';
 
 export const defaultMaxSliceBytes = 500 * 1024 * 1024;
 export const defaultMaxSliceFiles = 1_000;
 export const defaultMaxSliceDurationMs = 10 * 60 * 1000;
 export const defaultMaxReadAheadFiles = 6;
+// Largest single-file upload cap across buckets (client-files and work-accident-statements).
+export const defaultUnknownFileMaxBytes = 25 * 1024 * 1024;
 
 export type PartChunkDescriptor = {
   path: string;
@@ -37,36 +47,65 @@ export type SliceEngineOptions = {
   createAttemptId?: () => string;
 };
 
-const sliceCursorSchema = z.object({
-  index: z.int().nonnegative(),
+const sliceCursorSchema: z.ZodType<SliceCursor> = z.object({
+  afterKey: z.string().min(1),
+  employeeFolders: z.record(z.string(), z.string()).optional(),
 });
+
+const entryNameSchema = z.array(z.object({ name: z.string().min(1) }));
 
 type ReadAheadOutcome = { ok: true; bytes: Uint8Array } | { ok: false; error: unknown };
 
 type ReadAheadSlot = {
-  index: number;
   file: ArchiveFileSource;
   heldBytes: number;
   promise: Promise<ReadAheadOutcome>;
 };
 
-async function lookupRequesterName(db: AdminClient, userId: string | null): Promise<string | null> {
-  if (!userId) return null;
-  const { data, error } = await db
-    .from('profiles')
-    .select('full_name')
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (error) {
-    console.error(`Profile lookup for export requester failed: ${error.code}`);
-    return null;
-  }
-  return data?.full_name?.trim() || null;
+function parseSliceCursor(cursor: unknown): SliceCursor | null {
+  if (cursor === null || cursor === undefined) return null;
+  return sliceCursorSchema.parse(cursor);
 }
 
-function parseStartIndex(cursor: unknown): number {
-  if (cursor === null || cursor === undefined) return 0;
-  return sliceCursorSchema.parse(cursor).index;
+function omissionForReadError(path: string, error: unknown): string | null {
+  if (!(error instanceof ApiError)) return null;
+  if (error.diagnosticCode === 'storage.404') {
+    return `${path}: fișierul lipsește din stocare.`;
+  }
+  if (error.reason === 'annex_not_in_library') {
+    return `${path}: o instrucțiune anexată nu se mai află în bibliotecă.`;
+  }
+  return null;
+}
+
+async function loadEarlierPartPaths(
+  db: AdminClient,
+  exportId: string,
+  partOrder: number,
+  continuation: number
+): Promise<string[]> {
+  if (continuation <= 0) return [];
+  const earlierParts = await everyRow(
+    (from, to) =>
+      db
+        .from('organization_export_parts')
+        .select('entries')
+        .eq('export_id', exportId)
+        .eq('part_order', partOrder)
+        .eq('state', 'done')
+        .lt('continuation', continuation)
+        .order('continuation')
+        .range(from, to),
+    'load earlier export part entries'
+  );
+  const paths: string[] = [];
+  for (const part of earlierParts) {
+    const parsed = entryNameSchema.safeParse(part.entries);
+    if (parsed.success) {
+      for (const entry of parsed.data) paths.push(entry.name);
+    }
+  }
+  return paths;
 }
 
 async function stampSliceTaken(
@@ -142,7 +181,7 @@ export async function runOrganizationExportSlice(
     deps.db
       .from('organization_exports')
       .select(
-        'id, organization_id, kinds, include_archived, requested_by, requested_at, state, first_slice_taken_at, last_progressed_at'
+        'id, organization_id, kinds, include_archived, requested_at, state, first_slice_taken_at, last_progressed_at'
       )
       .eq('id', message.exportId)
       .maybeSingle(),
@@ -169,8 +208,13 @@ export async function runOrganizationExportSlice(
 
   await stampSliceTaken(deps.db, exportRow, partRow, now().toISOString());
 
-  const startIndex = parseStartIndex(partRow.cursor);
-  const requestedByName = await lookupRequesterName(deps.db, exportRow.requested_by);
+  const cursor = parseSliceCursor(partRow.cursor);
+  const existingPaths = await loadEarlierPartPaths(
+    deps.db,
+    exportRow.id,
+    partRow.part_order,
+    partRow.continuation
+  );
   const target: SliceTarget = {
     sliceKind: partRow.slice_kind,
     clientId: partRow.client_id,
@@ -182,12 +226,22 @@ export async function runOrganizationExportSlice(
     kinds: exportRow.kinds as OrganizationExportKind[],
     includeArchived: exportRow.include_archived,
     requestedAt: new Date(exportRow.requested_at),
-    requestedByName,
+  };
+  const listingContext: SliceListingContext = {
+    ...(cursor?.afterKey ? { afterKey: cursor.afterKey } : {}),
+    ...(cursor?.employeeFolders ? { employeeFolders: cursor.employeeFolders } : {}),
+    ...(existingPaths.length > 0 ? { existingPaths } : {}),
   };
 
-  const listing = await listFiles(deps, target, sliceExport);
+  const listing = await listFiles(deps, target, sliceExport, listingContext);
+  const sortedFiles = [...listing.files].sort((a, b) => compareArchiveFileKeys(a.key, b.key));
+  const remainingFiles = cursor
+    ? sortedFiles.filter((file) => compareArchiveFileKeys(file.key, cursor.afterKey) > 0)
+    : sortedFiles;
+
   const writer = createPartWriter();
   const uploadedChunks: PartChunkDescriptor[] = [];
+  const runtimeOmissions: string[] = [];
   const chunker = createPartChunker(
     async (chunk, index) => {
       const path = `parts/${exportRow.id}/${partRow.id}/${attemptId}/${index}`;
@@ -197,17 +251,21 @@ export async function runOrganizationExportSlice(
     { maxChunkSize: chunkSize }
   );
 
-  const hardEndIndex = Math.min(listing.files.length, startIndex + maxFiles);
+  const hardEndIndex = Math.min(remainingFiles.length, maxFiles);
   const readAheadQueue: ReadAheadSlot[] = [];
   let readAheadBytes = 0;
-  let admitIndex = startIndex;
-  let filesWritten = 0;
-  let nextCursor: { index: number } | null = null;
+  let admitIndex = 0;
+  let filesProcessed = 0;
+  let nextCursor: SliceCursor | null = null;
 
   function admitMore() {
     while (readAheadQueue.length < maxReadAheadFiles && admitIndex < hardEndIndex) {
-      const file = listing.files[admitIndex]!;
-      const estimatedSize = file.size !== null && file.size >= 0 ? file.size : 0;
+      const file = remainingFiles[admitIndex]!;
+      // Unknown sizes count as the file's bucket cap so large unread files do not stack in memory.
+      const estimatedSize =
+        file.size !== null && file.size >= 0
+          ? file.size
+          : (file.maxBytes ?? defaultUnknownFileMaxBytes);
       const chunkBufferedBytes = chunker.bufferedBytes();
       const allowed =
         readAheadQueue.length === 0
@@ -227,7 +285,6 @@ export async function runOrganizationExportSlice(
       if (!allowed) break;
 
       const slot: ReadAheadSlot = {
-        index: admitIndex,
         file,
         heldBytes: estimatedSize,
         promise: Promise.resolve()
@@ -268,29 +325,37 @@ export async function runOrganizationExportSlice(
     while (readAheadQueue.length > 0) {
       const slot = readAheadQueue.shift()!;
       const outcome = await slot.promise;
-      if (!outcome.ok) throw outcome.error;
 
-      const written = writer.add({
-        name: slot.file.path,
-        bytes: outcome.bytes,
-        modifiedAt: slot.file.modifiedAt,
-      });
-      await chunker.write(written.header);
-      await chunker.write(written.bytes);
+      if (!outcome.ok) {
+        const omission = omissionForReadError(slot.file.path, outcome.error);
+        if (omission === null) throw outcome.error;
+        runtimeOmissions.push(omission);
+      } else {
+        const written = writer.add({
+          name: slot.file.path,
+          bytes: outcome.bytes,
+          modifiedAt: slot.file.modifiedAt,
+        });
+        await chunker.write(written.header);
+        await chunker.write(written.bytes);
 
-      readAheadBytes -= slot.heldBytes;
-      slot.heldBytes = 0;
+        readAheadBytes -= slot.heldBytes;
+        slot.heldBytes = 0;
+      }
 
-      filesWritten += 1;
-      const nextIndex = slot.index + 1;
+      filesProcessed += 1;
       const reachedCut =
-        filesWritten >= maxFiles ||
+        filesProcessed >= maxFiles ||
         writer.size() >= maxBytes ||
         now().getTime() - startedAtMs >= maxDurationMs;
 
       if (reachedCut) {
-        if (nextIndex < listing.files.length) {
-          nextCursor = { index: nextIndex };
+        if (filesProcessed < remainingFiles.length) {
+          const employeeFolders = listing.employeeFolders ?? cursor?.employeeFolders;
+          nextCursor = {
+            afterKey: slot.file.key,
+            ...(employeeFolders ? { employeeFolders } : {}),
+          };
         }
         break;
       }
@@ -313,45 +378,77 @@ export async function runOrganizationExportSlice(
     throw error;
   }
 
+  // Only continuation 0 records listing-level omissions so continuations never duplicate them;
+  // runtime omissions belong to the part that attempted each missing file.
+  const recordedOmissions = [
+    ...(partRow.continuation === 0 ? listing.omissions : []),
+    ...runtimeOmissions,
+  ];
+
   let rpcResult: {
     recorded: boolean;
     next_part_id: string | null;
     start_join: boolean;
     export_id: string | null;
-  } | null;
+  } | null = null;
+  let rpcError: unknown = null;
   try {
     const { data, error } = await deps.db.rpc('complete_organization_export_part', {
       p_part_id: partRow.id,
       p_chunks: uploadedChunks,
       p_entries: [...writer.entries()],
-      // Only the first part of a slice records its omissions so continuations never duplicate them.
-      p_omissions: partRow.continuation === 0 ? listing.omissions : [],
+      p_omissions: recordedOmissions,
       p_next_cursor: nextCursor,
       p_attempt_id: attemptId,
     });
     if (error) throw fromDatabaseError(error, 'complete organization export part');
     rpcResult = (Array.isArray(data) ? data[0] : data) ?? null;
+    if (!rpcResult) {
+      throw new Error(`complete_organization_export_part returned no row for part ${partRow.id}`);
+    }
   } catch (error) {
-    await removeAttemptChunksBestEffort();
-    throw error;
+    rpcError = error;
   }
 
-  if (!rpcResult) {
-    await removeAttemptChunksBestEffort();
-    throw new Error(`complete_organization_export_part returned no row for part ${partRow.id}`);
+  if (rpcError !== null) {
+    // Re-read before touching chunks: a timed-out RPC may have already committed our attempt.
+    const { data: reread, error: rereadError } = await deps.db
+      .from('organization_export_parts')
+      .select('id, state, attempt_id, part_order, continuation')
+      .eq('id', partRow.id)
+      .eq('export_id', exportRow.id)
+      .maybeSingle();
+    if (rereadError) throw rpcError;
+
+    if (reread?.state === 'done') {
+      if (reread.attempt_id === attemptId) {
+        try {
+          await resendNextForDonePart(deps, exportRow.id, reread);
+        } catch (resendError) {
+          console.error(
+            `Follow-on message after committed part ${partRow.id} was not sent: ${errorMessage(resendError)}`
+          );
+        }
+        return;
+      }
+      await removeAttemptChunksBestEffort();
+      return;
+    }
+
+    throw rpcError;
   }
 
-  if (!rpcResult.recorded) {
+  if (!rpcResult!.recorded) {
     await removeAttemptChunksBestEffort();
     return;
   }
 
   // The slice is recorded in the database; a send failure here must not throw and trigger a
   // retry or failure of the export, because the watchdog re-sends untaken work.
-  if (rpcResult.next_part_id) {
+  if (rpcResult!.next_part_id) {
     if (!deps.queue) {
       console.error(
-        `Continuation slice ${rpcResult.next_part_id} for export ${exportRow.id} was not sent: EXPORT_QUEUE is not configured`
+        `Continuation slice ${rpcResult!.next_part_id} for export ${exportRow.id} was not sent: EXPORT_QUEUE is not configured`
       );
       return;
     }
@@ -359,16 +456,16 @@ export async function runOrganizationExportSlice(
       await deps.queue.send({
         type: 'slice',
         exportId: exportRow.id,
-        partId: rpcResult.next_part_id,
+        partId: rpcResult!.next_part_id,
       });
     } catch (sendError) {
       console.error(
-        `Continuation slice ${rpcResult.next_part_id} for export ${exportRow.id} was not sent: ${errorMessage(sendError)}`
+        `Continuation slice ${rpcResult!.next_part_id} for export ${exportRow.id} was not sent: ${errorMessage(sendError)}`
       );
     }
   }
 
-  if (rpcResult.start_join) {
+  if (rpcResult!.start_join) {
     if (!deps.queue) {
       console.error(
         `Join message for export ${exportRow.id} was not sent: EXPORT_QUEUE is not configured`

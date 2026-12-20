@@ -55,7 +55,6 @@ function makeExport(kinds: OrganizationExportKind[], includeArchived = false): S
     kinds,
     includeArchived,
     requestedAt,
-    requestedByName: 'Olga Popescu',
   };
 }
 
@@ -259,21 +258,27 @@ describe('organization-level slice collectors', () => {
     );
 
     expect(listing.files.map((file) => file.path)).toEqual([
+      'Biblioteca/Evaluări de risc.csv',
       'Biblioteca/Instrucțiuni proprii SSM/Lucru la înălțime.docx',
       'Biblioteca/Instrucțiuni proprii SU/Lucru cu foc deschis.docx',
-      'Biblioteca/Evaluări de risc.csv',
       'Biblioteca/Bancă de întrebări.csv',
     ]);
 
-    const docxBytes = await listing.files[0]!.read();
+    const docxBytes = await listing.files
+      .find((f) => f.path.endsWith('Lucru la înălțime.docx'))!
+      .read();
     expect(docxBytes[0]).toBe(0x50);
     expect(docxBytes[1]).toBe(0x4b);
 
-    const riskCsv = decodeCsv(await listing.files[2]!.read());
+    const riskCsv = decodeCsv(
+      await listing.files.find((f) => f.path.endsWith('Evaluări de risc.csv'))!.read()
+    );
     expect(riskCsv).toContain('Sudor atelier');
     expect(riskCsv).toContain('Mască sudură');
 
-    const testCsv = decodeCsv(await listing.files[3]!.read());
+    const testCsv = decodeCsv(
+      await listing.files.find((f) => f.path.endsWith('Bancă de întrebări.csv'))!.read()
+    );
     expect(testCsv).toContain('TASSM;1;Predefinită;Da;Cine asigură EIP?');
     expect(testCsv).toContain('TPSU;1;Proprie;Nu;Care este numărul de urgență?');
   });
@@ -400,6 +405,28 @@ describe('organization-level slice collectors', () => {
             signing_session_id: 'sess-i1',
             created_at: '2026-07-05T11:52:00Z',
           },
+          {
+            id: 'isig-2',
+            organization_id: testOrganizationId,
+            itm_report_signing_id: 'rsign-1',
+            request_id: 'ireq-2',
+            slot: 'head_of_service',
+            signer_account_id: 'acc-head',
+            signer_name: 'Ion Ionescu',
+            signer_job_title: 'Conducător serviciu extern',
+            channel: 'email',
+            address: 'ion@exemplu.ro',
+            code_sent_at: '2026-07-05T11:53:00Z',
+            code_verified_at: '2026-07-05T11:54:00Z',
+            signed_at: '2026-07-05T11:55:00Z',
+            digest_before: '222',
+            digest_after: '333',
+            certificate_serial: 'AA22',
+            client_ip: '1.1.1.2',
+            user_agent: 'Browser',
+            signing_session_id: 'sess-i2',
+            created_at: '2026-07-05T11:55:00Z',
+          },
         ],
       },
       { PDF_CONVERSION: 'service', PDF: pdfService }
@@ -413,30 +440,154 @@ describe('organization-level slice collectors', () => {
 
     expect(convertXlsx).not.toHaveBeenCalled();
     expect(storageReads).toEqual([]);
-    expect(listing.files.map((file) => file.path)).toEqual([
-      'Rapoarte ITM/Rapoarte ITM.csv',
-      'Rapoarte ITM/S1 2026/raport-semestrial-itm-S1-2026.xlsx',
-      'Rapoarte ITM/S1 2026/raport-semestrial-itm-S1-2026-semnat.pdf',
-      'Rapoarte ITM/S1 2026/raport-semestrial-itm-S1-2026-dovezi-semnaturi.csv',
-      'Rapoarte ITM/S2 2026/raport-semestrial-itm-S2-2026.xlsx',
-      'Rapoarte ITM/S2 2026/raport-semestrial-itm-S2-2026.pdf',
-    ]);
+    expect([...listing.files.map((file) => file.path)].sort()).toEqual(
+      [
+        'Rapoarte ITM/Rapoarte ITM.csv',
+        'Rapoarte ITM/S1 2026/raport-semestrial-itm-S1-2026.xlsx',
+        'Rapoarte ITM/S1 2026/raport-semestrial-itm-S1-2026-semnat.pdf',
+        'Rapoarte ITM/S1 2026/raport-semestrial-itm-S1-2026-dovezi-semnaturi.csv',
+        'Rapoarte ITM/S2 2026/raport-semestrial-itm-S2-2026.xlsx',
+        'Rapoarte ITM/S2 2026/raport-semestrial-itm-S2-2026.pdf',
+      ].sort()
+    );
 
-    const summaryCsv = decodeCsv(await listing.files[0]!.read());
+    const summaryCsv = decodeCsv(
+      await listing.files.find((f) => f.path === 'Rapoarte ITM/Rapoarte ITM.csv')!.read()
+    );
     expect(summaryCsv).toContain('2026;S1;timis;12;2026-07-05;Trimis;2026-07-06;ITM-TM-100');
     expect(summaryCsv).toContain('2026;S2;timis;25;2027-01-05;Trimis;2027-01-06;ITM-TM-200');
 
-    const xlsxBytes = await listing.files[1]!.read();
+    const xlsxBytes = await listing.files.find((f) => f.path.endsWith('S1-2026.xlsx'))!.read();
     expect(xlsxBytes[0]).toBe(0x50);
     expect(xlsxBytes[1]).toBe(0x4b);
     expect(convertXlsx).not.toHaveBeenCalled();
 
-    await listing.files[2]!.read();
+    await listing.files.find((f) => f.path.endsWith('S1-2026-semnat.pdf'))!.read();
     expect(storageReads).toEqual([`documents/${testOrganizationId}/itm-reports/2026-1/signed.pdf`]);
 
-    const handSignedPdf = await listing.files[5]!.read();
+    const handSignedPdf = await listing.files.find((f) => f.path.endsWith('S2-2026.pdf'))!.read();
     expect(convertXlsx).toHaveBeenCalledTimes(1);
     expect(new TextDecoder().decode(handSignedPdf)).toBe('%PDF-');
+  });
+
+  it('renders an unsigned PDF when an ITM report has only one of two signature slots signed', async () => {
+    const convertXlsx = vi.fn(async () => new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]).buffer);
+    const pdfService = { convertXlsx } as unknown as PdfService;
+    const frozenS1 = {
+      semester: { year: 2026, half: 1 },
+      format: 'timis',
+      defaultFormat: 'timis',
+      offeredFormats: ['timis', 'standard'],
+      deadline: '2026-07-15',
+      state: 'draft',
+      sentOn: null,
+      registrationNumber: null,
+      frozenAt: '2026-07-05T10:00:00Z',
+      reportNumber: '12',
+      reportDate: '2026-07-05',
+      header: {
+        organizationName: 'Prevenire Plus S.R.L.',
+        countyCode: 'TM',
+        locality: 'Timișoara',
+        addressLine: 'Str. Test 1',
+        postalCode: '300001',
+        phone: '0722111222',
+        email: 'office@exemplu.ro',
+        cui: '12345678',
+        tradeRegisterNumber: 'J35/1/2020',
+        tradeRegisterDate: '2020-01-10',
+        authorizationCertificateNumber: 'CERT-1',
+        authorizationCertificateDate: '2020-02-01',
+        legalRepresentativeName: 'Olga Popescu',
+        legalRepresentativeRole: 'Administrator',
+        headOfServiceName: 'Ion Ionescu',
+        missing: [],
+      },
+      rows: [],
+      totals: {
+        eventsYes: 0,
+        eventsNo: 0,
+        minorAccidents: 0,
+        workAccidents: 0,
+        commuteAccidents: 0,
+        dangerousIncidents: 0,
+        occupationalDiseases: 0,
+        people: 0,
+        hours: 0,
+      },
+    };
+
+    const { deps, storageReads } = makeDeps(
+      {
+        'GET /rest/v1/itm_reports': () => [
+          {
+            id: 'rep-partial',
+            year: 2026,
+            half: 1,
+            format: 'timis',
+            report_number: '12',
+            report_date: '2026-07-05',
+            overrides: { rows: {}, cells: {} },
+            frozen: frozenS1,
+            frozen_at: '2026-07-05T10:00:00Z',
+            sent_on: null,
+            itm_registration_number: null,
+            updated_at: '2026-07-06T10:00:00Z',
+          },
+        ],
+        'GET /rest/v1/organizations': () => [{ county_code: 'TM' }],
+        'GET /rest/v1/itm_report_signings': () => [
+          {
+            id: 'rsign-partial',
+            year: 2026,
+            half: 1,
+            round: 1,
+            storage_path: `${testOrganizationId}/itm-reports/2026-1/partial.pdf`,
+            updated_at: '2026-07-05T12:00:00Z',
+          },
+        ],
+        'GET /rest/v1/itm_report_signatures': () => [
+          {
+            id: 'isig-only-one',
+            organization_id: testOrganizationId,
+            itm_report_signing_id: 'rsign-partial',
+            request_id: 'ireq-1',
+            slot: 'legal_representative',
+            signer_account_id: 'acc-owner',
+            signer_name: 'Olga Popescu',
+            signer_job_title: 'Administrator',
+            channel: 'email',
+            address: 'olga@exemplu.ro',
+            code_sent_at: '2026-07-05T11:50:00Z',
+            code_verified_at: '2026-07-05T11:51:00Z',
+            signed_at: '2026-07-05T11:52:00Z',
+            digest_before: '111',
+            digest_after: '222',
+            certificate_serial: 'AA11',
+            client_ip: '1.1.1.1',
+            user_agent: 'Browser',
+            signing_session_id: 'sess-i1',
+            created_at: '2026-07-05T11:52:00Z',
+          },
+        ],
+      },
+      { PDF_CONVERSION: 'service', PDF: pdfService }
+    );
+
+    const listing = await listSliceFiles(
+      deps,
+      { sliceKind: 'itm_reports', clientId: null, folderName: null },
+      makeExport(['itm_reports'])
+    );
+
+    const paths = listing.files.map((file) => file.path);
+    expect(paths).toContain('Rapoarte ITM/S1 2026/raport-semestrial-itm-S1-2026.pdf');
+    expect(paths.some((p) => p.includes('-semnat.pdf'))).toBe(false);
+    expect(paths.some((p) => p.includes('dovezi-semnaturi'))).toBe(false);
+    const pdfBytes = await listing.files.find((f) => f.path.endsWith('S1-2026.pdf'))!.read();
+    expect(convertXlsx).toHaveBeenCalledTimes(1);
+    expect(storageReads).toEqual([]);
+    expect(new TextDecoder().decode(pdfBytes)).toBe('%PDF-');
   });
 
   it('collects offers with data, contacts, notes, files, contract, and respects includeArchived', async () => {
@@ -577,14 +728,19 @@ describe('organization-level slice collectors', () => {
       { sliceKind: 'offers', clientId: null, folderName: null },
       makeExport(['offers'], false)
     );
-    expect(activeOnly.files.map((file) => file.path)).toEqual([
-      'Oferte/Alfa Construcții S.R.L (100100)/Date ofertă.csv',
-      'Oferte/Alfa Construcții S.R.L (100100)/Contract nr. 7 din 05.11.2026 - ciornă.docx',
-      'Oferte/Alfa Construcții S.R.L (100100)/Fișiere/propunere-pret.pdf',
-      'Oferte/Alfa Construcții S.R.L (200200)/Date ofertă.csv',
-    ]);
+    expect([...activeOnly.files.map((file) => file.path)].sort()).toEqual(
+      [
+        'Oferte/Alfa Construcții S.R.L (100100)/Date ofertă.csv',
+        'Oferte/Alfa Construcții S.R.L (100100)/Contract nr. 7 din 05.11.2026 - ciornă.docx',
+        'Oferte/Alfa Construcții S.R.L (100100)/Fișiere/propunere-pret.pdf',
+        'Oferte/Alfa Construcții S.R.L (200200)/Date ofertă.csv',
+      ].sort()
+    );
 
-    const offerCsv = decodeCsv(await activeOnly.files[0]!.read());
+    const offerCsvFile = activeOnly.files.find(
+      (f) => f.path === 'Oferte/Alfa Construcții S.R.L (100100)/Date ofertă.csv'
+    )!;
+    const offerCsv = decodeCsv(await offerCsvFile.read());
     expect(offerCsv).toContain('Elena Marin;elena@alfa.ro;+40744000111');
     expect(offerCsv).toContain('A cerut ofertă pentru 15 lucrători.');
 
@@ -599,10 +755,16 @@ describe('organization-level slice collectors', () => {
     );
   });
 
-  it('computes an unfrozen draft ITM report scoped to organizationId when rendering on demand', async () => {
+  it('computes an unfrozen draft ITM report scoped to organizationId on all 10 queries when rendering on demand', async () => {
     const convertXlsx = vi.fn(async () => new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]).buffer);
     const pdfService = { convertXlsx } as unknown as PdfService;
-    const seenOrgFilters: string[] = [];
+    const scopedTables = new Map<string, string | null>();
+    const recordOrgFilter =
+      (table: string, param: 'id' | 'organization_id' = 'organization_id') =>
+      (call: { url: URL }) => {
+        scopedTables.set(table, call.url.searchParams.get(param));
+        return [];
+      };
 
     const { deps } = makeDeps(
       {
@@ -623,7 +785,7 @@ describe('organization-level slice collectors', () => {
           },
         ],
         'GET /rest/v1/organizations': (call) => {
-          seenOrgFilters.push(call.url.searchParams.get('id') ?? '');
+          scopedTables.set('organizations', call.url.searchParams.get('id'));
           return [
             {
               name: 'Prevenire Plus',
@@ -647,21 +809,17 @@ describe('organization-level slice collectors', () => {
         },
         'GET /rest/v1/itm_report_signings': () => [],
         'GET /rest/v1/itm_report_signatures': () => [],
-        'GET /rest/v1/organization_members': (call) => {
-          expect(call.url.searchParams.get('organization_id')).toBe(`eq.${testOrganizationId}`);
-          return [];
-        },
-        'GET /rest/v1/clients': (call) => {
-          expect(call.url.searchParams.get('organization_id')).toBe(`eq.${testOrganizationId}`);
-          return [];
-        },
-        'GET /rest/v1/employees': () => [],
-        'GET /rest/v1/trainings': () => [],
-        'GET /rest/v1/test_results': () => [],
-        'GET /rest/v1/client_documents': () => [],
-        'GET /rest/v1/employee_duty_acknowledgements': () => [],
-        'GET /rest/v1/work_accident_steps': () => [],
-        'GET /rest/v1/work_accident_cases': () => [],
+        'GET /rest/v1/organization_members': recordOrgFilter('organization_members'),
+        'GET /rest/v1/clients': recordOrgFilter('clients'),
+        'GET /rest/v1/employees': recordOrgFilter('employees'),
+        'GET /rest/v1/trainings': recordOrgFilter('trainings'),
+        'GET /rest/v1/test_results': recordOrgFilter('test_results'),
+        'GET /rest/v1/client_documents': recordOrgFilter('client_documents'),
+        'GET /rest/v1/employee_duty_acknowledgements': recordOrgFilter(
+          'employee_duty_acknowledgements'
+        ),
+        'GET /rest/v1/work_accident_steps': recordOrgFilter('work_accident_steps'),
+        'GET /rest/v1/work_accident_cases': recordOrgFilter('work_accident_cases'),
       },
       { PDF_CONVERSION: 'service', PDF: pdfService }
     );
@@ -671,16 +829,36 @@ describe('organization-level slice collectors', () => {
       { sliceKind: 'itm_reports', clientId: null, folderName: null },
       makeExport(['itm_reports'])
     );
-    expect(listing.files.map((file) => file.path)).toEqual([
-      'Rapoarte ITM/Rapoarte ITM.csv',
-      'Rapoarte ITM/S2 2026/raport-semestrial-itm-S2-2026.xlsx',
-      'Rapoarte ITM/S2 2026/raport-semestrial-itm-S2-2026.pdf',
-    ]);
+    expect([...listing.files.map((file) => file.path)].sort()).toEqual(
+      [
+        'Rapoarte ITM/Rapoarte ITM.csv',
+        'Rapoarte ITM/S2 2026/raport-semestrial-itm-S2-2026.xlsx',
+        'Rapoarte ITM/S2 2026/raport-semestrial-itm-S2-2026.pdf',
+      ].sort()
+    );
     expect(convertXlsx).not.toHaveBeenCalled();
 
-    const pdfBytes = await listing.files[2]!.read();
+    const pdfBytes = await listing.files.find((f) => f.path.endsWith('S2-2026.pdf'))!.read();
     expect(convertXlsx).toHaveBeenCalledTimes(1);
     expect(new TextDecoder().decode(pdfBytes)).toBe('%PDF-');
-    expect(seenOrgFilters.every((filter) => filter === `eq.${testOrganizationId}`)).toBe(true);
+
+    const expectedTables = [
+      'organizations',
+      'organization_members',
+      'clients',
+      'employees',
+      'trainings',
+      'test_results',
+      'client_documents',
+      'employee_duty_acknowledgements',
+      'work_accident_steps',
+      'work_accident_cases',
+    ];
+    expect([...scopedTables.keys()].sort()).toEqual([...expectedTables].sort());
+    for (const table of expectedTables) {
+      expect(scopedTables.get(table), `missing organization filter on ${table}`).toBe(
+        `eq.${testOrganizationId}`
+      );
+    }
   });
 });

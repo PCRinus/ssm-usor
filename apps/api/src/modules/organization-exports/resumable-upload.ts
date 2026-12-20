@@ -93,6 +93,7 @@ export async function createResumableUpload({
 
   const response = await timedFetch(tusTimeoutMs)(endpoint.href, {
     method: 'POST',
+    redirect: 'error',
     headers: {
       Authorization: `Bearer ${secretKey}`,
       apikey: secretKey,
@@ -135,6 +136,7 @@ export async function getResumableUploadOffset(
 
   const response = await timedFetch(tusTimeoutMs)(target.href, {
     method: 'HEAD',
+    redirect: 'error',
     headers: {
       Authorization: `Bearer ${secretKey}`,
       apikey: secretKey,
@@ -170,6 +172,7 @@ export async function patchResumableUploadChunk(
 
   const response = await timedFetch(tusTimeoutMs)(target.href, {
     method: 'PATCH',
+    redirect: 'error',
     headers: {
       Authorization: `Bearer ${secretKey}`,
       apikey: secretKey,

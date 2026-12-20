@@ -23,6 +23,6 @@ export function createOrganizationExportDispatcher(
       await runOrganizationExportSlice(deps, message, sliceOptions);
       return;
     }
-    await runOrganizationExportJoin(deps, message, joinOptions);
+    return runOrganizationExportJoin(deps, message, joinOptions);
   };
 }

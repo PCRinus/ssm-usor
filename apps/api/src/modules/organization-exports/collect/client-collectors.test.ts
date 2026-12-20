@@ -60,11 +60,10 @@ function makeExport(kinds: OrganizationExportKind[], includeArchived = false): S
     kinds,
     includeArchived,
     requestedAt,
-    requestedByName: 'Olga Popescu',
   };
 }
 
-function clientTarget(id = clientId, folderName = 'Șantier Vest S.R.L'): SliceTarget {
+function clientTarget(id = clientId, folderName = 'Clienți/Șantier Vest S.R.L'): SliceTarget {
   return { sliceKind: 'client', clientId: id, folderName };
 }
 
@@ -89,13 +88,13 @@ describe('client slice collectors', () => {
     });
     const listing = await listSliceFiles(
       deps,
-      clientTarget(leadClientId, 'Ofertă S.R.L'),
+      clientTarget(leadClientId, 'Clienți/Ofertă S.R.L'),
       makeExport(['client_documentation', 'uploaded_files'], true)
     );
     expect(listing).toEqual({ files: [], omissions: [] });
   });
 
-  it('excludes archived clients unless includeArchived is true and routes them under Clienți arhivați', async () => {
+  it('excludes archived clients unless includeArchived is true and uses folderName as given', async () => {
     const routes: UpstreamRoutes = {
       'GET /rest/v1/clients': () => [
         {
@@ -136,7 +135,7 @@ describe('client slice collectors', () => {
     const { deps: depsWithout } = makeDeps(routes);
     const withoutArchived = await listSliceFiles(
       depsWithout,
-      clientTarget(archivedClientId, 'Fost Client S.R.L'),
+      clientTarget(archivedClientId, 'Clienți arhivați/Fost Client S.R.L'),
       makeExport(['evacuation_plans'], false)
     );
     expect(withoutArchived.files).toEqual([]);
@@ -144,11 +143,21 @@ describe('client slice collectors', () => {
     const { deps: depsWith } = makeDeps(routes);
     const withArchived = await listSliceFiles(
       depsWith,
-      clientTarget(archivedClientId, 'Fost Client S.R.L'),
+      clientTarget(archivedClientId, 'Clienți arhivați/Fost Client S.R.L'),
       makeExport(['evacuation_plans'], true)
     );
     expect(withArchived.files.map((file) => file.path)).toEqual([
       'Clienți arhivați/Fost Client S.R.L/Planuri de evacuare/Plan de evacuare 1 - Sediu - Parter.pdf',
+    ]);
+
+    const { deps: depsMoved } = makeDeps(routes);
+    const fixedAtRequestTime = await listSliceFiles(
+      depsMoved,
+      clientTarget(archivedClientId, 'Clienți/Fost Client S.R.L'),
+      makeExport(['evacuation_plans'], true)
+    );
+    expect(fixedAtRequestTime.files.map((file) => file.path)).toEqual([
+      'Clienți/Fost Client S.R.L/Planuri de evacuare/Plan de evacuare 1 - Sediu - Parter.pdf',
     ]);
   });
 
@@ -250,14 +259,15 @@ describe('client slice collectors', () => {
 
     expect(storageReads).toEqual([]);
     expect(listing.files.map((file) => file.path)).toEqual([
-      'Clienți/Șantier Vest S.R.L/Documentație SSM/1.1 Decizie privind instruirea lucrătorilor - rev. 2.pdf',
       'Clienți/Șantier Vest S.R.L/Documentație SSM/1.1 Decizie privind instruirea lucrătorilor - rev. 2.docx',
+      'Clienți/Șantier Vest S.R.L/Documentație SSM/1.1 Decizie privind instruirea lucrătorilor - rev. 2.pdf',
       'Clienți/Șantier Vest S.R.L/Documentație SSM/1.1 Decizie privind instruirea lucrătorilor - rev. 2 - semnat.pdf',
       'Clienți/Șantier Vest S.R.L/Documentație SU/2.1 Instrucțiuni proprii SU - rev. 1 - ciornă.docx',
     ]);
     expect(callsTo('/rest/v1/client_evacuation_plans')).toHaveLength(0);
 
-    const bytes = await listing.files[0]!.read();
+    const pdfFile = listing.files.find((f) => f.path.endsWith('rev. 2.pdf'))!;
+    const bytes = await pdfFile.read();
     expect(new TextDecoder().decode(bytes)).toBe('bytes:documents/org/c/doc-1/v2.pdf');
     expect(storageReads).toEqual(['documents/org/c/doc-1/v2.pdf']);
   });
@@ -685,7 +695,7 @@ describe('client slice collectors', () => {
               document_signed_copies: {
                 revision_id: 'crev-1',
                 source: 'client',
-                confirmed_at: null,
+                confirmed_at: '2025-01-08T10:30:00Z',
                 uploaded_at: '2025-01-08T10:00:00Z',
                 storage_path: 'org/c/contract/v1-signed.pdf',
                 sha256: 'zzz',
@@ -713,34 +723,47 @@ describe('client slice collectors', () => {
     );
 
     const paths = first.files.map((file) => file.path);
-    expect(paths).toEqual([
-      'Clienți/Șantier Vest S.R.L/Lucrători/Registru lucrători.csv',
-      'Clienți/Șantier Vest S.R.L/Lucrători/Registru instruiri.csv',
-      'Clienți/Șantier Vest S.R.L/Lucrători/Popescu Ion (Sudor)/Fișa individuală SSM.pdf',
-      'Clienți/Șantier Vest S.R.L/Lucrători/Popescu Ion (Sudor)/Dovezi semnături fișă SSM.csv',
-      'Clienți/Șantier Vest S.R.L/Lucrători/Popescu Ion (Sudor)/Fișă de test TASSM - 2025-01-12.pdf',
-      'Clienți/Șantier Vest S.R.L/Lucrători/Popescu Ion (Sudor)/Fișă de test TASSM - 2025-01-12 - dovezi semnături.csv',
-      'Clienți/Șantier Vest S.R.L/Lucrători/Popescu Ion (Sudor)/Act adițional semnare electronică.pdf',
-      'Clienți/Șantier Vest S.R.L/Lucrători/Popescu Ion (Sudor)/Act adițional semnare electronică - dovezi semnături.csv',
-      'Clienți/Șantier Vest S.R.L/Lucrători/Popescu Ion (Sudor)/Fișă atribuții SSM.jpg',
-      'Clienți/Șantier Vest S.R.L/Lucrători/Popescu Ion (Electrician)/Act adițional semnare electronică.pdf',
-      'Clienți/Șantier Vest S.R.L/Fișiere/Certificat înregistrare.pdf',
-      'Clienți/Șantier Vest S.R.L/Fișiere/Certificat înregistrare (2).pdf',
-      'Clienți/Șantier Vest S.R.L/Fișiere/Contract nr. 42 din 05.01.2025.pdf',
-      'Clienți/Șantier Vest S.R.L/Fișiere/Contract nr. 42 din 05.01.2025.docx',
-      'Clienți/Șantier Vest S.R.L/Fișiere/Contract nr. 42 din 05.01.2025 - semnat.pdf',
-    ]);
+    expect([...paths].sort()).toEqual(
+      [
+        'Clienți/Șantier Vest S.R.L/Lucrători/Registru lucrători.csv',
+        'Clienți/Șantier Vest S.R.L/Lucrători/Registru instruiri.csv',
+        'Clienți/Șantier Vest S.R.L/Lucrători/Popescu Ion (Sudor)/Fișa individuală SSM.pdf',
+        'Clienți/Șantier Vest S.R.L/Lucrători/Popescu Ion (Sudor)/Dovezi semnături fișă SSM.csv',
+        'Clienți/Șantier Vest S.R.L/Lucrători/Popescu Ion (Sudor)/Fișă de test TASSM - 2025-01-12.pdf',
+        'Clienți/Șantier Vest S.R.L/Lucrători/Popescu Ion (Sudor)/Fișă de test TASSM - 2025-01-12 - dovezi semnături.csv',
+        'Clienți/Șantier Vest S.R.L/Lucrători/Popescu Ion (Sudor)/Act adițional semnare electronică.pdf',
+        'Clienți/Șantier Vest S.R.L/Lucrători/Popescu Ion (Sudor)/Act adițional semnare electronică - dovezi semnături.csv',
+        'Clienți/Șantier Vest S.R.L/Lucrători/Popescu Ion (Sudor)/Fișă atribuții SSM.jpg',
+        'Clienți/Șantier Vest S.R.L/Lucrători/Popescu Ion (Electrician)/Act adițional semnare electronică.pdf',
+        'Clienți/Șantier Vest S.R.L/Fișiere/Certificat înregistrare.pdf',
+        'Clienți/Șantier Vest S.R.L/Fișiere/Certificat înregistrare (2).pdf',
+        'Clienți/Șantier Vest S.R.L/Fișiere/Contract nr. 42 din 05.01.2025.pdf',
+        'Clienți/Șantier Vest S.R.L/Fișiere/Contract nr. 42 din 05.01.2025.docx',
+        'Clienți/Șantier Vest S.R.L/Fișiere/Contract nr. 42 din 05.01.2025 - semnat.pdf',
+      ].sort()
+    );
 
     expect(paths.some((p) => p.includes('Ionescu'))).toBe(false);
     expect(paths.some((p) => p.includes('Fișiere/acord-semnat.pdf'))).toBe(false);
     expect(paths.some((p) => p.includes('Fișiere/atributii-ion.jpg'))).toBe(false);
 
-    const registerCsv = decodeCsv(await first.files[0]!.read());
+    const registerFile = first.files.find((f) => f.path.endsWith('Registru lucrători.csv'))!;
+    const registerCsv = decodeCsv(await registerFile.read());
     expect(registerCsv).toContain('+40722111222');
     expect(registerCsv).toContain('\'=HYPERLINK(""bad"")');
+    expect(registerCsv).toContain('Căsătorit(ă)');
+    expect(registerCsv).not.toContain(';married;');
     expect(registerCsv).not.toContain('Ionescu');
 
-    const sigCsv = decodeCsv(await first.files[3]!.read());
+    const trainingsFile = first.files.find((f) => f.path.endsWith('Registru instruiri.csv'))!;
+    const trainingsCsv = decodeCsv(await trainingsFile.read());
+    expect(trainingsCsv).toContain('Periodică');
+    expect(trainingsCsv).toContain('În aplicație');
+    expect(trainingsCsv).not.toContain(';periodic;');
+    expect(trainingsCsv).not.toContain(';app;');
+
+    const sigFile = first.files.find((f) => f.path.endsWith('Dovezi semnături fișă SSM.csv'))!;
+    const sigCsv = decodeCsv(await sigFile.read());
     expect(sigCsv).toContain('voided_at;voided_by;void_reason;created_at');
     expect(sigCsv).toContain('Greșeală dată');
 
@@ -763,10 +786,17 @@ describe('client slice collectors', () => {
       clientTarget(),
       makeExport(['employees'], true)
     );
-    const formerRegister = decodeCsv(await withFormer.files[0]!.read());
+    const formerRegisterFile = withFormer.files.find((f) =>
+      f.path.endsWith('Registru lucrători.csv')
+    )!;
+    const formerRegister = decodeCsv(await formerRegisterFile.read());
     expect(formerRegister).toContain('Ionescu;Maria');
-    const formerTrainings = decodeCsv(await withFormer.files[1]!.read());
+    const formerTrainingsFile = withFormer.files.find((f) =>
+      f.path.endsWith('Registru instruiri.csv')
+    )!;
+    const formerTrainings = decodeCsv(await formerTrainingsFile.read());
     expect(formerTrainings).toContain('Ionescu;Maria');
+    expect(formerTrainings).toContain('Pe hârtie');
   });
 
   it('collects work accident cases while excluding ID photos completely', async () => {
@@ -904,8 +934,18 @@ describe('client slice collectors', () => {
       ],
       'GET /rest/v1/work_accident_evidence_files': () => [
         {
+          id: 'ev-old',
+          case_id: caseId,
+          replaces_id: null,
+          original_file_name: 'foto-veche.jpg',
+          storage_path: 'org/c/acc/foto-veche.jpg',
+          size_bytes: 4000,
+          created_at: '2026-10-15T13:00:00Z',
+        },
+        {
           id: 'ev-1',
           case_id: caseId,
+          replaces_id: 'ev-old',
           original_file_name: 'foto-locul-faptei.jpg',
           storage_path: 'org/c/acc/foto.jpg',
           size_bytes: 5500,
@@ -932,26 +972,30 @@ describe('client slice collectors', () => {
     const paths = listing.files.map((file) => file.path);
 
     expect(statementsSelect).not.toContain('id_photo');
-    expect(paths).toEqual([
-      'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/Dosar cercetare numerotat - rev. 1.pdf',
-      'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/FIAM - Popescu Ion - rev. 1.pdf',
-      'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/FIAM - Popescu Ion - rev. 1.docx',
-      'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/Declarație - Popescu Ion.pdf',
-      'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/Declarație - Popescu Ion - copie tehnoredactată.pdf',
-      'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/Declarație - Popescu Ion - dovezi semnături.csv',
-      'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/foto-locul-faptei.jpg',
-      'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/Trimiteri.csv',
-    ]);
+    expect([...paths].sort()).toEqual(
+      [
+        'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/Dosar cercetare numerotat - rev. 1.pdf',
+        'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/FIAM - Popescu Ion - rev. 1.pdf',
+        'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/FIAM - Popescu Ion - rev. 1.docx',
+        'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/Declarație - Popescu Ion.pdf',
+        'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/Declarație - Popescu Ion - copie tehnoredactată.pdf',
+        'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/Declarație - Popescu Ion - dovezi semnături.csv',
+        'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/foto-locul-faptei.jpg',
+        'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/Trimiteri.csv',
+      ].sort()
+    );
+    expect(paths.some((p) => p.includes('foto-veche.jpg'))).toBe(false);
     expect(paths.some((p) => p.includes('identitate') || p.includes('id-photo'))).toBe(false);
     expect(storageReads).toEqual([]);
 
-    await listing.files[3]!.read();
-    await listing.files[6]!.read();
+    await listing.files.find((f) => f.path.endsWith('Declarație - Popescu Ion.pdf'))!.read();
+    await listing.files.find((f) => f.path.endsWith('foto-locul-faptei.jpg'))!.read();
     expect(storageReads).toEqual([
       'work-accident-statements/org/c/work-accidents/case/statements/signed.pdf',
       'client-files/org/c/acc/foto.jpg',
     ]);
-    expect(decodeCsv(await listing.files[7]!.read())).toContain('12345/25.10.2026');
+    const sendingsFile = listing.files.find((f) => f.path.endsWith('Trimiteri.csv'))!;
+    expect(decodeCsv(await sendingsFile.read())).toContain('12345/25.10.2026');
   });
 
   it('disambiguates colliding employee names with identical positions using (2) and resolves paper statement extensions', async () => {
@@ -1119,15 +1163,237 @@ describe('client slice collectors', () => {
       clientTarget(),
       makeExport(['employees', 'work_accidents'])
     );
-    expect(listing.files.map((file) => file.path)).toEqual([
+    expect([...listing.files.map((file) => file.path)].sort()).toEqual(
+      [
+        'Clienți/Șantier Vest S.R.L/Lucrători/Registru lucrători.csv',
+        'Clienți/Șantier Vest S.R.L/Lucrători/Registru instruiri.csv',
+        'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer)/Fișa individuală SSM - partea 1.pdf',
+        'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer)/Fișa individuală SSM - partea 2.pdf',
+        'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer)/Dovezi semnături fișă SSM.csv',
+        'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer) (2)/Fișa individuală SU.pdf',
+        'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer) (2)/Dovezi semnături fișă SU.csv',
+        'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-11-01 - Accident de circulație/Declarație - Martor Extern - original hârtie.jpg',
+      ].sort()
+    );
+  });
+
+  it('scopes annexed instruction_module_versions to the organization or built-in versions and excludes unconfirmed signed copies', async () => {
+    const versionFilters: string[] = [];
+    const { deps } = makeDeps({
+      'GET /rest/v1/clients': () => [
+        { id: clientId, legal_name: 'Șantier Vest S.R.L.', stage: 'client', archived_at: null },
+      ],
+      'GET /rest/v1/client_documents': (call) => {
+        if (call.url.searchParams.get('document_group') !== 'eq.documentation_set') return [];
+        return [
+          {
+            id: 'doc-annex',
+            client_id: clientId,
+            type_key: 'own_instructions',
+            title: 'Instrucțiuni proprii SSM',
+            decision_number: null,
+            period: null,
+            document_group: 'documentation_set',
+            document_revisions: [
+              {
+                id: 'rev-1',
+                revision: 1,
+                status: 'issued',
+                docx_path: 'org/c/doc-annex/v1.docx',
+                pdf_path: null,
+                generation_id: null,
+                data_snapshot: {
+                  annexes: [
+                    {
+                      versionId: 'ver-other-org',
+                      number: 1,
+                      title: 'Anexa 1',
+                      versionDate: '2026-01-01',
+                    },
+                  ],
+                },
+                edited_at: null,
+                issued_at: '2026-11-01T10:00:00Z',
+                created_at: '2026-11-01T10:00:00Z',
+                document_generations: null,
+                document_template_versions: null,
+                document_signed_copies: {
+                  revision_id: 'rev-1',
+                  source: 'provider',
+                  confirmed_at: null,
+                  uploaded_at: '2026-11-02T10:00:00Z',
+                  storage_path: 'org/c/doc-annex/v1-unconfirmed.pdf',
+                  sha256: 'abc',
+                },
+              },
+            ],
+          },
+        ];
+      },
+      'GET /rest/v1/instruction_module_versions': (call) => {
+        versionFilters.push(call.url.searchParams.get('or') ?? '');
+        return [];
+      },
+    });
+
+    const listing = await listSliceFiles(
+      deps,
+      clientTarget(),
+      makeExport(['client_documentation'])
+    );
+
+    expect(listing.files.map((f) => f.path)).toEqual([
+      'Clienți/Șantier Vest S.R.L/Documentație SSM/3.1 Instrucțiuni proprii SSM - rev. 1.docx',
+    ]);
+    await expect(listing.files[0]!.read()).rejects.toMatchObject({
+      reason: 'annex_not_in_library',
+    });
+    expect(versionFilters).toEqual([
+      `(organization_id.eq.${testOrganizationId},organization_id.is.null)`,
+    ]);
+  });
+
+  it('reuses employee folders and keeps file names unique across continuations when earlier rows are removed', async () => {
+    const file1 = {
+      id: 'cf-1',
+      employee_id: null,
+      original_file_name: 'raport.pdf',
+      storage_path: 'org/c/cf-1.pdf',
+      size_bytes: 100,
+      updated_at: '2026-11-01T10:00:00Z',
+      employees: null,
+    };
+    const file2 = {
+      id: 'cf-2',
+      employee_id: null,
+      original_file_name: 'raport.pdf',
+      storage_path: 'org/c/cf-2.pdf',
+      size_bytes: 100,
+      updated_at: '2026-11-02T10:00:00Z',
+      employees: null,
+    };
+    const file3 = {
+      id: 'cf-3',
+      employee_id: null,
+      original_file_name: 'raport.pdf',
+      storage_path: 'org/c/cf-3.pdf',
+      size_bytes: 100,
+      updated_at: '2026-11-03T10:00:00Z',
+      employees: null,
+    };
+    const emp1 = {
+      id: 'emp-1',
+      last_name: 'Marin',
+      first_name: 'Dan',
+      cnp: null,
+      employee_number: null,
+      job_title: 'Șofer',
+      contract_number: null,
+      hired_at: '2026-01-01',
+      status: 'active',
+      terminated_at: null,
+      email: null,
+      phone: null,
+      birth_date: null,
+      birth_place: null,
+      home_address: null,
+      residence_address: null,
+      education: null,
+      qualification: null,
+      authorizations: null,
+      blood_group: null,
+      rh_factor: null,
+      commute_route: null,
+      commute_minutes: null,
+      commute_means: [],
+      commute_means_other: null,
+      cor_code: null,
+      citizenship: null,
+      first_employment_on: null,
+      occupation_started_on: null,
+      marital_status: null,
+      children_in_care: null,
+      minor_children_in_care: null,
+      other_dependants: null,
+      notes: null,
+      updated_at: '2026-11-01T10:00:00Z',
+      job_positions: { name: 'Șofer' },
+      client_workplaces: null,
+    };
+    const emp2 = {
+      ...emp1,
+      id: 'emp-2',
+      updated_at: '2026-11-02T10:00:00Z',
+    };
+
+    let currentFiles = [file1, file2, file3];
+    let currentEmployees = [emp1, emp2];
+    const { deps } = makeDeps({
+      'GET /rest/v1/clients': () => [
+        { id: clientId, legal_name: 'Șantier Vest S.R.L.', stage: 'client', archived_at: null },
+      ],
+      'GET /rest/v1/client_files': () => currentFiles,
+      'GET /rest/v1/employees': () => currentEmployees,
+      'GET /rest/v1/training_records': () => [],
+      'GET /rest/v1/signed_sheets': () => [
+        {
+          id: 'sheet-emp-2',
+          employee_id: 'emp-2',
+          domain: 'ssm',
+          sequence: 1,
+          storage_path: 'org/c/sheet-emp-2.pdf',
+          updated_at: '2026-11-01T10:00:00Z',
+        },
+      ],
+      'GET /rest/v1/training_signatures': () => [],
+      'GET /rest/v1/test_results': () => [],
+      'GET /rest/v1/test_sheets': () => [],
+      'GET /rest/v1/test_sheet_signatures': () => [],
+      'GET /rest/v1/employee_signing_agreements': () => [],
+      'GET /rest/v1/agreement_signatures': () => [],
+      'GET /rest/v1/employee_duty_acknowledgements': () => [],
+      'GET /rest/v1/service_contracts': () => [],
+      'GET /rest/v1/client_documents': () => [],
+    });
+
+    const part0 = await listSliceFiles(
+      deps,
+      clientTarget(),
+      makeExport(['employees', 'uploaded_files'])
+    );
+    expect(part0.employeeFolders).toEqual({
+      'emp-1': 'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer)',
+      'emp-2': 'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer) (2)',
+    });
+
+    const file2Index = part0.files.findIndex((f) => f.key === 'client_files:cf-2');
+    const writtenInPart0 = part0.files.slice(0, file2Index + 1);
+    expect(
+      writtenInPart0.filter((f) => f.key.startsWith('client_files:')).map((f) => f.path)
+    ).toEqual([
+      'Clienți/Șantier Vest S.R.L/Fișiere/raport.pdf',
+      'Clienți/Șantier Vest S.R.L/Fișiere/raport (2).pdf',
+    ]);
+
+    currentFiles = [file2, file3];
+    currentEmployees = [emp2];
+    const part1 = await listSliceFiles(
+      deps,
+      clientTarget(),
+      makeExport(['employees', 'uploaded_files']),
+      {
+        afterKey: writtenInPart0[writtenInPart0.length - 1]!.key,
+        employeeFolders: part0.employeeFolders,
+        existingPaths: writtenInPart0.map((f) => f.path),
+      }
+    );
+
+    expect(part1.files.map((f) => f.path)).toEqual([
+      'Clienți/Șantier Vest S.R.L/Fișiere/raport (3).pdf',
       'Clienți/Șantier Vest S.R.L/Lucrători/Registru lucrători.csv',
       'Clienți/Șantier Vest S.R.L/Lucrători/Registru instruiri.csv',
-      'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer)/Fișa individuală SSM - partea 1.pdf',
-      'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer)/Fișa individuală SSM - partea 2.pdf',
-      'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer)/Dovezi semnături fișă SSM.csv',
-      'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer) (2)/Fișa individuală SU.pdf',
-      'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer) (2)/Dovezi semnături fișă SU.csv',
-      'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-11-01 - Accident de circulație/Declarație - Martor Extern - original hârtie.jpg',
+      'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer) (2)/Fișa individuală SSM.pdf',
+      'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer) (2)/Dovezi semnături fișă SSM.csv',
     ]);
   });
 });

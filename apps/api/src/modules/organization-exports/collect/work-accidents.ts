@@ -5,7 +5,17 @@ import { fileNameOf } from '../../../lib/text';
 import { documentColumns, type DocumentRow, draftOf, issuedOf } from '../../documents/rows';
 import type { OrganizationExportQueueDeps } from '../queue';
 import type { ArchiveFileSource, SliceExport, SliceListing } from '../slice-source';
-import { cellString, csvFile, dateOf, extensionFromFileName, type PathRegistry } from './paths';
+import {
+  cellString,
+  clientFilesBucketMaxBytes,
+  csvFile,
+  dateOf,
+  documentsBucketMaxBytes,
+  extensionFromFileName,
+  type PathRegistry,
+  shouldSkipKey,
+  workAccidentStatementsBucketMaxBytes,
+} from './paths';
 
 type Tables = Database['public']['Tables'];
 
@@ -48,7 +58,13 @@ type StatementSignatureRow = Omit<
 
 type EvidenceRow = Pick<
   Tables['work_accident_evidence_files']['Row'],
-  'id' | 'case_id' | 'original_file_name' | 'storage_path' | 'size_bytes' | 'created_at'
+  | 'id'
+  | 'case_id'
+  | 'replaces_id'
+  | 'original_file_name'
+  | 'storage_path'
+  | 'size_bytes'
+  | 'created_at'
 >;
 
 type SendingRow = Pick<
@@ -164,7 +180,8 @@ export async function collectClientWorkAccidents(
   paths: PathRegistry,
   clientPrefix: string,
   clientId: string,
-  exportRow: SliceExport
+  exportRow: SliceExport,
+  afterKey?: string
 ): Promise<SliceListing> {
   const organizationId = exportRow.organizationId;
   const cases = await everyRow(
@@ -249,7 +266,9 @@ export async function collectClientWorkAccidents(
         (from, to) =>
           deps.db
             .from('work_accident_evidence_files')
-            .select('id, case_id, original_file_name, storage_path, size_bytes, created_at')
+            .select(
+              'id, case_id, replaces_id, original_file_name, storage_path, size_bytes, created_at'
+            )
             .eq('organization_id', organizationId)
             .eq('client_id', clientId)
             .not('ready_at', 'is', null)
@@ -294,7 +313,12 @@ export async function collectClientWorkAccidents(
     list.push(sig);
     signaturesByStatement.set(sig.statement_id, list);
   }
-  const evidenceByCase = groupByCase(evidenceFiles);
+  const replacedEvidenceIds = new Set(
+    evidenceFiles.map((file) => file.replaces_id).filter((id): id is string => id !== null)
+  );
+  const evidenceByCase = groupByCase(
+    evidenceFiles.filter((file) => !replacedEvidenceIds.has(file.id))
+  );
   const sendingsByCase = groupByCase(sendings);
 
   const accidentsDir = `${clientPrefix}/Accidente de muncă`;
@@ -318,31 +342,47 @@ export async function collectClientWorkAccidents(
         const modifiedAt = dateOf(issued.issued_at ?? issued.created_at, exportRow.requestedAt);
 
         if (issued.pdf_path) {
-          const pdfPath = issued.pdf_path;
-          files.push({
-            path: paths.file(caseDir, `${baseName}.pdf`),
-            size: null,
-            modifiedAt,
-            read: () => deps.files.readDocument(pdfPath),
-          });
+          const key = `work_accident_documents:${accident.id}:${doc.id}:issued:pdf`;
+          if (!shouldSkipKey(key, afterKey)) {
+            const pdfPath = issued.pdf_path;
+            files.push({
+              key,
+              path: paths.file(caseDir, `${baseName}.pdf`),
+              size: null,
+              maxBytes: documentsBucketMaxBytes,
+              modifiedAt,
+              read: () => deps.files.readDocument(pdfPath, documentsBucketMaxBytes),
+            });
+          }
         }
         if (issued.docx_path) {
-          const docxPath = issued.docx_path;
-          files.push({
-            path: paths.file(caseDir, `${baseName}.docx`),
-            size: null,
-            modifiedAt,
-            read: () => deps.files.readDocument(docxPath),
-          });
+          const key = `work_accident_documents:${accident.id}:${doc.id}:issued:docx`;
+          if (!shouldSkipKey(key, afterKey)) {
+            const docxPath = issued.docx_path;
+            files.push({
+              key,
+              path: paths.file(caseDir, `${baseName}.docx`),
+              size: null,
+              maxBytes: documentsBucketMaxBytes,
+              modifiedAt,
+              read: () => deps.files.readDocument(docxPath, documentsBucketMaxBytes),
+            });
+          }
         }
-        const signedPath = issued.document_signed_copies?.storage_path;
-        if (signedPath) {
-          files.push({
-            path: paths.file(caseDir, `${baseName} - semnat.pdf`),
-            size: null,
-            modifiedAt: dateOf(issued.document_signed_copies?.uploaded_at, modifiedAt),
-            read: () => deps.files.readDocument(signedPath),
-          });
+        const signedCopy = issued.document_signed_copies;
+        if (signedCopy?.confirmed_at && signedCopy.storage_path) {
+          const key = `work_accident_documents:${accident.id}:${doc.id}:issued:signed`;
+          if (!shouldSkipKey(key, afterKey)) {
+            const signedPath = signedCopy.storage_path;
+            files.push({
+              key,
+              path: paths.file(caseDir, `${baseName} - semnat.pdf`),
+              size: null,
+              maxBytes: documentsBucketMaxBytes,
+              modifiedAt: dateOf(signedCopy.uploaded_at, modifiedAt),
+              read: () => deps.files.readDocument(signedPath, documentsBucketMaxBytes),
+            });
+          }
         }
         continue;
       }
@@ -352,21 +392,31 @@ export async function collectClientWorkAccidents(
         const baseName = `${fileNameOf(doc.title)}${victimSuffix} - rev. ${draft.revision} - ciornă`;
         const modifiedAt = dateOf(draft.edited_at ?? draft.created_at, exportRow.requestedAt);
         if (draft.docx_path) {
-          const docxPath = draft.docx_path;
-          files.push({
-            path: paths.file(caseDir, `${baseName}.docx`),
-            size: null,
-            modifiedAt,
-            read: () => deps.files.readDocument(docxPath),
-          });
+          const key = `work_accident_documents:${accident.id}:${doc.id}:draft:docx`;
+          if (!shouldSkipKey(key, afterKey)) {
+            const docxPath = draft.docx_path;
+            files.push({
+              key,
+              path: paths.file(caseDir, `${baseName}.docx`),
+              size: null,
+              maxBytes: documentsBucketMaxBytes,
+              modifiedAt,
+              read: () => deps.files.readDocument(docxPath, documentsBucketMaxBytes),
+            });
+          }
         } else if (draft.pdf_path) {
-          const pdfPath = draft.pdf_path;
-          files.push({
-            path: paths.file(caseDir, `${baseName}.pdf`),
-            size: null,
-            modifiedAt,
-            read: () => deps.files.readDocument(pdfPath),
-          });
+          const key = `work_accident_documents:${accident.id}:${doc.id}:draft:pdf`;
+          if (!shouldSkipKey(key, afterKey)) {
+            const pdfPath = draft.pdf_path;
+            files.push({
+              key,
+              path: paths.file(caseDir, `${baseName}.pdf`),
+              size: null,
+              maxBytes: documentsBucketMaxBytes,
+              modifiedAt,
+              read: () => deps.files.readDocument(pdfPath, documentsBucketMaxBytes),
+            });
+          }
         }
       }
     }
@@ -376,50 +426,79 @@ export async function collectClientWorkAccidents(
       const statementBase = `Declarație - ${declarant}`;
 
       if (statement.signed_pdf_path) {
-        const storagePath = statement.signed_pdf_path;
-        files.push({
-          path: paths.file(caseDir, `${statementBase}.pdf`),
-          size: null,
-          modifiedAt: dateOf(
-            statement.filed_at ?? statement.signed_at ?? statement.requested_at,
-            exportRow.requestedAt
-          ),
-          read: () => deps.files.readStatementObject(storagePath),
-        });
+        const key = `work_accident_statements:${statement.id}:signed_pdf`;
+        if (!shouldSkipKey(key, afterKey)) {
+          const storagePath = statement.signed_pdf_path;
+          files.push({
+            key,
+            path: paths.file(caseDir, `${statementBase}.pdf`),
+            size: null,
+            maxBytes: workAccidentStatementsBucketMaxBytes,
+            modifiedAt: dateOf(
+              statement.filed_at ?? statement.signed_at ?? statement.requested_at,
+              exportRow.requestedAt
+            ),
+            read: () =>
+              deps.files.readWorkAccidentStatement(
+                storagePath,
+                workAccidentStatementsBucketMaxBytes
+              ),
+          });
+        }
       }
       if (statement.typed_copy_path) {
-        const storagePath = statement.typed_copy_path;
-        files.push({
-          path: paths.file(caseDir, `${statementBase} - copie tehnoredactată.pdf`),
-          size: null,
-          modifiedAt: dateOf(
-            statement.filed_at ?? statement.signed_at ?? statement.requested_at,
-            exportRow.requestedAt
-          ),
-          read: () => deps.files.readStatementObject(storagePath),
-        });
+        const key = `work_accident_statements:${statement.id}:typed_copy`;
+        if (!shouldSkipKey(key, afterKey)) {
+          const storagePath = statement.typed_copy_path;
+          files.push({
+            key,
+            path: paths.file(caseDir, `${statementBase} - copie tehnoredactată.pdf`),
+            size: null,
+            maxBytes: workAccidentStatementsBucketMaxBytes,
+            modifiedAt: dateOf(
+              statement.filed_at ?? statement.signed_at ?? statement.requested_at,
+              exportRow.requestedAt
+            ),
+            read: () =>
+              deps.files.readWorkAccidentStatement(
+                storagePath,
+                workAccidentStatementsBucketMaxBytes
+              ),
+          });
+        }
       }
       if (statement.paper_original_path) {
-        const storagePath = statement.paper_original_path;
-        const ext = await paperOriginalExtension(deps, storagePath);
-        files.push({
-          path: paths.file(caseDir, `${statementBase} - original hârtie${ext}`),
-          size: null,
-          modifiedAt: dateOf(
-            statement.paper_received_at ?? statement.requested_at,
-            exportRow.requestedAt
-          ),
-          read: () => deps.files.readStatementObject(storagePath),
-        });
+        const key = `work_accident_statements:${statement.id}:paper_original`;
+        if (!shouldSkipKey(key, afterKey)) {
+          const storagePath = statement.paper_original_path;
+          const ext = await paperOriginalExtension(deps, storagePath);
+          files.push({
+            key,
+            path: paths.file(caseDir, `${statementBase} - original hârtie${ext}`),
+            size: null,
+            maxBytes: workAccidentStatementsBucketMaxBytes,
+            modifiedAt: dateOf(
+              statement.paper_received_at ?? statement.requested_at,
+              exportRow.requestedAt
+            ),
+            read: () =>
+              deps.files.readWorkAccidentStatement(
+                storagePath,
+                workAccidentStatementsBucketMaxBytes
+              ),
+          });
+        }
       }
 
       const sigs = signaturesByStatement.get(statement.id) ?? [];
-      if (sigs.length > 0) {
+      const sigsKey = `work_accident_statement_signatures:${statement.id}:csv`;
+      if (sigs.length > 0 && !shouldSkipKey(sigsKey, afterKey)) {
         const sigRows = sigs.map((sig) =>
           statementSignatureColumns.map((column) => cellString(sig[column]))
         );
         files.push(
           csvFile(
+            sigsKey,
             paths.file(caseDir, `${statementBase} - dovezi semnături.csv`),
             statementSignatureColumns,
             sigRows,
@@ -431,19 +510,25 @@ export async function collectClientWorkAccidents(
 
     for (const evidence of evidenceByCase.get(accident.id) ?? []) {
       if (!evidence.storage_path) continue;
+      const key = `work_accident_evidence_files:${evidence.id}`;
+      if (shouldSkipKey(key, afterKey)) continue;
       const storagePath = evidence.storage_path;
       files.push({
+        key,
         path: paths.file(caseDir, evidence.original_file_name),
         size: evidence.size_bytes,
+        maxBytes: clientFilesBucketMaxBytes,
         modifiedAt: dateOf(evidence.created_at, exportRow.requestedAt),
-        read: () => deps.files.readClientFile(storagePath),
+        read: () => deps.files.readClientFile(storagePath, clientFilesBucketMaxBytes),
       });
     }
 
     const caseSendings = sendingsByCase.get(accident.id) ?? [];
-    if (caseSendings.length > 0) {
+    const sendingsKey = `work_accident_sendings:${accident.id}:csv`;
+    if (caseSendings.length > 0 && !shouldSkipKey(sendingsKey, afterKey)) {
       files.push(
         csvFile(
+          sendingsKey,
           paths.file(caseDir, 'Trimiteri.csv'),
           sendingHeaders,
           caseSendings.map((sending) => [

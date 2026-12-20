@@ -8,7 +8,6 @@ import { z } from 'zod';
 import type { AdminClient } from '../../lib/admin-db';
 import { everyRow, fromDatabaseError } from '../../lib/db';
 import { errorMessage } from '../../lib/errors';
-import { adminFileStore } from '../../lib/files';
 import { hex } from '../../lib/hash';
 import { printedDay, romanianTime } from '../../lib/romanian';
 import {
@@ -23,7 +22,7 @@ import {
 import { retentionExpiresAt } from './expiry';
 import { failOrganizationExport, sendExportReadyEmail } from './notifications';
 import { archiveFileName } from './planning';
-import type { OrganizationExportQueueDeps } from './queue';
+import type { DispatchOutcome, OrganizationExportQueueDeps } from './queue';
 import {
   createResumableUpload,
   getResumableUploadOffset,
@@ -34,6 +33,7 @@ import {
 export const maxArchiveSizeBytes = 5 * 1024 * 1024 * 1024;
 export const defaultMaxJoinDurationMs = 13 * 60 * 1000;
 export const defaultJoinLeaseStaleMs = 2 * 60 * 1000;
+export const joinLiveLeaseRetryDelaySeconds = 150;
 export const defaultJoinHeartbeatIntervalMs = 30 * 1000;
 export const defaultMaxOffsetConflictRetries = 5;
 
@@ -254,7 +254,7 @@ export async function runOrganizationExportJoin(
   deps: OrganizationExportQueueDeps,
   message: { exportId: string; leaseHolder?: string },
   options: JoinEngineOptions = {}
-): Promise<void> {
+): Promise<DispatchOutcome> {
   const now = options.now ?? (() => new Date());
   const startedAtMs = now().getTime();
   const startedAtIso = new Date(startedAtMs).toISOString();
@@ -291,7 +291,20 @@ export async function runOrganizationExportJoin(
     )
     .maybeSingle();
   if (claimError) throw fromDatabaseError(claimError, 'claim organization export join lease');
-  if (!exportRow) return;
+  if (!exportRow) {
+    // Retry past the 2-minute staleness window if the export is still preparing under another
+    // holder's lease so a crashed join is resumed; drop if no longer preparing.
+    const { data: current, error: currentError } = await deps.db
+      .from('organization_exports')
+      .select('state')
+      .eq('id', message.exportId)
+      .maybeSingle();
+    if (currentError) throw fromDatabaseError(currentError, 'check organization export state');
+    if (current?.state === 'preparing') {
+      return { action: 'retry', delaySeconds: joinLiveLeaseRetryDelaySeconds };
+    }
+    return;
+  }
 
   try {
     await runClaimedOrganizationExportJoin(deps, exportRow, newLeaseHolder, {
@@ -592,8 +605,6 @@ async function runClaimedOrganizationExportJoin(
     throw new Error(`Final upload offset ${offset} does not match archive length ${totalLength}`);
   }
 
-  await deps.files.removeOrganizationExportFolder(`parts/${exportRow.id}`);
-
   const readyAt = now().toISOString();
   const expiresAt = retentionExpiresAt(readyAt);
   const { data: finalizedRows, error: finalizeError } = await deps.db.rpc(
@@ -611,11 +622,26 @@ async function runClaimedOrganizationExportJoin(
   const finalized = finalizedRows?.[0];
   if (!finalized) return;
 
+  // The export is now ready; clean-up failures below must not fail the join because the nightly
+  // sweep removes leftover parts and replaced archives.
+  try {
+    await deps.files.removeOrganizationExportFolder(`parts/${exportRow.id}`);
+    const { error: partsMarkError } = await deps.db
+      .from('organization_exports')
+      .update({ parts_cleaned_at: now().toISOString() })
+      .eq('id', finalized.id);
+    if (partsMarkError) {
+      throw fromDatabaseError(partsMarkError, 'mark organization export parts cleaned');
+    }
+  } catch (cleanupError) {
+    console.error(
+      `Parts of ready export ${finalized.id} were left for nightly clean-up: ${errorMessage(cleanupError)}`
+    );
+  }
+
   if (finalized.replaced_export_id && finalized.replaced_storage_path) {
     try {
-      await adminFileStore(deps.env).removeOrganizationExportObjects([
-        finalized.replaced_storage_path,
-      ]);
+      await deps.files.removeOrganizationExportObjects([finalized.replaced_storage_path]);
       const { error: deleteMarkError } = await deps.db
         .from('organization_exports')
         .update({ file_deleted_at: readyAt })
@@ -624,7 +650,6 @@ async function runClaimedOrganizationExportJoin(
         throw fromDatabaseError(deleteMarkError, 'mark replaced organization export file deleted');
       }
     } catch (deleteError) {
-      // The nightly sweep retries expired rows whose file was not deleted yet.
       console.error(
         `Replaced export ${finalized.replaced_export_id} file was left for nightly clean-up: ${errorMessage(deleteError)}`
       );

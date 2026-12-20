@@ -6,7 +6,7 @@ import { inSetOrder } from '../../documents/present';
 import { type DocumentRow, draftOf, issuedOf, readDocuments } from '../../documents/rows';
 import type { OrganizationExportQueueDeps } from '../queue';
 import type { ArchiveFileSource, SliceExport, SliceListing } from '../slice-source';
-import { dateOf, type PathRegistry } from './paths';
+import { dateOf, documentsBucketMaxBytes, type PathRegistry, shouldSkipKey } from './paths';
 
 const setFolders: readonly { set: DocumentSet; folder: string }[] = [
   { set: 'occupational_safety', folder: 'Documentație SSM' },
@@ -24,7 +24,8 @@ export async function collectClientDocuments(
   paths: PathRegistry,
   clientPrefix: string,
   clientId: string,
-  exportRow: SliceExport
+  exportRow: SliceExport,
+  afterKey?: string
 ): Promise<SliceListing> {
   const files: ArchiveFileSource[] = [];
 
@@ -41,51 +42,84 @@ export async function collectClientDocuments(
         const modifiedAt = dateOf(issued.issued_at ?? issued.created_at, exportRow.requestedAt);
 
         if (issued.pdf_path) {
-          const pdfPath = issued.pdf_path;
-          files.push({
-            path: paths.file(folderPath, `${baseName}.pdf`),
-            size: null,
-            modifiedAt,
-            read: () => deps.files.readDocument(pdfPath),
-          });
+          const key = `client_documents:${document.id}:issued:pdf`;
+          if (!shouldSkipKey(key, afterKey)) {
+            const pdfPath = issued.pdf_path;
+            files.push({
+              key,
+              path: paths.file(folderPath, `${baseName}.pdf`),
+              size: null,
+              maxBytes: documentsBucketMaxBytes,
+              modifiedAt,
+              read: () => deps.files.readDocument(pdfPath, documentsBucketMaxBytes),
+            });
+          }
         }
         if (issued.docx_path) {
-          const docxPath = issued.docx_path;
-          const snapshot = issued.data_snapshot;
-          const typeKey = document.type_key;
-          files.push({
-            path: paths.file(folderPath, `${baseName}.docx`),
-            size: null,
-            modifiedAt,
-            read: async () =>
-              withAnnexes(deps.db, typeKey, snapshot, await deps.files.readDocument(docxPath)),
-          });
+          const key = `client_documents:${document.id}:issued:docx`;
+          if (!shouldSkipKey(key, afterKey)) {
+            const docxPath = issued.docx_path;
+            const snapshot = issued.data_snapshot;
+            const typeKey = document.type_key;
+            files.push({
+              key,
+              path: paths.file(folderPath, `${baseName}.docx`),
+              size: null,
+              maxBytes: documentsBucketMaxBytes,
+              modifiedAt,
+              read: async () =>
+                withAnnexes(
+                  deps.db,
+                  typeKey,
+                  snapshot,
+                  await deps.files.readDocument(docxPath, documentsBucketMaxBytes),
+                  { organizationId: exportRow.organizationId }
+                ),
+            });
+          }
         }
-        const signedPath = issued.document_signed_copies?.storage_path;
-        if (signedPath) {
-          files.push({
-            path: paths.file(folderPath, `${baseName} - semnat.pdf`),
-            size: null,
-            modifiedAt: dateOf(issued.document_signed_copies?.uploaded_at, modifiedAt),
-            read: () => deps.files.readDocument(signedPath),
-          });
+        const signedCopy = issued.document_signed_copies;
+        if (signedCopy?.confirmed_at && signedCopy.storage_path) {
+          const key = `client_documents:${document.id}:issued:signed`;
+          if (!shouldSkipKey(key, afterKey)) {
+            const signedPath = signedCopy.storage_path;
+            files.push({
+              key,
+              path: paths.file(folderPath, `${baseName} - semnat.pdf`),
+              size: null,
+              maxBytes: documentsBucketMaxBytes,
+              modifiedAt: dateOf(signedCopy.uploaded_at, modifiedAt),
+              read: () => deps.files.readDocument(signedPath, documentsBucketMaxBytes),
+            });
+          }
         }
         continue;
       }
 
       const draft = draftOf(document);
       if (draft?.docx_path) {
-        const baseName = `${documentFileName(document)} - rev. ${draft.revision} - ciornă`;
-        const docxPath = draft.docx_path;
-        const snapshot = draft.data_snapshot;
-        const typeKey = document.type_key;
-        files.push({
-          path: paths.file(folderPath, `${baseName}.docx`),
-          size: null,
-          modifiedAt: dateOf(draft.edited_at ?? draft.created_at, exportRow.requestedAt),
-          read: async () =>
-            withAnnexes(deps.db, typeKey, snapshot, await deps.files.readDocument(docxPath)),
-        });
+        const key = `client_documents:${document.id}:draft:docx`;
+        if (!shouldSkipKey(key, afterKey)) {
+          const baseName = `${documentFileName(document)} - rev. ${draft.revision} - ciornă`;
+          const docxPath = draft.docx_path;
+          const snapshot = draft.data_snapshot;
+          const typeKey = document.type_key;
+          files.push({
+            key,
+            path: paths.file(folderPath, `${baseName}.docx`),
+            size: null,
+            maxBytes: documentsBucketMaxBytes,
+            modifiedAt: dateOf(draft.edited_at ?? draft.created_at, exportRow.requestedAt),
+            read: async () =>
+              withAnnexes(
+                deps.db,
+                typeKey,
+                snapshot,
+                await deps.files.readDocument(docxPath, documentsBucketMaxBytes),
+                { organizationId: exportRow.organizationId }
+              ),
+          });
+        }
       }
     }
   }
