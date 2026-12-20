@@ -48,7 +48,7 @@ Full access ends when a trial ends without a plan, at the end of the period alre
 
 An organization without a subscription row has full access indefinitely. That covers the seeded organizations, the end-to-end test accounts on both environments, and every organization created before this ADR, so nothing needs backfilling. Only onboarding and checkout create rows.
 
-Read-only is enforced by the API: a member's request that changes something (`POST`, `PUT`, `PATCH`, `DELETE`) answers `403` with the reason `read_only` unless the route is on a short allowlist. The allowlist holds requests that only read or only take access away:
+Read-only is enforced by the API: a member's request that changes something (`POST`, `PUT`, `PATCH`, `DELETE`) answers `403` with the reason `read_only` unless the route is on a short allowlist. The allowlist holds requests that only read or only take access away (amended 2026-12-20, [below](#how-it-is-built): and asking for an export, which writes only the export's own row):
 
 - printing a document's unsaved edits;
 - removing a member, revoking a member's invitation, revoking a participant or a participant's invitation. An owner must always be able to cut off someone who left, read-only or not;
@@ -550,10 +550,11 @@ Of every document, only **the version in force** goes in, which is the issued re
 - the organization, who asked and when;
 - the choice: the kinds ticked, and whether archived clients and former employees are added;
 - the state: `preparing`, `ready`, `failed` or `expired`;
-- its progress;
 - once ready: when it became ready, when it expires, its size and its Storage path.
 
-At most one row per organization is `preparing` or `ready`. Asking while one is `preparing` is refused (`409 export_in_progress`). Asking while one is `ready` replaces it: the old file is deleted when the new one is asked for, so there is one archive at a time, as the tab says. A `failed` row keeps its choice, so the form opens with it.
+Its slices are rows of `organization_export_parts`: the slice, its state, its part's path and size, and the list of its entries.
+
+At most one row per organization is `preparing` or `ready`. Asking while one is `preparing` is refused (`409 export_in_progress`). Asking while one is `ready` replaces it: the old file is deleted when the new one is asked for, so there is one archive at a time, as the tab says. If the new one fails, there is none until the owner asks again. Keeping the old one meanwhile would mean showing two archives, and it would expire within days anyway. A `failed` row keeps its choice, so the form opens with it.
 
 Owners read their organization's rows. Only the API writes them, with the secret key. [ADR 033](adr-033-audit-log.md)'s trigger records each request, since a request is a write. A download is a read and is not recorded, as ADR 033's "What is not stored" says of reads.
 
@@ -568,32 +569,34 @@ Mircea asked whether it should get a Worker of its own. It does not:
   - 128 MB per isolate, shared by the invocations it runs at once.
 - The code that finds the version in force, adds the Word annexes, names the files and checks the plan lives in the API. A separate Worker would first need all of it moved into packages.
 
-The consumer takes one message at a time, with at most two running at once, to keep within that memory.
+The consumer takes one message at a time, with at most two running at once, to keep within that memory. The isolate may also be serving API requests, so no step holds more than a few files in memory. If measuring for #1655 shows pressure, the consumer moves to a Worker of its own then. Its CPU limit is raised to the 5 minutes (`limits.cpu_ms`), since computing checksums over hundreds of megabytes takes more than 30 seconds.
 
-**Slices.** One invocation cannot read a whole organization: that is thousands of files. The export is therefore built in slices:
+**Slices.** One invocation cannot read a whole organization: that is thousands of files. The request plans the export as slices, one message each:
 
-- one message per client;
-- one message per organization-level kind (the library, the ITM reports, the invoices, the offers).
+- per client, its files in groups of at most 500 MB, so a client with many uploads becomes several slices;
+- per organization-level kind (the library, the ITM reports, the invoices, the offers).
 
 Each slice:
 
-- reads at most six files at once, as the per-client download does;
+- reads at most six files at once, as the per-client download does, each file whole (an uploaded file is at most 25 MB);
 - stores files without compressing them, since PDF and Word files are compressed already and CSV files are small;
-- streams them into a part object of its own in a private Storage bucket, `organization-exports`;
-- records each entry's name, size and CRC;
-- marks itself done.
+- writes, for each file, a zip local header with its size and CRC, then its bytes. No central directory: the part is a run of entries, not a zip. fflate's streaming writer always ends with a central directory, so this small writer is our own;
+- uploads that run as a part object of its own in a private Storage bucket, `organization-exports`, through Storage's resumable upload;
+- records its part's size and each entry's name, size, CRC and offset within the part, and marks itself done.
 
-A retried slice rewrites only its own part.
+A retried slice rewrites only its own part. Marking a slice done and checking whether it was the last happen in one database call. That call moves the export to its join once, however many deliveries arrive, and only then is the join's message sent.
 
-**The join.** When the last slice is done, one more message writes the final zip, through Supabase Storage's resumable upload in 6 MB chunks:
+**The join.** When the last slice is done, one more message writes the final zip through Supabase Storage's resumable upload, whose chunks must be exactly 6 MB:
 
-1. the parts' bytes, in order;
-2. the central directory;
-3. ZIP64 records when the archive passes 4 GiB or 65,535 entries.
+1. the parts' bytes, in order, re-cut into 6 MB chunks across part boundaries;
+2. the central directory, each entry's offset being its part's start plus its offset within the part;
+3. ZIP64 fields for every entry that starts past 4 GiB, and ZIP64 end records when the archive passes 4 GiB or 65,535 entries.
 
-Then it deletes the parts. No step holds more than a few files in memory. Supabase Storage is chosen over R2 because it is already in the privacy texts as the store of this data, in the EU; the bucket's size limit is set to the project's. It is one file, not split ([#1655](https://github.com/PCRinus/ssm-usor/issues/1655) revisits this after measuring the largest archive on non-prod).
+The upload's address and how far it got are kept on the row. A join that nears the 15 minutes, or is retried, resumes from there instead of starting again. Copying bytes needs little CPU, since the checksums were computed by the slices. Then it deletes the parts.
 
-**Failure.** If a slice's or the join's last delivery fails, the export is marked `failed`. The person who asked gets an email, and the operator gets an alert in the import alerts' channel ([ADR 037](adr-037-import-quality-and-alerts.md)).
+Supabase Storage is chosen over R2 because it is already in the privacy texts as the store of this data, in the EU. Storage caps every file at the project's global upload limit, which depends on the plan. The database step raises that limit, and the bucket's, well above the largest archive expected. It is one file, not split ([#1655](https://github.com/PCRinus/ssm-usor/issues/1655) revisits this after measuring the largest archive on non-prod).
+
+**Failure.** If a slice's or the join's last delivery fails, the export is marked `failed`. The person who asked gets an email, and the operator gets an alert in the import alerts' channel ([ADR 037](adr-037-import-quality-and-alerts.md)). Its parts and any unfinished upload are deleted. An export still `preparing` after 6 hours, a message lost on the way, is failed the same way by the hourly job.
 
 **Ready.** The export becomes `ready`, with its size, and the person who asked gets an email. It expires 7 days later, or when the organization's data is deleted if that comes first. An archive asked for on day 28 of read-only access therefore expires with the account.
 
@@ -606,7 +609,7 @@ Their button opens the tab, never the file. The archive holds workers' health da
 
 **Download.** An owner asks the API for the file. The API checks the expiry at that moment, so „Expiră azi, la 14:41” holds to the minute. It answers with a 60-second signed Storage URL that downloads under the archive's name.
 
-**Expiry.** The nightly job deletes expired files and marks their rows `expired`. Until it runs, the tab already shows an expired row as gone.
+**Expiry.** The nightly job deletes expired files and marks their rows `expired`. It also deletes any part left behind by a failed export. Until it runs, the tab already shows an expired row as gone.
 
 **Read-only access.** Asking for an export joins the read-only allowlist: it writes only the export's own row. Downloading is a read.
 
@@ -628,12 +631,12 @@ Two other places were drawn and turned down:
 **What it holds, for the employee signed in, and only their own:**
 
 - their SSM and SU sheets:
-  - the signed PDF with its evidence, when signed electronically;
+  - the signed PDF with its evidence, when signed electronically. The evidence keeps only the employee's own signatures in full; for the trainer's and other signers' it keeps their name and when they signed, without their address, IP or browser;
   - the stamped copy the portal prints, to print;
 - the electronic-signature addendum and the SSM duties acknowledgement, when signed;
 - their test sheets;
 - their data as Datele mele shows it, as a text file;
-- for the victim of a case whose investigation is closed: the investigation report, the FIAM and their own statement, which the portal already lists ([ADR 050](adr-050-work-accidents.md)).
+- for an injured worker, what the portal already shows them, under the same conditions ([ADR 050](adr-050-work-accidents.md#the-workers-own-documents-in-the-portal)): their own statement, their FIAM once the ITM has approved it, and the investigation report when they are the only victim and the ITM has approved the dossier.
 
 **What it never holds:**
 
@@ -642,7 +645,7 @@ Two other places were drawn and turned down:
 - open cases;
 - the client's documentation.
 
-**The legal basis.** The right comes from GDPR art. 15(3), a copy of one's personal data, limited by art. 15(4), the rights of others. It is not portability (art. 20), since the employer processes these data under a legal obligation. The SSM rules give the worker no copy of their own: the employer keeps the sheet (H.G. 1425/2006 art. 81(4)), from hiring until the employment ends (art. 81(5)). A victim is owed the investigation report (art. 132(1)) and the FIAM (art. 140(4)). The processing agreement promises that we help the provider answer such requests.
+**The legal basis.** The right comes from GDPR art. 15(3), a copy of one's personal data, limited by art. 15(4), the rights of others. It is not portability (art. 20): that right covers data processed on consent or a contract, and these are kept mainly under a legal obligation. The SSM rules give the worker no copy of their own: the head of the workplace keeps the sheet (H.G. 1425/2006 art. 81(4)), from hiring until the employment ends (art. 81(5)). A victim is owed the investigation report (art. 132(1)) and the FIAM (art. 140(4)). The processing agreement promises that we help the provider answer such requests.
 
 **How it is built.** The files are few and small, so the zip is made at once in the request, as the per-client download is made, with no queue and no email. Since it is a read, it works in read-only access too.
 
