@@ -1,10 +1,9 @@
-import { type OrganizationExportKind, readOnlyDays } from '@ssm-usor/contracts';
+import { readOnlyDays } from '@ssm-usor/contracts';
 
 import { fromDatabaseError } from '../../lib/db';
 import type { ApiEnv, OrganizationExportMessage } from '../../lib/env';
 import { errorMessage } from '../../lib/errors';
 import { failOrganizationExport } from './notifications';
-import { createPlannedExportParts } from './planning';
 import { exportQueueDeps, type OrganizationExportQueueDeps, sendExportMessages } from './queue';
 
 export const stallWindowMs = 2 * 60 * 60 * 1000;
@@ -141,6 +140,34 @@ export async function cleanUpOrganizationExports(
     }
   }
 
+  const uncleanedCompletedRows = await collectPages(pageSize, async (from, to) => {
+    const { data, error } = await deps.db
+      .from('organization_exports')
+      .select('id')
+      .in('state', ['ready', 'expired'])
+      .is('parts_cleaned_at', null)
+      .order('requested_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to);
+    if (error) throw fromDatabaseError(error, 'completed exports with leftover parts');
+    return data;
+  });
+
+  for (const row of uncleanedCompletedRows) {
+    try {
+      await deps.files.removeOrganizationExportFolder(`parts/${row.id}`);
+      const { error } = await deps.db
+        .from('organization_exports')
+        .update({ parts_cleaned_at: nowIso })
+        .eq('id', row.id);
+      if (error) throw fromDatabaseError(error, 'mark completed export parts cleaned');
+      result.partsCleaned += 1;
+    } catch (error) {
+      result.errors += 1;
+      console.error(`Leftover parts of export ${row.id} were not deleted: ${errorMessage(error)}`);
+    }
+  }
+
   // Sweep failed rows only after the 15-minute Worker wall-time window so late chunks uploaded by
   // in-flight slice or join invocations are deleted too.
   const failedRows = await collectPages(pageSize, async (from, to) => {
@@ -199,9 +226,6 @@ export type ExportWatchdogResult = {
 
 type WatchdogRow = {
   id: string;
-  organization_id: string;
-  kinds: string[];
-  include_archived: boolean;
   requested_at: string;
   first_slice_taken_at: string | null;
   last_progressed_at: string | null;
@@ -213,8 +237,7 @@ type WatchdogRow = {
 
 async function resendPendingWork(
   deps: OrganizationExportQueueDeps,
-  row: WatchdogRow,
-  now: Date
+  row: WatchdogRow
 ): Promise<boolean> {
   if (!deps.queue) throw new Error('EXPORT_QUEUE is not configured');
 
@@ -235,45 +258,12 @@ async function resendPendingWork(
     .order('continuation', { ascending: true });
   if (pendingError) throw fromDatabaseError(pendingError, 'pending export parts for watchdog');
 
-  if (pending.length > 0) {
-    await sendExportMessages(
-      deps.queue,
-      pending.map((part) => ({ type: 'slice', exportId: row.id, partId: part.id }))
-    );
-    return true;
-  }
+  if (pending.length === 0) return false;
 
-  const { count, error: countError } = await deps.db
-    .from('organization_export_parts')
-    .select('id', { count: 'exact', head: true })
-    .eq('export_id', row.id);
-  if (countError) throw fromDatabaseError(countError, 'count export parts for watchdog');
-
-  if ((count ?? 0) === 0) {
-    const planned = await createPlannedExportParts(
-      deps.db,
-      row.id,
-      row.organization_id,
-      row.kinds as OrganizationExportKind[],
-      row.include_archived
-    );
-    if (planned.length > 0) {
-      await sendExportMessages(
-        deps.queue,
-        planned.map((part) => ({ type: 'slice', exportId: row.id, partId: part.id }))
-      );
-      return true;
-    }
-  }
-
-  const { error: startJoinError } = await deps.db
-    .from('organization_exports')
-    .update({ join_started_at: now.toISOString(), last_progressed_at: now.toISOString() })
-    .eq('id', row.id)
-    .eq('state', 'preparing')
-    .is('join_started_at', null);
-  if (startJoinError) throw fromDatabaseError(startJoinError, 'start join from watchdog');
-  await deps.queue.send({ type: 'join', exportId: row.id });
+  await sendExportMessages(
+    deps.queue,
+    pending.map((part) => ({ type: 'slice', exportId: row.id, partId: part.id }))
+  );
   return true;
 }
 
@@ -289,7 +279,7 @@ export async function runOrganizationExportWatchdog(
     const { data, error } = await deps.db
       .from('organization_exports')
       .select(
-        'id, organization_id, kinds, include_archived, requested_at, first_slice_taken_at, last_progressed_at, join_started_at, join_lease_holder, join_lease_heartbeat_at, watchdog_resent_at'
+        'id, requested_at, first_slice_taken_at, last_progressed_at, join_started_at, join_lease_holder, join_lease_heartbeat_at, watchdog_resent_at'
       )
       .eq('state', 'preparing')
       .order('requested_at', { ascending: true })
@@ -301,11 +291,21 @@ export async function runOrganizationExportWatchdog(
 
   for (const row of rows) {
     try {
-      const started = row.first_slice_taken_at !== null || row.join_started_at !== null;
+      // An export created with zero slices sets `join_started_at` immediately but stays untaken
+      // until its join acquires a lease and records progress.
+      const started =
+        row.first_slice_taken_at !== null ||
+        row.last_progressed_at !== null ||
+        row.join_lease_heartbeat_at !== null;
       if (!started) {
         const ageMs = nowMs - Date.parse(row.requested_at);
         if (ageMs >= untakenFailWindowMs) {
-          if (await failOrganizationExport(deps, row.id, 'watchdog_untaken_24h', { now })) {
+          if (
+            await failOrganizationExport(deps, row.id, 'watchdog_untaken_24h', {
+              now,
+              maxLastProgressedAt: null,
+            })
+          ) {
             result.failed += 1;
           }
           continue;
@@ -314,14 +314,15 @@ export async function runOrganizationExportWatchdog(
           ? nowMs - Date.parse(row.watchdog_resent_at)
           : Infinity;
         if (ageMs >= stallWindowMs && sinceResendMs >= stallWindowMs) {
-          await resendPendingWork(deps, row, now);
-          const { error: markError } = await deps.db
-            .from('organization_exports')
-            .update({ watchdog_resent_at: nowIso })
-            .eq('id', row.id)
-            .eq('state', 'preparing');
-          if (markError) throw fromDatabaseError(markError, 'record untaken export resend');
-          result.resent += 1;
+          if (await resendPendingWork(deps, row)) {
+            const { error: markError } = await deps.db
+              .from('organization_exports')
+              .update({ watchdog_resent_at: nowIso })
+              .eq('id', row.id)
+              .eq('state', 'preparing');
+            if (markError) throw fromDatabaseError(markError, 'record untaken export resend');
+            result.resent += 1;
+          }
         }
         continue;
       }
@@ -335,20 +336,28 @@ export async function runOrganizationExportWatchdog(
       if (nowMs - progressMs < stallWindowMs) continue;
 
       if (row.watchdog_resent_at !== null && Date.parse(row.watchdog_resent_at) >= progressMs) {
-        if (await failOrganizationExport(deps, row.id, 'watchdog_stalled', { now })) {
+        const maxLastProgressedAt =
+          row.last_progressed_at === null ? null : new Date(progressMs).toISOString();
+        if (
+          await failOrganizationExport(deps, row.id, 'watchdog_stalled', {
+            now,
+            maxLastProgressedAt,
+          })
+        ) {
           result.failed += 1;
         }
         continue;
       }
 
-      await resendPendingWork(deps, row, now);
-      const { error: markError } = await deps.db
-        .from('organization_exports')
-        .update({ watchdog_resent_at: nowIso })
-        .eq('id', row.id)
-        .eq('state', 'preparing');
-      if (markError) throw fromDatabaseError(markError, 'record stalled export resend');
-      result.resent += 1;
+      if (await resendPendingWork(deps, row)) {
+        const { error: markError } = await deps.db
+          .from('organization_exports')
+          .update({ watchdog_resent_at: nowIso })
+          .eq('id', row.id)
+          .eq('state', 'preparing');
+        if (markError) throw fromDatabaseError(markError, 'record stalled export resend');
+        result.resent += 1;
+      }
     } catch (rowError) {
       result.errors += 1;
       console.error(`Watchdog check for export ${row.id} failed: ${errorMessage(rowError)}`);

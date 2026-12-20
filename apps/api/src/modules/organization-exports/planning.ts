@@ -38,12 +38,9 @@ export type PlannedExportPart = {
   part_order: number;
 };
 
-export type CreatedExportPart = PlannedExportPart & { id: string };
-
 const clientFolderMaxLength = 80;
 const archiveFileOrgMaxLength = 100;
 const pageSize = 1000;
-const insertBatchSize = 500;
 
 export function sanitizePathSegment(raw: string, maxLength = clientFolderMaxLength) {
   const cleaned = raw
@@ -67,12 +64,12 @@ function fitWithSuffix(base: string, suffix: string, maxLength: number) {
 export function planClientFolderNames(clients: readonly ExportClientRow[]): Map<string, string> {
   const result = new Map<string, string>();
   const groups = [
-    clients.filter((client) => client.archived_at === null),
-    clients.filter((client) => client.archived_at !== null),
-  ];
+    { root: 'Clienți', rows: clients.filter((client) => client.archived_at === null) },
+    { root: 'Clienți arhivați', rows: clients.filter((client) => client.archived_at !== null) },
+  ] as const;
 
   for (const group of groups) {
-    const sorted = [...group].sort((a, b) =>
+    const sorted = [...group.rows].sort((a, b) =>
       byRomanianName({ id: a.id, name: a.legal_name }, { id: b.id, name: b.legal_name })
     );
     const bases = new Map<string, string>();
@@ -105,7 +102,7 @@ export function planClientFolderNames(clients: readonly ExportClientRow[]): Map<
       }
 
       used.add(candidate.toLocaleLowerCase('ro'));
-      result.set(client.id, candidate);
+      result.set(client.id, `${group.root}/${candidate}`);
     }
   }
 
@@ -189,36 +186,6 @@ export async function planExportPartsForOrganization(
     ? await loadClientsForExport(db, organizationId, includeArchived)
     : [];
   return planExportParts(clients, kinds);
-}
-
-export async function createPlannedExportParts(
-  db: AdminClient,
-  exportId: string,
-  organizationId: string,
-  kinds: readonly OrganizationExportKind[],
-  includeArchived: boolean
-): Promise<CreatedExportPart[]> {
-  const planned = await planExportPartsForOrganization(db, organizationId, kinds, includeArchived);
-  if (planned.length === 0) return [];
-
-  const created: CreatedExportPart[] = [];
-  for (let start = 0; start < planned.length; start += insertBatchSize) {
-    const batch = planned.slice(start, start + insertBatchSize).map((part) => ({
-      export_id: exportId,
-      organization_id: organizationId,
-      slice_kind: part.slice_kind,
-      client_id: part.client_id,
-      folder_name: part.folder_name,
-      part_order: part.part_order,
-    }));
-    const { data, error } = await db
-      .from('organization_export_parts')
-      .insert(batch)
-      .select('id, slice_kind, client_id, folder_name, part_order');
-    if (error) throw fromDatabaseError(error, 'insert organization export parts');
-    created.push(...data);
-  }
-  return created.sort((a, b) => a.part_order - b.part_order);
 }
 
 export function archiveFileName(organizationName: string, readyAt: string) {

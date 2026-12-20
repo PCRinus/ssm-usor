@@ -152,16 +152,20 @@ export async function failOrganizationExport(
   deps: ExportFailureDeps,
   exportId: string,
   reason: string,
-  options: { partId?: string; now?: Date } = {}
+  options: { partId?: string; now?: Date; maxLastProgressedAt?: string | null } = {}
 ) {
   const now = options.now ?? new Date();
-  const { data, error } = await deps.db
+  let query = deps.db
     .from('organization_exports')
     .update({ state: 'failed', failed_at: now.toISOString() })
     .eq('id', exportId)
-    .eq('state', 'preparing')
-    .select('id, organization_id, requested_by')
-    .maybeSingle();
+    .eq('state', 'preparing');
+  if (options.maxLastProgressedAt === null) {
+    query = query.is('last_progressed_at', null);
+  } else if (options.maxLastProgressedAt !== undefined) {
+    query = query.lte('last_progressed_at', options.maxLastProgressedAt);
+  }
+  const { data, error } = await query.select('id, organization_id, requested_by').maybeSingle();
   if (error) throw fromDatabaseError(error, 'fail organization export');
   if (!data) return false;
 

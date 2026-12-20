@@ -12,6 +12,7 @@ export type { OrganizationExportMessage };
 
 // Matches `max_retries: 3` in wrangler.jsonc plus the initial delivery.
 export const lastDelivery = 4;
+export const joinLeaseStaleMs = 2 * 60 * 1000;
 const retryDelaySeconds = 30;
 const queueBatchLimit = 100;
 
@@ -76,7 +77,8 @@ export const dispatchOrganizationExportMessage: OrganizationExportDispatcher = a
 async function handleTerminalExportMessage(
   deps: OrganizationExportQueueDeps,
   body: OrganizationExportMessage,
-  reason: string
+  reason: string,
+  now = new Date()
 ) {
   if (body.type === 'slice') {
     const { data: part, error } = await deps.db
@@ -90,12 +92,30 @@ async function handleTerminalExportMessage(
       await resendNextForDonePart(deps, body.exportId, part);
       return;
     }
+  } else {
+    const { data: exportRow, error } = await deps.db
+      .from('organization_exports')
+      .select('id, state, join_lease_holder, join_lease_heartbeat_at')
+      .eq('id', body.exportId)
+      .maybeSingle();
+    if (error) throw fromDatabaseError(error, 'read terminal export for join');
+    if (!exportRow || exportRow.state !== 'preparing') return;
+    const heartbeatMs = exportRow.join_lease_heartbeat_at
+      ? Date.parse(exportRow.join_lease_heartbeat_at)
+      : Number.NaN;
+    const leaseLive =
+      exportRow.join_lease_holder !== null &&
+      Number.isFinite(heartbeatMs) &&
+      now.getTime() - heartbeatMs < joinLeaseStaleMs;
+    if (leaseLive && exportRow.join_lease_holder !== body.leaseHolder) {
+      return;
+    }
   }
   await failOrganizationExport(
     deps,
     body.exportId,
     reason,
-    body.type === 'slice' ? { partId: body.partId } : undefined
+    body.type === 'slice' ? { partId: body.partId, now } : { now }
   );
 }
 

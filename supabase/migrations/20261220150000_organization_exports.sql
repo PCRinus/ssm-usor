@@ -83,8 +83,8 @@ create index organization_exports_ready_expires_idx
   where state = 'ready';
 
 create index organization_exports_uncleaned_parts_idx
-  on public.organization_exports (failed_at, id)
-  where state = 'failed' and parts_cleaned_at is null;
+  on public.organization_exports (requested_at, id)
+  where state <> 'preparing' and parts_cleaned_at is null;
 
 create index organization_exports_unremoved_files_idx
   on public.organization_exports (requested_at, id)
@@ -197,8 +197,7 @@ begin
     include_archived,
     requested_by,
     state,
-    join_started_at,
-    last_progressed_at
+    join_started_at
   )
   values (
     p_organization_id,
@@ -206,7 +205,6 @@ begin
     p_include_archived,
     p_requested_by,
     'preparing',
-    case when v_empty then v_now else null end,
     case when v_empty then v_now else null end
   )
   returning id, organization_exports.requested_at into v_export_id, v_requested_at;
@@ -302,7 +300,6 @@ begin
       expires_at = p_expires_at,
       size_bytes = p_size_bytes,
       storage_path = p_storage_path,
-      parts_cleaned_at = now(),
       last_progressed_at = p_ready_at,
       join_lease_holder = null,
       join_lease_heartbeat_at = null

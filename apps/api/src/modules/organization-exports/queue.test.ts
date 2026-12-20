@@ -1,5 +1,5 @@
 import type { MailService, OrganizationExportNoticeEmail } from '@ssm-usor/contracts';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { adminClient } from '../../lib/admin-db';
 import type { AlertMessage, AlertSender } from '../../lib/alerts';
@@ -24,6 +24,10 @@ import {
 } from './queue';
 
 stubFetch();
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const exportId = '11111111-1111-4111-8111-111111111111';
 const partId = '22222222-2222-4222-8222-222222222222';
@@ -225,6 +229,14 @@ describe('organization export main queue consumer', () => {
   it('does not email when the requester is no longer an owner', async () => {
     const errored = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { env, deps, sentAlerts, sentEmails } = makeDeps({
+      'GET /rest/v1/organization_exports': () => [
+        {
+          id: exportId,
+          state: 'preparing',
+          join_lease_holder: null,
+          join_lease_heartbeat_at: null,
+        },
+      ],
       'PATCH /rest/v1/organization_exports': () => [
         { id: exportId, organization_id: testOrganizationId, requested_by: testUser.id },
       ],
@@ -322,14 +334,85 @@ describe('organization export dead-letter consumer', () => {
 
   it('does nothing when failing an export that is no longer preparing', async () => {
     const { env, deps, sentAlerts, sentEmails } = makeDeps({
-      'PATCH /rest/v1/organization_exports': () => [],
+      'GET /rest/v1/organization_exports': () => [
+        {
+          id: exportId,
+          state: 'ready',
+          join_lease_holder: null,
+          join_lease_heartbeat_at: null,
+        },
+      ],
     });
 
     const message = queueMessage({ type: 'join', exportId }, 1);
     await consumeOrganizationExportDeadLetters({ messages: [message] }, env, deps);
 
     expect(message.acked).toBe(true);
+    expect(callsTo('/rest/v1/organization_exports', 'PATCH')).toHaveLength(0);
     expect(sentAlerts).toEqual([]);
     expect(sentEmails).toEqual([]);
+  });
+
+  it('acks and drops a dead-letter join when another holder holds a live lease', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-20T12:01:30.000Z'));
+
+    const { env, deps, sentAlerts, sentEmails } = makeDeps({
+      'GET /rest/v1/organization_exports': () => [
+        {
+          id: exportId,
+          state: 'preparing',
+          join_lease_holder: 'holder-2',
+          join_lease_heartbeat_at: '2026-12-20T12:00:00.000Z',
+        },
+      ],
+    });
+
+    const superseded = queueMessage({ type: 'join', exportId, leaseHolder: 'holder-1' }, 1);
+    const initial = queueMessage({ type: 'join', exportId }, 1);
+    await consumeOrganizationExportDeadLetters({ messages: [superseded, initial] }, env, deps);
+
+    expect(superseded.acked).toBe(true);
+    expect(initial.acked).toBe(true);
+    expect(callsTo('/rest/v1/organization_exports', 'PATCH')).toHaveLength(0);
+    expect(sentAlerts).toEqual([]);
+    expect(sentEmails).toEqual([]);
+  });
+
+  it('fails the export on a dead-letter join when the lease belongs to the same holder or is stale', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-20T12:05:00.000Z'));
+
+    for (const [leaseHolder, heartbeatAt] of [
+      ['holder-1', '2026-12-20T12:04:30.000Z'],
+      ['holder-2', '2026-12-20T12:02:59.000Z'],
+    ] as const) {
+      const { env, deps, sentAlerts, sentEmails } = makeDeps({
+        'GET /rest/v1/organization_exports': () => [
+          {
+            id: exportId,
+            state: 'preparing',
+            join_lease_holder: leaseHolder,
+            join_lease_heartbeat_at: heartbeatAt,
+          },
+        ],
+        'PATCH /rest/v1/organization_exports': () => [
+          { id: exportId, organization_id: testOrganizationId, requested_by: testUser.id },
+        ],
+        'POST /storage/v1/object/list/organization-exports': () => [],
+        'GET /rest/v1/organization_members': () => [{ user_id: testUser.id }],
+        'GET /rest/v1/organizations': () => [{ name: 'Prevenire Plus SRL' }],
+        [`GET /auth/v1/admin/users/${testUser.id}`]: () => ({
+          user: { id: testUser.id, email: 'owner@exemplu.ro' },
+        }),
+      });
+
+      const message = queueMessage({ type: 'join', exportId, leaseHolder: 'holder-1' }, 1);
+      await consumeOrganizationExportDeadLetters({ messages: [message] }, env, deps);
+
+      expect(message.acked).toBe(true);
+      expect(sentEmails).toHaveLength(1);
+      expect(sentAlerts[0]?.lines).toContain('Reason: dead_letter_join');
+    }
   });
 });

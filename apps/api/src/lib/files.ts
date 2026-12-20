@@ -120,10 +120,10 @@ function fileStore(
     }
   }
 
-  async function removeObjects(bucket: string, paths: string[]) {
+  async function removeObjects(bucket: string, paths: string[], context = 'remove client objects') {
     for (let start = 0; start < paths.length; start += 100) {
       const { error } = await storage.from(bucket).remove(paths.slice(start, start + 100));
-      if (error) throw fileError('remove client objects', error);
+      if (error) throw fileError(context, error);
     }
   }
 
@@ -373,13 +373,7 @@ function fileStore(
     },
 
     async removeOrganizationExportObjects(paths: string[]) {
-      if (paths.length === 0) return;
-      for (let start = 0; start < paths.length; start += 100) {
-        const { error } = await storage
-          .from(organizationExportsBucket)
-          .remove(paths.slice(start, start + 100));
-        if (error) throw fileError('remove organization export objects', error);
-      }
+      await removeObjects(organizationExportsBucket, paths, 'remove organization export objects');
     },
 
     async removeOrganizationExportFolder(folder: string) {
@@ -388,13 +382,11 @@ function fileStore(
         folder,
         'list organization export objects to delete'
       );
-      if (objects.length === 0) return;
-      for (let start = 0; start < objects.length; start += 100) {
-        const { error } = await storage
-          .from(organizationExportsBucket)
-          .remove(objects.slice(start, start + 100).map(({ path }) => path));
-        if (error) throw fileError('remove organization export objects', error);
-      }
+      await removeObjects(
+        organizationExportsBucket,
+        objects.map(({ path }) => path),
+        'remove organization export objects'
+      );
     },
   };
 }

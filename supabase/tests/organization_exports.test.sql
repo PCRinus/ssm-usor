@@ -1,5 +1,5 @@
 begin;
-select plan(44);
+select plan(49);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 select v.id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', v.email, '', now(), '{"provider":"email"}'::jsonb, '{}', now(), now()
@@ -222,11 +222,31 @@ select is(
   0,
   'specialist reads no exports'
 );
+
+select pg_temp.act_as('bbbbbbbb-0000-4000-8000-000000000001');
+select is_empty(
+  $$ select id from public.organization_exports
+     where organization_id = '11111111-0000-4000-8000-000000000001' $$,
+  'an owner of another organization sees none of this organization''s exports'
+);
+select results_eq(
+  $$ select id from public.organization_exports $$,
+  $$ values ('e0000004-0000-4000-8000-000000000004'::uuid) $$,
+  'an owner of another organization sees only their own organization''s exports'
+);
+
+select pg_temp.act_as_postgres();
+select set_config('role', 'anon', true),
+       set_config('request.jwt.claims', '{"role":"anon"}', true);
+select throws_ok(
+  $$ select id from public.organization_exports $$,
+  '42501', null, 'anon cannot select organization_exports'
+);
 select pg_temp.act_as_postgres();
 
 insert into public.organization_export_parts (id, export_id, organization_id, slice_kind, client_id, folder_name, part_order)
 values
-  ('f0000001-0000-4000-8000-000000000001', 'e0000001-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'client', 'c1c1c1c1-0000-4000-8000-000000000001', 'Client One', 0),
+  ('f0000001-0000-4000-8000-000000000001', 'e0000001-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'client', 'c1c1c1c1-0000-4000-8000-000000000001', 'Clienți/Client One', 0),
   ('f0000002-0000-4000-8000-000000000002', 'e0000001-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'library', null, null, 1);
 
 create temp table audit_before as select pg_temp.export_audit_count() as n;
@@ -266,7 +286,7 @@ select results_eq(
   $$ values (
        'client'::public.organization_export_slice_kind,
        'c1c1c1c1-0000-4000-8000-000000000001'::uuid,
-       'Client One',
+       'Clienți/Client One',
        0,
        1,
        '{"stage":"employees","afterId":"e1"}'::jsonb,
@@ -475,14 +495,52 @@ select ok(
   (select e_old.state = 'expired'
      and e_new.state = 'ready'
      and e_new.storage_path = 'archives/new/a.zip'
-     and e_new.parts_cleaned_at is not null
+     and e_new.parts_cleaned_at is null
      and e_new.join_lease_holder is null
      and e_new.join_lease_heartbeat_at is null
    from public.organization_exports e_old,
         public.organization_exports e_new
    where e_old.id = 'e0000001-0000-4000-8000-000000000001'
      and e_new.id = (select export_id from rpc_created)),
-  'finalize_organization_export expires the old ready row, clears the lease and stamps parts_cleaned_at'
+  'finalize_organization_export expires the old ready row, clears the lease and leaves parts_cleaned_at null'
+);
+
+select pg_temp.act_as_secret_key();
+select is_empty(
+  $$ select * from public.finalize_organization_export(
+       (select export_id from rpc_created),
+       'holder-1',
+       'archives/new/a.zip',
+       1024,
+       now(),
+       now() + interval '7 days'
+     ) $$,
+  'a second finalize_organization_export on an already-ready row returns no row'
+);
+select pg_temp.act_as_postgres();
+
+update public.organization_exports
+set join_lease_holder = 'org-b-holder', join_lease_heartbeat_at = now()
+where id = 'e0000004-0000-4000-8000-000000000004';
+
+select pg_temp.act_as_secret_key();
+create temp table rpc_finalized_first as
+select * from public.finalize_organization_export(
+  'e0000004-0000-4000-8000-000000000004',
+  'org-b-holder',
+  'archives/e4/a.zip',
+  2048,
+  now(),
+  now() + interval '7 days'
+);
+select pg_temp.act_as_postgres();
+
+select ok(
+  (select id = 'e0000004-0000-4000-8000-000000000004'
+     and replaced_export_id is null
+     and replaced_storage_path is null
+   from rpc_finalized_first),
+  'finalize_organization_export with no earlier ready row returns null replaced_*'
 );
 
 select pg_temp.act_as_secret_key();
@@ -497,9 +555,11 @@ select * from public.create_organization_export(
 select pg_temp.act_as_postgres();
 
 select ok(
-  (select cardinality(r.part_ids) = 0 and e.join_started_at is not null
+  (select cardinality(r.part_ids) = 0
+     and e.join_started_at is not null
+     and e.last_progressed_at is null
    from rpc_empty r join public.organization_exports e on e.id = r.export_id),
-  'create_organization_export starts join immediately when given zero parts'
+  'create_organization_export starts join immediately without stamping last_progressed_at when given zero parts'
 );
 
 select * from finish();

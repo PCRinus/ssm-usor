@@ -612,8 +612,18 @@ describe('organization exports routes', () => {
         p_include_archived: false,
         p_requested_by: testUser.id,
         p_parts: [
-          { slice_kind: 'client', client_id: clientId, folder_name: 'Alfa S.R.L', part_order: 0 },
-          { slice_kind: 'client', client_id: client2Id, folder_name: 'Zeta S.R.L', part_order: 1 },
+          {
+            slice_kind: 'client',
+            client_id: clientId,
+            folder_name: 'Clienți/Alfa S.R.L',
+            part_order: 0,
+          },
+          {
+            slice_kind: 'client',
+            client_id: client2Id,
+            folder_name: 'Clienți/Zeta S.R.L',
+            part_order: 1,
+          },
           { slice_kind: 'library', client_id: null, folder_name: null, part_order: 2 },
           { slice_kind: 'invoices', client_id: null, folder_name: null, part_order: 3 },
         ],

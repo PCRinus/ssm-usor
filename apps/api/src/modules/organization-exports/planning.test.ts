@@ -26,11 +26,11 @@ describe('organization export planning', () => {
 
     const names = planClientFolderNames(clients);
 
-    expect(names.get('1')).toBe('Alfa S.R.L (111)');
-    expect(names.get('2')).toBe('Alfa S.R.L (222)');
-    expect(names.get('3')).toBe('Alfa S.R.L');
-    expect(names.get('4')).toBe('Alfa S.R.L (2)');
-    expect(names.get('5')).toBe('Alfa S.R.L');
+    expect(names.get('1')).toBe('Clienți/Alfa S.R.L (111)');
+    expect(names.get('2')).toBe('Clienți/Alfa S.R.L (222)');
+    expect(names.get('3')).toBe('Clienți/Alfa S.R.L');
+    expect(names.get('4')).toBe('Clienți/Alfa S.R.L (2)');
+    expect(names.get('5')).toBe('Clienți arhivați/Alfa S.R.L');
   });
 
   it('keeps long truncated client names unique', () => {
@@ -42,8 +42,10 @@ describe('organization export planning', () => {
 
     const first = names.get('1')!;
     const second = names.get('2')!;
-    expect(first.length).toBeLessThanOrEqual(80);
-    expect(second.length).toBeLessThanOrEqual(80);
+    expect(first.startsWith('Clienți/')).toBe(true);
+    expect(second.startsWith('Clienți/')).toBe(true);
+    expect(first.slice('Clienți/'.length).length).toBeLessThanOrEqual(80);
+    expect(second.slice('Clienți/'.length).length).toBeLessThanOrEqual(80);
     expect(first).not.toBe(second);
     expect(first).toContain('(1001)');
     expect(second).toContain('(1002)');
@@ -60,9 +62,14 @@ describe('organization export planning', () => {
     );
 
     expect(parts).toEqual([
-      { slice_kind: 'client', client_id: 'c1', folder_name: 'Beta SRL', part_order: 0 },
-      { slice_kind: 'client', client_id: 'c2', folder_name: 'Zeta SRL', part_order: 1 },
-      { slice_kind: 'client', client_id: 'c3', folder_name: 'Arhivat SRL', part_order: 2 },
+      { slice_kind: 'client', client_id: 'c1', folder_name: 'Clienți/Beta SRL', part_order: 0 },
+      { slice_kind: 'client', client_id: 'c2', folder_name: 'Clienți/Zeta SRL', part_order: 1 },
+      {
+        slice_kind: 'client',
+        client_id: 'c3',
+        folder_name: 'Clienți arhivați/Arhivat SRL',
+        part_order: 2,
+      },
       { slice_kind: 'library', client_id: null, folder_name: null, part_order: 3 },
       { slice_kind: 'invoices', client_id: null, folder_name: null, part_order: 4 },
     ]);
