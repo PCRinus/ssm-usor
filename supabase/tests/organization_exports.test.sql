@@ -1,5 +1,5 @@
 begin;
-select plan(27);
+select plan(39);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 select v.id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', v.email, '', now(), '{"provider":"email"}'::jsonb, '{}', now(), now()
@@ -59,6 +59,12 @@ select results_eq(
 );
 
 select is(
+  (select count(*)::int from storage.buckets where file_size_limit is null),
+  0,
+  'every storage bucket sets its own file_size_limit'
+);
+
+select is(
   (select count(*)::int from pg_policies
    where schemaname = 'storage' and tablename = 'objects'
      and (coalesce(qual, '') like '%organization-exports%' or coalesce(with_check, '') like '%organization-exports%')),
@@ -84,12 +90,19 @@ select is_empty(
   $$ select r.rolname
      from pg_roles r
      where r.rolname in ('anon', 'authenticated')
-       and has_function_privilege(
-         r.oid,
-         'public.complete_organization_export_part(uuid, jsonb, jsonb, jsonb, jsonb, text)',
-         'execute'
+       and (
+         has_function_privilege(
+           r.oid,
+           'public.complete_organization_export_part(uuid, jsonb, jsonb, jsonb, jsonb, text)',
+           'execute'
+         )
+         or has_function_privilege(
+           r.oid,
+           'public.create_organization_export(uuid, text[], boolean, uuid, jsonb)',
+           'execute'
+         )
        ) $$,
-  'anon and authenticated cannot execute complete_organization_export_part'
+  'anon and authenticated cannot execute export RPCs'
 );
 
 select pg_temp.act_as_secret_key('{"x-audit-actor": "aaaaaaaa-0000-4000-8000-000000000001"}');
@@ -134,19 +147,46 @@ select throws_ok(
   'a ready export alongside a preparing export for the same organization is refused'
 );
 
+select throws_ok(
+  $$ insert into public.organization_exports (organization_id, kinds, state)
+     values ('11111111-0000-4000-8000-000000000001', array['library'], 'failed') $$,
+  '23514',
+  null,
+  'a failed export requires failed_at'
+);
+
 select lives_ok(
-  $$ insert into public.organization_exports (id, organization_id, kinds, state)
-     values ('e0000002-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000001', array['library'], 'failed'),
-            ('e0000003-0000-4000-8000-000000000003', '11111111-0000-4000-8000-000000000001', array['library'], 'expired'),
-            ('e0000004-0000-4000-8000-000000000004', '22222222-0000-4000-8000-000000000002', array['library'], 'preparing') $$,
+  $$ insert into public.organization_exports (id, organization_id, kinds, state, failed_at)
+     values ('e0000002-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000001', array['library'], 'failed', now()),
+            ('e0000003-0000-4000-8000-000000000003', '11111111-0000-4000-8000-000000000001', array['library'], 'expired', null),
+            ('e0000004-0000-4000-8000-000000000004', '22222222-0000-4000-8000-000000000002', array['library'], 'preparing', null) $$,
   'failed, expired and another organization''s preparing rows coexist with an active export'
 );
 
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001');
 select is(
-  (select count(*)::int from public.organization_exports),
+  (select count(*)::int from (
+    select id, organization_id, kinds, include_archived, requested_by, requested_at, state, ready_at, expires_at, size_bytes
+    from public.organization_exports
+  ) as allowed_cols),
   3,
-  'owner reads only their organization''s exports'
+  'owner reads the allowed columns of their organization''s exports'
+);
+select throws_ok(
+  $$ select upload_url from public.organization_exports $$,
+  '42501', null, 'owner cannot read upload_url'
+);
+select throws_ok(
+  $$ select storage_path from public.organization_exports $$,
+  '42501', null, 'owner cannot read storage_path'
+);
+select throws_ok(
+  $$ select join_lease_holder from public.organization_exports $$,
+  '42501', null, 'owner cannot read join_lease_holder'
+);
+select throws_ok(
+  $$ select cuprins_bytes from public.organization_exports $$,
+  '42501', null, 'owner cannot read cuprins_bytes'
 );
 select throws_ok(
   $$ insert into public.organization_exports (organization_id, kinds) values ('11111111-0000-4000-8000-000000000001', array['library']) $$,
@@ -163,7 +203,9 @@ select throws_ok(
 
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000002');
 select is(
-  (select count(*)::int from public.organization_exports),
+  (select count(*)::int from (
+    select id from public.organization_exports
+  ) as specialist_view),
   0,
   'specialist reads no exports'
 );
@@ -177,6 +219,17 @@ values
 create temp table audit_before as select pg_temp.export_audit_count() as n;
 
 select pg_temp.act_as_secret_key();
+select results_eq(
+  $$ select recorded, next_part_id, start_join, export_id
+     from public.complete_organization_export_part(
+       '99999999-0000-4000-8000-000000000009',
+       '[]'::jsonb,
+       '[]'::jsonb
+     ) $$,
+  $$ values (false, null::uuid, false, null::uuid) $$,
+  'completing a missing part returns recorded = false without falling through'
+);
+
 create temp table first_done as
 select * from public.complete_organization_export_part(
   'f0000001-0000-4000-8000-000000000001',
@@ -283,7 +336,8 @@ select throws_ok(
   'cuprins_bytes requires cuprins_modified_at'
 );
 
-update public.organization_exports set state = 'expired' where id = 'e0000001-0000-4000-8000-000000000001';
+update public.organization_exports set state = 'ready', ready_at = now(), expires_at = now() + interval '7 days', size_bytes = 512, storage_path = 'archives/e1/a.zip'
+where id = 'e0000001-0000-4000-8000-000000000001';
 delete from public.organization_exports where id = 'e0000003-0000-4000-8000-000000000003';
 
 select is(
@@ -307,6 +361,76 @@ select results_eq(
   'completing a part of a failed export is refused'
 );
 select pg_temp.act_as_postgres();
+
+select pg_temp.act_as_secret_key('{"x-audit-actor": "aaaaaaaa-0000-4000-8000-000000000001"}');
+create temp table rpc_created as
+select * from public.create_organization_export(
+  '11111111-0000-4000-8000-000000000001',
+  array['client_documentation', 'library'],
+  false,
+  'aaaaaaaa-0000-4000-8000-000000000001',
+  '[
+    {"slice_kind":"client","client_id":"c1c1c1c1-0000-4000-8000-000000000001","folder_name":"Client One","part_order":0},
+    {"slice_kind":"library","client_id":null,"folder_name":null,"part_order":1}
+  ]'::jsonb
+);
+select pg_temp.act_as_postgres();
+
+select ok(
+  (select export_id is not null
+     and cardinality(part_ids) = 2
+     and replaced_export_id = 'e0000001-0000-4000-8000-000000000001'
+     and replaced_storage_path = 'archives/e1/a.zip'
+   from rpc_created),
+  'create_organization_export atomically replaces a ready export and inserts its parts'
+);
+
+select is(
+  (select state from public.organization_exports where id = 'e0000001-0000-4000-8000-000000000001'),
+  'expired'::public.organization_export_state,
+  'the replaced ready export becomes expired in the same transaction'
+);
+
+select results_eq(
+  $$ select actor_id, source from audit.events
+     where table_name = 'organization_exports' and row_id = (select export_id from rpc_created) $$,
+  $$ values ('aaaaaaaa-0000-4000-8000-000000000001'::uuid, 'api') $$,
+  'create_organization_export preserves x-audit-actor attribution'
+);
+
+select pg_temp.act_as_secret_key();
+select throws_ok(
+  $$ select * from public.create_organization_export(
+       '11111111-0000-4000-8000-000000000001',
+       array['library'],
+       false,
+       'aaaaaaaa-0000-4000-8000-000000000001',
+       '[{"slice_kind":"library","client_id":null,"folder_name":null,"part_order":0}]'::jsonb
+     ) $$,
+  '23505',
+  null,
+  'create_organization_export refuses while another export is preparing'
+);
+select pg_temp.act_as_postgres();
+
+update public.organization_exports set state = 'expired' where id = (select export_id from rpc_created);
+
+select pg_temp.act_as_secret_key();
+create temp table rpc_empty as
+select * from public.create_organization_export(
+  '11111111-0000-4000-8000-000000000001',
+  array['client_documentation'],
+  false,
+  'aaaaaaaa-0000-4000-8000-000000000001',
+  '[]'::jsonb
+);
+select pg_temp.act_as_postgres();
+
+select ok(
+  (select cardinality(r.part_ids) = 0 and e.join_started_at is not null
+   from rpc_empty r join public.organization_exports e on e.id = r.export_id),
+  'create_organization_export starts join immediately when given zero parts'
+);
 
 select * from finish();
 rollback;

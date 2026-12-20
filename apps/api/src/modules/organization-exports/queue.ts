@@ -73,6 +73,32 @@ export const dispatchOrganizationExportMessage: OrganizationExportDispatcher = a
   console.log(`Organization export ${message.type} for ${message.exportId}: not built yet`);
 };
 
+async function handleTerminalExportMessage(
+  deps: OrganizationExportQueueDeps,
+  body: OrganizationExportMessage,
+  reason: string
+) {
+  if (body.type === 'slice') {
+    const { data: part, error } = await deps.db
+      .from('organization_export_parts')
+      .select('id, state, part_order, continuation')
+      .eq('id', body.partId)
+      .eq('export_id', body.exportId)
+      .maybeSingle();
+    if (error) throw fromDatabaseError(error, 'read terminal export part');
+    if (part?.state === 'done') {
+      await resendNextForDonePart(deps, body.exportId, part);
+      return;
+    }
+  }
+  await failOrganizationExport(
+    deps,
+    body.exportId,
+    reason,
+    body.type === 'slice' ? { partId: body.partId } : undefined
+  );
+}
+
 export async function consumeOrganizationExportBatch(
   batch: { messages: readonly OrganizationExportQueueMessage[] },
   env: ApiEnv['Bindings'],
@@ -99,12 +125,7 @@ export async function consumeOrganizationExportBatch(
         continue;
       }
       try {
-        await failOrganizationExport(
-          deps,
-          body.exportId,
-          `${body.type}_failed`,
-          body.type === 'slice' ? { partId: body.partId } : undefined
-        );
+        await handleTerminalExportMessage(deps, body, `${body.type}_failed`);
         message.ack();
       } catch (recordingError) {
         console.error(
@@ -166,26 +187,7 @@ export async function consumeOrganizationExportDeadLetters(
     }
     const body = parsed.data;
     try {
-      if (body.type === 'slice') {
-        const { data: part, error } = await deps.db
-          .from('organization_export_parts')
-          .select('id, state, part_order, continuation')
-          .eq('id', body.partId)
-          .eq('export_id', body.exportId)
-          .maybeSingle();
-        if (error) throw fromDatabaseError(error, 'read dead-letter export part');
-        if (part?.state === 'done') {
-          await resendNextForDonePart(deps, body.exportId, part);
-          message.ack();
-          continue;
-        }
-      }
-      await failOrganizationExport(
-        deps,
-        body.exportId,
-        `dead_letter_${body.type}`,
-        body.type === 'slice' ? { partId: body.partId } : undefined
-      );
+      await handleTerminalExportMessage(deps, body, `dead_letter_${body.type}`);
       message.ack();
     } catch (error) {
       console.error(

@@ -19,10 +19,6 @@ export type ExportFailureDeps = {
 
 export type ExportRecipient = { to: string; organizationName: string };
 
-/**
- * The person who requested the archive, only while they are still an owner of the organization
- * (ADR 029).
- */
 export async function requesterOwnerRecipient(
   db: AdminClient,
   organizationId: string,
@@ -64,8 +60,7 @@ export async function sendExportReadyEmail(
     requested_by: string | null;
     kinds: string[];
     include_archived: boolean;
-    ready_at: string;
-    expires_at: string | null;
+    expires_at: string;
     size_bytes: number;
   },
   now = new Date()
@@ -87,7 +82,7 @@ export async function sendExportReadyEmail(
 
     const accessUntil = subscription.data?.access_until ?? null;
     const deletesAt = deletionDateOf(accessUntil, accessAt(accessUntil, now));
-    const expiresAt = effectiveExpiresAt(archive.ready_at, archive.expires_at, deletesAt);
+    const expiresAt = effectiveExpiresAt(archive.expires_at, deletesAt);
 
     await env.MAIL.sendOrganizationExportNotice({
       to: recipient.to,
@@ -151,15 +146,18 @@ export async function alertExportFailed(
 }
 
 // Only transitions preparing -> failed, so concurrent failures notify and alert at most once.
+// Leaves `parts_cleaned_at` null so the nightly sweep catches late chunks uploaded by in-flight
+// invocations after failure.
 export async function failOrganizationExport(
   deps: ExportFailureDeps,
   exportId: string,
   reason: string,
   options: { partId?: string; now?: Date } = {}
 ) {
+  const now = options.now ?? new Date();
   const { data, error } = await deps.db
     .from('organization_exports')
-    .update({ state: 'failed' })
+    .update({ state: 'failed', failed_at: now.toISOString() })
     .eq('id', exportId)
     .eq('state', 'preparing')
     .select('id, organization_id, requested_by')
@@ -167,26 +165,17 @@ export async function failOrganizationExport(
   if (error) throw fromDatabaseError(error, 'fail organization export');
   if (!data) return false;
 
-  const now = options.now ?? new Date();
   await Promise.allSettled([
-    (async () => {
-      try {
-        await deps.files.removeOrganizationExportFolder(`parts/${exportId}`);
-        const marked = await deps.db
-          .from('organization_exports')
-          .update({ parts_cleaned_at: now.toISOString() })
-          .eq('id', exportId);
-        if (marked.error) {
-          console.error(
-            `Failed export ${exportId} parts_cleaned_at was not saved: ${marked.error.message}`
-          );
-        }
-      } catch (cleanupError) {
-        console.error(
-          `Parts of failed export ${exportId} were left for nightly clean-up: ${errorMessage(cleanupError)}`
-        );
-      }
-    })(),
+    deps.files.removeOrganizationExportFolder(`parts/${exportId}`).catch((cleanupError) => {
+      console.error(
+        `Parts of failed export ${exportId} were left for nightly clean-up: ${errorMessage(cleanupError)}`
+      );
+    }),
+    deps.files.removeOrganizationExportFolder(`archives/${exportId}`).catch((cleanupError) => {
+      console.error(
+        `Archive folder of failed export ${exportId} was left for nightly clean-up: ${errorMessage(cleanupError)}`
+      );
+    }),
     sendExportFailedEmail({ ...deps.env, MAIL: deps.mail }, deps.db, data),
     alertExportFailed(deps.alerts, {
       exportId: data.id,

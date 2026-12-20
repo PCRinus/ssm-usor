@@ -1,16 +1,17 @@
-import type { OrganizationExportKind } from '@ssm-usor/contracts';
+import { type OrganizationExportKind, readOnlyDays } from '@ssm-usor/contracts';
 
 import { fromDatabaseError } from '../../lib/db';
 import type { ApiEnv, OrganizationExportMessage } from '../../lib/env';
 import { errorMessage } from '../../lib/errors';
-import { accessAt, deletionDateOf, effectiveExpiresAt, isExpiredAt } from './expiry';
 import { failOrganizationExport } from './notifications';
 import { createPlannedExportParts } from './planning';
 import { exportQueueDeps, type OrganizationExportQueueDeps, sendExportMessages } from './queue';
 
 export const stallWindowMs = 2 * 60 * 60 * 1000;
 export const untakenFailWindowMs = 24 * 60 * 60 * 1000;
-const jobBatchLimit = 100;
+export const failedCleanupGraceMs = 15 * 60 * 1000;
+const defaultPageSize = 100;
+const dayMs = 86_400_000;
 
 export type ExportCleanUpResult = {
   expired: number;
@@ -19,10 +20,24 @@ export type ExportCleanUpResult = {
   errors: number;
 };
 
+async function collectPages<Row>(
+  pageSize: number,
+  fetchPage: (from: number, to: number) => Promise<Row[]>
+): Promise<Row[]> {
+  const rows: Row[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const page = await fetchPage(from, from + pageSize - 1);
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+  }
+}
+
 export async function cleanUpOrganizationExports(
   deps: OrganizationExportQueueDeps,
-  now = new Date()
+  now = new Date(),
+  options: { pageSize?: number } = {}
 ): Promise<ExportCleanUpResult> {
+  const pageSize = options.pageSize ?? defaultPageSize;
   const result: ExportCleanUpResult = {
     expired: 0,
     filesRemoved: 0,
@@ -30,33 +45,55 @@ export async function cleanUpOrganizationExports(
     errors: 0,
   };
   const nowIso = now.toISOString();
+  const readOnlyDeletionCutoffIso = new Date(now.getTime() - readOnlyDays * dayMs).toISOString();
+  const failedGraceCutoffIso = new Date(now.getTime() - failedCleanupGraceMs).toISOString();
 
-  const { data: readyRows, error: readyError } = await deps.db
-    .from('organization_exports')
-    .select('id, organization_id, ready_at, expires_at, storage_path')
-    .eq('state', 'ready')
-    .limit(jobBatchLimit);
-  if (readyError) throw fromDatabaseError(readyError, 'ready organization exports for clean-up');
+  const expiredByRetention = await collectPages(pageSize, async (from, to) => {
+    const { data, error } = await deps.db
+      .from('organization_exports')
+      .select('id, storage_path')
+      .eq('state', 'ready')
+      .lte('expires_at', nowIso)
+      .order('expires_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to);
+    if (error) throw fromDatabaseError(error, 'expired ready organization exports');
+    return data;
+  });
 
-  const readyOrgIds = [...new Set(readyRows.map((row) => row.organization_id))];
-  const accessUntilByOrg = new Map<string, string | null>();
-  if (readyOrgIds.length > 0) {
-    const { data: subscriptions, error: subError } = await deps.db
+  const deletedOrgIds = await collectPages(pageSize, async (from, to) => {
+    const { data, error } = await deps.db
       .from('subscriptions')
-      .select('organization_id, access_until')
-      .in('organization_id', readyOrgIds);
-    if (subError) throw fromDatabaseError(subError, 'subscriptions for export clean-up');
-    for (const sub of subscriptions) {
-      accessUntilByOrg.set(sub.organization_id, sub.access_until);
-    }
+      .select('organization_id')
+      .lte('access_until', readOnlyDeletionCutoffIso)
+      .order('organization_id', { ascending: true })
+      .range(from, to);
+    if (error) throw fromDatabaseError(error, 'subscriptions past read-only deletion');
+    return data.map((row) => row.organization_id);
+  });
+
+  const expiredReadyById = new Map<string, { id: string; storage_path: string | null }>();
+  for (const row of expiredByRetention) expiredReadyById.set(row.id, row);
+
+  for (let start = 0; start < deletedOrgIds.length; start += pageSize) {
+    const orgChunk = deletedOrgIds.slice(start, start + pageSize);
+    const expiredByDeletion = await collectPages(pageSize, async (from, to) => {
+      const { data, error } = await deps.db
+        .from('organization_exports')
+        .select('id, storage_path')
+        .eq('state', 'ready')
+        .in('organization_id', orgChunk)
+        .gt('expires_at', nowIso)
+        .order('expires_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to);
+      if (error) throw fromDatabaseError(error, 'ready exports of organizations past deletion');
+      return data;
+    });
+    for (const row of expiredByDeletion) expiredReadyById.set(row.id, row);
   }
 
-  for (const row of readyRows) {
-    if (!row.ready_at) continue;
-    const accessUntil = accessUntilByOrg.get(row.organization_id) ?? null;
-    const deletesAt = deletionDateOf(accessUntil, accessAt(accessUntil, now));
-    const expiresAt = effectiveExpiresAt(row.ready_at, row.expires_at, deletesAt);
-    if (!isExpiredAt(expiresAt, now)) continue;
+  for (const row of expiredReadyById.values()) {
     try {
       if (row.storage_path) {
         await deps.files.removeOrganizationExportObjects([row.storage_path]);
@@ -74,14 +111,19 @@ export async function cleanUpOrganizationExports(
     }
   }
 
-  const { data: unremovedExpired, error: expiredError } = await deps.db
-    .from('organization_exports')
-    .select('id, storage_path')
-    .eq('state', 'expired')
-    .not('storage_path', 'is', null)
-    .is('file_deleted_at', null)
-    .limit(jobBatchLimit);
-  if (expiredError) throw fromDatabaseError(expiredError, 'expired exports with unremoved files');
+  const unremovedExpired = await collectPages(pageSize, async (from, to) => {
+    const { data, error } = await deps.db
+      .from('organization_exports')
+      .select('id, storage_path')
+      .eq('state', 'expired')
+      .not('storage_path', 'is', null)
+      .is('file_deleted_at', null)
+      .order('requested_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to);
+    if (error) throw fromDatabaseError(error, 'expired exports with unremoved files');
+    return data;
+  });
 
   for (const row of unremovedExpired) {
     if (!row.storage_path) continue;
@@ -99,17 +141,26 @@ export async function cleanUpOrganizationExports(
     }
   }
 
-  const { data: failedRows, error: failedError } = await deps.db
-    .from('organization_exports')
-    .select('id')
-    .eq('state', 'failed')
-    .is('parts_cleaned_at', null)
-    .limit(jobBatchLimit);
-  if (failedError) throw fromDatabaseError(failedError, 'failed exports with leftover parts');
+  // Sweep failed rows only after the 15-minute Worker wall-time window so late chunks uploaded by
+  // in-flight slice or join invocations are deleted too.
+  const failedRows = await collectPages(pageSize, async (from, to) => {
+    const { data, error } = await deps.db
+      .from('organization_exports')
+      .select('id')
+      .eq('state', 'failed')
+      .is('parts_cleaned_at', null)
+      .lte('failed_at', failedGraceCutoffIso)
+      .order('failed_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to);
+    if (error) throw fromDatabaseError(error, 'failed exports with leftover parts');
+    return data;
+  });
 
   for (const row of failedRows) {
     try {
       await deps.files.removeOrganizationExportFolder(`parts/${row.id}`);
+      await deps.files.removeOrganizationExportFolder(`archives/${row.id}`);
       const { error } = await deps.db
         .from('organization_exports')
         .update({ parts_cleaned_at: nowIso })
@@ -119,7 +170,7 @@ export async function cleanUpOrganizationExports(
     } catch (error) {
       result.errors += 1;
       console.error(
-        `Leftover parts of failed export ${row.id} were not deleted: ${errorMessage(error)}`
+        `Leftover objects of failed export ${row.id} were not deleted: ${errorMessage(error)}`
       );
     }
   }
@@ -234,15 +285,19 @@ export async function runOrganizationExportWatchdog(
   const nowMs = now.getTime();
   const nowIso = now.toISOString();
 
-  const { data: rows, error } = await deps.db
-    .from('organization_exports')
-    .select(
-      'id, organization_id, kinds, include_archived, requested_at, first_slice_taken_at, last_progressed_at, join_started_at, join_lease_holder, join_lease_heartbeat_at, watchdog_resent_at'
-    )
-    .eq('state', 'preparing')
-    .order('requested_at', { ascending: true })
-    .limit(jobBatchLimit);
-  if (error) throw fromDatabaseError(error, 'preparing organization exports for watchdog');
+  const rows = await collectPages(defaultPageSize, async (from, to) => {
+    const { data, error } = await deps.db
+      .from('organization_exports')
+      .select(
+        'id, organization_id, kinds, include_archived, requested_at, first_slice_taken_at, last_progressed_at, join_started_at, join_lease_holder, join_lease_heartbeat_at, watchdog_resent_at'
+      )
+      .eq('state', 'preparing')
+      .order('requested_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to);
+    if (error) throw fromDatabaseError(error, 'preparing organization exports for watchdog');
+    return data;
+  });
 
   for (const row of rows) {
     try {

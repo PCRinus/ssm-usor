@@ -5389,6 +5389,7 @@ export type Database = {
           cuprins_bytes: string | null;
           cuprins_modified_at: string | null;
           expires_at: string | null;
+          failed_at: string | null;
           file_deleted_at: string | null;
           first_slice_taken_at: string | null;
           id: string;
@@ -5414,6 +5415,7 @@ export type Database = {
           cuprins_bytes?: string | null;
           cuprins_modified_at?: string | null;
           expires_at?: string | null;
+          failed_at?: string | null;
           file_deleted_at?: string | null;
           first_slice_taken_at?: string | null;
           id?: string;
@@ -5438,6 +5440,7 @@ export type Database = {
           cuprins_bytes?: string | null;
           cuprins_modified_at?: string | null;
           expires_at?: string | null;
+          failed_at?: string | null;
           file_deleted_at?: string | null;
           first_slice_taken_at?: string | null;
           id?: string;
@@ -11660,6 +11663,22 @@ export type Database = {
           owner_full_name: string;
         };
         Returns: string;
+      };
+      create_organization_export: {
+        Args: {
+          p_include_archived: boolean;
+          p_kinds: string[];
+          p_organization_id: string;
+          p_parts: Json;
+          p_requested_by: string;
+        };
+        Returns: {
+          export_id: string;
+          part_ids: string[];
+          replaced_export_id: string;
+          replaced_storage_path: string;
+          requested_at: string;
+        }[];
       };
       create_organization_invitation: {
         Args: {

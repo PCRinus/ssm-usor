@@ -64,10 +64,6 @@ function fitWithSuffix(base: string, suffix: string, maxLength: number) {
   return `${trimmed || 'Fără nume'}${suffix}`;
 }
 
-/**
- * Assigns unique Windows-safe folder names to clients before any slice runs, so parallel slices
- * never collide (ADR 029). Active and archived clients live under separate root folders.
- */
 export function planClientFolderNames(clients: readonly ExportClientRow[]): Map<string, string> {
   const result = new Map<string, string>();
   const groups = [
@@ -183,6 +179,18 @@ export async function loadClientsForExport(
   }
 }
 
+export async function planExportPartsForOrganization(
+  db: AdminClient,
+  organizationId: string,
+  kinds: readonly OrganizationExportKind[],
+  includeArchived: boolean
+): Promise<PlannedExportPart[]> {
+  const clients = hasClientLevelKind(kinds)
+    ? await loadClientsForExport(db, organizationId, includeArchived)
+    : [];
+  return planExportParts(clients, kinds);
+}
+
 export async function createPlannedExportParts(
   db: AdminClient,
   exportId: string,
@@ -190,10 +198,7 @@ export async function createPlannedExportParts(
   kinds: readonly OrganizationExportKind[],
   includeArchived: boolean
 ): Promise<CreatedExportPart[]> {
-  const clients = hasClientLevelKind(kinds)
-    ? await loadClientsForExport(db, organizationId, includeArchived)
-    : [];
-  const planned = planExportParts(clients, kinds);
+  const planned = await planExportPartsForOrganization(db, organizationId, kinds, includeArchived);
   if (planned.length === 0) return [];
 
   const created: CreatedExportPart[] = [];

@@ -17,12 +17,8 @@ export function retentionExpiresAt(readyAt: string) {
   return new Date(Date.parse(readyAt) + organizationExportRetentionDays * dayMs).toISOString();
 }
 
-export function effectiveExpiresAt(
-  readyAt: string,
-  storedExpiresAt: string | null,
-  deletesAt: string | null
-) {
-  const retentionMs = Date.parse(storedExpiresAt ?? retentionExpiresAt(readyAt));
+export function effectiveExpiresAt(storedExpiresAt: string, deletesAt: string | null) {
+  const retentionMs = Date.parse(storedExpiresAt);
   if (!deletesAt) return new Date(retentionMs).toISOString();
   return new Date(Math.min(retentionMs, Date.parse(deletesAt))).toISOString();
 }

@@ -336,28 +336,8 @@ describe('organization exports routes', () => {
       mockMember(
         { role: 'owner' },
         {
-          'GET /rest/v1/organization_exports': () => [
-            { id: oldExportId, state: 'preparing', storage_path: null },
-          ],
-        }
-      );
-
-      const response = await apiRequest(
-        '/organization/exports',
-        { method: 'POST', body: validBody },
-        ownerBindings()
-      );
-
-      expect(response.status).toBe(409);
-      expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('export_in_progress');
-    });
-
-    it('refuses with 409 export_in_progress on concurrent unique index conflict', async () => {
-      mockMember(
-        { role: 'owner' },
-        {
-          'GET /rest/v1/organization_exports': () => [],
-          'POST /rest/v1/organization_exports': () =>
+          'GET /rest/v1/clients': () => [],
+          'POST /rest/v1/rpc/create_organization_export': () =>
             databaseError('23505', 'duplicate key value violates unique constraint', 409),
         }
       );
@@ -372,10 +352,10 @@ describe('organization exports routes', () => {
       expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('export_in_progress');
     });
 
-    it('replaces a ready archive, attributes x-audit-actor, plans slices and sends queue messages (including while read-only)', async () => {
+    it('atomically replaces a ready archive, attributes x-audit-actor, plans slices and sends queue messages (including while read-only)', async () => {
       const { queue, sent } = makeQueue();
       const removedPaths: string[][] = [];
-      let insertedParts: Record<string, unknown>[] = [];
+      let rpcArgs: Record<string, unknown> | undefined;
       const partIds = [
         'aaaaaaaa-0000-4000-8000-000000000001',
         'aaaaaaaa-0000-4000-8000-000000000002',
@@ -386,32 +366,6 @@ describe('organization exports routes', () => {
       mockMember(
         { role: 'owner', access: 'read_only' },
         {
-          'GET /rest/v1/organization_exports': () => [
-            {
-              id: oldExportId,
-              state: 'ready',
-              storage_path: `archives/${oldExportId}/archive.zip`,
-            },
-          ],
-          'PATCH /rest/v1/organization_exports': () => [],
-          'DELETE /storage/v1/object/organization-exports': (call) => {
-            removedPaths.push((call.body as { prefixes: string[] }).prefixes);
-            return [];
-          },
-          'POST /rest/v1/organization_exports': (call) => {
-            expect(call.secret).toBe(true);
-            expect(call.headers.get(auditActorHeader)).toBe(testUser.id);
-            return [
-              {
-                id: exportId,
-                kinds: ['client_documentation', 'library', 'invoices'],
-                include_archived: false,
-                requested_by: testUser.id,
-                requested_at: '2026-12-20T12:00:00Z',
-                state: 'preparing',
-              },
-            ];
-          },
           'GET /rest/v1/clients': (call) => {
             expect(call.url.searchParams.get('stage')).toBe('eq.client');
             expect(call.url.searchParams.get('archived_at')).toBe('is.null');
@@ -420,16 +374,25 @@ describe('organization exports routes', () => {
               { id: clientId, legal_name: 'Alfa S.R.L.', cui: '111', archived_at: null },
             ];
           },
-          'POST /rest/v1/organization_export_parts': (call) => {
-            insertedParts = call.body as Record<string, unknown>[];
-            return insertedParts.map((row, index) => ({
-              id: partIds[index]!,
-              slice_kind: row.slice_kind,
-              client_id: row.client_id,
-              folder_name: row.folder_name,
-              part_order: row.part_order,
-            }));
+          'POST /rest/v1/rpc/create_organization_export': (call) => {
+            expect(call.secret).toBe(true);
+            expect(call.headers.get(auditActorHeader)).toBe(testUser.id);
+            rpcArgs = call.body as Record<string, unknown>;
+            return [
+              {
+                export_id: exportId,
+                requested_at: '2026-12-20T12:00:00Z',
+                part_ids: partIds,
+                replaced_export_id: oldExportId,
+                replaced_storage_path: `archives/${oldExportId}/archive.zip`,
+              },
+            ];
           },
+          'DELETE /storage/v1/object/organization-exports': (call) => {
+            removedPaths.push((call.body as { prefixes: string[] }).prefixes);
+            return [];
+          },
+          'PATCH /rest/v1/organization_exports': () => [],
           'GET /rest/v1/profiles': () => [{ full_name: 'Olga Popescu' }],
         }
       );
@@ -457,67 +420,39 @@ describe('organization exports routes', () => {
         },
       });
 
-      const patchCalls = callsTo('/rest/v1/organization_exports', 'PATCH');
-      expect(patchCalls.some((call) => (call.body as { state?: string }).state === 'expired')).toBe(
-        true
-      );
+      expect(rpcArgs).toEqual({
+        p_organization_id: testOrganizationId,
+        p_kinds: ['client_documentation', 'library', 'invoices'],
+        p_include_archived: false,
+        p_requested_by: testUser.id,
+        p_parts: [
+          { slice_kind: 'client', client_id: clientId, folder_name: 'Alfa S.R.L', part_order: 0 },
+          { slice_kind: 'client', client_id: client2Id, folder_name: 'Zeta S.R.L', part_order: 1 },
+          { slice_kind: 'library', client_id: null, folder_name: null, part_order: 2 },
+          { slice_kind: 'invoices', client_id: null, folder_name: null, part_order: 3 },
+        ],
+      });
       expect(removedPaths).toEqual([[`archives/${oldExportId}/archive.zip`]]);
-      expect(insertedParts).toEqual([
-        {
-          export_id: exportId,
-          organization_id: testOrganizationId,
-          slice_kind: 'client',
-          client_id: clientId,
-          folder_name: 'Alfa S.R.L',
-          part_order: 0,
-        },
-        {
-          export_id: exportId,
-          organization_id: testOrganizationId,
-          slice_kind: 'client',
-          client_id: client2Id,
-          folder_name: 'Zeta S.R.L',
-          part_order: 1,
-        },
-        {
-          export_id: exportId,
-          organization_id: testOrganizationId,
-          slice_kind: 'library',
-          client_id: null,
-          folder_name: null,
-          part_order: 2,
-        },
-        {
-          export_id: exportId,
-          organization_id: testOrganizationId,
-          slice_kind: 'invoices',
-          client_id: null,
-          folder_name: null,
-          part_order: 3,
-        },
-      ]);
+      expect(callsTo('/rest/v1/organization_exports', 'PATCH')).toHaveLength(1);
       expect(sent).toEqual(partIds.map((partId) => ({ type: 'slice', exportId, partId })));
     });
 
-    it('starts join directly when there are zero slices to process', async () => {
+    it('sends a join message directly when there are zero slices to process', async () => {
       const { queue, sent } = makeQueue();
 
       mockMember(
         { role: 'owner' },
         {
-          'GET /rest/v1/organization_exports': () => [],
-          'POST /rest/v1/organization_exports': () => [
+          'GET /rest/v1/clients': () => [],
+          'POST /rest/v1/rpc/create_organization_export': () => [
             {
-              id: exportId,
-              kinds: ['client_documentation'],
-              include_archived: false,
-              requested_by: testUser.id,
+              export_id: exportId,
               requested_at: '2026-12-20T12:00:00Z',
-              state: 'preparing',
+              part_ids: [],
+              replaced_export_id: null,
+              replaced_storage_path: null,
             },
           ],
-          'GET /rest/v1/clients': () => [],
-          'PATCH /rest/v1/organization_exports': () => [],
           'GET /rest/v1/profiles': () => [],
         }
       );
@@ -530,6 +465,44 @@ describe('organization exports routes', () => {
 
       expect(response.status).toBe(202);
       expect(sent).toEqual([{ type: 'join', exportId }]);
+    });
+
+    it('still answers 202 when queue publishing fails after the database commit', async () => {
+      const errored = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const brokenQueue: OrganizationExportQueue = {
+        send: async () => {
+          throw new Error('queue unavailable');
+        },
+        sendBatch: async () => {
+          throw new Error('queue unavailable');
+        },
+      };
+
+      mockMember(
+        { role: 'owner' },
+        {
+          'POST /rest/v1/rpc/create_organization_export': () => [
+            {
+              export_id: exportId,
+              requested_at: '2026-12-20T12:00:00Z',
+              part_ids: ['aaaaaaaa-0000-4000-8000-000000000001'],
+              replaced_export_id: null,
+              replaced_storage_path: null,
+            },
+          ],
+          'GET /rest/v1/profiles': () => [{ full_name: 'Olga Popescu' }],
+        }
+      );
+
+      const response = await apiRequest(
+        '/organization/exports',
+        { method: 'POST', body: { kinds: ['library'], includeArchived: false } },
+        ownerBindings(brokenQueue)
+      );
+
+      expect(response.status).toBe(202);
+      expect(errored).toHaveBeenCalledWith(expect.stringContaining('not sent immediately'));
+      errored.mockRestore();
     });
   });
 
@@ -579,6 +552,33 @@ describe('organization exports routes', () => {
       expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('export_not_ready');
     });
 
+    it('returns 409 export_expired for a replaced (expired) archive', async () => {
+      mockMember(
+        { role: 'owner' },
+        {
+          '/rest/v1/organization_exports': () => [
+            {
+              id: oldExportId,
+              state: 'expired',
+              ready_at: '2026-12-20T10:15:00Z',
+              expires_at: '2026-12-27T10:15:00Z',
+              storage_path: `archives/${oldExportId}/archive.zip`,
+            },
+          ],
+          '/rest/v1/subscriptions': () => [],
+          '/rest/v1/organizations': () => [{ name: 'Prevenire Plus SRL' }],
+        }
+      );
+
+      const response = await apiRequest(
+        `/organization/exports/${oldExportId}/download`,
+        {},
+        ownerBindings()
+      );
+      expect(response.status).toBe(409);
+      expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('export_expired');
+    });
+
     it('returns 409 export_expired when past the read-only deletion date at request time', async () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date('2026-12-22T12:00:01.000Z'));
@@ -617,15 +617,18 @@ describe('organization exports routes', () => {
       mockMember(
         { role: 'owner' },
         {
-          '/rest/v1/organization_exports': () => [
-            {
-              id: exportId,
-              state: 'ready',
-              ready_at: '2026-12-20T10:15:00Z',
-              expires_at: '2026-12-27T10:15:00Z',
-              storage_path: `archives/${exportId}/archive.zip`,
-            },
-          ],
+          '/rest/v1/organization_exports': (call) => {
+            expect(call.secret).toBe(true);
+            return [
+              {
+                id: exportId,
+                state: 'ready',
+                ready_at: '2026-12-20T10:15:00Z',
+                expires_at: '2026-12-27T10:15:00Z',
+                storage_path: `archives/${exportId}/archive.zip`,
+              },
+            ];
+          },
           '/rest/v1/subscriptions': () => [],
           '/rest/v1/organizations': () => [{ name: 'Prevenire Plus S.R.L.' }],
           [`POST /storage/v1/object/sign/organization-exports/archives/${exportId}/archive.zip`]: (

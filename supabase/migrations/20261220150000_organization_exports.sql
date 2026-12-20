@@ -1,5 +1,3 @@
--- Organization data archives („Export date”, ADR 029 amendment of 2026-12-20).
-
 create type public.organization_export_state as enum ('preparing', 'ready', 'failed', 'expired');
 create type public.organization_export_part_state as enum ('pending', 'done');
 create type public.organization_export_slice_kind as enum (
@@ -43,6 +41,7 @@ create table public.organization_exports (
   expires_at timestamptz,
   size_bytes bigint constraint organization_exports_size_bytes_nonnegative check (size_bytes >= 0),
   storage_path text,
+  failed_at timestamptz,
   first_slice_taken_at timestamptz,
   last_progressed_at timestamptz,
   watchdog_resent_at timestamptz,
@@ -58,6 +57,9 @@ create table public.organization_exports (
   constraint organization_exports_ready_fields check (
     state <> 'ready'
     or (ready_at is not null and expires_at is not null and size_bytes is not null and storage_path is not null)
+  ),
+  constraint organization_exports_failed_at_required check (
+    state <> 'failed' or failed_at is not null
   )
 );
 
@@ -73,15 +75,15 @@ create index organization_exports_preparing_idx
   where state = 'preparing';
 
 create index organization_exports_ready_expires_idx
-  on public.organization_exports (expires_at)
+  on public.organization_exports (expires_at, id)
   where state = 'ready';
 
 create index organization_exports_uncleaned_parts_idx
-  on public.organization_exports (requested_at)
+  on public.organization_exports (failed_at, id)
   where state = 'failed' and parts_cleaned_at is null;
 
 create index organization_exports_unremoved_files_idx
-  on public.organization_exports (requested_at)
+  on public.organization_exports (requested_at, id)
   where state = 'expired' and storage_path is not null and file_deleted_at is null;
 
 create table public.organization_export_parts (
@@ -114,7 +116,18 @@ create index organization_export_parts_export_state_idx
 
 alter table public.organization_exports enable row level security;
 revoke all on table public.organization_exports from public, anon, authenticated;
-grant select on table public.organization_exports to authenticated;
+grant select (
+  id,
+  organization_id,
+  kinds,
+  include_archived,
+  requested_by,
+  requested_at,
+  state,
+  ready_at,
+  expires_at,
+  size_bytes
+) on table public.organization_exports to authenticated;
 grant all on table public.organization_exports to service_role;
 
 create policy "owners read their organization's exports"
@@ -143,6 +156,99 @@ values ('organization-exports', 'organization-exports', false, 5368709120, null)
 update storage.buckets
 set file_size_limit = 26214400, allowed_mime_types = null
 where id = 'work-accident-statements';
+
+-- Atomic creation of the export and its planned slices so a partial failure cannot leave a
+-- preparing row without parts or expire an existing ready archive without replacing it.
+create function public.create_organization_export(
+  p_organization_id uuid,
+  p_kinds text[],
+  p_include_archived boolean,
+  p_requested_by uuid,
+  p_parts jsonb
+)
+returns table (
+  export_id uuid,
+  requested_at timestamptz,
+  part_ids uuid[],
+  replaced_export_id uuid,
+  replaced_storage_path text
+)
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_now timestamptz := now();
+  v_empty boolean;
+  v_export_id uuid;
+  v_requested_at timestamptz;
+  v_part_ids uuid[] := '{}'::uuid[];
+  v_replaced_id uuid;
+  v_replaced_path text;
+begin
+  if jsonb_typeof(p_parts) is distinct from 'array' then
+    raise invalid_parameter_value using message = 'p_parts must be a JSON array.';
+  end if;
+
+  update public.organization_exports e
+  set state = 'expired'
+  where e.organization_id = p_organization_id and e.state = 'ready'
+  returning e.id, e.storage_path into v_replaced_id, v_replaced_path;
+
+  v_empty := jsonb_array_length(p_parts) = 0;
+
+  insert into public.organization_exports (
+    organization_id,
+    kinds,
+    include_archived,
+    requested_by,
+    state,
+    join_started_at,
+    last_progressed_at
+  )
+  values (
+    p_organization_id,
+    p_kinds,
+    p_include_archived,
+    p_requested_by,
+    'preparing',
+    case when v_empty then v_now else null end,
+    case when v_empty then v_now else null end
+  )
+  returning id, organization_exports.requested_at into v_export_id, v_requested_at;
+
+  if not v_empty then
+    with inserted as (
+      insert into public.organization_export_parts (
+        export_id,
+        organization_id,
+        slice_kind,
+        client_id,
+        folder_name,
+        part_order
+      )
+      select
+        v_export_id,
+        p_organization_id,
+        (elem ->> 'slice_kind')::public.organization_export_slice_kind,
+        nullif(elem ->> 'client_id', '')::uuid,
+        elem ->> 'folder_name',
+        (elem ->> 'part_order')::integer
+      from jsonb_array_elements(p_parts) as elem
+      returning id, part_order
+    )
+    select coalesce(array_agg(i.id order by i.part_order), '{}'::uuid[])
+    into v_part_ids
+    from inserted i;
+  end if;
+
+  return query select v_export_id, v_requested_at, v_part_ids, v_replaced_id, v_replaced_path;
+end;
+$$;
+
+revoke all on function public.create_organization_export(uuid, text[], boolean, uuid, jsonb)
+  from public, anon, authenticated;
+grant execute on function public.create_organization_export(uuid, text[], boolean, uuid, jsonb)
+  to service_role;
 
 -- Locking the parent export row serializes concurrent slice completions so join_started_at is set once.
 create function public.complete_organization_export_part(
@@ -192,13 +298,21 @@ begin
   from public.organization_exports e
   where e.id = v_export_id
   for update;
+  if not found then
+    return query select false, null::uuid, false, v_export_id;
+    return;
+  end if;
 
   select p.* into v_part
   from public.organization_export_parts p
   where p.id = p_part_id
   for update;
+  if not found then
+    return query select false, null::uuid, false, v_export_id;
+    return;
+  end if;
 
-  if v_export.state <> 'preparing' or v_part.state <> 'pending' then
+  if v_export.state is distinct from 'preparing' or v_part.state is distinct from 'pending' then
     return query select false, null::uuid, false, v_export.id;
     return;
   end if;

@@ -6,6 +6,7 @@ import type { AlertMessage, AlertSender } from '../../lib/alerts';
 import type { ApiEnv, OrganizationExportMessage, OrganizationExportQueue } from '../../lib/env';
 import { adminFileStore } from '../../lib/files';
 import {
+  callsTo,
   routeUpstream,
   stubFetch,
   testEnv,
@@ -123,25 +124,35 @@ describe('organization export main queue consumer', () => {
     errored.mockRestore();
   });
 
-  it('fails the export on the last delivery, emailing the owner, alerting Discord and deleting parts', async () => {
+  it('fails the export on the last delivery of a pending slice, sets failed_at, removes parts and archives without stamping parts_cleaned_at', async () => {
     const errored = vi.spyOn(console, 'error').mockImplementation(() => {});
     const removed: string[][] = [];
     const { env, deps, sentAlerts, sentEmails } = makeDeps({
+      'GET /rest/v1/organization_export_parts': () => [
+        { id: partId, state: 'pending', part_order: 0, continuation: 0 },
+      ],
       'PATCH /rest/v1/organization_exports': (call) => {
-        if ((call.body as { state?: string }).state === 'failed') {
-          return [
-            {
-              id: exportId,
-              organization_id: testOrganizationId,
-              requested_by: testUser.id,
-            },
-          ];
+        const body = call.body as { state?: string; failed_at?: string; parts_cleaned_at?: string };
+        expect(body.parts_cleaned_at).toBeUndefined();
+        expect(body.failed_at).toEqual(expect.any(String));
+        return [
+          {
+            id: exportId,
+            organization_id: testOrganizationId,
+            requested_by: testUser.id,
+          },
+        ];
+      },
+      'POST /storage/v1/object/list/organization-exports': (call) => {
+        const prefix = (call.body as { prefix?: string }).prefix;
+        if (prefix === `parts/${exportId}`) {
+          return [{ name: '0', id: 'obj-1', metadata: { size: 512 } }];
+        }
+        if (prefix === `archives/${exportId}`) {
+          return [{ name: 'partial.zip', id: 'obj-2', metadata: { size: 1024 } }];
         }
         return [];
       },
-      'POST /storage/v1/object/list/organization-exports': () => [
-        { name: '0', id: 'obj-1', metadata: { size: 512 } },
-      ],
       'DELETE /storage/v1/object/organization-exports': (call) => {
         removed.push((call.body as { prefixes: string[] }).prefixes);
         return [];
@@ -159,7 +170,8 @@ describe('organization export main queue consumer', () => {
     });
 
     expect(message.acked).toBe(true);
-    expect(removed).toEqual([[`parts/${exportId}/0`]]);
+    expect(callsTo('/rest/v1/organization_exports', 'PATCH')).toHaveLength(1);
+    expect(removed).toEqual([[`parts/${exportId}/0`], [`archives/${exportId}/partial.zip`]]);
     expect(sentEmails).toEqual([
       {
         to: 'owner@exemplu.ro',
@@ -183,13 +195,39 @@ describe('organization export main queue consumer', () => {
     errored.mockRestore();
   });
 
+  it('re-sends the next message instead of failing on the last delivery when the slice is already done', async () => {
+    const errored = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { env, deps, sentQueue, sentAlerts, sentEmails } = makeDeps({
+      'GET /rest/v1/organization_export_parts': (call) => {
+        if (call.url.searchParams.get('id') === `eq.${partId}`) {
+          return [{ id: partId, state: 'done', part_order: 1, continuation: 0 }];
+        }
+        return [{ id: successorPartId, state: 'pending', taken_at: null }];
+      },
+      'GET /rest/v1/organization_exports': () => [
+        { id: exportId, state: 'preparing', join_started_at: null, join_lease_holder: null },
+      ],
+    });
+
+    const message = queueMessage({ type: 'slice', exportId, partId }, lastDelivery);
+    await consumeOrganizationExportBatch({ messages: [message] }, env, deps, async () => {
+      throw new Error('queue send failed after commit');
+    });
+
+    expect(message.acked).toBe(true);
+    expect(sentQueue).toEqual([{ type: 'slice', exportId, partId: successorPartId }]);
+    expect(sentAlerts).toEqual([]);
+    expect(sentEmails).toEqual([]);
+    expect(callsTo('/rest/v1/organization_exports', 'PATCH')).toHaveLength(0);
+    errored.mockRestore();
+  });
+
   it('does not email when the requester is no longer an owner', async () => {
     const errored = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { env, deps, sentAlerts, sentEmails } = makeDeps({
-      'PATCH /rest/v1/organization_exports': (call) =>
-        (call.body as { state?: string }).state === 'failed'
-          ? [{ id: exportId, organization_id: testOrganizationId, requested_by: testUser.id }]
-          : [],
+      'PATCH /rest/v1/organization_exports': () => [
+        { id: exportId, organization_id: testOrganizationId, requested_by: testUser.id },
+      ],
       'POST /storage/v1/object/list/organization-exports': () => [],
       'GET /rest/v1/organization_members': () => [],
       'GET /rest/v1/organizations': () => [{ name: 'Prevenire Plus SRL' }],
@@ -263,10 +301,9 @@ describe('organization export dead-letter consumer', () => {
       'GET /rest/v1/organization_export_parts': () => [
         { id: partId, state: 'pending', part_order: 0, continuation: 0 },
       ],
-      'PATCH /rest/v1/organization_exports': (call) =>
-        (call.body as { state?: string }).state === 'failed'
-          ? [{ id: exportId, organization_id: testOrganizationId, requested_by: testUser.id }]
-          : [],
+      'PATCH /rest/v1/organization_exports': () => [
+        { id: exportId, organization_id: testOrganizationId, requested_by: testUser.id },
+      ],
       'POST /storage/v1/object/list/organization-exports': () => [],
       'GET /rest/v1/organization_members': () => [{ user_id: testUser.id }],
       'GET /rest/v1/organizations': () => [{ name: 'Prevenire Plus SRL' }],
