@@ -1,12 +1,31 @@
-import { countOf, organizationExportErrorReasons } from '@ssm-usor/contracts';
+import { countOf, organizationExportErrorReasons, romanianCalendarDay } from '@ssm-usor/contracts';
 
 import { apiErrorReason, ApiHttpError } from '@/api/http';
 import { formatFileSize } from '@/features/client-files/client-file-format';
-import { daysUntil } from '@/features/subscription/subscription-copy';
 import { commonFailure } from '@/lib/api-errors';
-import { dayMonthFormat, timeFormat } from '@/lib/dates';
+
+const timeZone = 'Europe/Bucharest';
+const dayMs = 86_400_000;
 
 const gigabytes = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 1 });
+
+const bucharestDayMonthFormat = new Intl.DateTimeFormat('ro-RO', {
+  day: 'numeric',
+  month: 'long',
+  timeZone,
+});
+
+const bucharestTimeFormat = new Intl.DateTimeFormat('ro-RO', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone,
+});
+
+function romanianDaysUntil(timestamp: string, now: Date) {
+  const start = new Date(`${romanianCalendarDay(now)}T00:00:00Z`).getTime();
+  const end = new Date(`${romanianCalendarDay(timestamp)}T00:00:00Z`).getTime();
+  return Math.max(0, Math.round((end - start) / dayMs));
+}
 
 export function formatArchiveSize(bytes: number) {
   if (bytes >= 1024 ** 3) return `${gigabytes.format(bytes / 1024 ** 3)} GB`;
@@ -19,17 +38,17 @@ export function formatRequestedLine(
   sizeBytes: number
 ) {
   const requested = new Date(requestedAt);
-  const when = `pe ${dayMonthFormat.format(requested)}, la ${timeFormat.format(requested)}`;
+  const when = `pe ${bucharestDayMonthFormat.format(requested)}, la ${bucharestTimeFormat.format(requested)}`;
   const who = requestedByName ? `Cerută de ${requestedByName}` : 'Cerută';
   return `${who} ${when} · ${formatArchiveSize(sizeBytes)}`;
 }
 
 export function formatExpiryLine(expiresAt: string, now = new Date()) {
   const expires = new Date(expiresAt);
-  const days = daysUntil(expiresAt, now);
-  if (days <= 0) return `Expiră azi, la ${timeFormat.format(expires)}.`;
-  if (days === 1) return `Expiră mâine, pe ${dayMonthFormat.format(expires)}.`;
-  return `Expiră peste ${countOf(days, 'zi', 'zile')}, pe ${dayMonthFormat.format(expires)}.`;
+  const days = romanianDaysUntil(expiresAt, now);
+  if (days <= 0) return `Expiră azi, la ${bucharestTimeFormat.format(expires)}.`;
+  if (days === 1) return `Expiră mâine, pe ${bucharestDayMonthFormat.format(expires)}.`;
+  return `Expiră peste ${countOf(days, 'zi', 'zile')}, pe ${bucharestDayMonthFormat.format(expires)}.`;
 }
 
 export function exportErrorMessage(cause: unknown, action: 'request' | 'download') {

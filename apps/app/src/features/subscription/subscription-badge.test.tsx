@@ -202,7 +202,12 @@ describe('SubscriptionBar', () => {
         canAct
       />
     );
-    expect((await screen.findByTestId('subscription-bar-action')).textContent).toBe(
+    const bar = await screen.findByTestId('subscription-bar');
+    expect(bar.className).toContain('flex-wrap');
+    const message = bar.querySelector('p');
+    expect(message?.className).toContain('basis-40');
+    expect(message?.className).toContain('min-w-40');
+    expect(screen.getByTestId('subscription-bar-action').textContent).toBe(
       'Reactivează abonamentul'
     );
     const exportLink = screen.getByTestId('subscription-bar-export');

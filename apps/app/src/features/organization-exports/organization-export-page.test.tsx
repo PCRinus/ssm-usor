@@ -120,8 +120,8 @@ describe('organization export formatting', () => {
     expect(formatArchiveSize(Math.round(1.4 * 1024 ** 3))).toBe('1,4 GB');
   });
 
-  it('formats the requested line with and without a requester name', () => {
-    const timestamp = new Date(2026, 11, 20, 14, 41).toISOString();
+  it('formats the requested line in Bucharest time with and without a requester name', () => {
+    const timestamp = '2026-12-20T12:41:00Z';
     expect(formatRequestedLine('Ana Popescu', timestamp, 312 * 1024 * 1024)).toBe(
       'Cerută de Ana Popescu pe 20 decembrie, la 14:41 · 312 MB'
     );
@@ -130,18 +130,28 @@ describe('organization export formatting', () => {
     );
   });
 
-  it('counts down the expiry in days, tomorrow, and the hour on the last day', () => {
-    const expires = new Date(2026, 11, 27, 14, 41).toISOString();
-    expect(formatExpiryLine(expires, new Date(2026, 11, 20, 10, 0))).toBe(
+  it('counts down the expiry in Bucharest calendar days, tomorrow, and the hour on the last day', () => {
+    const expires = '2026-12-27T12:41:00Z';
+    expect(formatExpiryLine(expires, new Date('2026-12-20T08:00:00Z'))).toBe(
       'Expiră peste 7 zile, pe 27 decembrie.'
     );
-    expect(formatExpiryLine(expires, new Date(2026, 11, 25, 10, 0))).toBe(
+    expect(formatExpiryLine(expires, new Date('2026-12-25T08:00:00Z'))).toBe(
       'Expiră peste 2 zile, pe 27 decembrie.'
     );
-    expect(formatExpiryLine(expires, new Date(2026, 11, 26, 10, 0))).toBe(
+    expect(formatExpiryLine(expires, new Date('2026-12-26T08:00:00Z'))).toBe(
       'Expiră mâine, pe 27 decembrie.'
     );
-    expect(formatExpiryLine(expires, new Date(2026, 11, 27, 9, 0))).toBe('Expiră azi, la 14:41.');
+    expect(formatExpiryLine(expires, new Date('2026-12-27T07:00:00Z'))).toBe(
+      'Expiră azi, la 14:41.'
+    );
+
+    const earlyBucharestMorning = '2026-12-26T22:30:00Z';
+    expect(formatExpiryLine(earlyBucharestMorning, new Date('2026-12-26T21:00:00Z'))).toBe(
+      'Expiră mâine, pe 27 decembrie.'
+    );
+    expect(formatExpiryLine(earlyBucharestMorning, new Date('2026-12-26T22:05:00Z'))).toBe(
+      'Expiră azi, la 00:30.'
+    );
   });
 });
 
@@ -243,10 +253,44 @@ describe('Export date tab', () => {
     expect(requestsTo('/organization/exports/current')).toHaveLength(2);
   });
 
+  it('keeps showing the preparing state when a background poll fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let phase: 'preparing' | 'failing' | 'ready' = 'preparing';
+    mockExportApi({
+      current: () => {
+        if (phase === 'failing') {
+          return Response.json(
+            { error: 'service_unavailable', message: 'Temporary error' },
+            { status: 503 }
+          );
+        }
+        return Response.json({
+          archive: phase === 'ready' ? readyArchive() : preparingArchive(),
+        });
+      },
+    });
+    mount();
+
+    await screen.findByTestId('organization-export-preparing');
+    phase = 'failing';
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(exportPollMs);
+    });
+    expect(screen.getByTestId('organization-export-preparing')).toBeTruthy();
+    expect(screen.queryByText('Nu am putut încărca starea arhivei.')).toBeNull();
+
+    phase = 'ready';
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(exportPollMs);
+    });
+    await screen.findByTestId('organization-export-ready');
+  });
+
   it('shows the ready state, downloads via the signed URL, and opens choosing with the last choice', async () => {
-    const requestedAt = new Date(2026, 11, 20, 14, 41).toISOString();
-    const expiresAt = new Date(2026, 11, 22, 14, 41).toISOString();
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 20, 16, 0) });
+    const requestedAt = '2026-12-20T12:41:00Z';
+    const expiresAt = '2026-12-22T12:41:00Z';
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T14:00:00Z') });
     mockExportApi({
       current: () =>
         Response.json({
@@ -355,12 +399,22 @@ describe('Export date tab', () => {
     expect(vi.mocked(leaveFor)).not.toHaveBeenCalled();
   });
 
-  it('refreshes the current export on 409 export_in_progress when requesting', async () => {
-    let started = false;
+  it('refreshes the current export on 409 export_in_progress and clears the notice if it later fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let phase: 'none' | 'preparing' | 'failed' = 'none';
     mockExportApi({
-      current: () => Response.json({ archive: started ? preparingArchive() : null }),
+      current: () => {
+        if (phase === 'preparing') {
+          phase = 'failed';
+          return Response.json({ archive: preparingArchive() });
+        }
+        if (phase === 'failed') {
+          return Response.json({ archive: failedArchive() });
+        }
+        return Response.json({ archive: null });
+      },
       create: () => {
-        started = true;
+        phase = 'preparing';
         return Response.json(
           { error: 'conflict', message: 'In progress', reason: 'export_in_progress' },
           { status: 409 }
@@ -374,6 +428,13 @@ describe('Export date tab', () => {
 
     await screen.findByTestId('organization-export-preparing');
     expect(requestsTo('/organization/exports/current')).toHaveLength(2);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(exportPollMs);
+    });
+
+    await screen.findByTestId('organization-export-failed');
+    expect(screen.queryByTestId('organization-export-error')).toBeNull();
   });
 
   it('shows an impersonation refusal inline without duplicating it', async () => {

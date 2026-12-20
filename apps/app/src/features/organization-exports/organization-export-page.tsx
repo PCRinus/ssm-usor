@@ -37,13 +37,13 @@ export function OrganizationExportPage({ userEmail }: { userEmail: string | null
   const [choosingNew, setChoosingNew] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [actionNotice, setActionNotice] = useState<{
-    view: 'choosing' | 'ready';
+    archiveKey: string;
     variant: 'destructive' | 'info';
     message: string;
   } | null>(null);
 
   if (current.isPending) return <Skeleton className="h-64 w-full" />;
-  if (current.isError) {
+  if (current.isError && !current.data) {
     return (
       <LoadFailed
         error={current.error}
@@ -56,6 +56,8 @@ export function OrganizationExportPage({ userEmail }: { userEmail: string | null
   }
 
   const archive = current.data.archive;
+  const archiveKey = archive ? `${archive.id}:${archive.state}` : 'none';
+  const visibleNotice = actionNotice?.archiveKey === archiveKey ? actionNotice : null;
 
   async function submitChoice(choice: OrganizationExportChoice) {
     setActionNotice(null);
@@ -64,7 +66,7 @@ export function OrganizationExportPage({ userEmail }: { userEmail: string | null
       setChoosingNew(false);
     } catch (cause) {
       setActionNotice({
-        view: 'choosing',
+        archiveKey,
         variant: 'destructive',
         message: exportErrorMessage(cause, 'request'),
       });
@@ -80,7 +82,7 @@ export function OrganizationExportPage({ userEmail }: { userEmail: string | null
     } catch (cause) {
       const expired = apiErrorReason(cause) === organizationExportErrorReasons.expired;
       setActionNotice({
-        view: expired ? 'choosing' : 'ready',
+        archiveKey: expired ? 'none' : archiveKey,
         variant: expired ? 'info' : 'destructive',
         message: exportErrorMessage(cause, 'download'),
       });
@@ -135,9 +137,9 @@ export function OrganizationExportPage({ userEmail }: { userEmail: string | null
               <span>{formatExpiryLine(archive.expiresAt)}</span>
             </p>
           </div>
-          {actionNotice?.view === 'ready' && (
-            <Notice variant={actionNotice.variant} data-testid="organization-export-error">
-              {actionNotice.message}
+          {visibleNotice && (
+            <Notice variant={visibleNotice.variant} data-testid="organization-export-error">
+              {visibleNotice.message}
             </Notice>
           )}
           <div className="flex flex-wrap gap-3">
@@ -203,7 +205,7 @@ export function OrganizationExportPage({ userEmail }: { userEmail: string | null
         key={formKey}
         initialChoice={initialChoice}
         pending={requestExport.isPending}
-        notice={actionNotice?.view === 'choosing' ? actionNotice : null}
+        notice={visibleNotice}
         onSubmit={(choice) => void submitChoice(choice)}
         onCancel={
           archive?.state === 'ready'

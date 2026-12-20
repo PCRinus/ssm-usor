@@ -84,7 +84,7 @@ export function SubscriptionBar({
         detail={account.detail}
         action={
           canAct && (
-            <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-4">
+            <div className="flex max-w-full shrink-0 flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-4">
               <Link
                 to={subscriptionPath}
                 data-testid="subscription-bar-action"
@@ -159,7 +159,7 @@ function BarFrame({
       )}
     >
       <Icon aria-hidden="true" className="size-4 shrink-0" />
-      <p className="min-w-0 flex-1">
+      <p className="min-w-40 grow basis-40">
         <span className="font-semibold md:hidden">{short}</span>
         <span className="hidden font-semibold md:inline">{lead}</span>
         <span className="hidden md:inline"> {detail}</span>
