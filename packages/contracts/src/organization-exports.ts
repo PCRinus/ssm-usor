@@ -105,7 +105,8 @@ export const organizationExportSchema = z
 export type OrganizationExport = z.infer<typeof organizationExportSchema>;
 
 export const currentOrganizationExportResponseSchema = z.object({
-  // `z.union` keeps the named `OrganizationExport` schema non-nullable in OpenAPI.
+  // Not `.nullable()`: that would make the named `OrganizationExport` schema nullable for the
+  // create route's 202 as well.
   archive: z.union([organizationExportSchema, z.null()]),
 });
 
