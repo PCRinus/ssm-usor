@@ -1,6 +1,6 @@
 import type { DocumentSet } from '@ssm-usor/contracts';
 
-import { withAnnexes } from '../../documents/annexes';
+import { type MissingAnnexInfo, withAnnexes } from '../../documents/annexes';
 import { documentFileName } from '../../documents/downloads';
 import { inSetOrder } from '../../documents/present';
 import { type DocumentRow, draftOf, issuedOf, readDocuments } from '../../documents/rows';
@@ -18,6 +18,16 @@ const binderPlace = (document: DocumentRow) => ({
   title: document.title,
   period: document.period,
 });
+
+function missingAnnexOmission(filePath: string, annex: MissingAnnexInfo): string {
+  if (annex.number !== null && annex.title) {
+    return `${filePath}: anexa ${annex.number} (${annex.title}) nu se mai află în bibliotecă și a fost omisă din document.`;
+  }
+  if (annex.title) {
+    return `${filePath}: anexa „${annex.title}” nu se mai află în bibliotecă și a fost omisă din document.`;
+  }
+  return `${filePath}: o instrucțiune anexată nu se mai află în bibliotecă și a fost omisă din document.`;
+}
 
 export async function collectClientDocuments(
   deps: OrganizationExportQueueDeps,
@@ -61,19 +71,24 @@ export async function collectClientDocuments(
             const docxPath = issued.docx_path;
             const snapshot = issued.data_snapshot;
             const typeKey = document.type_key;
+            const filePath = paths.file(folderPath, `${baseName}.docx`);
             files.push({
               key,
-              path: paths.file(folderPath, `${baseName}.docx`),
+              path: filePath,
               size: null,
               maxBytes: documentsBucketMaxBytes,
               modifiedAt,
-              read: async () =>
+              read: async (reportOmission) =>
                 withAnnexes(
                   deps.db,
                   typeKey,
                   snapshot,
                   await deps.files.readDocument(docxPath, documentsBucketMaxBytes),
-                  { organizationId: exportRow.organizationId }
+                  {
+                    organizationId: exportRow.organizationId,
+                    onMissingAnnex: (annex) =>
+                      reportOmission?.(missingAnnexOmission(filePath, annex)),
+                  }
                 ),
             });
           }
@@ -104,19 +119,24 @@ export async function collectClientDocuments(
           const docxPath = draft.docx_path;
           const snapshot = draft.data_snapshot;
           const typeKey = document.type_key;
+          const filePath = paths.file(folderPath, `${baseName}.docx`);
           files.push({
             key,
-            path: paths.file(folderPath, `${baseName}.docx`),
+            path: filePath,
             size: null,
             maxBytes: documentsBucketMaxBytes,
             modifiedAt: dateOf(draft.edited_at ?? draft.created_at, exportRow.requestedAt),
-            read: async () =>
+            read: async (reportOmission) =>
               withAnnexes(
                 deps.db,
                 typeKey,
                 snapshot,
                 await deps.files.readDocument(docxPath, documentsBucketMaxBytes),
-                { organizationId: exportRow.organizationId }
+                {
+                  organizationId: exportRow.organizationId,
+                  onMissingAnnex: (annex) =>
+                    reportOmission?.(missingAnnexOmission(filePath, annex)),
+                }
               ),
           });
         }

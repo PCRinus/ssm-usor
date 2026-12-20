@@ -49,12 +49,13 @@ export type SliceEngineOptions = {
 
 const sliceCursorSchema: z.ZodType<SliceCursor> = z.object({
   afterKey: z.string().min(1),
-  employeeFolders: z.record(z.string(), z.string()).optional(),
+  folders: z.record(z.string(), z.string()).optional(),
 });
 
 const entryNameSchema = z.array(z.object({ name: z.string().min(1) }));
 
-type ReadAheadOutcome = { ok: true; bytes: Uint8Array } | { ok: false; error: unknown };
+type ReadAheadOutcome =
+  { ok: true; bytes: Uint8Array; omissions: string[] } | { ok: false; error: unknown };
 
 type ReadAheadSlot = {
   file: ArchiveFileSource;
@@ -71,6 +72,9 @@ function omissionForReadError(path: string, error: unknown): string | null {
   if (!(error instanceof ApiError)) return null;
   if (error.diagnosticCode === 'storage.404') {
     return `${path}: fișierul lipsește din stocare.`;
+  }
+  if (error.reason === 'dossier_too_large') {
+    return `${path}: fișierul nu a putut fi exportat deoarece depășește dimensiunea permisă.`;
   }
   if (error.reason === 'annex_not_in_library') {
     return `${path}: o instrucțiune anexată nu se mai află în bibliotecă.`;
@@ -229,7 +233,7 @@ export async function runOrganizationExportSlice(
   };
   const listingContext: SliceListingContext = {
     ...(cursor?.afterKey ? { afterKey: cursor.afterKey } : {}),
-    ...(cursor?.employeeFolders ? { employeeFolders: cursor.employeeFolders } : {}),
+    ...(cursor?.folders ? { folders: cursor.folders } : {}),
     ...(existingPaths.length > 0 ? { existingPaths } : {}),
   };
 
@@ -261,11 +265,10 @@ export async function runOrganizationExportSlice(
   function admitMore() {
     while (readAheadQueue.length < maxReadAheadFiles && admitIndex < hardEndIndex) {
       const file = remainingFiles[admitIndex]!;
-      // Unknown sizes count as the file's bucket cap so large unread files do not stack in memory.
-      const estimatedSize =
-        file.size !== null && file.size >= 0
-          ? file.size
-          : (file.maxBytes ?? defaultUnknownFileMaxBytes);
+      const cap = file.maxBytes ?? defaultUnknownFileMaxBytes;
+      // Known sizes are bounded by their bucket cap; unknown sizes count as the bucket cap so
+      // large unread files do not stack in memory.
+      const estimatedSize = file.size !== null && file.size >= 0 ? Math.min(file.size, cap) : cap;
       const chunkBufferedBytes = chunker.bufferedBytes();
       const allowed =
         readAheadQueue.length === 0
@@ -284,16 +287,28 @@ export async function runOrganizationExportSlice(
             });
       if (!allowed) break;
 
+      const slotOmissions: string[] = [];
       const slot: ReadAheadSlot = {
         file,
         heldBytes: estimatedSize,
         promise: Promise.resolve()
-          .then(() => file.read())
+          .then(() => file.read((omission) => slotOmissions.push(omission)))
           .then(
             (bytes): ReadAheadOutcome => {
+              if (bytes.byteLength > estimatedSize) {
+                readAheadBytes -= slot.heldBytes;
+                slot.heldBytes = 0;
+                return {
+                  ok: false,
+                  error: ApiError.conflict(
+                    'dossier_too_large',
+                    'The dossier exceeds its file size limit.'
+                  ),
+                };
+              }
               readAheadBytes += bytes.byteLength - slot.heldBytes;
               slot.heldBytes = bytes.byteLength;
-              return { ok: true, bytes };
+              return { ok: true, bytes, omissions: slotOmissions };
             },
             (error): ReadAheadOutcome => {
               readAheadBytes -= slot.heldBytes;
@@ -331,6 +346,9 @@ export async function runOrganizationExportSlice(
         if (omission === null) throw outcome.error;
         runtimeOmissions.push(omission);
       } else {
+        if (outcome.omissions.length > 0) {
+          runtimeOmissions.push(...outcome.omissions);
+        }
         const written = writer.add({
           name: slot.file.path,
           bytes: outcome.bytes,
@@ -351,10 +369,10 @@ export async function runOrganizationExportSlice(
 
       if (reachedCut) {
         if (filesProcessed < remainingFiles.length) {
-          const employeeFolders = listing.employeeFolders ?? cursor?.employeeFolders;
+          const folders = listing.folders ?? cursor?.folders;
           nextCursor = {
             afterKey: slot.file.key,
-            ...(employeeFolders ? { employeeFolders } : {}),
+            ...(folders ? { folders } : {}),
           };
         }
         break;

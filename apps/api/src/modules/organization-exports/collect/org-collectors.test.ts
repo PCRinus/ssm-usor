@@ -755,6 +755,75 @@ describe('organization-level slice collectors', () => {
     );
   });
 
+  it('reuses offer lead folders across continuations when an earlier colliding lead is removed', async () => {
+    const lead1 = {
+      id: 'l2222222-0000-4000-8000-000000000001',
+      legal_name: 'Beta S.R.L.',
+      cui: null,
+      vat_payer: false,
+      caen_code: null,
+      trade_register_number: null,
+      county_code: null,
+      locality: null,
+      address_line: null,
+      legal_representative_name: null,
+      legal_representative_role: null,
+      declared_employee_count: null,
+      contact_name: null,
+      contact_email: null,
+      contact_phone: null,
+      archived_at: null,
+      created_at: '2026-11-01T10:00:00Z',
+      updated_at: '2026-11-01T10:00:00Z',
+    };
+    const lead2 = {
+      ...lead1,
+      id: 'l2222222-0000-4000-8000-000000000002',
+    };
+    let currentLeads = [lead1, lead2];
+    const { deps } = makeDeps({
+      'GET /rest/v1/clients': () => currentLeads,
+      'GET /rest/v1/client_owner_notes': () => [],
+      'GET /rest/v1/client_files': () => [
+        {
+          id: 'of-2',
+          client_id: lead2.id,
+          original_file_name: 'anexa.pdf',
+          storage_path: 'org/lead/anexa.pdf',
+          size_bytes: 500,
+          updated_at: '2026-11-02T10:00:00Z',
+        },
+      ],
+      'GET /rest/v1/service_contracts': () => [],
+      'GET /rest/v1/client_documents': () => [],
+    });
+
+    const part0 = await listSliceFiles(
+      deps,
+      { sliceKind: 'offers', clientId: null, folderName: null },
+      makeExport(['offers'], false)
+    );
+    expect(part0.folders).toEqual({
+      [lead1.id]: 'Oferte/Beta S.R.L',
+      [lead2.id]: 'Oferte/Beta S.R.L (2)',
+    });
+    const writtenInPart0 = part0.files.slice(0, 2);
+
+    currentLeads = [lead2];
+    const part1 = await listSliceFiles(
+      deps,
+      { sliceKind: 'offers', clientId: null, folderName: null },
+      makeExport(['offers'], false),
+      {
+        afterKey: writtenInPart0[writtenInPart0.length - 1]!.key,
+        folders: part0.folders,
+        existingPaths: writtenInPart0.map((f) => f.path),
+      }
+    );
+
+    expect(part1.files.map((file) => file.path)).toEqual(['Oferte/Beta S.R.L (2)/Date ofertă.csv']);
+  });
+
   it('computes an unfrozen draft ITM report scoped to organizationId on all 10 queries when rendering on demand', async () => {
     const convertXlsx = vi.fn(async () => new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]).buffer);
     const pdfService = { convertXlsx } as unknown as PdfService;

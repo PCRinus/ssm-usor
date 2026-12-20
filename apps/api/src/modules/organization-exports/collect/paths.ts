@@ -9,14 +9,19 @@ export const workAccidentStatementsBucketMaxBytes = 25 * 1024 * 1024;
 export const billingInvoicesBucketMaxBytes = 5 * 1024 * 1024;
 const generatedCsvAdmissionBytes = 1024 * 1024;
 
+export function boundedReadLimit(size: number | null, bucketCap: number): number {
+  return size !== null && size >= 0 ? Math.min(size, bucketCap) : bucketCap;
+}
+
 export class PathRegistry {
   private readonly usedByFolder = new Map<string, Set<string>>();
 
   private usedFor(parentPath: string): Set<string> {
-    let used = this.usedByFolder.get(parentPath);
+    const key = parentPath.toLowerCase();
+    let used = this.usedByFolder.get(key);
     if (!used) {
       used = new Set<string>();
-      this.usedByFolder.set(parentPath, used);
+      this.usedByFolder.set(key, used);
     }
     return used;
   }
@@ -30,7 +35,7 @@ export class PathRegistry {
       const slash = normalized.lastIndexOf('/');
       const parent = slash === -1 ? '' : normalized.slice(0, slash);
       const leaf = slash === -1 ? normalized : normalized.slice(slash + 1);
-      if (leaf) this.usedFor(parent).add(leaf);
+      if (leaf) this.usedFor(parent).add(leaf.toLowerCase());
     }
   }
 
@@ -40,7 +45,7 @@ export class PathRegistry {
     const slash = normalized.lastIndexOf('/');
     const parent = slash === -1 ? '' : normalized.slice(0, slash);
     const leaf = slash === -1 ? normalized : normalized.slice(slash + 1);
-    if (leaf) this.usedFor(parent).add(leaf);
+    if (leaf) this.usedFor(parent).add(leaf.toLowerCase());
   }
 
   folder(parentPath: string, rawName: string, maxLength?: number): string {
@@ -51,7 +56,7 @@ export class PathRegistry {
       maxLength,
       used,
     });
-    used.add(segment);
+    used.add(segment.toLowerCase());
     return normalizedParent ? `${normalizedParent}/${segment}` : segment;
   }
 
@@ -63,7 +68,7 @@ export class PathRegistry {
       maxLength,
       used,
     });
-    used.add(segment);
+    used.add(segment.toLowerCase());
     return normalizedParent ? `${normalizedParent}/${segment}` : segment;
   }
 }

@@ -22,7 +22,7 @@ import {
 import { retentionExpiresAt } from './expiry';
 import { failOrganizationExport, sendExportReadyEmail } from './notifications';
 import { archiveFileName } from './planning';
-import type { DispatchOutcome, OrganizationExportQueueDeps } from './queue';
+import type { OrganizationExportQueueDeps } from './queue';
 import {
   createResumableUpload,
   getResumableUploadOffset,
@@ -254,7 +254,7 @@ export async function runOrganizationExportJoin(
   deps: OrganizationExportQueueDeps,
   message: { exportId: string; leaseHolder?: string },
   options: JoinEngineOptions = {}
-): Promise<DispatchOutcome> {
+): Promise<void> {
   const now = options.now ?? (() => new Date());
   const startedAtMs = now().getTime();
   const startedAtIso = new Date(startedAtMs).toISOString();
@@ -292,8 +292,8 @@ export async function runOrganizationExportJoin(
     .maybeSingle();
   if (claimError) throw fromDatabaseError(claimError, 'claim organization export join lease');
   if (!exportRow) {
-    // Retry past the 2-minute staleness window if the export is still preparing under another
-    // holder's lease so a crashed join is resumed; drop if no longer preparing.
+    // Re-enqueue past the 2-minute staleness window without burning retries when another holder's
+    // lease is live, so a crashed join is resumed; drop when no longer preparing.
     const { data: current, error: currentError } = await deps.db
       .from('organization_exports')
       .select('state')
@@ -301,7 +301,11 @@ export async function runOrganizationExportJoin(
       .maybeSingle();
     if (currentError) throw fromDatabaseError(currentError, 'check organization export state');
     if (current?.state === 'preparing') {
-      return { action: 'retry', delaySeconds: joinLiveLeaseRetryDelaySeconds };
+      if (!deps.queue) throw new Error('EXPORT_QUEUE is not configured');
+      await deps.queue.send(
+        { type: 'join', exportId: message.exportId },
+        { delaySeconds: joinLiveLeaseRetryDelaySeconds }
+      );
     }
     return;
   }
@@ -622,8 +626,23 @@ async function runClaimedOrganizationExportJoin(
   const finalized = finalizedRows?.[0];
   if (!finalized) return;
 
-  // The export is now ready; clean-up failures below must not fail the join because the nightly
-  // sweep removes leftover parts and replaced archives.
+  await sendExportReadyEmail(
+    { ...deps.env, MAIL: deps.mail },
+    deps.db,
+    {
+      id: finalized.id,
+      organization_id: finalized.organization_id,
+      requested_by: finalized.requested_by,
+      kinds: finalized.kinds,
+      include_archived: finalized.include_archived,
+      expires_at: finalized.expires_at,
+      size_bytes: finalized.size_bytes,
+    },
+    now()
+  );
+
+  // The export is ready and the owner has been notified; clean-up failures below must not fail
+  // the join because the nightly sweep removes leftover parts and replaced archives.
   try {
     await deps.files.removeOrganizationExportFolder(`parts/${exportRow.id}`);
     const { error: partsMarkError } = await deps.db
@@ -655,19 +674,4 @@ async function runClaimedOrganizationExportJoin(
       );
     }
   }
-
-  await sendExportReadyEmail(
-    { ...deps.env, MAIL: deps.mail },
-    deps.db,
-    {
-      id: finalized.id,
-      organization_id: finalized.organization_id,
-      requested_by: finalized.requested_by,
-      kinds: finalized.kinds,
-      include_archived: finalized.include_archived,
-      expires_at: finalized.expires_at,
-      size_bytes: finalized.size_bytes,
-    },
-    now()
-  );
 }

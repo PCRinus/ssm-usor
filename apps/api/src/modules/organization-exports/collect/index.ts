@@ -21,8 +21,6 @@ import { PathRegistry } from './paths';
 import { collectClientUploadedFiles } from './uploaded-files';
 import { collectClientWorkAccidents } from './work-accidents';
 
-const clientFolderMaxLength = 80;
-
 function sortListing(listing: SliceListing): SliceListing {
   listing.files.sort((a, b) => compareArchiveFileKeys(a.key, b.key));
   return listing;
@@ -39,34 +37,28 @@ async function listClientSlice(
     return { files: [], omissions: [] };
   }
 
+  // Request-time planning already filtered archived clients and fixed the root folder in
+  // folderName, so a client archived mid-export keeps its slice and folder.
   const { data: client, error } = await deps.db
     .from('clients')
-    .select('id, legal_name, stage, archived_at')
+    .select('id, stage')
     .eq('id', target.clientId)
     .eq('organization_id', exportRow.organizationId)
     .maybeSingle();
   if (error) throw fromDatabaseError(error, 'read client for organization export');
 
   if (!client || client.stage !== 'client') return { files: [], omissions: [] };
-  if (client.archived_at !== null && !exportRow.includeArchived) {
-    return { files: [], omissions: [] };
-  }
 
-  // Request-time planning fixes `Clienți/<name>` or `Clienți arhivați/<name>` in folderName, so
-  // continuations never move folders if archived_at changes mid-export.
-  const clientPrefix = target.folderName
-    ? target.folderName.replace(/^\/+|\/+$/g, '')
-    : paths.folder(
-        client.archived_at !== null ? 'Clienți arhivați' : 'Clienți',
-        client.legal_name,
-        clientFolderMaxLength
-      );
+  const clientPrefix = target.folderName?.replace(/^\/+|\/+$/g, '');
+  if (!clientPrefix) {
+    throw new Error(`Client export slice for ${client.id} is missing folderName`);
+  }
 
   const selected = new Set(exportRow.kinds);
   const files: ArchiveFileSource[] = [];
   const omissions: string[] = [];
   const afterKey = context?.afterKey;
-  let employeeFolders: Record<string, string> | undefined;
+  const folders: Record<string, string> = { ...context?.folders };
 
   if (selected.has('client_documentation')) {
     const result = await collectClientDocuments(
@@ -94,7 +86,7 @@ async function listClientSlice(
     files.push(...result.files);
     omissions.push(...result.omissions);
     claimedClientFileIds = result.claimedClientFileIds;
-    employeeFolders = result.employeeFolders;
+    if (result.folders) Object.assign(folders, result.folders);
   }
 
   if (selected.has('uploaded_files')) {
@@ -118,10 +110,11 @@ async function listClientSlice(
       clientPrefix,
       client.id,
       exportRow,
-      afterKey
+      context
     );
     files.push(...result.files);
     omissions.push(...result.omissions);
+    if (result.folders) Object.assign(folders, result.folders);
   }
 
   if (selected.has('evacuation_plans')) {
@@ -140,7 +133,7 @@ async function listClientSlice(
   return sortListing({
     files,
     omissions,
-    ...(employeeFolders ? { employeeFolders } : {}),
+    ...(Object.keys(folders).length > 0 ? { folders } : {}),
   });
 }
 
@@ -149,6 +142,11 @@ export const listSliceFiles: ListSliceFiles = async (deps, target, exportRow, co
   const paths = new PathRegistry();
   if (context?.existingPaths && context.existingPaths.length > 0) {
     paths.seedFiles(context.existingPaths);
+  }
+  if (context?.folders) {
+    for (const folderPath of Object.values(context.folders)) {
+      paths.reserveFolder(folderPath);
+    }
   }
   const afterKey = context?.afterKey;
 
@@ -169,7 +167,7 @@ export const listSliceFiles: ListSliceFiles = async (deps, target, exportRow, co
         : { files: [], omissions: [] };
     case 'offers':
       return selected.has('offers')
-        ? sortListing(await collectOffers(deps, paths, exportRow, afterKey))
+        ? sortListing(await collectOffers(deps, paths, exportRow, context))
         : { files: [], omissions: [] };
   }
 };

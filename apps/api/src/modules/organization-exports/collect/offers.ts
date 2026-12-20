@@ -6,8 +6,14 @@ import { byRomanianName } from '../../../lib/romanian';
 import { documentColumns, type DocumentRow } from '../../documents/rows';
 import { sanitizeFolderName } from '../archive/names';
 import type { OrganizationExportQueueDeps } from '../queue';
-import type { ArchiveFileSource, SliceExport, SliceListing } from '../slice-source';
+import type {
+  ArchiveFileSource,
+  SliceExport,
+  SliceListing,
+  SliceListingContext,
+} from '../slice-source';
 import {
+  boundedReadLimit,
   clientFilesBucketMaxBytes,
   csvFile,
   dateOf,
@@ -86,7 +92,11 @@ const offerHeaders = [
   'Reînnoire automată',
 ] as const;
 
-function planOfferFolders(paths: PathRegistry, offers: readonly OfferRow[]): Map<string, string> {
+function planOfferFolders(
+  paths: PathRegistry,
+  offers: readonly OfferRow[],
+  fixedFolders?: Readonly<Record<string, string>>
+): Record<string, string> {
   const baseCounts = new Map<string, number>();
   for (const offer of offers) {
     const base = sanitizeFolderName(offer.legal_name, {
@@ -97,8 +107,9 @@ function planOfferFolders(paths: PathRegistry, offers: readonly OfferRow[]): Map
     baseCounts.set(key, (baseCounts.get(key) ?? 0) + 1);
   }
 
-  const folders = new Map<string, string>();
+  const folders: Record<string, string> = { ...fixedFolders };
   for (const offer of offers) {
+    if (folders[offer.id]) continue;
     const base = sanitizeFolderName(offer.legal_name, {
       parentPath: 'Oferte',
       maxLength: offerFolderMaxLength,
@@ -109,7 +120,7 @@ function planOfferFolders(paths: PathRegistry, offers: readonly OfferRow[]): Map
       colliding && cui
         ? folderWithSuffix(offer.legal_name, cui, offerFolderMaxLength, 20)
         : offer.legal_name;
-    folders.set(offer.id, paths.folder('Oferte', raw, offerFolderMaxLength));
+    folders[offer.id] = paths.folder('Oferte', raw, offerFolderMaxLength);
   }
   return folders;
 }
@@ -129,9 +140,10 @@ export async function collectOffers(
   deps: OrganizationExportQueueDeps,
   paths: PathRegistry,
   exportRow: SliceExport,
-  afterKey?: string
+  context?: SliceListingContext
 ): Promise<SliceListing> {
   const organizationId = exportRow.organizationId;
+  const afterKey = context?.afterKey;
 
   const offers = await everyRow((from, to) => {
     let query = deps.db
@@ -218,11 +230,11 @@ export async function collectOffers(
   const contractMetaByClient = new Map(contractMetas.map((row) => [row.client_id, row]));
   const contractDocByClient = new Map(contractDocs.map((row) => [row.client_id, row]));
 
-  const folders = planOfferFolders(paths, offers);
+  const folders = planOfferFolders(paths, offers, context?.folders);
   const files: ArchiveFileSource[] = [];
 
   for (const offer of offers) {
-    const offerDir = folders.get(offer.id)!;
+    const offerDir = folders[offer.id]!;
     const note = noteByClient.get(offer.id);
     const contractMeta = contractMetaByClient.get(offer.id) ?? null;
     const contractDoc = contractDocByClient.get(offer.id) ?? null;
@@ -279,22 +291,23 @@ export async function collectOffers(
 
     const attachedFiles = filesByClient.get(offer.id) ?? [];
     if (attachedFiles.length > 0) {
-      const filesDir = paths.folder(offerDir, 'Fișiere');
+      const filesDir = `${offerDir}/Fișiere`;
       for (const file of attachedFiles) {
         const key = `client_files:${file.id}`;
         if (shouldSkipKey(key, afterKey)) continue;
         const storagePath = file.storage_path;
+        const readLimit = boundedReadLimit(file.size_bytes, clientFilesBucketMaxBytes);
         files.push({
           key,
           path: paths.file(filesDir, file.original_file_name),
           size: file.size_bytes,
-          maxBytes: clientFilesBucketMaxBytes,
+          maxBytes: readLimit,
           modifiedAt: dateOf(file.updated_at, exportRow.requestedAt),
-          read: () => deps.files.readClientFile(storagePath, clientFilesBucketMaxBytes),
+          read: () => deps.files.readClientFile(storagePath, readLimit),
         });
       }
     }
   }
 
-  return { files, omissions: [] };
+  return { files, omissions: [], folders };
 }

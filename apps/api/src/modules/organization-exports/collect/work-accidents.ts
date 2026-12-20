@@ -4,8 +4,14 @@ import { romanianDay } from '../../../lib/romanian';
 import { fileNameOf } from '../../../lib/text';
 import { documentColumns, type DocumentRow, draftOf, issuedOf } from '../../documents/rows';
 import type { OrganizationExportQueueDeps } from '../queue';
-import type { ArchiveFileSource, SliceExport, SliceListing } from '../slice-source';
+import type {
+  ArchiveFileSource,
+  SliceExport,
+  SliceListing,
+  SliceListingContext,
+} from '../slice-source';
 import {
+  boundedReadLimit,
   cellString,
   clientFilesBucketMaxBytes,
   csvFile,
@@ -181,9 +187,10 @@ export async function collectClientWorkAccidents(
   clientPrefix: string,
   clientId: string,
   exportRow: SliceExport,
-  afterKey?: string
+  context?: SliceListingContext
 ): Promise<SliceListing> {
   const organizationId = exportRow.organizationId;
+  const afterKey = context?.afterKey;
   const cases = await everyRow(
     (from, to) =>
       deps.db
@@ -323,13 +330,17 @@ export async function collectClientWorkAccidents(
 
   const accidentsDir = `${clientPrefix}/Accidente de muncă`;
   const files: ArchiveFileSource[] = [];
+  const folders: Record<string, string> = {};
 
   for (const accident of cases) {
-    const caseDir = paths.folder(
-      accidentsDir,
-      `${romanianDay(accident.occurred_at)} - ${kindLabels[accident.kind]}`,
-      caseFolderMaxLength
-    );
+    const caseDir =
+      context?.folders?.[accident.id] ??
+      paths.folder(
+        accidentsDir,
+        `${romanianDay(accident.occurred_at)} - ${kindLabels[accident.kind]}`,
+        caseFolderMaxLength
+      );
+    folders[accident.id] = caseDir;
 
     for (const doc of documentsByCase.get(accident.id) ?? []) {
       const victimSuffix =
@@ -513,13 +524,14 @@ export async function collectClientWorkAccidents(
       const key = `work_accident_evidence_files:${evidence.id}`;
       if (shouldSkipKey(key, afterKey)) continue;
       const storagePath = evidence.storage_path;
+      const readLimit = boundedReadLimit(evidence.size_bytes, clientFilesBucketMaxBytes);
       files.push({
         key,
         path: paths.file(caseDir, evidence.original_file_name),
         size: evidence.size_bytes,
-        maxBytes: clientFilesBucketMaxBytes,
+        maxBytes: readLimit,
         modifiedAt: dateOf(evidence.created_at, exportRow.requestedAt),
-        read: () => deps.files.readClientFile(storagePath, clientFilesBucketMaxBytes),
+        read: () => deps.files.readClientFile(storagePath, readLimit),
       });
     }
 
@@ -547,5 +559,5 @@ export async function collectClientWorkAccidents(
     }
   }
 
-  return { files, omissions: [] };
+  return { files, omissions: [], folders };
 }

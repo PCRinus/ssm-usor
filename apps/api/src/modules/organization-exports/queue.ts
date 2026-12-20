@@ -60,13 +60,11 @@ export async function sendExportMessages(
   }
 }
 
-export type DispatchOutcome = void | { action: 'retry'; delaySeconds: number };
-
 export type OrganizationExportDispatcher = (
   deps: OrganizationExportQueueDeps,
   message: OrganizationExportMessage,
   context: { messageId: string; attempts: number }
-) => Promise<DispatchOutcome>;
+) => Promise<void>;
 
 const defaultDispatcher = createOrganizationExportDispatcher();
 
@@ -120,15 +118,11 @@ export async function consumeOrganizationExportBatch(
     }
     const body = parsed.data;
     try {
-      const outcome = await dispatch(deps, body, {
+      await dispatch(deps, body, {
         messageId: message.id,
         attempts: message.attempts,
       });
-      if (outcome?.action === 'retry') {
-        message.retry({ delaySeconds: outcome.delaySeconds });
-      } else {
-        message.ack();
-      }
+      message.ack();
     } catch (error) {
       console.error(
         `Organization export ${body.type} for ${body.exportId} failed on delivery ${message.attempts}: ${errorMessage(error)}`

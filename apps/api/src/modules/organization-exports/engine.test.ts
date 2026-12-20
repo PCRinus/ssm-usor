@@ -227,7 +227,11 @@ function createFakeBackend(options?: {
     commit: () => unknown
   ) => Response | unknown | undefined;
   onFinalizeRpc?: () => void;
-  onQueueSend?: (body: OrganizationExportMessage) => Promise<void> | void;
+  onSendEmail?: (input: OrganizationExportNoticeEmail) => void;
+  onQueueSend?: (
+    body: OrganizationExportMessage,
+    options?: { delaySeconds?: number }
+  ) => Promise<void> | void;
 }) {
   const organizationName = options?.organizationName ?? 'Prevenire Plus SRL';
   const requesterName =
@@ -600,17 +604,23 @@ function createFakeBackend(options?: {
     APP_ORIGIN: 'https://app.ssmusor.ro',
   });
   const sentQueue: OrganizationExportMessage[] = [];
+  const sentQueueCalls: {
+    body: OrganizationExportMessage;
+    options?: { delaySeconds?: number };
+  }[] = [];
   const sentAlerts: AlertMessage[] = [];
   const sentEmails: OrganizationExportNoticeEmail[] = [];
   const queue: OrganizationExportQueue = {
-    send: async (body) => {
-      if (options?.onQueueSend) await options.onQueueSend(body);
+    send: async (body, sendOptions) => {
+      if (options?.onQueueSend) await options.onQueueSend(body, sendOptions);
       sentQueue.push(body);
+      sentQueueCalls.push({ body, ...(sendOptions ? { options: sendOptions } : {}) });
     },
     sendBatch: async (messages) => {
       for (const entry of messages) {
         if (options?.onQueueSend) await options.onQueueSend(entry.body);
         sentQueue.push(entry.body);
+        sentQueueCalls.push({ body: entry.body });
       }
     },
   };
@@ -623,6 +633,7 @@ function createFakeBackend(options?: {
   };
   const mail = {
     sendOrganizationExportNotice: async (input: OrganizationExportNoticeEmail) => {
+      options?.onSendEmail?.(input);
       sentEmails.push(input);
       return { id: 'mail-1' };
     },
@@ -705,6 +716,7 @@ function createFakeBackend(options?: {
     tusHeads,
     tusPatches,
     sentQueue,
+    sentQueueCalls,
     sentAlerts,
     sentEmails,
     seedExport,
@@ -1253,7 +1265,7 @@ describe('organization export engine: slices', () => {
     errored.mockRestore();
   });
 
-  it('continues stably by key when rows are added or removed between parts and passes existingPaths and employeeFolders', async () => {
+  it('continues stably by key when rows are added or removed between parts and passes existingPaths and folders', async () => {
     const backend = createFakeBackend();
     backend.seedExport({ kinds: ['employees'] });
     const part1 = backend.seedPart({ id: part1Id, part_order: 0 });
@@ -1271,7 +1283,7 @@ describe('organization export engine: slices', () => {
       return {
         files: rows,
         omissions: [],
-        employeeFolders: { 'emp-1': 'Clienți/Alfa SRL/Lucrători/Popescu Ion' },
+        folders: { 'emp-1': 'Clienți/Alfa SRL/Lucrători/Popescu Ion' },
       };
     };
 
@@ -1295,7 +1307,7 @@ describe('organization export engine: slices', () => {
     const contPart = backend.partsTable.find((p) => p.continuation === 1)!;
     expect(contPart.cursor).toEqual({
       afterKey: 'k:04',
-      employeeFolders: { 'emp-1': 'Clienți/Alfa SRL/Lucrători/Popescu Ion' },
+      folders: { 'emp-1': 'Clienți/Alfa SRL/Lucrători/Popescu Ion' },
     });
 
     rows = [
@@ -1323,19 +1335,19 @@ describe('organization export engine: slices', () => {
     ]);
     expect(seenContexts[1]).toEqual({
       afterKey: 'k:04',
-      employeeFolders: { 'emp-1': 'Clienți/Alfa SRL/Lucrători/Popescu Ion' },
+      folders: { 'emp-1': 'Clienți/Alfa SRL/Lucrători/Popescu Ion' },
       existingPaths: ['Clienți/Alfa SRL/a.txt', 'Clienți/Alfa SRL/b.txt'],
     });
   });
 
-  it('skips missing files (storage 404 and annex_not_in_library) as Romanian omissions on every continuation while still throwing other errors', async () => {
+  it('skips missing and over-limit files as Romanian omissions, keeps docs with missing annexes, and still throws other errors', async () => {
     const backend = createFakeBackend();
     const exportRow = backend.seedExport({ kinds: ['client_documentation'] });
     backend.seedPart({ id: part1Id, part_order: 0 });
 
     const missingStorageError = new ApiError('service_unavailable', 'missing');
     missingStorageError.diagnosticCode = 'storage.404';
-    const missingAnnexError = ApiError.conflict('annex_not_in_library', 'missing annex');
+    const overLimitError = ApiError.conflict('dossier_too_large', 'too large');
     const transientError = new ApiError('service_unavailable', 'temporary');
     transientError.diagnosticCode = 'storage.503';
 
@@ -1350,14 +1362,34 @@ describe('organization export engine: slices', () => {
             throw missingStorageError;
           },
         },
-        makeFile('Clienți/Alfa SRL/ok.pdf', 'ok-bytes', { key: 'k:2' }),
         {
-          key: 'k:3',
+          key: 'k:2',
           path: 'Clienți/Alfa SRL/anexa-lipsa.docx',
           size: null,
           modifiedAt: new Date('2026-12-20T11:00:00.000Z'),
+          read: async (reportOmission) => {
+            reportOmission?.(
+              'Clienți/Alfa SRL/anexa-lipsa.docx: anexa 1 (Lucru la înălțime) nu se mai află în bibliotecă și a fost omisă din document.'
+            );
+            return utf8('main-docx-bytes');
+          },
+        },
+        {
+          key: 'k:3',
+          path: 'Clienți/Alfa SRL/minte-marimea.pdf',
+          size: 5,
+          maxBytes: 100,
+          modifiedAt: new Date('2026-12-20T11:00:00.000Z'),
+          read: async () => utf8('way more than five bytes'),
+        },
+        {
+          key: 'k:4',
+          path: 'Clienți/Alfa SRL/depaseste-limita.pdf',
+          size: 100,
+          maxBytes: 100,
+          modifiedAt: new Date('2026-12-20T11:00:00.000Z'),
           read: async () => {
-            throw missingAnnexError;
+            throw overLimitError;
           },
         },
       ],
@@ -1387,9 +1419,19 @@ describe('organization export engine: slices', () => {
     expect(manifest).toContain('Factura SSMUSOR-0001: PDF-ul nu este salvat încă.');
     expect(manifest).toContain('Clienți/Alfa SRL/lipsa.pdf: fișierul lipsește din stocare.');
     expect(manifest).toContain(
-      'Clienți/Alfa SRL/anexa-lipsa.docx: o instrucțiune anexată nu se mai află în bibliotecă.'
+      'Clienți/Alfa SRL/anexa-lipsa.docx: anexa 1 (Lucru la înălțime) nu se mai află în bibliotecă și a fost omisă din document.'
     );
-    expect(Object.keys(extracted).sort()).toEqual(['Clienți/Alfa SRL/ok.pdf', 'Cuprins.txt']);
+    expect(manifest).toContain(
+      'Clienți/Alfa SRL/minte-marimea.pdf: fișierul nu a putut fi exportat deoarece depășește dimensiunea permisă.'
+    );
+    expect(manifest).toContain(
+      'Clienți/Alfa SRL/depaseste-limita.pdf: fișierul nu a putut fi exportat deoarece depășește dimensiunea permisă.'
+    );
+    expect(Object.keys(extracted).sort()).toEqual([
+      'Clienți/Alfa SRL/anexa-lipsa.docx',
+      'Cuprins.txt',
+    ]);
+    expect(strFromU8(extracted['Clienți/Alfa SRL/anexa-lipsa.docx']!)).toBe('main-docx-bytes');
 
     const retryBackend = createFakeBackend();
     retryBackend.seedExport({ kinds: ['client_documentation'] });
@@ -1723,10 +1765,20 @@ describe('organization export engine: join', () => {
       dispatch
     );
 
-    expect(msg1.acked).toBe(false);
-    expect(msg1.retried).toEqual([{ delaySeconds: joinLiveLeaseRetryDelaySeconds }]);
-    expect(msg2.acked).toBe(false);
-    expect(msg2.retried).toEqual([{ delaySeconds: joinLiveLeaseRetryDelaySeconds }]);
+    expect(msg1.acked).toBe(true);
+    expect(msg1.retried).toEqual([]);
+    expect(msg2.acked).toBe(true);
+    expect(msg2.retried).toEqual([]);
+    expect(backend.sentQueueCalls).toEqual([
+      {
+        body: { type: 'join', exportId },
+        options: { delaySeconds: joinLiveLeaseRetryDelaySeconds },
+      },
+      {
+        body: { type: 'join', exportId },
+        options: { delaySeconds: joinLiveLeaseRetryDelaySeconds },
+      },
+    ]);
     expect(exportRow.join_lease_holder).toBe('active-holder');
     expect(exportRow.state).toBe('preparing');
     expect(backend.tusCreates).toHaveLength(0);
@@ -1734,6 +1786,7 @@ describe('organization export engine: join', () => {
     expect(backend.tusPatches).toHaveLength(0);
 
     exportRow.state = 'ready';
+    backend.sentQueueCalls.length = 0;
     const msgDone = {
       id: 'j3',
       body: { type: 'join', exportId },
@@ -1755,6 +1808,7 @@ describe('organization export engine: join', () => {
     );
     expect(msgDone.acked).toBe(true);
     expect(msgDone.retried).toEqual([]);
+    expect(backend.sentQueueCalls).toEqual([]);
   });
 
   it('takes over a stale lease older than two minutes and completes the join', async () => {
@@ -1963,7 +2017,7 @@ describe('organization export engine: join', () => {
     errored.mockRestore();
   });
 
-  it('finalizes before deleting parts and still succeeds if post-finalize parts cleanup fails', async () => {
+  it('finalizes, sends the ready email before deleting parts, and still succeeds if post-finalize parts cleanup fails', async () => {
     const errored = vi.spyOn(console, 'error').mockImplementation(() => {});
     const events: string[] = [];
     const partChunkPath = `parts/${exportId}/${part1Id}/att-1/0`;
@@ -1971,6 +2025,9 @@ describe('organization export engine: join', () => {
     const backend = createFakeBackend({
       onFinalizeRpc: () => {
         events.push('finalize');
+      },
+      onSendEmail: () => {
+        events.push('email');
       },
       onStorageDelete: (prefixes) => {
         if (prefixes.includes(partChunkPath)) {
@@ -1999,7 +2056,7 @@ describe('organization export engine: join', () => {
     const dispatch = createOrganizationExportDispatcher();
     await dispatch(backend.deps, { type: 'join', exportId }, { messageId: 'j1', attempts: 1 });
 
-    expect(events).toEqual(['finalize', 'delete-parts']);
+    expect(events).toEqual(['finalize', 'email', 'delete-parts']);
     expect(exportRow.state).toBe('ready');
     expect(exportRow.parts_cleaned_at).toBeNull();
     expect(backend.sentEmails).toHaveLength(1);

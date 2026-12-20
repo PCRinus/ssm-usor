@@ -3,7 +3,13 @@ import { everyRow, fromDatabaseError } from '../../../lib/db';
 import { readServiceContractRow } from '../../documents/rows';
 import type { OrganizationExportQueueDeps } from '../queue';
 import type { ArchiveFileSource, SliceExport, SliceListing } from '../slice-source';
-import { clientFilesBucketMaxBytes, dateOf, type PathRegistry, shouldSkipKey } from './paths';
+import {
+  boundedReadLimit,
+  clientFilesBucketMaxBytes,
+  dateOf,
+  type PathRegistry,
+  shouldSkipKey,
+} from './paths';
 import { collectServiceContractFiles, type ContractMeta } from './service-contract';
 
 type ClientFileRow = Pick<
@@ -65,13 +71,14 @@ export async function collectClientUploadedFiles(
     const key = `client_files:${row.id}`;
     if (shouldSkipKey(key, afterKey)) continue;
     const storagePath = row.storage_path;
+    const readLimit = boundedReadLimit(row.size_bytes, clientFilesBucketMaxBytes);
     files.push({
       key,
       path: paths.file(folderPath, row.original_file_name),
       size: row.size_bytes,
-      maxBytes: clientFilesBucketMaxBytes,
+      maxBytes: readLimit,
       modifiedAt: dateOf(row.updated_at, exportRow.requestedAt),
-      read: () => deps.files.readClientFile(storagePath, clientFilesBucketMaxBytes),
+      read: () => deps.files.readClientFile(storagePath, readLimit),
     });
   }
 

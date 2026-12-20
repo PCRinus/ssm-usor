@@ -94,7 +94,7 @@ describe('client slice collectors', () => {
     expect(listing).toEqual({ files: [], omissions: [] });
   });
 
-  it('excludes archived clients unless includeArchived is true and uses folderName as given', async () => {
+  it('keeps a client archived mid-export under its fixed folderName without re-checking archived_at', async () => {
     const routes: UpstreamRoutes = {
       'GET /rest/v1/clients': () => [
         {
@@ -132,13 +132,15 @@ describe('client slice collectors', () => {
       ],
     };
 
-    const { deps: depsWithout } = makeDeps(routes);
-    const withoutArchived = await listSliceFiles(
-      depsWithout,
-      clientTarget(archivedClientId, 'Clienți arhivați/Fost Client S.R.L'),
+    const { deps: depsMidExportArchived } = makeDeps(routes);
+    const archivedMidExport = await listSliceFiles(
+      depsMidExportArchived,
+      clientTarget(archivedClientId, 'Clienți/Fost Client S.R.L'),
       makeExport(['evacuation_plans'], false)
     );
-    expect(withoutArchived.files).toEqual([]);
+    expect(archivedMidExport.files.map((file) => file.path)).toEqual([
+      'Clienți/Fost Client S.R.L/Planuri de evacuare/Plan de evacuare 1 - Sediu - Parter.pdf',
+    ]);
 
     const { deps: depsWith } = makeDeps(routes);
     const withArchived = await listSliceFiles(
@@ -148,16 +150,6 @@ describe('client slice collectors', () => {
     );
     expect(withArchived.files.map((file) => file.path)).toEqual([
       'Clienți arhivați/Fost Client S.R.L/Planuri de evacuare/Plan de evacuare 1 - Sediu - Parter.pdf',
-    ]);
-
-    const { deps: depsMoved } = makeDeps(routes);
-    const fixedAtRequestTime = await listSliceFiles(
-      depsMoved,
-      clientTarget(archivedClientId, 'Clienți/Fost Client S.R.L'),
-      makeExport(['evacuation_plans'], true)
-    );
-    expect(fixedAtRequestTime.files.map((file) => file.path)).toEqual([
-      'Clienți/Fost Client S.R.L/Planuri de evacuare/Plan de evacuare 1 - Sediu - Parter.pdf',
     ]);
   });
 
@@ -1177,7 +1169,7 @@ describe('client slice collectors', () => {
     );
   });
 
-  it('scopes annexed instruction_module_versions to the organization or built-in versions and excludes unconfirmed signed copies', async () => {
+  it('scopes annexed instruction_module_versions to the organization or built-in versions, exports the docx without missing annexes, and excludes unconfirmed signed copies', async () => {
     const versionFilters: string[] = [];
     const { deps } = makeDeps({
       'GET /rest/v1/clients': () => [
@@ -1207,7 +1199,7 @@ describe('client slice collectors', () => {
                     {
                       versionId: 'ver-other-org',
                       number: 1,
-                      title: 'Anexa 1',
+                      title: 'Lucru la înălțime',
                       versionDate: '2026-01-01',
                     },
                   ],
@@ -1245,15 +1237,46 @@ describe('client slice collectors', () => {
     expect(listing.files.map((f) => f.path)).toEqual([
       'Clienți/Șantier Vest S.R.L/Documentație SSM/3.1 Instrucțiuni proprii SSM - rev. 1.docx',
     ]);
-    await expect(listing.files[0]!.read()).rejects.toMatchObject({
-      reason: 'annex_not_in_library',
-    });
+    const reportedOmissions: string[] = [];
+    const bytes = await listing.files[0]!.read((omission) => reportedOmissions.push(omission));
+    expect(new TextDecoder().decode(bytes)).toBe('bytes:documents/org/c/doc-annex/v1.docx');
+    expect(reportedOmissions).toEqual([
+      'Clienți/Șantier Vest S.R.L/Documentație SSM/3.1 Instrucțiuni proprii SSM - rev. 1.docx: anexa 1 (Lucru la înălțime) nu se mai află în bibliotecă și a fost omisă din document.',
+    ]);
     expect(versionFilters).toEqual([
       `(organization_id.eq.${testOrganizationId},organization_id.is.null)`,
     ]);
   });
 
-  it('reuses employee folders and keeps file names unique across continuations when earlier rows are removed', async () => {
+  it('rejects a client file whose stored bytes exceed its declared size_bytes', async () => {
+    const { deps } = makeDeps({
+      'GET /rest/v1/clients': () => [
+        { id: clientId, legal_name: 'Șantier Vest S.R.L.', stage: 'client', archived_at: null },
+      ],
+      'GET /rest/v1/client_files': () => [
+        {
+          id: 'cf-small',
+          employee_id: null,
+          original_file_name: 'minte.pdf',
+          storage_path: 'org/c/cf-small.pdf',
+          size_bytes: 5,
+          updated_at: '2026-11-01T10:00:00Z',
+          employees: null,
+        },
+      ],
+      'GET /rest/v1/service_contracts': () => [],
+      'GET /rest/v1/client_documents': () => [],
+    });
+
+    const listing = await listSliceFiles(deps, clientTarget(), makeExport(['uploaded_files']));
+    expect(listing.files).toHaveLength(1);
+    expect(listing.files[0]!.maxBytes).toBe(5);
+    await expect(listing.files[0]!.read()).rejects.toMatchObject({
+      reason: 'dossier_too_large',
+    });
+  });
+
+  it('reuses employee and work-accident case folders and keeps file names unique across continuations when earlier rows are removed', async () => {
     const file1 = {
       id: 'cf-1',
       employee_id: null,
@@ -1325,9 +1348,22 @@ describe('client slice collectors', () => {
       id: 'emp-2',
       updated_at: '2026-11-02T10:00:00Z',
     };
+    const case1 = {
+      id: 'case-1',
+      kind: 'road',
+      occurred_at: '2026-11-01T08:00:00Z',
+      updated_at: '2026-11-01T09:00:00Z',
+    };
+    const case2 = {
+      id: 'case-2',
+      kind: 'road',
+      occurred_at: '2026-11-01T10:00:00Z',
+      updated_at: '2026-11-01T11:00:00Z',
+    };
 
     let currentFiles = [file1, file2, file3];
     let currentEmployees = [emp1, emp2];
+    let currentCases = [case1, case2];
     const { deps } = makeDeps({
       'GET /rest/v1/clients': () => [
         { id: clientId, legal_name: 'Șantier Vest S.R.L.', stage: 'client', archived_at: null },
@@ -1354,16 +1390,35 @@ describe('client slice collectors', () => {
       'GET /rest/v1/employee_duty_acknowledgements': () => [],
       'GET /rest/v1/service_contracts': () => [],
       'GET /rest/v1/client_documents': () => [],
+      'GET /rest/v1/work_accident_cases': () => currentCases,
+      'GET /rest/v1/work_accident_victims': () => [],
+      'GET /rest/v1/work_accident_statements': () => [],
+      'GET /rest/v1/work_accident_statement_signatures': () => [],
+      'GET /rest/v1/work_accident_evidence_files': () => [
+        {
+          id: 'ev-2',
+          case_id: 'case-2',
+          replaces_id: null,
+          original_file_name: 'proba.pdf',
+          storage_path: 'org/c/ev-2.pdf',
+          size_bytes: 100,
+          created_at: '2026-11-01T12:00:00Z',
+        },
+      ],
+      'GET /rest/v1/work_accident_sendings': () => [],
     });
 
     const part0 = await listSliceFiles(
       deps,
       clientTarget(),
-      makeExport(['employees', 'uploaded_files'])
+      makeExport(['employees', 'uploaded_files', 'work_accidents'])
     );
-    expect(part0.employeeFolders).toEqual({
+    expect(part0.folders).toEqual({
       'emp-1': 'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer)',
       'emp-2': 'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer) (2)',
+      'case-1': 'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-11-01 - Accident de circulație',
+      'case-2':
+        'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-11-01 - Accident de circula (2)',
     });
 
     const file2Index = part0.files.findIndex((f) => f.key === 'client_files:cf-2');
@@ -1377,13 +1432,14 @@ describe('client slice collectors', () => {
 
     currentFiles = [file2, file3];
     currentEmployees = [emp2];
+    currentCases = [case2];
     const part1 = await listSliceFiles(
       deps,
       clientTarget(),
-      makeExport(['employees', 'uploaded_files']),
+      makeExport(['employees', 'uploaded_files', 'work_accidents']),
       {
         afterKey: writtenInPart0[writtenInPart0.length - 1]!.key,
-        employeeFolders: part0.employeeFolders,
+        folders: part0.folders,
         existingPaths: writtenInPart0.map((f) => f.path),
       }
     );
@@ -1394,6 +1450,7 @@ describe('client slice collectors', () => {
       'Clienți/Șantier Vest S.R.L/Lucrători/Registru instruiri.csv',
       'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer) (2)/Fișa individuală SSM.pdf',
       'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer) (2)/Dovezi semnături fișă SSM.csv',
+      'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-11-01 - Accident de circula (2)/proba.pdf',
     ]);
   });
 });

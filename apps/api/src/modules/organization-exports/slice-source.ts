@@ -8,18 +8,18 @@ export type ArchiveFileSource = {
   size: number | null;
   maxBytes?: number;
   modifiedAt: Date;
-  read: () => Promise<Uint8Array>;
+  read: (reportOmission?: (omission: string) => void) => Promise<Uint8Array>;
 };
 
 export type SliceListing = {
   files: ArchiveFileSource[];
   omissions: string[];
-  employeeFolders?: Record<string, string>;
+  folders?: Record<string, string>;
 };
 
 export type SliceCursor = {
   afterKey: string;
-  employeeFolders?: Record<string, string>;
+  folders?: Record<string, string>;
 };
 
 export type SliceTarget = {
@@ -38,7 +38,7 @@ export type SliceExport = {
 
 export type SliceListingContext = {
   afterKey?: string;
-  employeeFolders?: Readonly<Record<string, string>>;
+  folders?: Readonly<Record<string, string>>;
   existingPaths?: readonly string[];
 };
 

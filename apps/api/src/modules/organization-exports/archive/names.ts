@@ -4,6 +4,7 @@ export type SanitizeNameOptions = {
   parentPath?: string;
   maxPathLength?: number;
   maxLength?: number;
+  // Callers store lowercase names here so deduplication stays O(1) instead of rebuilding a set.
   used?: ReadonlySet<string>;
 };
 
@@ -126,15 +127,6 @@ function buildCandidate(
   return `${base}${suffix}${ext}`;
 }
 
-function lowercaseUsedSet(used?: ReadonlySet<string>): Set<string> | null {
-  if (!used || used.size === 0) return null;
-  const normalized = new Set<string>();
-  for (const name of used) {
-    normalized.add(name.toLowerCase());
-  }
-  return normalized;
-}
-
 function sanitizeSegment(
   rawName: string,
   hasExtension: boolean,
@@ -153,15 +145,15 @@ function sanitizeSegment(
     ext = '';
   }
 
-  const usedLower = lowercaseUsedSet(options?.used);
+  const used = options?.used;
   const first = buildCandidate(stem, ext, '', fallback, availableLength);
-  if (!usedLower || !usedLower.has(first.toLowerCase())) {
+  if (!used || !used.has(first.toLowerCase())) {
     return first;
   }
 
   for (let n = 2; ; n++) {
     const candidate = buildCandidate(stem, ext, ` (${n})`, fallback, availableLength);
-    if (!usedLower.has(candidate.toLowerCase())) {
+    if (!used.has(candidate.toLowerCase())) {
       return candidate;
     }
   }

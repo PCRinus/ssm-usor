@@ -77,8 +77,10 @@
       },
       {
         "queue": "ssm-usor-export",
-        // Each slice buffers up to 32 MB, so capping concurrency at 2 keeps memory within the
-        // isolate's 128 MB limit alongside API requests and imports (ADR 029).
+        // Each slice stays within 24 MiB in steady state (16 MiB read-ahead + pending chunk,
+        // 8 MiB uploading) and peaks around 41 MiB for a single 25 MiB file, so capping
+        // concurrency at 2 leaves headroom under the isolate's 128 MiB limit alongside API
+        // requests and imports (ADR 029).
         "max_batch_size": 1,
         "max_batch_timeout": 1,
         "max_concurrency": 2,

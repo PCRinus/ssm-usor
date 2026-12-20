@@ -1,7 +1,8 @@
 export const DEFAULT_PART_CHUNK_SIZE = 8 * 1024 * 1024;
-// The chunk being uploaded and its assembly copy sit outside this budget, so 24 MB of read-ahead
-// plus one 8 MB chunk keeps a slice within the 32 MB the ADR allows.
-export const DEFAULT_SLICE_MEMORY_BUDGET = 24 * 1024 * 1024;
+// Reserve 8 MiB outside this budget for the emitted chunk while it uploads, so steady-state
+// read-ahead plus pending and in-flight chunks stay within 24 MiB per slice (peaking around
+// 41 MiB briefly when a single 25 MiB file is admitted alone).
+export const DEFAULT_SLICE_MEMORY_BUDGET = 16 * 1024 * 1024;
 
 export type PartChunkCallback = (chunk: Uint8Array, index: number) => void | Promise<void>;
 

@@ -127,21 +127,21 @@ describe('canAdmitToReadAhead', () => {
     ).toBe(true);
   });
 
-  it('admits a file only when read-ahead, chunk buffer and file fit in the 24 MiB budget', () => {
-    expect(DEFAULT_SLICE_MEMORY_BUDGET).toBe(24 * MiB);
+  it('admits a file only when read-ahead, chunk buffer and file fit in the 16 MiB budget', () => {
+    expect(DEFAULT_SLICE_MEMORY_BUDGET).toBe(16 * MiB);
 
     expect(
       canAdmitToReadAhead({
-        fileSize: 10 * MiB,
-        readAheadBytes: 6 * MiB,
+        fileSize: 4 * MiB,
+        readAheadBytes: 4 * MiB,
         chunkBufferedBytes: 8 * MiB,
       })
     ).toBe(true);
 
     expect(
       canAdmitToReadAhead({
-        fileSize: 10 * MiB + 1,
-        readAheadBytes: 6 * MiB,
+        fileSize: 4 * MiB + 1,
+        readAheadBytes: 4 * MiB,
         chunkBufferedBytes: 8 * MiB,
       })
     ).toBe(false);
