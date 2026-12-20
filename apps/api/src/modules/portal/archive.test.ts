@@ -14,7 +14,6 @@ import {
   type UpstreamCall,
   type UpstreamRoutes,
 } from '../../test/upstream';
-import { toCsvBytes } from './csv';
 
 const organizationId = '4d1c2a9e-7b3f-4e8a-9c5d-2f6b8a0e1c3d';
 const clientId = 'c1c1c1c1-0000-4000-8000-000000000001';
@@ -807,9 +806,9 @@ describe('GET /portal/participants/:participantId/archive', () => {
     expect(trainingLines[1]).toContain(';+40 722 111 222;');
     expect(trainingLines[1]).toContain('198.51.100.10');
     expect(trainingLines[1]).toContain('EmployeeAgent/1.0');
-    expect(trainingLines[2]).toContain(';2026-01-05T09:30:00Z;Dată greșită pe propriul rând;');
+    expect(trainingLines[2]).toContain(';2026-01-05 11:30:00;Dată greșită pe propriul rând;');
     expect(trainingLines[3]).toContain('"\'=HYPERLINK(""http://evil"")"');
-    expect(trainingLines[3]).toContain(';2026-01-06T10:21:00Z;2026-01-06T10:25:00Z;;;;;;;;;;;');
+    expect(trainingLines[3]).toContain(';;2026-01-06 12:21:00;2026-01-06 12:25:00;;;;;;;;;;;');
     expect(trainingLines[3]).not.toContain('Radu Popa');
     expect(trainingLines[3]).not.toContain('secret-trainer@example.ro');
     expect(trainingLines[3]).not.toContain('203.0.113.55');
@@ -820,7 +819,7 @@ describe('GET /portal/participants/:participantId/archive', () => {
     expect(agreementCsv.startsWith('\uFEFF')).toBe(true);
     expect(agreementCsv).toContain('emp@example.ro');
     expect(agreementCsv).toContain('198.51.100.10');
-    expect(agreementCsv).toContain('Director Firma;2026-01-02T09:00:00Z;;;;;;;;;;');
+    expect(agreementCsv).toContain('Director Firma;2026-01-02 11:00:00;;;;;;;;;;');
     expect(agreementCsv).not.toContain('secret-director@client.ro');
     expect(agreementCsv).not.toContain('203.0.113.99');
     expect(agreementCsv).not.toContain('EmployerBrowser');
@@ -830,7 +829,7 @@ describe('GET /portal/participants/:participantId/archive', () => {
     );
     expect(testCsv.startsWith('\uFEFF')).toBe(true);
     expect(testCsv).toContain('+40 722 111 222');
-    expect(testCsv).toContain('Specialist SSM;2026-01-06T12:02:00Z;;;;;;;;;;');
+    expect(testCsv).toContain('Specialist SSM;;2026-01-06 14:02:00;;;;;;;;;;');
     expect(testCsv).not.toContain('secret-examiner@ssm.ro');
     expect(testCsv).not.toContain('203.0.113.77');
     expect(testCsv).not.toContain('ExaminerBrowser');
@@ -1306,18 +1305,5 @@ describe('GET /portal/participants/:participantId/archive', () => {
     expect(
       Object.keys(files).filter((name) => name.startsWith('Teste/') && name.endsWith('.pdf'))
     ).toHaveLength(8);
-  });
-});
-
-describe('toCsvBytes', () => {
-  it('writes UTF-8 BOM, semicolon separator, quotes special chars, and escapes formulas except numbers and phones', () => {
-    const bytes = toCsvBytes(
-      ['A', 'B', 'C', 'D', 'E', 'F', 'G'],
-      [['=1+1', '+40 (722) 111-222', '-12.5', '+1+1', '@cmd', '\tcell', 'a;b\n"c"']]
-    );
-    expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
-    expect(decode(bytes)).toBe(
-      '\uFEFFA;B;C;D;E;F;G\r\n\'=1+1;+40 (722) 111-222;-12.5;\'+1+1;\'@cmd;\'\tcell;"a;b\n""c"""\r\n'
-    );
   });
 });

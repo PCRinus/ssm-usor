@@ -30,6 +30,14 @@ import {
 import { createPdfConverter, pdfUnavailable } from '../../lib/pdf';
 import { createSigner } from '../../lib/signer';
 import { currentDutiesAcknowledgementScanId } from '../duties-acknowledgements/records';
+import {
+  type AgreementSignatureEvidenceRow,
+  buildAgreementSignatureEvidenceCsv,
+  buildTestSheetSignatureEvidenceCsv,
+  buildTrainingSignatureEvidenceCsv,
+  type TestSheetSignatureEvidenceRow,
+  type TrainingSignatureEvidenceRow,
+} from '../organization-exports/archive/signature-evidence';
 import { type StoredSheet, supabaseSheetStore } from '../signed-sheets/store';
 import { currentSheetPdf } from '../signed-sheets/stored';
 import { type AgreementRow, employeeSignedAgreement } from '../signing/agreement';
@@ -37,7 +45,6 @@ import { renewalOf } from '../signing/agreement-state';
 import { employeeTestSheets } from '../test-sheets/test-sheets';
 import { accidentDocumentFileName, ownAccidentDocuments } from './accident-documents';
 import type { getPortalEmployeeArchiveRoute } from './archive-routes';
-import { toCsvBytes } from './csv';
 import { portalEmployeeData, trainingRecords } from './handlers';
 
 // A Worker opens at most six connections at once and queues the rest.
@@ -56,21 +63,6 @@ const signerUnavailable = () =>
     'signer_unavailable'
   );
 
-const methodLabels: Record<string, string> = {
-  electronic: 'Electronică',
-  paper: 'Pe hârtie',
-};
-
-const channelLabels: Record<string, string> = {
-  email: 'Email',
-  sms: 'SMS',
-};
-
-const partyLabels: Record<string, string> = {
-  employee: 'Lucrător',
-  employer: 'Angajator',
-};
-
 const testFileTitleOf = (domain: TrainingDomain, test: KnowledgeTest) =>
   domain === 'su' && test === 'annual'
     ? 'Testul anual SU'
@@ -78,56 +70,8 @@ const testFileTitleOf = (domain: TrainingDomain, test: KnowledgeTest) =>
       ? 'Testul la angajare SU'
       : 'Testul la angajare SSM';
 
-const evidenceHeaders = [
-  'Canal',
-  'Adresă',
-  'Cod trimis la',
-  'Cod verificat la',
-  'Certificat',
-  'Amprentă înainte',
-  'Amprentă după',
-  'Adresă IP',
-  'Browser',
-  'Sesiune de semnare',
-] as const;
-
-type EvidenceFields = {
-  signer_account_id: string | null;
-  channel: string | null;
-  address: string | null;
-  code_sent_at: string | null;
-  code_verified_at: string | null;
-  certificate_serial: string | null;
-  digest_before: string | null;
-  digest_after: string | null;
-  client_ip: unknown;
-  user_agent: string | null;
-  signing_session_id: string | null;
-};
-
-type TrainingSignatureRow = EvidenceFields & {
-  training_record_id: string;
-  slot: keyof typeof signerSlotLabels;
-  method: string;
-  signer_name: string;
-  signed_at: string;
-  voided_at: string | null;
-  void_reason: string | null;
-};
-
-type AgreementSignatureRow = EvidenceFields & {
-  party: string;
-  text_version: number;
-  signer_name: string;
-  signed_at: string;
-};
-
-type TestSheetSignatureRow = EvidenceFields & {
+type TestSheetSignatureRow = TestSheetSignatureEvidenceRow & {
   test_sheet_id: string;
-  slot: keyof typeof signerSlotLabels;
-  method: string;
-  signer_name: string;
-  signed_at: string;
 };
 
 type ClientFileRow = {
@@ -169,88 +113,6 @@ function addUniqueEntry(entries: Map<string, Uint8Array>, path: string, bytes: U
       return;
     }
   }
-}
-
-function ipText(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}
-
-function ownEvidenceCells(row: EvidenceFields, userAccountId: string, isElectronic: boolean) {
-  // GDPR art. 15(4): keep full technical evidence only for the employee's own electronic signatures.
-  if (!isElectronic || row.signer_account_id !== userAccountId) {
-    return Array.from({ length: evidenceHeaders.length }, () => '');
-  }
-  return [
-    row.channel ? (channelLabels[row.channel] ?? row.channel) : '',
-    row.address ?? '',
-    row.code_sent_at ?? '',
-    row.code_verified_at ?? '',
-    row.certificate_serial ?? '',
-    row.digest_before ?? '',
-    row.digest_after ?? '',
-    ipText(row.client_ip),
-    row.user_agent ?? '',
-    row.signing_session_id ?? '',
-  ];
-}
-
-function trainingEvidenceCsv(
-  signatures: TrainingSignatureRow[],
-  recordsById: Map<string, PortalTrainingRecord>,
-  userAccountId: string
-) {
-  const headers = [
-    'Data instruirii',
-    'Tip instruire',
-    'Rubrică',
-    'Metodă',
-    'Semnatar',
-    'Semnat la',
-    'Anulat la',
-    'Motiv anulare',
-    ...evidenceHeaders,
-  ];
-  const rows = signatures.map((row) => {
-    const record = recordsById.get(row.training_record_id);
-    const own = row.signer_account_id === userAccountId;
-    return [
-      record ? printedDate(record.heldOn) : '',
-      record ? trainingPhaseLabels[record.phase] : '',
-      signerSlotLabels[row.slot] ?? row.slot,
-      methodLabels[row.method] ?? row.method,
-      row.signer_name,
-      row.signed_at,
-      row.voided_at ?? '',
-      // Free text can name a third person, so keep void_reason only on the employee's own rows.
-      own ? (row.void_reason ?? '') : '',
-      ...ownEvidenceCells(row, userAccountId, row.method === 'electronic'),
-    ];
-  });
-  return toCsvBytes(headers, rows);
-}
-
-function agreementEvidenceCsv(signatures: AgreementSignatureRow[], userAccountId: string) {
-  const headers = ['Parte', 'Versiune text', 'Semnatar', 'Semnat la', ...evidenceHeaders];
-  const rows = signatures.map((row) => [
-    partyLabels[row.party] ?? row.party,
-    row.text_version,
-    row.signer_name,
-    row.signed_at,
-    ...ownEvidenceCells(row, userAccountId, true),
-  ]);
-  return toCsvBytes(headers, rows);
-}
-
-function testSheetEvidenceCsv(signatures: TestSheetSignatureRow[], userAccountId: string) {
-  const headers = ['Rubrică', 'Metodă', 'Semnatar', 'Semnat la', ...evidenceHeaders];
-  const rows = signatures.map((row) => [
-    signerSlotLabels[row.slot] ?? row.slot,
-    methodLabels[row.method] ?? row.method,
-    row.signer_name,
-    row.signed_at,
-    ...ownEvidenceCells(row, userAccountId, row.method === 'electronic'),
-  ]);
-  return toCsvBytes(headers, rows);
 }
 
 function romanianMinutes(minutes: number): string {
@@ -437,7 +299,7 @@ async function readTrainingSignatures(
   sheets: StoredSheet[]
 ): Promise<{
   recordIdsBySheet: Map<string, Set<string>>;
-  signatures: TrainingSignatureRow[];
+  signatures: TrainingSignatureEvidenceRow[];
 }> {
   const recordIdsBySheet = new Map<string, Set<string>>();
   if (sheets.length === 0) return { recordIdsBySheet, signatures: [] };
@@ -462,7 +324,7 @@ async function readTrainingSignatures(
   const signatures = await db
     .from('training_signatures')
     .select(
-      'training_record_id, slot, method, signer_account_id, signer_name, channel, address, code_sent_at, code_verified_at, signed_at, digest_before, digest_after, certificate_serial, client_ip, user_agent, signing_session_id, voided_at, void_reason'
+      'training_record_id, slot, method, signer_account_id, signer_name, signer_job_title, channel, address, code_sent_at, code_verified_at, signed_at, digest_before, digest_after, certificate_serial, client_ip, user_agent, signing_session_id, voided_at, void_reason'
     )
     .in('training_record_id', [...allRecordIds])
     .eq('client_id', ids.clientId)
@@ -471,13 +333,13 @@ async function readTrainingSignatures(
     .order('id');
   if (signatures.error)
     throw fromDatabaseError(signatures.error, 'portal archive training evidence');
-  return { recordIdsBySheet, signatures: signatures.data as TrainingSignatureRow[] };
+  return { recordIdsBySheet, signatures: signatures.data as TrainingSignatureEvidenceRow[] };
 }
 
 async function readAgreementSignatures(
   db: DataClient,
   ids: { organizationId: string; clientId: string; employeeId: string }
-): Promise<AgreementSignatureRow[]> {
+): Promise<AgreementSignatureEvidenceRow[]> {
   const { data, error } = await db
     .from('agreement_signatures')
     .select(
@@ -489,7 +351,7 @@ async function readAgreementSignatures(
     .order('signed_at')
     .order('id');
   if (error) throw fromDatabaseError(error, 'portal archive agreement evidence');
-  return data as AgreementSignatureRow[];
+  return data as AgreementSignatureEvidenceRow[];
 }
 
 async function readTestSheetSignatures(
@@ -501,7 +363,7 @@ async function readTestSheetSignatures(
   const { data, error } = await db
     .from('test_sheet_signatures')
     .select(
-      'test_sheet_id, slot, method, signer_account_id, signer_name, channel, address, code_sent_at, code_verified_at, signed_at, digest_before, digest_after, certificate_serial, client_ip, user_agent, signing_session_id'
+      'test_sheet_id, slot, method, signer_account_id, signer_name, signer_job_title, channel, address, code_sent_at, code_verified_at, signed_at, digest_before, digest_after, certificate_serial, client_ip, user_agent, signing_session_id'
     )
     .in('test_sheet_id', testSheetIds)
     .eq('client_id', ids.clientId)
@@ -608,7 +470,7 @@ export const getPortalEmployeeArchive: RouteHandler<
       readTrainingSignatures(db, { organizationId, clientId }, allCandidateSheets),
       agreementSource?.kind === 'electronic'
         ? readAgreementSignatures(db, { organizationId, clientId, employeeId })
-        : Promise.resolve<AgreementSignatureRow[]>([]),
+        : Promise.resolve<AgreementSignatureEvidenceRow[]>([]),
       readTestSheetSignatures(
         db,
         { organizationId, clientId },
@@ -846,6 +708,7 @@ export const getPortalEmployeeArchive: RouteHandler<
     }
   });
 
+  const redaction = { redactOtherSignersForAccountId: userAccountId };
   const recordsById = new Map(records.items.map((record) => [record.id, record]));
   for (const domain of trainingDomains) {
     const label = trainingDomainLabels[domain];
@@ -861,14 +724,14 @@ export const getPortalEmployeeArchive: RouteHandler<
       domainRecordIds.has(row.training_record_id)
     );
     if (domainSignatures.length > 0) {
-      const csv = trainingEvidenceCsv(domainSignatures, recordsById, userAccountId);
+      const csv = buildTrainingSignatureEvidenceCsv(domainSignatures, recordsById, redaction);
       chargeBytes(csv.length);
       addUniqueEntry(entries, `Instruiri ${label}/Dovezi semnături ${label}.csv`, csv);
     }
   }
 
   if (agreementSource?.kind === 'electronic' && agreementSignatures.length > 0) {
-    const csv = agreementEvidenceCsv(agreementSignatures, userAccountId);
+    const csv = buildAgreementSignatureEvidenceCsv(agreementSignatures, redaction);
     chargeBytes(csv.length);
     addUniqueEntry(entries, 'Act adițional semnare electronică - dovezi semnături.csv', csv);
   }
@@ -876,7 +739,7 @@ export const getPortalEmployeeArchive: RouteHandler<
   for (const { sheet, basePath } of testEntries) {
     const signatures = signaturesByTestSheet.get(sheet.id);
     if (signatures && signatures.length > 0) {
-      const csv = testSheetEvidenceCsv(signatures, userAccountId);
+      const csv = buildTestSheetSignatureEvidenceCsv(signatures, redaction);
       chargeBytes(csv.length);
       addUniqueEntry(entries, `${basePath} - dovezi semnături.csv`, csv);
     }
