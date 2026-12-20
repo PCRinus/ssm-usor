@@ -340,9 +340,9 @@ export const featurePages: FeaturePageData[] = [
     slug: 'raport-semestrial-itm',
     href: '/functionalitati/raport-semestrial-itm/',
     name: 'Raportul semestrial pentru ITM',
-    seoTitle: 'Raportul semestrial al serviciului extern SSM pentru ITM | SSM Ușor',
+    seoTitle: 'Raport semestrial ITM pentru serviciul extern SSM | SSM Ușor',
     seoDescription:
-      'Raportul semestrial pentru ITM pornește completat din clienții, angajații și instruirile semestrului. Îl verifici, îl semnezi în aplicație și îl trimiți la termen.',
+      'Raportul semestrial ITM pornește din clienții, angajații și instruirile semestrului, pe modelul ITM-ului tău. Îl verifici, îl semnezi și îl trimiți.',
     h1: 'Raportul semestrial, gata completat.',
     lede: 'Raportul de activitate pentru ITM pornește din munca făcută în semestru: clienții, angajații lor și instruirile ținute. Îl verifici, îl semnezi în aplicație și îl trimiți la termen.',
     stage: {
@@ -366,28 +366,28 @@ export const featurePages: FeaturePageData[] = [
       {
         mark: 'itmSigned',
         title: 'Semnat și trimis la termen',
-        text: 'Titularul certificatului și conducătorul serviciului semnează din aplicație. Termenul îți apare în Ce ai de făcut.',
+        text: 'Titularul certificatului și conducătorul serviciului semnează din aplicație, apoi descarci raportul și îl trimiți. Termenul îți apare în Ce ai de făcut.',
       },
     ],
     spotlight: {
       kind: 'browser',
       title: 'Semnează amândoi, fiecare de unde e.',
-      text: 'Pornești semnarea, iar titularul certificatului și conducătorul serviciului primesc fiecare cererea. În raport vezi cine a semnat și cine mai are de semnat.',
+      text: 'Pornești semnarea, iar titularul certificatului și conducătorul serviciului primesc fiecare cererea pe email. În raport vezi cine a semnat și cine mai are de semnat.',
       points: [
         'Semnătură electronică avansată, cu un cod primit pe email, fără nimic de instalat.',
         'Dacă schimbi raportul după o semnătură, semnăturile se anulează și pornești semnarea din nou, ca la ITM să ajungă exact ce s-a semnat.',
-        'Preferi hârtia? Descarci PDF-ul și îl semnați de mână.',
+        'Oricare dintre voi poate semna și de mână, pe PDF-ul descărcat.',
       ],
       screen: 'itmReportSigning',
       alt: 'Raportul semestrial în semnare: titularul certificatului a semnat, conducătorul serviciului extern are cererea trimisă',
     },
     gridTitle: 'Ce se completează singur',
     gridIntro:
-      'Valorile pornesc din ce ai lucrat în aplicație în semestru. Le poți schimba pe toate înainte de semnare.',
+      'Valorile pornesc din ce ai lucrat în aplicație în semestru. Le verifici și le corectezi unde e nevoie, înainte de semnare.',
     gridItems: [
       {
         title: 'Clienții semestrului',
-        text: 'Apare fiecare client pe care l-ai deservit în semestru, și cel al cărui contract s-a încheiat între timp.',
+        text: 'Apare fiecare client pe care l-ai deservit în semestru, inclusiv cel al cărui contract s-a încheiat între timp.',
       },
       {
         title: 'Angajați și participanți',
@@ -395,21 +395,21 @@ export const featurePages: FeaturePageData[] = [
       },
       {
         title: 'Activități și ore',
-        text: 'Activitățile, din documentele emise, instruiri, teste și dosarele de accident. Orele, din instruirile ținute; pe cele pentru alte lucrări le adaugi tu.',
+        text: 'Activitățile vin din documentele emise, instruiri, teste și dosarele de accident. Orele se adună din instruirile ținute, iar timpul pentru alte lucrări îl adaugi tu.',
       },
       {
         title: 'Evenimente și antet',
-        text: 'Accidentele din dosarele de cercetare intră la evenimente, iar antetul pornește cu datele și certificatul firmei tale.',
+        text: 'Evenimentele intră din dosarele de accident, iar antetul pornește cu datele și certificatul firmei tale.',
       },
     ],
     faq: [
       {
         q: 'Ce model are raportul?',
-        a: 'Pe cel al ITM-ului din județul în care îți ai sediul, acolo unde inspectoratul cere un model propriu, cum sunt Timiș, Bihor sau Brașov. În celelalte județe, raportul urmează modelul din anexa\u00a0nr.\u00a010 la H.G.\u00a0nr.\u00a01425/2006, pe care îl poți alege oricând.',
+        a: 'Modelul ITM-ului din județul în care îți ai sediul, acolo unde inspectoratul cere altul decât cel standard: Timiș, Bihor, Iași, Neamț, Caraș\u2011Severin, Brașov sau Covasna. În celelalte județe, raportul urmează modelul din anexa\u00a0nr.\u00a010 la H.G.\u00a0nr.\u00a01425/2006, pe care îl poți alege și tu înainte de semnare.',
       },
       {
         q: 'Pot schimba valorile completate?',
-        a: 'Da. Orice valoare din raport se schimbă înainte de semnare, iar fișierul Word sau Excel descărcat se poate modifica și el.',
+        a: 'Da. Valorile calculate se pot corecta pentru fiecare client înainte de semnare, iar fișierul Word sau Excel descărcat se poate modifica și el.',
       },
       {
         q: 'Cine semnează raportul?',

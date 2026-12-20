@@ -1885,7 +1885,7 @@ const itmClients = [
     59,
     22,
     11,
-    1,
+    3,
     '07.10.2023',
   ],
   [
@@ -1912,7 +1912,8 @@ const itmClients = [
   ],
 ] as const;
 
-const itmAccidentRow = 4;
+const itmAccidentClient = 'Transcarpatic Logistic SA';
+const itmEndedClient = 'Ferma Valea Someșului SRL';
 
 const itmHolder = { accountId: IDS.userId, name: 'Andreea Popescu' };
 const itmHead = { accountId: '10000000-0000-4000-8000-000000000003', name: 'Mihai Rusu' };
@@ -1920,6 +1921,8 @@ const itmHead = { accountId: '10000000-0000-4000-8000-000000000003', name: 'Miha
 function itmCell<Value extends string | number | null>(value: Value, source: string | null) {
   return { value, computed: value, source, overridden: false };
 }
+
+const itmNoEvent = 'niciun eveniment în semestru';
 
 const itmTyped = { value: null, computed: null, source: null, overridden: false };
 
@@ -1942,11 +1945,8 @@ export function buildItmReportList(): ItmReportListResponse {
 
 export function buildItmReport(variant: 'draft' | 'signing'): { report: ItmReport } {
   const rows = itmClients.map(
-    (
-      [clientId, name, caen, employees, participants, hours, trainings, documents, since],
-      index
-    ) => {
-      const accident = index === itmAccidentRow;
+    ([clientId, name, caen, employees, participants, hours, trainings, documents, since]) => {
+      const accident = name === itmAccidentClient;
       const points = [...(documents ? [1, 2] : []), 7, ...(accident ? [22, 23] : [])];
       const seen = [
         documents && itmCount(documents, 'document emis', 'documente emise'),
@@ -1957,7 +1957,8 @@ export function buildItmReport(variant: 'draft' | 'signing'): { report: ItmRepor
         clientId,
         included: true,
         includedComputed: true,
-        inclusionSource: index === 6 ? `contract ${since} – 30.11.2026` : `contract din ${since}`,
+        inclusionSource:
+          name === itmEndedClient ? `contract ${since} – 30.11.2026` : `contract din ${since}`,
         cells: {
           activities: itmCell(
             `Art. 15 alin. (1) pct. ${points.join(', ')} din H.G. 1425/2006`,
@@ -1968,11 +1969,11 @@ export function buildItmReport(variant: 'draft' | 'signing'): { report: ItmRepor
           employees: itmCell(employees, 'lucrători la 31 decembrie'),
           participants: itmCell(participants, 'lucrători instruiți sau testați SSM în semestru'),
           eventsYes: itmCell(accident ? 1 : 0, 'suma coloanelor 8–12'),
-          eventsNo: itmCell(0, 'mereu 0'),
-          minorAccidents: itmCell(0, 'niciun eveniment de acest fel'),
-          workAccidents: itmCell(accident ? 1 : 0, accident ? 'accident din 14.10.2026' : null),
-          commuteAccidents: itmCell(0, null),
-          dangerousIncidents: itmCell(0, null),
+          eventsNo: itmCell(0, 'X când coloana 6 e 0'),
+          minorAccidents: itmCell(0, itmNoEvent),
+          workAccidents: itmCell(accident ? 1 : 0, accident ? '1 dosar în semestru' : itmNoEvent),
+          commuteAccidents: itmCell(0, itmNoEvent),
+          dangerousIncidents: itmCell(0, itmNoEvent),
           occupationalDiseases: itmTyped,
           cause: itmCell(
             accident ? 'Alunecare la descărcarea mărfii' : null,
@@ -1989,6 +1990,8 @@ export function buildItmReport(variant: 'draft' | 'signing'): { report: ItmRepor
       };
     }
   );
+  const ro = new Intl.Collator('ro');
+  rows.sort((a, b) => ro.compare(a.cells.beneficiary.value, b.cells.beneficiary.value));
   const report: ItmReport = {
     semester: { year: 2026, half: 2 },
     format: 'standard',
