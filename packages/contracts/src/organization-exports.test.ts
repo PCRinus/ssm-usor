@@ -78,6 +78,7 @@ describe('organizationExportSchema', () => {
     id: exportId,
     choice: { kinds: ['client_documentation', 'employees'], includeArchived: false },
     requestedByName: 'Maria Popescu',
+    requestedByMe: false,
     requestedAt,
   };
 
@@ -91,6 +92,7 @@ describe('organizationExportSchema', () => {
         readyAt: '2026-12-20T12:15:00Z',
         expiresAt: '2026-12-27T12:15:00Z',
         sizeBytes: 5_368_709_120,
+        replacementFailed: false,
       }).success
     ).toBe(true);
   });
