@@ -154,6 +154,10 @@ msgstr "Home"
 msgid "Accesul la portal nu este încă configurat. Revino puțin mai târziu."
 msgstr "Access to the portal is not set up yet. Please come back a little later."
 
+#: src/features/my-data/employee-archive-card.tsx
+msgid "Accident — proces-verbal, FIAM și declarația ta."
+msgstr "Accident — investigation report, FIAM and your statement."
+
 #: src/features/work-accidents/accident-documents.tsx
 msgid "Accidente de muncă"
 msgstr "Work accidents"
@@ -921,6 +925,10 @@ msgstr "Download {name}"
 msgid "Descarcă fișa {label}"
 msgstr "Download the {label} sheet"
 
+#: src/features/my-data/employee-archive-card.tsx
+msgid "Descarcă tot"
+msgstr "Download all"
+
 #: src/features/signing/agreement-pdf-button.tsx
 #: src/features/tests/study-card.tsx
 #: src/features/tests/test-sheet-line.tsx
@@ -935,6 +943,10 @@ msgstr "since {due}"
 #: src/features/reload/reload-dialog.tsx
 msgid "Documentele semnate rămân semnate. După reîncărcare le poți semna pe celelalte."
 msgstr "The documents you signed stay signed. After reloading, you can sign the others."
+
+#: src/features/my-data/employee-archive-card.tsx
+msgid "Documentele și datele tale"
+msgstr "Your documents and data"
 
 #: src/features/signing/signing-messages.ts
 msgid "Documentul nu a putut fi pregătit. Încearcă din nou peste câteva minute."
@@ -1122,6 +1134,10 @@ msgstr "Individual-training-sheet-{label}-{sequence}.pdf"
 #: src/features/training/use-sheet-actions.ts
 msgid "Fisa-individuala-{label}.pdf"
 msgstr "Individual-training-sheet-{label}.pdf"
+
+#: src/features/my-data/employee-archive-card.tsx
+msgid "Fișe, act adițional și rezultate la teste."
+msgstr "Sheets, signing addendum and test results."
 
 #: src/features/employees/employee-page.tsx
 msgid "Fișele individuale"
@@ -1547,6 +1563,10 @@ msgstr "We could not end the session. Check your connection and try again."
 msgid "Nu am putut porni testul. Verifică conexiunea la internet și încearcă din nou."
 msgstr "We could not start the test. Check your internet connection and try again."
 
+#: src/features/my-data/employee-archive-card.tsx
+msgid "Nu am putut pregăti fișierul. Încearcă din nou."
+msgstr "We could not prepare the file. Try again."
+
 #: src/app/App.tsx
 msgid "Nu am putut restabili sesiunea. Verifică conexiunea și încearcă din nou."
 msgstr "We could not restore the session. Check your connection and try again."
@@ -1763,6 +1783,10 @@ msgstr "The photo of the document is kept with the statement."
 #: src/features/auth/sign-in-page.tsx
 msgid "Prea multe încercări. Așteaptă puțin și încearcă din nou."
 msgstr "Too many attempts. Wait a little and try again."
+
+#: src/features/my-data/employee-archive-card.tsx
+msgid "Pregătim fișierul…"
+msgstr "Preparing the file…"
 
 #: src/features/account/account-page.tsx
 msgid "Prestator SSM"

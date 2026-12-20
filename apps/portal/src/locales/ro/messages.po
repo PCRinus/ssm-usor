@@ -154,6 +154,10 @@ msgstr "Acasă"
 msgid "Accesul la portal nu este încă configurat. Revino puțin mai târziu."
 msgstr "Accesul la portal nu este încă configurat. Revino puțin mai târziu."
 
+#: src/features/my-data/employee-archive-card.tsx
+msgid "Accident — proces-verbal, FIAM și declarația ta."
+msgstr "Accident — proces-verbal, FIAM și declarația ta."
+
 #: src/features/work-accidents/accident-documents.tsx
 msgid "Accidente de muncă"
 msgstr "Accidente de muncă"
@@ -921,6 +925,10 @@ msgstr "Descarcă {name}"
 msgid "Descarcă fișa {label}"
 msgstr "Descarcă fișa {label}"
 
+#: src/features/my-data/employee-archive-card.tsx
+msgid "Descarcă tot"
+msgstr "Descarcă tot"
+
 #: src/features/signing/agreement-pdf-button.tsx
 #: src/features/tests/study-card.tsx
 #: src/features/tests/test-sheet-line.tsx
@@ -935,6 +943,10 @@ msgstr "din {due}"
 #: src/features/reload/reload-dialog.tsx
 msgid "Documentele semnate rămân semnate. După reîncărcare le poți semna pe celelalte."
 msgstr "Documentele semnate rămân semnate. După reîncărcare le poți semna pe celelalte."
+
+#: src/features/my-data/employee-archive-card.tsx
+msgid "Documentele și datele tale"
+msgstr "Documentele și datele tale"
 
 #: src/features/signing/signing-messages.ts
 msgid "Documentul nu a putut fi pregătit. Încearcă din nou peste câteva minute."
@@ -1122,6 +1134,10 @@ msgstr "Fisa-individuala-{label}-{sequence}.pdf"
 #: src/features/training/use-sheet-actions.ts
 msgid "Fisa-individuala-{label}.pdf"
 msgstr "Fisa-individuala-{label}.pdf"
+
+#: src/features/my-data/employee-archive-card.tsx
+msgid "Fișe, act adițional și rezultate la teste."
+msgstr "Fișe, act adițional și rezultate la teste."
 
 #: src/features/employees/employee-page.tsx
 msgid "Fișele individuale"
@@ -1547,6 +1563,10 @@ msgstr "Nu am putut închide sesiunea. Verifică conexiunea și încearcă din n
 msgid "Nu am putut porni testul. Verifică conexiunea la internet și încearcă din nou."
 msgstr "Nu am putut porni testul. Verifică conexiunea la internet și încearcă din nou."
 
+#: src/features/my-data/employee-archive-card.tsx
+msgid "Nu am putut pregăti fișierul. Încearcă din nou."
+msgstr "Nu am putut pregăti fișierul. Încearcă din nou."
+
 #: src/app/App.tsx
 msgid "Nu am putut restabili sesiunea. Verifică conexiunea și încearcă din nou."
 msgstr "Nu am putut restabili sesiunea. Verifică conexiunea și încearcă din nou."
@@ -1763,6 +1783,10 @@ msgstr "Poza actului e păstrată cu declarația."
 #: src/features/auth/sign-in-page.tsx
 msgid "Prea multe încercări. Așteaptă puțin și încearcă din nou."
 msgstr "Prea multe încercări. Așteaptă puțin și încearcă din nou."
+
+#: src/features/my-data/employee-archive-card.tsx
+msgid "Pregătim fișierul…"
+msgstr "Pregătim fișierul…"
 
 #: src/features/account/account-page.tsx
 msgid "Prestator SSM"
