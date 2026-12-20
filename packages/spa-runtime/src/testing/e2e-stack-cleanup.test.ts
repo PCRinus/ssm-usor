@@ -98,9 +98,43 @@ describe('removeTestOrganization', () => {
       steps.indexOf('delete test_questions')
     );
     expect(steps.slice(steps.indexOf(ownRows[0]!))).toEqual(
-      expect.arrayContaining(['list imports o1', 'list import-copies o1'])
+      expect.arrayContaining([
+        'list imports o1',
+        'list import-copies o1',
+        'list billing-invoices o1',
+        'select organization_exports',
+      ])
     );
     expect(steps.at(-1)).toBe('delete organizations');
+  });
+
+  it('removes Storage objects in billing-invoices and organization-exports before deleting the organization', async () => {
+    const { admin, calls } = fakeStack((call) => {
+      if (call === 'select organization_exports.eq(organization_id,o1)') {
+        return { data: [{ id: 'e1' }], error: null };
+      }
+      if (call === 'list billing-invoices o1') {
+        return { data: [{ id: 'inv-obj', name: 'SSM-001.pdf' }], error: null };
+      }
+      if (call === 'list organization-exports parts/e1') {
+        return { data: [{ id: 'part-obj', name: 'chunk-0' }], error: null };
+      }
+      if (call === 'list organization-exports archives/e1') {
+        return { data: [{ id: 'zip-obj', name: 'archive.zip' }], error: null };
+      }
+      return undefined;
+    });
+
+    await removeTestOrganization(admin, 'o1');
+    const steps = calls.map(simple);
+    const deleteOrg = steps.indexOf('delete organizations');
+
+    expect(steps.slice(0, deleteOrg)).toEqual(
+      expect.arrayContaining([
+        'remove billing-invoices o1/SSM-001.pdf',
+        'remove organization-exports parts/e1/chunk-0 archives/e1/archive.zip',
+      ])
+    );
   });
 
   it('stops at the first refusal and names it', async () => {
