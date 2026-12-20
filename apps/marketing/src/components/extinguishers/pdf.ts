@@ -22,6 +22,7 @@ export async function makePdf(report: Report, count: boolean) {
     height = 842,
     left = 42,
     body = width - 2 * left;
+  const date = todayInRomania().split('-').reverse().join('.');
   function newPage() {
     const page = doc.addPage([width, height]);
     page.drawText('SSM Ușor    /    ' + title, {
@@ -31,7 +32,7 @@ export async function makePdf(report: Report, count: boolean) {
       size: 13,
       color: ink,
     });
-    page.drawText(todayInRomania().split('-').reverse().join('.'), {
+    page.drawText(date, {
       x: 492,
       y: 794,
       font: regular,
@@ -63,17 +64,17 @@ export async function makePdf(report: Report, count: boolean) {
       y = 753;
     }
   }
-  function paragraph(text: string, font: PDFFont = regular, size = 11, indent = 0) {
+  function paragraph(text: string, font: PDFFont = regular, size = 11) {
     const lines: string[] = [];
     for (const word of text.split(/\s+/)) {
       const last = lines.at(-1);
-      if (last && font.widthOfTextAtSize(last + ' ' + word, size) <= body - indent * 2)
+      if (last && font.widthOfTextAtSize(last + ' ' + word, size) <= body)
         lines[lines.length - 1] += ' ' + word;
       else lines.push(word);
     }
     for (const value of lines) {
       space(size * 1.45);
-      page.drawText(value, { x: left + indent, y, font, size, color: font === bold ? ink : muted });
+      page.drawText(value, { x: left, y, font, size, color: font === bold ? ink : muted });
       y -= size * 1.45;
     }
     y -= 6;

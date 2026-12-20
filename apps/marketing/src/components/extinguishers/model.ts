@@ -24,15 +24,6 @@ export function message(title: string, summary: string, label = 'Mai avem nevoie
   };
 }
 
-export const products = {
-  powder: 'Pulbere',
-  water: 'Apă pulverizată',
-  foam: 'Spumă',
-  co2: 'Dioxid de carbon (CO₂)',
-  clean: 'Agent curat',
-  wet: 'Soluție chimică apoasă',
-};
-
 export const hazards = {
   cooking: 'Uleiuri sau grăsimi în friteuze',
   liquid: 'Lichide inflamabile (solvenți, diluanți)',

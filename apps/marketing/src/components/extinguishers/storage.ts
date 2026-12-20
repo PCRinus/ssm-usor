@@ -22,7 +22,6 @@ export function saveDraft(tab: string, data: FormData) {
   try {
     window.sessionStorage.setItem(prefix + tab, JSON.stringify([...data]));
   } catch {
-    return false;
+    return;
   }
-  return true;
 }

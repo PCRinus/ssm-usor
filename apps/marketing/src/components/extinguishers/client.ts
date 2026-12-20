@@ -158,7 +158,11 @@ function mountPanel(panel: HTMLElement) {
       }
     }
   }
-  function update() {
+  let current: { date: string; report: Report } | undefined;
+  function update(reason: 'edit' | 'refresh') {
+    const today = todayInRomania();
+    if (reason === 'refresh' && current?.date === today) return current.report;
+
     const value = (key: string) =>
       form.querySelector<HTMLInputElement>(
         'input[name="' + key + '"]:checked,select[name="' + key + '"]'
@@ -214,11 +218,13 @@ function mountPanel(panel: HTMLElement) {
       });
     }
     const data = new FormData(form);
-    if (demo) data.set('example', '1');
-    saveDraft(tab, data);
-    const report = count ? estimate(data) : maintenance(data, todayInRomania());
+    if (reason === 'edit') {
+      if (demo) data.set('example', '1');
+      saveDraft(tab, data);
+    }
+    const report = count ? estimate(data) : maintenance(data, today);
     if (demo) report.label = 'Exemplu · ' + report.label;
-    panel.querySelector<HTMLElement>('.report')!.dataset.date = todayInRomania()
+    panel.querySelector<HTMLElement>('.report')!.dataset.date = today
       .split('-')
       .reverse()
       .join('.');
@@ -227,12 +233,12 @@ function mountPanel(panel: HTMLElement) {
       ? 'Exemplu. Apasă „Resetează” pentru un calcul nou.'
       : 'Rezultatul se actualizează pe loc.';
     error.hidden = true;
+    current = { date: today, report };
     return report;
   }
   const saved = loadDraft(tab);
   demo = !saved || saved.has('example');
   fill(saved ?? example(count));
-  update();
   form.addEventListener('submit', (e) => e.preventDefault());
   form.addEventListener('input', (e) => {
     const target = e.target;
@@ -246,56 +252,51 @@ function mountPanel(panel: HTMLElement) {
       const fresh = new FormData();
       fresh.set(target.name, target.value);
       fill(fresh);
-    }
-    if (count) {
-      if (['kind', 'storage', 'area'].includes(target.name)) check('confirmed').checked = false;
-      if (['kind', 'inventory'].includes(target.name)) check('qualified').checked = false;
+    } else if (count) {
+      if (['storage', 'area'].includes(target.name)) check('confirmed').checked = false;
+      if (target.name === 'inventory') check('qualified').checked = false;
     } else {
       if (target.name === 'clear')
         for (const key of ['seal', 'pressure', 'underweight', 'damage']) check(key).checked = false;
-      if (
-        ['seal', 'pressure', 'underweight', 'damage', 'agent', 'gauge', 'used'].includes(
-          target.name
-        )
-      )
+      if (['seal', 'pressure', 'underweight', 'damage', 'gauge', 'used'].includes(target.name))
         check('clear').checked = false;
       if (target.name === 'gauge') check('pressure').checked = false;
-      if (target.name === 'agent') check('underweight').checked = false;
     }
-    update();
+    update('edit');
   });
   add?.addEventListener('click', () => {
     append();
     check('confirmed').checked = false;
-    update();
+    update('edit');
     list?.lastElementChild?.querySelector('select')?.focus();
   });
   list?.addEventListener('click', (e) => {
     if (!(e.target instanceof Element) || !e.target.closest('[data-remove]')) return;
     e.target.closest('.space')?.remove();
     check('confirmed').checked = false;
-    update();
+    update('edit');
     add?.focus();
   });
   panel.querySelector('[data-reset]')!.addEventListener('click', () => {
     demo = false;
     fill(new FormData());
-    update();
+    update('edit');
   });
   panel.querySelector('[data-demo]')!.addEventListener('click', () => {
     demo = true;
     fill(example(count));
-    update();
+    update('edit');
   });
   panel.querySelector('[data-print]')!.addEventListener('click', () => {
-    update();
+    update('refresh');
     track('extinguisher_calculator_exported', { tab, format: 'print' });
     window.print();
   });
   return {
     update,
     async download() {
-      const report = update();
+      const report = update('refresh');
+      error.hidden = true;
       button.disabled = true;
       try {
         const { download } = await import('./pdf');
@@ -319,14 +320,15 @@ export function mount(root: HTMLElement) {
   const panels = buttons.map((button) =>
     document.getElementById(button.getAttribute('aria-controls')!)!
   );
-  const controllers = panels.map(mountPanel);
+  const controllers: ReturnType<typeof mountPanel>[] = [];
   function activate(index: number) {
     panels.forEach((panel, i) => {
       panel.hidden = i !== index;
       buttons[i].setAttribute('aria-selected', String(index === i));
       buttons[i].tabIndex = i === index ? 0 : -1;
     });
-    controllers[index].update();
+    controllers[index] ??= mountPanel(panels[index]);
+    controllers[index].update('refresh');
   }
   buttons.forEach((button, index) => {
     const panel = panels[index];

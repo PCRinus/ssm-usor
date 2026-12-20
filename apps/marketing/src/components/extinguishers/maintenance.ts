@@ -1,12 +1,29 @@
-import { message, products, type Report } from './model';
+import { message, type Report } from './model';
+
+export const products = {
+  powder: 'Pulbere',
+  water: 'Apă pulverizată',
+  foam: 'Spumă',
+  co2: 'Dioxid de carbon (CO₂)',
+  clean: 'Agent curat',
+  wet: 'Soluție chimică apoasă',
+};
+
+const romanianCalendar = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Bucharest',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+const monthFormat = new Intl.DateTimeFormat('ro-RO', {
+  timeZone: 'UTC',
+  month: 'long',
+  year: 'numeric',
+});
+const dayFormat = new Intl.DateTimeFormat('ro-RO', { timeZone: 'UTC', dateStyle: 'long' });
 
 export function todayInRomania(now = new Date()) {
-  return new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Europe/Bucharest',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
+  return romanianCalendar.format(now);
 }
 
 export function addMonths(value: string, months: number) {
@@ -17,12 +34,7 @@ export function addMonths(value: string, months: number) {
 }
 
 const display = (value: string) =>
-  new Intl.DateTimeFormat('ro-RO', {
-    month: 'long',
-    year: 'numeric',
-    day: value.length === 10 ? 'numeric' : undefined,
-    timeZone: 'UTC',
-  }).format(new Date(value));
+  (value.length === 10 ? dayFormat : monthFormat).format(new Date(value));
 
 export function needsWeighing(agent: string) {
   return agent === 'co2' || agent === 'clean';
