@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-11-01
 - Amended 2026-11-05: on the secret key, an account's active impersonation is named only when the API also sends `x-audit-aal: aal2`, for a platform admin whose session passed its second factor ([ADR 038](adr-038-admin-area.md)); with the password alone the database does not act as the member, so the log does not say it did.
+- Amended 2026-12-20 by [ADR 029](adr-029-billing-plans-and-trials.md#how-it-is-built): `organization_exports` is audited on insert only, so the log shows who asked for an organization archive; its parts table is not audited.
 
 ## Context
 

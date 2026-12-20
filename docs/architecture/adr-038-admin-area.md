@@ -10,6 +10,7 @@
 - Amended 2026-11-12: the member app's page and the API agree on whom the admin acts as, or the API refuses the request before it reads or writes (`409 identity_changed`), since an impersonation applies to all of the admin's sessions at once; and an expired impersonation is closed at its expiry, without an event.
 - Amended 2026-11-12: an employee import an admin starts while impersonating no longer proposes the member as the trainer of the rows its sheets leave without one; no import proposes any trainer, since it fills nothing the paper sheet does not write ([ADR 042](adr-042-paper-history-as-written.md)). The documents he generates still print the member.
 - Amended 2026-11-19: the admin app also shares `packages/spa-runtime` with the member app and the portal: the session store, auth context, captcha hook, query defaults and route-guard refresh each of them used to copy.
+- Amended 2026-12-20 by [ADR 029](adr-029-billing-plans-and-trials.md#how-it-is-built): during an impersonation an admin can neither ask for nor download the organization archive, though they keep reading everything else.
 
 ## Context
 

@@ -502,7 +502,7 @@ The screens, the emails and the copy were approved on the OpenPencil canvas `des
 
 - **Name and place.** „Export date” sits in Organizație after „Raport ITM”, at `/organizatie/export-date`. The old name, "Exportă tot", read as a command rather than a place; the other tabs are nouns.
 - **Who.** Only owners (the app's „Admin”) see it. Specialists do not see the tab, and the API refuses them.
-- **Links to it.** The read-only bar gains a second link, „Export date”, beside „Reactivează abonamentul”. The cancellation step links to it, as before.
+- **Links to it.** The read-only bar gains a second link, „Export date”, beside „Reactivează abonamentul”. The cancellation step gains a link to it.
 - **One block.** The tab holds one block, „Arhiva organizației”, with a help link beside its title. It shows the one archive the organization has, in one of these states:
   - **choosing:** no archive yet, or the last one expired;
   - **being prepared;**
@@ -519,30 +519,32 @@ The owner ticks what goes in by kind of content: nine kinds, all ticked except �
 
 Of every document, only **the version in force** goes in, which is the issued revision; older revisions stay out. A document never issued comes as its Word draft named „ciornă”, as in today's per-client download, so the provider's work is not lost.
 
-| Kind (label)            | Ticked | What it holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ----------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Documentația clienților | yes    | Per client, the SSM and SU documents: the PDF made at issuing, and the Word file with its annexes.                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Lucrătorii              | yes    | Per client: the register of employees and their training records as CSV. Per employee: the SSM and SU sheets signed electronically, as the signed PDFs stored at signing, each with its signature evidence as CSV (one row per `training_signatures` row, voided ones included). The electronic-signature addendum ([ADR 023](adr-023-advanced-electronic-signature.md)) and the SSM duties acknowledgement ([ADR 046](adr-046-ssm-duties-for-job-descriptions.md)), when signed, each with its evidence. Their test sheets. |
-| Fișierele încărcate     | yes    | Per client, the uploaded files as uploaded, and the service contract: issued, and signed when it came back.                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Accidentele de muncă    | yes    | Per client, each case as a folder, as [ADR 050](adr-050-work-accidents.md) lists.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Rapoartele ITM          | yes    | Each report, as [ADR 051](adr-051-itm-semi-annual-report.md) lists.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Biblioteca ta           | yes    | The organization's own instructions as the Word files the app downloads, and the risk and test library as CSV.                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Planurile de evacuare   | yes    | Per client, the saved plan PDFs.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Facturile               | yes    | The subscription's invoices, as the PDFs the Abonament tab offers.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Ofertele                | no     | Per offer: its data, contacts and notes as CSV, its files, and its contract. On Start, the existing offers are exported too: reading and downloading them is allowed on every plan.                                                                                                                                                                                                                                                                                                                                          |
+| Kind (label)            | Ticked | What it holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Documentația clienților | yes    | Per client, the SSM and SU documents: the PDF made at issuing, the Word file with its annexes, and the signed copy when one is attached. Built from the documents themselves, not through today's per-client download, which also adds the evacuation plans.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Lucrătorii              | yes    | Per client: the register of employees and their training records as CSV. Per employee: the latest stored version of each SSM and SU sheet signed electronically, as the signed PDF, with its signature evidence as CSV (one row per signature, voided ones included); the latest version of each test sheet, with its evidence when signed electronically; the electronic-signature addendum ([ADR 023](adr-023-advanced-electronic-signature.md)), with its evidence when signed electronically or its scan when signed on paper; the SSM duties acknowledgement ([ADR 046](adr-046-ssm-duties-for-job-descriptions.md)), which is signed on paper, as its scan when one was uploaded. A scan that is also an uploaded file goes here, not again under „Fișierele încărcate”. |
+| Fișierele încărcate     | yes    | Per client, the uploaded files as uploaded, and the service contract: issued, and signed when it came back.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Accidentele de muncă    | yes    | Per client, each case as a folder, as [ADR 050](adr-050-work-accidents.md) lists. ID photos stay out: ADR 050 shows them only to the commission and to the account that asked for the statement.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Rapoartele ITM          | yes    | Each report, as [ADR 051](adr-051-itm-semi-annual-report.md) lists. A report signed by hand, and its file, are drawn when exported, so this slice calls the PDF Worker.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Biblioteca ta           | yes    | The organization's own instructions as the Word files the app downloads, and the risk and test library as CSV.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Planurile de evacuare   | yes    | Per client, the saved plan PDFs.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Facturile               | yes    | The subscription's invoices, as the PDFs the Abonament tab offers. An invoice whose PDF is not stored yet is left out and named in `Cuprins.txt`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Ofertele                | no     | Per offer: its data, contacts and notes as CSV, its files, and its contract. On Start, the existing offers are exported too: reading and downloading them is allowed on every plan.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 **Sheets signed only on paper** are not printed for the archive. Their training records are in the CSV, and the signed paper is the employer's original. Printing them would mean one conversion per employee and per set: hours of the PDF Worker for a large organization.
 
-**Rows become CSV** in UTF-8 with a byte-order mark, separated by `;`, so that Excel set up for Romanian opens them in columns. The repository has no spreadsheet library, and CSV needs none.
+**Rows become CSV** in UTF-8 with a byte-order mark, separated by `;`, so that Excel set up for Romanian opens them in columns. The repository has no spreadsheet library, and CSV needs none. A cell that begins with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe, so Excel never runs text someone typed as a formula.
 
 **Always left out:** the audit log, Radar, imports and their improvement copies, usage counts, and members' accounts and settings. These are the platform's records or the provider's working state, not the provider's documentation. The lead line's „toate datele organizației” is read that way, and the help article says so.
 
 **Layout.** One zip, named `<organizație> - arhivă <zz.ll.aaaa>.zip`:
 
-- `Cuprins.txt`: the organization, the date, who asked for the archive, what was ticked, and how many files;
+- `Cuprins.txt`: the organization, the date, who asked for the archive, what was ticked, how many files, and anything left out (an invoice without its PDF);
 - `Clienți/<client>/…`, with the subfolders `Documentație SSM`, `Documentație SU`, `Lucrători`, `Fișiere`, `Accidente de muncă` and `Planuri de evacuare`;
 - `Clienți arhivați/<client>/…` when the box is ticked;
 - `Rapoarte ITM`, `Biblioteca`, `Facturi` and `Oferte`.
+
+**Names.** The request fixes the client and employee folder names before any slice runs, so slices running apart never collide. Two clients with the same name get their CUI after it, and two employees with the same name get their position or, failing that, „ (2)”. Within a folder, a slice makes file names unique against the entries already recorded for that client, so a slice that continues another sees what it wrote. Characters Windows refuses are replaced, and trailing dots and spaces are dropped, so „S.R.L.” becomes „S.R.L”.
 
 ### How it is built
 
@@ -556,9 +558,9 @@ Of every document, only **the version in force** goes in, which is the issued re
 
 Its slices are rows of `organization_export_parts`: the slice, its state, its part's path and size, and the list of its entries.
 
-At most one row per organization is `preparing` or `ready`. Asking while one is `preparing` is refused (`409 export_in_progress`). Asking while one is `ready` replaces it: the old file is deleted when the new one is asked for, so there is one archive at a time, as the tab says. If the new one fails, there is none until the owner asks again. Keeping the old one meanwhile would mean showing two archives, and it would expire within days anyway. A `failed` row keeps its choice, so the form opens with it.
+At most one row per organization is `preparing` or `ready`. Asking while one is `preparing` is refused (`409 export_in_progress`). Asking while one is `ready` replaces it: the old row becomes `expired` and its file is deleted when the new one is asked for, so there is one archive at a time, as the tab says. If the new one fails, there is none until the owner asks again. Keeping the old one meanwhile would mean showing two archives, and it would expire within days anyway. A `failed` row keeps its choice, so the form opens with it.
 
-Owners read their organization's rows. Only the API writes them, with the secret key. [ADR 033](adr-033-audit-log.md)'s trigger records each request, since a request is a write. A download is a read and is not recorded, as ADR 033's "What is not stored" says of reads.
+Owners read their organization's rows. Only the API writes them, with the secret key. [ADR 033](adr-033-audit-log.md)'s trigger is attached to inserts only, and the table joins ADR 033's list. An insert is a request for an archive, which is what the log should show. Updates and deletes come from the queue and the jobs: the join's progress alone would write an event every few minutes. `organization_export_parts` is not audited. A download is a read and is not recorded, as ADR 033's "What is not stored" says of reads.
 
 **The queue.** A new queue, `ssm-usor-export` (`-non-prod` on non-prod), has a dead-letter queue as the import's has. The API Worker consumes it, as it consumes imports: its queue handler gains a branch for this queue, since today every queue that is not the import's goes to regeneration.
 
@@ -571,40 +573,52 @@ Mircea asked whether it should get a Worker of its own. It does not:
   - 128 MB per isolate, shared by the invocations it runs at once.
 - The code that finds the version in force, adds the Word annexes, names the files and checks the plan lives in the API. A separate Worker would first need all of it moved into packages.
 
-The consumer takes one message at a time, with at most two running at once. The isolate may also be serving API requests, so a slice holds at most 32 MB of files and one 6 MB upload chunk: under 40 MB each, under 80 MB for two. If measuring for #1655 shows pressure, the consumer moves to a Worker of its own then.
+The consumer takes one message at a time, with at most two running at once, for all organizations together: exports are rare, and measuring for #1655 says whether that is enough. The isolate may also be serving API requests, so a slice holds at most 32 MB of files: under 40 MB with its buffers, under 80 MB for two. If measuring shows pressure, the consumer moves to a Worker of its own then.
 
-The API Worker's CPU limit is raised to the 5 minutes (`limits.cpu_ms`), for all its invocations, since computing checksums over hundreds of megabytes takes more than 30 seconds.
+The API Worker's CPU limit is raised to 5 minutes (`limits.cpu_ms`), for all its invocations. The Worker has no `nodejs_compat`, so checksums are computed in JavaScript, and the join copies and re-cuts hundreds of megabytes.
 
-**Slices.** One invocation cannot read a whole organization: that is thousands of files. The request plans the export as slices, one message each:
+**Slices.** One invocation cannot read a whole organization: that is thousands of files. The request plans the export as slices, one row of `organization_export_parts` and one message each:
 
 - per client;
 - per organization-level kind (the library, the ITM reports, the invoices, the offers).
 
-A slice holds at most 500 MB of files: a client with many uploads, or many offers' files, becomes several slices.
+Sizes are not known in advance, since most files have no stored size, so a slice cuts itself. When it has written 500 MB or 1,000 files, it stops after the current file. In the same database call that records its part, it adds a row for the rest, starting where it stopped, and sends that row's message. The count of slices still to do stays right.
 
 Each slice:
 
-- reads up to six files ahead, as the per-client download does, while holding at most 32 MB. Each file is read whole, since its header carries its checksum before its bytes; an uploaded file is at most 25 MB;
+- reads up to six files ahead, as the per-client download does, while holding at most 32 MB. Each file is read whole, since its header carries its checksum before its bytes; an uploaded file is at most 25 MB (every bucket that takes uploads has that limit, below);
 - stores files without compressing them, since PDF and Word files are compressed already and CSV files are small;
-- writes, for each file, a zip local header with its size and CRC, then its bytes. No central directory: the part is a run of entries, not a zip. fflate's streaming writer always ends with a central directory, so this small writer is our own;
-- uploads that run as a part object of its own in a private Storage bucket, `organization-exports`, through Storage's resumable upload;
-- records its part's size and each entry's name, size, CRC and offset within the part, and marks itself done.
+- writes, for each file, a zip local header, then its bytes. No central directory: the part is a run of entries, not a zip. fflate's streaming writer always ends with a central directory, so this small writer is our own. Every header sets the UTF-8 name flag (bit 11), so Windows shows the diacritics, and carries the DOS time the central directory repeats;
+- uploads the run as numbered chunk objects of at most 32 MB, each an ordinary upload of known length, under a path of its own attempt: `<export>/<slice>/<attempt>/<n>`. No object is ever overwritten, so neither an upsert nor Storage's cache can mix two attempts;
+- in one database call, records its chunks and their sizes, and each entry's name, size, CRC, flags, time and offset within the part, and marks itself done.
 
-A retried slice rewrites only its own part. Marking a slice done and checking whether it was the last happen in one database call. That call moves the export to its join once, however many deliveries arrive, and only then is the join's message sent.
+**Deliveries come at least once.** A delivery for a slice already done, or for an export no longer `preparing`, is acknowledged and dropped. Two deliveries of one slice may run at once. Each writes under its own attempt, only the first to record itself done counts, and the other's chunks are deleted. The call that marks a slice done also checks whether it was the last. It moves the export to its join once, however many deliveries arrive, and only then is the join's message sent.
 
-**The join.** When the last slice is done, one more message writes the final zip through Supabase Storage's resumable upload, whose chunks must be exactly 6 MB:
+**The join.** One more message writes the final zip through Supabase Storage's resumable upload. The upload's length is known before it starts: the chunks' sizes plus `Cuprins.txt` and the central directory, both computed from the recorded entries. Its chunks must be exactly 6 MB. It writes:
 
-1. the parts' bytes, in order, re-cut into 6 MB chunks across part boundaries;
-2. the central directory, each entry's offset being its part's start plus its offset within the part;
-3. ZIP64 fields for every entry that starts past 4 GiB, and ZIP64 end records when the archive passes 4 GiB or 65,535 entries.
+1. `Cuprins.txt`, written by the join, the only step that knows the counts;
+2. the parts' chunks, in order, re-cut into 6 MB chunks across their boundaries;
+3. the central directory, each entry's offset being its part's start plus its offset within the part, with the same flags and time as its local header;
+4. ZIP64 fields for every entry that starts past 4 GiB, and ZIP64 end records when the archive passes 4 GiB or 65,535 entries.
 
-The upload's address and how far it got are kept on the export's row. A join that nears the 15 minutes, or is retried, resumes from there instead of starting again. Copying bytes needs little CPU, since the checksums were computed by the slices. Then it deletes the parts.
+The upload's address is kept on the export's row, and lasts 24 hours, far longer than a join. A join that nears the 15 minutes sends itself a new message and stops; it does not ask for a retry, which would spend the queue's retries. A continued or retried join asks Storage how far the upload got (`HEAD`) and resumes there. When the upload is complete, the join deletes the parts' chunks.
 
-Supabase Storage is chosen over R2 because it is already in the privacy texts as the store of this data, in the EU. Storage refuses a file over the lower of the project's global upload limit and the bucket's. The global limit is `file_size_limit` in `supabase/config.toml`, applied by the deploy's `supabase config push`. It rises from 25 MB to 5 GB, the export bucket's limit too, and its comment changes to say the export's bucket sets the largest limit; every other bucket keeps its own. A large organization comes to a few hundred megabytes: tens of clients, each with its documents and some uploads of at most 25 MB. 5 GB leaves room for ten times that. An archive past it fails with the alert, and #1655 sets the figure from the largest archive measured. It is one file, not split ([#1655](https://github.com/PCRinus/ssm-usor/issues/1655) revisits this after measuring the largest archive on non-prod).
+**Storage.** Supabase Storage is chosen over R2 because it is already in the privacy texts as the store of this data, in the EU. Storage refuses a file over the lower of the project's global upload limit and the bucket's limit.
 
-**Failure.** If a slice's or the join's last delivery fails, the export is marked `failed`. The person who asked gets an email, and the operator gets an alert in the import alerts' channel ([ADR 037](adr-037-import-quality-and-alerts.md)). Its parts and any unfinished upload are deleted. An export still `preparing` after 6 hours, joining included, is failed the same way: a message was lost on the way. The hourly cron runs this check besides the Stripe retries.
+- The global limit is `file_size_limit` in `supabase/config.toml`, applied by the deploy's `supabase config push`. It rises from 25 MB to 5 GB, and the export bucket's limit is 5 GB too.
+- Every other bucket must then have its own limit. Today `work-accident-statements` has none, and the global 25 MB is its only cap. The migration that adds the export's bucket therefore gives it 25 MB and the file types its uploads accept: PDF and images. The comment in `config.toml` changes to say that every bucket sets its own limit.
+- A large organization comes to a few hundred megabytes: tens of clients, each with its documents and some uploads of at most 25 MB. 5 GB leaves room for ten times that. An archive past it fails with the alert.
+- A limit above 50 MB needs the Pro plan, so the database step checks both projects first.
 
-**Ready.** The export becomes `ready`, with its size, and the person who asked gets an email. It expires 7 days later, or when the organization's data is deleted if that comes first. An archive asked for on day 28 of read-only access therefore expires with the account.
+The archive is one file, not split. [#1655](https://github.com/PCRinus/ssm-usor/issues/1655) revisits this, and the limit, after measuring the largest archive on non-prod.
+
+The `organization-exports` bucket and `organization_export_parts` have no policy for members: only the API reads them, with the secret key. Unlike with the documents bucket, no member reads an archive straight from Storage, so nobody gets past the expiry, owner and impersonation checks. Each export has its own path, so a cached copy of an older archive is never served.
+
+**Failure.** The export is marked `failed` when a slice's or the join's last delivery fails, or when a message reaches the dead-letter queue, which has a consumer of its own as the import's has. The person who asked gets an email, and the operator gets an alert in the import alerts' channel ([ADR 037](adr-037-import-quality-and-alerts.md)). Its chunks and any unfinished upload are deleted.
+
+An export that has made no progress for 2 hours is failed the same way: no slice recorded, and no join started or continued, means a message was lost. The hourly cron runs this check besides the Stripe retries.
+
+**Ready.** The export becomes `ready`, with its size, and the person who asked gets an email. It expires 7 days later. If the organization's data is deleted before that, the archive goes with it. The tab shows the earlier of the two, worked out when it is read, so subscribing again restores the 7 days. An archive asked for on day 28 of read-only access therefore expires with the account.
 
 **The emails.** Two Romanian emails go through the mail Worker, to the person who asked only:
 
@@ -619,7 +633,7 @@ Their button opens the tab, never the file. The archive holds workers' health da
 
 **Read-only access.** Asking for an export joins the read-only allowlist: it writes only the export's own row. Downloading is a read.
 
-**Impersonation.** Both are refused during an impersonation (`impersonation_refused`). The email would go to the member, which [ADR 038](adr-038-admin-area.md) refuses, and a bulk copy of an organization's personal data is not support work.
+**Impersonation.** Both are refused during an impersonation (`impersonation_refused`). The email would go to the member, which [ADR 038](adr-038-admin-area.md) refuses, and a bulk copy of an organization's personal data is not support work. Refusing the download narrows ADR 038, where an impersonating admin keeps reading; ADR 038 points here.
 
 **Plans.** The export is in every plan and in the trial.
 
@@ -637,8 +651,8 @@ Two other places were drawn and turned down:
 **What it holds, for the employee signed in, and only their own:**
 
 - their SSM and SU sheets:
-  - the signed PDF with its evidence, when signed electronically. The evidence keeps only the employee's own signatures in full; for the trainer's and other signers' it keeps their name and when they signed, without their address, IP or browser;
-  - the stamped copy the portal prints, to print;
+  - the signed PDF with its evidence, when signed electronically. The evidence keeps only the employee's own signatures in full. For the trainer and other signers it keeps their name and when they signed, without their address, IP or browser. The same holds for the addendum's and the test sheets' evidence;
+  - the stamped copy the portal prints, when one exists. Making it needs the PDF Worker, so when that is down the download answers `503` and the card says to try again;
 - the electronic-signature addendum and the SSM duties acknowledgement, when signed;
 - their test sheets;
 - their data as Datele mele shows it, as a text file;
@@ -646,6 +660,7 @@ Two other places were drawn and turned down:
 
 **What it never holds:**
 
+- sheets not signed electronically: the employer holds the paper original, and drawing them would mean a conversion per sheet;
 - other people's statements and evidence;
 - drafts;
 - open cases;
@@ -655,7 +670,7 @@ Two other places were drawn and turned down:
 
 **How it is built.** The files are few and small, so the zip is made at once in the request, as the per-client download is made, with no queue and no email. Since it is a read, it works in read-only access too.
 
-**Who can use it.** Only a participant who is an employee. An administrator who is also an employee gets only their own documents. A client administrator's download of all the client's employees is not part of this amendment: it waits for #1657 or comes as a piece of its own.
+**Who can use it.** Only a participant who is an employee, for the client the portal has open: a person employed at two clients downloads each separately. An administrator who is also an employee gets only their own documents. A client administrator's download of all the client's employees is not part of this amendment: it waits for #1657 or comes as a piece of its own.
 
 ### Help
 
@@ -675,8 +690,8 @@ The canvas lists these explanations in its row „Ce trece în articolul de ajut
 
 "Exportă tot" becomes „Export date” everywhere the build touches:
 
-- the read-only bar and the cancellation step;
-- the access-notice email's test;
+- the read-only bar and the cancellation step, which gain links to the tab: no code names "Exportă tot" today;
+- the access-notice email's test, which checks that the old name is absent;
 - these ADRs, through the pointers added to ADR 050 and ADR 051.
 
 The earlier text of this ADR keeps the name it was written with. The Terms (point 6) and the processing agreement (point 9) do not name the tab. They promise an export of the documents in PDF or Word, which still holds, so the terms version does not change.
@@ -693,8 +708,8 @@ The earlier text of this ADR keeps the name it was written with. The Terms (poin
    - the export's state, request and download;
    - the portal download.
 3. Then, side by side against that contract:
-   1. the database: `organization_exports`, its policies and audit, the bucket, and the queue in the deploy workflow;
-   2. the API: the request, the slices and the join, the download, the expiry, the emails and the alert;
+   1. the database: `organization_exports` and `organization_export_parts`, their policies and audit, the bucket, the limit on `work-accident-statements`, the global limit in `config.toml`, and the queue with its dead-letter queue in the deploy workflow;
+   2. the API: the request, the slices and the join, the dead-letter consumer, `limits.cpu_ms`, the download, the expiry, the emails and the alert;
    3. the tab in the app;
    4. the portal card and its endpoint;
    5. the help article.
