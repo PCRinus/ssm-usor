@@ -52,7 +52,8 @@ Read-only is enforced by the API: a member's request that changes something (`PO
 
 - printing a document's unsaved edits;
 - removing a member, revoking a member's invitation, revoking a participant or a participant's invitation. An owner must always be able to cut off someone who left, read-only or not;
-- the portal's privacy notice and language, without which a participant could not get to what they may still read.
+- the portal's privacy notice and language, without which a participant could not get to what they may still read;
+- asking for an export (added 2026-12-20), so an organization can take its data away while it still can.
 
 A participant's signing and test attempts answer `403` too. Acknowledging an update is a member's own state and is never checked. Two writes stay open on purpose: accepting an invitation already sent, which gives the person read-only access like everyone else, and a client's upload of the signed service contract through its return link, so a document the provider asked for is not lost. An admin impersonating a member of a read-only organization is read-only too. The database does not enforce it: the publishable key ships in the SPA, so a member who calls the data API directly could still write. That is accepted. It saves a read-only account from nothing it could not do through the export, and a write policy on every table is a large change for a case no honest customer meets.
 
@@ -550,6 +551,7 @@ Of every document, only **the version in force** goes in, which is the issued re
 - the organization, who asked and when;
 - the choice: the kinds ticked, and whether archived clients and former employees are added;
 - the state: `preparing`, `ready`, `failed` or `expired`;
+- while joining: when the join started, the resumable upload's address and how far it got. The export is still `preparing` meanwhile;
 - once ready: when it became ready, when it expires, its size and its Storage path.
 
 Its slices are rows of `organization_export_parts`: the slice, its state, its part's path and size, and the list of its entries.
@@ -558,7 +560,7 @@ At most one row per organization is `preparing` or `ready`. Asking while one is 
 
 Owners read their organization's rows. Only the API writes them, with the secret key. [ADR 033](adr-033-audit-log.md)'s trigger records each request, since a request is a write. A download is a read and is not recorded, as ADR 033's "What is not stored" says of reads.
 
-**The queue.** A new queue, `ssm-usor-export` (`-non-prod` on non-prod), has a dead-letter queue as the import's has. The API Worker consumes it, as it consumes imports.
+**The queue.** A new queue, `ssm-usor-export` (`-non-prod` on non-prod), has a dead-letter queue as the import's has. The API Worker consumes it, as it consumes imports: its queue handler gains a branch for this queue, since today every queue that is not the import's goes to regeneration.
 
 Mircea asked whether it should get a Worker of its own. It does not:
 
@@ -569,16 +571,20 @@ Mircea asked whether it should get a Worker of its own. It does not:
   - 128 MB per isolate, shared by the invocations it runs at once.
 - The code that finds the version in force, adds the Word annexes, names the files and checks the plan lives in the API. A separate Worker would first need all of it moved into packages.
 
-The consumer takes one message at a time, with at most two running at once, to keep within that memory. The isolate may also be serving API requests, so no step holds more than a few files in memory. If measuring for #1655 shows pressure, the consumer moves to a Worker of its own then. Its CPU limit is raised to the 5 minutes (`limits.cpu_ms`), since computing checksums over hundreds of megabytes takes more than 30 seconds.
+The consumer takes one message at a time, with at most two running at once. The isolate may also be serving API requests, so a slice holds at most 32 MB of files and one 6 MB upload chunk: under 40 MB each, under 80 MB for two. If measuring for #1655 shows pressure, the consumer moves to a Worker of its own then.
+
+The API Worker's CPU limit is raised to the 5 minutes (`limits.cpu_ms`), for all its invocations, since computing checksums over hundreds of megabytes takes more than 30 seconds.
 
 **Slices.** One invocation cannot read a whole organization: that is thousands of files. The request plans the export as slices, one message each:
 
-- per client, its files in groups of at most 500 MB, so a client with many uploads becomes several slices;
+- per client;
 - per organization-level kind (the library, the ITM reports, the invoices, the offers).
+
+A slice holds at most 500 MB of files: a client with many uploads, or many offers' files, becomes several slices.
 
 Each slice:
 
-- reads at most six files at once, as the per-client download does, each file whole (an uploaded file is at most 25 MB);
+- reads up to six files ahead, as the per-client download does, while holding at most 32 MB. Each file is read whole, since its header carries its checksum before its bytes; an uploaded file is at most 25 MB;
 - stores files without compressing them, since PDF and Word files are compressed already and CSV files are small;
 - writes, for each file, a zip local header with its size and CRC, then its bytes. No central directory: the part is a run of entries, not a zip. fflate's streaming writer always ends with a central directory, so this small writer is our own;
 - uploads that run as a part object of its own in a private Storage bucket, `organization-exports`, through Storage's resumable upload;
@@ -592,11 +598,11 @@ A retried slice rewrites only its own part. Marking a slice done and checking wh
 2. the central directory, each entry's offset being its part's start plus its offset within the part;
 3. ZIP64 fields for every entry that starts past 4 GiB, and ZIP64 end records when the archive passes 4 GiB or 65,535 entries.
 
-The upload's address and how far it got are kept on the row. A join that nears the 15 minutes, or is retried, resumes from there instead of starting again. Copying bytes needs little CPU, since the checksums were computed by the slices. Then it deletes the parts.
+The upload's address and how far it got are kept on the export's row. A join that nears the 15 minutes, or is retried, resumes from there instead of starting again. Copying bytes needs little CPU, since the checksums were computed by the slices. Then it deletes the parts.
 
-Supabase Storage is chosen over R2 because it is already in the privacy texts as the store of this data, in the EU. Storage caps every file at the project's global upload limit, which depends on the plan. The database step raises that limit, and the bucket's, well above the largest archive expected. It is one file, not split ([#1655](https://github.com/PCRinus/ssm-usor/issues/1655) revisits this after measuring the largest archive on non-prod).
+Supabase Storage is chosen over R2 because it is already in the privacy texts as the store of this data, in the EU. Storage refuses a file over the lower of the project's global upload limit and the bucket's. The global limit is `file_size_limit` in `supabase/config.toml`, applied by the deploy's `supabase config push`. It rises from 25 MB to 50 GB, its comment changes to say the export's bucket sets the largest limit, and every other bucket keeps its own. The hosted maximum depends on the Supabase plan, and Pro allows up to 500 GB. It is one file, not split ([#1655](https://github.com/PCRinus/ssm-usor/issues/1655) revisits this after measuring the largest archive on non-prod).
 
-**Failure.** If a slice's or the join's last delivery fails, the export is marked `failed`. The person who asked gets an email, and the operator gets an alert in the import alerts' channel ([ADR 037](adr-037-import-quality-and-alerts.md)). Its parts and any unfinished upload are deleted. An export still `preparing` after 6 hours, a message lost on the way, is failed the same way by the hourly job.
+**Failure.** If a slice's or the join's last delivery fails, the export is marked `failed`. The person who asked gets an email, and the operator gets an alert in the import alerts' channel ([ADR 037](adr-037-import-quality-and-alerts.md)). Its parts and any unfinished upload are deleted. An export still `preparing` after 6 hours, joining included, is failed the same way: a message was lost on the way. The hourly cron runs this check besides the Stripe retries.
 
 **Ready.** The export becomes `ready`, with its size, and the person who asked gets an email. It expires 7 days later, or when the organization's data is deleted if that comes first. An archive asked for on day 28 of read-only access therefore expires with the account.
 
