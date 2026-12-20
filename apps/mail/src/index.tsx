@@ -11,6 +11,8 @@ import {
   extrasNoticeEmailSchema,
   type MailReceipt,
   type MailService,
+  type OrganizationExportNoticeEmail,
+  organizationExportNoticeEmailSchema,
   type OrganizationInvitationEmail,
   organizationInvitationEmailSchema,
   type ParticipantInvitationEmail,
@@ -53,6 +55,9 @@ import EmployeesOverStepNotice, {
   subject as employeesOverStepNoticeSubject,
 } from './emails/employees-over-step-notice';
 import ExtrasNotice, { subject as extrasNoticeSubject } from './emails/extras-notice';
+import OrganizationExportNotice, {
+  subject as organizationExportNoticeSubject,
+} from './emails/organization-export-notice';
 import OrganizationInvitation, {
   subject as invitationSubject,
 } from './emails/organization-invitation';
@@ -282,6 +287,16 @@ export class Mail extends WorkerEntrypoint<MailEnv> implements MailService {
       to,
       subject: cardExpiringSubject(notice),
       body: <CardExpiring {...notice} />,
+    });
+  }
+
+  async sendOrganizationExportNotice(input: OrganizationExportNoticeEmail): Promise<MailReceipt> {
+    const { to, ...notice } = organizationExportNoticeEmailSchema.parse(input);
+
+    return sendEmail(this.env, {
+      to,
+      subject: organizationExportNoticeSubject(notice),
+      body: <OrganizationExportNotice {...notice} />,
     });
   }
 }

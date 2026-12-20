@@ -75,6 +75,8 @@ const mail: MailService = {
     record('access-notice', to, `${subscriptionUrl} kind=${kind}`),
   sendCardExpiring: ({ to, subscriptionUrl, expiresOn }) =>
     record('card-expiring', to, `${subscriptionUrl} expiresOn=${expiresOn}`),
+  sendOrganizationExportNotice: ({ to, kind, exportUrl }) =>
+    record('organization-export-notice', to, `${exportUrl} kind=${kind}`),
   sendStatementRequest: ({ to, portalUrl }) => record('statement-request', to, portalUrl),
   sendStatementCorrection: ({ to, caseUrl }) => record('statement-correction', to, caseUrl),
 };

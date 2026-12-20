@@ -1,5 +1,13 @@
 import { z } from 'zod';
 
+import {
+  organizationExportKindLabels,
+  organizationExportKinds,
+  organizationExportKindSchema,
+} from './organization-exports';
+
+export { organizationExportKindLabels, organizationExportKinds };
+
 export const waitlistConfirmationEmailSchema = z.object({
   to: z.email(),
   confirmUrl: z.url(),
@@ -344,6 +352,41 @@ export const cardExpiringEmailSchema = z.object({
 
 export type CardExpiringEmail = z.infer<typeof cardExpiringEmailSchema>;
 
+const organizationExportNoticeBase = {
+  to: z.email(),
+  organizationName: z.string().trim().min(2).max(200),
+  /** The „Export date” tab in the SPA; never a link to the archive file itself. */
+  exportUrl: z.url(),
+};
+
+/**
+ * Tells the owner who asked for an organization archive that it is ready or that it could not be
+ * prepared (ADR 029, amendment of 2026-12-20).
+ */
+export const organizationExportNoticeEmailSchema = z.discriminatedUnion('kind', [
+  z.object({
+    ...organizationExportNoticeBase,
+    kind: z.literal('ready'),
+    kinds: z
+      .array(organizationExportKindSchema)
+      .min(1)
+      .max(organizationExportKinds.length)
+      .refine((kinds) => new Set(kinds).size === kinds.length, {
+        message: 'Each kind is listed at most once.',
+      }),
+    includeArchived: z.boolean(),
+    sizeBytes: z.int().nonnegative(),
+    /** Romanian calendar day the archive expires (earlier of 7 days and scheduled deletion). */
+    expiresOn: z.iso.date(),
+  }),
+  z.object({
+    ...organizationExportNoticeBase,
+    kind: z.literal('failed'),
+  }),
+]);
+
+export type OrganizationExportNoticeEmail = z.infer<typeof organizationExportNoticeEmailSchema>;
+
 /** `id` is the provider's message id, or null when the email was only logged. */
 export type MailReceipt = { id: string | null };
 
@@ -373,4 +416,5 @@ export interface MailService {
   sendBillingPaymentNotice(input: BillingPaymentNoticeEmail): Promise<MailReceipt>;
   sendAccessNotice(input: AccessNoticeEmail): Promise<MailReceipt>;
   sendCardExpiring(input: CardExpiringEmail): Promise<MailReceipt>;
+  sendOrganizationExportNotice(input: OrganizationExportNoticeEmail): Promise<MailReceipt>;
 }
