@@ -58,6 +58,7 @@ type FakeExportRow = {
   watchdog_resent_at: string | null;
   file_deleted_at: string | null;
   parts_cleaned_at: string | null;
+  failed_at: string | null;
 };
 
 type FakePartRow = {
@@ -563,6 +564,7 @@ function createFakeBackend(options?: {
       watchdog_resent_at: null,
       file_deleted_at: null,
       parts_cleaned_at: null,
+      failed_at: null,
       ...overrides,
     };
     exportsTable.push(row);
@@ -1350,7 +1352,8 @@ describe('organization export engine: join', () => {
     await dispatch(backend.deps, { type: 'join', exportId }, { messageId: 'j1', attempts: 1 });
 
     expect(exportRow.state).toBe('failed');
-    expect(exportRow.parts_cleaned_at).not.toBeNull();
+    expect(exportRow.failed_at).not.toBeNull();
+    expect(exportRow.parts_cleaned_at).toBeNull();
     expect(backend.storageObjects.has(chunkPath)).toBe(false);
     expect(backend.tusCreates).toHaveLength(0);
     expect(backend.sentAlerts).toHaveLength(1);

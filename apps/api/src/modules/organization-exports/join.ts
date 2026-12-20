@@ -613,7 +613,7 @@ async function runClaimedOrganizationExportJoin(
     )
     .maybeSingle();
   if (finalizeError) throw fromDatabaseError(finalizeError, 'finalize organization export');
-  if (!finalized || !finalized.ready_at || finalized.size_bytes === null) return;
+  if (!finalized?.ready_at || !finalized.expires_at || finalized.size_bytes === null) return;
 
   await sendExportReadyEmail(
     { ...deps.env, MAIL: deps.mail },
@@ -624,7 +624,6 @@ async function runClaimedOrganizationExportJoin(
       requested_by: finalized.requested_by,
       kinds: finalized.kinds,
       include_archived: finalized.include_archived,
-      ready_at: finalized.ready_at,
       expires_at: finalized.expires_at,
       size_bytes: finalized.size_bytes,
     },
