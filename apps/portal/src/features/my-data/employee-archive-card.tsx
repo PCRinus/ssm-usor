@@ -6,8 +6,11 @@ import { Download, LoaderCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { getPortalEmployeeArchive, useListPortalAccidentDocuments } from '@/api/generated/api';
+import { apiErrorReason } from '@/api/http';
 import { cardClass } from '@/components/page';
 import { useApiRequest } from '@/lib/request';
+
+type ArchiveFailure = 'too_large' | 'generic';
 
 export function EmployeeArchiveCard({
   participantId,
@@ -21,7 +24,7 @@ export function EmployeeArchiveCard({
     request: apiRequest,
   });
   const [downloading, setDownloading] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<ArchiveFailure | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -33,7 +36,7 @@ export function EmployeeArchiveCard({
     const controller = new AbortController();
     abortRef.current = controller;
     setDownloading(true);
-    setFailed(false);
+    setFailure(null);
     try {
       const file = await getPortalEmployeeArchive(participantId, {
         ...apiRequest,
@@ -41,8 +44,10 @@ export function EmployeeArchiveCard({
       });
       if (controller.signal.aborted) return;
       saveFile(file, file instanceof File ? file.name : `${employeeName} - documente.zip`);
-    } catch {
-      if (!controller.signal.aborted) setFailed(true);
+    } catch (cause) {
+      if (!controller.signal.aborted) {
+        setFailure(apiErrorReason(cause) === 'archive_too_large' ? 'too_large' : 'generic');
+      }
     } finally {
       if (!controller.signal.aborted) setDownloading(false);
     }
@@ -90,10 +95,16 @@ export function EmployeeArchiveCard({
         )}
         {downloading ? <Trans>Pregătim fișierul…</Trans> : <Trans>Descarcă tot</Trans>}
       </Button>
-      {failed && (
+      {failure && (
         <Notice variant="destructive" data-testid="my-data-archive-error">
           <span data-replay-copy>
-            <Trans>Nu am putut pregăti fișierul. Încearcă din nou.</Trans>
+            {failure === 'too_large' ? (
+              <Trans>
+                Arhiva e prea mare pentru o singură descărcare. Cere documentele angajatorului.
+              </Trans>
+            ) : (
+              <Trans>Nu am putut pregăti fișierul. Încearcă din nou.</Trans>
+            )}
           </span>
         </Notice>
       )}

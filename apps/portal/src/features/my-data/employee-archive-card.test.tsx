@@ -109,6 +109,25 @@ describe('Documentele și datele tale', () => {
     expect(saveFile).toHaveBeenCalledWith(zip, 'Pop Ana - documente.zip');
   });
 
+  it('tells the worker to ask the employer when the archive is too large, without suggesting a retry', async () => {
+    vi.mocked(getPortalEmployeeArchive).mockRejectedValueOnce(
+      new ApiHttpError(409, {
+        error: 'conflict',
+        message: 'The archive exceeds its 60 MiB size limit.',
+        reason: 'archive_too_large',
+      })
+    );
+    mountPortal(signedIn(), '/datele-mele');
+
+    await userEvent.click(await screen.findByTestId('my-data-archive-download'));
+
+    const notice = await screen.findByTestId('my-data-archive-error');
+    expect(notice.textContent).toContain(
+      'Arhiva e prea mare pentru o singură descărcare. Cere documentele angajatorului.'
+    );
+    expect(notice.textContent).not.toContain('Încearcă din nou');
+  });
+
   it('mentions accident documents when the worker has a case with portal documents', async () => {
     mockQuery(useListPortalAccidentDocuments, {
       items: [

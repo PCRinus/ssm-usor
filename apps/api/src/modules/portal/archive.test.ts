@@ -951,6 +951,85 @@ describe('GET /portal/participants/:participantId/archive', () => {
     ]);
   });
 
+  it('omits a withdrawn agreement with an unsigned storage_path or an in_contract scan, while keeping an electronically signed withdrawn agreement', async () => {
+    setupUpstream({
+      agreement: makeAgreement({
+        state: 'withdrawn',
+        storage_path: 'agreements/unsigned-generated.pdf',
+        employee_signed_at: null,
+        employer_signed_at: null,
+        signed_at: null,
+      }),
+      storageObjects: {
+        'documents/agreements/unsigned-generated.pdf': encode('%PDF-unsigned'),
+      },
+    });
+
+    const unsignedWithdrawn = await apiRequest(
+      archivePath,
+      {},
+      buildEnv({ PDF_CONVERSION: undefined })
+    );
+    expect(unsignedWithdrawn.status).toBe(200);
+    expect(Object.keys(unzipSync(new Uint8Array(await unsignedWithdrawn.arrayBuffer())))).toEqual([
+      'Datele mele.txt',
+    ]);
+    expect(callsTo('/storage/v1/object/sign/*')).toHaveLength(0);
+
+    setupUpstream({
+      agreement: makeAgreement({
+        state: 'withdrawn',
+        storage_path: null,
+        client_file_id: agreementScanFileId,
+        employee_signed_at: null,
+        employer_signed_at: null,
+        signed_at: null,
+      }),
+      clientFiles: [
+        {
+          id: agreementScanFileId,
+          storage_path: 'scans/employment-contract.pdf',
+          original_file_name: 'CIM.pdf',
+        },
+      ],
+      storageObjects: {
+        'client-files/scans/employment-contract.pdf': encode('%PDF-cim'),
+      },
+    });
+
+    const scanWithdrawn = await apiRequest(
+      archivePath,
+      {},
+      buildEnv({ PDF_CONVERSION: undefined })
+    );
+    expect(scanWithdrawn.status).toBe(200);
+    expect(Object.keys(unzipSync(new Uint8Array(await scanWithdrawn.arrayBuffer())))).toEqual([
+      'Datele mele.txt',
+    ]);
+    expect(callsTo('/storage/v1/object/sign/*')).toHaveLength(0);
+
+    setupUpstream({
+      agreement: makeAgreement({
+        state: 'withdrawn',
+        storage_path: 'agreements/signed-before-withdrawal.pdf',
+        employee_signed_at: '2026-01-01T09:00:00Z',
+      }),
+      storageObjects: {
+        'documents/agreements/signed-before-withdrawal.pdf': encode('%PDF-signed-then-withdrawn'),
+      },
+    });
+
+    const signedWithdrawn = await apiRequest(
+      archivePath,
+      {},
+      buildEnv({ PDF_CONVERSION: undefined })
+    );
+    expect(signedWithdrawn.status).toBe(200);
+    expect(
+      Object.keys(unzipSync(new Uint8Array(await signedWithdrawn.arrayBuffer()))).sort()
+    ).toEqual(['Act adițional semnare electronică.pdf', 'Datele mele.txt']);
+  });
+
   it('answers 503 pdf_unavailable before reading other files when the stamped reading copy fails or the PDF Worker is absent', async () => {
     setupUpstream({
       suSheets: [
@@ -1076,6 +1155,47 @@ describe('GET /portal/participants/:participantId/archive', () => {
     expect(apiErrorResponseSchema.parse(await totalOversize.json()).reason).toBe(
       'archive_too_large'
     );
+  });
+
+  it('bounds concurrent in-flight reads to the 60 MiB budget and refuses before reading past it', async () => {
+    const fileSize = 20 * 1024 * 1024;
+    const sixLargeTests = [1, 2, 3, 4, 5, 6].map((n) =>
+      makeTestSheet({
+        id: `t1t1t1t1-0000-4000-8000-00000000003${n}`,
+        test_result_id: `t2t2t2t2-0000-4000-8000-00000000003${n}`,
+        storage_path: `tests/concurrent-${n}.pdf`,
+        test_results: {
+          domain: 'su' as const,
+          test: 'annual' as const,
+          taken_on: `2026-02-0${n}`,
+          source: 'portal' as const,
+        },
+      })
+    );
+    let inFlightCount = 0;
+    let peakInFlightCount = 0;
+    let startedReads = 0;
+
+    setupUpstream({
+      testSheets: sixLargeTests,
+      testSheetSignatures: sixLargeTests.map((sheet) => electronicTestSig(sheet.id)),
+      overrides: {
+        '/storage/v1/object/signed/*': async () => {
+          startedReads++;
+          inFlightCount++;
+          peakInFlightCount = Math.max(peakInFlightCount, inFlightCount);
+          await new Promise((resolve) => setTimeout(resolve, 10));
+          inFlightCount--;
+          return streamedBytes(fileSize);
+        },
+      },
+    });
+
+    const response = await apiRequest(archivePath, {}, buildEnv({ PDF_CONVERSION: undefined }));
+    expect(response.status).toBe(409);
+    expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('archive_too_large');
+    expect(peakInFlightCount * fileSize).toBeLessThanOrEqual(60 * 1024 * 1024);
+    expect(startedReads).toBeLessThan(6);
   });
 
   it('refuses a participant who is not an employee', async () => {

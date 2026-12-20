@@ -412,20 +412,16 @@ function buildEmployeeDataText(
 
 function agreementArchiveSource(agreement: AgreementRow | null) {
   if (!agreement) return null;
+  // Require an actual electronic signature: a withdrawn row can still keep an unsigned storage_path.
   if (
     agreement.storage_path &&
-    (agreement.state === 'signed_electronically' ||
-      agreement.state === 'withdrawn' ||
-      agreement.employee_signed_at !== null)
+    (agreement.state === 'signed_electronically' || agreement.employee_signed_at !== null)
   ) {
     return { kind: 'electronic' as const, storagePath: agreement.storage_path };
   }
-  // Only signed_on_paper and withdrawn carry a signed addendum scan in client_file_id;
-  // in_contract refers to a clause in the employment contract, not a separate addendum.
-  if (
-    agreement.client_file_id &&
-    (agreement.state === 'signed_on_paper' || agreement.state === 'withdrawn')
-  ) {
+  // Only signed_on_paper guarantees client_file_id is the signed addendum scan; withdrawn and
+  // in_contract rows may carry a different file (such as an employment contract).
+  if (agreement.client_file_id && agreement.state === 'signed_on_paper') {
     return { kind: 'scan' as const, clientFileId: agreement.client_file_id };
   }
   const renewal = renewalOf(agreement);
@@ -648,31 +644,60 @@ export const getPortalEmployeeArchive: RouteHandler<
     (signaturesByTestSheet.get(sheet.id) ?? []).some((sig) => sig.method === 'electronic')
   );
 
-  let totalBytes = 0;
+  let committedBytes = 0;
+  let reservedBytes = 0;
+  let readFailure: unknown = null;
+  const waiters: (() => void)[] = [];
+
+  const wakeWaiters = () => {
+    for (const wake of waiters.splice(0)) wake();
+  };
+
   function chargeBytes(length: number) {
-    totalBytes += length;
-    if (totalBytes > maxArchiveBytes) throw archiveTooLarge();
+    committedBytes += length;
+    if (committedBytes > maxArchiveBytes) throw archiveTooLarge();
   }
 
+  // Reserve each in-flight read's limit up front so parallel reads never buffer past 60 MiB.
   async function readBounded(
     read: (maxBytes: number) => Promise<Uint8Array>
   ): Promise<Uint8Array | null> {
-    const remaining = maxArchiveBytes - totalBytes;
-    if (remaining < 1) throw archiveTooLarge();
-    const limit = Math.min(maxArchiveFileBytes, remaining);
+    let limit: number;
+    for (;;) {
+      if (readFailure !== null) throw readFailure;
+      const remaining = maxArchiveBytes - committedBytes;
+      if (remaining < 1) {
+        readFailure = archiveTooLarge();
+        wakeWaiters();
+        throw readFailure;
+      }
+      const nextLimit = Math.min(maxArchiveFileBytes, remaining);
+      if (reservedBytes === 0 || committedBytes + reservedBytes + nextLimit <= maxArchiveBytes) {
+        limit = nextLimit;
+        reservedBytes += limit;
+        break;
+      }
+      await new Promise<void>((resolve) => waiters.push(resolve));
+    }
     try {
       const bytes = await read(limit);
       if (bytes.length > maxArchiveFileBytes) throw archiveTooLarge();
-      chargeBytes(bytes.length);
+      committedBytes += bytes.length;
+      if (committedBytes > maxArchiveBytes) throw archiveTooLarge();
       return bytes;
     } catch (error) {
-      if (error instanceof ApiError && error.reason === 'dossier_too_large') {
-        throw archiveTooLarge();
-      }
       if (error instanceof ApiError && error.diagnosticCode === 'storage.404') {
         return null;
       }
-      throw error;
+      const mapped =
+        error instanceof ApiError && error.reason === 'dossier_too_large'
+          ? archiveTooLarge()
+          : error;
+      readFailure ??= mapped;
+      throw mapped;
+    } finally {
+      reservedBytes -= limit;
+      wakeWaiters();
     }
   }
 

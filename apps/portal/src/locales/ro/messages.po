@@ -428,6 +428,10 @@ msgstr "anulată"
 msgid "Ap."
 msgstr "Ap."
 
+#: src/features/my-data/employee-archive-card.tsx
+msgid "Arhiva e prea mare pentru o singură descărcare. Cere documentele angajatorului."
+msgstr "Arhiva e prea mare pentru o singură descărcare. Cere documentele angajatorului."
+
 #: src/features/training/training-records-list.tsx
 msgid "Așteaptă semnătura ta ({roles})."
 msgstr "Așteaptă semnătura ta ({roles})."
