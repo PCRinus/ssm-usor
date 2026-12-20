@@ -97,9 +97,38 @@ function makeDeps(routes: UpstreamRoutes) {
 }
 
 describe('organization export main queue consumer', () => {
-  it('acks and logs not built yet with the default stub handler', async () => {
-    const logged = vi.spyOn(console, 'log').mockImplementation(() => {});
-    const { env, deps } = makeDeps({});
+  it('acks and drops deliveries for a non-preparing export with the default dispatcher', async () => {
+    const { env, deps } = makeDeps({
+      'GET /rest/v1/organization_exports': () => [
+        {
+          id: exportId,
+          organization_id: testOrganizationId,
+          kinds: ['library'],
+          include_archived: false,
+          requested_by: testUser.id,
+          requested_at: '2026-12-20T10:00:00Z',
+          state: 'failed',
+          first_slice_taken_at: null,
+          last_progressed_at: null,
+        },
+      ],
+      'GET /rest/v1/organization_export_parts': () => [
+        {
+          id: partId,
+          export_id: exportId,
+          organization_id: testOrganizationId,
+          slice_kind: 'library',
+          client_id: null,
+          folder_name: null,
+          part_order: 0,
+          continuation: 0,
+          cursor: null,
+          state: 'pending',
+          taken_at: null,
+        },
+      ],
+      'PATCH /rest/v1/organization_exports': () => [],
+    });
     const slice = queueMessage({ type: 'slice', exportId, partId });
     const join = queueMessage({ type: 'join', exportId });
 
@@ -107,8 +136,6 @@ describe('organization export main queue consumer', () => {
 
     expect(slice.acked).toBe(true);
     expect(join.acked).toBe(true);
-    expect(logged).toHaveBeenCalledWith(expect.stringContaining('not built yet'));
-    logged.mockRestore();
   });
 
   it('retries failed deliveries before lastDelivery', async () => {

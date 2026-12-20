@@ -394,6 +394,16 @@ function fileStore(
       );
     },
 
+    async writeOrganizationExportChunk(path: string, bytes: Uint8Array) {
+      const { error } = await storage
+        .from(organizationExportsBucket)
+        .upload(path, bytes, { contentType: 'application/octet-stream', upsert: false });
+      if (error) throw fileError('write organization export chunk', error);
+    },
+
+    readOrganizationExportChunk: (path: string) =>
+      read(organizationExportsBucket, path, 'read organization export chunk'),
+
     async removeOrganizationExportObjects(paths: string[]) {
       await removeObjects(organizationExportsBucket, paths, 'remove organization export objects');
     },

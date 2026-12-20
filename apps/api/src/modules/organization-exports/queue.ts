@@ -6,6 +6,7 @@ import { fromDatabaseError } from '../../lib/db';
 import type { ApiEnv, OrganizationExportMessage, OrganizationExportQueue } from '../../lib/env';
 import { errorMessage } from '../../lib/errors';
 import { adminFileStore } from '../../lib/files';
+import { createOrganizationExportDispatcher } from './engine';
 import { type ExportFailureDeps, failOrganizationExport } from './notifications';
 
 export type { OrganizationExportMessage };
@@ -65,12 +66,13 @@ export type OrganizationExportDispatcher = (
   context: { messageId: string; attempts: number }
 ) => Promise<void>;
 
-export const dispatchOrganizationExportMessage: OrganizationExportDispatcher = async (
-  _deps,
-  message
-) => {
-  console.log(`Organization export ${message.type} for ${message.exportId}: not built yet`);
-};
+const defaultDispatcher = createOrganizationExportDispatcher();
+
+export const dispatchOrganizationExportMessage: OrganizationExportDispatcher = (
+  deps,
+  message,
+  context
+) => defaultDispatcher(deps, message, context);
 
 async function handleTerminalExportMessage(
   deps: OrganizationExportQueueDeps,
