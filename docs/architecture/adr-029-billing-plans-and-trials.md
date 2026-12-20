@@ -664,12 +664,12 @@ Two other places were drawn and turned down:
 - the scanned pages an import kept: they copy paper originals the employer holds, and nothing checks that a page shows only this worker;
 - other people's statements and evidence;
 - drafts;
-- open cases;
+- an open case's documents other than the worker's own statement, which the portal shows once it is in the dossier ([ADR 050](adr-050-work-accidents.md#the-workers-own-documents-in-the-portal));
 - the client's documentation.
 
 **The legal basis.** The right comes from GDPR art. 15(3), a copy of one's personal data, limited by art. 15(4), the rights of others. It is not portability (art. 20): that right covers data processed on consent or a contract, and these are kept mainly under a legal obligation. The SSM rules give the worker no copy of their own: the head of the workplace keeps the sheet (H.G. 1425/2006 art. 81(4)), from hiring until the employment ends (art. 81(5)). A victim is owed the investigation report (art. 132(1)) and the FIAM (art. 140(4)). The processing agreement promises that we help the provider answer such requests.
 
-**How it is built.** The files are few and small, so the zip is made at once in the request, as the per-client download is made, with no queue and no email. Since it is a read, it works in read-only access too.
+**How it is built.** The files are few and small, so the zip is made at once in the request, as the per-client download is made, with no queue and no email. Each file is read with a 25 MB limit, and past 60 MB in all the download answers `409 archive_too_large`. A file that has vanished is left out and named in the text file. Since it is a read, it works in read-only access too.
 
 **Who can use it.** Only a participant who is an employee, for the client the portal has open: a person employed at two clients downloads each separately. An administrator who is also an employee gets only their own documents. A client administrator's download of all the client's employees is not part of this amendment: it waits for #1657 or comes as a piece of its own.
 
