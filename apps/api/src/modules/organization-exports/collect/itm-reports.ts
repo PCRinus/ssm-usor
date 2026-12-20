@@ -13,10 +13,12 @@ import { computeItmReport, countyOf, toItmReportDocument } from '../../itm-repor
 import { loadItmReportSources } from '../../itm-reports/load';
 import { itmReportServicesFor, renderItmReport } from '../../itm-reports/render';
 import { frozenReport, type StoredReportRow, toStored } from '../../itm-reports/store';
+import { formatExportDate } from '../archive/dates';
+import { buildItmReportSignatureEvidenceCsv } from '../archive/signature-evidence';
 import type { OrganizationExportQueueDeps } from '../queue';
 import type { ArchiveFileSource, SliceExport, SliceListing } from '../slice-source';
 import {
-  cellString,
+  csvBytesFile,
   csvFile,
   dateOf,
   documentsBucketMaxBytes,
@@ -49,29 +51,6 @@ const reportSummaryHeaders = [
   'Trimis la',
   'Număr înregistrare ITM',
 ] as const;
-
-const signatureEvidenceColumns = [
-  'id',
-  'organization_id',
-  'itm_report_signing_id',
-  'request_id',
-  'slot',
-  'signer_account_id',
-  'signer_name',
-  'signer_job_title',
-  'channel',
-  'address',
-  'code_sent_at',
-  'code_verified_at',
-  'signed_at',
-  'digest_before',
-  'digest_after',
-  'certificate_serial',
-  'client_ip',
-  'user_agent',
-  'signing_session_id',
-  'created_at',
-] as const satisfies readonly (keyof SignatureRow)[];
 
 const semesterKey = (year: number, half: number) => `${year}-${half}`;
 
@@ -160,9 +139,9 @@ export async function collectItmReports(
       `S${row.half}`,
       format,
       row.report_number,
-      row.report_date,
+      formatExportDate(row.report_date),
       row.sent_on ? 'Trimis' : 'Ciornă',
-      row.sent_on,
+      formatExportDate(row.sent_on),
       row.itm_registration_number,
     ];
   });
@@ -236,15 +215,11 @@ export async function collectItmReports(
       }
       const evidenceKey = `itm_reports:${row.id}:signatures_csv`;
       if (!shouldSkipKey(evidenceKey, afterKey)) {
-        const evidenceRows = signingSignatures.map((sig) =>
-          signatureEvidenceColumns.map((column) => cellString(sig[column]))
-        );
         files.push(
-          csvFile(
+          csvBytesFile(
             evidenceKey,
             paths.file(reportDir, `${baseName}-dovezi-semnaturi.csv`),
-            signatureEvidenceColumns,
-            evidenceRows,
+            () => buildItmReportSignatureEvidenceCsv(signingSignatures),
             dateOf(signing.updated_at, reportModifiedAt)
           )
         );

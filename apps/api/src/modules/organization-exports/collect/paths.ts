@@ -90,21 +90,23 @@ export function csvFile(
   rows: readonly (readonly CsvCellValue[])[],
   modifiedAt: Date
 ): ArchiveFileSource {
+  return csvBytesFile(key, path, () => encodeCsv(headers, rows), modifiedAt);
+}
+
+export function csvBytesFile(
+  key: string,
+  path: string,
+  build: () => Uint8Array,
+  modifiedAt: Date
+): ArchiveFileSource {
   return {
     key,
     path,
     size: null,
     maxBytes: generatedCsvAdmissionBytes,
     modifiedAt,
-    read: async () => encodeCsv(headers, rows),
+    read: async () => build(),
   };
-}
-
-export function cellString(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  return JSON.stringify(value);
 }
 
 export function extensionFromFileName(fileName: string): string {

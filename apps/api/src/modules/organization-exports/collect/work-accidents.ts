@@ -1,8 +1,12 @@
+import { foldText } from '@ssm-usor/contracts';
+
 import type { Database } from '../../../database.types';
 import { everyRow } from '../../../lib/db';
 import { romanianDay } from '../../../lib/romanian';
 import { fileNameOf } from '../../../lib/text';
 import { documentColumns, type DocumentRow, draftOf, issuedOf } from '../../documents/rows';
+import { formatExportDate, formatExportDateTime } from '../archive/dates';
+import { buildStatementSignatureEvidenceCsv } from '../archive/signature-evidence';
 import type { OrganizationExportQueueDeps } from '../queue';
 import type {
   ArchiveFileSource,
@@ -12,8 +16,8 @@ import type {
 } from '../slice-source';
 import {
   boundedReadLimit,
-  cellString,
   clientFilesBucketMaxBytes,
+  csvBytesFile,
   csvFile,
   dateOf,
   documentsBucketMaxBytes,
@@ -27,10 +31,34 @@ type Tables = Database['public']['Tables'];
 
 type CaseRow = Pick<
   Tables['work_accident_cases']['Row'],
-  'id' | 'kind' | 'occurred_at' | 'updated_at'
->;
+  | 'id'
+  | 'kind'
+  | 'occurred_at'
+  | 'description'
+  | 'exact_place'
+  | 'outside_company_name'
+  | 'outside_address'
+  | 'outside_county_code'
+  | 'suggested_route'
+  | 'route_override'
+  | 'ending'
+  | 'closed_at'
+  | 'communication_completed_at'
+  | 'investigation_ended_on'
+  | 'itm_approval_received_on'
+  | 'itm_report_received_on'
+  | 'dossier_returned_on'
+  | 'scene_changed'
+  | 'hours_worked'
+  | 'updated_at'
+> & {
+  client_workplaces?: { name: string } | null;
+};
 
-type VictimRow = Pick<Tables['work_accident_victims']['Row'], 'id' | 'case_id' | 'outside_name'> & {
+type VictimRow = Pick<
+  Tables['work_accident_victims']['Row'],
+  'id' | 'case_id' | 'outside_name' | 'consequence'
+> & {
   employees: { first_name: string; last_name: string } | null;
 };
 
@@ -97,6 +125,68 @@ const kindLabels: Record<Database['public']['Enums']['work_accident_kind'], stri
   missing_person: 'Persoană dispărută',
 };
 
+const consequenceLabels: Record<Database['public']['Enums']['work_accident_consequence'], string> =
+  {
+    unknown: 'Nu știm încă',
+    minor: 'Accident ușor',
+    temporary_incapacity: 'Incapacitate temporară de muncă',
+    obvious_invalidity: 'Invaliditate evidentă',
+    confirmed_invalidity: 'Invaliditate confirmată',
+    death: 'Deces',
+  };
+
+const routeLabels: Record<Database['public']['Enums']['work_accident_route'], string> = {
+  commission: 'Comisia angajatorului',
+  itm: 'ITM',
+  minor: 'Fără comisie (accident ușor)',
+};
+
+const endingLabels: Record<Database['public']['Enums']['work_accident_ending'], string> = {
+  none: '',
+  registered: 'Înregistrat',
+  not_work_accident: 'Nu este accident de muncă',
+  declaration_archived: 'Declarație arhivată',
+};
+
+const stepLabels: Record<Database['public']['Enums']['work_accident_step_key'], string> = {
+  medical_declaration: 'Declarația lucrătorului',
+  communication: 'Comunicarea evenimentului',
+  commission_decision: 'Decizia de numire a comisiei',
+  scene_note: 'Nota de constatare la fața locului',
+  scene_changes: 'Procesul-verbal al modificărilor la locul evenimentului',
+  statements: 'Declarații',
+  evidence: 'Probe',
+  investigation: 'Cercetarea comisiei',
+  dossier_to_itm: 'Dosarul trimis la ITM pentru avizare',
+  dossier_rework: 'Dosarul refăcut după returnare',
+  itm_approval: 'Avizul ITM',
+  inspector_documents: 'Actele cerute de inspector',
+  itm_report: 'Procesul-verbal de cercetare de la ITM',
+  minor_report: 'Procesul-verbal al accidentului ușor',
+  fiam: 'FIAM',
+  fiam_annex: 'Anexa FIAM',
+  registers: 'Registrele clientului',
+};
+
+const sendingChannelLabels: Record<
+  Database['public']['Enums']['work_accident_sending_channel'],
+  string
+> = {
+  online_form: 'Formularul online',
+  email: 'Email',
+  post: 'Poștă',
+  in_person: 'Depus personal',
+};
+
+const sendingAnswerLabels: Record<
+  Database['public']['Enums']['work_accident_sending_answer'],
+  string
+> = {
+  approved: 'Avizat',
+  returned: 'Returnat',
+  other: 'Alt răspuns',
+};
+
 const contentTypeExtensions: Record<string, string> = {
   'application/pdf': '.pdf',
   'image/jpeg': '.jpg',
@@ -109,15 +199,10 @@ const contentTypeExtensions: Record<string, string> = {
   'application/vnd.ms-excel': '.xls',
 };
 
-const statementSignatureColumns = [
-  'id',
-  'organization_id',
-  'client_id',
-  'case_id',
+const statementSignatureSelect = [
   'statement_id',
   'party',
   'document',
-  'signer_account_id',
   'signer_name',
   'channel',
   'address',
@@ -130,11 +215,34 @@ const statementSignatureColumns = [
   'client_ip',
   'user_agent',
   'signing_session_id',
-  'storage_path',
-  'attested_original_path',
   'attested_original_digest',
-  'created_at',
-] as const satisfies readonly (keyof StatementSignatureRow)[];
+].join(', ');
+
+const caseSummaryHeaders = [
+  'Data și ora',
+  'Tip eveniment',
+  'Punct de lucru',
+  'Loc exact',
+  'Unitate externă',
+  'Adresă externă',
+  'Descriere',
+  'Victime',
+  'Consecințe',
+  'Traseu cercetare',
+  'Stare',
+  'Rezultat',
+  'Închis la',
+  'Comunicat la',
+  'Număr înregistrare ITM',
+  'Data înregistrării la ITM',
+  'Cercetare încheiată la',
+  'Aviz ITM primit la',
+  'Proces-verbal ITM primit la',
+  'Dosar returnat la',
+  'Modificare stare de fapt',
+  'Ore lucrate',
+  'Dosar',
+] as const;
 
 const sendingHeaders = [
   'Etapă',
@@ -146,6 +254,23 @@ const sendingHeaders = [
   'Observații răspuns',
   'Înregistrat la',
 ] as const;
+
+function itmRegistrationOf(caseSendings: readonly SendingRow[]): SendingRow | null {
+  const withNumber = caseSendings.filter((sending) => {
+    if (!sending.registration_number?.trim()) return false;
+    const recipient = foldText(sending.recipient).replace(/^i t m\b/, 'itm');
+    return (
+      recipient === 'itm' ||
+      recipient.startsWith('itm ') ||
+      recipient.startsWith('inspectoratul teritorial de munca')
+    );
+  });
+  if (withNumber.length === 0) return null;
+  return (
+    withNumber.find((sending) => sending.step === 'communication') ??
+    withNumber[withNumber.length - 1]!
+  );
+}
 
 function personName(
   employee: { first_name: string; last_name: string } | null,
@@ -195,7 +320,9 @@ export async function collectClientWorkAccidents(
     (from, to) =>
       deps.db
         .from('work_accident_cases')
-        .select('id, kind, occurred_at, updated_at')
+        .select(
+          'id, kind, occurred_at, description, exact_place, outside_company_name, outside_address, outside_county_code, suggested_route, route_override, ending, closed_at, communication_completed_at, investigation_ended_on, itm_approval_received_on, itm_report_received_on, dossier_returned_on, scene_changed, hours_worked, updated_at, client_workplaces(name)'
+        )
         .eq('organization_id', organizationId)
         .eq('client_id', clientId)
         .is('deleting_at', null)
@@ -229,7 +356,7 @@ export async function collectClientWorkAccidents(
         (from, to) =>
           deps.db
             .from('work_accident_victims')
-            .select('id, case_id, outside_name, employees(first_name, last_name)')
+            .select('id, case_id, outside_name, consequence, employees(first_name, last_name)')
             .eq('organization_id', organizationId)
             .eq('client_id', clientId)
             .order('created_at')
@@ -259,7 +386,7 @@ export async function collectClientWorkAccidents(
         (from, to) =>
           deps.db
             .from('work_accident_statement_signatures')
-            .select(statementSignatureColumns.join(', '))
+            .select(statementSignatureSelect)
             .eq('organization_id', organizationId)
             .eq('client_id', clientId)
             .order('signed_at')
@@ -307,6 +434,7 @@ export async function collectClientWorkAccidents(
   const victimNameById = new Map(
     victims.map((victim) => [victim.id, personName(victim.employees, victim.outside_name, '')])
   );
+  const victimsByCase = groupByCase(victims);
   const documentsByCase = new Map<string, CaseDocumentRow[]>();
   for (const doc of documents) {
     const list = documentsByCase.get(doc.work_accident_case_id) ?? [];
@@ -341,6 +469,69 @@ export async function collectClientWorkAccidents(
         caseFolderMaxLength
       );
     folders[accident.id] = caseDir;
+  }
+
+  const casesCsvKey = `work_accident_cases:${clientId}:csv`;
+  if (!shouldSkipKey(casesCsvKey, afterKey)) {
+    const caseRows = cases.map((accident) => {
+      const caseDir = folders[accident.id]!;
+      const folderName = caseDir.slice(accidentsDir.length + 1);
+      const caseVictims = victimsByCase.get(accident.id) ?? [];
+      const victimNames = caseVictims
+        .map((victim) => personName(victim.employees, victim.outside_name, ''))
+        .filter(Boolean)
+        .join(', ');
+      const consequences = [
+        ...new Set(
+          caseVictims
+            .map((victim) => (victim.consequence ? consequenceLabels[victim.consequence] : ''))
+            .filter(Boolean)
+        ),
+      ].join(', ');
+      const effectiveRoute = accident.route_override ?? accident.suggested_route;
+      const itmSending = itmRegistrationOf(sendingsByCase.get(accident.id) ?? []);
+      const outsideAddress = [accident.outside_address, accident.outside_county_code]
+        .filter(Boolean)
+        .join(', ');
+      return [
+        formatExportDateTime(accident.occurred_at),
+        kindLabels[accident.kind],
+        accident.client_workplaces?.name ?? null,
+        accident.exact_place ?? null,
+        accident.outside_company_name ?? null,
+        outsideAddress || null,
+        accident.description ?? null,
+        victimNames || null,
+        consequences || null,
+        effectiveRoute ? routeLabels[effectiveRoute] : null,
+        accident.closed_at ? 'Închis' : 'Deschis',
+        accident.ending ? endingLabels[accident.ending] : null,
+        formatExportDateTime(accident.closed_at),
+        formatExportDateTime(accident.communication_completed_at),
+        itmSending?.registration_number ?? null,
+        formatExportDate(itmSending?.sent_on),
+        formatExportDate(accident.investigation_ended_on),
+        formatExportDate(accident.itm_approval_received_on),
+        formatExportDate(accident.itm_report_received_on),
+        formatExportDate(accident.dossier_returned_on),
+        accident.scene_changed ? 'Da' : 'Nu',
+        accident.hours_worked ?? null,
+        folderName,
+      ];
+    });
+    files.push(
+      csvFile(
+        casesCsvKey,
+        paths.file(accidentsDir, 'Cazuri.csv'),
+        caseSummaryHeaders,
+        caseRows,
+        exportRow.requestedAt
+      )
+    );
+  }
+
+  for (const accident of cases) {
+    const caseDir = folders[accident.id]!;
 
     for (const doc of documentsByCase.get(accident.id) ?? []) {
       const victimSuffix =
@@ -504,15 +695,11 @@ export async function collectClientWorkAccidents(
       const sigs = signaturesByStatement.get(statement.id) ?? [];
       const sigsKey = `work_accident_statement_signatures:${statement.id}:csv`;
       if (sigs.length > 0 && !shouldSkipKey(sigsKey, afterKey)) {
-        const sigRows = sigs.map((sig) =>
-          statementSignatureColumns.map((column) => cellString(sig[column]))
-        );
         files.push(
-          csvFile(
+          csvBytesFile(
             sigsKey,
             paths.file(caseDir, `${statementBase} - dovezi semnături.csv`),
-            statementSignatureColumns,
-            sigRows,
+            () => buildStatementSignatureEvidenceCsv(sigs),
             exportRow.requestedAt
           )
         );
@@ -544,14 +731,14 @@ export async function collectClientWorkAccidents(
           paths.file(caseDir, 'Trimiteri.csv'),
           sendingHeaders,
           caseSendings.map((sending) => [
-            sending.step,
-            sending.sent_on,
+            stepLabels[sending.step] ?? sending.step,
+            formatExportDate(sending.sent_on),
             sending.recipient,
-            sending.channel,
+            sendingChannelLabels[sending.channel] ?? sending.channel,
             sending.registration_number,
-            sending.answer,
+            sending.answer ? (sendingAnswerLabels[sending.answer] ?? sending.answer) : null,
             sending.answer_note,
-            sending.created_at,
+            formatExportDateTime(sending.created_at),
           ]),
           exportRow.requestedAt
         )

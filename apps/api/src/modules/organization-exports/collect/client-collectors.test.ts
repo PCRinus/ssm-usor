@@ -756,8 +756,11 @@ describe('client slice collectors', () => {
 
     const sigFile = first.files.find((f) => f.path.endsWith('Dovezi semnături fișă SSM.csv'))!;
     const sigCsv = decodeCsv(await sigFile.read());
-    expect(sigCsv).toContain('voided_at;voided_by;void_reason;created_at');
+    expect(sigCsv).toContain('Data instruirii;Tip instruire;Rubrică;Metodă;Semnatar');
+    expect(sigCsv).toContain('Anulat la;Motiv anulare');
     expect(sigCsv).toContain('Greșeală dată');
+    expect(sigCsv).not.toContain('organization_id');
+    expect(sigCsv).not.toContain('storage_path');
 
     const { deps: depsUploadedOnly } = makeDeps(routes);
     const uploadedOnly = await listSliceFiles(
@@ -966,6 +969,7 @@ describe('client slice collectors', () => {
     expect(statementsSelect).not.toContain('id_photo');
     expect([...paths].sort()).toEqual(
       [
+        'Clienți/Șantier Vest S.R.L/Accidente de muncă/Cazuri.csv',
         'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/Dosar cercetare numerotat - rev. 1.pdf',
         'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/FIAM - Popescu Ion - rev. 1.pdf',
         'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-10-15 - Accident/FIAM - Popescu Ion - rev. 1.docx',
@@ -987,7 +991,79 @@ describe('client slice collectors', () => {
       'client-files/org/c/acc/foto.jpg',
     ]);
     const sendingsFile = listing.files.find((f) => f.path.endsWith('Trimiteri.csv'))!;
-    expect(decodeCsv(await sendingsFile.read())).toContain('12345/25.10.2026');
+    const sendingsCsv = decodeCsv(await sendingsFile.read());
+    expect(sendingsCsv).toContain('12345/25.10.2026');
+    expect(sendingsCsv).toContain('2026-10-25 13:00:00');
+
+    const casesFile = listing.files.find((f) => f.path.endsWith('Cazuri.csv'))!;
+    const casesCsv = decodeCsv(await casesFile.read());
+    expect(casesCsv).toContain('Data și ora;Tip eveniment;Punct de lucru');
+    expect(casesCsv).toContain('Popescu Ion');
+    expect(casesCsv).toContain('12345/25.10.2026');
+    expect(casesCsv).toContain('2026-10-15 - Accident');
+  });
+
+  it('writes Cazuri.csv even when a client has a work-accident case with no files', async () => {
+    const emptyCaseId = 'a9999999-0000-4000-8000-000000000001';
+    const { deps } = makeDeps({
+      'GET /rest/v1/clients': () => [
+        { id: clientId, legal_name: 'Șantier Vest S.R.L.', stage: 'client', archived_at: null },
+      ],
+      'GET /rest/v1/work_accident_cases': () => [
+        {
+          id: emptyCaseId,
+          kind: 'accident',
+          occurred_at: '2026-11-12T07:30:00Z',
+          description: 'Alunecare pe scări la intrare',
+          exact_place: 'Hol intrare',
+          outside_company_name: null,
+          outside_address: null,
+          outside_county_code: null,
+          suggested_route: 'commission',
+          route_override: null,
+          ending: 'none',
+          closed_at: null,
+          communication_completed_at: '2026-11-12T10:00:00Z',
+          investigation_ended_on: null,
+          itm_approval_received_on: null,
+          itm_report_received_on: null,
+          dossier_returned_on: null,
+          scene_changed: false,
+          hours_worked: 2,
+          updated_at: '2026-11-12T10:00:00Z',
+          client_workplaces: { name: 'Atelier Nord' },
+        },
+      ],
+      'GET /rest/v1/client_documents': () => [],
+      'GET /rest/v1/work_accident_victims': () => [
+        {
+          id: 'v-only',
+          case_id: emptyCaseId,
+          outside_name: null,
+          consequence: 'temporary_incapacity',
+          employees: { first_name: 'Ion', last_name: 'Ștefănescu' },
+        },
+      ],
+      'GET /rest/v1/work_accident_statements': () => [],
+      'GET /rest/v1/work_accident_statement_signatures': () => [],
+      'GET /rest/v1/work_accident_evidence_files': () => [],
+      'GET /rest/v1/work_accident_sendings': () => [],
+    });
+
+    const listing = await listSliceFiles(deps, clientTarget(), makeExport(['work_accidents']));
+    expect(listing.files.map((f) => f.path)).toEqual([
+      'Clienți/Șantier Vest S.R.L/Accidente de muncă/Cazuri.csv',
+    ]);
+    const csv = decodeCsv(await listing.files[0]!.read());
+    expect(csv).toContain('2026-11-12 09:30:00');
+    expect(csv).toContain('Atelier Nord');
+    expect(csv).toContain('Hol intrare');
+    expect(csv).toContain('Alunecare pe scări la intrare');
+    expect(csv).toContain('Ștefănescu Ion');
+    expect(csv).toContain('Incapacitate temporară de muncă');
+    expect(csv).toContain('Comisia angajatorului');
+    expect(csv).toContain('Deschis');
+    expect(csv).toContain('2026-11-12 - Accident');
   });
 
   it('disambiguates colliding employee names with identical positions using (2) and resolves paper statement extensions', async () => {
@@ -1164,6 +1240,7 @@ describe('client slice collectors', () => {
         'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer)/Dovezi semnături fișă SSM.csv',
         'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer) (2)/Fișa individuală SU.pdf',
         'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer) (2)/Dovezi semnături fișă SU.csv',
+        'Clienți/Șantier Vest S.R.L/Accidente de muncă/Cazuri.csv',
         'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-11-01 - Accident de circulație/Declarație - Martor Extern - original hârtie.jpg',
       ].sort()
     );
@@ -1450,6 +1527,7 @@ describe('client slice collectors', () => {
       'Clienți/Șantier Vest S.R.L/Lucrători/Registru instruiri.csv',
       'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer) (2)/Fișa individuală SSM.pdf',
       'Clienți/Șantier Vest S.R.L/Lucrători/Marin Dan (Șofer) (2)/Dovezi semnături fișă SSM.csv',
+      'Clienți/Șantier Vest S.R.L/Accidente de muncă/Cazuri.csv',
       'Clienți/Șantier Vest S.R.L/Accidente de muncă/2026-11-01 - Accident de circula (2)/proba.pdf',
     ]);
   });

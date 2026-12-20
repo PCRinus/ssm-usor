@@ -743,6 +743,8 @@ describe('organization-level slice collectors', () => {
     const offerCsv = decodeCsv(await offerCsvFile.read());
     expect(offerCsv).toContain('Elena Marin;elena@alfa.ro;+40744000111');
     expect(offerCsv).toContain('A cerut ofertă pentru 15 lucrători.');
+    expect(offerCsv).toContain('2026-11-01 12:00:00');
+    expect(offerCsv).not.toContain('T10:00:00');
 
     const { deps: depsWithArchived } = makeDeps(routes);
     const withArchived = await listSliceFiles(

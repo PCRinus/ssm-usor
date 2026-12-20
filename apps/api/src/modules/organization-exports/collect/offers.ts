@@ -4,6 +4,7 @@ import type { Database } from '../../../database.types';
 import { everyRow, fromDatabaseError } from '../../../lib/db';
 import { byRomanianName } from '../../../lib/romanian';
 import { documentColumns, type DocumentRow } from '../../documents/rows';
+import { formatExportDate, formatExportDateTime } from '../archive/dates';
 import { sanitizeFolderName } from '../archive/names';
 import type { OrganizationExportQueueDeps } from '../queue';
 import type {
@@ -263,11 +264,11 @@ export async function collectOffers(
               offer.contact_email,
               offer.contact_phone,
               note?.body ?? null,
-              offer.archived_at,
-              offer.created_at,
+              formatExportDateTime(offer.archived_at),
+              formatExportDateTime(offer.created_at),
               contractMeta?.contract_number ?? null,
-              contractMeta?.contract_date ?? null,
-              contractMeta?.start_date ?? null,
+              formatExportDate(contractMeta?.contract_date),
+              formatExportDate(contractMeta?.start_date),
               contractMeta?.duration_months ?? null,
               contractMeta ? (contractMeta.renews_automatically ? 'Da' : 'Nu') : null,
             ],

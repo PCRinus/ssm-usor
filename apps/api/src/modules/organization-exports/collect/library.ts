@@ -25,6 +25,7 @@ import {
   type RiskFactorFields,
 } from '../../risk-evaluations/evaluation';
 import type { CsvCellValue } from '../archive/csv';
+import { formatExportDateTime } from '../archive/dates';
 import type { OrganizationExportQueueDeps } from '../queue';
 import type { ArchiveFileSource, SliceExport, SliceListing } from '../slice-source';
 import {
@@ -301,7 +302,7 @@ export async function collectLibrary(
         riskRows.push([
           profile.name,
           globalLevel,
-          profile.archived_at,
+          formatExportDateTime(profile.archived_at),
           profile.means_of_production,
           profile.work_environment,
           profile.exposure,
@@ -328,7 +329,7 @@ export async function collectLibrary(
         riskRows.push([
           profile.name,
           globalLevel,
-          profile.archived_at,
+          formatExportDateTime(profile.archived_at),
           profile.means_of_production,
           profile.work_environment,
           profile.exposure,

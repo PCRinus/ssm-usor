@@ -11,7 +11,13 @@ import type { Database } from '../../../database.types';
 import { everyRow, fromDatabaseError } from '../../../lib/db';
 import { byRomanianName } from '../../../lib/romanian';
 import type { CsvCellValue } from '../archive/csv';
+import { formatExportDate } from '../archive/dates';
 import { sanitizeFolderName } from '../archive/names';
+import {
+  buildAgreementSignatureEvidenceCsv,
+  buildTestSheetSignatureEvidenceCsv,
+  buildTrainingSignatureEvidenceCsv,
+} from '../archive/signature-evidence';
 import type { OrganizationExportQueueDeps } from '../queue';
 import type {
   ArchiveFileSource,
@@ -21,8 +27,8 @@ import type {
 } from '../slice-source';
 import {
   boundedReadLimit,
-  cellString,
   clientFilesBucketMaxBytes,
+  csvBytesFile,
   csvFile,
   dateOf,
   documentsBucketMaxBytes,
@@ -198,85 +204,6 @@ const trainingRegisterHeaders = [
   'Sursă',
   'Observații',
 ] as const;
-
-const trainingSignatureColumns = [
-  'id',
-  'organization_id',
-  'client_id',
-  'training_record_id',
-  'request_id',
-  'slot',
-  'method',
-  'signer_account_id',
-  'signer_name',
-  'signer_job_title',
-  'channel',
-  'address',
-  'code_sent_at',
-  'code_verified_at',
-  'signed_at',
-  'digest_before',
-  'digest_after',
-  'certificate_serial',
-  'client_ip',
-  'user_agent',
-  'signing_session_id',
-  'marked_by',
-  'voided_at',
-  'voided_by',
-  'void_reason',
-  'created_at',
-] as const satisfies readonly (keyof TrainingSignatureRow)[];
-
-const testSheetSignatureColumns = [
-  'id',
-  'organization_id',
-  'client_id',
-  'test_sheet_id',
-  'request_id',
-  'slot',
-  'method',
-  'signer_account_id',
-  'signer_name',
-  'signer_job_title',
-  'channel',
-  'address',
-  'code_sent_at',
-  'code_verified_at',
-  'signed_at',
-  'digest_before',
-  'digest_after',
-  'certificate_serial',
-  'client_ip',
-  'user_agent',
-  'signing_session_id',
-  'marked_by',
-  'created_at',
-] as const satisfies readonly (keyof TestSheetSignatureRow)[];
-
-const agreementSignatureColumns = [
-  'id',
-  'organization_id',
-  'client_id',
-  'employee_id',
-  'party',
-  'text_version',
-  'signer_account_id',
-  'signer_name',
-  'channel',
-  'address',
-  'code_sent_at',
-  'code_verified_at',
-  'signed_at',
-  'digest_before',
-  'digest_after',
-  'certificate_serial',
-  'client_ip',
-  'user_agent',
-  'signing_session_id',
-  'storage_path',
-  'created_at',
-] as const satisfies readonly (keyof AgreementSignatureRow)[];
 
 function employeeDisplayName(employee: Pick<EmployeeExportRow, 'last_name' | 'first_name'>) {
   return `${employee.last_name} ${employee.first_name}`.trim();
@@ -634,12 +561,12 @@ export async function collectClientEmployees(
     employee.job_title,
     employee.client_workplaces?.name ?? null,
     employee.contract_number,
-    employee.hired_at,
+    formatExportDate(employee.hired_at),
     employee.status === 'active' ? 'Activ' : 'Plecat',
-    employee.terminated_at,
+    formatExportDate(employee.terminated_at),
     employee.email,
     employee.phone,
-    employee.birth_date,
+    formatExportDate(employee.birth_date),
     employee.birth_place,
     employee.home_address,
     employee.residence_address,
@@ -653,8 +580,8 @@ export async function collectClientEmployees(
     commuteMeansText(employee.commute_means, employee.commute_means_other),
     employee.cor_code,
     employee.citizenship,
-    employee.first_employment_on,
-    employee.occupation_started_on,
+    formatExportDate(employee.first_employment_on),
+    formatExportDate(employee.occupation_started_on),
     employee.marital_status ? maritalStatusLabels[employee.marital_status] : null,
     employee.children_in_care,
     employee.minor_children_in_care,
@@ -684,7 +611,7 @@ export async function collectClientEmployees(
       record.occupation,
       domainLabels[training.domain],
       trainingPhaseLabels[training.phase],
-      training.held_on,
+      formatExportDate(training.held_on),
       training.duration_minutes,
       training.material,
       training.trainer_name,
@@ -694,7 +621,7 @@ export async function collectClientEmployees(
       training.supplementary_reason
         ? supplementaryTrainingReasonLabels[training.supplementary_reason]
         : null,
-      record.admitted_on,
+      formatExportDate(record.admitted_on),
       record.admitted_by_name,
       record.admitted_by_job_title,
       trainingSourceLabels[training.source],
@@ -715,6 +642,12 @@ export async function collectClientEmployees(
     );
   }
 
+  const trainingEvidenceRecords = new Map(
+    includedRecords.map((record) => [
+      record.id,
+      { heldOn: record.trainings.held_on, phase: record.trainings.phase },
+    ])
+  );
   const folders = planEmployeeFolders(paths, employeesDir, employees, context?.folders);
 
   for (const employee of employees) {
@@ -746,15 +679,11 @@ export async function collectClientEmployees(
       const sigsKey = `training_signatures:${employee.id}:${domain}:csv`;
       if (!shouldSkipKey(sigsKey, afterKey)) {
         const sigs = signaturesByEmployeeDomain.get(`${employee.id}:${domain}`) ?? [];
-        const sigRows = sigs.map((sig) =>
-          trainingSignatureColumns.map((column) => cellString(sig[column]))
-        );
         files.push(
-          csvFile(
+          csvBytesFile(
             sigsKey,
             paths.file(employeeDir, `Dovezi semnături fișă ${label}.csv`),
-            trainingSignatureColumns,
-            sigRows,
+            () => buildTrainingSignatureEvidenceCsv(sigs, trainingEvidenceRecords),
             exportRow.requestedAt
           )
         );
@@ -793,15 +722,11 @@ export async function collectClientEmployees(
       const sigs = testSignaturesBySheet.get(sheet.id) ?? [];
       const sigsKey = `test_sheet_signatures:${sheet.id}:csv`;
       if (sigs.some((sig) => sig.method === 'electronic') && !shouldSkipKey(sigsKey, afterKey)) {
-        const sigRows = sigs.map((sig) =>
-          testSheetSignatureColumns.map((column) => cellString(sig[column]))
-        );
         files.push(
-          csvFile(
+          csvBytesFile(
             sigsKey,
             paths.file(employeeDir, `${baseName} - dovezi semnături.csv`),
-            testSheetSignatureColumns,
-            sigRows,
+            () => buildTestSheetSignatureEvidenceCsv(sigs),
             exportRow.requestedAt
           )
         );
@@ -830,15 +755,11 @@ export async function collectClientEmployees(
         const sigs = agreementSigsByEmployee.get(employee.id) ?? [];
         const sigsKey = `agreement_signatures:${employee.id}:csv`;
         if (sigs.length > 0 && !shouldSkipKey(sigsKey, afterKey)) {
-          const sigRows = sigs.map((sig) =>
-            agreementSignatureColumns.map((column) => cellString(sig[column]))
-          );
           files.push(
-            csvFile(
+            csvBytesFile(
               sigsKey,
               paths.file(employeeDir, 'Act adițional semnare electronică - dovezi semnături.csv'),
-              agreementSignatureColumns,
-              sigRows,
+              () => buildAgreementSignatureEvidenceCsv(sigs),
               exportRow.requestedAt
             )
           );
