@@ -70,6 +70,11 @@ export const trainingSources = ['app', 'paper'] as const;
 export const trainingSourceSchema = z.enum(trainingSources);
 export type TrainingSource = z.infer<typeof trainingSourceSchema>;
 
+export const trainingSourceLabels: Record<TrainingSource, string> = {
+  app: 'În aplicație',
+  paper: 'Pe hârtie',
+};
+
 export const trainingStates = ['untrained', 'current', 'due', 'overdue'] as const;
 export const trainingStateSchema = z.enum(trainingStates);
 export type TrainingState = z.infer<typeof trainingStateSchema>;

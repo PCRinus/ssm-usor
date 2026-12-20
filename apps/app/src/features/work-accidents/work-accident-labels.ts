@@ -1,5 +1,5 @@
 import {
-  type maritalStatuses,
+  maritalStatusLabels,
   type WorkAccidentConsequence,
   type WorkAccidentDocumentTypeKey,
   type WorkAccidentDossierEntrySection,
@@ -87,12 +87,7 @@ export const answerLabels: Record<(typeof workAccidentSendingAnswers)[number], s
   other: 'Alt răspuns',
 };
 
-export const maritalStatusLabels: Record<(typeof maritalStatuses)[number], string> = {
-  married: 'Căsătorit(ă)',
-  single: 'Necăsătorit(ă)',
-  divorced: 'Divorțat(ă)',
-  widowed: 'Văduv(ă)',
-};
+export { maritalStatusLabels };
 
 export const incapacityOutcomeLabels = {
   return_to_work: 'Reluarea activității',
