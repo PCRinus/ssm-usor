@@ -50,7 +50,6 @@ export const ApiErrorResponseError = {
   conflict: 'conflict',
   unprocessable: 'unprocessable',
   service_unavailable: 'service_unavailable',
-  not_implemented: 'not_implemented',
   internal_error: 'internal_error',
   client_outdated: 'client_outdated',
 } as const;

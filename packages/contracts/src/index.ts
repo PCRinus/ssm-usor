@@ -166,7 +166,6 @@ export const apiErrorCodeSchema = z.enum([
   'conflict',
   'unprocessable',
   'service_unavailable',
-  'not_implemented',
   'internal_error',
   'client_outdated',
 ]);

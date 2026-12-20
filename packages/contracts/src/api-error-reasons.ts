@@ -84,7 +84,6 @@ const otherApiErrorReasons = [
   'no_room_for_signature',
   'no_subscription',
   'not_canceling',
-  'not_implemented',
   'not_issued',
   'nothing_behind',
   'nothing_to_archive',
