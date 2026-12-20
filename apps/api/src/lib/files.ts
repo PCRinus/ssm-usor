@@ -127,6 +127,22 @@ function fileStore(
     }
   }
 
+  // storage-js puts `download` through URLSearchParams and then runs encodeURI over the whole
+  // URL, turning `%` into `%25` so browsers save mangled file names. Sign without `download`
+  // and append it once here instead.
+  async function signedDownloadLink(
+    bucket: string,
+    path: string,
+    fileName: string,
+    expiresInSeconds: number,
+    context: string
+  ) {
+    const { data, error } = await storage.from(bucket).createSignedUrl(path, expiresInSeconds);
+    if (error || !data) throw fileError(context, error);
+    const separator = data.signedUrl.includes('?') ? '&' : '?';
+    return `${data.signedUrl}${separator}download=${encodeURIComponent(fileName)}`;
+  }
+
   return {
     readTemplate: (path: string) => read(templatesBucket, path, 'read template'),
     readDocument: (path: string, maxBytes?: number) =>
@@ -172,11 +188,13 @@ function fileStore(
     },
 
     async clientFileDownloadLink(path: string, fileName: string, expiresInSeconds: number) {
-      const { data, error } = await storage
-        .from(clientFilesBucket)
-        .createSignedUrl(path, expiresInSeconds, { download: fileName });
-      if (error || !data) throw fileError('sign client file download', error);
-      return data.signedUrl;
+      return signedDownloadLink(
+        clientFilesBucket,
+        path,
+        fileName,
+        expiresInSeconds,
+        'sign client file download'
+      );
     },
 
     async clientFileLinks(paths: string[], expiresInSeconds: number) {
@@ -204,11 +222,13 @@ function fileStore(
     },
 
     async billingInvoiceLink(path: string, fileName: string, expiresInSeconds = 60) {
-      const { data, error } = await storage
-        .from(billingInvoicesBucket)
-        .createSignedUrl(path, expiresInSeconds, { download: fileName });
-      if (error || !data) throw fileError('sign billing invoice link', error);
-      return data.signedUrl;
+      return signedDownloadLink(
+        billingInvoicesBucket,
+        path,
+        fileName,
+        expiresInSeconds,
+        'sign billing invoice link'
+      );
     },
 
     readImportObject: (path: string) => read(importsBucket, path, 'read import object'),
@@ -345,11 +365,13 @@ function fileStore(
     },
 
     async statementObjectLink(path: string, fileName: string, expiresInSeconds: number) {
-      const { data, error } = await storage
-        .from(workAccidentStatementsBucket)
-        .createSignedUrl(path, expiresInSeconds, { download: fileName });
-      if (error || !data) throw fileError('sign accident statement link', error);
-      return data.signedUrl;
+      return signedDownloadLink(
+        workAccidentStatementsBucket,
+        path,
+        fileName,
+        expiresInSeconds,
+        'sign accident statement link'
+      );
     },
 
     async removeWorkAccidentFolder(
@@ -365,11 +387,13 @@ function fileStore(
 
     /** The bucket has no policies: only the secret key's store reaches it. */
     async organizationExportDownloadLink(path: string, fileName: string, expiresInSeconds = 60) {
-      const { data, error } = await storage
-        .from(organizationExportsBucket)
-        .createSignedUrl(path, expiresInSeconds, { download: fileName });
-      if (error || !data) throw fileError('sign organization export download link', error);
-      return data.signedUrl;
+      return signedDownloadLink(
+        organizationExportsBucket,
+        path,
+        fileName,
+        expiresInSeconds,
+        'sign organization export download link'
+      );
     },
 
     async removeOrganizationExportObjects(paths: string[]) {

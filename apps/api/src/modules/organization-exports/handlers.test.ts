@@ -846,7 +846,8 @@ describe('organization exports routes', () => {
       expect(parsed.fileName).toBe('Prevenire Plus S.R.L - arhivă 20.12.2026.zip');
       const signedUrl = new URL(parsed.url);
       expect(signedUrl.searchParams.get('token')).toBe('tok');
-      expect(decodeURIComponent(signedUrl.searchParams.get('download') ?? '')).toBe(
+      expect(parsed.url).not.toContain('%25');
+      expect(signedUrl.searchParams.get('download')).toBe(
         'Prevenire Plus S.R.L - arhivă 20.12.2026.zip'
       );
       expect(signedPayload).toEqual({ expiresIn: 60 });
