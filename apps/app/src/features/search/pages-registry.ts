@@ -93,6 +93,7 @@ const appKeywords: Partial<Record<AppPageTo, readonly string[]>> = {
   '/organizatie/abilitari': ['certificate'],
   '/organizatie/abonament': ['facturi', 'plată'],
   '/organizatie/raport-itm': ['raport semestrial'],
+  '/organizatie/export-date': ['arhivă', 'backup', 'descărcare', 'zip'],
   '/actualizari': ['noutăți'],
 };
 

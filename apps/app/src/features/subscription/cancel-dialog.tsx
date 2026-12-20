@@ -19,6 +19,7 @@ import { Notice } from '@ssm-usor/ui/components/notice';
 import { Textarea } from '@ssm-usor/ui/components/textarea';
 import { toast } from '@ssm-usor/ui/lib/toast';
 import { cn } from '@ssm-usor/ui/lib/utils';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { useCancelSubscription } from '@/api/generated/api';
@@ -200,7 +201,16 @@ function CancelForm({
         )}
         {!inTrial && (
           <p className="text-[13px] leading-relaxed text-muted-foreground">
-            Până atunci poți descărca documentele emise de la fiecare client.
+            Până atunci poți descărca datele organizației într-o singură arhivă, din{' '}
+            <Link
+              to="/organizatie/export-date"
+              data-testid="cancel-export-link"
+              onClick={onClose}
+              className="font-medium text-foreground underline underline-offset-4"
+            >
+              Export date
+            </Link>
+            .
           </p>
         )}
         {error && <Notice variant="destructive">{error}</Notice>}

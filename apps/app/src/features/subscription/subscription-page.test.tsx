@@ -77,7 +77,14 @@ describe('the Abonament tab', () => {
 
     const card = await screen.findByTestId('plan-card');
     const tabs = screen.getAllByTestId('organization-section').map((tab) => tab.textContent);
-    expect(tabs).toEqual(['Echipă', 'Date firmă', 'Abilitări', 'Abonament', 'Raport ITM']);
+    expect(tabs).toEqual([
+      'Echipă',
+      'Date firmă',
+      'Abilitări',
+      'Abonament',
+      'Raport ITM',
+      'Export date',
+    ]);
     expect(card.closest('[data-slot="tab-content"]')).not.toBeNull();
     expect(card.closest('[data-slot="tab-block"]')).toBeNull();
     expect(within(card).getByRole('heading', { name: 'Perioada de probă' })).toBeTruthy();
@@ -770,6 +777,9 @@ describe('the Abonament tab', () => {
     const timeline = await screen.findByTestId('cancel-timeline');
     expect(timeline.textContent).toContain(`Până pe ${roDate(inDays(9))}`);
     expect(timeline.textContent).not.toContain(roDate(inDays(30)));
+    expect(screen.getByTestId('cancel-export-link').getAttribute('href')).toBe(
+      '/organizatie/export-date'
+    );
   });
 
   it('shows a plan cancelled while a payment is overdue as cancelled, with the way back', async () => {

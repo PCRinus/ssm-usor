@@ -190,6 +190,31 @@ describe('SubscriptionBar', () => {
     const action = await screen.findByTestId('subscription-bar-action');
     expect(action.textContent).toBe('Rezolvă plata');
     expect(action.getAttribute('href')).toBe('/organizatie/abonament');
+    expect(screen.queryByTestId('subscription-bar-export')).toBeNull();
+  });
+
+  it('adds an Export date link beside the renewal link in the read-only bar for owners', async () => {
+    const { unmount } = await renderRouted(
+      <SubscriptionBar
+        subscription={{ ...active, status: 'canceled', access: 'read_only', deletesAt: inDays(28) }}
+        sms={null}
+        isOwner
+        canAct
+      />
+    );
+    expect((await screen.findByTestId('subscription-bar-action')).textContent).toBe(
+      'Reactivează abonamentul'
+    );
+    const exportLink = screen.getByTestId('subscription-bar-export');
+    expect(exportLink.textContent).toBe('Export date');
+    expect(exportLink.getAttribute('href')).toBe('/organizatie/export-date');
+    unmount();
+
+    await renderRouted(
+      <SubscriptionBar subscription={readOnly} sms={null} isOwner={false} canAct={false} />
+    );
+    await screen.findByTestId('subscription-bar');
+    expect(screen.queryByTestId('subscription-bar-export')).toBeNull();
   });
 });
 

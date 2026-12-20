@@ -664,6 +664,7 @@ describe('organization sections', () => {
       'Abilitări',
       'Abonament',
       'Raport ITM',
+      'Export date',
     ]);
     expect(requestsTo('/organization/company-details')).toHaveLength(0);
     expect(requestsTo('/organization/authorizations')).toHaveLength(0);

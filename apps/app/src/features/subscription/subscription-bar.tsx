@@ -51,6 +51,7 @@ const tones = {
 } as const;
 
 const linkClass = 'shrink-0 font-semibold whitespace-nowrap underline underline-offset-2';
+const exportPath = '/organizatie/export-date';
 
 export function SubscriptionBar({
   subscription,
@@ -83,9 +84,20 @@ export function SubscriptionBar({
         detail={account.detail}
         action={
           canAct && (
-            <Link to={subscriptionPath} data-testid="subscription-bar-action" className={linkClass}>
-              {ownerActionFor(subscription).label}
-            </Link>
+            <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 sm:gap-x-4">
+              <Link
+                to={subscriptionPath}
+                data-testid="subscription-bar-action"
+                className={linkClass}
+              >
+                {ownerActionFor(subscription).label}
+              </Link>
+              {account.kind === 'readOnly' && (
+                <Link to={exportPath} data-testid="subscription-bar-export" className={linkClass}>
+                  Export date
+                </Link>
+              )}
+            </div>
           )
         }
         onClose={account.closable ? () => close('trial') : undefined}
@@ -142,7 +154,7 @@ function BarFrame({
       data-kind={kind}
       data-state={state}
       className={cn(
-        'flex min-h-11 items-center gap-3 border-b px-4 py-1.5 text-sm sm:px-8 lg:px-10',
+        'flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1.5 text-sm sm:px-8 lg:px-10',
         tone.className
       )}
     >
