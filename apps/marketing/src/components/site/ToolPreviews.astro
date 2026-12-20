@@ -1,8 +1,9 @@
 ---
+import cylinder from '../extinguishers/extinguisher.svg?url';
 import { PICTOGRAMS, SAFETY_COLORS } from '../safety-signs/pictograms';
 
 interface Props {
-  variant: 'evacuation_thumb' | 'risk_calculator' | 'safety_signs';
+  variant: 'evacuation_thumb' | 'risk_calculator' | 'safety_signs' | 'extinguisher_calculator';
 }
 
 const { variant } = Astro.props;
@@ -344,6 +345,33 @@ const m014Shapes = PICTOGRAMS.M014;
       >
         WEAR HEAD PROTECTION
       </text>
+    </g>
+  </svg>
+)}
+
+{variant === 'extinguisher_calculator' && (
+  <svg class="tool-svg" viewBox="0 0 420 220" aria-hidden="true">
+    <rect width="420" height="220" rx="10" fill="white" />
+    <rect x="14" y="14" width="392" height="102" rx="10" fill="#eaf2d6" />
+    <image href={cylinder} x="308" y="21" width="80" height="88" />
+    <g fill="#18342e" font-family="Inter, sans-serif">
+      <text x="32" y="49" font-size="15" font-weight="600">
+        Minim estimat · 4 stingătoare
+      </text>
+      <text x="32" y="83" font-size="22" font-weight="700">
+        Lipsește unul la parter
+      </text>
+      {['Nivel', 'Minim', 'Existente', 'Lipsă'].map((value, i) => (
+        <text x={32 + i * 96} y="150" font-size="14">
+          {value}
+        </text>
+      ))}
+      <path d="M32 162H388" stroke="#d4ddd5" />
+      {['Parter', '2', '1', '1'].map((value, i) => (
+        <text x={32 + i * 96} y="190" font-size="16" font-weight="600">
+          {value}
+        </text>
+      ))}
     </g>
   </svg>
 )}

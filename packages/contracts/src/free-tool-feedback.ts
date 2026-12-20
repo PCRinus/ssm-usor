@@ -1,4 +1,5 @@
-export type FreeToolId = 'evacuation_plan' | 'risk_calculator' | 'safety_signs';
+export type FreeToolId =
+  'evacuation_plan' | 'risk_calculator' | 'safety_signs' | 'extinguisher_calculator';
 
 export type FreeToolFeedbackRating = 1 | 2 | 3 | 4 | 5;
 

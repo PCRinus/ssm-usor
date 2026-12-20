@@ -1,0 +1,161 @@
+---
+import Choice from './Choice.astro';
+import { hazards, unitCriteria } from './model';
+---
+
+<Choice
+  name="kind"
+  label="Ce fel de spațiu ai?"
+  items={[
+    ['office', 'Birouri'],
+    ['shop', 'Magazin'],
+    ['other', 'Alt spațiu'],
+  ]}
+/>
+<fieldset data-if="premises">
+  <div class="pair">
+    <label data-if="shop">
+      Activitatea principală
+      <select name="activity">
+        <option value="">Alege activitatea</option>
+        <option value="retail">Vânzare de produse</option>
+        <option value="food">Alimentație publică sau mixtă</option>
+        <option value="service">Servicii sau alte activități</option>
+      </select>
+    </label>
+    <label>
+      Unde se află spațiul?
+      <select name="building">
+        <option value="">Alege amplasarea</option>
+        <option value="alone">Clădire independentă</option>
+        <option value="embedded">Clădire cu alte spații</option>
+      </select>
+    </label>
+  </div>
+  <Choice name="project" label="Ai proiectul sau scenariul de securitate la incendiu?" />
+  <fieldset data-if="retail">
+    <Choice
+      name="levels"
+      label="Magazinul ocupă un singur nivel?"
+      items={[
+        ['one', 'Da'],
+        ['many', 'Nu'],
+        ['unknown', 'Nu știu'],
+      ]}
+    />
+  </fieldset>
+  <fieldset data-if="areas">
+    <hr />
+    <div class="pair">
+      <Choice name="storage" label="Ai și spații de depozitare?" />
+      <Choice name="inventory" label="Ai deja stingătoare?" />
+    </div>
+    <fieldset data-if="existing" class="inset">
+      {[false, true].map((shop) => (
+        <p data-if={shop ? 'shop' : 'office'}>{unitCriteria(shop)}</p>
+      ))}
+      <label class="tick">
+        <input name="qualified" type="checkbox" />
+        Am verificat capacitatea și performanța unităților pe care le număr.
+      </label>
+    </fieldset>
+    <div class="spaces">
+      <p data-if="office">
+        Adaugă un rând pentru fiecare spațiu de birouri independent. Poți repeta nivelul pentru
+        spații diferite.
+      </p>
+      <div data-spaces></div>
+      <button class="subtle" type="button" data-add data-if="office">
+        ＋ Adaugă spațiu
+      </button>
+      <template>
+        <div class="space">
+          <label data-if="office">
+            Nivel
+            <select name="floor">
+              {['Parter', ...Array.from({ length: 50 }, (_, i) => 'Etajul ' + (i + 1))].map(
+                (level) => (
+                  <option>{level}</option>
+                )
+              )}
+            </select>
+          </label>
+          <label>
+            Arie (m²)
+            <input
+              name="area"
+              type="number"
+              step="0.01"
+              min="0.01"
+              max="1000000"
+              inputmode="decimal"
+              placeholder="m²"
+            />
+          </label>
+          <label data-if="existing">
+            Existente
+            <input
+              name="count"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              max="99999"
+              placeholder="buc."
+            />
+          </label>
+          <button data-remove class="subtle" type="button" aria-label="Elimină spațiul">
+            −
+          </button>
+        </div>
+      </template>
+      <label class="tick">
+        <input name="confirmed" type="checkbox" />
+        Am inclus toate anexele, inclusiv depozitul și spațiile administrative, dacă există.
+      </label>
+    </div>
+  </fieldset>
+  <fieldset data-if="risks">
+    <hr />
+    <fieldset class="ticks">
+      <legend>Ce se află în spațiu?</legend>
+      <label class="tick">
+        <input name="solid" type="checkbox" />
+        Hârtie, carton, lemn sau textile
+      </label>
+      <label class="tick">
+        <input name="electric" type="checkbox" />
+        Instalații electrice sub tensiune
+      </label>
+      <label class="tick">
+        <input name="sensitive" type="checkbox" />
+        Echipamente sensibile, de exemplu servere
+      </label>
+    </fieldset>
+    <fieldset data-if="voltage">
+      <Choice
+        label="Tensiunea instalațiilor"
+        name="voltage"
+        items={[
+          ['low', '≤ 1.000 V'],
+          ['high', 'Peste 1.000 V'],
+          ['unknown', 'Nu știu'],
+        ]}
+      />
+    </fieldset>
+    <hr />
+    <Choice name="special" label="Există și alte activități sau riscuri speciale?" />
+    <p data-if="examples">
+      De exemplu, o zonă de gătit, solvenți sau baterii litiu-ion depozitate în cantități mari.
+    </p>
+    <fieldset data-if="extra" class="ticks inset">
+      <strong>Ce riscuri ai identificat?</strong>
+      <p>Bifează toate situațiile care se aplică.</p>
+      {Object.entries(hazards).map(([name, label]) => (
+        <label class="tick">
+          <input name={name} type="checkbox" />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  </fieldset>
+</fieldset>

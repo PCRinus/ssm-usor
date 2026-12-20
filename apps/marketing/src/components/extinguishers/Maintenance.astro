@@ -1,0 +1,105 @@
+---
+import Choice from './Choice.astro';
+import { products } from './model';
+---
+
+<label>
+  Agent de stingere
+  <select name="agent">
+    <option value="">Alege agentul</option>
+    {Object.entries(products).map(([key, name]) => (
+      <option value={key}>{name}</option>
+    ))}
+  </select>
+</label>
+<Choice name="used" label="A fost folosit de la ultima încărcare?" />
+<fieldset data-if="condition">
+  <label class="tick">
+    <input name="gauge" type="checkbox" />
+    Stingătorul are manometru
+  </label>
+  <fieldset class="inset ticks">
+    <strong>Starea stingătorului</strong>
+    <p>Bifează ce ai observat la ultimul control.</p>
+    <label class="tick">
+      <input name="damage" type="checkbox" />
+      Recipient deteriorat sau urme de coroziune
+    </label>
+    <label class="tick">
+      <input name="seal" type="checkbox" />
+      Sigiliu rupt sau lipsă
+    </label>
+    <label class="tick" data-if="gauge">
+      <input name="pressure" type="checkbox" />
+      Presiune în afara intervalului normal
+    </label>
+    <label class="tick" data-if="weigh">
+      <input name="underweight" type="checkbox" />
+      Masa încărcăturii sub toleranța admisă
+    </label>
+    <hr />
+    <label class="tick">
+      <input name="clear" type="checkbox" />
+      Nu am observat probleme
+    </label>
+  </fieldset>
+  <fieldset data-if="dates">
+    <strong>Controale interne</strong>
+    <div class="pair">
+      <label>
+        Ultimul control
+        <input type="date" name="checked" />
+      </label>
+      <label data-if="weigh">
+        Ultima cântărire
+        <input type="date" name="weighed" />
+      </label>
+    </div>
+    <hr />
+    <strong>Date de pe etichetă și din acte</strong>
+    <p>Completează numai datele cunoscute. Lasă celelalte câmpuri goale.</p>
+    <div class="pair">
+      <label>
+        Fabricat în
+        <input type="month" placeholder="AAAA-LL" name="made" />
+      </label>
+      <label>
+        Garanția produsului până în
+        <input name="warranty" type="month" placeholder="AAAA-LL" />
+      </label>
+    </div>
+    <div class="pair">
+      <label>
+        Ultima verificare
+        <input name="verified" type="month" placeholder="AAAA-LL" />
+      </label>
+      <label>
+        Ultima reîncărcare
+        <input name="refilled" type="month" placeholder="AAAA-LL" />
+      </label>
+    </div>
+    <div class="pair">
+      <label>
+        Valabilitatea încărcăturii până în
+        <input name="valid" type="month" placeholder="AAAA-LL" />
+      </label>
+      <label>
+        Limită de viață dată de producător
+        <input name="life" type="month" placeholder="AAAA-LL" />
+      </label>
+    </div>
+    <div class="pair">
+      <label>
+        Urmează pe etichetă
+        <select name="operation">
+          <option value="verify">Verificare tehnică</option>
+          <option value="refill">Reîncărcare</option>
+        </select>
+      </label>
+      <label>
+        Luna de pe etichetă
+        <input name="label" type="month" placeholder="AAAA-LL" />
+      </label>
+    </div>
+  </fieldset>
+</fieldset>
