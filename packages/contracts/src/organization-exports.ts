@@ -83,6 +83,7 @@ const exportBase = {
   id: z.uuid(),
   choice: organizationExportChoiceSchema,
   requestedByName: z.string().nullable(),
+  requestedByMe: z.boolean(),
   requestedAt: timestamp,
 };
 
@@ -97,6 +98,8 @@ export const organizationExportSchema = z
       readyAt: timestamp,
       expiresAt: timestamp,
       sizeBytes: z.int().nonnegative(),
+      // A newer export failed, so this older archive is shown again until its own expiry.
+      replacementFailed: z.boolean(),
     }),
     z.object({ ...exportBase, state: z.literal('failed') }),
   ])

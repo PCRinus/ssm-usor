@@ -26123,6 +26123,9 @@
                     "type": "string",
                     "nullable": true
                   },
+                  "requestedByMe": {
+                    "type": "boolean"
+                  },
                   "requestedAt": {
                     "type": "string",
                     "format": "date-time"
@@ -26132,7 +26135,14 @@
                     "enum": ["preparing"]
                   }
                 },
-                "required": ["id", "choice", "requestedByName", "requestedAt", "state"]
+                "required": [
+                  "id",
+                  "choice",
+                  "requestedByName",
+                  "requestedByMe",
+                  "requestedAt",
+                  "state"
+                ]
               },
               {
                 "type": "object",
@@ -26147,6 +26157,9 @@
                   "requestedByName": {
                     "type": "string",
                     "nullable": true
+                  },
+                  "requestedByMe": {
+                    "type": "boolean"
                   },
                   "requestedAt": {
                     "type": "string",
@@ -26167,17 +26180,22 @@
                   "sizeBytes": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "replacementFailed": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
                   "id",
                   "choice",
                   "requestedByName",
+                  "requestedByMe",
                   "requestedAt",
                   "state",
                   "readyAt",
                   "expiresAt",
-                  "sizeBytes"
+                  "sizeBytes",
+                  "replacementFailed"
                 ]
               },
               {
@@ -26194,6 +26212,9 @@
                     "type": "string",
                     "nullable": true
                   },
+                  "requestedByMe": {
+                    "type": "boolean"
+                  },
                   "requestedAt": {
                     "type": "string",
                     "format": "date-time"
@@ -26203,7 +26224,14 @@
                     "enum": ["failed"]
                   }
                 },
-                "required": ["id", "choice", "requestedByName", "requestedAt", "state"]
+                "required": [
+                  "id",
+                  "choice",
+                  "requestedByName",
+                  "requestedByMe",
+                  "requestedAt",
+                  "state"
+                ]
               },
               {
                 "nullable": true
@@ -26268,6 +26296,9 @@
                 "type": "string",
                 "nullable": true
               },
+              "requestedByMe": {
+                "type": "boolean"
+              },
               "requestedAt": {
                 "type": "string",
                 "format": "date-time"
@@ -26277,7 +26308,7 @@
                 "enum": ["preparing"]
               }
             },
-            "required": ["id", "choice", "requestedByName", "requestedAt", "state"]
+            "required": ["id", "choice", "requestedByName", "requestedByMe", "requestedAt", "state"]
           },
           {
             "type": "object",
@@ -26292,6 +26323,9 @@
               "requestedByName": {
                 "type": "string",
                 "nullable": true
+              },
+              "requestedByMe": {
+                "type": "boolean"
               },
               "requestedAt": {
                 "type": "string",
@@ -26312,17 +26346,22 @@
               "sizeBytes": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "replacementFailed": {
+                "type": "boolean"
               }
             },
             "required": [
               "id",
               "choice",
               "requestedByName",
+              "requestedByMe",
               "requestedAt",
               "state",
               "readyAt",
               "expiresAt",
-              "sizeBytes"
+              "sizeBytes",
+              "replacementFailed"
             ]
           },
           {
@@ -26339,6 +26378,9 @@
                 "type": "string",
                 "nullable": true
               },
+              "requestedByMe": {
+                "type": "boolean"
+              },
               "requestedAt": {
                 "type": "string",
                 "format": "date-time"
@@ -26348,7 +26390,7 @@
                 "enum": ["failed"]
               }
             },
-            "required": ["id", "choice", "requestedByName", "requestedAt", "state"]
+            "required": ["id", "choice", "requestedByName", "requestedByMe", "requestedAt", "state"]
           }
         ]
       },

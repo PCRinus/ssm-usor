@@ -17105,6 +17105,7 @@ export type CurrentOrganizationExportResponseArchive =
       choice: OrganizationExportChoice;
       /** @nullable */
       requestedByName: string | null;
+      requestedByMe: boolean;
       requestedAt: string;
       state: 'preparing';
     }
@@ -17113,18 +17114,21 @@ export type CurrentOrganizationExportResponseArchive =
       choice: OrganizationExportChoice;
       /** @nullable */
       requestedByName: string | null;
+      requestedByMe: boolean;
       requestedAt: string;
       state: 'ready';
       readyAt: string;
       expiresAt: string;
       /** @minimum 0 */
       sizeBytes: number;
+      replacementFailed: boolean;
     }
   | {
       id: string;
       choice: OrganizationExportChoice;
       /** @nullable */
       requestedByName: string | null;
+      requestedByMe: boolean;
       requestedAt: string;
       state: 'failed';
     }
@@ -17140,6 +17144,7 @@ export type OrganizationExport =
       choice: OrganizationExportChoice;
       /** @nullable */
       requestedByName: string | null;
+      requestedByMe: boolean;
       requestedAt: string;
       state: 'preparing';
     }
@@ -17148,18 +17153,21 @@ export type OrganizationExport =
       choice: OrganizationExportChoice;
       /** @nullable */
       requestedByName: string | null;
+      requestedByMe: boolean;
       requestedAt: string;
       state: 'ready';
       readyAt: string;
       expiresAt: string;
       /** @minimum 0 */
       sizeBytes: number;
+      replacementFailed: boolean;
     }
   | {
       id: string;
       choice: OrganizationExportChoice;
       /** @nullable */
       requestedByName: string | null;
+      requestedByMe: boolean;
       requestedAt: string;
       state: 'failed';
     };
