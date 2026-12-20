@@ -356,7 +356,7 @@ export const featurePages: FeaturePageData[] = [
       {
         mark: 'itmRows',
         title: 'După semestru: rândurile sunt gata',
-        text: 'Fiecare client deservit în semestru are rândul lui, cu angajații, participanții la instruire și orele lucrate deja puse.',
+        text: 'Fiecare client deservit în semestru are rândul lui, cu activitățile, angajații, participanții și orele de instruire deja puse.',
       },
       {
         mark: 'itmModel',
@@ -374,8 +374,8 @@ export const featurePages: FeaturePageData[] = [
       title: 'Semnează amândoi, fiecare de unde e.',
       text: 'Pornești semnarea, iar titularul certificatului și conducătorul serviciului primesc fiecare cererea. În raport vezi cine a semnat și cine mai are de semnat.',
       points: [
-        'Semnătură electronică avansată, cu un cod primit pe email sau prin SMS, fără nimic de instalat.',
-        'Dacă schimbi raportul după o semnătură, semnarea se reia, ca la ITM să ajungă exact ce s-a semnat.',
+        'Semnătură electronică avansată, cu un cod primit pe email, fără nimic de instalat.',
+        'Dacă schimbi raportul după o semnătură, semnăturile se anulează și pornești semnarea din nou, ca la ITM să ajungă exact ce s-a semnat.',
         'Preferi hârtia? Descarci PDF-ul și îl semnați de mână.',
       ],
       screen: 'itmReportSigning',
@@ -391,11 +391,11 @@ export const featurePages: FeaturePageData[] = [
       },
       {
         title: 'Angajați și participanți',
-        text: 'Numărul de angajați la sfârșitul semestrului și câți dintre ei au fost instruiți sau testați.',
+        text: 'Numărul de angajați la sfârșitul semestrului și câți lucrători au fost instruiți sau testați în semestru.',
       },
       {
         title: 'Activități și ore',
-        text: 'Activitățile prestate și orele, din instruirile ținute. Orele pentru alte lucrări le adaugi tu.',
+        text: 'Activitățile, din documentele emise, instruiri, teste și dosarele de accident. Orele, din instruirile ținute; pe cele pentru alte lucrări le adaugi tu.',
       },
       {
         title: 'Evenimente și antet',
@@ -409,7 +409,7 @@ export const featurePages: FeaturePageData[] = [
       },
       {
         q: 'Pot schimba valorile completate?',
-        a: 'Da. Orice valoare din raport se schimbă înainte de semnare, iar fișierul descărcat îl poți modifica și el.',
+        a: 'Da. Orice valoare din raport se schimbă înainte de semnare, iar fișierul Word sau Excel descărcat se poate modifica și el.',
       },
       {
         q: 'Cine semnează raportul?',

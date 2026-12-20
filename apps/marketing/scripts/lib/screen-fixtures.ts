@@ -1,6 +1,8 @@
 import {
   currentPrivacyNoticeVersion,
   documentSetTypeKeys,
+  type ItmReport,
+  type ItmReportListResponse,
   nearestWorkAccidentDeadline,
   nextWorkAccidentStep,
   type RadarListResponse,
@@ -1841,25 +1843,90 @@ export function buildRadar(): RadarListResponse {
 }
 
 const itmClients = [
-  ['20000000-0000-4000-8000-000000000001', 'Brutăria Spicul Auriu SRL', '1071', 14, 14, 9],
-  ['20000000-0000-4000-8000-000000000002', 'Atelier Nord SRL', '2562', 23, 21, 12],
-  ['20000000-0000-4000-8000-000000000003', 'Veloce Cafe SRL', '5630', 8, 8, 4],
-  ['20000000-0000-4000-8000-000000000004', 'Lactate Câmpia SRL', '1051', 41, 38, 16],
-  ['20000000-0000-4000-8000-000000000005', 'Transcarpatic Logistic SA', '4941', 67, 59, 22],
-  ['20000000-0000-4000-8000-000000000006', 'Clinica Dentară Zâmbet SRL', '8623', 11, 11, 6],
-  ['20000000-0000-4000-8000-000000000007', 'Ferma Valea Someșului SRL', '0150', 19, 17, 8],
+  [
+    '20000000-0000-4000-8000-000000000001',
+    'Brutăria Spicul Auriu SRL',
+    '1071',
+    14,
+    14,
+    10,
+    5,
+    2,
+    '15.03.2025',
+  ],
+  [
+    '20000000-0000-4000-8000-000000000002',
+    'Atelier Nord SRL',
+    '2562',
+    23,
+    21,
+    12,
+    6,
+    0,
+    '02.09.2024',
+  ],
+  ['20000000-0000-4000-8000-000000000003', 'Veloce Cafe SRL', '5630', 8, 8, 4, 2, 0, '11.01.2026'],
+  [
+    '20000000-0000-4000-8000-000000000004',
+    'Lactate Câmpia SRL',
+    '1051',
+    41,
+    38,
+    16,
+    8,
+    3,
+    '20.05.2025',
+  ],
+  [
+    '20000000-0000-4000-8000-000000000005',
+    'Transcarpatic Logistic SA',
+    '4941',
+    67,
+    59,
+    22,
+    11,
+    1,
+    '07.10.2023',
+  ],
+  [
+    '20000000-0000-4000-8000-000000000006',
+    'Clinica Dentară Zâmbet SRL',
+    '8623',
+    11,
+    11,
+    6,
+    3,
+    0,
+    '18.02.2025',
+  ],
+  [
+    '20000000-0000-4000-8000-000000000007',
+    'Ferma Valea Someșului SRL',
+    '0150',
+    19,
+    17,
+    8,
+    4,
+    0,
+    '01.04.2025',
+  ],
 ] as const;
+
+const itmAccidentRow = 4;
 
 const itmHolder = { accountId: IDS.userId, name: 'Andreea Popescu' };
 const itmHead = { accountId: '10000000-0000-4000-8000-000000000003', name: 'Mihai Rusu' };
 
-function itmCell<Value extends string | number | null>(value: Value, source: string | null = null) {
+function itmCell<Value extends string | number | null>(value: Value, source: string | null) {
   return { value, computed: value, source, overridden: false };
 }
 
 const itmTyped = { value: null, computed: null, source: null, overridden: false };
 
-export function buildItmReportList() {
+const itmCount = (count: number, one: string, many: string) =>
+  `${count} ${count === 1 ? one : many}`;
+
+export function buildItmReportList(): ItmReportListResponse {
   return {
     items: [
       { semester: { year: 2026, half: 2 }, deadline: '2027-01-15', state: 'draft', sentOn: null },
@@ -1873,37 +1940,56 @@ export function buildItmReportList() {
   };
 }
 
-export function buildItmReport(variant: 'draft' | 'signing') {
-  const rows = itmClients.map(([clientId, name, caen, employees, participants, hours], index) => ({
-    clientId,
-    included: true,
-    includedComputed: true,
-    inclusionSource: index === 6 ? 'contract încheiat pe 30.11.2026' : 'contract în vigoare',
-    cells: {
-      activities: itmCell(
-        'Art. 15 alin. (1) pct. 7, 11, 12 din H.G. 1425/2006',
-        `${Math.round(hours / 2)} instruiri`
-      ),
-      beneficiary: itmCell(name),
-      caen: itmCell(caen),
-      employees: itmCell(employees, 'lucrători la 31 decembrie'),
-      participants: itmCell(participants, 'instruiți sau testați'),
-      eventsYes: itmCell(index === 4 ? 1 : 0, index === 4 ? 'col. 8–12' : null),
-      eventsNo: itmCell(0),
-      minorAccidents: itmCell(0),
-      workAccidents: itmCell(index === 4 ? 1 : 0, index === 4 ? 'dosar din 14.10.2026' : null),
-      commuteAccidents: itmCell(0),
-      dangerousIncidents: itmCell(0),
-      occupationalDiseases: itmTyped,
-      cause: itmCell(index === 4 ? 'Alunecare la descărcarea mărfii' : null),
-      people: itmCell('Andreea Popescu, Mihai Rusu', 'instruiri'),
-      hours: itmCell(hours, `${Math.round(hours / 2)} instruiri, ${hours} h`),
-      controls: itmTyped,
-      remarks: itmTyped,
-    },
-  }));
-  const hours = itmClients.reduce((sum, client) => sum + client[5], 0);
-  const report = {
+export function buildItmReport(variant: 'draft' | 'signing'): { report: ItmReport } {
+  const rows = itmClients.map(
+    (
+      [clientId, name, caen, employees, participants, hours, trainings, documents, since],
+      index
+    ) => {
+      const accident = index === itmAccidentRow;
+      const points = [...(documents ? [1, 2] : []), 7, ...(accident ? [22, 23] : [])];
+      const seen = [
+        documents && itmCount(documents, 'document emis', 'documente emise'),
+        itmCount(trainings, 'instruire', 'instruiri'),
+        accident && itmCount(3, 'etapă de accident încheiată', 'etape de accident încheiate'),
+      ].filter(Boolean);
+      return {
+        clientId,
+        included: true,
+        includedComputed: true,
+        inclusionSource: index === 6 ? `contract ${since} – 30.11.2026` : `contract din ${since}`,
+        cells: {
+          activities: itmCell(
+            `Art. 15 alin. (1) pct. ${points.join(', ')} din H.G. 1425/2006`,
+            seen.join(', ')
+          ),
+          beneficiary: itmCell(name, 'denumirea clientului'),
+          caen: itmCell(caen, 'codul CAEN al clientului'),
+          employees: itmCell(employees, 'lucrători la 31 decembrie'),
+          participants: itmCell(participants, 'lucrători instruiți sau testați SSM în semestru'),
+          eventsYes: itmCell(accident ? 1 : 0, 'suma coloanelor 8–12'),
+          eventsNo: itmCell(0, 'mereu 0'),
+          minorAccidents: itmCell(0, 'niciun eveniment de acest fel'),
+          workAccidents: itmCell(accident ? 1 : 0, accident ? 'accident din 14.10.2026' : null),
+          commuteAccidents: itmCell(0, null),
+          dangerousIncidents: itmCell(0, null),
+          occupationalDiseases: itmTyped,
+          cause: itmCell(
+            accident ? 'Alunecare la descărcarea mărfii' : null,
+            accident ? 'cauzele alese în FIAM' : 'niciun accident al clientului în semestru'
+          ),
+          people: itmCell(
+            'Andreea Popescu, Mihai Rusu',
+            'membrii care au instruit sau au emis documente'
+          ),
+          hours: itmCell(hours, `${itmCount(trainings, 'instruire', 'instruiri')}, ${hours} h`),
+          controls: itmTyped,
+          remarks: itmTyped,
+        },
+      };
+    }
+  );
+  const report: ItmReport = {
     semester: { year: 2026, half: 2 },
     format: 'standard',
     defaultFormat: 'standard',
@@ -1912,8 +1998,8 @@ export function buildItmReport(variant: 'draft' | 'signing') {
     state: 'draft',
     sentOn: null,
     registrationNumber: null,
-    frozenAt: null as string | null,
-    signing: null as unknown,
+    frozenAt: null,
+    signing: null,
     voidedSigning: null,
     reportNumber: '3',
     reportDate: '2027-01-08',
@@ -1937,15 +2023,16 @@ export function buildItmReport(variant: 'draft' | 'signing') {
     },
     rows,
     totals: {
-      eventsYes: 1,
-      eventsNo: 0,
+      // The standard model marks col. 6 and 7 with an X per row; it has no total for them.
+      eventsYes: null,
+      eventsNo: null,
       minorAccidents: 0,
       workAccidents: 1,
       commuteAccidents: 0,
       dangerousIncidents: 0,
       occupationalDiseases: 0,
       people: 2,
-      hours,
+      hours: itmClients.reduce((sum, client) => sum + client[5], 0),
     },
   };
   if (variant === 'signing') {
