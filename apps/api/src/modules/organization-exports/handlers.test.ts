@@ -35,6 +35,7 @@ afterEach(() => {
 
 const exportId = '11111111-1111-4111-8111-111111111111';
 const oldExportId = '11111111-1111-4111-8111-111111111110';
+const otherOwnerId = '22222222-2222-4222-8222-222222222222';
 const employeeParticipantId = '88888888-0000-4000-8000-000000000001';
 const administratorParticipantId = '88888888-0000-4000-8000-000000000002';
 const administratorEmployeeParticipantId = '88888888-0000-4000-8000-000000000003';
@@ -110,6 +111,32 @@ const participation = (
   language: null,
   access,
 });
+
+function exportRowsRoute(
+  rows: Array<{
+    id: string;
+    kinds: string[];
+    include_archived: boolean;
+    requested_by: string | null;
+    requested_at: string;
+    state: 'preparing' | 'ready' | 'failed' | 'expired';
+    ready_at: string | null;
+    expires_at: string | null;
+    size_bytes: number | null;
+  }>
+) {
+  return (call: { url: URL }) => {
+    const stateFilter = call.url.searchParams.get('state');
+    if (stateFilter === 'in.(preparing,ready)') {
+      return rows.filter((row) => row.state === 'preparing' || row.state === 'ready');
+    }
+    const sorted = [...rows].sort(
+      (a, b) => Date.parse(b.requested_at) - Date.parse(a.requested_at) || b.id.localeCompare(a.id)
+    );
+    const limit = call.url.searchParams.get('limit');
+    return limit ? sorted.slice(0, Number(limit)) : sorted;
+  };
+}
 
 describe('organization exports routes', () => {
   it.each([
@@ -256,10 +283,12 @@ describe('organization exports routes', () => {
           state: 'ready',
           choice: { kinds: ['client_documentation', 'library'], includeArchived: true },
           requestedByName: 'Olga Popescu',
+          requestedByMe: true,
           requestedAt: '2026-12-20T10:00:00.000Z',
           readyAt: '2026-12-20T10:15:00.000Z',
           expiresAt: '2026-12-22T12:00:00.000Z',
           sizeBytes: 4_200_000,
+          replacementFailed: false,
         },
       });
     });
@@ -325,7 +354,171 @@ describe('organization exports routes', () => {
           state: 'failed',
           choice: { kinds: ['offers'], includeArchived: true },
           requestedByName: 'Olga Popescu',
+          requestedByMe: true,
           requestedAt: '2026-12-20T09:00:00.000Z',
+        },
+      });
+    });
+
+    it('returns the preparing archive when an older ready archive also exists', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-20T12:00:00.000Z'));
+
+      mockMember(
+        { role: 'owner' },
+        {
+          '/rest/v1/organization_exports': exportRowsRoute([
+            {
+              id: oldExportId,
+              kinds: ['library'],
+              include_archived: false,
+              requested_by: testUser.id,
+              requested_at: '2026-12-19T10:00:00Z',
+              state: 'ready',
+              ready_at: '2026-12-19T10:05:00Z',
+              expires_at: '2026-12-26T10:05:00Z',
+              size_bytes: 2048,
+            },
+            {
+              id: exportId,
+              kinds: ['client_documentation', 'library'],
+              include_archived: true,
+              requested_by: otherOwnerId,
+              requested_at: '2026-12-20T11:30:00Z',
+              state: 'preparing',
+              ready_at: null,
+              expires_at: null,
+              size_bytes: null,
+            },
+          ]),
+          '/rest/v1/subscriptions': () => [],
+          '/rest/v1/profiles': (call) => {
+            expect(call.url.searchParams.get('user_id')).toBe(`eq.${otherOwnerId}`);
+            return [{ full_name: 'Mihai Ionescu' }];
+          },
+        }
+      );
+
+      const response = await apiRequest('/organization/exports/current', {}, ownerBindings());
+      expect(response.status).toBe(200);
+      expect(currentOrganizationExportResponseSchema.parse(await response.json())).toEqual({
+        archive: {
+          id: exportId,
+          state: 'preparing',
+          choice: { kinds: ['client_documentation', 'library'], includeArchived: true },
+          requestedByName: 'Mihai Ionescu',
+          requestedByMe: false,
+          requestedAt: '2026-12-20T11:30:00.000Z',
+        },
+      });
+    });
+
+    it('falls back to a live older ready archive with replacementFailed when the latest attempt failed', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-20T12:00:00.000Z'));
+
+      mockMember(
+        { role: 'owner' },
+        {
+          '/rest/v1/organization_exports': exportRowsRoute([
+            {
+              id: oldExportId,
+              kinds: ['library'],
+              include_archived: false,
+              requested_by: otherOwnerId,
+              requested_at: '2026-12-19T10:00:00Z',
+              state: 'ready',
+              ready_at: '2026-12-19T10:05:00Z',
+              expires_at: '2026-12-26T10:05:00Z',
+              size_bytes: 2048,
+            },
+            {
+              id: exportId,
+              kinds: ['offers'],
+              include_archived: true,
+              requested_by: testUser.id,
+              requested_at: '2026-12-20T11:30:00Z',
+              state: 'failed',
+              ready_at: null,
+              expires_at: null,
+              size_bytes: null,
+            },
+          ]),
+          '/rest/v1/subscriptions': () => [],
+          '/rest/v1/profiles': (call) => {
+            expect(call.url.searchParams.get('user_id')).toBe(`eq.${otherOwnerId}`);
+            return [{ full_name: 'Mihai Ionescu' }];
+          },
+        }
+      );
+
+      const response = await apiRequest('/organization/exports/current', {}, ownerBindings());
+      expect(response.status).toBe(200);
+      expect(currentOrganizationExportResponseSchema.parse(await response.json())).toEqual({
+        archive: {
+          id: oldExportId,
+          state: 'ready',
+          choice: { kinds: ['library'], includeArchived: false },
+          requestedByName: 'Mihai Ionescu',
+          requestedByMe: false,
+          requestedAt: '2026-12-19T10:00:00.000Z',
+          readyAt: '2026-12-19T10:05:00.000Z',
+          expiresAt: '2026-12-26T10:05:00.000Z',
+          sizeBytes: 2048,
+          replacementFailed: true,
+        },
+      });
+    });
+
+    it('returns the failed attempt when the older ready archive is past expiry', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-27T12:00:00.000Z'));
+
+      mockMember(
+        { role: 'owner' },
+        {
+          '/rest/v1/organization_exports': exportRowsRoute([
+            {
+              id: oldExportId,
+              kinds: ['library'],
+              include_archived: false,
+              requested_by: otherOwnerId,
+              requested_at: '2026-12-19T10:00:00Z',
+              state: 'ready',
+              ready_at: '2026-12-19T10:05:00Z',
+              expires_at: '2026-12-26T10:05:00Z',
+              size_bytes: 2048,
+            },
+            {
+              id: exportId,
+              kinds: ['offers'],
+              include_archived: true,
+              requested_by: testUser.id,
+              requested_at: '2026-12-27T11:30:00Z',
+              state: 'failed',
+              ready_at: null,
+              expires_at: null,
+              size_bytes: null,
+            },
+          ]),
+          '/rest/v1/subscriptions': () => [],
+          '/rest/v1/profiles': (call) => {
+            expect(call.url.searchParams.get('user_id')).toBe(`eq.${testUser.id}`);
+            return [{ full_name: 'Olga Popescu' }];
+          },
+        }
+      );
+
+      const response = await apiRequest('/organization/exports/current', {}, ownerBindings());
+      expect(response.status).toBe(200);
+      expect(currentOrganizationExportResponseSchema.parse(await response.json())).toEqual({
+        archive: {
+          id: exportId,
+          state: 'failed',
+          choice: { kinds: ['offers'], includeArchived: true },
+          requestedByName: 'Olga Popescu',
+          requestedByMe: true,
+          requestedAt: '2026-12-27T11:30:00.000Z',
         },
       });
     });
@@ -352,9 +545,8 @@ describe('organization exports routes', () => {
       expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('export_in_progress');
     });
 
-    it('atomically replaces a ready archive, attributes x-audit-actor, plans slices and sends queue messages (including while read-only)', async () => {
+    it('leaves any existing ready archive intact, attributes x-audit-actor, plans slices and sends queue messages (including while read-only)', async () => {
       const { queue, sent } = makeQueue();
-      const removedPaths: string[][] = [];
       let rpcArgs: Record<string, unknown> | undefined;
       const partIds = [
         'aaaaaaaa-0000-4000-8000-000000000001',
@@ -383,16 +575,9 @@ describe('organization exports routes', () => {
                 export_id: exportId,
                 requested_at: '2026-12-20T12:00:00Z',
                 part_ids: partIds,
-                replaced_export_id: oldExportId,
-                replaced_storage_path: `archives/${oldExportId}/archive.zip`,
               },
             ];
           },
-          'DELETE /storage/v1/object/organization-exports': (call) => {
-            removedPaths.push((call.body as { prefixes: string[] }).prefixes);
-            return [];
-          },
-          'PATCH /rest/v1/organization_exports': () => [],
           'GET /rest/v1/profiles': () => [{ full_name: 'Olga Popescu' }],
         }
       );
@@ -416,6 +601,7 @@ describe('organization exports routes', () => {
             includeArchived: false,
           },
           requestedByName: 'Olga Popescu',
+          requestedByMe: true,
           requestedAt: '2026-12-20T12:00:00.000Z',
         },
       });
@@ -432,8 +618,8 @@ describe('organization exports routes', () => {
           { slice_kind: 'invoices', client_id: null, folder_name: null, part_order: 3 },
         ],
       });
-      expect(removedPaths).toEqual([[`archives/${oldExportId}/archive.zip`]]);
-      expect(callsTo('/rest/v1/organization_exports', 'PATCH')).toHaveLength(1);
+      expect(callsTo('/storage/v1/object/organization-exports', 'DELETE')).toHaveLength(0);
+      expect(callsTo('/rest/v1/organization_exports', 'PATCH')).toHaveLength(0);
       expect(sent).toEqual(partIds.map((partId) => ({ type: 'slice', exportId, partId })));
     });
 
@@ -449,8 +635,6 @@ describe('organization exports routes', () => {
               export_id: exportId,
               requested_at: '2026-12-20T12:00:00Z',
               part_ids: [],
-              replaced_export_id: null,
-              replaced_storage_path: null,
             },
           ],
           'GET /rest/v1/profiles': () => [],
@@ -486,8 +670,6 @@ describe('organization exports routes', () => {
               export_id: exportId,
               requested_at: '2026-12-20T12:00:00Z',
               part_ids: ['aaaaaaaa-0000-4000-8000-000000000001'],
-              replaced_export_id: null,
-              replaced_storage_path: null,
             },
           ],
           'GET /rest/v1/profiles': () => [{ full_name: 'Olga Popescu' }],

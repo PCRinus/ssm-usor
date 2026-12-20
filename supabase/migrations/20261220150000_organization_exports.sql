@@ -63,9 +63,13 @@ create table public.organization_exports (
   )
 );
 
-create unique index organization_exports_one_active_idx
+create unique index organization_exports_one_preparing_idx
   on public.organization_exports (organization_id)
-  where state in ('preparing', 'ready');
+  where state = 'preparing';
+
+create unique index organization_exports_one_ready_idx
+  on public.organization_exports (organization_id)
+  where state = 'ready';
 
 create index organization_exports_organization_requested_idx
   on public.organization_exports (organization_id, requested_at desc, id desc);
@@ -158,7 +162,7 @@ set file_size_limit = 26214400, allowed_mime_types = null
 where id = 'work-accident-statements';
 
 -- Atomic creation of the export and its planned slices so a partial failure cannot leave a
--- preparing row without parts or expire an existing ready archive without replacing it.
+-- preparing row without parts.
 create function public.create_organization_export(
   p_organization_id uuid,
   p_kinds text[],
@@ -169,9 +173,7 @@ create function public.create_organization_export(
 returns table (
   export_id uuid,
   requested_at timestamptz,
-  part_ids uuid[],
-  replaced_export_id uuid,
-  replaced_storage_path text
+  part_ids uuid[]
 )
 language plpgsql
 set search_path = ''
@@ -182,17 +184,10 @@ declare
   v_export_id uuid;
   v_requested_at timestamptz;
   v_part_ids uuid[] := '{}'::uuid[];
-  v_replaced_id uuid;
-  v_replaced_path text;
 begin
   if jsonb_typeof(p_parts) is distinct from 'array' then
     raise invalid_parameter_value using message = 'p_parts must be a JSON array.';
   end if;
-
-  update public.organization_exports e
-  set state = 'expired'
-  where e.organization_id = p_organization_id and e.state = 'ready'
-  returning e.id, e.storage_path into v_replaced_id, v_replaced_path;
 
   v_empty := jsonb_array_length(p_parts) = 0;
 
@@ -241,13 +236,95 @@ begin
     from inserted i;
   end if;
 
-  return query select v_export_id, v_requested_at, v_part_ids, v_replaced_id, v_replaced_path;
+  return query select v_export_id, v_requested_at, v_part_ids;
 end;
 $$;
 
 revoke all on function public.create_organization_export(uuid, text[], boolean, uuid, jsonb)
   from public, anon, authenticated;
 grant execute on function public.create_organization_export(uuid, text[], boolean, uuid, jsonb)
+  to service_role;
+
+-- Atomically expires any prior ready archive of the same organization when the replacement
+-- finishes, so a failed replacement never leaves the organization without its previous archive.
+create function public.finalize_organization_export(
+  p_export_id uuid,
+  p_lease_holder text,
+  p_storage_path text,
+  p_size_bytes bigint,
+  p_ready_at timestamptz,
+  p_expires_at timestamptz
+)
+returns table (
+  id uuid,
+  organization_id uuid,
+  requested_by uuid,
+  kinds text[],
+  include_archived boolean,
+  ready_at timestamptz,
+  expires_at timestamptz,
+  size_bytes bigint,
+  replaced_export_id uuid,
+  replaced_storage_path text
+)
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_export public.organization_exports;
+  v_replaced_id uuid;
+  v_replaced_path text;
+begin
+  if p_lease_holder is null then
+    return;
+  end if;
+
+  select e.* into v_export
+  from public.organization_exports e
+  where e.id = p_export_id
+  for update;
+  if not found
+    or v_export.state is distinct from 'preparing'
+    or v_export.join_lease_holder is distinct from p_lease_holder then
+    return;
+  end if;
+
+  update public.organization_exports e
+  set state = 'expired'
+  where e.organization_id = v_export.organization_id
+    and e.state = 'ready'
+    and e.id <> p_export_id
+  returning e.id, e.storage_path into v_replaced_id, v_replaced_path;
+
+  update public.organization_exports e
+  set state = 'ready',
+      ready_at = p_ready_at,
+      expires_at = p_expires_at,
+      size_bytes = p_size_bytes,
+      storage_path = p_storage_path,
+      parts_cleaned_at = now(),
+      last_progressed_at = p_ready_at,
+      join_lease_holder = null,
+      join_lease_heartbeat_at = null
+  where e.id = p_export_id;
+
+  return query select
+    v_export.id,
+    v_export.organization_id,
+    v_export.requested_by,
+    v_export.kinds,
+    v_export.include_archived,
+    p_ready_at,
+    p_expires_at,
+    p_size_bytes,
+    v_replaced_id,
+    v_replaced_path;
+end;
+$$;
+
+revoke all on function public.finalize_organization_export(uuid, text, text, bigint, timestamptz, timestamptz)
+  from public, anon, authenticated;
+grant execute on function public.finalize_organization_export(uuid, text, text, bigint, timestamptz, timestamptz)
   to service_role;
 
 -- Locking the parent export row serializes concurrent slice completions so join_started_at is set once.

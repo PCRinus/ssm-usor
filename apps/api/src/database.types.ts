@@ -11675,8 +11675,6 @@ export type Database = {
         Returns: {
           export_id: string;
           part_ids: string[];
-          replaced_export_id: string;
-          replaced_storage_path: string;
           requested_at: string;
         }[];
       };
@@ -11969,6 +11967,28 @@ export type Database = {
         Returns: {
           import_id: string;
           part: Database['public']['Enums']['import_library_part'];
+        }[];
+      };
+      finalize_organization_export: {
+        Args: {
+          p_expires_at: string;
+          p_export_id: string;
+          p_lease_holder: string;
+          p_ready_at: string;
+          p_size_bytes: number;
+          p_storage_path: string;
+        };
+        Returns: {
+          expires_at: string;
+          id: string;
+          include_archived: boolean;
+          kinds: string[];
+          organization_id: string;
+          ready_at: string;
+          replaced_export_id: string;
+          replaced_storage_path: string;
+          requested_by: string;
+          size_bytes: number;
         }[];
       };
       finalize_signature: {

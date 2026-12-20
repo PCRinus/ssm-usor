@@ -1,5 +1,5 @@
 begin;
-select plan(39);
+select plan(44);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 select v.id::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', v.email, '', now(), '{"provider":"email"}'::jsonb, '{}', now(), now()
@@ -101,6 +101,11 @@ select is_empty(
            'public.create_organization_export(uuid, text[], boolean, uuid, jsonb)',
            'execute'
          )
+         or has_function_privilege(
+           r.oid,
+           'public.finalize_organization_export(uuid, text, text, bigint, timestamptz, timestamptz)',
+           'execute'
+         )
        ) $$,
   'anon and authenticated cannot execute export RPCs'
 );
@@ -139,13 +144,21 @@ select throws_ok(
   'a second preparing export for the same organization is refused'
 );
 
+select lives_ok(
+  $$ insert into public.organization_exports (id, organization_id, kinds, state, ready_at, expires_at, size_bytes, storage_path)
+     values ('e0000005-0000-4000-8000-000000000005', '11111111-0000-4000-8000-000000000001', array['library'], 'ready', now(), now() + interval '7 days', 100, 'archives/e5/a.zip') $$,
+  'a ready export can coexist with a preparing export for the same organization'
+);
+
 select throws_ok(
   $$ insert into public.organization_exports (organization_id, kinds, state, ready_at, expires_at, size_bytes, storage_path)
-     values ('11111111-0000-4000-8000-000000000001', array['library'], 'ready', now(), now() + interval '7 days', 100, 'archives/x/a.zip') $$,
+     values ('11111111-0000-4000-8000-000000000001', array['library'], 'ready', now(), now() + interval '7 days', 200, 'archives/x/b.zip') $$,
   '23505',
   null,
-  'a ready export alongside a preparing export for the same organization is refused'
+  'a second ready export for the same organization is refused'
 );
+
+delete from public.organization_exports where id = 'e0000005-0000-4000-8000-000000000005';
 
 select throws_ok(
   $$ insert into public.organization_exports (organization_id, kinds, state)
@@ -377,18 +390,14 @@ select * from public.create_organization_export(
 select pg_temp.act_as_postgres();
 
 select ok(
-  (select export_id is not null
-     and cardinality(part_ids) = 2
-     and replaced_export_id = 'e0000001-0000-4000-8000-000000000001'
-     and replaced_storage_path = 'archives/e1/a.zip'
-   from rpc_created),
-  'create_organization_export atomically replaces a ready export and inserts its parts'
+  (select export_id is not null and cardinality(part_ids) = 2 from rpc_created),
+  'create_organization_export inserts the export and its parts alongside an existing ready export'
 );
 
 select is(
   (select state from public.organization_exports where id = 'e0000001-0000-4000-8000-000000000001'),
-  'expired'::public.organization_export_state,
-  'the replaced ready export becomes expired in the same transaction'
+  'ready'::public.organization_export_state,
+  'create_organization_export leaves the previous ready export intact'
 );
 
 select results_eq(
@@ -413,7 +422,68 @@ select throws_ok(
 );
 select pg_temp.act_as_postgres();
 
-update public.organization_exports set state = 'expired' where id = (select export_id from rpc_created);
+update public.organization_exports
+set join_lease_holder = 'holder-1', join_lease_heartbeat_at = now()
+where id = (select export_id from rpc_created);
+
+select pg_temp.act_as_secret_key();
+select is_empty(
+  $$ select * from public.finalize_organization_export(
+       (select export_id from rpc_created),
+       'wrong-holder',
+       'archives/new/a.zip',
+       1024,
+       now(),
+       now() + interval '7 days'
+     ) $$,
+  'finalize_organization_export with a wrong lease holder returns no row'
+);
+select pg_temp.act_as_postgres();
+
+select set_eq(
+  $$ select id, state from public.organization_exports
+     where id in ('e0000001-0000-4000-8000-000000000001', (select export_id from rpc_created)) $$,
+  $$ values
+       ('e0000001-0000-4000-8000-000000000001'::uuid, 'ready'::public.organization_export_state),
+       ((select export_id from rpc_created), 'preparing'::public.organization_export_state) $$,
+  'a wrong lease holder leaves both the preparing and previous ready rows untouched'
+);
+
+select pg_temp.act_as_secret_key();
+create temp table rpc_finalized as
+select * from public.finalize_organization_export(
+  (select export_id from rpc_created),
+  'holder-1',
+  'archives/new/a.zip',
+  1024,
+  now(),
+  now() + interval '7 days'
+);
+select pg_temp.act_as_postgres();
+
+select ok(
+  (select id = (select export_id from rpc_created)
+     and organization_id = '11111111-0000-4000-8000-000000000001'
+     and size_bytes = 1024
+     and replaced_export_id = 'e0000001-0000-4000-8000-000000000001'
+     and replaced_storage_path = 'archives/e1/a.zip'
+   from rpc_finalized),
+  'finalize_organization_export marks the new archive ready and returns the replaced ready row'
+);
+
+select ok(
+  (select e_old.state = 'expired'
+     and e_new.state = 'ready'
+     and e_new.storage_path = 'archives/new/a.zip'
+     and e_new.parts_cleaned_at is not null
+     and e_new.join_lease_holder is null
+     and e_new.join_lease_heartbeat_at is null
+   from public.organization_exports e_old,
+        public.organization_exports e_new
+   where e_old.id = 'e0000001-0000-4000-8000-000000000001'
+     and e_new.id = (select export_id from rpc_created)),
+  'finalize_organization_export expires the old ready row, clears the lease and stamps parts_cleaned_at'
+);
 
 select pg_temp.act_as_secret_key();
 create temp table rpc_empty as

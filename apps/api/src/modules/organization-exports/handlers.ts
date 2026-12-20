@@ -24,6 +24,8 @@ import type {
 } from './routes';
 
 const signedUrlTtlSeconds = 60;
+const summaryColumns =
+  'id, kinds, include_archived, requested_by, requested_at, state, ready_at, expires_at, size_bytes';
 
 type ExportSummaryRow = Pick<
   Database['public']['Tables']['organization_exports']['Row'],
@@ -55,8 +57,10 @@ async function requesterName(db: DataClient, userId: string | null) {
 function presentExport(
   row: ExportSummaryRow,
   requestedByName: string | null,
+  callerUserId: string,
   deletesAt: string | null,
-  now: Date
+  now: Date,
+  replacementFailed = false
 ): OrganizationExport | null {
   const base = {
     id: row.id,
@@ -65,6 +69,7 @@ function presentExport(
       includeArchived: row.include_archived,
     },
     requestedByName,
+    requestedByMe: row.requested_by !== null && row.requested_by === callerUserId,
     requestedAt: new Date(row.requested_at).toISOString(),
   };
 
@@ -83,6 +88,7 @@ function presentExport(
     readyAt: new Date(row.ready_at).toISOString(),
     expiresAt,
     sizeBytes: row.size_bytes,
+    replacementFailed,
   };
 }
 
@@ -91,14 +97,18 @@ export const getCurrentOrganizationExport: RouteHandler<
   ApiEnv
 > = async (c) => {
   const membership = c.get('membership');
+  const callerUserId = c.get('user').id;
   const db = createDataClient(c);
 
-  const [latest, subscription] = await Promise.all([
+  const [active, latest, subscription] = await Promise.all([
     db
       .from('organization_exports')
-      .select(
-        'id, kinds, include_archived, requested_by, requested_at, state, ready_at, expires_at, size_bytes'
-      )
+      .select(summaryColumns)
+      .eq('organization_id', membership.organizationId)
+      .in('state', ['preparing', 'ready']),
+    db
+      .from('organization_exports')
+      .select(summaryColumns)
       .eq('organization_id', membership.organizationId)
       .order('requested_at', { ascending: false })
       .order('id', { ascending: false })
@@ -110,23 +120,42 @@ export const getCurrentOrganizationExport: RouteHandler<
       .eq('organization_id', membership.organizationId)
       .maybeSingle(),
   ]);
+  if (active.error) throw fromDatabaseError(active.error, 'active organization exports');
   if (latest.error) throw fromDatabaseError(latest.error, 'current organization export');
   if (subscription.error) {
     throw fromDatabaseError(subscription.error, 'subscription for organization export');
   }
 
-  if (!latest.data) {
-    return c.json({ archive: null } satisfies CurrentOrganizationExportResponse, 200);
-  }
-
   const deletesAt = deletionDateOf(subscription.data?.access_until ?? null, membership.access);
   const now = new Date();
-  const preliminary = presentExport(latest.data, null, deletesAt, now);
-  if (!preliminary) {
+  const preparing = active.data.find((row) => row.state === 'preparing');
+  const ready = active.data.find((row) => row.state === 'ready');
+
+  let selected: ExportSummaryRow | null = null;
+  let preliminary: OrganizationExport | null = null;
+
+  if (preparing) {
+    selected = preparing;
+    preliminary = presentExport(preparing, null, callerUserId, deletesAt, now);
+  } else if (latest.data) {
+    if (latest.data.state === 'failed' && ready) {
+      const liveReady = presentExport(ready, null, callerUserId, deletesAt, now, true);
+      if (liveReady) {
+        selected = ready;
+        preliminary = liveReady;
+      }
+    }
+    if (!preliminary) {
+      selected = latest.data;
+      preliminary = presentExport(latest.data, null, callerUserId, deletesAt, now, false);
+    }
+  }
+
+  if (!selected || !preliminary) {
     return c.json({ archive: null } satisfies CurrentOrganizationExportResponse, 200);
   }
 
-  const name = await requesterName(db, latest.data.requested_by);
+  const name = await requesterName(db, selected.requested_by);
   return c.json(
     {
       archive: { ...preliminary, requestedByName: name },
@@ -172,20 +201,6 @@ export const createOrganizationExport: RouteHandler<
   const created = createdRows[0];
   if (!created) throw new ApiError('internal_error', 'The archive request was not created.');
 
-  if (created.replaced_export_id && created.replaced_storage_path) {
-    try {
-      await adminFileStore(c.env).removeOrganizationExportObjects([created.replaced_storage_path]);
-      await admin
-        .from('organization_exports')
-        .update({ file_deleted_at: new Date().toISOString() })
-        .eq('id', created.replaced_export_id);
-    } catch (deleteError) {
-      console.error(
-        `Replaced export ${created.replaced_export_id} file was left for nightly clean-up: ${errorMessage(deleteError)}`
-      );
-    }
-  }
-
   try {
     if (created.part_ids.length === 0) {
       await queue.send({ type: 'join', exportId: created.export_id });
@@ -210,6 +225,7 @@ export const createOrganizationExport: RouteHandler<
         state: 'preparing',
         choice: { kinds, includeArchived },
         requestedByName: name,
+        requestedByMe: true,
         requestedAt: new Date(created.requested_at).toISOString(),
       },
     } satisfies OrganizationExportResponse,
