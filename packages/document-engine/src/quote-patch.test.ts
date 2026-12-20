@@ -308,6 +308,79 @@ describe("the law's own change applied to a quote", () => {
       ]);
     });
 
+    it('reads caret superscripts in the unit when adding, changing or repealing', () => {
+      const added = patch([
+        {
+          old: null,
+          new: '(2^1) Instruirea se consemnează în fișă.',
+          unit: 'Art. 13 alin. (2^1)',
+        },
+      ]);
+      expect(quotedText(added).split('\n')).toEqual([
+        '(1) Angajatorul {{client.legalName}} asigură casca de protecție lucrătorilor.',
+        '(2) În acest scop, angajatorul instruiește lucrătorii.',
+        '(2¹) Instruirea se consemnează în fișă.',
+        '(3) Instruirea se face la angajare și periodic.',
+      ]);
+
+      const withSuperscript = quoteOf(
+        'Art. 13 alin. (1) – (3)',
+        '(1) Angajatorul asigură instruirea.',
+        '(2) Lucrătorii participă la instruire.',
+        '(2¹) Participanții prezintă actul:',
+        'a) în original;',
+        'b) în copie.',
+        '(3) Instruirea se consemnează.'
+      );
+      const edited = withSuperscript([
+        {
+          old: '(2^1) Participanții prezintă actul:',
+          new: '(2^1) Participanții prezintă documentul:',
+          unit: 'Art. 13 alin. (2^1)',
+        },
+      ]);
+      expect(quotedText(edited).split('\n')[2]).toBe('(2¹) Participanții prezintă documentul:');
+
+      const changed = withSuperscript([
+        {
+          old: null,
+          new: 'a^1) în format electronic;',
+          unit: 'Art. 13 alin. (2^1) lit. a^1)',
+        },
+      ]);
+      expect(quotedText(changed).split('\n').slice(2, 6)).toEqual([
+        '(2¹) Participanții prezintă actul:',
+        'a) în original;',
+        'a¹) în format electronic;',
+        'b) în copie.',
+      ]);
+
+      const repealed = withSuperscript([
+        {
+          old: '(2^1) Participanții prezintă actul:',
+          new: null,
+          unit: 'Art. 13 alin. (2^1)',
+        },
+      ]);
+      expect(quotedText(repealed).split('\n')).toEqual([
+        '(1) Angajatorul asigură instruirea.',
+        '(2) Lucrătorii participă la instruire.',
+        '(3) Instruirea se consemnează.',
+      ]);
+
+      const unchangedUnquoted = withSuperscript([
+        {
+          old: '(4^1) Angajatorul asigură instruirea.',
+          new: '(4^1) Angajatorul asigură instruirea anuală.',
+          unit: 'Art. 13 alin. (4^1)',
+        },
+      ]);
+      expect(unchangedUnquoted).toEqual({
+        status: 'nothing-to-apply',
+        notes: ['(4¹) not changed; the template does not quote it'],
+      });
+    });
+
     it('adds alineate after the ones the same change adds', () => {
       const result = quoteOf(
         'Art. 13 alin. (1) – (2)',
