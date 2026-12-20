@@ -58,6 +58,25 @@ function touches(noted: UnitPath, unit: CitedUnit) {
   );
 }
 
+function strictlyHolds(parent: UnitPath, child: CitedUnit) {
+  return (
+    touches(parent, child) &&
+    levels.every((level) => parent[level] === null || child[level] !== null) &&
+    levels.some((level) => parent[level] === null && child[level] !== null)
+  );
+}
+
+// Supplementing a parent ("Articolul 35 a fost completat" when a new alineat is inserted)
+// leaves existing child units unchanged, unless the note sits on the unchanged child itself.
+function contradictsUnchanged(note: AmendmentNote, unit: CitedUnit) {
+  const noted = notedUnit(note);
+  if (!touches(noted, unit)) return false;
+  if (note.operation !== 'supplemented') return true;
+  return (
+    !strictlyHolds(noted, unit) || (touches(note.path, unit) && !strictlyHolds(note.path, unit))
+  );
+}
+
 function reasonFor(change: UnitChange) {
   const label = change.unit.label;
   switch (change.status) {
@@ -147,7 +166,7 @@ export function assessImpact<C extends CitedPassage>({
   // The text read the same where a note says the law changed it: trust the note.
   const noted = [...compared.values()].flatMap((change) => {
     if (change.status !== 'unchanged') return [];
-    const note = amendedUnits.find((each) => touches(notedUnit(each), change.unit));
+    const note = amendedUnits.find((each) => contradictsUnchanged(each, change.unit));
     return note
       ? [
           `${change.unit.label} is cited and reads the same, but a note says ${note.subject} was ${note.operation === 'other' ? 'amended' : note.operation} on ${note.date}.`,

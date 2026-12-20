@@ -283,6 +283,92 @@ describe('assessing what a new consolidated form means for the templates', () =>
     ]);
   });
 
+  it('does not flag unchanged alineate when a parent article carries a supplemented note', () => {
+    const alineat = (label: string, body: string) =>
+      `<span class="S_ALN"><span class="S_ALN_TTL">(${label})</span> <span class="S_ALN_BDY">${body}</span></span>`;
+    const note =
+      '<span class="S_PAR">(la 15-01-2026, Articolul 35 a fost completat de Punctul 1., Articolul I din LEGEA nr. 230 din 12 ianuarie 2026, publicată în MONITORUL OFICIAL nr. 20 din 12 ianuarie 2026)</span>';
+    const before = article(
+      '35',
+      alineat('1', 'Participanții respectă regulile.') +
+        alineat('2', 'Participanții înmânează documentele.') +
+        alineat('3', 'Polițistul verifică identitatea.')
+    );
+    const after = article(
+      '35',
+      alineat('1', 'Participanții respectă regulile.') +
+        alineat('2', 'Participanții înmânează documentele.') +
+        alineat('2^1', `Prin excepție, se acceptă copia.${note}`) +
+        alineat('3', 'Polițistul verifică identitatea.')
+    );
+
+    const range = assess(before, after, [
+      quote(
+        'Art. 35 alin. (1) – (3)',
+        '(1) Participanții respectă regulile.\n(2) Participanții înmânează documentele.\n(3) Polițistul verifică identitatea.'
+      ),
+    ]);
+    expect(range.outcome).toBe('quote_differs');
+    expect(range.review).toEqual([]);
+    expect(range.citations[0]).toMatchObject({
+      status: 'quote_differs',
+      units: [{ unit: expect.objectContaining({ label: 'Art. 35 alin. (2^1)' }), status: 'added' }],
+    });
+
+    const unaffected = assess(before, after, [
+      quote('Art. 35 alin. (3)', '(3) Polițistul verifică identitatea.'),
+    ]);
+    expect(unaffected.outcome).toBe('no_impact');
+    expect(unaffected.review).toEqual([]);
+
+    const onArticle = assess(
+      before,
+      `${article('35', alineat('1', 'Participanții respectă regulile.') + note)}`,
+      [quote('Art. 35 alin. (1)', '(1) Participanții respectă regulile.')]
+    );
+    expect(onArticle.outcome).toBe('no_impact');
+    expect(onArticle.review).toEqual([]);
+  });
+
+  it('still flags an unchanged unit when a supplemented note names it, sits on it, or the parent was modified', () => {
+    const alineat = (label: string, body: string) =>
+      `<span class="S_ALN"><span class="S_ALN_TTL">(${label})</span> <span class="S_ALN_BDY">${body}</span></span>`;
+    const supplemented =
+      '<span class="S_PAR">(la 15-01-2026, Articolul 35 a fost completat de Punctul 1., Articolul I din LEGEA nr. 230 din 12 ianuarie 2026, publicată în MONITORUL OFICIAL nr. 20 din 12 ianuarie 2026)</span>';
+    const modified =
+      '<span class="S_PAR">(la 15-01-2026, Articolul 35 a fost modificat de Punctul 1., Articolul I din LEGEA nr. 230 din 12 ianuarie 2026, publicată în MONITORUL OFICIAL nr. 20 din 12 ianuarie 2026)</span>';
+
+    const wholeArticle = assess(
+      article('35', alineat('1', 'Participanții respectă regulile.')),
+      article('35', alineat('1', 'Participanții respectă regulile.') + supplemented),
+      [quote('Art. 35', '(1) Participanții respectă regulile.')]
+    );
+    expect(wholeArticle.outcome).toBe('needs_review');
+    expect(wholeArticle.review).toEqual([
+      'Art. 35 is cited and reads the same, but a note says Articolul 35 was supplemented on 2026-01-15.',
+    ]);
+
+    const onUnchangedChild = assess(
+      article('35', alineat('1', 'Participanții respectă regulile.')),
+      article('35', alineat('1', `Participanții respectă regulile.${supplemented}`)),
+      [quote('Art. 35 alin. (1)', '(1) Participanții respectă regulile.')]
+    );
+    expect(onUnchangedChild.outcome).toBe('needs_review');
+    expect(onUnchangedChild.review).toEqual([
+      'Art. 35 alin. (1) is cited and reads the same, but a note says Articolul 35 was supplemented on 2026-01-15.',
+    ]);
+
+    const parentModified = assess(
+      article('35', alineat('1', 'Participanții respectă regulile.')),
+      article('35', alineat('1', 'Participanții respectă regulile.') + modified),
+      [quote('Art. 35 alin. (1)', '(1) Participanții respectă regulile.')]
+    );
+    expect(parentModified.outcome).toBe('needs_review');
+    expect(parentModified.review).toEqual([
+      'Art. 35 alin. (1) is cited and reads the same, but a note says Articolul 35 was modified on 2026-01-15.',
+    ]);
+  });
+
   it('sends a change across a republication for review, whatever the texts say', () => {
     const text = article('3', 'Angajatorul instruiește lucrătorii.');
     const impact = assessImpact({

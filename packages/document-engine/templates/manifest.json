@@ -92,8 +92,12 @@
       "title": "Material de instruire introductiv-generală",
       "file": "2.1_general_training_material.docx",
       "change": {
-        "kind": "layout",
-        "note": "Tot textul, și rândurile goale, e marcat ca fiind în limba română, așa că Word îi verifică ortografia în română, iar aspectul rămâne același."
+        "kind": "legal",
+        "note": "Art. 35 alin. (2¹) din O.U.G. 195/2002 consideră îndeplinită obligația de a prezenta documentul de identitate, permisul de conducere și documentul de înmatriculare emise de autoritățile române, dacă se prezintă o copie fizică sau electronică a documentului de identitate.",
+        "resolves": {
+          "act": "oug-195-2002",
+          "consolidatedOn": "2026-12-20"
+        }
       }
     },
     {

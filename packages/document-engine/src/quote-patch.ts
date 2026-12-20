@@ -254,9 +254,10 @@ function placesOf(lines: (string | null)[], scope: Scope): Place[] {
 
 function unitOf(given: string | undefined, text: string, scope: Scope): Place {
   if (given !== undefined) {
+    const normalized = normalizeIncoming(given);
     return {
-      alineat: new RegExp(`alin\\. \\((\\d+${supers})\\)`, 'u').exec(given)?.[1] ?? null,
-      letter: new RegExp(`lit\\. ([a-z]${supers})\\)`, 'u').exec(given)?.[1] ?? null,
+      alineat: new RegExp(`alin\\. \\((\\d+${supers})\\)`, 'u').exec(normalized)?.[1] ?? null,
+      letter: new RegExp(`lit\\. ([a-z]${supers})\\)`, 'u').exec(normalized)?.[1] ?? null,
     };
   }
   const label = labelOf(text);
