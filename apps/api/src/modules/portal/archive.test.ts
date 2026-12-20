@@ -17,7 +17,6 @@ import {
 
 const organizationId = '4d1c2a9e-7b3f-4e8a-9c5d-2f6b8a0e1c3d';
 const clientId = 'c1c1c1c1-0000-4000-8000-000000000001';
-const otherClientId = 'c1c1c1c1-0000-4000-8000-000000000009';
 const employeeId = 'e1e1e1e1-0000-4000-8000-000000000001';
 const otherEmployeeId = 'e1e1e1e1-0000-4000-8000-000000000009';
 const participantId = '88888888-0000-4000-8000-000000000001';
@@ -255,6 +254,7 @@ const makeTestSheet = (overrides: Record<string, unknown> = {}) => ({
 });
 
 const electronicTrainingSig = (recordId: string, overrides: Record<string, unknown> = {}) => ({
+  id: `sig-${recordId}`,
   training_record_id: recordId,
   slot: 'trainee',
   method: 'electronic',
@@ -277,6 +277,7 @@ const electronicTrainingSig = (recordId: string, overrides: Record<string, unkno
 });
 
 const electronicTestSig = (sheetId: string, overrides: Record<string, unknown> = {}) => ({
+  id: `tsig-${sheetId}`,
   test_sheet_id: sheetId,
   slot: 'trainee',
   method: 'electronic',
@@ -633,6 +634,7 @@ describe('GET /portal/participants/:participantId/archive', () => {
       employee_id: `eq.${employeeId}`,
       client_id: `eq.${clientId}`,
       organization_id: `eq.${organizationId}`,
+      'test_results.source': 'eq.portal',
     });
     expect(paramsOf('/rest/v1/test_sheet_signatures')[0]).toMatchObject({
       client_id: `eq.${clientId}`,
@@ -641,6 +643,10 @@ describe('GET /portal/participants/:participantId/archive', () => {
     expect(paramsOf('/rest/v1/client_files')[0]).toMatchObject({
       client_id: `eq.${clientId}`,
       organization_id: `eq.${organizationId}`,
+      employee_id: `eq.${employeeId}`,
+      import_id: 'is.null',
+      import_file_id: 'is.null',
+      import_page: 'is.null',
     });
     expect(paramsOf('/rest/v1/work_accident_statements')[0]).toMatchObject({
       employee_id: `eq.${employeeId}`,
@@ -654,45 +660,58 @@ describe('GET /portal/participants/:participantId/archive', () => {
     });
   });
 
-  it('never includes a sheet, test sheet or agreement belonging to another employee or client', async () => {
+  it('never serves another employee’s scan or an imported page even when referenced as an addendum or duties scan', async () => {
+    const foreignScanRow = {
+      id: agreementScanFileId,
+      client_id: clientId,
+      organization_id: organizationId,
+      employee_id: otherEmployeeId,
+      import_id: null,
+      import_file_id: null,
+      import_page: null,
+      storage_path: 'scans/other-employee.pdf',
+      original_file_name: 'Alt-lucrator.pdf',
+    };
+    const importedPageRow = {
+      id: dutiesScanFileId,
+      client_id: clientId,
+      organization_id: organizationId,
+      employee_id: employeeId,
+      import_id: '11111111-0000-4000-8000-000000000001',
+      import_file_id: '11111111-0000-4000-8000-000000000002',
+      import_page: 2,
+      storage_path: 'scans/imported-page.jpg',
+      original_file_name: 'Import-p2.jpg',
+    };
+    const allClientFiles = [foreignScanRow, importedPageRow];
+
     setupUpstream({
-      ssmSheets: [
-        makeSheet(ssmSheetId, 'ssm', 1, 'sheets/other-employee.pdf', {
-          employee_id: otherEmployeeId,
-        }),
-      ],
-      suSheets: [
-        makeSheet(suSheet1Id, 'su', 1, 'sheets/other-client.pdf', {
-          client_id: otherClientId,
-        }),
-      ],
-      sheetRows: [
-        { signed_sheet_id: ssmSheetId, training_record_id: ssmRecordId },
-        { signed_sheet_id: suSheet1Id, training_record_id: suRecord1Id },
-      ],
-      trainingSignatures: [electronicTrainingSig(ssmRecordId), electronicTrainingSig(suRecord1Id)],
-      testSheets: [
-        makeTestSheet({ employee_id: otherEmployeeId, storage_path: 'tests/other-emp.pdf' }),
-        makeTestSheet({
-          id: 't1t1t1t1-0000-4000-8000-000000000009',
-          client_id: otherClientId,
-          storage_path: 'tests/other-client.pdf',
-        }),
-      ],
-      testSheetSignatures: [
-        electronicTestSig(testSheetId),
-        electronicTestSig('t1t1t1t1-0000-4000-8000-000000000009'),
-      ],
       agreement: makeAgreement({
-        employee_id: otherEmployeeId,
-        storage_path: 'agreements/other.pdf',
+        state: 'signed_on_paper',
+        client_file_id: agreementScanFileId,
+        storage_path: null,
+        employee_signed_at: null,
+        employer_signed_at: null,
       }),
+      dutiesScan: { client_file_id: dutiesScanFileId },
       storageObjects: {
-        'documents/sheets/other-employee.pdf': encode('%PDF-other-emp'),
-        'documents/sheets/other-client.pdf': encode('%PDF-other-client'),
-        'documents/tests/other-emp.pdf': encode('%PDF-other-test-emp'),
-        'documents/tests/other-client.pdf': encode('%PDF-other-test-client'),
-        'documents/agreements/other.pdf': encode('%PDF-other-agreement'),
+        'client-files/scans/other-employee.pdf': encode('%PDF-foreign'),
+        'client-files/scans/imported-page.jpg': encode('JPG-imported'),
+      },
+      overrides: {
+        '/rest/v1/client_files': ({ url }: UpstreamCall) => {
+          const emp = url.searchParams.get('employee_id');
+          const impId = url.searchParams.get('import_id');
+          const impFile = url.searchParams.get('import_file_id');
+          const impPage = url.searchParams.get('import_page');
+          return allClientFiles.filter(
+            (row) =>
+              (!emp || emp === `eq.${row.employee_id}`) &&
+              (impId !== 'is.null' || row.import_id === null) &&
+              (impFile !== 'is.null' || row.import_file_id === null) &&
+              (impPage !== 'is.null' || row.import_page === null)
+          );
+        },
       },
     });
 
@@ -703,7 +722,7 @@ describe('GET /portal/participants/:participantId/archive', () => {
     expect(callsTo('/storage/v1/object/sign/*')).toHaveLength(0);
   });
 
-  it('redacts other signers (including void_reason while keeping voided_at) in evidence CSVs and escapes CSV formulas', async () => {
+  it('keeps only name and signing time for other signers in every evidence CSV and escapes CSV formulas', async () => {
     setupUpstream({
       records: [ssmRecord],
       ssmSheets: [makeSheet(ssmSheetId, 'ssm', 1, 'sheets/ssm-1.pdf')],
@@ -798,41 +817,47 @@ describe('GET /portal/participants/:participantId/archive', () => {
     expect(response.status).toBe(200);
     const files = unzipSync(new Uint8Array(await response.arrayBuffer()));
 
+    const filledColumns = (csv: string, rowIndex: number) => {
+      const lines = csv.slice(1).trimEnd().split('\r\n');
+      const headers = lines[0]!.split(';');
+      const cells = lines[rowIndex]!.split(';');
+      return Object.fromEntries(
+        headers.flatMap((header, index) => (cells[index] ? [[header, cells[index]]] : []))
+      );
+    };
+
     const trainingCsv = decode(files['Instruiri SSM/Dovezi semnături SSM.csv']!);
     expect(trainingCsv.startsWith('\uFEFF')).toBe(true);
     const trainingLines = trainingCsv.slice(1).trimEnd().split('\r\n');
     expect(trainingLines).toHaveLength(4);
-    expect(trainingLines[1]).toContain('"Popescu; ""Ion"""');
-    expect(trainingLines[1]).toContain(';+40 722 111 222;');
-    expect(trainingLines[1]).toContain('198.51.100.10');
-    expect(trainingLines[1]).toContain('EmployeeAgent/1.0');
-    expect(trainingLines[2]).toContain(';2026-01-05 11:30:00;Dată greșită pe propriul rând;');
-    expect(trainingLines[3]).toContain('"\'=HYPERLINK(""http://evil"")"');
-    expect(trainingLines[3]).toContain(';;2026-01-06 12:21:00;2026-01-06 12:25:00;;;;;;;;;;;');
-    expect(trainingLines[3]).not.toContain('Radu Popa');
-    expect(trainingLines[3]).not.toContain('secret-trainer@example.ro');
-    expect(trainingLines[3]).not.toContain('203.0.113.55');
-    expect(trainingLines[3]).not.toContain('TrainerBrowser');
-    expect(trainingLines[3]).not.toContain('CERT-TRN-2');
+    expect(trainingLines[1]).toContain(';2026-01-05 11:30:00;Dată greșită pe propriul rând;');
+    expect(trainingLines[2]).toContain('"Popescu; ""Ion"""');
+    expect(trainingLines[2]).toContain(';+40 722 111 222;');
+    expect(trainingLines[2]).toContain('198.51.100.10');
+    expect(trainingLines[2]).toContain('EmployeeAgent/1.0');
+    expect(filledColumns(trainingCsv, 3)).toEqual({
+      Semnatar: '"\'=HYPERLINK(""http://evil"")"',
+      'Semnat la': '2026-01-06 12:21:00',
+    });
 
     const agreementCsv = decode(files['Act adițional semnare electronică - dovezi semnături.csv']!);
     expect(agreementCsv.startsWith('\uFEFF')).toBe(true);
     expect(agreementCsv).toContain('emp@example.ro');
     expect(agreementCsv).toContain('198.51.100.10');
-    expect(agreementCsv).toContain('Director Firma;2026-01-02 11:00:00;;;;;;;;;;');
-    expect(agreementCsv).not.toContain('secret-director@client.ro');
-    expect(agreementCsv).not.toContain('203.0.113.99');
-    expect(agreementCsv).not.toContain('EmployerBrowser');
+    expect(filledColumns(agreementCsv, 2)).toEqual({
+      Semnatar: 'Director Firma',
+      'Semnat la': '2026-01-02 11:00:00',
+    });
 
     const testCsv = decode(
       files['Teste/Testul la angajare SSM - 06.01.2026 - dovezi semnături.csv']!
     );
     expect(testCsv.startsWith('\uFEFF')).toBe(true);
     expect(testCsv).toContain('+40 722 111 222');
-    expect(testCsv).toContain('Specialist SSM;;2026-01-06 14:02:00;;;;;;;;;;');
-    expect(testCsv).not.toContain('secret-examiner@ssm.ro');
-    expect(testCsv).not.toContain('203.0.113.77');
-    expect(testCsv).not.toContain('ExaminerBrowser');
+    expect(filledColumns(testCsv, 2)).toEqual({
+      Semnatar: 'Specialist SSM',
+      'Semnat la': '2026-01-06 14:02:00',
+    });
   });
 
   it('includes paper-signed addendum scan and keeps unsigned, voided-only, paper-only sheets and test sheets out', async () => {
@@ -873,16 +898,6 @@ describe('GET /portal/participants/:participantId/archive', () => {
       testSheets: [
         makeTestSheet({ id: unsignedTestId, storage_path: 'tests/unsigned.pdf' }),
         makeTestSheet({ id: paperOnlyTestId, storage_path: 'tests/paper-signed.pdf' }),
-        makeTestSheet({
-          id: testSheetId,
-          storage_path: 'tests/paper-source.pdf',
-          test_results: {
-            domain: 'ssm',
-            test: 'hiring',
-            taken_on: '2026-01-06',
-            source: 'paper',
-          },
-        }),
       ],
       testSheetSignatures: [
         electronicTestSig(paperOnlyTestId, { method: 'paper', signer_account_id: null }),
@@ -1156,7 +1171,7 @@ describe('GET /portal/participants/:participantId/archive', () => {
     );
   });
 
-  it('bounds concurrent in-flight reads to the 60 MiB budget and refuses before reading past it', async () => {
+  it('reads sequentially within the 60 MiB budget and refuses before reading past it', async () => {
     const fileSize = 20 * 1024 * 1024;
     const sixLargeTests = [1, 2, 3, 4, 5, 6].map((n) =>
       makeTestSheet({
@@ -1193,8 +1208,91 @@ describe('GET /portal/participants/:participantId/archive', () => {
     const response = await apiRequest(archivePath, {}, buildEnv({ PDF_CONVERSION: undefined }));
     expect(response.status).toBe(409);
     expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('archive_too_large');
-    expect(peakInFlightCount * fileSize).toBeLessThanOrEqual(60 * 1024 * 1024);
-    expect(startedReads).toBeLessThan(6);
+    expect(peakInFlightCount).toBe(1);
+    expect(startedReads).toBe(3);
+  });
+
+  it('batches in-filters at 100 ids and paginates past 1,000 sheet rows and training signatures', async () => {
+    const totalRows = 1050;
+    const uniqueRecords = 150;
+    const recordIds = Array.from(
+      { length: uniqueRecords },
+      (_, i) => `r1r1r1r1-0000-4000-8000-${String(i + 1).padStart(12, '0')}`
+    );
+    const allSheetRows = Array.from({ length: totalRows }, (_, i) => ({
+      id: `row-${String(i + 1).padStart(4, '0')}`,
+      signed_sheet_id: ssmSheetId,
+      training_record_id: recordIds[i % uniqueRecords]!,
+    }));
+    const allSignatures = Array.from({ length: totalRows }, (_, i) =>
+      electronicTrainingSig(recordIds[i % uniqueRecords]!, {
+        id: `sig-${String(i + 1).padStart(4, '0')}`,
+        signed_at: `2026-01-06T10:15:${String(i % 60).padStart(2, '0')}Z`,
+      })
+    );
+
+    const sliceRange = <T>(rows: T[], url: URL, headers: Headers) => {
+      const offset = url.searchParams.get('offset');
+      const limit = url.searchParams.get('limit');
+      if (offset !== null || limit !== null) {
+        const from = Number(offset ?? 0);
+        const count = Number(limit ?? 1000);
+        return rows.slice(from, from + count);
+      }
+      const range = headers.get('range');
+      if (range) {
+        const [from, to] = range.split('-').map(Number);
+        return rows.slice(from!, to! + 1);
+      }
+      return rows.slice(0, 1000);
+    };
+
+    setupUpstream({
+      ssmSheets: [makeSheet(ssmSheetId, 'ssm', 1, 'sheets/ssm-1.pdf')],
+      storageObjects: {
+        'documents/sheets/ssm-1.pdf': encode('%PDF-ssm-1'),
+      },
+      overrides: {
+        '/rest/v1/signed_sheet_rows': ({ url, headers }: UpstreamCall) =>
+          sliceRange(allSheetRows, url, headers),
+        '/rest/v1/training_signatures': ({ url, headers }: UpstreamCall) => {
+          const raw = url.searchParams.get('training_record_id') ?? '';
+          const ids = new Set(
+            raw
+              .replace(/^in\.\(/, '')
+              .replace(/\)$/, '')
+              .split(',')
+          );
+          return sliceRange(
+            allSignatures.filter((row) => ids.has(row.training_record_id)),
+            url,
+            headers
+          );
+        },
+      },
+    });
+
+    const response = await apiRequest(archivePath, {}, buildEnv({ PDF_CONVERSION: undefined }));
+    expect(response.status).toBe(200);
+
+    const sheetRowCalls = callsTo('/rest/v1/signed_sheet_rows');
+    expect(sheetRowCalls).toHaveLength(2);
+
+    const sigCalls = callsTo('/rest/v1/training_signatures');
+    expect(sigCalls.length).toBeGreaterThanOrEqual(2);
+    for (const call of sigCalls) {
+      const raw = call.url.searchParams.get('training_record_id') ?? '';
+      const ids = raw
+        .replace(/^in\.\(/, '')
+        .replace(/\)$/, '')
+        .split(',');
+      expect(ids.length).toBeLessThanOrEqual(100);
+    }
+
+    const files = unzipSync(new Uint8Array(await response.arrayBuffer()));
+    const csv = decode(files['Instruiri SSM/Dovezi semnături SSM.csv']!);
+    const lines = csv.slice(1).trimEnd().split('\r\n');
+    expect(lines).toHaveLength(totalRows + 1);
   });
 
   it('refuses a participant who is not an employee', async () => {
@@ -1220,13 +1318,13 @@ describe('GET /portal/participants/:participantId/archive', () => {
     const response = await apiRequest(archivePath, {}, buildEnv({ PDF_CONVERSION: undefined }));
     expect(response.status).toBe(200);
     expect(response.headers.get('content-disposition')).toContain(
-      'filename="Pop Ion AB - documente.zip"'
+      'filename="Pop Ion A B - documente.zip"'
     );
     const files = unzipSync(new Uint8Array(await response.arrayBuffer()));
     expect(Object.keys(files)).toEqual(['Datele mele.txt']);
   });
 
-  it('caps concurrent storage reads at six and includes the ITM report for a sole victim', async () => {
+  it('streams multiple test sheets and includes the ITM report for a sole victim', async () => {
     const itmCaseId = 'a3a3a3a3-0000-4000-8000-000000000003';
     const itmReportId = 'b1b1b1b1-0000-4000-8000-000000000009';
     const manyTestSheets = Array.from({ length: 8 }, (_, index) =>
@@ -1297,7 +1395,7 @@ describe('GET /portal/participants/:participantId/archive', () => {
 
     const response = await apiRequest(archivePath, {}, buildEnv({ PDF_CONVERSION: undefined }));
     expect(response.status).toBe(200);
-    expect(peak).toBeLessThanOrEqual(6);
+    expect(peak).toBe(1);
     const files = unzipSync(new Uint8Array(await response.arrayBuffer()));
     expect(
       files['Accident de muncă/Procesul-verbal de cercetare - evenimentul din 10.10.2026.pdf']

@@ -1,6 +1,8 @@
 import type { RouteHandler } from '@hono/zod-openapi';
 import {
   commuteMeansLabels,
+  countOf,
+  formatTrainingDuration,
   type KnowledgeTest,
   type PortalEmployeeData,
   type PortalTrainingRecord,
@@ -15,10 +17,10 @@ import {
   trainingPhaseLabels,
   trainingStateLabels,
 } from '@ssm-usor/contracts';
-import { type Zippable, zipSync } from 'fflate';
+import { Zip, ZipPassThrough } from 'fflate';
 
 import { contentDisposition } from '../../lib/content-disposition';
-import { type DataClient, fromDatabaseError } from '../../lib/db';
+import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { createAdminFileStore } from '../../lib/files';
@@ -30,6 +32,7 @@ import {
 import { createPdfConverter, pdfUnavailable } from '../../lib/pdf';
 import { createSigner } from '../../lib/signer';
 import { currentDutiesAcknowledgementScanId } from '../duties-acknowledgements/records';
+import { sanitizeFileName, sanitizeFolderName } from '../organization-exports/archive/names';
 import {
   type AgreementSignatureEvidenceRow,
   buildAgreementSignatureEvidenceCsv,
@@ -47,8 +50,7 @@ import { accidentDocumentFileName, ownAccidentDocuments } from './accident-docum
 import type { getPortalEmployeeArchiveRoute } from './archive-routes';
 import { portalEmployeeData, trainingRecords } from './handlers';
 
-// A Worker opens at most six connections at once and queues the rest.
-const parallelReads = 6;
+const inBatchSize = 100;
 const maxArchiveFileBytes = 25 * 1024 * 1024;
 const maxArchiveBytes = 60 * 1024 * 1024;
 
@@ -70,7 +72,12 @@ const testFileTitleOf = (domain: TrainingDomain, test: KnowledgeTest) =>
       ? 'Testul la angajare SU'
       : 'Testul la angajare SSM';
 
+type TrainingSignatureRow = TrainingSignatureEvidenceRow & {
+  id: string;
+};
+
 type TestSheetSignatureRow = TestSheetSignatureEvidenceRow & {
+  id: string;
   test_sheet_id: string;
 };
 
@@ -79,16 +86,6 @@ type ClientFileRow = {
   storage_path: string;
   original_file_name: string;
 };
-
-function safeName(raw: string): string {
-  return Array.from(raw, (ch) => (ch.charCodeAt(0) < 0x20 ? '' : ch))
-    .join('')
-    .replace(/[–—]/g, '-')
-    .replace(/[\\/:*?"<>|]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/[. ]+$/, '');
-}
 
 function extensionOf(fileName: string): string {
   const match = /\.([a-z0-9]{1,10})$/i.exec(fileName.trim());
@@ -113,28 +110,6 @@ function addUniqueEntry(entries: Map<string, Uint8Array>, path: string, bytes: U
       return;
     }
   }
-}
-
-function romanianMinutes(minutes: number): string {
-  if (minutes === 1) return '1 minut';
-  const mod = minutes % 100;
-  if (minutes === 0 || (mod >= 1 && mod <= 19)) return `${minutes} minute`;
-  return `${minutes} de minute`;
-}
-
-function romanianHours(hours: number): string {
-  if (hours === 1) return '1 oră';
-  const mod = hours % 100;
-  if (hours === 0 || (mod >= 1 && mod <= 19)) return `${hours} ore`;
-  return `${hours} de ore`;
-}
-
-function formatDuration(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours === 0) return romanianMinutes(rest);
-  if (rest === 0) return romanianHours(hours);
-  return `${romanianHours(hours)} și ${romanianMinutes(rest)}`;
 }
 
 function recordSigningLines(record: PortalTrainingRecord): string[] {
@@ -180,7 +155,7 @@ function buildEmployeeDataText(
       ? 'Necompletat'
       : employee.commuteMinutes === 0
         ? 'Nu faci navetă'
-        : romanianMinutes(employee.commuteMinutes);
+        : countOf(employee.commuteMinutes, 'minut', 'minute');
   const providerLine = provider.phone ? `${provider.name}, ${provider.phone}` : provider.name;
 
   const lines: string[] = [
@@ -250,7 +225,9 @@ function buildEmployeeDataText(
       const duration =
         record.durationMinutes === null
           ? 'Durata necompletată pe fișă'
-          : formatDuration(record.durationMinutes);
+          : record.durationMinutes < 60
+            ? countOf(record.durationMinutes, 'minut', 'minute')
+            : formatTrainingDuration(record.durationMinutes);
       lines.push(`  Instructor: ${trainer}. ${duration}.`);
       if (record.verifier) {
         lines.push(`  Verificator: ${record.verifier.name}, ${record.verifier.jobTitle}`);
@@ -293,27 +270,52 @@ function agreementArchiveSource(agreement: AgreementRow | null) {
   return null;
 }
 
+async function inBatches<T>(
+  ids: readonly string[],
+  fetchPage: (
+    batch: string[],
+    from: number,
+    to: number
+  ) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  context: string
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let start = 0; start < ids.length; start += inBatchSize) {
+    const batch = ids.slice(start, start + inBatchSize);
+    rows.push(...(await everyRow((from, to) => fetchPage(batch, from, to), context)));
+  }
+  return rows;
+}
+
+const bySignedAtThenId = (
+  a: { signed_at: string; id: string },
+  b: { signed_at: string; id: string }
+) => a.signed_at.localeCompare(b.signed_at) || a.id.localeCompare(b.id);
+
 async function readTrainingSignatures(
   db: DataClient,
   ids: { organizationId: string; clientId: string },
   sheets: StoredSheet[]
 ): Promise<{
   recordIdsBySheet: Map<string, Set<string>>;
-  signatures: TrainingSignatureEvidenceRow[];
+  signatures: TrainingSignatureRow[];
 }> {
   const recordIdsBySheet = new Map<string, Set<string>>();
   if (sheets.length === 0) return { recordIdsBySheet, signatures: [] };
-  const rows = await db
-    .from('signed_sheet_rows')
-    .select('signed_sheet_id, training_record_id')
-    .in(
-      'signed_sheet_id',
-      sheets.map((sheet) => sheet.id)
-    )
-    .eq('client_id', ids.clientId);
-  if (rows.error) throw fromDatabaseError(rows.error, 'portal archive sheet rows');
+  const sheetRows = await inBatches(
+    sheets.map((sheet) => sheet.id),
+    (batch, from, to) =>
+      db
+        .from('signed_sheet_rows')
+        .select('id, signed_sheet_id, training_record_id')
+        .in('signed_sheet_id', batch)
+        .eq('client_id', ids.clientId)
+        .order('id')
+        .range(from, to),
+    'portal archive sheet rows'
+  );
   const allRecordIds = new Set<string>();
-  for (const row of rows.data) {
+  for (const row of sheetRows) {
     if (!row.training_record_id) continue;
     allRecordIds.add(row.training_record_id);
     const set = recordIdsBySheet.get(row.signed_sheet_id) ?? new Set<string>();
@@ -321,37 +323,48 @@ async function readTrainingSignatures(
     recordIdsBySheet.set(row.signed_sheet_id, set);
   }
   if (allRecordIds.size === 0) return { recordIdsBySheet, signatures: [] };
-  const signatures = await db
-    .from('training_signatures')
-    .select(
-      'training_record_id, slot, method, signer_account_id, signer_name, signer_job_title, channel, address, code_sent_at, code_verified_at, signed_at, digest_before, digest_after, certificate_serial, client_ip, user_agent, signing_session_id, voided_at, void_reason'
-    )
-    .in('training_record_id', [...allRecordIds])
-    .eq('client_id', ids.clientId)
-    .eq('organization_id', ids.organizationId)
-    .order('signed_at')
-    .order('id');
-  if (signatures.error)
-    throw fromDatabaseError(signatures.error, 'portal archive training evidence');
-  return { recordIdsBySheet, signatures: signatures.data as TrainingSignatureEvidenceRow[] };
+  const signatures = await inBatches<TrainingSignatureRow>(
+    [...allRecordIds],
+    (batch, from, to) =>
+      db
+        .from('training_signatures')
+        .select(
+          'id, training_record_id, slot, method, signer_account_id, signer_name, signer_job_title, channel, address, code_sent_at, code_verified_at, signed_at, digest_before, digest_after, certificate_serial, client_ip, user_agent, signing_session_id, voided_at, void_reason'
+        )
+        .in('training_record_id', batch)
+        .eq('client_id', ids.clientId)
+        .eq('organization_id', ids.organizationId)
+        .order('signed_at')
+        .order('id')
+        .range(from, to) as PromiseLike<{ data: TrainingSignatureRow[] | null; error: unknown }>,
+    'portal archive training evidence'
+  );
+  signatures.sort(bySignedAtThenId);
+  return { recordIdsBySheet, signatures };
 }
 
 async function readAgreementSignatures(
   db: DataClient,
   ids: { organizationId: string; clientId: string; employeeId: string }
 ): Promise<AgreementSignatureEvidenceRow[]> {
-  const { data, error } = await db
-    .from('agreement_signatures')
-    .select(
-      'party, text_version, signer_account_id, signer_name, channel, address, code_sent_at, code_verified_at, signed_at, digest_before, digest_after, certificate_serial, client_ip, user_agent, signing_session_id'
-    )
-    .eq('organization_id', ids.organizationId)
-    .eq('client_id', ids.clientId)
-    .eq('employee_id', ids.employeeId)
-    .order('signed_at')
-    .order('id');
-  if (error) throw fromDatabaseError(error, 'portal archive agreement evidence');
-  return data as AgreementSignatureEvidenceRow[];
+  return everyRow<AgreementSignatureEvidenceRow>(
+    (from, to) =>
+      db
+        .from('agreement_signatures')
+        .select(
+          'party, text_version, signer_account_id, signer_name, channel, address, code_sent_at, code_verified_at, signed_at, digest_before, digest_after, certificate_serial, client_ip, user_agent, signing_session_id'
+        )
+        .eq('organization_id', ids.organizationId)
+        .eq('client_id', ids.clientId)
+        .eq('employee_id', ids.employeeId)
+        .order('signed_at')
+        .order('id')
+        .range(from, to) as PromiseLike<{
+        data: AgreementSignatureEvidenceRow[] | null;
+        error: unknown;
+      }>,
+    'portal archive agreement evidence'
+  );
 }
 
 async function readTestSheetSignatures(
@@ -360,54 +373,46 @@ async function readTestSheetSignatures(
   testSheetIds: string[]
 ): Promise<TestSheetSignatureRow[]> {
   if (testSheetIds.length === 0) return [];
-  const { data, error } = await db
-    .from('test_sheet_signatures')
-    .select(
-      'test_sheet_id, slot, method, signer_account_id, signer_name, signer_job_title, channel, address, code_sent_at, code_verified_at, signed_at, digest_before, digest_after, certificate_serial, client_ip, user_agent, signing_session_id'
-    )
-    .in('test_sheet_id', testSheetIds)
-    .eq('client_id', ids.clientId)
-    .eq('organization_id', ids.organizationId)
-    .order('signed_at')
-    .order('id');
-  if (error) throw fromDatabaseError(error, 'portal archive test sheet evidence');
-  return data as TestSheetSignatureRow[];
+  const signatures = await inBatches<TestSheetSignatureRow>(
+    testSheetIds,
+    (batch, from, to) =>
+      db
+        .from('test_sheet_signatures')
+        .select(
+          'id, test_sheet_id, slot, method, signer_account_id, signer_name, signer_job_title, channel, address, code_sent_at, code_verified_at, signed_at, digest_before, digest_after, certificate_serial, client_ip, user_agent, signing_session_id'
+        )
+        .in('test_sheet_id', batch)
+        .eq('client_id', ids.clientId)
+        .eq('organization_id', ids.organizationId)
+        .order('signed_at')
+        .order('id')
+        .range(from, to) as PromiseLike<{ data: TestSheetSignatureRow[] | null; error: unknown }>,
+    'portal archive test sheet evidence'
+  );
+  signatures.sort(bySignedAtThenId);
+  return signatures;
 }
 
 async function readClientFiles(
   db: DataClient,
-  ids: { organizationId: string; clientId: string },
+  ids: { organizationId: string; clientId: string; employeeId: string },
   fileIds: string[]
 ): Promise<Map<string, ClientFileRow>> {
   const uniqueIds = [...new Set(fileIds)];
   if (uniqueIds.length === 0) return new Map();
+  // Scope to this employee and exclude imported files/pages so a mislinked FK never leaks them.
   const { data, error } = await db
     .from('client_files')
     .select('id, storage_path, original_file_name')
     .in('id', uniqueIds)
     .eq('client_id', ids.clientId)
-    .eq('organization_id', ids.organizationId);
+    .eq('organization_id', ids.organizationId)
+    .eq('employee_id', ids.employeeId)
+    .is('import_id', null)
+    .is('import_file_id', null)
+    .is('import_page', null);
   if (error) throw fromDatabaseError(error, 'portal archive scan files');
   return new Map((data as ClientFileRow[]).map((row) => [row.id, row]));
-}
-
-async function readAll<T>(reads: (() => Promise<T>)[]) {
-  const contents: T[] = [];
-  let next = 0;
-  let aborted = false;
-  async function worker() {
-    while (!aborted && next < reads.length) {
-      const index = next++;
-      try {
-        contents[index] = await reads[index]!();
-      } catch (error) {
-        aborted = true;
-        throw error;
-      }
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(parallelReads, reads.length) }, worker));
-  return contents;
 }
 
 function sheetEntryPath(domain: TrainingDomain, sheet: StoredSheet, totalInDomain: number) {
@@ -415,6 +420,44 @@ function sheetEntryPath(domain: TrainingDomain, sheet: StoredSheet, totalInDomai
   const fileName =
     totalInDomain === 1 ? `Fișa ${label}.pdf` : `Fișa ${label} - ${sheet.sequence}.pdf`;
   return `Instruiri ${label}/${fileName}`;
+}
+
+// Stream stored entries one by one and drop each input buffer once pushed so peak memory stays
+// within the input budget instead of doubling it for a contiguous zipSync output buffer.
+function streamZip(entries: Map<string, Uint8Array>): ReadableStream<Uint8Array> {
+  const names = [...entries.keys()];
+  let index = 0;
+  let zip: Zip | null = null;
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      zip = new Zip((error, data, final) => {
+        if (error) {
+          controller.error(error);
+          return;
+        }
+        if (data.length > 0) controller.enqueue(data);
+        if (final) controller.close();
+      });
+    },
+    pull() {
+      if (!zip) return;
+      if (index < names.length) {
+        const name = names[index++]!;
+        const bytes = entries.get(name)!;
+        entries.delete(name);
+        const entry = new ZipPassThrough(name);
+        zip.add(entry);
+        entry.push(bytes, true);
+      } else {
+        zip.end();
+        zip = null;
+      }
+    },
+    cancel() {
+      entries.clear();
+      zip = null;
+    },
+  });
 }
 
 export const getPortalEmployeeArchive: RouteHandler<
@@ -433,8 +476,8 @@ export const getPortalEmployeeArchive: RouteHandler<
   const [
     data,
     records,
-    rawSsmSheets,
-    rawSuSheets,
+    candidateSsmSheets,
+    candidateSuSheets,
     agreement,
     dutiesFileId,
     rawTestSheets,
@@ -450,15 +493,11 @@ export const getPortalEmployeeArchive: RouteHandler<
     ownAccidentDocuments(c, participation),
   ]);
 
-  const ownSheet = (sheet: StoredSheet) =>
-    sheet.organizationId === organizationId &&
-    sheet.clientId === clientId &&
-    sheet.employeeId === employeeId;
   const candidateSheetsByDomain: Record<TrainingDomain, StoredSheet[]> = {
-    ssm: rawSsmSheets.filter(ownSheet),
-    su: rawSuSheets.filter(ownSheet),
+    ssm: candidateSsmSheets,
+    su: candidateSuSheets,
   };
-  const allCandidateSheets = [...candidateSheetsByDomain.ssm, ...candidateSheetsByDomain.su];
+  const allCandidateSheets = [...candidateSsmSheets, ...candidateSuSheets];
   const agreementSource = agreementArchiveSource(agreement);
   const scanIds = [
     ...(agreementSource?.kind === 'scan' ? [agreementSource.clientFileId] : []),
@@ -476,7 +515,7 @@ export const getPortalEmployeeArchive: RouteHandler<
         { organizationId, clientId },
         rawTestSheets.map((sheet) => sheet.id)
       ),
-      readClientFiles(db, { organizationId, clientId }, scanIds),
+      readClientFiles(db, { organizationId, clientId, employeeId }, scanIds),
     ]
   );
 
@@ -507,59 +546,30 @@ export const getPortalEmployeeArchive: RouteHandler<
   );
 
   let committedBytes = 0;
-  let reservedBytes = 0;
-  let readFailure: unknown = null;
-  const waiters: (() => void)[] = [];
-
-  const wakeWaiters = () => {
-    for (const wake of waiters.splice(0)) wake();
-  };
-
   function chargeBytes(length: number) {
     committedBytes += length;
     if (committedBytes > maxArchiveBytes) throw archiveTooLarge();
   }
 
-  // Reserve each in-flight read's limit up front so parallel reads never buffer past 60 MiB.
   async function readBounded(
     read: (maxBytes: number) => Promise<Uint8Array>
   ): Promise<Uint8Array | null> {
-    let limit: number;
-    for (;;) {
-      if (readFailure !== null) throw readFailure;
-      const remaining = maxArchiveBytes - committedBytes;
-      if (remaining < 1) {
-        readFailure = archiveTooLarge();
-        wakeWaiters();
-        throw readFailure;
-      }
-      const nextLimit = Math.min(maxArchiveFileBytes, remaining);
-      if (reservedBytes === 0 || committedBytes + reservedBytes + nextLimit <= maxArchiveBytes) {
-        limit = nextLimit;
-        reservedBytes += limit;
-        break;
-      }
-      await new Promise<void>((resolve) => waiters.push(resolve));
-    }
+    const remaining = maxArchiveBytes - committedBytes;
+    if (remaining < 1) throw archiveTooLarge();
+    const limit = Math.min(maxArchiveFileBytes, remaining);
     try {
       const bytes = await read(limit);
-      if (bytes.length > maxArchiveFileBytes) throw archiveTooLarge();
-      committedBytes += bytes.length;
-      if (committedBytes > maxArchiveBytes) throw archiveTooLarge();
+      if (bytes.length > limit) throw archiveTooLarge();
+      chargeBytes(bytes.length);
       return bytes;
     } catch (error) {
       if (error instanceof ApiError && error.diagnosticCode === 'storage.404') {
         return null;
       }
-      const mapped =
-        error instanceof ApiError && error.reason === 'dossier_too_large'
-          ? archiveTooLarge()
-          : error;
-      readFailure ??= mapped;
-      throw mapped;
-    } finally {
-      reservedBytes -= limit;
-      wakeWaiters();
+      if (error instanceof ApiError && error.reason === 'dossier_too_large') {
+        throw archiveTooLarge();
+      }
+      throw error;
     }
   }
 
@@ -577,16 +587,11 @@ export const getPortalEmployeeArchive: RouteHandler<
     for (const domain of multiSheetDomains) {
       const label = trainingDomainLabels[domain];
       const sheets = sheetsByDomain[domain];
-      const sheetBytes = await readAll(
-        sheets.map(
-          (sheet) => () => readBounded((limit) => files.readDocument(sheet.storagePath, limit))
-        )
-      );
       const bytesByPath = new Map<string, Uint8Array>();
       let vanished = false;
-      sheets.forEach((sheet, index) => {
+      for (const sheet of sheets) {
         const entryPath = sheetEntryPath(domain, sheet, sheets.length);
-        const bytes = sheetBytes[index];
+        const bytes = await readBounded((limit) => files.readDocument(sheet.storagePath, limit));
         if (bytes) {
           addUniqueEntry(entries, entryPath, bytes);
           bytesByPath.set(sheet.storagePath, bytes);
@@ -594,7 +599,7 @@ export const getPortalEmployeeArchive: RouteHandler<
           vanished = true;
           missingFiles.push(entryPath);
         }
-      });
+      }
 
       const copyPath = `Instruiri ${label}/Fișa ${label} - copie de citire.pdf`;
       if (vanished) {
@@ -666,17 +671,14 @@ export const getPortalEmployeeArchive: RouteHandler<
     }
   }
 
-  const seenTestPaths = new Set<string>();
+  const usedTestNames = new Set<string>();
   const testEntries = testSheets.map((sheet) => {
-    const base = `Teste/${safeName(
-      `${testFileTitleOf(sheet.test_results.domain, sheet.test_results.test)} - ${printedDate(sheet.test_results.taken_on)}`
-    )}`;
-    let basePath = base;
-    for (let index = 2; seenTestPaths.has(basePath); index++) {
-      basePath = `${base} (${index})`;
-    }
-    seenTestPaths.add(basePath);
-    return { sheet, basePath };
+    const pdfName = sanitizeFileName(
+      `${testFileTitleOf(sheet.test_results.domain, sheet.test_results.test)} - ${printedDate(sheet.test_results.taken_on)}.pdf`,
+      { parentPath: 'Teste', used: usedTestNames }
+    );
+    usedTestNames.add(pdfName.toLowerCase());
+    return { sheet, basePath: `Teste/${pdfName.slice(0, -4)}` };
   });
   for (const { sheet, basePath } of testEntries) {
     queuedReads.push({
@@ -687,8 +689,11 @@ export const getPortalEmployeeArchive: RouteHandler<
 
   for (const document of accidentDocuments) {
     const { bucket, path } = document.file;
+    const name = sanitizeFileName(accidentDocumentFileName(document), {
+      parentPath: 'Accident de muncă',
+    });
     queuedReads.push({
-      entryPath: `Accident de muncă/${safeName(accidentDocumentFileName(document))}`,
+      entryPath: `Accident de muncă/${name}`,
       read: (limit) =>
         bucket === 'statements'
           ? files.readWorkAccidentStatement(path, limit)
@@ -698,15 +703,14 @@ export const getPortalEmployeeArchive: RouteHandler<
     });
   }
 
-  const readBytes = await readAll(queuedReads.map((item) => () => readBounded(item.read)));
-  queuedReads.forEach((item, index) => {
-    const bytes = readBytes[index];
+  for (const item of queuedReads) {
+    const bytes = await readBounded(item.read);
     if (bytes) {
       addUniqueEntry(entries, item.entryPath, bytes);
     } else {
       missingFiles.push(item.entryPath);
     }
-  });
+  }
 
   const redaction = { redactOtherSignersForAccountId: userAccountId };
   const recordsById = new Map(records.items.map((record) => [record.id, record]));
@@ -749,16 +753,10 @@ export const getPortalEmployeeArchive: RouteHandler<
   chargeBytes(myDataText.length);
   addUniqueEntry(entries, 'Datele mele.txt', myDataText);
 
-  // Stored, not deflated: PDFs and scans are compressed already.
-  const zippable: Zippable = Object.fromEntries(
-    [...entries.entries()].map(([name, bytes]) => [name, [bytes, { level: 0 }]])
-  );
-  const zipBytes = zipSync(zippable);
-  const displayName =
-    safeName(`${data.employee.lastName} ${data.employee.firstName}`) || 'Documente';
-  const fileName = `${displayName} - documente.zip`;
+  const displayName = sanitizeFolderName(`${data.employee.lastName} ${data.employee.firstName}`);
+  const fileName = sanitizeFileName(`${displayName} - documente.zip`);
 
-  return c.body(zipBytes as Uint8Array<ArrayBuffer>, 200, {
+  return c.body(streamZip(entries), 200, {
     'Content-Type': 'application/zip',
     'Content-Disposition': contentDisposition('attachment', fileName),
   });
