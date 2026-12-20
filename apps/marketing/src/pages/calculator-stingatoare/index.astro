@@ -1,0 +1,170 @@
+---
+import '../../components/extinguishers/style.css';
+
+import {
+  extinguisherFaq,
+  extinguisherPage,
+  extinguisherPath,
+} from '../../components/extinguishers/copy';
+import Count from '../../components/extinguishers/Count.astro';
+import illustration from '../../components/extinguishers/extinguisher.svg?url';
+import Maintenance from '../../components/extinguishers/Maintenance.astro';
+import FreeToolFeedback from '../../components/site/FreeToolFeedback.astro';
+import { freeCalculatorStructuredData, jsonForScript } from '../../components/site/structuredData';
+import FluxLayout from '../../layouts/FluxLayout.astro';
+
+const schema = jsonForScript(
+  freeCalculatorStructuredData(
+    Astro.site ?? Astro.url,
+    extinguisherPath,
+    extinguisherPage,
+    extinguisherFaq
+  )
+);
+const tabs = [
+  {
+    key: 'necesar',
+    name: 'Necesar de stingătoare',
+    short: 'Necesar',
+    heading: 'Datele spațiului',
+    Form: Count,
+  },
+  {
+    key: 'verificari',
+    name: 'Verificări și valabilitate',
+    short: 'Verificări',
+    heading: 'Datele stingătorului',
+    Form: Maintenance,
+  },
+];
+---
+
+<FluxLayout
+  title={extinguisherPage.seoTitle}
+  description={extinguisherPage.seoDescription}
+  current={extinguisherPath}
+>
+  <script slot="head" type="application/ld+json" set:html={schema} />
+  <div class="ex" data-extinguisher>
+    <div class="wrap ex-hero">
+      <span class="pill">Instrument gratuit</span>
+      <h1>Calculator stingătoare PSI</h1>
+      <p>Estimează necesarul pentru birouri și magazine sau verifică termenele unui stingător.</p>
+    </div>
+    <section class="band" aria-label="Calculator">
+      <div class="wrap">
+        <noscript>Activează JavaScript pentru a folosi calculatorul.</noscript>
+        <div role="tablist" aria-label="Calculator stingătoare">
+          {tabs.map(({ key, name, short }, i) => (
+            <button
+              type="button"
+              role="tab"
+              id={'tab-' + key}
+              aria-controls={key}
+              aria-selected={i === 0}
+              aria-label={name}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                {i === 0 ? (
+                  <path d="M12 6V3l5-1m-5 2 5 1M9 10a4 4 0 0 1 8 0v11H9zM9 13h8M9 17h8M11 5H8a5 5 0 0 0-5 5v4m-1 0h2l1 5H1z" />
+                ) : (
+                  <path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4M17 3v4M3 10h18M8 14h.1M12 14h.1M16 14h.1M8 17h.1M12 17h.1" />
+                )}
+              </svg>
+              <span class="long">{name}</span>
+              <span class="short">{short}</span>
+            </button>
+          ))}
+        </div>
+        {tabs.map(({ key, heading, Form }, i) => (
+          <div id={key} role="tabpanel" aria-labelledby={'tab-' + key} hidden={i !== 0}>
+            <form class="card inputs" autocomplete="off">
+              <div>
+                <div class="bar">
+                  <h2>{heading}</h2>
+                  <button type="button" data-reset>
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <path d="M3 5v6h6M3 11a9 9 0 1 1 2 7" />
+                    </svg>
+                    Resetează
+                  </button>
+                </div>
+                <div class="bar caption">
+                  <p data-example></p>
+                  <a href={'#rezultat-' + key}>Vezi rezultatul ↓</a>
+                </div>
+              </div>
+              <Form />
+              <button type="button" data-demo>
+                Încarcă exemplul
+              </button>
+            </form>
+            <section id={'rezultat-' + key} tabindex="-1" class="card report" aria-label="Rezultat">
+              <div class="ex-headline" aria-live="polite" aria-atomic="true">
+                <div>
+                  <small></small>
+                  <h2></h2>
+                  <p></p>
+                </div>
+                <img src={illustration} alt="" width="96" height="108" />
+              </div>
+              <div class="body">
+                <div class="ex-details"></div>
+                <p data-warning>Avertismentul apare în PDF și pe exemplarul tipărit.</p>
+                <div class="buttons">
+                  <button type="button" class="button primary" data-pdf>
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <path d="M12 2v13m-5-5 5 5 5-5M4 16v4h16v-4" />
+                    </svg>
+                    <span>Descarcă PDF</span>
+                  </button>
+                  <button type="button" class="button subtle" data-print>
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <path d="M6 8V3h12v5M6 17H2V8h20v9h-4M6 14h12v7H6zM17 11h1" />
+                    </svg>
+                    <span>Tipărește</span>
+                  </button>
+                </div>
+                <p data-error role="alert" hidden>
+                  Nu am putut genera PDF-ul. Încearcă din nou sau folosește tipărirea.
+                </p>
+              </div>
+            </section>
+          </div>
+        ))}
+        <div class="fine">
+          <span>Fără cont. Datele rămân în această filă.</span>
+          <button type="button" data-feedback>
+            Trimite feedback
+          </button>
+        </div>
+      </div>
+    </section>
+    <section class="wrap ex-faq" id="intrebari">
+      <h2>Întrebări frecvente</h2>
+      {extinguisherFaq.map(({ q, a }) => (
+        <details>
+          <summary>{q}</summary>
+          <p>{a}</p>
+        </details>
+      ))}
+      <p>
+        Gestionezi mai multe firme?{' '}
+        <a href="/functionalitati/documente-ssm-su/">
+          Vezi cum pregătești documentele SSM și SU în aplicație
+        </a>
+        .
+      </p>
+    </section>
+  </div>
+  <FreeToolFeedback
+    tool="extinguisher_calculator"
+    toolNameRo="calculatorul de stingătoare"
+    messagePlaceholder="Ce ai îmbunătăți la calcul sau la raport?"
+  />
+</FluxLayout>
+<script>
+  import { mount } from '../../components/extinguishers/client';
+  const root = document.querySelector<HTMLElement>('[data-extinguisher]');
+  if (root) mount(root);
+</script>

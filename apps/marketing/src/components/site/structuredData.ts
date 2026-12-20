@@ -234,7 +234,21 @@ export function safetySignsStructuredData(site: URL) {
 }
 
 export function riskCalculatorStructuredData(site: URL) {
-  const url = new URL(riskCalculatorPath, site).href;
+  return freeCalculatorStructuredData(
+    site,
+    riskCalculatorPath,
+    riskCalculatorPage,
+    calculatorFaq.items
+  );
+}
+
+export function freeCalculatorStructuredData(
+  site: URL,
+  path: string,
+  tool: Pick<typeof riskCalculatorPage, 'seoTitle' | 'seoDescription' | 'appName'>,
+  items: Faq[]
+) {
+  const url = new URL(path, site).href;
   const appId = `${url}#app`;
 
   return {
@@ -244,21 +258,21 @@ export function riskCalculatorStructuredData(site: URL) {
         '@type': 'WebPage',
         '@id': url,
         url,
-        name: riskCalculatorPage.seoTitle,
-        description: riskCalculatorPage.seoDescription,
+        name: tool.seoTitle,
+        description: tool.seoDescription,
         inLanguage: 'ro',
         about: { '@id': appId },
       },
       {
         '@type': 'SoftwareApplication',
         '@id': appId,
-        name: riskCalculatorPage.appName,
+        name: tool.appName,
         url,
         applicationCategory: 'BusinessApplication',
         operatingSystem: 'Web',
         inLanguage: 'ro',
         isAccessibleForFree: true,
-        description: riskCalculatorPage.seoDescription,
+        description: tool.seoDescription,
         publisher: { '@id': organizationId(site) },
         offers: {
           '@type': 'Offer',
@@ -266,7 +280,7 @@ export function riskCalculatorStructuredData(site: URL) {
           priceCurrency: 'EUR',
         },
       },
-      faqPage(`${url}#intrebari`, url, calculatorFaq.items),
+      faqPage(`${url}#intrebari`, url, items),
     ],
   };
 }

@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 
 import { evacuationPlanPage, evacuationPlanPath } from '../components/evacuation-plan/copy';
+import { extinguisherPage, extinguisherPath } from '../components/extinguishers/copy';
 import { riskCalculatorPage, riskCalculatorPath } from '../components/risk-calculator/copy';
 import { safetySignsPage, safetySignsPath } from '../components/safety-signs/copy';
 import { faq, footer, hero, links, nav, navHref, page, steps } from '../components/site/copy';
@@ -39,6 +40,7 @@ function llmsTxt(site: URL, posts: Post[]): string {
     `- [${evacuationPlanPage.llmsLabel}](${url(evacuationPlanPath)}): ${evacuationPlanPage.seoDescription}`,
     `- [${riskCalculatorPage.llmsLabel}](${url(riskCalculatorPath)}): ${riskCalculatorPage.seoDescription}`,
     `- [${safetySignsPage.llmsLabel}](${url(safetySignsPath)}): ${safetySignsPage.seoDescription}`,
+    `- [${extinguisherPage.appName}](${url(extinguisherPath)}): ${extinguisherPage.seoDescription}`,
     ...(posts.length ? [`- [${blogCopy.name}](${url(blogPath)})`] : []),
     ...footer.legal.map((item) => `- [${item.label}](${url(item.href)})`),
   ];

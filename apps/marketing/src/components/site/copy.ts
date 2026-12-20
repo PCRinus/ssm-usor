@@ -1,5 +1,6 @@
 /** Romanian, sentence case, with diacritics; the reader is addressed as "tu". */
 import { evacuationPlanPath } from '../evacuation-plan/copy';
+import { extinguisherPath } from '../extinguishers/copy';
 import { riskCalculatorPath } from '../risk-calculator/copy';
 import { safetySignsPath } from '../safety-signs/copy';
 import type { FeatureSlug } from './features';
@@ -80,7 +81,7 @@ export const header = {
 export const nav = [{ href: '/preturi/', label: 'Prețuri' }];
 
 export interface FreeToolCompanion {
-  id: 'risk_calculator' | 'safety_signs';
+  id: 'risk_calculator' | 'safety_signs' | 'extinguisher_calculator';
   href: string;
   mark: SiteMarkName;
   badge: string;
@@ -121,6 +122,17 @@ export const freeTools = {
       homeCopy:
         'Pregătești indicatoare de securitate cu textul tău, în română sau bilingv, gata de tipărit.',
       cta: 'Deschide generatorul',
+    },
+    {
+      id: 'extinguisher_calculator',
+      href: extinguisherPath,
+      mark: 'extinguisher',
+      badge: 'Instrument gratuit',
+      title: 'Calculator stingătoare PSI',
+      navCopy: 'Necesar, verificări și termene de reîncărcare.',
+      homeCopy:
+        'Estimezi câte stingătoare îți lipsesc și verifici când trebuie controlate sau reîncărcate.',
+      cta: 'Deschide calculatorul',
     },
   ] satisfies FreeToolCompanion[],
 };
@@ -514,6 +526,7 @@ export const footer = {
     { href: '/plan-de-evacuare/', label: 'Plan de evacuare gratuit' },
     { href: riskCalculatorPath, label: 'Calculator nivel de risc INCDPM' },
     { href: safetySignsPath, label: 'Indicatoare de securitate' },
+    { href: extinguisherPath, label: 'Calculator stingătoare PSI' },
     { href: '/#intrebari', label: 'Întrebări frecvente' },
   ],
   legal: [

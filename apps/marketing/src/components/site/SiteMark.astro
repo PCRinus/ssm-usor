@@ -14,6 +14,7 @@ export type SiteMarkName =
   | 'accidents'
   | 'portalStatement'
   | 'riskCalc'
+  | 'extinguisher'
   | 'safetySigns'
   | 'itmReport'
   | 'itmRows'
@@ -524,6 +525,13 @@ const riskMatrix = [
     </>
   )}
 
+  {mark === 'extinguisher' && (
+    <g stroke="#18342e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M37 22v-8l13-4m-13 5 13 3M32 16H28q-8 0-8 10v9m-2-2h4l2 11h-8z" fill="none" />
+      <path d="M27 32q0-10 10-10t10 10v21H27z" fill="#e63429" />
+      <path d="M28 34h18v10H28z" fill="#fff" stroke="none" />
+    </g>
+  )}
   {mark === 'riskCalc' && (
     <>
       <rect

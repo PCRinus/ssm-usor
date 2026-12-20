@@ -1,0 +1,28 @@
+---
+interface Props {
+  name: string;
+  label: string;
+  items?: string[][];
+}
+const {
+  name,
+  label,
+  items = [
+    ['yes', 'Da'],
+    ['no', 'Nu'],
+    ['unknown', 'Nu știu'],
+  ],
+} = Astro.props;
+---
+
+<fieldset class="choice">
+  <legend>{label}</legend>
+  <div>
+    {items.map(([value, text]) => (
+      <label>
+        <input type="radio" name={name} value={value} />
+        <span>{text}</span>
+      </label>
+    ))}
+  </div>
+</fieldset>
