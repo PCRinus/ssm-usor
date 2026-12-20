@@ -23,11 +23,12 @@ export function renderInstructionAnnex(
   }
 }
 
-async function annexedBodies(db: DataClient, versionIds: string[]) {
-  const { data, error } = await db
-    .from('instruction_module_versions')
-    .select('id, body')
-    .in('id', versionIds);
+async function annexedBodies(db: DataClient, versionIds: string[], organizationId?: string) {
+  let query = db.from('instruction_module_versions').select('id, body').in('id', versionIds);
+  if (organizationId) {
+    query = query.or(`organization_id.eq.${organizationId},organization_id.is.null`);
+  }
+  const { data, error } = await query;
   if (error) throw fromDatabaseError(error, 'read annexed module versions');
   return new Map(data.map((row) => [row.id, row.body as InstructionBody]));
 }
@@ -38,16 +39,17 @@ export async function renderSnapshotAnnexes(
   db: DataClient,
   typeKey: string,
   snapshot: Json | null,
-  only?: { number: number }
+  options?: { number?: number; organizationId?: string }
 ): Promise<Uint8Array[]> {
   const domain = annexDomainOf(typeKey);
   const annexes = (domain ? annexesData(snapshot) : []).filter(
-    (annex) => !only || annex.data.number === only.number
+    (annex) => options?.number === undefined || annex.data.number === options.number
   );
   if (!domain || annexes.length === 0) return [];
   const bodies = await annexedBodies(
     db,
-    annexes.map((annex) => annex.versionId)
+    annexes.map((annex) => annex.versionId),
+    options?.organizationId
   );
   return annexes.map((annex) => {
     const body = bodies.get(annex.versionId);
@@ -67,8 +69,9 @@ export async function withAnnexes(
   db: DataClient,
   typeKey: string,
   snapshot: Json | null,
-  common: Uint8Array
+  common: Uint8Array,
+  options?: { organizationId?: string }
 ) {
-  const annexes = await renderSnapshotAnnexes(db, typeKey, snapshot);
+  const annexes = await renderSnapshotAnnexes(db, typeKey, snapshot, options);
   return annexes.length > 0 ? appendAnnexes(common, annexes) : common;
 }

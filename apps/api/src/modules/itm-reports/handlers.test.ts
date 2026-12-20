@@ -134,6 +134,8 @@ function mockUpstream({
     },
     '/rest/v1/signature_requests': () => requests,
     '/rest/v1/rpc/organization_member_list': () => members,
+    '/rest/v1/organization_members': () => members.map(({ user_id }) => ({ user_id })),
+    '/rest/v1/profiles': () => members.map(({ user_id, full_name }) => ({ user_id, full_name })),
     '/rest/v1/clients': () => records.clients ?? [clientRow],
     '/rest/v1/employees': () =>
       records.employees ?? [
