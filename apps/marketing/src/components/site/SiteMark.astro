@@ -14,7 +14,11 @@ export type SiteMarkName =
   | 'accidents'
   | 'portalStatement'
   | 'riskCalc'
-  | 'safetySigns';
+  | 'safetySigns'
+  | 'itmReport'
+  | 'itmRows'
+  | 'itmModel'
+  | 'itmSigned';
 
 interface Props {
   mark: SiteMarkName;
@@ -575,6 +579,203 @@ const riskMatrix = [
         stroke-width="3"
         stroke-linecap="round"
       />
+    </>
+  )}
+  {mark === 'itmReport' && (
+    <>
+      <rect
+        x="18"
+        y="13"
+        width="32"
+        height="42"
+        rx="4"
+        fill="#ffffff"
+        stroke="#18342e"
+        stroke-width="1.6"
+      />
+      <path d="M23 20h22" stroke="#18342e" stroke-width="1.6" stroke-linecap="round" />
+      <rect
+        x="23"
+        y="25"
+        width="22"
+        height="20"
+        rx="1.5"
+        fill="#ffffff"
+        stroke="#9fb39c"
+        stroke-width="1.4"
+      />
+      <path d="M23 30h22M23 35h22M23 40h22M29 25v20" stroke="#9fb39c" stroke-width="1.2" />
+      <rect x="23.7" y="25.7" width="21.6" height="4.3" fill="#eaf2d6" />
+      <path
+        d="M31.5 33h6M31.5 38h9M31.5 43h4"
+        stroke="#18342e"
+        stroke-width="1.4"
+        stroke-linecap="round"
+      />
+      <circle cx="49" cy="50" r="9" fill="#b6d86f" stroke="#ffffff" stroke-width="2" />
+      <path
+        d="M44.5 47.6 49 45l4.5 2.6z"
+        fill="#18342e"
+        stroke="#18342e"
+        stroke-width="1"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M45.8 49v4M49 49v4M52.2 49v4"
+        stroke="#18342e"
+        stroke-width="1.4"
+        stroke-linecap="round"
+      />
+      <path d="M44.3 54.6h9.4" stroke="#18342e" stroke-width="1.6" stroke-linecap="round" />
+    </>
+  )}
+  {mark === 'itmRows' && (
+    <>
+      <rect
+        x="18"
+        y="13"
+        width="32"
+        height="42"
+        rx="4"
+        fill="#ffffff"
+        stroke="#18342e"
+        stroke-width="1.6"
+      />
+      <path d="M23 20h22" stroke="#18342e" stroke-width="1.6" stroke-linecap="round" />
+      <rect x="23" y="25" width="4.5" height="4.5" rx="1.1" fill="#18342e" />
+      <rect x="23" y="32" width="4.5" height="4.5" rx="1.1" fill="#18342e" />
+      <rect
+        x="23"
+        y="39"
+        width="4.5"
+        height="4.5"
+        rx="1.1"
+        fill="#b6d86f"
+        stroke="#18342e"
+        stroke-width="1.2"
+      />
+      <path
+        d="M30.5 27.2h8M30.5 34.2h8M30.5 41.2h6"
+        stroke="#9fb39c"
+        stroke-width="2"
+        stroke-linecap="round"
+      />
+      <path
+        d="M41.5 27.2h3M41.5 34.2h3M41.5 41.2h3"
+        stroke="#18342e"
+        stroke-width="1.6"
+        stroke-linecap="round"
+      />
+      <circle cx="49" cy="50" r="9" fill="#18342e" stroke="#eaf2d6" stroke-width="2" />
+      <rect
+        x="44.6"
+        y="46.4"
+        width="8.8"
+        height="7.8"
+        rx="1.6"
+        fill="none"
+        stroke="#b6d86f"
+        stroke-width="1.5"
+      />
+      <path
+        d="M44.6 49.2h8.8M46.8 45v2.6M51.2 45v2.6"
+        stroke="#b6d86f"
+        stroke-width="1.5"
+        stroke-linecap="round"
+      />
+    </>
+  )}
+  {mark === 'itmModel' && (
+    <>
+      <path
+        d="M15.5 26 34 15.5 52.5 26z"
+        fill="#ffffff"
+        stroke="#18342e"
+        stroke-width="1.6"
+        stroke-linejoin="round"
+      />
+      <circle cx="34" cy="22" r="1.8" fill="#b6d86f" stroke="#18342e" stroke-width="1" />
+      <rect
+        x="17"
+        y="26"
+        width="34"
+        height="3.6"
+        rx="1"
+        fill="#ffffff"
+        stroke="#18342e"
+        stroke-width="1.6"
+      />
+      <path
+        d="M21.5 31.5v12.5M28.5 31.5v12.5M39.5 31.5v12.5M46.5 31.5v12.5"
+        stroke="#9fb39c"
+        stroke-width="3"
+        stroke-linecap="round"
+      />
+      <rect x="15" y="45.5" width="38" height="4" rx="1" fill="#18342e" />
+      <rect
+        x="36"
+        y="33"
+        width="15"
+        height="19"
+        rx="2.2"
+        fill="#ffffff"
+        stroke="#18342e"
+        stroke-width="1.4"
+      />
+      <path
+        d="M39.5 38h8M39.5 42h8M39.5 46h5"
+        stroke="#9fb39c"
+        stroke-width="1.6"
+        stroke-linecap="round"
+      />
+      <circle cx="50" cy="51" r="7" fill="#b6d86f" stroke="#ffffff" stroke-width="2" />
+      <path
+        d="M47.1 51l2 2 3.7-3.9"
+        fill="none"
+        stroke="#18342e"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </>
+  )}
+  {mark === 'itmSigned' && (
+    <>
+      <rect
+        x="18"
+        y="13"
+        width="32"
+        height="42"
+        rx="4"
+        fill="#ffffff"
+        stroke="#18342e"
+        stroke-width="1.6"
+      />
+      <path d="M23 20h22M23 25.5h16" stroke="#9fb39c" stroke-width="2" stroke-linecap="round" />
+      <path
+        d="M23 34c1.8-3 3 1.2 4.8-1.2s1.8-2.4 3 0 2.4.6 4.2-1.2"
+        fill="none"
+        stroke="#18342e"
+        stroke-width="1.6"
+        stroke-linecap="round"
+      />
+      <path
+        d="M23 44c1.5-2.6 2.6 1.6 4.4-.9s1.9-2.6 3.3-.2 2.2.4 4.3-1.5"
+        fill="none"
+        stroke="#18342e"
+        stroke-width="1.6"
+        stroke-linecap="round"
+      />
+      <path d="M23 37h14M23 47h14" stroke="#9fb39c" stroke-width="1.2" stroke-linecap="round" />
+      <circle cx="49" cy="50" r="9" fill="#18342e" stroke="#eaf2d6" stroke-width="2" />
+      <path
+        d="M44.2 49.6 53.6 45.6 50 54.6 48.6 50.8z"
+        fill="#b6d86f"
+        stroke="#b6d86f"
+        stroke-width="1.2"
+        stroke-linejoin="round"
+      />
+      <path d="M48.6 50.8 53.6 45.6" stroke="#18342e" stroke-width="1.1" stroke-linecap="round" />
     </>
   )}
 </svg>

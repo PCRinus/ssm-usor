@@ -3,6 +3,8 @@ import dashboard from '../../assets/screens/dashboard.png';
 import documents from '../../assets/screens/documents.png';
 import importEmployees from '../../assets/screens/import-employees.png';
 import importReview from '../../assets/screens/import-review.png';
+import itmReport from '../../assets/screens/itm-report.png';
+import itmReportSigning from '../../assets/screens/itm-report-signing.png';
 import legislation from '../../assets/screens/legislation.png';
 import legislationDiff from '../../assets/screens/legislation-diff.png';
 import phoneDashboard from '../../assets/screens/phone-dashboard.png';
@@ -22,6 +24,8 @@ export const screens = {
   documents,
   importEmployees,
   importReview,
+  itmReport,
+  itmReportSigning,
   legislation,
   legislationDiff,
   phoneDashboard,

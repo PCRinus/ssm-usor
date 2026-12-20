@@ -1839,3 +1839,131 @@ export function buildRadar(): RadarListResponse {
     newSince: '2026-12-07T12:00:00Z',
   };
 }
+
+const itmClients = [
+  ['20000000-0000-4000-8000-000000000001', 'Brutăria Spicul Auriu SRL', '1071', 14, 14, 9],
+  ['20000000-0000-4000-8000-000000000002', 'Atelier Nord SRL', '2562', 23, 21, 12],
+  ['20000000-0000-4000-8000-000000000003', 'Veloce Cafe SRL', '5630', 8, 8, 4],
+  ['20000000-0000-4000-8000-000000000004', 'Lactate Câmpia SRL', '1051', 41, 38, 16],
+  ['20000000-0000-4000-8000-000000000005', 'Transcarpatic Logistic SA', '4941', 67, 59, 22],
+  ['20000000-0000-4000-8000-000000000006', 'Clinica Dentară Zâmbet SRL', '8623', 11, 11, 6],
+  ['20000000-0000-4000-8000-000000000007', 'Ferma Valea Someșului SRL', '0150', 19, 17, 8],
+] as const;
+
+const itmHolder = { accountId: IDS.userId, name: 'Andreea Popescu' };
+const itmHead = { accountId: '10000000-0000-4000-8000-000000000003', name: 'Mihai Rusu' };
+
+function itmCell<Value extends string | number | null>(value: Value, source: string | null = null) {
+  return { value, computed: value, source, overridden: false };
+}
+
+const itmTyped = { value: null, computed: null, source: null, overridden: false };
+
+export function buildItmReportList() {
+  return {
+    items: [
+      { semester: { year: 2026, half: 2 }, deadline: '2027-01-15', state: 'draft', sentOn: null },
+      {
+        semester: { year: 2026, half: 1 },
+        deadline: '2026-07-15',
+        state: 'sent',
+        sentOn: '2026-07-09',
+      },
+    ],
+  };
+}
+
+export function buildItmReport(variant: 'draft' | 'signing') {
+  const rows = itmClients.map(([clientId, name, caen, employees, participants, hours], index) => ({
+    clientId,
+    included: true,
+    includedComputed: true,
+    inclusionSource: index === 6 ? 'contract încheiat pe 30.11.2026' : 'contract în vigoare',
+    cells: {
+      activities: itmCell(
+        'Art. 15 alin. (1) pct. 7, 11, 12 din H.G. 1425/2006',
+        `${Math.round(hours / 2)} instruiri`
+      ),
+      beneficiary: itmCell(name),
+      caen: itmCell(caen),
+      employees: itmCell(employees, 'lucrători la 31 decembrie'),
+      participants: itmCell(participants, 'instruiți sau testați'),
+      eventsYes: itmCell(index === 4 ? 1 : 0, index === 4 ? 'col. 8–12' : null),
+      eventsNo: itmCell(0),
+      minorAccidents: itmCell(0),
+      workAccidents: itmCell(index === 4 ? 1 : 0, index === 4 ? 'dosar din 14.10.2026' : null),
+      commuteAccidents: itmCell(0),
+      dangerousIncidents: itmCell(0),
+      occupationalDiseases: itmTyped,
+      cause: itmCell(index === 4 ? 'Alunecare la descărcarea mărfii' : null),
+      people: itmCell('Andreea Popescu, Mihai Rusu', 'instruiri'),
+      hours: itmCell(hours, `${Math.round(hours / 2)} instruiri, ${hours} h`),
+      controls: itmTyped,
+      remarks: itmTyped,
+    },
+  }));
+  const hours = itmClients.reduce((sum, client) => sum + client[5], 0);
+  const report = {
+    semester: { year: 2026, half: 2 },
+    format: 'standard',
+    defaultFormat: 'standard',
+    offeredFormats: ['standard'],
+    deadline: '2027-01-15',
+    state: 'draft',
+    sentOn: null,
+    registrationNumber: null,
+    frozenAt: null as string | null,
+    signing: null as unknown,
+    voidedSigning: null,
+    reportNumber: '3',
+    reportDate: '2027-01-08',
+    header: {
+      organizationName: 'Popescu Prevenție SRL',
+      countyCode: 'CJ',
+      locality: 'Cluj-Napoca',
+      addressLine: 'Str. Observatorului nr. 34',
+      postalCode: '400363',
+      phone: '0722 418 900',
+      email: 'andreea@popescu-preventie.ro',
+      cui: 'RO38214765',
+      tradeRegisterNumber: 'J12/2841/2017',
+      tradeRegisterDate: '2017-09-14',
+      authorizationCertificateNumber: '418',
+      authorizationCertificateDate: '2018-02-20',
+      legalRepresentativeName: 'Andreea Popescu',
+      legalRepresentativeRole: 'administrator',
+      headOfServiceName: 'Mihai Rusu',
+      missing: [],
+    },
+    rows,
+    totals: {
+      eventsYes: 1,
+      eventsNo: 0,
+      minorAccidents: 0,
+      workAccidents: 1,
+      commuteAccidents: 0,
+      dangerousIncidents: 0,
+      occupationalDiseases: 0,
+      people: 2,
+      hours,
+    },
+  };
+  if (variant === 'signing') {
+    report.frozenAt = '2027-01-08T09:05:00.000Z';
+    report.signing = {
+      round: 1,
+      startedAt: '2027-01-08T09:05:00.000Z',
+      complete: false,
+      slots: [
+        {
+          slot: 'legal_representative',
+          state: 'signed',
+          signer: itmHolder,
+          signedAt: '2027-01-08T09:12:00.000Z',
+        },
+        { slot: 'head_of_service', state: 'pending', signer: itmHead, signedAt: null },
+      ],
+    };
+  }
+  return { report };
+}

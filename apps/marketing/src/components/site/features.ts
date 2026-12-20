@@ -5,6 +5,7 @@ import type { SiteMarkName } from './SiteMark.astro';
 export type FeatureSlug =
   | 'documente-ssm-su'
   | 'evaluare-riscuri'
+  | 'raport-semestrial-itm'
   | 'portal-instruiri'
   | 'accidente-de-munca'
   | 'import-ai'
@@ -41,6 +42,13 @@ export const featureGroups: FeatureMenuGroup[] = [
         title: 'Evaluare riscuri și bibliotecă',
         subtitle: 'Un post evaluat o dată, la orice client.',
         mark: 'risk',
+      },
+      {
+        slug: 'raport-semestrial-itm',
+        href: '/functionalitati/raport-semestrial-itm/',
+        title: 'Raport semestrial ITM',
+        subtitle: 'Raportul pentru ITM, gata completat.',
+        mark: 'itmReport',
       },
     ],
   },
@@ -327,6 +335,92 @@ export const featurePages: FeaturePageData[] = [
       },
     ],
     related: ['documente-ssm-su', 'portal-instruiri'],
+  },
+  {
+    slug: 'raport-semestrial-itm',
+    href: '/functionalitati/raport-semestrial-itm/',
+    name: 'Raportul semestrial pentru ITM',
+    seoTitle: 'Raportul semestrial al serviciului extern SSM pentru ITM | SSM Ușor',
+    seoDescription:
+      'Raportul semestrial pentru ITM pornește completat din clienții, angajații și instruirile semestrului. Îl verifici, îl semnezi în aplicație și îl trimiți la termen.',
+    h1: 'Raportul semestrial, gata completat.',
+    lede: 'Raportul de activitate pentru ITM pornește din munca făcută în semestru: clienții, angajații lor și instruirile ținute. Îl verifici, îl semnezi în aplicație și îl trimiți la termen.',
+    stage: {
+      kind: 'browser',
+      screen: 'itmReport',
+      alt: 'Raportul semestrial pentru ITM: clienții din semestru, fiecare cu activitățile, codul CAEN, angajații și participanții deja completați',
+    },
+    bandLabel: 'Cum ajunge raportul la ITM',
+    bandOrdered: true,
+    bandItems: [
+      {
+        mark: 'itmRows',
+        title: 'După semestru: rândurile sunt gata',
+        text: 'Fiecare client deservit în semestru are rândul lui, cu angajații, participanții la instruire și orele lucrate deja puse.',
+      },
+      {
+        mark: 'itmModel',
+        title: 'Pe modelul ITM-ului tău',
+        text: 'Raportul iese pe modelul inspectoratului din județul tău, acolo unde are unul, sau pe cel din anexa\u00a0nr.\u00a010.',
+      },
+      {
+        mark: 'itmSigned',
+        title: 'Semnat și trimis la termen',
+        text: 'Titularul certificatului și conducătorul serviciului semnează din aplicație. Termenul îți apare în Ce ai de făcut.',
+      },
+    ],
+    spotlight: {
+      kind: 'browser',
+      title: 'Semnează amândoi, fiecare de unde e.',
+      text: 'Pornești semnarea, iar titularul certificatului și conducătorul serviciului primesc fiecare cererea. În raport vezi cine a semnat și cine mai are de semnat.',
+      points: [
+        'Semnătură electronică avansată, cu un cod primit pe email sau prin SMS, fără nimic de instalat.',
+        'Dacă schimbi raportul după o semnătură, semnarea se reia, ca la ITM să ajungă exact ce s-a semnat.',
+        'Preferi hârtia? Descarci PDF-ul și îl semnați de mână.',
+      ],
+      screen: 'itmReportSigning',
+      alt: 'Raportul semestrial în semnare: titularul certificatului a semnat, conducătorul serviciului extern are cererea trimisă',
+    },
+    gridTitle: 'Ce se completează singur',
+    gridIntro:
+      'Valorile pornesc din ce ai lucrat în aplicație în semestru. Le poți schimba pe toate înainte de semnare.',
+    gridItems: [
+      {
+        title: 'Clienții semestrului',
+        text: 'Apare fiecare client pe care l-ai deservit în semestru, și cel al cărui contract s-a încheiat între timp.',
+      },
+      {
+        title: 'Angajați și participanți',
+        text: 'Numărul de angajați la sfârșitul semestrului și câți dintre ei au fost instruiți sau testați.',
+      },
+      {
+        title: 'Activități și ore',
+        text: 'Activitățile prestate și orele, din instruirile ținute. Orele pentru alte lucrări le adaugi tu.',
+      },
+      {
+        title: 'Evenimente și antet',
+        text: 'Accidentele din dosarele de cercetare intră la evenimente, iar antetul pornește cu datele și certificatul firmei tale.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Ce model are raportul?',
+        a: 'Pe cel al ITM-ului din județul în care îți ai sediul, acolo unde inspectoratul cere un model propriu, cum sunt Timiș, Bihor sau Brașov. În celelalte județe, raportul urmează modelul din anexa\u00a0nr.\u00a010 la H.G.\u00a0nr.\u00a01425/2006, pe care îl poți alege oricând.',
+      },
+      {
+        q: 'Pot schimba valorile completate?',
+        a: 'Da. Orice valoare din raport se schimbă înainte de semnare, iar fișierul descărcat îl poți modifica și el.',
+      },
+      {
+        q: 'Cine semnează raportul?',
+        a: 'Titularul certificatului de abilitare și conducătorul serviciului extern, cu semnătură electronică avansată din aplicație. Dacă preferi, descarci PDF-ul și îl semnați de mână.',
+      },
+      {
+        q: 'Până când trebuie trimis?',
+        a: 'În 15 zile de la încheierea semestrului, la ITM-ul de care ține sediul serviciului (art.\u00a034 din H.G.\u00a0nr.\u00a01425/2006). Din prima zi după semestru, raportul apare în Ce ai de făcut, cu termenul lui.',
+      },
+    ],
+    related: ['portal-instruiri', 'accidente-de-munca'],
   },
   {
     slug: 'portal-instruiri',

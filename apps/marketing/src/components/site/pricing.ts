@@ -78,6 +78,10 @@ export const start: SteppedPlan = {
     { text: 'Oricâți clienți' },
     { text: `${startUsers} utilizatori` },
     { text: 'Documente SSM și SU din datele clientului' },
+    {
+      text: 'Raportul semestrial pentru ITM, gata completat',
+      href: '/functionalitati/raport-semestrial-itm/',
+    },
     { text: 'Fișe de instruire semnate pe telefon' },
     { text: 'Clientul vede instruirile fără să te sune' },
   ],
@@ -375,6 +379,10 @@ export const compare = {
         { label: 'Instrucțiunile tale proprii, incluse în documente', cells: [true, true, true] },
         {
           label: 'Dosare de accidente de muncă, declarații din portal și FIAM',
+          cells: [true, true, true],
+        },
+        {
+          label: 'Raportul semestrial pentru ITM, pe modelul ITM-ului tău',
           cells: [true, true, true],
         },
         {

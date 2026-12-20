@@ -12,6 +12,8 @@ import {
   buildDashboardSummary,
   buildEmployeesList,
   buildImportReviewDetail,
+  buildItmReport,
+  buildItmReportList,
   buildLegislationActs,
   buildLegislationChangeDetail,
   buildMeResponse,
@@ -174,11 +176,17 @@ function makeSessionPayload(email: string) {
   };
 }
 
-function appApiHandler(pathname: string, searchParams: URLSearchParams): unknown {
+function appApiHandler(
+  pathname: string,
+  searchParams: URLSearchParams,
+  itmReport: 'draft' | 'signing' = 'draft'
+): unknown {
   const docs = buildClientDocuments();
   const leg = buildLegislationActs();
   const accident = buildWorkAccidentCase();
 
+  if (pathname === '/organization/itm-reports') return buildItmReportList();
+  if (pathname === '/organization/itm-reports/2026/2') return buildItmReport(itmReport);
   if (pathname === '/radar') return buildRadar();
   if (pathname === '/radar/settings') return buildRadar().settings;
   if (pathname === '/radar/visit') return {};
@@ -345,6 +353,8 @@ interface ShotSpec {
   deviceScaleFactor?: number;
   waitForTestId: string;
   portalOptions?: { emptySignatures?: boolean; withAccidentDocs?: boolean };
+  itmReport?: 'draft' | 'signing';
+  fixedNow?: string;
   afterLoad?: (page: PlaywrightPage) => Promise<void>;
 }
 
@@ -477,6 +487,34 @@ const SHOTS: ShotSpec[] = [
     waitForTestId: 'work-accident-page',
     afterLoad: async (page) => {
       await page.getByText('Badea Ion').first().waitFor({ state: 'visible' });
+    },
+  },
+  {
+    name: 'itm-report',
+    target: 'app',
+    path: '/organizatie/raport-itm',
+    viewport: { width: 1280, height: 900 },
+    waitForTestId: 'itm-report-page',
+    itmReport: 'draft',
+    // The report of a semester exists only once the semester has ended.
+    fixedNow: '2027-01-08T08:30:00.000Z',
+    afterLoad: async (page) => {
+      await page.getByTestId('itm-report-clients').waitFor({ state: 'visible' });
+      await page.evaluate(() =>
+        document.querySelector('[data-testid="itm-report-clients"]')?.scrollIntoView()
+      );
+    },
+  },
+  {
+    name: 'itm-report-signing',
+    target: 'app',
+    path: '/organizatie/raport-itm',
+    viewport: { width: 1280, height: 900 },
+    waitForTestId: 'itm-report-page',
+    itmReport: 'signing',
+    fixedNow: '2027-01-08T10:30:00.000Z',
+    afterLoad: async (page) => {
+      await page.getByTestId('itm-report-signers').waitFor({ state: 'visible' });
     },
   },
   {
@@ -692,13 +730,13 @@ async function main() {
         const url = new URL(route.request().url());
         const body =
           shot.target === 'app'
-            ? appApiHandler(url.pathname, url.searchParams)
+            ? appApiHandler(url.pathname, url.searchParams, shot.itmReport)
             : portalApiHandler(url.pathname, shot.portalOptions ?? {});
         await route.fulfill({ json: body });
       });
 
       const page = await context.newPage();
-      await page.clock.setFixedTime(new Date(FIXED_NOW_ISO));
+      await page.clock.setFixedTime(new Date(shot.fixedNow ?? FIXED_NOW_ISO));
 
       const baseUrl = shot.target === 'app' ? APP_URL : PORTAL_URL;
       const errors: string[] = [];
