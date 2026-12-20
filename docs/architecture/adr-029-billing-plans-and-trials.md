@@ -12,6 +12,7 @@
 - Amended 2026-12-16, [below](#amendment-2026-12-16-confirming-a-renewal): a renewal that waits for the payer's confirmation is confirmed on the Abonament tab, and a new payment method pays it too.
 - Amended 2026-12-16, [below](#amendment-2026-12-16-trial-and-read-only-emails): the owner gets an email 7 days and 1 day before a trial ends without a plan, and one when the account becomes read-only; the 3-day trial email is dropped.
 - Amended 2026-12-17, [below](#amendment-2026-12-17-card-about-to-expire): the owner gets an email 30 days and 7 days before the card a subscription is charged to expires, read from Stripe by the morning cron; it replaces "Expiring cards: no separate email".
+- Amended 2026-12-20, [below](#amendment-2026-12-20-the-organization-archive-and-the-employees-download): "Exportă tot" becomes the „Export date” tab; the owner ticks the kinds that go in, the archive is built in the background in slices into one zip that expires after 7 days, and the emailed link opens the tab, never the file. Each employee downloads their own documents from the portal's Datele mele. Step 12 is split; the handover link, „Anunță participanții” and deletion move to #1657.
 
 ## Context
 
@@ -40,7 +41,7 @@ When the trial ends without a plan, the organization becomes **read-only** (belo
 An organization's **access** is derived from timestamps, not set by a job:
 
 - **full** while nothing has ended: during a trial, while a subscription is paid or retrying a failed payment, and for an organization with no subscription row at all;
-- **read-only** for 30 days after full access ends: members and participants see and download everything, nobody changes anything, and the export ("Exportă tot") works;
+- **read-only** for 30 days after full access ends: members and participants see and download everything, nobody changes anything, and the export ("Exportă tot", „Export date” since the [amendment of 2026-12-20](#amendment-2026-12-20-the-organization-archive-and-the-employees-download)) works;
 - **deleted** after those 30 days, by a scheduled job that removes the organization and everything under it, as the Terms promise. Backups roll over in their own cycle.
 
 Full access ends when a trial ends without a plan, at the end of the period already paid after a cancellation, or 14 days after the first failed renewal if Stripe's retries have not succeeded by then. Subscribing again while read-only restores full access with everything as it was.
@@ -126,7 +127,7 @@ Each plan's margin with everything used, from the costs measured by 2026-10-31 (
 
 Cancelling stops the renewal; the plan runs to the end of the period paid and nothing is refunded, monthly or annual. The account then becomes read-only for 30 days and is deleted, the same as a trial that ends. Reminders go out at 30, 7 and 1 days before the deletion. (Amended 2026-12-16: the first is the email sent when the account becomes read-only, see [below](#amendment-2026-12-16-trial-and-read-only-emails); the other two come with the deletion job, #638.)
 
-The export comes first. "Exportă tot" is an owner's tab in the organization pages (next to Echipă, Date firmă, Abilitări), linked from the cancellation step and from the read-only banner, never part of the main screens. It builds one archive in the background and emails a link: per client, the issued documents in PDF and Word, the signed sheets as signed PDFs with their signature record, test results, the employee register as a spreadsheet, the service contract and the uploaded files. Today's per-client download leaves the signed copies out by design (#440); the export does not.
+The export comes first. "Exportă tot" is an owner's tab in the organization pages (next to Echipă, Date firmă, Abilitări), linked from the cancellation step and from the read-only banner, never part of the main screens. It builds one archive in the background and emails a link: per client, the issued documents in PDF and Word, the signed sheets as signed PDFs with their signature record, test results, the employee register as a spreadsheet, the service contract and the uploaded files. Today's per-client download leaves the signed copies out by design (#440); the export does not. (Amended 2026-12-20: the tab is „Export date”, the owner ticks what goes in, and the emailed link opens the tab; see [below](#amendment-2026-12-20-the-organization-archive-and-the-employees-download).)
 
 The employer, not the provider, keeps its employees' records. So each client also gets a handover link the provider can send, valid until the deletion, and a button "Anunță participanții" lets the provider tell the client's participants that the portal closes. We do not email participants ourselves: the relationship is the provider's.
 
@@ -164,7 +165,7 @@ The seller's identity (name, CUI, registry number, invoice series, Stripe accoun
 9. The Abonament tab, as designed on Mircea's design canvas, approved 2026-10-27 (a private Claude artifact, so the decisions it settled are written in this ADR; the pull requests that build the tab carry screenshots): status and next payment, usage against limits with the SMS counter, choosing and changing the plan with the Payment Element, packs, cancelling, the email for invoices, the link to Stripe's portal, the invoices with our PDF copy, the members' view. The plan badge's popover leads there ("Alege un plan" instead of "Scrie-ne ca să continui"). A help article for it.
 10. Usage and limits: the counts, the banners and emails, the one-month block on adding employees. SMS: none of any kind during a trial unless the tester switch is on, every kind to +40 only, the count of signing codes on the subscription's month, metered signing codes past the allowance, the safety cap with its fallback to email and the owner's raise, the meter with the real count and the bar from 80 %. Credits ([ADR 030](adr-030-import-from-documents.md#usage-is-counted-in-credits)): the allowances and a ledger, the welcome gift at the first payment, the charge of an import's known part when it starts and of each scanned page as it is found, with the balance allowed below zero by 150 at most and made up from the next month, the usage line in the upload dialogs, the refusal when credits run out, and the credits meter. The hard stop at the chosen plan's allowance between choosing a plan and the first payment. The tester switch in place of "with SMS", and the two manual workflows that add credits and signing codes. (Amended 2026-10-31 with the SMS and credit rules above.)
 11. The emails: trial ending (7, 3, 1 days; 7 and 1 since the [amendment of 2026-12-16](#amendment-2026-12-16-trial-and-read-only-emails)), payment failed, a payment waiting for the client's confirmation, a card about to expire (30 and 7 days before, [amendment of 2026-12-17](#amendment-2026-12-17-card-about-to-expire)), read-only and the deletion countdown, limits passed, signing codes at 80 %, at 100 % and at the safety cap, to the owner.
-12. "Exportă tot", the per-client handover link, "Anunță participanții", and the deletion job.
+12. "Exportă tot", the per-client handover link, "Anunță participanții", and the deletion job. (Amended 2026-12-20: split. The export, now „Export date”, and the employee's portal download are #638, [below](#amendment-2026-12-20-the-organization-archive-and-the-employees-download); the handover link, „Anunță participanții” and the deletion job are #1657.)
 13. The two Profesional lines already sold: "Fiecare coleg își vede clienții lui" and "Poți scoate marca SSM Ușor din documente", a switch in Setări; the line is printed until the owner turns it off (#653, `docs/document-branding.md`). (Amended 2026-12-19: per-colleague client assignment was removed from the plans and copy; Profesional's feature lines live in `packages/contracts/src/plan-copy.ts`, shared by the marketing site and the app.)
 14. The site: the FAQ and table changes above, a credits row in the comparison table, a short point on credits in the Terms with a new terms version (to the lawyer with #629), the pricing buttons turned to sign-up (`pricingCta` in `pricing.ts`), the header's "Creează un cont" linked, Stripe and Oblio named in the privacy policy.
 15. Registration made public: the CAPTCHA ADR 004 requires before the page is linked (on since 2026-10-31, see ADR 004's amendment), and the answers to #628 and #629. Stripe's live verification, the Stripe and Oblio credentials in both environments, and the dashboard settings above were done on 2026-10-27; the webhook secrets follow the setup script.
@@ -489,3 +490,203 @@ An owner learned that the card had expired only when a renewal failed. The API n
 **Where the expiry comes from.** Stripe announces no expiring card for PaymentMethods, checked in [its list of events](https://docs.stripe.com/api/events/types) on 2026-12-17. `customer.source.expiring` "only works with legacy integrations using Card or Source objects", and the `payment_method.*` events are `attached`, `detached`, `updated` and `automatically_updated`, all sent after a change. Stripe's own email about expiring cards cannot be used, since it does not exist in Romanian. So the morning cron reads the card from Stripe, for the `active` subscriptions without an end of access only: one call each, which brings the subscription, its default payment method and the customer's, charged when the subscription has none. The answer is also checked again for a cancellation or a failed payment whose webhook is late. The expiry is not stored: a copy would need its own webhook to stay true. A Stripe error for one organization is logged and the others go on; the next morning tries again. The run costs one Stripe call a morning for every paid subscription, read in one unpaged query: fine for hundreds of them, and the point to store the expiry instead, kept true by the `payment_method.*` events, is well before a thousand, where the query's row limit and the Worker's limit on outgoing requests both cut the run short.
 
 **Once per card.** The claim is the same `customer_notified` row, with a key made of the notice, the subscription and the card's expiry month. A replaced card that expires later gets its own emails.
+
+## Amendment 2026-12-20: the organization archive and the employee's download
+
+Step 12 of the order of work is split in two. This amendment is the first part, [#638](https://github.com/PCRinus/ssm-usor/issues/638): the export tab, now named **„Export date”**, and an employee's download of their own documents in the portal. The second part, [#1657](https://github.com/PCRinus/ssm-usor/issues/1657), covers the per-client handover link, „Anunță participanții”, the deletion job with its 7- and 1-day reminders, and an owner deleting the organization before access ends. Until that part is decided, what this ADR says about those things stands.
+
+The screens, the emails and the copy were approved on the OpenPencil canvas `designs/organisation-export.fig` on 2026-12-20: where the tab sits (page 1), its states (page 2), the two emails (page 3) and the portal card (page 4).
+
+### The tab
+
+- **Name and place.** „Export date” sits in Organizație after „Raport ITM”, at `/organizatie/export-date`. The old name, "Exportă tot", read as a command rather than a place; the other tabs are nouns.
+- **Who.** Only owners (the app's „Admin”) see it. Specialists do not see the tab, and the API refuses them.
+- **Links to it.** The read-only bar gains a second link, „Export date”, beside „Reactivează abonamentul”. The cancellation step links to it, as before.
+- **One block.** The tab holds one block, „Arhiva organizației”, with a help link beside its title. It shows the one archive the organization has, in one of these states:
+  - **choosing:** no archive yet, or the last one expired;
+  - **being prepared;**
+  - **ready;**
+  - **failed.**
+
+  There is no list of past archives: there is only ever one, and it expires.
+
+- **Little text.** Every state carries at most one or two lines. What a kind contains, the version in force, the 7 days and the rest go in the help article (below), as [ADR 028](adr-028-help-site.md) intends.
+
+### What goes in
+
+The owner ticks what goes in by kind of content: nine kinds, all ticked except „Ofertele”. Choosing individual clients is [#1656](https://github.com/PCRinus/ssm-usor/issues/1656). A separate box, „Adaugă și clienții arhivați și lucrătorii plecați”, is unticked: by default the archive holds active clients and current employees only.
+
+Of every document, only **the version in force** goes in, which is the issued revision; older revisions stay out. A document never issued comes as its Word draft named „ciornă”, as in today's per-client download, so the provider's work is not lost.
+
+| Kind (label)            | Ticked | What it holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentația clienților | yes    | Per client, the SSM and SU documents: the PDF made at issuing, and the Word file with its annexes.                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Lucrătorii              | yes    | Per client: the register of employees and their training records as CSV. Per employee: the SSM and SU sheets signed electronically, as the signed PDFs stored at signing, each with its signature evidence as CSV (one row per `training_signatures` row, voided ones included). The electronic-signature addendum ([ADR 023](adr-023-advanced-electronic-signature.md)) and the SSM duties acknowledgement ([ADR 046](adr-046-ssm-duties-for-job-descriptions.md)), when signed, each with its evidence. Their test sheets. |
+| Fișierele încărcate     | yes    | Per client, the uploaded files as uploaded, and the service contract: issued, and signed when it came back.                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Accidentele de muncă    | yes    | Per client, each case as a folder, as [ADR 050](adr-050-work-accidents.md) lists.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Rapoartele ITM          | yes    | Each report, as [ADR 051](adr-051-itm-semi-annual-report.md) lists.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Biblioteca ta           | yes    | The organization's own instructions as the Word files the app downloads, and the risk and test library as CSV.                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Planurile de evacuare   | yes    | Per client, the saved plan PDFs.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Facturile               | yes    | The subscription's invoices, as the PDFs the Abonament tab offers.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Ofertele                | no     | Per offer: its data, contacts and notes as CSV, its files, and its contract. On Start, the existing offers are exported too: reading and downloading them is allowed on every plan.                                                                                                                                                                                                                                                                                                                                          |
+
+**Sheets signed only on paper** are not printed for the archive. Their training records are in the CSV, and the signed paper is the employer's original. Printing them would mean one conversion per employee and per set: hours of the PDF Worker for a large organization.
+
+**Rows become CSV** in UTF-8 with a byte-order mark, separated by `;`, so that Excel set up for Romanian opens them in columns. The repository has no spreadsheet library, and CSV needs none.
+
+**Always left out:** the audit log, Radar, imports and their improvement copies, usage counts, and members' accounts and settings. These are the platform's records or the provider's working state, not the provider's documentation. The lead line's „toate datele organizației” is read that way, and the help article says so.
+
+**Layout.** One zip, named `<organizație> - arhivă <zz.ll.aaaa>.zip`:
+
+- `Cuprins.txt`: the organization, the date, who asked for the archive, what was ticked, and how many files;
+- `Clienți/<client>/…`, with the subfolders `Documentație SSM`, `Documentație SU`, `Lucrători`, `Fișiere`, `Accidente de muncă` and `Planuri de evacuare`;
+- `Clienți arhivați/<client>/…` when the box is ticked;
+- `Rapoarte ITM`, `Biblioteca`, `Facturi` and `Oferte`.
+
+### How it is built
+
+**The row.** `organization_exports` holds, for each export:
+
+- the organization, who asked and when;
+- the choice: the kinds ticked, and whether archived clients and former employees are added;
+- the state: `preparing`, `ready`, `failed` or `expired`;
+- its progress;
+- once ready: when it became ready, when it expires, its size and its Storage path.
+
+At most one row per organization is `preparing` or `ready`. Asking while one is `preparing` is refused (`409 export_in_progress`). Asking while one is `ready` replaces it: the old file is deleted when the new one is asked for, so there is one archive at a time, as the tab says. A `failed` row keeps its choice, so the form opens with it.
+
+Owners read their organization's rows. Only the API writes them, with the secret key. [ADR 033](adr-033-audit-log.md)'s trigger records each request, since a request is a write. A download is a read and is not recorded, as ADR 033's "What is not stored" says of reads.
+
+**The queue.** A new queue, `ssm-usor-export` (`-non-prod` on non-prod), has a dead-letter queue as the import's has. The API Worker consumes it, as it consumes imports.
+
+Mircea asked whether it should get a Worker of its own. It does not:
+
+- Cloudflare's limits apply per invocation either way:
+  - 15 minutes of wall time;
+  - 30 seconds of CPU by default, 5 minutes at most;
+  - 10,000 subrequests by default;
+  - 128 MB per isolate, shared by the invocations it runs at once.
+- The code that finds the version in force, adds the Word annexes, names the files and checks the plan lives in the API. A separate Worker would first need all of it moved into packages.
+
+The consumer takes one message at a time, with at most two running at once, to keep within that memory.
+
+**Slices.** One invocation cannot read a whole organization: that is thousands of files. The export is therefore built in slices:
+
+- one message per client;
+- one message per organization-level kind (the library, the ITM reports, the invoices, the offers).
+
+Each slice:
+
+- reads at most six files at once, as the per-client download does;
+- stores files without compressing them, since PDF and Word files are compressed already and CSV files are small;
+- streams them into a part object of its own in a private Storage bucket, `organization-exports`;
+- records each entry's name, size and CRC;
+- marks itself done.
+
+A retried slice rewrites only its own part.
+
+**The join.** When the last slice is done, one more message writes the final zip, through Supabase Storage's resumable upload in 6 MB chunks:
+
+1. the parts' bytes, in order;
+2. the central directory;
+3. ZIP64 records when the archive passes 4 GiB or 65,535 entries.
+
+Then it deletes the parts. No step holds more than a few files in memory. Supabase Storage is chosen over R2 because it is already in the privacy texts as the store of this data, in the EU; the bucket's size limit is set to the project's. It is one file, not split ([#1655](https://github.com/PCRinus/ssm-usor/issues/1655) revisits this after measuring the largest archive on non-prod).
+
+**Failure.** If a slice's or the join's last delivery fails, the export is marked `failed`. The person who asked gets an email, and the operator gets an alert in the import alerts' channel ([ADR 037](adr-037-import-quality-and-alerts.md)).
+
+**Ready.** The export becomes `ready`, with its size, and the person who asked gets an email. It expires 7 days later, or when the organization's data is deleted if that comes first. An archive asked for on day 28 of read-only access therefore expires with the account.
+
+**The emails.** Two Romanian emails go through the mail Worker, to the person who asked only:
+
+- **the archive is ready:** what it holds, its size, when it expires;
+- **it could not be prepared.**
+
+Their button opens the tab, never the file. The archive holds workers' health data (blood group, for example), so a forwarded email must not open it: downloading needs an owner's sign-in. The approved emails' „până pe …” becomes „expiră …”, as on the tab.
+
+**Download.** An owner asks the API for the file. The API checks the expiry at that moment, so „Expiră azi, la 14:41” holds to the minute. It answers with a 60-second signed Storage URL that downloads under the archive's name.
+
+**Expiry.** The nightly job deletes expired files and marks their rows `expired`. Until it runs, the tab already shows an expired row as gone.
+
+**Read-only access.** Asking for an export joins the read-only allowlist: it writes only the export's own row. Downloading is a read.
+
+**Impersonation.** Both are refused during an impersonation (`impersonation_refused`). The email would go to the member, which [ADR 038](adr-038-admin-area.md) refuses, and a bulk copy of an organization's personal data is not support work.
+
+**Plans.** The export is in every plan and in the trial.
+
+**Deletion.** Deleting an organization deletes its exports and their files.
+
+### The employee's download in the portal
+
+**The card.** The portal's Datele mele page gains a card, „Documentele și datele tale”, in its side column, with a dark „Descarcă tot” button. On a phone it comes after the data cards.
+
+Two other places were drawn and turned down:
+
+- Instruiri: the card crowded that page, on a phone above all.
+- A page of its own: the phone bar already holds four places ([ADR 022](adr-022-participants-and-the-portal.md)), so it would still need a link from Datele mele.
+
+**What it holds, for the employee signed in, and only their own:**
+
+- their SSM and SU sheets:
+  - the signed PDF with its evidence, when signed electronically;
+  - the stamped copy the portal prints, to print;
+- the electronic-signature addendum and the SSM duties acknowledgement, when signed;
+- their test sheets;
+- their data as Datele mele shows it, as a text file;
+- for the victim of a case whose investigation is closed: the investigation report, the FIAM and their own statement, which the portal already lists ([ADR 050](adr-050-work-accidents.md)).
+
+**What it never holds:**
+
+- other people's statements and evidence;
+- drafts;
+- open cases;
+- the client's documentation.
+
+**The legal basis.** The right comes from GDPR art. 15(3), a copy of one's personal data, limited by art. 15(4), the rights of others. It is not portability (art. 20), since the employer processes these data under a legal obligation. The SSM rules give the worker no copy of their own: the employer keeps the sheet (H.G. 1425/2006 art. 81(4)), from hiring until the employment ends (art. 81(5)). A victim is owed the investigation report (art. 132(1)) and the FIAM (art. 140(4)). The processing agreement promises that we help the provider answer such requests.
+
+**How it is built.** The files are few and small, so the zip is made at once in the request, as the per-client download is made, with no queue and no email. Since it is a read, it works in read-only access too.
+
+**Who can use it.** Only a participant who is an employee. An administrator who is also an employee gets only their own documents. A client administrator's download of all the client's employees is not part of this amendment: it waits for #1657 or comes as a piece of its own.
+
+### Help
+
+A new article, `organizatie/export-date.md` (topic `organizatie.export-date`), explains:
+
+- what each kind holds, and what is always left out;
+- that only active clients and current employees go in unless the box is ticked;
+- that only the version in force of each document goes in;
+- how long preparing takes, and that the page can be closed meanwhile;
+- the 7 days, and the earlier expiry with the account;
+- that there is one archive at a time, and a new one replaces it;
+- who gets the email, and why the link needs a sign-in.
+
+The canvas lists these explanations in its row „Ce trece în articolul de ajutor”. The portal has no help site, so its card carries its one line itself.
+
+### Renaming
+
+"Exportă tot" becomes „Export date” everywhere the build touches:
+
+- the read-only bar and the cancellation step;
+- the access-notice email's test;
+- these ADRs, through the pointers added to ADR 050 and ADR 051.
+
+The earlier text of this ADR keeps the name it was written with. The Terms (point 6) and the processing agreement (point 9) do not name the tab. They promise an export of the documents in PDF or Word, which still holds, so the terms version does not change.
+
+### What this replaces
+
+- **"Cancelling and ending an account", second paragraph.** The archive's contents now come from the kinds the owner ticks, and the emailed link opens the tab, never the file. Its place, owner-only and linked from the read-only bar and the cancellation step, is unchanged, under the new name.
+- **Step 12.** It becomes this part (#638) and the second part (#1657).
+
+### Order of work
+
+1. This amendment, and the canvas file beside it.
+2. The contract in `packages/contracts`, and the generated client:
+   - the export's state, request and download;
+   - the portal download.
+3. Then, side by side against that contract:
+   1. the database: `organization_exports`, its policies and audit, the bucket, and the queue in the deploy workflow;
+   2. the API: the request, the slices and the join, the download, the expiry, the emails and the alert;
+   3. the tab in the app;
+   4. the portal card and its endpoint;
+   5. the help article.
+4. Measuring the largest archive on non-prod, for #1655.
