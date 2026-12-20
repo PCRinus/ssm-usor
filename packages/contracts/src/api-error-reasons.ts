@@ -56,6 +56,7 @@ const otherApiErrorReasons = [
   'already_signed',
   'already_subscribed',
   'annex_not_in_library',
+  'archive_too_large',
   'cannot_certify',
   'card_declined',
   'checkout_in_progress',

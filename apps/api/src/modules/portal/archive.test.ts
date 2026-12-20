@@ -14,10 +14,13 @@ import {
   type UpstreamCall,
   type UpstreamRoutes,
 } from '../../test/upstream';
+import { toCsvBytes } from './csv';
 
 const organizationId = '4d1c2a9e-7b3f-4e8a-9c5d-2f6b8a0e1c3d';
 const clientId = 'c1c1c1c1-0000-4000-8000-000000000001';
+const otherClientId = 'c1c1c1c1-0000-4000-8000-000000000009';
 const employeeId = 'e1e1e1e1-0000-4000-8000-000000000001';
+const otherEmployeeId = 'e1e1e1e1-0000-4000-8000-000000000009';
 const participantId = '88888888-0000-4000-8000-000000000001';
 const adminParticipantId = '88888888-0000-4000-8000-000000000002';
 const otherAccountId = '99999999-0000-4000-8000-000000000009';
@@ -25,7 +28,8 @@ const ssmSheetId = 's1s1s1s1-0000-4000-8000-000000000001';
 const suSheet1Id = 's1s1s1s1-0000-4000-8000-000000000002';
 const suSheet2Id = 's1s1s1s1-0000-4000-8000-000000000003';
 const ssmRecordId = 'r1r1r1r1-0000-4000-8000-000000000001';
-const suRecordId = 'r1r1r1r1-0000-4000-8000-000000000002';
+const suRecord1Id = 'r1r1r1r1-0000-4000-8000-000000000002';
+const suRecord2Id = 'r1r1r1r1-0000-4000-8000-000000000003';
 const testSheetId = 't1t1t1t1-0000-4000-8000-000000000001';
 const testResultId = 't2t2t2t2-0000-4000-8000-000000000001';
 const dutiesScanFileId = 'f1f1f1f1-0000-4000-8000-000000000001';
@@ -37,8 +41,6 @@ const fiamRevisionId = 'd2d2d2d2-0000-4000-8000-000000000001';
 const reportRevisionId = 'd3d3d3d3-0000-4000-8000-000000000001';
 
 const archivePath = `/portal/participants/${participantId}/archive`;
-
-import { toCsvBytes } from './csv';
 
 const encode = (text: string) => new TextEncoder().encode(text);
 const decode = (bytes: Uint8Array) => new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
@@ -171,7 +173,7 @@ const ssmRecord = {
 };
 
 const paperRecord = {
-  id: suRecordId,
+  id: suRecord1Id,
   occupation: 'Sudor',
   admitted_on: null,
   admitted_by_name: null,
@@ -194,7 +196,13 @@ const paperRecord = {
   training_signatures: [],
 };
 
-const makeSheet = (id: string, domain: 'ssm' | 'su', sequence: number, storagePath: string) => ({
+const makeSheet = (
+  id: string,
+  domain: 'ssm' | 'su',
+  sequence: number,
+  storagePath: string,
+  overrides: Record<string, unknown> = {}
+) => ({
   id,
   organization_id: organizationId,
   client_id: clientId,
@@ -209,6 +217,84 @@ const makeSheet = (id: string, domain: 'ssm' | 'su', sequence: number, storagePa
   certified_at: '2026-01-06T10:15:00Z',
   created_at: '2026-01-06T10:00:00Z',
   form_version: 1,
+  ...overrides,
+});
+
+const makeAgreement = (overrides: Record<string, unknown> = {}) => ({
+  organization_id: organizationId,
+  client_id: clientId,
+  employee_id: employeeId,
+  state: 'signed_electronically',
+  text_version: 2,
+  generated_at: '2026-01-01T08:00:00Z',
+  signed_at: '2026-01-02T09:00:00Z',
+  client_file_id: null,
+  storage_path: 'agreements/emp.pdf',
+  employee_signed_at: '2026-01-01T09:00:00Z',
+  employer_signed_at: '2026-01-02T09:00:00Z',
+  withdrawal_requested_on: null,
+  withdrawal_file_id: null,
+  withdrawn_at: null,
+  employee_signing_agreement_renewals: null,
+  ...overrides,
+});
+
+const makeTestSheet = (overrides: Record<string, unknown> = {}) => ({
+  id: testSheetId,
+  organization_id: organizationId,
+  client_id: clientId,
+  employee_id: employeeId,
+  test_result_id: testResultId,
+  storage_path: 'tests/hiring-ssm.pdf',
+  test_results: {
+    domain: 'ssm' as const,
+    test: 'hiring' as const,
+    taken_on: '2026-01-06',
+    source: 'portal' as const,
+  },
+  ...overrides,
+});
+
+const electronicTrainingSig = (recordId: string, overrides: Record<string, unknown> = {}) => ({
+  training_record_id: recordId,
+  slot: 'trainee',
+  method: 'electronic',
+  signer_account_id: testUser.id,
+  signer_name: 'Popescu Ion',
+  channel: 'sms',
+  address: '+40 722 111 222',
+  code_sent_at: '2026-01-06T10:14:00Z',
+  code_verified_at: '2026-01-06T10:14:55Z',
+  signed_at: '2026-01-06T10:15:00Z',
+  digest_before: 'aaa',
+  digest_after: 'bbb',
+  certificate_serial: 'CERT-EMP-1',
+  client_ip: '198.51.100.10',
+  user_agent: 'Mozilla/5.0 EmployeeBrowser',
+  signing_session_id: 'sess-emp-1',
+  voided_at: null,
+  void_reason: null,
+  ...overrides,
+});
+
+const electronicTestSig = (sheetId: string, overrides: Record<string, unknown> = {}) => ({
+  test_sheet_id: sheetId,
+  slot: 'trainee',
+  method: 'electronic',
+  signer_account_id: testUser.id,
+  signer_name: 'Popescu Ion',
+  channel: 'sms',
+  address: '+40 722 111 222',
+  code_sent_at: '2026-01-06T11:00:00Z',
+  code_verified_at: '2026-01-06T11:01:00Z',
+  signed_at: '2026-01-06T11:02:00Z',
+  digest_before: 'ts-1',
+  digest_after: 'ts-2',
+  certificate_serial: 'CERT-EMP-TS',
+  client_ip: '198.51.100.10',
+  user_agent: 'Mozilla/5.0 EmployeeBrowser',
+  signing_session_id: 'sess-ts-1',
+  ...overrides,
 });
 
 const revision = (id: string, issuedAt: string, path: string, status = 'issued') => ({
@@ -263,6 +349,24 @@ const filedStatement = {
     deleting_at: null,
   },
 };
+
+function streamedBytes(sizeBytes: number): Response {
+  const chunkSize = 1024 * 1024;
+  const chunk = new Uint8Array(chunkSize);
+  let remaining = sizeBytes;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (remaining <= 0) {
+        controller.close();
+        return;
+      }
+      const next = Math.min(chunkSize, remaining);
+      controller.enqueue(next === chunkSize ? chunk : chunk.subarray(0, next));
+      remaining -= next;
+    },
+  });
+  return new Response(body, { status: 200 });
+}
 
 function setupUpstream(
   options: {
@@ -334,7 +438,7 @@ beforeEach(() => {
 });
 
 describe('GET /portal/participants/:participantId/archive', () => {
-  it('builds a zip with signed sheets, stamped reading copy, addendum, duties scan, test sheets, accident docs and Datele mele.txt', async () => {
+  it('builds a zip with signed sheets, stamped reading copy, addendum, duties scan, test sheets, accident docs and Datele mele.txt and scopes every query', async () => {
     setupUpstream({
       records: [ssmRecord, paperRecord],
       ssmSheets: [makeSheet(ssmSheetId, 'ssm', 1, 'sheets/ssm-1.pdf')],
@@ -344,64 +448,27 @@ describe('GET /portal/participants/:participantId/archive', () => {
       ],
       sheetRows: [
         { signed_sheet_id: ssmSheetId, training_record_id: ssmRecordId },
-        { signed_sheet_id: suSheet1Id, training_record_id: suRecordId },
+        { signed_sheet_id: suSheet1Id, training_record_id: suRecord1Id },
+        { signed_sheet_id: suSheet2Id, training_record_id: suRecord2Id },
       ],
       trainingSignatures: [
-        {
-          training_record_id: ssmRecordId,
-          slot: 'trainee',
-          method: 'electronic',
-          signer_account_id: testUser.id,
-          signer_name: 'Popescu Ion',
-          channel: 'sms',
-          address: '+40 722 111 222',
-          code_sent_at: '2026-01-06T10:14:00Z',
-          code_verified_at: '2026-01-06T10:14:55Z',
-          signed_at: '2026-01-06T10:15:00Z',
-          digest_before: 'aaa',
-          digest_after: 'bbb',
-          certificate_serial: 'CERT-EMP-1',
-          client_ip: '198.51.100.10',
-          user_agent: 'Mozilla/5.0 EmployeeBrowser',
-          signing_session_id: 'sess-emp-1',
-          voided_at: null,
-          void_reason: null,
-        },
-        {
-          training_record_id: ssmRecordId,
+        electronicTrainingSig(ssmRecordId),
+        electronicTrainingSig(ssmRecordId, {
           slot: 'trainer',
-          method: 'electronic',
           signer_account_id: otherAccountId,
           signer_name: 'Ion POP',
           channel: 'email',
           address: 'trainer@example.ro',
-          code_sent_at: '2026-01-06T10:20:00Z',
-          code_verified_at: '2026-01-06T10:20:30Z',
           signed_at: '2026-01-06T10:21:00Z',
-          digest_before: 'bbb',
-          digest_after: 'ccc',
           certificate_serial: 'CERT-TRN-2',
           client_ip: '203.0.113.55',
           user_agent: 'Mozilla/5.0 TrainerBrowser',
           signing_session_id: 'sess-trn-2',
-          voided_at: null,
-          void_reason: null,
-        },
+        }),
+        electronicTrainingSig(suRecord1Id),
+        electronicTrainingSig(suRecord2Id),
       ],
-      agreement: {
-        state: 'signed_electronically',
-        text_version: 2,
-        generated_at: '2026-01-01T08:00:00Z',
-        signed_at: '2026-01-02T09:00:00Z',
-        client_file_id: null,
-        storage_path: 'agreements/emp.pdf',
-        employee_signed_at: '2026-01-01T09:00:00Z',
-        employer_signed_at: '2026-01-02T09:00:00Z',
-        withdrawal_requested_on: null,
-        withdrawal_file_id: null,
-        withdrawn_at: null,
-        employee_signing_agreement_renewals: null,
-      },
+      agreement: makeAgreement(),
       agreementSignatures: [
         {
           party: 'employee',
@@ -446,56 +513,21 @@ describe('GET /portal/participants/:participantId/archive', () => {
           original_file_name: 'Atributii SSM semnate.PDF',
         },
       ],
-      testSheets: [
-        {
-          id: testSheetId,
-          test_result_id: testResultId,
-          storage_path: 'tests/hiring-ssm.pdf',
-          test_results: {
-            domain: 'ssm',
-            test: 'hiring',
-            taken_on: '2026-01-06',
-            source: 'portal',
-          },
-        },
-      ],
+      testSheets: [makeTestSheet()],
       testSheetSignatures: [
-        {
-          test_sheet_id: testSheetId,
-          slot: 'trainee',
-          method: 'electronic',
-          signer_account_id: testUser.id,
-          signer_name: 'Popescu Ion',
-          channel: 'sms',
-          address: '+40 722 111 222',
-          code_sent_at: '2026-01-06T11:00:00Z',
-          code_verified_at: '2026-01-06T11:01:00Z',
-          signed_at: '2026-01-06T11:02:00Z',
-          digest_before: 'ts-1',
-          digest_after: 'ts-2',
-          certificate_serial: 'CERT-EMP-TS',
-          client_ip: '198.51.100.10',
-          user_agent: 'Mozilla/5.0 EmployeeBrowser',
-          signing_session_id: 'sess-ts-1',
-        },
-        {
-          test_sheet_id: testSheetId,
+        electronicTestSig(testSheetId),
+        electronicTestSig(testSheetId, {
           slot: 'examiner',
-          method: 'electronic',
           signer_account_id: otherAccountId,
           signer_name: 'Specialist SSM',
           channel: 'email',
           address: 'specialist@ssm.ro',
-          code_sent_at: '2026-01-06T12:00:00Z',
-          code_verified_at: '2026-01-06T12:01:00Z',
           signed_at: '2026-01-06T12:02:00Z',
-          digest_before: 'ts-2',
-          digest_after: 'ts-3',
           certificate_serial: 'CERT-EX-TS',
           client_ip: '203.0.113.77',
           user_agent: 'Mozilla/5.0 ExaminerBrowser',
           signing_session_id: 'sess-ts-2',
-        },
+        }),
       ],
       accidentCases: [approvedCommissionCase()],
       accidentStatements: [filedStatement],
@@ -530,6 +562,7 @@ describe('GET /portal/participants/:participantId/archive', () => {
       'Fișa atribuții SSM.pdf',
       'Instruiri SSM/Dovezi semnături SSM.csv',
       'Instruiri SSM/Fișa SSM.pdf',
+      'Instruiri SU/Dovezi semnături SU.csv',
       'Instruiri SU/Fișa SU - 1.pdf',
       'Instruiri SU/Fișa SU - 2.pdf',
       'Instruiri SU/Fișa SU - copie de citire.pdf',
@@ -551,69 +584,158 @@ describe('GET /portal/participants/:participantId/archive', () => {
     expect(myData).toContain('Durata: 25 de minute');
     expect(myData).toContain('I.P.S.S.M. Art. 1 - 60');
     expect(myData).toContain('Transcrisă de pe fișă. Semnată pe hârtie.');
+    expect(myData).not.toContain('Lipsesc din arhivă');
+
+    const paramsOf = (path: string) =>
+      callsTo(path).map((call) => Object.fromEntries(call.url.searchParams));
+
+    for (const params of paramsOf('/rest/v1/employees')) {
+      expect(params).toMatchObject({
+        id: `eq.${employeeId}`,
+        client_id: `eq.${clientId}`,
+        organization_id: `eq.${organizationId}`,
+      });
+    }
+    expect(paramsOf('/rest/v1/training_records')[0]).toMatchObject({
+      employee_id: `eq.${employeeId}`,
+      client_id: `eq.${clientId}`,
+      organization_id: `eq.${organizationId}`,
+    });
+    for (const params of paramsOf('/rest/v1/signed_sheets')) {
+      expect(params).toMatchObject({
+        employee_id: `eq.${employeeId}`,
+        client_id: `eq.${clientId}`,
+        organization_id: `eq.${organizationId}`,
+      });
+    }
+    expect(paramsOf('/rest/v1/signed_sheet_rows')[0]).toMatchObject({
+      client_id: `eq.${clientId}`,
+    });
+    expect(paramsOf('/rest/v1/training_signatures')[0]).toMatchObject({
+      client_id: `eq.${clientId}`,
+      organization_id: `eq.${organizationId}`,
+    });
+    expect(paramsOf('/rest/v1/employee_signing_agreements')[0]).toMatchObject({
+      employee_id: `eq.${employeeId}`,
+      client_id: `eq.${clientId}`,
+      organization_id: `eq.${organizationId}`,
+    });
+    expect(paramsOf('/rest/v1/agreement_signatures')[0]).toMatchObject({
+      employee_id: `eq.${employeeId}`,
+      client_id: `eq.${clientId}`,
+      organization_id: `eq.${organizationId}`,
+    });
+    expect(paramsOf('/rest/v1/employee_duty_acknowledgements')[0]).toMatchObject({
+      employee_id: `eq.${employeeId}`,
+      client_id: `eq.${clientId}`,
+      organization_id: `eq.${organizationId}`,
+    });
+    expect(paramsOf('/rest/v1/test_sheets')[0]).toMatchObject({
+      employee_id: `eq.${employeeId}`,
+      client_id: `eq.${clientId}`,
+      organization_id: `eq.${organizationId}`,
+    });
+    expect(paramsOf('/rest/v1/test_sheet_signatures')[0]).toMatchObject({
+      client_id: `eq.${clientId}`,
+      organization_id: `eq.${organizationId}`,
+    });
+    expect(paramsOf('/rest/v1/client_files')[0]).toMatchObject({
+      client_id: `eq.${clientId}`,
+      organization_id: `eq.${organizationId}`,
+    });
+    expect(paramsOf('/rest/v1/work_accident_statements')[0]).toMatchObject({
+      employee_id: `eq.${employeeId}`,
+      client_id: `eq.${clientId}`,
+      organization_id: `eq.${organizationId}`,
+    });
+    expect(paramsOf('/rest/v1/work_accident_cases')[0]).toMatchObject({
+      'mine.employee_id': `eq.${employeeId}`,
+      client_id: `eq.${clientId}`,
+      organization_id: `eq.${organizationId}`,
+    });
   });
 
-  it('redacts other signers in training, agreement and test evidence CSVs and escapes CSV formulas', async () => {
+  it('never includes a sheet, test sheet or agreement belonging to another employee or client', async () => {
+    setupUpstream({
+      ssmSheets: [
+        makeSheet(ssmSheetId, 'ssm', 1, 'sheets/other-employee.pdf', {
+          employee_id: otherEmployeeId,
+        }),
+      ],
+      suSheets: [
+        makeSheet(suSheet1Id, 'su', 1, 'sheets/other-client.pdf', {
+          client_id: otherClientId,
+        }),
+      ],
+      sheetRows: [
+        { signed_sheet_id: ssmSheetId, training_record_id: ssmRecordId },
+        { signed_sheet_id: suSheet1Id, training_record_id: suRecord1Id },
+      ],
+      trainingSignatures: [electronicTrainingSig(ssmRecordId), electronicTrainingSig(suRecord1Id)],
+      testSheets: [
+        makeTestSheet({ employee_id: otherEmployeeId, storage_path: 'tests/other-emp.pdf' }),
+        makeTestSheet({
+          id: 't1t1t1t1-0000-4000-8000-000000000009',
+          client_id: otherClientId,
+          storage_path: 'tests/other-client.pdf',
+        }),
+      ],
+      testSheetSignatures: [
+        electronicTestSig(testSheetId),
+        electronicTestSig('t1t1t1t1-0000-4000-8000-000000000009'),
+      ],
+      agreement: makeAgreement({
+        employee_id: otherEmployeeId,
+        storage_path: 'agreements/other.pdf',
+      }),
+      storageObjects: {
+        'documents/sheets/other-employee.pdf': encode('%PDF-other-emp'),
+        'documents/sheets/other-client.pdf': encode('%PDF-other-client'),
+        'documents/tests/other-emp.pdf': encode('%PDF-other-test-emp'),
+        'documents/tests/other-client.pdf': encode('%PDF-other-test-client'),
+        'documents/agreements/other.pdf': encode('%PDF-other-agreement'),
+      },
+    });
+
+    const response = await apiRequest(archivePath, {}, buildEnv({ PDF_CONVERSION: undefined }));
+    expect(response.status).toBe(200);
+    const files = unzipSync(new Uint8Array(await response.arrayBuffer()));
+    expect(Object.keys(files)).toEqual(['Datele mele.txt']);
+    expect(callsTo('/storage/v1/object/sign/*')).toHaveLength(0);
+  });
+
+  it('redacts other signers (including void_reason while keeping voided_at) in evidence CSVs and escapes CSV formulas', async () => {
     setupUpstream({
       records: [ssmRecord],
       ssmSheets: [makeSheet(ssmSheetId, 'ssm', 1, 'sheets/ssm-1.pdf')],
       sheetRows: [{ signed_sheet_id: ssmSheetId, training_record_id: ssmRecordId }],
       trainingSignatures: [
-        {
-          training_record_id: ssmRecordId,
-          slot: 'trainee',
-          method: 'electronic',
-          signer_account_id: testUser.id,
+        electronicTrainingSig(ssmRecordId, {
           signer_name: 'Popescu; "Ion"',
-          channel: 'sms',
-          address: '+40 722 111 222',
-          code_sent_at: '2026-01-06T10:14:00Z',
-          code_verified_at: '2026-01-06T10:14:55Z',
-          signed_at: '2026-01-06T10:15:00Z',
-          digest_before: 'aaa',
-          digest_after: 'bbb',
-          certificate_serial: 'CERT-EMP-1',
-          client_ip: '198.51.100.10',
           user_agent: 'EmployeeAgent/1.0',
-          signing_session_id: 'sess-emp-1',
-          voided_at: null,
-          void_reason: null,
-        },
-        {
-          training_record_id: ssmRecordId,
+        }),
+        electronicTrainingSig(ssmRecordId, {
+          signed_at: '2026-01-05T09:00:00Z',
+          voided_at: '2026-01-05T09:30:00Z',
+          void_reason: 'Dată greșită pe propriul rând',
+          user_agent: 'EmployeeAgent/1.0',
+        }),
+        electronicTrainingSig(ssmRecordId, {
           slot: 'trainer',
-          method: 'electronic',
           signer_account_id: otherAccountId,
           signer_name: '=HYPERLINK("http://evil")',
           channel: 'email',
           address: 'secret-trainer@example.ro',
-          code_sent_at: '2026-01-06T10:20:00Z',
-          code_verified_at: '2026-01-06T10:20:30Z',
           signed_at: '2026-01-06T10:21:00Z',
-          digest_before: 'bbb',
-          digest_after: 'ccc',
           certificate_serial: 'CERT-TRN-2',
           client_ip: '203.0.113.55',
           user_agent: 'TrainerBrowser/9.0',
           signing_session_id: 'sess-trn-2',
-          voided_at: null,
-          void_reason: null,
-        },
+          voided_at: '2026-01-06T10:25:00Z',
+          void_reason: 'Înlocuit de colegul Radu Popa',
+        }),
       ],
-      agreement: {
-        state: 'signed_electronically',
-        text_version: 2,
-        generated_at: '2026-01-01T08:00:00Z',
-        signed_at: '2026-01-02T09:00:00Z',
-        client_file_id: null,
-        storage_path: 'agreements/emp.pdf',
-        employee_signed_at: '2026-01-01T09:00:00Z',
-        employer_signed_at: '2026-01-02T09:00:00Z',
-        withdrawal_requested_on: null,
-        withdrawal_file_id: null,
-        withdrawn_at: null,
-        employee_signing_agreement_renewals: null,
-      },
+      agreement: makeAgreement(),
       agreementSignatures: [
         {
           party: 'employee',
@@ -650,56 +772,21 @@ describe('GET /portal/participants/:participantId/archive', () => {
           signing_session_id: 'sess-ag-2',
         },
       ],
-      testSheets: [
-        {
-          id: testSheetId,
-          test_result_id: testResultId,
-          storage_path: 'tests/hiring-ssm.pdf',
-          test_results: {
-            domain: 'ssm',
-            test: 'hiring',
-            taken_on: '2026-01-06',
-            source: 'portal',
-          },
-        },
-      ],
+      testSheets: [makeTestSheet()],
       testSheetSignatures: [
-        {
-          test_sheet_id: testSheetId,
-          slot: 'trainee',
-          method: 'electronic',
-          signer_account_id: testUser.id,
-          signer_name: 'Popescu Ion',
-          channel: 'sms',
-          address: '+40 722 111 222',
-          code_sent_at: '2026-01-06T11:00:00Z',
-          code_verified_at: '2026-01-06T11:01:00Z',
-          signed_at: '2026-01-06T11:02:00Z',
-          digest_before: 'ts-1',
-          digest_after: 'ts-2',
-          certificate_serial: 'CERT-EMP-TS',
-          client_ip: '198.51.100.10',
-          user_agent: 'EmployeeAgent/1.0',
-          signing_session_id: 'sess-ts-1',
-        },
-        {
-          test_sheet_id: testSheetId,
+        electronicTestSig(testSheetId, { user_agent: 'EmployeeAgent/1.0' }),
+        electronicTestSig(testSheetId, {
           slot: 'examiner',
-          method: 'electronic',
           signer_account_id: otherAccountId,
           signer_name: 'Specialist SSM',
           channel: 'email',
           address: 'secret-examiner@ssm.ro',
-          code_sent_at: '2026-01-06T12:00:00Z',
-          code_verified_at: '2026-01-06T12:01:00Z',
           signed_at: '2026-01-06T12:02:00Z',
-          digest_before: 'ts-2',
-          digest_after: 'ts-3',
           certificate_serial: 'CERT-EX-TS',
           client_ip: '203.0.113.77',
           user_agent: 'ExaminerBrowser/9.0',
           signing_session_id: 'sess-ts-2',
-        },
+        }),
       ],
       storageObjects: {
         'documents/sheets/ssm-1.pdf': encode('%PDF-ssm-1'),
@@ -715,17 +802,19 @@ describe('GET /portal/participants/:participantId/archive', () => {
     const trainingCsv = decode(files['Instruiri SSM/Dovezi semnături SSM.csv']!);
     expect(trainingCsv.startsWith('\uFEFF')).toBe(true);
     const trainingLines = trainingCsv.slice(1).trimEnd().split('\r\n');
-    expect(trainingLines).toHaveLength(3);
+    expect(trainingLines).toHaveLength(4);
     expect(trainingLines[1]).toContain('"Popescu; ""Ion"""');
     expect(trainingLines[1]).toContain(';+40 722 111 222;');
     expect(trainingLines[1]).toContain('198.51.100.10');
     expect(trainingLines[1]).toContain('EmployeeAgent/1.0');
-    expect(trainingLines[2]).toContain('"\'=HYPERLINK(""http://evil"")"');
-    expect(trainingLines[2]).toContain('2026-01-06T10:21:00Z');
-    expect(trainingLines[2]).not.toContain('secret-trainer@example.ro');
-    expect(trainingLines[2]).not.toContain('203.0.113.55');
-    expect(trainingLines[2]).not.toContain('TrainerBrowser');
-    expect(trainingLines[2]).not.toContain('CERT-TRN-2');
+    expect(trainingLines[2]).toContain(';2026-01-05T09:30:00Z;Dată greșită pe propriul rând;');
+    expect(trainingLines[3]).toContain('"\'=HYPERLINK(""http://evil"")"');
+    expect(trainingLines[3]).toContain(';2026-01-06T10:21:00Z;2026-01-06T10:25:00Z;;;;;;;;;;;');
+    expect(trainingLines[3]).not.toContain('Radu Popa');
+    expect(trainingLines[3]).not.toContain('secret-trainer@example.ro');
+    expect(trainingLines[3]).not.toContain('203.0.113.55');
+    expect(trainingLines[3]).not.toContain('TrainerBrowser');
+    expect(trainingLines[3]).not.toContain('CERT-TRN-2');
 
     const agreementCsv = decode(files['Act adițional semnare electronică - dovezi semnături.csv']!);
     expect(agreementCsv.startsWith('\uFEFF')).toBe(true);
@@ -747,23 +836,34 @@ describe('GET /portal/participants/:participantId/archive', () => {
     expect(testCsv).not.toContain('ExaminerBrowser');
   });
 
-  it('includes paper-signed addendum scan and keeps unsigned sheets, drafts and paper tests out', async () => {
+  it('includes paper-signed addendum scan and keeps unsigned, voided-only, paper-only sheets and test sheets out', async () => {
+    const voidedSheetId = 's1s1s1s1-0000-4000-8000-000000000011';
+    const paperSheetId = 's1s1s1s1-0000-4000-8000-000000000012';
+    const unsignedTestId = 't1t1t1t1-0000-4000-8000-000000000011';
+    const paperOnlyTestId = 't1t1t1t1-0000-4000-8000-000000000012';
     setupUpstream({
       records: [paperRecord],
-      agreement: {
+      ssmSheets: [
+        makeSheet(voidedSheetId, 'ssm', 1, 'sheets/voided-only.pdf'),
+        makeSheet(paperSheetId, 'ssm', 2, 'sheets/paper-only.pdf'),
+      ],
+      suSheets: [makeSheet(suSheet1Id, 'su', 1, 'sheets/unsigned.pdf')],
+      sheetRows: [
+        { signed_sheet_id: voidedSheetId, training_record_id: ssmRecordId },
+        { signed_sheet_id: paperSheetId, training_record_id: suRecord1Id },
+      ],
+      trainingSignatures: [
+        electronicTrainingSig(ssmRecordId, { voided_at: '2026-01-07T08:00:00Z' }),
+        electronicTrainingSig(suRecord1Id, { method: 'paper', signer_account_id: null }),
+      ],
+      agreement: makeAgreement({
         state: 'signed_on_paper',
         text_version: 1,
-        generated_at: '2026-01-01T08:00:00Z',
-        signed_at: '2026-01-02T09:00:00Z',
         client_file_id: agreementScanFileId,
         storage_path: null,
         employee_signed_at: null,
         employer_signed_at: null,
-        withdrawal_requested_on: null,
-        withdrawal_file_id: null,
-        withdrawn_at: null,
-        employee_signing_agreement_renewals: null,
-      },
+      }),
       clientFiles: [
         {
           id: agreementScanFileId,
@@ -772,17 +872,21 @@ describe('GET /portal/participants/:participantId/archive', () => {
         },
       ],
       testSheets: [
-        {
+        makeTestSheet({ id: unsignedTestId, storage_path: 'tests/unsigned.pdf' }),
+        makeTestSheet({ id: paperOnlyTestId, storage_path: 'tests/paper-signed.pdf' }),
+        makeTestSheet({
           id: testSheetId,
-          test_result_id: testResultId,
-          storage_path: 'tests/paper.pdf',
+          storage_path: 'tests/paper-source.pdf',
           test_results: {
             domain: 'ssm',
             test: 'hiring',
             taken_on: '2026-01-06',
             source: 'paper',
           },
-        },
+        }),
+      ],
+      testSheetSignatures: [
+        electronicTestSig(paperOnlyTestId, { method: 'paper', signer_account_id: null }),
       ],
       storageObjects: {
         'client-files/scans/agreement.jpg': encode('JPEG-AGREEMENT'),
@@ -800,22 +904,24 @@ describe('GET /portal/participants/:participantId/archive', () => {
     expect(decode(files['Datele mele.txt']!)).toContain('Prevenirea incendiilor');
   });
 
-  it('omits an unsigned addendum draft and applies accident sole-victim and ITM approval rules', async () => {
+  it('leaves out client_file_id on an in_contract agreement, omits unsigned drafts, and applies accident sole-victim and ITM approval rules', async () => {
     setupUpstream({
-      agreement: {
-        state: 'generated',
+      agreement: makeAgreement({
+        state: 'in_contract',
         text_version: 2,
-        generated_at: '2026-01-01T08:00:00Z',
         signed_at: null,
-        client_file_id: null,
+        client_file_id: agreementScanFileId,
         storage_path: null,
         employee_signed_at: null,
         employer_signed_at: null,
-        withdrawal_requested_on: null,
-        withdrawal_file_id: null,
-        withdrawn_at: null,
-        employee_signing_agreement_renewals: null,
-      },
+      }),
+      clientFiles: [
+        {
+          id: agreementScanFileId,
+          storage_path: 'scans/employment-contract.pdf',
+          original_file_name: 'CIM.pdf',
+        },
+      ],
       accidentCases: [
         approvedCommissionCase({
           victims: [{ id: victimId }, { id: 'v2v2v2v2-0000-4000-8000-000000000002' }],
@@ -831,6 +937,7 @@ describe('GET /portal/participants/:participantId/archive', () => {
       storageObjects: {
         'work-accident-statements/statements/mine.pdf': encode('%PDF-statement'),
         'documents/docs/fiam.pdf': encode('%PDF-fiam'),
+        'client-files/scans/employment-contract.pdf': encode('%PDF-cim'),
       },
     });
 
@@ -844,26 +951,131 @@ describe('GET /portal/participants/:participantId/archive', () => {
     ]);
   });
 
-  it('answers 503 pdf_unavailable when building the stamped reading copy fails or the PDF Worker is absent', async () => {
+  it('answers 503 pdf_unavailable before reading other files when the stamped reading copy fails or the PDF Worker is absent', async () => {
     setupUpstream({
       suSheets: [
         makeSheet(suSheet1Id, 'su', 1, 'sheets/su-1.pdf'),
         makeSheet(suSheet2Id, 'su', 2, 'sheets/su-2.pdf'),
       ],
+      sheetRows: [
+        { signed_sheet_id: suSheet1Id, training_record_id: suRecord1Id },
+        { signed_sheet_id: suSheet2Id, training_record_id: suRecord2Id },
+      ],
+      trainingSignatures: [electronicTrainingSig(suRecord1Id), electronicTrainingSig(suRecord2Id)],
+      agreement: makeAgreement(),
+      testSheets: [makeTestSheet()],
+      testSheetSignatures: [electronicTestSig(testSheetId)],
       storageObjects: {
         'documents/sheets/su-1.pdf': encode('%PDF-su-1'),
         'documents/sheets/su-2.pdf': encode('%PDF-su-2'),
+        'documents/agreements/emp.pdf': encode('%PDF-agreement'),
+        'documents/tests/hiring-ssm.pdf': encode('%PDF-test'),
       },
     });
 
     const absent = await apiRequest(archivePath, {}, buildEnv({ PDF_CONVERSION: undefined }));
     expect(absent.status).toBe(503);
     expect(apiErrorResponseSchema.parse(await absent.json()).reason).toBe('pdf_unavailable');
+    expect(callsTo('/storage/v1/object/sign/*')).toHaveLength(0);
 
     mergePdfs.mockRejectedValueOnce(new Error('pdf worker down'));
     const failed = await apiRequest(archivePath, {}, buildEnv());
     expect(failed.status).toBe(503);
     expect(apiErrorResponseSchema.parse(await failed.json()).reason).toBe('pdf_unavailable');
+    const signedPaths = callsTo('/storage/v1/object/sign/*').map((call) => call.url.pathname);
+    expect(signedPaths.every((path) => path.includes('sheets/su-'))).toBe(true);
+  });
+
+  it('skips vanished storage objects and missing file rows and lists them in Datele mele.txt', async () => {
+    setupUpstream({
+      ssmSheets: [makeSheet(ssmSheetId, 'ssm', 1, 'sheets/ssm-1.pdf')],
+      sheetRows: [{ signed_sheet_id: ssmSheetId, training_record_id: ssmRecordId }],
+      trainingSignatures: [electronicTrainingSig(ssmRecordId)],
+      dutiesScan: { client_file_id: dutiesScanFileId },
+      clientFiles: [],
+      testSheets: [makeTestSheet({ storage_path: 'tests/vanished.pdf' })],
+      testSheetSignatures: [electronicTestSig(testSheetId)],
+      storageObjects: {
+        'documents/sheets/ssm-1.pdf': encode('%PDF-ssm-1'),
+      },
+    });
+
+    const response = await apiRequest(archivePath, {}, buildEnv({ PDF_CONVERSION: undefined }));
+    expect(response.status).toBe(200);
+    const files = unzipSync(new Uint8Array(await response.arrayBuffer()));
+    expect(Object.keys(files).sort()).toEqual([
+      'Datele mele.txt',
+      'Instruiri SSM/Dovezi semnături SSM.csv',
+      'Instruiri SSM/Fișa SSM.pdf',
+      'Teste/Testul la angajare SSM - 06.01.2026 - dovezi semnături.csv',
+    ]);
+    const myData = decode(files['Datele mele.txt']!);
+    expect(myData).toContain(
+      'Lipsesc din arhivă: Fișa atribuții SSM, Teste/Testul la angajare SSM - 06.01.2026.pdf'
+    );
+  });
+
+  it('answers 409 archive_too_large when a single file exceeds 25 MiB or the running total exceeds 60 MiB', async () => {
+    setupUpstream({
+      agreement: makeAgreement({
+        state: 'signed_on_paper',
+        client_file_id: agreementScanFileId,
+        storage_path: null,
+        employee_signed_at: null,
+        employer_signed_at: null,
+      }),
+      clientFiles: [
+        {
+          id: agreementScanFileId,
+          storage_path: 'scans/huge.pdf',
+          original_file_name: 'huge.pdf',
+        },
+      ],
+      overrides: {
+        '/storage/v1/object/signed/*': () => streamedBytes(26 * 1024 * 1024),
+      },
+    });
+
+    const singleOversize = await apiRequest(
+      archivePath,
+      {},
+      buildEnv({ PDF_CONVERSION: undefined })
+    );
+    expect(singleOversize.status).toBe(409);
+    expect(apiErrorResponseSchema.parse(await singleOversize.json()).reason).toBe(
+      'archive_too_large'
+    );
+
+    const threeTests = [1, 2, 3].map((n) =>
+      makeTestSheet({
+        id: `t1t1t1t1-0000-4000-8000-00000000002${n}`,
+        test_result_id: `t2t2t2t2-0000-4000-8000-00000000002${n}`,
+        storage_path: `tests/big-${n}.pdf`,
+        test_results: {
+          domain: 'su' as const,
+          test: 'annual' as const,
+          taken_on: `2026-01-0${n}`,
+          source: 'portal' as const,
+        },
+      })
+    );
+    setupUpstream({
+      testSheets: threeTests,
+      testSheetSignatures: threeTests.map((sheet) => electronicTestSig(sheet.id)),
+      overrides: {
+        '/storage/v1/object/signed/*': () => streamedBytes(21 * 1024 * 1024),
+      },
+    });
+
+    const totalOversize = await apiRequest(
+      archivePath,
+      {},
+      buildEnv({ PDF_CONVERSION: undefined })
+    );
+    expect(totalOversize.status).toBe(409);
+    expect(apiErrorResponseSchema.parse(await totalOversize.json()).reason).toBe(
+      'archive_too_large'
+    );
   });
 
   it('refuses a participant who is not an employee', async () => {
@@ -898,17 +1110,19 @@ describe('GET /portal/participants/:participantId/archive', () => {
   it('caps concurrent storage reads at six and includes the ITM report for a sole victim', async () => {
     const itmCaseId = 'a3a3a3a3-0000-4000-8000-000000000003';
     const itmReportId = 'b1b1b1b1-0000-4000-8000-000000000009';
-    const manyTestSheets = Array.from({ length: 8 }, (_, index) => ({
-      id: `t1t1t1t1-0000-4000-8000-00000000001${index}`,
-      test_result_id: `t2t2t2t2-0000-4000-8000-00000000001${index}`,
-      storage_path: `tests/t-${index}.pdf`,
-      test_results: {
-        domain: 'su' as const,
-        test: 'annual' as const,
-        taken_on: `2026-01-0${index + 1}`,
-        source: 'portal' as const,
-      },
-    }));
+    const manyTestSheets = Array.from({ length: 8 }, (_, index) =>
+      makeTestSheet({
+        id: `t1t1t1t1-0000-4000-8000-00000000001${index}`,
+        test_result_id: `t2t2t2t2-0000-4000-8000-00000000001${index}`,
+        storage_path: `tests/t-${index}.pdf`,
+        test_results: {
+          domain: 'su' as const,
+          test: 'annual' as const,
+          taken_on: `2026-01-0${index + 1}`,
+          source: 'portal' as const,
+        },
+      })
+    );
     const storageObjects: Record<string, Uint8Array> = {
       'client-files/accidents/itm-report.pdf': encode('%PDF-itm-report'),
     };
@@ -920,6 +1134,7 @@ describe('GET /portal/participants/:participantId/archive', () => {
     let peak = 0;
     setupUpstream({
       testSheets: manyTestSheets,
+      testSheetSignatures: manyTestSheets.map((sheet) => electronicTestSig(sheet.id)),
       accidentCases: [
         {
           ...approvedCommissionCase({
@@ -968,7 +1183,9 @@ describe('GET /portal/participants/:participantId/archive', () => {
     expect(
       files['Accident de muncă/Procesul-verbal de cercetare - evenimentul din 10.10.2026.pdf']
     ).toBeDefined();
-    expect(Object.keys(files).filter((name) => name.startsWith('Teste/'))).toHaveLength(8);
+    expect(
+      Object.keys(files).filter((name) => name.startsWith('Teste/') && name.endsWith('.pdf'))
+    ).toHaveLength(8);
   });
 });
 

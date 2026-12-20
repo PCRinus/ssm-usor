@@ -20,13 +20,14 @@ import { type Zippable, zipSync } from 'fflate';
 import { contentDisposition } from '../../lib/content-disposition';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
+import { ApiError } from '../../lib/errors';
 import { createAdminFileStore } from '../../lib/files';
 import {
   createPortalReadClient,
   employeeOfParticipation,
   participationOf,
 } from '../../lib/participant';
-import { createPdfConverter } from '../../lib/pdf';
+import { createPdfConverter, pdfUnavailable } from '../../lib/pdf';
 import { createSigner } from '../../lib/signer';
 import { currentDutiesAcknowledgementScanId } from '../duties-acknowledgements/records';
 import { type StoredSheet, supabaseSheetStore } from '../signed-sheets/store';
@@ -41,6 +42,19 @@ import { portalEmployeeData, trainingRecords } from './handlers';
 
 // A Worker opens at most six connections at once and queues the rest.
 const parallelReads = 6;
+const maxArchiveFileBytes = 25 * 1024 * 1024;
+const maxArchiveBytes = 60 * 1024 * 1024;
+
+const archiveTooLarge = () =>
+  ApiError.conflict('archive_too_large', 'The archive exceeds its 60 MiB size limit.');
+
+const signerUnavailable = () =>
+  new ApiError(
+    'service_unavailable',
+    'The PDF could not be made. Try again in a moment.',
+    undefined,
+    'signer_unavailable'
+  );
 
 const methodLabels: Record<string, string> = {
   electronic: 'Electronică',
@@ -198,6 +212,7 @@ function trainingEvidenceCsv(
   ];
   const rows = signatures.map((row) => {
     const record = recordsById.get(row.training_record_id);
+    const own = row.signer_account_id === userAccountId;
     return [
       record ? printedDate(record.heldOn) : '',
       record ? trainingPhaseLabels[record.phase] : '',
@@ -206,7 +221,8 @@ function trainingEvidenceCsv(
       row.signer_name,
       row.signed_at,
       row.voided_at ?? '',
-      row.void_reason ?? '',
+      // Free text can name a third person, so keep void_reason only on the employee's own rows.
+      own ? (row.void_reason ?? '') : '',
       ...ownEvidenceCells(row, userAccountId, row.method === 'electronic'),
     ];
   });
@@ -283,7 +299,8 @@ function recordSigningLines(record: PortalTrainingRecord): string[] {
 
 function buildEmployeeDataText(
   data: PortalEmployeeData,
-  records: PortalTrainingRecordsResponse
+  records: PortalTrainingRecordsResponse,
+  missingFiles: readonly string[]
 ): Uint8Array {
   const { employee, client, provider, training } = data;
   const birth = [employee.birthDate && printedDate(employee.birthDate), employee.birthPlace]
@@ -386,6 +403,10 @@ function buildEmployeeDataText(
     }
   }
 
+  if (missingFiles.length > 0) {
+    lines.push('', `Lipsesc din arhivă: ${missingFiles.join(', ')}`);
+  }
+
   return new TextEncoder().encode(`${lines.join('\r\n')}\r\n`);
 }
 
@@ -399,7 +420,12 @@ function agreementArchiveSource(agreement: AgreementRow | null) {
   ) {
     return { kind: 'electronic' as const, storagePath: agreement.storage_path };
   }
-  if (agreement.client_file_id && agreement.state !== 'generated') {
+  // Only signed_on_paper and withdrawn carry a signed addendum scan in client_file_id;
+  // in_contract refers to a clause in the employment contract, not a separate addendum.
+  if (
+    agreement.client_file_id &&
+    (agreement.state === 'signed_on_paper' || agreement.state === 'withdrawn')
+  ) {
     return { kind: 'scan' as const, clientFileId: agreement.client_file_id };
   }
   const renewal = renewalOf(agreement);
@@ -510,14 +536,27 @@ async function readClientFiles(
 async function readAll<T>(reads: (() => Promise<T>)[]) {
   const contents: T[] = [];
   let next = 0;
+  let aborted = false;
   async function worker() {
-    while (next < reads.length) {
+    while (!aborted && next < reads.length) {
       const index = next++;
-      contents[index] = await reads[index]!();
+      try {
+        contents[index] = await reads[index]!();
+      } catch (error) {
+        aborted = true;
+        throw error;
+      }
     }
   }
   await Promise.all(Array.from({ length: Math.min(parallelReads, reads.length) }, worker));
   return contents;
+}
+
+function sheetEntryPath(domain: TrainingDomain, sheet: StoredSheet, totalInDomain: number) {
+  const label = trainingDomainLabels[domain];
+  const fileName =
+    totalInDomain === 1 ? `Fișa ${label}.pdf` : `Fișa ${label} - ${sheet.sequence}.pdf`;
+  return `Instruiri ${label}/${fileName}`;
 }
 
 export const getPortalEmployeeArchive: RouteHandler<
@@ -536,28 +575,32 @@ export const getPortalEmployeeArchive: RouteHandler<
   const [
     data,
     records,
-    ssmSheets,
-    suSheets,
+    rawSsmSheets,
+    rawSuSheets,
     agreement,
     dutiesFileId,
-    testSheets,
+    rawTestSheets,
     accidentDocuments,
   ] = await Promise.all([
     portalEmployeeData(db, participation),
-    trainingRecords(db, { clientId, employeeId }),
-    sheetStore.sheets(employeeId, 'ssm', clientId),
-    sheetStore.sheets(employeeId, 'su', clientId),
+    trainingRecords(db, { clientId, employeeId, organizationId }),
+    sheetStore.sheets(employeeId, 'ssm', clientId, organizationId),
+    sheetStore.sheets(employeeId, 'su', clientId, organizationId),
     employeeSignedAgreement(db, { organizationId, clientId, employeeId }),
     currentDutiesAcknowledgementScanId(db, { organizationId, clientId, employeeId }),
     employeeTestSheets(db, { organizationId, clientId, employeeId }),
     ownAccidentDocuments(c, participation),
   ]);
 
-  const sheetsByDomain: Record<TrainingDomain, StoredSheet[]> = {
-    ssm: ssmSheets,
-    su: suSheets,
+  const ownSheet = (sheet: StoredSheet) =>
+    sheet.organizationId === organizationId &&
+    sheet.clientId === clientId &&
+    sheet.employeeId === employeeId;
+  const candidateSheetsByDomain: Record<TrainingDomain, StoredSheet[]> = {
+    ssm: rawSsmSheets.filter(ownSheet),
+    su: rawSuSheets.filter(ownSheet),
   };
-  const allSheets = [...ssmSheets, ...suSheets];
+  const allCandidateSheets = [...candidateSheetsByDomain.ssm, ...candidateSheetsByDomain.su];
   const agreementSource = agreementArchiveSource(agreement);
   const scanIds = [
     ...(agreementSource?.kind === 'scan' ? [agreementSource.clientFileId] : []),
@@ -566,52 +609,161 @@ export const getPortalEmployeeArchive: RouteHandler<
 
   const [trainingEvidence, agreementSignatures, testSheetSignatures, scanFiles] = await Promise.all(
     [
-      readTrainingSignatures(db, { organizationId, clientId }, allSheets),
+      readTrainingSignatures(db, { organizationId, clientId }, allCandidateSheets),
       agreementSource?.kind === 'electronic'
         ? readAgreementSignatures(db, { organizationId, clientId, employeeId })
         : Promise.resolve<AgreementSignatureRow[]>([]),
       readTestSheetSignatures(
         db,
         { organizationId, clientId },
-        testSheets.map((sheet) => sheet.id)
+        rawTestSheets.map((sheet) => sheet.id)
       ),
       readClientFiles(db, { organizationId, clientId }, scanIds),
     ]
   );
 
+  const liveElectronicRecordIds = new Set(
+    trainingEvidence.signatures
+      .filter((row) => row.method === 'electronic' && row.voided_at === null)
+      .map((row) => row.training_record_id)
+  );
+  const sheetHasLiveElectronicSignature = (sheet: StoredSheet) => {
+    for (const recordId of trainingEvidence.recordIdsBySheet.get(sheet.id) ?? []) {
+      if (liveElectronicRecordIds.has(recordId)) return true;
+    }
+    return false;
+  };
+  const sheetsByDomain: Record<TrainingDomain, StoredSheet[]> = {
+    ssm: candidateSheetsByDomain.ssm.filter(sheetHasLiveElectronicSignature),
+    su: candidateSheetsByDomain.su.filter(sheetHasLiveElectronicSignature),
+  };
+
+  const signaturesByTestSheet = new Map<string, TestSheetSignatureRow[]>();
+  for (const signature of testSheetSignatures) {
+    const list = signaturesByTestSheet.get(signature.test_sheet_id) ?? [];
+    list.push(signature);
+    signaturesByTestSheet.set(signature.test_sheet_id, list);
+  }
+  const testSheets = rawTestSheets.filter((sheet) =>
+    (signaturesByTestSheet.get(sheet.id) ?? []).some((sig) => sig.method === 'electronic')
+  );
+
+  let totalBytes = 0;
+  function chargeBytes(length: number) {
+    totalBytes += length;
+    if (totalBytes > maxArchiveBytes) throw archiveTooLarge();
+  }
+
+  async function readBounded(
+    read: (maxBytes: number) => Promise<Uint8Array>
+  ): Promise<Uint8Array | null> {
+    const remaining = maxArchiveBytes - totalBytes;
+    if (remaining < 1) throw archiveTooLarge();
+    const limit = Math.min(maxArchiveFileBytes, remaining);
+    try {
+      const bytes = await read(limit);
+      if (bytes.length > maxArchiveFileBytes) throw archiveTooLarge();
+      chargeBytes(bytes.length);
+      return bytes;
+    } catch (error) {
+      if (error instanceof ApiError && error.reason === 'dossier_too_large') {
+        throw archiveTooLarge();
+      }
+      if (error instanceof ApiError && error.diagnosticCode === 'storage.404') {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  const entries = new Map<string, Uint8Array>();
+  const missingFiles: string[] = [];
+
+  // Run multi-sheet stamped copies first so a PDF Worker 503 fails before reading other files.
+  const multiSheetDomains = trainingDomains.filter((domain) => sheetsByDomain[domain].length > 1);
+  if (multiSheetDomains.length > 0) {
+    const pdf = createPdfConverter(c);
+    if (!pdf) throw pdfUnavailable();
+    const signer = createSigner(c);
+    if (!signer) throw signerUnavailable();
+
+    for (const domain of multiSheetDomains) {
+      const label = trainingDomainLabels[domain];
+      const sheets = sheetsByDomain[domain];
+      const sheetBytes = await readAll(
+        sheets.map(
+          (sheet) => () => readBounded((limit) => files.readDocument(sheet.storagePath, limit))
+        )
+      );
+      const bytesByPath = new Map<string, Uint8Array>();
+      let vanished = false;
+      sheets.forEach((sheet, index) => {
+        const entryPath = sheetEntryPath(domain, sheet, sheets.length);
+        const bytes = sheetBytes[index];
+        if (bytes) {
+          addUniqueEntry(entries, entryPath, bytes);
+          bytesByPath.set(sheet.storagePath, bytes);
+        } else {
+          vanished = true;
+          missingFiles.push(entryPath);
+        }
+      });
+
+      const copyPath = `Instruiri ${label}/Fișa ${label} - copie de citire.pdf`;
+      if (vanished) {
+        missingFiles.push(copyPath);
+        continue;
+      }
+      const merged = await currentSheetPdf(
+        {
+          store: { sheets: async () => sheets },
+          files: {
+            readDocument: async (path) => bytesByPath.get(path)!,
+          },
+          pdf,
+          signer,
+        },
+        employeeId,
+        domain,
+        { clientId }
+      );
+      if (merged?.copy) {
+        chargeBytes(merged.pdf.length);
+        addUniqueEntry(entries, copyPath, merged.pdf);
+      }
+    }
+  }
+
   type QueuedRead = {
     entryPath: string;
-    sheetStoragePath?: string;
-    read: () => Promise<Uint8Array>;
+    read: (maxBytes: number) => Promise<Uint8Array>;
   };
   const queuedReads: QueuedRead[] = [];
 
   for (const domain of trainingDomains) {
-    const label = trainingDomainLabels[domain];
     const sheets = sheetsByDomain[domain];
-    for (const sheet of sheets) {
-      const fileName =
-        sheets.length === 1 ? `Fișa ${label}.pdf` : `Fișa ${label} - ${sheet.sequence}.pdf`;
-      queuedReads.push({
-        entryPath: `Instruiri ${label}/${fileName}`,
-        sheetStoragePath: sheet.storagePath,
-        read: () => files.readDocument(sheet.storagePath),
-      });
-    }
+    if (sheets.length !== 1) continue;
+    const sheet = sheets[0]!;
+    queuedReads.push({
+      entryPath: sheetEntryPath(domain, sheet, 1),
+      read: (limit) => files.readDocument(sheet.storagePath, limit),
+    });
   }
 
   if (agreementSource?.kind === 'electronic') {
     queuedReads.push({
       entryPath: 'Act adițional semnare electronică.pdf',
-      read: () => files.readDocument(agreementSource.storagePath),
+      read: (limit) => files.readDocument(agreementSource.storagePath, limit),
     });
   } else if (agreementSource?.kind === 'scan') {
     const scan = scanFiles.get(agreementSource.clientFileId);
     if (scan) {
       queuedReads.push({
         entryPath: `Act adițional semnare electronică.${extensionOf(scan.original_file_name)}`,
-        read: () => files.readClientFile(scan.storage_path),
+        read: (limit) => files.readClientFile(scan.storage_path, limit),
       });
+    } else {
+      missingFiles.push('Act adițional semnare electronică');
     }
   }
 
@@ -620,8 +772,10 @@ export const getPortalEmployeeArchive: RouteHandler<
     if (scan) {
       queuedReads.push({
         entryPath: `Fișa atribuții SSM.${extensionOf(scan.original_file_name)}`,
-        read: () => files.readClientFile(scan.storage_path),
+        read: (limit) => files.readClientFile(scan.storage_path, limit),
       });
+    } else {
+      missingFiles.push('Fișa atribuții SSM');
     }
   }
 
@@ -640,7 +794,7 @@ export const getPortalEmployeeArchive: RouteHandler<
   for (const { sheet, basePath } of testEntries) {
     queuedReads.push({
       entryPath: `${basePath}.pdf`,
-      read: () => files.readDocument(sheet.storage_path),
+      read: (limit) => files.readDocument(sheet.storage_path, limit),
     });
   }
 
@@ -648,59 +802,30 @@ export const getPortalEmployeeArchive: RouteHandler<
     const { bucket, path } = document.file;
     queuedReads.push({
       entryPath: `Accident de muncă/${safeName(accidentDocumentFileName(document))}`,
-      read: () =>
+      read: (limit) =>
         bucket === 'statements'
-          ? files.readStatementObject(path)
+          ? files.readWorkAccidentStatement(path, limit)
           : bucket === 'documents'
-            ? files.readDocument(path)
-            : files.readClientFile(path),
+            ? files.readDocument(path, limit)
+            : files.readClientFile(path, limit),
     });
   }
 
-  const readBytes = await readAll(queuedReads.map((item) => item.read));
-
-  const entries = new Map<string, Uint8Array>();
-  addUniqueEntry(entries, 'Datele mele.txt', buildEmployeeDataText(data, records));
-
-  const sheetBytesByPath = new Map<string, Uint8Array>();
+  const readBytes = await readAll(queuedReads.map((item) => () => readBounded(item.read)));
   queuedReads.forEach((item, index) => {
-    const bytes = readBytes[index]!;
-    addUniqueEntry(entries, item.entryPath, bytes);
-    if (item.sheetStoragePath) sheetBytesByPath.set(item.sheetStoragePath, bytes);
+    const bytes = readBytes[index];
+    if (bytes) {
+      addUniqueEntry(entries, item.entryPath, bytes);
+    } else {
+      missingFiles.push(item.entryPath);
+    }
   });
 
   const recordsById = new Map(records.items.map((record) => [record.id, record]));
-  const pdf = createPdfConverter(c);
-  const signer = createSigner(c);
-
   for (const domain of trainingDomains) {
     const label = trainingDomainLabels[domain];
     const sheets = sheetsByDomain[domain];
     if (sheets.length === 0) continue;
-
-    if (sheets.length > 1) {
-      const merged = await currentSheetPdf(
-        {
-          store: { sheets: async () => sheets },
-          files: {
-            readDocument: async (path) => sheetBytesByPath.get(path) ?? files.readDocument(path),
-          },
-          pdf,
-          signer,
-        },
-        employeeId,
-        domain,
-        { clientId }
-      );
-      if (merged?.copy) {
-        addUniqueEntry(
-          entries,
-          `Instruiri ${label}/Fișa ${label} - copie de citire.pdf`,
-          merged.pdf
-        );
-      }
-    }
-
     const domainRecordIds = new Set<string>();
     for (const sheet of sheets) {
       for (const recordId of trainingEvidence.recordIdsBySheet.get(sheet.id) ?? []) {
@@ -711,38 +836,30 @@ export const getPortalEmployeeArchive: RouteHandler<
       domainRecordIds.has(row.training_record_id)
     );
     if (domainSignatures.length > 0) {
-      addUniqueEntry(
-        entries,
-        `Instruiri ${label}/Dovezi semnături ${label}.csv`,
-        trainingEvidenceCsv(domainSignatures, recordsById, userAccountId)
-      );
+      const csv = trainingEvidenceCsv(domainSignatures, recordsById, userAccountId);
+      chargeBytes(csv.length);
+      addUniqueEntry(entries, `Instruiri ${label}/Dovezi semnături ${label}.csv`, csv);
     }
   }
 
   if (agreementSource?.kind === 'electronic' && agreementSignatures.length > 0) {
-    addUniqueEntry(
-      entries,
-      'Act adițional semnare electronică - dovezi semnături.csv',
-      agreementEvidenceCsv(agreementSignatures, userAccountId)
-    );
+    const csv = agreementEvidenceCsv(agreementSignatures, userAccountId);
+    chargeBytes(csv.length);
+    addUniqueEntry(entries, 'Act adițional semnare electronică - dovezi semnături.csv', csv);
   }
 
-  const signaturesByTestSheet = new Map<string, TestSheetSignatureRow[]>();
-  for (const signature of testSheetSignatures) {
-    const list = signaturesByTestSheet.get(signature.test_sheet_id) ?? [];
-    list.push(signature);
-    signaturesByTestSheet.set(signature.test_sheet_id, list);
-  }
   for (const { sheet, basePath } of testEntries) {
     const signatures = signaturesByTestSheet.get(sheet.id);
     if (signatures && signatures.length > 0) {
-      addUniqueEntry(
-        entries,
-        `${basePath} - dovezi semnături.csv`,
-        testSheetEvidenceCsv(signatures, userAccountId)
-      );
+      const csv = testSheetEvidenceCsv(signatures, userAccountId);
+      chargeBytes(csv.length);
+      addUniqueEntry(entries, `${basePath} - dovezi semnături.csv`, csv);
     }
   }
+
+  const myDataText = buildEmployeeDataText(data, records, missingFiles);
+  chargeBytes(myDataText.length);
+  addUniqueEntry(entries, 'Datele mele.txt', myDataText);
 
   // Stored, not deflated: PDFs and scans are compressed already.
   const zippable: Zippable = Object.fromEntries(
@@ -753,7 +870,7 @@ export const getPortalEmployeeArchive: RouteHandler<
     safeName(`${data.employee.lastName} ${data.employee.firstName}`) || 'Documente';
   const fileName = `${displayName} - documente.zip`;
 
-  return c.body(new Uint8Array(zipBytes), 200, {
+  return c.body(zipBytes as Uint8Array<ArrayBuffer>, 200, {
     'Content-Type': 'application/zip',
     'Content-Disposition': contentDisposition('attachment', fileName),
   });

@@ -204,13 +204,26 @@ export async function employeeSignedAgreement(
 ): Promise<AgreementRow | null> {
   const { data, error } = await db
     .from('employee_signing_agreements')
-    .select(agreementColumns)
+    .select(`organization_id, client_id, employee_id, ${agreementColumns}`)
     .eq('organization_id', ids.organizationId)
     .eq('client_id', ids.clientId)
     .eq('employee_id', ids.employeeId)
     .maybeSingle();
   if (error) throw fromDatabaseError(error, 'employee signing agreement');
-  return data as AgreementRow | null;
+  if (!data) return null;
+  const scoped = data as unknown as AgreementRow & {
+    organization_id: string;
+    client_id: string;
+    employee_id: string;
+  };
+  if (
+    scoped.organization_id !== ids.organizationId ||
+    scoped.client_id !== ids.clientId ||
+    scoped.employee_id !== ids.employeeId
+  ) {
+    return null;
+  }
+  return scoped;
 }
 
 const agreementFileName = (employee: { lastName: string; firstName: string }) => {

@@ -148,6 +148,9 @@ export async function storedTestSheet(admin: AdminClient | DataClient, resultId:
 
 export type EmployeeTestSheetRow = {
   id: string;
+  organization_id: string;
+  client_id: string;
+  employee_id: string;
   test_result_id: string;
   storage_path: string;
   test_results: {
@@ -164,7 +167,9 @@ export async function employeeTestSheets(
 ): Promise<EmployeeTestSheetRow[]> {
   const { data, error } = await db
     .from('test_sheets')
-    .select('id, test_result_id, storage_path, test_results!inner(domain, test, taken_on, source)')
+    .select(
+      'id, organization_id, client_id, employee_id, test_result_id, storage_path, test_results!inner(domain, test, taken_on, source)'
+    )
     .eq('organization_id', ids.organizationId)
     .eq('client_id', ids.clientId)
     .eq('employee_id', ids.employeeId)
@@ -172,7 +177,11 @@ export async function employeeTestSheets(
     .order('id');
   if (error) throw fromDatabaseError(error, 'employee test sheets');
   return (data as unknown as EmployeeTestSheetRow[]).filter(
-    (row) => row.test_results.source === 'portal'
+    (row) =>
+      row.organization_id === ids.organizationId &&
+      row.client_id === ids.clientId &&
+      row.employee_id === ids.employeeId &&
+      row.test_results.source === 'portal'
   );
 }
 

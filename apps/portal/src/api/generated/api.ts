@@ -7153,7 +7153,7 @@ export const getGetPortalEmployeeArchiveUrl = (participantId: string) => {
 };
 
 /**
- * Employees only, for the client the portal has open (ADR 029, GDPR art. 15(3)). Built on demand and returned as `application/zip`, working in read-only access too. Answers `503` when the PDF Worker is unavailable (`pdf_unavailable`).
+ * Employees only, for the client the portal has open (ADR 029, GDPR art. 15(3)). Built on demand and returned as `application/zip`, working in read-only access too. Answers `409` when the archive exceeds its size limit (`archive_too_large`), and `503` when the PDF Worker is unavailable (`pdf_unavailable`).
  * @summary Download all of the employee's own portal documents and data as a zip archive
  */
 export const getPortalEmployeeArchive = async (
@@ -7206,7 +7206,7 @@ export type GetPortalEmployeeArchiveQueryResult = NonNullable<
 export type GetPortalEmployeeArchiveQueryError = ErrorType<ApiErrorResponse>;
 
 /**
- * Employees only, for the client the portal has open (ADR 029, GDPR art. 15(3)). Built on demand and returned as `application/zip`, working in read-only access too. Answers `503` when the PDF Worker is unavailable (`pdf_unavailable`).
+ * Employees only, for the client the portal has open (ADR 029, GDPR art. 15(3)). Built on demand and returned as `application/zip`, working in read-only access too. Answers `409` when the archive exceeds its size limit (`archive_too_large`), and `503` when the PDF Worker is unavailable (`pdf_unavailable`).
  * @summary Download all of the employee's own portal documents and data as a zip archive
  */
 export function useGetPortalEmployeeArchive<
@@ -7231,7 +7231,7 @@ export function useGetPortalEmployeeArchive<
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Employees only, for the client the portal has open (ADR 029, GDPR art. 15(3)). Built on demand and returned as `application/zip`, working in read-only access too. Answers `503` when the PDF Worker is unavailable (`pdf_unavailable`).
+ * Employees only, for the client the portal has open (ADR 029, GDPR art. 15(3)). Built on demand and returned as `application/zip`, working in read-only access too. Answers `409` when the archive exceeds its size limit (`archive_too_large`), and `503` when the PDF Worker is unavailable (`pdf_unavailable`).
  * @summary Download all of the employee's own portal documents and data as a zip archive
  */
 export function useGetPortalEmployeeArchive<
@@ -7256,7 +7256,7 @@ export function useGetPortalEmployeeArchive<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Employees only, for the client the portal has open (ADR 029, GDPR art. 15(3)). Built on demand and returned as `application/zip`, working in read-only access too. Answers `503` when the PDF Worker is unavailable (`pdf_unavailable`).
+ * Employees only, for the client the portal has open (ADR 029, GDPR art. 15(3)). Built on demand and returned as `application/zip`, working in read-only access too. Answers `409` when the archive exceeds its size limit (`archive_too_large`), and `503` when the PDF Worker is unavailable (`pdf_unavailable`).
  * @summary Download all of the employee's own portal documents and data as a zip archive
  */
 export function useGetPortalEmployeeArchive<
@@ -7273,7 +7273,7 @@ export function useGetPortalEmployeeArchive<
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * Employees only, for the client the portal has open (ADR 029, GDPR art. 15(3)). Built on demand and returned as `application/zip`, working in read-only access too. Answers `503` when the PDF Worker is unavailable (`pdf_unavailable`).
+ * Employees only, for the client the portal has open (ADR 029, GDPR art. 15(3)). Built on demand and returned as `application/zip`, working in read-only access too. Answers `409` when the archive exceeds its size limit (`archive_too_large`), and `503` when the PDF Worker is unavailable (`pdf_unavailable`).
  * @summary Download all of the employee's own portal documents and data as a zip archive
  */
 export function useGetPortalEmployeeArchive<

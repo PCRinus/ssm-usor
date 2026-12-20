@@ -71,7 +71,7 @@ const employeeListColumns =
 const responsiblePersonColumns =
   'id, full_name, job_title, roles, employee_id, client_workplaces!client_responsible_persons_workplace_of_client(name)';
 
-type EmployeeRef = { clientId: string; employeeId: string };
+type EmployeeRef = { clientId: string; employeeId: string; organizationId?: string };
 
 // The reads take the secret key, so this is the only check between an employee participant and
 // the rest of the client's employees.
@@ -97,20 +97,25 @@ const noSuchEmployee = () =>
 
 export async function trainingRecords(
   db: DataClient,
-  { clientId, employeeId }: EmployeeRef
+  { clientId, employeeId, organizationId }: EmployeeRef
 ): Promise<PortalTrainingRecordsResponse> {
+  let employeeQuery = db
+    .from('employees')
+    .select(`id, ${trainingStatusColumns}`)
+    .eq('id', employeeId)
+    .eq('client_id', clientId);
+  let recordsQuery = db
+    .from('training_records')
+    .select(recordColumns)
+    .eq('employee_id', employeeId)
+    .eq('client_id', clientId);
+  if (organizationId) {
+    employeeQuery = employeeQuery.eq('organization_id', organizationId);
+    recordsQuery = recordsQuery.eq('organization_id', organizationId);
+  }
   const [employee, records] = await Promise.all([
-    db
-      .from('employees')
-      .select(`id, ${trainingStatusColumns}`)
-      .eq('id', employeeId)
-      .eq('client_id', clientId)
-      .maybeSingle(),
-    db
-      .from('training_records')
-      .select(recordColumns)
-      .eq('employee_id', employeeId)
-      .eq('client_id', clientId)
+    employeeQuery.maybeSingle(),
+    recordsQuery
       .order('trainings(held_on)', { ascending: false })
       .order('trainings(created_at)', { ascending: false })
       .order('id')
@@ -255,6 +260,7 @@ export async function portalEmployeeData(
       .select(dataColumns)
       .eq('id', employeeId)
       .eq('client_id', clientId)
+      .eq('organization_id', participation.organizationId)
       .maybeSingle(),
     db.from('organizations').select('name, phone').eq('id', participation.organizationId).single(),
   ]);
