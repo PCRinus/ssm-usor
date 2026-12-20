@@ -171,7 +171,7 @@ export function estimate(data: FormData): Report {
       sources: ['O.M.A.I. 163/2007, art. 130–131'],
     };
   const activity = get('activity');
-  if (shop && get('building') === 'embedded')
+  if (shop && activity === 'retail' && get('building') === 'embedded')
     notes.push(
       'Proprietarul clădirii asigură dotarea magazinului integrat în clădire. Verifică împreună cu el ce este prevăzut.'
     );

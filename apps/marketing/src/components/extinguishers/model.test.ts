@@ -91,6 +91,10 @@ describe('extinguisher estimates', () => {
     const report = estimate(fields({ kind: 'office', building: 'alone', project: 'unknown' }));
     expect(report.title).toContain('documentație');
   });
+  it.each(['service', 'food', ''])('omits the shop owner rule for activity "%s"', (activity) => {
+    const report = estimate(fields({ ...retail, building: 'embedded', activity }));
+    expect(report.notes.join()).not.toContain('Proprietarul');
+  });
   it('explains who equips a shop and the special CO₂ size', () => {
     const r = estimate(fields({ ...retail, building: 'embedded' }));
     expect(r.notes.join()).toContain('Proprietarul');

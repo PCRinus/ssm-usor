@@ -6,8 +6,8 @@ import { loadDraft, saveDraft } from './storage';
 
 const lawUrls: Record<string, string> = {
   '262/2010': 'https://legislatie.juridice.ro/act/59740e2d4ad7',
-  '135/2023': 'https://legislatie.just.ro/Public/DetaliiDocument/274213',
-  '187/2010': 'https://www.isumm.ro/wp-content/uploads/2013/12/OMAI-187-_-2010-DGPSI-comert.pdf',
+  '135/2023': 'https://legislatie.just.ro/Public/DetaliiDocumentAfis/274214',
+  '187/2010': 'https://legislatie.just.ro/Public/DetaliiDocument/121923',
   '163/2007': 'https://legislatie.just.ro/Public/DetaliiDocument/80731',
   '118/1-2025': 'https://legislatie.juridice.ro/act/407af2d188d3',
 };
