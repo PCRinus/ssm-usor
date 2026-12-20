@@ -1045,7 +1045,7 @@ jobs:
 
       # `wrangler deploy` refuses a Worker bound to a queue that does not exist. When the lookup
       # fails for another reason, creating fails too, and says why.
-      - name: Create the regeneration and import queues if they are missing
+      - name: Create the regeneration, import and export queues if they are missing
         working-directory: apps/api
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -1053,7 +1053,7 @@ jobs:
         shell: bash
         # Has to match the queues wrangler.jsonc names for the environment.
         run: |
-          for name in ssm-usor-regeneration ssm-usor-import ssm-usor-import-dead-letter; do
+          for name in ssm-usor-regeneration ssm-usor-import ssm-usor-import-dead-letter ssm-usor-export ssm-usor-export-dead-letter; do
             queue="$name${CLOUDFLARE_ENV:+-$CLOUDFLARE_ENV}"
             if pnpm exec wrangler queues info "$queue" > /dev/null 2>&1; then
               echo "The queue $queue exists."

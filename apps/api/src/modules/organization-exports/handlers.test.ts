@@ -1,44 +1,83 @@
 import {
   type AccessLevel,
   apiErrorResponseSchema,
+  currentOrganizationExportResponseSchema,
   defaultOrganizationExportKinds,
+  organizationExportDownloadSchema,
+  organizationExportResponseSchema,
   type OrganizationRole,
 } from '@ssm-usor/contracts';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { auditActorHeader } from '../../lib/admin-db';
+import type { OrganizationExportMessage, OrganizationExportQueue } from '../../lib/env';
 import { apiRequest } from '../../test/request';
 import {
+  callsTo,
+  databaseError,
   membershipRow,
   mockUpstream,
   routeUpstream,
   signedInUserRoutes,
   stubFetch,
+  testEnv,
   testOrganizationId,
+  testSecretKey,
   testUser,
+  type UpstreamRoutes,
 } from '../../test/upstream';
 
 stubFetch();
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const exportId = '11111111-1111-4111-8111-111111111111';
+const oldExportId = '11111111-1111-4111-8111-111111111110';
 const employeeParticipantId = '88888888-0000-4000-8000-000000000001';
 const administratorParticipantId = '88888888-0000-4000-8000-000000000002';
 const administratorEmployeeParticipantId = '88888888-0000-4000-8000-000000000003';
 const strangerParticipantId = '88888888-0000-4000-8000-000000000009';
 const clientId = 'c1c1c1c1-0000-4000-8000-000000000001';
+const client2Id = 'c1c1c1c1-0000-4000-8000-000000000002';
 const employeeId = 'e1e1e1e1-0000-4000-8000-000000000001';
 
 const validBody = { kinds: [...defaultOrganizationExportKinds] };
 
-function mockMember({
-  role = 'owner',
-  access = 'full',
-  userId = testUser.id,
-}: {
-  role?: OrganizationRole;
-  access?: AccessLevel;
-  userId?: string;
-} = {}) {
-  mockUpstream({
+function makeQueue() {
+  const sent: OrganizationExportMessage[] = [];
+  const queue: OrganizationExportQueue = {
+    send: async (body) => {
+      sent.push(body);
+    },
+    sendBatch: async (messages) => {
+      for (const entry of messages) sent.push(entry.body);
+    },
+  };
+  return { queue, sent };
+}
+
+function ownerBindings(queue?: OrganizationExportQueue) {
+  return testEnv({
+    SUPABASE_SECRET_KEY: testSecretKey,
+    EXPORT_QUEUE: queue ?? makeQueue().queue,
+  });
+}
+
+function mockMember(
+  {
+    role = 'owner',
+    access = 'full',
+    userId = testUser.id,
+  }: {
+    role?: OrganizationRole;
+    access?: AccessLevel;
+    userId?: string;
+  } = {},
+  routes: UpstreamRoutes = {}
+) {
+  mockUpstream(routes, {
     '/rest/v1/rpc/current_membership': () => [membershipRow({ role, access, user_id: userId })],
   });
 }
@@ -80,7 +119,7 @@ describe('organization exports routes', () => {
   ] as const)('refuses a specialist on %s %s with 403', async (method, path, body) => {
     mockMember({ role: 'specialist' });
 
-    const response = await apiRequest(path, { method, body });
+    const response = await apiRequest(path, { method, body }, ownerBindings());
 
     expect(response.status).toBe(403);
     expect(apiErrorResponseSchema.parse(await response.json()).error).toBe('forbidden');
@@ -95,79 +134,528 @@ describe('organization exports routes', () => {
     async (method, path, body) => {
       mockUpstream({ '/rest/v1/rpc/current_membership': () => [] });
 
-      const response = await apiRequest(path, { method, body });
+      const response = await apiRequest(path, { method, body }, ownerBindings());
 
       expect(response.status).toBe(403);
     }
   );
 
-  it.each([
-    ['GET', '/organization/exports/current', undefined],
-    ['POST', '/organization/exports', validBody],
-    ['GET', `/organization/exports/${exportId}/download`, undefined],
-  ] as const)('answers 501 not_implemented for an owner on %s %s', async (method, path, body) => {
+  it('validates the request body', async () => {
     mockMember({ role: 'owner' });
 
-    const response = await apiRequest(path, { method, body });
-
-    expect(response.status).toBe(501);
-    expect(apiErrorResponseSchema.parse(await response.json())).toMatchObject({
-      error: 'not_implemented',
-      reason: 'not_implemented',
-    });
-  });
-
-  it('validates the request body before reaching the stub handler', async () => {
-    mockMember({ role: 'owner' });
-
-    const response = await apiRequest('/organization/exports', {
-      method: 'POST',
-      body: { kinds: [] },
-    });
+    const response = await apiRequest(
+      '/organization/exports',
+      { method: 'POST', body: { kinds: [] } },
+      ownerBindings()
+    );
 
     expect(response.status).toBe(400);
     expect(apiErrorResponseSchema.parse(await response.json()).error).toBe('validation_error');
   });
 
-  it('allows an owner in read-only access to request an export (501, not read_only)', async () => {
-    mockMember({ role: 'owner', access: 'read_only' });
-
-    const response = await apiRequest('/organization/exports', {
-      method: 'POST',
-      body: validBody,
-    });
-
-    expect(response.status).toBe(501);
-    const body = apiErrorResponseSchema.parse(await response.json());
-    expect(body.reason).toBe('not_implemented');
-    expect(body.reason).not.toBe('read_only');
-  });
-
   it('refuses requesting and downloading during impersonation, while allowing reads', async () => {
-    mockMember({ role: 'owner', userId: '22222222-2222-4222-8222-222222222222' });
+    mockMember(
+      { role: 'owner', userId: '22222222-2222-4222-8222-222222222222' },
+      {
+        '/rest/v1/organization_exports': () => [],
+        '/rest/v1/subscriptions': () => [],
+      }
+    );
 
-    const requestResponse = await apiRequest('/organization/exports', {
-      method: 'POST',
-      body: validBody,
-    });
+    const requestResponse = await apiRequest(
+      '/organization/exports',
+      { method: 'POST', body: validBody },
+      ownerBindings()
+    );
     expect(requestResponse.status).toBe(403);
     expect(apiErrorResponseSchema.parse(await requestResponse.json()).reason).toBe(
       'impersonation_refused'
     );
 
-    const downloadResponse = await apiRequest(`/organization/exports/${exportId}/download`, {
-      method: 'GET',
-    });
+    const downloadResponse = await apiRequest(
+      `/organization/exports/${exportId}/download`,
+      { method: 'GET' },
+      ownerBindings()
+    );
     expect(downloadResponse.status).toBe(403);
     expect(apiErrorResponseSchema.parse(await downloadResponse.json()).reason).toBe(
       'impersonation_refused'
     );
 
-    const currentResponse = await apiRequest('/organization/exports/current', { method: 'GET' });
-    expect(currentResponse.status).toBe(501);
-    expect(apiErrorResponseSchema.parse(await currentResponse.json()).reason).toBe(
-      'not_implemented'
+    const currentResponse = await apiRequest(
+      '/organization/exports/current',
+      { method: 'GET' },
+      ownerBindings()
     );
+    expect(currentResponse.status).toBe(200);
+    expect(currentOrganizationExportResponseSchema.parse(await currentResponse.json())).toEqual({
+      archive: null,
+    });
+  });
+
+  describe('GET /organization/exports/current', () => {
+    it('returns null when no export exists or the latest one is expired', async () => {
+      mockMember(
+        { role: 'owner' },
+        {
+          '/rest/v1/organization_exports': () => [
+            {
+              id: exportId,
+              kinds: ['library'],
+              include_archived: false,
+              requested_by: testUser.id,
+              requested_at: '2026-12-10T10:00:00Z',
+              state: 'expired',
+              ready_at: '2026-12-10T10:05:00Z',
+              expires_at: '2026-12-17T10:05:00Z',
+              size_bytes: 1200,
+            },
+          ],
+          '/rest/v1/subscriptions': () => [],
+        }
+      );
+
+      const response = await apiRequest('/organization/exports/current', {}, ownerBindings());
+      expect(response.status).toBe(200);
+      expect(currentOrganizationExportResponseSchema.parse(await response.json())).toEqual({
+        archive: null,
+      });
+    });
+
+    it('returns a ready export clamped to the organization deletion date while read-only', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-20T12:00:00.000Z'));
+
+      mockMember(
+        { role: 'owner', access: 'read_only' },
+        {
+          '/rest/v1/organization_exports': () => [
+            {
+              id: exportId,
+              kinds: ['client_documentation', 'library'],
+              include_archived: true,
+              requested_by: testUser.id,
+              requested_at: '2026-12-20T10:00:00Z',
+              state: 'ready',
+              ready_at: '2026-12-20T10:15:00Z',
+              expires_at: '2026-12-27T10:15:00Z',
+              size_bytes: 4_200_000,
+            },
+          ],
+          // Access ended 28 days ago, so deletion is in 2 days (earlier than the 7-day retention).
+          '/rest/v1/subscriptions': () => [{ access_until: '2026-11-22T12:00:00Z' }],
+          '/rest/v1/profiles': () => [{ full_name: 'Olga Popescu' }],
+        }
+      );
+
+      const response = await apiRequest('/organization/exports/current', {}, ownerBindings());
+      expect(response.status).toBe(200);
+      expect(currentOrganizationExportResponseSchema.parse(await response.json())).toEqual({
+        archive: {
+          id: exportId,
+          state: 'ready',
+          choice: { kinds: ['client_documentation', 'library'], includeArchived: true },
+          requestedByName: 'Olga Popescu',
+          requestedAt: '2026-12-20T10:00:00.000Z',
+          readyAt: '2026-12-20T10:15:00.000Z',
+          expiresAt: '2026-12-22T12:00:00.000Z',
+          sizeBytes: 4_200_000,
+        },
+      });
+    });
+
+    it('reads a ready export past its clamped expiry as null', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-23T00:00:00.000Z'));
+
+      mockMember(
+        { role: 'owner', access: 'read_only' },
+        {
+          '/rest/v1/organization_exports': () => [
+            {
+              id: exportId,
+              kinds: ['library'],
+              include_archived: false,
+              requested_by: testUser.id,
+              requested_at: '2026-12-20T10:00:00Z',
+              state: 'ready',
+              ready_at: '2026-12-20T10:15:00Z',
+              expires_at: '2026-12-27T10:15:00Z',
+              size_bytes: 1000,
+            },
+          ],
+          '/rest/v1/subscriptions': () => [{ access_until: '2026-11-22T12:00:00Z' }],
+        }
+      );
+
+      const response = await apiRequest('/organization/exports/current', {}, ownerBindings());
+      expect(response.status).toBe(200);
+      expect(currentOrganizationExportResponseSchema.parse(await response.json())).toEqual({
+        archive: null,
+      });
+    });
+
+    it('returns a failed export with its previous choice', async () => {
+      mockMember(
+        { role: 'owner' },
+        {
+          '/rest/v1/organization_exports': () => [
+            {
+              id: exportId,
+              kinds: ['offers'],
+              include_archived: true,
+              requested_by: testUser.id,
+              requested_at: '2026-12-20T09:00:00Z',
+              state: 'failed',
+              ready_at: null,
+              expires_at: null,
+              size_bytes: null,
+            },
+          ],
+          '/rest/v1/subscriptions': () => [],
+          '/rest/v1/profiles': () => [{ full_name: 'Olga Popescu' }],
+        }
+      );
+
+      const response = await apiRequest('/organization/exports/current', {}, ownerBindings());
+      expect(response.status).toBe(200);
+      expect(currentOrganizationExportResponseSchema.parse(await response.json())).toEqual({
+        archive: {
+          id: exportId,
+          state: 'failed',
+          choice: { kinds: ['offers'], includeArchived: true },
+          requestedByName: 'Olga Popescu',
+          requestedAt: '2026-12-20T09:00:00.000Z',
+        },
+      });
+    });
+  });
+
+  describe('POST /organization/exports', () => {
+    it('refuses with 409 export_in_progress when an archive is already preparing', async () => {
+      mockMember(
+        { role: 'owner' },
+        {
+          'GET /rest/v1/organization_exports': () => [
+            { id: oldExportId, state: 'preparing', storage_path: null },
+          ],
+        }
+      );
+
+      const response = await apiRequest(
+        '/organization/exports',
+        { method: 'POST', body: validBody },
+        ownerBindings()
+      );
+
+      expect(response.status).toBe(409);
+      expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('export_in_progress');
+    });
+
+    it('refuses with 409 export_in_progress on concurrent unique index conflict', async () => {
+      mockMember(
+        { role: 'owner' },
+        {
+          'GET /rest/v1/organization_exports': () => [],
+          'POST /rest/v1/organization_exports': () =>
+            databaseError('23505', 'duplicate key value violates unique constraint', 409),
+        }
+      );
+
+      const response = await apiRequest(
+        '/organization/exports',
+        { method: 'POST', body: validBody },
+        ownerBindings()
+      );
+
+      expect(response.status).toBe(409);
+      expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('export_in_progress');
+    });
+
+    it('replaces a ready archive, attributes x-audit-actor, plans slices and sends queue messages (including while read-only)', async () => {
+      const { queue, sent } = makeQueue();
+      const removedPaths: string[][] = [];
+      let insertedParts: Record<string, unknown>[] = [];
+      const partIds = [
+        'aaaaaaaa-0000-4000-8000-000000000001',
+        'aaaaaaaa-0000-4000-8000-000000000002',
+        'aaaaaaaa-0000-4000-8000-000000000003',
+        'aaaaaaaa-0000-4000-8000-000000000004',
+      ];
+
+      mockMember(
+        { role: 'owner', access: 'read_only' },
+        {
+          'GET /rest/v1/organization_exports': () => [
+            {
+              id: oldExportId,
+              state: 'ready',
+              storage_path: `archives/${oldExportId}/archive.zip`,
+            },
+          ],
+          'PATCH /rest/v1/organization_exports': () => [],
+          'DELETE /storage/v1/object/organization-exports': (call) => {
+            removedPaths.push((call.body as { prefixes: string[] }).prefixes);
+            return [];
+          },
+          'POST /rest/v1/organization_exports': (call) => {
+            expect(call.secret).toBe(true);
+            expect(call.headers.get(auditActorHeader)).toBe(testUser.id);
+            return [
+              {
+                id: exportId,
+                kinds: ['client_documentation', 'library', 'invoices'],
+                include_archived: false,
+                requested_by: testUser.id,
+                requested_at: '2026-12-20T12:00:00Z',
+                state: 'preparing',
+              },
+            ];
+          },
+          'GET /rest/v1/clients': (call) => {
+            expect(call.url.searchParams.get('stage')).toBe('eq.client');
+            expect(call.url.searchParams.get('archived_at')).toBe('is.null');
+            return [
+              { id: client2Id, legal_name: 'Zeta S.R.L.', cui: '222', archived_at: null },
+              { id: clientId, legal_name: 'Alfa S.R.L.', cui: '111', archived_at: null },
+            ];
+          },
+          'POST /rest/v1/organization_export_parts': (call) => {
+            insertedParts = call.body as Record<string, unknown>[];
+            return insertedParts.map((row, index) => ({
+              id: partIds[index]!,
+              slice_kind: row.slice_kind,
+              client_id: row.client_id,
+              folder_name: row.folder_name,
+              part_order: row.part_order,
+            }));
+          },
+          'GET /rest/v1/profiles': () => [{ full_name: 'Olga Popescu' }],
+        }
+      );
+
+      const response = await apiRequest(
+        '/organization/exports',
+        {
+          method: 'POST',
+          body: { kinds: ['client_documentation', 'library', 'invoices'], includeArchived: false },
+        },
+        ownerBindings(queue)
+      );
+
+      expect(response.status).toBe(202);
+      expect(organizationExportResponseSchema.parse(await response.json())).toEqual({
+        archive: {
+          id: exportId,
+          state: 'preparing',
+          choice: {
+            kinds: ['client_documentation', 'library', 'invoices'],
+            includeArchived: false,
+          },
+          requestedByName: 'Olga Popescu',
+          requestedAt: '2026-12-20T12:00:00.000Z',
+        },
+      });
+
+      const patchCalls = callsTo('/rest/v1/organization_exports', 'PATCH');
+      expect(patchCalls.some((call) => (call.body as { state?: string }).state === 'expired')).toBe(
+        true
+      );
+      expect(removedPaths).toEqual([[`archives/${oldExportId}/archive.zip`]]);
+      expect(insertedParts).toEqual([
+        {
+          export_id: exportId,
+          organization_id: testOrganizationId,
+          slice_kind: 'client',
+          client_id: clientId,
+          folder_name: 'Alfa S.R.L',
+          part_order: 0,
+        },
+        {
+          export_id: exportId,
+          organization_id: testOrganizationId,
+          slice_kind: 'client',
+          client_id: client2Id,
+          folder_name: 'Zeta S.R.L',
+          part_order: 1,
+        },
+        {
+          export_id: exportId,
+          organization_id: testOrganizationId,
+          slice_kind: 'library',
+          client_id: null,
+          folder_name: null,
+          part_order: 2,
+        },
+        {
+          export_id: exportId,
+          organization_id: testOrganizationId,
+          slice_kind: 'invoices',
+          client_id: null,
+          folder_name: null,
+          part_order: 3,
+        },
+      ]);
+      expect(sent).toEqual(partIds.map((partId) => ({ type: 'slice', exportId, partId })));
+    });
+
+    it('starts join directly when there are zero slices to process', async () => {
+      const { queue, sent } = makeQueue();
+
+      mockMember(
+        { role: 'owner' },
+        {
+          'GET /rest/v1/organization_exports': () => [],
+          'POST /rest/v1/organization_exports': () => [
+            {
+              id: exportId,
+              kinds: ['client_documentation'],
+              include_archived: false,
+              requested_by: testUser.id,
+              requested_at: '2026-12-20T12:00:00Z',
+              state: 'preparing',
+            },
+          ],
+          'GET /rest/v1/clients': () => [],
+          'PATCH /rest/v1/organization_exports': () => [],
+          'GET /rest/v1/profiles': () => [],
+        }
+      );
+
+      const response = await apiRequest(
+        '/organization/exports',
+        { method: 'POST', body: { kinds: ['client_documentation'], includeArchived: false } },
+        ownerBindings(queue)
+      );
+
+      expect(response.status).toBe(202);
+      expect(sent).toEqual([{ type: 'join', exportId }]);
+    });
+  });
+
+  describe('GET /organization/exports/:exportId/download', () => {
+    it('returns 404 when the export does not exist', async () => {
+      mockMember(
+        { role: 'owner' },
+        {
+          '/rest/v1/organization_exports': () => [],
+          '/rest/v1/subscriptions': () => [],
+          '/rest/v1/organizations': () => [{ name: 'Prevenire Plus SRL' }],
+        }
+      );
+
+      const response = await apiRequest(
+        `/organization/exports/${exportId}/download`,
+        {},
+        ownerBindings()
+      );
+      expect(response.status).toBe(404);
+    });
+
+    it('returns 409 export_not_ready while preparing', async () => {
+      mockMember(
+        { role: 'owner' },
+        {
+          '/rest/v1/organization_exports': () => [
+            {
+              id: exportId,
+              state: 'preparing',
+              ready_at: null,
+              expires_at: null,
+              storage_path: null,
+            },
+          ],
+          '/rest/v1/subscriptions': () => [],
+          '/rest/v1/organizations': () => [{ name: 'Prevenire Plus SRL' }],
+        }
+      );
+
+      const response = await apiRequest(
+        `/organization/exports/${exportId}/download`,
+        {},
+        ownerBindings()
+      );
+      expect(response.status).toBe(409);
+      expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('export_not_ready');
+    });
+
+    it('returns 409 export_expired when past the read-only deletion date at request time', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-22T12:00:01.000Z'));
+
+      mockMember(
+        { role: 'owner', access: 'read_only' },
+        {
+          '/rest/v1/organization_exports': () => [
+            {
+              id: exportId,
+              state: 'ready',
+              ready_at: '2026-12-20T10:15:00Z',
+              expires_at: '2026-12-27T10:15:00Z',
+              storage_path: `archives/${exportId}/archive.zip`,
+            },
+          ],
+          '/rest/v1/subscriptions': () => [{ access_until: '2026-11-22T12:00:00Z' }],
+          '/rest/v1/organizations': () => [{ name: 'Prevenire Plus SRL' }],
+        }
+      );
+
+      const response = await apiRequest(
+        `/organization/exports/${exportId}/download`,
+        {},
+        ownerBindings()
+      );
+      expect(response.status).toBe(409);
+      expect(apiErrorResponseSchema.parse(await response.json()).reason).toBe('export_expired');
+    });
+
+    it('returns a 60-second signed Storage download URL under the archive file name', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-21T09:00:00.000Z'));
+
+      let signedPayload: unknown;
+      mockMember(
+        { role: 'owner' },
+        {
+          '/rest/v1/organization_exports': () => [
+            {
+              id: exportId,
+              state: 'ready',
+              ready_at: '2026-12-20T10:15:00Z',
+              expires_at: '2026-12-27T10:15:00Z',
+              storage_path: `archives/${exportId}/archive.zip`,
+            },
+          ],
+          '/rest/v1/subscriptions': () => [],
+          '/rest/v1/organizations': () => [{ name: 'Prevenire Plus S.R.L.' }],
+          [`POST /storage/v1/object/sign/organization-exports/archives/${exportId}/archive.zip`]: (
+            call
+          ) => {
+            expect(call.secret).toBe(true);
+            signedPayload = call.body;
+            return {
+              signedURL: `/object/sign/organization-exports/archives/${exportId}/archive.zip?token=tok`,
+            };
+          },
+        }
+      );
+
+      const response = await apiRequest(
+        `/organization/exports/${exportId}/download`,
+        {},
+        ownerBindings()
+      );
+
+      expect(response.status).toBe(200);
+      const parsed = organizationExportDownloadSchema.parse(await response.json());
+      expect(parsed.fileName).toBe('Prevenire Plus S.R.L - arhivă 20.12.2026.zip');
+      const signedUrl = new URL(parsed.url);
+      expect(signedUrl.searchParams.get('token')).toBe('tok');
+      expect(decodeURIComponent(signedUrl.searchParams.get('download') ?? '')).toBe(
+        'Prevenire Plus S.R.L - arhivă 20.12.2026.zip'
+      );
+      expect(signedPayload).toEqual({ expiresIn: 60 });
+    });
   });
 });
 

@@ -10,6 +10,8 @@ vi.mock('cloudflare:workers', () => ({
 
 const mocks = vi.hoisted(() => ({
   scheduledImportCleanUp: vi.fn(() => Promise.resolve()),
+  scheduledOrganizationExportCleanUp: vi.fn(() => Promise.resolve()),
+  scheduledOrganizationExportWatchdog: vi.fn(() => Promise.resolve()),
   scheduledOverageReports: vi.fn(() => Promise.resolve()),
   scheduledEmployeesOverStep: vi.fn(() => Promise.resolve()),
   scheduledPaymentFailedReminders: vi.fn(() => Promise.resolve()),
@@ -18,10 +20,30 @@ const mocks = vi.hoisted(() => ({
   scheduledBlockReports: vi.fn(() => Promise.resolve()),
   scheduledIdPhotoDeletion: vi.fn(() => Promise.resolve()),
   scheduledStripeEventRetries: vi.fn(() => Promise.resolve()),
+  consumeImportBatch: vi.fn(() => Promise.resolve()),
+  consumeImportDeadLetters: vi.fn(() => Promise.resolve()),
+  consumeOrganizationExportBatch: vi.fn(() => Promise.resolve()),
+  consumeOrganizationExportDeadLetters: vi.fn(() => Promise.resolve()),
+  consumeRegenerationBatch: vi.fn(() => Promise.resolve()),
 }));
 
 vi.mock('./modules/imports/cleanup', () => ({
   scheduledImportCleanUp: mocks.scheduledImportCleanUp,
+}));
+vi.mock('./modules/imports/queue', () => ({
+  consumeImportBatch: mocks.consumeImportBatch,
+  consumeImportDeadLetters: mocks.consumeImportDeadLetters,
+}));
+vi.mock('./modules/organization-exports/jobs', () => ({
+  scheduledOrganizationExportCleanUp: mocks.scheduledOrganizationExportCleanUp,
+  scheduledOrganizationExportWatchdog: mocks.scheduledOrganizationExportWatchdog,
+}));
+vi.mock('./modules/organization-exports/queue', () => ({
+  consumeOrganizationExportBatch: mocks.consumeOrganizationExportBatch,
+  consumeOrganizationExportDeadLetters: mocks.consumeOrganizationExportDeadLetters,
+}));
+vi.mock('./modules/documents/regeneration-queue', () => ({
+  consumeRegenerationBatch: mocks.consumeRegenerationBatch,
 }));
 vi.mock('./modules/sms-usage/overage', () => ({
   scheduledOverageReports: mocks.scheduledOverageReports,
@@ -73,10 +95,32 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-type Job = keyof typeof mocks;
+type Job = Exclude<
+  keyof typeof mocks,
+  | 'consumeImportBatch'
+  | 'consumeImportDeadLetters'
+  | 'consumeOrganizationExportBatch'
+  | 'consumeOrganizationExportDeadLetters'
+  | 'consumeRegenerationBatch'
+>;
+
+const cronJobs: Job[] = [
+  'scheduledImportCleanUp',
+  'scheduledOrganizationExportCleanUp',
+  'scheduledOrganizationExportWatchdog',
+  'scheduledOverageReports',
+  'scheduledEmployeesOverStep',
+  'scheduledPaymentFailedReminders',
+  'scheduledAccessNotices',
+  'scheduledCardExpiryNotices',
+  'scheduledBlockReports',
+  'scheduledIdPhotoDeletion',
+  'scheduledStripeEventRetries',
+];
 
 const nightlyJobs: Job[] = [
   'scheduledImportCleanUp',
+  'scheduledOrganizationExportCleanUp',
   'scheduledOverageReports',
   'scheduledEmployeesOverStep',
   'scheduledBlockReports',
@@ -102,7 +146,11 @@ describe('Worker scheduled cron dispatch', () => {
         'scheduledCardExpiryNotices',
       ],
     },
-    { name: 'hourly', position: 2, jobs: ['scheduledStripeEventRetries'] },
+    {
+      name: 'hourly',
+      position: 2,
+      jobs: ['scheduledStripeEventRetries', 'scheduledOrganizationExportWatchdog'],
+    },
   ])(
     'runs only the $name jobs on the $name crons of wrangler.jsonc',
     async ({ position, jobs }) => {
@@ -110,7 +158,7 @@ describe('Worker scheduled cron dispatch', () => {
         vi.clearAllMocks();
         await runCron(crons[position]!);
 
-        const ran = (Object.keys(mocks) as Job[]).filter((job) => mocks[job].mock.calls.length > 0);
+        const ran = cronJobs.filter((job) => mocks[job].mock.calls.length > 0);
         expect(ran.sort()).toEqual([...jobs].sort());
         for (const job of jobs) expect(mocks[job]).toHaveBeenCalledTimes(1);
       }
@@ -126,5 +174,24 @@ describe('Worker scheduled cron dispatch', () => {
     expect(mocks.scheduledStripeEventRetries).not.toHaveBeenCalled();
     expect(mocks.scheduledImportCleanUp).not.toHaveBeenCalled();
     warned.mockRestore();
+  });
+});
+
+describe('Worker queue dispatch', () => {
+  it.each([
+    ['ssm-usor-import', 'consumeImportBatch'],
+    ['ssm-usor-import-non-prod', 'consumeImportBatch'],
+    ['ssm-usor-import-dead-letter', 'consumeImportDeadLetters'],
+    ['ssm-usor-import-dead-letter-non-prod', 'consumeImportDeadLetters'],
+    ['ssm-usor-export', 'consumeOrganizationExportBatch'],
+    ['ssm-usor-export-non-prod', 'consumeOrganizationExportBatch'],
+    ['ssm-usor-export-dead-letter', 'consumeOrganizationExportDeadLetters'],
+    ['ssm-usor-export-dead-letter-non-prod', 'consumeOrganizationExportDeadLetters'],
+    ['ssm-usor-regeneration', 'consumeRegenerationBatch'],
+    ['ssm-usor-regeneration-non-prod', 'consumeRegenerationBatch'],
+  ] as const)('routes %s to %s', async (queue, target) => {
+    const batch = { queue, messages: [] } as unknown as MessageBatch;
+    await worker.queue(batch, {} as ApiEnv['Bindings']);
+    expect(mocks[target]).toHaveBeenCalledTimes(1);
   });
 });

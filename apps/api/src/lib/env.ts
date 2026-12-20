@@ -59,6 +59,15 @@ export type ImportQueue = {
   sendBatch(messages: Iterable<{ body: ImportMessage }>): Promise<unknown>;
 };
 
+export type OrganizationExportMessage =
+  | { type: 'slice'; exportId: string; partId: string }
+  | { type: 'join'; exportId: string; leaseHolder?: string };
+
+export type OrganizationExportQueue = {
+  send(body: OrganizationExportMessage, options?: { delaySeconds?: number }): Promise<unknown>;
+  sendBatch(messages: Iterable<{ body: OrganizationExportMessage }>): Promise<unknown>;
+};
+
 export type ApiEnv = {
   Bindings: {
     // "production" or "non-prod", set by the deploy workflow; absent under `wrangler dev`.
@@ -118,6 +127,8 @@ export type ApiEnv = {
     OBLIO_DOCUMENTS?: string;
     // Imports from documents (ADR 030), consumed by this same Worker.
     IMPORT_QUEUE?: ImportQueue;
+    // Organization data archives (ADR 029), consumed by this same Worker.
+    EXPORT_QUEUE?: OrganizationExportQueue;
     FILE_BACKUPS?: { send(message: FileBackupMessage): Promise<unknown> };
     // Cloudflare AI Gateway, through which an import's files reach the models (ADR 030):
     // https://gateway.ai.cloudflare.com/v1/<account>/<gateway>, and a token with AI Gateway Run.
@@ -191,6 +202,10 @@ export function appOrigin(env: ApiEnv['Bindings']) {
 
 export function subscriptionUrl(env: ApiEnv['Bindings']) {
   return new URL('/organizatie/abonament', appOrigin(env)).href;
+}
+
+export function organizationExportsUrl(env: ApiEnv['Bindings']) {
+  return new URL('/organizatie/export-date', appOrigin(env)).href;
 }
 
 export function portalOrigin(env: ApiEnv['Bindings']) {

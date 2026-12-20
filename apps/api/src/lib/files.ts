@@ -18,6 +18,7 @@ const clientFilesBucket = 'client-files';
 const billingInvoicesBucket = 'billing-invoices';
 const importsBucket = 'imports';
 const importCopiesBucket = 'import-copies';
+const organizationExportsBucket = 'organization-exports';
 const docxType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 export function createFileStore(c: Context<ApiEnv>, options?: { detached?: boolean }) {
@@ -360,6 +361,40 @@ function fileStore(
         bucket,
         objects.map(({ path }) => path)
       );
+    },
+
+    /** The bucket has no policies: only the secret key's store reaches it. */
+    async organizationExportDownloadLink(path: string, fileName: string, expiresInSeconds = 60) {
+      const { data, error } = await storage
+        .from(organizationExportsBucket)
+        .createSignedUrl(path, expiresInSeconds, { download: fileName });
+      if (error || !data) throw fileError('sign organization export download link', error);
+      return data.signedUrl;
+    },
+
+    async removeOrganizationExportObjects(paths: string[]) {
+      if (paths.length === 0) return;
+      for (let start = 0; start < paths.length; start += 100) {
+        const { error } = await storage
+          .from(organizationExportsBucket)
+          .remove(paths.slice(start, start + 100));
+        if (error) throw fileError('remove organization export objects', error);
+      }
+    },
+
+    async removeOrganizationExportFolder(folder: string) {
+      const objects = await listAll(
+        organizationExportsBucket,
+        folder,
+        'list organization export objects to delete'
+      );
+      if (objects.length === 0) return;
+      for (let start = 0; start < objects.length; start += 100) {
+        const { error } = await storage
+          .from(organizationExportsBucket)
+          .remove(objects.slice(start, start + 100).map(({ path }) => path));
+        if (error) throw fileError('remove organization export objects', error);
+      }
     },
   };
 }
