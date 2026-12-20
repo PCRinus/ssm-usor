@@ -26,6 +26,7 @@ import { requirePdfConverter } from '../../lib/pdf';
 import { collator, romanianDay, romanianNoon } from '../../lib/romanian';
 import { mergeBuiltIn } from '../../lib/templates';
 import { toIso, toIsoOrNull } from '../../lib/timestamps';
+import { requireEmployeeScanFile } from '../client-files/employee-scan';
 import {
   type AgreementRenewalRow,
   awaitedParty,
@@ -204,26 +205,13 @@ export async function employeeSignedAgreement(
 ): Promise<AgreementRow | null> {
   const { data, error } = await db
     .from('employee_signing_agreements')
-    .select(`organization_id, client_id, employee_id, ${agreementColumns}`)
+    .select(agreementColumns)
     .eq('organization_id', ids.organizationId)
     .eq('client_id', ids.clientId)
     .eq('employee_id', ids.employeeId)
     .maybeSingle();
   if (error) throw fromDatabaseError(error, 'employee signing agreement');
-  if (!data) return null;
-  const scoped = data as unknown as AgreementRow & {
-    organization_id: string;
-    client_id: string;
-    employee_id: string;
-  };
-  if (
-    scoped.organization_id !== ids.organizationId ||
-    scoped.client_id !== ids.clientId ||
-    scoped.employee_id !== ids.employeeId
-  ) {
-    return null;
-  }
-  return scoped;
+  return data as AgreementRow | null;
 }
 
 const agreementFileName = (employee: { lastName: string; firstName: string }) => {
@@ -586,6 +574,10 @@ export const putSigningAgreementState: RouteHandler<
   const agreement = sources.row;
   const change = stateChange(body, sources, romanianDay(new Date()));
   if (body.state === 'generated') await requireRepresentative(db, clientId);
+  const scanFileId = body.state === 'withdrawn' ? body.requestFileId : body.clientFileId;
+  if (scanFileId) {
+    await requireEmployeeScanFile(db, { clientId, employeeId, fileId: scanFileId });
+  }
   // Not an upsert: members may update only these columns, and an upsert sets them all.
   const saved = agreement
     ? await db

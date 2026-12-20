@@ -1553,7 +1553,15 @@ describe("the employee's signing agreement", () => {
             : generated(),
         }),
       [`GET /clients/${clientId}/files`]: () =>
-        Response.json({ items: [scanFile(fileId, 'Act adițional semnat')] }),
+        Response.json({
+          items: [
+            scanFile(fileId, 'Act adițional semnat'),
+            {
+              ...scanFile('9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c99', 'Pagină importată'),
+              importId: '11111111-0000-4000-8000-000000000001',
+            },
+          ],
+        }),
       [`PUT ${agreementPath}/state`]: () => {
         signed = true;
         return Response.json({ agreement: null, unavailable: null });
@@ -1572,6 +1580,7 @@ describe("the employee's signing agreement", () => {
     await typeDate(date, signedOn);
     const existing = within(dialog).getByTestId('signing-agreement-file-existing');
     await waitFor(() => expect(existing).toHaveProperty('disabled', false));
+    expect(existing.textContent).not.toContain('Pagină importată');
     await user.selectOptions(existing, fileId);
     expect(
       within(dialog)

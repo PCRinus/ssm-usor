@@ -43030,7 +43030,7 @@
             }
           },
           "409": {
-            "description": "The client has no issued document 13 (reason `duties_not_issued`), it has no annex for the employee's post (reason `duties_no_annex`), `revisionId` is not its latest issued revision (reason `duties_revision_not_current`), `positionId` is not the employee's post (reason `duties_annex_not_current`), the file is not of the client, or the client is archived (reason `client_archived`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "description": "The client has no issued document 13 (reason `duties_not_issued`), it has no annex for the employee's post (reason `duties_no_annex`), `revisionId` is not its latest issued revision (reason `duties_revision_not_current`), `positionId` is not the employee's post (reason `duties_annex_not_current`), the file is not of the employee (reason `client_file_not_of_employee`) or came from an import (reason `client_file_imported_not_allowed`), or the client is archived (reason `client_archived`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -73442,7 +73442,7 @@
             }
           },
           "409": {
-            "description": "The agreement is signed electronically (reason `agreement_signed_electronically`), the file is not of the client, the client is archived (reason `client_archived`), for `generated`, the client's legal representative is not filled in (reason `missing_document_data`), or, for `withdrawn`, the withdrawal and its request are recorded already (reason `agreement_withdrawal_recorded`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "description": "The agreement is signed electronically (reason `agreement_signed_electronically`), the file is not of the employee (reason `client_file_not_of_employee`) or came from an import (reason `client_file_imported_not_allowed`), the client is archived (reason `client_archived`), for `generated`, the client's legal representative is not filled in (reason `missing_document_data`), or, for `withdrawn`, the withdrawal and its request are recorded already (reason `agreement_withdrawal_recorded`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {

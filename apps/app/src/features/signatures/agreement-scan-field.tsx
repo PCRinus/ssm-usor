@@ -67,7 +67,8 @@ export function AgreementScanField({
 
   const drop = useFileDrop(choose);
   useRefuseStrayDrops();
-  const items = files.data?.items ?? [];
+  // Imported pages may hold paper originals or other workers' data, never a signed scan.
+  const items = (files.data?.items ?? []).filter((file) => !file.importId);
 
   return (
     <div role="group" aria-labelledby={`${id}-label`} className="grid gap-2">

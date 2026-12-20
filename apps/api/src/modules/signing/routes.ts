@@ -334,7 +334,7 @@ export const putSigningAgreementStateRoute = createRoute({
     404: noEmployee,
     409: {
       description:
-        "The agreement is signed electronically (reason `agreement_signed_electronically`), the file is not of the client, the client is archived (reason `client_archived`), for `generated`, the client's legal representative is not filled in (reason `missing_document_data`), or, for `withdrawn`, the withdrawal and its request are recorded already (reason `agreement_withdrawal_recorded`)",
+        "The agreement is signed electronically (reason `agreement_signed_electronically`), the file is not of the employee (reason `client_file_not_of_employee`) or came from an import (reason `client_file_imported_not_allowed`), the client is archived (reason `client_archived`), for `generated`, the client's legal representative is not filled in (reason `missing_document_data`), or, for `withdrawn`, the withdrawal and its request are recorded already (reason `agreement_withdrawal_recorded`)",
       content: errorContent,
     },
     ...membershipErrors,
