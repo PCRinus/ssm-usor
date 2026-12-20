@@ -28,6 +28,7 @@ import type { ArchiveFileSource, ListSliceFiles, SliceListing } from './slice-so
 stubFetch();
 
 const exportId = '11111111-1111-4111-8111-111111111111';
+const priorExportId = '11111111-1111-4111-8111-111111111110';
 const part1Id = '22222222-2222-4222-8222-222222222221';
 const part2Id = '22222222-2222-4222-8222-222222222222';
 const client1Id = '44444444-4444-4444-8444-444444444441';
@@ -206,6 +207,7 @@ function createFakeBackend(options?: {
     bytes: Uint8Array,
     patchIndex: number
   ) => Response | void;
+  onStorageDelete?: (prefixes: string[]) => Response | void;
   onQueueSend?: (body: OrganizationExportMessage) => Promise<void> | void;
 }) {
   const organizationName = options?.organizationName ?? 'Prevenire Plus SRL';
@@ -217,6 +219,7 @@ function createFakeBackend(options?: {
   const partsTable: FakePartRow[] = [];
   const storageObjects = new Map<string, Uint8Array>();
   const deletedStoragePaths: string[] = [];
+  const finalizedLeaseHolders: string[] = [];
   const tusSessions = new Map<string, TusSession>();
   const tusCreates: {
     headers: Headers;
@@ -329,6 +332,65 @@ function createFakeBackend(options?: {
         },
       ];
     },
+    'POST /rest/v1/rpc/finalize_organization_export': (call) => {
+      const args = call.body as {
+        p_export_id: string;
+        p_lease_holder: string | null;
+        p_storage_path: string;
+        p_size_bytes: number;
+        p_ready_at: string;
+        p_expires_at: string;
+      };
+      if (!args.p_lease_holder) return [];
+      const exportRow = exportsTable.find((e) => e.id === args.p_export_id);
+      if (
+        !exportRow ||
+        exportRow.state !== 'preparing' ||
+        exportRow.join_lease_holder !== args.p_lease_holder
+      ) {
+        return [];
+      }
+
+      const priorReady = exportsTable.find(
+        (e) =>
+          e.organization_id === exportRow.organization_id &&
+          e.state === 'ready' &&
+          e.id !== exportRow.id
+      );
+      let replacedExportId: string | null = null;
+      let replacedStoragePath: string | null = null;
+      if (priorReady) {
+        priorReady.state = 'expired';
+        replacedExportId = priorReady.id;
+        replacedStoragePath = priorReady.storage_path;
+      }
+
+      exportRow.state = 'ready';
+      exportRow.ready_at = args.p_ready_at;
+      exportRow.expires_at = args.p_expires_at;
+      exportRow.size_bytes = args.p_size_bytes;
+      exportRow.storage_path = args.p_storage_path;
+      exportRow.parts_cleaned_at = now().toISOString();
+      exportRow.last_progressed_at = args.p_ready_at;
+      exportRow.join_lease_holder = null;
+      exportRow.join_lease_heartbeat_at = null;
+      finalizedLeaseHolders.push(args.p_lease_holder);
+
+      return [
+        {
+          id: exportRow.id,
+          organization_id: exportRow.organization_id,
+          requested_by: exportRow.requested_by,
+          kinds: exportRow.kinds,
+          include_archived: exportRow.include_archived,
+          ready_at: args.p_ready_at,
+          expires_at: args.p_expires_at,
+          size_bytes: args.p_size_bytes,
+          replaced_export_id: replacedExportId,
+          replaced_storage_path: replacedStoragePath,
+        },
+      ];
+    },
     'GET /rest/v1/organizations': () => [{ name: organizationName }],
     'GET /rest/v1/profiles': () => (requesterName ? [{ full_name: requesterName }] : []),
     'GET /rest/v1/organization_members': () => [{ user_id: testUser.id }],
@@ -356,6 +418,10 @@ function createFakeBackend(options?: {
     },
     'DELETE /storage/v1/object/organization-exports': (call) => {
       const prefixes = (call.body as { prefixes: string[] }).prefixes;
+      if (options?.onStorageDelete) {
+        const override = options.onStorageDelete(prefixes);
+        if (override) return override;
+      }
       for (const path of prefixes) {
         storageObjects.delete(path);
         deletedStoragePaths.push(path);
@@ -603,6 +669,7 @@ function createFakeBackend(options?: {
     partsTable,
     storageObjects,
     deletedStoragePaths,
+    finalizedLeaseHolders,
     tusSessions,
     tusCreates,
     tusHeads,
@@ -1325,7 +1392,9 @@ describe('organization export engine: join', () => {
 
     await dispatch(backend.deps, { type: 'join', exportId }, { messageId: 'j1', attempts: 1 });
 
-    expect(exportRow.join_lease_holder).toBe('recovery-holder');
+    expect(backend.finalizedLeaseHolders).toEqual(['recovery-holder']);
+    expect(exportRow.join_lease_holder).toBeNull();
+    expect(exportRow.join_lease_heartbeat_at).toBeNull();
     expect(exportRow.state).toBe('ready');
     expect(backend.tusCreates).toHaveLength(1);
     const extracted = unzipSync(backend.storageObjects.get(exportRow.storage_path!)!);
@@ -1414,5 +1483,92 @@ describe('organization export engine: join', () => {
     expect(backend.tusHeads.length).toBeGreaterThanOrEqual(1);
     const extracted = unzipSync(backend.storageObjects.get(exportRow.storage_path!)!);
     expect(strFromU8(extracted['Biblioteca/Instructiune.docx']!)).toBe('R'.repeat(600));
+  });
+
+  it('expires a prior ready archive and deletes its file when the replacement finalizes', async () => {
+    const backend = createFakeBackend();
+    const priorPath = `archives/${priorExportId}/old.zip`;
+    backend.storageObjects.set(priorPath, utf8('old-zip-bytes'));
+    const priorRow = backend.seedExport({
+      id: priorExportId,
+      state: 'ready',
+      ready_at: '2026-12-18T10:00:00.000Z',
+      expires_at: '2026-12-25T10:00:00.000Z',
+      size_bytes: 13,
+      storage_path: priorPath,
+    });
+    const exportRow = backend.seedExport({
+      kinds: ['library'],
+      join_started_at: '2026-12-20T12:00:00.000Z',
+    });
+    backend.seedPart({
+      id: part1Id,
+      slice_kind: 'library',
+      client_id: null,
+      folder_name: null,
+      state: 'done',
+      chunks: [],
+      entries: [],
+      omissions: [],
+    });
+
+    const dispatch = createOrganizationExportDispatcher();
+    await dispatch(backend.deps, { type: 'join', exportId }, { messageId: 'j1', attempts: 1 });
+
+    expect(exportRow.state).toBe('ready');
+    expect(priorRow.state).toBe('expired');
+    expect(priorRow.file_deleted_at).toBe(exportRow.ready_at);
+    expect(backend.storageObjects.has(priorPath)).toBe(false);
+    expect(backend.deletedStoragePaths).toContain(priorPath);
+    expect(backend.storageObjects.has(exportRow.storage_path!)).toBe(true);
+    expect(backend.sentEmails).toHaveLength(1);
+    expect(backend.sentEmails[0]!.kind).toBe('ready');
+  });
+
+  it('still completes and emails when deleting the replaced archive file fails', async () => {
+    const errored = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const priorPath = `archives/${priorExportId}/old.zip`;
+    const backend = createFakeBackend({
+      onStorageDelete: (prefixes) => {
+        if (prefixes.includes(priorPath)) {
+          return new Response('Storage error', { status: 500 });
+        }
+        return undefined;
+      },
+    });
+    backend.storageObjects.set(priorPath, utf8('old-zip-bytes'));
+    const priorRow = backend.seedExport({
+      id: priorExportId,
+      state: 'ready',
+      ready_at: '2026-12-18T10:00:00.000Z',
+      expires_at: '2026-12-25T10:00:00.000Z',
+      size_bytes: 13,
+      storage_path: priorPath,
+    });
+    const exportRow = backend.seedExport({
+      kinds: ['library'],
+      join_started_at: '2026-12-20T12:00:00.000Z',
+    });
+    backend.seedPart({
+      id: part1Id,
+      slice_kind: 'library',
+      client_id: null,
+      folder_name: null,
+      state: 'done',
+      chunks: [],
+      entries: [],
+      omissions: [],
+    });
+
+    const dispatch = createOrganizationExportDispatcher();
+    await dispatch(backend.deps, { type: 'join', exportId }, { messageId: 'j1', attempts: 1 });
+
+    expect(exportRow.state).toBe('ready');
+    expect(priorRow.state).toBe('expired');
+    expect(priorRow.file_deleted_at).toBeNull();
+    expect(backend.sentEmails).toHaveLength(1);
+    expect(backend.sentEmails[0]!.kind).toBe('ready');
+    expect(errored).toHaveBeenCalledWith(expect.stringContaining('left for nightly clean-up'));
+    errored.mockRestore();
   });
 });

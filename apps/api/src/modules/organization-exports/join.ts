@@ -7,6 +7,8 @@ import { z } from 'zod';
 
 import type { AdminClient } from '../../lib/admin-db';
 import { everyRow, fromDatabaseError } from '../../lib/db';
+import { errorMessage } from '../../lib/errors';
+import { adminFileStore } from '../../lib/files';
 import { hex } from '../../lib/hash';
 import { printedDay, romanianTime } from '../../lib/romanian';
 import {
@@ -594,26 +596,40 @@ async function runClaimedOrganizationExportJoin(
 
   const readyAt = now().toISOString();
   const expiresAt = retentionExpiresAt(readyAt);
-  const { data: finalized, error: finalizeError } = await deps.db
-    .from('organization_exports')
-    .update({
-      state: 'ready',
-      ready_at: readyAt,
-      expires_at: expiresAt,
-      size_bytes: totalLength,
-      storage_path: storagePath,
-      parts_cleaned_at: readyAt,
-      last_progressed_at: readyAt,
-    })
-    .eq('id', exportRow.id)
-    .eq('state', 'preparing')
-    .eq('join_lease_holder', newLeaseHolder)
-    .select(
-      'id, organization_id, requested_by, kinds, include_archived, ready_at, expires_at, size_bytes'
-    )
-    .maybeSingle();
+  const { data: finalizedRows, error: finalizeError } = await deps.db.rpc(
+    'finalize_organization_export',
+    {
+      p_export_id: exportRow.id,
+      p_lease_holder: newLeaseHolder,
+      p_storage_path: storagePath,
+      p_size_bytes: totalLength,
+      p_ready_at: readyAt,
+      p_expires_at: expiresAt,
+    }
+  );
   if (finalizeError) throw fromDatabaseError(finalizeError, 'finalize organization export');
-  if (!finalized?.ready_at || !finalized.expires_at || finalized.size_bytes === null) return;
+  const finalized = finalizedRows?.[0];
+  if (!finalized) return;
+
+  if (finalized.replaced_export_id && finalized.replaced_storage_path) {
+    try {
+      await adminFileStore(deps.env).removeOrganizationExportObjects([
+        finalized.replaced_storage_path,
+      ]);
+      const { error: deleteMarkError } = await deps.db
+        .from('organization_exports')
+        .update({ file_deleted_at: readyAt })
+        .eq('id', finalized.replaced_export_id);
+      if (deleteMarkError) {
+        throw fromDatabaseError(deleteMarkError, 'mark replaced organization export file deleted');
+      }
+    } catch (deleteError) {
+      // The nightly sweep retries expired rows whose file was not deleted yet.
+      console.error(
+        `Replaced export ${finalized.replaced_export_id} file was left for nightly clean-up: ${errorMessage(deleteError)}`
+      );
+    }
+  }
 
   await sendExportReadyEmail(
     { ...deps.env, MAIL: deps.mail },
