@@ -1,0 +1,250 @@
+-- Organization data archives („Export date”, ADR 029 amendment of 2026-12-20).
+
+create type public.organization_export_state as enum ('preparing', 'ready', 'failed', 'expired');
+create type public.organization_export_part_state as enum ('pending', 'done');
+create type public.organization_export_slice_kind as enum (
+  'client',
+  'library',
+  'itm_reports',
+  'invoices',
+  'offers'
+);
+
+create table public.organization_exports (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations (id) on delete cascade,
+  kinds text[] not null constraint organization_exports_kinds_valid check (
+    cardinality(kinds) between 1 and 9
+    and kinds <@ array[
+      'client_documentation',
+      'employees',
+      'uploaded_files',
+      'work_accidents',
+      'itm_reports',
+      'library',
+      'evacuation_plans',
+      'invoices',
+      'offers'
+    ]::text[]
+  ),
+  include_archived boolean not null default false,
+  requested_by uuid references auth.users (id) on delete set null,
+  requested_at timestamptz not null default now(),
+  state public.organization_export_state not null default 'preparing',
+  join_started_at timestamptz,
+  join_lease_holder text constraint organization_exports_join_lease_holder_length check (
+    char_length(btrim(join_lease_holder)) between 1 and 100
+  ),
+  join_lease_heartbeat_at timestamptz,
+  cuprins_bytes bytea,
+  cuprins_modified_at timestamptz,
+  upload_url text,
+  ready_at timestamptz,
+  expires_at timestamptz,
+  size_bytes bigint constraint organization_exports_size_bytes_nonnegative check (size_bytes >= 0),
+  storage_path text,
+  first_slice_taken_at timestamptz,
+  last_progressed_at timestamptz,
+  watchdog_resent_at timestamptz,
+  file_deleted_at timestamptz,
+  parts_cleaned_at timestamptz,
+  unique (id, organization_id),
+  constraint organization_exports_join_lease_pair check (
+    (join_lease_holder is null) = (join_lease_heartbeat_at is null)
+  ),
+  constraint organization_exports_cuprins_pair check (
+    (cuprins_bytes is null) = (cuprins_modified_at is null)
+  ),
+  constraint organization_exports_ready_fields check (
+    state <> 'ready'
+    or (ready_at is not null and expires_at is not null and size_bytes is not null and storage_path is not null)
+  )
+);
+
+create unique index organization_exports_one_active_idx
+  on public.organization_exports (organization_id)
+  where state in ('preparing', 'ready');
+
+create index organization_exports_organization_requested_idx
+  on public.organization_exports (organization_id, requested_at desc, id desc);
+
+create index organization_exports_preparing_idx
+  on public.organization_exports (requested_at)
+  where state = 'preparing';
+
+create index organization_exports_ready_expires_idx
+  on public.organization_exports (expires_at)
+  where state = 'ready';
+
+create index organization_exports_uncleaned_parts_idx
+  on public.organization_exports (requested_at)
+  where state = 'failed' and parts_cleaned_at is null;
+
+create index organization_exports_unremoved_files_idx
+  on public.organization_exports (requested_at)
+  where state = 'expired' and storage_path is not null and file_deleted_at is null;
+
+create table public.organization_export_parts (
+  id uuid primary key default gen_random_uuid(),
+  export_id uuid not null,
+  organization_id uuid not null,
+  slice_kind public.organization_export_slice_kind not null,
+  -- Not a foreign key to clients: deleting an archived client must not be blocked by an old export.
+  client_id uuid,
+  folder_name text,
+  part_order integer not null constraint organization_export_parts_order_nonnegative check (part_order >= 0),
+  continuation integer not null default 0 constraint organization_export_parts_continuation_nonnegative check (continuation >= 0),
+  cursor jsonb,
+  taken_at timestamptz,
+  state public.organization_export_part_state not null default 'pending',
+  attempt_id text,
+  chunks jsonb not null default '[]' constraint organization_export_parts_chunks_array check (jsonb_typeof(chunks) = 'array'),
+  entries jsonb not null default '[]' constraint organization_export_parts_entries_array check (jsonb_typeof(entries) = 'array'),
+  omissions jsonb not null default '[]' constraint organization_export_parts_omissions_array check (jsonb_typeof(omissions) = 'array'),
+  completed_at timestamptz,
+  created_at timestamptz not null default now(),
+  constraint organization_export_parts_export foreign key (export_id, organization_id)
+    references public.organization_exports (id, organization_id) on delete cascade,
+  constraint organization_export_parts_client_slice check ((slice_kind = 'client') = (client_id is not null)),
+  unique (export_id, part_order, continuation)
+);
+
+create index organization_export_parts_export_state_idx
+  on public.organization_export_parts (export_id, state, part_order, continuation);
+
+alter table public.organization_exports enable row level security;
+revoke all on table public.organization_exports from public, anon, authenticated;
+grant select on table public.organization_exports to authenticated;
+grant all on table public.organization_exports to service_role;
+
+create policy "owners read their organization's exports"
+  on public.organization_exports for select to authenticated
+  using (
+    organization_id = (select public.current_organization_id())
+    and (select public.is_organization_owner())
+  );
+
+alter table public.organization_export_parts enable row level security;
+revoke all on table public.organization_export_parts from public, anon, authenticated;
+grant all on table public.organization_export_parts to service_role;
+
+-- Inserts only (ADR 029): updates come from queue workers and jobs, so auditing them would flood
+-- the log with join heartbeats and expiry transitions.
+create trigger audit_insert after insert on public.organization_exports
+  referencing new table as new_rows for each statement
+  execute function audit.record_changes('id', 'kinds');
+
+-- Private bucket with no policies: only the API reaches it with the secret key, so expiry,
+-- owner and impersonation checks cannot be bypassed.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('organization-exports', 'organization-exports', false, 5368709120, null);
+
+-- Global Storage limit rises to 5 GiB for organization exports, so this bucket sets its own cap.
+update storage.buckets
+set file_size_limit = 26214400, allowed_mime_types = null
+where id = 'work-accident-statements';
+
+-- Locking the parent export row serializes concurrent slice completions so join_started_at is set once.
+create function public.complete_organization_export_part(
+  p_part_id uuid,
+  p_chunks jsonb,
+  p_entries jsonb,
+  p_omissions jsonb default '[]'::jsonb,
+  p_next_cursor jsonb default null,
+  p_attempt_id text default null
+)
+returns table (
+  recorded boolean,
+  next_part_id uuid,
+  start_join boolean,
+  export_id uuid
+)
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_export_id uuid;
+  v_export public.organization_exports;
+  v_part public.organization_export_parts;
+  v_next_part_id uuid;
+  v_start_join boolean := false;
+  v_now timestamptz := now();
+begin
+  if jsonb_typeof(p_chunks) is distinct from 'array' then
+    raise invalid_parameter_value using message = 'p_chunks must be a JSON array.';
+  end if;
+  if jsonb_typeof(p_entries) is distinct from 'array' then
+    raise invalid_parameter_value using message = 'p_entries must be a JSON array.';
+  end if;
+  if jsonb_typeof(coalesce(p_omissions, '[]'::jsonb)) is distinct from 'array' then
+    raise invalid_parameter_value using message = 'p_omissions must be a JSON array.';
+  end if;
+
+  select p.export_id into v_export_id
+  from public.organization_export_parts p
+  where p.id = p_part_id;
+  if not found then
+    return query select false, null::uuid, false, null::uuid;
+    return;
+  end if;
+
+  select e.* into v_export
+  from public.organization_exports e
+  where e.id = v_export_id
+  for update;
+
+  select p.* into v_part
+  from public.organization_export_parts p
+  where p.id = p_part_id
+  for update;
+
+  if v_export.state <> 'preparing' or v_part.state <> 'pending' then
+    return query select false, null::uuid, false, v_export.id;
+    return;
+  end if;
+
+  update public.organization_export_parts
+  set state = 'done',
+      chunks = p_chunks,
+      entries = p_entries,
+      omissions = coalesce(p_omissions, '[]'::jsonb),
+      attempt_id = coalesce(p_attempt_id, attempt_id),
+      taken_at = coalesce(taken_at, v_now),
+      completed_at = v_now
+  where id = p_part_id;
+
+  update public.organization_exports
+  set first_slice_taken_at = coalesce(first_slice_taken_at, v_now),
+      last_progressed_at = v_now
+  where id = v_export.id;
+
+  if p_next_cursor is not null then
+    insert into public.organization_export_parts (
+      export_id, organization_id, slice_kind, client_id, folder_name,
+      part_order, continuation, cursor
+    )
+    values (
+      v_part.export_id, v_part.organization_id, v_part.slice_kind, v_part.client_id, v_part.folder_name,
+      v_part.part_order, v_part.continuation + 1, p_next_cursor
+    )
+    returning id into v_next_part_id;
+  elsif v_export.join_started_at is null and not exists (
+    select 1
+    from public.organization_export_parts p
+    where p.export_id = v_export.id and p.state = 'pending'
+  ) then
+    update public.organization_exports
+    set join_started_at = v_now,
+        last_progressed_at = v_now
+    where id = v_export.id and join_started_at is null;
+    v_start_join := true;
+  end if;
+
+  return query select true, v_next_part_id, v_start_join, v_export.id;
+end;
+$$;
+
+revoke all on function public.complete_organization_export_part(uuid, jsonb, jsonb, jsonb, jsonb, text)
+  from public, anon, authenticated;
+grant execute on function public.complete_organization_export_part(uuid, jsonb, jsonb, jsonb, jsonb, text)
+  to service_role;

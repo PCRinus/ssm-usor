@@ -162,9 +162,9 @@ enabled = false
 
 [storage]
 enabled = true
-# Storage refuses an upload over the lower of this and the bucket's own limit, so this is the
-# largest bucket limit (an employee import's sheet scan); every bucket sets its own.
-file_size_limit = "25MiB"
+# Storage refuses an upload over the lower of this and the bucket's own limit. Every bucket sets
+# its own limit, and the organization export bucket sets the largest (5 GiB).
+file_size_limit = "5GiB"
 
 [edge_runtime]
 enabled = false
