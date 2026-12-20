@@ -79,7 +79,7 @@ export const start: SteppedPlan = {
     { text: `${startUsers} utilizatori` },
     { text: 'Documente SSM și SU din datele clientului' },
     {
-      text: 'Raportul semestrial pentru ITM, gata completat',
+      text: 'Raportul semestrial pentru ITM, din datele tale',
       href: '/functionalitati/raport-semestrial-itm/',
     },
     { text: 'Fișe de instruire semnate pe telefon' },

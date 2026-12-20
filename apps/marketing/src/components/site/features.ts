@@ -47,7 +47,7 @@ export const featureGroups: FeatureMenuGroup[] = [
         slug: 'raport-semestrial-itm',
         href: '/functionalitati/raport-semestrial-itm/',
         title: 'Raport semestrial ITM',
-        subtitle: 'Raportul pentru ITM, gata completat.',
+        subtitle: 'Raportul pentru ITM, din datele tale.',
         mark: 'itmReport',
       },
     ],
@@ -343,8 +343,8 @@ export const featurePages: FeaturePageData[] = [
     seoTitle: 'Raport semestrial ITM pentru serviciul extern SSM | SSM Ușor',
     seoDescription:
       'Raportul semestrial ITM pornește din clienții, angajații și instruirile semestrului, pe modelul ITM-ului tău. Îl verifici, îl semnezi și îl trimiți.',
-    h1: 'Raportul semestrial, gata completat.',
-    lede: 'Raportul de activitate pentru ITM pornește din munca făcută în semestru: clienții, angajații lor și instruirile ținute. Îl verifici, îl semnezi în aplicație și îl trimiți la termen.',
+    h1: 'Raportul semestrial ITM, din datele tale.',
+    lede: 'Raportul de activitate pentru ITM pornește din munca făcută în semestru: clienții, angajații lor și instruirile ținute. Îl verifici, completezi ce lipsește, îl semnezi în aplicație și îl trimiți la termen.',
     stage: {
       kind: 'browser',
       screen: 'itmReport',
@@ -355,7 +355,7 @@ export const featurePages: FeaturePageData[] = [
     bandItems: [
       {
         mark: 'itmRows',
-        title: 'După semestru: rândurile sunt gata',
+        title: 'După semestru: rândurile pornesc completate',
         text: 'Fiecare client deservit în semestru are rândul lui, cu activitățile, angajații, participanții și orele de instruire deja puse.',
       },
       {
