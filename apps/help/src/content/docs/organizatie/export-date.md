@@ -50,7 +50,7 @@ Apasă **Pregătește arhiva**. Pregătirea durează câteva minute, în funcți
 
 Emailul pleacă doar la adminul care a cerut arhiva (dacă are în continuare rolul de admin). Linkul din email deschide pagina **Export date**, nu fișierul direct: descărcarea cere autentificarea unui admin, deoarece arhiva conține date personale și de sănătate ale lucrătorilor (de exemplu grupa sanguină). Astfel, un email redirecționat nu permite altcuiva să descarce datele.
 
-Dacă pregătirea nu reușește, primești un email care te anunță, iar pagina îți permite să încerci din nou cu aceeași selecție sau să o schimbi.
+Dacă pregătirea nu reușește, primești un email care te anunță. Dacă nu aveai o arhivă gata, pagina îți permite să încerci din nou cu aceeași selecție sau să o schimbi. Dacă aveai una, pagina o arată din nou, cu un mesaj că cea nouă nu a reușit, iar din **Pregătește o arhivă nouă** poți încerca din nou.
 
 ## Valabilitate și o singură arhivă odată
 
