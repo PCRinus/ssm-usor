@@ -198,6 +198,21 @@ async function agreementOf(
   return toAgreement(sources, forEmployee && (await offersRenewal(db, sources.row, employeeId)));
 }
 
+export async function employeeSignedAgreement(
+  db: DataClient,
+  ids: { organizationId: string; clientId: string; employeeId: string }
+): Promise<AgreementRow | null> {
+  const { data, error } = await db
+    .from('employee_signing_agreements')
+    .select(agreementColumns)
+    .eq('organization_id', ids.organizationId)
+    .eq('client_id', ids.clientId)
+    .eq('employee_id', ids.employeeId)
+    .maybeSingle();
+  if (error) throw fromDatabaseError(error, 'employee signing agreement');
+  return data as AgreementRow | null;
+}
+
 const agreementFileName = (employee: { lastName: string; firstName: string }) => {
   const words = fileNameWords(`${employee.lastName} ${employee.firstName}`);
   return `Act-aditional-semnare-electronica-${words.join('-')}.pdf`;

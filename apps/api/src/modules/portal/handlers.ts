@@ -20,6 +20,7 @@ import {
   createPortalReadClient,
   employeeOfParticipation,
   participantEmployee,
+  type Participation,
   participationOf,
 } from '../../lib/participant';
 import { particularsColumns, toParticulars } from '../employees/particulars';
@@ -94,7 +95,7 @@ const administeredEmployee = (
 const noSuchEmployee = () =>
   new ApiError('not_found', 'This employee does not exist under this client.');
 
-async function trainingRecords(
+export async function trainingRecords(
   db: DataClient,
   { clientId, employeeId }: EmployeeRef
 ): Promise<PortalTrainingRecordsResponse> {
@@ -243,14 +244,11 @@ export const listPortalTrainingRecords: RouteHandler<
   return c.json(await trainingRecords(createPortalReadClient(c), employee), 200);
 };
 
-export const getPortalEmployeeData: RouteHandler<
-  typeof getPortalEmployeeDataRoute,
-  ApiEnv
-> = async (c) => {
-  const { participantId } = c.req.valid('param');
-  const participation = participationOf(c, participantId);
+export async function portalEmployeeData(
+  db: DataClient,
+  participation: Participation
+): Promise<PortalEmployeeData> {
   const { clientId, employeeId } = employeeOfParticipation(participation);
-  const db = createPortalReadClient(c);
   const [employee, organization] = await Promise.all([
     db
       .from('employees')
@@ -264,25 +262,31 @@ export const getPortalEmployeeData: RouteHandler<
   if (organization.error) throw fromDatabaseError(organization.error, 'portal provider');
   if (!employee.data) throw noSuchEmployee();
   const row = employee.data;
-  return c.json(
-    {
-      employee: {
-        lastName: row.last_name,
-        firstName: row.first_name,
-        employeeNumber: row.employee_number,
-        contractTitle: row.job_title,
-        position: row.job_positions.name,
-        workplace: row.client_workplaces?.name ?? null,
-        hiredAt: row.hired_at,
-        residenceAddress: row.residence_address,
-        ...toParticulars(row),
-      },
-      training: toEmployeeTraining(row.training_status),
-      client: { name: participation.clientName },
-      provider: { name: organization.data.name, phone: organization.data.phone },
-    } satisfies PortalEmployeeData,
-    200
-  );
+  return {
+    employee: {
+      lastName: row.last_name,
+      firstName: row.first_name,
+      employeeNumber: row.employee_number,
+      contractTitle: row.job_title,
+      position: row.job_positions.name,
+      workplace: row.client_workplaces?.name ?? null,
+      hiredAt: row.hired_at,
+      residenceAddress: row.residence_address,
+      ...toParticulars(row),
+    },
+    training: toEmployeeTraining(row.training_status),
+    client: { name: participation.clientName },
+    provider: { name: organization.data.name, phone: organization.data.phone },
+  };
+}
+
+export const getPortalEmployeeData: RouteHandler<
+  typeof getPortalEmployeeDataRoute,
+  ApiEnv
+> = async (c) => {
+  const { participantId } = c.req.valid('param');
+  const participation = participationOf(c, participantId);
+  return c.json(await portalEmployeeData(createPortalReadClient(c), participation), 200);
 };
 
 export const getPortalTrainingSheets: RouteHandler<

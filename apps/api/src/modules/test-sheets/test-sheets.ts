@@ -146,6 +146,36 @@ export async function storedTestSheet(admin: AdminClient | DataClient, resultId:
   return data as TestSheetRow | null;
 }
 
+export type EmployeeTestSheetRow = {
+  id: string;
+  test_result_id: string;
+  storage_path: string;
+  test_results: {
+    domain: 'ssm' | 'su';
+    test: 'hiring' | 'annual';
+    taken_on: string;
+    source: 'portal' | 'paper';
+  };
+};
+
+export async function employeeTestSheets(
+  db: DataClient,
+  ids: { organizationId: string; clientId: string; employeeId: string }
+): Promise<EmployeeTestSheetRow[]> {
+  const { data, error } = await db
+    .from('test_sheets')
+    .select('id, test_result_id, storage_path, test_results!inner(domain, test, taken_on, source)')
+    .eq('organization_id', ids.organizationId)
+    .eq('client_id', ids.clientId)
+    .eq('employee_id', ids.employeeId)
+    .order('generated_at')
+    .order('id');
+  if (error) throw fromDatabaseError(error, 'employee test sheets');
+  return (data as unknown as EmployeeTestSheetRow[]).filter(
+    (row) => row.test_results.source === 'portal'
+  );
+}
+
 async function drawTestSheet(deps: TestSheetDeps, result: ResultRow) {
   const { admin } = deps;
   const [attempt, employee, client] = await Promise.all([
