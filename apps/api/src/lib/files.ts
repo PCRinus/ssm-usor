@@ -44,6 +44,39 @@ export function adminFileStore(env: ApiEnv['Bindings'], signal?: AbortSignal) {
   return fileStore(env, signal, secretKey.data, `Bearer ${secretKey.data}`);
 }
 
+function parseContentLength(header: string | null): number | null {
+  if (!header || !/^\d+$/.test(header.trim())) return null;
+  const parsed = Number(header.trim());
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+}
+
+async function readRemainingChunks(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  initialChunks: Uint8Array[],
+  initialLength: number,
+  maxBytes: number
+): Promise<Uint8Array> {
+  const chunks = initialChunks;
+  let length = initialLength;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    length += value.byteLength;
+    if (length > maxBytes) {
+      await reader.cancel();
+      throw ApiError.conflict('dossier_too_large', 'The dossier exceeds its file size limit.');
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
 function fileStore(
   env: ApiEnv['Bindings'],
   signal: AbortSignal | undefined,
@@ -72,6 +105,11 @@ function fileStore(
     if (error || !data) throw fileError(context, error);
     const response = await fetchFile(data.signedUrl);
     if (!response.ok) throw fileError(context, { status: response.status });
+    const declaredLength = parseContentLength(response.headers.get('content-length'));
+    if (maxBytes !== undefined && declaredLength !== null && declaredLength > maxBytes) {
+      await response.body?.cancel();
+      throw ApiError.conflict('dossier_too_large', 'The dossier exceeds its file size limit.');
+    }
     if (maxBytes === undefined || !response.body) {
       const bytes = new Uint8Array(await response.arrayBuffer());
       if (maxBytes !== undefined && bytes.byteLength > maxBytes) {
@@ -79,26 +117,35 @@ function fileStore(
       }
       return bytes;
     }
+
     const reader = response.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let length = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      length += value.length;
-      if (length > maxBytes) {
-        await reader.cancel();
-        throw ApiError.conflict('dossier_too_large', 'The dossier exceeds its file size limit.');
+    // Preallocate a single buffer when Content-Length is known so large reads do not hold both
+    // the raw chunks and an assembled copy at the same time.
+    if (declaredLength !== null) {
+      const buffer = new Uint8Array(declaredLength);
+      let offset = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (offset + value.byteLength > maxBytes) {
+          await reader.cancel();
+          throw ApiError.conflict('dossier_too_large', 'The dossier exceeds its file size limit.');
+        }
+        if (offset + value.byteLength > buffer.byteLength) {
+          return readRemainingChunks(
+            reader,
+            [buffer.subarray(0, offset), value],
+            offset + value.byteLength,
+            maxBytes
+          );
+        }
+        buffer.set(value, offset);
+        offset += value.byteLength;
       }
-      chunks.push(value);
+      return offset === buffer.byteLength ? buffer : buffer.slice(0, offset);
     }
-    const bytes = new Uint8Array(length);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.length;
-    }
-    return bytes;
+
+    return readRemainingChunks(reader, [], 0, maxBytes);
   }
 
   async function listAll(

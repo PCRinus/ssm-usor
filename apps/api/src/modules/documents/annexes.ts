@@ -33,13 +33,23 @@ async function annexedBodies(db: DataClient, versionIds: string[], organizationI
   return new Map(data.map((row) => [row.id, row.body as InstructionBody]));
 }
 
+export type MissingAnnexInfo = {
+  versionId: string;
+  number: number | null;
+  title: string | null;
+};
+
 // A version that is gone was a test module deleted with the move to bodies (ADR 034): a draft
 // that annexed one is generated again before it is issued.
 export async function renderSnapshotAnnexes(
   db: DataClient,
   typeKey: string,
   snapshot: Json | null,
-  options?: { number?: number; organizationId?: string }
+  options?: {
+    number?: number;
+    organizationId?: string;
+    onMissingAnnex?: (annex: MissingAnnexInfo) => void;
+  }
 ): Promise<Uint8Array[]> {
   const domain = annexDomainOf(typeKey);
   const annexes = (domain ? annexesData(snapshot) : []).filter(
@@ -51,16 +61,26 @@ export async function renderSnapshotAnnexes(
     annexes.map((annex) => annex.versionId),
     options?.organizationId
   );
-  return annexes.map((annex) => {
+  const rendered: Uint8Array[] = [];
+  for (const annex of annexes) {
     const body = bodies.get(annex.versionId);
     if (!body) {
+      if (options?.onMissingAnnex) {
+        options.onMissingAnnex({
+          versionId: annex.versionId,
+          number: typeof annex.data.number === 'number' ? annex.data.number : null,
+          title: typeof annex.data.title === 'string' ? annex.data.title : null,
+        });
+        continue;
+      }
       throw ApiError.conflict(
         'annex_not_in_library',
         'An annexed instruction is no longer in the library; generate the document again.'
       );
     }
-    return renderInstructionAnnex(domain, body, annex.data);
-  });
+    rendered.push(renderInstructionAnnex(domain, body, annex.data));
+  }
+  return rendered;
 }
 
 // Only for what is downloaded: the draft in the editor stays the common part alone, or a
@@ -70,7 +90,10 @@ export async function withAnnexes(
   typeKey: string,
   snapshot: Json | null,
   common: Uint8Array,
-  options?: { organizationId?: string }
+  options?: {
+    organizationId?: string;
+    onMissingAnnex?: (annex: MissingAnnexInfo) => void;
+  }
 ) {
   const annexes = await renderSnapshotAnnexes(db, typeKey, snapshot, options);
   return annexes.length > 0 ? appendAnnexes(common, annexes) : common;
