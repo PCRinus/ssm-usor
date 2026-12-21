@@ -33,6 +33,7 @@ import {
   extensionFromFileName,
   folderWithSuffix,
   type PathRegistry,
+  signedSheetExpectedBytes,
 } from './paths';
 
 type Tables = Database['public']['Tables'];
@@ -646,6 +647,7 @@ export async function collectClientEmployees(
           path: paths.file(employeeDir, sheetName),
           size: null,
           maxBytes: documentsBucketMaxBytes,
+          expectedBytes: signedSheetExpectedBytes,
           modifiedAt: dateOf(sheet.updated_at, exportRow.requestedAt),
           read: () => deps.files.readDocument(storagePath, documentsBucketMaxBytes),
         });
@@ -682,6 +684,7 @@ export async function collectClientEmployees(
         path: paths.file(employeeDir, `${baseName}.pdf`),
         size: null,
         maxBytes: documentsBucketMaxBytes,
+        expectedBytes: signedSheetExpectedBytes,
         modifiedAt: dateOf(sheet.updated_at, exportRow.requestedAt),
         read: () => deps.files.readDocument(storagePath, documentsBucketMaxBytes),
       });
@@ -710,6 +713,7 @@ export async function collectClientEmployees(
           path: paths.file(employeeDir, 'Act adițional semnare electronică.pdf'),
           size: null,
           maxBytes: documentsBucketMaxBytes,
+          expectedBytes: signedSheetExpectedBytes,
           modifiedAt: dateOf(agreement.signed_at ?? agreement.updated_at, exportRow.requestedAt),
           read: () => deps.files.readDocument(storagePath, documentsBucketMaxBytes),
         });

@@ -884,7 +884,7 @@ describe('organization export engine: slices', () => {
     errored.mockRestore();
   });
 
-  it('caps read-ahead concurrency to two files and respects the memory budget', async () => {
+  it('caps read-ahead concurrency to six files and respects the memory budget', async () => {
     const backend = createFakeBackend();
     backend.seedExport();
     backend.seedPart({ id: part1Id });
@@ -918,7 +918,51 @@ describe('organization export engine: slices', () => {
       }
     );
 
-    expect(maxActiveReads).toBeLessThanOrEqual(2);
+    expect(maxActiveReads).toBe(3);
+
+    const roomy = createFakeBackend();
+    roomy.seedExport();
+    roomy.seedPart({ id: part1Id });
+    maxActiveReads = 0;
+    await runOrganizationExportSlice(
+      roomy.deps,
+      { exportId, partId: part1Id },
+      { listFiles: async () => ({ files, omissions: [] }) }
+    );
+    expect(maxActiveReads).toBe(6);
+  });
+
+  it('reads files of an expected size together, and still accepts one that is larger', async () => {
+    const backend = createFakeBackend();
+    backend.seedExport();
+    const part = backend.seedPart({ id: part1Id });
+
+    let activeReads = 0;
+    let maxActiveReads = 0;
+    const files: ArchiveFileSource[] = Array.from({ length: 4 }, (_, index) => ({
+      path: `Clienți/Alfa SRL/sheet-${index}.pdf`,
+      size: null,
+      maxBytes: 20 * 1024 * 1024,
+      expectedBytes: 64,
+      modifiedAt: new Date('2026-12-20T11:00:00.000Z'),
+      read: async () => {
+        activeReads += 1;
+        maxActiveReads = Math.max(maxActiveReads, activeReads);
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        activeReads -= 1;
+        return new Uint8Array(index === 0 ? 4096 : 64);
+      },
+    }));
+
+    await runOrganizationExportSlice(
+      backend.deps,
+      { exportId, partId: part1Id },
+      { listFiles: async () => ({ files, omissions: [] }) }
+    );
+
+    expect(maxActiveReads).toBe(4);
+    expect(part.state).toBe('done');
+    expect(part.omissions).toEqual([]);
   });
 
   it('re-sends the join message when a delivery arrives for an already-done slice and join is untaken', async () => {
