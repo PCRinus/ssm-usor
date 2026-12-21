@@ -32,6 +32,14 @@ function makeDeps(routes: UpstreamRoutes, envOverrides: Partial<ApiEnv['Bindings
   routeUpstream(routes, {
     'POST /storage/v1/object/sign/*': (call) => {
       const rest = call.url.pathname.slice('/storage/v1/object/sign/'.length);
+      const batch = (call.body as { paths?: string[] }).paths;
+      if (batch) {
+        return batch.map((path) => ({
+          path,
+          error: null,
+          signedURL: `/object/sign/${rest}/${path}?token=tok`,
+        }));
+      }
       return { signedURL: `/object/sign/${rest}?token=tok` };
     },
     'GET /storage/v1/object/sign/*': (call) => {

@@ -105,11 +105,19 @@ export async function runOrganizationExportSlice(
   const writer = createPartWriter();
   const uploadedChunks: PartChunkDescriptor[] = [];
   const runtimeOmissions: string[] = [];
+  // One chunk uploads while the next is read and filled; the budget above leaves room for it.
+  let uploading: Promise<void> = Promise.resolve();
+  async function uploadChunk(chunk: Uint8Array, index: number) {
+    const path = `parts/${exportRow!.id}/${partRow!.id}/${attemptId}/${index}`;
+    await deps.files.writeOrganizationExportChunk(path, chunk);
+    uploadedChunks.push({ path, size: chunk.byteLength });
+  }
   const chunker = createPartChunker(
     async (chunk, index) => {
-      const path = `parts/${exportRow.id}/${partRow.id}/${attemptId}/${index}`;
-      await deps.files.writeOrganizationExportChunk(path, chunk);
-      uploadedChunks.push({ path, size: chunk.byteLength });
+      await uploading;
+      uploading = uploadChunk(chunk, index);
+      // The next await reports a failure; until then it must not count as unhandled.
+      uploading.catch(() => {});
     },
     { maxChunkSize: chunkSize }
   );
@@ -216,11 +224,13 @@ export async function runOrganizationExportSlice(
     }
 
     await chunker.flush();
+    await uploading;
   } catch (error) {
     if (readAheadQueue.length > 0) {
       await Promise.allSettled(readAheadQueue.map((slot) => slot.promise));
       readAheadQueue.length = 0;
     }
+    await Promise.allSettled([uploading]);
     await removeAttemptChunksBestEffort();
     throw error;
   }

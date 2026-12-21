@@ -2,7 +2,7 @@ export const RESUMABLE_UPLOAD_CHUNK_SIZE = 6 * 1024 * 1024;
 
 export type RecutChunk = {
   offset: number;
-  bytes: Uint8Array;
+  bytes: Uint8Array<ArrayBuffer>;
 };
 
 export type RecutterOptions = {
@@ -40,7 +40,7 @@ async function* iterateRecut(
 ): AsyncGenerator<RecutChunk> {
   let skipped = 0;
   let emittedOffset = startOffset;
-  let buffer: Uint8Array | null = null;
+  let buffer: Uint8Array<ArrayBuffer> | null = null;
   let filled = 0;
 
   for await (const input of source) {

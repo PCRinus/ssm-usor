@@ -77,6 +77,8 @@ async function readRemainingChunks(
   return bytes;
 }
 
+const signBatchSize = 100;
+
 function fileStore(
   env: ApiEnv['Bindings'],
   signal: AbortSignal | undefined,
@@ -103,7 +105,11 @@ function fileStore(
   async function read(bucket: string, path: string, context: string, maxBytes?: number) {
     const { data, error } = await storage.from(bucket).createSignedUrl(path, 60);
     if (error || !data) throw fileError(context, error);
-    const response = await fetchFile(data.signedUrl);
+    return readSigned(data.signedUrl, context, maxBytes);
+  }
+
+  async function readSigned(signedUrl: string, context: string, maxBytes?: number) {
+    const response = await fetchFile(signedUrl);
     if (!response.ok) throw fileError(context, { status: response.status });
     const declaredLength = parseContentLength(response.headers.get('content-length'));
     if (maxBytes !== undefined && declaredLength !== null && declaredLength > maxBytes) {
@@ -146,6 +152,34 @@ function fileStore(
     }
 
     return readRemainingChunks(reader, [], 0, maxBytes);
+  }
+
+  /**
+   * For reading many files of a bucket: name each one with its limit, then call what comes back.
+   * The first read of each hundred signs all of them in one request, so a file costs one round
+   * trip instead of two. The links last an hour, longer than a queue message may run.
+   */
+  function batchReader(bucket: string, context: string) {
+    const paths: string[] = [];
+    const batches: Promise<(string | null)[]>[] = [];
+
+    async function signBatch(start: number) {
+      const { data } = await storage
+        .from(bucket)
+        .createSignedUrls(paths.slice(start, start + signBatchSize), 3600);
+      return (data ?? []).map((link) => (link.error ? null : link.signedUrl));
+    }
+
+    return (path: string, maxBytes: number) => {
+      const index = paths.push(path) - 1;
+      return async () => {
+        const batch = Math.floor(index / signBatchSize);
+        batches[batch] ??= signBatch(batch * signBatchSize);
+        const link = (await batches[batch])[index % signBatchSize];
+        // Signed alone, a file the batch could not sign answers its own error.
+        return link ? readSigned(link, context, maxBytes) : read(bucket, path, context, maxBytes);
+      };
+    };
   }
 
   async function listAll(
@@ -198,6 +232,8 @@ function fileStore(
       read(documentsBucket, path, 'read document', maxBytes),
     readClientFile: (path: string, maxBytes: number) =>
       read(clientFilesBucket, path, 'read client file', maxBytes),
+    documentBatch: () => batchReader(documentsBucket, 'read document'),
+    clientFileBatch: () => batchReader(clientFilesBucket, 'read client file'),
     readWorkAccidentStatement: (path: string, maxBytes: number) =>
       read(workAccidentStatementsBucket, path, 'read accident statement', maxBytes),
     readBillingInvoice: (path: string, maxBytes: number) =>

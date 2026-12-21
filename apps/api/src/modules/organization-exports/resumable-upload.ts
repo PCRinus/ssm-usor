@@ -154,7 +154,7 @@ export async function patchResumableUploadChunk(
   env: ApiEnv['Bindings'],
   uploadUrl: string,
   offset: number,
-  bytes: Uint8Array
+  bytes: Uint8Array<ArrayBuffer>
 ): Promise<number> {
   const supabaseUrl = new URL(supabaseConfigOf(env).SUPABASE_URL);
   const secretKey = secretKeyOf(env);
@@ -171,7 +171,7 @@ export async function patchResumableUploadChunk(
       'Upload-Offset': String(offset),
       'Content-Type': 'application/offset+octet-stream',
     },
-    body: new Uint8Array(bytes),
+    body: bytes,
   });
 
   if (!response.ok) {
