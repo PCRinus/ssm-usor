@@ -39,7 +39,7 @@ describe('public evacuation plan route and page', () => {
     await waitFor(() => expect(document.title).toBe('Generator plan de evacuare — SSM Ușor'));
 
     expect(page.querySelectorAll('header')).toHaveLength(1);
-    expect(screen.getByTestId('evacuation-start-dialog')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByTestId('evacuation-start-dialog'));
     expect(screen.getByText('Cum începi planul de evacuare?')).toBeTruthy();
 
     const user = userEvent.setup();
