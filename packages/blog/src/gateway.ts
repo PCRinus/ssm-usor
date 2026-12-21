@@ -3,14 +3,16 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { Agent } from 'undici';
 import { z } from 'zod';
 
-export const factSheetModel = 'claude-sonnet-5-5';
-export const writerModel = 'claude-opus-5-5';
+export const factSheetModel = 'claude-sonnet-5-6';
+// Unified Billing refuses Opus 5.6 (403, code 2049), so the writer and the illustrator need
+// ANTHROPIC_API_KEY.
+export const writerModel = 'claude-opus-5-6';
 export const reviewerModel = 'gpt-6.2-sol';
 // The news scan's classifier: Haiku answers through the structured path below, so its verdicts
 // are decoded against the schema, at Luna's price.
 export const newsModel = 'claude-haiku-5-5';
-export const photoModel = 'claude-sonnet-5-5';
-export const illustratorModel = 'claude-opus-5-5';
+export const photoModel = 'claude-sonnet-5-6';
+export const illustratorModel = 'claude-opus-5-6';
 export const styleModel = 'gpt-6.2-sol';
 
 export type ModelId =
@@ -26,8 +28,8 @@ const isClaude = (model: ModelId) => model.startsWith('claude-');
 
 // USD per million tokens at list price.
 export const modelRates: Record<ModelId, { input: number; output: number }> = {
-  'claude-opus-5-5': { input: 4, output: 20 },
-  'claude-sonnet-5-5': { input: 2, output: 10 },
+  'claude-opus-5-6': { input: 4, output: 20 },
+  'claude-sonnet-5-6': { input: 2, output: 10 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5 },
   'gpt-6.2-sol': { input: 2, output: 10 },
 };
