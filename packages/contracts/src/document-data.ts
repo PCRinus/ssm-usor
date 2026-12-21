@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { nullableCountyCodeSchema } from './counties';
 import { isValidCuiInput } from './cui';
-import { portalAccessStateSchema } from './employees';
+import { portalAccessStates } from './employee-constants';
 import { fireExtinguisherNormSchema, workplaceKindSchema } from './fire-safety';
 import { isValidIban } from './iban';
 import { sentTogether, somethingSent } from './partial-update';
@@ -402,7 +402,7 @@ export type ResponsiblePersonResponse = z.infer<typeof responsiblePersonResponse
 
 export const responsiblePersonListItemSchema = responsiblePersonSchema.extend({
   // The linked employee's standing on the portal; null for someone who is not an employee.
-  portal: portalAccessStateSchema.nullable(),
+  portal: z.enum(portalAccessStates).nullable(),
 });
 
 export const responsiblePersonListResponseSchema = z.object({

@@ -3,7 +3,7 @@ import {
   type AuthLimitRefusal,
   authLimitRefusalPath,
   type AuthLimitSurface,
-} from '@ssm-usor/contracts';
+} from '@ssm-usor/contracts/auth-limit-constants';
 
 // Supabase Auth gives the per-account minute between two codes the same error codes as the
 // project's hourly caps; only the caps' messages say "rate limit exceeded".

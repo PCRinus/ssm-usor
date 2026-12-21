@@ -1,4 +1,5 @@
-import { type AnalyticsPurpose, currentPrivacyNoticeVersion } from '@ssm-usor/contracts';
+import type { AnalyticsPurpose } from '@ssm-usor/contracts/analytics-notice';
+import { currentPrivacyNoticeVersion } from '@ssm-usor/contracts/privacy-notice';
 import { createContext, useContext } from 'react';
 
 import type { PortalMeResponseParticipationsItem } from '@/api/generated/api';

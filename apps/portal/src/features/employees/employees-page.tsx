@@ -1,5 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { searchTerms } from '@ssm-usor/contracts';
+import { searchTerms } from '@ssm-usor/contracts/list-paging';
 import { Input } from '@ssm-usor/ui/components/input';
 import { Link, Navigate } from '@tanstack/react-router';
 import { ChevronRight, PenLine, Search, UsersRound } from 'lucide-react';

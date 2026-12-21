@@ -1,10 +1,12 @@
+import type {
+  AdminLegalChangeDetail,
+  AdminTemplateVersion,
+} from '@ssm-usor/contracts/admin-legislation';
 import {
-  type AdminLegalChangeDetail,
   adminLegislationErrorReasons,
-  type AdminTemplateVersion,
   maxLegalChangeNoteLength,
   minLegalChangeNoteLength,
-} from '@ssm-usor/contracts';
+} from '@ssm-usor/contracts/admin-legislation-constants';
 import { Button } from '@ssm-usor/ui/components/button';
 import {
   Dialog,

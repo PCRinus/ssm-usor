@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 
 import { ImportSectionPage } from '@/features/imports/import-page';
-import { sectionIds, sectionLabels } from '@/features/imports/review-model';
+import { sectionIds, sectionLabels } from '@/features/imports/review-sections';
 
 export const Route = createFileRoute('/_authenticated/clienti/import/$importId/$section')({
   params: { parse: (params) => ({ section: z.enum(sectionIds).parse(params.section) }) },

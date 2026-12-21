@@ -1,5 +1,5 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { currentPrivacyNoticeVersion } from '@ssm-usor/contracts';
+import { currentPrivacyNoticeVersion } from '@ssm-usor/contracts/privacy-notice';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { useQueryClient } from '@tanstack/react-query';

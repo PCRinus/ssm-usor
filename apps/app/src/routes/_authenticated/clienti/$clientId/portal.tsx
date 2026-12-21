@@ -1,4 +1,4 @@
-import { portalAccessStates } from '@ssm-usor/contracts';
+import { portalAccessStates } from '@ssm-usor/contracts/employee-constants';
 import { createFileRoute, getRouteApi } from '@tanstack/react-router';
 
 import { filterSearchSchema, idFilterSearchSchema } from '@/components/list-filters/url';

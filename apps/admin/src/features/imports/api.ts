@@ -1,10 +1,10 @@
-import {
-  type AdminImportDetail,
-  type AdminImportFileLink,
-  type AdminImportList,
-  adminImportStatusFilters,
-  importKinds,
-} from '@ssm-usor/contracts';
+import type {
+  AdminImportDetail,
+  AdminImportFileLink,
+  AdminImportList,
+} from '@ssm-usor/contracts/admin-imports';
+import { adminImportStatusFilters } from '@ssm-usor/contracts/admin-imports-constants';
+import { importKinds } from '@ssm-usor/contracts/import-constants';
 
 import { apiFetch, type ApiRequestOptions } from '@/api/http';
 import { oneOf, pageParam } from '@/lib/search';

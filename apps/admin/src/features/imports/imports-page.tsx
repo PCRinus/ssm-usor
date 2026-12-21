@@ -1,8 +1,6 @@
-import {
-  type AdminImportListItem,
-  adminImportStatusFilters,
-  importKinds,
-} from '@ssm-usor/contracts';
+import type { AdminImportListItem } from '@ssm-usor/contracts/admin-imports';
+import { adminImportStatusFilters } from '@ssm-usor/contracts/admin-imports-constants';
+import { importKinds } from '@ssm-usor/contracts/import-constants';
 import { Badge } from '@ssm-usor/ui/components/badge';
 import { Checkbox } from '@ssm-usor/ui/components/checkbox';
 import { Label } from '@ssm-usor/ui/components/label';

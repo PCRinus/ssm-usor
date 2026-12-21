@@ -7,15 +7,17 @@ import {
   repeatedQueryValue,
   sortOrderSchema,
 } from './list';
+import {
+  inMinutesRange,
+  minutesRange,
+  type TrainingDomain,
+  trainingDomainLabels,
+  trainingDomains,
+} from './training-constants';
 
-export const trainingDomains = ['ssm', 'su'] as const;
+export { inMinutesRange, minutesRange, type TrainingDomain, trainingDomainLabels, trainingDomains };
+
 export const trainingDomainSchema = z.enum(trainingDomains);
-export type TrainingDomain = z.infer<typeof trainingDomainSchema>;
-
-export const trainingDomainLabels: Record<TrainingDomain, string> = {
-  ssm: 'SSM',
-  su: 'SU',
-};
 
 export const trainingPhases = [
   'introductory_general',
@@ -32,14 +34,6 @@ export const trainingPhaseLabels: Record<TrainingPhase, string> = {
   periodic: 'Periodică',
   supplementary: 'Periodică suplimentară',
 };
-
-export const minutesRange = { min: 1, max: 600 } as const;
-
-export const inMinutesRange = (value: unknown) =>
-  typeof value === 'number' &&
-  Number.isInteger(value) &&
-  value >= minutesRange.min &&
-  value <= minutesRange.max;
 
 /** The cases of H.G. 1425/2006 art. 98. */
 export const supplementaryTrainingReasons = [

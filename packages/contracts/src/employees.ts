@@ -6,64 +6,65 @@ import {
   dutiesAcknowledgementFilterSchema,
   dutiesAcknowledgementStatusSchema,
 } from './duties-acknowledgements';
+import {
+  type BloodGroup,
+  bloodGroups,
+  commuteMinutesRange,
+  type EmployeeAttentionFilter,
+  employeeAttentionFilters,
+  employeeConflictReasons,
+  type EmployeeSortKey,
+  employeeSortKeys,
+  type EmployeeStatus,
+  employeeStatuses,
+  employeeTextLimits,
+  formatEmployeeName,
+  inCommuteMinutesRange,
+  noWorkplace,
+  type PortalAccessState,
+  portalAccessStates,
+  type RhFactor,
+  rhFactors,
+} from './employee-constants';
 import { listQuerySchema, listSearchSchema, pageSchema, repeatedQueryValue } from './list';
 import { participantChannelSchema, portalLanguageSchema } from './participant-channels';
 import { phoneSchema } from './phone';
 import { employeeTestsSchema, testStateFilterSchema } from './tests';
-import {
-  employeeTrainingSchema,
-  employeeTrainingStateFilterSchema,
-  minutesRange,
-} from './trainings';
+import { employeeTrainingSchema, employeeTrainingStateFilterSchema } from './trainings';
 import { workerFactsPatchSchema, workerFactsSchema } from './worker-facts';
+
+export {
+  type BloodGroup,
+  bloodGroups,
+  commuteMinutesRange,
+  type EmployeeAttentionFilter,
+  employeeAttentionFilters,
+  employeeConflictReasons,
+  type EmployeeSortKey,
+  employeeSortKeys,
+  type EmployeeStatus,
+  employeeStatuses,
+  employeeTextLimits,
+  formatEmployeeName,
+  inCommuteMinutesRange,
+  noWorkplace,
+  type PortalAccessState,
+  portalAccessStates,
+  type RhFactor,
+  rhFactors,
+};
 
 const text = ([min, max]: readonly [number, number]) => z.string().trim().min(min).max(max);
 const optionalText = (min: number, max: number) => text([min, max]).nullish();
 
-// The lengths an employee's text takes, which an import's values are checked against too.
-/** 0 says the worker does not commute; a training's duration starts at 1 (`minutesRange`). */
-export const commuteMinutesRange = { min: 0, max: minutesRange.max } as const;
-
-export const inCommuteMinutesRange = (value: unknown) =>
-  typeof value === 'number' &&
-  Number.isInteger(value) &&
-  value >= commuteMinutesRange.min &&
-  value <= commuteMinutesRange.max;
-
-export const employeeTextLimits = {
-  lastName: [1, 100],
-  firstName: [1, 100],
-  employeeNumber: [1, 40],
-  birthPlace: [1, 160],
-  homeAddress: [1, 240],
-  residenceAddress: [1, 240],
-  education: [1, 160],
-  qualification: [1, 160],
-  jobTitle: [2, 160],
-  commuteRoute: [1, 1000],
-} as const satisfies Record<string, readonly [number, number]>;
-
 const optionalLimited = (name: keyof typeof employeeTextLimits) =>
   text(employeeTextLimits[name]).nullish();
 
-// Reasons of a 409 that the app words itself.
-export const employeeConflictReasons = {
-  cnpTaken: 'employee_cnp_taken',
-  numberTaken: 'employee_number_taken',
-} as const;
-
-// Absences will be dated events, not a status.
-export const employeeStatuses = ['active', 'terminated'] as const;
 export const employeeStatusSchema = z.enum(employeeStatuses);
-export type EmployeeStatus = z.infer<typeof employeeStatusSchema>;
 
-export const bloodGroups = ['0(I)', 'A(II)', 'B(III)', 'AB(IV)'] as const;
 export const bloodGroupSchema = z.enum(bloodGroups);
-export type BloodGroup = z.infer<typeof bloodGroupSchema>;
 
-export const rhFactors = ['+', '-'] as const;
 export const rhFactorSchema = z.enum(rhFactors);
-export type RhFactor = z.infer<typeof rhFactorSchema>;
 
 const cnpInputSchema = z
   .string()
@@ -155,31 +156,6 @@ export const updateEmployeeStatusRequestSchema = z.discriminatedUnion('status', 
 
 export type UpdateEmployeeStatusRequest = z.infer<typeof updateEmployeeStatusRequestSchema>;
 
-// Without a status the list returns current employees. "name" orders by last name then
-// first name.
-export const employeeSortKeys = [
-  'name',
-  'jobTitle',
-  'jobPosition',
-  'hiredAt',
-  'terminatedAt',
-  'ssmTraining',
-  'suTraining',
-  'portal',
-] as const;
-export type EmployeeSortKey = (typeof employeeSortKeys)[number];
-
-// "toTrain" is the clients list's "de instruit", untrained or overdue in either domain, and
-// "trainingDue" its "scadente", due within 30 days in either domain.
-export const employeeAttentionFilters = [
-  'signaturesPending',
-  'noPhone',
-  'noEmail',
-  'toTrain',
-  'trainingDue',
-] as const;
-export type EmployeeAttentionFilter = (typeof employeeAttentionFilters)[number];
-
 // Within one filter any value matches; across filters every one must. A training state is read
 // in its own domain, "attention" being untrained or overdue there; a test state in either
 // domain, and "passed" in both.
@@ -193,15 +169,7 @@ export const employeeListFiltersSchema = z.object({
 
 export type EmployeeListFilters = z.infer<typeof employeeListFiltersSchema>;
 
-// An employee's standing on the portal (ADR 022), in the order the Portal tab sorts it.
-// "expired": an invitation neither accepted nor revoked past its 30 days. "revoked": the latest
-// access or invitation was revoked and nothing newer is pending.
-export const portalAccessStates = ['active', 'invited', 'expired', 'none', 'revoked'] as const;
 export const portalAccessStateSchema = z.enum(portalAccessStates);
-export type PortalAccessState = z.infer<typeof portalAccessStateSchema>;
-
-// Stands for the employees with no workplace, beside workplace ids in the same filter.
-export const noWorkplace = 'none';
 
 export const clientEmployeeListFiltersSchema = employeeListFiltersSchema.extend({
   jobPosition: repeatedQueryValue(z.uuid()).optional(),
@@ -339,7 +307,3 @@ export const employeeListResponseSchema = pageSchema(clientEmployeeListItemSchem
 });
 
 export type EmployeeListResponse = z.infer<typeof employeeListResponseSchema>;
-
-export function formatEmployeeName(employee: Pick<Employee, 'lastName' | 'firstName'>) {
-  return `${employee.lastName} ${employee.firstName}`;
-}

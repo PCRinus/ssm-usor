@@ -20,7 +20,7 @@ export async function parseSignInAddress(input: string): Promise<ParsedAddress> 
   }
   // The contracts carry the phone metadata (about 30 kB gzip); importing them only for a phone
   // keeps the sign-in page light.
-  const { isRomanianNumber, normalizePhone } = await import('@ssm-usor/contracts');
+  const { isRomanianNumber, normalizePhone } = await import('@ssm-usor/contracts/phone');
   const phone = normalizePhone(value);
   if (!phone) {
     return {

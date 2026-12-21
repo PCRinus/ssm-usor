@@ -1,10 +1,17 @@
 import { z } from 'zod';
 
+import {
+  adminLegalChangeOutcomeFilters,
+  adminLegalChangeStatusFilters,
+  adminLegislationErrorReasons,
+  maxAdminLegalCheckRunPage,
+  maxLegalChangeNoteLength,
+  minLegalChangeNoteLength,
+} from './admin-legislation-constants';
 import { templateVersionKindSchema } from './documents';
 import {
   legalActSchema,
   legalAmendmentOperations,
-  legalChangeOutcomes,
   legalChangeOutcomeSchema,
   legalChangePassageSchema,
   legalChangeResolutionSchema,
@@ -12,12 +19,16 @@ import {
 } from './legislation';
 import { defaultPageSize, maxPageSize, pageSchema } from './list';
 
+export {
+  adminLegalChangeOutcomeFilters,
+  adminLegalChangeStatusFilters,
+  adminLegislationErrorReasons,
+  maxAdminLegalCheckRunPage,
+  maxLegalChangeNoteLength,
+  minLegalChangeNoteLength,
+};
+
 const timestamp = z.iso.datetime({ offset: true });
-
-export const adminLegalChangeStatusFilters = ['open', 'resolved'] as const;
-
-// `unassessed`: the daily check has not compared the change yet.
-export const adminLegalChangeOutcomeFilters = [...legalChangeOutcomes, 'unassessed'] as const;
 
 export const adminLegalChangeListQuerySchema = z.object({
   status: z.enum(adminLegalChangeStatusFilters).optional(),
@@ -117,9 +128,6 @@ export const adminLegalChangeDetailSchema = adminLegalChangeListItemSchema
 
 export type AdminLegalChangeDetail = z.infer<typeof adminLegalChangeDetailSchema>;
 
-export const minLegalChangeNoteLength = 2;
-export const maxLegalChangeNoteLength = 500;
-
 export const adminLegalChangeNoImpactRequestSchema = z.object({
   note: z.string().trim().min(minLegalChangeNoteLength).max(maxLegalChangeNoteLength),
 });
@@ -148,8 +156,6 @@ export const adminVerifiedFormRequestSchema = z.object({
 
 export type AdminVerifiedFormRequest = z.infer<typeof adminVerifiedFormRequestSchema>;
 
-export const maxAdminLegalCheckRunPage = 100_000;
-
 export const adminLegalCheckRunListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(maxAdminLegalCheckRunPage).default(1),
   pageSize: z.coerce.number().int().min(1).max(maxPageSize).default(defaultPageSize),
@@ -160,19 +166,3 @@ export type AdminLegalCheckRunListQuery = z.infer<typeof adminLegalCheckRunListQ
 export const adminLegalCheckRunListSchema = pageSchema(legalCheckRunSchema);
 
 export type AdminLegalCheckRunList = z.infer<typeof adminLegalCheckRunListSchema>;
-
-// The `reason` of a refused write, which the admin app words itself.
-export const adminLegislationErrorReasons = {
-  // 409: someone or the daily check resolved the change first.
-  changeNotOpen: 'legal_change_not_open',
-  // 422: the version is not one of the change's candidates.
-  versionCannotAnswer: 'template_version_cannot_answer',
-  // 422: the date is after the newest form seen on the portal, or the act has none.
-  formNotSeen: 'form_not_seen',
-  // 422: a change of the act at or before the date is still open; it is resolved first.
-  openChangesAtOrBefore: 'open_changes_at_or_before',
-  // 422: the daily check has yet to assess the change.
-  changeNotAssessed: 'change_not_assessed',
-  // 422: a change of the act of an earlier form is still open; it is resolved first.
-  olderChangeOpen: 'older_change_open',
-} as const;

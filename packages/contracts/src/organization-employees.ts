@@ -1,22 +1,17 @@
 import { z } from 'zod';
 
 import {
+  type OrganizationEmployeeSortKey,
+  organizationEmployeeSortKeys,
+} from './employee-constants';
+import {
   employeeListFiltersSchema,
   employeeListItemSchema,
   employeeStatusSchema,
 } from './employees';
 import { listQuerySchema, listSearchSchema, pageSchema, repeatedQueryValue } from './list';
 
-export const organizationEmployeeSortKeys = [
-  'name',
-  'client',
-  'jobPosition',
-  'hiredAt',
-  'terminatedAt',
-  'ssmTraining',
-  'suTraining',
-] as const;
-export type OrganizationEmployeeSortKey = (typeof organizationEmployeeSortKeys)[number];
+export { type OrganizationEmployeeSortKey, organizationEmployeeSortKeys };
 
 export const organizationEmployeeListFiltersSchema = employeeListFiltersSchema.extend({
   client: repeatedQueryValue(z.uuid()).optional(),

@@ -1,6 +1,11 @@
 import { z } from 'zod';
 
 import {
+  adminImportFileLinkSeconds,
+  adminImportStatusFilters,
+  maxAdminImportPage,
+} from './admin-imports-constants';
+import {
   importKinds,
   importLibraryPartSchema,
   importLibraryPartStatuses,
@@ -8,11 +13,9 @@ import {
 } from './imports';
 import { defaultPageSize, maxPageSize, pageSchema } from './list';
 
+export { adminImportFileLinkSeconds, adminImportStatusFilters, maxAdminImportPage };
+
 const timestamp = z.iso.datetime({ offset: true });
-
-export const maxAdminImportPage = 100_000;
-
-export const adminImportStatusFilters = [...importStatuses, 'row_deleted'] as const;
 
 export const adminImportListQuerySchema = z.object({
   // The list's offset is an int4 in admin_list_imports, which (page - 1) * pageSize past this
@@ -158,5 +161,3 @@ export const adminImportFileLinkSchema = z.object({
 });
 
 export type AdminImportFileLink = z.infer<typeof adminImportFileLinkSchema>;
-
-export const adminImportFileLinkSeconds = 60;

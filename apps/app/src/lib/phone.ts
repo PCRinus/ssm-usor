@@ -1,4 +1,4 @@
-import { normalizePhone } from '@ssm-usor/contracts';
+import { normalizePhone } from '@ssm-usor/contracts/phone';
 import { z } from 'zod';
 
 export const invalidPhoneMessage = 'Numărul de telefon nu este valid pentru țara aleasă.';
