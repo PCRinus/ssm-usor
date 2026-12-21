@@ -59,7 +59,9 @@ function forgetVisitor() {
 }
 
 function applyAnswer(answer: boolean) {
-  if (!client || answer === accepted) return;
+  if (!client) return;
+  // A repeated no still counts: another tab may have said yes in the meantime.
+  if (answer && accepted) return;
   accepted = answer;
   if (answer) {
     client.opt_in_capturing();
@@ -74,7 +76,11 @@ function applyAnswer(answer: boolean) {
 // A no given in one tab erases what the others share with it, and they would store it again.
 function followOtherTabs() {
   const check = () => {
-    if (accepted && localStorage.getItem(consentName) !== '1') applyAnswer(false);
+    try {
+      if (accepted && localStorage.getItem(consentName) !== '1') applyAnswer(false);
+    } catch {
+      // Storage is blocked, so the tabs share nothing.
+    }
   };
   window.addEventListener('storage', check);
   // A page kept for the back button gets no storage events.

@@ -208,6 +208,24 @@ test('a no in one tab holds in the others too', async ({ page, context }) => {
   await expect(no(other)).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('a no in a tab that had not answered ends the yes of another', async ({ page, context }) => {
+  const sent = await listen(context);
+  const other = await context.newPage();
+  await other.goto('/preturi/');
+  await expect(card(other)).toBeVisible();
+  await page.goto('/');
+  await yes(page).click();
+  await expect.poll(() => stored(page)).toContain('ph_ssmusor-site');
+
+  await no(other).click();
+  await expect.poll(() => stored(page)).toEqual([ANSWER]);
+  await page.waitForTimeout(ALL_SENT);
+  sent.length = 0;
+  await visit(page, sent);
+  expectAnonymous(sent);
+  expect(await stored(page)).toEqual([ANSWER]);
+});
+
 test('on a phone the card waits for the first scroll', async ({ page, context }) => {
   const sent = await listen(context);
   await page.setViewportSize({ width: 390, height: 844 });
