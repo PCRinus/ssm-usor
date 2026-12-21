@@ -17,7 +17,7 @@ export const builtSitemap = (dist: string) =>
     sitemapPages(readFileSync(join(dist, file), 'utf8'))
   );
 
-/** The pages dated by hand: blog and legal pages carry a date of their own. */
+/** The pages in `pageDates.json`: blog and legal pages carry a date of their own. */
 export function datedPages(dist: string): Map<string, string> {
   return new Map(
     builtSitemap(dist)

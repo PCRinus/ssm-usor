@@ -55,8 +55,13 @@ const SMALL_APP_CONTRACT_PATTERNS = {
   pdf: /^packages\/contracts\/src\/(?:index|pdf|signer[^/]*|extractor[^/]*)\.ts$/,
   mail: /^packages\/contracts\/src\/(?:mail|romanian)\.ts$/,
   sms: /^packages\/contracts\/src\/(?:sms|romanian)\.ts$/,
-  marketing: /^packages\/contracts\/src\/(?:free-tool-feedback|risk-levels|romanian)\.ts$/,
+  marketing:
+    /^packages\/contracts\/src\/(?:free-tool-feedback|plan-copy|risk-levels|romanian)\.ts$/,
 };
+
+// The marketing build runs these after Astro, so they can fail it.
+const MARKETING_BUILD_SCRIPTS =
+  /^apps\/marketing\/scripts\/(?:check-build|lib\/(?:builtSite|metaDescriptions|pageDates))\.ts$/;
 
 const TEMPLATE_MIGRATION_TOKEN =
   /document_templates|document_template_versions|template_version_legal_changes|register_built_in_template_version|document-templates/i;
@@ -120,7 +125,7 @@ export function isNonRuntimeFile(file) {
   if (/(?:^|\/)(?:vitest|playwright(?:\.[^/]+)?)\.config\.[cm]?[jt]s$/.test(file)) return true;
   if (file.endsWith('.md') && !isMarkdownContentFile(file)) return true;
   if (file.startsWith('apps/api/scripts/')) return true;
-  if (file.startsWith('apps/marketing/scripts/')) return true;
+  if (file.startsWith('apps/marketing/scripts/')) return !MARKETING_BUILD_SCRIPTS.test(file);
   if (file.startsWith('packages/contracts/scripts/')) return true;
   if (file.startsWith('packages/document-engine/tools/ooxml/')) return true;
   if (file.startsWith('packages/document-engine/tools/import/') && file.endsWith('.py')) {

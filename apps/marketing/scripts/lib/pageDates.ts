@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 
+import { metaContents } from './metaDescriptions';
+
 export type PageDates = Record<string, { updated: string; content: string }>;
 
 interface SitemapPage {
@@ -11,7 +13,7 @@ interface SitemapPage {
 // environment's own hosts: neither may tell one build of the same page from another.
 const waitlist =
   /<form\b[^>]*\bclass="waitlist\b[\s\S]*?<\/form>|<p\b[^>]*\bclass="waitlist-fallback\b[\s\S]*?<\/p>/g;
-const ownHosts = /https?:\/\/(?:(?:[\w-]+\.)*ssmusor\.ro|localhost(?::\d+)?)/g;
+const ownHosts = /https?:\/\/(?:(?:[\w-]+\.)*ssmusor\.ro|(?:localhost|127\.0\.0\.1)(?::\d+)?)/g;
 
 const collapse = (text: string) => text.replace(/\s+/g, ' ').trim();
 
@@ -29,8 +31,8 @@ export function pageFingerprint(html: string): string {
     [...source.matchAll(pattern)].map((match) => match[1]);
 
   const content = [
-    ...matches(page, /<title>([^<]*)<\/title>/g).slice(0, 1),
-    ...matches(page, /<meta name="description" content="([^"]*)"/g),
+    ...matches(page, /<title\b[^>]*>([^<]*)<\/title>/g).slice(0, 1),
+    ...metaContents(page, 'description'),
     collapse(main.replace(/<[^>]+>/g, ' ')),
     ...matches(main, /<a\b[^>]*\shref="([^"]*)"/g),
     ...matches(main, /<img\b[^>]*\salt="([^"]*)"/g),

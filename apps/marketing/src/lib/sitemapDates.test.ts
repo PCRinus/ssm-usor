@@ -1,5 +1,4 @@
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { expect, it } from 'vitest';
 
@@ -7,11 +6,12 @@ import { legalUpdated } from '../components/site/legal';
 import pageDates from './pageDates.json' with { type: 'json' };
 import { sitemapDates, withLastmod } from './sitemapDates';
 
-const dates = sitemapDates(join(tmpdir(), 'no-such-blog-folder'));
+const dates = sitemapDates(fileURLToPath(new URL('../content/blog', import.meta.url)));
 
-it('takes the saved date of a page and the date a legal page shows', () => {
+it('joins the saved dates, the dates legal pages show and the dates of the blog', () => {
   expect(dates.get('/')).toBe(pageDates['/'].updated);
   expect(dates.get('/termeni/')).toBe(legalUpdated['/termeni/']);
+  expect(dates.get('/blog/')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 });
 
 it('leaves a page without a date as the sitemap made it', () => {

@@ -23,7 +23,15 @@ describe('page fingerprint', () => {
     ['classes and spacing', page({ body: main.replace('<p>', '\n  <p class="x">') })],
     ['the structured data', page({ data: '{"@type":"FAQPage"}' })],
     ['scripts', page({ body: `${main}<script type="module" src="/_astro/a.B1.js"></script>` })],
-    ['the waitlist form', page({ body: `${main}<form class="waitlist dark"><p>Da</p></form>` })],
+    ['a loopback host', page().replace('https://app.ssmusor.ro', 'http://127.0.0.1:5173')],
+    ['a style block', page({ body: `<style>h1{color:red}</style>${main}` })],
+    ['the attributes of the head', page().replace('<meta name', '<meta data-x name')],
+    [
+      'the waitlist form',
+      page({
+        body: `${main}<form id="a" class="waitlist dark"><p>Da <a href="/termeni/">Termeni</a></p></form>`,
+      }),
+    ],
     [
       'the mail link in its place',
       page({ body: `${main}<p class="waitlist-fallback"><a href="mailto:x">Scrie</a></p>` }),
@@ -37,6 +45,7 @@ describe('page fingerprint', () => {
     ['the description', page().replace('content="Firme noi"', 'content="Alte firme"')],
     ['the text', page({ body: main.replace('Firme noi', 'Firme vechi') })],
     ['where a link leads', page({ body: main.replace('/radar', '/oferte') })],
+    ['another form', page({ body: `${main}<form class="calculator">Lucrători</form>` })],
     ['the text of a picture', page({ body: `${main}<img src="/a.webp" alt="Harta">` })],
   ])('changes with %s', (_, html) => {
     expect(pageFingerprint(html)).not.toBe(fingerprint);

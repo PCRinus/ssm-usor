@@ -23,5 +23,6 @@ marketing:
   - 'packages/contracts/package.json'
   - 'packages/contracts/tsconfig*.json'
   - 'packages/contracts/src/free-tool-feedback.ts'
+  - 'packages/contracts/src/plan-copy.ts'
   - 'packages/contracts/src/risk-levels.ts'
   - 'packages/contracts/src/romanian.ts'

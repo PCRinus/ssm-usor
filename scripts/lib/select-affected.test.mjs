@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { dirname, resolve } from 'node:path';
+import { globSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -39,6 +40,43 @@ test('marketing-only changes select only marketing build and tests', () => {
   assert.deepEqual(res.generators, ['help-topics']);
   assert.equal(res.app_flows, false);
   assert.equal(res.portal_flows, false);
+});
+
+test('every contracts module the marketing site imports builds it and holds back blog publishing', () => {
+  const site = join(REPO_ROOT, 'apps/marketing/src');
+  const modules = new Set(
+    globSync('**/*.{astro,ts}', { cwd: site })
+      .filter((file) => !file.endsWith('.test.ts'))
+      .flatMap((file) => [
+        ...readFileSync(join(site, file), 'utf8').matchAll(/'@ssm-usor\/contracts\/([\w-]+)'/g),
+      ])
+      .map(([, module]) => `packages/contracts/src/${module}.ts`)
+  );
+  assert.ok(modules.has('packages/contracts/src/plan-copy.ts'));
+
+  const filters = readFileSync(join(REPO_ROOT, '.github/filters.yml'), 'utf8');
+  for (const module of modules) {
+    const { projects } = selectAffected({ repoRoot: REPO_ROOT, changedFiles: [module] });
+    assert.ok(projects.includes('marketing'), `${module} does not select marketing`);
+    assert.ok(filters.includes(`'${module}'`), `${module} is missing from .github/filters.yml`);
+  }
+});
+
+test('the scripts the marketing build runs select it, and its other scripts do not', () => {
+  const projects = (file) =>
+    selectAffected({ repoRoot: REPO_ROOT, changedFiles: [`apps/marketing/scripts/${file}`] })
+      .projects;
+  for (const file of [
+    'check-build.ts',
+    'lib/builtSite.ts',
+    'lib/metaDescriptions.ts',
+    'lib/pageDates.ts',
+  ]) {
+    assert.deepEqual(projects(file), ['marketing'], file);
+  }
+  for (const file of ['blog-publish.ts', 'lib/pageDates.test.ts', 'update-page-dates.ts']) {
+    assert.deepEqual(projects(file), [], file);
+  }
 });
 
 test('unit-test and flow-only changes skip deploys while hosted e2e specs keep deploying', () => {

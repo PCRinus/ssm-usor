@@ -1,7 +1,7 @@
 /** Bing Webmaster Tools reports an indexed page whose description falls outside these lengths. */
 const limits = { min: 25, max: 160 };
 
-function metaContents(html: string, name: string): string[] {
+export function metaContents(html: string, name: string): string[] {
   return [...html.matchAll(/<meta\s[^>]*>/g)]
     .map(([tag]) => tag)
     .filter((tag) => tag.includes(` name="${name}"`))

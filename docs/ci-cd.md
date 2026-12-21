@@ -168,8 +168,9 @@ It also fails when a page changed and its date in the sitemap did not. Search en
 page, the features, the prices and the free tools, the day the page last changed and a fingerprint
 of its title, description, main text and links. After a change to one of them, also one that comes
 from another package, such as a price, run `pnpm --filter @ssm-usor/marketing update:page-dates`
-and commit the file: only the changed pages get today's date. Settle a conflict in that file by
-running it again. The header, the footer, the styling, the structured data and the waitlist form do
+and commit the file: only the changed pages get today's date. For a conflict in that file, take
+`main`'s copy with `git checkout origin/main -- apps/marketing/src/lib/pageDates.json`, then run it
+again. The header, the footer, the styling, the structured data and the waitlist form do
 not count. Posts take their own `updated` or `published` date, the blog's lists the date of their
 newest post, and the legal pages the date they show, set in `src/components/site/legal.ts`.
 
