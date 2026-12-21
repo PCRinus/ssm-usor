@@ -81,7 +81,7 @@ test('a session loads the API identity, survives a reload, and signs out', async
   const enter = page.getByTestId('analytics-consent-enter');
   const refused = (purpose: 'analytics' | 'replay') =>
     analyticsChoices?.[purpose]?.granted === false;
-  if (!(refused('analytics') && refused('replay'))) {
+  if (analyticsChoices && !(refused('analytics') && refused('replay'))) {
     await enter.waitFor({ timeout: 5_000 }).catch(() => {});
   }
   if (await enter.isVisible()) {

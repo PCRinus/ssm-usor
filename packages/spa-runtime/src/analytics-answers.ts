@@ -33,18 +33,16 @@ export function useAnalyticsAnswers<Purpose extends string, Saved extends Choice
     networkMode: 'always',
     // Both at once: a second request sent after an account switch would carry the other account.
     mutationFn: async (given: [Purpose, boolean][]) => {
+      const signal = AbortSignal.timeout(saveTimeout);
+      // A request reads the session first, which may wait for longer than the signal.
+      const late = new Promise<never>((_, reject) =>
+        signal.addEventListener('abort', () => reject(signal.reason))
+      );
       const results = await Promise.allSettled(
-        given.map(async ([purpose, granted]) => {
-          const signal = AbortSignal.timeout(saveTimeout);
-          const choices = await Promise.race([
-            save(purpose, granted, signal),
-            // The request reads the session first, which may wait for longer than the signal.
-            new Promise<never>((_, reject) =>
-              signal.addEventListener('abort', () => reject(signal.reason))
-            ),
-          ]);
-          return { purpose, choices };
-        })
+        given.map(async ([purpose, granted]) => ({
+          purpose,
+          choices: await Promise.race([save(purpose, granted, signal), late]),
+        }))
       );
       const answered = results.flatMap((result) =>
         result.status === 'fulfilled' ? [result.value] : []

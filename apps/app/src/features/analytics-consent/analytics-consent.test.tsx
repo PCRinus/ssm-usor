@@ -175,8 +175,8 @@ describe('the analytics questions on the way in', () => {
     });
   });
 
-  it('let the person in offline', async () => {
-    const { user } = mount({}, () => {
+  it('let the person in offline, with nothing saved', async () => {
+    const { runtime, saved, user } = mount({}, () => {
       throw new TypeError('Failed to fetch');
     });
     const button = await enter();
@@ -188,6 +188,10 @@ describe('the analytics questions on the way in', () => {
     await screen.findByTestId('analytics-consent-error');
     await user.click(await enter());
     await shell();
+    expect(saved).toHaveLength(2);
+    expect(
+      runtime.queryClient.getQueryData<MeResponse>(meQueryKey('user-one'))?.analyticsChoices
+    ).toEqual(unanswered);
   });
 
   it('let the person in when the session cannot be read in time', async () => {
@@ -220,20 +224,6 @@ describe('the analytics questions on the way in', () => {
     );
     expect(screen.getByTestId<HTMLInputElement>('client-legal-name').value).toBe('Alfa');
     expect(screen.queryByTestId('analytics-consent')).toBeNull();
-  });
-
-  it('enter without saving after a failure', async () => {
-    const { runtime, saved, user } = mount({}, failed);
-    await user.click(await screen.findByTestId('analytics-consent-analytics-yes'));
-    await user.click(radio('analytics-consent-replay-yes'));
-    await user.click(await enter());
-    await screen.findByTestId('analytics-consent-error');
-    await user.click(await enter());
-    await shell();
-    expect(saved).toHaveLength(2);
-    expect(
-      runtime.queryClient.getQueryData<MeResponse>(meQueryKey('user-one'))?.analyticsChoices
-    ).toEqual(unanswered);
   });
 
   it('are not asked of an admin acting as a member', async () => {
