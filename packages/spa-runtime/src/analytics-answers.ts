@@ -4,11 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 // A request that hangs would keep the person out as surely as an error would.
 const saveTimeout = 15_000;
 
-type Choices<Purpose extends string> = Record<Purpose, unknown>;
+type Choices<Purpose extends string> = Record<Purpose, { chosenAt: string } | null>;
+
+const newer = (held: { chosenAt: string } | null, received: { chosenAt: string } | null) =>
+  held && (!received || held.chosenAt > received.chosenAt) ? held : received;
 
 // The answers of the screen that asks for consent on the way in, in the app and in the portal
 // (ADR 056). `queryKey` names the account read that carries the choices.
-export function useAnalyticsAnswers<Purpose extends string, Saved extends Choices<Purpose>>({
+export function useAnalyticsAnswers<Purpose extends string>({
   purposes,
   queryKey,
   save,
@@ -16,11 +19,13 @@ export function useAnalyticsAnswers<Purpose extends string, Saved extends Choice
 }: {
   purposes: readonly Purpose[];
   queryKey: QueryKey;
-  save: (purpose: Purpose, granted: boolean, signal: AbortSignal) => Promise<Saved>;
+  save: (purpose: Purpose, granted: boolean, signal: AbortSignal) => Promise<Choices<Purpose>>;
   onSaved: () => void;
 }) {
   const queryClient = useQueryClient();
   const [answers, setAnswers] = useState<Partial<Record<Purpose, boolean>>>({});
+  // A retry leaves these out: one may have been withdrawn elsewhere since.
+  const saved = useRef(new Set<Purpose>());
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -38,31 +43,33 @@ export function useAnalyticsAnswers<Purpose extends string, Saved extends Choice
       const late = new Promise<never>((_, reject) =>
         signal.addEventListener('abort', () => reject(signal.reason))
       );
-      let answered = false;
       const results = await Promise.allSettled(
         given.map(async ([purpose, granted]) => {
           const choices = await Promise.race([save(purpose, granted, signal), late]);
           // Only a sign-out or an account switch takes the screen away while it saves, and the
           // account read in the cache is then someone else's.
           if (!mounted.current) return;
-          // Written as it arrives: held back for the other reply, it could undo a withdrawal read
-          // meanwhile. The first replaces the cache, which may hold a grant withdrawn since. The
-          // second may predate the first request's save, so it is believed about its own purpose.
-          const first = !answered;
-          answered = true;
+          saved.current.add(purpose);
+          const read = queryClient.getQueryState(queryKey);
+          const readAgain = read?.fetchStatus !== 'idle' || read.status === 'error';
           // A read started before the save would land after it and bring the unanswered choices back.
           await queryClient.cancelQueries({ queryKey });
-          queryClient.setQueryData<{ analyticsChoices: Saved | null }>(
+          queryClient.setQueryData<{ analyticsChoices: Choices<Purpose> | null }>(
             queryKey,
-            (me) =>
-              me && {
-                ...me,
-                analyticsChoices:
-                  first || !me.analyticsChoices
-                    ? choices
-                    : { ...me.analyticsChoices, [purpose]: choices[purpose] },
+            (me) => {
+              if (!me?.analyticsChoices) return me && { ...me, analyticsChoices: choices };
+              // Replies and reads arrive in any order, and an older one may hold a grant withdrawn
+              // since.
+              const analyticsChoices: Choices<Purpose> = { ...choices };
+              for (const key of Object.keys(choices) as Purpose[]) {
+                analyticsChoices[key] = newer(me.analyticsChoices[key], choices[key]);
               }
+              return { ...me, analyticsChoices };
+            }
           );
+          // The write passes a failed read for a good one, and the cancelled one may have held a
+          // withdrawal.
+          if (readAgain) void queryClient.refetchQueries({ queryKey });
         })
       );
       const failure = results.find((result) => result.status === 'rejected');
@@ -86,7 +93,7 @@ export function useAnalyticsAnswers<Purpose extends string, Saved extends Choice
       mutation.mutate(
         purposes.flatMap((purpose): [Purpose, boolean][] => {
           const granted = answers[purpose];
-          return granted === undefined ? [] : [[purpose, granted]];
+          return granted === undefined || saved.current.has(purpose) ? [] : [[purpose, granted]];
         })
       );
     },

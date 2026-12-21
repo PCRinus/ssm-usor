@@ -124,12 +124,7 @@ describe('the analytics questions on the way in', () => {
     fails = false;
     await user.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
     await shell();
-    expect(saved.map(({ purpose }) => purpose)).toEqual([
-      'analytics',
-      'replay',
-      'analytics',
-      'replay',
-    ]);
+    expect(saved.map(({ purpose }) => purpose)).toEqual(['analytics', 'replay', 'replay']);
   });
 
   it('cannot be changed once sent, as one may be stored although its reply is lost', async () => {

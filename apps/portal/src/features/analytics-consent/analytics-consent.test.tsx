@@ -209,8 +209,7 @@ describe('the analytics questions on the way into the portal', () => {
     await screen.findByTestId('portal-no-access');
     readFails = 500;
     await read();
-    expect(screen.queryByTestId('portal-no-access')).toBeTruthy();
-    expect(screen.queryByTestId('portal-home')).toBeNull();
+    expect(screen.queryByTestId('portal-load-error')).toBeTruthy();
 
     readFails = false;
     await read();
@@ -249,5 +248,32 @@ describe('the analytics questions on the way into the portal', () => {
     await act(async () => fail(new Error('timeout')));
     await screen.findByTestId('analytics-consent-error');
     expect(choices()?.analytics?.granted).toBe(false);
+  });
+
+  it('never put a withdrawn grant back when its own reply comes late', async () => {
+    me = account(unanswered);
+    const at = (granted: boolean, minute: number) => ({
+      ...answer(granted),
+      chosenAt: `2026-12-21T10:0${minute}:00.000Z`,
+    });
+    let reply!: (choices: Choices) => void;
+    vi.mocked(setPortalAnalyticsChoice).mockImplementation(async (purpose) =>
+      purpose === 'replay'
+        ? new Promise((resolve) => (reply = resolve))
+        : { analytics: at(false, 1), replay: null }
+    );
+    const { person, queryClient } = open();
+    const choices = () =>
+      queryClient.getQueryData<PortalMeResponse>(getGetPortalMeQueryKey())?.analyticsChoices;
+    await person.click(await screen.findByTestId('analytics-consent-analytics-no'));
+    await person.click(screen.getByTestId('analytics-consent-replay-yes'));
+    await person.click(await enter());
+    await waitFor(() => expect(choices()?.analytics?.granted).toBe(false));
+
+    me = account({ analytics: at(false, 1), replay: at(false, 3) });
+    await act(() => queryClient.refetchQueries({ queryKey: getGetPortalMeQueryKey() }));
+    await act(async () => reply({ analytics: null, replay: at(true, 2) }));
+    await screen.findByTestId('portal-home');
+    expect(choices()).toEqual({ analytics: at(false, 1), replay: at(false, 3) });
   });
 });
