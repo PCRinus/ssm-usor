@@ -16,7 +16,7 @@ import {
   consumeClientDocumentJob,
   RetryJobError,
 } from './client-jobs';
-import { regenerateDraft } from './generate';
+import { EditedDraftConflictError, regenerateDraft } from './generate';
 import type { Actor } from './rows';
 
 // The consumer's `max_retries` in wrangler.jsonc plus one: the delivery the queue gives up after.
@@ -154,8 +154,9 @@ export async function regenerateQueuedClient(
     createdBy: job.requested_by,
   };
   try {
-    await regenerate(admin, files, actor, behind.data.document_id!, {});
+    await regenerate(admin, files, actor, behind.data.document_id!, {}, { skipIfEdited: true });
   } catch (error) {
+    if (error instanceof EditedDraftConflictError) return record('skipped', details.editedDraft);
     if (transient(error) && !lastAttempt) throw error;
     return record('failed', failureDetail(error), missingOf(error));
   }

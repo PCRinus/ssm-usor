@@ -414,12 +414,22 @@ export async function writeGeneratedDraft(
         edited_by: null,
       })
       .eq('id', draft.id)
-      .eq('status', 'draft');
+      .eq('status', 'draft')
+      .eq('docx_path', oldPath)
+      .select('id')
+      .maybeSingle();
     if (updated.error) {
       if (updated.error.code) {
         await files.removeDocument(newPath).catch(() => undefined);
       }
       throw fromDatabaseError(updated.error, 'update document revision');
+    }
+    if (!updated.data) {
+      await files.removeDocument(newPath).catch(() => undefined);
+      throw new ApiError(
+        'conflict',
+        'Ciorna s-a schimbat între timp. Reîncarcă pagina și încearcă din nou.'
+      );
     }
     if (oldPath !== newPath) {
       await files.removeDocument(oldPath).catch(() => undefined);

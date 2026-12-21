@@ -52,6 +52,32 @@ create trigger document_revisions_guard_docx_path
   before update of docx_path on public.document_revisions
   for each row execute function public.guard_draft_docx_path_update();
 
+revoke all on function public.guard_draft_docx_path_update() from public, anon, authenticated;
+
+create or replace function public.is_readable_document_path(p_path text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1
+    from public.document_revisions r
+    join public.client_documents d on d.id = r.document_id
+    where (
+      r.docx_path = p_path
+      or r.pdf_path = p_path
+      or regexp_replace(r.docx_path, '\.docx$', '.pdf') = p_path
+      or regexp_replace(coalesce(r.docx_path, r.pdf_path), '\.(docx|pdf)$', '.signed.pdf') = p_path
+      or (
+        r.status = 'draft'
+        and d.work_accident_case_id is null
+        and p_path ~ (
+          '^' || r.organization_id::text || '/' || d.client_id::text || '/' || d.id::text
+          || '/' || r.revision::text || '(-[0-9a-f-]{36})?\.docx$'
+        )
+      )
+    )
+    and public.can_access_document(r.document_id)
+  );
+$$;
+
 create or replace function public.is_draft_document_path(p_path text)
 returns boolean language sql volatile security definer set search_path = '' as $$
   select exists (
@@ -87,8 +113,9 @@ $$;
 
 -- Checks the expected DOCX path under row lock so interactive issuing cannot commit hashes and
 -- PDFs built from bytes replaced by a concurrent save or bulk update.
-drop function public.issue_work_accident_dossier(uuid, text);
-drop function public.issue_document_revision(uuid, text, text, text);
+drop function if exists public.issue_work_accident_dossier(uuid, text);
+drop function if exists public.issue_document_revision(uuid, text, text, text);
+drop function if exists public.issue_document_revision(uuid, text, text, text, text);
 
 create function public.issue_document_revision(
   p_revision_id uuid,

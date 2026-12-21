@@ -977,6 +977,30 @@ describe('writeGeneratedDraft with skipIfEdited', () => {
     expect(written).toHaveLength(1);
     expect(removed).toEqual([]);
   });
+
+  it('writeGeneratedDraft without skipIfEdited removes only newPath and never deletes oldPath when update matches 0 rows', async () => {
+    const oldPath = `${organizationId}/${clientId}/${doc1}/1.docx`;
+    routeUpstream({
+      '/rest/v1/document_revisions': () => Response.json(null),
+    });
+    const written: string[] = [];
+    const removed: string[] = [];
+    const files = {
+      writeDocument: vi.fn(async (path: string) => {
+        written.push(path);
+      }),
+      removeDocument: vi.fn(async (path: string) => {
+        removed.push(path);
+      }),
+    } as unknown as FileStore;
+
+    await expect(
+      writeGeneratedDraft(adminClient(env), files, actor, doc, generated)
+    ).rejects.toThrow('Ciorna s-a schimbat între timp');
+    expect(written).toHaveLength(1);
+    expect(removed).toEqual(written);
+    expect(removed).not.toContain(oldPath);
+  });
 });
 
 describe('client bulk document HTTP routes', () => {

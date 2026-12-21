@@ -1,5 +1,5 @@
 begin;
-select plan(28);
+select plan(30);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -197,7 +197,23 @@ select is(
   false,
   'issued revision cannot accept staged draft paths'
 );
--- Authenticated member swaps draft docx_path to a valid UUID path, can still clean up 1.docx, and cannot repoint to an arbitrary path.
+-- Authenticated member upserts staged file into storage.objects, swaps docx_path, and deletes replaced 1.docx via Storage RLS.
+select pg_temp.act_as_service();
+insert into storage.objects (bucket_id, name, owner)
+values ('documents', '11111111-0000-4000-8000-000000000011/c1c1c1c1-0000-4000-8000-000000000011/d1d1d1d1-0000-4000-8000-000000000012/1.docx', 'aaaaaaaa-0000-4000-8000-000000000011');
+select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000011');
+select set_config('storage.allow_delete_query', 'true', true);
+
+select lives_ok(
+  $$ insert into storage.objects (bucket_id, name, owner)
+     values (
+       'documents',
+       '11111111-0000-4000-8000-000000000011/c1c1c1c1-0000-4000-8000-000000000011/d1d1d1d1-0000-4000-8000-000000000012/1-12345678-1234-4123-8123-1234567890ab.docx',
+       'aaaaaaaa-0000-4000-8000-000000000011'
+     )
+     returning name $$,
+  'authenticated member can insert staged draft path into storage.objects with RETURNING (INSERT + SELECT RLS)'
+);
 select lives_ok(
   $$ update public.document_revisions
      set docx_path = '11111111-0000-4000-8000-000000000011/c1c1c1c1-0000-4000-8000-000000000011/d1d1d1d1-0000-4000-8000-000000000012/1-12345678-1234-4123-8123-1234567890ab.docx',
@@ -211,6 +227,13 @@ select is(
   true,
   'member can still remove replaced 1.docx after swap'
 );
+with removed as (
+  delete from storage.objects
+  where bucket_id = 'documents'
+    and name = '11111111-0000-4000-8000-000000000011/c1c1c1c1-0000-4000-8000-000000000011/d1d1d1d1-0000-4000-8000-000000000012/1.docx'
+  returning name
+)
+select is((select count(*)::integer from removed), 1, 'authenticated member actually deletes replaced 1.docx from storage.objects');
 select throws_ok(
   $$ update public.document_revisions
      set docx_path = '11111111-0000-4000-8000-000000000011/c1c1c1c1-0000-4000-8000-000000000011/d1d1d1d1-0000-4000-8000-000000000012/other.docx'

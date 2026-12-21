@@ -152,7 +152,7 @@ function mockUpstream(handlers: Partial<Record<Upstream, Handler>> = {}) {
       handlers.templates?.(init, url) ?? Response.json([templateRow]),
     '/rest/v1/document_revisions': ({ init, url }) =>
       handlers.revisions?.(init, url) ??
-      (init?.method === 'POST'
+      (init?.method === 'POST' || (init?.method === 'PATCH' && url.searchParams.has('select'))
         ? Response.json({ id: revisionId })
         : new Response(null, { status: 204 })),
     '/rest/v1/rpc/current_organization_has_offers': ({ init, url }) =>
