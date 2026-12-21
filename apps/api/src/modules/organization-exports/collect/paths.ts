@@ -4,6 +4,9 @@ import type { ArchiveFileSource } from '../slice-source';
 
 // Match each bucket's file_size_limit in supabase/migrations.
 export const documentsBucketMaxBytes = 20 * 1024 * 1024;
+// The app draws these PDFs itself, a few pages each. Budgeted at the bucket's cap they would be
+// read one at a time, and a client with a thousand of them would outlast the queue's 15 minutes.
+export const signedSheetExpectedBytes = 1024 * 1024;
 export const clientFilesBucketMaxBytes = 25 * 1024 * 1024;
 export const workAccidentStatementsBucketMaxBytes = 25 * 1024 * 1024;
 export const billingInvoicesBucketMaxBytes = 5 * 1024 * 1024;

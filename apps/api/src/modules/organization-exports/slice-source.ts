@@ -6,6 +6,8 @@ export type ArchiveFileSource = {
   path: string;
   size: number | null;
   maxBytes?: number;
+  // Budgets a read of unknown size below its cap. Unlike `size`, a larger file is still accepted.
+  expectedBytes?: number;
   modifiedAt: Date;
   read: (reportOmission?: (omission: string) => void) => Promise<Uint8Array>;
 };

@@ -7,11 +7,12 @@ import { listSliceFiles as defaultListSliceFiles } from './collect';
 import { type OrganizationExportQueueDeps, resendNextForDonePart } from './queue';
 import type { ArchiveFileSource, ListSliceFiles, SliceExport, SliceTarget } from './slice-source';
 
-// Leave 8 MiB outside this budget for the emitted chunk while it uploads, so at most two reads
-// in flight plus the pending and uploading chunks stay within 24 MiB per slice in steady state
+// Leave 8 MiB outside this budget for the emitted chunk while it uploads, so the reads in flight
+// plus the pending and uploading chunks stay within 24 MiB per slice in steady state
 // (peaking around 41 MiB when a single 25 MiB upload is admitted alone).
 export const defaultReadAheadBudgetBytes = 16 * 1024 * 1024;
-export const defaultMaxReadAheadFiles = 2;
+// A Worker invocation waits for the headers of six requests at once and queues the rest.
+export const defaultMaxReadAheadFiles = 6;
 
 export type PartChunkDescriptor = {
   path: string;
@@ -128,7 +129,8 @@ export async function runOrganizationExportSlice(
             ? Math.min(file.size, file.maxBytes)
             : file.maxBytes
           : undefined;
-      const admissionBytes = hardLimit ?? (file.size !== null && file.size >= 0 ? file.size : 0);
+      const admissionBytes =
+        file.expectedBytes ?? hardLimit ?? (file.size !== null && file.size >= 0 ? file.size : 0);
       if (
         readAheadQueue.length > 0 &&
         readAheadBytes + chunker.bufferedBytes() + admissionBytes > readAheadBudgetBytes
