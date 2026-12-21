@@ -63,6 +63,7 @@ export const page = {
   description:
     'Documentele SSM și SU ale clienților, completate din datele lor. Instruiri la zi și fișe semnate de lucrători pe telefon. Pentru servicii externe SSM.',
   siteName: 'SSM Ușor',
+  alternateNames: ['SSM Usor', 'ssmusor.ro'],
   imageAlt:
     'Sigla SSM Ușor, titlul „Documentele SSM și SU, completate. Fișele, semnate pe telefon.” și pagina de start din aplicație',
 };
