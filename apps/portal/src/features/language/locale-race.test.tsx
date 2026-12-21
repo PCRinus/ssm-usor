@@ -143,10 +143,15 @@ describe('locale race conditions', () => {
     const preloadError = Object.assign(new Event('vite:preloadError', { cancelable: true }), {
       payload: new Error('Failed to fetch dynamically imported module: /assets/messages-abc.js'),
     });
+    const safariPreloadError = Object.assign(new Event('vite:preloadError', { cancelable: true }), {
+      payload: new TypeError('Importing a module script failed.'),
+    });
     act(() => {
       window.dispatchEvent(preloadError);
+      window.dispatchEvent(safariPreloadError);
     });
     expect(preloadError.defaultPrevented).toBe(false);
+    expect(safariPreloadError.defaultPrevented).toBe(false);
 
     english.reject(new Error('network error'));
     await flushMicrotasks();
@@ -158,8 +163,15 @@ describe('locale race conditions', () => {
 
   it('rolls back requestedLocale and opens the reload dialog if an active English import resolves to undefined', async () => {
     const person = userEvent.setup();
-    const english = await deferEnglishCatalog();
-    const { activateLocale, getRequestedLocale, i18n, sourceLocale } = await import('@/app/i18n');
+    const { activateLocale, catalogLoaders, getRequestedLocale, i18n, sourceLocale } =
+      await import('@/app/i18n');
+    let resolveUndefined!: () => void;
+    const loaderSpy = vi.spyOn(catalogLoaders, 'en').mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveUndefined = () => resolve(undefined);
+        })
+    );
     const { DeviceLanguageSwitch } = await import('./language-switch');
     const { ReloadPrompts } = await import('@/features/reload/reload-prompts');
     const { resetReloadStore } = await import('@/features/reload/reload-store');
@@ -174,9 +186,9 @@ describe('locale race conditions', () => {
     );
 
     await person.click(screen.getByTestId('language-en'));
-    await waitFor(() => expect(english.wasRequested()).toBe(true));
+    await waitFor(() => expect(loaderSpy).toHaveBeenCalledTimes(1));
 
-    english.resolveUndefined();
+    resolveUndefined();
     await flushMicrotasks();
 
     expect(i18n.locale).toBe('ro');

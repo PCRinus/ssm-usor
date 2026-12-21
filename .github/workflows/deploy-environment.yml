@@ -462,8 +462,14 @@ jobs:
               marketing|help)
                 test -f "$RUNNER_TEMP/release-$project/worker/worker.js"
                 ;;
-              api|mail|sms|pdf|legislation|app|portal|admin)
+              api|mail|sms|pdf|legislation|admin)
                 test -f "$RUNNER_TEMP/release-$project/worker/index.js"
+                ;;
+              app|portal)
+                # Rollbacks deploy existing tags from before the SPA asset worker existed.
+                if grep -q '"main"' "apps/$project/wrangler.jsonc"; then
+                  test -f "$RUNNER_TEMP/release-$project/worker/index.js"
+                fi
                 ;;
             esac
           done
@@ -1257,6 +1263,16 @@ jobs:
         id: metadata
         uses: ./.github/actions/deployment-message
 
+      - name: Select SPA Worker deploy flags
+        id: worker
+        run: |
+          # Rollbacks deploy existing tags from before the SPA asset worker existed.
+          if [ -f apps/app/.wrangler/release/worker/index.js ]; then
+            echo "args=.wrangler/release/worker/index.js --no-bundle " >> "$GITHUB_OUTPUT"
+          else
+            echo "args=" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Deploy validated SPA Worker and assets
         uses: cloudflare/wrangler-action@v4
         with:
@@ -1265,8 +1281,7 @@ jobs:
           workingDirectory: apps/app
           packageManager: npm
           command: >-
-            deploy .wrangler/release/worker/index.js --no-bundle
-            --assets .wrangler/release/dist
+            deploy ${{ steps.worker.outputs.args }}--assets .wrangler/release/dist
             --tag ${{ inputs.sha }}
             --message "${{ steps.metadata.outputs.message }}"
 
@@ -1383,6 +1398,16 @@ jobs:
         id: metadata
         uses: ./.github/actions/deployment-message
 
+      - name: Select portal Worker deploy flags
+        id: worker
+        run: |
+          # Rollbacks deploy existing tags from before the SPA asset worker existed.
+          if [ -f apps/portal/.wrangler/release/worker/index.js ]; then
+            echo "args=.wrangler/release/worker/index.js --no-bundle " >> "$GITHUB_OUTPUT"
+          else
+            echo "args=" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Deploy validated portal Worker and assets
         uses: cloudflare/wrangler-action@v4
         with:
@@ -1391,8 +1416,7 @@ jobs:
           workingDirectory: apps/portal
           packageManager: npm
           command: >-
-            deploy .wrangler/release/worker/index.js --no-bundle
-            --assets .wrangler/release/dist
+            deploy ${{ steps.worker.outputs.args }}--assets .wrangler/release/dist
             --tag ${{ inputs.sha }}
             --message "${{ steps.metadata.outputs.message }}"
 

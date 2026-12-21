@@ -4,10 +4,13 @@ import { useSyncExternalStore } from 'react';
 
 import { messages as ro } from '@/locales/ro/messages';
 
-const catalogLoaders = {
+export const catalogLoaders: Record<
+  'ro' | 'en',
+  () => Promise<{ messages: Messages } | undefined>
+> = {
   ro: () => Promise.resolve({ messages: ro }),
   en: () => import('@/locales/en/messages'),
-} satisfies Record<string, () => Promise<{ messages: Messages }>>;
+};
 
 export type Locale = keyof typeof catalogLoaders;
 
@@ -27,7 +30,9 @@ export function isCatalogPreloadError(event: Event): boolean {
   const payload = (event as Event & { payload?: unknown }).payload;
   const message =
     payload instanceof Error ? payload.message : typeof payload === 'string' ? payload : '';
-  return message === '' || /messages/i.test(message);
+  return (
+    message === '' || /messages/i.test(message) || /importing a module script failed/i.test(message)
+  );
 }
 
 function setRequestedLocale(locale: Locale | null) {
