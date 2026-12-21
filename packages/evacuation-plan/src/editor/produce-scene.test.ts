@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest';
+
+import { createStarterPlan } from '../templates';
+import { produceScene } from './produce-scene';
+
+describe('produceScene structural sharing', () => {
+  it('preserves object identity of untouched rooms, polygon points, walls, and symbols', () => {
+    const base = createStarterPlan('birou_parter');
+    base.rooms.push({
+      id: 'poly1',
+      x: 100,
+      y: 100,
+      w: 120,
+      h: 80,
+      points: [
+        { x: 100, y: 100 },
+        { x: 220, y: 100 },
+        { x: 200, y: 180 },
+        { x: 100, y: 180 },
+      ],
+      label: 'Poligon',
+      kind: 'office',
+    });
+
+    const originalSymbol = base.symbols[0]!;
+    const secondSymbol = base.symbols[1];
+
+    const next = produceScene(base, (draft) => {
+      const sym = draft.symbols.find((s) => s.id === originalSymbol.id)!;
+      sym.x += 20;
+    });
+
+    expect(next).not.toBe(base);
+    expect(next.rooms).toBe(base.rooms);
+    expect(next.rooms.at(-1)!.points).toBe(base.rooms.at(-1)!.points);
+    expect(next.walls).toBe(base.walls);
+    expect(next.meta).toBe(base.meta);
+    expect(next.symbols).not.toBe(base.symbols);
+    expect(next.symbols[0]).not.toBe(originalSymbol);
+    expect(next.symbols[0]!.x).toBe(originalSymbol.x + 20);
+    if (secondSymbol) {
+      expect(next.symbols[1]).toBe(secondSymbol);
+    }
+    expect(originalSymbol.x).toBe(base.symbols[0]!.x);
+  });
+
+  it('replaces only the mutated polygon room and its points array while keeping sibling rooms shared', () => {
+    const base = createStarterPlan('plan_gol');
+    base.rooms.push(
+      {
+        id: 'polyA',
+        x: 100,
+        y: 100,
+        w: 120,
+        h: 80,
+        points: [
+          { x: 100, y: 100 },
+          { x: 220, y: 100 },
+          { x: 220, y: 180 },
+        ],
+        label: 'A',
+        kind: 'office',
+      },
+      {
+        id: 'polyB',
+        x: 300,
+        y: 100,
+        w: 120,
+        h: 80,
+        points: [
+          { x: 300, y: 100 },
+          { x: 420, y: 100 },
+          { x: 420, y: 180 },
+        ],
+        label: 'B',
+        kind: 'office',
+      }
+    );
+
+    const next = produceScene(base, (draft) => {
+      draft.rooms[0]!.points![0] = { x: 120, y: 100 };
+    });
+
+    expect(next.rooms[0]).not.toBe(base.rooms[0]);
+    expect(next.rooms[0]!.points).not.toBe(base.rooms[0]!.points);
+    expect(next.rooms[0]!.points![0]).toEqual({ x: 120, y: 100 });
+    expect(base.rooms[0]!.points![0]).toEqual({ x: 100, y: 100 });
+    expect(next.rooms[1]).toBe(base.rooms[1]);
+    expect(next.rooms[1]!.points).toBe(base.rooms[1]!.points);
+  });
+
+  it('supports filter, splice, push, and delete without leaking proxies', () => {
+    const base = createStarterPlan('birou_parter');
+    const removedId = base.symbols[0]!.id;
+
+    const next = produceScene(base, (draft) => {
+      draft.symbols = draft.symbols.filter((s) => s.id !== removedId);
+      draft.walls.push({ id: 'w_new', x1: 40, y1: 40, x2: 140, y2: 40, thickness: 4 });
+    });
+
+    expect(() => structuredClone(next)).not.toThrow();
+    expect(next.symbols.some((s) => s.id === removedId)).toBe(false);
+    expect(next.walls.at(-1)?.id).toBe('w_new');
+    expect(base.symbols.some((s) => s.id === removedId)).toBe(true);
+    expect(base.walls.some((w) => w.id === 'w_new')).toBe(false);
+  });
+
+  it('returns the exact base scene reference on a no-op updater', () => {
+    const base = createStarterPlan('birou_parter');
+    const next = produceScene(base, (draft) => {
+      void draft.rooms.find((r) => r.id === 'nonexistent');
+    });
+    expect(next).toBe(base);
+  });
+});

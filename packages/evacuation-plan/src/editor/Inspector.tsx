@@ -41,6 +41,7 @@ interface InspectorProps {
   exportOptions: BuildPosterOptions;
   inventory?: readonly SyncedFireSafetyItem[];
   collapsed?: boolean;
+  deferPrintChecks?: boolean;
   onToggleCollapse?: () => void;
   inSheet?: boolean;
   onDeselect: () => void;
@@ -63,6 +64,7 @@ export function Inspector({
   inventory,
   exportOptions,
   collapsed = false,
+  deferPrintChecks = false,
   onToggleCollapse,
   inSheet = false,
   onDeselect,
@@ -74,12 +76,30 @@ export function Inspector({
   onUpdatePlan,
 }: InspectorProps) {
   const [checksOpen, setChecksOpen] = useState(false);
+  const [settledPrintInput, setSettledPrintInput] = useState(() => ({
+    plan,
+    exportOptions,
+  }));
+
+  if (
+    !deferPrintChecks &&
+    (settledPrintInput.plan !== plan || settledPrintInput.exportOptions !== exportOptions)
+  ) {
+    setSettledPrintInput({ plan, exportOptions });
+  }
 
   const printChecks = useMemo(
-    () => evaluatePrintSizeChecks(plan, exportOptions),
-    [plan, exportOptions]
+    () => evaluatePrintSizeChecks(settledPrintInput.plan, settledPrintInput.exportOptions),
+    [settledPrintInput.plan, settledPrintInput.exportOptions]
   );
-  const checks = [...evaluateComplianceChecks(plan, inventory), ...printChecks];
+  const complianceChecks = useMemo(
+    () => evaluateComplianceChecks(plan, inventory),
+    [plan, inventory]
+  );
+  const checks = useMemo(
+    () => [...complianceChecks, ...printChecks],
+    [complianceChecks, printChecks]
+  );
   const issueCount = checks.filter((c) => c.level !== 'ok').length;
 
   if (collapsed && !inSheet) {

@@ -90,6 +90,7 @@ interface CanvasProps {
     updater: (draft: EvacuationPlanScene) => void,
     recordHistory?: PlanHistoryMode
   ) => void;
+  onDragStateChange?: (dragging: boolean) => void;
   onOpenContextMenu: (clientX: number, clientY: number) => void;
   onToast: (message: string) => void;
 }
@@ -281,6 +282,7 @@ export function Canvas({
   onSelectTool,
   onPushHistory,
   onUpdatePlan,
+  onDragStateChange,
   onOpenContextMenu,
   onToast,
 }: CanvasProps) {
@@ -311,7 +313,14 @@ export function Canvas({
   const [spaceHeld, setSpaceHeld] = useState(false);
   const spaceHeldRef = useRef(false);
   const [shiftHeld, setShiftHeld] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
+  const [isDragging, setIsDraggingState] = useState(false);
+  const setIsDragging = useCallback(
+    (next: boolean) => {
+      setIsDraggingState(next);
+      onDragStateChange?.(next);
+    },
+    [onDragStateChange]
+  );
   const [isRotating, setIsRotating] = useState(false);
   const [polygonRotateDeg, setPolygonRotateDeg] = useState<number | null>(null);
   const [isPanning, setIsPanning] = useState(false);

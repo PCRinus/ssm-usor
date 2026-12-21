@@ -43,6 +43,7 @@ import { Canvas } from './Canvas';
 import { Inspector } from './Inspector';
 import { Palette } from './Palette';
 import { PrintPreview } from './PrintPreview';
+import { produceScene } from './produce-scene';
 import { listAllSelectableItems, translateElementsFromBaseline } from './selection';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { StartPlanDialog } from './StartPlanDialog';
@@ -159,6 +160,11 @@ export function EvacuationPlanEditor({
   const [mobileSheet, setMobileSheet] = useState<'palette' | 'inspector' | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [dragPlan, setDragPlan] = useState<EvacuationPlanScene | null>(null);
+  const dragPlanRef = useRef<EvacuationPlanScene | null>(null);
+  const isDraggingRef = useRef(false);
+  const [isCanvasDragging, setIsCanvasDragging] = useState(false);
+  const activePlan = dragPlan ?? value;
 
   const isMac = detectIsMac();
   const isTouchDevice = useIsTouchDevice();
@@ -216,8 +222,31 @@ export function EvacuationPlanEditor({
     setHistoryState(nextHistory);
   }, [captureSnapshot, resetTextBurst]);
 
+  const handleDragStateChange = useCallback(
+    (dragging: boolean) => {
+      isDraggingRef.current = dragging;
+      setIsCanvasDragging(dragging);
+      if (!dragging && dragPlanRef.current) {
+        const committed = dragPlanRef.current;
+        dragPlanRef.current = null;
+        setDragPlan(null);
+        valueRef.current = committed;
+        onChange(committed);
+      }
+    },
+    [onChange]
+  );
+
   const updatePlan = useCallback(
     (updater: (draft: EvacuationPlanScene) => void, recordHistory: PlanHistoryMode = false) => {
+      if (isDraggingRef.current && recordHistory === false) {
+        const base = dragPlanRef.current ?? valueRef.current;
+        const next = produceScene(base, updater);
+        if (next === base) return;
+        dragPlanRef.current = next;
+        setDragPlan(next);
+        return;
+      }
       if (recordHistory === true) {
         pushHistory();
       } else if (typeof recordHistory === 'string') {
@@ -244,8 +273,10 @@ export function EvacuationPlanEditor({
           textBurstRef.current.timer = null;
         }, TEXT_HISTORY_BURST_MS);
       }
-      const next = cloneEvacuationPlan(valueRef.current);
-      updater(next);
+      const base = dragPlanRef.current ?? valueRef.current;
+      const next = produceScene(base, updater);
+      dragPlanRef.current = null;
+      setDragPlan(null);
       valueRef.current = next;
       onChange(next);
     },
@@ -264,6 +295,8 @@ export function EvacuationPlanEditor({
     };
     historyRef.current = nextHistory;
     setHistoryState(nextHistory);
+    dragPlanRef.current = null;
+    setDragPlan(null);
     valueRef.current = previous.plan;
     traceRef.current = previous.trace;
     setTrace(previous.trace);
@@ -284,6 +317,8 @@ export function EvacuationPlanEditor({
     };
     historyRef.current = nextHistory;
     setHistoryState(nextHistory);
+    dragPlanRef.current = null;
+    setDragPlan(null);
     valueRef.current = next.plan;
     traceRef.current = next.trace;
     setTrace(next.trace);
@@ -390,7 +425,7 @@ export function EvacuationPlanEditor({
       let lastPinId: string | null = null;
 
       updatePlan((draft) => {
-        const tempPlan = cloneEvacuationPlan(draft);
+        const tempPlan = cloneEvacuationPlan(valueRef.current);
         const clonedRefs: SelectionRef[] = [];
 
         for (const entry of entries) {
@@ -990,7 +1025,7 @@ export function EvacuationPlanEditor({
 
         {view === 'edit' ? (
           <Canvas
-            plan={value}
+            plan={activePlan}
             tool={tool}
             selectedItems={selectedItems}
             placeAngle={placeAngle}
@@ -1002,6 +1037,7 @@ export function EvacuationPlanEditor({
             onSelectTool={setTool}
             onPushHistory={pushHistory}
             onUpdatePlan={updatePlan}
+            onDragStateChange={handleDragStateChange}
             onOpenContextMenu={(x, y) => setCtxMenu({ x, y })}
             onToast={showToast}
           />
@@ -1037,12 +1073,13 @@ export function EvacuationPlanEditor({
 
         <Inspector
           exportOptions={exportOptions}
-          plan={value}
+          plan={activePlan}
           view={view}
           selectedItems={selectedItems}
           activePinId={effectivePinId}
           inventory={inventory}
           collapsed={inspectorCollapsed}
+          deferPrintChecks={isCanvasDragging}
           onToggleCollapse={() => setInspectorCollapsed((c) => !c)}
           onDeselect={() => setSelectedItems([])}
           onSelect={selectSingle}
@@ -1144,12 +1181,13 @@ export function EvacuationPlanEditor({
           <div className="min-h-0 flex-1 overflow-y-auto">
             <Inspector
               exportOptions={exportOptions}
-              plan={value}
+              plan={activePlan}
               view={view}
               selectedItems={selectedItems}
               activePinId={effectivePinId}
               inventory={inventory}
               inSheet
+              deferPrintChecks={isCanvasDragging}
               onDeselect={() => setSelectedItems([])}
               onSelect={selectSingle}
               onFocusPin={setActivePinId}

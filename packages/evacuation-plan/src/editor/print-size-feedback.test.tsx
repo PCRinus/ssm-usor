@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import * as geometry from '../geometry';
+import * as printSize from '../print-size';
 import type { EvacuationPlanScene } from '../schema';
 import { createStarterPlan } from '../templates';
 import { EvacuationPlanEditor } from './EvacuationPlanEditor';
 import { PrintPreview } from './PrintPreview';
 
 afterEach(() => {
+  vi.restoreAllMocks();
   cleanup();
 });
 
@@ -63,5 +67,84 @@ describe('print-size feedback in the editor', () => {
     render(<EvacuationPlanEditor value={denseIsoLandscape()} onChange={() => {}} />);
     const summaries = screen.getAllByTestId('evacuation-checks-summary');
     for (const summary of summaries) expect(summary.textContent).toMatch(/necesită atenție/);
+  });
+
+  it('defers print-size checks and onChange during active drag and keeps collapsed rail issueCount accurate', () => {
+    const plan = denseIsoLandscape();
+    plan.rooms.push({
+      id: 'poly_fixed',
+      x: 560,
+      y: 80,
+      w: 120,
+      h: 80,
+      points: [
+        { x: 560, y: 80 },
+        { x: 680, y: 80 },
+        { x: 660, y: 160 },
+        { x: 560, y: 160 },
+      ],
+      label: 'Anexă',
+      kind: 'office',
+    });
+
+    const onChangeSpy = vi.fn();
+    const printSpy = vi.spyOn(printSize, 'evaluatePrintSizeChecks');
+    const labelSpy = vi.spyOn(geometry, 'findPolygonLabelPoint');
+
+    function Controlled() {
+      const [current, setCurrent] = useState(plan);
+      return (
+        <EvacuationPlanEditor
+          value={current}
+          onChange={(next) => {
+            onChangeSpy(next);
+            setCurrent(next);
+          }}
+        />
+      );
+    }
+
+    const { container } = render(<Controlled />);
+    const svg = container.querySelector('svg.evp-canvas-svg')!;
+    vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      right: 860,
+      bottom: 560,
+      width: 860,
+      height: 560,
+      toJSON: () => ({}),
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restrânge panoul Detaliile planului' }));
+    const rail = screen.getByTestId('evacuation-inspector-rail');
+    expect(rail.querySelector('button[aria-label*="necesită atenție"]')).not.toBeNull();
+
+    const symbol = plan.symbols[0]!;
+    const symbolEl = container.querySelector(`[data-el-type="symbol"][data-el-id="${symbol.id}"]`)!;
+    const printCallsBeforeDrag = printSpy.mock.calls.length;
+    const labelCallsBeforeDrag = labelSpy.mock.calls.length;
+
+    fireEvent.pointerDown(symbolEl, { button: 0, clientX: symbol.x, clientY: symbol.y });
+    fireEvent.pointerMove(svg, { button: 0, clientX: symbol.x + 20, clientY: symbol.y });
+    fireEvent.pointerMove(svg, { button: 0, clientX: symbol.x + 40, clientY: symbol.y });
+    fireEvent.pointerMove(svg, { button: 0, clientX: symbol.x + 60, clientY: symbol.y });
+
+    expect(onChangeSpy).not.toHaveBeenCalled();
+    expect(printSpy.mock.calls.length).toBe(printCallsBeforeDrag);
+    expect(labelSpy.mock.calls.length).toBe(labelCallsBeforeDrag);
+
+    fireEvent.pointerUp(svg, { button: 0, clientX: symbol.x + 60, clientY: symbol.y });
+
+    expect(onChangeSpy).toHaveBeenCalledTimes(1);
+    expect(printSpy.mock.calls.length).toBeGreaterThan(printCallsBeforeDrag);
+    expect(labelSpy.mock.calls.length).toBe(labelCallsBeforeDrag);
+    expect(
+      screen
+        .getByTestId('evacuation-inspector-rail')
+        .querySelector('button[aria-label*="necesită atenție"]')
+    ).not.toBeNull();
   });
 });

@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 import { syncedItemToSymbolKind } from '../checks';
 import {
   buildNorthArrowElements,
@@ -58,6 +60,44 @@ export interface CanvasSceneElementsProps {
   dragCursor: string;
 }
 
+const RoomSceneElement = memo(function RoomSceneElement({
+  room,
+  elPointerEvents,
+  dragCursor,
+}: {
+  room: EvacuationRoom;
+  elPointerEvents: 'auto' | 'none';
+  dragCursor: string;
+}) {
+  const style = ROOM_STYLES[room.kind];
+  const anchor = getRoomLabelAnchor(room);
+  return (
+    <g
+      data-el-type="room"
+      data-el-id={room.id}
+      pointerEvents={elPointerEvents}
+      style={{ cursor: dragCursor }}
+    >
+      <PosterElementsSvg elements={buildRoomShapeElements(room)} prefix={`room-${room.id}`} />
+      <text
+        x={anchor.x}
+        y={anchor.y}
+        textAnchor="middle"
+        dominantBaseline="middle"
+        fontSize={12.5}
+        fontWeight={600}
+        fill={room.kind === 'lift' ? '#991b1b' : '#334155'}
+        stroke={style.fill}
+        strokeWidth={4}
+        paintOrder="stroke"
+        pointerEvents="none"
+      >
+        {room.label}
+      </text>
+    </g>
+  );
+});
+
 export function CanvasSceneElements({
   plan,
   isSelect,
@@ -68,36 +108,14 @@ export function CanvasSceneElements({
   const isSingleSelected = selectedItems.length === 1;
   return (
     <>
-      {plan.rooms.map((r) => {
-        const style = ROOM_STYLES[r.kind];
-        const anchor = getRoomLabelAnchor(r);
-        return (
-          <g
-            key={r.id}
-            data-el-type="room"
-            data-el-id={r.id}
-            pointerEvents={elPointerEvents}
-            style={{ cursor: dragCursor }}
-          >
-            <PosterElementsSvg elements={buildRoomShapeElements(r)} prefix={`room-${r.id}`} />
-            <text
-              x={anchor.x}
-              y={anchor.y}
-              textAnchor="middle"
-              dominantBaseline="middle"
-              fontSize={12.5}
-              fontWeight={600}
-              fill={r.kind === 'lift' ? '#991b1b' : '#334155'}
-              stroke={style.fill}
-              strokeWidth={4}
-              paintOrder="stroke"
-              pointerEvents="none"
-            >
-              {r.label}
-            </text>
-          </g>
-        );
-      })}
+      {plan.rooms.map((r) => (
+        <RoomSceneElement
+          key={r.id}
+          room={r}
+          elPointerEvents={elPointerEvents}
+          dragCursor={dragCursor}
+        />
+      ))}
 
       {plan.walls.map((w) => {
         const isSel = isSelect && isSelectedItem(selectedItems, 'wall', w.id);
