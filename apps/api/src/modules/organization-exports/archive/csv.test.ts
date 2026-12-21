@@ -16,11 +16,12 @@ describe('escapeCsvFormula', () => {
     expect(escapeCsvFormula('+( )')).toBe("'+( )");
   });
 
-  it('leaves plain numbers and phone numbers unescaped', () => {
-    expect(escapeCsvFormula('+40 722 123 456')).toBe('+40 722 123 456');
+  it('leaves negative numbers unescaped, but not arithmetic or a leading plus', () => {
     expect(escapeCsvFormula('-12.5')).toBe('-12.5');
-    expect(escapeCsvFormula('+40 (21) 312-34.56')).toBe('+40 (21) 312-34.56');
-    expect(escapeCsvFormula('+40 722/123/456')).toBe('+40 722/123/456');
+    expect(escapeCsvFormula('-12,5')).toBe('-12,5');
+    expect(escapeCsvFormula('-1-2')).toBe("'-1-2");
+    expect(escapeCsvFormula('+1/2')).toBe("'+1/2");
+    expect(escapeCsvFormula('+40 722 123 456')).toBe("'+40 722 123 456");
     expect(escapeCsvFormula('-0.75')).toBe('-0.75');
     expect(escapeCsvFormula('0722 123 456')).toBe('0722 123 456');
   });
@@ -47,7 +48,7 @@ describe('encodeCsv', () => {
     const bytes = encodeCsv(
       ['Nume', 'Telefon', 'Notă', 'Sold'],
       [
-        ['Ionescu Ștefan', '+40 722 123 456', '=SUM(A1)', -12.5],
+        ['Ionescu Ștefan', '0040 722 123 456', '=SUM(A1)', -12.5],
         ['Prevent; "S.R.L."', "+1+cmd|' /C calc'!A0", '-1+WEBSERVICE("x")', null],
       ]
     );
@@ -58,7 +59,7 @@ describe('encodeCsv', () => {
     expect(decoded).toBe(
       [
         'Nume;Telefon;Notă;Sold',
-        "Ionescu Ștefan;+40 722 123 456;'=SUM(A1);-12.5",
+        "Ionescu Ștefan;0040 722 123 456;'=SUM(A1);-12.5",
         '"Prevent; ""S.R.L.""";\'+1+cmd|\' /C calc\'!A0;"\'-1+WEBSERVICE(""x"")";',
       ].join('\r\n') + '\r\n'
     );

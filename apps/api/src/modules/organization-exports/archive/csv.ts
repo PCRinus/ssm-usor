@@ -2,13 +2,13 @@ export type CsvCellValue = string | number | boolean | null | undefined;
 
 const UTF8_BOM = new Uint8Array([0xef, 0xbb, 0xbf]);
 const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-const NUMBER_OR_PHONE = /^[+-]?(?=.*\d)[0-9 .()/-]+$/;
+const NUMBER = /^-?\d+(?:[.,]\d+)*$/;
 const NEEDS_QUOTING = /[;"\r\n]/;
 
 const utf8Encoder = new TextEncoder();
 
 export function escapeCsvFormula(text: string): string {
-  if (!FORMULA_PREFIX.test(text) || NUMBER_OR_PHONE.test(text)) {
+  if (!FORMULA_PREFIX.test(text) || NUMBER.test(text)) {
     return text;
   }
   return `'${text}`;
