@@ -949,6 +949,34 @@ describe('writeGeneratedDraft with skipIfEdited', () => {
     expect(written[0]).not.toBe(oldPath);
     expect(removed).toEqual(written);
   });
+
+  it('saveDraftFile keeps staged file intact on an ambiguous transport error', async () => {
+    routeConsumer({
+      document: () => Response.json(documentRow({ id: doc1, draftId: rev1 })),
+    });
+    const baseImpl = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.pathname === '/rest/v1/document_revisions' && init?.method === 'PATCH') {
+        throw new TypeError('connection dropped after commit');
+      }
+      return baseImpl(input, init);
+    });
+    const written: string[] = [];
+    const removed: string[] = [];
+    const files = {
+      writeDocument: vi.fn(async (path: string) => {
+        written.push(path);
+      }),
+      removeDocument: vi.fn(async (path: string) => {
+        removed.push(path);
+      }),
+    } as unknown as FileStore;
+
+    await expect(saveDraftFile(adminClient(env), files, actor, doc1, cleanDocx)).rejects.toThrow();
+    expect(written).toHaveLength(1);
+    expect(removed).toEqual([]);
+  });
 });
 
 describe('client bulk document HTTP routes', () => {

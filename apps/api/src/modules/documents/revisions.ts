@@ -149,11 +149,18 @@ export async function issueDocument(
         p_revision_id: draft.id,
         p_docx_sha256: hash,
         ...(pdfFile ? { p_pdf_path: pdfFile.path, p_pdf_sha256: pdfFile.hash } : {}),
+        p_expected_docx_path: draft.docx_path,
       })
     : await db.rpc('issue_work_accident_dossier', { p_revision_id: draft.id, p_pdf_sha256: hash });
-  // Someone else issued or deleted it in the meantime.
+  // Someone else issued, changed, or deleted it in the meantime.
   if (error?.code === 'DOC01') throw new ApiError('not_found', 'This draft no longer exists.');
   if (error?.code === 'DOC02') throw new ApiError('conflict', 'This draft was already issued.');
+  if (error?.code === 'DOC03') {
+    throw new ApiError(
+      'conflict',
+      'Ciorna s-a schimbat între timp. Reîncarcă pagina și emite din nou.'
+    );
+  }
   if (error?.code === 'WAC07') {
     throw ApiError.conflict(
       'dossier_stale',
@@ -235,6 +242,7 @@ export async function issueQueuedDocument(
     p_expected_edited_at: expected.editedAt as unknown as string,
     p_expected_generation_id: expected.generationId as unknown as string,
     p_check_expected: true,
+    ...(draft.docx_path ? { p_expected_docx_path: draft.docx_path } : {}),
   });
   if (error) {
     // Delete the staged PDF only on a confirmed DB rejection; an ambiguous transport error may

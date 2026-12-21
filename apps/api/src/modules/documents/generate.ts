@@ -381,10 +381,30 @@ export async function writeGeneratedDraft(
       }
       return;
     }
-    await files.writeDocument(wordPathOf(draft), bytes, { replace: true });
+    if (document.work_accident_case_id) {
+      await files.writeDocument(wordPathOf(draft), bytes, { replace: true });
+      const updated = await db
+        .from('document_revisions')
+        .update({
+          template_version_id: templateVersionId,
+          generation_id: generationId,
+          data_snapshot: snapshot as Json,
+          duty_fingerprints: dutyFingerprints,
+          // As generated again: nothing of the edit is left.
+          edited_at: null,
+          edited_by: null,
+        })
+        .eq('id', draft.id);
+      if (updated.error) throw fromDatabaseError(updated.error, 'update document revision');
+      return;
+    }
+    const oldPath = wordPathOf(draft);
+    const newPath = `${actor.organizationId}/${document.client_id}/${document.id}/${draft.revision}-${crypto.randomUUID()}.docx`;
+    await files.writeDocument(newPath, bytes, { replace: true });
     const updated = await db
       .from('document_revisions')
       .update({
+        docx_path: newPath,
         template_version_id: templateVersionId,
         generation_id: generationId,
         data_snapshot: snapshot as Json,
@@ -393,8 +413,17 @@ export async function writeGeneratedDraft(
         edited_at: null,
         edited_by: null,
       })
-      .eq('id', draft.id);
-    if (updated.error) throw fromDatabaseError(updated.error, 'update document revision');
+      .eq('id', draft.id)
+      .eq('status', 'draft');
+    if (updated.error) {
+      if (updated.error.code) {
+        await files.removeDocument(newPath).catch(() => undefined);
+      }
+      throw fromDatabaseError(updated.error, 'update document revision');
+    }
+    if (oldPath !== newPath) {
+      await files.removeDocument(oldPath).catch(() => undefined);
+    }
   } else {
     await addRevision(
       db,

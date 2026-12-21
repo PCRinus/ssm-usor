@@ -1,5 +1,5 @@
 begin;
-select plan(24);
+select plan(28);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -29,9 +29,9 @@ insert into public.client_documents (id, organization_id, client_id, type_key, t
   ('d2d2d2d2-0000-4000-8000-000000000011', '22222222-0000-4000-8000-000000000012', 'c2c2c2c2-0000-4000-8000-000000000012', 'own_instructions', 'Instrucțiuni proprii', 'documentation_set');
 
 insert into public.document_revisions (id, organization_id, document_id, revision, status, generation_id, docx_path, issued_at, docx_sha256) values
-  ('e1e1e1e1-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000011', 'd1d1d1d1-0000-4000-8000-000000000011', 1, 'issued', '99999999-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000011/c1/d1/1.docx', now(), repeat('a', 64)),
-  ('e1e1e1e1-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000011', 'd1d1d1d1-0000-4000-8000-000000000011', 2, 'draft', '99999999-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000011/c1/d1/2.docx', null, null),
-  ('e1e1e1e1-0000-4000-8000-000000000003', '11111111-0000-4000-8000-000000000011', 'd1d1d1d1-0000-4000-8000-000000000012', 1, 'draft', '99999999-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000011/c1/d2/1.docx', null, null);
+  ('e1e1e1e1-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000011', 'd1d1d1d1-0000-4000-8000-000000000011', 1, 'issued', '99999999-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000011/c1c1c1c1-0000-4000-8000-000000000011/d1d1d1d1-0000-4000-8000-000000000011/1.docx', now(), repeat('a', 64)),
+  ('e1e1e1e1-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000011', 'd1d1d1d1-0000-4000-8000-000000000011', 2, 'draft', '99999999-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000011/c1c1c1c1-0000-4000-8000-000000000011/d1d1d1d1-0000-4000-8000-000000000011/2.docx', null, null),
+  ('e1e1e1e1-0000-4000-8000-000000000003', '11111111-0000-4000-8000-000000000011', 'd1d1d1d1-0000-4000-8000-000000000012', 1, 'draft', '99999999-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000011/c1c1c1c1-0000-4000-8000-000000000011/d1d1d1d1-0000-4000-8000-000000000012/1.docx', null, null);
 
 create or replace function pg_temp.act_as(user_id text)
 returns void language sql as $$
@@ -196,6 +196,40 @@ select is(
   public.is_draft_document_path('11111111-0000-4000-8000-000000000011/c1c1c1c1-0000-4000-8000-000000000011/d1d1d1d1-0000-4000-8000-000000000011/2-12345678-1234-4123-8123-1234567890ab.docx'),
   false,
   'issued revision cannot accept staged draft paths'
+);
+-- Authenticated member swaps draft docx_path to a valid UUID path, can still clean up 1.docx, and cannot repoint to an arbitrary path.
+select lives_ok(
+  $$ update public.document_revisions
+     set docx_path = '11111111-0000-4000-8000-000000000011/c1c1c1c1-0000-4000-8000-000000000011/d1d1d1d1-0000-4000-8000-000000000012/1-12345678-1234-4123-8123-1234567890ab.docx',
+         edited_at = now(),
+         edited_by = 'aaaaaaaa-0000-4000-8000-000000000011'
+     where id = 'e1e1e1e1-0000-4000-8000-000000000003' $$,
+  'authenticated member can swap draft docx_path to a valid staged UUID path'
+);
+select is(
+  public.is_draft_document_path('11111111-0000-4000-8000-000000000011/c1c1c1c1-0000-4000-8000-000000000011/d1d1d1d1-0000-4000-8000-000000000012/1.docx'),
+  true,
+  'member can still remove replaced 1.docx after swap'
+);
+select throws_ok(
+  $$ update public.document_revisions
+     set docx_path = '11111111-0000-4000-8000-000000000011/c1c1c1c1-0000-4000-8000-000000000011/d1d1d1d1-0000-4000-8000-000000000012/other.docx'
+     where id = 'e1e1e1e1-0000-4000-8000-000000000003' $$,
+  '23514',
+  null,
+  'authenticated member cannot repoint draft docx_path to an arbitrary path'
+);
+select throws_ok(
+  $$ select public.issue_document_revision(
+       'e1e1e1e1-0000-4000-8000-000000000003',
+       repeat('f', 64),
+       '11111111-0000-4000-8000-000000000011/c1c1c1c1-0000-4000-8000-000000000011/d1d1d1d1-0000-4000-8000-000000000012/1.pdf',
+       repeat('f', 64),
+       '11111111-0000-4000-8000-000000000011/c1c1c1c1-0000-4000-8000-000000000011/d1d1d1d1-0000-4000-8000-000000000012/1.docx'
+     ) $$,
+  'DOC03',
+  null,
+  'interactive issue_document_revision rejects stale expected_docx_path with DOC03'
 );
 select pg_temp.act_as('bbbbbbbb-0000-4000-8000-000000000011');
 select is((select count(*)::integer from public.client_document_jobs), 0, 'org B member sees no org A jobs');

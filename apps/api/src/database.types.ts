@@ -12341,6 +12341,7 @@ export type Database = {
         Args: {
           p_check_expected?: boolean;
           p_docx_sha256: string;
+          p_expected_docx_path?: string;
           p_expected_edited_at?: string;
           p_expected_generation_id?: string;
           p_issued_by: string;
@@ -12354,6 +12355,7 @@ export type Database = {
       issue_document_revision: {
         Args: {
           p_docx_sha256: string;
+          p_expected_docx_path?: string;
           p_pdf_path?: string;
           p_pdf_sha256?: string;
           p_revision_id: string;

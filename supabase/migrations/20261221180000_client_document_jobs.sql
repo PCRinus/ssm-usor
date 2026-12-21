@@ -2,11 +2,55 @@
 -- at unique paths so concurrent saves or losing races never overwrite live or issued bytes.
 alter table public.document_revisions
   drop constraint if exists document_revisions_pdf_path_matches_docx,
-  add constraint document_revisions_pdf_path_in_organization
+  add constraint document_revisions_pdf_path_matches_docx
     check (
       pdf_path is null
-      or (split_part(pdf_path, '/', 1) = organization_id::text and pdf_path like '%.pdf')
+      or docx_path is null
+      or pdf_path = regexp_replace(docx_path, '\.docx$', '.pdf')
+      or pdf_path ~ (
+        '^'
+        || regexp_replace(docx_path, '(-[0-9a-f-]{36})?\.docx$', '')
+        || '(-[0-9a-f-]{36})?\.pdf$'
+      )
     );
+
+grant update (docx_path) on public.document_revisions to authenticated;
+
+-- Restricts draft docx_path swaps to a new UUID-suffixed file of the same revision so members
+-- cannot repoint a revision at another document or organization.
+create function public.guard_draft_docx_path_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_doc record;
+begin
+  if new.docx_path is not distinct from old.docx_path then
+    return new;
+  end if;
+  select d.client_id, d.work_accident_case_id
+  into v_doc
+  from public.client_documents d
+  where d.id = old.document_id;
+  if not found
+    or v_doc.work_accident_case_id is not null
+    or new.docx_path is null
+    or new.docx_path !~ (
+      '^' || old.organization_id::text || '/' || v_doc.client_id::text || '/' || old.document_id::text
+      || '/' || old.revision::text || '-[0-9a-f-]{36}\.docx$'
+    )
+  then
+    raise exception 'A draft file path must belong to this revision.' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger document_revisions_guard_docx_path
+  before update of docx_path on public.document_revisions
+  for each row execute function public.guard_draft_docx_path_update();
 
 create or replace function public.is_draft_document_path(p_path text)
 returns boolean language sql volatile security definer set search_path = '' as $$
@@ -23,7 +67,7 @@ returns boolean language sql volatile security definer set search_path = '' as $
         d.work_accident_case_id is null
         and p_path ~ (
           '^' || r.organization_id::text || '/' || d.client_id::text || '/' || d.id::text
-          || '/' || r.revision::text || '-[0-9a-f-]{36}\.docx$'
+          || '/' || r.revision::text || '(-[0-9a-f-]{36})?\.docx$'
         )
       )
     )
@@ -40,6 +84,69 @@ returns boolean language sql volatile security definer set search_path = '' as $
     for share of r
   );
 $$;
+
+-- Checks the expected DOCX path under row lock so interactive issuing cannot commit hashes and
+-- PDFs built from bytes replaced by a concurrent save or bulk update.
+drop function public.issue_work_accident_dossier(uuid, text);
+drop function public.issue_document_revision(uuid, text, text, text);
+
+create function public.issue_document_revision(
+  p_revision_id uuid,
+  p_docx_sha256 text,
+  p_pdf_path text default null,
+  p_pdf_sha256 text default null,
+  p_expected_docx_path text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_revision public.document_revisions;
+begin
+  select * into v_revision
+  from public.document_revisions r
+  where r.id = p_revision_id
+    and r.organization_id = public.current_organization_id()
+    and public.can_access_document(r.document_id)
+  for update;
+  if not found then
+    raise exception 'No such document revision.' using errcode = 'DOC01';
+  end if;
+  if v_revision.status <> 'draft' then
+    raise exception 'Only a draft can be issued.' using errcode = 'DOC02';
+  end if;
+  if p_expected_docx_path is not null and v_revision.docx_path is distinct from p_expected_docx_path then
+    raise exception 'Draft changed before issuing.' using errcode = 'DOC03';
+  end if;
+
+  perform 1 from public.client_documents d where d.id = v_revision.document_id for update;
+
+  update public.document_revisions
+  set status = 'superseded', superseded_at = now()
+  where document_id = v_revision.document_id and status = 'issued';
+
+  update public.document_revisions
+  set status = 'issued', issued_at = now(), issued_by = auth.uid(),
+      docx_sha256 = p_docx_sha256, pdf_path = p_pdf_path, pdf_sha256 = p_pdf_sha256
+  where id = p_revision_id;
+end;
+$$;
+
+revoke all on function public.issue_document_revision(uuid, text, text, text, text) from public, anon;
+grant execute on function public.issue_document_revision(uuid, text, text, text, text) to authenticated;
+
+create function public.issue_work_accident_dossier(p_revision_id uuid, p_pdf_sha256 text)
+returns void language sql set search_path = '' as $$
+  select public.issue_document_revision(p_revision_id, null, (
+    select r.pdf_path from public.document_revisions r
+    where r.id = p_revision_id and r.docx_path is null
+  ), p_pdf_sha256, null);
+$$;
+
+revoke all on function public.issue_work_accident_dossier(uuid, text) from public, anon;
+grant execute on function public.issue_work_accident_dossier(uuid, text) to authenticated;
 
 -- Per-client bulk document update and issue jobs, processed sequentially in pack order through
 -- the regeneration queue so own instructions regenerate before training themes and the half-yearly
@@ -478,7 +585,8 @@ create function public.issue_client_document_revision(
   p_pdf_sha256 text default null,
   p_expected_edited_at timestamptz default null,
   p_expected_generation_id uuid default null,
-  p_check_expected boolean default false
+  p_check_expected boolean default false,
+  p_expected_docx_path text default null
 )
 returns void
 language plpgsql
@@ -499,10 +607,10 @@ begin
   if v_revision.status <> 'draft' then
     raise exception 'Only a draft can be issued.' using errcode = 'DOC02';
   end if;
-  if p_check_expected and (
+  if (p_check_expected and (
     v_revision.edited_at is distinct from p_expected_edited_at
     or v_revision.generation_id is distinct from p_expected_generation_id
-  ) then
+  )) or (p_expected_docx_path is not null and v_revision.docx_path is distinct from p_expected_docx_path) then
     raise exception 'Draft changed since the job started.' using errcode = 'DOC03';
   end if;
 
@@ -529,7 +637,7 @@ revoke all on function public.release_client_document_job(uuid, text) from publi
 revoke all on function public.bump_client_document_job_item_attempt(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.record_client_document_job_item(uuid, uuid, text, text, text, text[]) from public, anon, authenticated;
 revoke all on function public.expire_stale_client_document_jobs() from public, anon, authenticated;
-revoke all on function public.issue_client_document_revision(uuid, uuid, uuid, text, text, text, timestamptz, uuid, boolean) from public, anon, authenticated;
+revoke all on function public.issue_client_document_revision(uuid, uuid, uuid, text, text, text, timestamptz, uuid, boolean, text) from public, anon, authenticated;
 
 grant execute on function public.start_client_document_job(uuid, uuid, text, text, uuid, uuid, uuid[], text) to service_role;
 grant execute on function public.claim_client_document_job(uuid, text, integer) to service_role;
@@ -537,7 +645,7 @@ grant execute on function public.release_client_document_job(uuid, text) to serv
 grant execute on function public.bump_client_document_job_item_attempt(uuid, uuid) to service_role;
 grant execute on function public.record_client_document_job_item(uuid, uuid, text, text, text, text[]) to service_role;
 grant execute on function public.expire_stale_client_document_jobs() to service_role;
-grant execute on function public.issue_client_document_revision(uuid, uuid, uuid, text, text, text, timestamptz, uuid, boolean) to service_role;
+grant execute on function public.issue_client_document_revision(uuid, uuid, uuid, text, text, text, timestamptz, uuid, boolean, text) to service_role;
 
 alter table public.client_document_jobs enable row level security;
 alter table public.client_document_job_items enable row level security;
