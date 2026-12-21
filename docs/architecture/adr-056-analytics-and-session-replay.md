@@ -4,6 +4,7 @@
 - Date: 2026-12-17
 - Amended 2026-12-21, [below](#amendment-2026-12-21-everyone-answers-before-they-enter): both choices are off until answered, and a screen asks for both answers. It ends the default of the 2026-12-17 amendment.
 - Amended 2026-12-21 also on [how long events are kept](#amendment-2026-12-21-events-are-kept-24-months).
+- Amended 2026-12-21 also on [the marketing site](#amendment-2026-12-21-a-cookie-card-on-the-marketing-site), which now asks about cookies.
 - Amends [ADR 009](adr-009-problem-report-intake.md) on PostHog startup, identity, URLs, Support and event retention, and [ADR 022](adr-022-participants-and-the-portal.md) on the scope of the portal notice.
 - Related: [#179](https://github.com/PCRinus/ssm-usor/issues/179) for external members and [#1544](https://github.com/PCRinus/ssm-usor/issues/1544) for marketing cookies.
 
@@ -175,3 +176,27 @@ A question that can be passed over is mostly passed over, and then neither side 
 Analytics events and errors stay in PostHog for 24 months instead of the 12 of ADR 009. Set the period on both projects; without one PostHog keeps events for 84 months. PostHog deletes whole months, once a month, so an event can stay about a month longer.
 
 Our customers' work follows the calendar year, so what matters is one year against the one before, which 12 months never hold. A period longer than 24 months would need a purpose we do not have. Recordings stay at 30 days, and resolved Support conversations at 12 months.
+
+## Amendment 2026-12-21: a cookie card on the marketing site
+
+This settles what "Keep marketing separate" left open in [#1544](https://github.com/PCRinus/ssm-usor/issues/1544). Mircea wants heatmaps and returning visitors on the public site before paid ads start, and both need consent.
+
+### What changes
+
+- **A small card asks about cookies** on `ssmusor.ro`, with **Nu, mulțumesc** and **Da, accept** equal in size and look. On a phone it waits for the first scroll. It covers no more than its corner and never blocks the page.
+- **A yes** gives the visitor a random id in local storage and turns heatmaps on.
+- **A no, or no answer, leaves things as they were**: visits are counted in PostHog's cookieless mode, with nothing stored in the browser. Whether that counting may go on without consent is a question for the lawyer in [#629](https://github.com/PCRinus/ssm-usor/issues/629).
+- **The answer lasts six months.** „Cookie-uri” in the footer reopens the card with the answer marked. A no given there erases what PostHog stored and stops heatmaps in every open tab. What was gathered in the seconds before it, with consent, is still sent.
+- **Heatmaps are on the marketing site alone.** The app and the portal keep them off.
+
+### How it stays separate
+
+The site, the app and the portal send to one PostHog project. PostHog names its storage after the project's token and can share it across subdomains, which would join a visitor to an account at sign-in. The site therefore uses storage names of its own and keeps the answer's cookie on `ssmusor.ro` alone. A browser test in CI checks what each answer stores and sends.
+
+### Why our own card
+
+`vanilla-cookieconsent` keeps the answer, its age and its revision. Its own window is not used: its close button counts as a refusal, and it cannot mark the answer given before. A hosted service such as CookieYes would add a third-party script to every page and one more processor.
+
+### What does not change
+
+No profiles, replay, autocapture or surveys on the site, and nobody is identified there.

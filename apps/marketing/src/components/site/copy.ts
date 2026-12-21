@@ -541,8 +541,19 @@ export const footer = {
     { href: '/confidentialitate/', label: 'Confidențialitate' },
     { href: '/prelucrare-date/', label: 'Prelucrarea datelor' },
   ],
+  cookies: 'Cookie-uri',
   disclaimer:
     'Exemplele de pe site sunt ilustrative. SSM Ușor nu oferă consultanță juridică și nu înlocuiește responsabilitatea specialistului autorizat.',
+};
+
+export const cookieCard = {
+  title: 'Ne lași să folosim cookie-uri?',
+  // Hyphens that do not break, so a phone keeps „site-ul” on one line.
+  text: 'Ne ajută să vedem cum este folosit site\u2011ul și să\u2011l facem mai bun. Te poți răzgândi oricând.',
+  details: { href: '/confidentialitate/#cookie-uri', label: 'Detalii' },
+  refuse: 'Nu, mulțumesc',
+  accept: 'Da, accept',
+  close: 'Închide',
 };
 
 export const notFound = {

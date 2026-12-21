@@ -1,0 +1,168 @@
+---
+import { cookieCard } from './copy';
+import SiteMark from './SiteMark.astro';
+---
+
+<section class="cookies" aria-labelledby="cookies-title" tabindex="-1" data-cookie-card hidden>
+  <SiteMark mark="cookie" class="mark" />
+  <div class="text">
+    <h2 id="cookies-title">{cookieCard.title}</h2>
+    <p>
+      {cookieCard.text} <a href={cookieCard.details.href}>{cookieCard.details.label}</a>
+    </p>
+  </div>
+  <div class="answers">
+    <button type="button" value="no" data-cookie-answer>
+      {cookieCard.refuse}
+    </button>
+    <button type="button" value="yes" data-cookie-answer>
+      {cookieCard.accept}
+    </button>
+  </div>
+  <button type="button" class="close" aria-label={cookieCard.close} data-cookie-close>
+    <svg
+      aria-hidden="true"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+    >
+      <path d="M6 6l12 12M18 6 6 18"></path>
+    </svg>
+  </button>
+</section>
+
+<style>
+  .cookies {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 14px 20px;
+    width: 480px;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow:
+      0 12px 32px rgb(24 52 46 / 16%),
+      0 2px 6px rgb(24 52 46 / 8%);
+    animation: arrive 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .cookies[hidden] {
+    display: none;
+  }
+  .cookies:focus {
+    outline: none;
+  }
+  .mark {
+    grid-row: span 2;
+    width: 76px;
+  }
+  .cookies h2 {
+    margin-bottom: 4px;
+    font-size: 18px;
+    line-height: 24px;
+    letter-spacing: -0.01em;
+  }
+  p {
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  p a {
+    color: var(--ink);
+    font-weight: 500;
+    text-underline-offset: 3px;
+  }
+  .answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .answers button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--lime-soft);
+    color: var(--ink);
+    font: 600 14px/1 var(--sans);
+    cursor: pointer;
+  }
+  .answers button:hover {
+    background: #dfebc0;
+  }
+  .answers button[aria-pressed='true'] {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .answers button[aria-pressed='true']::before {
+    width: 5px;
+    height: 9px;
+    margin: -3px 3px 0 0;
+    border: solid var(--ink);
+    border-width: 0 2px 2px 0;
+    content: '';
+    transform: rotate(45deg);
+  }
+  .close {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: none;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .close[hidden] {
+    display: none;
+  }
+  .close:hover {
+    color: var(--ink);
+  }
+  .cookies :is(a, button):focus-visible {
+    outline-offset: 2px;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @media (max-width: 760px) {
+    .cookies {
+      right: 10px;
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      left: 10px;
+      grid-template-columns: 56px minmax(0, 1fr);
+      gap: 14px;
+      width: auto;
+      max-width: 480px;
+      margin-inline: auto;
+      padding: 16px;
+    }
+    .mark {
+      grid-row: auto;
+      width: 56px;
+    }
+    .answers {
+      grid-column: 1 / -1;
+    }
+  }
+  @media print {
+    .cookies {
+      display: none;
+    }
+  }
+</style>

@@ -304,19 +304,30 @@ left out of the sitemap. When the consent sentence changes, bump `waitlist.conse
 ## Analytics
 
 The site sends page views, Web Vitals and a few named events to the same EU PostHog project as
-the SPA, through the managed proxy `e.ssmusor.ro`, in PostHog's cookieless mode: nothing is
-stored in the visitor's browser, and PostHog derives a daily visitor id on its servers from the
-IP address, the user agent and a rotating salt, then drops the IP. The project setting
-**Cookieless server hash mode** (Project settings, Web analytics) must stay on, or every event
-from the site is dropped. Autocapture, session replay, surveys, feature flags and exception
-capture are off; nobody is ever identified. `src/lib/analytics.ts` holds the setup.
+the SPA, through the managed proxy `e.ssmusor.ro`. `src/lib/analytics.ts` holds the setup. What
+PostHog may store depends on the visitor's answer to the cookie card
+([ADR 056](architecture/adr-056-analytics-and-session-replay.md#amendment-2026-12-21-a-cookie-card-on-the-marketing-site)):
+
+- **No answer or a no:** PostHog's cookieless mode. Nothing is stored in the browser, and PostHog
+  derives a daily visitor id on its servers from the IP address, the user agent and a rotating
+  salt, then drops the IP. The project setting **Cookieless server hash mode** (Project settings,
+  Web analytics) must stay on, or these events are dropped.
+- **A yes:** a random visitor id in local storage, so returning visitors are recognized, and
+  heatmaps. `$opt_in` events count the acceptances.
+
+Autocapture, session replay, surveys, feature flags and exception capture are off either way, and
+nobody is ever identified. The answer lives for six months in the cookie `ssmusor-cookies`, on
+`ssmusor.ro` alone, and the footer's „Cookie-uri” changes it. When the cookies get a new purpose,
+such as ads, raise `revision` in `src/lib/cookieAnswer.ts`, which asks everyone again, and change
+the card's text and the privacy policy with it. `pnpm --filter @ssm-usor/marketing test:e2e` checks
+what each answer stores and sends.
 
 | Name                           | Value                                                                                                   |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------- |
 | `PUBLIC_POSTHOG_PROJECT_TOKEN` | The project's public token, from the `VITE_POSTHOG_PROJECT_TOKEN` variable. Without it nothing is sent. |
 
 Events are sent only from `ssmusor.ro`. Opening the site once with `?analytics=off` keeps that
-browser out of the numbers (PostHog has no cookie to filter the owner's own visits on, so the
+browser out of the numbers (without cookies PostHog cannot filter the owner's own visits, so the
 choice lives in the site's own local storage); `?analytics=on` makes a local build with a token
 send, for trying changes; `?analytics=auto` forgets the choice.
 
