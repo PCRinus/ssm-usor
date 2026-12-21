@@ -43,8 +43,11 @@ export function ParticipantGate({ userId }: { userId: string }) {
       </main>
     );
   }
-  if (me.isError) {
-    return me.error instanceof ApiHttpError && me.error.status === 403 ? (
+  const refused = me.error instanceof ApiHttpError && me.error.status === 403;
+  // A later read that fails takes nothing away from someone who is already in, a test or the
+  // analytics answers they are sending included. Capture stops until a read succeeds.
+  if (refused || !me.data) {
+    return refused ? (
       <PublicFrame
         testId="portal-no-access"
         title={t`Contul acesta nu are acces la portal`}

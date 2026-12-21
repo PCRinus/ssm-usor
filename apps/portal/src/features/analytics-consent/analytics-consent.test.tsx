@@ -1,7 +1,7 @@
 import '@/test/api-mock';
 
 import { currentAnalyticsNoticeVersion } from '@ssm-usor/contracts';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -31,6 +31,7 @@ const answer = (granted: boolean, noticeVersion = currentAnalyticsNoticeVersion)
 const unanswered: Choices = { analytics: null, replay: null };
 
 let me: PortalMeResponse;
+let readFails: boolean;
 
 const account = (
   analyticsChoices: PortalMeResponse['analyticsChoices'],
@@ -51,9 +52,14 @@ beforeEach(async () => {
     };
     return me.analyticsChoices!;
   });
+  readFails = false;
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => Response.json(me))
+    vi.fn(async () =>
+      readFails
+        ? Response.json({ error: 'internal', message: 'No.' }, { status: 500 })
+        : Response.json(me)
+    )
   );
 });
 
@@ -137,5 +143,53 @@ describe('the analytics questions on the way into the portal', () => {
     await person.click(await screen.findByText('Brutăria Veche S.R.L.'));
     await waitFor(() => expect(screen.queryByTestId('portal-home')).toBeTruthy());
     expect(screen.queryByTestId('analytics-consent')).toBeNull();
+  });
+
+  it('keep the answers that were sent when a later account read fails', async () => {
+    me = account(unanswered);
+    vi.mocked(setPortalAnalyticsChoice).mockRejectedValue(new Error('offline'));
+    const { person, queryClient } = open();
+    await person.click(await screen.findByTestId('analytics-consent-analytics-yes'));
+    await person.click(screen.getByTestId('analytics-consent-replay-no'));
+    await person.click(await enter());
+    await screen.findByTestId('analytics-consent-error');
+
+    readFails = true;
+    await act(() => queryClient.refetchQueries({ queryKey: getGetPortalMeQueryKey() }));
+    readFails = false;
+    await act(() => queryClient.refetchQueries({ queryKey: getGetPortalMeQueryKey() }));
+
+    const yes = screen.getByTestId<HTMLInputElement>('analytics-consent-analytics-yes');
+    expect([yes.checked, yes.disabled]).toEqual([true, true]);
+  });
+
+  it('never write one account’s answers into the next account’s', async () => {
+    me = account(unanswered);
+    let reply!: (choices: Choices) => void;
+    vi.mocked(setPortalAnalyticsChoice).mockReturnValue(
+      new Promise((resolve) => (reply = resolve))
+    );
+    const auth = fakeAuthClient(fakeSession());
+    const person = userEvent.setup();
+    const { queryClient } = mountPortal(auth, '/');
+    await person.click(await screen.findByTestId('analytics-consent-analytics-yes'));
+    await person.click(screen.getByTestId('analytics-consent-replay-yes'));
+    await person.click(await enter());
+
+    const refusedBoth = { analytics: answer(false), replay: answer(false) };
+    me = account(refusedBoth);
+    const session = fakeSession();
+    const other = { ...session, user: { ...session.user, id: 'user-2' } };
+    auth.getSession.mockResolvedValue({ data: { session: other }, error: null });
+    const [publish] = auth.onAuthStateChange.mock.calls[0] as unknown as [
+      (event: string, session: typeof other) => void,
+    ];
+    act(() => publish('SIGNED_IN', other));
+    await screen.findByTestId('portal-home');
+    await act(async () => reply({ analytics: answer(true), replay: answer(true) }));
+
+    expect(
+      queryClient.getQueryData<PortalMeResponse>(getGetPortalMeQueryKey())?.analyticsChoices
+    ).toEqual(refusedBoth);
   });
 });
