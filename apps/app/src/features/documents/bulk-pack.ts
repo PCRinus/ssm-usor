@@ -185,11 +185,16 @@ export function updateStepDescription(summary: PackBulkSummary): string {
   return parts.join(' ');
 }
 
-export function issueStepDescription(set: DocumentSet, afterUnfilledSkip = false): string {
+export function issueStepDescription(
+  set: DocumentSet,
+  afterUnfilledSkip = false,
+  deferredAnnualReport = false
+): string {
   if (set === 'fire_safety') {
-    return afterUnfilledSkip
+    const base = afterUnfilledSkip
       ? 'Completează textul care lipsește în editor, apoi emite ciornele.'
       : 'Ciornele care mai conțin „DE COMPLETAT” (de ex. 7.1, 7.2) sunt sărite, ca să le completezi.';
+    return deferredAnnualReport ? `${base} Raportul 7.2 se emite separat, la final.` : base;
   }
   return 'Se face și PDF-ul fiecărui document. Documentele emise nu se mai modifică.';
 }

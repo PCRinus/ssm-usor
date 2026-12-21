@@ -138,20 +138,6 @@ begin
     where id = v_stale;
   end if;
 
-  select count(*) into v_count
-  from (
-    select distinct on (d.id) d.id
-    from unnest(p_document_ids) with ordinality as u(document_id, ord)
-    join public.client_documents d
-      on d.id = u.document_id
-     and d.organization_id = p_organization_id
-     and d.client_id = p_client_id
-  ) as matched;
-
-  if v_count = 0 then
-    raise exception 'No matching documents for this client.' using errcode = '22023';
-  end if;
-
   insert into public.client_document_jobs (
     organization_id,
     client_id,
@@ -170,7 +156,7 @@ begin
     p_section_id,
     p_requested_by,
     p_created_by,
-    v_count
+    1
   )
   returning * into v_job;
 
@@ -212,7 +198,19 @@ begin
     where r.document_id = ordered.document_id and r.status = 'draft'
     order by r.revision desc
     limit 1
-  ) as draft on true;
+    for share of r
+  ) as draft on true
+  where p_action = 'update' or draft.id is not null;
+
+  get diagnostics v_count = row_count;
+  if v_count = 0 then
+    raise exception 'No matching documents for this client.' using errcode = 'DOC04';
+  end if;
+
+  update public.client_document_jobs
+  set total_count = v_count
+  where id = v_job.id
+  returning * into v_job;
 
   return v_job;
 end;
@@ -223,7 +221,17 @@ create function public.claim_client_document_job(
   p_holder text,
   p_lease_seconds integer default 120
 )
-returns public.client_document_jobs
+returns table (
+  outcome text,
+  id uuid,
+  organization_id uuid,
+  client_id uuid,
+  document_set text,
+  action text,
+  requested_by uuid,
+  created_by uuid,
+  lease_until timestamptz
+)
 language plpgsql
 set search_path = ''
 as $$
@@ -235,21 +243,64 @@ begin
   where j.id = p_job_id and j.finished_at is null
   for update;
   if not found then
-    return null;
+    return query select 'done'::text, null::uuid, null::uuid, null::uuid, null::text, null::text, null::uuid, null::uuid, null::timestamptz;
+    return;
   end if;
+
+  if v_job.requested_at <= now() - interval '1 hour' then
+    with failed as (
+      update public.client_document_job_items
+      set status = 'failed',
+          reason = 'failed',
+          detail = 'Operațiunea nu s-a încheiat într-o oră.',
+          updated_at = now()
+      where job_id = v_job.id and status = 'queued'
+      returning 1
+    )
+    update public.client_document_jobs
+    set failed_count = failed_count + (select count(*) from failed),
+        lease_holder = null,
+        lease_until = null,
+        finished_at = now()
+    where client_document_jobs.id = v_job.id;
+
+    return query select 'done'::text, null::uuid, null::uuid, null::uuid, null::text, null::text, null::uuid, null::uuid, null::timestamptz;
+    return;
+  end if;
+
   if v_job.lease_until is not null
     and v_job.lease_until > now()
     and v_job.lease_holder is distinct from p_holder
   then
-    return null;
+    return query select
+      'held'::text,
+      v_job.id,
+      v_job.organization_id,
+      v_job.client_id,
+      v_job.document_set,
+      v_job.action,
+      v_job.requested_by,
+      v_job.created_by,
+      v_job.lease_until;
+    return;
   end if;
 
   update public.client_document_jobs
   set lease_holder = p_holder,
       lease_until = now() + make_interval(secs => greatest(p_lease_seconds, 10))
-  where id = p_job_id
+  where client_document_jobs.id = p_job_id
   returning * into v_job;
-  return v_job;
+
+  return query select
+    'claimed'::text,
+    v_job.id,
+    v_job.organization_id,
+    v_job.client_id,
+    v_job.document_set,
+    v_job.action,
+    v_job.requested_by,
+    v_job.created_by,
+    v_job.lease_until;
 end;
 $$;
 

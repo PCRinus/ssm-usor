@@ -305,10 +305,6 @@ async function createDocument(
   return documentId;
 }
 
-/**
- * What generating again does to a document: a draft is overwritten in place, hand edits
- * included; beside an issued revision the next one starts as a draft.
- */
 export class EditedDraftConflictError extends Error {
   constructor() {
     super('Ciorna a fost modificată de mână.');
@@ -316,7 +312,11 @@ export class EditedDraftConflictError extends Error {
   }
 }
 
-async function writeGeneratedDraft(
+/**
+ * What generating again does to a document: a draft is overwritten in place, hand edits
+ * included; beside an issued revision the next one starts as a draft.
+ */
+export async function writeGeneratedDraft(
   db: DataClient,
   files: FileStore,
   actor: Actor,
@@ -336,17 +336,22 @@ async function writeGeneratedDraft(
     if (options.skipIfEdited) {
       const fresh = await db
         .from('document_revisions')
-        .select('edited_at')
+        .select('edited_at, docx_path')
         .eq('id', draft.id)
         .maybeSingle();
       if (fresh.error) throw fromDatabaseError(fresh.error, 'check document revision edit state');
       if (fresh.data?.edited_at) {
         throw new EditedDraftConflictError();
       }
-      // Update metadata conditionally before replacing bytes so a concurrent editor save wins.
+      const oldPath = fresh.data?.docx_path ?? wordPathOf(draft);
+      // Write to a fresh path first so a Storage failure leaves the old draft intact and a
+      // concurrent editor save to oldPath cannot collide with our bytes.
+      const newPath = `${actor.organizationId}/${document.client_id}/${document.id}/${draft.revision}-${crypto.randomUUID()}.docx`;
+      await files.writeDocument(newPath, bytes, { replace: true });
       const updated = await db
         .from('document_revisions')
         .update({
+          docx_path: newPath,
           template_version_id: templateVersionId,
           generation_id: generationId,
           data_snapshot: snapshot as Json,
@@ -355,14 +360,18 @@ async function writeGeneratedDraft(
           edited_by: null,
         })
         .eq('id', draft.id)
+        .eq('status', 'draft')
         .is('edited_at', null)
         .select('id')
         .maybeSingle();
-      if (updated.error) throw fromDatabaseError(updated.error, 'update document revision');
-      if (!updated.data) {
+      if (updated.error || !updated.data) {
+        await files.removeDocument(newPath).catch(() => undefined);
+        if (updated.error) throw fromDatabaseError(updated.error, 'update document revision');
         throw new EditedDraftConflictError();
       }
-      await files.writeDocument(wordPathOf(draft), bytes, { replace: true });
+      if (oldPath !== newPath) {
+        await files.removeDocument(oldPath).catch(() => undefined);
+      }
       return;
     }
     await files.writeDocument(wordPathOf(draft), bytes, { replace: true });

@@ -566,4 +566,50 @@ describe('per-client bulk document actions (Proposal B)', () => {
       { set: 'fire_safety', action: 'issue', documentIds: [fireDecision.id] },
     ]);
   });
+
+  it('switches to a colleague’s newer running job from /current even when sessionStorage holds an older finished job', async () => {
+    const oldFinishedId = '88888888-8888-4888-8888-888888888890';
+    const newRunningId = '88888888-8888-4888-8888-888888888891';
+    const newRunningJob: ClientDocumentJob = {
+      id: newRunningId,
+      clientId,
+      set: 'occupational_safety',
+      action: 'issue',
+      sectionId: null,
+      requestedBy: 'colleague-1',
+      requestedAt: new Date().toISOString(),
+      finishedAt: null,
+      total: 4,
+      done: 2,
+      skipped: 0,
+      failed: 0,
+      items: [],
+    };
+    const oldFinishedJob: ClientDocumentJob = {
+      ...newRunningJob,
+      id: oldFinishedId,
+      finishedAt: new Date().toISOString(),
+      done: 4,
+    };
+
+    const session = makeSession();
+    const { client } = authFixture(session);
+    sessionStorage.setItem(
+      `ssm-usor:client-doc-job:${session.user.id}:${clientId}:occupational_safety`,
+      oldFinishedId
+    );
+    setupRoutes({
+      items: [doc4ReadyDraft],
+      behind: [],
+      currentJob: newRunningJob,
+      onGetJob: (id) =>
+        Response.json({ job: id === newRunningId ? newRunningJob : oldFinishedJob }),
+    });
+
+    mountApp(client, `/clienti/${clientId}/documente-ssm`);
+
+    const progress = await screen.findByTestId('pack-bulk-progress');
+    expect(progress.textContent).toContain('Se emit ciornele SSM… 2 din 4');
+    expect(screen.queryByTestId('pack-bulk-result-success')).toBeNull();
+  });
 });

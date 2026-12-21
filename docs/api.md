@@ -2649,13 +2649,15 @@ that client and set, or the newest finished job from the last 24 hours (so a ret
 device or colleague still sees skipped documents and links), or `{ job: null }`.
 `GET /clients/{clientId}/documents/jobs/{jobId}` reads one job by id (`404` when absent). Both
 read routes synthesize expiry for an unfinished job older than one hour so clients are never
-locked behind a stalled run.
+locked behind a stalled run for more than an hour.
 
 The queue consumer handles `{ kind: 'client_bulk', jobId }` under a short lease
 (`claim_client_document_job`), processing multiple queued items per invocation within a 20-second
-budget and re-enqueueing the job id when more remain. Updates pass `skipIfEdited: true` so a
-draft edited concurrently is skipped rather than overwritten. Issues re-verify the draft is still
-clean and call `issue_client_document_revision` with `acceptUnfilled: false` and the pinned
+budget and re-enqueueing the job id when more remain. Updates write to a fresh Storage path and
+atomically flip `docx_path` only while `edited_at` is null so a draft edited concurrently is
+skipped rather than overwritten and a failed upload leaves the previous draft intact. Issues
+re-verify the draft is still clean, refuse `DE COMPLETAT`, write any converted PDF to a unique
+path, and call `issue_client_document_revision` with the pinned
 `(expected_revision_id, expected_edited_at, expected_generation_id)` plus audit attribution for
 impersonated sessions. The hourly cron (`scheduledClientDocumentJobWatchdog`) expires jobs older
 than an hour and re-enqueues any unfinished job whose lease lapsed.

@@ -190,6 +190,14 @@ export async function startClientDocumentJob(
       'O operațiune în bloc este deja în curs pentru această documentație. Așteaptă să se termine.'
     );
   }
+  if (started.error?.code === 'DOC04') {
+    throw ApiError.conflict(
+      input.action === 'update' ? 'nothing_to_update' : 'nothing_to_issue',
+      input.action === 'update'
+        ? 'Nu există documente de actualizat.'
+        : 'Nu există ciorne pregătite de emis.'
+    );
+  }
   if (started.error) throw fromDatabaseError(started.error, 'start client document job');
 
   const jobId = started.data.id;
@@ -402,11 +410,22 @@ type QueuedItemRow = {
   expected_generation_id: string | null;
 };
 
+export class RetryJobError extends Error {
+  constructor(
+    readonly delaySeconds: number,
+    message = 'Job lease held by another worker.'
+  ) {
+    super(message);
+    this.name = 'RetryJobError';
+  }
+}
+
 export async function consumeClientDocumentJob(
   admin: AdminClient,
   files: FileStore,
   env: ApiEnv['Bindings'],
   jobId: string,
+  lastAttempt: boolean,
   deps: ClientDocumentJobConsumerDeps
 ) {
   const holder = deps.holder();
@@ -416,8 +435,23 @@ export async function consumeClientDocumentJob(
     p_lease_seconds: leaseSeconds,
   });
   if (claimed.error) throw fromDatabaseError(claimed.error, 'claim client document job');
-  const job = claimed.data;
-  if (!job || !job.id) return;
+  const claim = Array.isArray(claimed.data) ? claimed.data[0] : claimed.data;
+  if (!claim || claim.outcome === 'done') return;
+  if (claim.outcome === 'held') {
+    const remaining = claim.lease_until
+      ? Math.ceil((Date.parse(claim.lease_until) - Date.now()) / 1000) + 5
+      : 30;
+    const delaySeconds = Math.min(130, Math.max(10, remaining));
+    if (lastAttempt && deps.queue) {
+      await deps.queue.sendBatch([{ body: { kind: 'client_bulk', jobId }, delaySeconds }]);
+      return;
+    }
+    throw new RetryJobError(delaySeconds);
+  }
+  const job = claim;
+  if (!job.id || !job.organization_id || !job.client_id || !job.document_set || !job.action) {
+    return;
+  }
 
   const auditUserId = job.created_by ?? job.requested_by;
   const actingAdmin = auditUserId
@@ -512,6 +546,16 @@ export async function consumeClientDocumentJob(
         }
         const attempts = bumped.data ?? maxItemAttempts;
         if (attempts < maxItemAttempts) {
+          // A single message carries the whole job, so when this delivery is the queue's last,
+          // re-enqueue a fresh delayed message so later items keep their full retry budget.
+          if (lastAttempt && deps.queue) {
+            await admin.rpc('release_client_document_job', { p_job_id: jobId, p_holder: holder });
+            releaseOnExit = false;
+            await deps.queue.sendBatch([
+              { body: { kind: 'client_bulk', jobId }, delaySeconds: 30 },
+            ]);
+            return;
+          }
           throw error;
         }
         const pdfFailed = error instanceof ApiError && error.reason === 'pdf_unavailable';
@@ -606,11 +650,14 @@ async function processIssueItem(
   deps: ClientDocumentJobConsumerDeps
 ) {
   const documentId = item.document_id;
+  if (!item.expected_revision_id) {
+    await recordItem(admin, jobId, documentId, 'skipped', 'no_draft', stepDetails.noDraft);
+    return;
+  }
   try {
     const current = await readDocument(admin, documentId);
     // A prior delivery may have issued this exact revision and failed before recording the item.
     if (
-      item.expected_revision_id &&
       current.document_revisions.some(
         (revision) => revision.id === item.expected_revision_id && revision.status === 'issued'
       )
@@ -625,10 +672,9 @@ async function processIssueItem(
       return;
     }
     if (
-      item.expected_revision_id &&
-      (draft.id !== item.expected_revision_id ||
-        (draft.edited_at ?? null) !== item.expected_edited_at ||
-        (draft.generation_id ?? null) !== item.expected_generation_id)
+      draft.id !== item.expected_revision_id ||
+      (draft.edited_at ?? null) !== item.expected_edited_at ||
+      (draft.generation_id ?? null) !== item.expected_generation_id
     ) {
       await recordItem(admin, jobId, documentId, 'skipped', 'no_draft', stepDetails.draftChanged);
       return;
@@ -656,11 +702,9 @@ async function processIssueItem(
     }
 
     await deps.issueQueued(admin, files, actor, documentId, deps.pdf, {
-      revisionId: item.expected_revision_id ?? draft.id,
-      editedAt: item.expected_revision_id ? item.expected_edited_at : (draft.edited_at ?? null),
-      generationId: item.expected_revision_id
-        ? item.expected_generation_id
-        : (draft.generation_id ?? null),
+      revisionId: item.expected_revision_id,
+      editedAt: item.expected_edited_at,
+      generationId: item.expected_generation_id,
     });
     await recordItem(admin, jobId, documentId, 'done', null, null);
   } catch (error) {

@@ -23,6 +23,7 @@ import { setParams } from './document-sets';
 
 const pollIntervalMs = 1500;
 const jobLifetimeMs = 60 * 60 * 1000;
+const recentJobWindowMs = 24 * 60 * 60 * 1000;
 
 const trackedKey = (userId: string, clientId: string, set: DocumentSet) =>
   `ssm-usor:client-doc-job:${userId}:${clientId}:${set}`;
@@ -49,6 +50,10 @@ function writeStorage(key: string, value: string | null) {
 function isJobRunning(job: ClientDocumentJob | null): boolean {
   if (!job || job.finishedAt !== null) return false;
   return Date.now() - Date.parse(job.requestedAt) < jobLifetimeMs;
+}
+
+function isJobRecent(job: ClientDocumentJob): boolean {
+  return Date.now() - Date.parse(job.requestedAt) < recentJobWindowMs;
 }
 
 function startFailureMessage(cause: unknown): string {
@@ -110,7 +115,11 @@ export function useClientDocumentJob({
   });
 
   const serverJob = currentQuery.data?.job ?? null;
-  const activeJobId = trackedJobId ?? serverJob?.id ?? null;
+  // Once /current has answered, it is authoritative for the newest job of the last 24h so a
+  // colleague's new job immediately supersedes a previously tracked finished result.
+  const activeJobId = currentQuery.isSuccess
+    ? (serverJob?.id ?? null)
+    : (serverJob?.id ?? trackedJobId ?? null);
 
   const jobQuery = useGetClientDocumentJob(clientId, activeJobId ?? '', {
     request,
@@ -132,17 +141,28 @@ export function useClientDocumentJob({
 
   const missingTracked =
     trackedJobId !== null &&
+    activeJobId === trackedJobId &&
     jobQuery.isError &&
     jobQuery.error instanceof ApiHttpError &&
     jobQuery.error.status === 404;
 
-  useEffect(() => {
-    if (missingTracked) writeStorage(tKey, null);
-  }, [missingTracked, tKey]);
+  const syncedJobId = currentQuery.isSuccess ? (serverJob?.id ?? null) : trackedJobId;
 
-  const rawJob: ClientDocumentJob | null = missingTracked
+  useEffect(() => {
+    if (missingTracked) {
+      writeStorage(tKey, null);
+    } else if (currentQuery.isSuccess && syncedJobId !== trackedJobId) {
+      writeStorage(tKey, syncedJobId);
+    }
+  }, [missingTracked, currentQuery.isSuccess, syncedJobId, trackedJobId, tKey]);
+
+  const queriedJob = jobQuery.data?.job ?? null;
+  const candidateJob: ClientDocumentJob | null = missingTracked
     ? serverJob
-    : (jobQuery.data?.job ?? serverJob);
+    : queriedJob && queriedJob.id === activeJobId
+      ? queriedJob
+      : serverJob;
+  const rawJob = candidateJob && isJobRecent(candidateJob) ? candidateJob : null;
   const runningJob = rawJob && isJobRunning(rawJob) ? rawJob : null;
   const finishedJob =
     rawJob && rawJob.finishedAt !== null && rawJob.id !== dismissedJobId ? rawJob : null;

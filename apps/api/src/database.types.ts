@@ -11707,27 +11707,14 @@ export type Database = {
         Returns: {
           action: string;
           client_id: string;
-          created_by: string | null;
+          created_by: string;
           document_set: string;
-          done_count: number;
-          failed_count: number;
-          finished_at: string | null;
           id: string;
-          lease_holder: string | null;
-          lease_until: string | null;
+          lease_until: string;
           organization_id: string;
-          requested_at: string;
-          requested_by: string | null;
-          section_id: string | null;
-          skipped_count: number;
-          total_count: number;
-        };
-        SetofOptions: {
-          from: '*';
-          to: 'client_document_jobs';
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
+          outcome: string;
+          requested_by: string;
+        }[];
       };
       claim_file_backup: {
         Args: { p_version_id: string };

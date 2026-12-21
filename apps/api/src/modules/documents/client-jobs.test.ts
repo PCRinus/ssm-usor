@@ -1,8 +1,11 @@
 import { zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { adminClient } from '../../lib/admin-db';
 import type { RegenerationMessage } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
+import type { FileStore } from '../../lib/files';
+import type { PdfConverter } from '../../lib/pdf';
 import { apiRequest, testAccessToken } from '../../test/request';
 import {
   callsTo,
@@ -19,9 +22,10 @@ import {
   type ClientDocumentJobConsumerDeps,
   scheduledClientDocumentJobWatchdog,
 } from './client-jobs';
-import { EditedDraftConflictError, type regenerateDraft } from './generate';
+import { EditedDraftConflictError, type regenerateDraft, writeGeneratedDraft } from './generate';
 import { consumeRegenerationBatch, type QueueMessage } from './regeneration-queue';
 import { DraftChangedConflictError, issueQueuedDocument } from './revisions';
+import type { DocumentRow } from './rows';
 
 const env = testEnv({ SUPABASE_SECRET_KEY: testSecretKey });
 
@@ -44,20 +48,36 @@ const cleanDocx = zipSync({
 
 const claimedJobRow = (
   overrides: {
+    outcome?: 'claimed' | 'held' | 'done';
     action?: 'update' | 'issue';
     requestedBy?: string | null;
     createdBy?: string | null;
     set?: 'occupational_safety' | 'fire_safety';
+    leaseUntil?: string | null;
   } = {}
-) => ({
-  id: jobId,
-  organization_id: organizationId,
-  client_id: clientId,
-  document_set: overrides.set ?? 'occupational_safety',
-  action: overrides.action ?? 'update',
-  requested_by: overrides.requestedBy === undefined ? requesterId : overrides.requestedBy,
-  created_by: overrides.createdBy === undefined ? requesterId : overrides.createdBy,
-});
+) => [
+  {
+    outcome: overrides.outcome ?? 'claimed',
+    id: overrides.outcome === 'done' ? null : jobId,
+    organization_id: overrides.outcome === 'done' ? null : organizationId,
+    client_id: overrides.outcome === 'done' ? null : clientId,
+    document_set: overrides.outcome === 'done' ? null : (overrides.set ?? 'occupational_safety'),
+    action: overrides.outcome === 'done' ? null : (overrides.action ?? 'update'),
+    requested_by:
+      overrides.outcome === 'done'
+        ? null
+        : overrides.requestedBy === undefined
+          ? requesterId
+          : overrides.requestedBy,
+    created_by:
+      overrides.outcome === 'done'
+        ? null
+        : overrides.createdBy === undefined
+          ? requesterId
+          : overrides.createdBy,
+    lease_until: overrides.leaseUntil ?? null,
+  },
+];
 
 const queuedItem = (
   overrides: {
@@ -118,11 +138,13 @@ const documentRow = (
 
 const regenerate = vi.fn<typeof regenerateDraft>();
 const issueQueued = vi.fn<typeof issueQueuedDocument>();
-const sentMessages: RegenerationMessage[] = [];
+const sentMessages: Array<{ body: RegenerationMessage; delaySeconds?: number }> = [];
 const queue = {
-  sendBatch: vi.fn(async (messages: Iterable<{ body: RegenerationMessage }>) => {
-    for (const msg of messages) sentMessages.push(msg.body);
-  }),
+  sendBatch: vi.fn(
+    async (messages: Iterable<{ body: RegenerationMessage; delaySeconds?: number }>) => {
+      for (const msg of messages) sentMessages.push(msg);
+    }
+  ),
 };
 
 const makeMessage = (attempts = 1): QueueMessage => ({
@@ -157,7 +179,7 @@ beforeEach(() => {
   sentMessages.length = 0;
   queue.sendBatch.mockClear();
   queue.sendBatch.mockImplementation(async (messages) => {
-    for (const msg of messages) sentMessages.push(msg.body);
+    for (const msg of messages) sentMessages.push(msg);
   });
 });
 
@@ -237,7 +259,7 @@ function routeConsumer(
     '/rest/v1/rpc/bump_client_document_job_item_attempt': () =>
       handlers.bumpAttempt?.() ?? Response.json(1),
     '/rest/v1/rpc/record_client_document_job_item': () =>
-      handlers.record?.() ?? Response.json([{ recorded: true, next_document_id: null }]),
+      handlers.record?.() ?? Response.json(true),
     '/rest/v1/rpc/issue_client_document_revision': () =>
       handlers.issueRpc?.() ?? Response.json(null),
     '/rest/v1/client_document_job_items': () => handlers.items?.() ?? Response.json([queuedItem()]),
@@ -306,12 +328,35 @@ describe('client bulk document queue consumer', () => {
     expect(regenerate).toHaveBeenCalledTimes(1);
     expect(records()).toHaveLength(1);
     expect(callsTo('/rest/v1/rpc/release_client_document_job')).toHaveLength(1);
-    expect(sentMessages).toEqual([{ kind: 'client_bulk', jobId }]);
+    expect(sentMessages).toEqual([{ body: { kind: 'client_bulk', jobId } }]);
     expect(delivered.ack).toHaveBeenCalledOnce();
   });
 
-  it('skips when another worker already holds the lease', async () => {
-    routeConsumer({ claim: () => Response.json(null) });
+  it('retries with remaining lease delay when held, and re-enqueues a fresh delayed message on delivery 4', async () => {
+    const leaseUntil = new Date(Date.now() + 60_000).toISOString();
+    routeConsumer({ claim: () => Response.json(claimedJobRow({ outcome: 'held', leaseUntil })) });
+    const first = makeMessage(1);
+    await consume(first);
+
+    expect(regenerate).not.toHaveBeenCalled();
+    expect(first.retry).toHaveBeenCalledOnce();
+    const retryOpts = (first.retry as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as {
+      delaySeconds?: number;
+    };
+    expect(retryOpts.delaySeconds).toBeGreaterThanOrEqual(55);
+    expect(first.ack).not.toHaveBeenCalled();
+
+    const fourth = makeMessage(4);
+    await consume(fourth);
+    expect(fourth.ack).toHaveBeenCalledOnce();
+    expect(fourth.retry).not.toHaveBeenCalled();
+    expect(sentMessages).toHaveLength(1);
+    expect(sentMessages[0]).toMatchObject({ body: { kind: 'client_bulk', jobId } });
+    expect(sentMessages[0]!.delaySeconds).toBeGreaterThanOrEqual(55);
+  });
+
+  it('acks quietly when claim reports done (finished or expired)', async () => {
+    routeConsumer({ claim: () => Response.json(claimedJobRow({ outcome: 'done' })) });
     const delivered = makeMessage();
     await consume(delivered);
 
@@ -426,6 +471,70 @@ describe('client bulk document queue consumer', () => {
       { p_document_id: doc1, p_status: 'skipped', p_reason: 'no_draft' },
     ]);
     expect(delivered.ack).toHaveBeenCalledOnce();
+  });
+
+  it('writes queued PDF to a unique path and cleans it up if DOC02 is returned on a losing race', async () => {
+    const writtenPaths: string[] = [];
+    const removedPaths: string[] = [];
+    routeConsumer({
+      claim: () => Response.json(claimedJobRow({ action: 'issue' })),
+      items: () =>
+        Response.json([
+          queuedItem({
+            documentId: doc1,
+            expectedRevisionId: rev1,
+            expectedEditedAt: null,
+            expectedGenerationId: gen1,
+          }),
+        ]),
+      issueRpc: () => Response.json({ code: 'DOC02', message: 'already issued' }, { status: 400 }),
+    });
+    const baseImpl = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (
+        url.pathname.startsWith('/storage/v1/object/documents/') &&
+        (init?.method === 'POST' || init?.method === 'PUT')
+      ) {
+        writtenPaths.push(url.pathname.replace('/storage/v1/object/documents/', ''));
+        return Response.json({ Key: url.pathname });
+      }
+      if (url.pathname === '/storage/v1/object/documents' && init?.method === 'DELETE') {
+        const body = JSON.parse(String(init.body)) as { prefixes?: string[] };
+        removedPaths.push(...(body.prefixes ?? []));
+        return Response.json([]);
+      }
+      return baseImpl(input, init);
+    });
+    const fakePdf = {
+      convertDocuments: vi.fn(async () => new Uint8Array([37, 80, 68, 70, 45])),
+    } as unknown as PdfConverter;
+    const delivered = makeMessage();
+    await consume(delivered, { issueQueued: issueQueuedDocument, pdf: fakePdf });
+
+    expect(writtenPaths).toHaveLength(1);
+    expect(writtenPaths[0]).not.toBe(`${organizationId}/${clientId}/${doc1}/1.pdf`);
+    expect(writtenPaths[0]).toMatch(
+      new RegExp(`^${organizationId}/${clientId}/${doc1}/1-.+\\.pdf$`)
+    );
+    expect(removedPaths).toEqual(writtenPaths);
+    expect(records()).toMatchObject([
+      { p_document_id: doc1, p_status: 'skipped', p_reason: 'no_draft' },
+    ]);
+  });
+
+  it('never issues a replacement draft when expected_revision_id is null', async () => {
+    routeConsumer({
+      claim: () => Response.json(claimedJobRow({ action: 'issue' })),
+      items: () => Response.json([queuedItem({ documentId: doc1, expectedRevisionId: null })]),
+    });
+    const delivered = makeMessage();
+    await consume(delivered);
+
+    expect(issueQueued).not.toHaveBeenCalled();
+    expect(records()).toMatchObject([
+      { p_document_id: doc1, p_status: 'skipped', p_reason: 'no_draft' },
+    ]);
   });
 
   it('skips before issuing when generation_id changed in place', async () => {
@@ -580,6 +689,59 @@ describe('client bulk document queue consumer', () => {
     ]);
   });
 
+  it('re-enqueues a fresh delayed message when item 2 hits a transient error on delivery 4 after item 1 exhausts retries', async () => {
+    let doc1Attempts = 3;
+    let doc2Attempts = 0;
+    routeConsumer({
+      claim: () => Response.json(claimedJobRow({ action: 'issue' })),
+      items: () =>
+        Response.json([
+          queuedItem({
+            documentId: doc1,
+            position: 1,
+            expectedRevisionId: rev1,
+            expectedGenerationId: gen1,
+          }),
+          queuedItem({
+            documentId: doc2,
+            position: 2,
+            expectedRevisionId: rev2,
+            expectedGenerationId: gen1,
+          }),
+        ]),
+      document: (url) =>
+        Response.json(
+          url.includes(doc2)
+            ? documentRow({ id: doc2, draftId: rev2 })
+            : documentRow({ id: doc1, draftId: rev1 })
+        ),
+      bumpAttempt: () => {
+        if (doc1Attempts < 4) {
+          doc1Attempts += 1;
+          return Response.json(doc1Attempts);
+        }
+        doc2Attempts += 1;
+        return Response.json(doc2Attempts);
+      },
+    });
+    issueQueued
+      .mockRejectedValueOnce(
+        new ApiError('service_unavailable', 'PDF failed', undefined, 'pdf_unavailable')
+      )
+      .mockRejectedValueOnce(
+        new ApiError('service_unavailable', 'PDF failed', undefined, 'pdf_unavailable')
+      );
+    const fourth = makeMessage(4);
+    await consume(fourth);
+
+    expect(fourth.ack).toHaveBeenCalledOnce();
+    expect(fourth.retry).not.toHaveBeenCalled();
+    expect(records()).toMatchObject([
+      { p_document_id: doc1, p_status: 'failed', p_reason: 'pdf_unavailable' },
+    ]);
+    expect(sentMessages).toEqual([{ body: { kind: 'client_bulk', jobId }, delaySeconds: 30 }]);
+  });
+
   it('watchdog expires stale jobs and re-enqueues unfinished jobs with lapsed leases', async () => {
     routeUpstream({
       '/rest/v1/rpc/expire_stale_client_document_jobs': () => Response.json(1),
@@ -591,7 +753,97 @@ describe('client bulk document queue consumer', () => {
     );
 
     expect(callsTo('/rest/v1/rpc/expire_stale_client_document_jobs')).toHaveLength(1);
-    expect(sentMessages).toEqual([{ kind: 'client_bulk', jobId }]);
+    expect(sentMessages).toEqual([{ body: { kind: 'client_bulk', jobId } }]);
+  });
+});
+
+describe('writeGeneratedDraft with skipIfEdited', () => {
+  const actor = { userId: requesterId, organizationId, createdBy: requesterId };
+  const doc = documentRow({ id: doc1, draftId: rev1 }) as unknown as DocumentRow;
+  const generated = {
+    templateVersionId: 't0000000-0000-4000-8000-000000000001',
+    generationId: gen2,
+    bytes: cleanDocx,
+    snapshot: { a: 'NEW' },
+  };
+
+  it('leaves document_revisions untouched if uploading the new draft file fails', async () => {
+    routeUpstream({
+      '/rest/v1/document_revisions': () =>
+        Response.json({
+          edited_at: null,
+          docx_path: `${organizationId}/${clientId}/${doc1}/1.docx`,
+        }),
+    });
+    const files = {
+      writeDocument: vi.fn(async () => {
+        throw new ApiError('service_unavailable', 'Storage down');
+      }),
+      removeDocument: vi.fn(async () => undefined),
+    } as unknown as FileStore;
+
+    await expect(
+      writeGeneratedDraft(adminClient(env), files, actor, doc, generated, { skipIfEdited: true })
+    ).rejects.toThrow('Storage down');
+    expect(callsTo('/rest/v1/document_revisions', 'PATCH')).toHaveLength(0);
+  });
+
+  it('deletes the staged file and throws EditedDraftConflictError if an edit wins before the conditional update', async () => {
+    routeUpstream({
+      '/rest/v1/document_revisions': (call) => {
+        if (call.method === 'PATCH') return Response.json(null);
+        return Response.json({
+          edited_at: null,
+          docx_path: `${organizationId}/${clientId}/${doc1}/1.docx`,
+        });
+      },
+    });
+    const written: string[] = [];
+    const removed: string[] = [];
+    const files = {
+      writeDocument: vi.fn(async (path: string) => {
+        written.push(path);
+      }),
+      removeDocument: vi.fn(async (path: string) => {
+        removed.push(path);
+      }),
+    } as unknown as FileStore;
+
+    await expect(
+      writeGeneratedDraft(adminClient(env), files, actor, doc, generated, { skipIfEdited: true })
+    ).rejects.toBeInstanceOf(EditedDraftConflictError);
+    expect(written).toHaveLength(1);
+    expect(written[0]).not.toBe(`${organizationId}/${clientId}/${doc1}/1.docx`);
+    expect(removed).toEqual(written);
+  });
+
+  it('atomically swaps docx_path to the fresh upload and removes the replaced file', async () => {
+    const oldPath = `${organizationId}/${clientId}/${doc1}/1.docx`;
+    routeUpstream({
+      '/rest/v1/document_revisions': (call) => {
+        if (call.method === 'PATCH') return Response.json({ id: rev1 });
+        return Response.json({ edited_at: null, docx_path: oldPath });
+      },
+    });
+    const written: string[] = [];
+    const removed: string[] = [];
+    const files = {
+      writeDocument: vi.fn(async (path: string) => {
+        written.push(path);
+      }),
+      removeDocument: vi.fn(async (path: string) => {
+        removed.push(path);
+      }),
+    } as unknown as FileStore;
+
+    await writeGeneratedDraft(adminClient(env), files, actor, doc, generated, {
+      skipIfEdited: true,
+    });
+
+    expect(written).toHaveLength(1);
+    const patch = callsTo('/rest/v1/document_revisions', 'PATCH')[0]!;
+    expect(patch.body).toMatchObject({ docx_path: written[0], data_snapshot: { a: 'NEW' } });
+    expect(removed).toEqual([oldPath]);
   });
 });
 
@@ -746,7 +998,7 @@ describe('client bulk document HTTP routes', () => {
     >;
     expect(rpcCall.p_document_ids).toEqual([docInstructions, docThemes]);
     expect(rpcCall.p_created_by).toBe(requesterId);
-    expect(sentMessages).toEqual([{ kind: 'client_bulk', jobId }]);
+    expect(sentMessages).toEqual([{ body: { kind: 'client_bulk', jobId } }]);
   });
 
   it('defers fire_annual_report when other SU drafts are issued and allows it once it is alone', async () => {

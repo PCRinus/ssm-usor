@@ -126,6 +126,7 @@ export function BulkResultNotice({
     <div className="grid gap-3" data-testid="pack-bulk-result-partial">
       <Notice
         variant={job.done === 0 && job.failed > 0 ? 'destructive' : 'warning'}
+        className="[&_[data-slot=alert-description]]:justify-items-stretch [&_[data-slot=alert-description]>div]:w-full"
         title={
           <span className="flex items-start justify-between gap-2">
             <span>{partialHeading(job)}</span>

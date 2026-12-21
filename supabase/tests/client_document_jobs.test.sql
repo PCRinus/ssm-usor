@@ -1,5 +1,5 @@
 begin;
-select plan(19);
+select plan(22);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -88,21 +88,21 @@ select throws_ok(
   'only one unfinished job per client and set can run at a time'
 );
 
--- Lease mutual exclusion.
-select isnt(
-  (select id from public.claim_client_document_job((select id from public.client_document_jobs limit 1), 'worker-1', 120)),
-  null,
+-- Lease mutual exclusion and held vs claimed outcomes.
+select is(
+  (select outcome from public.claim_client_document_job((select id from public.client_document_jobs limit 1), 'worker-1', 120)),
+  'claimed',
   'first worker claims the job lease'
 );
 select is(
-  (select id from public.claim_client_document_job((select id from public.client_document_jobs limit 1), 'worker-2', 120)),
-  null,
-  'second worker cannot claim while first worker holds active lease'
+  (select outcome from public.claim_client_document_job((select id from public.client_document_jobs limit 1), 'worker-2', 120)),
+  'held',
+  'second worker sees held while first worker holds active lease'
 );
 select public.release_client_document_job((select id from public.client_document_jobs limit 1), 'worker-1');
-select isnt(
-  (select id from public.claim_client_document_job((select id from public.client_document_jobs limit 1), 'worker-2', 120)),
-  null,
+select is(
+  (select outcome from public.claim_client_document_job((select id from public.client_document_jobs limit 1), 'worker-2', 120)),
+  'claimed',
   'second worker claims after release'
 );
 
@@ -196,8 +196,49 @@ select throws_ok(
   'authenticated role cannot call issue_client_document_revision'
 );
 
--- Stale 1-hour expiry and cascading archived client deletion.
+-- Starting an issue job with no remaining draft raises DOC04 (never leaves null expected_revision_id).
 select pg_temp.act_as_service();
+select throws_ok(
+  $$ select * from public.start_client_document_job(
+       '11111111-0000-4000-8000-000000000011',
+       'c1c1c1c1-0000-4000-8000-000000000011',
+       'occupational_safety',
+       'issue',
+       'aaaaaaaa-0000-4000-8000-000000000011',
+       'aaaaaaaa-0000-4000-8000-000000000011',
+       array['d1d1d1d1-0000-4000-8000-000000000011'::uuid]
+     ) $$,
+  'DOC04',
+  null,
+  'issue job raises DOC04 when no selected document still has a draft'
+);
+
+-- Expired (>1h) job cannot be claimed and is closed instead.
+select from public.start_client_document_job(
+  '11111111-0000-4000-8000-000000000011',
+  'c1c1c1c1-0000-4000-8000-000000000011',
+  'occupational_safety',
+  'update',
+  'aaaaaaaa-0000-4000-8000-000000000011',
+  'aaaaaaaa-0000-4000-8000-000000000011',
+  array['d1d1d1d1-0000-4000-8000-000000000011'::uuid]
+);
+update public.client_document_jobs
+set requested_at = now() - interval '61 minutes'
+where finished_at is null;
+
+select is(
+  (select outcome from public.claim_client_document_job((select id from public.client_document_jobs where finished_at is null limit 1), 'worker-3', 120)),
+  'done',
+  'expired job (>1h) cannot acquire a lease and closes as done'
+);
+select is(
+  (select count(*)::integer from public.client_document_jobs where finished_at is null),
+  0,
+  'claiming an expired job finishes it in the database'
+);
+
+-- Stale 1-hour expiry via watchdog RPC and cascading archived client deletion.
 select from public.start_client_document_job(
   '11111111-0000-4000-8000-000000000011',
   'c1c1c1c1-0000-4000-8000-000000000011',

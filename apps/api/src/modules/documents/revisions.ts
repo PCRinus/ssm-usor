@@ -216,11 +216,14 @@ export async function issueQueuedDocument(
   }
   const hash = await sha256(bytes);
   let pdfFile: { path: string; hash: string } | null = draft.docx_path ? null : { path, hash };
+  let uploadedPdfPath: string | null = null;
   if (pdf && draft.docx_path) {
     const annexes = await renderSnapshotAnnexes(admin, document.type_key, draft.data_snapshot);
     const converted = await pdf.convertDocuments([bytes, ...annexes]);
-    const pdfPath = pdfPathOf(draft.docx_path);
+    // Unique path so a losing bulk issuance cannot overwrite a concurrent interactive issuance's PDF.
+    const pdfPath = `${actor.organizationId}/${document.client_id}/${document.id}/${draft.revision}-${crypto.randomUUID()}.pdf`;
     await files.writeDocument(pdfPath, converted, { replace: true });
+    uploadedPdfPath = pdfPath;
     pdfFile = { path: pdfPath, hash: await sha256(converted) };
   }
   const { error } = await admin.rpc('issue_client_document_revision', {
@@ -233,10 +236,15 @@ export async function issueQueuedDocument(
     p_expected_generation_id: expected.generationId as unknown as string,
     p_check_expected: true,
   });
-  if (error?.code === 'DOC01') throw new ApiError('not_found', 'This draft no longer exists.');
-  if (error?.code === 'DOC02') throw new DraftChangedConflictError('Draft already issued.');
-  if (error?.code === 'DOC03') throw new DraftChangedConflictError();
-  if (error) throw fromDatabaseError(error, 'issue client document revision');
+  if (error) {
+    if (uploadedPdfPath) {
+      await files.removeDocument(uploadedPdfPath).catch(() => undefined);
+    }
+    if (error.code === 'DOC01') throw new ApiError('not_found', 'This draft no longer exists.');
+    if (error.code === 'DOC02') throw new DraftChangedConflictError('Draft already issued.');
+    if (error.code === 'DOC03') throw new DraftChangedConflictError();
+    throw fromDatabaseError(error, 'issue client document revision');
+  }
 }
 
 // Document 13 is read back by the acknowledgement sheets from what its data built (ADR 046): a
@@ -271,12 +279,22 @@ export async function saveDraftFile(
     throw new ApiError('conflict', 'This document has no matching draft to save to.');
   }
   await requireActiveClient(db, document.client_id);
-  await files.writeDocument(wordPathOf(draft), bytes, { replace: true });
+  const savedPath = wordPathOf(draft);
+  await files.writeDocument(savedPath, bytes, { replace: true });
   const updated = await db
     .from('document_revisions')
     .update({ edited_at: new Date().toISOString(), edited_by: actor.createdBy })
-    .eq('id', draft.id);
+    .eq('id', draft.id)
+    .eq('docx_path', savedPath)
+    .select('id')
+    .maybeSingle();
   if (updated.error) throw fromDatabaseError(updated.error, 'mark document revision edited');
+  if (!updated.data) {
+    throw new ApiError(
+      'conflict',
+      'Ciorna a fost actualizată între timp. Reîncarcă pagina și salvează din nou.'
+    );
+  }
   return presentChanged(db, actor, documentId);
 }
 

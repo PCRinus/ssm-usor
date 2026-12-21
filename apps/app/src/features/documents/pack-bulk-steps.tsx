@@ -128,7 +128,7 @@ export function PackBulkSteps({
               <span>{issueStepHeading(summary.issueRows.length)}</span>
             </div>
             <p className="pl-4.5 text-[0.8125rem] leading-snug text-muted-foreground">
-              {issueStepDescription(set, afterUnfilledSkip)}
+              {issueStepDescription(set, afterUnfilledSkip, Boolean(summary.deferredAnnualReport))}
             </p>
           </div>
           <Button

@@ -576,16 +576,18 @@ function mockUpstream(handlers: Partial<Record<Upstream, Handler>> = {}) {
         handlers.revisions?.(init, url) ??
         (method === 'POST'
           ? Response.json({ id: revisionId })
-          : method === 'DELETE' || method === 'PATCH'
-            ? new Response(null, { status: 204 })
-            : Response.json({
-                docx_path: `${organizationId}/${clientId}/${documentId}/1.docx`,
-                revision: 1,
-                client_documents: {
-                  title: 'Copertă – Deciziile interne',
-                  type_key: 'cover_decisions',
-                },
-              }))
+          : method === 'PATCH' && url.searchParams.has('select')
+            ? Response.json({ id: revisionId })
+            : method === 'DELETE' || method === 'PATCH'
+              ? new Response(null, { status: 204 })
+              : Response.json({
+                  docx_path: `${organizationId}/${clientId}/${documentId}/1.docx`,
+                  revision: 1,
+                  client_documents: {
+                    title: 'Copertă – Deciziile interne',
+                    type_key: 'cover_decisions',
+                  },
+                }))
       );
     },
   });

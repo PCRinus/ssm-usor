@@ -14,6 +14,7 @@ import {
   type ClientDocumentJobConsumerDeps,
   clientJobConsumerDeps,
   consumeClientDocumentJob,
+  RetryJobError,
 } from './client-jobs';
 import { regenerateDraft } from './generate';
 import type { Actor } from './rows';
@@ -67,7 +68,14 @@ export async function consumeRegenerationBatch(
     }
     try {
       if ('kind' in parsed.data) {
-        await consumeClientDocumentJob(admin, files, env, parsed.data.jobId, resolvedClientDeps);
+        await consumeClientDocumentJob(
+          admin,
+          files,
+          env,
+          parsed.data.jobId,
+          message.attempts >= lastDelivery,
+          resolvedClientDeps
+        );
       } else {
         await regenerateQueuedClient(
           admin,
@@ -79,6 +87,10 @@ export async function consumeRegenerationBatch(
       }
       message.ack();
     } catch (error) {
+      if (error instanceof RetryJobError) {
+        message.retry({ delaySeconds: error.delaySeconds });
+        continue;
+      }
       const label =
         'kind' in parsed.data
           ? `client job ${parsed.data.jobId}`
