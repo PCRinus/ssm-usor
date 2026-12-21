@@ -6,7 +6,7 @@ import sitemap from '@astrojs/sitemap';
 import { defineConfig, fontProviders } from 'astro/config';
 
 import { drawingsPlugin } from './src/lib/blog/drawings.ts';
-import { postLastmods, withPostLastmod } from './src/lib/blog/sitemap.ts';
+import { sitemapDates, withLastmod } from './src/lib/sitemapDates.ts';
 
 function commitSha() {
   const configuredSha = process.env.GIT_COMMIT_SHA?.trim();
@@ -19,7 +19,7 @@ function commitSha() {
   }
 }
 
-const postDates = postLastmods(fileURLToPath(new URL('./src/content/blog', import.meta.url)));
+const pageDates = sitemapDates(fileURLToPath(new URL('./src/content/blog', import.meta.url)));
 
 export default defineConfig({
   site: process.env.PUBLIC_SITE_URL || 'https://ssmusor.ro',
@@ -30,7 +30,7 @@ export default defineConfig({
   integrations: [
     sitemap({
       filter: (page) => !page.includes('/abonare/'),
-      serialize: (item) => withPostLastmod(item, postDates),
+      serialize: (item) => withLastmod(item, pageDates),
     }),
   ],
   // Fetched from Google at build time and served from our own domain: no render-blocking
