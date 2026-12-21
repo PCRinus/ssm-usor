@@ -21,7 +21,7 @@ const questions: Record<AnalyticsPurpose, { title: string; about: string }> = {
   replay: {
     title: 'Înregistrarea sesiunilor',
     about:
-      'Putem revedea ce s-a întâmplat pe ecranul tău, ca să aflăm unde te-ai blocat. Numele persoanelor și datele lor personale sunt ascunse. Datele de lucru se văd, de exemplu firmele client, posturile și instrucțiunile, cu textul pe care îl scrii în ele.',
+      'Putem revedea ce s-a întâmplat pe ecranul tău, ca să aflăm unde te-ai blocat. Numele persoanelor și datele lor personale sunt ascunse. Datele de lucru se văd, de exemplu firmele client, posturile și instrucțiunile, cu tot textul pe care îl scrii în ele, inclusiv un nume trecut acolo.',
   },
 };
 
@@ -34,6 +34,7 @@ export function AnalyticsConsentPage({
 }) {
   const { request, queryClient, key } = useApi();
   const [answers, setAnswers] = useState<Partial<Record<AnalyticsPurpose, boolean>>>({});
+  const [saved, setSaved] = useState<AnalyticsPurpose[]>([]);
   const save = useMutation({
     // Offline, a mutation waits for the network by default, and would keep the person out.
     networkMode: 'always',
@@ -41,37 +42,48 @@ export function AnalyticsConsentPage({
     mutationFn: async (given: [AnalyticsPurpose, boolean][]) => {
       const results = await Promise.allSettled(
         given.map(async ([purpose, granted]) => {
-          const saved = await setMyAnalyticsChoice(
-            purpose,
-            { granted, noticeVersion: currentAnalyticsNoticeVersion },
-            { ...request, signal: AbortSignal.timeout(saveTimeout) }
-          );
-          // Its answer may predate the other request's, so only its own purpose is taken.
-          return { [purpose]: saved[purpose] };
+          const signal = AbortSignal.timeout(saveTimeout);
+          const choices = await Promise.race([
+            setMyAnalyticsChoice(
+              purpose,
+              { granted, noticeVersion: currentAnalyticsNoticeVersion },
+              { ...request, signal }
+            ),
+            // The request reads the session first, which may wait for longer than the signal.
+            new Promise<never>((_, reject) =>
+              signal.addEventListener('abort', () => reject(signal.reason))
+            ),
+          ]);
+          return { purpose, choices };
         })
       );
-      const saved = results.flatMap((result) =>
+      const answered = results.flatMap((result) =>
         result.status === 'fulfilled' ? [result.value] : []
       );
-      const queryKey = key(getGetMeQueryKey());
-      // A read started before the save would land after it and bring the unanswered choices back.
-      await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData<MeResponse>(queryKey, (me) =>
-        me?.analyticsChoices
-          ? { ...me, analyticsChoices: Object.assign({}, me.analyticsChoices, ...saved) }
-          : me
-      );
+      if (answered[0]) {
+        // The replies, not the cache, which may hold a grant withdrawn since. Either reply may
+        // predate the other request's save, so each is believed about its own purpose.
+        const analyticsChoices = { ...answered[0].choices };
+        for (const { purpose, choices } of answered) analyticsChoices[purpose] = choices[purpose];
+        const queryKey = key(getGetMeQueryKey());
+        // A read started before the save would land after it and bring the unanswered choices back.
+        await queryClient.cancelQueries({ queryKey });
+        queryClient.setQueryData<MeResponse>(queryKey, (me) => me && { ...me, analyticsChoices });
+        setSaved((current) => [...current, ...answered.map(({ purpose }) => purpose)]);
+      }
       const failure = results.find((result) => result.status === 'rejected');
       if (failure) throw failure.reason;
     },
     onSuccess: onEnter,
   });
-  const given = purposes.flatMap((purpose): [AnalyticsPurpose, boolean][] => {
-    const granted = answers[purpose];
-    return granted === undefined ? [] : [[purpose, granted]];
-  });
-  const complete = given.length === purposes.length;
-  const submit = () => save.mutate(given);
+  const complete = purposes.every((purpose) => answers[purpose] !== undefined);
+  const submit = () =>
+    save.mutate(
+      purposes.flatMap((purpose): [AnalyticsPurpose, boolean][] => {
+        const granted = answers[purpose];
+        return granted === undefined || saved.includes(purpose) ? [] : [[purpose, granted]];
+      })
+    );
 
   return (
     <PublicFrame
@@ -85,8 +97,13 @@ export function AnalyticsConsentPage({
             key={purpose}
             purpose={purpose}
             value={answers[purpose]}
-            disabled={save.isPending}
-            onChange={(granted) => setAnswers((current) => ({ ...current, [purpose]: granted }))}
+            // Entering after a failure saves nothing, so an answer that is already saved must not
+            // be changed here, and one that is not has to be sent again.
+            disabled={save.isPending || saved.includes(purpose)}
+            onChange={(granted) => {
+              if (save.isError) save.reset();
+              setAnswers((current) => ({ ...current, [purpose]: granted }));
+            }}
           />
         ))}
       </div>

@@ -119,6 +119,19 @@ describe('session transitions', () => {
     auth.dispose();
   });
 
+  it('gives no token of an account another tab has signed in as', async () => {
+    const fixture = authFixture(makeSession());
+    const { store: auth } = createSessionStore(fixture.client, queryClient());
+    await auth.ready;
+    const session = makeSession();
+    fixture.client.getSession.mockResolvedValue({
+      data: { session: { ...session, user: { ...session.user, id: 'user-two' } } },
+      error: null,
+    });
+    await expect(auth.getAccessToken()).rejects.toThrow('The signed-in account changed.');
+    auth.dispose();
+  });
+
   it('cancels in-flight queries when the session ends', async () => {
     const fixture = authFixture(makeSession());
     const queries = queryClient();

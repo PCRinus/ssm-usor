@@ -30,7 +30,7 @@ function mount(
 ) {
   vi.stubGlobal('scrollTo', vi.fn());
   let stored = me.analyticsChoices === undefined ? unanswered : me.analyticsChoices;
-  const saved: unknown[] = [];
+  const saved: { purpose: string; granted: boolean }[] = [];
   const readMe = () => Response.json(meRecord({ ...me, analyticsChoices: stored }));
   mockApi((init, { pathname }) => {
     if (pathname === '/me') return readable ? readable.then(readMe) : readMe();
@@ -43,8 +43,12 @@ function mount(
     stored = { ...(stored ?? unanswered), [purpose]: answer(body.granted) };
     return Response.json(stored);
   });
-  const runtime = mountApp(authFixture(makeSession()).client, path);
-  return { runtime, saved, user: userEvent.setup() };
+  const { client } = authFixture(makeSession());
+  const runtime = mountApp(client, path);
+  const withdraw = (purpose: 'analytics' | 'replay') => {
+    stored = { ...(stored ?? unanswered), [purpose]: answer(false) };
+  };
+  return { client, runtime, saved, withdraw, user: userEvent.setup() };
 }
 
 const enter = () => screen.findByTestId<HTMLButtonElement>('analytics-consent-enter');
@@ -117,7 +121,45 @@ describe('the analytics questions on the way in', () => {
     fails = false;
     await user.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
     await shell();
-    expect(saved).toHaveLength(4);
+    expect(saved.map(({ purpose }) => purpose)).toEqual(['analytics', 'replay', 'replay']);
+  });
+
+  it('cannot be changed once saved, and are sent again when changed after a failure', async () => {
+    const { saved, user } = mount({}, (purpose) => (purpose === 'replay' ? failed() : undefined));
+    await user.click(await screen.findByTestId('analytics-consent-analytics-yes'));
+    await user.click(radio('analytics-consent-replay-yes'));
+    await user.click(await enter());
+    await screen.findByTestId('analytics-consent-error');
+    expect(radio('analytics-consent-analytics-no').disabled).toBe(true);
+
+    await user.click(radio('analytics-consent-replay-no'));
+    expect(screen.queryByTestId('analytics-consent-error')).toBeNull();
+    await user.click(await enter());
+    await screen.findByTestId('analytics-consent-error');
+    expect(saved.at(-1)).toMatchObject({ purpose: 'replay', granted: false });
+  });
+
+  it('take the server’s word on a choice withdrawn elsewhere, and nobody’s when none is saved', async () => {
+    let fails = true;
+    const { runtime, user, withdraw } = mount(
+      { analyticsChoices: { analytics: answer(true), replay: null } },
+      () => (fails ? failed() : undefined)
+    );
+    await user.click(await screen.findByTestId('analytics-consent-replay-yes'));
+    withdraw('analytics');
+    const me = () => runtime.queryClient.getQueryState<MeResponse>(meQueryKey('user-one'));
+    const readAt = me()?.dataUpdatedAt;
+    await user.click(await enter());
+    await screen.findByTestId('analytics-consent-error');
+    expect(me()?.dataUpdatedAt).toBe(readAt);
+
+    fails = false;
+    await user.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
+    await shell();
+    expect(me()?.data?.analyticsChoices).toEqual({
+      analytics: answer(false),
+      replay: answer(true),
+    });
   });
 
   it('let the person in offline', async () => {
@@ -133,6 +175,22 @@ describe('the analytics questions on the way in', () => {
     await screen.findByTestId('analytics-consent-error');
     await user.click(await enter());
     await shell();
+  });
+
+  it('let the person in when the session cannot be read in time', async () => {
+    const { client, saved, user } = mount();
+    await user.click(await screen.findByTestId('analytics-consent-analytics-no'));
+    await user.click(radio('analytics-consent-replay-no'));
+    client.getSession.mockReturnValue(new Promise(() => {}));
+    const time = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(time.signal);
+    onTestFinished(() => timeout.mockRestore());
+    await user.click(await enter());
+    expect((await enter()).disabled).toBe(true);
+    act(() => time.abort());
+    await screen.findByTestId('analytics-consent-error');
+    expect((await enter()).disabled).toBe(false);
+    expect(saved).toEqual([]);
   });
 
   it('wait for the next visit of someone who typed before the account was read', async () => {
