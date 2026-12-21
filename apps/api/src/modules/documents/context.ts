@@ -86,8 +86,8 @@ import {
 } from './themes';
 import { resolveTrainer } from './trainer';
 
-// Pure: reading the database and merging happen elsewhere. The result is also what a revision
-// keeps as its data snapshot.
+// Pure: reading the database and merging happen elsewhere. Each revision's data snapshot
+// projects only the paths its template actually reads (plus retained downstream paths).
 
 export type DocumentFacts = {
   /** ISO date, "2026-01-19". */
@@ -851,8 +851,7 @@ function contextParts(facts: SsmSetFacts): ContextParts<DocumentContext> {
     riskZones: () => riskZonesRecord(facts) ?? undefined,
     riskFactorSheets: () => riskFactorSheets(facts) ?? undefined,
     positions: () => facts.jobPositions.map(positionContext),
-    // Not on `positions`: a snapshot keeps all of a name it printed, so an equipment edit would
-    // mark every document that prints the posts.
+    // Separate from `positions` so gap rules can omit equipment without leaving out `positions`.
     equippedPositions: () =>
       facts.jobPositions.flatMap((position) =>
         position.equipment.length === 0

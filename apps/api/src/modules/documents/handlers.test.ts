@@ -109,7 +109,11 @@ vi.mock('@ssm-usor/document-engine', async (importOriginal) => {
       ];
       const absent = printed.filter((name) => !(name in data));
       if (absent.length > 0) throw new TemplateError(`No value for ${absent.join(', ')}.`, absent);
-      return { document: new Uint8Array([80, 75, 3, 4]), usedNames: printed };
+      return {
+        document: new Uint8Array([80, 75, 3, 4]),
+        usedNames: printed,
+        reads: printed.map((name) => ({ path: [name], kind: 'value' as const })),
+      };
     },
   };
 });
@@ -1309,7 +1313,7 @@ describe('POST /clients/{clientId}/documents/generate', () => {
     const engine = await import('@ssm-usor/document-engine');
     vi.spyOn(engine, 'renderTemplate').mockImplementation((_template, data) => {
       merged.push(data);
-      return { document: new Uint8Array([80, 75, 3, 4]), usedNames: [] };
+      return { document: new Uint8Array([80, 75, 3, 4]), usedNames: [], reads: [] };
     });
     expect((await generate()).status).toBe(201);
     expect(merged).toHaveLength(types.length);
@@ -1325,7 +1329,11 @@ describe('POST /clients/{clientId}/documents/generate', () => {
     const engine = await import('@ssm-usor/document-engine');
     vi.spyOn(engine, 'renderTemplate').mockImplementation((_template, data) => {
       merged.push(data);
-      return { document: new Uint8Array([80, 75, 3, 4]), usedNames: ['client'] };
+      return {
+        document: new Uint8Array([80, 75, 3, 4]),
+        usedNames: ['client'],
+        reads: [{ path: ['client'], kind: 'value' as const }],
+      };
     });
     expect((await generate()).status).toBe(201);
     expect(merged[0]?.client).toMatchObject({ legalName: 'S.C.\u00a0PIPETECH\u00a0S.R.L.' });
@@ -3761,7 +3769,7 @@ describe('the fire-safety set', () => {
     const render = vi.spyOn(engine, 'renderTemplate');
     render.mockImplementation((_template, data) => {
       merged.push(data);
-      return { document: new Uint8Array([80, 75, 3, 4]), usedNames: [] };
+      return { document: new Uint8Array([80, 75, 3, 4]), usedNames: [], reads: [] };
     });
     expect((await generate('fire_safety')).status).toBe(201);
     expect(merged).toHaveLength(2);
@@ -3855,7 +3863,11 @@ describe('the fire-safety set', () => {
     const engine = await import('@ssm-usor/document-engine');
     vi.spyOn(engine, 'renderTemplate').mockImplementation((_template, data) => {
       merged.push(data);
-      return { document: new Uint8Array([80, 75, 3, 4]), usedNames: ['fire'] };
+      return {
+        document: new Uint8Array([80, 75, 3, 4]),
+        usedNames: ['fire'],
+        reads: [{ path: ['fire'], kind: 'value' as const }],
+      };
     });
     expect((await generate('fire_safety')).status).toBe(201);
     const numbers = Object.fromEntries(
@@ -4094,6 +4106,7 @@ describe('the fire-safety set', () => {
     vi.spyOn(engine, 'renderTemplate').mockReturnValue({
       document: new Uint8Array([80, 75, 3, 4]),
       usedNames: ['fire'],
+      reads: [{ path: ['fire'], kind: 'value' as const }],
     });
     expect((await generate('fire_safety')).status).toBe(201);
     const snapshot = sentBody('/rest/v1/document_revisions').data_snapshot;

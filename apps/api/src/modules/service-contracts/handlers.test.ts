@@ -22,6 +22,7 @@ vi.mock('@ssm-usor/document-engine', () => ({
   renderTemplate: (_template: Uint8Array, data: Record<string, unknown>) => ({
     document: new Uint8Array([80, 75, 3, 4]),
     usedNames: Object.keys(data),
+    reads: Object.keys(data).map((name) => ({ path: [name], kind: 'value' as const })),
   }),
 }));
 

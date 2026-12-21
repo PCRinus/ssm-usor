@@ -1372,7 +1372,8 @@ The API builds the data once per generation and merges every template with it
   label line (`Ion POP, Șef atelier; Ana RUS, Șef sală`). A count is worded as Romanian counts:
   `de` from 20 on (`24 de luni`). The decisions are numbered from the first decision number in
   the order training, evaluation team, first aid, imminent danger, workers' representatives; `documentData(context, typeKey)` gives
-  one template its number. The context is what a revision keeps as its data snapshot.
+  one template its number. A set revision's data snapshot projects only the paths its template
+  actually reads from that context (plus explicitly retained downstream paths).
 - `documentApplies(facts, typeKey)` says whether a document belongs in the client's set:
   decision 1.5 only from 10 current employees, and so the fire-safety decisions 8 and 9, the
   installation register and the site sheet 7.1 (`fireSafetyTypeKeysFromTenEmployees`, ADR 020); the evaluation report 7.2 is for every client since the amendment of 2026-12-06; the installation register also below ten once a listed workplace has an installation of `fireInstallationKindsWithRegister` (ADR 020, note of 2026-12-03). Generating leaves
@@ -1385,9 +1386,10 @@ The API builds the data once per generation and merges every template with it
   factor merged, each line opening with `– `. `hasUnitRisks` is true when there are some, for
   the table, and `noUnitRisks` when there are none, for a sentence to say so.
 - `riskAssessment` is what the risk assessment (9.1) and the prevention plan (10) print
-  ([ADR 015](architecture/adr-015-risk-assessment.md)). It is built whole and recorded whole
-  in a snapshot that prints any of it, so a changed factor marks those documents "Date
-  modificate". Every text is ready to print: a dash (`—`) stands where there is nothing,
+  ([ADR 015](architecture/adr-015-risk-assessment.md)). Each document's snapshot keeps only the
+  paths its template actually reads (e.g. `10` keeps each evaluation's heading and `plan` rows
+  rather than the work-system texts), so a changed factor marks the documents that print it
+  "Date modificate". Every text is ready to print: a dash (`—`) stands where there is nothing,
   levels and shares have a comma and two decimals, a share's `%` held to its number by a
   no-break space, and a value that holds several measures
   (`measures`, the four kinds) puts each on a line of its own opening with `– `, so a measure
@@ -1440,8 +1442,8 @@ The API builds the data once per generation and merges every template with it
   consequence is invalidity or death, gravity classes 4 to 7.
 
 - `riskZones` is what the record of high and specific risk zones (9.2,
-  [ADR 045](architecture/adr-045-risk-zones-record.md)) prints, recorded whole in its snapshot,
-  so a changed zone or linked factor marks it "Date modificate". It is absent while a gap of
+  [ADR 045](architecture/adr-045-risk-zones-record.md)) prints, projected to its read paths in
+  its snapshot so a changed zone or linked factor marks it "Date modificate". It is absent while a gap of
   9.2 stands, which no other document prints. The zones are in the order they were added;
   their linked factors those of a current position or of an evaluation outside the posts, an
   archived position's left out, the highest level first and then in 9.1's order. Several
@@ -1482,8 +1484,9 @@ The API builds the data once per generation and merges every template with it
   print, built from the client's newest own instructions revision, draft or issued, and the
   modules it annexes at the versions it annexed them. It is absent while there is no such
   revision (none, or an uploaded file), and `documentData(context, 'training_themes')` then
-  throws; every other document merges as before. The template reads it by dotted paths, so the
-  snapshot records the whole object and any change in it marks a draft "Date modificate"; the
+  throws; every other document merges as before. Its snapshot keeps the paths the template reads
+  plus the retained `ownInstructionsRevision` and proposal fields, so any change in them marks a
+  draft "Date modificate"; the
   `versionIds` also put an issued revision **behind** once the library replaces one of them or
   the positions' modules change (`documents_behind`, [API](api.md), ADR 014 amendment of
   2026-10-22):
@@ -1532,14 +1535,13 @@ The API builds the data once per generation and merges every template with it
   decision 9 and the installation register: from 10 current employees, or once the client has a
   revision of one ([ADR 020](architecture/adr-020-fire-safety-from-ten-employees.md)); covers 1.0
   and 6.0 list each only then, and decision 6 cites decision 9 for the internal controls only
-  then. A snapshot keeps each
-  whole, so any edit of the client's fire-safety data marks the set's drafts that print `fire`,
-  and an edit of the technician's certificate or authorization those that print the technician.
+  then. A set document's snapshot projects only the paths its template reads (plus retained
+  downstream paths), so an edit of a client's fire-safety data or of the technician's certificate
+  or authorization marks only the drafts that actually print or derive from that field.
   The extinguisher register 6.4 and the installation register 6.3 print the inventory from two
   names of their own, `extinguisherRegister` and `installationSheets`, outside `fire`: their
-  drafts change with the units alone, and they generate without the facts `fire` waits for.
-  The list of means prints `officeWithoutActivity` the same way, outside `fire`, so that only
-  its drafts hold it.
+  drafts generate without the facts `fire` waits for.
+  The list of means prints `officeWithoutActivity` the same way, outside `fire`.
   `fromTenEmployees`, outside `fire` too, is the current headcount alone, 10 or more: decisions
   1 to 6 and the IPSU's note cite OMAI 163/2007 art. 17 then, and below ten the shorter list of
   art. 20 alin. (2) that art. 20 alin. (1) leaves a smaller client (lit. a) for the instructions,
@@ -1551,13 +1553,11 @@ The API builds the data once per generation and merges every template with it
   `hasDetectionOrSprinklers` says whether a listed workplace has a detection, signalling and
   alarm installation or sprinklers (`detection_alarm`, `sprinklers`): decision 1 then has the
   coordinator report a failure of them to the inspectorate within 24 hours (Legea 307/2006 art.
-  19 alin. (1) lit. r¹)), an item of its own after the installations' upkeep. It is outside `fire`
-  because a draft's snapshot keeps `fire` whole, and a key the stored one lacks would mark every
-  draft that prints `fire` as changed.
-  The same holds for three more flags. `siteSheetInSet` says whether the set holds the site sheet
-  7.1, which decision 6 then has the workplace managers present. `hasWaterReserve` says whether a
+  19 alin. (1) lit. r¹)), an item of its own after the installations' upkeep.
+  Three more flags sit top-level beside it: `siteSheetInSet` says whether the set holds the site sheet
+  7.1, which decision 6 then has the workplace managers present; `hasWaterReserve` says whether a
   listed workplace's building has a water reserve of its own (`waterReserveM3` above 0), which
-  decision 8 has checked daily in the hot season (OMAI 163/2007 art. 95 alin. (2) lit. f)).
+  decision 8 has checked daily in the hot season (OMAI 163/2007 art. 95 alin. (2) lit. f));
   `representativeIsCoordinator` says whether the legal representative is the coordinator, the
   same person by employee or by name, for decision 9 to name them once with both roles.
 
@@ -1596,10 +1596,11 @@ The API builds the data once per generation and merges every template with it
   and the `su` modules it annexes at the versions it annexed them (ADR 012, amendment of
   2026-10-11), and is absent while there is no such revision; generating the set makes the IPSU
   first, and generating 3.1 again without one is refused with `documents.fire_own_instructions`
-  (`missingFireSafetyData(facts, 'fire_training_themes')`). The snapshot records the whole
-  object, so a regenerated IPSU, a new module version or a change of a category's posts or
-  schedule marks a draft "Date modificate", and the `versionIds` put an issued revision behind
-  as the occupational safety 4.1's do:
+  (`missingFireSafetyData(facts, 'fire_training_themes')`). Its snapshot keeps the paths the
+  template reads plus the retained `ownInstructionsRevision`, `staffCategory` and
+  `fire.decisionNumbers.instructions` fields, so a regenerated IPSU, a new module version or a
+  change of a category's posts or schedule marks a draft "Date modificate", and the `versionIds`
+  put an issued revision behind as the occupational safety 4.1's do:
 
   | Name                                      | Example                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
   | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1611,9 +1612,8 @@ The API builds the data once per generation and merges every template with it
 
 - The training chart 3.2, the drills 6.5, the own control report 6.6 and the outside staff record
   6.7, which every client keeps (ADR 020, note of 2026-12-06), print parts of their own and
-  never `fire` or `fireThemes`: a draft's snapshot keeps each top-level part whole, so a form
-  that printed `fire` would wait for every fact the decisions wait for and change with each of
-  them. Their gaps are only those of the facts they print (`printedAs`): the chart waits for
+  never `fire` or `fireThemes`, keeping their gap rules independent of the facts `fire` waits
+  for. Their gaps are only those of the facts they print (`printedAs`): the chart waits for
   decision 2's schedule, the workplace managers and the posts; the drills, the control report
   and the outside staff record only for a listed workplace, since `missingFireSafetyData` asks
   their types for no other fact of the workplaces, the outside staff record also for the

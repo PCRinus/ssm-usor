@@ -265,8 +265,7 @@ type FireWorkplaceContext = {
 
 /**
  * Who gives one kind of training. The template names the technician from `provider` and
- * `fireSafetyTechnician`: printed inside `fire`, they would leave it out with their own gaps,
- * and mark every draft that prints it when the technician changes.
+ * `fireSafetyTechnician`: kept outside `fire` so their own gaps do not drop `fire`.
  */
 type FireTrainers = {
   /** "Ion POP și Ana RUS – conducătorii locurilor de muncă"; null where the technician alone trains. */
@@ -459,8 +458,8 @@ export type FireContext = {
   /** The site sheet 7.1 (ADR 020): every row of OMAI 89/2013 annex 4, filled or a gap. */
   siteSheet: SiteSheetContext;
   /**
-   * The evaluation report 7.2 for its half-year (ADR 020), only in a dated document's data: it reads
-   * the set's documents, which would otherwise mark every draft changed when one is issued.
+   * The evaluation report 7.2 for its half-year (ADR 020), built only for a dated document
+   * because it reads the set's documents and period records.
    */
   annualReport?: AnnualReportContext;
   /** The list 5.3: the declaration with `none`, a block per entry with `listed`. */
@@ -473,9 +472,8 @@ export type FireContext = {
 };
 
 /**
- * What every fire-safety template is merged with (ADR 016, ADR 018). Never the occupational
- * safety set's names: a snapshot keeps the whole value of a name a template printed, so a
- * `positions` here would mark fire-safety drafts as changed by a protective-equipment edit.
+ * What every fire-safety template is merged with (ADR 016, ADR 018). Kept separate from the
+ * occupational safety set's context parts so each set's readiness and gap rules stay isolated.
  */
 export type FireSafetyContext = {
   branding: boolean;
@@ -518,24 +516,22 @@ export type FireSafetyContext = {
   /**
    * A listed workplace has a detection and alarm or a sprinkler installation, whose failure the
    * administrator reports to the inspectorate within 24 hours (Legea 307/2006 art. 19 alin. (1)
-   * lit. r¹)), which decision 1 assigns. Outside `fire`, as a key a stored `fire` lacks would mark
-   * every draft that prints it as changed.
+   * lit. r¹)), which decision 1 assigns. Kept top-level for the template placeholders.
    */
   hasDetectionOrSprinklers: boolean;
   /**
    * The set holds the site sheet 7.1, which decision 6 then tells the workplace managers to
-   * present. Outside `fire`, as `hasDetectionOrSprinklers`.
+   * present.
    */
   siteSheetInSet: boolean;
   /**
    * A listed workplace's building has a water reserve of its own, which decision 8 has checked
-   * daily in the hot season (OMAI 163/2007 art. 95 alin. (2) lit. f)). Outside `fire`, as
-   * `hasDetectionOrSprinklers`.
+   * daily in the hot season (OMAI 163/2007 art. 95 alin. (2) lit. f)).
    */
   hasWaterReserve: boolean;
   /**
    * The legal representative is also the coordinator, whom decision 9 then names once with both
-   * roles. Outside `fire`, as `hasDetectionOrSprinklers`.
+   * roles.
    */
   representativeIsCoordinator: boolean;
   /**

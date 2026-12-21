@@ -43,6 +43,7 @@ export {
   itmWorkbookTemplate,
 } from './itm-report-templates';
 export { printableDocx } from './printable';
+export { projectReadData } from './projection';
 export * from './render';
 export {
   buildSigningAgreementData,

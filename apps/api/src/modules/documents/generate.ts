@@ -49,6 +49,7 @@ import {
   wordPathOf,
 } from './rows';
 import { rulesOf, setOfGroup, setRules, type ThemesRule } from './sets';
+import { retainedSnapshotPaths } from './snapshot';
 import { dutyFingerprintsOf } from './ssm-duties';
 
 /**
@@ -264,7 +265,7 @@ async function createDocument(
     await files.readTemplate(template.storagePath),
     data,
     template.typeKey,
-    { printing: printedNames }
+    { printing: printedNames, project: true, retain: retainedSnapshotPaths(template.typeKey) }
   );
 
   let documentId = options.existingId;
@@ -485,6 +486,8 @@ export async function regenerateDraft(
     {
       printedGaps: (absentNames) => missing.filter((code) => rules.concerns(code, absentNames)),
       printing: printedNames,
+      project: true,
+      retain: retainedSnapshotPaths(document.type_key),
     }
   );
 

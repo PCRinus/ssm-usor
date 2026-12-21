@@ -15,8 +15,8 @@ import {
 } from './read';
 
 // ADR 016: a set of its own, in its own folder, merged with the shared facts, the technician
-// and, from stage 2 (ADR 018), the `fire` object only. A name of the occupational safety set
-// would mark these drafts as changed when it does.
+// and, from stage 2 (ADR 018), the `fire` object only, keeping its names isolated from the
+// occupational safety set.
 describe('fire-safety set', () => {
   const manifest = { templates: setEntries('fire') };
   const stageOne = manifest.templates

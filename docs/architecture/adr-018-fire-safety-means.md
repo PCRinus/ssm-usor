@@ -105,7 +105,7 @@ Fire-safety templates read the client's fire-safety facts from one object, `fire
 
 `fire.staff` lists the names of the client's current job positions by staff category, the posts decision 2 prints, and nothing else of them: no equipment, no instructions, no evaluation. ADR 016 kept the first set's `positions` out of fire-safety templates because a snapshot keeps the whole value of every name a template printed, so a protective-equipment edit would mark fire-safety drafts as changed. A names-only projection keeps that rule: renaming a post or moving it to the other category marks the fire-safety drafts, as it should, since decision 2 prints both, and nothing else about a post does.
 
-The snapshot keeps the whole `fire` value, so any edit of the facts above marks the set's drafts "Date modificate". The occupational safety drafts never print `fire` and are not marked.
+The snapshot keeps the whole `fire` value, so any edit of the facts above marks the set's drafts "Date modificate". The occupational safety drafts never print `fire` and are not marked. (Amended 2026-12-21: set document snapshots now project only the paths each template actually reads, plus explicitly retained downstream paths, compared by recursive containment—so editing one `fire.*` fact marks only the drafts that print or derive from it.)
 
 ### Fire-safety decisions keep their place in the binder
 
@@ -130,7 +130,7 @@ From this stage the fire-safety generation asks for the first decision number, i
 - Every extinguisher is entered one by one, which is more typing than a count for a client with many units, once.
 - The client page gains its ninth tab. On a phone the tab bar already scrolls, and the tab's tables stack their cells at 360 px.
 - `responsible_person_role`, the contracts' role list and the responsible-person request grow by two roles, and the limit on a person's roles grows with them; the occupational safety documents ignore them.
-- A fire-safety draft goes "Date modificate" on any edit of any fire-safety fact, not only those it prints, until staleness is computed per document.
+- A fire-safety draft goes "Date modificate" on any edit of any fire-safety fact, not only those it prints, until staleness is computed per document. (Resolved 2026-12-21 by path-projected snapshots and recursive containment comparison.)
 - Printed decision numbers have gaps until stage 3: the binder goes from decision 3 to decision 5 and from 5 to 8.
 - The wording of decisions 1 and 2 and of the posted sheet follows provisional defaults. When the provider answers ADR 016's questions 1, 2, 4 and 5, the templates change and the data stays.
 

@@ -59,7 +59,7 @@ The own instructions and the training themes are the next steps. Both read one m
 
 - The job position becomes the place where per-post facts accumulate: equipment now, applicable instructions next, the risk sheet in stage 3, the training due dates.
 - A client's readiness for generation depends on every one of its positions, so a client with many posts has more to fill in before the first generation, and the form has to say exactly which.
-- The document data snapshot grows by the positions and their entries, and the "Date modificate" badge fires on equipment edits for every document of the set, not only the list, until staleness is computed per document.
+- The document data snapshot grows by the positions and their entries, and the "Date modificate" badge fires on equipment edits for every document of the set, not only the list, until staleness is computed per document. (Amended 2026-12-21: set document snapshots now project only the paths each template reads, compared by recursive containment, so an edit marks only the drafts that print or retain the changed field.)
 - Three allocation modes and a quantity cover the lists read; a provider that prints the body part or the protective quality as columns of their own puts them in the risk and the item text.
 - The equipment list leaves the uploaded document types and joins the generated set; a list uploaded before this change stays as it is until regenerated.
 
