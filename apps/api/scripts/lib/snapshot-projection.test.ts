@@ -197,12 +197,35 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
           ),
         },
       ],
+      [
+        '12 employees with workers representative',
+        {
+          ...baseFacts,
+          currentEmployeeCount: 12,
+          responsiblePersons: [
+            ...baseFacts.responsiblePersons,
+            {
+              employeeId: null,
+              fullName: 'Mihai POPESCU',
+              jobTitle: 'Sudor',
+              roles: ['workers_representative'],
+              currentEmployee: true,
+              workplaceId: null,
+            },
+          ],
+        },
+      ],
     ];
 
     for (const [label, variant] of variants) {
       const ssmContext = buildDocumentContext(variant);
       for (const entry of ssmEntries) {
-        if (entry.typeKey === 'decision_workers_representative') continue;
+        if (
+          entry.typeKey === 'decision_workers_representative' &&
+          variant.currentEmployeeCount < 10
+        ) {
+          continue;
+        }
         const decisionNumber = decisionNumberOf(ssmContext, entry.typeKey);
         const merged = mergeSetDocument('ssm', entry.typeKey, entry.path, variant, true);
         const roundTripped = JSON.parse(JSON.stringify(merged.snapshot)) as Record<string, unknown>;
@@ -900,6 +923,65 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
       });
       const presented = await presentDocuments(emptyAnnexDb as never, rows, {
         ...noneSubstances,
+        set: 'fire_safety',
+        clientArchived: false,
+      });
+      expect(presented.filter((doc) => doc.draft?.dataChanged).map((doc) => doc.typeKey)).toEqual(
+        []
+      );
+    });
+
+    it('removing workplace_manager on an administrative-only client leaves fire_site_sheet and fire_training_schedule clean', async () => {
+      const adminOnly: DocumentFacts = {
+        ...baseFacts,
+        jobPositions: baseFacts.jobPositions.filter(
+          (position) => position.staffCategory === 'technical_administrative'
+        ),
+      };
+      const withoutManager: DocumentFacts = {
+        ...adminOnly,
+        responsiblePersons: adminOnly.responsiblePersons.map((person) => ({
+          ...person,
+          roles: person.roles.filter((role) => role !== 'workplace_manager'),
+        })),
+      };
+      const rows: DocumentRow[] = (['fire_site_sheet', 'fire_training_schedule'] as const).map(
+        (typeKey) => {
+          const entry = fireEntries.find((each) => each.typeKey === typeKey)!;
+          const merged = mergeSetDocument('fire', typeKey, entry.path, adminOnly, true);
+          return {
+            id: `doc-admin-${typeKey}`,
+            client_id: 'client-1',
+            type_key: typeKey,
+            title: typeKey,
+            decision_number: null,
+            period: null,
+            document_group: documentSetGroups.fire_safety,
+            document_revisions: [
+              {
+                id: `rev-admin-${typeKey}`,
+                revision: 1,
+                status: 'draft',
+                docx_path: `${typeKey}.docx`,
+                pdf_path: null,
+                generation_id: 'gen-1',
+                data_snapshot: JSON.parse(JSON.stringify(merged.snapshot)) as Json,
+                edited_at: null,
+                issued_at: null,
+                created_at: '2026-01-19T00:00:00Z',
+                document_generations: {
+                  issue_date: baseFacts.issueDate,
+                  first_decision_number: baseFacts.firstDecisionNumber,
+                },
+                document_template_versions: null,
+                document_signed_copies: null,
+              },
+            ],
+          };
+        }
+      );
+      const presented = await presentDocuments(emptyAnnexDb as never, rows, {
+        ...withoutManager,
         set: 'fire_safety',
         clientArchived: false,
       });

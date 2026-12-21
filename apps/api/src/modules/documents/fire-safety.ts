@@ -886,6 +886,16 @@ function missingFireSafetyPaths(
     }
     return [...new Set(paths)];
   }
+  if (code === 'responsible.workplace_manager') {
+    const hasExecution = facts.jobPositions.some(
+      (position) => position.staffCategory === 'execution'
+    );
+    return hasExecution
+      ? printedAs[code]
+      : printedAs[code].filter(
+          (path) => path !== 'fire.siteSheet' && path !== 'fireTrainingSchedule'
+        );
+  }
   if (code === 'fire.substances') {
     const { state, entries } = facts.fireSafety.substances;
     return state === 'listed' && entries.length > 0
