@@ -9,6 +9,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/lib/vitest-projects.d.mts"],
       "outputs": ["dist/**", ".astro/**"]
     },
     "dev": {

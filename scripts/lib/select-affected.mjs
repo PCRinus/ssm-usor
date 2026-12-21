@@ -432,9 +432,17 @@ export function selectAffected({
   let forceApiTests = false;
   let forceAppTests = false;
   let forceMarketingTests = false;
+  let forceAllSplitTests = false;
 
   for (const file of normalizedFiles) {
     if (isCodeFile(file)) code = true;
+
+    if (
+      file === 'scripts/lib/vitest-projects.mjs' ||
+      file === 'scripts/lib/vitest-projects.d.mts'
+    ) {
+      forceAllSplitTests = true;
+    }
 
     if (BLOG_TEST_TRIGGER_FILES.has(file)) {
       forceMarketingTests = true;
@@ -565,12 +573,18 @@ export function selectAffected({
 
   const affectedTestDirs = collectTestDependents(changedWorkspaces, graph);
   let test_app = forceAppTests || affectedTestDirs.has('apps/app');
-  let test_api = forceApiTests || affectedTestDirs.has('apps/api');
+  let test_api = forceApiTests || forceAllSplitTests || affectedTestDirs.has('apps/api');
   const test_other_packages = new Set();
   for (const dir of affectedTestDirs) {
     const info = graph.byDir.get(dir);
     if (!info?.hasTest || SHARDED_TEST_PACKAGES.has(info.name)) continue;
     test_other_packages.add(info.name);
+  }
+  if (forceAllSplitTests) {
+    for (const info of graph.byDir.values()) {
+      if (!info.hasTest || SHARDED_TEST_PACKAGES.has(info.name)) continue;
+      test_other_packages.add(info.name);
+    }
   }
   if (forceMarketingTests) {
     test_other_packages.add('@ssm-usor/marketing');

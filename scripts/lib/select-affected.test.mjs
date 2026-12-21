@@ -390,4 +390,15 @@ test('generator scripts, flow infra, conversion tests, hosted API spec, and hook
     changedFiles: ['apps/marketing/src/assets/blog/posts/șantier.png'],
   });
   assert.deepEqual(nonAsciiMarketing.projects, ['marketing']);
+
+  const vitestHelper = selectAffected({
+    repoRoot: REPO_ROOT,
+    changedFiles: ['scripts/lib/vitest-projects.mjs'],
+    mode: 'pr',
+  });
+  assert.equal(vitestHelper.code, true);
+  assert.equal(vitestHelper.test_api, true);
+  assert.ok(vitestHelper.test_other_packages.includes('@ssm-usor/portal'));
+  assert.ok(vitestHelper.test_other_packages.includes('@ssm-usor/contracts'));
+  assert.deepEqual(vitestHelper.projects, []);
 });
