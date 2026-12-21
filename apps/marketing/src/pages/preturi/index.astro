@@ -4,7 +4,6 @@ import PlanCards from '../../components/site/PlanCards.astro';
 import {
   billing,
   type Cell,
-  comingSoon,
   compare,
   defaultPeriod,
   enterprise,
@@ -49,15 +48,6 @@ const cellKind = (cell: Cell) => (cell === true ? 'yes' : cell === false ? 'no' 
             {pricingPage.calculatorLink}
           </a>
         </p>
-      </section>
-
-      <section class="soon" aria-labelledby="soon-title">
-        <h2 id="soon-title">{comingSoon.title}</h2>
-        <ul>
-          {comingSoon.items.map((item) => (
-            <li>{item}</li>
-          ))}
-        </ul>
       </section>
 
       <section class="compare" id="compara" aria-labelledby="compare-title">
@@ -226,27 +216,6 @@ const cellKind = (cell: Cell) => (cell === true ? 'yes' : cell === false ? 'no' 
   }
   .calc a {
     font-weight: 600;
-  }
-
-  .soon {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 28px;
-    border: 1px dashed #b9c4bd;
-    border-radius: 18px;
-  }
-  .soon h2 {
-    font-family: var(--sans);
-    font-size: 18px;
-    letter-spacing: 0;
-    line-height: 1.4;
-  }
-  .soon ul {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    color: var(--ink-2);
   }
 
   .compare {
@@ -435,9 +404,6 @@ const cellKind = (cell: Cell) => (cell === true ? 'yes' : cell === false ? 'no' 
     }
     .compare h2 {
       font-size: 28px;
-    }
-    .soon {
-      padding: 24px 20px;
     }
     table {
       min-width: 660px;

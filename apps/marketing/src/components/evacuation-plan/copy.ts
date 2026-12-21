@@ -144,7 +144,7 @@ export const comparisonSection = {
     cta: 'Deschide editorul gratuit',
   },
   app: {
-    badge: 'În curând · servicii externe',
+    badge: 'Pentru servicii externe',
     title: 'În SSM Ușor',
     subtitle: 'Alegi clientul și punctul de lucru, iar editorul preia adresa și locul de adunare.',
     items: [
