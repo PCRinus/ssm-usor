@@ -393,7 +393,7 @@ service contracts, and the client. The guards that keep evidence for good
 `test_attempt_keys_frozen`, `test_results_protect_from_attempt`,
 `employee_signing_agreements_retain_recorded`) are disabled inside its transaction and enabled
 again before it returns; the foreign keys stay on, so a table it forgets fails the call. It
-returns the objects to remove as `(bucket, path)`: those its rows name, and every object under the
+returns the objects to remove as `(bucket, paths)`, one row per bucket: those its rows name, and every object under the
 client's prefixes (`<organization>/<client>/` in `documents` and `client-files`,
 `<organization>/signed-sheets/<client>/`, `<organization>/test-sheets/<client>/` and
 `<organization>/signing-agreements/<client>/` in `documents`, with `signed-sheets/<client>/`,

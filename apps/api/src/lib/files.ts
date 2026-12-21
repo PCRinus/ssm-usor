@@ -207,10 +207,13 @@ function fileStore(
   }
 
   async function removeObjects(bucket: string, paths: string[], context = 'remove client objects') {
+    let failure: ApiError | undefined;
+    // Callers may hold the only list of these paths, so one failed batch must not skip the rest.
     for (let start = 0; start < paths.length; start += 100) {
       const { error } = await storage.from(bucket).remove(paths.slice(start, start + 100));
-      if (error) throw fileError(context, error);
+      if (error) failure = fileError(context, error);
     }
+    if (failure) throw failure;
   }
 
   // storage-js puts `download` through URLSearchParams and then runs encodeURI over the whole

@@ -423,7 +423,7 @@ export const deleteClient: RouteHandler<typeof deleteClientRoute, ApiEnv> = asyn
     const paths = deleted.data.find((row) => row.bucket === bucket)?.paths;
     if (!paths) continue;
     await files.removeClientObjects(bucket, paths).catch(() => {
-      console.error(`Objects of a deleted client left in ${bucket}: ${paths.length}`);
+      console.error(`Not all ${paths.length} objects of a deleted client left ${bucket}.`);
     });
   }
   return c.body(null, 204);

@@ -1,6 +1,6 @@
 -- The data API answers at most 1,000 rows (max_rows), so one row per object lost the paths past the
 -- thousandth, and with the client's rows gone nothing else names them. One row per bucket does not
--- grow with the client. Only the return changed; the rest is 20261209180000's definition.
+-- grow with the client.
 drop function public.delete_archived_client(uuid, uuid);
 
 create function public.delete_archived_client(p_organization_id uuid, p_client_id uuid)

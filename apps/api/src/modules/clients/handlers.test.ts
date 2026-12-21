@@ -1085,6 +1085,26 @@ describe('DELETE /clients/{clientId}', () => {
     expect((await remove()).status).toBe(404);
   });
 
+  it('goes on with the next batch of objects when one fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const paths = Array.from({ length: 250 }, (_, n) => `${clientRow.id}/${n}.pdf`);
+    let batches = 0;
+    mockUpstream({
+      clients: () => Response.json([archived]),
+      deleteClient: () => Response.json([{ bucket: 'client-files', paths }]),
+      storage: () => {
+        batches += 1;
+        return batches === 1
+          ? Response.json({ message: 'unavailable' }, { status: 500 })
+          : Response.json([]);
+      },
+    });
+    expect((await remove()).status).toBe(204);
+    expect(storageCalls().flatMap(({ body }) => (body as { prefixes: string[] }).prefixes)).toEqual(
+      paths
+    );
+  });
+
   it('still answers 204 when the storage fails, and logs how many objects, never their names', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     mockUpstream({
@@ -1094,8 +1114,8 @@ describe('DELETE /clients/{clientId}', () => {
     });
     expect((await remove()).status).toBe(204);
     const lines = logged.mock.calls.map((call) => call.join(' '));
-    expect(lines).toContain('Objects of a deleted client left in documents: 2');
-    expect(lines).toContain('Objects of a deleted client left in client-files: 1');
+    expect(lines).toContain('Not all 2 objects of a deleted client left documents.');
+    expect(lines).toContain('Not all 1 objects of a deleted client left client-files.');
     expect(lines.join('\n')).not.toContain(clientRow.id);
   });
 });
