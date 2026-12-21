@@ -75,7 +75,7 @@ The server measures adoption across the customer base. Recordings explain fricti
 
 1. Review each purpose and lawful basis, including whether small cohorts remain identifiable, who determines the purpose of portal research and whether participants can choose freely. Internal access limits disclosure. Identifiable work activity still falls under the [GDPR, Articles 4, 6 and 7](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng). Assess browser storage and access separately under [Romanian Law 506/2004, Article 4](https://dataprotection.ro/?page=Comunicat_Presa_26.06.2026) and the [EDPB guidance on device access](https://www.edpb.europa.eu/documents/guideline/guidelines-22023-on-technical-scope-of-art-53-of-eprivacy-directive_en). Review [voluntary consent in employment settings](https://www.edpb.europa.eu/system/files/2026-04/edpb-summary-consent_en.pdf) before offering portal replay.
 2. Test the four choice combinations, unanswered prompts, failed preference reads, withdrawal, shared devices and Support fallback. Inspect storage and outbound traffic with synthetic data. Verify that no pre-choice history is sent and no sensitive value survives in a recording, while static copy stays readable. Confirm that declining leaves business counts unchanged.
-3. Verify project access, deletion procedures and ADR 009 retention targets in PostHog. Keep replays for 30 days, events and errors for 12 months and resolved Support conversations for 12 months after resolution. Update the [privacy notice](../../apps/marketing/src/pages/confidentialitate.astro), [terms](../../apps/marketing/src/pages/termeni.astro) and portal wording to match the verified behavior before rollout.
+3. Verify project access, deletion procedures and ADR 009 retention targets in PostHog. Keep replays for 30 days, events and errors for 24 months ([amended](#amendment-2026-12-21-events-are-kept-24-months)) and resolved Support conversations for 12 months after resolution. Update the [privacy notice](../../apps/marketing/src/pages/confidentialitate.astro), [terms](../../apps/marketing/src/pages/termeni.astro) and portal wording to match the verified behavior before rollout.
 
 ## Amendment 2026-12-17: on by default during the testing phase
 
@@ -172,6 +172,6 @@ A question that can be passed over is mostly passed over, and then neither side 
 
 ## Amendment 2026-12-21: events are kept 24 months
 
-Analytics events and errors stay in PostHog for 24 months instead of the 12 of ADR 009 and release check 3. Set the period on both projects; without one PostHog keeps events for 84 months. PostHog deletes whole months, once a month, so an event can stay about a month longer.
+Analytics events and errors stay in PostHog for 24 months instead of the 12 of ADR 009. Set the period on both projects; without one PostHog keeps events for 84 months. PostHog deletes whole months, once a month, so an event can stay about a month longer.
 
 Our customers' work follows the calendar year, so what matters is one year against the one before, which 12 months never hold. A period longer than 24 months would need a purpose we do not have. Recordings stay at 30 days, and resolved Support conversations at 12 months.

@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-09-22
+- Amended by [ADR 056](adr-056-analytics-and-session-replay.md): analytics events and errors are kept 24 months.
 
 ## Context
 
