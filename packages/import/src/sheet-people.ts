@@ -54,9 +54,10 @@ const closeWord = (a: string, b: string, bornSame = false) =>
   a === b ||
   (a.length >= 4 &&
     b.length >= 4 &&
-    editDistance(a, b) <= 1 &&
+    Math.abs(a.length - b.length) <= 1 &&
     !letterAdded(a, b) &&
-    (bornSame || !lastTurnedToA(a, b)));
+    (bornSame || !lastTurnedToA(a, b)) &&
+    editDistance(a, b) <= 1);
 
 function sharedWords(x: readonly string[], y: readonly string[], bornSame = false) {
   const free = [...y];
@@ -174,32 +175,35 @@ export function placePages(pages: readonly PageToPlace[], today: string): Placed
     const open = (group: Group) =>
       (cnp === null || group.cnps.length === 0 || group.cnps.includes(cnp)) &&
       (births.length === 0 || group.births.length === 0 || bornSame(group));
-    const found = (
-      [
-        ['cnp', (group: Group) => cnp !== null && group.cnps.includes(cnp)],
-        ['name', (group: Group) => name !== '' && open(group) && group.names.includes(name)],
-        [
-          'near_name',
-          (group: Group) =>
-            name !== '' && open(group) && group.names.some((known) => nearName(known, name)),
-        ],
-        [
-          'near_name',
-          (group: Group) =>
-            name !== '' &&
-            open(group) &&
-            bornSame(group) &&
-            group.names.some((known) => nearNameBornSame(known, name)),
-        ],
-        [
-          'employee_number',
-          (group: Group) =>
-            name === '' && cnp === null && number !== null && group.numbers.includes(number),
-        ],
-      ] as const
-    )
-      .map(([placement, test]) => ({ placement, at: groups.findIndex(test) }))
-      .find(({ at }) => at !== -1);
+    let found: { placement: PagePlacement; at: number } | undefined;
+    if (cnp !== null) {
+      const at = groups.findIndex((group) => group.cnps.includes(cnp));
+      if (at !== -1) found = { placement: 'cnp', at };
+    }
+    if (!found && name !== '') {
+      const exactAt = groups.findIndex((group) => open(group) && group.names.includes(name));
+      if (exactAt !== -1) {
+        found = { placement: 'name', at: exactAt };
+      } else {
+        const nearAt = groups.findIndex(
+          (group) => open(group) && group.names.some((known) => nearName(known, name))
+        );
+        if (nearAt !== -1) {
+          found = { placement: 'near_name', at: nearAt };
+        } else {
+          const bornAt = groups.findIndex(
+            (group) =>
+              open(group) &&
+              bornSame(group) &&
+              group.names.some((known) => nearNameBornSame(known, name))
+          );
+          if (bornAt !== -1) found = { placement: 'near_name', at: bornAt };
+        }
+      }
+    } else if (!found && cnp === null && number !== null) {
+      const at = groups.findIndex((group) => group.numbers.includes(number));
+      if (at !== -1) found = { placement: 'employee_number', at };
+    }
     if (found) {
       place(id, found.at, found.placement);
       remember(found.at, reading);

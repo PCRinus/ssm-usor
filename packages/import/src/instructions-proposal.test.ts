@@ -5,6 +5,7 @@ import type { LibraryModule } from './instructions-library';
 import {
   libraryTitle,
   pairsToJudge,
+  prepareInstructionsComparison,
   proposeInstructions,
   readInstructionsAnswer,
 } from './instructions-proposal';
@@ -678,5 +679,24 @@ describe('proposeInstructions', () => {
       { kind: 'resolved', instructions: ['ssm-1'] },
       { kind: 'resolved', instructions: ['ssm-1'] },
     ]);
+  });
+
+  it('produces identical proposals when reusing a prepared comparison', async () => {
+    const read = readInstructionsAnswer('ssm', [ipssm, named], answer);
+    const library: LibraryModule[] = [
+      {
+        id: 'm-1',
+        title: 'Utilizarea mașinii de tocat carne la brutăria din curte',
+        category: 'work_equipment',
+        domain: 'ssm',
+        body: read.instructions[0]!.body,
+      },
+    ];
+    const prepared = await prepareInstructionsComparison(read, library);
+    const direct = await proposeInstructions({ read, library, client });
+    const reused = await proposeInstructions({ read, library, client, prepared });
+
+    expect(prepared.pairs).toEqual(await pairsToJudge(read, library));
+    expect(reused).toEqual(direct);
   });
 });

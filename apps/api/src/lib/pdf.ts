@@ -78,6 +78,17 @@ async function convertAt(url: string, files: Uint8Array[], conversion: Conversio
   return response.arrayBuffer();
 }
 
+function toArrayBuffer(file: Uint8Array): ArrayBuffer {
+  if (
+    file.byteOffset === 0 &&
+    file.byteLength === file.buffer.byteLength &&
+    file.buffer instanceof ArrayBuffer
+  ) {
+    return file.buffer;
+  }
+  return new Uint8Array(file).buffer;
+}
+
 export function pdfConverterFor(env: ApiEnv['Bindings']): PdfConverter | null {
   const { GOTENBERG_URL } = env;
   const PDF = env.PDF_CONVERSION === 'service' ? env.PDF : undefined;
@@ -85,11 +96,12 @@ export function pdfConverterFor(env: ApiEnv['Bindings']): PdfConverter | null {
   async function convert(given: Uint8Array[], conversion: Conversion = 'archival') {
     try {
       const files = extensionOf(conversion) === 'docx' ? given.map(printableDocx) : given;
-      // Copies with a plain ArrayBuffer behind them, which is what crosses the binding.
-      const buffers = files.map((file) => new Uint8Array(file).buffer);
-      const pdf = GOTENBERG_URL
-        ? await convertAt(GOTENBERG_URL, files, conversion)
-        : conversion === 'form'
+      if (GOTENBERG_URL) {
+        return new Uint8Array(await convertAt(GOTENBERG_URL, files, conversion));
+      }
+      const buffers = files.map(toArrayBuffer);
+      const pdf =
+        conversion === 'form'
           ? await PDF!.convertForm(buffers[0]!)
           : conversion === 'merge'
             ? await PDF!.mergePdfs(buffers)

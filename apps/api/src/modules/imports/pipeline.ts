@@ -44,7 +44,7 @@ export interface ImportObjects {
   write(path: string, bytes: Uint8Array, contentType: string): Promise<void>;
   // False when an object is at the path already.
   create(path: string, bytes: Uint8Array, contentType: string): Promise<boolean>;
-  list(folder: string): Promise<string[]>;
+  list(folder: string, search?: string): Promise<string[]>;
   copy(from: string, to: string, bucket: 'imports' | 'client-files'): Promise<void>;
   remove(paths: string[]): Promise<void>;
 }
@@ -79,9 +79,58 @@ export const sortingOutputTokens = 16_000;
 export const readingOutputTokens = 64_000;
 // One sheet page answers in a few thousand tokens, reasoning included.
 export const sheetOutputTokens = 16_000;
-// About a hundred seconds of reading, well inside a consumer's 15 minutes of wall time.
+// Kept small enough that each batch checkpoints well inside a consumer's 15 minutes of wall time.
 export const scanBatchPages = 5;
+// Workers allow 6 concurrent outbound connections; keep Storage and scan batches inside that budget.
+export const storageConcurrency = 5;
+export const scanPageConcurrency = 3;
 export const readPollSeconds = 10;
+
+export async function mapConcurrent<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  fn: (item: T, index: number) => Promise<R>
+): Promise<R[]> {
+  if (items.length === 0) return [];
+  const results = new Array<R>(items.length);
+  const limit = Math.max(1, Math.min(concurrency, items.length));
+  let next = 0;
+  let failed = false;
+  let firstError: unknown;
+  await Promise.allSettled(
+    Array.from({ length: limit }, async () => {
+      while (!failed) {
+        const index = next++;
+        if (index >= items.length) return;
+        try {
+          results[index] = await fn(items[index]!, index);
+        } catch (error) {
+          if (!failed) {
+            failed = true;
+            firstError = error;
+          }
+          return;
+        }
+      }
+    })
+  );
+  if (failed) throw firstError;
+  return results;
+}
+
+export async function mapConcurrentSettled<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  fn: (item: T, index: number) => Promise<R>
+): Promise<PromiseSettledResult<R>[]> {
+  return mapConcurrent(items, concurrency, async (item, index) => {
+    try {
+      return { status: 'fulfilled' as const, value: await fn(item, index) };
+    } catch (reason) {
+      return { status: 'rejected' as const, reason };
+    }
+  });
+}
 // Half an hour without a scanned page read, past which the scans are taken as lost.
 export const maxReadWaits = 180;
 

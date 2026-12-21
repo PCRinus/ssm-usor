@@ -293,14 +293,13 @@ export function renderDocument(template: Uint8Array, data: TemplateData): Uint8A
 }
 
 /**
- * Merges like `renderDocument`, and also says which top-level names and exact paths of the data
- * the template read: what the document depends on, so a caller can project its snapshot and tell
- * later whether it is out of date.
+ * Merges like `renderTemplate`, keeping the `PizZip` open so callers that post-process XML can
+ * avoid an intermediate DEFLATE and re-inflate cycle.
  */
-export function renderTemplate(
+export function renderTemplateZip(
   template: Uint8Array,
   data: TemplateData
-): { document: Uint8Array; usedNames: string[]; reads: TemplateRead[] } {
+): { zip: PizZip; usedNames: string[]; reads: TemplateRead[] } {
   const missing = new Set<string>();
   const missingPaths = new Set<string>();
   const used = new Set<string>();
@@ -340,9 +339,26 @@ export function renderTemplate(
     );
   }
   return {
-    document: tidy(document.getZip()).generate({ type: 'uint8array', compression: 'DEFLATE' }),
+    zip: tidy(document.getZip()),
     usedNames: [...used].sort(),
     reads: [...reads.values()],
+  };
+}
+
+/**
+ * Merges like `renderDocument`, and also says which top-level names and exact paths of the data
+ * the template read: what the document depends on, so a caller can project its snapshot and tell
+ * later whether it is out of date.
+ */
+export function renderTemplate(
+  template: Uint8Array,
+  data: TemplateData
+): { document: Uint8Array; usedNames: string[]; reads: TemplateRead[] } {
+  const { zip, usedNames, reads } = renderTemplateZip(template, data);
+  return {
+    document: zip.generate({ type: 'uint8array', compression: 'DEFLATE' }),
+    usedNames,
+    reads,
   };
 }
 
@@ -354,20 +370,21 @@ const doubledFullStop = /(?<!\.)\.\.(?!\.)/;
 function tidy(zip: PizZip) {
   for (const name of Object.keys(zip.files).filter(isTextPart)) {
     // The two full stops are often in different runs, so the XML cannot be searched for "..".
-    zip.file(name, replaceText(zip.file(name)!.asText(), doubledFullStop, '.'));
+    const original = zip.file(name)!.asText();
+    const replaced = replaceText(original, doubledFullStop, '.');
+    if (replaced !== original) zip.file(name, replaced);
   }
   const body = zip.file('word/document.xml');
   if (body) {
-    zip.file(
-      body.name,
-      fillTableOfContents(
-        keepTablesTogether(fitColumnsToContent(hangDashLines(body.asText()))).replaceAll(
-          flowingRows,
-          ''
-        ),
-        zip.file('word/styles.xml')?.asText() ?? ''
-      )
+    const original = body.asText();
+    const formatted = keepTablesTogether(fitColumnsToContent(hangDashLines(original))).replaceAll(
+      flowingRows,
+      ''
     );
+    const updated = formatted.includes('Table of Contents')
+      ? fillTableOfContents(formatted, zip.file('word/styles.xml')?.asText() ?? '')
+      : formatted;
+    if (updated !== original) zip.file(body.name, updated);
   }
   return zip;
 }

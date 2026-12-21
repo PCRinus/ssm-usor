@@ -27,13 +27,16 @@ import {
   type ImportObjects,
   importReasons,
   isTransient,
+  mapConcurrent,
   permanentFileFailure,
   type PipelineDeps,
   readingOutputTokens,
   requireQueue,
   scanBatchPages,
+  scanPageConcurrency,
   sendAll,
   sheetOutputTokens,
+  storageConcurrency,
   transition,
 } from './pipeline';
 import { readingVersion } from './reading-version';
@@ -170,7 +173,7 @@ function requireExtractor(deps: PipelineDeps) {
 export async function prepareFile(deps: PipelineDeps, importId: string, fileId: string) {
   const row = await deps.store.getImport(importId);
   if (!row || row.status !== 'preparing') return;
-  const file = (await deps.store.listFiles(importId)).find((each) => each.id === fileId);
+  const file = await deps.store.getFile(importId, fileId);
   if (file?.state === 'uploaded') {
     try {
       await deps.store.updateFile(file.id, await prepare(deps, file), 'uploaded');
@@ -191,8 +194,7 @@ export async function prepareFile(deps: PipelineDeps, importId: string, fileId: 
 }
 
 export async function afterPreparing(deps: PipelineDeps, importId: string) {
-  const files = await deps.store.listFiles(importId);
-  if (files.some((file) => file.state === 'uploaded')) return;
+  if (await deps.store.hasFilesInState(importId, 'uploaded')) return;
   const row = await deps.store.getImport(importId);
   if (!row) return;
   await transition(
@@ -290,7 +292,7 @@ export async function claimed(deps: PipelineDeps, path: string, owner: string) {
 async function scanning(deps: PipelineDeps, importId: string, fileId: string) {
   const row = await deps.store.getImport(importId);
   if (!row || row.status !== 'reading') return null;
-  const file = (await deps.store.listFiles(importId)).find((each) => each.id === fileId);
+  const file = await deps.store.getFile(importId, fileId);
   if (!file || file.state !== 'prepared') return null;
   return { row, file };
 }
@@ -305,16 +307,25 @@ async function failScan(deps: PipelineDeps, file: ImportFileRow, error: unknown)
 }
 
 export async function pageImage(deps: PipelineDeps, file: ImportFileRow) {
-  let original: Uint8Array | null = null;
+  let original: Promise<Uint8Array> | null = null;
+  let derived: Promise<Uint8Array> | null = null;
+  let renderChain: Promise<unknown> = Promise.resolve();
   return async (page: number) => {
     if (file.derived_path && isImage(file)) {
-      return { bytes: await deps.objects.read(file.derived_path), type: 'image/jpeg' };
+      derived ??= deps.objects.read(file.derived_path);
+      return { bytes: await derived, type: 'image/jpeg' };
     }
-    original ??= await deps.objects.read(file.storage_path);
+    original ??= deps.objects.read(file.storage_path);
+    const bytes = await original;
     // A JPEG or PNG prepared before photographs were converted, in an import still running.
-    if (isImage(file)) return { bytes: original, type: file.mime_type };
-    const jpeg = await requireExtractor(deps).pdfPageImage(arrayBuffer(original), page);
-    return { bytes: new Uint8Array(jpeg), type: 'image/jpeg' };
+    if (isImage(file)) return { bytes, type: file.mime_type };
+    // Keep one PDF copy and one extractor render in flight per consumer while vision calls overlap.
+    const next = renderChain.then(async () => {
+      const jpeg = await requireExtractor(deps).pdfPageImage(arrayBuffer(bytes), page);
+      return { bytes: new Uint8Array(jpeg), type: 'image/jpeg' };
+    });
+    renderChain = next.catch(() => undefined);
+    return next;
   };
 }
 
@@ -369,8 +380,9 @@ export async function scanPages(
       row.kind === 'employees'
         ? sheetPageReader(deps, row, file)
         : await documentPageReader(deps, row, file);
-    for (const page of pages) {
-      if (read.has(page)) continue;
+    const knownReadings = new Map<number, unknown>();
+    const unread = pages.filter((page) => !read.has(page));
+    await mapConcurrent(unread, scanPageConcurrency, async (page) => {
       if (row.kind === 'client' && !isImage(file)) {
         await deps.store.chargeScannedPage(row, file.id, page);
       }
@@ -379,13 +391,16 @@ export async function scanPages(
         await keepPageImage(deps, file, page, picture.bytes);
       }
       const reading = await readPage(pageLabel(file, page), dataUrl(picture.bytes, picture.type));
+      const serialized = JSON.stringify(reading);
       await deps.objects.write(
         pageReadingPathOf(file, page),
-        encoder.encode(JSON.stringify(reading)),
+        encoder.encode(serialized),
         'application/json'
       );
-    }
-    await finishScan(deps, row, file);
+      read.add(page);
+      knownReadings.set(page, JSON.parse(serialized));
+    });
+    await finishScan(deps, row, file, { read, knownReadings });
   } catch (error) {
     await failScan(deps, file, error);
   }
@@ -458,7 +473,7 @@ function sheetPageReader(deps: PipelineDeps, row: ImportRow, file: ImportFileRow
 async function readPageNumbers(deps: PipelineDeps, row: ImportRow, file: ImportFileRow) {
   const prefix = `${file.id}.page-`;
   return new Set(
-    (await deps.objects.list(folderOf(row)))
+    (await deps.objects.list(folderOf(row), prefix))
       .filter((name) => name.startsWith(prefix) && pageReadingName.test(name))
       .map((name) => Number(name.slice(prefix.length, -'.json'.length)))
   );
@@ -466,16 +481,26 @@ async function readPageNumbers(deps: PipelineDeps, row: ImportRow, file: ImportF
 
 // Every batch tries once its own pages are kept; whichever sees the last page read gathers the
 // readings into the file's pages, which two batches finishing at once write alike.
-async function finishScan(deps: PipelineDeps, row: ImportRow, file: ImportFileRow) {
-  const read = await readPageNumbers(deps, row, file);
+async function finishScan(
+  deps: PipelineDeps,
+  row: ImportRow,
+  file: ImportFileRow,
+  known?: { read: ReadonlySet<number>; knownReadings: ReadonlyMap<number, unknown> }
+) {
   const prepared = (await loadPrepared(deps.objects, file)).pages!;
   const scanned = pagesToRead(row, prepared);
-  if (!scanned.every((page) => read.has(page))) return;
-  const pageReadings = new Map<number, unknown>();
-  for (const page of scanned) {
-    const bytes = await deps.objects.read(pageReadingPathOf(file, page));
-    pageReadings.set(page, JSON.parse(decoder.decode(bytes)));
+  const allKnownRead = known ? scanned.every((page) => known.read.has(page)) : false;
+  if (!allKnownRead) {
+    const read = await readPageNumbers(deps, row, file);
+    if (!scanned.every((page) => read.has(page))) return;
   }
+  const pageReadings = new Map<number, unknown>(
+    await mapConcurrent(scanned, storageConcurrency, async (page) => {
+      if (known?.knownReadings.has(page)) return [page, known.knownReadings.get(page)] as const;
+      const bytes = await deps.objects.read(pageReadingPathOf(file, page));
+      return [page, JSON.parse(decoder.decode(bytes))] as const;
+    })
+  );
   const gathered: PreparedPages = { pageCount: prepared.pageCount, pages: prepared.pages };
   if (row.kind === 'employees') {
     gathered.sheets = Object.fromEntries(

@@ -4,7 +4,13 @@ import PizZip from 'pizzip';
 import { describe, expect, it } from 'vitest';
 
 import { ssmAnnexData, ssmAnnexSample, suAnnexData, suAnnexSample } from '../tools/annex-samples';
-import { type AnnexBody, annexParagraphs, appendAnnexes, renderAnnex } from './annex';
+import {
+  type AnnexBody,
+  annexParagraphs,
+  appendAnnexes,
+  renderAnnex,
+  renderAnnexZip,
+} from './annex';
 import { annexTemplate } from './annex-template';
 import { TemplateError, templatePlaceholders } from './render';
 import { convert, converter } from './test/converter';
@@ -667,6 +673,23 @@ describe('appendAnnexes', () => {
     for (const id of ['AnnexHeading', 'AnnexArticle', 'AnnexItem1', 'AnnexActs']) {
       expect(styles.match(new RegExp(`w:styleId="${id}"`, 'g'))).toHaveLength(1);
     }
+  });
+
+  it('produces identical XML when appending already-open annex zips', () => {
+    const fromZips = appendAnnexes(common, [
+      renderAnnexZip('ssm', ssmAnnexSample, ssmAnnexData),
+      renderAnnexZip('ssm', ssmAnnexSample, {
+        ...ssmAnnexData,
+        number: 3,
+        title: 'Ajutor de bucătar',
+      }),
+    ]);
+    expect(part(fromZips, 'word/document.xml')).toBe(part(merged, 'word/document.xml'));
+    expect(part(fromZips, 'word/styles.xml')).toBe(part(merged, 'word/styles.xml'));
+    expect(part(fromZips, 'word/_rels/document.xml.rels')).toBe(
+      part(merged, 'word/_rels/document.xml.rels')
+    );
+    expect(part(fromZips, '[Content_Types].xml')).toBe(part(merged, '[Content_Types].xml'));
   });
 });
 

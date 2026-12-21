@@ -5,6 +5,7 @@ import {
   cuiDigits,
   findQuote,
   findQuotes,
+  foldWithOffsets,
   placeQuote,
   sameAddress,
   streetKey,
@@ -104,6 +105,23 @@ describe('findQuote', () => {
   it('does not find words that are not there', () => {
     expect(findQuote(text, 'Se numește dl. Georgescu Mihai')).toBeNull();
     expect(findQuote(text, '   ')).toBeNull();
+  });
+
+  it('folds ASCII, diacritics, NFD combining marks, and surrogate pairs with exact UTF-16 offsets', () => {
+    const sample = '  A\u0302n💡Șef: S\u0326EF 25! ';
+    const folded = foldWithOffsets(sample);
+    expect(folded).toEqual({
+      folded: 'an sef sef 25',
+      starts: [2, 4, 5, 7, 8, 9, 10, 12, 14, 15, 16, 17, 18],
+      ends: [3, 5, 7, 8, 9, 10, 11, 13, 15, 16, 17, 18, 19],
+    });
+    expect(findQuote(folded, 'an')).toEqual({ start: 2, end: 5 });
+    expect(sample.slice(2, 5)).toBe('A\u0302n');
+    expect(findQuote(folded, 'an sef')).toEqual({ start: 2, end: 10 });
+    expect(sample.slice(2, 10)).toBe('A\u0302n💡Șef');
+    expect(findQuote(folded, 'sef 25')).toEqual({ start: 12, end: 19 });
+    expect(sample.slice(12, 19)).toBe('S\u0326EF 25');
+    expect(findQuote(folded, 'Lipsa')).toBeNull();
   });
 });
 

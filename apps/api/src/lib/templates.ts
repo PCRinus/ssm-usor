@@ -90,13 +90,11 @@ export function merge(
   }
 }
 
-export async function mergeBuiltIn(
+export async function loadBuiltInTemplate(
   db: DataClient,
   readTemplate: (storagePath: string) => Promise<Uint8Array>,
   typeKey: string,
-  data: Record<string, unknown>,
-  documentName: string,
-  printing?: (data: Record<string, unknown>) => Record<string, unknown>
+  documentName: string
 ) {
   const [template] = await builtInTemplates(db, [typeKey]);
   if (!template) {
@@ -108,6 +106,18 @@ export async function mergeBuiltIn(
       'template_missing'
     );
   }
-  const merged = merge(await readTemplate(template.storagePath), data, typeKey, { printing });
+  return { ...template, bytes: await readTemplate(template.storagePath) };
+}
+
+export async function mergeBuiltIn(
+  db: DataClient,
+  readTemplate: (storagePath: string) => Promise<Uint8Array>,
+  typeKey: string,
+  data: Record<string, unknown>,
+  documentName: string,
+  printing?: (data: Record<string, unknown>) => Record<string, unknown>
+) {
+  const template = await loadBuiltInTemplate(db, readTemplate, typeKey, documentName);
+  const merged = merge(template.bytes, data, typeKey, { printing });
   return { ...merged, storagePath: template.storagePath };
 }

@@ -477,6 +477,8 @@ describe('GET …/risk-factor-sheet-copies', () => {
     const texts = convertDocuments.mock.calls[0]![0].map(plain);
     expect(texts.map((text) => text.match(/LUCRĂTORULUI: POPESCU Ion/g)?.length)).toEqual([50, 1]);
     expect(texts.join('')).not.toContain('solicit examen medical');
+    expect(callsTo('/rest/v1/document_templates')).toHaveLength(1);
+    expect(callsTo(`/storage/v1/object/sign/${templatePath}`)).toHaveLength(2);
   });
 
   it("prints each worker's own post", async () => {

@@ -291,6 +291,38 @@ function uniqueAnswers(answer: SortingAnswer) {
   return unique;
 }
 
+const discoveryBatchConcurrency = 4;
+
+async function runConcurrent<T>(
+  items: readonly T[],
+  concurrency: number,
+  fn: (item: T, index: number) => Promise<void>
+): Promise<void> {
+  if (items.length === 0) return;
+  const workerCount = Math.min(concurrency, items.length);
+  let next = 0;
+  let failed = false;
+  let firstError: unknown;
+  await Promise.allSettled(
+    Array.from({ length: workerCount }, async () => {
+      while (!failed) {
+        const index = next++;
+        if (index >= items.length) return;
+        try {
+          await fn(items[index]!, index);
+        } catch (error) {
+          if (!failed) {
+            failed = true;
+            firstError = error;
+          }
+          return;
+        }
+      }
+    })
+  );
+  if (failed) throw firstError;
+}
+
 export async function discoverEvidence(
   input: TextFile[],
   identity: { provider: ProviderIdentity; client?: ExistingClient },
@@ -307,29 +339,71 @@ export async function discoverEvidence(
   const findings = input.map((): Finding[] => []);
   const employers: PrintedEmployers[] = input.map(() => ({ current: null, byCui: new Map() }));
   const missing = new Set<number>();
-  let batch: Passage[] = [];
+
+  const allBatches: Passage[][] = [];
+  let current: Passage[] = [];
   let size = 0;
-  let sent = 0;
   let nextId = 1;
   let exhausted = false;
-  const flush = async (more: boolean) => {
-    if (!batch.length) return;
-    const answer = await ask(batch, more);
-    sent++;
-    const byId = uniqueAnswers(answer);
-    const omitted = batch.filter((part) => !byId.get(part.passageId));
-    if (omitted.length && sent < discoveryLimits.batches) {
-      const retry = await ask(omitted, false);
-      sent++;
-      const retried = uniqueAnswers(retry);
-      for (const { passageId } of omitted) byId.set(passageId, retried.get(passageId) ?? null);
-    } else if (omitted.length) exhausted = true;
+  for (const [index, file] of input.entries()) {
+    if (!file.text.trim()) continue;
+    for (const segment of passages(file, index)) {
+      const passage = { ...segment, passageId: 'P' + nextId++ };
+      if (
+        current.length > 0 &&
+        (size + passage.text.length > discoveryLimits.batch ||
+          current.length >= discoveryLimits.entries)
+      ) {
+        allBatches.push(current);
+        current = [];
+        size = 0;
+        if (allBatches.length >= discoveryLimits.batches) {
+          exhausted = true;
+          missing.add(index);
+          break;
+        }
+      }
+      current.push(passage);
+      size += passage.text.length;
+    }
+    if (exhausted) break;
+  }
+  if (!exhausted && current.length > 0) allBatches.push(current);
+
+  const batchResults = new Array<Map<string, SortingAnswer['files'][number] | null>>(
+    allBatches.length
+  );
+  await runConcurrent(allBatches, discoveryBatchConcurrency, async (batch, batchIndex) => {
+    const answer = await ask(batch, batchIndex < allBatches.length - 1);
+    batchResults[batchIndex] = uniqueAnswers(answer);
+  });
+
+  const retries: { batchIndex: number; omitted: Passage[] }[] = [];
+  for (let batchIndex = 0; batchIndex < allBatches.length; batchIndex++) {
+    const byId = batchResults[batchIndex]!;
+    const omitted = allBatches[batchIndex]!.filter((part) => !byId.get(part.passageId));
+    if (omitted.length > 0) retries.push({ batchIndex, omitted });
+  }
+  const retryBudget = Math.max(0, discoveryLimits.batches - allBatches.length);
+  if (retries.length > retryBudget) exhausted = true;
+  await runConcurrent(retries.slice(0, retryBudget), discoveryBatchConcurrency, async (job) => {
+    const retry = await ask(job.omitted, false);
+    const retried = uniqueAnswers(retry);
+    const byId = batchResults[job.batchIndex]!;
+    for (const { passageId } of job.omitted) {
+      byId.set(passageId, retried.get(passageId) ?? null);
+    }
+  });
+
+  for (let batchIndex = 0; batchIndex < allBatches.length; batchIndex++) {
+    const batch = allBatches[batchIndex]!;
+    const byId = batchResults[batchIndex]!;
     for (const passage of batch) {
       const match = byId.get(passage.passageId);
       if (match) {
         const triage = fileTriageSchema.parse({ ...match, path: passage.path });
         const text = input[passage.index]!.text;
-        const finding = {
+        findings[passage.index]!.push({
           triage,
           owner: passageEmployer(
             employerOf(triage, identity.provider),
@@ -339,32 +413,10 @@ export async function discoverEvidence(
           ),
           ranges: clientRanges(passage, match.clientBlocks, text),
           core: passage.core,
-        };
-        findings[passage.index]!.push(finding);
+        });
       } else missing.add(passage.index);
     }
-    batch = [];
-    size = 0;
-  };
-  for (const [index, file] of input.entries()) {
-    if (!file.text.trim()) continue;
-    for (const segment of passages(file, index)) {
-      const passage = { ...segment, passageId: 'P' + nextId++ };
-      if (
-        size + passage.text.length > discoveryLimits.batch ||
-        batch.length >= discoveryLimits.entries
-      )
-        await flush(true);
-      if (sent >= discoveryLimits.batches) {
-        exhausted = true;
-        missing.add(index);
-        break;
-      }
-      batch.push(passage);
-      size += passage.text.length;
-    }
   }
-  await flush(false);
   for (const [index, file] of files.entries()) file.triage = summarize(file.path, findings[index]!);
   const target = sortFiles(files, identity).company;
   for (const [index, file] of files.entries()) {

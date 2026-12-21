@@ -83,6 +83,8 @@ const libraryPartColumns = 'import_id, part, status, attempt, proposal';
 export interface ImportStore {
   getImport(importId: string): Promise<ImportRow | null>;
   listFiles(importId: string): Promise<ImportFileRow[]>;
+  getFile(importId: string, fileId: string): Promise<ImportFileRow | null>;
+  hasFilesInState(importId: string, state: ImportFileState): Promise<boolean>;
   // With `from`, only a file still in that state is changed; false when it was not.
   updateFile(fileId: string, patch: ImportFileUpdate, from?: ImportFileState): Promise<boolean>;
   // False when the import was no longer at `from`, which another delivery moved on, or no longer
@@ -193,6 +195,28 @@ export function importStore(admin: AdminClient, hooks?: CreditsHooks): ImportSto
         .order('id');
       if (error) throw fromDatabaseError(error, 'list import files');
       return data;
+    },
+
+    async getFile(importId, fileId) {
+      const { data, error } = await admin
+        .from('import_files')
+        .select(importFileColumns)
+        .eq('import_id', importId)
+        .eq('id', fileId)
+        .maybeSingle();
+      if (error) throw fromDatabaseError(error, 'read import file');
+      return data;
+    },
+
+    async hasFilesInState(importId, state) {
+      const { data, error } = await admin
+        .from('import_files')
+        .select('id')
+        .eq('import_id', importId)
+        .eq('state', state)
+        .limit(1);
+      if (error) throw fromDatabaseError(error, 'check import file state');
+      return data.length > 0;
     },
 
     async updateFile(fileId, patch, from) {

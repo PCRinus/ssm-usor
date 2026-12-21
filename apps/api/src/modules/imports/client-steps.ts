@@ -44,12 +44,15 @@ import {
   identityOf,
   ImportFailure,
   importReasons,
+  mapConcurrent,
+  mapConcurrentSettled,
   maxReadWaits,
   type PipelineDeps,
   readingCapBreach,
   readPollSeconds,
   requireQueue,
   sortingOutputTokens,
+  storageConcurrency,
   transition,
 } from './pipeline';
 import {
@@ -89,7 +92,9 @@ export async function sortImport(deps: PipelineDeps, importId: string) {
     sortedStates.has(file.state)
   );
   if (sortable.length === 0) throw new ImportFailure(importReasons.nothingPrepared);
-  const loaded = await Promise.all(sortable.map((file) => loadPrepared(deps.objects, file)));
+  const loaded = await mapConcurrent(sortable, storageConcurrency, (file) =>
+    loadPrepared(deps.objects, file)
+  );
   const { provider, client } = await identityOf(deps, row);
 
   const discovery = await discoverEvidence(
@@ -363,8 +368,10 @@ export async function readImport(
     ]);
     return;
   }
-  const loaded = await Promise.all(
-    files.filter((file) => file.state === 'read').map((file) => loadPrepared(deps.objects, file))
+  const loaded = await mapConcurrent(
+    files.filter((file) => file.state === 'read'),
+    storageConcurrency,
+    (file) => loadPrepared(deps.objects, file)
   );
   const inventory = await loadEvidence(deps.objects, row);
   const { provider, client } = await identityOf(deps, row);
@@ -379,8 +386,12 @@ export async function readImport(
   });
   const readings = await readClientText(deps, row, { provider, client }, textual);
   if (!readings) return;
+  const hadScans = loaded.some((entry) => entry.pages?.readings);
   readings.push(...(await clientScans(deps, row, loaded, inventory, { provider, client })));
-  if (!readings.length && !libraryPartsOf(await deps.store.listFiles(importId), inventory).length) {
+  if (
+    !readings.length &&
+    !libraryPartsOf(hadScans ? await deps.store.listFiles(importId) : files, inventory).length
+  ) {
     throw new ImportFailure(
       loaded.some((entry) => inventory[entry.file.id]?.coverage === 'unreadable')
         ? importReasons.nothingPrepared
@@ -415,7 +426,9 @@ export async function checkImport(deps: PipelineDeps, importId: string) {
   const all = await deps.store.listFiles(importId);
   const files = all.filter((file) => file.state === 'read');
   const texts: Record<string, string | null> = {};
-  for (const entry of await Promise.all(files.map((file) => loadPrepared(deps.objects, file)))) {
+  for (const entry of await mapConcurrent(files, storageConcurrency, (file) =>
+    loadPrepared(deps.objects, file)
+  )) {
     if (!isImage(entry.file)) {
       texts[entry.file.upload_path] = entry.text.trim() === '' ? null : entry.text;
     }
@@ -426,10 +439,10 @@ export async function checkImport(deps: PipelineDeps, importId: string) {
   const setAsideFiles: Record<string, string> = {};
   // Only names are looked for in a set-aside file, so one that cannot be loaded never holds up
   // the check.
-  const setAside = await Promise.allSettled(
-    all
-      .filter((file) => file.state === 'set_aside' && !isImage(file))
-      .map((file) => loadPrepared(deps.objects, file))
+  const setAside = await mapConcurrentSettled(
+    all.filter((file) => file.state === 'set_aside' && !isImage(file)),
+    storageConcurrency,
+    (file) => loadPrepared(deps.objects, file)
   );
   for (const loaded of setAside) {
     if (loaded.status === 'fulfilled' && loaded.value.text.trim() !== '') {

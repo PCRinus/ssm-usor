@@ -114,12 +114,15 @@ const measuresKey = (factor: Comparable) =>
 function pairUp(
   pack: readonly PackRiskFactor[],
   entry: LibraryEvaluation,
-  threshold: number
-): RiskLibraryMatch {
-  const libraryTrigrams = entry.factors.map((factor) => descriptionTrigrams(factor.description));
+  threshold: number,
+  packTrigrams: readonly ReadonlySet<string>[],
+  libraryTrigrams: readonly ReadonlySet<string>[],
+  packMeasures: readonly string[],
+  libraryMeasures: readonly string[]
+): { match: RiskLibraryMatch; similaritySum: number } {
   const candidates: { pack: number; library: number; similarity: number }[] = [];
   pack.forEach((factor, packIndex) => {
-    const own = descriptionTrigrams(factor.description);
+    const own = packTrigrams[packIndex]!;
     entry.factors.forEach((libraryFactor, libraryIndex) => {
       if (libraryFactor.component !== factor.component) return;
       const similarity = jaccard(own, libraryTrigrams[libraryIndex]!);
@@ -133,37 +136,42 @@ function pairUp(
   );
   const usedPack = new Set<number>();
   const usedLibrary = new Set<number>();
-  const pairs: RiskFactorPair[] = [];
+  const paired: { packIndex: number; pair: RiskFactorPair }[] = [];
   for (const candidate of candidates) {
     if (usedPack.has(candidate.pack) || usedLibrary.has(candidate.library)) continue;
     usedPack.add(candidate.pack);
     usedLibrary.add(candidate.library);
     const factor = pack[candidate.pack]!;
     const libraryFactor = entry.factors[candidate.library]!;
-    pairs.push({
-      factor: factor.key,
-      libraryFactor: libraryFactor.id,
-      similarity: candidate.similarity,
-      otherClasses:
-        factor.gravityClass !== libraryFactor.gravityClass ||
-        factor.probabilityClass !== libraryFactor.probabilityClass,
-      otherMeasures: measuresKey(factor) !== measuresKey(libraryFactor),
+    paired.push({
+      packIndex: candidate.pack,
+      pair: {
+        factor: factor.key,
+        libraryFactor: libraryFactor.id,
+        similarity: candidate.similarity,
+        otherClasses:
+          factor.gravityClass !== libraryFactor.gravityClass ||
+          factor.probabilityClass !== libraryFactor.probabilityClass,
+        otherMeasures: packMeasures[candidate.pack] !== libraryMeasures[candidate.library],
+      },
     });
   }
-  pairs.sort(
-    (a, b) =>
-      pack.findIndex((factor) => factor.key === a.factor) -
-      pack.findIndex((factor) => factor.key === b.factor)
-  );
+  paired.sort((a, b) => a.packIndex - b.packIndex);
+  const pairs = paired.map(({ pair }) => pair);
+  // Sum in pack order so floating-point tie-breaks do not depend on candidate sort order.
+  const similaritySum = pairs.reduce((sum, pair) => sum + pair.similarity, 0);
   return {
-    evaluationId: entry.id,
-    name: entry.name,
-    share: pack.length === 0 ? 0 : pairs.length / pack.length,
-    pairs,
-    onlyInPack: pack.filter((_, index) => !usedPack.has(index)).map((factor) => factor.key),
-    onlyInLibrary: entry.factors
-      .filter((_, index) => !usedLibrary.has(index))
-      .map((factor) => factor.id),
+    similaritySum,
+    match: {
+      evaluationId: entry.id,
+      name: entry.name,
+      share: pack.length === 0 ? 0 : pairs.length / pack.length,
+      pairs,
+      onlyInPack: pack.filter((_, index) => !usedPack.has(index)).map((factor) => factor.key),
+      onlyInLibrary: entry.factors
+        .filter((_, index) => !usedLibrary.has(index))
+        .map((factor) => factor.id),
+    },
   };
 }
 
@@ -214,6 +222,7 @@ export function compareRiskSheets(input: CompareRisksInput): ComparedRiskSheet[]
   const description = input.thresholds?.description ?? similarDescription;
   const taken = new Set(input.takenNames.map(foldText));
   const signatures = new Map(input.library.map((entry) => [entry.id, signatureOf(entry.factors)]));
+  let libraryPrepared: { trigrams: ReadonlySet<string>[]; measures: string[] }[] | null = null;
   const kept = new Map<string, ComparedRiskSheet>();
   const compared: ComparedRiskSheet[] = [];
   for (const sheet of input.sheets) {
@@ -244,14 +253,35 @@ export function compareRiskSheets(input: CompareRisksInput): ComparedRiskSheet[]
         },
       };
     } else {
-      const best = input.library
-        .map((entry) => pairUp(sheet.factors, entry, description))
-        .sort(
-          (a, b) =>
-            b.share - a.share ||
-            b.pairs.reduce((sum, pair) => sum + pair.similarity, 0) -
-              a.pairs.reduce((sum, pair) => sum + pair.similarity, 0)
-        )[0];
+      let best: RiskLibraryMatch | undefined;
+      if (input.library.length > 0 && sheet.factors.length > 0) {
+        libraryPrepared ??= input.library.map((entry) => ({
+          trigrams: entry.factors.map((factor) => descriptionTrigrams(factor.description)),
+          measures: entry.factors.map(measuresKey),
+        }));
+        const packTrigrams = sheet.factors.map((factor) => descriptionTrigrams(factor.description));
+        const packMeasures = sheet.factors.map(measuresKey);
+        let bestSum = -1;
+        for (let index = 0; index < input.library.length; index++) {
+          const { match, similaritySum } = pairUp(
+            sheet.factors,
+            input.library[index]!,
+            description,
+            packTrigrams,
+            libraryPrepared[index]!.trigrams,
+            packMeasures,
+            libraryPrepared[index]!.measures
+          );
+          if (
+            !best ||
+            match.share > best.share ||
+            (match.share === best.share && similaritySum > bestSum)
+          ) {
+            best = match;
+            bestSum = similaritySum;
+          }
+        }
+      }
       const name = freeName(sheet.name, input.clientName, taken);
       taken.add(foldText(name));
       result =

@@ -14,7 +14,7 @@ import {
   InstructionsTooLargeError,
   judgements,
   libraryTitle,
-  pairsToJudge,
+  prepareInstructionsComparison,
   type Proposal,
   proposalSchema,
   proposeInstructions,
@@ -330,7 +330,8 @@ export async function readInstructions(
   });
 
   const library = await deps.store.libraryModules(row.organization_id);
-  const pairs = await pairsToJudge(read, library);
+  const prepared = await prepareInstructionsComparison(read, library);
+  const { pairs } = prepared;
   let judged: Map<string, boolean> | undefined;
   if (pairs.length > 0) {
     const pack = read.instructions.map((instruction) => ({
@@ -349,7 +350,7 @@ export async function readInstructions(
     }
   }
 
-  const proposal = await proposeInstructions({ read, library, client, judged });
+  const proposal = await proposeInstructions({ read, library, client, judged, prepared });
   const done = await deps.store.updateLibraryPart(importId, part, attempt, {
     status:
       proposal.unread.length > 0 ||

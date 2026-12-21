@@ -6,7 +6,7 @@ import {
   type WorkSystemComponent,
 } from '@ssm-usor/contracts';
 
-import { findQuotes, foldName } from './match';
+import { findQuotes, foldName, foldWithOffsets } from './match';
 import type { RetypedFactor, RisksAnswer } from './risks-request';
 import { planRoles } from './risks-roles';
 import {
@@ -243,8 +243,9 @@ function partSegments(
   text: string,
   parts: readonly { kind: PreventionMeasureKind; startWords: string }[]
 ): Segment[] {
+  const folded = foldWithOffsets(text);
   const found = parts
-    .map((part) => ({ kind: part.kind, at: findQuotes(text, part.startWords)[0]?.start }))
+    .map((part) => ({ kind: part.kind, at: findQuotes(folded, part.startWords)[0]?.start }))
     .filter((part): part is { kind: PreventionMeasureKind; at: number } => part.at !== undefined)
     .sort((a, b) => a.at - b.at);
   if (found.length === 0) return [{ kind: null, text }];

@@ -6,6 +6,7 @@ export {
   annexParagraphs,
   appendAnnexes,
   renderAnnex,
+  renderAnnexZip,
 } from './annex';
 export { type AnnexDomain, annexTemplate } from './annex-template';
 export {

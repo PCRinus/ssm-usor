@@ -622,3 +622,147 @@ describe('employer names repeated from the path', () => {
     }
   });
 });
+
+describe('concurrent discovery batches', () => {
+  // ~102k chars produces 9 marked passages (~112k chars), so each file fills exactly one batch.
+  const oneBatchBody = 'x'.repeat(102_000);
+
+  it('runs independent batches in parallel up to the concurrency cap and keeps deterministic order', async () => {
+    const input = Array.from({ length: 6 }, (_, i) => ({
+      path: `doc-${i}.docx`,
+      text: `Document ${i} Alfa SRL\n${oneBatchBody}`,
+    }));
+    let active = 0;
+    let peak = 0;
+    const moreByBatch = new Map<number, boolean>();
+    const result = await discoverEvidence(input, { provider }, async (files, more) => {
+      const batchNum = Number(files[0]!.path.match(/\d+/)![0]);
+      moreByBatch.set(batchNum, more);
+      active += 1;
+      peak = Math.max(peak, active);
+      await new Promise((resolve) => setTimeout(resolve, (6 - batchNum) * 5));
+      active -= 1;
+      return {
+        files: files.map((file) => ({
+          ...passage(file.passageId, 'Alfa SRL', '12345674'),
+          purposes: file.path === 'doc-5.docx' ? ['risks'] : [],
+        })),
+      };
+    });
+
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThanOrEqual(4);
+    expect(Array.from({ length: 6 }, (_, i) => moreByBatch.get(i))).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
+    expect(result.incomplete).toBeNull();
+    expect(result.files.map((file) => file.path)).toEqual(input.map((file) => file.path));
+    expect(result.files[5]?.purposes).toEqual(['risks']);
+  });
+
+  it('settles in-flight sibling batches and starts no retries after a sibling fails', async () => {
+    const input = Array.from({ length: 6 }, (_, i) => ({
+      path: `doc-${i}.docx`,
+      text: `Document ${i} Alfa SRL\n${oneBatchBody}`,
+    }));
+    const settled: number[] = [];
+    const started: number[] = [];
+    let retryCalls = 0;
+
+    await expect(
+      discoverEvidence(input, { provider }, async (files) => {
+        if (files.length === 1) {
+          retryCalls += 1;
+          return { files: files.map((file) => passage(file.passageId, 'Alfa SRL', '12345674')) };
+        }
+        const batchNum = Number(files[0]!.path.match(/\d+/)![0]);
+        started.push(batchNum);
+        if (batchNum === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 5));
+          throw new Error('gateway down');
+        }
+        await new Promise((resolve) => setTimeout(resolve, 25));
+        settled.push(batchNum);
+        return {
+          files: files.slice(1).map((file) => passage(file.passageId, 'Alfa SRL', '12345674')),
+        };
+      })
+    ).rejects.toThrow('gateway down');
+
+    expect(settled.sort((a, b) => a - b)).toEqual([1, 2, 3]);
+    expect(started).toEqual([0, 1, 2, 3]);
+    expect(retryCalls).toBe(0);
+  });
+
+  it('allocates omission retries deterministically in passage order regardless of response timing', async () => {
+    const input = Array.from({ length: 22 }, (_, i) => ({
+      path: `doc-${i}.docx`,
+      text: `Document ${i} Alfa SRL\n${oneBatchBody}`,
+    }));
+
+    const runWithDelays = async (delayForBatch: (batchNum: number) => number) => {
+      const retriedIds: string[][] = [];
+      const result = await discoverEvidence(input, { provider }, async (files) => {
+        const batchNum = Number(files[0]!.path.match(/\d+/)![0]);
+        if (files.length === 1) {
+          retriedIds.push(files.map((file) => file.passageId));
+          return { files: [passage(files[0]!.passageId, 'Alfa SRL', '12345674')] };
+        }
+        await new Promise((resolve) => setTimeout(resolve, delayForBatch(batchNum)));
+        const omitFirst = batchNum < 6;
+        return {
+          files: (omitFirst ? files.slice(1) : files).map((file) =>
+            passage(file.passageId, 'Alfa SRL', '12345674')
+          ),
+        };
+      });
+      return { retriedIds: retriedIds.sort(), result };
+    };
+
+    const fastFirst = await runWithDelays((batchNum) => batchNum);
+    const slowFirst = await runWithDelays((batchNum) => 22 - batchNum);
+
+    expect(fastFirst.retriedIds).toEqual(slowFirst.retriedIds);
+    expect(fastFirst.retriedIds).toHaveLength(2);
+    expect(fastFirst.result).toEqual(slowFirst.result);
+    expect(fastFirst.result.incomplete).toBe('budget');
+    expect(fastFirst.result.files[0]?.coverage).toBe('examined');
+    expect(fastFirst.result.files[1]?.coverage).toBe('examined');
+    expect(fastFirst.result.files[2]?.coverage).toBe('partial');
+  });
+
+  it('stops materializing passages beyond the discovery batch budget', async () => {
+    const touched: number[] = [];
+    const input = Array.from({ length: 40 }, (_, i) => {
+      const file = { path: `doc-${i}.docx`, text: '' };
+      Object.defineProperty(file, 'text', {
+        enumerable: true,
+        get() {
+          touched.push(i);
+          return `Document ${i}\n${oneBatchBody}`;
+        },
+      });
+      return file;
+    });
+
+    let calls = 0;
+    let maxTouchedBeforeAsk: number | null = null;
+    const result = await discoverEvidence(input, { provider }, async (files) => {
+      maxTouchedBeforeAsk ??= Math.max(...touched);
+      calls += 1;
+      return { files: files.map((file) => passage(file.passageId, 'Alfa SRL', '12345674')) };
+    });
+
+    expect(calls).toBe(24);
+    expect(result.incomplete).toBe('budget');
+    expect(result.files[23]?.coverage).toBe('examined');
+    expect(result.files[24]?.coverage).toBe('unexamined');
+    expect(result.files[39]?.coverage).toBe('unexamined');
+    expect(maxTouchedBeforeAsk).toBeLessThanOrEqual(24);
+  });
+});

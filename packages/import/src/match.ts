@@ -111,13 +111,13 @@ export const sameAddress = (
   streetKey(a.addressLine) === streetKey(b.addressLine) &&
   (a.locality === null || b.locality === null || foldText(a.locality) === foldText(b.locality));
 
-interface FoldedText {
+export interface FoldedText {
   folded: string;
   starts: number[];
   ends: number[];
 }
 
-function foldWithOffsets(text: string): FoldedText {
+export function foldWithOffsets(text: string): FoldedText {
   let folded = '';
   const starts: number[] = [];
   const ends: number[] = [];
@@ -125,7 +125,31 @@ function foldWithOffsets(text: string): FoldedText {
   // Not `folded.endsWith(' ')`: V8 copies the string being built on each call, which is
   // quadratic in a Word file's text.
   let endsInSpace = false;
-  for (const character of text) {
+  while (offset < text.length) {
+    const code = text.charCodeAt(offset);
+    if (code < 128) {
+      const end = offset + 1;
+      if ((code >= 0x61 && code <= 0x7a) || (code >= 0x30 && code <= 0x39)) {
+        folded += text[offset]!;
+        endsInSpace = false;
+        starts.push(offset);
+        ends.push(end);
+      } else if (code >= 0x41 && code <= 0x5a) {
+        folded += String.fromCharCode(code + 32);
+        endsInSpace = false;
+        starts.push(offset);
+        ends.push(end);
+      } else if (folded.length > 0 && !endsInSpace) {
+        folded += ' ';
+        endsInSpace = true;
+        starts.push(offset);
+        ends.push(end);
+      }
+      offset = end;
+      continue;
+    }
+    const point = text.codePointAt(offset)!;
+    const character = String.fromCodePoint(point);
     const end = offset + character.length;
     for (const piece of foldCharacter(character)) {
       if (wordCharacter.test(piece)) {
@@ -188,7 +212,7 @@ const ellipsis = /…|\.{3,}/;
 // and only beside an ellipsis may a part start or end inside a word. A place the last part ends
 // at counts once, from the latest start of the first part that still reaches it: a short first
 // part, such as a post's name, also stands in a list of posts far before the passage.
-export function findQuotes(text: string, quote: string): FoundQuote[] {
+export function findQuotes(text: string | FoldedText, quote: string): FoundQuote[] {
   const segments = quote.split(ellipsis).map(foldText);
   const parts = segments
     .map((part, position) => ({
@@ -198,7 +222,7 @@ export function findQuotes(text: string, quote: string): FoundQuote[] {
     .filter(({ part }) => part !== '');
   const [first, ...rest] = parts;
   if (!first) return [];
-  const haystack = foldWithOffsets(text);
+  const haystack = typeof text === 'string' ? foldWithOffsets(text) : text;
   // A later part's first place past a position stays its first place past any later position
   // that does not pass it, so it is looked for again only once a start has gone past it.
   const reached = rest.map(() => -1);
@@ -227,7 +251,7 @@ export function findQuotes(text: string, quote: string): FoundQuote[] {
   });
 }
 
-export function findQuote(text: string, quote: string): QuoteMatch | null {
+export function findQuote(text: string | FoldedText, quote: string): QuoteMatch | null {
   const found = findQuotes(text, quote)[0];
   return found ? { start: found.start, end: found.end } : null;
 }
@@ -287,8 +311,9 @@ export function placeQuote(
   near?: string | null
 ): PlacedQuote | null {
   const joined = texts.join(pageGap);
-  const marks = near ? findQuotes(joined, near).filter((mark) => standsAlone(joined, mark)) : [];
-  const places = findQuotes(joined, quote);
+  const folded = foldWithOffsets(joined);
+  const marks = near ? findQuotes(folded, near).filter((mark) => standsAlone(joined, mark)) : [];
+  const places = findQuotes(folded, quote);
   let best = closestAfter(places, marks);
   // An entry the model gave for several posts is one per post, each with the one quote, whose
   // heading can name only one of them, so another post's place is found by its row alone.
@@ -297,7 +322,7 @@ export function placeQuote(
   );
   const row = lastPart(quote);
   if (best && marks.length > 0 && !headed && row) {
-    best = closestAfter(findQuotes(joined, row), marks) ?? best;
+    best = closestAfter(findQuotes(folded, row), marks) ?? best;
   }
   return best ? onPage(texts, best) : null;
 }

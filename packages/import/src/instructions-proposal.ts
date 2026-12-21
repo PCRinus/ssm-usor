@@ -21,14 +21,15 @@ import {
   type UnreadInstruction,
 } from './instructions-cut';
 import {
-  compareWithLibrary,
-  identicalOf,
+  comparePrepared,
   type LibraryChoice,
   type LibraryMatch,
   type LibraryModule,
   type LibraryStatus,
   namesClient,
   type PackInstruction,
+  prepareComparison,
+  type PreparedComparison,
   similarityPairs,
   titleMax,
 } from './instructions-library';
@@ -143,6 +144,13 @@ const packInstructions = (read: ReadInstructions): PackInstruction[] =>
     body: instruction.body,
   }));
 
+export function prepareInstructionsComparison(
+  read: ReadInstructions,
+  library: readonly LibraryModule[]
+): Promise<PreparedComparison> {
+  return prepareComparison({ domain: read.domain, instructions: packInstructions(read), library });
+}
+
 export function pairsToJudge(read: ReadInstructions, library: readonly LibraryModule[]) {
   return similarityPairs({ domain: read.domain, instructions: packInstructions(read), library });
 }
@@ -152,14 +160,13 @@ export interface ProposeInput {
   library: readonly LibraryModule[];
   client: { name: string; legalName: string };
   judged?: ReadonlyMap<string, boolean>;
+  prepared?: PreparedComparison;
 }
 
 export async function proposeInstructions(input: ProposeInput): Promise<InstructionsProposal> {
   const { read } = input;
-  const compared = await compareWithLibrary({
-    domain: read.domain,
-    instructions: packInstructions(read),
-    library: input.library,
+  const prepared = input.prepared ?? (await prepareInstructionsComparison(read, input.library));
+  const compared = comparePrepared(prepared, {
     clientName: input.client.name,
     judged: input.judged,
   });
@@ -183,7 +190,6 @@ export async function proposeInstructions(input: ProposeInput): Promise<Instruct
   );
   const byKey = new Map(read.instructions.map((instruction) => [instruction.key, instruction]));
   const instructions: ProposedInstruction[] = [];
-  const library = input.library.filter((module) => module.domain === read.domain);
   for (const item of compared) {
     const cut = byKey.get(item.key)!;
     const flags: InstructionFlag[] = [...cut.flags];
@@ -204,7 +210,9 @@ export async function proposeInstructions(input: ProposeInput): Promise<Instruct
       flags.push({ kind: 'client_name', name: input.client.legalName });
     }
     const full =
-      offer && library.length ? await identicalOf(await textHash(extended.body), library) : null;
+      offer && prepared.libraryByHash.size
+        ? (prepared.libraryByHash.get(await textHash(extended.body)) ?? null)
+        : null;
     instructions.push({
       key: item.key,
       file: cut.file,
