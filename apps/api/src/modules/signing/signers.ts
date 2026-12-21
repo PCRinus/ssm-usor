@@ -6,7 +6,7 @@ import type {
 } from '@ssm-usor/contracts';
 
 import type { AdminClient } from '../../lib/admin-db';
-import { type DataClient, fromDatabaseError } from '../../lib/db';
+import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
 import { ApiError } from '../../lib/errors';
 
 export type SignerContact = { channel: ParticipantChannel; address: string };
@@ -72,16 +72,20 @@ function participantSigner(row: ParticipantRow): Signer {
 export async function signersOfClient(db: DataClient, clientId: string): Promise<Signer[]> {
   const [members, participants] = await Promise.all([
     memberSigners(db),
-    db
-      .from('client_participants')
-      .select(participantColumns)
-      .eq('client_id', clientId)
-      .is('revoked_at', null)
-      .order('created_at')
-      .limit(1000),
+    everyRow(
+      (from, to) =>
+        db
+          .from('client_participants')
+          .select(participantColumns)
+          .eq('client_id', clientId)
+          .is('revoked_at', null)
+          .order('created_at')
+          .order('id')
+          .range(from, to),
+      'signer participants'
+    ),
   ]);
-  if (participants.error) throw fromDatabaseError(participants.error, 'signer participants');
-  return [...members, ...(participants.data as ParticipantRow[]).map(participantSigner)];
+  return [...members, ...(participants as ParticipantRow[]).map(participantSigner)];
 }
 
 export async function memberSigners(db: DataClient): Promise<Signer[]> {

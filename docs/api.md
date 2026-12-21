@@ -200,7 +200,7 @@ access token in the Authorization header; the publishable API key is not a user 
 | `GET /clients/{clientId}/employees/{employeeId}/training-sheets`       | Verified user with a membership       | `{ "ssm": { ready, missing, stored, sequences, versions }, "su": { … } }`: whether each individual training sheet can be drawn up, or is stored                                                                                          |
 | `GET /clients/{clientId}/employees/{employeeId}/training-sheet`        | Verified user with a membership       | `200 application/pdf`, the stored signed sheet, a merged copy, or the sheet built on the spot; `?domain=ssm\|su&sequence=`; `409 missing_sheet_data`, `503 pdf_unavailable`                                                              |
 | `GET /clients/{clientId}/trainings`                                    | Verified user with a membership       | `{ items, page, pageSize, total, unfilteredTotal }`, newest first, each with `attendeeCount` and `signatureState`; filters below                                                                                                         |
-| `GET /clients/{clientId}/trainings/proposal`                           | Verified user with a membership       | `{ durationMinutes, material, trainer, … }`; `?domain=&phase=&heldOn=&jobPositionId=&employeeIds=` (the attendees so far, comma-separated)                                                                                               |
+| `POST /clients/{clientId}/trainings/proposal`                          | Verified user with a membership       | `{ durationMinutes, material, trainer, … }` after `{ domain, phase, heldOn, jobPositionId?, employeeIds? }` (the attendees so far)                                                                                                       |
 | `POST /clients/{clientId}/trainings`                                   | Verified user with a membership       | `201 { "training": { …, "records": [ … ] } }`                                                                                                                                                                                            |
 | `GET /clients/{clientId}/trainings/{trainingId}`                       | Verified user with a membership       | `{ "training": { …, "records": [ … ] } }`                                                                                                                                                                                                |
 | `PUT /clients/{clientId}/trainings/{trainingId}`                       | Verified user with a membership       | `{ "training": { … } }` after replacing its facts and attendees                                                                                                                                                                          |
@@ -615,7 +615,7 @@ carry `signed`, true while any record has a live electronic signature, when the 
 training's edit and delete, and `hasSignatures`, true once any record has a signature row, voided
 and paper ones included, or a row on a stored sheet, when the app locks its delete.
 
-`GET …/trainings/proposal` proposes what the flow pre-fills, every value the specialist may
+`POST …/trainings/proposal` proposes what the flow pre-fills, every value the specialist may
 change and null where nothing can be proposed. With `employeeIds`, the attendees chosen so far,
 nobody is proposed as their own trainer or admitter: where the head of the workplace would train
 only themself, the client's legal representative is proposed, and where that is the same person
@@ -1156,7 +1156,7 @@ While the organization is read-only, every member request that changes something
 `PUT`, `PATCH`, `DELETE`) answers `403` with `reason: read_only` from the membership middleware,
 before the handler runs. A participant's change through `/portal/participants/{participantId}/…`
 answers the same. Exempt, through `allowWhileReadOnly` placed before those middlewares:
-printing a document's unsaved edits, the portal's notice and language, the caller's setup
+printing a document's unsaved edits, a training's proposal, the portal's notice and language, the caller's setup
 guide (closing it and skipping its steps), and what only takes access away: removing a member,
 revoking a member's invitation, revoking a participant or a participant's invitation. Reads are
 never affected. Accepting an invitation and a client's upload through the contract return link
@@ -1957,11 +1957,12 @@ after an edit issues only what the edit voided (the database voids the pending r
 record whose printed facts or source change). A pending request addressed to someone else gives
 way with `signer_changed`, and one whose slot is now null or left out with `paper`. All of it is
 one call to `issue_signature_requests`, as the member, so a request is voided only together with
-its replacement; a refusal there (the database's `SIG05`, `SIG03`) is logged and the save still
+its replacement, answered one row per signer and slot so that a training of 500 people stays
+under the data API's 1,000 rows; a refusal there (the database's `SIG05`, `SIG03`) is logged and the save still
 answers `201` or `200`, the next save issuing what is missing. A signed request is never touched by
-a save. Then the rows: for each record whose employee has a stored sheet of the domain, the record
-takes a row if it has none and its row is filled again from the record as it is now while no live
-electronic signature holds it (see the signed sheet below), also best effort.
+a save. Then the rows: one read finds the records whose employee has a stored sheet of the domain, and each
+of those takes a row if it has none and has its row filled again from the
+record as it is now while no live electronic signature holds it (see the signed sheet below), also best effort.
 `GET …/trainings/{trainingId}` answers `signers: { trainer, verifier, admitter }`, the account
 each slot's live request (pending or signed) is addressed to on any of the records, the first
 issued, null when none is, for the form to start from.
@@ -2014,10 +2015,9 @@ nesemnat" unless it is `signed_electronically`, `signed_on_paper` or `in_contrac
 "așteaptă angajatorul" once the employee has signed. A request whose client, record, employee or
 training a policy hides is left out of a list rather than failing it. The portal's items carry
 the record as its row of the sheet prints it and `signerName`, the person the slot prints. Both
-portal lists read the request rows, the employee's addressed to them as the participant and the
-administrator's for the client with the secret key, then those records and test sheets, by id and
-client, with the secret key: a workplace manager signs other employees' admissions, and an
-examiner who is a participant other employees' test sheets. The administrator's list is refused to an employee with `403`.
+portal lists read the client's pending requests with their records and test sheets in one read with
+the secret key, the employee's only those addressed to their account: a workplace manager signs
+other employees' admissions, and an examiner who is a participant other employees' test sheets. The administrator's list is refused to an employee with `403`.
 
 `GET /me/signatures` is the app's _Semnături_ place: the caller's own pending requests as
 trainer, verifier, admitter or examiner in the membership's organization, read from the view

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
 import {
-  getGetTrainingProposalQueryKey,
+  type TrainingProposalRequest,
   type TrainingResponseTraining,
   useGetTrainingProposal,
 } from '@/api/generated/api';
@@ -15,6 +15,7 @@ import {
   proposedValues,
   type TrainingFormValues,
 } from './training-form-schema';
+import { trainingProposalKey } from './training-queries';
 
 export function useTrainingProposal(
   form: UseFormReturn<TrainingFormValues>,
@@ -33,22 +34,22 @@ export function useTrainingProposal(
     control: form.control,
     name: ['domain', 'phase', 'heldOn', 'jobPositionId', 'employeeIds'],
   });
-  const proposalParams = {
+  const proposalRequest: TrainingProposalRequest = {
     domain,
     phase,
     heldOn,
     ...(jobPositionId ? { jobPositionId } : {}),
-    ...(employeeIds.length > 0 ? { employeeIds: employeeIds.join(',') } : {}),
+    ...(employeeIds.length > 0 ? { employeeIds } : {}),
   };
   const proposing =
     typed.size < proposedFields.length &&
     Boolean(heldOn) &&
     heldOn <= todayIso() &&
     (Boolean(jobPositionId) || phase === 'introductory_general');
-  const proposal = useGetTrainingProposal(clientId, proposalParams, {
+  const proposal = useGetTrainingProposal(clientId, proposalRequest, {
     request,
     query: {
-      queryKey: key(getGetTrainingProposalQueryKey(clientId, proposalParams)),
+      queryKey: key(trainingProposalKey(clientId, proposalRequest)),
       enabled: proposing && Boolean(request.baseUrl),
     },
   });

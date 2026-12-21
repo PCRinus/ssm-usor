@@ -4086,6 +4086,36 @@
           "themesRevisionId"
         ]
       },
+      "TrainingProposalRequest": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "enum": ["ssm", "su"]
+          },
+          "phase": {
+            "type": "string",
+            "enum": ["introductory_general", "workplace", "periodic", "supplementary"]
+          },
+          "heldOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "jobPositionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "employeeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 500
+          }
+        },
+        "required": ["domain", "phase", "heldOn"]
+      },
       "TrainingResponse": {
         "type": "object",
         "properties": {
@@ -41593,7 +41623,7 @@
       }
     },
     "/clients/{clientId}/trainings/proposal": {
-      "get": {
+      "post": {
         "operationId": "getTrainingProposal",
         "summary": "Propose the facts of a training held from the plan",
         "description": "The duration, the material, the trainer, the verifier and who admits to work, as the plan proposes them for the domain, the phase, the day and the job position (ADR 021): a periodic training takes the session of that month, else the last one before it, from the client's newest training themes revision of the domain, by position for occupational safety and by the position's staff category for fire safety; a hiring training the templates' plan, 240 or 480 minutes; a supplementary training 60 minutes and no material. Each value is null where nothing can be proposed.",
@@ -41611,53 +41641,18 @@
             "required": true,
             "name": "clientId",
             "in": "path"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "enum": ["ssm", "su"]
-            },
-            "required": true,
-            "name": "domain",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "enum": ["introductory_general", "workplace", "periodic", "supplementary"]
-            },
-            "required": true,
-            "name": "phase",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "required": true,
-            "name": "heldOn",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": false,
-            "name": "jobPositionId",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(,[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})*$"
-            },
-            "required": false,
-            "name": "employeeIds",
-            "in": "query"
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrainingProposalRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "The proposal",
@@ -41670,7 +41665,7 @@
             }
           },
           "400": {
-            "description": "Invalid path or query, or a job position of another client",
+            "description": "Invalid path or body, or a job position of another client",
             "content": {
               "application/json": {
                 "schema": {

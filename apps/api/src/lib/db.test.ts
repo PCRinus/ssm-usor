@@ -1,10 +1,37 @@
 import type { Context } from 'hono';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { fromDatabaseError, requestFetch } from './db';
+import { everyRowOf, fromDatabaseError, requestFetch } from './db';
 import type { ApiEnv } from './env';
 
 afterEach(() => vi.restoreAllMocks());
+
+describe('everyRowOf', () => {
+  it('asks for two hundred ids at a time, reads past a thousand rows and keeps the order of the ids', async () => {
+    const ids = Array.from({ length: 250 }, (_, n) => `id-${n}`);
+    const rowsOf = (batch: string[]) =>
+      batch.flatMap((id) => Array.from({ length: 12 }, (_, n) => `${id}:${n}`));
+    const asked: number[] = [];
+
+    const rows = await everyRowOf(
+      ids,
+      async (batch, from, to) => {
+        asked.push(batch.length);
+        return { data: rowsOf(batch).slice(from, to + 1), error: null };
+      },
+      'rows of many ids'
+    );
+
+    expect(rows).toEqual(rowsOf(ids));
+    expect(Math.max(...asked)).toBe(200);
+  });
+
+  it('asks nothing for no ids', async () => {
+    const page = vi.fn();
+    expect(await everyRowOf([], page, 'no ids')).toEqual([]);
+    expect(page).not.toHaveBeenCalled();
+  });
+});
 
 describe('fromDatabaseError', () => {
   it('logs why a request never reached the database', () => {

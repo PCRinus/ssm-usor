@@ -1238,9 +1238,9 @@ describe('GET /portal/participants/:participantId/archive', () => {
     expect(startedReads).toBe(3);
   });
 
-  it('batches in-filters at 100 ids and paginates past 1,000 sheet rows and training signatures', async () => {
+  it('batches in-filters at 200 ids and paginates past 1,000 sheet rows and training signatures', async () => {
     const totalRows = 1050;
-    const uniqueRecords = 150;
+    const uniqueRecords = 350;
     const recordIds = Array.from(
       { length: uniqueRecords },
       (_, i) => `r1r1r1r1-0000-4000-8000-${String(i + 1).padStart(12, '0')}`
@@ -1313,7 +1313,7 @@ describe('GET /portal/participants/:participantId/archive', () => {
         .replace(/^in\.\(/, '')
         .replace(/\)$/, '')
         .split(',');
-      expect(ids.length).toBeLessThanOrEqual(100);
+      expect(ids.length).toBeLessThanOrEqual(200);
     }
 
     const files = unzipSync(new Uint8Array(await response.arrayBuffer()));

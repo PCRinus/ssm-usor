@@ -13,7 +13,7 @@ import type { Context } from 'hono';
 import { printedAddress } from '../../lib/address';
 import { printsBranding } from '../../lib/branding';
 import { contentDisposition, fileNameWords } from '../../lib/content-disposition';
-import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
+import { createDataClient, type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { createAdminFileStore, createFileStore } from '../../lib/files';
@@ -679,21 +679,25 @@ export const listPortalSigningAgreements: RouteHandler<
   const { participantId } = c.req.valid('param');
   const clientId = administeredClient(c, participantId);
   const db = createPortalReadClient(c);
-  const { data, error } = await db
-    .from('employee_signing_agreements')
-    .select(
-      `${agreementColumns}, employees!employee_signing_agreements_employee_of_client(id, last_name, first_name)`
-    )
-    .eq('client_id', clientId)
-    .or(
-      [
-        'state.eq.signed_electronically',
-        'and(state.eq.generated,employee_signed_at.not.is.null,employer_signed_at.is.null)',
-        'employee_signing_agreement_renewals.not.is.null',
-      ].join(',')
-    )
-    .limit(2000);
-  if (error) throw fromDatabaseError(error, 'portal signing agreements');
+  const data = await everyRow(
+    (from, to) =>
+      db
+        .from('employee_signing_agreements')
+        .select(
+          `${agreementColumns}, employees!employee_signing_agreements_employee_of_client(id, last_name, first_name)`
+        )
+        .eq('client_id', clientId)
+        .or(
+          [
+            'state.eq.signed_electronically',
+            'and(state.eq.generated,employee_signed_at.not.is.null,employer_signed_at.is.null)',
+            'employee_signing_agreement_renewals.not.is.null',
+          ].join(',')
+        )
+        .order('employee_id')
+        .range(from, to),
+    'portal signing agreements'
+  );
   const items = (data as unknown as AgreementListRow[])
     .map((row) => ({
       employee: {

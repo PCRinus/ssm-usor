@@ -3,11 +3,13 @@ import { type QueryClient, useQuery } from '@tanstack/react-query';
 
 import {
   type EmployeeListResponse,
+  getGetTrainingProposalUrl,
   getListEmployeesQueryKey,
   getListJobPositionsQueryKey,
   getListOrganizationEmployeesQueryKey,
   getListTrainingsQueryKey,
   listEmployees,
+  type TrainingProposalRequest,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { invalidateSignatures } from '@/features/signatures/signature-queries';
@@ -31,6 +33,10 @@ export function invalidateTrainings(queryClient: QueryClient, clientId: string) 
     invalidateSignatures(queryClient, clientId),
   ]);
 }
+
+// The generated key of a POST starts with its method; what is out of date is found by the path.
+export const trainingProposalKey = (clientId: string, body: TrainingProposalRequest) =>
+  [getGetTrainingProposalUrl(clientId), body] as const;
 
 const pageParams = (page: number) =>
   ({ page, pageSize: maxPageSize, sort: 'name', order: 'asc' }) as const;

@@ -767,7 +767,7 @@ their tab bars read.
   position, every one of them for an introductory general training, as a searchable checklist
   with "Toți" and "Niciunul"; a periodic training ticks the whole post when the post is chosen,
   and editing keeps the training's attendees listed. Once the domain, phase, day and position
-  are set, `GET …/trainings/proposal` fills every field the person has not typed in, and a
+  are set, `POST …/trainings/proposal` fills every field the person has not typed in, and a
   later proposal never overwrites one they have; without a material it says the themes are not
   generated yet. The proposal's `themesRevisionId` goes with the material. Editing starts from
   what was saved and asks for no proposal. A `400` lands on its field; saving invalidates the
@@ -1794,7 +1794,7 @@ employees`, adds the chosen found sheets (`POST …/found-sheets`), uploads the 
   "7/10", "Promovat" or "Nepromovat", "În curs"). "Înregistrează un rezultat de pe hârtie" shows
   for the hiring test while it awaits or is unverified, and for the fire-safety annual test once
   a pass exists or while the hiring test is unverified (the API takes any paper annual result) and posts `POST …/tests/results` with the day, today by default, and the
-  examiner, proposed from `GET …/trainings/proposal` for the introductory general training: the
+  examiner, proposed from `POST …/trainings/proposal` for the introductory general training: the
   caller as specialist for SSM, the organization's fire-safety technician for PSI. A result's
   "Modifică examinatorul" (or "Numește examinatorul" for a portal pass without one) sends
   `PATCH …/tests/results/{resultId}` with the examiner only; it is offered no more once the

@@ -17,7 +17,7 @@ import type { Database } from '../../database.types';
 import { type AdminClient, createAdminClient, createLastingAdminClient } from '../../lib/admin-db';
 import { printsBranding } from '../../lib/branding';
 import { fileNameWords } from '../../lib/content-disposition';
-import { type DataClient, fromDatabaseError } from '../../lib/db';
+import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError, failureLabel } from '../../lib/errors';
 import { createAdminFileStore } from '../../lib/files';
@@ -423,19 +423,23 @@ async function examinerCandidates(admin: AdminClient, result: ResultRow): Promis
       .from('organization_members')
       .select('user_id')
       .eq('organization_id', result.organization_id),
-    admin
-      .from('client_participants')
-      .select(
-        'user_id, full_name, employees!client_participants_employee_of_client(last_name, first_name)'
-      )
-      .eq('client_id', result.client_id)
-      .is('revoked_at', null)
-      .not('user_id', 'is', null)
-      .order('created_at')
-      .limit(1000),
+    everyRow(
+      (from, to) =>
+        admin
+          .from('client_participants')
+          .select(
+            'user_id, full_name, employees!client_participants_employee_of_client(last_name, first_name)'
+          )
+          .eq('client_id', result.client_id)
+          .is('revoked_at', null)
+          .not('user_id', 'is', null)
+          .order('created_at')
+          .order('id')
+          .range(from, to),
+      'examiner participants'
+    ),
   ]);
   if (members.error) throw fromDatabaseError(members.error, 'examiner members');
-  if (participants.error) throw fromDatabaseError(participants.error, 'examiner participants');
   const memberIds = members.data.map((row) => row.user_id);
   const profiles =
     memberIds.length === 0
@@ -449,7 +453,7 @@ async function examinerCandidates(admin: AdminClient, result: ResultRow): Promis
       member: true,
     })),
     ...(
-      participants.data as unknown as {
+      participants as unknown as {
         user_id: string;
         full_name: string | null;
         employees: { last_name: string; first_name: string } | null;

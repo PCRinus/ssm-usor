@@ -12,11 +12,11 @@ import type {
   TrainingSortKey,
   TrainingSource,
 } from '@ssm-usor/contracts';
-import { proposalEmployeeIds, searchTerms } from '@ssm-usor/contracts';
+import { searchTerms } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
 import type { Database, Json } from '../../database.types';
-import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
+import { createDataClient, type DataClient, everyRowOf, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError, failureLabel } from '../../lib/errors';
 import { listPage, orderedBy } from '../../lib/list-page';
@@ -48,7 +48,7 @@ import { toAdmission, toTraining, trainingColumns } from './training-rows';
 const signingColumns =
   'training_signatures(slot, method, voided_at), signed_sheet_rows!signed_sheet_rows_record_of_client(voided_at, signed_sheets!signed_sheet_rows_sheet_of_client(certified_at))';
 
-const recordColumns = `id, occupation, admitted_on, admitted_by_name, admitted_by_job_title, employees(id, last_name, first_name), ${signingColumns}`;
+const recordColumns = `id, occupation, admitted_on, admitted_by_name, admitted_by_job_title, employees(id, last_name, first_name), signature_requests!signature_requests_record_of_client(slot, signer_account_id, issued_at), ${signingColumns}`;
 
 type RecordSigning = {
   training_signatures: { slot: string; method: string; voided_at: string | null }[] | null;
@@ -112,6 +112,9 @@ async function loadTraining(db: DataClient, clientId: string, trainingId: string
     .select(`${trainingColumns}, training_records(${recordColumns})`)
     .eq('id', trainingId)
     .eq('client_id', clientId)
+    .neq('training_records.signature_requests.state', 'void')
+    .in('training_records.signature_requests.slot', ['trainer', 'verifier', 'admitter'])
+    .not('training_records.signature_requests.signer_account_id', 'is', null)
     .maybeSingle();
   if (error) throw fromDatabaseError(error, 'get training');
   if (!data) throw noSuchTraining();
@@ -119,6 +122,11 @@ async function loadTraining(db: DataClient, clientId: string, trainingId: string
   const slotsOf = records as unknown as RecordSigning[];
   const slotState = (slot: SignerSlot) =>
     overRecords(slotsOf.map((record) => slotStateOf(training.source, record, slot)));
+  const requests = records
+    .flatMap((record) => record.signature_requests)
+    .sort((a, b) => Date.parse(a.issued_at) - Date.parse(b.issued_at));
+  const signerOf = (slot: SignerSlot) =>
+    requests.find((request) => request.slot === slot)?.signer_account_id ?? null;
   return {
     ...toTraining(training),
     ...signingOf(training.source, records as unknown as RecordSigning[]),
@@ -127,10 +135,11 @@ async function loadTraining(db: DataClient, clientId: string, trainingId: string
       verifier: training.verifier_name ? slotState('verifier') : null,
       admitter: records.some((record) => record.admitted_on) ? slotState('admitter') : null,
     },
-    signers: await slotSignersOf(
-      db,
-      records.map((record) => record.id)
-    ),
+    signers: {
+      trainer: signerOf('trainer'),
+      verifier: signerOf('verifier'),
+      admitter: signerOf('admitter'),
+    },
     records: records
       .map((record) => ({
         id: record.id,
@@ -151,38 +160,24 @@ async function loadTraining(db: DataClient, clientId: string, trainingId: string
   } satisfies TrainingDetail;
 }
 
-async function slotSignersOf(db: DataClient, recordIds: string[]) {
-  const signers: TrainingDetail['signers'] = { trainer: null, verifier: null, admitter: null };
-  if (recordIds.length === 0) return signers;
-  const { data, error } = await db
-    .from('signature_requests')
-    .select('slot, signer_account_id')
-    .in('training_record_id', recordIds)
-    .in('slot', ['trainer', 'verifier', 'admitter'])
-    .neq('state', 'void')
-    .not('signer_account_id', 'is', null)
-    .order('issued_at');
-  if (error) throw fromDatabaseError(error, 'training signers');
-  for (const { slot, signer_account_id: accountId } of data) {
-    if (slot === 'trainer' || slot === 'verifier' || slot === 'admitter') {
-      signers[slot] ??= accountId;
-    }
-  }
-  return signers;
-}
-
 const invalid = (path: string, message: string) =>
   new ApiError('validation_error', message, [{ path, message }]);
 
 /** The attendees' records each print the name of the person's job position as it is now. */
 async function attendeesOf(db: DataClient, clientId: string, body: TrainingRequest) {
-  const { data, error } = await db
-    .from('employees')
-    .select('id, job_positions(name)')
-    .eq('client_id', clientId)
-    .is('archived_at', null)
-    .in('id', body.employeeIds);
-  if (error) throw fromDatabaseError(error, 'find attendees');
+  const data = await everyRowOf(
+    body.employeeIds,
+    (batch, from, to) =>
+      db
+        .from('employees')
+        .select('id, job_positions(name)')
+        .eq('client_id', clientId)
+        .is('archived_at', null)
+        .in('id', batch)
+        .order('id')
+        .range(from, to),
+    'find attendees'
+  );
   if (data.length !== body.employeeIds.length) {
     throw invalid('employeeIds', 'Every attendee must be an employee of this client.');
   }
@@ -566,8 +561,7 @@ export const getTrainingProposal: RouteHandler<typeof getTrainingProposalRoute, 
   c
 ) => {
   const { clientId } = c.req.valid('param');
-  const { domain, phase, heldOn, jobPositionId, employeeIds } = c.req.valid('query');
-  const attendeeIds = proposalEmployeeIds(employeeIds);
+  const { domain, phase, heldOn, jobPositionId, employeeIds = [] } = c.req.valid('json');
   const db = createDataClient(c);
   const client = await findClient(db, clientId);
   const [position, profile, organization, manager, fireSafety, themes, attendees] =
@@ -617,13 +611,18 @@ export const getTrainingProposal: RouteHandler<typeof getTrainingProposalRoute, 
             .limit(1)
             .maybeSingle()
         : null,
-      attendeeIds.length > 0
-        ? db
+      everyRowOf(
+        employeeIds,
+        (batch, from, to) =>
+          db
             .from('employees')
             .select('id, last_name, first_name')
             .eq('client_id', clientId)
-            .in('id', attendeeIds)
-        : null,
+            .in('id', batch)
+            .order('id')
+            .range(from, to),
+        'proposal: attendees'
+      ),
     ]);
   for (const [result, context] of [
     [position, 'proposal: job position'],
@@ -632,7 +631,6 @@ export const getTrainingProposal: RouteHandler<typeof getTrainingProposalRoute, 
     [manager, 'proposal: workplace manager'],
     [fireSafety, 'proposal: fire safety'],
     [themes, 'proposal: themes'],
-    [attendees, 'proposal: attendees'],
   ] as const) {
     if (result?.error) throw fromDatabaseError(result.error, context);
   }
@@ -669,7 +667,7 @@ export const getTrainingProposal: RouteHandler<typeof getTrainingProposalRoute, 
           fireSafetyTechnicianJobTitle
         ),
       },
-      trainees: (attendees?.data ?? []).map((employee) => ({
+      trainees: attendees.map((employee) => ({
         employeeId: employee.id,
         fullName: `${employee.first_name} ${employee.last_name}`,
       })),
