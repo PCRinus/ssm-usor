@@ -3,8 +3,9 @@ import { byRomanianName } from '@ssm-usor/contracts/romanian';
 
 import type { Database } from '../../database.types';
 import type { AdminClient } from '../../lib/admin-db';
-import { fromDatabaseError } from '../../lib/db';
+import { everyRow } from '../../lib/db';
 import { printedDay } from '../../lib/romanian';
+import { sanitizeFileName, sanitizeFolderName } from './archive/names';
 
 export const clientLevelExportKinds = [
   'client_documentation',
@@ -40,26 +41,6 @@ export type PlannedExportPart = {
 
 const clientFolderMaxLength = 80;
 const archiveFileOrgMaxLength = 100;
-const pageSize = 1000;
-
-export function sanitizePathSegment(raw: string, maxLength = clientFolderMaxLength) {
-  const cleaned = raw
-    .replace(/[–—]/g, '-')
-    // Characters Windows refuses in file and folder names, plus ASCII control characters.
-    // eslint-disable-next-line no-control-regex
-    .replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/[. ]+$/g, '');
-  const cut = cleaned.slice(0, maxLength).replace(/[. ]+$/g, '');
-  return cut || 'Fără nume';
-}
-
-function fitWithSuffix(base: string, suffix: string, maxLength: number) {
-  const room = Math.max(1, maxLength - suffix.length);
-  const trimmed = base.slice(0, room).replace(/[. ]+$/g, '');
-  return `${trimmed || 'Fără nume'}${suffix}`;
-}
 
 export function planClientFolderNames(clients: readonly ExportClientRow[]): Map<string, string> {
   const result = new Map<string, string>();
@@ -72,36 +53,39 @@ export function planClientFolderNames(clients: readonly ExportClientRow[]): Map<
     const sorted = [...group.rows].sort((a, b) =>
       byRomanianName({ id: a.id, name: a.legal_name }, { id: b.id, name: b.legal_name })
     );
-    const bases = new Map<string, string>();
     const counts = new Map<string, number>();
+    const bases = new Map<string, string>();
     for (const client of sorted) {
-      const base = sanitizePathSegment(client.legal_name, clientFolderMaxLength);
+      const base = sanitizeFolderName(client.legal_name, { maxLength: clientFolderMaxLength });
       bases.set(client.id, base);
-      const key = base.toLocaleLowerCase('ro');
+      const key = base.toLowerCase();
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
 
     const used = new Set<string>();
     for (const client of sorted) {
       const base = bases.get(client.id)!;
-      const colliding = (counts.get(base.toLocaleLowerCase('ro')) ?? 0) > 1;
+      const colliding = (counts.get(base.toLowerCase()) ?? 0) > 1;
       const cui = client.cui?.trim();
-      let candidate =
-        colliding && cui
-          ? fitWithSuffix(base, ` (${sanitizePathSegment(cui, 24)})`, clientFolderMaxLength)
-          : base;
 
-      if (used.has(candidate.toLocaleLowerCase('ro'))) {
-        for (let n = 2; ; n += 1) {
-          const numbered = fitWithSuffix(candidate, ` (${n})`, clientFolderMaxLength);
-          if (!used.has(numbered.toLocaleLowerCase('ro'))) {
-            candidate = numbered;
-            break;
-          }
-        }
+      let candidate: string;
+      if (colliding && cui) {
+        const suffix = ` (${sanitizeFolderName(cui, { maxLength: 24 })})`;
+        const prefix = sanitizeFolderName(client.legal_name, {
+          maxLength: Math.max(1, clientFolderMaxLength - suffix.length),
+        });
+        candidate = sanitizeFolderName(`${prefix}${suffix}`, {
+          maxLength: clientFolderMaxLength,
+          used,
+        });
+      } else {
+        candidate = sanitizeFolderName(client.legal_name, {
+          maxLength: clientFolderMaxLength,
+          used,
+        });
       }
 
-      used.add(candidate.toLocaleLowerCase('ro'));
+      used.add(candidate);
       result.set(client.id, `${group.root}/${candidate}`);
     }
   }
@@ -154,26 +138,22 @@ export function planExportParts(
   return parts;
 }
 
-export async function loadClientsForExport(
+export function loadClientsForExport(
   db: AdminClient,
   organizationId: string,
   includeArchived: boolean
 ): Promise<ExportClientRow[]> {
-  const rows: ExportClientRow[] = [];
-  for (let from = 0; ; from += pageSize) {
+  return everyRow((from, to) => {
     let query = db
       .from('clients')
       .select('id, legal_name, cui, archived_at')
       .eq('organization_id', organizationId)
       .eq('stage', 'client')
       .order('id', { ascending: true })
-      .range(from, from + pageSize - 1);
+      .range(from, to);
     if (!includeArchived) query = query.is('archived_at', null);
-    const { data, error } = await query;
-    if (error) throw fromDatabaseError(error, 'load clients for organization export');
-    rows.push(...data);
-    if (data.length < pageSize) return rows;
-  }
+    return query;
+  }, 'load clients for organization export');
 }
 
 export async function planExportPartsForOrganization(
@@ -189,5 +169,9 @@ export async function planExportPartsForOrganization(
 }
 
 export function archiveFileName(organizationName: string, readyAt: string) {
-  return `${sanitizePathSegment(organizationName, archiveFileOrgMaxLength)} - arhivă ${printedDay(readyAt)}.zip`;
+  const suffix = ` - arhivă ${printedDay(readyAt)}.zip`;
+  const org = sanitizeFolderName(organizationName, { maxLength: archiveFileOrgMaxLength });
+  return sanitizeFileName(`${org}${suffix}`, {
+    maxLength: archiveFileOrgMaxLength + suffix.length,
+  });
 }
