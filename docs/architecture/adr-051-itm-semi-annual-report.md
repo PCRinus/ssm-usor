@@ -4,6 +4,7 @@
 - Date: 2026-12-10
 - Amends [ADR 023](adr-023-advanced-electronic-signature.md): members sign a document of the organization, with two new slots.
 - Amends [ADR 029](adr-029-billing-plans-and-trials.md): "Exportă tot" carries the organization's reports. The report is in every plan, as the rule of that ADR already says.
+- "Exportă tot" is the „Export date” tab since [ADR 029's amendment of 2026-12-20](adr-029-billing-plans-and-trials.md#amendment-2026-12-20-the-organization-archive-and-the-employees-download), whose kind of content holds what is listed here.
 - Uses the work-accident cases of [ADR 050](adr-050-work-accidents.md) for the report's event columns.
 - Issue #1230. Questions to the SSM contact: #1391.
 

@@ -4,6 +4,7 @@
 - Date: 2026-10-17
 - Amended 2026-10-31: CAPTCHA is on for the portal's code requests; see the amendment below.
 - Amended 2026-11-01: a participant's token reads none of a client's tables; the portal reads through the API with the secret key. See the amendment below.
+- Amended 2026-12-20 by [ADR 029](adr-029-billing-plans-and-trials.md#the-employees-download-in-the-portal): an employee downloads their own documents and data from Datele mele in one zip.
 
 ## Context
 

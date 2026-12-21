@@ -6,6 +6,7 @@
 - Amends [ADR 023](adr-023-advanced-electronic-signature.md): the signing agreement and the annex to the internal rules cover statements in an accident investigation, not only training records.
 - Amends [ADR 013](adr-013-client-files.md): a case's evidence files cannot be deleted once a sending has included them.
 - Amends [ADR 029](adr-029-billing-plans-and-trials.md): "Exportă tot" and the per-client handover link carry the accident cases.
+- "Exportă tot" is the „Export date” tab since [ADR 029's amendment of 2026-12-20](adr-029-billing-plans-and-trials.md#amendment-2026-12-20-the-organization-archive-and-the-employees-download), whose kind of content holds what is listed here.
 - Adds a kind of document that belongs to a case, beside the client's set of [ADR 005](adr-005-document-generation.md).
 
 ## Context
