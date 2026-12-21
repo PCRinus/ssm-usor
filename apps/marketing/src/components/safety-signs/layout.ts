@@ -202,17 +202,6 @@ function wrapAllWords(
   return lines;
 }
 
-export function wrapTextLines(
-  rawText: string,
-  maxWidthMm: number,
-  fontSizeMm: number,
-  weight: 'bold' | 'regular',
-  maxLines: number
-): string[] {
-  const cleaned = sanitizeSignText(rawText);
-  return wrapAllWords(cleaned, maxWidthMm, fontSizeMm, weight).slice(0, maxLines);
-}
-
 function truncateLineWithEllipsis(
   line: string,
   maxWidthMm: number,

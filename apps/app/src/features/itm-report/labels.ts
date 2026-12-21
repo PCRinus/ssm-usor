@@ -6,7 +6,6 @@ import {
   type ItmReportFormat,
   itmReportFormatRules,
   type ItmReportSemester,
-  printedDate,
 } from '@ssm-usor/contracts';
 
 const romanNumeral = { 1: 'I', 2: 'II' } as const;
@@ -222,5 +221,3 @@ const longDayFormat = new Intl.DateTimeFormat('ro-RO', {
 });
 
 export const longDay = (isoDate: string) => longDayFormat.format(new Date(`${isoDate}T00:00:00Z`));
-
-export const shortDay = (isoDate: string) => printedDate(isoDate);

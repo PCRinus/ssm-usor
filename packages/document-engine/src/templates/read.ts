@@ -33,7 +33,6 @@ export const entries = manifestEntries();
 export const setEntries = (set: TemplateSet) =>
   entries.filter((entry) => entry.set === set && belongsToSet(entry));
 export const perEmployeeEntries = entries.filter((entry) => entry.perEmployee);
-export const perEmployeeFiles = perEmployeeEntries.map((entry) => entry.path);
 export const perCaseFiles = entries.filter((entry) => entry.perCase).map((entry) => entry.path);
 export const typesetFiles = [...new Set([...templateFiles, ...fireFiles, ...perCaseFiles])];
 export const outsideSetFiles = entries

@@ -162,32 +162,6 @@ export function SourceButton({
   );
 }
 
-export function SummaryRow({
-  id,
-  label,
-  children,
-  actions,
-  testId = 'review-row',
-}: {
-  id?: string;
-  label: ReactNode;
-  children: ReactNode;
-  actions?: ReactNode;
-  testId?: string;
-}) {
-  return (
-    <div
-      id={id}
-      data-testid={testId}
-      className="grid scroll-mt-32 gap-x-6 gap-y-1 py-3 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto]"
-    >
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="grid min-w-0 gap-1 text-sm">{children}</dd>
-      {actions && <div className="flex flex-wrap items-start gap-4 sm:justify-end">{actions}</div>}
-    </div>
-  );
-}
-
 const noteTones = {
   danger:
     'flex items-start gap-2 rounded-md border border-destructive-border bg-destructive-soft px-3 py-2 font-medium text-destructive-foreground',

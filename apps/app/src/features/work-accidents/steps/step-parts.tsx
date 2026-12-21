@@ -41,14 +41,6 @@ export function StepText({ children }: { children: ReactNode }) {
   return <p className="max-w-[68ch] text-sm text-muted-foreground">{children}</p>;
 }
 
-export function ComingSoon({ children }: { children?: ReactNode }) {
-  return (
-    <p data-testid="work-accident-step-coming-soon" className="text-sm text-muted-foreground">
-      {children ?? 'Acest pas vine în curând în aplicație.'}
-    </p>
-  );
-}
-
 export function StepSendings({ accident, step }: Pick<StepBodyProps, 'accident' | 'step'>) {
   const sendings = accident.sendings.filter(
     (sending) => sending.step === step.step && sending.victimId === step.victimId

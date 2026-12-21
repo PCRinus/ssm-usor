@@ -43,12 +43,3 @@ export function saveStoredEvacuationPlanDraft(plan: EvacuationPlanScene): boolea
     return false;
   }
 }
-
-export function clearStoredEvacuationPlanDraft(): boolean {
-  try {
-    window.localStorage.removeItem(EVACUATION_PLAN_DRAFT_STORAGE_KEY);
-    return true;
-  } catch {
-    return false;
-  }
-}

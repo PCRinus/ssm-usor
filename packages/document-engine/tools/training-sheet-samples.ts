@@ -267,17 +267,6 @@ function longSample(domain: SheetDomain) {
   };
 }
 
-/** What the long sample's workplace training fills the signed sheet's fields with. */
-export const longWorkplaceTraining = {
-  trainer: longAdmitter,
-  trainerJobTitle: longTrainerJobTitle,
-  material: longMaterial,
-  place: longEmployee.workplace,
-  occupation: longEmployee.contractTitle,
-  admitter: longAdmitter,
-  admitterJobTitle: longAdmitterJobTitle,
-};
-
 export function trainingSheetSamples(domain: SheetDomain) {
   const sample = domain === 'ssm' ? ssmSample : suSample;
   return [
