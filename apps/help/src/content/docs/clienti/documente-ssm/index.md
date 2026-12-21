@@ -166,7 +166,7 @@ Documentul face parte din documentația clientului, dar nu a fost generat încă
 
 ## Actualizare și emitere în bloc
 
-Când în documentație există documente de actualizat sau ciorne pregătite de emis, sub bara de progres apar pașii de făcut pentru tot pachetul clientului.
+Când în documentație există documente de actualizat sau ciorne pregătite de emis, sub bara de progres apar pașii de făcut pentru tot pachetul clientului. Aceleași două butoane apar și în dreapta titlului dintr-o secțiune deschisă, limitate la documentele din acea secțiune.
 
 - **Actualizează documentele** reface în fundal ciornele cu date modificate și creează ciorne noi pentru documentele emise aflate pe un șablon ori pe instrucțiuni mai vechi (revizia emisă rămâne în vigoare până o emiți pe cea nouă). Ciornele editate de mână rămân neatinse, ca să nu pierzi ce ai scris în ele.
 - **Emite ciornele** emite în fundal ciornele care au datele la zi și le face PDF-urile, inclusiv pentru coperte. Documentele de actualizat nu se emit înainte să fie actualizate.

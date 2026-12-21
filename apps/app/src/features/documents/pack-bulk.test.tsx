@@ -612,4 +612,123 @@ describe('per-client bulk document actions (Proposal B)', () => {
     expect(progress.textContent).toContain('Se emit ciornele SSM… 2 din 4');
     expect(screen.queryByTestId('pack-bulk-result-success')).toBeNull();
   });
+
+  it('shows section-scoped update and issue buttons inside an opened section and sends only that section’s documents', async () => {
+    const user = userEvent.setup();
+    const coverDecisions = {
+      id: '11111111-1111-4111-8111-111111111110',
+      clientId,
+      typeKey: 'cover_decisions',
+      title: 'Copertă – Decizii interne',
+      decisionNumber: null,
+      period: null,
+      editable: true,
+      draft: revision({ id: 'a1111111-1111-4111-8111-111111111110' }),
+      issued: null,
+    };
+    const startedBodies: Record<string, unknown>[] = [];
+    setupRoutes({
+      items: [coverDecisions, doc1, doc4ReadyDraft, doc5IssuedClean],
+      behind: [],
+      onStart: (body) => {
+        startedBodies.push(body);
+        return Response.json(
+          {
+            job: {
+              id: '88888888-8888-4888-8888-888888888895',
+              clientId,
+              set: 'occupational_safety',
+              action: body.action,
+              sectionId: body.sectionId ?? null,
+              requestedBy: 'user-1',
+              requestedAt: new Date().toISOString(),
+              finishedAt: null,
+              total: 1,
+              done: 0,
+              skipped: 0,
+              failed: 0,
+              items: [],
+            },
+          },
+          { status: 201 }
+        );
+      },
+    });
+
+    mountApp(
+      authFixture(makeSession()).client,
+      `/clienti/${clientId}/documente-ssm?section=decisions`
+    );
+
+    const actions = await screen.findByTestId('section-bulk-actions');
+    expect(within(actions).getByTestId('section-bulk-update').textContent).toContain(
+      'Actualizează documentul (1)'
+    );
+    expect(within(actions).getByTestId('section-bulk-issue').textContent).toContain(
+      'Emite ciorna (1)'
+    );
+
+    await user.click(within(actions).getByTestId('section-bulk-update'));
+    const dialog = await screen.findByTestId('pack-bulk-confirm-dialog');
+    expect(dialog.textContent).toContain('Actualizezi 1 document din „Decizii interne”?');
+    await user.click(within(dialog).getByTestId('pack-bulk-confirm'));
+
+    expect(startedBodies).toEqual([
+      {
+        set: 'occupational_safety',
+        action: 'update',
+        documentIds: [doc1.id],
+        sectionId: 'decisions',
+      },
+    ]);
+    await screen.findByTestId('pack-bulk-progress');
+    expect(screen.queryByTestId('section-bulk-actions')).toBeNull();
+  });
+
+  it('hides section bulk actions when nothing is actionable in the opened section', async () => {
+    setupRoutes({ items: [doc1, doc5IssuedClean], behind: [] });
+    mountApp(
+      authFixture(makeSession()).client,
+      `/clienti/${clientId}/documente-ssm?section=control-regulation`
+    );
+
+    await screen.findByTestId('pack-section');
+    expect(screen.queryByTestId('section-bulk-actions')).toBeNull();
+  });
+
+  it('mentions dependent training_themes in section 3 confirm dialog when own_instructions is updated', async () => {
+    const user = userEvent.setup();
+    const ownInstructions = {
+      id: '11111111-1111-4111-8111-111111111131',
+      clientId,
+      typeKey: 'own_instructions',
+      title: 'Instrucțiuni proprii SSM',
+      decisionNumber: null,
+      period: null,
+      editable: true,
+      draft: revision({ id: 'a1111111-1111-4111-8111-111111111131', dataChanged: true }),
+      issued: null,
+    };
+    const themesDraft = {
+      id: '11111111-1111-4111-8111-111111111141',
+      clientId,
+      typeKey: 'training_themes',
+      title: 'Tematica de instruire',
+      decisionNumber: null,
+      period: null,
+      editable: true,
+      draft: revision({ id: 'a1111111-1111-4111-8111-111111111141' }),
+      issued: null,
+    };
+    setupRoutes({ items: [ownInstructions, themesDraft], behind: [] });
+
+    mountApp(
+      authFixture(makeSession()).client,
+      `/clienti/${clientId}/documente-ssm?section=own-instructions`
+    );
+
+    await user.click(await screen.findByTestId('section-bulk-update'));
+    const dialog = await screen.findByTestId('pack-bulk-confirm-dialog');
+    expect(dialog.textContent).toContain('se actualizează odată cu instrucțiunile proprii');
+  });
 });

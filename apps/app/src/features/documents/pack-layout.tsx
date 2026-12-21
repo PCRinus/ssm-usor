@@ -53,6 +53,8 @@ export function PackLayout({
   readOnly,
   actions,
   steps,
+  sectionActions,
+  sectionProgress,
   generate,
   notices,
   children,
@@ -64,6 +66,8 @@ export function PackLayout({
   readOnly: boolean;
   actions?: ReactNode;
   steps?: ReactNode;
+  sectionActions?: ReactNode;
+  sectionProgress?: ReactNode;
   generate?: ReactNode;
   notices?: ReactNode;
   children: (section: PackSection) => ReactNode;
@@ -98,6 +102,8 @@ export function PackLayout({
           clientId={clientId}
           pack={pack}
           section={section}
+          actions={sectionActions}
+          progress={sectionProgress}
           notices={notices}
           headingRef={headingRef}
           stepsRef={stepsRef}

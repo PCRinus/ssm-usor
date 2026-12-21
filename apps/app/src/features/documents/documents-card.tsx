@@ -35,7 +35,7 @@ import { todayIso } from '@/lib/dates';
 
 import { behindInstructions } from './behind-labels';
 import { BulkConfirmDialog } from './bulk-confirm-dialog';
-import { analyzePackBulk } from './bulk-pack';
+import { analyzePackBulk, analyzeSectionBulk } from './bulk-pack';
 import { BulkResultNotice } from './bulk-result-notice';
 import { DocumentConfirmDialog } from './document-confirm-dialog';
 import { appliesAt, type ClientDocument, datedTitle } from './document-labels';
@@ -44,8 +44,8 @@ import { type BehindRow, DocumentRow } from './document-row';
 import type { SectionIdOf } from './document-sections';
 import { documentRowId, setParams } from './document-sets';
 import { GenerateDocumentsDialog } from './generate-documents-dialog';
-import { PackBulkSteps } from './pack-bulk-steps';
-import { isEmptyPack } from './pack-labels';
+import { BulkJobProgress, PackBulkSteps, SectionBulkActions } from './pack-bulk-steps';
+import { isEmptyPack, openSection } from './pack-labels';
 import { PackLayout } from './pack-layout';
 import { MissingDocumentRow, PackTable } from './pack-rows';
 import { buildPack, madeForNow, type PackRow, type PackSection } from './pack-status';
@@ -82,7 +82,11 @@ export function DocumentsCard<Set extends DocumentSet>({
   const actions = useDocumentActions({ set, clientId });
   const { busy, archiving, confirming, setConfirming, error, run } = actions;
   const bulkJob = useClientDocumentJob({ set, clientId, userId, readOnly });
-  const [bulkConfirming, setBulkConfirming] = useState<ClientDocumentJobAction | null>(null);
+  const [bulkConfirming, setBulkConfirming] = useState<
+    | { action: ClientDocumentJobAction; scope: 'pack' }
+    | { action: ClientDocumentJobAction; scope: 'section'; sectionId: string }
+    | null
+  >(null);
   const [generating, setGenerating] = useState(false);
   const [unfoldedTypes, setUnfoldedTypes] = useState<ReadonlySet<string>>(new Set());
 
@@ -142,7 +146,12 @@ export function DocumentsCard<Set extends DocumentSet>({
       })
     : undefined;
   const empty = pack !== undefined && isEmptyPack(pack);
+  const openedSection = pack ? openSection(pack, section) : undefined;
   const bulkSummary = pack && !readOnly ? analyzePackBulk(set, pack, behindRows) : null;
+  const sectionBulkSummary =
+    pack && openedSection && !readOnly
+      ? analyzeSectionBulk(set, pack, openedSection, behindRows)
+      : null;
   const bulkRunning = bulkJob.runningJob !== null;
   const hasPrimaryBulkStep = Boolean(
     bulkSummary && (bulkSummary.actionableUpdate.length > 0 || bulkSummary.issueRows.length > 0)
@@ -338,18 +347,48 @@ export function DocumentsCard<Set extends DocumentSet>({
         afterUnfilledSkip={afterUnfilledSkip}
         onStart={(action) => {
           bulkJob.clearStartError();
-          setBulkConfirming(action);
+          setBulkConfirming({ action, scope: 'pack' });
         }}
       />
     ) : undefined;
+  const sectionBulkActions =
+    !readOnly && openedSection && sectionBulkSummary ? (
+      <SectionBulkActions
+        summary={sectionBulkSummary}
+        running={bulkRunning}
+        onStart={(action) => {
+          bulkJob.clearStartError();
+          setBulkConfirming({ action, scope: 'section', sectionId: openedSection.id });
+        }}
+      />
+    ) : undefined;
+  const sectionBulkProgress =
+    !readOnly && bulkJob.runningJob ? (
+      <BulkJobProgress job={bulkJob.runningJob} className="border-t" />
+    ) : undefined;
+
+  const activeConfirm =
+    bulkConfirming &&
+    (bulkConfirming.scope === 'pack' || bulkConfirming.sectionId === openedSection?.id)
+      ? bulkConfirming
+      : null;
+  const confirmTargetSummary =
+    activeConfirm?.scope === 'section' ? sectionBulkSummary : bulkSummary;
+  const confirmSectionTitle = activeConfirm?.scope === 'section' ? openedSection?.title : undefined;
 
   async function confirmBulk(action: ClientDocumentJobAction) {
-    const documentIds = bulkSummary
-      ? (action === 'update' ? bulkSummary.actionableUpdate : bulkSummary.actionableIssue).map(
+    if (!activeConfirm) return;
+    const targetSummary = activeConfirm.scope === 'section' ? sectionBulkSummary : bulkSummary;
+    const documentIds = targetSummary
+      ? (action === 'update' ? targetSummary.actionableUpdate : targetSummary.actionableIssue).map(
           (row) => row.document.id
         )
       : undefined;
-    await bulkJob.start(action, documentIds?.length ? { documentIds } : undefined);
+    const sectionId = activeConfirm.scope === 'section' ? activeConfirm.sectionId : undefined;
+    await bulkJob.start(action, {
+      ...(documentIds?.length ? { documentIds } : {}),
+      ...(sectionId ? { sectionId } : {}),
+    });
     setBulkConfirming(null);
   }
 
@@ -376,6 +415,8 @@ export function DocumentsCard<Set extends DocumentSet>({
           readOnly={readOnly}
           actions={packActions || undefined}
           steps={packSteps}
+          sectionActions={sectionBulkActions}
+          sectionProgress={sectionBulkProgress}
           generate={empty ? generateButton : undefined}
           notices={notices}
         >
@@ -417,11 +458,12 @@ export function DocumentsCard<Set extends DocumentSet>({
           onClose={() => setConfirming(null)}
         />
       )}
-      {bulkSummary && (
+      {confirmTargetSummary && (
         <BulkConfirmDialog
-          action={bulkConfirming}
+          action={activeConfirm?.action ?? null}
           set={set}
-          summary={bulkSummary}
+          summary={confirmTargetSummary}
+          sectionTitle={confirmSectionTitle}
           starting={bulkJob.starting}
           onCancel={() => setBulkConfirming(null)}
           onConfirm={(action) => void confirmBulk(action)}

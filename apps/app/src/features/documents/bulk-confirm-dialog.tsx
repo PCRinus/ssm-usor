@@ -16,6 +16,7 @@ export function BulkConfirmDialog({
   action,
   set,
   summary,
+  sectionTitle,
   starting,
   onCancel,
   onConfirm,
@@ -23,11 +24,12 @@ export function BulkConfirmDialog({
   action: ClientDocumentJobAction | null;
   set: DocumentSet;
   summary: PackBulkSummary;
+  sectionTitle?: string;
   starting: boolean;
   onCancel: () => void;
   onConfirm: (action: ClientDocumentJobAction) => void;
 }) {
-  const copy = action ? bulkConfirmCopy(action, set, summary) : null;
+  const copy = action ? bulkConfirmCopy(action, set, summary, sectionTitle) : null;
   const Icon = action === 'update' ? RefreshCw : Stamp;
   return (
     <Dialog open={action !== null} onOpenChange={(open) => !open && !starting && onCancel()}>
