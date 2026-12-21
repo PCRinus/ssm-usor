@@ -67,7 +67,7 @@ function applyAnswer(accepted: boolean) {
   }
 }
 
-/** Without a yes, PostHog counts as if refused: no identity, nothing stored, no heatmaps. */
+// No answer counts as a no: PostHog then keeps no identity and stores nothing.
 function withAnswer(accepted: boolean) {
   return { opt_out_capturing_by_default: !accepted, capture_heatmaps: accepted };
 }

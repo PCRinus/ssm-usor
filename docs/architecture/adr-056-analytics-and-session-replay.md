@@ -186,7 +186,7 @@ This settles what "Keep marketing separate" left open in [#1544](https://github.
 - **A small card asks about cookies** on `ssmusor.ro`, with **Nu, mulțumesc** and **Da, accept** equal in size and look. On a phone it waits for the first scroll. It covers no more than its corner and never blocks the page.
 - **A yes** gives the visitor a random id in local storage and turns heatmaps on.
 - **A no, or no answer, leaves things as they were**: visits are counted in PostHog's cookieless mode, with nothing stored in the browser. Whether that counting may go on without consent is a question for the lawyer in [#629](https://github.com/PCRinus/ssm-usor/issues/629).
-- **The answer lasts six months.** „Cookie-uri” in the footer reopens the card with the answer marked. A no given there erases what PostHog stored and stops heatmaps on the open page.
+- **The answer lasts six months.** „Cookie-uri” in the footer reopens the card with the answer marked. A no given there erases what PostHog stored and stops heatmaps on the open page. What was gathered in the seconds before it, with consent, is still sent.
 - **Heatmaps are on the marketing site alone.** The app and the portal keep them off.
 
 ### How it stays separate

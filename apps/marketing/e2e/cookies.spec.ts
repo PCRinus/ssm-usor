@@ -56,7 +56,6 @@ async function stored(page: Page) {
 
 const ANSWER = 'cookie ssmusor-cookies site.localhost';
 
-/** Moves, clicks and opens a question as a visitor would, then lets PostHog send all of it. */
 async function visit(page: Page, sent: Sent[]) {
   await page.mouse.move(300, 300);
   await page.mouse.move(420, 360, { steps: 4 });
@@ -124,16 +123,35 @@ test('a yes gives the visitor one identity across pages, and heatmaps', async ({
   // The names of what is kept are the site's own, and the only cookie is the answer.
   const kept = await stored(page);
   expect(kept).toContain('ph_ssmusor-site');
-  for (const key of kept) expect(key === ANSWER || key.includes('ssmusor-site')).toBe(true);
+  expect(kept.filter((key) => !/^(ph_)?ssmusor-site/.test(key))).toEqual([ANSWER]);
 
   const first = sent.find(({ event }) => event === '$opt_in')!.properties.distinct_id;
   expect(first).not.toBe(NO_IDENTITY);
   sent.length = 0;
-  await page.goto('/confidentialitate/');
+  const later = await context.newPage();
+  await later.goto('/confidentialitate/');
   await expect.poll(() => pageviews(sent)).toHaveLength(1);
   expect(pageviews(sent)[0]!.properties.distinct_id).toBe(first);
   expect(sent.some(({ event }) => event === '$opt_in')).toBe(false);
-  await expect(card(page)).toBeHidden();
+  await expect(card(later)).toBeHidden();
+});
+
+test('once the answer has expired, what was kept is erased and the card asks again', async ({
+  page,
+  context,
+}) => {
+  const sent = await listen(context);
+  await page.goto('/');
+  await yes(page).click();
+  await expect.poll(() => stored(page)).toContain('ph_ssmusor-site');
+
+  await context.clearCookies();
+  sent.length = 0;
+  await page.reload();
+  await expect.poll(() => pageviews(sent)).toHaveLength(1);
+  await expect(card(page)).toBeVisible();
+  expect(await stored(page)).toEqual([]);
+  expectAnonymous(sent);
 });
 
 test('the answer can be changed from the footer, and a no erases what was kept', async ({

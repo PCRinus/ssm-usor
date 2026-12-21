@@ -2,10 +2,6 @@ import { readCookieAnswer, saveCookieAnswer } from './cookieAnswer';
 
 const phone = '(max-width: 760px)';
 
-/**
- * Asks when `ask` is set and there is no answer yet. The footer's button opens the card either
- * way, with the present answer marked.
- */
 export function startCookieCard(options: { ask: boolean; onAnswer: (accepted: boolean) => void }) {
   const card = document.querySelector<HTMLElement>('[data-cookie-card]');
   if (!card) return;
