@@ -263,6 +263,20 @@ export interface CompareInput {
   judged?: ReadonlyMap<string, boolean>;
 }
 
+export interface PreparedComparison {
+  domain: InstructionDomain;
+  library: LibraryModule[];
+  libraryByHash: Map<string, LibraryModule>;
+  taken: Set<string>;
+  entries: {
+    instruction: PackInstruction;
+    sameAs: string[];
+    identical: LibraryModule | null;
+    best: Candidate | null;
+  }[];
+  pairs: JudgePair[];
+}
+
 export async function identicalOf(hash: string, library: readonly LibraryModule[]) {
   for (const module of library) {
     if ((module.textHash ?? (await textHash(module.body))) === hash) return module;
@@ -270,15 +284,28 @@ export async function identicalOf(hash: string, library: readonly LibraryModule[
   return null;
 }
 
-export async function similarityPairs(
+export async function prepareComparison(
   input: Omit<CompareInput, 'clientName' | 'judged'>
-): Promise<JudgePair[]> {
+): Promise<PreparedComparison> {
   const library = input.library.filter((module) => module.domain === input.domain);
-  const trigramsOf = libraryTrigrams(library);
+  const libraryByHash = new Map<string, LibraryModule>();
+  for (const module of library) {
+    const hash = module.textHash ?? (await textHash(module.body));
+    if (!libraryByHash.has(hash)) libraryByHash.set(hash, module);
+  }
+  const taken = new Set(input.library.map((module) => foldText(module.title)));
+  let trigramsOf: Map<string, Set<string>> | null = null;
+  const entries: PreparedComparison['entries'] = [];
   const pairs: JudgePair[] = [];
   for (const item of await prepare(input.instructions)) {
-    if (await identicalOf(item.hash, library)) continue;
-    const best = ranked(item, library, trigramsOf)[0];
+    const identical = libraryByHash.get(item.hash) ?? null;
+    if (identical) {
+      entries.push({ instruction: item.instruction, sameAs: item.sameAs, identical, best: null });
+      continue;
+    }
+    trigramsOf ??= libraryTrigrams(library);
+    const best = ranked(item, library, trigramsOf)[0] ?? null;
+    entries.push({ instruction: item.instruction, sameAs: item.sameAs, identical: null, best });
     if (best && best.similarity >= judgedThreshold && best.similarity < similarThreshold) {
       pairs.push({
         id: `${input.domain}:${item.instruction.key}:${best.module.id}`,
@@ -288,22 +315,28 @@ export async function similarityPairs(
       });
     }
   }
-  return pairs;
+  return { domain: input.domain, library, libraryByHash, taken, entries, pairs };
+}
+
+export async function similarityPairs(
+  input: Omit<CompareInput, 'clientName' | 'judged'>
+): Promise<JudgePair[]> {
+  return (await prepareComparison(input)).pairs;
 }
 
 // The database's limit on a module's title.
 export const titleMax = 200;
 
-export async function compareWithLibrary(input: CompareInput): Promise<ComparedInstruction[]> {
-  const library = input.library.filter((module) => module.domain === input.domain);
-  const trigramsOf = libraryTrigrams(library);
-  const taken = new Set(input.library.map((module) => foldText(module.title)));
+export function comparePrepared(
+  prepared: PreparedComparison,
+  options: { clientName: string; judged?: ReadonlyMap<string, boolean> }
+): ComparedInstruction[] {
+  const taken = new Set(prepared.taken);
   const compared: ComparedInstruction[] = [];
-  for (const item of await prepare(input.instructions)) {
-    const identical = await identicalOf(item.hash, library);
-    const title = freeName(item.instruction.title, input.clientName, taken, titleMax);
+  for (const { instruction, sameAs, identical, best } of prepared.entries) {
+    const title = freeName(instruction.title, options.clientName, taken, titleMax);
     if (!identical) taken.add(foldText(title));
-    const base = { key: item.instruction.key, title, sameAs: item.sameAs };
+    const base = { key: instruction.key, title, sameAs };
     if (identical) {
       compared.push({
         ...base,
@@ -319,15 +352,14 @@ export async function compareWithLibrary(input: CompareInput): Promise<ComparedI
       });
       continue;
     }
-    const best: Candidate | undefined = ranked(item, library, trigramsOf)[0];
     const judgedSame =
-      best !== undefined &&
-      input.judged?.get(`${input.domain}:${item.instruction.key}:${best.module.id}`) === true;
+      best !== null &&
+      options.judged?.get(`${prepared.domain}:${instruction.key}:${best.module.id}`) === true;
     if (
       best &&
       (best.similarity >= similarThreshold || (best.similarity >= judgedThreshold && judgedSame))
     ) {
-      const differences = articleDifferences(item.instruction.body, best.module.body);
+      const differences = articleDifferences(instruction.body, best.module.body);
       compared.push({
         ...base,
         status: 'similar',
@@ -349,6 +381,11 @@ export async function compareWithLibrary(input: CompareInput): Promise<ComparedI
     compared.push({ ...base, status: 'new', choice: null, match: null });
   }
   return compared;
+}
+
+export async function compareWithLibrary(input: CompareInput): Promise<ComparedInstruction[]> {
+  const prepared = await prepareComparison(input);
+  return comparePrepared(prepared, { clientName: input.clientName, judged: input.judged });
 }
 
 export function namesClient(body: Body, legalName: string) {

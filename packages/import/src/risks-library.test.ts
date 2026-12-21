@@ -139,4 +139,26 @@ describe('compareRiskSheets', () => {
 
     expect(results[0]!.name).toBe('Brutar (Brutăria din curte) 2');
   });
+
+  it('picks the best library match across multiple pack sheets and library evaluations', () => {
+    const e1 = entry('e1', packFactors.slice(0, 7));
+    const e2 = entry('e2', packFactors.slice(0, 9));
+    const altFactors = packFactors.map((factor, index) =>
+      index < 2 ? { ...factor, description: `Alt risc diferit complet ${index}` } : factor
+    );
+    const results = compareRiskSheets({
+      sheets: [
+        { key: 'sheet-1', name: 'Brutar', factors: packFactors },
+        { key: 'sheet-2', name: 'Brutar 2', factors: altFactors },
+      ],
+      library: [e1, e2],
+      takenNames: [e1.name, e2.name],
+      clientName: 'Brutăria din curte',
+    });
+
+    expect(results.map((r) => [r.key, r.status, r.match?.evaluationId, r.match?.share])).toEqual([
+      ['sheet-1', 'similar', 'e2', 0.9],
+      ['sheet-2', 'similar', 'e2', 0.7],
+    ]);
+  });
 });

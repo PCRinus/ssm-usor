@@ -5,6 +5,7 @@ import {
   cuiDigits,
   findQuote,
   findQuotes,
+  foldWithOffsets,
   placeQuote,
   sameAddress,
   streetKey,
@@ -104,6 +105,21 @@ describe('findQuote', () => {
   it('does not find words that are not there', () => {
     expect(findQuote(text, 'Se numește dl. Georgescu Mihai')).toBeNull();
     expect(findQuote(text, '   ')).toBeNull();
+  });
+
+  it('matches identically with pre-folded text across ASCII, diacritics, NFD marks, and surrogates', () => {
+    const rich = `${text}\nA\u0302nregistrare: 💡 Brutar șef S\u0326EF 2025!`;
+    const folded = foldWithOffsets(rich);
+    for (const quote of [
+      'în funcția de CONDUCĂTOR al locului',
+      'Brutar Mănuși de protecție',
+      'Se numește … conducător al locului',
+      'Anregistrare Brutar sef SEF 2025',
+      'Lipsa',
+    ]) {
+      expect(findQuotes(folded, quote)).toEqual(findQuotes(rich, quote));
+      expect(findQuote(folded, quote)).toEqual(findQuote(rich, quote));
+    }
   });
 });
 

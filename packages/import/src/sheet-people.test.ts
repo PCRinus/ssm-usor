@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import * as match from './match';
 import { nearName, placePages } from './sheet-people';
 import {
   cnps,
@@ -295,5 +296,25 @@ describe('placePages', () => {
       ['page-1'],
       ['page-2'],
     ]);
+  });
+
+  it('short-circuits editDistance when an exact CNP or normalized name matches', () => {
+    const spy = vi.spyOn(match, 'editDistance');
+    try {
+      const byCnp = page({ pageKind: 'su_sheet_front', person: { cnp: cnps.coman } });
+      const placed = placePages(pagesOf(comanFront, comanFire, byCnp, tomaFront), today);
+
+      expect(placed.groups).toEqual([['page-1', 'page-2', 'page-3'], ['page-4']]);
+      expect(placed.placements.get('page-2')!.placement).toBe('name');
+      expect(placed.placements.get('page-3')!.placement).toBe('cnp');
+      expect(spy).not.toHaveBeenCalled();
+
+      const fuzzy = placePages(pagesOf(tomaFront, tomaPeriodic), today);
+      expect(fuzzy.groups).toEqual([['page-1', 'page-2']]);
+      expect(fuzzy.placements.get('page-2')!.placement).toBe('near_name');
+      expect(spy).toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

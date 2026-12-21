@@ -19,8 +19,10 @@ import { z } from 'zod';
 import {
   companyWords,
   findQuote,
+  type FoldedText,
   foldName,
   foldText,
+  foldWithOffsets,
   sameAddress,
   sameSpelling,
   similar,
@@ -277,22 +279,46 @@ function tracedValues(proposal: Proposal): Traced[] {
   ];
 }
 
-function sourceFlag(source: Source, path: string, files: CheckInput['files']): Flag | null {
+function foldedOf(
+  files: CheckInput['files'],
+  cache: Map<string, FoldedText>,
+  file: string
+): FoldedText | null {
+  const text = files[file];
+  if (text === null || text === undefined) return null;
+  let folded = cache.get(file);
+  if (!folded) {
+    folded = foldWithOffsets(text);
+    cache.set(file, folded);
+  }
+  return folded;
+}
+
+function sourceFlag(
+  source: Source,
+  path: string,
+  files: CheckInput['files'],
+  foldedCache: Map<string, FoldedText>
+): Flag | null {
   if (!Object.hasOwn(files, source.file)) {
     return { path, code: 'file_not_found', detail: source.file };
   }
-  const text = files[source.file];
-  if (text !== null && text !== undefined && findQuote(text, source.quote) === null) {
+  const haystack = foldedOf(files, foldedCache, source.file);
+  if (haystack !== null && findQuote(haystack, source.quote) === null) {
     return { path, code: 'quote_not_found' };
   }
   return null;
 }
 
-export function checkQuotes(proposal: Proposal, files: CheckInput['files']): Flag[] {
+export function checkQuotes(
+  proposal: Proposal,
+  files: CheckInput['files'],
+  foldedCache = new Map<string, FoldedText>()
+): Flag[] {
   return tracedValues(proposal).flatMap(({ path, sources, holds }) =>
     sources.flatMap((source, index): Flag[] => {
       const sourcePath = `${path}.sources.${index}`;
-      const flag = sourceFlag(source, sourcePath, files);
+      const flag = sourceFlag(source, sourcePath, files, foldedCache);
       if (flag) return [flag];
       return holds && !holds(source.quote)
         ? [{ path: sourcePath, code: 'value_not_in_quote' }]
@@ -305,14 +331,15 @@ export function checkQuotes(proposal: Proposal, files: CheckInput['files']): Fla
 // nothing behind it and is not proposed (ADR 041).
 export function withdrawUnfoundSuggestions(
   proposal: Proposal,
-  files: CheckInput['files']
+  files: CheckInput['files'],
+  foldedCache = new Map<string, FoldedText>()
 ): Proposal {
   let withdrawn = 0;
   const workplaces = proposal.workplaces.map((workplace) => {
     const unfound = Object.entries(workplace.suggested).filter(
       ([field, sources]) =>
         field !== 'officeHasActivity' &&
-        sources.every((source) => sourceFlag(source, '', files) !== null)
+        sources.every((source) => sourceFlag(source, '', files, foldedCache) !== null)
     );
     if (unfound.length === 0) return workplace;
     withdrawn += unfound.length;
@@ -627,10 +654,14 @@ export function checkReferences(proposal: Proposal): Flag[] {
   return flags;
 }
 
-export function checkProposal(proposal: Proposal, input: CheckInput): Flag[] {
+export function checkProposal(
+  proposal: Proposal,
+  input: CheckInput,
+  foldedCache = new Map<string, FoldedText>()
+): Flag[] {
   return [
     ...checkMissing(proposal, { clientExists: input.clientExists }),
-    ...checkQuotes(proposal, input.files),
+    ...checkQuotes(proposal, input.files, foldedCache),
     ...checkIdentifiers(proposal),
     ...checkAllowedValues(proposal),
     ...checkDuplicates(proposal),
@@ -694,8 +725,9 @@ export function withChecks(
   });
   // An option the spellings add may cite a set-aside file, which is the import's all the same.
   const files = { ...input.files, ...input.setAsideFiles };
-  const proposed = withdrawUnfoundSuggestions(spelled.proposal, files);
-  const flags = [...checkProposal(proposed, { ...input, files }), ...spelled.flags];
+  const foldedCache = new Map<string, FoldedText>();
+  const proposed = withdrawUnfoundSuggestions(spelled.proposal, files, foldedCache);
+  const flags = [...checkProposal(proposed, { ...input, files }, foldedCache), ...spelled.flags];
   if (input.registrations) {
     flags.push(...checkRegistrations(proposed, input.registrations));
   }
