@@ -622,3 +622,36 @@ describe('employer names repeated from the path', () => {
     }
   });
 });
+
+describe('concurrent discovery batches', () => {
+  it('runs independent batches in parallel up to the concurrency cap and keeps deterministic order', async () => {
+    const input = Array.from({ length: 6 }, (_, i) => ({
+      path: `doc-${i}.docx`,
+      text: `Document ${i} Alfa SRL\n` + 'x'.repeat(119_500),
+    }));
+    let active = 0;
+    let peak = 0;
+    const moreFlags: boolean[] = [];
+    const result = await discoverEvidence(input, { provider }, async (files, more) => {
+      moreFlags.push(more);
+      active += 1;
+      peak = Math.max(peak, active);
+      const batchNum = Number(files[0]!.path.match(/\d+/)![0]);
+      await new Promise((resolve) => setTimeout(resolve, (6 - batchNum) * 5));
+      active -= 1;
+      return {
+        files: files.map((file) => ({
+          ...passage(file.passageId, 'Alfa SRL', '12345674'),
+          purposes: file.path === 'doc-5.docx' ? ['risks'] : [],
+        })),
+      };
+    });
+
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThanOrEqual(4);
+    expect(moreFlags.every(Boolean)).toBe(true);
+    expect(result.incomplete).toBeNull();
+    expect(result.files.map((file) => file.path)).toEqual(input.map((file) => file.path));
+    expect(result.files[5]?.purposes).toEqual(['risks']);
+  });
+});

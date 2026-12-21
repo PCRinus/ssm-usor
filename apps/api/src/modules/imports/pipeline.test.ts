@@ -26,13 +26,16 @@ import {
   ImportFailure,
   importFailureReason,
   importReasons,
+  mapConcurrent,
+  mapConcurrentSettled,
   maxPackCharacters,
   maxReadWaits,
   type PipelineDeps,
   readingCapBreach,
+  scanPageConcurrency,
   tooMuchText,
 } from './pipeline';
-import { startReadOf } from './pipeline-files';
+import { prepareFile, scanFile, scanPages, startReadOf } from './pipeline-files';
 import {
   consumeImportBatch,
   consumeImportDeadLetters,
@@ -50,6 +53,7 @@ import type {
   PartRecordRow,
 } from './records';
 import type { ClientSheets, RiskLibrary } from './risk-sheets';
+import { locatePage } from './sheet-steps';
 import {
   type ImportCopy,
   type ImportFileRow,
@@ -309,6 +313,12 @@ class World {
         [...this.files.values()]
           .filter((file) => file.import_id === id)
           .sort((a, b) => a.upload_path.localeCompare(b.upload_path)),
+      getFile: async (id, fileId) => {
+        const file = this.files.get(fileId);
+        return file && file.import_id === id ? file : null;
+      },
+      hasFilesInState: async (id, state) =>
+        [...this.files.values()].some((file) => file.import_id === id && file.state === state),
       updateFile: async (id, patch, from) => {
         const file = this.files.get(id)!;
         if (from && file.state !== from) return false;
@@ -653,12 +663,14 @@ function deps(overrides: Partial<PipelineDeps> = {}): PipelineDeps {
         world.objects.set(path, bytes);
         return true;
       },
-      list: async (folder) =>
-        [...world.objects.keys()].flatMap((path) =>
-          path.startsWith(`${folder}/`) && !path.slice(folder.length + 1).includes('/')
-            ? [path.slice(folder.length + 1)]
-            : []
-        ),
+      list: async (folder, search) =>
+        [...world.objects.keys()].flatMap((path) => {
+          if (!path.startsWith(`${folder}/`)) return [];
+          const name = path.slice(folder.length + 1);
+          if (name.includes('/')) return [];
+          if (search && !name.startsWith(search)) return [];
+          return [name];
+        }),
       copy: async (from, to, bucket) => {
         if (world.failCopyAfter !== null && world.clientFiles.size >= world.failCopyAfter) {
           throw new Error('Storage is down');
@@ -3595,4 +3607,134 @@ it('keeps an unnamed scanned continuation with its foreign cover and charges eac
     proposalSchema.parse(world.imports.get(importId)!.proposal).client.legalRepresentativeRole
       .options
   ).toEqual([]);
+});
+
+describe('bounded concurrency and direct import lookups', () => {
+  it('caps in-flight workers, preserves result order, and stops on error in mapConcurrent', async () => {
+    let active = 0;
+    let peak = 0;
+    const delays = [30, 5, 20, 1, 15, 10, 5];
+    const results = await mapConcurrent(delays, 3, async (delay, index) => {
+      active += 1;
+      peak = Math.max(peak, active);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      active -= 1;
+      return `item-${index}`;
+    });
+    expect(peak).toBeLessThanOrEqual(3);
+    expect(peak).toBeGreaterThan(1);
+    expect(results).toEqual(delays.map((_, index) => `item-${index}`));
+
+    const started: number[] = [];
+    await expect(
+      mapConcurrent([0, 1, 2, 3, 4, 5], 2, async (item) => {
+        started.push(item);
+        await new Promise((resolve) => setTimeout(resolve, item === 0 ? 5 : 20));
+        if (item === 0) throw new Error('boom');
+        return item;
+      })
+    ).rejects.toThrow('boom');
+    expect(started.length).toBeLessThan(6);
+
+    const settled = await mapConcurrentSettled([1, 2, 3], 2, async (item) => {
+      if (item === 2) throw new Error('bad');
+      return item * 10;
+    });
+    expect(settled).toEqual([
+      { status: 'fulfilled', value: 10 },
+      { status: 'rejected', reason: expect.any(Error) },
+      { status: 'fulfilled', value: 30 },
+    ]);
+  });
+
+  it('uses single-file DB queries and prefix-filtered Storage lists during prepare, scan, and locate', async () => {
+    world.addImport({ status: 'preparing', kind: 'employees' });
+    const photoSpec = { path: 'Fise/Popescu 1.jpg', mime: 'image/jpeg', bytes: strToU8('jpeg-1') };
+    const id = world.addFile(photoSpec, 0, 'uploaded');
+    const otherId = world.addFile({ ...photoSpec, path: 'Fise/Popescu 2.jpg' }, 1, 'uploaded');
+
+    const base = deps();
+    const listFilesSpy = vi.spyOn(base.store, 'listFiles');
+    const getFileSpy = vi.spyOn(base.store, 'getFile');
+    const hasStateSpy = vi.spyOn(base.store, 'hasFilesInState');
+    const listCalls: { folder: string; search?: string }[] = [];
+    const origList = base.objects.list;
+    base.objects.list = async (folder, search) => {
+      listCalls.push({ folder, search });
+      return origList(folder, search);
+    };
+
+    await prepareFile(base, importId, id);
+    expect(listFilesSpy).not.toHaveBeenCalled();
+    expect(getFileSpy).toHaveBeenCalledWith(importId, id);
+    expect(hasStateSpy).toHaveBeenCalledWith(importId, 'uploaded');
+
+    world.imports.get(importId)!.status = 'reading';
+    world.files.get(id)!.state = 'prepared';
+    world.files.get(otherId)!.state = 'prepared';
+    await scanFile(base, importId, id, 'msg-scan-file');
+    expect(listFilesSpy).not.toHaveBeenCalled();
+
+    listCalls.length = 0;
+    await scanPages(base, importId, id, [1], 'msg-scan-pages');
+    expect(listFilesSpy).not.toHaveBeenCalled();
+    expect(listCalls).toEqual([{ folder: `${organizationId}/${importId}`, search: `${id}.page-` }]);
+    expect(world.files.get(id)!.state).toBe('read');
+
+    listCalls.length = 0;
+    await locatePage(base, importId, id, 1);
+    expect(listFilesSpy).not.toHaveBeenCalled();
+    expect(listCalls).toEqual([
+      { folder: `${organizationId}/${importId}`, search: `${id}.page-1.` },
+    ]);
+  });
+
+  it('scans a 5-page batch with bounded concurrency and reads the source PDF once', async () => {
+    world.addImport({ status: 'reading', kind: 'client' });
+    const id = world.addFile(longScan, 0, 'prepared');
+    const file = world.files.get(id)!;
+    file.text_path = file.storage_path.replace(/\.pdf$/, '.json');
+    world.objects.set(
+      file.text_path,
+      strToU8(
+        JSON.stringify({
+          pageCount: 5,
+          pages: [1, 2, 3, 4, 5].map((number) => ({ number, text: '', isScan: true })),
+        })
+      )
+    );
+
+    let activeModel = 0;
+    let peakModel = 0;
+    const base = deps();
+    const origRead = base.objects.read;
+    let pdfReads = 0;
+    base.objects.read = async (path) => {
+      if (path === file.storage_path) {
+        pdfReads += 1;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      return origRead(path);
+    };
+    const origComplete = base.model!.complete.bind(base.model);
+    base.model = {
+      complete: async (request) => {
+        activeModel += 1;
+        peakModel = Math.max(peakModel, activeModel);
+        await new Promise((resolve) => setTimeout(resolve, 15));
+        activeModel -= 1;
+        return origComplete(request);
+      },
+    };
+
+    await scanPages(base, importId, id, [1, 2, 3, 4, 5], 'msg-batch');
+    expect(pdfReads).toBe(1);
+    expect(peakModel).toBeGreaterThan(1);
+    expect(peakModel).toBeLessThanOrEqual(scanPageConcurrency);
+    expect(world.files.get(id)!.state).toBe('read');
+    const saved = JSON.parse(strFromU8(world.objects.get(file.text_path)!)) as {
+      readings: Record<string, unknown>;
+    };
+    expect(Object.keys(saved.readings)).toHaveLength(5);
+  });
 });

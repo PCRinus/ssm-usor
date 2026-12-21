@@ -53,7 +53,8 @@ export async function keptAnswer<T>(
     .then((bytes) => JSON.parse(decoder.decode(bytes)) as T)
     .catch(async (error: unknown) => {
       // A transient read failure must not turn a paid answer into a cache miss.
-      if ((await deps.objects.list(folderOf(row))).includes(name + '.json')) throw error;
+      if ((await deps.objects.list(folderOf(row), `${name}.json`)).includes(name + '.json'))
+        throw error;
       return null;
     });
   if (kept) return kept;

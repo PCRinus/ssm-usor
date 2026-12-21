@@ -18,8 +18,10 @@ import {
   ImportFailure,
   importReasons,
   isTransient,
+  mapConcurrent,
   type PipelineDeps,
   sendAll,
+  storageConcurrency,
   transition,
 } from './pipeline';
 import {
@@ -39,12 +41,19 @@ import {
   startReadOf,
 } from './pipeline-files';
 import { employeeReadingFlags } from './reading-flags';
-import { asJson, type ImportFileRow, type ImportRow, type ImportStatus } from './store';
+import {
+  asJson,
+  getImportFile,
+  type ImportFileRow,
+  type ImportRow,
+  type ImportStatus,
+} from './store';
 
 // An employee import has no sorting: each page says its own kind as it is read (ADR 032). Only
 // what is not a photograph or a PDF is set aside, which the upload already refuses.
 export async function keepSheets(deps: PipelineDeps, row: ImportRow) {
-  const files = (await deps.store.listFiles(row.id)).filter((file) => sortedStates.has(file.state));
+  const allFiles = await deps.store.listFiles(row.id);
+  const files = allFiles.filter((file) => sortedStates.has(file.state));
   if (files.length === 0) throw new ImportFailure(importReasons.nothingPrepared);
   const sheets: ImportFileRow[] = [];
   let pages = 0;
@@ -61,7 +70,7 @@ export async function keepSheets(deps: PipelineDeps, row: ImportRow) {
   if (pages > importLimits.employees.scannedPages) {
     throw new ImportFailure(importReasons.tooManyScans.employees);
   }
-  const charged = importStartCredits('employees', startReadOf(await deps.store.listFiles(row.id)));
+  const charged = importStartCredits('employees', startReadOf(allFiles));
   if (!(await deps.store.settleSheetPages(row, pages - charged))) {
     throw new ImportFailure(importReasons.creditsShort);
   }
@@ -106,9 +115,9 @@ export async function locatePage(
 ) {
   const row = await locating(deps, importId);
   if (!row) return;
-  const file = (await deps.store.listFiles(importId)).find((each) => each.id === fileId);
+  const file = await getImportFile(deps.store, importId, fileId);
   if (!file) return;
-  const names = new Set(await deps.objects.list(folderOf(row)));
+  const names = new Set(await deps.objects.list(folderOf(row), `${file.id}.page-${page}.`));
   const name = (path: string) => path.slice(path.lastIndexOf('/') + 1);
   const target = pageLocationsPathOf(file, page);
   const readingPath = pageReadingPathOf(file, page);
@@ -162,7 +171,9 @@ async function sheetPagesOf(
     (a, b) => pathOrder.compare(a.upload_path, b.upload_path) || a.id.localeCompare(b.id)
   );
   const pages: SheetPageInput[] = [];
-  for (const entry of await Promise.all(ordered.map((file) => loadPrepared(deps.objects, file)))) {
+  for (const entry of await mapConcurrent(ordered, storageConcurrency, (file) =>
+    loadPrepared(deps.objects, file)
+  )) {
     const sheets = entry.pages?.sheets ?? {};
     for (const page of entry.pages?.pages ?? []) {
       pages.push({
@@ -179,7 +190,8 @@ async function sheetPagesOf(
 
 export async function checkSheets(deps: PipelineDeps, row: ImportRow) {
   if (!row.client_id) throw new ImportFailure(importReasons.failed);
-  const files = (await deps.store.listFiles(row.id)).filter((file) => file.state === 'read');
+  const allFiles = await deps.store.listFiles(row.id);
+  const files = allFiles.filter((file) => file.state === 'read');
   const today = romanianToday();
   const [pages, client] = await Promise.all([
     sheetPagesOf(deps, files),
@@ -189,7 +201,7 @@ export async function checkSheets(deps: PipelineDeps, row: ImportRow) {
   const ready = await deps.store.advance(row.id, 'checking', {
     status: 'ready',
     proposal: asJson(proposal),
-    reading_flags: asJson(employeeReadingFlags(await deps.store.listFiles(row.id), proposal)),
+    reading_flags: asJson(employeeReadingFlags(allFiles, proposal)),
     ready_at: new Date().toISOString(),
   });
   if (!ready) return;

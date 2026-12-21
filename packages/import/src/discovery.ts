@@ -291,6 +291,8 @@ function uniqueAnswers(answer: SortingAnswer) {
   return unique;
 }
 
+const discoveryBatchConcurrency = 4;
+
 export async function discoverEvidence(
   input: TextFile[],
   identity: { provider: ProviderIdentity; client?: ExistingClient },
@@ -307,29 +309,90 @@ export async function discoverEvidence(
   const findings = input.map((): Finding[] => []);
   const employers: PrintedEmployers[] = input.map(() => ({ current: null, byCui: new Map() }));
   const missing = new Set<number>();
-  let batch: Passage[] = [];
+
+  const allBatches: Passage[][] = [];
+  let current: Passage[] = [];
   let size = 0;
-  let sent = 0;
   let nextId = 1;
+  for (const [index, file] of input.entries()) {
+    if (!file.text.trim()) continue;
+    for (const segment of passages(file, index)) {
+      const passage = { ...segment, passageId: 'P' + nextId++ };
+      if (
+        current.length > 0 &&
+        (size + passage.text.length > discoveryLimits.batch ||
+          current.length >= discoveryLimits.entries)
+      ) {
+        allBatches.push(current);
+        current = [];
+        size = 0;
+      }
+      current.push(passage);
+      size += passage.text.length;
+    }
+  }
+  if (current.length > 0) allBatches.push(current);
+
+  const more = allBatches.length > 1;
+  const batchResults = new Array<Map<string, SortingAnswer['files'][number] | null> | null>(
+    allBatches.length
+  ).fill(null);
+  let nextBatch = 0;
+  let reserved = 0;
   let exhausted = false;
-  const flush = async (more: boolean) => {
-    if (!batch.length) return;
-    const answer = await ask(batch, more);
-    sent++;
-    const byId = uniqueAnswers(answer);
-    const omitted = batch.filter((part) => !byId.get(part.passageId));
-    if (omitted.length && sent < discoveryLimits.batches) {
-      const retry = await ask(omitted, false);
-      sent++;
-      const retried = uniqueAnswers(retry);
-      for (const { passageId } of omitted) byId.set(passageId, retried.get(passageId) ?? null);
-    } else if (omitted.length) exhausted = true;
+  let failed = false;
+
+  const workerCount = Math.min(discoveryBatchConcurrency, allBatches.length);
+  await Promise.all(
+    Array.from({ length: workerCount }, async () => {
+      while (!failed) {
+        if (nextBatch >= allBatches.length) return;
+        if (reserved >= discoveryLimits.batches) {
+          exhausted = true;
+          return;
+        }
+        const batchIndex = nextBatch++;
+        reserved++;
+        const batch = allBatches[batchIndex]!;
+        try {
+          const answer = await ask(batch, more);
+          const byId = uniqueAnswers(answer);
+          const omitted = batch.filter((part) => !byId.get(part.passageId));
+          if (omitted.length > 0) {
+            if (reserved < discoveryLimits.batches) {
+              reserved++;
+              const retry = await ask(omitted, false);
+              const retried = uniqueAnswers(retry);
+              for (const { passageId } of omitted) {
+                byId.set(passageId, retried.get(passageId) ?? null);
+              }
+            } else {
+              exhausted = true;
+            }
+          }
+          batchResults[batchIndex] = byId;
+        } catch (error) {
+          failed = true;
+          throw error;
+        }
+      }
+    })
+  );
+
+  for (let batchIndex = 0; batchIndex < allBatches.length; batchIndex++) {
+    const batch = allBatches[batchIndex]!;
+    const byId = batchResults[batchIndex];
+    if (!byId) {
+      exhausted = true;
+      for (const passage of batch) missing.add(passage.index);
+      continue;
+    }
     for (const passage of batch) {
       const match = byId.get(passage.passageId);
       if (match) {
         const triage = fileTriageSchema.parse({ ...match, path: passage.path });
         const text = input[passage.index]!.text;
-        const finding = {
+        findings[passage.index]!.push({
           triage,
           owner: passageEmployer(
             employerOf(triage, identity.provider),
@@ -339,32 +402,10 @@ export async function discoverEvidence(
           ),
           ranges: clientRanges(passage, match.clientBlocks, text),
           core: passage.core,
-        };
-        findings[passage.index]!.push(finding);
+        });
       } else missing.add(passage.index);
     }
-    batch = [];
-    size = 0;
-  };
-  for (const [index, file] of input.entries()) {
-    if (!file.text.trim()) continue;
-    for (const segment of passages(file, index)) {
-      const passage = { ...segment, passageId: 'P' + nextId++ };
-      if (
-        size + passage.text.length > discoveryLimits.batch ||
-        batch.length >= discoveryLimits.entries
-      )
-        await flush(true);
-      if (sent >= discoveryLimits.batches) {
-        exhausted = true;
-        missing.add(index);
-        break;
-      }
-      batch.push(passage);
-      size += passage.text.length;
-    }
   }
-  await flush(false);
   for (const [index, file] of files.entries()) file.triage = summarize(file.path, findings[index]!);
   const target = sortFiles(files, identity).company;
   for (const [index, file] of files.entries()) {

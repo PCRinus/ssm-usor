@@ -41,7 +41,14 @@ import {
   toSummary,
   wrongKind,
 } from './import-queries';
-import { characterCount, describe, readingCapBreach, sendAll } from './pipeline';
+import {
+  characterCount,
+  describe,
+  mapConcurrent,
+  readingCapBreach,
+  sendAll,
+  storageConcurrency,
+} from './pipeline';
 import { fileToRead, loadPrepared, startReadOf } from './pipeline-files';
 import { importRecords } from './records';
 import type {
@@ -463,10 +470,10 @@ export const readImportFile: RouteHandler<typeof readImportFileRoute, ApiEnv> = 
     { id: importId, organization_id: c.get('membership').organizationId }
   );
   const toRead = (
-    await Promise.all(
-      files
-        .filter((each) => each.state === 'read' || each === file)
-        .map((each) => loadPrepared({ read: objects.readImportObject }, each))
+    await mapConcurrent(
+      files.filter((each) => each.state === 'read' || each === file),
+      storageConcurrency,
+      (each) => loadPrepared({ read: objects.readImportObject }, each)
     )
   ).map((entry) => {
     const ranges = inventory[entry.file.id]?.ranges;
