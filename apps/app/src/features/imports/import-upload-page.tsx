@@ -162,7 +162,10 @@ export function ImportUploadPage({ client }: { client?: ImportClient }) {
             </Button>
           }
         >
-          <strong className="font-semibold">{notice.name}</strong> {notice.text}
+          <strong className="font-semibold">
+            <Masked>{notice.name}</Masked>
+          </strong>{' '}
+          {notice.text}
         </Notice>
       ))}
       {over && (

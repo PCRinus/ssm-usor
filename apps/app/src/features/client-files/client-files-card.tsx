@@ -410,8 +410,8 @@ export function ClientFilesCard({
                       'Scoate filtrul sau schimbă căutarea.'
                     ) : (
                       <>
-                        Niciun fișier nu are „{fileName({ name: search.q?.trim() ?? '' })}” în nume
-                        sau în notă.
+                        Niciun fișier nu are „<Masked>{search.q?.trim()}</Masked>” în nume sau în
+                        notă.
                       </>
                     )}
                   </EmptyState>
@@ -476,6 +476,7 @@ export function ClientFilesCard({
       <RenameClientFileDialog
         clientId={client.id}
         file={renaming}
+        personal={Boolean(employee)}
         onClose={() => setRenaming(null)}
       />
       <DeleteClientFileDialog

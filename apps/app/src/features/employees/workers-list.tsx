@@ -4,6 +4,7 @@ import { SearchX } from 'lucide-react';
 import { ApiHttpError } from '@/api/http';
 import { EmptyState } from '@/components/empty-state';
 import { LoadFailed } from '@/components/load-failed';
+import { Masked } from '@/components/replay';
 import { noOrganizationMessage } from '@/lib/api-errors';
 
 import { workerNoun } from './employee-format';
@@ -53,9 +54,13 @@ export function WorkersNoMatch({
         </Button>
       }
     >
-      {filtered
-        ? `${who} nu se potrivește filtrelor alese${q ? ' și căutării' : ''}. Scoate unul dintre filtrele de mai sus sau pornește din nou de la toți lucrătorii.`
-        : `${who} nu se potrivește căutării „${q}”. Caută după nume sau marcă.`}
+      {filtered ? (
+        `${who} nu se potrivește filtrelor alese${q ? ' și căutării' : ''}. Scoate unul dintre filtrele de mai sus sau pornește din nou de la toți lucrătorii.`
+      ) : (
+        <>
+          {who} nu se potrivește căutării „<Masked>{q}</Masked>”. Caută după nume sau marcă.
+        </>
+      )}
     </EmptyState>
   );
 }

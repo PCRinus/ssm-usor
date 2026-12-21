@@ -59,15 +59,25 @@ function changeFailure(cause: unknown, fallback: string) {
 export function RenameClientFileDialog({
   clientId,
   file,
+  personal,
   onClose,
 }: {
   clientId: string;
   file: ClientFile | null;
+  personal: boolean;
   onClose: () => void;
 }) {
   return (
     <FormDialog open={file !== null} onClose={onClose}>
-      {file && <RenameForm key={file.id} clientId={clientId} file={file} onClose={onClose} />}
+      {file && (
+        <RenameForm
+          key={file.id}
+          clientId={clientId}
+          file={file}
+          personal={personal}
+          onClose={onClose}
+        />
+      )}
     </FormDialog>
   );
 }
@@ -75,10 +85,12 @@ export function RenameClientFileDialog({
 function RenameForm({
   clientId,
   file,
+  personal,
   onClose,
 }: {
   clientId: string;
   file: ClientFile;
+  personal: boolean;
   onClose: () => void;
 }) {
   const { request, queryClient } = useApi();
@@ -118,7 +130,8 @@ function RenameForm({
         <DialogHeader>
           <DialogTitle>Redenumește fișierul</DialogTitle>
           <DialogDescription className="wrap-anywhere">
-            Încărcat ca „{file.originalFileName}”. Poți adăuga și o notă despre el.
+            Încărcat ca „<span {...(personal && replayMask)}>{file.originalFileName}</span>”. Poți
+            adăuga și o notă despre el.
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="mt-5 grid gap-5">

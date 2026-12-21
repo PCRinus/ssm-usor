@@ -149,6 +149,9 @@ function expectIdentified(events: Events, subject: CaptureSubject) {
   expect(new Set(events.map(({ properties }) => properties.distinct_id))).toEqual(
     new Set([subject.accountId])
   );
+  expect(new Set(events.map(({ properties }) => properties.$geoip_disable))).toEqual(
+    new Set([true])
+  );
   expect(personSets(events)).toContainEqual(expect.objectContaining(subject.person));
   expect(JSON.stringify(events)).not.toContain('$anon_distinct_id');
 }
@@ -251,7 +254,13 @@ describe('the four combinations', () => {
     expectIdentified(events, ana);
     const person = events.filter(({ event }) => event !== '$snapshot');
     expect(person.map((event) => event.properties)).toStrictEqual([
-      { token, distinct_id: ana.accountId, $process_person_profile: true, $set: ana.person },
+      {
+        token,
+        distinct_id: ana.accountId,
+        $process_person_profile: true,
+        $geoip_disable: true,
+        $set: ana.person,
+      },
     ]);
     expect(JSON.stringify(events)).not.toContain(ana.group!.key);
   });

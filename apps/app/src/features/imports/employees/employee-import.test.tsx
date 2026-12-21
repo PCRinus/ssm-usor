@@ -16,6 +16,7 @@ import {
 } from '@/test/employee-import-fixture';
 import { mountApp } from '@/test/mount';
 import { clientRecord, employeeListItem } from '@/test/records';
+import { replayedText } from '@/test/replay';
 
 import { pollMs } from '../use-import';
 
@@ -719,6 +720,8 @@ describe('the photographs no one has', () => {
     expect(within(dialog).getByRole('heading', { level: 2 }).textContent).toBe(
       'A cui e fotografia IMG_p5.jpg?'
     );
+    expect(replayedText(section)).not.toContain('IMG_p5');
+    expect(replayedText(dialog)).not.toContain('IMG_p5');
     await user.selectOptions(within(dialog).getByRole('combobox'), 'Pop Elena');
     await user.click(within(dialog).getByTestId('employee-unplaced-save'));
     await waitFor(() =>

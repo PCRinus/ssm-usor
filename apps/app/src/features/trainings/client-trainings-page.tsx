@@ -36,6 +36,7 @@ import { PendingCountLabel } from '@/components/list-filters/pending-count-label
 import type { ListFilterValues } from '@/components/list-filters/types';
 import { listFilterSearch, periodSearch, periodValue } from '@/components/list-filters/url';
 import { useListSearch } from '@/components/list-filters/use-list-search';
+import { Masked } from '@/components/replay';
 import { SearchInput } from '@/components/search-input';
 import { useAuth } from '@/features/auth/auth-context';
 import { WorkersListError } from '@/features/employees/workers-list';
@@ -305,9 +306,14 @@ export function ClientTrainingsPage() {
                   </Button>
                 }
               >
-                {filtered
-                  ? `Nicio instruire${domain ? ` ${trainingDomainLabels[domain]}` : ''} nu se potrivește filtrelor alese${q ? ' și căutării' : ''}. Scoate unul dintre filtrele de mai sus sau pornește din nou de la toate instruirile.`
-                  : `Niciun participant nu se potrivește căutării „${q}”. Caută după numele unui participant.`}
+                {filtered ? (
+                  `Nicio instruire${domain ? ` ${trainingDomainLabels[domain]}` : ''} nu se potrivește filtrelor alese${q ? ' și căutării' : ''}. Scoate unul dintre filtrele de mai sus sau pornește din nou de la toate instruirile.`
+                ) : (
+                  <>
+                    Niciun participant nu se potrivește căutării „<Masked>{q}</Masked>”. Caută după
+                    numele unui participant.
+                  </>
+                )}
               </EmptyState>
             ) : (
               <EmptyState

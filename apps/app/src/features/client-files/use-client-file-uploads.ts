@@ -9,6 +9,7 @@ import {
 } from '@/api/generated/api';
 import { apiUpload } from '@/api/http';
 import { useApi } from '@/api/use-api';
+import { maskPeople } from '@/components/mask-people';
 import { isReadOnlyError } from '@/lib/api-errors';
 
 import { fileCountLabel, refusalBeforeUpload, uploadFailureMessage } from './client-file-format';
@@ -67,7 +68,9 @@ export function useClientFileUploads(
     if (batch.remaining > 0 || batch.failed > 0) return;
     toast.success(
       batch.uploaded.length === 1
-        ? `„${batch.uploaded[0]}” a fost încărcat.`
+        ? employeeId
+          ? maskPeople`„${batch.uploaded[0]}” a fost încărcat.`
+          : `„${batch.uploaded[0]}” a fost încărcat.`
         : `Au fost încărcate ${fileCountLabel(batch.uploaded.length)}.`
     );
     onAllUploaded();

@@ -19,6 +19,7 @@ import { apiErrorBody, apiErrorReason, ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
 import { PublicFrame, PublicFrameAction } from '@/app/public-frame';
 import { Field } from '@/components/form-field';
+import { maskPeople } from '@/components/mask-people';
 import { PasswordInput } from '@/components/password-input';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { useMe } from '@/features/account/use-me';
@@ -194,8 +195,10 @@ export function AcceptInvitationPage() {
 
   const description = (
     <>
-      {invitation.inviterName ? `${invitation.inviterName} te invită` : 'Ai fost invitat(ă)'} în
-      organizația <strong className="text-foreground">{invitation.organizationName}</strong>, ca{' '}
+      {invitation.inviterName
+        ? maskPeople`${invitation.inviterName} te invită`
+        : 'Ai fost invitat(ă)'}{' '}
+      în organizația <strong className="text-foreground">{invitation.organizationName}</strong>, ca{' '}
       {roleLabels[invitation.role].toLowerCase()}. Invitația este valabilă până pe{' '}
       {formatDay(invitation.expiresAt)}.
     </>

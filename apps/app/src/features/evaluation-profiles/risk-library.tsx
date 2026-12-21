@@ -33,6 +33,7 @@ import type { ListFilterFacet, ListFilterValues } from '@/components/list-filter
 import { listFilterSearch } from '@/components/list-filters/url';
 import { useListSearch } from '@/components/list-filters/use-list-search';
 import { LoadFailed } from '@/components/load-failed';
+import { Masked } from '@/components/replay';
 import { SearchInput } from '@/components/search-input';
 import { isEmptyOrLoading } from '@/lib/list-state';
 
@@ -303,9 +304,14 @@ export function RiskLibrary({ search }: { search: RiskLibrarySearch }) {
                   </Button>
                 }
               >
-                {filtered
-                  ? `Nicio evaluare ${state} nu se potrivește ${q ? 'căutării și filtrelor alese' : 'filtrelor alese'}. Scoate unul dintre filtrele de mai sus sau șterge-le pe toate.`
-                  : `Nicio evaluare ${state} nu are „${q}” în numele postului. Verifică scrierea sau caută după o parte din nume.`}
+                {filtered ? (
+                  `Nicio evaluare ${state} nu se potrivește ${q ? 'căutării și filtrelor alese' : 'filtrelor alese'}. Scoate unul dintre filtrele de mai sus sau șterge-le pe toate.`
+                ) : (
+                  <>
+                    Nicio evaluare {state} nu are „<Masked>{q}</Masked>” în numele postului.
+                    Verifică scrierea sau caută după o parte din nume.
+                  </>
+                )}
               </EmptyState>
             ) : archived ? (
               <EmptyState

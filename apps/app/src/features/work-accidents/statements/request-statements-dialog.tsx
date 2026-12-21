@@ -19,6 +19,7 @@ import { requestWorkAccidentStatements } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
+import { Masked } from '@/components/replay';
 
 import {
   agreementStandingLines,
@@ -142,13 +143,13 @@ function RequestForm({
         <DialogBody className="grid gap-3">
           {unreached.other.length > 0 && (
             <Notice variant="warning" data-testid="request-statements-unreached">
-              {unreached.other.join(', ')}: verifică datele de contact și trimite din nou sau ia
-              declarația pe hârtie.
+              <Masked>{unreached.other.join(', ')}</Masked>: verifică datele de contact și trimite
+              din nou sau ia declarația pe hârtie.
             </Notice>
           )}
           {unreached.trial.length > 0 && (
             <Notice variant="warning" data-testid="request-statements-unreached">
-              {unreached.trial.join(', ')}: {statementSmsTrialMessage}
+              <Masked>{unreached.trial.join(', ')}</Masked>: {statementSmsTrialMessage}
             </Notice>
           )}
         </DialogBody>
@@ -210,7 +211,7 @@ function RequestForm({
                     onCheckedChange={(checked) => toggle(candidate, checked === true)}
                   />
                   <label htmlFor={id} className="min-w-0 flex-1 text-sm">
-                    <span className="font-medium">{candidate.name}</span>
+                    <Masked className="font-medium">{candidate.name}</Masked>
                     <span className="text-muted-foreground">
                       , {[candidate.jobTitle, candidate.workplace].filter(Boolean).join(', ')}
                     </span>

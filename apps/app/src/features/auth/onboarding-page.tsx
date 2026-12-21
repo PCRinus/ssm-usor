@@ -23,6 +23,7 @@ import { useApi } from '@/api/use-api';
 import { replayShow } from '@/app/observability/replay-masking';
 import { PublicFrame, PublicFrameAction } from '@/app/public-frame';
 import { Field, FieldMessage } from '@/components/form-field';
+import { maskPeople } from '@/components/mask-people';
 import { useRevealErrors } from '@/components/use-reveal-errors';
 import { useMe } from '@/features/account/use-me';
 import { AnafLookupButton } from '@/features/clients/anaf-lookup-button';
@@ -208,7 +209,7 @@ function OnboardingForm({ me, onCreated }: { me: MeResponse; onCreated: () => vo
             {pending.map((invitation) => (
               <li key={`${invitation.organizationName}-${invitation.expiresAt}`}>
                 <strong>{invitation.organizationName}</strong>
-                {invitation.inviterName && `, de la ${invitation.inviterName}`}, ca{' '}
+                {invitation.inviterName && maskPeople`, de la ${invitation.inviterName}`}, ca{' '}
                 {roleLabels[invitation.role].toLowerCase()}
               </li>
             ))}

@@ -19,6 +19,7 @@ import {
 import { cn } from '@ssm-usor/ui/lib/utils';
 import type { ReactNode } from 'react';
 
+import { replayMask } from '@/app/observability/replay-masking';
 import { EditedTag } from '@/features/imports/review-parts';
 
 import { formatValue, hoursUnit, type ScreenColumn, screenColumns } from './labels';
@@ -176,6 +177,7 @@ export function ReportTable({
                 key={column.key}
                 data-testid={`itm-report-cell-${column.key}`}
                 className={cn('align-top', column.wrap && ['whitespace-normal', column.wrap])}
+                {...(column.key === 'people' && replayMask)}
               >
                 {frozen ? (
                   <CellContent report={report} row={row} column={column.key} frozen />

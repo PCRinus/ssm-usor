@@ -7,6 +7,8 @@ import {
   participantErrorReasons,
 } from '@ssm-usor/contracts';
 
+import { maskPeople } from '@/components/mask-people';
+
 import { participantReasonMessage } from './participant-errors';
 import type { SmsBlock } from './sms-rules';
 
@@ -46,10 +48,10 @@ export const nameOf = (invitee: Pick<ImportInvitee, 'lastName' | 'firstName'>) =
 
 export function formerEmployeesSentence(formers: ImportInvitee[]) {
   if (formers.length === 0) return null;
-  if (formers.length === 1) return `${nameOf(formers[0]!)} nu apare: e fost lucrător.`;
+  if (formers.length === 1) return maskPeople`${nameOf(formers[0]!)} nu apare: e fost lucrător.`;
   if (formers.length <= 3) {
     const names = formers.map(nameOf);
-    return `${names.slice(0, -1).join(', ')} și ${names.at(-1)} nu apar: sunt foști lucrători.`;
+    return maskPeople`${names.slice(0, -1).join(', ')} și ${names.at(-1)} nu apar: sunt foști lucrători.`;
   }
   return `${countOf(formers.length, 'fost lucrător', 'foști lucrători')} nu apar.`;
 }

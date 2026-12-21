@@ -467,9 +467,11 @@ describe('bulk invitation wording', () => {
     const formers = ['Bârsan', 'Pop', 'Rusu', 'Toma'].map((name) =>
       invitee(name, 'Ion', { current: false })
     );
-    expect(formerEmployeesSentence(formers.slice(0, 2))).toBe(
-      'Bârsan Ion și Pop Ion nu apar: sunt foști lucrători.'
-    );
+    const { container } = render(formerEmployeesSentence(formers.slice(0, 2)));
+    expect(container.textContent).toBe('Bârsan Ion și Pop Ion nu apar: sunt foști lucrători.');
+    expect(
+      [...container.querySelectorAll('[data-replay-mask]')].map((name) => name.textContent)
+    ).toEqual(['Bârsan Ion', 'Pop Ion']);
     expect(formerEmployeesSentence(formers)).toBe('4 foști lucrători nu apar.');
   });
 });

@@ -406,8 +406,10 @@ function Admission({ row, page, pages }: { row: SheetRow; page: SheetPage; pages
       <span className="col-start-2 col-end-[-1] row-start-1 flex min-h-6 items-center">
         <span>
           <span className="font-medium">Admis la lucru</span> la {dateLabel(admission.admittedOn)}
+          {admission.admittedByName && maskPeople`, de ${admission.admittedByName}`}
           {admission.admittedByName &&
-            `, de ${[admission.admittedByName, admission.admittedByJobTitle].filter(Boolean).join(', ')}`}
+            admission.admittedByJobTitle &&
+            `, ${admission.admittedByJobTitle}`}
         </span>
       </span>
     </div>

@@ -19,6 +19,7 @@ import {
   readImportFile,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
+import { Masked } from '@/components/replay';
 
 import { importErrorMessage } from './import-format';
 
@@ -73,8 +74,8 @@ export function ReadSetAsideButton({
           <DialogHeader>
             <DialogTitle>Includem fișierul în citirea clientului?</DialogTitle>
             <DialogDescription>
-              Citim „{file.fileName}” împreună cu celelalte documente și facem o propunere nouă. Ce
-              ai schimbat în propunerea de acum se pierde.
+              Citim „<Masked>{file.fileName}</Masked>” împreună cu celelalte documente și facem o
+              propunere nouă. Ce ai schimbat în propunerea de acum se pierde.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

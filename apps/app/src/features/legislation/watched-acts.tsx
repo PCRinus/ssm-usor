@@ -13,6 +13,7 @@ import type { ListFilterValues } from '@/components/list-filters/types';
 import { listFilterSearch } from '@/components/list-filters/url';
 import { useListSearch } from '@/components/list-filters/use-list-search';
 import { LoadFailed } from '@/components/load-failed';
+import { Masked } from '@/components/replay';
 import { SearchInput } from '@/components/search-input';
 
 import { useLegalActs } from './use-legal-acts';
@@ -158,9 +159,14 @@ export function WatchedActs() {
                     </Button>
                   }
                 >
-                  {filtered
-                    ? `Niciun act urmărit nu se potrivește filtrelor alese${search.q ? ' și căutării' : ''}. Scoate unul dintre filtrele de mai sus sau șterge-le pe toate.`
-                    : `Niciun act urmărit nu se potrivește căutării „${search.q}”. Caută după număr, nume sau subiect.`}
+                  {filtered ? (
+                    `Niciun act urmărit nu se potrivește filtrelor alese${search.q ? ' și căutării' : ''}. Scoate unul dintre filtrele de mai sus sau șterge-le pe toate.`
+                  ) : (
+                    <>
+                      Niciun act urmărit nu se potrivește căutării „<Masked>{search.q}</Masked>”.
+                      Caută după număr, nume sau subiect.
+                    </>
+                  )}
                 </EmptyState>
               }
             />

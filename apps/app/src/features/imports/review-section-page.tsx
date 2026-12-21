@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 
 import type { ImportDetail } from '@/api/generated/api';
+import { replayMask } from '@/app/observability/replay-masking';
 import { keepOpener } from '@/app/opener';
 import { TitleWithBack } from '@/components/back-link';
 import { LoadFailed } from '@/components/load-failed';
@@ -22,7 +23,13 @@ import {
   ResponsibleSection,
   WorkplacesSection,
 } from './review-items';
-import { type SectionId, sectionIds, sectionLabels, vatPayerInForce } from './review-model';
+import {
+  namesPerson,
+  type SectionId,
+  sectionIds,
+  sectionLabels,
+  vatPayerInForce,
+} from './review-model';
 import { LinkButton, StatusTag } from './review-parts';
 import { sectionReviewHints } from './review-summary';
 import { type SectionStatus } from './review-types';
@@ -104,7 +111,11 @@ export function ReviewSectionPage({
             <ul className="grid gap-1">
               {hints.map((hint, index) => (
                 <li key={`${hint.anchor}-${index}`}>
-                  <LinkButton className="text-left underline" onClick={() => reveal([hint.anchor])}>
+                  <LinkButton
+                    className="text-left underline"
+                    onClick={() => reveal([hint.anchor])}
+                    {...(namesPerson(hint) && replayMask)}
+                  >
                     {hint.text}
                   </LinkButton>
                 </li>

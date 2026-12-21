@@ -100,6 +100,8 @@ import {
   itemStates,
   meansTaken,
   nameSpellings,
+  personalFlag,
+  personalLists,
   roleLabel,
   sameValue,
   secondRegisteredOfficeNote,
@@ -356,8 +358,6 @@ function NameChoice({ state, context }: { state: ItemState; context: ItemsContex
   );
 }
 
-const personalLists = new Set<ItemList>(['responsiblePersons', 'employees']);
-
 const switchIdOf = (state: ItemState) => `include-${state.list}-${state.item.id}`;
 
 function setIncluded(context: ItemsContext, state: ItemState, included: boolean) {
@@ -500,7 +500,7 @@ function ItemRow({
             ))}
           <NameChoice state={state} context={context} />
           {flags.map((flag) => (
-            <RowNote key={`${flag.path}-${flag.code}`}>
+            <RowNote key={`${flag.path}-${flag.code}`} personal={personalFlag(flag)}>
               {flagNote(flag, context.proposal, context.changes)}
             </RowNote>
           ))}
@@ -622,7 +622,14 @@ function OptionalBox({
               >
                 {(toggle) => (
                   <SwitchRow
-                    title={<span className="text-sm font-medium wrap-anywhere">{name}</span>}
+                    title={
+                      <span
+                        className="text-sm font-medium wrap-anywhere"
+                        {...(personalLists.has(state.list) && replayMask)}
+                      >
+                        {name}
+                      </span>
+                    }
                     toggle={toggle}
                     details={
                       line && (
@@ -724,7 +731,7 @@ const quoteAside = (sources: Source[], openSource: () => void) => {
         <div className="grid min-w-0 flex-1 basis-48 gap-1">
           <h3 className="text-base leading-snug font-semibold text-foreground">Din document</h3>
           <p className="text-sm leading-5 wrap-anywhere text-muted-foreground">
-            {first.file.split('/').at(-1)}
+            <Masked>{first.file.split('/').at(-1)}</Masked>
           </p>
         </div>
         <SourceButton sources={sources} onOpen={openSource} />

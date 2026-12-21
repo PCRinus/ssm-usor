@@ -44,6 +44,7 @@ import type { ListFilterFacet, ListFilterValues } from '@/components/list-filter
 import { listFilterSearch } from '@/components/list-filters/url';
 import { useListSearch } from '@/components/list-filters/use-list-search';
 import { LoadFailed } from '@/components/load-failed';
+import { Masked } from '@/components/replay';
 import { SearchInput } from '@/components/search-input';
 import { useMe } from '@/features/account/use-me';
 import { StartWays } from '@/features/imports/start-ways';
@@ -366,9 +367,14 @@ export function ClientsPage() {
                   </Button>
                 }
               >
-                {filtered
-                  ? `Niciun client ${archived ? 'arhivat' : 'activ'} nu se potrivește filtrelor alese${q ? ' și căutării' : ''}. Scoate unul dintre filtrele de mai sus sau șterge-le pe toate.`
-                  : `Niciun client ${archived ? 'arhivat' : 'activ'} nu se potrivește căutării „${q}”. Caută după nume, CUI sau localitate.`}
+                {filtered ? (
+                  `Niciun client ${archived ? 'arhivat' : 'activ'} nu se potrivește filtrelor alese${q ? ' și căutării' : ''}. Scoate unul dintre filtrele de mai sus sau șterge-le pe toate.`
+                ) : (
+                  <>
+                    Niciun client {archived ? 'arhivat' : 'activ'} nu se potrivește căutării „
+                    <Masked>{q}</Masked>”. Caută după nume, CUI sau localitate.
+                  </>
+                )}
               </EmptyState>
             ) : archived ? (
               <EmptyState icon={Archive} title="Niciun client arhivat" data-testid="clients-empty">

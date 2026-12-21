@@ -124,13 +124,9 @@ describe('organization export formatting', () => {
     expect(formatArchiveSize(Math.round(1.4 * 1024 ** 3))).toBe('1,4 GB');
   });
 
-  it('formats the requested line in Bucharest time with and without a requester name', () => {
-    const timestamp = '2026-12-20T12:41:00Z';
-    expect(formatRequestedLine('Ana Popescu', timestamp, 312 * 1024 * 1024)).toBe(
-      'Cerută de Ana Popescu pe 20 decembrie, la 14:41 · 312 MB'
-    );
-    expect(formatRequestedLine(null, timestamp, 312 * 1024 * 1024)).toBe(
-      'Cerută pe 20 decembrie, la 14:41 · 312 MB'
+  it('formats when the archive was requested in Bucharest time', () => {
+    expect(formatRequestedLine('2026-12-20T12:41:00Z', 312 * 1024 * 1024)).toBe(
+      'pe 20 decembrie, la 14:41 · 312 MB'
     );
   });
 
@@ -270,6 +266,7 @@ describe('Export date tab', () => {
     expect(preparing.textContent).toBe(
       'Durează câteva minute. Trimitem un email către Mihai Ionescu când e gata, așa că poți închide pagina.'
     );
+    expect(screen.getByText('Mihai Ionescu').hasAttribute('data-replay-mask')).toBe(true);
   });
 
   it('uses a neutral phrase in the preparing state when another requester has no stored name', async () => {

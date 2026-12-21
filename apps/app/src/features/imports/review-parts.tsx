@@ -172,8 +172,10 @@ export function RowNote({
   children,
   tone,
   testId,
+  personal,
 }: {
   children: ReactNode;
+  personal?: boolean;
   tone?: keyof typeof noteTones;
   testId?: string;
 }) {
@@ -183,6 +185,7 @@ export function RowNote({
       aria-label={tone === 'danger' ? 'Date de corectat' : undefined}
       className={cn('text-[13px]', tone ? noteTones[tone] : 'text-muted-foreground')}
       data-testid={testId}
+      {...(personal && replayMask)}
     >
       {tone === 'danger' && <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />}
       {tone === 'danger' ? <span>{children}</span> : children}
@@ -350,7 +353,11 @@ export function SourceFileNames({ sources }: { sources: LabelledSource[] }) {
   if (names.length === 0) return 'În documente';
   const others = names.slice(1);
   return (
-    <span className="flex max-w-full min-w-0 flex-[0_1_auto]" title={names.join(', ')}>
+    <span
+      className="flex max-w-full min-w-0 flex-[0_1_auto]"
+      title={names.join(', ')}
+      {...replayMask}
+    >
       <span className="min-w-0 truncate">{names[0]}</span>
       {others.length > 0 && (
         <span className="shrink-0 whitespace-pre">

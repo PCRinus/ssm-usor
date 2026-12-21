@@ -17,6 +17,7 @@ import { voidWorkAccidentStatement } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
 import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
+import { Masked } from '@/components/replay';
 
 import { type StatementDetail, statementFailure } from './statement-format';
 import { useStatementsCache } from './statements-cache';
@@ -76,7 +77,9 @@ function VoidForm({
   return (
     <DialogContent data-testid="void-statement-dialog" className="sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle>Anulezi declarația lui {statement.declarantName}</DialogTitle>
+        <DialogTitle>
+          Anulezi declarația lui <Masked>{statement.declarantName}</Masked>
+        </DialogTitle>
         <DialogDescription>
           Declarația anulată rămâne în istoricul cazului și nu intră în dosar.
         </DialogDescription>

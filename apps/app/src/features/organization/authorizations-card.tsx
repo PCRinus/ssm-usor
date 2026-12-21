@@ -18,7 +18,7 @@ import {
 } from '@/api/generated/api';
 import { ApiHttpError } from '@/api/http';
 import { useApi } from '@/api/use-api';
-import { replayShow } from '@/app/observability/replay-masking';
+import { replayMask, replayShow } from '@/app/observability/replay-masking';
 import { DatePicker } from '@/components/date-picker';
 import { Field } from '@/components/form-field';
 import { FormSection } from '@/components/form-section';
@@ -317,12 +317,12 @@ function AuthorizationsForm({
               <NativeSelectOption value="">Nu folosește aplicația</NativeSelectOption>
               {saved.headOfServiceUserId &&
                 !members.some((member) => member.userId === saved.headOfServiceUserId) && (
-                  <NativeSelectOption value={saved.headOfServiceUserId}>
+                  <NativeSelectOption value={saved.headOfServiceUserId} {...replayMask}>
                     {saved.headOfServiceName ?? 'Membrul ales'}
                   </NativeSelectOption>
                 )}
               {sortedMembers.map((member) => (
-                <NativeSelectOption key={member.userId} value={member.userId}>
+                <NativeSelectOption key={member.userId} value={member.userId} {...replayMask}>
                   {memberName(member)}
                 </NativeSelectOption>
               ))}

@@ -125,7 +125,7 @@ function PreviewContent({
           <DialogTitle className="text-base leading-snug wrap-anywhere" {...replayMask}>
             {photo.name}
           </DialogTitle>
-          <DialogDescription className="text-[13px]">
+          <DialogDescription className="text-[13px]" {...(photo.detail && replayMask)}>
             {photo.detail ?? `Fotografia ${index + 1} din ${photos.length}`}
           </DialogDescription>
         </div>
@@ -198,7 +198,7 @@ function PreviewHeader({
         <DialogTitle className="text-base leading-snug wrap-anywhere" {...replayMask}>
           {photo.name}
         </DialogTitle>
-        <DialogDescription className="text-[13px]">
+        <DialogDescription className="text-[13px]" {...(photo.detail && replayMask)}>
           {photo.detail ?? `Fotografia ${index + 1} din ${total}`}
         </DialogDescription>
       </div>

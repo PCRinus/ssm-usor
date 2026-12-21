@@ -27,6 +27,7 @@ import {
   splitImport,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
+import { replayMask } from '@/app/observability/replay-masking';
 import { openedFromRecord, openedHere } from '@/app/opener';
 import { TitleWithBack } from '@/components/back-link';
 import { Masked } from '@/components/replay';
@@ -352,7 +353,8 @@ export function ProcessingView({
               </h1>
               {summary && (
                 <p className="text-sm text-muted-foreground" data-testid="import-upload-summary">
-                  {summary}, încărcate {uploadedWhen(detail.startedAt ?? detail.createdAt)}
+                  <Masked>{summary}</Masked>, încărcate{' '}
+                  {uploadedWhen(detail.startedAt ?? detail.createdAt)}
                 </p>
               )}
             </div>
@@ -749,7 +751,11 @@ function FileRow({
         </span>
       )}
       <span className="min-w-0">
-        <span className="block truncate text-sm font-medium" title={file.uploadPath}>
+        <span
+          className="block truncate text-sm font-medium"
+          title={file.uploadPath}
+          {...replayMask}
+        >
           {file.fileName}
         </span>
         {shownDetail && <span className="block text-xs text-muted-foreground">{shownDetail}</span>}

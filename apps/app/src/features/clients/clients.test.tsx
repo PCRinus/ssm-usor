@@ -648,7 +648,7 @@ describe('clients list', () => {
     });
     const runtime = mountApp(authFixture(makeSession()).client, '/clienti?q=zzz');
     const empty = await screen.findByTestId('clients-empty-filtered');
-    expect(within(empty).getByText(/căutării „zzz”/)).toBeTruthy();
+    expect(empty.textContent).toContain('căutării „zzz”');
     const clear = within(empty).getByTestId('clients-empty-clear');
     expect(clear.textContent).toBe('Șterge căutarea');
     await userEvent.setup().click(clear);

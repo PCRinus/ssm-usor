@@ -2140,6 +2140,7 @@ export function Canvas({
           <svg
             ref={svgRef}
             className="evp-canvas-svg h-full w-full"
+            data-replay-mask=""
             width={CANVAS_WIDTH}
             height={CANVAS_HEIGHT}
             viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}

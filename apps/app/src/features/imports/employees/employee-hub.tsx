@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react';
 import type { ImportDetail } from '@/api/generated/api';
 import { openedHere } from '@/app/opener';
 import { BackLink, TitleWithBack } from '@/components/back-link';
+import { Masked } from '@/components/replay';
 import { ClientFact } from '@/features/clients/client-fact';
 import { shortDayMonthFormat } from '@/lib/dates';
 
@@ -189,7 +190,10 @@ export function EmployeeHub({
               params={{ clientId, importId: detail.id, personId: nextView.person.id }}
             >
               <span className="truncate">
-                Continuă cu {nextFirst} <span className="max-sm:hidden">{nextRest.join(' ')}</span>
+                Continuă cu{' '}
+                <Masked>
+                  {nextFirst} <span className="max-sm:hidden">{nextRest.join(' ')}</span>
+                </Masked>
               </span>
             </Link>
           </Button>

@@ -22,8 +22,10 @@ import {
   type WorkAccidentStatementsResponse,
 } from '@/api/generated/api';
 import { useApi } from '@/api/use-api';
+import { replayMask } from '@/app/observability/replay-masking';
 import { useHoldOpen } from '@/components/close-guard';
 import { FormDialog } from '@/components/form-dialog';
+import { maskPeople } from '@/components/mask-people';
 import { Masked } from '@/components/replay';
 
 import type { AccidentCase } from '../steps/step-parts';
@@ -229,7 +231,7 @@ function PaperForm(props: PaperStatementDialogProps) {
               Declarația pe hârtie a lui <Masked>{declaration.victim.displayName}</Masked>
             </>
           ) : original ? (
-            `Originalul declarației lui ${original.declarantName}`
+            maskPeople`Originalul declarației lui ${original.declarantName}`
           ) : (
             'Declarație pe hârtie'
           )}
@@ -260,7 +262,11 @@ function PaperForm(props: PaperStatementDialogProps) {
                   }}
                 >
                   {options.map((option) => (
-                    <NativeSelectOption key={whoKey(option.who)} value={whoKey(option.who)}>
+                    <NativeSelectOption
+                      key={whoKey(option.who)}
+                      value={whoKey(option.who)}
+                      {...replayMask}
+                    >
                       {option.label}
                     </NativeSelectOption>
                   ))}

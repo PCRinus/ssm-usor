@@ -172,7 +172,7 @@ function UnplacedRow({
           onClick={onOpen}
           className="min-w-0 cursor-pointer truncate max-sm:col-start-2 text-left text-[15px] font-semibold underline-offset-[3px] outline-none group-hover/row:underline after:absolute after:inset-0 after:content-[''] focus-visible:underline focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
         >
-          {name}
+          <Masked>{name}</Masked>
         </button>
         <span className="min-w-0 max-sm:col-start-2">
           <Facts>
@@ -267,7 +267,9 @@ function UnplacedContent({
       className="flex max-h-[calc(100svh-2rem)] flex-col sm:max-w-[min(1100px,calc(100vw-4rem))]"
     >
       <DialogHeader>
-        <DialogTitle>A cui e fotografia {name}?</DialogTitle>
+        <DialogTitle>
+          A cui e fotografia <Masked>{name}</Masked>?
+        </DialogTitle>
         <DialogDescription>
           Nu am putut-o lega de nicio persoană.
           {page.unreadable.length > 0 && ` Nu se citește: ${page.unreadable.join(', ')}.`}{' '}
@@ -372,9 +374,13 @@ function UnplacedContent({
             disabled={index >= pages.length - 1}
             onClick={() => onIndex(index + 1)}
           >
-            {index < pages.length - 1
-              ? `Următoarea: ${pageFileName(pages[index + 1]!)}`
-              : 'Următoarea'}
+            {index < pages.length - 1 ? (
+              <span>
+                Următoarea: <Masked>{pageFileName(pages[index + 1]!)}</Masked>
+              </span>
+            ) : (
+              'Următoarea'
+            )}
           </Button>
         </span>
         <span className="flex gap-2">

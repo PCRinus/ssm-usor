@@ -22,6 +22,7 @@ import { cn } from '@ssm-usor/ui/lib/utils';
 import { Check, X } from 'lucide-react';
 import { useId, useState } from 'react';
 
+import { Masked } from '@/components/replay';
 import { SearchInput } from '@/components/search-input';
 import { type PickedClient, useActiveClients } from '@/features/clients/use-active-clients';
 
@@ -112,7 +113,13 @@ function PickerBody({
         >
           {clients.isSuccess && items.length === 0 && (
             <p className="px-3 py-4 text-sm text-muted-foreground">
-              {q ? `Niciun client nu se potrivește cu „${q}”.` : 'Nu ai încă niciun client activ.'}
+              {q ? (
+                <>
+                  Niciun client nu se potrivește cu „<Masked>{q}</Masked>”.
+                </>
+              ) : (
+                'Nu ai încă niciun client activ.'
+              )}
             </p>
           )}
           {clients.isError && (

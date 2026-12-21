@@ -33,6 +33,7 @@ import { Field } from '@/components/form-field';
 import { HelpLink } from '@/components/help-link';
 import { LoadFailed } from '@/components/load-failed';
 import { whiteBlock } from '@/components/page-spacing';
+import { Masked } from '@/components/replay';
 import { SectionCard } from '@/components/section-card';
 import { formatRomanianDay, romanianTodayIso } from '@/lib/dates';
 
@@ -454,7 +455,7 @@ function StateBlock({
       : 'Dacă îl modifici, semnăturile se anulează.';
 
   let state: ReactNode;
-  let note: string;
+  let note: ReactNode;
   let buttons: ReactNode[];
   if (sent) {
     state = (
@@ -514,7 +515,13 @@ function StateBlock({
         · {deadline}
       </>
     );
-    note = `Mai lipsește semnătura de mână a ${joined(paperSigners(report, signing!))}. Tipărește PDF-ul cu semnăturile date în aplicație, semnează-l, apoi trimite-l la ${itm} și marchează raportul ca trimis.`;
+    note = (
+      <>
+        Mai lipsește semnătura de mână a <Masked>{joined(paperSigners(report, signing!))}</Masked>.
+        Tipărește PDF-ul cu semnăturile date în aplicație, semnează-l, apoi trimite-l la {itm} și
+        marchează raportul ca trimis.
+      </>
+    );
     buttons = [
       downloadButton('signed', 'Descarcă PDF de tipărit', true),
       startButton(false),

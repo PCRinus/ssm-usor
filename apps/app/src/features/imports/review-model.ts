@@ -1120,6 +1120,12 @@ function durationBlockerLink(code: Blocker['code'], values: Record<string, unkno
 
 export const anchorOf = (path: string) => `review-${path.replace(/[^A-Za-z0-9]+/g, '-')}`;
 
+export const personalLists = new Set<ItemList>(['responsiblePersons', 'employees']);
+
+// The line a hint or a blocker shows for such an item opens with, or quotes, the person's name.
+export const namesPerson = ({ anchor }: { anchor: string }) =>
+  [...personalLists].some((list) => anchor.startsWith(`${anchorOf(list)}-`));
+
 export function blockerLink(proposal: Proposal, changes: Changes, blocker: Blocker): BlockerLink {
   const section = sectionOf(blocker.path);
   const parts = blocker.path.split('.');
@@ -1370,6 +1376,11 @@ const referenceNouns: Record<string, string> = {
 };
 
 const isoDay = (iso: string) => iso.split('-').reverse().join('.');
+
+// A spelling note quotes a file's name as well as the two spellings.
+export const personalFlag = ({ code, path }: Flag) =>
+  code === 'name_spelled_differently' ||
+  (code === 'duplicate' && personalLists.has(path.split('.')[0] as ItemList));
 
 /** What a check found, said for the specialist: by the names they see, never a path or an id. */
 export function flagNote(flag: Flag, proposal: Proposal, changes: Changes): string {
