@@ -188,3 +188,47 @@ describe('fileStore bounded read', () => {
     expect(cancelled).toBe(true);
   });
 });
+
+describe('batch reads', () => {
+  it('signs a hundred files in one request, and one the batch refused on its own', async () => {
+    const paths = Array.from({ length: 101 }, (_, index) => `org/client/${index}.pdf`);
+    const batches: string[][] = [];
+    const signedAlone: string[] = [];
+    routeUpstream({
+      'POST /storage/v1/object/sign/client-files': (request) => {
+        const batch = (request.body as { paths: string[] }).paths;
+        batches.push(batch);
+        return batch.map((path) =>
+          path === paths[7]
+            ? { path, error: 'Either the object does not exist or you do not have access to it' }
+            : { path, error: null, signedURL: `/object/sign/client-files/${path}?token=tok` }
+        );
+      },
+      'POST /storage/v1/object/sign/client-files/*': (request) => {
+        signedAlone.push(request.url.pathname);
+        return Response.json(
+          { statusCode: '404', error: 'not_found', message: 'Object not found' },
+          { status: 400 }
+        );
+      },
+      'GET /storage/v1/object/sign/client-files/*': (request) =>
+        new Response(request.url.pathname.split('/').at(-1)),
+    });
+    const reader = adminFileStore(
+      testEnv({ SUPABASE_SECRET_KEY: testSecretKey })
+    ).clientFileBatch();
+    const reads = paths.map((path) => reader(path, 1024));
+
+    const results = await Promise.allSettled(reads.map((read) => read()));
+
+    expect(batches).toEqual([paths.slice(0, 100), paths.slice(100)]);
+    expect(signedAlone).toEqual([`/storage/v1/object/sign/client-files/${paths[7]}`]);
+    expect(results[7]).toMatchObject({ reason: { diagnosticCode: 'storage.404' } });
+    const read = results.flatMap((result) =>
+      result.status === 'fulfilled' ? [new TextDecoder().decode(result.value)] : []
+    );
+    expect(read).toEqual(
+      paths.filter((_, index) => index !== 7).map((path) => path.split('/').at(-1))
+    );
+  });
+});

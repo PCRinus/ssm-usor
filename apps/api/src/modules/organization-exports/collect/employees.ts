@@ -274,6 +274,8 @@ export async function collectClientEmployees(
   exportRow: SliceExport
 ): Promise<EmployeesCollectResult> {
   const organizationId = exportRow.organizationId;
+  const readDocument = deps.files.documentBatch();
+  const readClientFile = deps.files.clientFileBatch();
   const employees = await everyRow((from, to) => {
     let query = deps.db
       .from('employees')
@@ -649,7 +651,7 @@ export async function collectClientEmployees(
           maxBytes: documentsBucketMaxBytes,
           expectedBytes: signedSheetExpectedBytes,
           modifiedAt: dateOf(sheet.updated_at, exportRow.requestedAt),
-          read: () => deps.files.readDocument(storagePath, documentsBucketMaxBytes),
+          read: readDocument(storagePath, documentsBucketMaxBytes),
         });
       }
 
@@ -686,7 +688,7 @@ export async function collectClientEmployees(
         maxBytes: documentsBucketMaxBytes,
         expectedBytes: signedSheetExpectedBytes,
         modifiedAt: dateOf(sheet.updated_at, exportRow.requestedAt),
-        read: () => deps.files.readDocument(storagePath, documentsBucketMaxBytes),
+        read: readDocument(storagePath, documentsBucketMaxBytes),
       });
 
       const sigs = testSignaturesBySheet.get(sheet.id) ?? [];
@@ -715,7 +717,7 @@ export async function collectClientEmployees(
           maxBytes: documentsBucketMaxBytes,
           expectedBytes: signedSheetExpectedBytes,
           modifiedAt: dateOf(agreement.signed_at ?? agreement.updated_at, exportRow.requestedAt),
-          read: () => deps.files.readDocument(storagePath, documentsBucketMaxBytes),
+          read: readDocument(storagePath, documentsBucketMaxBytes),
         });
         const sigs = agreementSigsByEmployee.get(employee.id) ?? [];
         if (sigs.length > 0) {
@@ -739,7 +741,7 @@ export async function collectClientEmployees(
             size: scan.size_bytes,
             maxBytes: readLimit,
             modifiedAt: dateOf(scan.updated_at, exportRow.requestedAt),
-            read: () => deps.files.readClientFile(storagePath, readLimit),
+            read: readClientFile(storagePath, readLimit),
           });
         }
       }
@@ -756,7 +758,7 @@ export async function collectClientEmployees(
             size: withdrawalScan.size_bytes,
             maxBytes: readLimit,
             modifiedAt: dateOf(withdrawalScan.updated_at, exportRow.requestedAt),
-            read: () => deps.files.readClientFile(storagePath, readLimit),
+            read: readClientFile(storagePath, readLimit),
           });
         }
       }
@@ -775,7 +777,7 @@ export async function collectClientEmployees(
           size: scan.size_bytes,
           maxBytes: readLimit,
           modifiedAt: dateOf(scan.updated_at, exportRow.requestedAt),
-          read: () => deps.files.readClientFile(storagePath, readLimit),
+          read: readClientFile(storagePath, readLimit),
         });
       }
     }

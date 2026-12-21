@@ -211,15 +211,22 @@ function createArchiveSourceFromOffset(
     };
   }
   const baseOffset = segments[firstIndex]!.start;
+  // Started while the chunk before it uploads. A failure surfaces when its turn comes, or never, if
+  // the join stops first, so it must not count as unhandled meanwhile.
+  function startReading(index: number): Promise<Uint8Array> | null {
+    const segment = segments[index];
+    if (segment?.kind !== 'chunk') return null;
+    const reading = readChunk(segment.path);
+    reading.catch(() => {});
+    return reading;
+  }
   async function* source() {
+    let reading = startReading(firstIndex);
     for (let i = firstIndex; i < segments.length; i += 1) {
       const segment = segments[i]!;
-      if (segment.kind === 'bytes') {
-        yield segment.bytes;
-        continue;
-      }
-      const bytes = await readChunk(segment.path);
-      if (bytes.byteLength !== segment.size) {
+      const bytes = segment.kind === 'bytes' ? segment.bytes : await reading!;
+      reading = startReading(i + 1);
+      if (segment.kind === 'chunk' && bytes.byteLength !== segment.size) {
         throw new Error(
           `Stored chunk ${segment.path} length ${bytes.byteLength} does not match recorded size ${segment.size}`
         );

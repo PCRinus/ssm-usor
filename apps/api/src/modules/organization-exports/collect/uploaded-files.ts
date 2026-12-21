@@ -54,6 +54,7 @@ export async function collectClientUploadedFiles(
 
   const folderPath = `${clientPrefix}/Fișiere`;
   const files: ArchiveFileSource[] = [];
+  const readClientFile = deps.files.clientFileBatch();
 
   for (const row of clientFiles) {
     if (excludedClientFileIds.has(row.id)) continue;
@@ -68,7 +69,7 @@ export async function collectClientUploadedFiles(
       size: row.size_bytes,
       maxBytes: readLimit,
       modifiedAt: dateOf(row.updated_at, exportRow.requestedAt),
-      read: () => deps.files.readClientFile(storagePath, readLimit),
+      read: readClientFile(storagePath, readLimit),
     });
   }
 

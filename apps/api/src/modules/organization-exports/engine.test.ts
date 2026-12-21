@@ -1679,6 +1679,101 @@ describe('organization export engine: join', () => {
     errored.mockRestore();
   });
 
+  it('reads the next stored chunk while the one before it uploads', async () => {
+    const reads: string[] = [];
+    let readsAtFirstUpload = 0;
+    const backend = createFakeBackend({
+      onTusPatch: (_session, _call, _bytes, patchIndex) => {
+        if (patchIndex === 0) readsAtFirstUpload = reads.length;
+        return undefined;
+      },
+    });
+    const exportRow = backend.seedExport({ kinds: ['library'] });
+    backend.seedPart({ id: part1Id, slice_kind: 'library', client_id: null, folder_name: null });
+    await runOrganizationExportSlice(
+      backend.deps,
+      { exportId, partId: part1Id },
+      {
+        listFiles: async () => ({
+          files: [makeFile('Biblioteca/Instructiune.docx', 'P'.repeat(4000))],
+          omissions: [],
+        }),
+        chunkSize: 1024,
+      }
+    );
+
+    const files = {
+      ...backend.deps.files,
+      readOrganizationExportChunk: (path: string) => {
+        reads.push(path);
+        return backend.deps.files.readOrganizationExportChunk(path);
+      },
+    };
+    await runOrganizationExportJoin({ ...backend.deps, files }, { exportId }, { chunkSize: 1024 });
+
+    expect(readsAtFirstUpload).toBe(2);
+    expect(new Set(reads).size).toBe(reads.length);
+    expect(exportRow.state).toBe('ready');
+  });
+
+  it('fails a slice whose chunk upload fails while the next chunk fills, and removes its chunks', async () => {
+    const backend = createFakeBackend();
+    backend.seedExport({ kinds: ['library'] });
+    const part = backend.seedPart({
+      id: part1Id,
+      slice_kind: 'library',
+      client_id: null,
+      folder_name: null,
+    });
+    const removed: string[] = [];
+    let writes = 0;
+    const nextFile = makeFile('Biblioteca/Procedura.docx', 'Q'.repeat(2000));
+    let nextFileRead = () => {};
+    const whenNextFileRead = new Promise<void>((resolve) => {
+      nextFileRead = resolve;
+    });
+    const files = {
+      ...backend.deps.files,
+      writeOrganizationExportChunk: async (path: string, bytes: Uint8Array) => {
+        writes += 1;
+        if (writes === 1) await whenNextFileRead;
+        if (writes === 2) throw new ApiError('service_unavailable');
+        await backend.deps.files.writeOrganizationExportChunk(path, bytes);
+      },
+      removeOrganizationExportObjects: async (paths: string[]) => {
+        removed.push(...paths);
+      },
+    };
+
+    await expect(
+      runOrganizationExportSlice(
+        { ...backend.deps, files },
+        { exportId, partId: part1Id },
+        {
+          listFiles: async () => ({
+            files: [
+              makeFile('Biblioteca/Instructiune.docx', 'P'.repeat(1200)),
+              {
+                ...nextFile,
+                read: (omit) => {
+                  nextFileRead();
+                  return nextFile.read(omit);
+                },
+              },
+            ],
+            omissions: [],
+          }),
+          chunkSize: 1024,
+          maxReadAheadFiles: 1,
+          createAttemptId: () => 'attempt',
+        }
+      )
+    ).rejects.toMatchObject({ code: 'service_unavailable' });
+
+    expect(removed).toEqual([`parts/${exportId}/${part1Id}/attempt/0`]);
+    expect(part.state).toBe('pending');
+  });
+
   it('stamps last_progressed_at only when the upload offset advances, never on lease claim alone', async () => {
     let clockMs = Date.parse('2026-12-20T12:00:00.000Z');
     const initialProgress = '2026-12-20T11:30:00.000Z';
