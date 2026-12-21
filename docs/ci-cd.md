@@ -317,14 +317,17 @@ merged since the newest release in the commit's history, in merge order (a stack
 is one merge commit that GitHub attributes to the bottom pull request, so the other members are
 read through the stack), takes the
 `## Actualizări` block of each one's description (`AGENTS.md` says what goes in it), and joins
-them into one update. With the repository variable `AI_GATEWAY_URL` and the secret
-`AI_GATEWAY_TOKEN`, which the owner adds by hand ([deployment guide](deployment.md#ai-gateway-for-the-update-draft)),
-Claude Haiku 5.5 at high effort, reached through Cloudflare AI Gateway and paid from the
-account's AI Gateway credits, drafts the headline and the lead, merges items that describe the
-same change, and proposes lines marked "(propus)" for pull requests that look user-facing but
-carry no block; without the settings, or when the call or its answer fails a check, the headline
-is the first item and the lead is empty, and the summary says which happened and why. A pull request whose block is
-broken stops the run with its number and the line at fault: fix the description and run again.
+them into one update. Claude Sonnet 5.5 at high effort drafts the headline and lead, combines
+items that describe the same change and proposes lines marked "(propus)" for pull requests
+that look user-facing but carry no block.
+
+The job uses `AI_GATEWAY_URL` and `AI_GATEWAY_TOKEN` to reach Cloudflare AI Gateway and sends
+`ANTHROPIC_API_KEY` for Anthropic billing ([deployment guide](deployment.md#ai-gateway-for-the-update-draft)).
+If any setting is missing, the call fails or the answer fails validation, the job keeps the original
+items, derives a headline of at most 160 characters from the first item and leaves the lead empty.
+The summary explains why. An invalid pull request block stops the run and identifies the pull
+request and line to fix. Edit the description and run again.
+
 The release body is the update, a horizontal rule, and GitHub's generated list of pull requests
 for developers; with no block and no proposed line, it is the list alone and the release is
 **silent**. The run's summary names the pull requests that contributed and those skipped, lists
