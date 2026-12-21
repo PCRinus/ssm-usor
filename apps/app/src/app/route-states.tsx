@@ -61,8 +61,8 @@ function StandalonePage({ children }: { children: ReactNode }) {
           <img
             src="/brand/logo.png"
             alt="SSM Ușor"
-            width={2172}
-            height={724}
+            width={480}
+            height={160}
             className="h-auto w-28 sm:w-36"
           />
         </a>

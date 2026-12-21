@@ -18,6 +18,10 @@ export default {
     const assetResponse = await env.ASSETS.fetch(request);
     const response = new Response(assetResponse.body, assetResponse);
 
+    if (url.pathname.startsWith('/_astro/') && response.ok) {
+      response.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+    }
+
     response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
 
     return response;
