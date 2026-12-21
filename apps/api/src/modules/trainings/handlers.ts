@@ -123,7 +123,7 @@ async function loadTraining(db: DataClient, clientId: string, trainingId: string
   const requests = records
     .flatMap((record) => record.signature_requests)
     .filter((request) => request.signer_account_id)
-    .sort((a, b) => a.issued_at.localeCompare(b.issued_at));
+    .sort((a, b) => Date.parse(a.issued_at) - Date.parse(b.issued_at));
   const signerOf = (slot: SignerSlot) =>
     requests.find((request) => request.slot === slot)?.signer_account_id ?? null;
   return {

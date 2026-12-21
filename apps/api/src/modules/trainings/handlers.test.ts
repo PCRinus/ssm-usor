@@ -1121,6 +1121,18 @@ describe('POST /clients/{clientId}/trainings/proposal', () => {
     });
   });
 
+  it('still proposes for a read-only organization', async () => {
+    mockUpstream({
+      membership: () => Response.json([{ ...membership, access: 'read_only' }]),
+    });
+    const response = await send('POST', proposalPath, {
+      domain: 'ssm',
+      phase: 'workplace',
+      heldOn: '2026-10-01',
+    });
+    expect(response.status).toBe(200);
+  });
+
   it('refuses a job position of another client', async () => {
     mockUpstream({ positions: () => Response.json([]) });
     const response = await send('POST', proposalPath, {
