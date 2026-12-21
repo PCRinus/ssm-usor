@@ -145,7 +145,7 @@ The set is still generated whole or not at all (ADR 018). It asks, besides what 
 - `fire.themes`: per staff category with current posts, its posts, its trainer for the workplace and the periodic training, its interval label, and its sessions with their month and content line.
 - `fireSafetyTechnician` gains `certificate` and `authorization` (null when not set).
 
-The snapshot keeps the whole value of each, as before. A certificate or authorization edit therefore marks every fire-safety draft that prints the technician "Date modificate", the covers included.
+The snapshot keeps the whole value of each, as before. A certificate or authorization edit therefore marks every fire-safety draft that prints the technician "Date modificate", the covers included. (Amended 2026-12-21: snapshots now project only the paths each template reads, so editing the technician's certificate or authorization marks only the drafts that print or derive from those fields, not covers or documents printing only `fireSafetyTechnician.name`.)
 
 ### Covers and the binder
 

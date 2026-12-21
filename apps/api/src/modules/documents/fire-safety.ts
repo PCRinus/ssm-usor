@@ -473,9 +473,8 @@ export type FireContext = {
 };
 
 /**
- * What every fire-safety template is merged with (ADR 016, ADR 018). Never the occupational
- * safety set's names: a snapshot keeps the whole value of a name a template printed, so a
- * `positions` here would mark fire-safety drafts as changed by a protective-equipment edit.
+ * What every fire-safety template is merged with (ADR 016, ADR 018). Kept separate from the
+ * occupational safety set's context parts so each set's readiness and gap rules stay isolated.
  */
 export type FireSafetyContext = {
   branding: boolean;
@@ -518,24 +517,22 @@ export type FireSafetyContext = {
   /**
    * A listed workplace has a detection and alarm or a sprinkler installation, whose failure the
    * administrator reports to the inspectorate within 24 hours (Legea 307/2006 art. 19 alin. (1)
-   * lit. r¹)), which decision 1 assigns. Outside `fire`, as a key a stored `fire` lacks would mark
-   * every draft that prints it as changed.
+   * lit. r¹)), which decision 1 assigns. Kept top-level for the template placeholders.
    */
   hasDetectionOrSprinklers: boolean;
   /**
    * The set holds the site sheet 7.1, which decision 6 then tells the workplace managers to
-   * present. Outside `fire`, as `hasDetectionOrSprinklers`.
+   * present.
    */
   siteSheetInSet: boolean;
   /**
    * A listed workplace's building has a water reserve of its own, which decision 8 has checked
-   * daily in the hot season (OMAI 163/2007 art. 95 alin. (2) lit. f)). Outside `fire`, as
-   * `hasDetectionOrSprinklers`.
+   * daily in the hot season (OMAI 163/2007 art. 95 alin. (2) lit. f)).
    */
   hasWaterReserve: boolean;
   /**
    * The legal representative is also the coordinator, whom decision 9 then names once with both
-   * roles. Outside `fire`, as `hasDetectionOrSprinklers`.
+   * roles.
    */
   representativeIsCoordinator: boolean;
   /**

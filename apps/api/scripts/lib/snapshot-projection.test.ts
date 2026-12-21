@@ -33,11 +33,13 @@ import {
   documentData,
   type DocumentFacts,
 } from '../../src/modules/documents/context';
-import { facts, officeId, workshopId } from '../../src/modules/documents/context.fixture';
+import { facts, workshopId } from '../../src/modules/documents/context.fixture';
 import {
   buildFireSafetyContext,
   fireSafetyDocumentData,
 } from '../../src/modules/documents/fire-safety';
+import { presentDocuments } from '../../src/modules/documents/present';
+import type { DocumentRow } from '../../src/modules/documents/rows';
 import {
   annexedVersionIds,
   annexesData,
@@ -310,8 +312,9 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
     );
   });
 
-  it('is exhaustively sound across all 59 templates: mutating every unrecorded leaf at once changes zero XML', () => {
+  it('is exhaustively sound across all 59 templates without retention: mutating every unrecorded leaf (including nulls) changes zero XML', () => {
     const mutatedScalar = (value: unknown): unknown => {
+      if (value === null) return 'MUTATED_NULL';
       if (typeof value === 'string') return value ? `${value} [X]` : 'MUTATED';
       if (typeof value === 'number') return value + 7;
       if (typeof value === 'boolean') return !value;
@@ -353,7 +356,6 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
         }
         return { value: next, count };
       }
-      // If `recorded` is `undefined`, this leaf is absent from the projected snapshot.
       if (recorded === undefined) {
         return { value: mutatedScalar(current), count: 1 };
       }
@@ -364,15 +366,88 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
     for (const item of baseline) {
       const baseXml = renderedXml(item.bytes);
       const template = readTemplate(item.entry.path);
-      const { value: mutatedData, count } = mutateUnrecorded(item.data, item.snapshot);
+      const unretained = merge(template, item.data, item.entry.typeKey, {
+        printing: printedNames,
+        project: true,
+        retain: [],
+      }).snapshot;
+      const { value: mutatedData, count } = mutateUnrecorded(item.data, unretained);
       totalUnrecordedMutated += count;
       const mutated = mutatedData as Record<string, unknown>;
-      expect(printedDataChanged(item.snapshot, mutated), item.entry.typeKey).toBe(false);
+      expect(printedDataChanged(unretained, mutated), item.entry.typeKey).toBe(false);
       const mutatedBytes = renderTemplate(template, printedNames(mutated)).document;
       expect(renderedXml(mutatedBytes), `missed read on ${item.entry.typeKey}`).toBe(baseXml);
     }
     expect(totalUnrecordedMutated).toBeGreaterThan(1000);
   }, 30_000);
+
+  it('drives presentDocuments dataChanged accurately from real projected snapshots', async () => {
+    const smokingItem = baseline.find((each) => each.entry.typeKey === 'fire_decision_smoking')!;
+    const wasteItem = baseline.find((each) => each.entry.typeKey === 'fire_decision_waste')!;
+    const asRow = (
+      id: string,
+      typeKey: string,
+      snapshot: Record<string, unknown>
+    ): DocumentRow => ({
+      id,
+      client_id: 'client-1',
+      type_key: typeKey,
+      title: typeKey,
+      decision_number: null,
+      period: null,
+      document_group: 'fire_safety_set',
+      document_revisions: [
+        {
+          id: `${id}-rev-1`,
+          revision: 1,
+          status: 'draft',
+          docx_path: `${id}.docx`,
+          pdf_path: null,
+          generation_id: 'gen-1',
+          data_snapshot: JSON.parse(JSON.stringify(snapshot)) as Json,
+          edited_at: null,
+          issued_at: null,
+          created_at: '2026-01-19T00:00:00Z',
+          document_generations: {
+            issue_date: baseFacts.issueDate,
+            first_decision_number: baseFacts.firstDecisionNumber,
+          },
+          document_template_versions: null,
+          document_signed_copies: null,
+        },
+      ],
+    });
+    const rows = [
+      asRow('doc-smoking', 'fire_decision_smoking', smokingItem.snapshot),
+      asRow('doc-waste', 'fire_decision_waste', wasteItem.snapshot),
+    ];
+    const unchanged = await presentDocuments(null as never, rows, {
+      ...baseFacts,
+      set: 'fire_safety',
+      clientArchived: false,
+    });
+    expect(unchanged.map((doc) => [doc.typeKey, doc.draft?.dataChanged])).toEqual([
+      ['fire_decision_smoking', false],
+      ['fire_decision_waste', false],
+    ]);
+
+    const wasteEdited = await presentDocuments(null as never, rows, {
+      ...baseFacts,
+      fireSafety: {
+        ...baseFacts.fireSafety,
+        card: {
+          ...baseFacts.fireSafety.card!,
+          wasteKinds: [...baseFacts.fireSafety.card!.wasteKinds, 'Resturi de sticlă'],
+        },
+      },
+      set: 'fire_safety',
+      clientArchived: false,
+    });
+    expect(wasteEdited.map((doc) => [doc.typeKey, doc.draft?.dataChanged])).toEqual([
+      ['fire_decision_smoking', false],
+      ['fire_decision_waste', true],
+    ]);
+  });
 
   describe('downstream snapshot consumers work from real projected merge() snapshots', () => {
     const roundTrip = (snapshot: Record<string, unknown>) =>
@@ -560,7 +635,6 @@ describe('projected snapshots across all 59 real SSM and SU templates', () => {
       expect(
         renderDocument(readTemplate(copyEntry.path), printedNames(copyData)).byteLength
       ).toBeGreaterThan(0);
-      expect(officeId).toBeTruthy();
     });
 
     it('event_registers snapshot retains caseId on real rows and omits it on blank padding rows', () => {

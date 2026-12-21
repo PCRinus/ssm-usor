@@ -25,7 +25,7 @@ import {
   unassignedWorkplaces,
 } from '../documents/risk-factor-sheets';
 
-/** The names document 14's template prints, which its revision's snapshot therefore keeps. */
+/** The fields document 14's snapshot keeps (printed or retained via `retainedSnapshotPaths`). */
 type IssuedSnapshot = RiskSheetCopiesFacts['issued'] & {
   riskFactorSheets: PrintedRiskFactorSheets;
 };

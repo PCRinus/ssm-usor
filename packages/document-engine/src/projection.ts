@@ -91,12 +91,22 @@ function applyRead(
 ): void {
   if (read.path.length === 0) return;
   const sourceValue = readAt(source, read.path);
-  if (sourceValue === undefined) return;
+  if (sourceValue === undefined) {
+    throw new Error(`Cannot project read path ${JSON.stringify(read.path)}: absent from data.`);
+  }
   const container = ensureContainer(target, source, read.path);
-  if (!container) return;
+  if (!container) {
+    throw new Error(
+      `Cannot project read path ${JSON.stringify(read.path)}: container shape mismatch.`
+    );
+  }
   const leaf = read.path[read.path.length - 1]!;
   if (typeof leaf === 'number') {
-    if (!Array.isArray(container)) return;
+    if (!Array.isArray(container)) {
+      throw new Error(
+        `Cannot project numeric read segment on non-array at ${JSON.stringify(read.path)}.`
+      );
+    }
     if (read.kind === 'value') {
       container[leaf] = cloneValue(sourceValue);
     } else if (read.kind === 'object') {
@@ -106,7 +116,9 @@ function applyRead(
     }
     return;
   }
-  if (Array.isArray(container)) return;
+  if (Array.isArray(container)) {
+    throw new Error(`Cannot project string read segment on array at ${JSON.stringify(read.path)}.`);
+  }
   if (read.kind === 'value') {
     container[leaf] = cloneValue(sourceValue);
   } else if (read.kind === 'object') {

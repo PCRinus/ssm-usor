@@ -259,4 +259,29 @@ describe('renderTemplate reads and projectReadData', () => {
     ).ownInstructionsRevision.versionIds.push('v2');
     expect(data.themes.ownInstructionsRevision.versionIds).toEqual(['v1']);
   });
+
+  it('tracks dotted array indexes and array length reads without needing retention', () => {
+    const template = docx(
+      paragraph('{{rows.0.name}} ({{rows.length}}): {{#rows}}{{cells.0}}|{{/rows}}')
+    );
+    const data = {
+      rows: [
+        { name: 'First', extra: 'unused', cells: ['a0', 'a1'] },
+        { name: 'Second', extra: 'unused', cells: ['b0', 'b1'] },
+      ],
+    };
+
+    const { reads, document } = renderTemplate(template, data);
+
+    expect(documentText(document)).toBe('First (2): a0|b0|');
+    expect(projectReadData(data, reads)).toEqual({
+      rows: [{ name: 'First', cells: ['a0', 'a1'] }, { cells: ['b0', 'b1'] }],
+    });
+  });
+
+  it('throws when a recorded read path cannot be applied to the source data', () => {
+    expect(() =>
+      projectReadData({ rows: ['a'] }, [{ path: ['rows', '0'], kind: 'value' }])
+    ).toThrow(/Cannot project read path/);
+  });
 });

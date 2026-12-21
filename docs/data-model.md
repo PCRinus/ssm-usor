@@ -734,9 +734,10 @@ substances state `none`, or `listed` with at least one substance and none incomp
 **What the templates read.** Fire-safety templates read these facts from one merge object,
 `fire`, and nothing else about the client beyond `client`, `provider`, `fireSafetyTechnician`,
 `issueDate` and `branding`. Its `staff` holds the names of the current job positions by staff
-category and nothing else of them. The data snapshot keeps the whole `fire` value, so an edit
-of any fact above marks the set's drafts "Date modificate" and leaves the occupational safety
-ones alone. Fire-safety decisions print the generation's `first_decision_number` plus their
+category and nothing else of them. A revision's data snapshot projects only the paths its
+template actually read (plus retained downstream paths), compared by recursive containment, so
+editing a fact marks only the drafts that print or retain it as "Date modificate" and leaves the
+rest of the set and the occupational safety drafts alone. Fire-safety decisions print the generation's `first_decision_number` plus their
 fixed ordinal in the binder (1 to 9) minus one, and the fire-safety generation asks for
 that number. The two decisions required only from ten employees take the last ordinals, 8 the
 seasons and 9 the own control (ADR 020). A fire-safety decision stores its printed number in

@@ -851,8 +851,7 @@ function contextParts(facts: SsmSetFacts): ContextParts<DocumentContext> {
     riskZones: () => riskZonesRecord(facts) ?? undefined,
     riskFactorSheets: () => riskFactorSheets(facts) ?? undefined,
     positions: () => facts.jobPositions.map(positionContext),
-    // Not on `positions`: a snapshot keeps all of a name it printed, so an equipment edit would
-    // mark every document that prints the posts.
+    // Separate from `positions` so gap rules can omit equipment without leaving out `positions`.
     equippedPositions: () =>
       facts.jobPositions.flatMap((position) =>
         position.equipment.length === 0
