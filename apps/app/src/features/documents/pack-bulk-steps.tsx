@@ -41,7 +41,7 @@ export function PackBulkSteps({
         data-testid="pack-bulk-progress"
         role="status"
         aria-live="polite"
-        className="grid gap-2.5 border-y px-4 py-4 sm:px-6"
+        className="grid gap-2.5 border-y px-4 py-4 sm:mb-5 sm:px-6"
       >
         <div className="flex items-center gap-2 text-sm font-medium text-foreground">
           <Loader2 aria-hidden="true" className="size-4 shrink-0 animate-spin text-primary" />
@@ -67,7 +67,7 @@ export function PackBulkSteps({
   if (!hasUpdate && !hasIssue) return null;
 
   return (
-    <div data-testid="pack-bulk-steps" className="divide-y divide-row-rule border-y">
+    <div data-testid="pack-bulk-steps" className="divide-y divide-row-rule border-y sm:mb-5">
       {hasUpdate && (
         <div
           data-testid="pack-bulk-step-update"
@@ -139,7 +139,7 @@ export function PackBulkSteps({
             onClick={() => onStart('issue')}
           >
             <Stamp aria-hidden="true" />
-            {issueButtonLabel(summary.issueRows.length)}
+            {issueButtonLabel(summary.actionableIssue.length)}
           </Button>
         </div>
       )}

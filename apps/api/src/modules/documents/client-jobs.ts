@@ -14,7 +14,7 @@ import {
   type StartClientDocumentJobRequest,
 } from '@ssm-usor/contracts';
 
-import type { AdminClient } from '../../lib/admin-db';
+import { type AdminClient, adminClient } from '../../lib/admin-db';
 import { type DataClient, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv, RegenerationQueue } from '../../lib/env';
 import { ApiError, errorMessage } from '../../lib/errors';
@@ -24,13 +24,22 @@ import { type PdfConverter, pdfConverterFor } from '../../lib/pdf';
 import { romanianDay } from '../../lib/romanian';
 import { requireWritableClient } from '../clients/lookup';
 import { loadDocumentFacts } from './facts';
-import { regenerateDraft } from './generate';
+import { EditedDraftConflictError, regenerateDraft } from './generate';
 import { inSetOrder, listClientDocuments, presentDocument } from './present';
-import { issueDocument } from './revisions';
+import { DraftChangedConflictError, issueQueuedDocument } from './revisions';
 import { type Actor, draftOf, readDocument } from './rows';
 
-const jobLifetimeMs = 60 * 60 * 1000;
+export const jobLifetimeMs = 60 * 60 * 1000;
+const recentJobWindowMs = 24 * 60 * 60 * 1000;
+const defaultInvocationBudgetMs = 20_000;
+const leaseSeconds = 120;
+const maxItemAttempts = 4;
 const fireTypePattern = 'fire\\_%';
+
+const dependentThemes: Partial<Record<string, string>> = {
+  own_instructions: 'training_themes',
+  fire_own_instructions: 'fire_training_themes',
+};
 
 const knownCode = (code: string): code is MissingDocumentData =>
   missingDocumentDataSchema.safeParse(code).success;
@@ -42,10 +51,8 @@ function madeForNow(document: Pick<ClientDocument, 'typeKey' | 'period'>, today:
   );
 }
 
-/**
- * Matches `buildPack` in the app: for a dated type (7.2), only the newest half-year counts in
- * the pack overview unless the caller asked for specific document ids.
- */
+// Matches `buildPack` in the app: for a dated type (7.2), only the newest half-year counts in
+// the pack overview unless the caller asked for specific document ids.
 function activePackDocuments(
   documents: readonly ClientDocument[],
   notApplicable: readonly string[],
@@ -123,7 +130,7 @@ export async function startClientDocumentJob(
   const needsUpdate = (document: ClientDocument) =>
     Boolean(document.draft?.dataChanged) || behindIds.has(document.id);
 
-  let selected: { document: ClientDocument; expectedRevisionId: string | null }[];
+  let selected: ClientDocument[];
   if (input.action === 'update') {
     const stale = candidates.filter(needsUpdate);
     const actionable = stale.filter((document) => !(document.draft && document.draft.editedAt));
@@ -135,22 +142,36 @@ export async function startClientDocumentJob(
           : 'Nu există documente de actualizat.'
       );
     }
-    selected = actionable.sort(inSetOrder(set)).map((document) => ({
-      document,
-      expectedRevisionId: null,
-    }));
+    // Updating own instructions creates a new revision id that a themes draft cites, so pull an
+    // unedited themes draft into the same ordered run rather than leaving it stale right after.
+    const included = new Map(actionable.map((document) => [document.id, document]));
+    for (const document of actionable) {
+      const themesKey = dependentThemes[document.typeKey];
+      if (!themesKey) continue;
+      const themes = allDocuments.find(
+        (each) => each.typeKey === themesKey && each.draft && !each.draft.editedAt
+      );
+      if (themes && !included.has(themes.id)) {
+        included.set(themes.id, themes);
+      }
+    }
+    selected = [...included.values()].sort(inSetOrder(set));
   } else {
-    const eligible = candidates.filter((document) => document.draft && !needsUpdate(document));
+    let eligible = candidates.filter((document) => document.draft && !needsUpdate(document));
+    // 7.2 prints every other SU document's status, so issuing other SU docs makes 7.2 stale.
+    if (
+      set === 'fire_safety' &&
+      eligible.some((document) => document.typeKey !== 'fire_annual_report')
+    ) {
+      eligible = eligible.filter((document) => document.typeKey !== 'fire_annual_report');
+    }
     if (eligible.length === 0) {
       throw ApiError.conflict(
         'nothing_to_issue',
         'Nu există ciorne pregătite de emis. Actualizează mai întâi documentele cu date sau șabloane noi.'
       );
     }
-    selected = eligible.sort(inSetOrder(set)).map((document) => ({
-      document,
-      expectedRevisionId: document.draft!.id,
-    }));
+    selected = eligible.sort(inSetOrder(set));
   }
 
   const started = await admin.rpc('start_client_document_job', {
@@ -159,8 +180,8 @@ export async function startClientDocumentJob(
     p_document_set: set,
     p_action: input.action,
     p_requested_by: actor.userId,
-    p_document_ids: selected.map((entry) => entry.document.id),
-    p_expected_revision_ids: selected.map((entry) => entry.expectedRevisionId as unknown as string),
+    p_created_by: actor.createdBy,
+    p_document_ids: selected.map((document) => document.id),
     ...(input.sectionId ? { p_section_id: input.sectionId } : {}),
   });
   if (started.error?.code === '23505') {
@@ -173,9 +194,7 @@ export async function startClientDocumentJob(
 
   const jobId = started.data.id;
   try {
-    await queue.sendBatch([
-      { body: { kind: 'client_bulk', jobId, documentId: selected[0]!.document.id } },
-    ]);
+    await queue.sendBatch([{ body: { kind: 'client_bulk', jobId } }]);
   } catch (error) {
     console.error(
       `Client document job ${jobId} could not be queued: ${errorMessage(error, 'unknown error')}`
@@ -220,7 +239,38 @@ type JobRow = {
 const jobSelect =
   'id, client_id, document_set, action, section_id, requested_by, requested_at, finished_at, total_count, done_count, skipped_count, failed_count, client_document_job_items(document_id, position, type_key, title, status, reason, detail, missing)';
 
-function toJob(row: JobRow): ClientDocumentJob {
+const expiredDetail = 'Operațiunea nu s-a încheiat într-o oră.';
+
+function toJob(row: JobRow, nowMs = Date.now()): ClientDocumentJob {
+  const requestedMs = Date.parse(row.requested_at);
+  const expired = row.finished_at === null && nowMs - requestedMs >= jobLifetimeMs;
+  const items = [...row.client_document_job_items]
+    .sort((a, b) => a.position - b.position)
+    .map((item) => {
+      if (expired && item.status === 'queued') {
+        return {
+          documentId: item.document_id,
+          typeKey: item.type_key,
+          title: item.title,
+          status: 'failed' as RegenerationItemStatus,
+          reason: 'failed' as ClientDocumentJobItemReason,
+          detail: expiredDetail,
+          missing: [] as MissingDocumentData[],
+        };
+      }
+      return {
+        documentId: item.document_id,
+        typeKey: item.type_key,
+        title: item.title,
+        status: item.status as RegenerationItemStatus,
+        reason: item.reason as ClientDocumentJobItemReason | null,
+        detail: item.detail,
+        missing: (item.missing ?? []).filter(knownCode),
+      };
+    });
+  const expiredQueued = expired
+    ? row.client_document_job_items.filter((item) => item.status === 'queued').length
+    : 0;
   return {
     id: row.id,
     clientId: row.client_id,
@@ -229,22 +279,12 @@ function toJob(row: JobRow): ClientDocumentJob {
     sectionId: row.section_id,
     requestedBy: row.requested_by,
     requestedAt: row.requested_at,
-    finishedAt: row.finished_at,
+    finishedAt: expired ? new Date(requestedMs + jobLifetimeMs).toISOString() : row.finished_at,
     total: row.total_count,
     done: row.done_count,
     skipped: row.skipped_count,
-    failed: row.failed_count,
-    items: [...row.client_document_job_items]
-      .sort((a, b) => a.position - b.position)
-      .map((item) => ({
-        documentId: item.document_id,
-        typeKey: item.type_key,
-        title: item.title,
-        status: item.status as RegenerationItemStatus,
-        reason: item.reason as ClientDocumentJobItemReason | null,
-        detail: item.detail,
-        missing: (item.missing ?? []).filter(knownCode),
-      })),
+    failed: row.failed_count + expiredQueued,
+    items,
   };
 }
 
@@ -265,6 +305,8 @@ export async function readClientDocumentJob(
   return toJob(data);
 }
 
+// Returns the active job for this client and set, or the newest finished job from the last 24h
+// so a returning user, colleague, or tab still sees skipped items and links.
 export async function readCurrentClientDocumentJob(
   db: DataClient,
   clientId: string,
@@ -275,8 +317,7 @@ export async function readCurrentClientDocumentJob(
     .select(jobSelect)
     .eq('client_id', clientId)
     .eq('document_set', set)
-    .is('finished_at', null)
-    .gt('requested_at', new Date(Date.now() - jobLifetimeMs).toISOString())
+    .gt('requested_at', new Date(Date.now() - recentJobWindowMs).toISOString())
     .order('requested_at', { ascending: false })
     .limit(1)
     .returns<JobRow[]>()
@@ -287,9 +328,15 @@ export async function readCurrentClientDocumentJob(
 
 export type ClientDocumentJobConsumerDeps = {
   regenerate: typeof regenerateDraft;
-  issue: typeof issueDocument;
+  issueQueued: typeof issueQueuedDocument;
   pdf: PdfConverter | null;
   queue: RegenerationQueue | undefined;
+  budgetMs: number;
+  holder: () => string;
+  adminForActor: (
+    env: ApiEnv['Bindings'],
+    actor: { id: string; platformAdmin: boolean } | undefined
+  ) => AdminClient;
 };
 
 export function clientJobConsumerDeps(
@@ -298,9 +345,13 @@ export function clientJobConsumerDeps(
 ): ClientDocumentJobConsumerDeps {
   return {
     regenerate: overrides?.regenerate ?? regenerateDraft,
-    issue: overrides?.issue ?? issueDocument,
+    issueQueued: overrides?.issueQueued ?? issueQueuedDocument,
     pdf: overrides && 'pdf' in overrides ? (overrides.pdf ?? null) : pdfConverterFor(env),
     queue: overrides && 'queue' in overrides ? overrides.queue : env.REGENERATION_QUEUE,
+    budgetMs: overrides?.budgetMs ?? defaultInvocationBudgetMs,
+    holder: overrides?.holder ?? (() => crypto.randomUUID()),
+    adminForActor:
+      overrides?.adminForActor ?? ((bindings, actor) => adminClient(bindings, undefined, actor)),
   };
 }
 
@@ -313,6 +364,7 @@ const stepDetails = {
   noDraft: 'Documentul nu mai are o ciornă pregătită de emis.',
   draftChanged: 'Ciorna s-a schimbat între timp și a rămas neemisă.',
   staleDraft: 'Documentul trebuie actualizat înainte de emitere.',
+  annexMissing: 'O anexă nu mai există în bibliotecă; generează documentul din nou.',
   unfilledText: 'Conține „DE COMPLETAT”.',
   pdfUnavailable: 'Nu am putut face PDF-ul documentului. Încearcă din nou din pagina documentului.',
   unavailable: 'Un serviciu nu a răspuns. Încearcă din nou din pagina documentului.',
@@ -322,36 +374,7 @@ function transient(error: unknown) {
   return !(error instanceof ApiError) || error.code === 'service_unavailable';
 }
 
-async function enqueueNext(
-  admin: AdminClient,
-  queue: RegenerationQueue | undefined,
-  jobId: string,
-  completedDocumentId: string,
-  nextDocumentId: string | null
-) {
-  if (nextDocumentId) {
-    if (!queue) {
-      throw new ApiError(
-        'service_unavailable',
-        'No queue binding to continue client document job.'
-      );
-    }
-    await queue.sendBatch([{ body: { kind: 'client_bulk', jobId, documentId: nextDocumentId } }]);
-  }
-  const marked = await admin
-    .from('client_document_job_items')
-    .update({ next_enqueued_at: new Date().toISOString() })
-    .eq('job_id', jobId)
-    .eq('document_id', completedDocumentId);
-  if (marked.error) {
-    // Next message is already sent; failing to stamp next_enqueued_at is non-fatal.
-    console.error(
-      `Could not mark next_enqueued_at for job ${jobId} item ${completedDocumentId}: ${marked.error.code}`
-    );
-  }
-}
-
-async function recordStep(
+async function recordItem(
   admin: AdminClient,
   jobId: string,
   documentId: string,
@@ -359,8 +382,8 @@ async function recordStep(
   reason: ClientDocumentJobItemReason | null,
   detail: string | null,
   missing: MissingDocumentData[] = []
-): Promise<{ recorded: boolean; nextDocumentId: string | null }> {
-  const { data, error } = await admin.rpc('record_client_document_job_item', {
+) {
+  const { error } = await admin.rpc('record_client_document_job_item', {
     p_job_id: jobId,
     p_document_id: documentId,
     p_status: status,
@@ -369,164 +392,352 @@ async function recordStep(
     ...(missing.length > 0 ? { p_missing: missing } : {}),
   });
   if (error) throw fromDatabaseError(error, 'record client document job item');
-  const row = Array.isArray(data) ? data[0] : data;
-  return {
-    recorded: Boolean(row?.recorded),
-    nextDocumentId: row?.next_document_id ?? null,
-  };
 }
 
-/**
- * Processes one document in a client bulk job and chains the next queued document in pack order.
- * Throws only on transient failures (before `lastAttempt`) or when queueing the next step fails.
- */
-export async function consumeClientDocumentJobStep(
+type QueuedItemRow = {
+  document_id: string;
+  position: number;
+  expected_revision_id: string | null;
+  expected_edited_at: string | null;
+  expected_generation_id: string | null;
+};
+
+export async function consumeClientDocumentJob(
   admin: AdminClient,
   files: FileStore,
-  { jobId, documentId }: { jobId: string; documentId: string },
-  lastAttempt: boolean,
+  env: ApiEnv['Bindings'],
+  jobId: string,
   deps: ClientDocumentJobConsumerDeps
 ) {
-  const item = await admin
-    .from('client_document_job_items')
-    .select(
-      'status, position, expected_revision_id, next_enqueued_at, client_document_jobs(organization_id, client_id, document_set, action, requested_by)'
-    )
-    .eq('job_id', jobId)
-    .eq('document_id', documentId)
-    .maybeSingle();
-  if (item.error) throw fromDatabaseError(item.error, 'read client document job item');
-  if (!item.data || !item.data.client_document_jobs) return;
+  const holder = deps.holder();
+  const claimed = await admin.rpc('claim_client_document_job', {
+    p_job_id: jobId,
+    p_holder: holder,
+    p_lease_seconds: leaseSeconds,
+  });
+  if (claimed.error) throw fromDatabaseError(claimed.error, 'claim client document job');
+  const job = claimed.data;
+  if (!job || !job.id) return;
 
-  // Already recorded on a prior delivery whose follow-up enqueue threw: finish chaining once.
-  if (item.data.status !== 'queued') {
-    if (item.data.next_enqueued_at !== null) return;
-    const next = await admin
+  const auditUserId = job.created_by ?? job.requested_by;
+  const actingAdmin = auditUserId
+    ? deps.adminForActor(env, {
+        id: auditUserId,
+        platformAdmin: Boolean(
+          job.created_by && job.requested_by && job.created_by !== job.requested_by
+        ),
+      })
+    : admin;
+
+  const startedAt = Date.now();
+  let releaseOnExit = true;
+
+  try {
+    const queued = await actingAdmin
       .from('client_document_job_items')
-      .select('document_id')
+      .select(
+        'document_id, position, expected_revision_id, expected_edited_at, expected_generation_id'
+      )
       .eq('job_id', jobId)
       .eq('status', 'queued')
       .order('position', { ascending: true })
-      .limit(1)
-      .maybeSingle();
-    if (next.error) throw fromDatabaseError(next.error, 'read next client document job item');
-    await enqueueNext(admin, deps.queue, jobId, documentId, next.data?.document_id ?? null);
-    return;
-  }
+      .returns<QueuedItemRow[]>();
+    if (queued.error)
+      throw fromDatabaseError(queued.error, 'list queued client document job items');
 
-  const job = item.data.client_document_jobs;
-  const finish = async (
-    status: Exclude<RegenerationItemStatus, 'queued'>,
-    reason: ClientDocumentJobItemReason | null,
-    detail: string | null,
-    missing?: MissingDocumentData[]
-  ) => {
-    const result = await recordStep(admin, jobId, documentId, status, reason, detail, missing);
-    if (result.recorded) {
-      await enqueueNext(admin, deps.queue, jobId, documentId, result.nextDocumentId);
-    }
-  };
-
-  if (!job.requested_by) {
-    return finish('failed', 'failed', stepDetails.noRequester);
-  }
-
-  const actor: Actor = {
-    userId: job.requested_by,
-    organizationId: job.organization_id,
-    createdBy: job.requested_by,
-  };
-
-  if (job.action === 'update') {
-    try {
-      const current = await readDocument(admin, documentId);
-      const draft = draftOf(current);
-      if (draft?.edited_at) {
-        return finish('skipped', 'edited_draft', stepDetails.editedDraft);
-      }
-      await deps.regenerate(admin, files, actor, documentId, {});
-      return finish('done', null, null);
-    } catch (error) {
-      if (error instanceof ApiError) {
-        if (error.reason === 'missing_document_data') {
-          return finish('failed', 'missing_data', stepDetails.missingData, error.missing);
-        }
-        if (error.reason === clientConflictReasons.clientArchived) {
-          return finish('skipped', 'client_archived', stepDetails.archived);
-        }
-        if (error.code === 'not_found') {
-          return finish('skipped', 'not_applicable', stepDetails.notFound);
-        }
-      }
-      if (transient(error) && !lastAttempt) throw error;
-      return finish(
-        'failed',
-        'failed',
-        error instanceof ApiError && error.code === 'service_unavailable'
-          ? stepDetails.unavailable
-          : `Actualizarea a eșuat: ${errorMessage(error, 'unknown error')}`.slice(0, 1000)
-      );
-    }
-  }
-
-  try {
-    const current = await readDocument(admin, documentId);
-    const draft = draftOf(current);
-    if (!draft) {
-      return finish('skipped', 'no_draft', stepDetails.noDraft);
-    }
-    if (item.data.expected_revision_id && draft.id !== item.data.expected_revision_id) {
-      return finish('skipped', 'no_draft', stepDetails.draftChanged);
-    }
+    const items = queued.data;
+    if (items.length === 0) return;
 
     const set = job.document_set as DocumentSet;
-    const behindIds = await behindDocumentIdsOf(admin, job.organization_id, job.client_id, set);
+    const action = job.action as ClientDocumentJobAction;
+
+    for (let index = 0; index < items.length; index += 1) {
+      if (index > 0 && Date.now() - startedAt >= deps.budgetMs) {
+        await admin.rpc('release_client_document_job', { p_job_id: jobId, p_holder: holder });
+        releaseOnExit = false;
+        if (deps.queue) {
+          await deps.queue.sendBatch([{ body: { kind: 'client_bulk', jobId } }]);
+        }
+        return;
+      }
+
+      const item = items[index]!;
+      const documentId = item.document_id;
+
+      if (!job.requested_by) {
+        await recordItem(
+          actingAdmin,
+          jobId,
+          documentId,
+          'failed',
+          'failed',
+          stepDetails.noRequester
+        );
+        continue;
+      }
+
+      const actor: Actor = {
+        userId: job.requested_by,
+        organizationId: job.organization_id,
+        createdBy: job.created_by ?? job.requested_by,
+      };
+
+      try {
+        if (action === 'update') {
+          await processUpdateItem(actingAdmin, files, actor, jobId, documentId, deps);
+        } else {
+          await processIssueItem(actingAdmin, files, actor, jobId, job.client_id, set, item, deps);
+        }
+      } catch (error) {
+        if (!transient(error)) {
+          await recordItem(
+            actingAdmin,
+            jobId,
+            documentId,
+            'failed',
+            'failed',
+            `${action === 'update' ? 'Actualizarea' : 'Emiterea'} a eșuat: ${errorMessage(error, 'unknown error')}`.slice(
+              0,
+              1000
+            )
+          );
+          continue;
+        }
+        const bumped = await actingAdmin.rpc('bump_client_document_job_item_attempt', {
+          p_job_id: jobId,
+          p_document_id: documentId,
+        });
+        if (bumped.error) {
+          throw fromDatabaseError(bumped.error, 'bump client document job item attempt');
+        }
+        const attempts = bumped.data ?? maxItemAttempts;
+        if (attempts < maxItemAttempts) {
+          throw error;
+        }
+        const pdfFailed = error instanceof ApiError && error.reason === 'pdf_unavailable';
+        await recordItem(
+          actingAdmin,
+          jobId,
+          documentId,
+          'failed',
+          pdfFailed ? 'pdf_unavailable' : 'failed',
+          pdfFailed ? stepDetails.pdfUnavailable : stepDetails.unavailable
+        );
+      }
+    }
+  } finally {
+    if (releaseOnExit) {
+      await admin.rpc('release_client_document_job', { p_job_id: jobId, p_holder: holder });
+    }
+  }
+}
+
+async function processUpdateItem(
+  admin: AdminClient,
+  files: FileStore,
+  actor: Actor,
+  jobId: string,
+  documentId: string,
+  deps: ClientDocumentJobConsumerDeps
+) {
+  try {
+    await deps.regenerate(admin, files, actor, documentId, {}, { skipIfEdited: true });
+    await recordItem(admin, jobId, documentId, 'done', null, null);
+  } catch (error) {
+    if (error instanceof EditedDraftConflictError) {
+      await recordItem(
+        admin,
+        jobId,
+        documentId,
+        'skipped',
+        'edited_draft',
+        stepDetails.editedDraft
+      );
+      return;
+    }
+    if (error instanceof ApiError) {
+      if (error.reason === 'missing_document_data') {
+        await recordItem(
+          admin,
+          jobId,
+          documentId,
+          'failed',
+          'missing_data',
+          stepDetails.missingData,
+          error.missing
+        );
+        return;
+      }
+      if (error.reason === clientConflictReasons.clientArchived) {
+        await recordItem(
+          admin,
+          jobId,
+          documentId,
+          'skipped',
+          'client_archived',
+          stepDetails.archived
+        );
+        return;
+      }
+      if (error.code === 'not_found') {
+        await recordItem(
+          admin,
+          jobId,
+          documentId,
+          'skipped',
+          'not_applicable',
+          stepDetails.notFound
+        );
+        return;
+      }
+    }
+    throw error;
+  }
+}
+
+async function processIssueItem(
+  admin: AdminClient,
+  files: FileStore,
+  actor: Actor,
+  jobId: string,
+  clientId: string,
+  set: DocumentSet,
+  item: QueuedItemRow,
+  deps: ClientDocumentJobConsumerDeps
+) {
+  const documentId = item.document_id;
+  try {
+    const current = await readDocument(admin, documentId);
+    // A prior delivery may have issued this exact revision and failed before recording the item.
+    if (
+      item.expected_revision_id &&
+      current.document_revisions.some(
+        (revision) => revision.id === item.expected_revision_id && revision.status === 'issued'
+      )
+    ) {
+      await recordItem(admin, jobId, documentId, 'done', null, null);
+      return;
+    }
+
+    const draft = draftOf(current);
+    if (!draft) {
+      await recordItem(admin, jobId, documentId, 'skipped', 'no_draft', stepDetails.noDraft);
+      return;
+    }
+    if (
+      item.expected_revision_id &&
+      (draft.id !== item.expected_revision_id ||
+        (draft.edited_at ?? null) !== item.expected_edited_at ||
+        (draft.generation_id ?? null) !== item.expected_generation_id)
+    ) {
+      await recordItem(admin, jobId, documentId, 'skipped', 'no_draft', stepDetails.draftChanged);
+      return;
+    }
+
+    const behindIds = await behindDocumentIdsOf(admin, actor.organizationId, clientId, set);
     if (behindIds.has(documentId)) {
-      return finish('skipped', 'stale_draft', stepDetails.staleDraft);
+      await recordItem(admin, jobId, documentId, 'skipped', 'stale_draft', stepDetails.staleDraft);
+      return;
     }
     if (draft.data_snapshot && draft.document_generations) {
-      const facts = await loadDocumentFacts(admin, job.client_id, actor, set);
+      const facts = await loadDocumentFacts(admin, clientId, actor, set);
       const presented = await presentDocument(admin, current, facts);
       if (presented.draft?.dataChanged) {
-        return finish('skipped', 'stale_draft', stepDetails.staleDraft);
+        await recordItem(
+          admin,
+          jobId,
+          documentId,
+          'skipped',
+          'stale_draft',
+          stepDetails.staleDraft
+        );
+        return;
       }
     }
 
-    await deps.issue(
-      admin,
-      files,
-      actor,
-      documentId,
-      { acceptUnfilled: false },
-      deps.pdf,
-      item.data.expected_revision_id ?? undefined
-    );
-    return finish('done', null, null);
+    await deps.issueQueued(admin, files, actor, documentId, deps.pdf, {
+      revisionId: item.expected_revision_id ?? draft.id,
+      editedAt: item.expected_revision_id ? item.expected_edited_at : (draft.edited_at ?? null),
+      generationId: item.expected_revision_id
+        ? item.expected_generation_id
+        : (draft.generation_id ?? null),
+    });
+    await recordItem(admin, jobId, documentId, 'done', null, null);
   } catch (error) {
+    if (error instanceof DraftChangedConflictError) {
+      await recordItem(admin, jobId, documentId, 'skipped', 'no_draft', stepDetails.draftChanged);
+      return;
+    }
     if (error instanceof ApiError) {
       if (error.reason === 'unfilled_text') {
-        return finish('skipped', 'unfilled_text', stepDetails.unfilledText);
+        await recordItem(
+          admin,
+          jobId,
+          documentId,
+          'skipped',
+          'unfilled_text',
+          stepDetails.unfilledText
+        );
+        return;
+      }
+      if (error.reason === 'annex_not_in_library') {
+        await recordItem(
+          admin,
+          jobId,
+          documentId,
+          'failed',
+          'stale_draft',
+          stepDetails.annexMissing
+        );
+        return;
       }
       if (error.reason === clientConflictReasons.clientArchived) {
-        return finish('skipped', 'client_archived', stepDetails.archived);
+        await recordItem(
+          admin,
+          jobId,
+          documentId,
+          'skipped',
+          'client_archived',
+          stepDetails.archived
+        );
+        return;
       }
       if (error.code === 'not_found') {
-        return finish('skipped', 'not_applicable', stepDetails.notFound);
-      }
-      if (error.code === 'conflict') {
-        return finish('skipped', 'no_draft', stepDetails.draftChanged);
+        await recordItem(
+          admin,
+          jobId,
+          documentId,
+          'skipped',
+          'not_applicable',
+          stepDetails.notFound
+        );
+        return;
       }
     }
-    if (transient(error) && !lastAttempt) throw error;
-    const pdfFailed = error instanceof ApiError && error.reason === 'pdf_unavailable';
-    return finish(
-      'failed',
-      pdfFailed ? 'pdf_unavailable' : 'failed',
-      pdfFailed
-        ? stepDetails.pdfUnavailable
-        : error instanceof ApiError && error.code === 'service_unavailable'
-          ? stepDetails.unavailable
-          : `Emiterea a eșuat: ${errorMessage(error, 'unknown error')}`.slice(0, 1000)
-    );
+    throw error;
   }
+}
+
+export async function scheduledClientDocumentJobWatchdog(env: ApiEnv['Bindings']) {
+  const admin = adminClient(env);
+  const expired = await admin.rpc('expire_stale_client_document_jobs');
+  if (expired.error) {
+    console.error(`Could not expire stale client document jobs: ${expired.error.code}`);
+  }
+  if (!env.REGENERATION_QUEUE) return;
+  const staleLeaseCutoff = new Date(Date.now() - leaseSeconds * 1000).toISOString();
+  const stuck = await admin
+    .from('client_document_jobs')
+    .select('id, lease_until')
+    .is('finished_at', null)
+    .gt('requested_at', new Date(Date.now() - jobLifetimeMs).toISOString())
+    .or(`lease_until.is.null,lease_until.lt.${staleLeaseCutoff}`);
+  if (stuck.error) {
+    console.error(`Could not list stalled client document jobs: ${stuck.error.code}`);
+    return;
+  }
+  if (stuck.data.length === 0) return;
+  await env.REGENERATION_QUEUE.sendBatch(
+    stuck.data.map((row) => ({ body: { kind: 'client_bulk' as const, jobId: row.id } }))
+  );
 }

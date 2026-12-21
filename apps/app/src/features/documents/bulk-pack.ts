@@ -18,10 +18,13 @@ export interface PackBulkSummary {
   updateRows: PackDocumentRow[];
   actionableUpdate: PackDocumentRow[];
   editedUpdate: PackDocumentRow[];
+  dependentThemesInUpdate: PackDocumentRow[];
   updateDataChanged: PackDocumentRow[];
   updateBehindDraft: PackDocumentRow[];
   updateBehindIssued: PackDocumentRow[];
   issueRows: PackDocumentRow[];
+  actionableIssue: PackDocumentRow[];
+  deferredAnnualReport: PackDocumentRow | null;
   coversInIssue: PackDocumentRow[];
   firstEditedSection: PackSection | null;
 }
@@ -29,7 +32,13 @@ export interface PackBulkSummary {
 const isCoverTypeKey = (typeKey: string) =>
   typeKey.startsWith('cover_') || typeKey.startsWith('fire_cover_');
 
+const dependentThemes: Partial<Record<string, string>> = {
+  own_instructions: 'training_themes',
+  fire_own_instructions: 'fire_training_themes',
+};
+
 export function analyzeRowsBulk(
+  set: DocumentSet,
   rows: readonly PackRow[],
   behindRows: ReadonlyMap<string, BehindRow>,
   sections: readonly PackSection[] = []
@@ -38,6 +47,21 @@ export function analyzeRowsBulk(
   const updateRows = docRows.filter((row) => row.status === 'update');
   const editedUpdate = updateRows.filter((row) => Boolean(row.document.draft?.editedAt));
   const actionableUpdate = updateRows.filter((row) => !row.document.draft?.editedAt);
+
+  const actionableIds = new Set(actionableUpdate.map((row) => row.document.id));
+  const dependentThemesInUpdate: PackDocumentRow[] = [];
+  for (const row of actionableUpdate) {
+    const themesKey = dependentThemes[row.document.typeKey];
+    if (!themesKey) continue;
+    const themes = docRows.find(
+      (each) =>
+        each.document.typeKey === themesKey &&
+        each.document.draft &&
+        !each.document.draft.editedAt &&
+        !actionableIds.has(each.document.id)
+    );
+    if (themes) dependentThemesInUpdate.push(themes);
+  }
 
   const updateDataChanged: PackDocumentRow[] = [];
   const updateBehindDraft: PackDocumentRow[] = [];
@@ -56,7 +80,15 @@ export function analyzeRowsBulk(
   }
 
   const issueRows = docRows.filter((row) => row.status === 'draft');
-  const coversInIssue = issueRows.filter((row) => isCoverTypeKey(row.document.typeKey));
+  const hasOtherFireDraft =
+    set === 'fire_safety' && issueRows.some((row) => row.document.typeKey !== 'fire_annual_report');
+  const deferredAnnualReport = hasOtherFireDraft
+    ? (issueRows.find((row) => row.document.typeKey === 'fire_annual_report') ?? null)
+    : null;
+  const actionableIssue = deferredAnnualReport
+    ? issueRows.filter((row) => row.document.id !== deferredAnnualReport.document.id)
+    : issueRows;
+  const coversInIssue = actionableIssue.filter((row) => isCoverTypeKey(row.document.typeKey));
 
   const firstEditedId = editedUpdate[0]?.document.id;
   const firstEditedSection = firstEditedId
@@ -68,20 +100,25 @@ export function analyzeRowsBulk(
     updateRows,
     actionableUpdate,
     editedUpdate,
+    dependentThemesInUpdate,
     updateDataChanged,
     updateBehindDraft,
     updateBehindIssued,
     issueRows,
+    actionableIssue,
+    deferredAnnualReport,
     coversInIssue,
     firstEditedSection,
   };
 }
 
 export function analyzePackBulk(
+  set: DocumentSet,
   pack: Pack,
   behindRows: ReadonlyMap<string, BehindRow>
 ): PackBulkSummary {
   return analyzeRowsBulk(
+    set,
     pack.sections.flatMap((section) => section.rows),
     behindRows,
     pack.sections
@@ -221,6 +258,15 @@ export function bulkConfirmCopy(
       });
     }
 
+    if (summary.dependentThemesInUpdate.length > 0) {
+      for (const themes of summary.dependentThemesInUpdate) {
+        lines.push({
+          lead: numberedTitle(themes.document.typeKey, themes.title),
+          rest: ' se actualizează odată cu instrucțiunile proprii, ca să preia noua lor versiune.',
+        });
+      }
+    }
+
     if (summary.editedUpdate.length > 0) {
       const n = summary.editedUpdate.length;
       lines.push({
@@ -241,8 +287,9 @@ export function bulkConfirmCopy(
     };
   }
 
-  const count = summary.issueRows.length;
+  const count = summary.actionableIssue.length;
   const drafts = countOf(count, 'ciornă', 'ciorne');
+  const durationPhrase = count >= 6 ? 'câteva zeci de secunde' : 'câteva secunde';
   const lines: BulkConfirmLine[] = [];
 
   if (summary.coversInIssue.length === 1) {
@@ -250,18 +297,28 @@ export function bulkConfirmCopy(
     lines.push({
       lead: 'Se face și PDF-ul',
       rest: coverNumber
-        ? ` fiecărui document, inclusiv al copertei ${coverNumber}, ceea ce poate dura câteva secunde.`
-        : ' fiecărui document, inclusiv al copertei, ceea ce poate dura câteva secunde.',
+        ? ` fiecărui document, inclusiv al copertei ${coverNumber}, ceea ce poate dura ${durationPhrase}.`
+        : ` fiecărui document, inclusiv al copertei, ceea ce poate dura ${durationPhrase}.`,
     });
   } else if (summary.coversInIssue.length > 1) {
     lines.push({
       lead: 'Se face și PDF-ul',
-      rest: ' fiecărui document, inclusiv al copertelor, ceea ce poate dura câteva secunde.',
+      rest: ` fiecărui document, inclusiv al copertelor, ceea ce poate dura ${durationPhrase}.`,
     });
   } else {
     lines.push({
       lead: 'Se face și PDF-ul',
-      rest: ' fiecărui document, ceea ce poate dura câteva secunde.',
+      rest: ` fiecărui document, ceea ce poate dura ${durationPhrase}.`,
+    });
+  }
+
+  if (summary.deferredAnnualReport) {
+    lines.push({
+      lead: numberedTitle(
+        summary.deferredAnnualReport.document.typeKey,
+        summary.deferredAnnualReport.title
+      ),
+      rest: ' rămâne pentru la final, pentru că afișează starea celorlalte documente SU.',
     });
   }
 

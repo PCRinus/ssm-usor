@@ -25,6 +25,11 @@ sources:
   - apps/app/src/features/documents/annex-row.tsx
   - apps/app/src/features/documents/document-confirm-dialog.tsx
   - apps/app/src/features/documents/generate-documents-dialog.tsx
+  - apps/app/src/features/documents/bulk-pack.ts
+  - apps/app/src/features/documents/pack-bulk-steps.tsx
+  - apps/app/src/features/documents/bulk-confirm-dialog.tsx
+  - apps/app/src/features/documents/bulk-result-notice.tsx
+  - apps/app/src/features/documents/use-client-document-job.ts
 ---
 
 Pagina **Documentație SSM** a unui client ține documentele de securitate și sănătate în muncă pe care aplicația le scrie cu datele clientului: deciziile, materialele de instruire, instrucțiunile proprii, tematica, testul, registrele, evaluarea riscurilor, planul de prevenire și celelalte. Sunt așezate ca în dosarul tipărit, pe secțiuni, fiecare secțiune într-un dosar al ei. Pagina **Documentație SU** arată la fel; ce are în plus este în [Documentația SU](/clienti/documente-su/).

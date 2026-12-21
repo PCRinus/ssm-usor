@@ -17,7 +17,7 @@ import type { Membership } from './membership';
 import type { Participation } from './participant';
 
 export type RegenerationMessage =
-  { jobId: string; clientId: string } | { kind: 'client_bulk'; jobId: string; documentId: string };
+  { jobId: string; clientId: string } | { kind: 'client_bulk'; jobId: string };
 
 // Not the Workers `Queue` type: the Node scripts that import this file do not know it.
 export type RegenerationQueue = {

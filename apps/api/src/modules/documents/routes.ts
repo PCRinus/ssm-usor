@@ -705,13 +705,13 @@ export const getCurrentClientDocumentJobRoute = createRoute({
   method: 'get',
   path: '/clients/{clientId}/documents/jobs/current',
   operationId: 'getCurrentClientDocumentJob',
-  summary: "Get the running bulk job for one of a client's documentation sets, if any",
+  summary: "Get the running or most recent bulk job for one of a client's documentation sets",
   security: bearerSecurity,
   middleware: [requireAuth, requireMembership] as const,
   request: { params: clientParams, query: documentSetQuerySchema },
   responses: {
     200: {
-      description: 'The active job, or null',
+      description: 'The active job, the newest finished job from the last 24 hours, or null',
       content: {
         'application/json': {
           schema: currentClientDocumentJobResponseSchema.meta({

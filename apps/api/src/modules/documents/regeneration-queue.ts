@@ -13,7 +13,7 @@ import { adminFileStore, type FileStore } from '../../lib/files';
 import {
   type ClientDocumentJobConsumerDeps,
   clientJobConsumerDeps,
-  consumeClientDocumentJobStep,
+  consumeClientDocumentJob,
 } from './client-jobs';
 import { regenerateDraft } from './generate';
 import type { Actor } from './rows';
@@ -23,7 +23,7 @@ export const lastDelivery = 4;
 const retryDelaySeconds = 30;
 
 const messageSchema = z.union([
-  z.object({ kind: z.literal('client_bulk'), jobId: z.uuid(), documentId: z.uuid() }),
+  z.object({ kind: z.literal('client_bulk'), jobId: z.uuid() }),
   z.object({ jobId: z.uuid(), clientId: z.uuid() }),
 ]);
 
@@ -67,13 +67,7 @@ export async function consumeRegenerationBatch(
     }
     try {
       if ('kind' in parsed.data) {
-        await consumeClientDocumentJobStep(
-          admin,
-          files,
-          { jobId: parsed.data.jobId, documentId: parsed.data.documentId },
-          message.attempts >= lastDelivery,
-          resolvedClientDeps
-        );
+        await consumeClientDocumentJob(admin, files, env, parsed.data.jobId, resolvedClientDeps);
       } else {
         await regenerateQueuedClient(
           admin,
@@ -87,7 +81,7 @@ export async function consumeRegenerationBatch(
     } catch (error) {
       const label =
         'kind' in parsed.data
-          ? `document ${parsed.data.documentId} of client job ${parsed.data.jobId}`
+          ? `client job ${parsed.data.jobId}`
           : `client ${parsed.data.clientId} of job ${parsed.data.jobId}`;
       console.error(
         `Processing ${label} failed on delivery ${message.attempts}: ${errorMessage(error, 'unknown error')}`

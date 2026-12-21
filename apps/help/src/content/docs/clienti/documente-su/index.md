@@ -27,6 +27,11 @@ sources:
   - apps/app/src/features/documents/pack-layout.tsx
   - apps/app/src/features/documents/pack-folders.tsx
   - apps/app/src/features/documents/pack-folder.tsx
+  - apps/app/src/features/documents/bulk-pack.ts
+  - apps/app/src/features/documents/pack-bulk-steps.tsx
+  - apps/app/src/features/documents/bulk-confirm-dialog.tsx
+  - apps/app/src/features/documents/bulk-result-notice.tsx
+  - apps/app/src/features/documents/use-client-document-job.ts
 ---
 
 Pagina **Documentație SU** ține documentele de situații de urgență ale clientului: deciziile, instrucțiunile proprii, tematica, testele, lista mijloacelor de apărare, registrele și documentele pentru inspectorat. Se folosește ca **Documentație SSM**: aceleași dosare, aceleași stări ale documentelor, aceeași generare și descărcare, descrise în [Documentația SSM](/clienti/documente-ssm/). Aici sunt doar diferențele.

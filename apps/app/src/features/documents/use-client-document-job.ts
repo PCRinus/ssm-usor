@@ -22,11 +22,14 @@ import { commonFailure } from '@/lib/api-errors';
 import { setParams } from './document-sets';
 
 const pollIntervalMs = 1500;
+const jobLifetimeMs = 60 * 60 * 1000;
 
-const storageKey = (userId: string, clientId: string, set: DocumentSet) =>
+const trackedKey = (userId: string, clientId: string, set: DocumentSet) =>
   `ssm-usor:client-doc-job:${userId}:${clientId}:${set}`;
+const dismissedKey = (userId: string, clientId: string, set: DocumentSet) =>
+  `ssm-usor:client-doc-job-dismissed:${userId}:${clientId}:${set}`;
 
-function readTrackedJobId(key: string): string | null {
+function readStorage(key: string): string | null {
   try {
     return sessionStorage.getItem(key);
   } catch {
@@ -34,13 +37,18 @@ function readTrackedJobId(key: string): string | null {
   }
 }
 
-function writeTrackedJobId(key: string, jobId: string | null) {
+function writeStorage(key: string, value: string | null) {
   try {
-    if (jobId) sessionStorage.setItem(key, jobId);
+    if (value) sessionStorage.setItem(key, value);
     else sessionStorage.removeItem(key);
   } catch {
     return;
   }
+}
+
+function isJobRunning(job: ClientDocumentJob | null): boolean {
+  if (!job || job.finishedAt !== null) return false;
+  return Date.now() - Date.parse(job.requestedAt) < jobLifetimeMs;
 }
 
 function startFailureMessage(cause: unknown): string {
@@ -67,20 +75,31 @@ export function useClientDocumentJob({
   readOnly: boolean;
 }) {
   const { request, queryClient, key: userKey } = useApi();
-  const trackKey = storageKey(userId, clientId, set);
-  const [tracked, setTracked] = useState<{ scope: string; jobId: string | null }>(() => ({
-    scope: trackKey,
-    jobId: readTrackedJobId(trackKey),
+  const scope = `${userId}:${clientId}:${set}`;
+  const tKey = trackedKey(userId, clientId, set);
+  const dKey = dismissedKey(userId, clientId, set);
+
+  const [state, setState] = useState<{
+    scope: string;
+    trackedJobId: string | null;
+    dismissedJobId: string | null;
+  }>(() => ({
+    scope,
+    trackedJobId: readStorage(tKey),
+    dismissedJobId: readStorage(dKey),
   }));
-  const [dismissedId, setDismissedId] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
 
-  if (tracked.scope !== trackKey) {
-    setTracked({ scope: trackKey, jobId: readTrackedJobId(trackKey) });
-    setDismissedId(null);
+  if (state.scope !== scope) {
+    setState({
+      scope,
+      trackedJobId: readStorage(tKey),
+      dismissedJobId: readStorage(dKey),
+    });
     setStartError(null);
   }
-  const trackedJobId = tracked.scope === trackKey ? tracked.jobId : null;
+  const trackedJobId = state.scope === scope ? state.trackedJobId : null;
+  const dismissedJobId = state.scope === scope ? state.dismissedJobId : null;
 
   const currentQuery = useGetCurrentClientDocumentJob(clientId, setParams(set), {
     request,
@@ -90,50 +109,61 @@ export function useClientDocumentJob({
     },
   });
 
-  const activeJobId = currentQuery.data?.job?.id ?? trackedJobId;
+  const serverJob = currentQuery.data?.job ?? null;
+  const activeJobId = trackedJobId ?? serverJob?.id ?? null;
 
   const jobQuery = useGetClientDocumentJob(clientId, activeJobId ?? '', {
     request,
     query: {
       queryKey: userKey(getGetClientDocumentJobQueryKey(clientId, activeJobId ?? '')),
       enabled: Boolean(activeJobId),
+      retry: (count, error) =>
+        !(error instanceof ApiHttpError && error.status === 404) && count < 2,
       refetchInterval: (query) => {
-        const job = query.state.data?.job;
-        if (!job) return pollIntervalMs;
-        return job.finishedAt === null ? pollIntervalMs : false;
+        if (query.state.error instanceof ApiHttpError && query.state.error.status === 404) {
+          return false;
+        }
+        const current = query.state.data?.job;
+        if (!current) return false;
+        return isJobRunning(current) ? pollIntervalMs : false;
       },
     },
   });
 
-  const job: ClientDocumentJob | null = jobQuery.data?.job ?? currentQuery.data?.job ?? null;
-  const runningJob = job && job.finishedAt === null ? job : null;
-  const finishedJob = job && job.finishedAt !== null && job.id !== dismissedId ? job : null;
+  const missingTracked =
+    trackedJobId !== null &&
+    jobQuery.isError &&
+    jobQuery.error instanceof ApiHttpError &&
+    jobQuery.error.status === 404;
 
-  const handled = job ? job.done + job.skipped + job.failed : 0;
+  useEffect(() => {
+    if (missingTracked) writeStorage(tKey, null);
+  }, [missingTracked, tKey]);
+
+  const rawJob: ClientDocumentJob | null = missingTracked
+    ? serverJob
+    : (jobQuery.data?.job ?? serverJob);
+  const runningJob = rawJob && isJobRunning(rawJob) ? rawJob : null;
+  const finishedJob =
+    rawJob && rawJob.finishedAt !== null && rawJob.id !== dismissedJobId ? rawJob : null;
+
+  const handled = rawJob ? rawJob.done + rawJob.skipped + rawJob.failed : 0;
   const lastHandledRef = useRef<{ jobId: string; count: number; finished: boolean } | null>(null);
 
   useEffect(() => {
-    if (!job) return;
+    if (!rawJob) return;
+    const doneNow = !isJobRunning(rawJob);
     const prev = lastHandledRef.current;
     const progressed =
-      !prev ||
-      prev.jobId !== job.id ||
-      prev.count !== handled ||
-      prev.finished !== (job.finishedAt !== null);
+      !prev || prev.jobId !== rawJob.id || prev.count !== handled || prev.finished !== doneNow;
     if (!progressed) return;
-    const justFinished =
-      job.finishedAt !== null && (!prev || !prev.finished || prev.jobId !== job.id);
-    lastHandledRef.current = {
-      jobId: job.id,
-      count: handled,
-      finished: job.finishedAt !== null,
-    };
+    const justFinished = doneNow && prev !== null && prev.jobId === rawJob.id && !prev.finished;
+    lastHandledRef.current = { jobId: rawJob.id, count: handled, finished: doneNow };
 
-    if (handled > 0 || justFinished) {
+    if (prev !== null && (handled > prev.count || justFinished)) {
       void queryClient.invalidateQueries({ queryKey: getListClientDocumentsQueryKey(clientId) });
     }
     if (justFinished) {
-      writeTrackedJobId(trackKey, null);
       void queryClient.invalidateQueries({
         queryKey: getGetCurrentClientDocumentJobQueryKey(clientId, setParams(set)),
       });
@@ -143,23 +173,13 @@ export function useClientDocumentJob({
       void queryClient.invalidateQueries({ queryKey: getListClientsQueryKey() });
       void queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
       if (
-        job.action === 'issue' &&
-        job.items.some((item) => item.typeKey === 'ssm_duties' && item.status === 'done')
+        rawJob.action === 'issue' &&
+        rawJob.items.some((item) => item.typeKey === 'ssm_duties' && item.status === 'done')
       ) {
         void invalidateClientDutiesAcknowledgements(queryClient, clientId);
       }
     }
-  }, [job, handled, clientId, set, trackKey, queryClient]);
-
-  const staleTracked =
-    trackedJobId !== null &&
-    jobQuery.isError &&
-    jobQuery.error instanceof ApiHttpError &&
-    jobQuery.error.status === 404;
-
-  useEffect(() => {
-    if (staleTracked) writeTrackedJobId(trackKey, null);
-  }, [staleTracked, trackKey]);
+  }, [rawJob, handled, clientId, set, queryClient]);
 
   const startMutation = useStartClientDocumentJob({ request });
 
@@ -178,9 +198,9 @@ export function useClientDocumentJob({
           ...(options?.sectionId ? { sectionId: options.sectionId } : {}),
         },
       });
-      writeTrackedJobId(trackKey, created.id);
-      setTracked({ scope: trackKey, jobId: created.id });
-      setDismissedId(null);
+      writeStorage(tKey, created.id);
+      writeStorage(dKey, null);
+      setState({ scope, trackedJobId: created.id, dismissedJobId: null });
       queryClient.setQueryData(userKey(getGetClientDocumentJobQueryKey(clientId, created.id)), {
         job: created,
       });
@@ -204,9 +224,10 @@ export function useClientDocumentJob({
   }
 
   function dismissFinished() {
-    if (finishedJob) setDismissedId(finishedJob.id);
-    writeTrackedJobId(trackKey, null);
-    setTracked({ scope: trackKey, jobId: null });
+    const id = finishedJob?.id ?? rawJob?.id ?? null;
+    writeStorage(tKey, null);
+    writeStorage(dKey, id);
+    setState({ scope, trackedJobId: null, dismissedJobId: id });
   }
 
   return {

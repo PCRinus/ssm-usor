@@ -46209,7 +46209,7 @@ export const getGetCurrentClientDocumentJobUrl = (
 };
 
 /**
- * @summary Get the running bulk job for one of a client's documentation sets, if any
+ * @summary Get the running or most recent bulk job for one of a client's documentation sets
  */
 export const getCurrentClientDocumentJob = async (
   clientId: string,
@@ -46269,7 +46269,7 @@ export type GetCurrentClientDocumentJobQueryResult = NonNullable<
 >;
 export type GetCurrentClientDocumentJobQueryError = ErrorType<ApiErrorResponse>;
 
-/** @summary Get the running bulk job for one of a client's documentation sets, if any */
+/** @summary Get the running or most recent bulk job for one of a client's documentation sets */
 export function useGetCurrentClientDocumentJob<
   TData = Awaited<ReturnType<typeof getCurrentClientDocumentJob>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46292,7 +46292,7 @@ export function useGetCurrentClientDocumentJob<
   },
   queryClient?: QueryClient
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Get the running bulk job for one of a client's documentation sets, if any */
+/** @summary Get the running or most recent bulk job for one of a client's documentation sets */
 export function useGetCurrentClientDocumentJob<
   TData = Awaited<ReturnType<typeof getCurrentClientDocumentJob>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46315,7 +46315,7 @@ export function useGetCurrentClientDocumentJob<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Get the running bulk job for one of a client's documentation sets, if any */
+/** @summary Get the running or most recent bulk job for one of a client's documentation sets */
 export function useGetCurrentClientDocumentJob<
   TData = Awaited<ReturnType<typeof getCurrentClientDocumentJob>>,
   TError = ErrorType<ApiErrorResponse>,
@@ -46330,7 +46330,7 @@ export function useGetCurrentClientDocumentJob<
   },
   queryClient?: QueryClient
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Get the running bulk job for one of a client's documentation sets, if any */
+/** @summary Get the running or most recent bulk job for one of a client's documentation sets */
 export function useGetCurrentClientDocumentJob<
   TData = Awaited<ReturnType<typeof getCurrentClientDocumentJob>>,
   TError = ErrorType<ApiErrorResponse>,

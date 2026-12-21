@@ -2632,6 +2632,34 @@ it, client by client. Missing data or a refused document fails the item at once;
 database or Storage is retried, 30 seconds apart, and fails the item on the last delivery.
 Without the secret key there is nothing to read with, and the queue retries.
 
+### Per-client bulk update and issue
+
+`POST /clients/{clientId}/documents/jobs` takes `{ set, action, documentIds?, sectionId? }`
+(`action` is `update` or `issue`) and starts a background job on `ssm-usor-regeneration` for one
+client's documentation set. It selects eligible documents in pack order: `update` skips drafts
+edited by hand and pulls an unedited `training_themes` / `fire_training_themes` draft in behind
+an updated `own_instructions` / `fire_own_instructions`; `issue` selects clean drafts (not
+outdated and not behind) and defers SU `7.2` (`fire_annual_report`) while other SU drafts are in
+the same run, since `7.2` prints their status. It answers `201` with the job, `409` with
+`nothing_to_update`, `nothing_to_issue`, `document_job_running` or `client_archived`, and `503`
+if no queue is bound or enqueueing fails (deleting the job row on send failure).
+
+`GET /clients/{clientId}/documents/jobs/current?set=…` returns `{ job }` with the active job for
+that client and set, or the newest finished job from the last 24 hours (so a returning tab,
+device or colleague still sees skipped documents and links), or `{ job: null }`.
+`GET /clients/{clientId}/documents/jobs/{jobId}` reads one job by id (`404` when absent). Both
+read routes synthesize expiry for an unfinished job older than one hour so clients are never
+locked behind a stalled run.
+
+The queue consumer handles `{ kind: 'client_bulk', jobId }` under a short lease
+(`claim_client_document_job`), processing multiple queued items per invocation within a 20-second
+budget and re-enqueueing the job id when more remain. Updates pass `skipIfEdited: true` so a
+draft edited concurrently is skipped rather than overwritten. Issues re-verify the draft is still
+clean and call `issue_client_document_revision` with `acceptUnfilled: false` and the pinned
+`(expected_revision_id, expected_edited_at, expected_generation_id)` plus audit attribution for
+impersonated sessions. The hourly cron (`scheduledClientDocumentJobWatchdog`) expires jobs older
+than an hour and re-enqueues any unfinished job whose lease lapsed.
+
 ## Imports from documents
 
 An **import** ([ADR 030](architecture/adr-030-import-from-documents.md)) turns a client's files

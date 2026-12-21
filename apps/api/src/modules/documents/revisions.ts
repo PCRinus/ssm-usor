@@ -169,6 +169,76 @@ export async function issueDocument(
   return presentChanged(db, actor, documentId);
 }
 
+export class DraftChangedConflictError extends Error {
+  constructor(message = 'This draft changed since the job started.') {
+    super(message);
+    this.name = 'DraftChangedConflictError';
+  }
+}
+
+/**
+ * Service-role issuance for background client jobs, where `auth.uid()` and
+ * `current_organization_id()` are null. Never accepts unfilled marks and verifies expected draft
+ * state atomically in SQL so an in-place edit or regeneration during PDF conversion raises DOC03.
+ */
+export async function issueQueuedDocument(
+  admin: DataClient,
+  files: FileStore,
+  actor: Actor,
+  documentId: string,
+  pdf: PdfConverter | null,
+  expected: {
+    revisionId: string;
+    editedAt: string | null;
+    generationId: string | null;
+  }
+) {
+  const document = await readDocument(admin, documentId);
+  const draft = draftOf(document);
+  if (!draft || draft.id !== expected.revisionId) {
+    throw new DraftChangedConflictError('This document has no matching draft to issue.');
+  }
+  if (
+    (draft.edited_at ?? null) !== expected.editedAt ||
+    (draft.generation_id ?? null) !== expected.generationId
+  ) {
+    throw new DraftChangedConflictError();
+  }
+  await requireActiveClient(admin, document.client_id);
+  const path = draft.docx_path ?? draft.pdf_path;
+  if (!path) throw new ApiError('not_found', 'This revision has no source file.');
+  const bytes = await files.readDocument(path);
+  if (draft.docx_path && hasUnfilledText(bytes)) {
+    throw ApiError.conflict(
+      'unfilled_text',
+      `The draft still reads "${unfilledMark}". Fill it in before issuing.`
+    );
+  }
+  const hash = await sha256(bytes);
+  let pdfFile: { path: string; hash: string } | null = draft.docx_path ? null : { path, hash };
+  if (pdf && draft.docx_path) {
+    const annexes = await renderSnapshotAnnexes(admin, document.type_key, draft.data_snapshot);
+    const converted = await pdf.convertDocuments([bytes, ...annexes]);
+    const pdfPath = pdfPathOf(draft.docx_path);
+    await files.writeDocument(pdfPath, converted, { replace: true });
+    pdfFile = { path: pdfPath, hash: await sha256(converted) };
+  }
+  const { error } = await admin.rpc('issue_client_document_revision', {
+    p_organization_id: actor.organizationId,
+    p_revision_id: draft.id,
+    p_issued_by: actor.createdBy,
+    p_docx_sha256: hash,
+    ...(pdfFile ? { p_pdf_path: pdfFile.path, p_pdf_sha256: pdfFile.hash } : {}),
+    p_expected_edited_at: expected.editedAt as unknown as string,
+    p_expected_generation_id: expected.generationId as unknown as string,
+    p_check_expected: true,
+  });
+  if (error?.code === 'DOC01') throw new ApiError('not_found', 'This draft no longer exists.');
+  if (error?.code === 'DOC02') throw new DraftChangedConflictError('Draft already issued.');
+  if (error?.code === 'DOC03') throw new DraftChangedConflictError();
+  if (error) throw fromDatabaseError(error, 'issue client document revision');
+}
+
 // Document 13 is read back by the acknowledgement sheets from what its data built (ADR 046): a
 // hand edit would reach neither them nor a regeneration.
 function requireEditable(typeKey: string) {

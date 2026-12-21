@@ -1487,6 +1487,27 @@ message the queue gave up on would otherwise hold the type.
 while it is `queued`, so a message delivered twice counts once, and finishes the job with the
 last one.
 
+`client_document_jobs` holds one per-client bulk update or bulk issue run across a
+documentation set (`occupational_safety` or `fire_safety`), optionally scoped to a `section_id`:
+the organization, `client_id`, `document_set`, `action` (`update` or `issue`), `requested_by`
+(the member on whose behalf the documents are generated or issued), `created_by` (the real actor
+when a platform admin impersonates), `requested_at`, `lease_holder`, `lease_until`, the counts
+(`total_count`, `done_count`, `skipped_count`, `failed_count`), and `finished_at` (checked equal
+to `done + skipped + failed = total`). A partial unique index allows one unfinished job per
+client and set. `client_document_job_items` holds one ordered row per document (`job_id`,
+`document_id`, `position`), snapshotting `type_key`, `title`, and for `issue` jobs the pinned
+draft identity (`expected_revision_id`, `expected_edited_at`, `expected_generation_id`), plus
+`attempt_count`, `status` (`queued`, `done`, `skipped`, `failed`), `reason`, `detail`, and
+`missing`.
+
+Members read their organization's jobs and items; only the secret key writes them, through
+`start_client_document_job`, `claim_client_document_job`, `release_client_document_job`,
+`bump_client_document_job_item_attempt`, `record_client_document_job_item`,
+`expire_stale_client_document_jobs`, and `issue_client_document_revision`. The last is a
+service-role counterpart to `issue_document_revision` that takes the organization and issuer
+explicitly and atomically checks the pinned `(expected_edited_at, expected_generation_id)` before
+issuing, raising `DOC03` if the draft changed in place while the job ran.
+
 ### The service contract's group, and documents for owners only
 
 `client_documents.document_group` is `documentation_set`, the default, which is the

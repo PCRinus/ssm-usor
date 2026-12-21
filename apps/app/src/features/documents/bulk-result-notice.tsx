@@ -9,6 +9,7 @@ import {
 import { Button } from '@ssm-usor/ui/components/button';
 import { Notice } from '@ssm-usor/ui/components/notice';
 import { Link } from '@tanstack/react-router';
+import { X } from 'lucide-react';
 import { useState } from 'react';
 
 import { openedHere } from '@/app/opener';
@@ -38,22 +39,37 @@ function reasonSummary(item: ClientDocumentJobItem) {
 }
 
 function partialHeading(job: ClientDocumentJob) {
-  const untouched = job.skipped + job.failed;
+  const parts: string[] = [];
   if (job.action === 'issue') {
-    const donePart =
+    parts.push(
       job.done === 0
         ? 'Nicio ciornă nu a fost emisă'
-        : `${countOf(job.done, 'ciornă emisă', 'ciorne emise')}`;
-    const restPart =
-      untouched === 1 ? '1 sărită pentru verificare' : `${untouched} sărite pentru verificare`;
-    return `${donePart} · ${restPart}`;
+        : `${countOf(job.done, 'ciornă emisă', 'ciorne emise')}`
+    );
+    if (job.skipped > 0) {
+      parts.push(
+        job.skipped === 1 ? '1 sărită pentru verificare' : `${job.skipped} sărite pentru verificare`
+      );
+    }
+    if (job.failed > 0) {
+      parts.push(job.failed === 1 ? '1 nu s-a putut emite' : `${job.failed} nu s-au putut emite`);
+    }
+    return parts.join(' · ');
   }
-  const donePart =
+  parts.push(
     job.done === 0
       ? 'Niciun document nu a fost actualizat'
-      : `${countOf(job.done, 'document actualizat', 'documente actualizate')}`;
-  const restPart = untouched === 1 ? '1 neatins' : `${untouched} neatinse`;
-  return `${donePart} · ${restPart}`;
+      : `${countOf(job.done, 'document actualizat', 'documente actualizate')}`
+  );
+  if (job.skipped > 0) {
+    parts.push(job.skipped === 1 ? '1 neatins' : `${job.skipped} neatinse`);
+  }
+  if (job.failed > 0) {
+    parts.push(
+      job.failed === 1 ? '1 nu s-a putut actualiza' : `${job.failed} nu s-au putut actualiza`
+    );
+  }
+  return parts.join(' · ');
 }
 
 export function BulkResultNotice({
@@ -61,15 +77,30 @@ export function BulkResultNotice({
   clientId,
   userId,
   job,
+  onDismiss,
 }: {
   set: DocumentSet;
   clientId: string;
   userId: string;
   job: ClientDocumentJob;
+  onDismiss: () => void;
 }) {
   const [expandedMissingId, setExpandedMissingId] = useState<string | null>(null);
   const setLabel = documentSetCopy[set].name;
   const unresolved = job.items.filter((item) => item.status !== 'done');
+  const dismissButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-xs"
+      data-testid="pack-bulk-result-dismiss"
+      aria-label="Închide mesajul"
+      className="-mr-1 shrink-0 text-current opacity-70 hover:bg-transparent hover:opacity-100"
+      onClick={onDismiss}
+    >
+      <X aria-hidden="true" className="size-3.5" />
+    </Button>
+  );
 
   if (unresolved.length === 0) {
     const message =
@@ -81,7 +112,7 @@ export function BulkResultNotice({
           ? `1 document ${setLabel} a fost actualizat.`
           : `${countOf(job.done, 'document', 'documente')} ${setLabel} au fost actualizate.`;
     return (
-      <Notice variant="success" data-testid="pack-bulk-result-success">
+      <Notice variant="success" data-testid="pack-bulk-result-success" action={dismissButton}>
         {message}
       </Notice>
     );
@@ -95,7 +126,12 @@ export function BulkResultNotice({
     <div className="grid gap-3" data-testid="pack-bulk-result-partial">
       <Notice
         variant={job.done === 0 && job.failed > 0 ? 'destructive' : 'warning'}
-        title={partialHeading(job)}
+        title={
+          <span className="flex items-start justify-between gap-2">
+            <span>{partialHeading(job)}</span>
+            {dismissButton}
+          </span>
+        }
       >
         <ul className="mt-1.5 grid gap-1.5 text-sm">
           {unresolved.map((item) => {

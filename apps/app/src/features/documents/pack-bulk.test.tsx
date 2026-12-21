@@ -1,5 +1,5 @@
 import type { ClientDocumentJob } from '@ssm-usor/contracts';
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -200,7 +200,7 @@ function setupRoutes({
                 action: body.action,
                 sectionId: null,
                 requestedBy: 'user-1',
-                requestedAt: '2026-12-21T12:00:00+00:00',
+                requestedAt: new Date().toISOString(),
                 finishedAt: null,
                 total: 2,
                 done: 0,
@@ -233,7 +233,7 @@ describe('per-client bulk document actions (Proposal B)', () => {
       action: 'update',
       sectionId: null,
       requestedBy: 'user-1',
-      requestedAt: '2026-12-21T12:00:00+00:00',
+      requestedAt: new Date().toISOString(),
       finishedAt: null,
       total: 2,
       done: 1,
@@ -301,7 +301,13 @@ describe('per-client bulk document actions (Proposal B)', () => {
     expect(dialog.textContent).toContain('Planul de prevenire și protecție');
 
     await user.click(within(dialog).getByTestId('pack-bulk-confirm'));
-    expect(startedBodies).toEqual([{ set: 'occupational_safety', action: 'update' }]);
+    expect(startedBodies).toEqual([
+      {
+        set: 'occupational_safety',
+        action: 'update',
+        documentIds: [doc1.id, doc3BehindIssued.id],
+      },
+    ]);
 
     const progress = await screen.findByTestId('pack-bulk-progress');
     expect(progress.textContent).toContain('Se actualizează documentele SSM… 1 din 2');
@@ -317,6 +323,9 @@ describe('per-client bulk document actions (Proposal B)', () => {
       },
       { timeout: 4000 }
     );
+
+    await user.click(screen.getByTestId('pack-bulk-result-dismiss'));
+    expect(screen.queryByTestId('pack-bulk-result-success')).toBeNull();
   });
 
   it('hides bulk steps completely when every document is issued', async () => {
@@ -359,7 +368,7 @@ describe('per-client bulk document actions (Proposal B)', () => {
       action: 'issue',
       sectionId: null,
       requestedBy: 'user-1',
-      requestedAt: '2026-12-21T12:00:00+00:00',
+      requestedAt: new Date().toISOString(),
       finishedAt: '2026-12-21T12:00:03+00:00',
       total: 2,
       done: 1,
@@ -411,5 +420,150 @@ describe('per-client bulk document actions (Proposal B)', () => {
     expect(within(partial).getByTestId('pack-bulk-open-document').textContent).toContain(
       'Deschide'
     );
+  });
+
+  it('keeps a recent finished job visible from /current across reloads until dismissed and distinguishes failed items', async () => {
+    const user = userEvent.setup();
+    const recentFinished: ClientDocumentJob = {
+      id: '99999999-9999-4999-8999-999999999991',
+      clientId,
+      set: 'fire_safety',
+      action: 'issue',
+      sectionId: null,
+      requestedBy: 'user-2',
+      requestedAt: new Date().toISOString(),
+      finishedAt: new Date().toISOString(),
+      total: 3,
+      done: 1,
+      skipped: 1,
+      failed: 1,
+      items: [
+        {
+          documentId: '99999999-9999-4999-8999-999999999992',
+          typeKey: 'fire_registers',
+          title: 'Registre SU',
+          status: 'done',
+          reason: null,
+          detail: null,
+          missing: [],
+        },
+        {
+          documentId: '99999999-9999-4999-8999-999999999993',
+          typeKey: 'fire_site_sheet',
+          title: 'Fișa obiectivului',
+          status: 'skipped',
+          reason: 'unfilled_text',
+          detail: 'Conține „DE COMPLETAT”.',
+          missing: [],
+        },
+        {
+          documentId: '99999999-9999-4999-8999-999999999994',
+          typeKey: 'fire_drills',
+          title: 'Exerciții de evacuare',
+          status: 'failed',
+          reason: 'pdf_unavailable',
+          detail: 'Nu s-a putut genera PDF-ul.',
+          missing: [],
+        },
+      ],
+    };
+
+    setupRoutes({
+      set: 'fire_safety',
+      items: [doc5IssuedClean],
+      behind: [],
+      currentJob: recentFinished,
+    });
+    mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/documente-su`);
+
+    const partial = await screen.findByTestId('pack-bulk-result-partial');
+    expect(partial.textContent).toContain(
+      '1 ciornă emisă · 1 sărită pentru verificare · 1 nu s-a putut emite'
+    );
+
+    await user.click(screen.getByTestId('pack-bulk-result-dismiss'));
+    expect(screen.queryByTestId('pack-bulk-result-partial')).toBeNull();
+
+    cleanup();
+    mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/documente-su`);
+    await screen.findByTestId('pack-header');
+    expect(screen.queryByTestId('pack-bulk-result-partial')).toBeNull();
+  });
+
+  it('defers SU 7.2 in confirm dialog when other SU drafts are ready and stops polling on expired job', async () => {
+    const user = userEvent.setup();
+    const fireDecision = {
+      id: '66666666-6666-4666-8666-666666666661',
+      clientId,
+      typeKey: 'fire_decision_organization',
+      title: 'Decizia privind organizarea apărării împotriva incendiilor',
+      decisionNumber: 1,
+      period: null,
+      editable: true,
+      draft: revision({ id: 'a6666666-6666-4666-8666-666666666661' }),
+      issued: null,
+    };
+    const fireAnnual = {
+      id: '66666666-6666-4666-8666-666666666662',
+      clientId,
+      typeKey: 'fire_annual_report',
+      title: 'Raport de evaluare',
+      decisionNumber: null,
+      period: '20262',
+      editable: true,
+      draft: revision({ id: 'a6666666-6666-4666-8666-666666666662' }),
+      issued: null,
+    };
+    const stalledJob: ClientDocumentJob = {
+      id: '88888888-8888-4888-8888-888888888881',
+      clientId,
+      set: 'fire_safety',
+      action: 'issue',
+      sectionId: null,
+      requestedBy: 'user-1',
+      requestedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+      finishedAt: null,
+      total: 1,
+      done: 0,
+      skipped: 0,
+      failed: 0,
+      items: [],
+    };
+    const startedBodies: Record<string, unknown>[] = [];
+
+    setupRoutes({
+      set: 'fire_safety',
+      items: [fireDecision, fireAnnual],
+      behind: [],
+      currentJob: stalledJob,
+      onStart: (body) => {
+        startedBodies.push(body);
+        return Response.json(
+          {
+            job: {
+              ...stalledJob,
+              id: '88888888-8888-4888-8888-888888888882',
+              requestedAt: new Date().toISOString(),
+              finishedAt: new Date().toISOString(),
+              done: 1,
+            },
+          },
+          { status: 201 }
+        );
+      },
+    });
+
+    mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/documente-su`);
+
+    const issueButton = await screen.findByTestId('pack-bulk-issue');
+    expect(issueButton.textContent).toContain('Emite ciorna (1)');
+
+    await user.click(issueButton);
+    const dialog = await screen.findByTestId('pack-bulk-confirm-dialog');
+    expect(dialog.textContent).toContain('rămâne pentru la final');
+    await user.click(within(dialog).getByTestId('pack-bulk-confirm'));
+    expect(startedBodies).toEqual([
+      { set: 'fire_safety', action: 'issue', documentIds: [fireDecision.id] },
+    ]);
   });
 });

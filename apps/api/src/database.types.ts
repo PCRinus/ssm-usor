@@ -378,12 +378,14 @@ export type Database = {
       };
       client_document_job_items: {
         Row: {
+          attempt_count: number;
           detail: string | null;
           document_id: string;
+          expected_edited_at: string | null;
+          expected_generation_id: string | null;
           expected_revision_id: string | null;
           job_id: string;
           missing: string[] | null;
-          next_enqueued_at: string | null;
           position: number;
           reason: string | null;
           status: string;
@@ -393,12 +395,14 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          attempt_count?: number;
           detail?: string | null;
           document_id: string;
+          expected_edited_at?: string | null;
+          expected_generation_id?: string | null;
           expected_revision_id?: string | null;
           job_id: string;
           missing?: string[] | null;
-          next_enqueued_at?: string | null;
           position: number;
           reason?: string | null;
           status?: string;
@@ -407,12 +411,14 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          attempt_count?: number;
           detail?: string | null;
           document_id?: string;
+          expected_edited_at?: string | null;
+          expected_generation_id?: string | null;
           expected_revision_id?: string | null;
           job_id?: string;
           missing?: string[] | null;
-          next_enqueued_at?: string | null;
           position?: number;
           reason?: string | null;
           status?: string;
@@ -455,11 +461,14 @@ export type Database = {
         Row: {
           action: string;
           client_id: string;
+          created_by: string | null;
           document_set: string;
           done_count: number;
           failed_count: number;
           finished_at: string | null;
           id: string;
+          lease_holder: string | null;
+          lease_until: string | null;
           organization_id: string;
           requested_at: string;
           requested_by: string | null;
@@ -471,11 +480,14 @@ export type Database = {
         Insert: {
           action: string;
           client_id: string;
+          created_by?: string | null;
           document_set: string;
           done_count?: number;
           failed_count?: number;
           finished_at?: string | null;
           id?: string;
+          lease_holder?: string | null;
+          lease_until?: string | null;
           organization_id: string;
           requested_at?: string;
           requested_by?: string | null;
@@ -486,11 +498,14 @@ export type Database = {
         Update: {
           action?: string;
           client_id?: string;
+          created_by?: string | null;
           document_set?: string;
           done_count?: number;
           failed_count?: number;
           finished_at?: string | null;
           id?: string;
+          lease_holder?: string | null;
+          lease_until?: string | null;
           organization_id?: string;
           requested_at?: string;
           requested_by?: string | null;
@@ -11621,6 +11636,10 @@ export type Database = {
           type_key: string;
         }[];
       };
+      bump_client_document_job_item_attempt: {
+        Args: { p_document_id: string; p_job_id: string };
+        Returns: number;
+      };
       can_access_document: { Args: { p_document_id: string }; Returns: boolean };
       can_file_work_accident_statement: {
         Args: { p_statement_id: string; p_user_id: string };
@@ -11682,6 +11701,33 @@ export type Database = {
           p_except_id: string;
         };
         Returns: undefined;
+      };
+      claim_client_document_job: {
+        Args: { p_holder: string; p_job_id: string; p_lease_seconds?: number };
+        Returns: {
+          action: string;
+          client_id: string;
+          created_by: string | null;
+          document_set: string;
+          done_count: number;
+          failed_count: number;
+          finished_at: string | null;
+          id: string;
+          lease_holder: string | null;
+          lease_until: string | null;
+          organization_id: string;
+          requested_at: string;
+          requested_by: string | null;
+          section_id: string | null;
+          skipped_count: number;
+          total_count: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'client_document_jobs';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       claim_file_backup: {
         Args: { p_version_id: string };
@@ -12089,6 +12135,7 @@ export type Database = {
           over_since: string;
         }[];
       };
+      expire_stale_client_document_jobs: { Args: Record<PropertyKey, never>; Returns: number };
       expired_import_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
       extend_trial: {
         Args: {
@@ -12303,6 +12350,20 @@ export type Database = {
         Returns: boolean;
       };
       is_writable_client_file_path: { Args: { p_path: string }; Returns: boolean };
+      issue_client_document_revision: {
+        Args: {
+          p_check_expected?: boolean;
+          p_docx_sha256: string;
+          p_expected_edited_at?: string;
+          p_expected_generation_id?: string;
+          p_issued_by: string;
+          p_organization_id: string;
+          p_pdf_path?: string;
+          p_pdf_sha256?: string;
+          p_revision_id: string;
+        };
+        Returns: undefined;
+      };
       issue_document_revision: {
         Args: {
           p_docx_sha256: string;
@@ -12862,10 +12923,7 @@ export type Database = {
           p_reason?: string;
           p_status: string;
         };
-        Returns: {
-          next_document_id: string;
-          recorded: boolean;
-        }[];
+        Returns: boolean;
       };
       record_import_copy: {
         Args: { p_import_id: string; p_part?: Database['public']['Enums']['import_library_part'] };
@@ -12941,6 +12999,10 @@ export type Database = {
         }[];
       };
       release_auth_limit_alert: { Args: { p_hour: string; p_kind: string }; Returns: undefined };
+      release_client_document_job: {
+        Args: { p_holder: string; p_job_id: string };
+        Returns: undefined;
+      };
       remove_organization_member: { Args: { member_user_id: string }; Returns: boolean };
       reorder_risk_factors: {
         Args: { p_evaluation_id: string; p_factor_ids: string[] };
@@ -13215,9 +13277,9 @@ export type Database = {
         Args: {
           p_action: string;
           p_client_id: string;
+          p_created_by: string;
           p_document_ids: string[];
           p_document_set: string;
-          p_expected_revision_ids: string[];
           p_organization_id: string;
           p_requested_by: string;
           p_section_id?: string;
@@ -13225,11 +13287,14 @@ export type Database = {
         Returns: {
           action: string;
           client_id: string;
+          created_by: string | null;
           document_set: string;
           done_count: number;
           failed_count: number;
           finished_at: string | null;
           id: string;
+          lease_holder: string | null;
+          lease_until: string | null;
           organization_id: string;
           requested_at: string;
           requested_by: string | null;

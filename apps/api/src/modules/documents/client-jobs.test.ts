@@ -1,3 +1,4 @@
+import { zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RegenerationMessage } from '../../lib/env';
@@ -14,42 +15,64 @@ import {
   testSecretKey,
   testUser,
 } from '../../test/upstream';
-import type { regenerateDraft } from './generate';
-import { consumeRegenerationBatch, lastDelivery, type QueueMessage } from './regeneration-queue';
-import type { issueDocument } from './revisions';
+import {
+  type ClientDocumentJobConsumerDeps,
+  scheduledClientDocumentJobWatchdog,
+} from './client-jobs';
+import { EditedDraftConflictError, type regenerateDraft } from './generate';
+import { consumeRegenerationBatch, type QueueMessage } from './regeneration-queue';
+import { DraftChangedConflictError, issueQueuedDocument } from './revisions';
 
 const env = testEnv({ SUPABASE_SECRET_KEY: testSecretKey });
 
 const requesterId = testUser.id;
+const adminUserId = 'a0000000-0000-4000-8000-000000000099';
 const jobId = '6f1e2d3c-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const clientId = 'c0000000-0000-4000-8000-000000000001';
 const doc1 = 'd0000000-0000-4000-8000-000000000001';
 const doc2 = 'd0000000-0000-4000-8000-000000000002';
 const rev1 = 'r0000000-0000-4000-8000-000000000001';
 const rev2 = 'r0000000-0000-4000-8000-000000000002';
+const gen1 = 'g0000000-0000-4000-8000-000000000001';
+const gen2 = 'g0000000-0000-4000-8000-000000000002';
 
-const jobItemRow = (
+const cleanDocx = zipSync({
+  'word/document.xml': new TextEncoder().encode(
+    '<w:document><w:body><w:p><w:t>Text complet</w:t></w:p></w:body></w:document>'
+  ),
+});
+
+const claimedJobRow = (
   overrides: {
     action?: 'update' | 'issue';
-    status?: string;
-    position?: number;
-    expectedRevisionId?: string | null;
-    nextEnqueuedAt?: string | null;
     requestedBy?: string | null;
+    createdBy?: string | null;
     set?: 'occupational_safety' | 'fire_safety';
   } = {}
 ) => ({
-  status: overrides.status ?? 'queued',
+  id: jobId,
+  organization_id: organizationId,
+  client_id: clientId,
+  document_set: overrides.set ?? 'occupational_safety',
+  action: overrides.action ?? 'update',
+  requested_by: overrides.requestedBy === undefined ? requesterId : overrides.requestedBy,
+  created_by: overrides.createdBy === undefined ? requesterId : overrides.createdBy,
+});
+
+const queuedItem = (
+  overrides: {
+    documentId?: string;
+    position?: number;
+    expectedRevisionId?: string | null;
+    expectedEditedAt?: string | null;
+    expectedGenerationId?: string | null;
+  } = {}
+) => ({
+  document_id: overrides.documentId ?? doc1,
   position: overrides.position ?? 1,
   expected_revision_id: overrides.expectedRevisionId ?? null,
-  next_enqueued_at: overrides.nextEnqueuedAt ?? null,
-  client_document_jobs: {
-    organization_id: organizationId,
-    client_id: clientId,
-    document_set: overrides.set ?? 'occupational_safety',
-    action: overrides.action ?? 'update',
-    requested_by: overrides.requestedBy === undefined ? requesterId : overrides.requestedBy,
-  },
+  expected_edited_at: overrides.expectedEditedAt ?? null,
+  expected_generation_id: overrides.expectedGenerationId ?? null,
 });
 
 const documentRow = (
@@ -57,7 +80,9 @@ const documentRow = (
     id?: string;
     typeKey?: string;
     draftId?: string | null;
+    draftStatus?: 'draft' | 'issued';
     editedAt?: string | null;
+    generationId?: string | null;
   } = {}
 ) => ({
   id: overrides.id ?? doc1,
@@ -65,7 +90,7 @@ const documentRow = (
   client_id: clientId,
   type_key: overrides.typeKey ?? 'decision_first_aid',
   title: 'Decizia privind responsabilii cu primul ajutor',
-  document_group: 'occupational_safety',
+  document_group: overrides.typeKey?.startsWith('fire_') ? 'fire_safety_set' : 'documentation_set',
   decision_number: 3,
   period: null,
   work_accident_case_id: null,
@@ -76,12 +101,13 @@ const documentRow = (
           {
             id: overrides.draftId ?? rev1,
             revision: 1,
-            status: 'draft',
-            docx_path: `${organizationId}/${clientId}/${doc1}/1.docx`,
+            status: overrides.draftStatus ?? 'draft',
+            docx_path: `${organizationId}/${clientId}/${overrides.id ?? doc1}/1.docx`,
             pdf_path: null,
             edited_at: overrides.editedAt ?? null,
-            issued_at: null,
+            issued_at: overrides.draftStatus === 'issued' ? '2026-12-21T12:00:00+00:00' : null,
             created_at: '2026-12-01T10:00:00+00:00',
+            generation_id: overrides.generationId === undefined ? gen1 : overrides.generationId,
             data_snapshot: null,
             document_generations: null,
             document_template_versions: null,
@@ -91,7 +117,7 @@ const documentRow = (
 });
 
 const regenerate = vi.fn<typeof regenerateDraft>();
-const issue = vi.fn<typeof issueDocument>();
+const issueQueued = vi.fn<typeof issueQueuedDocument>();
 const sentMessages: RegenerationMessage[] = [];
 const queue = {
   sendBatch: vi.fn(async (messages: Iterable<{ body: RegenerationMessage }>) => {
@@ -99,19 +125,21 @@ const queue = {
   }),
 };
 
-const makeMessage = (documentId = doc1, attempts = 1): QueueMessage => ({
-  body: { kind: 'client_bulk', jobId, documentId },
+const makeMessage = (attempts = 1): QueueMessage => ({
+  body: { kind: 'client_bulk', jobId },
   attempts,
   ack: vi.fn(),
   retry: vi.fn(),
 });
 
-const consume = (...messages: QueueMessage[]) =>
-  consumeRegenerationBatch({ messages }, env, regenerate, {
+const consume = (message: QueueMessage, overrides: Partial<ClientDocumentJobConsumerDeps> = {}) =>
+  consumeRegenerationBatch({ messages: [message] }, env, regenerate, {
     regenerate,
-    issue,
+    issueQueued,
     pdf: null,
     queue,
+    holder: () => 'worker-1',
+    ...overrides,
   });
 
 const records = () =>
@@ -124,8 +152,8 @@ stubFetch();
 beforeEach(() => {
   regenerate.mockReset();
   regenerate.mockResolvedValue({} as Awaited<ReturnType<typeof regenerateDraft>>);
-  issue.mockReset();
-  issue.mockResolvedValue({} as Awaited<ReturnType<typeof issueDocument>>);
+  issueQueued.mockReset();
+  issueQueued.mockResolvedValue(undefined);
   sentMessages.length = 0;
   queue.sendBatch.mockClear();
   queue.sendBatch.mockImplementation(async (messages) => {
@@ -137,81 +165,90 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function routeStep(
+const clientFixtureRow = {
+  id: clientId,
+  organization_id: organizationId,
+  archived_at: null,
+  stage: 'client',
+  legal_name: 'S.C. Exemplu S.R.L.',
+  cui: 'RO123456',
+  trade_register_number: 'J40/1/2020',
+  address_line: 'Str. Exemplu 1',
+  locality: 'București',
+  county: 'București',
+  postal_code: '010001',
+  caen_code: '6201',
+  caen_name: 'Software',
+  caen_version: 'rev2',
+  legal_representative_name: 'Ion Popescu',
+  legal_representative_role: 'Administrator',
+  legal_representative_employee_id: null,
+  contact_phone: '0700000000',
+  contact_email: 'contact@exemplu.ro',
+  periodic_training_minutes: 60,
+  administrative_training_interval_months: 6,
+  administrative_training_not_applicable: false,
+  worker_training_interval_months: 3,
+  worker_training_not_applicable: false,
+  training_first_month: 1,
+  training_day_from: 1,
+  training_day_to: 5,
+  has_risk_zones: false,
+  has_sensitive_groups: false,
+  sensitive_groups_pregnant: false,
+  sensitive_groups_young: false,
+  sensitive_groups_disabled: false,
+  organizations: {
+    id: organizationId,
+    legal_name: 'Prevent S.R.L.',
+    cui: 'RO999999',
+    trade_register_number: 'J40/9/2019',
+    address_line: 'Str. Provider 1',
+    locality: 'București',
+    county: 'București',
+    postal_code: '010002',
+    phone: '0711111111',
+    email: 'office@prevent.ro',
+    legal_representative_name: 'Ana Ionescu',
+    legal_representative_role: 'Administrator',
+    fire_safety_technician_name: null,
+    fire_safety_technician_certificate: null,
+    ssm_qualification_number: 'SSM-1',
+    logo_path: null,
+  },
+};
+
+function routeConsumer(
   handlers: {
-    item?: () => Response;
-    document?: () => Response;
+    claim?: () => Response;
+    items?: () => Response;
+    document?: (url: string) => Response;
     behind?: () => Response;
     record?: () => Response;
-    nextQueued?: () => Response;
+    bumpAttempt?: () => Response;
+    issueRpc?: () => Response;
+    docxBytes?: Uint8Array;
   } = {}
 ) {
-  let itemSelectCount = 0;
   routeUpstream({
-    '/rest/v1/client_document_job_items': (init) => {
-      if ((init?.method ?? 'GET') === 'PATCH') return new Response(null, { status: 204 });
-      itemSelectCount += 1;
-      if (itemSelectCount > 1 && handlers.nextQueued) return handlers.nextQueued();
-      return handlers.item?.() ?? Response.json(jobItemRow());
-    },
-    '/rest/v1/client_documents': () => handlers.document?.() ?? Response.json(documentRow()),
-    '/rest/v1/documents_behind': () => handlers.behind?.() ?? Response.json([]),
+    '/rest/v1/rpc/claim_client_document_job': () =>
+      handlers.claim?.() ?? Response.json(claimedJobRow()),
+    '/rest/v1/rpc/release_client_document_job': () => Response.json(null),
+    '/rest/v1/rpc/bump_client_document_job_item_attempt': () =>
+      handlers.bumpAttempt?.() ?? Response.json(1),
     '/rest/v1/rpc/record_client_document_job_item': () =>
-      handlers.record?.() ?? Response.json([{ recorded: true, next_document_id: doc2 }]),
-    // loadDocumentFacts reads when `issue` re-checks staleness (no snapshot => dataChanged false):
-    '/rest/v1/clients': () =>
-      Response.json({
-        id: clientId,
-        organization_id: organizationId,
-        archived_at: null,
-        stage: 'client',
-        legal_name: 'S.C. Exemplu S.R.L.',
-        cui: 'RO123456',
-        trade_register_number: 'J40/1/2020',
-        address_line: 'Str. Exemplu 1',
-        locality: 'București',
-        county: 'București',
-        postal_code: '010001',
-        caen_code: '6201',
-        caen_name: 'Software',
-        caen_version: 'rev2',
-        legal_representative_name: 'Ion Popescu',
-        legal_representative_role: 'Administrator',
-        legal_representative_employee_id: null,
-        contact_phone: '0700000000',
-        contact_email: 'contact@exemplu.ro',
-        periodic_training_minutes: 60,
-        administrative_training_interval_months: 6,
-        administrative_training_not_applicable: false,
-        worker_training_interval_months: 3,
-        worker_training_not_applicable: false,
-        training_first_month: 1,
-        training_day_from: 1,
-        training_day_to: 5,
-        has_risk_zones: false,
-        has_sensitive_groups: false,
-        sensitive_groups_pregnant: false,
-        sensitive_groups_young: false,
-        sensitive_groups_disabled: false,
-        organizations: {
-          id: organizationId,
-          legal_name: 'Prevent S.R.L.',
-          cui: 'RO999999',
-          trade_register_number: 'J40/9/2019',
-          address_line: 'Str. Provider 1',
-          locality: 'București',
-          county: 'București',
-          postal_code: '010002',
-          phone: '0711111111',
-          email: 'office@prevent.ro',
-          legal_representative_name: 'Ana Ionescu',
-          legal_representative_role: 'Administrator',
-          fire_safety_technician_name: null,
-          fire_safety_technician_certificate: null,
-          ssm_qualification_number: 'SSM-1',
-          logo_path: null,
-        },
-      }),
+      handlers.record?.() ?? Response.json([{ recorded: true, next_document_id: null }]),
+    '/rest/v1/rpc/issue_client_document_revision': () =>
+      handlers.issueRpc?.() ?? Response.json(null),
+    '/rest/v1/client_document_job_items': () => handlers.items?.() ?? Response.json([queuedItem()]),
+    '/rest/v1/client_documents': (call) =>
+      handlers.document?.(call.url.toString()) ?? Response.json(documentRow()),
+    '/rest/v1/documents_behind': () => handlers.behind?.() ?? Response.json([]),
+    '/storage/v1/object/sign/documents/*': (call) =>
+      call.method === 'POST'
+        ? Response.json({ signedURL: '/object/sign/documents/test.docx?token=t' })
+        : new Response(Buffer.from(handlers.docxBytes ?? cleanDocx), { status: 200 }),
+    '/rest/v1/clients': () => Response.json(clientFixtureRow),
     '/rest/v1/profiles': () =>
       Response.json({ full_name: 'Ana Popescu', professional_title: 'Inspector SSM' }),
     '/rest/v1/client_workplaces': () => Response.json([]),
@@ -226,49 +263,90 @@ function routeStep(
 }
 
 describe('client bulk document queue consumer', () => {
-  it('regenerates an item in an update job and chains the next queued document', async () => {
-    routeStep();
+  it('claims a lease, updates multiple queued items with skipIfEdited, and releases the lease', async () => {
+    routeConsumer({
+      items: () =>
+        Response.json([
+          queuedItem({ documentId: doc1, position: 1 }),
+          queuedItem({ documentId: doc2, position: 2 }),
+        ]),
+    });
     const delivered = makeMessage();
     await consume(delivered);
 
-    expect(regenerate).toHaveBeenCalledOnce();
-    const [, , actor, regeneratedId, req] = regenerate.mock.calls[0]!;
+    expect(regenerate).toHaveBeenCalledTimes(2);
+    const [, , actor, firstDocId, req, options] = regenerate.mock.calls[0]!;
     expect(actor).toEqual({ userId: requesterId, organizationId, createdBy: requesterId });
-    expect(regeneratedId).toBe(doc1);
+    expect(firstDocId).toBe(doc1);
     expect(req).toEqual({});
+    expect(options).toEqual({ skipIfEdited: true });
     expect(records()).toEqual([
-      {
-        p_job_id: jobId,
-        p_document_id: doc1,
-        p_status: 'done',
-        p_reason: null,
-        p_detail: null,
-      },
+      { p_job_id: jobId, p_document_id: doc1, p_status: 'done', p_reason: null, p_detail: null },
+      { p_job_id: jobId, p_document_id: doc2, p_status: 'done', p_reason: null, p_detail: null },
     ]);
-    expect(sentMessages).toEqual([{ kind: 'client_bulk', jobId, documentId: doc2 }]);
+    expect(callsTo('/rest/v1/rpc/release_client_document_job')).toHaveLength(1);
+    expect(sentMessages).toEqual([]);
     expect(delivered.ack).toHaveBeenCalledOnce();
     for (const [, init] of fetchMock.mock.calls) {
       expect(new Headers(init?.headers).get('Authorization')).toBe(`Bearer ${testSecretKey}`);
     }
   });
 
-  it('skips a draft edited by hand during update and still chains the next document', async () => {
-    routeStep({
-      document: () => Response.json(documentRow({ editedAt: '2026-12-20T12:00:00Z' })),
+  it('stops after the budget expires, releases the lease, and re-enqueues the job', async () => {
+    routeConsumer({
+      items: () =>
+        Response.json([
+          queuedItem({ documentId: doc1, position: 1 }),
+          queuedItem({ documentId: doc2, position: 2 }),
+        ]),
     });
+    const delivered = makeMessage();
+    await consume(delivered, { budgetMs: 0 });
+
+    expect(regenerate).toHaveBeenCalledTimes(1);
+    expect(records()).toHaveLength(1);
+    expect(callsTo('/rest/v1/rpc/release_client_document_job')).toHaveLength(1);
+    expect(sentMessages).toEqual([{ kind: 'client_bulk', jobId }]);
+    expect(delivered.ack).toHaveBeenCalledOnce();
+  });
+
+  it('skips when another worker already holds the lease', async () => {
+    routeConsumer({ claim: () => Response.json(null) });
     const delivered = makeMessage();
     await consume(delivered);
 
     expect(regenerate).not.toHaveBeenCalled();
-    expect(records()).toMatchObject([
-      { p_document_id: doc1, p_status: 'skipped', p_reason: 'edited_draft' },
-    ]);
-    expect(sentMessages).toEqual([{ kind: 'client_bulk', jobId, documentId: doc2 }]);
+    expect(callsTo('/rest/v1/rpc/release_client_document_job')).toHaveLength(0);
     expect(delivered.ack).toHaveBeenCalledOnce();
   });
 
-  it('fails an update item immediately on missing_document_data with missing codes and continues', async () => {
-    routeStep();
+  it('skips a draft edited concurrently when regenerateDraft throws EditedDraftConflictError', async () => {
+    routeConsumer({
+      items: () =>
+        Response.json([
+          queuedItem({ documentId: doc1, position: 1 }),
+          queuedItem({ documentId: doc2, position: 2 }),
+        ]),
+    });
+    regenerate.mockRejectedValueOnce(new EditedDraftConflictError());
+    const delivered = makeMessage();
+    await consume(delivered);
+
+    expect(records()).toMatchObject([
+      { p_document_id: doc1, p_status: 'skipped', p_reason: 'edited_draft' },
+      { p_document_id: doc2, p_status: 'done', p_reason: null },
+    ]);
+    expect(delivered.ack).toHaveBeenCalledOnce();
+  });
+
+  it('fails an update item on missing_document_data with missing codes and continues', async () => {
+    routeConsumer({
+      items: () =>
+        Response.json([
+          queuedItem({ documentId: doc1, position: 1 }),
+          queuedItem({ documentId: doc2, position: 2 }),
+        ]),
+    });
     regenerate.mockRejectedValueOnce(
       new ApiError('conflict', 'Missing data', undefined, 'missing_document_data', [
         'client.trainingSchedule',
@@ -277,141 +355,243 @@ describe('client bulk document queue consumer', () => {
     const delivered = makeMessage();
     await consume(delivered);
 
-    expect(records()).toEqual([
+    expect(records()).toMatchObject([
       {
-        p_job_id: jobId,
         p_document_id: doc1,
         p_status: 'failed',
         p_reason: 'missing_data',
-        p_detail: 'Lipsesc date necesare pentru document.',
         p_missing: ['client.trainingSchedule'],
       },
+      { p_document_id: doc2, p_status: 'done', p_reason: null },
     ]);
-    expect(sentMessages).toEqual([{ kind: 'client_bulk', jobId, documentId: doc2 }]);
-    expect(delivered.ack).toHaveBeenCalledOnce();
   });
 
-  it('issues a clean draft with acceptUnfilled false and pinned revision id, then chains next', async () => {
-    routeStep({
-      item: () => Response.json(jobItemRow({ action: 'issue', expectedRevisionId: rev1 })),
-      record: () => Response.json([{ recorded: true, next_document_id: null }]),
+  it('issues through real issueQueuedDocument with service-role RPC and impersonation audit attribution', async () => {
+    routeConsumer({
+      claim: () =>
+        Response.json(
+          claimedJobRow({ action: 'issue', requestedBy: requesterId, createdBy: adminUserId })
+        ),
+      items: () =>
+        Response.json([
+          queuedItem({
+            documentId: doc1,
+            expectedRevisionId: rev1,
+            expectedEditedAt: null,
+            expectedGenerationId: gen1,
+          }),
+        ]),
     });
     const delivered = makeMessage();
-    await consume(delivered);
+    await consume(delivered, { issueQueued: issueQueuedDocument });
 
-    expect(issue).toHaveBeenCalledOnce();
-    const [, , , issuedDocId, input, , expectedRev] = issue.mock.calls[0]!;
-    expect(issuedDocId).toBe(doc1);
-    expect(input).toEqual({ acceptUnfilled: false });
-    expect(expectedRev).toBe(rev1);
-    expect(records()).toMatchObject([{ p_document_id: doc1, p_status: 'done', p_reason: null }]);
-    expect(sentMessages).toEqual([]);
-    expect(delivered.ack).toHaveBeenCalledOnce();
-  });
-
-  it('skips an issue item that contains DE COMPLETAT (unfilled_text) and chains next', async () => {
-    routeStep({
-      item: () => Response.json(jobItemRow({ action: 'issue', expectedRevisionId: rev1 })),
+    const issueCalls = callsTo('/rest/v1/rpc/issue_client_document_revision');
+    expect(issueCalls).toHaveLength(1);
+    expect(issueCalls[0]!.body).toMatchObject({
+      p_organization_id: organizationId,
+      p_revision_id: rev1,
+      p_issued_by: adminUserId,
+      p_expected_edited_at: null,
+      p_expected_generation_id: gen1,
+      p_check_expected: true,
     });
-    issue.mockRejectedValueOnce(
-      ApiError.conflict('unfilled_text', 'The draft still reads "DE COMPLETAT".')
+    const issueCallRaw = fetchMock.mock.calls.find(([url]) =>
+      String(url).includes('/rest/v1/rpc/issue_client_document_revision')
     );
-    const delivered = makeMessage();
-    await consume(delivered);
-
-    expect(records()).toMatchObject([
-      {
-        p_document_id: doc1,
-        p_status: 'skipped',
-        p_reason: 'unfilled_text',
-        p_detail: 'Conține „DE COMPLETAT”.',
-      },
-    ]);
-    expect(sentMessages).toEqual([{ kind: 'client_bulk', jobId, documentId: doc2 }]);
+    const issueHeaders = new Headers(issueCallRaw?.[1]?.headers);
+    expect(issueHeaders.get('x-audit-actor')).toBe(adminUserId);
+    expect(issueHeaders.get('x-audit-aal')).toBe('aal2');
+    expect(records()).toMatchObject([{ p_document_id: doc1, p_status: 'done', p_reason: null }]);
     expect(delivered.ack).toHaveBeenCalledOnce();
   });
 
-  it('skips an issue item whose draft revision changed before its turn', async () => {
-    routeStep({
-      item: () => Response.json(jobItemRow({ action: 'issue', expectedRevisionId: rev1 })),
-      document: () => Response.json(documentRow({ draftId: rev2 })),
+  it('skips when issue_client_document_revision raises DOC03 after an in-place edit', async () => {
+    routeConsumer({
+      claim: () => Response.json(claimedJobRow({ action: 'issue' })),
+      items: () =>
+        Response.json([
+          queuedItem({
+            documentId: doc1,
+            expectedRevisionId: rev1,
+            expectedEditedAt: null,
+            expectedGenerationId: gen1,
+          }),
+        ]),
+      issueRpc: () => Response.json({ code: 'DOC03', message: 'changed' }, { status: 400 }),
     });
     const delivered = makeMessage();
-    await consume(delivered);
+    await consume(delivered, { issueQueued: issueQueuedDocument });
 
-    expect(issue).not.toHaveBeenCalled();
     expect(records()).toMatchObject([
       { p_document_id: doc1, p_status: 'skipped', p_reason: 'no_draft' },
     ]);
-    expect(sentMessages).toEqual([{ kind: 'client_bulk', jobId, documentId: doc2 }]);
+    expect(delivered.ack).toHaveBeenCalledOnce();
   });
 
-  it('skips an issue item that became behind its template before its turn', async () => {
-    routeStep({
-      item: () => Response.json(jobItemRow({ action: 'issue', expectedRevisionId: rev1 })),
-      behind: () =>
-        Response.json([{ document_id: doc1, behind_template: true, instruction_changes: [] }]),
+  it('skips before issuing when generation_id changed in place', async () => {
+    routeConsumer({
+      claim: () => Response.json(claimedJobRow({ action: 'issue' })),
+      items: () =>
+        Response.json([
+          queuedItem({
+            documentId: doc1,
+            expectedRevisionId: rev1,
+            expectedEditedAt: null,
+            expectedGenerationId: gen1,
+          }),
+        ]),
+      document: () => Response.json(documentRow({ draftId: rev1, generationId: gen2 })),
     });
     const delivered = makeMessage();
     await consume(delivered);
 
-    expect(issue).not.toHaveBeenCalled();
+    expect(issueQueued).not.toHaveBeenCalled();
     expect(records()).toMatchObject([
-      { p_document_id: doc1, p_status: 'skipped', p_reason: 'stale_draft' },
+      { p_document_id: doc1, p_status: 'skipped', p_reason: 'no_draft' },
     ]);
-    expect(sentMessages).toEqual([{ kind: 'client_bulk', jobId, documentId: doc2 }]);
   });
 
-  it('retries transient pdf_unavailable before lastDelivery and records failure on lastDelivery', async () => {
-    routeStep({
-      item: () => Response.json(jobItemRow({ action: 'issue', expectedRevisionId: rev1 })),
+  it('records done on retry when expected_revision_id was already issued before recording', async () => {
+    routeConsumer({
+      claim: () => Response.json(claimedJobRow({ action: 'issue' })),
+      items: () =>
+        Response.json([
+          queuedItem({
+            documentId: doc1,
+            expectedRevisionId: rev1,
+            expectedEditedAt: null,
+            expectedGenerationId: gen1,
+          }),
+        ]),
+      document: () => Response.json(documentRow({ draftId: rev1, draftStatus: 'issued' })),
     });
-    issue.mockRejectedValueOnce(
+    const delivered = makeMessage(2);
+    await consume(delivered);
+
+    expect(issueQueued).not.toHaveBeenCalled();
+    expect(records()).toMatchObject([{ p_document_id: doc1, p_status: 'done', p_reason: null }]);
+    expect(delivered.ack).toHaveBeenCalledOnce();
+  });
+
+  it('skips unfilled_text and maps annex_not_in_library to failed/stale_draft', async () => {
+    routeConsumer({
+      claim: () => Response.json(claimedJobRow({ action: 'issue' })),
+      items: () =>
+        Response.json([
+          queuedItem({
+            documentId: doc1,
+            position: 1,
+            expectedRevisionId: rev1,
+            expectedGenerationId: gen1,
+          }),
+          queuedItem({
+            documentId: doc2,
+            position: 2,
+            expectedRevisionId: rev2,
+            expectedGenerationId: gen1,
+          }),
+        ]),
+      document: (url) =>
+        Response.json(
+          url.includes(doc2)
+            ? documentRow({ id: doc2, draftId: rev2 })
+            : documentRow({ id: doc1, draftId: rev1 })
+        ),
+    });
+    issueQueued
+      .mockRejectedValueOnce(ApiError.conflict('unfilled_text', 'DE COMPLETAT'))
+      .mockRejectedValueOnce(ApiError.conflict('annex_not_in_library', 'Missing annex'));
+    const delivered = makeMessage();
+    await consume(delivered);
+
+    expect(records()).toMatchObject([
+      { p_document_id: doc1, p_status: 'skipped', p_reason: 'unfilled_text' },
+      { p_document_id: doc2, p_status: 'failed', p_reason: 'stale_draft' },
+    ]);
+  });
+
+  it('skips when DraftChangedConflictError is thrown during issuance', async () => {
+    routeConsumer({
+      claim: () => Response.json(claimedJobRow({ action: 'issue' })),
+      items: () =>
+        Response.json([
+          queuedItem({ documentId: doc1, expectedRevisionId: rev1, expectedGenerationId: gen1 }),
+        ]),
+    });
+    issueQueued.mockRejectedValueOnce(new DraftChangedConflictError());
+    const delivered = makeMessage();
+    await consume(delivered);
+
+    expect(records()).toMatchObject([
+      { p_document_id: doc1, p_status: 'skipped', p_reason: 'no_draft' },
+    ]);
+  });
+
+  it('retries transient pdf_unavailable until attempt 4 and then records failure and continues', async () => {
+    let attempts = 0;
+    routeConsumer({
+      claim: () => Response.json(claimedJobRow({ action: 'issue' })),
+      items: () =>
+        Response.json([
+          queuedItem({
+            documentId: doc1,
+            position: 1,
+            expectedRevisionId: rev1,
+            expectedGenerationId: gen1,
+          }),
+          queuedItem({
+            documentId: doc2,
+            position: 2,
+            expectedRevisionId: rev2,
+            expectedGenerationId: gen1,
+          }),
+        ]),
+      document: (url) =>
+        Response.json(
+          url.includes(doc2)
+            ? documentRow({ id: doc2, draftId: rev2 })
+            : documentRow({ id: doc1, draftId: rev1 })
+        ),
+      bumpAttempt: () => {
+        attempts += 1;
+        return Response.json(attempts);
+      },
+    });
+    issueQueued.mockRejectedValueOnce(
       new ApiError('service_unavailable', 'PDF failed', undefined, 'pdf_unavailable')
     );
-    const first = makeMessage(doc1, 1);
+    const first = makeMessage(1);
     await consume(first);
     expect(first.retry).toHaveBeenCalledOnce();
-    expect(first.ack).not.toHaveBeenCalled();
     expect(records()).toEqual([]);
 
-    issue.mockRejectedValueOnce(
-      new ApiError('service_unavailable', 'PDF failed', undefined, 'pdf_unavailable')
-    );
-    const last = makeMessage(doc1, lastDelivery);
-    await consume(last);
-    expect(last.ack).toHaveBeenCalledOnce();
+    attempts = 3;
+    issueQueued
+      .mockRejectedValueOnce(
+        new ApiError('service_unavailable', 'PDF failed', undefined, 'pdf_unavailable')
+      )
+      .mockResolvedValueOnce(undefined);
+    const fourth = makeMessage(4);
+    await consume(fourth);
+    expect(fourth.ack).toHaveBeenCalledOnce();
     expect(records()).toMatchObject([
       { p_document_id: doc1, p_status: 'failed', p_reason: 'pdf_unavailable' },
+      { p_document_id: doc2, p_status: 'done', p_reason: null },
     ]);
-    expect(sentMessages).toEqual([{ kind: 'client_bulk', jobId, documentId: doc2 }]);
   });
 
-  it('resumes chaining next item on retry when item was recorded before enqueueing failed', async () => {
-    routeStep({
-      item: () => Response.json(jobItemRow({ status: 'done', nextEnqueuedAt: null })),
-      nextQueued: () => Response.json({ document_id: doc2 }),
+  it('watchdog expires stale jobs and re-enqueues unfinished jobs with lapsed leases', async () => {
+    routeUpstream({
+      '/rest/v1/rpc/expire_stale_client_document_jobs': () => Response.json(1),
+      '/rest/v1/client_document_jobs': () =>
+        Response.json([{ id: jobId, lease_until: '2026-12-21T10:00:00Z' }]),
     });
-    const retry = makeMessage(doc1, 2);
-    await consume(retry);
+    await scheduledClientDocumentJobWatchdog(
+      testEnv({ SUPABASE_SECRET_KEY: testSecretKey, REGENERATION_QUEUE: queue })
+    );
 
-    expect(regenerate).not.toHaveBeenCalled();
-    expect(records()).toEqual([]);
-    expect(sentMessages).toEqual([{ kind: 'client_bulk', jobId, documentId: doc2 }]);
-    expect(retry.ack).toHaveBeenCalledOnce();
-  });
-
-  it('does nothing on duplicate delivery after next_enqueued_at is already stamped', async () => {
-    routeStep({
-      item: () =>
-        Response.json(jobItemRow({ status: 'done', nextEnqueuedAt: '2026-12-21T12:00:00Z' })),
-    });
-    const dup = makeMessage(doc1, 2);
-    await consume(dup);
-
-    expect(regenerate).not.toHaveBeenCalled();
-    expect(sentMessages).toEqual([]);
-    expect(dup.ack).toHaveBeenCalledOnce();
+    expect(callsTo('/rest/v1/rpc/expire_stale_client_document_jobs')).toHaveLength(1);
+    expect(sentMessages).toEqual([{ kind: 'client_bulk', jobId }]);
   });
 });
 
@@ -419,16 +599,19 @@ describe('client bulk document HTTP routes', () => {
   const docThemes = 'd0000000-0000-4000-8000-000000000010';
   const docInstructions = 'd0000000-0000-4000-8000-000000000011';
   const docEdited = 'd0000000-0000-4000-8000-000000000012';
-  const postStart = (body: Record<string, unknown>) =>
+  const docFireAnnual = 'd0000000-0000-4000-8000-000000000013';
+  const docFireDecision = 'd0000000-0000-4000-8000-000000000014';
+
+  const authedRequest = (path: string, init: RequestInit = {}) =>
     apiRequest(
-      `/clients/${clientId}/documents/jobs`,
+      path,
       {
-        method: 'POST',
+        ...init,
         headers: {
           Authorization: `Bearer ${testAccessToken}`,
           'Content-Type': 'application/json',
+          ...(init.headers as Record<string, string> | undefined),
         },
-        body: JSON.stringify(body),
       },
       testEnv({ SUPABASE_SECRET_KEY: testSecretKey, REGENERATION_QUEUE: queue })
     );
@@ -445,6 +628,7 @@ describe('client bulk document HTTP routes', () => {
         action: 'update',
         section_id: null,
         requested_by: requesterId,
+        created_by: requesterId,
         requested_at: '2026-12-21T12:00:00+00:00',
         total_count: 2,
         done_count: 0,
@@ -495,78 +679,8 @@ describe('client bulk document HTTP routes', () => {
     jobRow?: unknown;
   }) {
     mockSignedInUpstream({
-      '/rest/v1/clients': () =>
-        Response.json({
-          id: clientId,
-          organization_id: organizationId,
-          archived_at: null,
-          stage: 'client',
-          legal_name: 'S.C. Exemplu S.R.L.',
-          cui: 'RO123456',
-          trade_register_number: 'J40/1/2020',
-          address_line: 'Str. Exemplu 1',
-          locality: 'București',
-          county: 'București',
-          postal_code: '010001',
-          caen_code: '6201',
-          caen_name: 'Software',
-          caen_version: 'rev2',
-          legal_representative_name: 'Ion Popescu',
-          legal_representative_role: 'Administrator',
-          legal_representative_employee_id: null,
-          contact_phone: '0700000000',
-          contact_email: 'contact@exemplu.ro',
-          periodic_training_minutes: 60,
-          administrative_training_interval_months: 6,
-          administrative_training_not_applicable: false,
-          worker_training_interval_months: 3,
-          worker_training_not_applicable: false,
-          training_first_month: 1,
-          training_day_from: 1,
-          training_day_to: 5,
-          has_risk_zones: false,
-          has_sensitive_groups: false,
-          sensitive_groups_pregnant: false,
-          sensitive_groups_young: false,
-          sensitive_groups_disabled: false,
-          organizations: {
-            id: organizationId,
-            legal_name: 'Prevent S.R.L.',
-            cui: 'RO999999',
-            trade_register_number: 'J40/9/2019',
-            address_line: 'Str. Provider 1',
-            locality: 'București',
-            county: 'București',
-            postal_code: '010002',
-            phone: '0711111111',
-            email: 'office@prevent.ro',
-            legal_representative_name: 'Ana Ionescu',
-            legal_representative_role: 'Administrator',
-            fire_safety_technician_name: null,
-            fire_safety_technician_certificate: null,
-            ssm_qualification_number: 'SSM-1',
-            logo_path: null,
-          },
-        }),
-      '/rest/v1/organizations': () =>
-        Response.json({
-          id: organizationId,
-          legal_name: 'Prevent S.R.L.',
-          cui: 'RO999999',
-          trade_register_number: 'J40/9/2019',
-          address_line: 'Str. Provider 1',
-          locality: 'București',
-          county: 'București',
-          postal_code: '010002',
-          phone: '0711111111',
-          email: 'office@prevent.ro',
-          legal_representative_name: 'Ana Ionescu',
-          legal_representative_role: 'Administrator',
-          fire_safety_technician_name: null,
-          fire_safety_technician_certificate: null,
-          ssm_qualification_number: 'SSM-1',
-          logo_path: null,
-        }),
+      '/rest/v1/clients': () => Response.json(clientFixtureRow),
+      '/rest/v1/organizations': () => Response.json(clientFixtureRow.organizations),
       '/rest/v1/organization_members': () =>
         Response.json({ role: 'owner', created_at: '2026-01-01T00:00:00Z' }),
       '/rest/v1/profiles': () =>
@@ -580,6 +694,14 @@ describe('client bulk document HTTP routes', () => {
       '/rest/v1/risk_zones': () => Response.json([]),
       '/rest/v1/client_participants': () => Response.json([]),
       '/rest/v1/participant_invitations': () => Response.json([]),
+      '/rest/v1/client_fire_safety': () => Response.json(null),
+      '/rest/v1/fire_equipment': () => Response.json([]),
+      '/rest/v1/fire_installations': () => Response.json([]),
+      '/rest/v1/fire_substances': () => Response.json([]),
+      '/rest/v1/fire_maintenance_items': () => Response.json([]),
+      '/rest/v1/fire_buildings': () => Response.json([]),
+      '/rest/v1/training_records': () => Response.json([]),
+      '/rest/v1/test_results': () => Response.json([]),
       '/rest/v1/document_generations': () => Response.json(null),
       '/rest/v1/document_revisions': () => Response.json([]),
       '/rest/v1/instruction_module_versions': () => Response.json([]),
@@ -594,11 +716,10 @@ describe('client bulk document HTTP routes', () => {
     });
   }
 
-  it('orders own_instructions before training_themes, excludes hand-edited drafts, and queues only the first item', async () => {
+  it('orders own_instructions before training_themes, pulls clean themes in, excludes edited drafts, and queues jobId', async () => {
     routeStart({
       documents: [
-        // Deliberately reverse order from DB to verify pack-order sorting:
-        documentRow({ id: docThemes, typeKey: 'training_themes', draftId: null }),
+        documentRow({ id: docThemes, typeKey: 'training_themes', draftId: rev2 }),
         documentRow({ id: docInstructions, typeKey: 'own_instructions', draftId: rev1 }),
         documentRow({
           id: docEdited,
@@ -608,25 +729,67 @@ describe('client bulk document HTTP routes', () => {
         }),
       ],
       behind: [
-        { document_id: docThemes, behind_template: true, instruction_changes: [] },
         { document_id: docInstructions, behind_template: true, instruction_changes: [] },
         { document_id: docEdited, behind_template: true, instruction_changes: [] },
       ],
     });
 
-    const response = await postStart({ set: 'occupational_safety', action: 'update' });
+    const response = await authedRequest(`/clients/${clientId}/documents/jobs`, {
+      method: 'POST',
+      body: JSON.stringify({ set: 'occupational_safety', action: 'update' }),
+    });
 
     expect(response.status).toBe(201);
     const rpcCall = callsTo('/rest/v1/rpc/start_client_document_job')[0]!.body as Record<
       string,
       unknown
     >;
-    // own_instructions (3.1) MUST come before training_themes (4.1); edited draft excluded.
     expect(rpcCall.p_document_ids).toEqual([docInstructions, docThemes]);
-    expect(sentMessages).toEqual([{ kind: 'client_bulk', jobId, documentId: docInstructions }]);
+    expect(rpcCall.p_created_by).toBe(requesterId);
+    expect(sentMessages).toEqual([{ kind: 'client_bulk', jobId }]);
   });
 
-  it('returns 409 nothing_to_update when only hand-edited drafts are behind', async () => {
+  it('defers fire_annual_report when other SU drafts are issued and allows it once it is alone', async () => {
+    routeStart({
+      documents: [
+        {
+          ...documentRow({ id: docFireAnnual, typeKey: 'fire_annual_report', draftId: rev1 }),
+          period: 20262,
+        },
+        documentRow({ id: docFireDecision, typeKey: 'fire_decision_organization', draftId: rev2 }),
+      ],
+    });
+
+    const first = await authedRequest(`/clients/${clientId}/documents/jobs`, {
+      method: 'POST',
+      body: JSON.stringify({ set: 'fire_safety', action: 'issue' }),
+    });
+    expect(first.status).toBe(201);
+    expect(
+      (callsTo('/rest/v1/rpc/start_client_document_job')[0]!.body as Record<string, unknown>)
+        .p_document_ids
+    ).toEqual([docFireDecision]);
+
+    routeStart({
+      documents: [
+        {
+          ...documentRow({ id: docFireAnnual, typeKey: 'fire_annual_report', draftId: rev1 }),
+          period: 20262,
+        },
+      ],
+    });
+    const alone = await authedRequest(`/clients/${clientId}/documents/jobs`, {
+      method: 'POST',
+      body: JSON.stringify({ set: 'fire_safety', action: 'issue' }),
+    });
+    expect(alone.status).toBe(201);
+    expect(
+      (callsTo('/rest/v1/rpc/start_client_document_job').at(-1)!.body as Record<string, unknown>)
+        .p_document_ids
+    ).toEqual([docFireAnnual]);
+  });
+
+  it('returns 409 nothing_to_update, nothing_to_issue, and document_job_running', async () => {
     routeStart({
       documents: [
         documentRow({
@@ -638,48 +801,102 @@ describe('client bulk document HTTP routes', () => {
       ],
       behind: [{ document_id: docEdited, behind_template: true, instruction_changes: [] }],
     });
+    const noUpdate = await authedRequest(`/clients/${clientId}/documents/jobs`, {
+      method: 'POST',
+      body: JSON.stringify({ set: 'occupational_safety', action: 'update' }),
+    });
+    expect(noUpdate.status).toBe(409);
+    expect(await noUpdate.json()).toMatchObject({ reason: 'nothing_to_update' });
 
-    const response = await postStart({ set: 'occupational_safety', action: 'update' });
-
-    expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({ reason: 'nothing_to_update' });
-  });
-
-  it('returns 409 nothing_to_issue when all drafts are behind their template', async () => {
     routeStart({
       documents: [documentRow({ id: doc1, typeKey: 'decision_first_aid', draftId: rev1 })],
       behind: [{ document_id: doc1, behind_template: true, instruction_changes: [] }],
     });
+    const noIssue = await authedRequest(`/clients/${clientId}/documents/jobs`, {
+      method: 'POST',
+      body: JSON.stringify({ set: 'occupational_safety', action: 'issue' }),
+    });
+    expect(noIssue.status).toBe(409);
+    expect(await noIssue.json()).toMatchObject({ reason: 'nothing_to_issue' });
 
-    const response = await postStart({ set: 'occupational_safety', action: 'issue' });
-
-    expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({ reason: 'nothing_to_issue' });
-  });
-
-  it('returns 409 document_job_running when another job is active (23505)', async () => {
     routeStart({
       documents: [documentRow({ id: doc1, typeKey: 'decision_first_aid', draftId: rev1 })],
       rpcStart: () => Response.json({ code: '23505', message: 'duplicate' }, { status: 409 }),
     });
-
-    const response = await postStart({ set: 'occupational_safety', action: 'issue' });
-
-    expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({ reason: 'document_job_running' });
+    const running = await authedRequest(`/clients/${clientId}/documents/jobs`, {
+      method: 'POST',
+      body: JSON.stringify({ set: 'occupational_safety', action: 'issue' }),
+    });
+    expect(running.status).toBe(409);
+    expect(await running.json()).toMatchObject({ reason: 'document_job_running' });
   });
 
-  it('deletes the job row and returns 503 if queuing the first item fails', async () => {
+  it('deletes the job row and returns 503 if queuing fails', async () => {
     routeStart({
       documents: [documentRow({ id: doc1, typeKey: 'decision_first_aid', draftId: rev1 })],
     });
     queue.sendBatch.mockRejectedValueOnce(new Error('queue down'));
 
-    const response = await postStart({ set: 'occupational_safety', action: 'issue' });
+    const response = await authedRequest(`/clients/${clientId}/documents/jobs`, {
+      method: 'POST',
+      body: JSON.stringify({ set: 'occupational_safety', action: 'issue' }),
+    });
 
     expect(response.status).toBe(503);
     expect(callsTo('/rest/v1/client_document_jobs').some((call) => call.method === 'DELETE')).toBe(
       true
     );
+  });
+
+  it('synthesizes expiry when reading an unfinished job older than one hour', async () => {
+    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+    routeStart({
+      documents: [],
+      jobRow: {
+        id: jobId,
+        client_id: clientId,
+        document_set: 'occupational_safety',
+        action: 'issue',
+        section_id: null,
+        requested_by: requesterId,
+        requested_at: twoHoursAgo,
+        finished_at: null,
+        total_count: 2,
+        done_count: 1,
+        skipped_count: 0,
+        failed_count: 0,
+        client_document_job_items: [
+          {
+            document_id: doc1,
+            position: 1,
+            type_key: 'decision_first_aid',
+            title: 'Decizia 1',
+            status: 'done',
+            reason: null,
+            detail: null,
+            missing: null,
+          },
+          {
+            document_id: doc2,
+            position: 2,
+            type_key: 'prevention_plan',
+            title: 'Planul de prevenire',
+            status: 'queued',
+            reason: null,
+            detail: null,
+            missing: null,
+          },
+        ],
+      },
+    });
+
+    const response = await authedRequest(`/clients/${clientId}/documents/jobs/${jobId}`);
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      job: { finishedAt: string | null; failed: number; items: Array<{ status: string }> };
+    };
+    expect(body.job.finishedAt).not.toBeNull();
+    expect(body.job.failed).toBe(1);
+    expect(body.job.items[1]?.status).toBe('failed');
   });
 });

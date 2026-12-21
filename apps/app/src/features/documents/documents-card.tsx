@@ -142,7 +142,7 @@ export function DocumentsCard<Set extends DocumentSet>({
       })
     : undefined;
   const empty = pack !== undefined && isEmptyPack(pack);
-  const bulkSummary = pack && !readOnly ? analyzePackBulk(pack, behindRows) : null;
+  const bulkSummary = pack && !readOnly ? analyzePackBulk(set, pack, behindRows) : null;
   const bulkRunning = bulkJob.runningJob !== null;
   const hasPrimaryBulkStep = Boolean(
     bulkSummary && (bulkSummary.actionableUpdate.length > 0 || bulkSummary.issueRows.length > 0)
@@ -323,6 +323,7 @@ export function DocumentsCard<Set extends DocumentSet>({
             clientId={clientId}
             userId={userId}
             job={bulkJob.finishedJob}
+            onDismiss={bulkJob.dismissFinished}
           />
         )}
       </>
@@ -343,7 +344,12 @@ export function DocumentsCard<Set extends DocumentSet>({
     ) : undefined;
 
   async function confirmBulk(action: ClientDocumentJobAction) {
-    await bulkJob.start(action);
+    const documentIds = bulkSummary
+      ? (action === 'update' ? bulkSummary.actionableUpdate : bulkSummary.actionableIssue).map(
+          (row) => row.document.id
+        )
+      : undefined;
+    await bulkJob.start(action, documentIds?.length ? { documentIds } : undefined);
     setBulkConfirming(null);
   }
 

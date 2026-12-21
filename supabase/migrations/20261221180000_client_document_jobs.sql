@@ -12,8 +12,13 @@ create table public.client_document_jobs (
     constraint client_document_jobs_action_check check (action in ('update', 'issue')),
   section_id text
     constraint client_document_jobs_section_format check (section_id is null or section_id ~ '^[a-z][a-z0-9-]{0,59}$'),
+  -- Effective specialist named on generated documents; during impersonation, the impersonated member.
   requested_by uuid references auth.users (id) on delete set null,
+  -- Signed-in actor recorded as created_by / issued_by; during impersonation, the platform admin.
+  created_by uuid references auth.users (id) on delete set null,
   requested_at timestamptz not null default now(),
+  lease_holder text,
+  lease_until timestamptz,
   total_count integer not null
     constraint client_document_jobs_total_count_positive check (total_count >= 1),
   done_count integer not null default 0,
@@ -42,6 +47,8 @@ create table public.client_document_job_items (
   position integer not null
     constraint client_document_job_items_position_positive check (position >= 1),
   expected_revision_id uuid,
+  expected_edited_at timestamptz,
+  expected_generation_id uuid,
   type_key text not null,
   title text not null,
   status text not null default 'queued'
@@ -66,7 +73,8 @@ create table public.client_document_job_items (
     constraint client_document_job_items_missing_when_failed check (
       missing is null or (status in ('failed', 'skipped') and cardinality(missing) >= 1)
     ),
-  next_enqueued_at timestamptz,
+  attempt_count integer not null default 0
+    constraint client_document_job_items_attempt_non_negative check (attempt_count >= 0),
   updated_at timestamptz not null default now(),
   primary key (job_id, document_id),
   unique (job_id, position)
@@ -80,17 +88,16 @@ comment on table public.client_document_jobs is
 comment on table public.client_document_job_items is
   'One document in a client document job, ordered by position, and what became of it.';
 
--- An unfinished job of the same client and set older than an hour is closed first, its waiting
--- documents failed, so a dropped message never locks the set indefinitely. One still running
--- raises unique_violation (23505).
+-- An unfinished job older than an hour is closed so a dropped delivery never locks the set.
+-- One still active raises unique_violation (23505).
 create function public.start_client_document_job(
   p_organization_id uuid,
   p_client_id uuid,
   p_document_set text,
   p_action text,
   p_requested_by uuid,
+  p_created_by uuid,
   p_document_ids uuid[],
-  p_expected_revision_ids uuid[],
   p_section_id text default null
 )
 returns public.client_document_jobs
@@ -104,11 +111,6 @@ declare
 begin
   if p_document_ids is null or cardinality(p_document_ids) = 0 then
     raise exception 'At least one document is required.' using errcode = '22023';
-  end if;
-  if p_expected_revision_ids is null
-    or cardinality(p_expected_revision_ids) <> cardinality(p_document_ids)
-  then
-    raise exception 'Expected revision ids must align with document ids.' using errcode = '22023';
   end if;
 
   select j.id into v_stale
@@ -130,6 +132,8 @@ begin
     )
     update public.client_document_jobs
     set failed_count = failed_count + (select count(*) from failed),
+        lease_holder = null,
+        lease_until = null,
         finished_at = now()
     where id = v_stale;
   end if;
@@ -155,6 +159,7 @@ begin
     action,
     section_id,
     requested_by,
+    created_by,
     total_count
   )
   values (
@@ -164,6 +169,7 @@ begin
     p_action,
     p_section_id,
     p_requested_by,
+    p_created_by,
     v_count
   )
   returning * into v_job;
@@ -173,6 +179,8 @@ begin
     document_id,
     position,
     expected_revision_id,
+    expected_edited_at,
+    expected_generation_id,
     type_key,
     title
   )
@@ -180,14 +188,15 @@ begin
     v_job.id,
     ordered.document_id,
     row_number() over (order by ordered.ord),
-    ordered.expected_revision_id,
+    case when p_action = 'issue' then draft.id else null end,
+    case when p_action = 'issue' then draft.edited_at else null end,
+    case when p_action = 'issue' then draft.generation_id else null end,
     ordered.type_key,
     ordered.title
   from (
     select distinct on (d.id)
       d.id as document_id,
       u.ord,
-      p_expected_revision_ids[u.ord] as expected_revision_id,
       d.type_key,
       d.title
     from unnest(p_document_ids) with ordinality as u(document_id, ord)
@@ -196,14 +205,89 @@ begin
      and d.organization_id = p_organization_id
      and d.client_id = p_client_id
     order by d.id, u.ord
-  ) as ordered;
+  ) as ordered
+  left join lateral (
+    select r.id, r.edited_at, r.generation_id
+    from public.document_revisions r
+    where r.document_id = ordered.document_id and r.status = 'draft'
+    order by r.revision desc
+    limit 1
+  ) as draft on true;
 
   return v_job;
 end;
 $$;
 
--- Records one item once and returns the next queued document id in position order, or null when
--- the job finishes or the item was already recorded.
+create function public.claim_client_document_job(
+  p_job_id uuid,
+  p_holder text,
+  p_lease_seconds integer default 120
+)
+returns public.client_document_jobs
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_job public.client_document_jobs;
+begin
+  select * into v_job
+  from public.client_document_jobs j
+  where j.id = p_job_id and j.finished_at is null
+  for update;
+  if not found then
+    return null;
+  end if;
+  if v_job.lease_until is not null
+    and v_job.lease_until > now()
+    and v_job.lease_holder is distinct from p_holder
+  then
+    return null;
+  end if;
+
+  update public.client_document_jobs
+  set lease_holder = p_holder,
+      lease_until = now() + make_interval(secs => greatest(p_lease_seconds, 10))
+  where id = p_job_id
+  returning * into v_job;
+  return v_job;
+end;
+$$;
+
+create function public.release_client_document_job(
+  p_job_id uuid,
+  p_holder text
+)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  update public.client_document_jobs
+  set lease_holder = null, lease_until = null
+  where id = p_job_id and lease_holder = p_holder;
+end;
+$$;
+
+create function public.bump_client_document_job_item_attempt(
+  p_job_id uuid,
+  p_document_id uuid
+)
+returns integer
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_attempts integer;
+begin
+  update public.client_document_job_items
+  set attempt_count = attempt_count + 1,
+      updated_at = now()
+  where job_id = p_job_id and document_id = p_document_id and status = 'queued'
+  returning attempt_count into v_attempts;
+  return coalesce(v_attempts, 0);
+end;
+$$;
+
 create function public.record_client_document_job_item(
   p_job_id uuid,
   p_document_id uuid,
@@ -212,12 +296,10 @@ create function public.record_client_document_job_item(
   p_detail text default null,
   p_missing text[] default null
 )
-returns table (recorded boolean, next_document_id uuid)
+returns boolean
 language plpgsql
 set search_path = ''
 as $$
-declare
-  v_next uuid;
 begin
   if p_status not in ('done', 'skipped', 'failed') then
     raise exception 'An item ends done, skipped or failed.' using errcode = '22023';
@@ -231,8 +313,7 @@ begin
       updated_at = now()
   where job_id = p_job_id and document_id = p_document_id and status = 'queued';
   if not found then
-    return query select false, null::uuid;
-    return;
+    return false;
   end if;
 
   update public.client_document_jobs
@@ -241,29 +322,128 @@ begin
       failed_count = failed_count + (p_status = 'failed')::integer,
       finished_at = case
         when done_count + skipped_count + failed_count + 1 = total_count then now()
+      end,
+      lease_holder = case
+        when done_count + skipped_count + failed_count + 1 = total_count then null
+        else lease_holder
+      end,
+      lease_until = case
+        when done_count + skipped_count + failed_count + 1 = total_count then null
+        else lease_until
       end
   where id = p_job_id;
-
-  select i.document_id into v_next
-  from public.client_document_job_items i
-  where i.job_id = p_job_id and i.status = 'queued'
-  order by i.position
-  limit 1;
-
-  if v_next is null then
-    update public.client_document_job_items
-    set next_enqueued_at = now()
-    where job_id = p_job_id and document_id = p_document_id;
-  end if;
-
-  return query select true, v_next;
+  return true;
 end;
 $$;
 
-revoke all on function public.start_client_document_job(uuid, uuid, text, text, uuid, uuid[], uuid[], text) from public, anon, authenticated;
+create function public.expire_stale_client_document_jobs()
+returns integer
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_job_id uuid;
+  v_closed integer := 0;
+begin
+  for v_job_id in
+    select j.id
+    from public.client_document_jobs j
+    where j.finished_at is null
+      and j.requested_at < now() - interval '1 hour'
+    for update skip locked
+  loop
+    with failed as (
+      update public.client_document_job_items
+      set status = 'failed',
+          reason = 'failed',
+          detail = 'Operațiunea nu s-a încheiat într-o oră.',
+          updated_at = now()
+      where job_id = v_job_id and status = 'queued'
+      returning 1
+    )
+    update public.client_document_jobs
+    set failed_count = failed_count + (select count(*) from failed),
+        lease_holder = null,
+        lease_until = null,
+        finished_at = now()
+    where id = v_job_id;
+    v_closed := v_closed + 1;
+  end loop;
+  return v_closed;
+end;
+$$;
+
+-- Service-role issuing for background jobs, where auth.uid() and current_organization_id() are
+-- null. Checks expected draft state atomically so an edit or regeneration in flight raises DOC03.
+create function public.issue_client_document_revision(
+  p_organization_id uuid,
+  p_revision_id uuid,
+  p_issued_by uuid,
+  p_docx_sha256 text,
+  p_pdf_path text default null,
+  p_pdf_sha256 text default null,
+  p_expected_edited_at timestamptz default null,
+  p_expected_generation_id uuid default null,
+  p_check_expected boolean default false
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_revision public.document_revisions;
+begin
+  select * into v_revision
+  from public.document_revisions r
+  where r.id = p_revision_id
+    and r.organization_id = p_organization_id
+  for update;
+  if not found then
+    raise exception 'No such document revision.' using errcode = 'DOC01';
+  end if;
+  if v_revision.status <> 'draft' then
+    raise exception 'Only a draft can be issued.' using errcode = 'DOC02';
+  end if;
+  if p_check_expected and (
+    v_revision.edited_at is distinct from p_expected_edited_at
+    or v_revision.generation_id is distinct from p_expected_generation_id
+  ) then
+    raise exception 'Draft changed since the job started.' using errcode = 'DOC03';
+  end if;
+
+  perform 1 from public.client_documents d where d.id = v_revision.document_id for update;
+
+  update public.document_revisions
+  set status = 'superseded', superseded_at = now()
+  where document_id = v_revision.document_id and status = 'issued';
+
+  update public.document_revisions
+  set status = 'issued',
+      issued_at = now(),
+      issued_by = p_issued_by,
+      docx_sha256 = p_docx_sha256,
+      pdf_path = p_pdf_path,
+      pdf_sha256 = p_pdf_sha256
+  where id = p_revision_id;
+end;
+$$;
+
+revoke all on function public.start_client_document_job(uuid, uuid, text, text, uuid, uuid, uuid[], text) from public, anon, authenticated;
+revoke all on function public.claim_client_document_job(uuid, text, integer) from public, anon, authenticated;
+revoke all on function public.release_client_document_job(uuid, text) from public, anon, authenticated;
+revoke all on function public.bump_client_document_job_item_attempt(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.record_client_document_job_item(uuid, uuid, text, text, text, text[]) from public, anon, authenticated;
-grant execute on function public.start_client_document_job(uuid, uuid, text, text, uuid, uuid[], uuid[], text) to service_role;
+revoke all on function public.expire_stale_client_document_jobs() from public, anon, authenticated;
+revoke all on function public.issue_client_document_revision(uuid, uuid, uuid, text, text, text, timestamptz, uuid, boolean) from public, anon, authenticated;
+
+grant execute on function public.start_client_document_job(uuid, uuid, text, text, uuid, uuid, uuid[], text) to service_role;
+grant execute on function public.claim_client_document_job(uuid, text, integer) to service_role;
+grant execute on function public.release_client_document_job(uuid, text) to service_role;
+grant execute on function public.bump_client_document_job_item_attempt(uuid, uuid) to service_role;
 grant execute on function public.record_client_document_job_item(uuid, uuid, text, text, text, text[]) to service_role;
+grant execute on function public.expire_stale_client_document_jobs() to service_role;
+grant execute on function public.issue_client_document_revision(uuid, uuid, uuid, text, text, text, timestamptz, uuid, boolean) to service_role;
 
 alter table public.client_document_jobs enable row level security;
 alter table public.client_document_job_items enable row level security;

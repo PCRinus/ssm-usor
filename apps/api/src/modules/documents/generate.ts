@@ -309,6 +309,13 @@ async function createDocument(
  * What generating again does to a document: a draft is overwritten in place, hand edits
  * included; beside an issued revision the next one starts as a draft.
  */
+export class EditedDraftConflictError extends Error {
+  constructor() {
+    super('Ciorna a fost modificată de mână.');
+    this.name = 'EditedDraftConflictError';
+  }
+}
+
 async function writeGeneratedDraft(
   db: DataClient,
   files: FileStore,
@@ -319,12 +326,45 @@ async function writeGeneratedDraft(
     generationId: string | null;
     bytes: Uint8Array;
     snapshot: Record<string, unknown>;
-  }
+  },
+  options: { skipIfEdited?: boolean } = {}
 ) {
   const { bytes, snapshot, templateVersionId, generationId } = generated;
   const dutyFingerprints = await dutyFingerprintsOf(document.type_key, snapshot);
   const draft = draftOf(document);
   if (draft) {
+    if (options.skipIfEdited) {
+      const fresh = await db
+        .from('document_revisions')
+        .select('edited_at')
+        .eq('id', draft.id)
+        .maybeSingle();
+      if (fresh.error) throw fromDatabaseError(fresh.error, 'check document revision edit state');
+      if (fresh.data?.edited_at) {
+        throw new EditedDraftConflictError();
+      }
+      // Update metadata conditionally before replacing bytes so a concurrent editor save wins.
+      const updated = await db
+        .from('document_revisions')
+        .update({
+          template_version_id: templateVersionId,
+          generation_id: generationId,
+          data_snapshot: snapshot as Json,
+          duty_fingerprints: dutyFingerprints,
+          edited_at: null,
+          edited_by: null,
+        })
+        .eq('id', draft.id)
+        .is('edited_at', null)
+        .select('id')
+        .maybeSingle();
+      if (updated.error) throw fromDatabaseError(updated.error, 'update document revision');
+      if (!updated.data) {
+        throw new EditedDraftConflictError();
+      }
+      await files.writeDocument(wordPathOf(draft), bytes, { replace: true });
+      return;
+    }
     await files.writeDocument(wordPathOf(draft), bytes, { replace: true });
     const updated = await db
       .from('document_revisions')
@@ -429,9 +469,13 @@ export async function regenerateDraft(
   files: FileStore,
   actor: Actor,
   documentId: string,
-  request: RegenerateDocumentRequest
+  request: RegenerateDocumentRequest,
+  options: { skipIfEdited?: boolean } = {}
 ) {
   const document = await readDocument(db, documentId);
+  if (options.skipIfEdited && draftOf(document)?.edited_at) {
+    throw new EditedDraftConflictError();
+  }
   const set = setOfGroup(document.document_group);
   if (!set) {
     // It would be merged with the facts of a documentation set, which it does not print.
@@ -506,11 +550,18 @@ export async function regenerateDraft(
     .single();
   if (generation.error) throw fromDatabaseError(generation.error, 'create document generation');
 
-  await writeGeneratedDraft(db, files, actor, document, {
-    templateVersionId: template.versionId,
-    generationId: generation.data.id,
-    bytes,
-    snapshot,
-  });
+  await writeGeneratedDraft(
+    db,
+    files,
+    actor,
+    document,
+    {
+      templateVersionId: template.versionId,
+      generationId: generation.data.id,
+      bytes,
+      snapshot,
+    },
+    options
+  );
   return facts;
 }
