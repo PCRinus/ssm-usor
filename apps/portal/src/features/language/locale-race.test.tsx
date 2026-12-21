@@ -15,9 +15,11 @@ async function deferEnglishCatalog() {
     '@/locales/en/messages'
   );
   let requested = false;
-  let resolve!: (value: { messages: Messages }) => void;
-  const pending = new Promise<{ messages: Messages }>((res) => {
+  let resolve!: (value: { messages: Messages } | undefined) => void;
+  let reject!: (reason?: unknown) => void;
+  const pending = new Promise<{ messages: Messages } | undefined>((res, rej) => {
     resolve = res;
+    reject = rej;
   });
   vi.doMock('@/locales/en/messages', () => {
     requested = true;
@@ -26,6 +28,8 @@ async function deferEnglishCatalog() {
   return {
     wasRequested: () => requested,
     resolve: () => resolve({ messages: realEnMessages }),
+    resolveUndefined: () => resolve(undefined),
+    reject: (reason: unknown) => reject(reason),
   };
 }
 
@@ -112,5 +116,72 @@ describe('locale race conditions', () => {
     expect(i18n.locale).toBe('ro');
     expect(document.documentElement.lang).toBe('ro');
     expect(screen.getByRole('heading', { name: 'Intră în portal' })).toBeTruthy();
+  });
+
+  it('ignores a cancelled English catalog preload error and failure without opening the reload dialog', async () => {
+    const person = userEvent.setup();
+    const english = await deferEnglishCatalog();
+    const { activateLocale, i18n, sourceLocale } = await import('@/app/i18n');
+    const { DeviceLanguageSwitch } = await import('./language-switch');
+    const { ReloadPrompts } = await import('@/features/reload/reload-prompts');
+    const { resetReloadStore } = await import('@/features/reload/reload-store');
+    resetReloadStore();
+    await activateLocale(sourceLocale);
+
+    render(
+      <I18nProvider i18n={i18n}>
+        <DeviceLanguageSwitch />
+        <ReloadPrompts running="local" />
+      </I18nProvider>
+    );
+
+    await person.click(screen.getByTestId('language-en'));
+    await waitFor(() => expect(english.wasRequested()).toBe(true));
+
+    await person.click(screen.getByTestId('language-ro'));
+
+    const preloadError = Object.assign(new Event('vite:preloadError', { cancelable: true }), {
+      payload: new Error('Failed to fetch dynamically imported module: /assets/messages-abc.js'),
+    });
+    act(() => {
+      window.dispatchEvent(preloadError);
+    });
+    expect(preloadError.defaultPrevented).toBe(false);
+
+    english.reject(new Error('network error'));
+    await flushMicrotasks();
+
+    expect(i18n.locale).toBe('ro');
+    expect(screen.getByTestId('language-ro').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByTestId('reload-dialog')).toBeNull();
+  });
+
+  it('rolls back requestedLocale and opens the reload dialog if an active English import resolves to undefined', async () => {
+    const person = userEvent.setup();
+    const english = await deferEnglishCatalog();
+    const { activateLocale, getRequestedLocale, i18n, sourceLocale } = await import('@/app/i18n');
+    const { DeviceLanguageSwitch } = await import('./language-switch');
+    const { ReloadPrompts } = await import('@/features/reload/reload-prompts');
+    const { resetReloadStore } = await import('@/features/reload/reload-store');
+    resetReloadStore();
+    await activateLocale(sourceLocale);
+
+    render(
+      <I18nProvider i18n={i18n}>
+        <DeviceLanguageSwitch />
+        <ReloadPrompts running="local" />
+      </I18nProvider>
+    );
+
+    await person.click(screen.getByTestId('language-en'));
+    await waitFor(() => expect(english.wasRequested()).toBe(true));
+
+    english.resolveUndefined();
+    await flushMicrotasks();
+
+    expect(i18n.locale).toBe('ro');
+    expect(getRequestedLocale()).toBe('ro');
+    expect(screen.getByTestId('language-ro').getAttribute('aria-pressed')).toBe('true');
+    expect(await screen.findByTestId('reload-dialog')).toBeTruthy();
   });
 });

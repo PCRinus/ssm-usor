@@ -18,8 +18,17 @@ export const isLocale = (value: unknown): value is Locale =>
 
 const loadedCatalogs: Partial<Record<Locale, Messages>> = { ro };
 let latestRequest = 0;
+let pendingCatalogLoads = 0;
 let requestedLocale: Locale | null = null;
 const requestedListeners = new Set<() => void>();
+
+export function isCatalogPreloadError(event: Event): boolean {
+  if (pendingCatalogLoads === 0) return false;
+  const payload = (event as Event & { payload?: unknown }).payload;
+  const message =
+    payload instanceof Error ? payload.message : typeof payload === 'string' ? payload : '';
+  return message === '' || /messages/i.test(message);
+}
 
 function setRequestedLocale(locale: Locale | null) {
   if (requestedLocale === locale) return;
@@ -56,18 +65,28 @@ export function activateLocale(locale: Locale): Promise<void> {
     applyLocale(locale, cached);
     return Promise.resolve();
   }
-  return catalogLoaders[locale]().then(
-    ({ messages }) => {
+  pendingCatalogLoads += 1;
+  return catalogLoaders[locale]()
+    .then((loaded) => {
+      const messages = loaded?.messages;
+      if (request !== latestRequest) {
+        if (messages) loadedCatalogs[locale] = messages;
+        return;
+      }
+      if (!messages) {
+        throw new Error(`Locale catalog "${locale}" failed to load`);
+      }
       loadedCatalogs[locale] = messages;
-      if (request !== latestRequest) return;
       applyLocale(locale, messages);
-    },
-    (error) => {
+    })
+    .catch((error) => {
       if (request !== latestRequest) return;
       setRequestedLocale(isLocale(i18n.locale) ? i18n.locale : null);
       throw error;
-    }
-  );
+    })
+    .finally(() => {
+      pendingCatalogLoads -= 1;
+    });
 }
 
 export { i18n };

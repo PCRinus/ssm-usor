@@ -259,7 +259,8 @@ app's two prompts, worded for a participant (`src/features/reload`, on the app's
   and after a reload too (the closed build is kept in `localStorage`, as the app does). The
   toaster sits above the phone's bottom bar (`--portal-toast-bottom` in `src/styles.css`).
 - **A dialog** when the API answers `426 client_outdated` (`onClientOutdated` in
-  `src/api/http.ts`) or a route's code file fails to load (`vite:preloadError`). It cannot be
+  `src/api/http.ts`), a route's code file fails to load (`vite:preloadError`), or the lazy English
+  language catalog fails to load. It cannot be
   closed, never reloads by itself, and on a phone sits at the bottom like a sheet. Its line of
   reassurance follows the page, which sets it with `useReloadContext`: during a test, the
   answers before the current question are saved (each is saved on **Continuă**), or, when the

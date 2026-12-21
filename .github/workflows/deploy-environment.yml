@@ -462,7 +462,7 @@ jobs:
               marketing|help)
                 test -f "$RUNNER_TEMP/release-$project/worker/worker.js"
                 ;;
-              api|mail|sms|pdf|legislation|admin)
+              api|mail|sms|pdf|legislation|app|portal|admin)
                 test -f "$RUNNER_TEMP/release-$project/worker/index.js"
                 ;;
             esac
@@ -1257,7 +1257,7 @@ jobs:
         id: metadata
         uses: ./.github/actions/deployment-message
 
-      - name: Deploy validated SPA assets
+      - name: Deploy validated SPA Worker and assets
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -1265,7 +1265,8 @@ jobs:
           workingDirectory: apps/app
           packageManager: npm
           command: >-
-            deploy --assets .wrangler/release/dist
+            deploy .wrangler/release/worker/index.js --no-bundle
+            --assets .wrangler/release/dist
             --tag ${{ inputs.sha }}
             --message "${{ steps.metadata.outputs.message }}"
 
@@ -1382,7 +1383,7 @@ jobs:
         id: metadata
         uses: ./.github/actions/deployment-message
 
-      - name: Deploy validated portal assets
+      - name: Deploy validated portal Worker and assets
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -1390,7 +1391,8 @@ jobs:
           workingDirectory: apps/portal
           packageManager: npm
           command: >-
-            deploy --assets .wrangler/release/dist
+            deploy .wrangler/release/worker/index.js --no-bundle
+            --assets .wrangler/release/dist
             --tag ${{ inputs.sha }}
             --message "${{ steps.metadata.outputs.message }}"
 
