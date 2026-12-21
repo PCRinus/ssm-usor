@@ -66,7 +66,7 @@ describe('shared signature evidence CSV builders', () => {
       'Data instruirii;Tip instruire;Rubrică;Metodă;Semnatar;Funcție semnatar;Semnat la;Anulat la;Motiv anulare;Canal;Adresă;Cod trimis la;Cod verificat la;Certificat;Amprentă înainte;Amprentă după;Adresă IP;Browser;Sesiune de semnare'
     );
     expect(fullCsv).toContain(
-      '2026-06-10;Periodică;Instruit;Electronică;Pop Ana;Brutar;2026-06-10 11:01:30;;;SMS;+40722111222;2026-06-10 11:00:00;2026-06-10 11:01:05;SER-1;aaa;bbb;1.2.3.4;Safari;sess-1'
+      '2026-06-10;Periodică;Instruit;Electronică;Pop Ana;Brutar;2026-06-10 11:01:30;;;SMS;0040 722 111 222;2026-06-10 11:00:00;2026-06-10 11:01:05;SER-1;aaa;bbb;1.2.3.4;Safari;sess-1'
     );
     expect(fullCsv).toContain(
       '2026-06-10;Periodică;Instructor;Electronică;Mureșan Andreea;Specialist SSM;2026-06-10 11:06:00;2026-06-11 12:00:00;Corectare cu Ion Ionescu;Email;andreea@exemplu.ro;2026-06-10 11:05:00;2026-06-10 11:05:40;SER-2;bbb;ccc;5.6.7.8;Chrome;sess-2'
@@ -136,7 +136,7 @@ describe('shared signature evidence CSV builders', () => {
       ])
     );
     expect(agreementCsv).toContain('Parte;Versiune text;Semnatar;Semnat la;Canal;Adresă');
-    expect(agreementCsv).toContain('Lucrător;2;Pop Ana;2026-01-15 12:02:00;SMS;+40722111222');
+    expect(agreementCsv).toContain('Lucrător;2;Pop Ana;2026-01-15 12:02:00;SMS;0040 722 111 222');
 
     const statementCsv = decode(
       buildStatementSignatureEvidenceCsv([

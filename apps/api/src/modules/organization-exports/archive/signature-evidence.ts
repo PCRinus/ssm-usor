@@ -2,6 +2,7 @@ import { signerSlotLabels, type TrainingPhase, trainingPhaseLabels } from '@ssm-
 
 import { type CsvCellValue, encodeCsv } from './csv';
 import { formatExportDate, formatExportDateTime } from './dates';
+import { formatExportPhone } from './phone';
 
 const methodLabels: Record<string, string> = {
   electronic: 'Electronică',
@@ -136,7 +137,7 @@ function technicalEvidenceCells(
   }
   return [
     row.channel ? (channelLabels[row.channel] ?? row.channel) : '',
-    row.address ?? '',
+    row.channel === 'sms' ? formatExportPhone(row.address) : (row.address ?? ''),
     formatExportDateTime(row.code_sent_at),
     formatExportDateTime(row.code_verified_at),
     row.certificate_serial ?? '',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { canAdmitToReadAhead, createPartChunker, DEFAULT_SLICE_MEMORY_BUDGET } from './chunker';
+import { createPartChunker } from './chunker';
 
 function seqBytes(length: number, start = 0): Uint8Array {
   const bytes = new Uint8Array(length);
@@ -50,8 +50,6 @@ describe('createPartChunker', () => {
     const sizes = await chunker.flush();
     expect(sizes).toEqual([10, 10, 5]);
     expect(chunker.bufferedBytes()).toBe(0);
-    expect(chunker.totalBytes()).toBe(25);
-    expect(chunker.chunkSizes()).toEqual([10, 10, 5]);
     expect(emitted.map((e) => e.index)).toEqual([0, 1, 2]);
     expect(concat(emitted.map((e) => e.bytes))).toEqual(seqBytes(25, 0));
   });
@@ -95,90 +93,5 @@ describe('createPartChunker', () => {
   it('rejects non-positive chunk sizes', () => {
     expect(() => createPartChunker(() => {}, { maxChunkSize: 0 })).toThrow(RangeError);
     expect(() => createPartChunker(() => {}, { maxChunkSize: -1 })).toThrow(RangeError);
-  });
-});
-
-describe('canAdmitToReadAhead', () => {
-  const MiB = 1024 * 1024;
-
-  it('always admits the next file when no other file is held in read-ahead', () => {
-    expect(
-      canAdmitToReadAhead({
-        fileSize: 25 * MiB,
-        readAheadBytes: 0,
-        chunkBufferedBytes: 0,
-      })
-    ).toBe(true);
-
-    expect(
-      canAdmitToReadAhead({
-        fileSize: 25 * MiB,
-        readAheadBytes: 0,
-        chunkBufferedBytes: 8 * MiB,
-      })
-    ).toBe(true);
-
-    expect(
-      canAdmitToReadAhead({
-        fileSize: 40 * MiB,
-        readAheadBytes: 0,
-        chunkBufferedBytes: 0,
-      })
-    ).toBe(true);
-  });
-
-  it('admits a file only when read-ahead, chunk buffer and file fit in the 16 MiB budget', () => {
-    expect(DEFAULT_SLICE_MEMORY_BUDGET).toBe(16 * MiB);
-
-    expect(
-      canAdmitToReadAhead({
-        fileSize: 4 * MiB,
-        readAheadBytes: 4 * MiB,
-        chunkBufferedBytes: 8 * MiB,
-      })
-    ).toBe(true);
-
-    expect(
-      canAdmitToReadAhead({
-        fileSize: 4 * MiB + 1,
-        readAheadBytes: 4 * MiB,
-        chunkBufferedBytes: 8 * MiB,
-      })
-    ).toBe(false);
-
-    expect(
-      canAdmitToReadAhead({
-        fileSize: 5 * MiB,
-        readAheadBytes: 25 * MiB,
-        chunkBufferedBytes: 3 * MiB,
-      })
-    ).toBe(false);
-  });
-
-  it('supports a custom budget and rejects invalid negative inputs', () => {
-    expect(
-      canAdmitToReadAhead({
-        fileSize: 4,
-        readAheadBytes: 3,
-        chunkBufferedBytes: 3,
-        budgetBytes: 10,
-      })
-    ).toBe(true);
-
-    expect(
-      canAdmitToReadAhead({
-        fileSize: 5,
-        readAheadBytes: 3,
-        chunkBufferedBytes: 3,
-        budgetBytes: 10,
-      })
-    ).toBe(false);
-
-    expect(() =>
-      canAdmitToReadAhead({ fileSize: -1, readAheadBytes: 0, chunkBufferedBytes: 0 })
-    ).toThrow(RangeError);
-    expect(() =>
-      canAdmitToReadAhead({ fileSize: 1, readAheadBytes: 0, chunkBufferedBytes: 0, budgetBytes: 0 })
-    ).toThrow(RangeError);
   });
 });

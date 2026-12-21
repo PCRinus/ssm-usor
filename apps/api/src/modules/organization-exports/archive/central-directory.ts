@@ -29,7 +29,6 @@ export const MANIFEST_FILE_NAME = 'Cuprins.txt';
 export type ArchivePartDescriptor = {
   size: number;
   entries: readonly ZipEntryRecord[];
-  startOffset?: number;
 };
 
 export type ArchiveLayoutInput = {
@@ -44,8 +43,6 @@ export type ArchiveJoinData = {
   manifestPrefix: Uint8Array;
   centralDirectory: Uint8Array;
   totalLength: number;
-  partStartOffsets: readonly number[];
-  centralDirectoryOffset: number;
 };
 
 type PlannedEntry = {
@@ -59,7 +56,6 @@ type PlannedArchive = {
   manifestNameBytes: Uint8Array;
   manifestEntry: ZipEntryRecord;
   entries: PlannedEntry[];
-  partStartOffsets: number[];
   centralDirectoryOffset: number;
   centralDirectoryHeadersSize: number;
   needsZip64EndRecords: boolean;
@@ -100,15 +96,12 @@ function planArchive(input: ArchiveLayoutInput, computeManifestCrc: boolean): Pl
     },
   ];
 
-  const partStartOffsets: number[] = [];
   let cursor = manifestPrefixSize;
   let anyEntryNeedsZip64 = false;
 
   for (const part of input.parts) {
     assertNonNegativeInteger(part.size, 'Part size');
-    const partStart = part.startOffset ?? cursor;
-    assertNonNegativeInteger(partStart, 'Part start offset');
-    partStartOffsets.push(partStart);
+    const partStart = cursor;
 
     for (const entry of part.entries) {
       const nameBytes = assertValidEntryName(entry.name);
@@ -153,7 +146,6 @@ function planArchive(input: ArchiveLayoutInput, computeManifestCrc: boolean): Pl
     manifestNameBytes,
     manifestEntry,
     entries,
-    partStartOffsets,
     centralDirectoryOffset,
     centralDirectoryHeadersSize,
     needsZip64EndRecords,
@@ -261,7 +253,5 @@ export function buildArchiveJoinData(input: ArchiveLayoutInput): ArchiveJoinData
     manifestPrefix,
     centralDirectory,
     totalLength: plan.totalLength,
-    partStartOffsets: plan.partStartOffsets,
-    centralDirectoryOffset: plan.centralDirectoryOffset,
   };
 }

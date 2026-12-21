@@ -7,14 +7,11 @@ export {
   MANIFEST_FILE_NAME,
 } from './central-directory';
 export {
-  canAdmitToReadAhead,
   createPartChunker,
   DEFAULT_PART_CHUNK_SIZE,
-  DEFAULT_SLICE_MEMORY_BUDGET,
   type PartChunkCallback,
   type PartChunker,
   type PartChunkerOptions,
-  type ReadAheadBudgetInput,
 } from './chunker';
 export { crc32 } from './crc32';
 export { type CsvCellValue, encodeCsv, escapeCsvFormula, formatCsvCell, formatCsvRow } from './csv';
@@ -31,6 +28,7 @@ export {
   type PartWriter,
   type WrittenPartEntry,
 } from './part-writer';
+export { formatExportPhone } from './phone';
 export {
   type RecutChunk,
   recutStream,
