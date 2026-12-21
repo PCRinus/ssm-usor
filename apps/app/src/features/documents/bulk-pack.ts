@@ -41,9 +41,11 @@ export function analyzeRowsBulk(
   set: DocumentSet,
   rows: readonly PackRow[],
   behindRows: ReadonlyMap<string, BehindRow>,
-  sections: readonly PackSection[] = []
+  sections: readonly PackSection[] = [],
+  allRows: readonly PackRow[] = rows
 ): PackBulkSummary {
   const docRows = rows.filter((row): row is PackDocumentRow => row.kind === 'document');
+  const allDocRows = allRows.filter((row): row is PackDocumentRow => row.kind === 'document');
   const updateRows = docRows.filter((row) => row.status === 'update');
   const editedUpdate = updateRows.filter((row) => Boolean(row.document.draft?.editedAt));
   const actionableUpdate = updateRows.filter((row) => !row.document.draft?.editedAt);
@@ -53,7 +55,7 @@ export function analyzeRowsBulk(
   for (const row of actionableUpdate) {
     const themesKey = dependentThemes[row.document.typeKey];
     if (!themesKey) continue;
-    const themes = docRows.find(
+    const themes = allDocRows.find(
       (each) =>
         each.document.typeKey === themesKey &&
         each.document.draft &&
@@ -81,7 +83,10 @@ export function analyzeRowsBulk(
 
   const issueRows = docRows.filter((row) => row.status === 'draft');
   const hasOtherFireDraft =
-    set === 'fire_safety' && issueRows.some((row) => row.document.typeKey !== 'fire_annual_report');
+    set === 'fire_safety' &&
+    allDocRows.some(
+      (row) => row.status === 'draft' && row.document.typeKey !== 'fire_annual_report'
+    );
   const deferredAnnualReport = hasOtherFireDraft
     ? (issueRows.find((row) => row.document.typeKey === 'fire_annual_report') ?? null)
     : null;
@@ -122,6 +127,21 @@ export function analyzePackBulk(
     pack.sections.flatMap((section) => section.rows),
     behindRows,
     pack.sections
+  );
+}
+
+export function analyzeSectionBulk(
+  set: DocumentSet,
+  pack: Pack,
+  section: PackSection,
+  behindRows: ReadonlyMap<string, BehindRow>
+): PackBulkSummary {
+  return analyzeRowsBulk(
+    set,
+    section.rows,
+    behindRows,
+    [section],
+    pack.sections.flatMap((each) => each.rows)
   );
 }
 
@@ -216,9 +236,11 @@ export interface BulkConfirmCopy {
 export function bulkConfirmCopy(
   action: ClientDocumentJobAction,
   set: DocumentSet,
-  summary: PackBulkSummary
+  summary: PackBulkSummary,
+  sectionTitle?: string
 ): BulkConfirmCopy {
   const setLabel = documentSetCopy[set].name;
+  const scopePhrase = sectionTitle ? `din „${sectionTitle}”` : setLabel;
   if (action === 'update') {
     const count = summary.actionableUpdate.length;
     const docs = countOf(count, 'document', 'documente');
@@ -284,7 +306,7 @@ export function bulkConfirmCopy(
     }
 
     return {
-      title: `Actualizezi ${docs} ${setLabel}?`,
+      title: `Actualizezi ${docs} ${scopePhrase}?`,
       lead: 'Le refacem cu datele de azi ale clientului și pe versiunea nouă a șabloanelor.',
       lines,
       confirmLabel: `Actualizează ${docs}`,
@@ -346,7 +368,7 @@ export function bulkConfirmCopy(
   }
 
   return {
-    title: `Emiți ${drafts} ${setLabel}?`,
+    title: `Emiți ${drafts} ${scopePhrase}?`,
     lead: 'Un document emis nu se mai modifică; o corectură este o ciornă nouă, care îl înlocuiește la emitere.',
     lines,
     confirmLabel: `Emite ${drafts}`,

@@ -1024,12 +1024,21 @@ their tab bars read.
   (`PackLayout`) has two views, chosen by the route's `?section=`. Without it, the overview: the
   bar, the legend, "Descarcă documentația" and the generate button over a grid of folders
   (`PackFolders`), one link per section with its number, "N documente · N anexe", a small bar of
-  its states and a caption such as "3 din 5 emise · 1 de actualizat". From 640 px a folder is a
+  its states and a caption such as "3 din 5 emise · 1 de actualizat". When documents need updating
+  or drafts are ready to issue, hairline-separated bulk steps (`PackBulkSteps`) sit under the
+  pack bar ("Actualizează documentele (N)" for stale drafts and behind issued documents, leaving
+  hand-edited drafts untouched, and "Emite ciornele (N)" for clean drafts; on SU, 7.2 stays for
+  last while other SU drafts remain, and copy notes that `DE COMPLETAT` drafts are skipped).
+  Confirming starts a server-side job (`useClientDocumentJob`, `POST …/documents/jobs`), replacing
+  the steps with a live progress bar (`BulkJobProgress`) and showing a dismissible result notice
+  (`BulkResultNotice`, kept from `GET …/documents/jobs/current` for 24 hours). From 640 px a folder is a
   tile in the sage folder colours (`--folder`, `--folder-border`) with a tab cut from the same
   piece, two to four to a row by the card's width; on a phone the same link is a row of a list
   without the counts. With a section named, the folder view (`PackFolder`) shows that section
   alone: "Toate secțiunile" back to the overview, the previous and next arrows with "Secțiunea N
-  din M", the section's number and title, its table, and "Următoarea secțiune". Opening a folder
+  din M", the section's number and title with section-scoped bulk buttons (`SectionBulkActions`)
+  beside it on desktop and stacked below it on phones (replaced by `BulkJobProgress` while a job
+  runs), its table, and "Următoarea secțiune". Opening a folder
   adds a history entry; the arrows and "Următoarea secțiune" replace it, so the browser's back
   button from a folder opened on the overview returns to it. Opening a folder moves the focus to its heading
   and going back to the overview to the tile it came from; a folder the address opens takes no

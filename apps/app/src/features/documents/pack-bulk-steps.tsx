@@ -18,6 +18,87 @@ import {
 import { sectionLink } from './pack-labels';
 import { statusTone } from './pack-styles';
 
+export function BulkJobProgress({
+  job,
+  className,
+}: {
+  job: ClientDocumentJob;
+  className?: string;
+}) {
+  const handled = job.done + job.skipped + job.failed;
+  const pct = Math.round((handled / Math.max(1, job.total)) * 100);
+  return (
+    <div
+      data-testid="pack-bulk-progress"
+      role="status"
+      aria-live="polite"
+      className={cn('grid gap-2.5 px-4 py-4 sm:px-6', className)}
+    >
+      <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+        <Loader2 aria-hidden="true" className="size-4 shrink-0 animate-spin text-primary" />
+        <span>{runningJobLabel(job)}</span>
+      </div>
+      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+        <div
+          className={cn(
+            'h-full rounded-full transition-[width] duration-300',
+            job.action === 'update' ? statusTone.update : statusTone.issued
+          )}
+          style={{ width: `${Math.max(pct, 4)}%` }}
+        />
+      </div>
+      <p className="text-xs text-muted-foreground">{runningJobHelper(job.action)}</p>
+    </div>
+  );
+}
+
+export function SectionBulkActions({
+  summary,
+  running,
+  onStart,
+}: {
+  summary: PackBulkSummary;
+  running: boolean;
+  onStart: (action: ClientDocumentJobAction) => void;
+}) {
+  if (running) return null;
+  const hasUpdate = summary.actionableUpdate.length > 0;
+  const hasIssue = summary.actionableIssue.length > 0;
+  if (!hasUpdate && !hasIssue) return null;
+
+  return (
+    <div
+      data-testid="section-bulk-actions"
+      className="flex flex-col gap-2 sm:shrink-0 sm:flex-row-reverse sm:items-center"
+    >
+      {hasUpdate && (
+        <Button
+          variant="default"
+          size="sm"
+          data-testid="section-bulk-update"
+          className="max-sm:h-11 max-sm:w-full"
+          onClick={() => onStart('update')}
+        >
+          <RefreshCw aria-hidden="true" />
+          {updateButtonLabel(summary.actionableUpdate.length)}
+        </Button>
+      )}
+      {hasIssue && (
+        <Button
+          variant={hasUpdate ? 'secondary' : 'default'}
+          size="sm"
+          data-testid="section-bulk-issue"
+          className="max-sm:h-11 max-sm:w-full"
+          onClick={() => onStart('issue')}
+        >
+          <Stamp aria-hidden="true" />
+          {issueButtonLabel(summary.actionableIssue.length)}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function PackBulkSteps({
   set,
   clientId,
@@ -34,31 +115,7 @@ export function PackBulkSteps({
   onStart: (action: ClientDocumentJobAction) => void;
 }) {
   if (runningJob) {
-    const handled = runningJob.done + runningJob.skipped + runningJob.failed;
-    const pct = Math.round((handled / Math.max(1, runningJob.total)) * 100);
-    return (
-      <div
-        data-testid="pack-bulk-progress"
-        role="status"
-        aria-live="polite"
-        className="grid gap-2.5 border-y px-4 py-4 sm:mb-5 sm:px-6"
-      >
-        <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-          <Loader2 aria-hidden="true" className="size-4 shrink-0 animate-spin text-primary" />
-          <span>{runningJobLabel(runningJob)}</span>
-        </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-          <div
-            className={cn(
-              'h-full rounded-full transition-[width] duration-300',
-              runningJob.action === 'update' ? statusTone.update : statusTone.issued
-            )}
-            style={{ width: `${Math.max(pct, 4)}%` }}
-          />
-        </div>
-        <p className="text-xs text-muted-foreground">{runningJobHelper(runningJob.action)}</p>
-      </div>
-    );
+    return <BulkJobProgress job={runningJob} className="border-y sm:mb-5" />;
   }
 
   const hasUpdate = summary.updateRows.length > 0;

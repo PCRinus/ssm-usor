@@ -50,6 +50,8 @@ export function PackFolder({
   clientId,
   pack,
   section,
+  actions,
+  progress,
   notices,
   headingRef,
   stepsRef,
@@ -59,6 +61,8 @@ export function PackFolder({
   clientId: string;
   pack: Pack;
   section: PackSection;
+  actions?: ReactNode;
+  progress?: ReactNode;
   notices?: ReactNode;
   headingRef: Ref<HTMLHeadingElement>;
   stepsRef: Ref<HTMLSpanElement>;
@@ -91,31 +95,35 @@ export function PackFolder({
             <StepLink set={set} clientId={clientId} section={next} direction="next" />
           </span>
         </div>
-        <div className="flex items-start gap-3.5 sm:items-center">
-          <SectionNumber
-            number={section.number}
-            size="heading"
-            className="bg-primary text-primary-foreground"
-          />
-          <div className="grid min-w-0 flex-1 gap-1.5 sm:gap-0.5">
-            <h2
-              ref={headingRef}
-              id={`pack-section-${section.id}`}
-              tabIndex={-1}
-              data-testid="pack-section-title"
-              className="text-lg leading-snug font-semibold tracking-tight text-balance outline-none"
-            >
-              {section.title}
-            </h2>
-            <PackBar counts={section.counts} size="mini" className="sm:hidden" />
-            <span className="flex flex-wrap gap-x-2 text-[0.8125rem] text-muted-foreground">
-              <SectionCaption section={section} className="text-[0.8125rem]" />
-              <span className="sm:hidden">{positionLabel}</span>
-            </span>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:items-center">
+            <SectionNumber
+              number={section.number}
+              size="heading"
+              className="bg-primary text-primary-foreground"
+            />
+            <div className="grid min-w-0 flex-1 gap-1.5 sm:gap-0.5">
+              <h2
+                ref={headingRef}
+                id={`pack-section-${section.id}`}
+                tabIndex={-1}
+                data-testid="pack-section-title"
+                className="text-lg leading-snug font-semibold tracking-tight text-balance outline-none"
+              >
+                {section.title}
+              </h2>
+              <PackBar counts={section.counts} size="mini" className="sm:hidden" />
+              <span className="flex flex-wrap gap-x-2 text-[0.8125rem] text-muted-foreground">
+                <SectionCaption section={section} className="text-[0.8125rem]" />
+                <span className="sm:hidden">{positionLabel}</span>
+              </span>
+            </div>
           </div>
+          {actions}
         </div>
         {notices}
       </div>
+      {progress}
       {children}
       {next && (
         <div className="flex justify-end border-t p-4 max-sm:bg-background/50 sm:px-6">
