@@ -534,7 +534,7 @@ which costs about a cent.
 `.github/workflows/blog-draft.yml` (**Blog draft**) drafts one post of the blog every Monday at
 05:00 UTC, and when started by hand from `main`
 ([ADR 047](architecture/adr-047-blog-and-drafting-pipeline.md)). It runs
-`pnpm --filter @ssm-usor/blog draft` in the `production` environment: it takes the first entry of
+`pnpm --filter @ssm-usor/blog draft` in the `non-prod` environment: it takes the first entry of
 `packages/blog/backlog.yaml` that has no post yet, reads the articles it cites through the
 legislation relay, asks Claude Sonnet 5.6 for a fact sheet and Claude Opus 5.6 for the post,
 checks the post in code, has GPT-6.2 Sol edit its style and check every claim against the law's
@@ -587,7 +587,7 @@ the law and reviews a draft written elsewhere, without the writer.
 it reads the acts its front matter cites, as `review` does, replaces the post's drawings (or
 removes them when Opus draws none) and writes the SVGs beside its photo; commit them with the
 post. `--dry-run --out <folder>` writes the drawings, their pictures and the changed post to the
-folder instead. A run costs about $0.15 a drawing.
+folder instead. A run cost about $0.15 a drawing on Sonnet 5.5; Opus's rates are twice as high.
 
 `.github/workflows/blog-date.yml` (**Blog date**) runs shortly after midnight in `Europe/Bucharest`
 (at 21:05 and 22:05 UTC to cover both EEST and EET) and when started by hand from `main`. For each
