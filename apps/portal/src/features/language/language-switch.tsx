@@ -77,7 +77,7 @@ export function ParticipantLanguageSwitch({
   function choose(language: Locale) {
     const key = getGetPortalMeQueryKey();
     const show = (shown: PortalMeResponseParticipationsItem['language']) => {
-      activateLocale(shown ?? deviceLocale());
+      void activateLocale(shown ?? deviceLocale());
       // A write marks a failed read as successful, and capture would restart on choices that may
       // have been withdrawn since.
       if (queryClient.getQueryState(key)?.status === 'error') return;

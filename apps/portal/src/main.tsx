@@ -9,7 +9,7 @@ import { createPortalRuntime } from '@/app/portal-runtime';
 import { deviceLocale } from '@/features/language/locale';
 import { supabase } from '@/lib/supabase';
 
-activateLocale(deviceLocale());
+const localeReady = activateLocale(deviceLocale());
 
 const runtime = createPortalRuntime(supabase?.auth ?? null);
 
@@ -17,8 +17,10 @@ if (import.meta.hot) {
   import.meta.hot.dispose(() => runtime.dispose());
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App runtime={runtime} />
-  </StrictMode>
-);
+void localeReady.then(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App runtime={runtime} />
+    </StrictMode>
+  );
+});

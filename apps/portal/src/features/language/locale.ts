@@ -35,11 +35,11 @@ export const deviceLocale = () => readDeviceLocale() ?? browserLocale();
 // A layout effect, so a participation's language replaces the device's before the first paint.
 export function useActiveLocale(locale: Locale) {
   useLayoutEffect(() => {
-    if (i18n.locale !== locale) activateLocale(locale);
+    if (i18n.locale !== locale) void activateLocale(locale);
   }, [locale]);
 }
 
 export function chooseDeviceLocale(locale: Locale) {
   rememberDeviceLocale(locale);
-  activateLocale(locale);
+  void activateLocale(locale);
 }

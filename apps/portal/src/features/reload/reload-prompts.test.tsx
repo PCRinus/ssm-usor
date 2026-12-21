@@ -198,7 +198,7 @@ describe('the reload dialog', () => {
   });
 
   it('speaks English to a participant who reads the portal in English', async () => {
-    activateLocale('en');
+    await activateLocale('en');
     mountPrompts({ kind: 'test', question: 4 });
     act(() => openOutdatedDialog('426'));
 
