@@ -1,3 +1,46 @@
+-- Background bulk updates, editor saves, and issuing stage new draft DOCX and issued PDF files
+-- at unique paths so concurrent saves or losing races never overwrite live or issued bytes.
+alter table public.document_revisions
+  drop constraint if exists document_revisions_pdf_path_matches_docx,
+  add constraint document_revisions_pdf_path_in_organization
+    check (
+      pdf_path is null
+      or (split_part(pdf_path, '/', 1) = organization_id::text and pdf_path like '%.pdf')
+    );
+
+create or replace function public.is_draft_document_path(p_path text)
+returns boolean language sql volatile security definer set search_path = '' as $$
+  select exists (
+    select 1
+    from public.document_revisions r
+    join public.client_documents d on d.id = r.document_id
+    join public.clients c on c.id = d.client_id
+    where (
+      r.docx_path = p_path
+      or r.pdf_path = p_path
+      or regexp_replace(r.docx_path, '\.docx$', '.pdf') = p_path
+      or (
+        d.work_accident_case_id is null
+        and p_path ~ (
+          '^' || r.organization_id::text || '/' || d.client_id::text || '/' || d.id::text
+          || '/' || r.revision::text || '-[0-9a-f-]{36}\.docx$'
+        )
+      )
+    )
+      and r.status = 'draft'
+      and r.organization_id = public.current_organization_id()
+      and c.archived_at is null
+      and (c.stage <> 'lead' or public.organization_has_offers(c.organization_id))
+      and public.can_access_document(d.id)
+      and private.work_accident_accepts_document_writes(d.work_accident_case_id)
+      and not exists (
+        select 1 from public.document_revisions dossier
+        where dossier.pdf_path = p_path and dossier.docx_path is null and dossier.id <> r.id
+      )
+    for share of r
+  );
+$$;
+
 -- Per-client bulk document update and issue jobs, processed sequentially in pack order through
 -- the regeneration queue so own instructions regenerate before training themes and the half-yearly
 -- evaluation report runs last.

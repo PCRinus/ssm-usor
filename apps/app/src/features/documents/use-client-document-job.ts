@@ -221,13 +221,12 @@ export function useClientDocumentJob({
       writeStorage(tKey, created.id);
       writeStorage(dKey, null);
       setState({ scope, trackedJobId: created.id, dismissedJobId: null });
+      const currentKey = userKey(getGetCurrentClientDocumentJobQueryKey(clientId, setParams(set)));
+      await queryClient.cancelQueries({ queryKey: currentKey });
       queryClient.setQueryData(userKey(getGetClientDocumentJobQueryKey(clientId, created.id)), {
         job: created,
       });
-      queryClient.setQueryData(
-        userKey(getGetCurrentClientDocumentJobQueryKey(clientId, setParams(set))),
-        { job: created }
-      );
+      queryClient.setQueryData(currentKey, { job: created });
       return created;
     } catch (cause) {
       const body = apiErrorBody(cause);

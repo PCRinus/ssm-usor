@@ -3393,12 +3393,13 @@ describe('PUT /documents/{documentId}/draft/file', () => {
     expect(clientDocumentResponseSchema.parse(await response.json()).document.id).toBe(documentId);
 
     const [upload] = calls('/storage/v1/object/documents/', 'POST');
-    expect(upload!.url.pathname).toContain(`${documentId}/1.docx`);
+    expect(upload!.url.pathname).toMatch(new RegExp(`${documentId}/1-[0-9a-f-]+\\.docx$`));
     expect(upload!.headers.get('x-upsert')).toBe('true');
     const patch = sentBody('/rest/v1/document_revisions', 0, 'PATCH');
     expect(patch.edited_by).toBe(user.id);
     expect(Date.parse(String(patch.edited_at))).not.toBeNaN();
-    expect(Object.keys(patch).sort()).toEqual(['edited_at', 'edited_by']);
+    expect(String(patch.docx_path)).toMatch(new RegExp(`${documentId}/1-[0-9a-f-]+\\.docx$`));
+    expect(Object.keys(patch).sort()).toEqual(['docx_path', 'edited_at', 'edited_by']);
   });
 
   it('writes nothing over the draft of an archived client', async () => {

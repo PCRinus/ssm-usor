@@ -24,7 +24,7 @@ import {
 } from './client-jobs';
 import { EditedDraftConflictError, type regenerateDraft, writeGeneratedDraft } from './generate';
 import { consumeRegenerationBatch, type QueueMessage } from './regeneration-queue';
-import { DraftChangedConflictError, issueQueuedDocument } from './revisions';
+import { DraftChangedConflictError, issueQueuedDocument, saveDraftFile } from './revisions';
 import type { DocumentRow } from './rows';
 
 const env = testEnv({ SUPABASE_SECRET_KEY: testSecretKey });
@@ -523,6 +523,52 @@ describe('client bulk document queue consumer', () => {
     ]);
   });
 
+  it('keeps staged PDF intact when issue_client_document_revision fails with an ambiguous transport error', async () => {
+    const writtenPaths: string[] = [];
+    const removedPaths: string[] = [];
+    routeConsumer({
+      claim: () => Response.json(claimedJobRow({ action: 'issue' })),
+      items: () =>
+        Response.json([
+          queuedItem({
+            documentId: doc1,
+            expectedRevisionId: rev1,
+            expectedEditedAt: null,
+            expectedGenerationId: gen1,
+          }),
+        ]),
+    });
+    const baseImpl = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.pathname === '/rest/v1/rpc/issue_client_document_revision') {
+        throw new TypeError('network reset after commit');
+      }
+      if (
+        url.pathname.startsWith('/storage/v1/object/documents/') &&
+        (init?.method === 'POST' || init?.method === 'PUT')
+      ) {
+        writtenPaths.push(url.pathname.replace('/storage/v1/object/documents/', ''));
+        return Response.json({ Key: url.pathname });
+      }
+      if (url.pathname === '/storage/v1/object/documents' && init?.method === 'DELETE') {
+        const body = JSON.parse(String(init.body)) as { prefixes?: string[] };
+        removedPaths.push(...(body.prefixes ?? []));
+        return Response.json([]);
+      }
+      return baseImpl(input, init);
+    });
+    const fakePdf = {
+      convertDocuments: vi.fn(async () => new Uint8Array([37, 80, 68, 70, 45])),
+    } as unknown as PdfConverter;
+    const delivered = makeMessage(1);
+    await consume(delivered, { issueQueued: issueQueuedDocument, pdf: fakePdf });
+
+    expect(writtenPaths).toHaveLength(1);
+    expect(removedPaths).toEqual([]);
+    expect(delivered.retry).toHaveBeenCalledOnce();
+  });
+
   it('never issues a replacement draft when expected_revision_id is null', async () => {
     routeConsumer({
       claim: () => Response.json(claimedJobRow({ action: 'issue' })),
@@ -844,6 +890,64 @@ describe('writeGeneratedDraft with skipIfEdited', () => {
     const patch = callsTo('/rest/v1/document_revisions', 'PATCH')[0]!;
     expect(patch.body).toMatchObject({ docx_path: written[0], data_snapshot: { a: 'NEW' } });
     expect(removed).toEqual([oldPath]);
+  });
+
+  it('keeps staged file intact when document_revisions PATCH fails with an ambiguous transport error', async () => {
+    const oldPath = `${organizationId}/${clientId}/${doc1}/1.docx`;
+    routeUpstream({
+      '/rest/v1/document_revisions': (call) => {
+        if (call.method === 'PATCH') throw new TypeError('connection dropped');
+        return Response.json({ edited_at: null, docx_path: oldPath });
+      },
+    });
+    const written: string[] = [];
+    const removed: string[] = [];
+    const files = {
+      writeDocument: vi.fn(async (path: string) => {
+        written.push(path);
+      }),
+      removeDocument: vi.fn(async (path: string) => {
+        removed.push(path);
+      }),
+    } as unknown as FileStore;
+
+    await expect(
+      writeGeneratedDraft(adminClient(env), files, actor, doc, generated, { skipIfEdited: true })
+    ).rejects.toThrow();
+    expect(written).toHaveLength(1);
+    expect(removed).toEqual([]);
+  });
+
+  it('saveDraftFile stages edits to a unique path without overwriting the live draft path on conflict', async () => {
+    const oldPath = `${organizationId}/${clientId}/${doc1}/1.docx`;
+    routeConsumer({
+      document: () => Response.json(documentRow({ id: doc1, draftId: rev1 })),
+    });
+    const baseImpl = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.pathname === '/rest/v1/document_revisions' && init?.method === 'PATCH') {
+        return Response.json(null);
+      }
+      return baseImpl(input, init);
+    });
+    const written: string[] = [];
+    const removed: string[] = [];
+    const files = {
+      writeDocument: vi.fn(async (path: string) => {
+        written.push(path);
+      }),
+      removeDocument: vi.fn(async (path: string) => {
+        removed.push(path);
+      }),
+    } as unknown as FileStore;
+
+    await expect(saveDraftFile(adminClient(env), files, actor, doc1, cleanDocx)).rejects.toThrow(
+      'Ciorna a fost actualizată între timp'
+    );
+    expect(written).toHaveLength(1);
+    expect(written[0]).not.toBe(oldPath);
+    expect(removed).toEqual(written);
   });
 });
 

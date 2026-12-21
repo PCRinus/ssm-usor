@@ -1,5 +1,5 @@
 begin;
-select plan(22);
+select plan(24);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -106,20 +106,20 @@ select is(
   'second worker claims after release'
 );
 
--- Service-role issuing works, supersedes prior issued revision, and records created_by as issued_by.
+-- Service-role issuing works with unique PDF path, supersedes prior issued revision, and records created_by as issued_by.
 select lives_ok(
   $$ select public.issue_client_document_revision(
        '11111111-0000-4000-8000-000000000011',
        'e1e1e1e1-0000-4000-8000-000000000002',
        'aaaaaaaa-0000-4000-8000-000000000012',
        repeat('b', 64),
-       '11111111-0000-4000-8000-000000000011/c1/d1/2.pdf',
+       '11111111-0000-4000-8000-000000000011/c1c1c1c1-0000-4000-8000-000000000011/d1d1d1d1-0000-4000-8000-000000000011/2-12345678-1234-4123-8123-1234567890ab.pdf',
        repeat('c', 64),
        null,
        '99999999-0000-4000-8000-000000000001',
        true
      ) $$,
-  'service_role can issue a matching draft revision'
+  'service_role can issue a matching draft revision with a unique PDF path'
 );
 
 select results_eq(
@@ -184,9 +184,19 @@ select results_eq(
   'job counts, finished_at and lease release update atomically'
 );
 
--- RLS: Org A reads its job, Org B sees none, authenticated cannot execute service-role RPC.
+-- RLS: Org A reads its job and can stage unique draft paths, Org B sees none, authenticated cannot execute service-role RPC.
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000011');
 select is((select count(*)::integer from public.client_document_jobs), 1, 'org A member reads their job');
+select is(
+  public.is_draft_document_path('11111111-0000-4000-8000-000000000011/c1c1c1c1-0000-4000-8000-000000000011/d1d1d1d1-0000-4000-8000-000000000012/1-12345678-1234-4123-8123-1234567890ab.docx'),
+  true,
+  'org A member can stage a unique draft docx path for an active draft'
+);
+select is(
+  public.is_draft_document_path('11111111-0000-4000-8000-000000000011/c1c1c1c1-0000-4000-8000-000000000011/d1d1d1d1-0000-4000-8000-000000000011/2-12345678-1234-4123-8123-1234567890ab.docx'),
+  false,
+  'issued revision cannot accept staged draft paths'
+);
 select pg_temp.act_as('bbbbbbbb-0000-4000-8000-000000000011');
 select is((select count(*)::integer from public.client_document_jobs), 0, 'org B member sees no org A jobs');
 select throws_ok(

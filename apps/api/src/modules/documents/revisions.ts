@@ -237,7 +237,9 @@ export async function issueQueuedDocument(
     p_check_expected: true,
   });
   if (error) {
-    if (uploadedPdfPath) {
+    // Delete the staged PDF only on a confirmed DB rejection; an ambiguous transport error may
+    // have committed the issuance.
+    if (uploadedPdfPath && error.code) {
       await files.removeDocument(uploadedPdfPath).catch(() => undefined);
     }
     if (error.code === 'DOC01') throw new ApiError('not_found', 'This draft no longer exists.');
@@ -280,20 +282,56 @@ export async function saveDraftFile(
   }
   await requireActiveClient(db, document.client_id);
   const savedPath = wordPathOf(draft);
-  await files.writeDocument(savedPath, bytes, { replace: true });
+  if (document.work_accident_case_id) {
+    await files.writeDocument(savedPath, bytes, { replace: true });
+    const updated = await db
+      .from('document_revisions')
+      .update({ edited_at: new Date().toISOString(), edited_by: actor.createdBy })
+      .eq('id', draft.id)
+      .eq('status', 'draft')
+      .eq('docx_path', savedPath)
+      .select('id')
+      .maybeSingle();
+    if (updated.error) throw fromDatabaseError(updated.error, 'mark document revision edited');
+    if (!updated.data) {
+      throw new ApiError(
+        'conflict',
+        'Ciorna a fost actualizată între timp. Reîncarcă pagina și salvează din nou.'
+      );
+    }
+    return presentChanged(db, actor, documentId);
+  }
+
+  // Stage to a unique path so an in-flight issuance reading savedPath keeps immutable bytes.
+  const newPath = `${actor.organizationId}/${document.client_id}/${document.id}/${draft.revision}-${crypto.randomUUID()}.docx`;
+  await files.writeDocument(newPath, bytes, { replace: true });
   const updated = await db
     .from('document_revisions')
-    .update({ edited_at: new Date().toISOString(), edited_by: actor.createdBy })
+    .update({
+      docx_path: newPath,
+      edited_at: new Date().toISOString(),
+      edited_by: actor.createdBy,
+    })
     .eq('id', draft.id)
+    .eq('status', 'draft')
     .eq('docx_path', savedPath)
     .select('id')
     .maybeSingle();
-  if (updated.error) throw fromDatabaseError(updated.error, 'mark document revision edited');
+  if (updated.error) {
+    if (updated.error.code) {
+      await files.removeDocument(newPath).catch(() => undefined);
+    }
+    throw fromDatabaseError(updated.error, 'mark document revision edited');
+  }
   if (!updated.data) {
+    await files.removeDocument(newPath).catch(() => undefined);
     throw new ApiError(
       'conflict',
       'Ciorna a fost actualizată între timp. Reîncarcă pagina și salvează din nou.'
     );
+  }
+  if (savedPath !== newPath) {
+    await files.removeDocument(savedPath).catch(() => undefined);
   }
   return presentChanged(db, actor, documentId);
 }

@@ -364,9 +364,16 @@ export async function writeGeneratedDraft(
         .is('edited_at', null)
         .select('id')
         .maybeSingle();
-      if (updated.error || !updated.data) {
+      if (updated.error) {
+        // Delete the staged file only on a confirmed DB rejection; an ambiguous transport error
+        // may have committed the swap.
+        if (updated.error.code) {
+          await files.removeDocument(newPath).catch(() => undefined);
+        }
+        throw fromDatabaseError(updated.error, 'update document revision');
+      }
+      if (!updated.data) {
         await files.removeDocument(newPath).catch(() => undefined);
-        if (updated.error) throw fromDatabaseError(updated.error, 'update document revision');
         throw new EditedDraftConflictError();
       }
       if (oldPath !== newPath) {
