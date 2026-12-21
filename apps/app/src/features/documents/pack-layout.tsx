@@ -9,22 +9,38 @@ import { isEmptyPack, openSection } from './pack-labels';
 import { PackBar, PackLegend, PackTotal } from './pack-progress';
 import type { Pack, PackSection } from './pack-status';
 
-function PackHeader({ pack, actions }: { pack: Pack; actions?: ReactNode }) {
+function PackHeader({
+  pack,
+  actions,
+  notices,
+  steps,
+}: {
+  pack: Pack;
+  actions?: ReactNode;
+  notices?: ReactNode;
+  steps?: ReactNode;
+}) {
   return (
     <div
       data-testid="pack-header"
-      className="grid gap-x-4 gap-y-3.5 px-4 pt-5 pb-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-6 sm:pt-6"
+      className="grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
     >
-      <PackLegend pack={pack} />
+      <div className="px-4 pt-5 sm:px-0 sm:pt-6 sm:pl-6">
+        <PackLegend pack={pack} />
+      </div>
       {actions && (
-        <div className="flex flex-wrap gap-2 max-sm:order-last max-sm:grid sm:justify-end">
+        <div className="flex flex-wrap gap-2 px-4 pt-3 pb-4 max-sm:order-4 max-sm:grid sm:justify-end sm:px-0 sm:pt-6 sm:pr-6 sm:pb-0">
           {actions}
         </div>
       )}
-      <div className="flex gap-x-4 gap-y-2 max-sm:flex-col sm:col-span-2 sm:items-center">
+      <div className="flex gap-x-4 gap-y-2 px-4 pt-3.5 pb-4 max-sm:flex-col sm:col-span-2 sm:items-center sm:px-6">
         <PackBar counts={pack.counts} className="sm:flex-1" />
         <PackTotal pack={pack} className="shrink-0 text-[0.8125rem]" />
       </div>
+      {notices && (
+        <div className="grid gap-4 px-4 pb-4 max-sm:order-2 sm:col-span-2 sm:px-6">{notices}</div>
+      )}
+      {steps && <div className="max-sm:order-3 sm:col-span-2">{steps}</div>}
     </div>
   );
 }
@@ -36,6 +52,7 @@ export function PackLayout({
   sectionId,
   readOnly,
   actions,
+  steps,
   generate,
   notices,
   children,
@@ -46,6 +63,7 @@ export function PackLayout({
   sectionId: string | undefined;
   readOnly: boolean;
   actions?: ReactNode;
+  steps?: ReactNode;
   generate?: ReactNode;
   notices?: ReactNode;
   children: (section: PackSection) => ReactNode;
@@ -100,10 +118,7 @@ export function PackLayout({
           <PackEmpty set={set} pack={pack} readOnly={readOnly} action={generate} />
         </>
       ) : (
-        <>
-          <PackHeader pack={pack} actions={actions} />
-          {noticeBlock('pb-4')}
-        </>
+        <PackHeader pack={pack} actions={actions} notices={notices} steps={steps} />
       )}
       {foldersShown && <PackFolders set={set} clientId={clientId} pack={pack} />}
     </div>

@@ -66,7 +66,7 @@ export function PackFolders({
       <ol
         aria-label={foldersLabel}
         data-testid="pack-folders"
-        className="grid sm:grid-cols-2 sm:gap-x-3 sm:gap-y-5.5 sm:px-6 sm:pt-4 sm:pb-6 @3xl:grid-cols-3 @5xl:grid-cols-4"
+        className="grid sm:grid-cols-2 sm:gap-x-3 sm:gap-y-5.5 sm:px-6 sm:pt-5 sm:pb-6 @3xl:grid-cols-3 @5xl:grid-cols-4"
       >
         {pack.sections.map((section) => (
           <li key={section.id} className="flex flex-col">

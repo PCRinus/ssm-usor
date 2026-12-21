@@ -1,7 +1,9 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import {
+  clientDocumentJobResponseSchema,
   clientDocumentListResponseSchema,
   clientDocumentResponseSchema,
+  currentClientDocumentJobResponseSchema,
   documentArchiveQuerySchema,
   documentDownloadQuerySchema,
   documentDownloadResponseSchema,
@@ -15,6 +17,7 @@ import {
   regenerateDocumentRequestSchema,
   regenerationJobResponseSchema,
   setRegenerationResponseSchema,
+  startClientDocumentJobRequestSchema,
   startRegenerationRequestSchema,
   startSetRegenerationRequestSchema,
 } from '@ssm-usor/contracts';
@@ -648,6 +651,93 @@ export const getRegenerationJobRoute = createRoute({
     400: { description: 'Invalid path', content: errorContent },
     404: {
       description: 'The job does not exist in the organization',
+      content: errorContent,
+    },
+    ...membershipErrors,
+  },
+});
+
+const clientJobParams = clientParams.extend({ jobId: z.uuid() });
+
+const clientDocumentJobContent = {
+  'application/json': {
+    schema: clientDocumentJobResponseSchema.meta({ id: 'ClientDocumentJobResponse' }),
+  },
+};
+
+export const startClientDocumentJobRoute = createRoute({
+  method: 'post',
+  path: '/clients/{clientId}/documents/jobs',
+  operationId: 'startClientDocumentJob',
+  summary:
+    "Start a background bulk update or bulk issue job on one of a client's documentation sets",
+  description:
+    'Runs sequentially in pack order through the queue so own instructions regenerate before training themes and the half-yearly evaluation report runs last. `update` regenerates stale drafts and creates fresh drafts for behind issued documents while leaving hand-edited drafts untouched. `issue` issues non-stale drafts without `acceptUnfilled`, leaving drafts with `DE COMPLETAT` skipped. `409` with `document_job_running` while another job is active for the same client and set, `nothing_to_update` or `nothing_to_issue` when nothing qualifies, or `client_archived`.',
+  security: bearerSecurity,
+  middleware: [requireAuth, requireMembership] as const,
+  request: {
+    params: clientParams,
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: startClientDocumentJobRequestSchema.meta({
+            id: 'StartClientDocumentJobRequest',
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    201: { description: 'The job, with its documents queued', content: clientDocumentJobContent },
+    400: { description: 'Invalid path or body', content: errorContent },
+    404: clientNotFoundResponse,
+    409: {
+      description: 'Nothing qualifies, another job is running, or the client is archived',
+      content: errorContent,
+    },
+    ...membershipErrors,
+    503: { description: 'The job could not be queued', content: errorContent },
+  },
+});
+
+export const getCurrentClientDocumentJobRoute = createRoute({
+  method: 'get',
+  path: '/clients/{clientId}/documents/jobs/current',
+  operationId: 'getCurrentClientDocumentJob',
+  summary: "Get the running or most recent bulk job for one of a client's documentation sets",
+  security: bearerSecurity,
+  middleware: [requireAuth, requireMembership] as const,
+  request: { params: clientParams, query: documentSetQuerySchema },
+  responses: {
+    200: {
+      description: 'The active job, the newest finished job from the last 24 hours, or null',
+      content: {
+        'application/json': {
+          schema: currentClientDocumentJobResponseSchema.meta({
+            id: 'CurrentClientDocumentJobResponse',
+          }),
+        },
+      },
+    },
+    400: { description: 'Invalid path or query', content: errorContent },
+    ...membershipErrors,
+  },
+});
+
+export const getClientDocumentJobRoute = createRoute({
+  method: 'get',
+  path: '/clients/{clientId}/documents/jobs/{jobId}',
+  operationId: 'getClientDocumentJob',
+  summary: 'Get a client bulk document job with its progress and per-document results',
+  security: bearerSecurity,
+  middleware: [requireAuth, requireMembership] as const,
+  request: { params: clientJobParams },
+  responses: {
+    200: { description: 'The job', content: clientDocumentJobContent },
+    400: { description: 'Invalid path', content: errorContent },
+    404: {
+      description: 'The job does not exist for this client',
       content: errorContent,
     },
     ...membershipErrors,

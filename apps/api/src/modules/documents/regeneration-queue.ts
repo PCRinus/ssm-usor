@@ -7,17 +7,26 @@ import { z } from 'zod';
 
 import { type AdminClient, adminClient } from '../../lib/admin-db';
 import { fromDatabaseError } from '../../lib/db';
-import type { ApiEnv, RegenerationMessage } from '../../lib/env';
+import type { ApiEnv } from '../../lib/env';
 import { ApiError, errorMessage } from '../../lib/errors';
 import { adminFileStore, type FileStore } from '../../lib/files';
-import { regenerateDraft } from './generate';
+import {
+  type ClientDocumentJobConsumerDeps,
+  clientJobConsumerDeps,
+  consumeClientDocumentJob,
+  RetryJobError,
+} from './client-jobs';
+import { EditedDraftConflictError, regenerateDraft } from './generate';
 import type { Actor } from './rows';
 
 // The consumer's `max_retries` in wrangler.jsonc plus one: the delivery the queue gives up after.
 export const lastDelivery = 4;
 const retryDelaySeconds = 30;
 
-const messageSchema = z.object({ jobId: z.uuid(), clientId: z.uuid() });
+const messageSchema = z.union([
+  z.object({ kind: z.literal('client_bulk'), jobId: z.uuid() }),
+  z.object({ jobId: z.uuid(), clientId: z.uuid() }),
+]);
 
 export type QueueMessage = {
   body: unknown;
@@ -41,29 +50,53 @@ const details = {
 export async function consumeRegenerationBatch(
   batch: { messages: readonly QueueMessage[] },
   env: ApiEnv['Bindings'],
-  regenerate: typeof regenerateDraft = regenerateDraft
+  regenerate: typeof regenerateDraft = regenerateDraft,
+  clientJobDeps?: Partial<ClientDocumentJobConsumerDeps>
 ) {
   const admin = adminClient(env);
   const files = adminFileStore(env);
+  const resolvedClientDeps = clientJobConsumerDeps(env, {
+    regenerate,
+    ...clientJobDeps,
+  });
   for (const message of batch.messages) {
     const parsed = messageSchema.safeParse(message.body);
     if (!parsed.success) {
-      console.error('A regeneration message without a job and a client was dropped.');
+      console.error('A regeneration message without a known shape was dropped.');
       message.ack();
       continue;
     }
     try {
-      await regenerateQueuedClient(
-        admin,
-        files,
-        parsed.data,
-        message.attempts >= lastDelivery,
-        regenerate
-      );
+      if ('kind' in parsed.data) {
+        await consumeClientDocumentJob(
+          admin,
+          files,
+          env,
+          parsed.data.jobId,
+          message.attempts >= lastDelivery,
+          resolvedClientDeps
+        );
+      } else {
+        await regenerateQueuedClient(
+          admin,
+          files,
+          parsed.data,
+          message.attempts >= lastDelivery,
+          regenerate
+        );
+      }
       message.ack();
     } catch (error) {
+      if (error instanceof RetryJobError) {
+        message.retry({ delaySeconds: error.delaySeconds });
+        continue;
+      }
+      const label =
+        'kind' in parsed.data
+          ? `client job ${parsed.data.jobId}`
+          : `client ${parsed.data.clientId} of job ${parsed.data.jobId}`;
       console.error(
-        `Regenerating client ${parsed.data.clientId} of job ${parsed.data.jobId} failed on delivery ${message.attempts}: ${errorMessage(error, 'unknown error')}`
+        `Processing ${label} failed on delivery ${message.attempts}: ${errorMessage(error, 'unknown error')}`
       );
       message.retry({ delaySeconds: retryDelaySeconds });
     }
@@ -77,7 +110,7 @@ export async function consumeRegenerationBatch(
 export async function regenerateQueuedClient(
   admin: AdminClient,
   files: FileStore,
-  { jobId, clientId }: RegenerationMessage,
+  { jobId, clientId }: { jobId: string; clientId: string },
   lastAttempt: boolean,
   regenerate: typeof regenerateDraft = regenerateDraft
 ) {
@@ -121,8 +154,9 @@ export async function regenerateQueuedClient(
     createdBy: job.requested_by,
   };
   try {
-    await regenerate(admin, files, actor, behind.data.document_id!, {});
+    await regenerate(admin, files, actor, behind.data.document_id!, {}, { skipIfEdited: true });
   } catch (error) {
+    if (error instanceof EditedDraftConflictError) return record('skipped', details.editedDraft);
     if (transient(error) && !lastAttempt) throw error;
     return record('failed', failureDetail(error), missingOf(error));
   }

@@ -4,6 +4,8 @@ import {
   confirmDocumentSignedCopy,
   deleteDocumentDraft,
   generateClientDocuments,
+  getClientDocumentJob,
+  getCurrentClientDocumentJob,
   getDocumentAnnex,
   getDocumentArchive,
   getDocumentDownload,
@@ -18,6 +20,7 @@ import {
   regenerateDocument,
   removeDocumentSignedCopy,
   saveDocumentDraftFile,
+  startClientDocumentJob,
   startDocumentDraft,
   startDocumentRegeneration,
   startSetRegeneration,
@@ -27,6 +30,8 @@ import {
   confirmDocumentSignedCopyRoute,
   deleteDocumentDraftRoute,
   generateClientDocumentsRoute,
+  getClientDocumentJobRoute,
+  getCurrentClientDocumentJobRoute,
   getDocumentAnnexRoute,
   getDocumentArchiveRoute,
   getDocumentDownloadRoute,
@@ -41,6 +46,7 @@ import {
   regenerateDocumentRoute,
   removeDocumentSignedCopyRoute,
   saveDocumentDraftFileRoute,
+  startClientDocumentJobRoute,
   startDocumentDraftRoute,
   startDocumentRegenerationRoute,
   startSetRegenerationRoute,
@@ -57,6 +63,9 @@ export const documentsRouter = createRouter()
   .openapi(getDocumentReadinessRoute, getDocumentReadiness)
   .openapi(listClientDocumentsRoute, listClientDocuments)
   .openapi(generateClientDocumentsRoute, generateClientDocuments)
+  .openapi(startClientDocumentJobRoute, startClientDocumentJob)
+  .openapi(getCurrentClientDocumentJobRoute, getCurrentClientDocumentJob)
+  .openapi(getClientDocumentJobRoute, getClientDocumentJob)
   .openapi(getDocumentArchiveRoute, getDocumentArchive)
   .openapi(getDocumentDownloadRoute, getDocumentDownload)
   .openapi(getDocumentWordRoute, getDocumentWord)

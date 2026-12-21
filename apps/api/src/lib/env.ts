@@ -16,11 +16,14 @@ import type { ImpersonationRow } from './impersonation';
 import type { Membership } from './membership';
 import type { Participation } from './participant';
 
-export type RegenerationMessage = { jobId: string; clientId: string };
+export type RegenerationMessage =
+  { jobId: string; clientId: string } | { kind: 'client_bulk'; jobId: string };
 
 // Not the Workers `Queue` type: the Node scripts that import this file do not know it.
 export type RegenerationQueue = {
-  sendBatch(messages: Iterable<{ body: RegenerationMessage }>): Promise<unknown>;
+  sendBatch(
+    messages: Iterable<{ body: RegenerationMessage; delaySeconds?: number }>
+  ): Promise<unknown>;
 };
 
 // `deferred` counts the times a message was sent again while the extractor was unavailable;

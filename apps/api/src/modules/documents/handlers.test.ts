@@ -576,16 +576,18 @@ function mockUpstream(handlers: Partial<Record<Upstream, Handler>> = {}) {
         handlers.revisions?.(init, url) ??
         (method === 'POST'
           ? Response.json({ id: revisionId })
-          : method === 'DELETE' || method === 'PATCH'
-            ? new Response(null, { status: 204 })
-            : Response.json({
-                docx_path: `${organizationId}/${clientId}/${documentId}/1.docx`,
-                revision: 1,
-                client_documents: {
-                  title: 'Copertă – Deciziile interne',
-                  type_key: 'cover_decisions',
-                },
-              }))
+          : method === 'PATCH' && url.searchParams.has('select')
+            ? Response.json({ id: revisionId })
+            : method === 'DELETE' || method === 'PATCH'
+              ? new Response(null, { status: 204 })
+              : Response.json({
+                  docx_path: `${organizationId}/${clientId}/${documentId}/1.docx`,
+                  revision: 1,
+                  client_documents: {
+                    title: 'Copertă – Deciziile interne',
+                    type_key: 'cover_decisions',
+                  },
+                }))
       );
     },
   });
@@ -2039,7 +2041,8 @@ describe('POST /documents/{documentId}/regenerate', () => {
       first_decision_number: 3,
     });
     expect(calls('/rest/v1/document_revisions', 'POST')).toHaveLength(0);
-    expect(sentBody('/rest/v1/document_revisions', 0, 'PATCH')).toEqual({
+    expect(sentBody('/rest/v1/document_revisions', 0, 'PATCH')).toMatchObject({
+      docx_path: expect.stringMatching(new RegExp(`${documentId}/1-[0-9a-f-]+\\.docx$`)),
       template_version_id: 'v2',
       generation_id: generationId,
       data_snapshot: { client: printedClient, decisionNumber: 3 },
@@ -2048,7 +2051,7 @@ describe('POST /documents/{documentId}/regenerate', () => {
       edited_by: null,
     });
     const [upload] = calls('/storage/v1/object/documents/', 'POST');
-    expect(upload!.url.pathname).toContain(`${documentId}/1.docx`);
+    expect(upload!.url.pathname).toMatch(new RegExp(`${documentId}/1-[0-9a-f-]+\\.docx$`));
     expect(upload!.headers.get('x-upsert')).toBe('true');
   });
 
@@ -2761,6 +2764,7 @@ describe('POST /documents/{documentId}/issue', () => {
       p_revision_id: revisionId,
       // sha256 of the three bytes the storage mock serves.
       p_docx_sha256: '039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81',
+      p_expected_docx_path: `${organizationId}/${clientId}/${documentId}/1.docx`,
     });
   });
 
@@ -3391,12 +3395,13 @@ describe('PUT /documents/{documentId}/draft/file', () => {
     expect(clientDocumentResponseSchema.parse(await response.json()).document.id).toBe(documentId);
 
     const [upload] = calls('/storage/v1/object/documents/', 'POST');
-    expect(upload!.url.pathname).toContain(`${documentId}/1.docx`);
+    expect(upload!.url.pathname).toMatch(new RegExp(`${documentId}/1-[0-9a-f-]+\\.docx$`));
     expect(upload!.headers.get('x-upsert')).toBe('true');
     const patch = sentBody('/rest/v1/document_revisions', 0, 'PATCH');
     expect(patch.edited_by).toBe(user.id);
     expect(Date.parse(String(patch.edited_at))).not.toBeNaN();
-    expect(Object.keys(patch).sort()).toEqual(['edited_at', 'edited_by']);
+    expect(String(patch.docx_path)).toMatch(new RegExp(`${documentId}/1-[0-9a-f-]+\\.docx$`));
+    expect(Object.keys(patch).sort()).toEqual(['docx_path', 'edited_at', 'edited_by']);
   });
 
   it('writes nothing over the draft of an archived client', async () => {

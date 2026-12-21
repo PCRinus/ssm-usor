@@ -376,6 +376,188 @@ export type Database = {
           },
         ];
       };
+      client_document_job_items: {
+        Row: {
+          attempt_count: number;
+          detail: string | null;
+          document_id: string;
+          expected_edited_at: string | null;
+          expected_generation_id: string | null;
+          expected_revision_id: string | null;
+          job_id: string;
+          missing: string[] | null;
+          position: number;
+          reason: string | null;
+          status: string;
+          title: string;
+          type_key: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempt_count?: number;
+          detail?: string | null;
+          document_id: string;
+          expected_edited_at?: string | null;
+          expected_generation_id?: string | null;
+          expected_revision_id?: string | null;
+          job_id: string;
+          missing?: string[] | null;
+          position: number;
+          reason?: string | null;
+          status?: string;
+          title: string;
+          type_key: string;
+          updated_at?: string;
+        };
+        Update: {
+          attempt_count?: number;
+          detail?: string | null;
+          document_id?: string;
+          expected_edited_at?: string | null;
+          expected_generation_id?: string | null;
+          expected_revision_id?: string | null;
+          job_id?: string;
+          missing?: string[] | null;
+          position?: number;
+          reason?: string | null;
+          status?: string;
+          title?: string;
+          type_key?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'client_document_job_items_document_id_fkey';
+            columns: ['document_id'];
+            isOneToOne: false;
+            referencedRelation: 'client_documents';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'client_document_job_items_document_id_fkey';
+            columns: ['document_id'];
+            isOneToOne: false;
+            referencedRelation: 'documents_behind';
+            referencedColumns: ['document_id'];
+          },
+          {
+            foreignKeyName: 'client_document_job_items_document_id_fkey';
+            columns: ['document_id'];
+            isOneToOne: false;
+            referencedRelation: 'employee_duty_acknowledgement_states';
+            referencedColumns: ['document_id'];
+          },
+          {
+            foreignKeyName: 'client_document_job_items_job_id_fkey';
+            columns: ['job_id'];
+            isOneToOne: false;
+            referencedRelation: 'client_document_jobs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      client_document_jobs: {
+        Row: {
+          action: string;
+          client_id: string;
+          created_by: string | null;
+          document_set: string;
+          done_count: number;
+          failed_count: number;
+          finished_at: string | null;
+          id: string;
+          lease_holder: string | null;
+          lease_until: string | null;
+          organization_id: string;
+          requested_at: string;
+          requested_by: string | null;
+          section_id: string | null;
+          skipped_count: number;
+          total_count: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          client_id: string;
+          created_by?: string | null;
+          document_set: string;
+          done_count?: number;
+          failed_count?: number;
+          finished_at?: string | null;
+          id?: string;
+          lease_holder?: string | null;
+          lease_until?: string | null;
+          organization_id: string;
+          requested_at?: string;
+          requested_by?: string | null;
+          section_id?: string | null;
+          skipped_count?: number;
+          total_count: number;
+        };
+        Update: {
+          action?: string;
+          client_id?: string;
+          created_by?: string | null;
+          document_set?: string;
+          done_count?: number;
+          failed_count?: number;
+          finished_at?: string | null;
+          id?: string;
+          lease_holder?: string | null;
+          lease_until?: string | null;
+          organization_id?: string;
+          requested_at?: string;
+          requested_by?: string | null;
+          section_id?: string | null;
+          skipped_count?: number;
+          total_count?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'client_document_jobs_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'client_list';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'client_document_jobs_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'client_document_jobs_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients_missing_basic_data';
+            referencedColumns: ['client_id'];
+          },
+          {
+            foreignKeyName: 'client_document_jobs_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'lead_list';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'client_document_jobs_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'dashboard_summary';
+            referencedColumns: ['organization_id'];
+          },
+          {
+            foreignKeyName: 'client_document_jobs_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       client_documents: {
         Row: {
           client_id: string;
@@ -11454,6 +11636,10 @@ export type Database = {
           type_key: string;
         }[];
       };
+      bump_client_document_job_item_attempt: {
+        Args: { p_document_id: string; p_job_id: string };
+        Returns: number;
+      };
       can_access_document: { Args: { p_document_id: string }; Returns: boolean };
       can_file_work_accident_statement: {
         Args: { p_statement_id: string; p_user_id: string };
@@ -11515,6 +11701,20 @@ export type Database = {
           p_except_id: string;
         };
         Returns: undefined;
+      };
+      claim_client_document_job: {
+        Args: { p_holder: string; p_job_id: string; p_lease_seconds?: number };
+        Returns: {
+          action: string;
+          client_id: string;
+          created_by: string;
+          document_set: string;
+          id: string;
+          lease_until: string;
+          organization_id: string;
+          outcome: string;
+          requested_by: string;
+        }[];
       };
       claim_file_backup: {
         Args: { p_version_id: string };
@@ -11922,6 +12122,7 @@ export type Database = {
           over_since: string;
         }[];
       };
+      expire_stale_client_document_jobs: { Args: Record<PropertyKey, never>; Returns: number };
       expired_import_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
       extend_trial: {
         Args: {
@@ -12136,9 +12337,25 @@ export type Database = {
         Returns: boolean;
       };
       is_writable_client_file_path: { Args: { p_path: string }; Returns: boolean };
+      issue_client_document_revision: {
+        Args: {
+          p_check_expected?: boolean;
+          p_docx_sha256: string;
+          p_expected_docx_path?: string;
+          p_expected_edited_at?: string;
+          p_expected_generation_id?: string;
+          p_issued_by: string;
+          p_organization_id: string;
+          p_pdf_path?: string;
+          p_pdf_sha256?: string;
+          p_revision_id: string;
+        };
+        Returns: undefined;
+      };
       issue_document_revision: {
         Args: {
           p_docx_sha256: string;
+          p_expected_docx_path?: string;
           p_pdf_path?: string;
           p_pdf_sha256?: string;
           p_revision_id: string;
@@ -12686,6 +12903,17 @@ export type Database = {
           hour: string;
         }[];
       };
+      record_client_document_job_item: {
+        Args: {
+          p_detail?: string;
+          p_document_id: string;
+          p_job_id: string;
+          p_missing?: string[];
+          p_reason?: string;
+          p_status: string;
+        };
+        Returns: boolean;
+      };
       record_import_copy: {
         Args: { p_import_id: string; p_part?: Database['public']['Enums']['import_library_part'] };
         Returns: string;
@@ -12760,6 +12988,10 @@ export type Database = {
         }[];
       };
       release_auth_limit_alert: { Args: { p_hour: string; p_kind: string }; Returns: undefined };
+      release_client_document_job: {
+        Args: { p_holder: string; p_job_id: string };
+        Returns: undefined;
+      };
       remove_organization_member: { Args: { member_user_id: string }; Returns: boolean };
       reorder_risk_factors: {
         Args: { p_evaluation_id: string; p_factor_ids: string[] };
@@ -13030,6 +13262,42 @@ export type Database = {
         }[];
       };
       split_import: { Args: { p_file_ids: string[]; p_import_id: string }; Returns: Json };
+      start_client_document_job: {
+        Args: {
+          p_action: string;
+          p_client_id: string;
+          p_created_by: string;
+          p_document_ids: string[];
+          p_document_set: string;
+          p_organization_id: string;
+          p_requested_by: string;
+          p_section_id?: string;
+        };
+        Returns: {
+          action: string;
+          client_id: string;
+          created_by: string | null;
+          document_set: string;
+          done_count: number;
+          failed_count: number;
+          finished_at: string | null;
+          id: string;
+          lease_holder: string | null;
+          lease_until: string | null;
+          organization_id: string;
+          requested_at: string;
+          requested_by: string | null;
+          section_id: string | null;
+          skipped_count: number;
+          total_count: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'client_document_jobs';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       start_impersonation: {
         Args: { p_reason: string; p_target_user_id: string };
         Returns: {

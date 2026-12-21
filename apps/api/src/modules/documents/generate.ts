@@ -305,11 +305,18 @@ async function createDocument(
   return documentId;
 }
 
+export class EditedDraftConflictError extends Error {
+  constructor() {
+    super('Ciorna a fost modificată de mână.');
+    this.name = 'EditedDraftConflictError';
+  }
+}
+
 /**
  * What generating again does to a document: a draft is overwritten in place, hand edits
  * included; beside an issued revision the next one starts as a draft.
  */
-async function writeGeneratedDraft(
+export async function writeGeneratedDraft(
   db: DataClient,
   files: FileStore,
   actor: Actor,
@@ -319,16 +326,85 @@ async function writeGeneratedDraft(
     generationId: string | null;
     bytes: Uint8Array;
     snapshot: Record<string, unknown>;
-  }
+  },
+  options: { skipIfEdited?: boolean } = {}
 ) {
   const { bytes, snapshot, templateVersionId, generationId } = generated;
   const dutyFingerprints = await dutyFingerprintsOf(document.type_key, snapshot);
   const draft = draftOf(document);
   if (draft) {
-    await files.writeDocument(wordPathOf(draft), bytes, { replace: true });
+    if (options.skipIfEdited) {
+      const fresh = await db
+        .from('document_revisions')
+        .select('edited_at, docx_path')
+        .eq('id', draft.id)
+        .maybeSingle();
+      if (fresh.error) throw fromDatabaseError(fresh.error, 'check document revision edit state');
+      if (fresh.data?.edited_at) {
+        throw new EditedDraftConflictError();
+      }
+      const oldPath = fresh.data?.docx_path ?? wordPathOf(draft);
+      // Write to a fresh path first so a Storage failure leaves the old draft intact and a
+      // concurrent editor save to oldPath cannot collide with our bytes.
+      const newPath = `${actor.organizationId}/${document.client_id}/${document.id}/${draft.revision}-${crypto.randomUUID()}.docx`;
+      await files.writeDocument(newPath, bytes, { replace: true });
+      const updated = await db
+        .from('document_revisions')
+        .update({
+          docx_path: newPath,
+          template_version_id: templateVersionId,
+          generation_id: generationId,
+          data_snapshot: snapshot as Json,
+          duty_fingerprints: dutyFingerprints,
+          edited_at: null,
+          edited_by: null,
+        })
+        .eq('id', draft.id)
+        .eq('status', 'draft')
+        .is('edited_at', null)
+        .select('id')
+        .maybeSingle();
+      if (updated.error) {
+        // Delete the staged file only on a confirmed DB rejection; an ambiguous transport error
+        // may have committed the swap.
+        if (updated.error.code) {
+          await files.removeDocument(newPath).catch(() => undefined);
+        }
+        throw fromDatabaseError(updated.error, 'update document revision');
+      }
+      if (!updated.data) {
+        await files.removeDocument(newPath).catch(() => undefined);
+        throw new EditedDraftConflictError();
+      }
+      if (oldPath !== newPath) {
+        await files.removeDocument(oldPath).catch(() => undefined);
+      }
+      return;
+    }
+    if (document.work_accident_case_id) {
+      await files.writeDocument(wordPathOf(draft), bytes, { replace: true });
+      const updated = await db
+        .from('document_revisions')
+        .update({
+          template_version_id: templateVersionId,
+          generation_id: generationId,
+          data_snapshot: snapshot as Json,
+          duty_fingerprints: dutyFingerprints,
+          // As generated again: nothing of the edit is left.
+          edited_at: null,
+          edited_by: null,
+        })
+        .eq('id', draft.id);
+      if (updated.error) throw fromDatabaseError(updated.error, 'update document revision');
+      return;
+    }
+    const oldPath = wordPathOf(draft);
+    const newPath = `${actor.organizationId}/${document.client_id}/${document.id}/${draft.revision}-${crypto.randomUUID()}.docx`;
+    await files.writeDocument(newPath, bytes, { replace: true });
     const updated = await db
       .from('document_revisions')
       .update({
+        docx_path: newPath,
         template_version_id: templateVersionId,
         generation_id: generationId,
         data_snapshot: snapshot as Json,
@@ -337,8 +413,27 @@ async function writeGeneratedDraft(
         edited_at: null,
         edited_by: null,
       })
-      .eq('id', draft.id);
-    if (updated.error) throw fromDatabaseError(updated.error, 'update document revision');
+      .eq('id', draft.id)
+      .eq('status', 'draft')
+      .eq('docx_path', oldPath)
+      .select('id')
+      .maybeSingle();
+    if (updated.error) {
+      if (updated.error.code) {
+        await files.removeDocument(newPath).catch(() => undefined);
+      }
+      throw fromDatabaseError(updated.error, 'update document revision');
+    }
+    if (!updated.data) {
+      await files.removeDocument(newPath).catch(() => undefined);
+      throw new ApiError(
+        'conflict',
+        'Ciorna s-a schimbat între timp. Reîncarcă pagina și încearcă din nou.'
+      );
+    }
+    if (oldPath !== newPath) {
+      await files.removeDocument(oldPath).catch(() => undefined);
+    }
   } else {
     await addRevision(
       db,
@@ -429,9 +524,13 @@ export async function regenerateDraft(
   files: FileStore,
   actor: Actor,
   documentId: string,
-  request: RegenerateDocumentRequest
+  request: RegenerateDocumentRequest,
+  options: { skipIfEdited?: boolean } = {}
 ) {
   const document = await readDocument(db, documentId);
+  if (options.skipIfEdited && draftOf(document)?.edited_at) {
+    throw new EditedDraftConflictError();
+  }
   const set = setOfGroup(document.document_group);
   if (!set) {
     // It would be merged with the facts of a documentation set, which it does not print.
@@ -506,11 +605,18 @@ export async function regenerateDraft(
     .single();
   if (generation.error) throw fromDatabaseError(generation.error, 'create document generation');
 
-  await writeGeneratedDraft(db, files, actor, document, {
-    templateVersionId: template.versionId,
-    generationId: generation.data.id,
-    bytes,
-    snapshot,
-  });
+  await writeGeneratedDraft(
+    db,
+    files,
+    actor,
+    document,
+    {
+      templateVersionId: template.versionId,
+      generationId: generation.data.id,
+      bytes,
+      snapshot,
+    },
+    options
+  );
   return facts;
 }

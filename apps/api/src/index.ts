@@ -8,6 +8,7 @@ import { scheduledCardExpiryNotices } from './modules/billing/card-expiry-notice
 import { scheduledEmployeesOverStep } from './modules/billing/employees-over-step-notices';
 import { scheduledStripeEventRetries } from './modules/billing/event-retries';
 import { scheduledPaymentFailedReminders } from './modules/billing/payment-notices';
+import { scheduledClientDocumentJobWatchdog } from './modules/documents/client-jobs';
 import { consumeRegenerationBatch } from './modules/documents/regeneration-queue';
 import { scheduledBlockReports } from './modules/extras/reporting';
 import { scheduledImportCleanUp } from './modules/imports/cleanup';
@@ -60,6 +61,7 @@ export default {
         Promise.allSettled([
           scheduledStripeEventRetries(env),
           scheduledOrganizationExportWatchdog(env),
+          scheduledClientDocumentJobWatchdog(env),
         ])
       );
       return;

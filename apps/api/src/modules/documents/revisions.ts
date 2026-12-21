@@ -149,11 +149,18 @@ export async function issueDocument(
         p_revision_id: draft.id,
         p_docx_sha256: hash,
         ...(pdfFile ? { p_pdf_path: pdfFile.path, p_pdf_sha256: pdfFile.hash } : {}),
+        p_expected_docx_path: draft.docx_path,
       })
     : await db.rpc('issue_work_accident_dossier', { p_revision_id: draft.id, p_pdf_sha256: hash });
-  // Someone else issued or deleted it in the meantime.
+  // Someone else issued, changed, or deleted it in the meantime.
   if (error?.code === 'DOC01') throw new ApiError('not_found', 'This draft no longer exists.');
   if (error?.code === 'DOC02') throw new ApiError('conflict', 'This draft was already issued.');
+  if (error?.code === 'DOC03') {
+    throw new ApiError(
+      'conflict',
+      'Ciorna s-a schimbat între timp. Reîncarcă pagina și emite din nou.'
+    );
+  }
   if (error?.code === 'WAC07') {
     throw ApiError.conflict(
       'dossier_stale',
@@ -167,6 +174,87 @@ export async function issueDocument(
     );
   if (error) throw fromDatabaseError(error, 'issue document revision');
   return presentChanged(db, actor, documentId);
+}
+
+export class DraftChangedConflictError extends Error {
+  constructor(message = 'This draft changed since the job started.') {
+    super(message);
+    this.name = 'DraftChangedConflictError';
+  }
+}
+
+/**
+ * Service-role issuance for background client jobs, where `auth.uid()` and
+ * `current_organization_id()` are null. Never accepts unfilled marks and verifies expected draft
+ * state atomically in SQL so an in-place edit or regeneration during PDF conversion raises DOC03.
+ */
+export async function issueQueuedDocument(
+  admin: DataClient,
+  files: FileStore,
+  actor: Actor,
+  documentId: string,
+  pdf: PdfConverter | null,
+  expected: {
+    revisionId: string;
+    editedAt: string | null;
+    generationId: string | null;
+  }
+) {
+  const document = await readDocument(admin, documentId);
+  const draft = draftOf(document);
+  if (!draft || draft.id !== expected.revisionId) {
+    throw new DraftChangedConflictError('This document has no matching draft to issue.');
+  }
+  if (
+    (draft.edited_at ?? null) !== expected.editedAt ||
+    (draft.generation_id ?? null) !== expected.generationId
+  ) {
+    throw new DraftChangedConflictError();
+  }
+  await requireActiveClient(admin, document.client_id);
+  const path = draft.docx_path ?? draft.pdf_path;
+  if (!path) throw new ApiError('not_found', 'This revision has no source file.');
+  const bytes = await files.readDocument(path);
+  if (draft.docx_path && hasUnfilledText(bytes)) {
+    throw ApiError.conflict(
+      'unfilled_text',
+      `The draft still reads "${unfilledMark}". Fill it in before issuing.`
+    );
+  }
+  const hash = await sha256(bytes);
+  let pdfFile: { path: string; hash: string } | null = draft.docx_path ? null : { path, hash };
+  let uploadedPdfPath: string | null = null;
+  if (pdf && draft.docx_path) {
+    const annexes = await renderSnapshotAnnexes(admin, document.type_key, draft.data_snapshot);
+    const converted = await pdf.convertDocuments([bytes, ...annexes]);
+    // Unique path so a losing bulk issuance cannot overwrite a concurrent interactive issuance's PDF.
+    const pdfPath = `${actor.organizationId}/${document.client_id}/${document.id}/${draft.revision}-${crypto.randomUUID()}.pdf`;
+    await files.writeDocument(pdfPath, converted, { replace: true });
+    uploadedPdfPath = pdfPath;
+    pdfFile = { path: pdfPath, hash: await sha256(converted) };
+  }
+  const { error } = await admin.rpc('issue_client_document_revision', {
+    p_organization_id: actor.organizationId,
+    p_revision_id: draft.id,
+    p_issued_by: actor.createdBy,
+    p_docx_sha256: hash,
+    ...(pdfFile ? { p_pdf_path: pdfFile.path, p_pdf_sha256: pdfFile.hash } : {}),
+    p_expected_edited_at: expected.editedAt as unknown as string,
+    p_expected_generation_id: expected.generationId as unknown as string,
+    p_check_expected: true,
+    ...(draft.docx_path ? { p_expected_docx_path: draft.docx_path } : {}),
+  });
+  if (error) {
+    // Delete the staged PDF only on a confirmed DB rejection; an ambiguous transport error may
+    // have committed the issuance.
+    if (uploadedPdfPath && error.code) {
+      await files.removeDocument(uploadedPdfPath).catch(() => undefined);
+    }
+    if (error.code === 'DOC01') throw new ApiError('not_found', 'This draft no longer exists.');
+    if (error.code === 'DOC02') throw new DraftChangedConflictError('Draft already issued.');
+    if (error.code === 'DOC03') throw new DraftChangedConflictError();
+    throw fromDatabaseError(error, 'issue client document revision');
+  }
 }
 
 // Document 13 is read back by the acknowledgement sheets from what its data built (ADR 046): a
@@ -201,12 +289,58 @@ export async function saveDraftFile(
     throw new ApiError('conflict', 'This document has no matching draft to save to.');
   }
   await requireActiveClient(db, document.client_id);
-  await files.writeDocument(wordPathOf(draft), bytes, { replace: true });
+  const savedPath = wordPathOf(draft);
+  if (document.work_accident_case_id) {
+    await files.writeDocument(savedPath, bytes, { replace: true });
+    const updated = await db
+      .from('document_revisions')
+      .update({ edited_at: new Date().toISOString(), edited_by: actor.createdBy })
+      .eq('id', draft.id)
+      .eq('status', 'draft')
+      .eq('docx_path', savedPath)
+      .select('id')
+      .maybeSingle();
+    if (updated.error) throw fromDatabaseError(updated.error, 'mark document revision edited');
+    if (!updated.data) {
+      throw new ApiError(
+        'conflict',
+        'Ciorna a fost actualizată între timp. Reîncarcă pagina și salvează din nou.'
+      );
+    }
+    return presentChanged(db, actor, documentId);
+  }
+
+  // Stage to a unique path so an in-flight issuance reading savedPath keeps immutable bytes.
+  const newPath = `${actor.organizationId}/${document.client_id}/${document.id}/${draft.revision}-${crypto.randomUUID()}.docx`;
+  await files.writeDocument(newPath, bytes, { replace: true });
   const updated = await db
     .from('document_revisions')
-    .update({ edited_at: new Date().toISOString(), edited_by: actor.createdBy })
-    .eq('id', draft.id);
-  if (updated.error) throw fromDatabaseError(updated.error, 'mark document revision edited');
+    .update({
+      docx_path: newPath,
+      edited_at: new Date().toISOString(),
+      edited_by: actor.createdBy,
+    })
+    .eq('id', draft.id)
+    .eq('status', 'draft')
+    .eq('docx_path', savedPath)
+    .select('id')
+    .maybeSingle();
+  if (updated.error) {
+    if (updated.error.code) {
+      await files.removeDocument(newPath).catch(() => undefined);
+    }
+    throw fromDatabaseError(updated.error, 'mark document revision edited');
+  }
+  if (!updated.data) {
+    await files.removeDocument(newPath).catch(() => undefined);
+    throw new ApiError(
+      'conflict',
+      'Ciorna a fost actualizată între timp. Reîncarcă pagina și salvează din nou.'
+    );
+  }
+  if (savedPath !== newPath) {
+    await files.removeDocument(savedPath).catch(() => undefined);
+  }
   return presentChanged(db, actor, documentId);
 }
 

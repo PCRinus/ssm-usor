@@ -25,6 +25,11 @@ sources:
   - apps/app/src/features/documents/annex-row.tsx
   - apps/app/src/features/documents/document-confirm-dialog.tsx
   - apps/app/src/features/documents/generate-documents-dialog.tsx
+  - apps/app/src/features/documents/bulk-pack.ts
+  - apps/app/src/features/documents/pack-bulk-steps.tsx
+  - apps/app/src/features/documents/bulk-confirm-dialog.tsx
+  - apps/app/src/features/documents/bulk-result-notice.tsx
+  - apps/app/src/features/documents/use-client-document-job.ts
 ---
 
 Pagina **Documentație SSM** a unui client ține documentele de securitate și sănătate în muncă pe care aplicația le scrie cu datele clientului: deciziile, materialele de instruire, instrucțiunile proprii, tematica, testul, registrele, evaluarea riscurilor, planul de prevenire și celelalte. Sunt așezate ca în dosarul tipărit, pe secțiuni, fiecare secțiune într-un dosar al ei. Pagina **Documentație SU** arată la fel; ce are în plus este în [Documentația SU](/clienti/documente-su/).
@@ -158,6 +163,15 @@ O anexă a instrucțiunilor proprii arată „Versiune nouă în bibliotecă” 
 ### Negenerat
 
 Documentul face parte din documentația clientului, dar nu a fost generat încă. Rândul este gri și nu are meniu. Îl generezi cu **Generează documentele lipsă**.
+
+## Actualizare și emitere în bloc
+
+Când în documentație există documente de actualizat sau ciorne pregătite de emis, sub bara de progres apar pașii de făcut pentru tot pachetul clientului.
+
+- **Actualizează documentele** reface în fundal ciornele cu date modificate și creează ciorne noi pentru documentele emise aflate pe un șablon ori pe instrucțiuni mai vechi (revizia emisă rămâne în vigoare până o emiți pe cea nouă). Ciornele editate de mână rămân neatinse, ca să nu pierzi ce ai scris în ele.
+- **Emite ciornele** emite în fundal ciornele care au datele la zi și le face PDF-urile, inclusiv pentru coperte. Documentele de actualizat nu se emit înainte să fie actualizate.
+
+Ambele operațiuni rulează pe server: poți părăsi pagina și reveni mai târziu ca să vezi rezultatul. Dacă vreun document rămâne neatins (de exemplu pentru că lipsesc date), rezultatul îl numește și te trimite direct la ce trebuie completat.
 
 ## Generarea
 
