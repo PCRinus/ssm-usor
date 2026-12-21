@@ -362,5 +362,3 @@ export function aiReadingReporter(
     },
   };
 }
-
-export type AiReadingReporter = ReturnType<typeof aiReadingReporter>;

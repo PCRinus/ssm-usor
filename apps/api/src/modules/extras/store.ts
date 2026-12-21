@@ -41,5 +41,3 @@ export function extrasStore(db: AdminClient) {
     },
   };
 }
-
-export type ExtrasStore = ReturnType<typeof extrasStore>;

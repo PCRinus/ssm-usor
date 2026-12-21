@@ -197,8 +197,6 @@ export function importCharges(store: CreditsStore, now: () => Date = () => new D
   };
 }
 
-export type ImportCharges = ReturnType<typeof importCharges>;
-
 /**
  * One reading of a safety data sheet, refused unless the balance covers it, and given back when
  * it fails or the file is refused (ADR 030).

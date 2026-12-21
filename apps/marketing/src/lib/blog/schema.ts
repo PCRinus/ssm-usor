@@ -52,4 +52,3 @@ export function postSchema<Image extends z.ZodType>(image: Image) {
 }
 
 export type PostData = z.output<ReturnType<typeof postSchema<z.ZodString>>>;
-export type Source = PostData['sources'][number];

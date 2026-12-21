@@ -22,5 +22,3 @@ export function createRouter() {
     },
   });
 }
-
-export type ApiRouter = ReturnType<typeof createRouter>;

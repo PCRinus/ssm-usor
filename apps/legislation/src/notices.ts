@@ -17,7 +17,7 @@ import {
   staleMessage,
 } from '@ssm-usor/legislation-check';
 
-export { isStale, staleAfterMs, staleMessage } from '@ssm-usor/legislation-check';
+export { isStale, staleMessage } from '@ssm-usor/legislation-check';
 
 export type NoticeEnv = {
   DISCORD_LEGISLATION_WEBHOOK?: string;

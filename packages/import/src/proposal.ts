@@ -91,8 +91,6 @@ export const clientFieldNames = [
   'contactEmail',
 ] as const;
 
-export type ClientFieldName = (typeof clientFieldNames)[number];
-
 export const trainingScheduleFieldNames = [
   'periodicTrainingMinutes',
   'administrativeTrainingIntervalMonths',
@@ -106,9 +104,6 @@ export const trainingScheduleYesNoFieldNames = [
   'administrativeTrainingNotApplicable',
   'workerTrainingNotApplicable',
 ] as const;
-
-export type TrainingScheduleFieldName =
-  (typeof trainingScheduleFieldNames)[number] | (typeof trainingScheduleYesNoFieldNames)[number];
 
 export const fireSafetyIntegerFieldNames = [
   'periodicTrainingHours',
@@ -136,12 +131,6 @@ export const fireSafetyYesNoFieldNames = ['hasThirdParties'] as const;
 export const fireSafetySubstancesFieldNames = ['substancesState'] as const;
 
 export const proposedSubstancesStates = ['none', 'listed'] as const;
-
-export type FireSafetyFieldName =
-  | (typeof fireSafetyIntegerFieldNames)[number]
-  | (typeof fireSafetyTextFieldNames)[number]
-  | (typeof fireSafetyYesNoFieldNames)[number]
-  | (typeof fireSafetySubstancesFieldNames)[number];
 
 function fields<const K extends string, T extends z.ZodType>(names: readonly K[], field: T) {
   return z.object(Object.fromEntries(names.map((name) => [name, field])) as Record<K, T>);
@@ -246,8 +235,6 @@ export const proposedWorkplaceSchema = z.object({
   suggested: z.record(z.string(), z.array(sourceSchema).min(1)).default({}),
 });
 
-export type ProposedWorkplace = z.infer<typeof proposedWorkplaceSchema>;
-
 // What the training decision and the risk assessment say of a post, each from its own passage.
 export const jobPositionFactFieldNames = ['staffCategory', 'activities'] as const;
 
@@ -341,8 +328,6 @@ export const proposedFireInstallationSchema = z.object({
   description: z.string().nullable(),
 });
 
-export type ProposedFireInstallation = z.infer<typeof proposedFireInstallationSchema>;
-
 export const proposedProtectiveEquipmentSchema = z.object({
   ...item,
   // Without a name when the document names no post for the entry, for the member to choose.
@@ -355,8 +340,6 @@ export const proposedProtectiveEquipmentSchema = z.object({
   spelling: spellings,
 });
 
-export type ProposedProtectiveEquipment = z.infer<typeof proposedProtectiveEquipmentSchema>;
-
 // A dangerous substance a document names at the client, by its name only: the classification and
 // the quantity are read off the product and counted on site, and no pack holds them (ADR 041).
 export const proposedSubstanceSchema = z.object({
@@ -365,13 +348,9 @@ export const proposedSubstanceSchema = z.object({
   spelling: spellings,
 });
 
-export type ProposedSubstance = z.infer<typeof proposedSubstanceSchema>;
-
 // The client import creates an employee only for a role that needs one (ADR 030); everyone
 // else comes from the employee import.
 export const importedEmployeeRoles = ['workers_representative', 'legal_representative'] as const;
-
-export type ImportedEmployeeRole = (typeof importedEmployeeRoles)[number];
 
 export const proposedEmployeeSchema = z.object({
   ...item,
@@ -383,8 +362,6 @@ export const proposedEmployeeSchema = z.object({
   jobTitle: z.string().nullable(),
   hiredAt: z.iso.date().nullable(),
 });
-
-export type ProposedEmployee = z.infer<typeof proposedEmployeeSchema>;
 
 export const flagCodes = [
   'file_not_found',
@@ -401,8 +378,6 @@ export const flagCodes = [
   'legal_name_differs',
   'name_spelled_differently',
 ] as const;
-
-export type FlagCode = (typeof flagCodes)[number];
 
 export const flagSchema = z.object({
   // Dot-separated, as `client.cui.options.0` or `jobPositions.2.sources.0`.

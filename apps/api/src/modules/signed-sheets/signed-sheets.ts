@@ -67,7 +67,7 @@ import {
   supabaseSheetStore,
 } from './store';
 
-export { currentSheetPdf, sheetCopyText } from './stored';
+export { currentSheetPdf } from './stored';
 
 export type SignedSheetContext = PdfSigningServices & {
   store: SignedSheetStore;

@@ -21,12 +21,8 @@ export type SheetPageKind = (typeof sheetPageKinds)[number];
 
 export const signatureStates = ['present', 'absent', 'unclear'] as const;
 
-export type SignatureState = (typeof signatureStates)[number];
-
 // `no_box` for a form whose block has no verifier's box, where the trainer's signature closes it.
 export const verifierSignatureStates = [...signatureStates, 'no_box'] as const;
-
-export type VerifierSignatureState = (typeof verifierSignatureStates)[number];
 
 const text = z.string().nullable();
 

@@ -6,7 +6,6 @@ import type { Proposal } from '@/features/imports/review-model';
 import { activeSubscription, summaryOf as subscriptionSummaryOf } from './billing-fixture';
 import { clientId, meResponse } from './records';
 
-export { bodyOf, fetchMock, mockApi, requestsTo, type Route } from './api';
 export { clientId, meResponse };
 
 export const importId = '6f1e2d3c-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
