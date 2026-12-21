@@ -7,9 +7,14 @@ import { z } from 'zod';
 
 import { type AdminClient, adminClient } from '../../lib/admin-db';
 import { fromDatabaseError } from '../../lib/db';
-import type { ApiEnv, RegenerationMessage } from '../../lib/env';
+import type { ApiEnv } from '../../lib/env';
 import { ApiError, errorMessage } from '../../lib/errors';
 import { adminFileStore, type FileStore } from '../../lib/files';
+import {
+  type ClientDocumentJobConsumerDeps,
+  clientJobConsumerDeps,
+  consumeClientDocumentJobStep,
+} from './client-jobs';
 import { regenerateDraft } from './generate';
 import type { Actor } from './rows';
 
@@ -17,7 +22,10 @@ import type { Actor } from './rows';
 export const lastDelivery = 4;
 const retryDelaySeconds = 30;
 
-const messageSchema = z.object({ jobId: z.uuid(), clientId: z.uuid() });
+const messageSchema = z.union([
+  z.object({ kind: z.literal('client_bulk'), jobId: z.uuid(), documentId: z.uuid() }),
+  z.object({ jobId: z.uuid(), clientId: z.uuid() }),
+]);
 
 export type QueueMessage = {
   body: unknown;
@@ -41,29 +49,48 @@ const details = {
 export async function consumeRegenerationBatch(
   batch: { messages: readonly QueueMessage[] },
   env: ApiEnv['Bindings'],
-  regenerate: typeof regenerateDraft = regenerateDraft
+  regenerate: typeof regenerateDraft = regenerateDraft,
+  clientJobDeps?: Partial<ClientDocumentJobConsumerDeps>
 ) {
   const admin = adminClient(env);
   const files = adminFileStore(env);
+  const resolvedClientDeps = clientJobConsumerDeps(env, {
+    regenerate,
+    ...clientJobDeps,
+  });
   for (const message of batch.messages) {
     const parsed = messageSchema.safeParse(message.body);
     if (!parsed.success) {
-      console.error('A regeneration message without a job and a client was dropped.');
+      console.error('A regeneration message without a known shape was dropped.');
       message.ack();
       continue;
     }
     try {
-      await regenerateQueuedClient(
-        admin,
-        files,
-        parsed.data,
-        message.attempts >= lastDelivery,
-        regenerate
-      );
+      if ('kind' in parsed.data) {
+        await consumeClientDocumentJobStep(
+          admin,
+          files,
+          { jobId: parsed.data.jobId, documentId: parsed.data.documentId },
+          message.attempts >= lastDelivery,
+          resolvedClientDeps
+        );
+      } else {
+        await regenerateQueuedClient(
+          admin,
+          files,
+          parsed.data,
+          message.attempts >= lastDelivery,
+          regenerate
+        );
+      }
       message.ack();
     } catch (error) {
+      const label =
+        'kind' in parsed.data
+          ? `document ${parsed.data.documentId} of client job ${parsed.data.jobId}`
+          : `client ${parsed.data.clientId} of job ${parsed.data.jobId}`;
       console.error(
-        `Regenerating client ${parsed.data.clientId} of job ${parsed.data.jobId} failed on delivery ${message.attempts}: ${errorMessage(error, 'unknown error')}`
+        `Processing ${label} failed on delivery ${message.attempts}: ${errorMessage(error, 'unknown error')}`
       );
       message.retry({ delaySeconds: retryDelaySeconds });
     }
@@ -77,7 +104,7 @@ export async function consumeRegenerationBatch(
 export async function regenerateQueuedClient(
   admin: AdminClient,
   files: FileStore,
-  { jobId, clientId }: RegenerationMessage,
+  { jobId, clientId }: { jobId: string; clientId: string },
   lastAttempt: boolean,
   regenerate: typeof regenerateDraft = regenerateDraft
 ) {

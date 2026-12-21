@@ -1,5 +1,6 @@
 import {
   type BuiltInDocumentTypeKey,
+  type ClientDocumentJobAction,
   documentNumberOf,
   type DocumentSet,
   documentSetTypeKeys,
@@ -33,6 +34,9 @@ import { endWayBack } from '@/features/missing-data/way-back';
 import { todayIso } from '@/lib/dates';
 
 import { behindInstructions } from './behind-labels';
+import { BulkConfirmDialog } from './bulk-confirm-dialog';
+import { analyzePackBulk } from './bulk-pack';
+import { BulkResultNotice } from './bulk-result-notice';
 import { DocumentConfirmDialog } from './document-confirm-dialog';
 import { appliesAt, type ClientDocument, datedTitle } from './document-labels';
 import { DocumentMissingRows } from './document-missing-rows';
@@ -40,10 +44,12 @@ import { type BehindRow, DocumentRow } from './document-row';
 import type { SectionIdOf } from './document-sections';
 import { documentRowId, setParams } from './document-sets';
 import { GenerateDocumentsDialog } from './generate-documents-dialog';
+import { PackBulkSteps } from './pack-bulk-steps';
 import { isEmptyPack } from './pack-labels';
 import { PackLayout } from './pack-layout';
 import { MissingDocumentRow, PackTable } from './pack-rows';
 import { buildPack, madeForNow, type PackRow, type PackSection } from './pack-status';
+import { useClientDocumentJob } from './use-client-document-job';
 import { useDocumentActions } from './use-document-actions';
 
 // `readOnly` is an archived client: what exists can still be downloaded.
@@ -75,6 +81,8 @@ export function DocumentsCard<Set extends DocumentSet>({
   });
   const actions = useDocumentActions({ set, clientId });
   const { busy, archiving, confirming, setConfirming, error, run } = actions;
+  const bulkJob = useClientDocumentJob({ set, clientId, userId, readOnly });
+  const [bulkConfirming, setBulkConfirming] = useState<ClientDocumentJobAction | null>(null);
   const [generating, setGenerating] = useState(false);
   const [unfoldedTypes, setUnfoldedTypes] = useState<ReadonlySet<string>>(new Set());
 
@@ -134,6 +142,15 @@ export function DocumentsCard<Set extends DocumentSet>({
       })
     : undefined;
   const empty = pack !== undefined && isEmptyPack(pack);
+  const bulkSummary = pack && !readOnly ? analyzePackBulk(pack, behindRows) : null;
+  const bulkRunning = bulkJob.runningJob !== null;
+  const hasPrimaryBulkStep = Boolean(
+    bulkSummary && (bulkSummary.actionableUpdate.length > 0 || bulkSummary.issueRows.length > 0)
+  );
+  const afterUnfilledSkip = Boolean(
+    bulkJob.finishedJob?.action === 'issue' &&
+    bulkJob.finishedJob.items.some((item) => item.reason === 'unfilled_text')
+  );
 
   function toggleEarlier(typeKey: string) {
     setUnfoldedTypes((current) => {
@@ -212,8 +229,10 @@ export function DocumentsCard<Set extends DocumentSet>({
   const generateButton = canGenerate && (
     <Button
       ref={generateRef}
+      variant={!empty && (hasPrimaryBulkStep || bulkRunning) ? 'secondary' : 'default'}
       data-testid="documents-generate"
       size={empty ? 'lg' : 'default'}
+      disabled={bulkRunning}
       className={cn(empty && 'max-sm:h-12 max-sm:w-full')}
       onClick={openGenerate}
     >
@@ -226,7 +245,11 @@ export function DocumentsCard<Set extends DocumentSet>({
       {items.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="secondary" data-testid="documents-archive" disabled={archiving}>
+            <Button
+              variant="secondary"
+              data-testid="documents-archive"
+              disabled={archiving || bulkRunning}
+            >
               <Download aria-hidden="true" />
               {archiving ? 'Se pregătește arhiva…' : 'Descarcă documentația'}
               <ChevronDown aria-hidden="true" />
@@ -264,7 +287,7 @@ export function DocumentsCard<Set extends DocumentSet>({
       {!empty && generateButton}
     </>
   );
-  const notices =
+  const actionError =
     typeof error === 'string' ? (
       <Notice variant="destructive" data-testid="documents-error">
         {error}
@@ -285,6 +308,44 @@ export function DocumentsCard<Set extends DocumentSet>({
         </div>
       )
     );
+  const notices =
+    actionError || bulkJob.startError || bulkJob.finishedJob ? (
+      <>
+        {actionError}
+        {bulkJob.startError && (
+          <Notice variant="destructive" data-testid="pack-bulk-error">
+            {bulkJob.startError}
+          </Notice>
+        )}
+        {bulkJob.finishedJob && !bulkRunning && (
+          <BulkResultNotice
+            set={set}
+            clientId={clientId}
+            userId={userId}
+            job={bulkJob.finishedJob}
+          />
+        )}
+      </>
+    ) : undefined;
+  const packSteps =
+    !readOnly && bulkSummary ? (
+      <PackBulkSteps
+        set={set}
+        clientId={clientId}
+        summary={bulkSummary}
+        runningJob={bulkJob.runningJob}
+        afterUnfilledSkip={afterUnfilledSkip}
+        onStart={(action) => {
+          bulkJob.clearStartError();
+          setBulkConfirming(action);
+        }}
+      />
+    ) : undefined;
+
+  async function confirmBulk(action: ClientDocumentJobAction) {
+    await bulkJob.start(action);
+    setBulkConfirming(null);
+  }
 
   return (
     <div data-testid="documents-card" className="flex flex-col">
@@ -308,8 +369,9 @@ export function DocumentsCard<Set extends DocumentSet>({
           sectionId={section}
           readOnly={readOnly}
           actions={packActions || undefined}
+          steps={packSteps}
           generate={empty ? generateButton : undefined}
-          notices={notices || undefined}
+          notices={notices}
         >
           {sectionRows}
         </PackLayout>
@@ -347,6 +409,16 @@ export function DocumentsCard<Set extends DocumentSet>({
           busy={busy}
           onConfirm={() => run(confirming)}
           onClose={() => setConfirming(null)}
+        />
+      )}
+      {bulkSummary && (
+        <BulkConfirmDialog
+          action={bulkConfirming}
+          set={set}
+          summary={bulkSummary}
+          starting={bulkJob.starting}
+          onCancel={() => setBulkConfirming(null)}
+          onConfirm={(action) => void confirmBulk(action)}
         />
       )}
     </div>

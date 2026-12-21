@@ -1,0 +1,415 @@
+import type { ClientDocumentJob } from '@ssm-usor/contracts';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type {
+  FireEquipmentListResponse,
+  FireInstallationListResponse,
+  ImportListResponse,
+} from '@/api/generated/api';
+import { installFetchMock, mockApi as mockRoutes } from '@/test/api';
+import { authFixture, makeSession } from '@/test/auth-fixture';
+import { mountApp } from '@/test/mount';
+import { clientId, clientRecord, meRecord } from '@/test/records';
+
+const sampleClient = clientRecord({
+  tradeRegisterNumber: 'J40/1234/2019',
+  addressLine: 'Calea Victoriei 122A',
+});
+
+const revision = (overrides: Record<string, unknown> = {}) => ({
+  id: '9b2e4c1a-3d5f-4a6b-8c7d-0e9f8a7b6c5d',
+  revision: 1,
+  status: 'draft',
+  issueDate: '2026-01-19',
+  dataChanged: false,
+  editedAt: null,
+  issuedAt: null,
+  hasPdf: false,
+  hasSignedCopy: false,
+  receivedCopy: null,
+  annexes: [] as unknown[],
+  createdAt: '2026-09-19T10:00:00+00:00',
+  ...overrides,
+});
+
+const doc1 = {
+  id: '11111111-1111-4111-8111-111111111111',
+  clientId,
+  typeKey: 'decision_training',
+  title: 'Decizia privind instruirea',
+  decisionNumber: 1,
+  period: null,
+  editable: true,
+  draft: revision({ id: 'a1111111-1111-4111-8111-111111111111', dataChanged: true }),
+  issued: null,
+};
+
+const doc2Edited = {
+  id: '22222222-2222-4222-8222-222222222222',
+  clientId,
+  typeKey: 'prevention_plan',
+  title: 'Planul de prevenire și protecție',
+  decisionNumber: null,
+  period: null,
+  editable: true,
+  draft: revision({
+    id: 'a2222222-2222-4222-8222-222222222222',
+    dataChanged: true,
+    editedAt: '2026-12-10T10:00:00+00:00',
+  }),
+  issued: null,
+};
+
+const doc3BehindIssued = {
+  id: '33333333-3333-4333-8333-333333333333',
+  clientId,
+  typeKey: 'training_themes',
+  title: 'Tematica și programul de instruire',
+  decisionNumber: null,
+  period: null,
+  editable: true,
+  draft: null,
+  issued: revision({
+    id: 'a3333333-3333-4333-8333-333333333333',
+    status: 'issued',
+    issuedAt: '2026-11-01T10:00:00+00:00',
+    hasPdf: true,
+  }),
+};
+
+const doc4ReadyDraft = {
+  id: '44444444-4444-4444-8444-444444444444',
+  clientId,
+  typeKey: 'control_report',
+  title: 'Referat de control',
+  decisionNumber: null,
+  period: null,
+  editable: true,
+  draft: revision({ id: 'a4444444-4444-4444-8444-444444444444' }),
+  issued: null,
+};
+
+const doc5IssuedClean = {
+  id: '55555555-5555-4555-8555-555555555555',
+  clientId,
+  typeKey: 'control_regulation',
+  title: 'Regulament intern privind controlul propriu',
+  decisionNumber: null,
+  period: null,
+  editable: true,
+  draft: null,
+  issued: revision({
+    id: 'a5555555-5555-4555-8555-555555555555',
+    status: 'issued',
+    issuedAt: '2026-11-01T10:00:00+00:00',
+    hasPdf: true,
+  }),
+};
+
+const behindForDoc3 = [
+  {
+    typeKey: 'training_themes',
+    title: 'Tematica și programul de instruire',
+    set: 'occupational_safety',
+    newestVersion: { version: 2, kind: 'legal', note: 'Actualizare' },
+    pendingVersions: [{ version: 2, kind: 'legal', note: 'Actualizare', legalChanges: [] }],
+    runningJobId: null,
+    clients: [
+      {
+        documentId: doc3BehindIssued.id,
+        clientId,
+        clientName: sampleClient.legalName,
+        version: 1,
+        editedDraft: false,
+        behindTemplate: true,
+        instructionChanges: [],
+        status: 'issued',
+        issueDate: '2026-01-19',
+      },
+    ],
+  },
+];
+
+installFetchMock();
+
+afterEach(() => {
+  sessionStorage.clear();
+  vi.restoreAllMocks();
+});
+
+function setupRoutes({
+  items = [doc1, doc2Edited, doc3BehindIssued, doc4ReadyDraft, doc5IssuedClean] as unknown[],
+  behind = behindForDoc3 as unknown[],
+  currentJob = null as ClientDocumentJob | null,
+  onStart = undefined as ((body: Record<string, unknown>) => Response) | undefined,
+  onGetJob = undefined as ((jobId: string) => Response) | undefined,
+  set = 'occupational_safety' as 'occupational_safety' | 'fire_safety',
+} = {}) {
+  mockRoutes((init, url) => {
+    const { pathname } = url;
+    const method = init?.method ?? 'GET';
+    if (pathname === '/me') return Response.json(meRecord());
+    if (pathname === `/clients/${clientId}`) return Response.json({ client: sampleClient });
+    if (pathname === `/clients/${clientId}/fire-equipment`) {
+      return Response.json({ items: [] } satisfies FireEquipmentListResponse);
+    }
+    if (pathname === `/clients/${clientId}/fire-installations`) {
+      return Response.json({ items: [] } satisfies FireInstallationListResponse);
+    }
+    if (pathname === `/clients/${clientId}/workplaces`) {
+      return Response.json({ items: [] });
+    }
+    if (pathname === '/evacuation-plans') {
+      return Response.json({ items: [] });
+    }
+    if (
+      `${pathname}${url.search}` === `/imports?clientId=${clientId}&kind=client&status=confirmed`
+    ) {
+      return Response.json({ items: [] } satisfies ImportListResponse);
+    }
+    if (pathname === '/documents/behind') return Response.json({ items: behind });
+    if (pathname === '/documents/behind/summary') {
+      return Response.json({
+        counts: { occupational_safety: 0, fire_safety: 0 },
+        running: [],
+      });
+    }
+    if (pathname === `/clients/${clientId}/documents`) {
+      return Response.json({
+        items,
+        lastGeneration: { issueDate: '2026-01-19', firstDecisionNumber: 1 },
+        notApplicable: [],
+        currentEmployeeCount: 12,
+      });
+    }
+    if (pathname === `/clients/${clientId}/documents/jobs/current`) {
+      return Response.json({ job: currentJob });
+    }
+    if (pathname === `/clients/${clientId}/documents/jobs` && method === 'POST') {
+      const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      return onStart
+        ? onStart(body)
+        : Response.json(
+            {
+              job: {
+                id: 'job-0000-4000-8000-000000000001',
+                clientId,
+                set,
+                action: body.action,
+                sectionId: null,
+                requestedBy: 'user-1',
+                requestedAt: '2026-12-21T12:00:00+00:00',
+                finishedAt: null,
+                total: 2,
+                done: 0,
+                skipped: 0,
+                failed: 0,
+                items: [],
+              },
+            },
+            { status: 201 }
+          );
+    }
+    if (pathname.startsWith(`/clients/${clientId}/documents/jobs/`) && method === 'GET') {
+      const id = pathname.split('/').pop()!;
+      return onGetJob ? onGetJob(id) : Response.json({ job: currentJob });
+    }
+    return undefined;
+  });
+}
+
+describe('per-client bulk document actions (Proposal B)', () => {
+  it('shows Proposal B update & issue steps, confirms Option A update with hand-edited safeguard, and runs progress', async () => {
+    const user = userEvent.setup();
+    const jobId = '77777777-7777-4777-8777-777777777777';
+    let polls = 0;
+    const startedBodies: Record<string, unknown>[] = [];
+    const runningJob: ClientDocumentJob = {
+      id: jobId,
+      clientId,
+      set: 'occupational_safety',
+      action: 'update',
+      sectionId: null,
+      requestedBy: 'user-1',
+      requestedAt: '2026-12-21T12:00:00+00:00',
+      finishedAt: null,
+      total: 2,
+      done: 1,
+      skipped: 0,
+      failed: 0,
+      items: [
+        {
+          documentId: doc1.id,
+          typeKey: doc1.typeKey,
+          title: doc1.title,
+          status: 'done',
+          reason: null,
+          detail: null,
+          missing: [],
+        },
+        {
+          documentId: doc3BehindIssued.id,
+          typeKey: doc3BehindIssued.typeKey,
+          title: doc3BehindIssued.title,
+          status: 'queued',
+          reason: null,
+          detail: null,
+          missing: [],
+        },
+      ],
+    };
+    const finishedJob: ClientDocumentJob = {
+      ...runningJob,
+      done: 2,
+      finishedAt: '2026-12-21T12:00:05+00:00',
+      items: runningJob.items.map((item) => ({ ...item, status: 'done' })),
+    };
+
+    setupRoutes({
+      onStart: (body) => {
+        startedBodies.push(body);
+        return Response.json({ job: runningJob }, { status: 201 });
+      },
+      onGetJob: () => {
+        polls += 1;
+        return Response.json({ job: polls >= 2 ? finishedJob : runningJob });
+      },
+    });
+
+    mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/documente-ssm`);
+
+    const updateStep = await screen.findByTestId('pack-bulk-step-update');
+    expect(updateStep.textContent).toContain('3 documente de actualizat');
+    expect(updateStep.textContent).toContain('O ciornă modificată de mână rămâne neatinsă.');
+    expect(screen.getByTestId('pack-bulk-update').textContent).toContain(
+      'Actualizează documentele (2)'
+    );
+
+    const issueStep = screen.getByTestId('pack-bulk-step-issue');
+    expect(issueStep.textContent).toContain('1 ciornă de emis');
+    expect(issueStep.textContent).not.toContain('DE COMPLETAT');
+    expect(screen.getByTestId('pack-bulk-issue').textContent).toContain('Emite ciorna (1)');
+
+    await user.click(screen.getByTestId('pack-bulk-update'));
+    const dialog = await screen.findByTestId('pack-bulk-confirm-dialog');
+    expect(dialog.textContent).toContain('Actualizezi 2 documente SSM?');
+    expect(dialog.textContent).toContain('1 document emis pe șablon sau instrucțiuni vechi');
+    expect(dialog.textContent).toContain('Ciorna nouă pornește de la șablon.');
+    expect(dialog.textContent).toContain('1 ciornă editată de mână');
+    expect(dialog.textContent).toContain('Planul de prevenire și protecție');
+
+    await user.click(within(dialog).getByTestId('pack-bulk-confirm'));
+    expect(startedBodies).toEqual([{ set: 'occupational_safety', action: 'update' }]);
+
+    const progress = await screen.findByTestId('pack-bulk-progress');
+    expect(progress.textContent).toContain('Se actualizează documentele SSM… 1 din 2');
+    expect(progress.textContent).toContain('Poți părăsi pagina');
+    expect((screen.getByTestId('documents-archive') as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId('documents-generate') as HTMLButtonElement).disabled).toBe(true);
+
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('pack-bulk-result-success').textContent).toContain(
+          '2 documente SSM au fost actualizate.'
+        );
+      },
+      { timeout: 4000 }
+    );
+  });
+
+  it('hides bulk steps completely when every document is issued', async () => {
+    setupRoutes({ items: [doc5IssuedClean], behind: [] });
+    mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/documente-ssm`);
+
+    await screen.findByTestId('pack-header');
+    expect(screen.queryByTestId('pack-bulk-steps')).toBeNull();
+  });
+
+  it('shows Open Section action when only hand-edited drafts remain to update', async () => {
+    setupRoutes({ items: [doc2Edited, doc4ReadyDraft], behind: [] });
+    mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/documente-ssm`);
+
+    const updateStep = await screen.findByTestId('pack-bulk-step-update');
+    expect(updateStep.textContent).toContain('1 document de actualizat');
+    expect(screen.queryByTestId('pack-bulk-update')).toBeNull();
+    expect(screen.getByTestId('pack-bulk-open-edited-section').textContent).toContain(
+      'Deschide secțiunea'
+    );
+  });
+
+  it('mentions DE COMPLETAT on SU bulk issue and lists skipped drafts with Open links in the result', async () => {
+    const user = userEvent.setup();
+    const fireSiteSheet = {
+      id: '66666666-6666-4666-8666-666666666666',
+      clientId,
+      typeKey: 'fire_site_sheet',
+      title: 'Fișa obiectivului',
+      decisionNumber: null,
+      period: null,
+      editable: true,
+      draft: revision({ id: 'a6666666-6666-4666-8666-666666666666' }),
+      issued: null,
+    };
+    const finishedSuJob: ClientDocumentJob = {
+      id: '88888888-8888-4888-8888-888888888888',
+      clientId,
+      set: 'fire_safety',
+      action: 'issue',
+      sectionId: null,
+      requestedBy: 'user-1',
+      requestedAt: '2026-12-21T12:00:00+00:00',
+      finishedAt: '2026-12-21T12:00:03+00:00',
+      total: 2,
+      done: 1,
+      skipped: 1,
+      failed: 0,
+      items: [
+        {
+          documentId: '99999999-9999-4999-8999-999999999999',
+          typeKey: 'fire_registers',
+          title: 'Registre SU',
+          status: 'done',
+          reason: null,
+          detail: null,
+          missing: [],
+        },
+        {
+          documentId: fireSiteSheet.id,
+          typeKey: 'fire_site_sheet',
+          title: 'Fișa obiectivului',
+          status: 'skipped',
+          reason: 'unfilled_text',
+          detail: 'Conține „DE COMPLETAT”.',
+          missing: [],
+        },
+      ],
+    };
+
+    setupRoutes({
+      set: 'fire_safety',
+      items: [fireSiteSheet],
+      behind: [],
+      onStart: () => Response.json({ job: finishedSuJob }, { status: 201 }),
+      onGetJob: () => Response.json({ job: finishedSuJob }),
+    });
+
+    mountApp(authFixture(makeSession()).client, `/clienti/${clientId}/documente-su`);
+
+    const issueStep = await screen.findByTestId('pack-bulk-step-issue');
+    expect(issueStep.textContent).toContain('DE COMPLETAT');
+
+    await user.click(screen.getByTestId('pack-bulk-issue'));
+    const dialog = await screen.findByTestId('pack-bulk-confirm-dialog');
+    expect(dialog.textContent).toContain('Ciornele cu „DE COMPLETAT”');
+    await user.click(within(dialog).getByTestId('pack-bulk-confirm'));
+
+    const partial = await screen.findByTestId('pack-bulk-result-partial');
+    expect(partial.textContent).toContain('1 ciornă emisă · 1 sărită pentru verificare');
+    expect(partial.textContent).toContain('7.1 Fișa obiectivului – conține „DE COMPLETAT”');
+    expect(within(partial).getByTestId('pack-bulk-open-document').textContent).toContain(
+      'Deschide'
+    );
+  });
+});

@@ -941,6 +941,82 @@ export const regenerationJobResponseSchema = z.object({ job: regenerationJobSche
 
 export type RegenerationJobResponse = z.infer<typeof regenerationJobResponseSchema>;
 
+export const clientDocumentJobActions = ['update', 'issue'] as const;
+
+export const clientDocumentJobActionSchema = z.enum(clientDocumentJobActions);
+
+export type ClientDocumentJobAction = z.infer<typeof clientDocumentJobActionSchema>;
+
+export const clientDocumentJobItemReasons = [
+  'unfilled_text',
+  'edited_draft',
+  'missing_data',
+  'not_applicable',
+  'stale_draft',
+  'no_draft',
+  'client_archived',
+  'pdf_unavailable',
+  'failed',
+] as const;
+
+export const clientDocumentJobItemReasonSchema = z.enum(clientDocumentJobItemReasons);
+
+export type ClientDocumentJobItemReason = z.infer<typeof clientDocumentJobItemReasonSchema>;
+
+export const clientDocumentJobItemSchema = z.object({
+  documentId: z.uuid(),
+  typeKey: z.string(),
+  title: z.string(),
+  status: regenerationItemStatusSchema,
+  reason: clientDocumentJobItemReasonSchema.nullable(),
+  detail: z.string().nullable(),
+  missing: z.array(missingDocumentDataSchema),
+});
+
+export type ClientDocumentJobItem = z.infer<typeof clientDocumentJobItemSchema>;
+
+export const clientDocumentJobSchema = z.object({
+  id: z.uuid(),
+  clientId: z.uuid(),
+  set: documentSetSchema,
+  action: clientDocumentJobActionSchema,
+  sectionId: z.string().nullable(),
+  requestedBy: z.uuid().nullable(),
+  requestedAt: z.iso.datetime({ offset: true }),
+  finishedAt: z.iso.datetime({ offset: true }).nullable(),
+  total: z.int().min(1),
+  done: z.int().min(0),
+  skipped: z.int().min(0),
+  failed: z.int().min(0),
+  items: z.array(clientDocumentJobItemSchema),
+});
+
+export type ClientDocumentJob = z.infer<typeof clientDocumentJobSchema>;
+
+export const startClientDocumentJobRequestSchema = z.object({
+  set: documentSetSchema.default('occupational_safety'),
+  action: clientDocumentJobActionSchema,
+  documentIds: z.array(z.uuid()).min(1).max(100).optional(),
+  sectionId: z
+    .string()
+    .regex(/^[a-z][a-z0-9-]{0,59}$/)
+    .optional(),
+});
+
+export type StartClientDocumentJobRequest = z.infer<typeof startClientDocumentJobRequestSchema>;
+
+export const clientDocumentJobResponseSchema = z.object({ job: clientDocumentJobSchema });
+
+export type ClientDocumentJobResponse = z.infer<typeof clientDocumentJobResponseSchema>;
+
+export const currentClientDocumentJobResponseSchema = z.object({
+  job: clientDocumentJobSchema.nullable(),
+});
+
+export type CurrentClientDocumentJobResponse = z.infer<
+  typeof currentClientDocumentJobResponseSchema
+>;
+
 export const ssmDutyRoles = [
   'workplace_manager',
   'first_aid',

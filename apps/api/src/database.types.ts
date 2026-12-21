@@ -376,6 +376,173 @@ export type Database = {
           },
         ];
       };
+      client_document_job_items: {
+        Row: {
+          detail: string | null;
+          document_id: string;
+          expected_revision_id: string | null;
+          job_id: string;
+          missing: string[] | null;
+          next_enqueued_at: string | null;
+          position: number;
+          reason: string | null;
+          status: string;
+          title: string;
+          type_key: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          detail?: string | null;
+          document_id: string;
+          expected_revision_id?: string | null;
+          job_id: string;
+          missing?: string[] | null;
+          next_enqueued_at?: string | null;
+          position: number;
+          reason?: string | null;
+          status?: string;
+          title: string;
+          type_key: string;
+          updated_at?: string;
+        };
+        Update: {
+          detail?: string | null;
+          document_id?: string;
+          expected_revision_id?: string | null;
+          job_id?: string;
+          missing?: string[] | null;
+          next_enqueued_at?: string | null;
+          position?: number;
+          reason?: string | null;
+          status?: string;
+          title?: string;
+          type_key?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'client_document_job_items_document_id_fkey';
+            columns: ['document_id'];
+            isOneToOne: false;
+            referencedRelation: 'client_documents';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'client_document_job_items_document_id_fkey';
+            columns: ['document_id'];
+            isOneToOne: false;
+            referencedRelation: 'documents_behind';
+            referencedColumns: ['document_id'];
+          },
+          {
+            foreignKeyName: 'client_document_job_items_document_id_fkey';
+            columns: ['document_id'];
+            isOneToOne: false;
+            referencedRelation: 'employee_duty_acknowledgement_states';
+            referencedColumns: ['document_id'];
+          },
+          {
+            foreignKeyName: 'client_document_job_items_job_id_fkey';
+            columns: ['job_id'];
+            isOneToOne: false;
+            referencedRelation: 'client_document_jobs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      client_document_jobs: {
+        Row: {
+          action: string;
+          client_id: string;
+          document_set: string;
+          done_count: number;
+          failed_count: number;
+          finished_at: string | null;
+          id: string;
+          organization_id: string;
+          requested_at: string;
+          requested_by: string | null;
+          section_id: string | null;
+          skipped_count: number;
+          total_count: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          client_id: string;
+          document_set: string;
+          done_count?: number;
+          failed_count?: number;
+          finished_at?: string | null;
+          id?: string;
+          organization_id: string;
+          requested_at?: string;
+          requested_by?: string | null;
+          section_id?: string | null;
+          skipped_count?: number;
+          total_count: number;
+        };
+        Update: {
+          action?: string;
+          client_id?: string;
+          document_set?: string;
+          done_count?: number;
+          failed_count?: number;
+          finished_at?: string | null;
+          id?: string;
+          organization_id?: string;
+          requested_at?: string;
+          requested_by?: string | null;
+          section_id?: string | null;
+          skipped_count?: number;
+          total_count?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'client_document_jobs_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'client_list';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'client_document_jobs_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'client_document_jobs_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients_missing_basic_data';
+            referencedColumns: ['client_id'];
+          },
+          {
+            foreignKeyName: 'client_document_jobs_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'lead_list';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'client_document_jobs_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'dashboard_summary';
+            referencedColumns: ['organization_id'];
+          },
+          {
+            foreignKeyName: 'client_document_jobs_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       client_documents: {
         Row: {
           client_id: string;
@@ -12686,6 +12853,20 @@ export type Database = {
           hour: string;
         }[];
       };
+      record_client_document_job_item: {
+        Args: {
+          p_detail?: string;
+          p_document_id: string;
+          p_job_id: string;
+          p_missing?: string[];
+          p_reason?: string;
+          p_status: string;
+        };
+        Returns: {
+          next_document_id: string;
+          recorded: boolean;
+        }[];
+      };
       record_import_copy: {
         Args: { p_import_id: string; p_part?: Database['public']['Enums']['import_library_part'] };
         Returns: string;
@@ -13030,6 +13211,39 @@ export type Database = {
         }[];
       };
       split_import: { Args: { p_file_ids: string[]; p_import_id: string }; Returns: Json };
+      start_client_document_job: {
+        Args: {
+          p_action: string;
+          p_client_id: string;
+          p_document_ids: string[];
+          p_document_set: string;
+          p_expected_revision_ids: string[];
+          p_organization_id: string;
+          p_requested_by: string;
+          p_section_id?: string;
+        };
+        Returns: {
+          action: string;
+          client_id: string;
+          document_set: string;
+          done_count: number;
+          failed_count: number;
+          finished_at: string | null;
+          id: string;
+          organization_id: string;
+          requested_at: string;
+          requested_by: string | null;
+          section_id: string | null;
+          skipped_count: number;
+          total_count: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'client_document_jobs';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       start_impersonation: {
         Args: { p_reason: string; p_target_user_id: string };
         Returns: {

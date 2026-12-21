@@ -149,6 +149,9 @@ function mockApi({
               }
         );
       }
+      if (pathname === `/clients/${clientId}/documents/jobs/current`) {
+        return Response.json({ job: null });
+      }
       if (pathname === `/clients/${clientId}/documents/readiness`) {
         return Response.json({
           currentEmployeeCount,

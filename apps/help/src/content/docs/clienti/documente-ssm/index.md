@@ -159,6 +159,15 @@ O anexă a instrucțiunilor proprii arată „Versiune nouă în bibliotecă” 
 
 Documentul face parte din documentația clientului, dar nu a fost generat încă. Rândul este gri și nu are meniu. Îl generezi cu **Generează documentele lipsă**.
 
+## Actualizare și emitere în bloc
+
+Când în documentație există documente de actualizat sau ciorne pregătite de emis, sub bara de progres apar pașii de făcut pentru tot pachetul clientului.
+
+- **Actualizează documentele** reface în fundal ciornele cu date modificate și creează ciorne noi pentru documentele emise aflate pe un șablon ori pe instrucțiuni mai vechi (revizia emisă rămâne în vigoare până o emiți pe cea nouă). Ciornele editate de mână rămân neatinse, ca să nu pierzi ce ai scris în ele.
+- **Emite ciornele** emite în fundal ciornele care au datele la zi și le face PDF-urile, inclusiv pentru coperte. Documentele de actualizat nu se emit înainte să fie actualizate.
+
+Ambele operațiuni rulează pe server: poți părăsi pagina și reveni mai târziu ca să vezi rezultatul. Dacă vreun document rămâne neatins (de exemplu pentru că lipsesc date), rezultatul îl numește și te trimite direct la ce trebuie completat.
+
 ## Generarea
 
 Cât timp documentația nu are niciun document, pagina arată un panou verde, „Documentația SSM nu este generată încă”, cu butonul **Generează documentația**, iar dedesubt aceleași dosare, toate negenerate: arată ce va cuprinde documentația înainte să o generezi. Poți deschide un dosar ca să vezi documentele lui.

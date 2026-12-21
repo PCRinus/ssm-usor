@@ -9,6 +9,11 @@ import { createFileStore } from '../../lib/files';
 import { createPdfConverter, requirePdfConverter } from '../../lib/pdf';
 import { documentArchive } from './archive';
 import {
+  readClientDocumentJob,
+  readCurrentClientDocumentJob,
+  startClientDocumentJob as startClientJob,
+} from './client-jobs';
+import {
   documentAnnexFile,
   documentDownloadLink,
   documentWordFile,
@@ -38,6 +43,8 @@ import type {
   confirmDocumentSignedCopyRoute,
   deleteDocumentDraftRoute,
   generateClientDocumentsRoute,
+  getClientDocumentJobRoute,
+  getCurrentClientDocumentJobRoute,
   getDocumentAnnexRoute,
   getDocumentArchiveRoute,
   getDocumentDownloadRoute,
@@ -52,6 +59,7 @@ import type {
   regenerateDocumentRoute,
   removeDocumentSignedCopyRoute,
   saveDocumentDraftFileRoute,
+  startClientDocumentJobRoute,
   startDocumentDraftRoute,
   startDocumentRegenerationRoute,
   startSetRegenerationRoute,
@@ -315,5 +323,39 @@ export const getRegenerationJob: RouteHandler<typeof getRegenerationJobRoute, Ap
   c
 ) => {
   const job = await readRegenerationJob(createDataClient(c), c.req.valid('param').jobId);
+  return c.json({ job }, 200);
+};
+
+export const startClientDocumentJob: RouteHandler<
+  typeof startClientDocumentJobRoute,
+  ApiEnv
+> = async (c) => {
+  const { clientId } = c.req.valid('param');
+  const job = await startClientJob(
+    createDataClient(c),
+    createAdminClient(c),
+    c.env.REGENERATION_QUEUE,
+    actorOf(c),
+    clientId,
+    c.req.valid('json')
+  );
+  return c.json({ job }, 201);
+};
+
+export const getCurrentClientDocumentJob: RouteHandler<
+  typeof getCurrentClientDocumentJobRoute,
+  ApiEnv
+> = async (c) => {
+  const { clientId } = c.req.valid('param');
+  const { set } = c.req.valid('query');
+  const job = await readCurrentClientDocumentJob(createDataClient(c), clientId, set);
+  return c.json({ job }, 200);
+};
+
+export const getClientDocumentJob: RouteHandler<typeof getClientDocumentJobRoute, ApiEnv> = async (
+  c
+) => {
+  const { clientId, jobId } = c.req.valid('param');
+  const job = await readClientDocumentJob(createDataClient(c), clientId, jobId);
   return c.json({ job }, 200);
 };

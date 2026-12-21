@@ -15247,6 +15247,387 @@
         },
         "required": ["issueDate"]
       },
+      "ClientDocumentJobResponse": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "clientId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "set": {
+                "type": "string",
+                "enum": ["occupational_safety", "fire_safety"]
+              },
+              "action": {
+                "type": "string",
+                "enum": ["update", "issue"]
+              },
+              "sectionId": {
+                "type": "string",
+                "nullable": true
+              },
+              "requestedBy": {
+                "type": "string",
+                "nullable": true,
+                "format": "uuid"
+              },
+              "requestedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "finishedAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "done": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "skipped": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "failed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "documentId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "typeKey": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["queued", "done", "skipped", "failed"]
+                    },
+                    "reason": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "unfilled_text",
+                        "edited_draft",
+                        "missing_data",
+                        "not_applicable",
+                        "stale_draft",
+                        "no_draft",
+                        "client_archived",
+                        "pdf_unavailable",
+                        "failed",
+                        null
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "missing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "provider.legalName",
+                          "provider.representativeName",
+                          "provider.representativeRole",
+                          "provider.fireSafetyTechnician",
+                          "provider.fireSafetyTechnicianCertificate",
+                          "specialist.name",
+                          "specialist.professionalTitle",
+                          "client.representativeName",
+                          "client.representativeRole",
+                          "client.trainingSchedule",
+                          "responsible.workplace_manager",
+                          "responsible.first_aid",
+                          "responsible.risk_evaluation_team",
+                          "responsible.imminent_danger",
+                          "responsible.workers_representative",
+                          "responsible.workers_representatives_count",
+                          "responsible.workers_representative_is_legal_representative",
+                          "responsible.fire_safety_coordinator",
+                          "responsible.fire_intervention_leader",
+                          "positions.any",
+                          "positions.equipment",
+                          "positions.instructions",
+                          "positions.risk_evaluation",
+                          "risk_evaluations.sensitive_groups",
+                          "risk_evaluations.measures",
+                          "risk_evaluations.plan",
+                          "documents.own_instructions",
+                          "risk_zones.decided",
+                          "risk_zones.measures",
+                          "risk_factor_sheets.positions",
+                          "risk_factor_sheets.workplaces",
+                          "client.address",
+                          "client.phone",
+                          "fire.trainingSchedule",
+                          "fire.smokingPolicy",
+                          "fire.waste",
+                          "fire.workplaces",
+                          "fire.equipment",
+                          "fire.substances",
+                          "fire.instructions",
+                          "documents.fire_own_instructions"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "documentId",
+                    "typeKey",
+                    "title",
+                    "status",
+                    "reason",
+                    "detail",
+                    "missing"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "clientId",
+              "set",
+              "action",
+              "sectionId",
+              "requestedBy",
+              "requestedAt",
+              "finishedAt",
+              "total",
+              "done",
+              "skipped",
+              "failed",
+              "items"
+            ]
+          }
+        },
+        "required": ["job"]
+      },
+      "StartClientDocumentJobRequest": {
+        "type": "object",
+        "properties": {
+          "set": {
+            "type": "string",
+            "enum": ["occupational_safety", "fire_safety"],
+            "default": "occupational_safety"
+          },
+          "action": {
+            "type": "string",
+            "enum": ["update", "issue"]
+          },
+          "documentIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "sectionId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,59}$"
+          }
+        },
+        "required": ["action"]
+      },
+      "CurrentClientDocumentJobResponse": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "clientId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "set": {
+                "type": "string",
+                "enum": ["occupational_safety", "fire_safety"]
+              },
+              "action": {
+                "type": "string",
+                "enum": ["update", "issue"]
+              },
+              "sectionId": {
+                "type": "string",
+                "nullable": true
+              },
+              "requestedBy": {
+                "type": "string",
+                "nullable": true,
+                "format": "uuid"
+              },
+              "requestedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "finishedAt": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "done": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "skipped": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "failed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "documentId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "typeKey": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["queued", "done", "skipped", "failed"]
+                    },
+                    "reason": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "unfilled_text",
+                        "edited_draft",
+                        "missing_data",
+                        "not_applicable",
+                        "stale_draft",
+                        "no_draft",
+                        "client_archived",
+                        "pdf_unavailable",
+                        "failed",
+                        null
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "missing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "provider.legalName",
+                          "provider.representativeName",
+                          "provider.representativeRole",
+                          "provider.fireSafetyTechnician",
+                          "provider.fireSafetyTechnicianCertificate",
+                          "specialist.name",
+                          "specialist.professionalTitle",
+                          "client.representativeName",
+                          "client.representativeRole",
+                          "client.trainingSchedule",
+                          "responsible.workplace_manager",
+                          "responsible.first_aid",
+                          "responsible.risk_evaluation_team",
+                          "responsible.imminent_danger",
+                          "responsible.workers_representative",
+                          "responsible.workers_representatives_count",
+                          "responsible.workers_representative_is_legal_representative",
+                          "responsible.fire_safety_coordinator",
+                          "responsible.fire_intervention_leader",
+                          "positions.any",
+                          "positions.equipment",
+                          "positions.instructions",
+                          "positions.risk_evaluation",
+                          "risk_evaluations.sensitive_groups",
+                          "risk_evaluations.measures",
+                          "risk_evaluations.plan",
+                          "documents.own_instructions",
+                          "risk_zones.decided",
+                          "risk_zones.measures",
+                          "risk_factor_sheets.positions",
+                          "risk_factor_sheets.workplaces",
+                          "client.address",
+                          "client.phone",
+                          "fire.trainingSchedule",
+                          "fire.smokingPolicy",
+                          "fire.waste",
+                          "fire.workplaces",
+                          "fire.equipment",
+                          "fire.substances",
+                          "fire.instructions",
+                          "documents.fire_own_instructions"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "documentId",
+                    "typeKey",
+                    "title",
+                    "status",
+                    "reason",
+                    "detail",
+                    "missing"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "clientId",
+              "set",
+              "action",
+              "sectionId",
+              "requestedBy",
+              "requestedAt",
+              "finishedAt",
+              "total",
+              "done",
+              "skipped",
+              "failed",
+              "items"
+            ]
+          }
+        },
+        "required": ["job"]
+      },
       "DocumentDownloadResponse": {
         "type": "object",
         "properties": {
@@ -57717,6 +58098,338 @@
           },
           "409": {
             "description": "Data is missing, or the client is archived (reason `client_archived`); or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/documents/jobs": {
+      "post": {
+        "operationId": "startClientDocumentJob",
+        "summary": "Start a background bulk update or bulk issue job on one of a client's documentation sets",
+        "description": "Runs sequentially in pack order through the queue so own instructions regenerate before training themes and the half-yearly evaluation report runs last. `update` regenerates stale drafts and creates fresh drafts for behind issued documents while leaving hand-edited drafts untouched. `issue` issues non-stale drafts without `acceptUnfilled`, leaving drafts with `DE COMPLETAT` skipped. `409` with `document_job_running` while another job is active for the same client and set, `nothing_to_update` or `nothing_to_issue` when nothing qualifies, or `client_archived`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartClientDocumentJobRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The job, with its documents queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDocumentJobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The client does not exist in the organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nothing qualifies, another job is running, or the client is archived; or the `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The job could not be queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/documents/jobs/current": {
+      "get": {
+        "operationId": "getCurrentClientDocumentJob",
+        "summary": "Get the running bulk job for one of a client's documentation sets, if any",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["occupational_safety", "fire_safety"],
+              "default": "occupational_safety"
+            },
+            "required": false,
+            "name": "set",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The active job, or null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentClientDocumentJobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path or query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{clientId}/documents/jobs/{jobId}": {
+      "get": {
+        "operationId": "getClientDocumentJob",
+        "summary": "Get a client bulk document job with its progress and per-document results",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "jobId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDocumentJobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid user access token is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is not a member of an organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The job does not exist for this client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The `X-Acting-As` header names someone other than whom the request acts as now (reason `identity_changed`)",
             "content": {
               "application/json": {
                 "schema": {

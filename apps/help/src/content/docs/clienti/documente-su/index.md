@@ -107,3 +107,7 @@ Raportul cuprinde semestrul lui: deciziile emise, instruirile ținute și testel
 În tabelul documentelor setului, starea fiecăruia se scrie „emis”, „în curs de întocmire” (doar ciornă), „în curs de actualizare” (o ciornă după o revizie emisă) sau „neîntocmit”. Fraza de sub tabel le numără la fel, de exemplu „Din cele 23 de documente cerute operatorului, 2 sunt emise, 1 este în curs de întocmire și 20 nu sunt întocmite încă.” Dacă tabelul se întinde pe mai multe pagini, fraza rămâne cu ultimele rânduri.
 
 Rapoartele anuale făcute înainte de această schimbare au devenit rapoartele pe semestrul II al anului lor, cu reviziile și fișierele lor, fiindcă acela este raportul care ține loc de raport anual.
+
+## Actualizare și emitere în bloc
+
+Sub bara de progres apar aceleași acțiuni în bloc ca la documentația SSM: **Actualizează documentele** reface în fundal documentele cu date modificate, șablon actualizat sau instrucțiuni actualizate (lăsând neatinse ciornele editate de mână), iar **Emite ciornele** emite în fundal ciornele la zi. Ciornele care mai conțin text „DE COMPLETAT” (de exemplu fișa obiectivului 7.1 sau raportul de evaluare 7.2) sunt sărite automat la emiterea în bloc și apar în rezultat cu legătură directă spre editor, ca să le completezi înainte de emitere.

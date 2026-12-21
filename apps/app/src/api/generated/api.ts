@@ -11200,6 +11200,302 @@ export interface GenerateDocumentsRequest {
   period?: number;
 }
 
+export type ClientDocumentJobResponseJobSet =
+  (typeof ClientDocumentJobResponseJobSet)[keyof typeof ClientDocumentJobResponseJobSet];
+
+export const ClientDocumentJobResponseJobSet = {
+  occupational_safety: 'occupational_safety',
+  fire_safety: 'fire_safety',
+} as const;
+
+export type ClientDocumentJobResponseJobAction =
+  (typeof ClientDocumentJobResponseJobAction)[keyof typeof ClientDocumentJobResponseJobAction];
+
+export const ClientDocumentJobResponseJobAction = {
+  update: 'update',
+  issue: 'issue',
+} as const;
+
+export type ClientDocumentJobResponseJobItemsItemStatus =
+  (typeof ClientDocumentJobResponseJobItemsItemStatus)[keyof typeof ClientDocumentJobResponseJobItemsItemStatus];
+
+export const ClientDocumentJobResponseJobItemsItemStatus = {
+  queued: 'queued',
+  done: 'done',
+  skipped: 'skipped',
+  failed: 'failed',
+} as const;
+
+/**
+ * @nullable
+ */
+export type ClientDocumentJobResponseJobItemsItemReason =
+  | (typeof ClientDocumentJobResponseJobItemsItemReason)[keyof typeof ClientDocumentJobResponseJobItemsItemReason]
+  | null;
+
+export const ClientDocumentJobResponseJobItemsItemReason = {
+  unfilled_text: 'unfilled_text',
+  edited_draft: 'edited_draft',
+  missing_data: 'missing_data',
+  not_applicable: 'not_applicable',
+  stale_draft: 'stale_draft',
+  no_draft: 'no_draft',
+  client_archived: 'client_archived',
+  pdf_unavailable: 'pdf_unavailable',
+  failed: 'failed',
+} as const;
+
+export type ClientDocumentJobResponseJobItemsItemMissingItem =
+  (typeof ClientDocumentJobResponseJobItemsItemMissingItem)[keyof typeof ClientDocumentJobResponseJobItemsItemMissingItem];
+
+export const ClientDocumentJobResponseJobItemsItemMissingItem = {
+  providerlegalName: 'provider.legalName',
+  providerrepresentativeName: 'provider.representativeName',
+  providerrepresentativeRole: 'provider.representativeRole',
+  providerfireSafetyTechnician: 'provider.fireSafetyTechnician',
+  providerfireSafetyTechnicianCertificate: 'provider.fireSafetyTechnicianCertificate',
+  specialistname: 'specialist.name',
+  specialistprofessionalTitle: 'specialist.professionalTitle',
+  clientrepresentativeName: 'client.representativeName',
+  clientrepresentativeRole: 'client.representativeRole',
+  clienttrainingSchedule: 'client.trainingSchedule',
+  responsibleworkplace_manager: 'responsible.workplace_manager',
+  responsiblefirst_aid: 'responsible.first_aid',
+  responsiblerisk_evaluation_team: 'responsible.risk_evaluation_team',
+  responsibleimminent_danger: 'responsible.imminent_danger',
+  responsibleworkers_representative: 'responsible.workers_representative',
+  responsibleworkers_representatives_count: 'responsible.workers_representatives_count',
+  responsibleworkers_representative_is_legal_representative:
+    'responsible.workers_representative_is_legal_representative',
+  responsiblefire_safety_coordinator: 'responsible.fire_safety_coordinator',
+  responsiblefire_intervention_leader: 'responsible.fire_intervention_leader',
+  positionsany: 'positions.any',
+  positionsequipment: 'positions.equipment',
+  positionsinstructions: 'positions.instructions',
+  positionsrisk_evaluation: 'positions.risk_evaluation',
+  risk_evaluationssensitive_groups: 'risk_evaluations.sensitive_groups',
+  risk_evaluationsmeasures: 'risk_evaluations.measures',
+  risk_evaluationsplan: 'risk_evaluations.plan',
+  documentsown_instructions: 'documents.own_instructions',
+  risk_zonesdecided: 'risk_zones.decided',
+  risk_zonesmeasures: 'risk_zones.measures',
+  risk_factor_sheetspositions: 'risk_factor_sheets.positions',
+  risk_factor_sheetsworkplaces: 'risk_factor_sheets.workplaces',
+  clientaddress: 'client.address',
+  clientphone: 'client.phone',
+  firetrainingSchedule: 'fire.trainingSchedule',
+  firesmokingPolicy: 'fire.smokingPolicy',
+  firewaste: 'fire.waste',
+  fireworkplaces: 'fire.workplaces',
+  fireequipment: 'fire.equipment',
+  firesubstances: 'fire.substances',
+  fireinstructions: 'fire.instructions',
+  documentsfire_own_instructions: 'documents.fire_own_instructions',
+} as const;
+
+export type ClientDocumentJobResponseJobItemsItem = {
+  documentId: string;
+  typeKey: string;
+  title: string;
+  status: ClientDocumentJobResponseJobItemsItemStatus;
+  /** @nullable */
+  reason: ClientDocumentJobResponseJobItemsItemReason;
+  /** @nullable */
+  detail: string | null;
+  missing: ClientDocumentJobResponseJobItemsItemMissingItem[];
+};
+
+export type ClientDocumentJobResponseJob = {
+  id: string;
+  clientId: string;
+  set: ClientDocumentJobResponseJobSet;
+  action: ClientDocumentJobResponseJobAction;
+  /** @nullable */
+  sectionId: string | null;
+  /** @nullable */
+  requestedBy: string | null;
+  requestedAt: string;
+  /** @nullable */
+  finishedAt: string | null;
+  /** @minimum 1 */
+  total: number;
+  /** @minimum 0 */
+  done: number;
+  /** @minimum 0 */
+  skipped: number;
+  /** @minimum 0 */
+  failed: number;
+  items: ClientDocumentJobResponseJobItemsItem[];
+};
+
+export interface ClientDocumentJobResponse {
+  job: ClientDocumentJobResponseJob;
+}
+
+export type StartClientDocumentJobRequestSet =
+  (typeof StartClientDocumentJobRequestSet)[keyof typeof StartClientDocumentJobRequestSet];
+
+export const StartClientDocumentJobRequestSet = {
+  occupational_safety: 'occupational_safety',
+  fire_safety: 'fire_safety',
+} as const;
+
+export type StartClientDocumentJobRequestAction =
+  (typeof StartClientDocumentJobRequestAction)[keyof typeof StartClientDocumentJobRequestAction];
+
+export const StartClientDocumentJobRequestAction = {
+  update: 'update',
+  issue: 'issue',
+} as const;
+
+export interface StartClientDocumentJobRequest {
+  set?: StartClientDocumentJobRequestSet;
+  action: StartClientDocumentJobRequestAction;
+  /**
+   * @minItems 1
+   * @maxItems 100
+   */
+  documentIds?: string[];
+  /** @pattern ^[a-z][a-z0-9-]{0,59}$ */
+  sectionId?: string;
+}
+
+export type CurrentClientDocumentJobResponseJobSet =
+  (typeof CurrentClientDocumentJobResponseJobSet)[keyof typeof CurrentClientDocumentJobResponseJobSet];
+
+export const CurrentClientDocumentJobResponseJobSet = {
+  occupational_safety: 'occupational_safety',
+  fire_safety: 'fire_safety',
+} as const;
+
+export type CurrentClientDocumentJobResponseJobAction =
+  (typeof CurrentClientDocumentJobResponseJobAction)[keyof typeof CurrentClientDocumentJobResponseJobAction];
+
+export const CurrentClientDocumentJobResponseJobAction = {
+  update: 'update',
+  issue: 'issue',
+} as const;
+
+export type CurrentClientDocumentJobResponseJobItemsItemStatus =
+  (typeof CurrentClientDocumentJobResponseJobItemsItemStatus)[keyof typeof CurrentClientDocumentJobResponseJobItemsItemStatus];
+
+export const CurrentClientDocumentJobResponseJobItemsItemStatus = {
+  queued: 'queued',
+  done: 'done',
+  skipped: 'skipped',
+  failed: 'failed',
+} as const;
+
+/**
+ * @nullable
+ */
+export type CurrentClientDocumentJobResponseJobItemsItemReason =
+  | (typeof CurrentClientDocumentJobResponseJobItemsItemReason)[keyof typeof CurrentClientDocumentJobResponseJobItemsItemReason]
+  | null;
+
+export const CurrentClientDocumentJobResponseJobItemsItemReason = {
+  unfilled_text: 'unfilled_text',
+  edited_draft: 'edited_draft',
+  missing_data: 'missing_data',
+  not_applicable: 'not_applicable',
+  stale_draft: 'stale_draft',
+  no_draft: 'no_draft',
+  client_archived: 'client_archived',
+  pdf_unavailable: 'pdf_unavailable',
+  failed: 'failed',
+} as const;
+
+export type CurrentClientDocumentJobResponseJobItemsItemMissingItem =
+  (typeof CurrentClientDocumentJobResponseJobItemsItemMissingItem)[keyof typeof CurrentClientDocumentJobResponseJobItemsItemMissingItem];
+
+export const CurrentClientDocumentJobResponseJobItemsItemMissingItem = {
+  providerlegalName: 'provider.legalName',
+  providerrepresentativeName: 'provider.representativeName',
+  providerrepresentativeRole: 'provider.representativeRole',
+  providerfireSafetyTechnician: 'provider.fireSafetyTechnician',
+  providerfireSafetyTechnicianCertificate: 'provider.fireSafetyTechnicianCertificate',
+  specialistname: 'specialist.name',
+  specialistprofessionalTitle: 'specialist.professionalTitle',
+  clientrepresentativeName: 'client.representativeName',
+  clientrepresentativeRole: 'client.representativeRole',
+  clienttrainingSchedule: 'client.trainingSchedule',
+  responsibleworkplace_manager: 'responsible.workplace_manager',
+  responsiblefirst_aid: 'responsible.first_aid',
+  responsiblerisk_evaluation_team: 'responsible.risk_evaluation_team',
+  responsibleimminent_danger: 'responsible.imminent_danger',
+  responsibleworkers_representative: 'responsible.workers_representative',
+  responsibleworkers_representatives_count: 'responsible.workers_representatives_count',
+  responsibleworkers_representative_is_legal_representative:
+    'responsible.workers_representative_is_legal_representative',
+  responsiblefire_safety_coordinator: 'responsible.fire_safety_coordinator',
+  responsiblefire_intervention_leader: 'responsible.fire_intervention_leader',
+  positionsany: 'positions.any',
+  positionsequipment: 'positions.equipment',
+  positionsinstructions: 'positions.instructions',
+  positionsrisk_evaluation: 'positions.risk_evaluation',
+  risk_evaluationssensitive_groups: 'risk_evaluations.sensitive_groups',
+  risk_evaluationsmeasures: 'risk_evaluations.measures',
+  risk_evaluationsplan: 'risk_evaluations.plan',
+  documentsown_instructions: 'documents.own_instructions',
+  risk_zonesdecided: 'risk_zones.decided',
+  risk_zonesmeasures: 'risk_zones.measures',
+  risk_factor_sheetspositions: 'risk_factor_sheets.positions',
+  risk_factor_sheetsworkplaces: 'risk_factor_sheets.workplaces',
+  clientaddress: 'client.address',
+  clientphone: 'client.phone',
+  firetrainingSchedule: 'fire.trainingSchedule',
+  firesmokingPolicy: 'fire.smokingPolicy',
+  firewaste: 'fire.waste',
+  fireworkplaces: 'fire.workplaces',
+  fireequipment: 'fire.equipment',
+  firesubstances: 'fire.substances',
+  fireinstructions: 'fire.instructions',
+  documentsfire_own_instructions: 'documents.fire_own_instructions',
+} as const;
+
+export type CurrentClientDocumentJobResponseJobItemsItem = {
+  documentId: string;
+  typeKey: string;
+  title: string;
+  status: CurrentClientDocumentJobResponseJobItemsItemStatus;
+  /** @nullable */
+  reason: CurrentClientDocumentJobResponseJobItemsItemReason;
+  /** @nullable */
+  detail: string | null;
+  missing: CurrentClientDocumentJobResponseJobItemsItemMissingItem[];
+};
+
+/**
+ * @nullable
+ */
+export type CurrentClientDocumentJobResponseJob = {
+  id: string;
+  clientId: string;
+  set: CurrentClientDocumentJobResponseJobSet;
+  action: CurrentClientDocumentJobResponseJobAction;
+  /** @nullable */
+  sectionId: string | null;
+  /** @nullable */
+  requestedBy: string | null;
+  requestedAt: string;
+  /** @nullable */
+  finishedAt: string | null;
+  /** @minimum 1 */
+  total: number;
+  /** @minimum 0 */
+  done: number;
+  /** @minimum 0 */
+  skipped: number;
+  /** @minimum 0 */
+  failed: number;
+  items: CurrentClientDocumentJobResponseJobItemsItem[];
+} | null;
+
+export interface CurrentClientDocumentJobResponse {
+  /** @nullable */
+  job: CurrentClientDocumentJobResponseJob;
+}
+
 export interface DocumentDownloadResponse {
   url: string;
   fileName: string;
@@ -23522,6 +23818,18 @@ export type GenerateClientDocumentsSet =
   (typeof GenerateClientDocumentsSet)[keyof typeof GenerateClientDocumentsSet];
 
 export const GenerateClientDocumentsSet = {
+  occupational_safety: 'occupational_safety',
+  fire_safety: 'fire_safety',
+} as const;
+
+export type GetCurrentClientDocumentJobParams = {
+  set?: GetCurrentClientDocumentJobSet;
+};
+
+export type GetCurrentClientDocumentJobSet =
+  (typeof GetCurrentClientDocumentJobSet)[keyof typeof GetCurrentClientDocumentJobSet];
+
+export const GetCurrentClientDocumentJobSet = {
   occupational_safety: 'occupational_safety',
   fire_safety: 'fire_safety',
 } as const;
@@ -45787,6 +46095,406 @@ export const useGenerateClientDocuments = <
 > => {
   return useMutation(getGenerateClientDocumentsMutationOptions(options), queryClient);
 };
+
+export const getStartClientDocumentJobUrl = (clientId: string) => {
+  return `/clients/${clientId}/documents/jobs`;
+};
+
+/**
+ * Runs sequentially in pack order through the queue so own instructions regenerate before training themes and the half-yearly evaluation report runs last. `update` regenerates stale drafts and creates fresh drafts for behind issued documents while leaving hand-edited drafts untouched. `issue` issues non-stale drafts without `acceptUnfilled`, leaving drafts with `DE COMPLETAT` skipped. `409` with `document_job_running` while another job is active for the same client and set, `nothing_to_update` or `nothing_to_issue` when nothing qualifies, or `client_archived`.
+ * @summary Start a background bulk update or bulk issue job on one of a client's documentation sets
+ */
+export const startClientDocumentJob = async (
+  clientId: string,
+  startClientDocumentJobRequest: StartClientDocumentJobRequest,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<ClientDocumentJobResponse> => {
+  return apiFetch<ClientDocumentJobResponse>(getStartClientDocumentJobUrl(clientId), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(startClientDocumentJobRequest),
+  });
+};
+
+export const getStartClientDocumentJobMutationKey = () => ['startClientDocumentJob'] as const;
+
+export const getStartClientDocumentJobMutationOptions = <
+  TError = ErrorType<ApiErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startClientDocumentJob>>,
+    TError,
+    StartClientDocumentJobMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startClientDocumentJob>>,
+  TError,
+  StartClientDocumentJobMutationVariables,
+  TContext
+> => {
+  const mutationKey = getStartClientDocumentJobMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startClientDocumentJob>>,
+    StartClientDocumentJobMutationVariables
+  > = (props) => {
+    const { clientId, data } = props ?? {};
+
+    return startClientDocumentJob(clientId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartClientDocumentJobMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startClientDocumentJob>>
+>;
+export type StartClientDocumentJobMutationBody = StartClientDocumentJobRequest;
+export type StartClientDocumentJobMutationError = ErrorType<ApiErrorResponse>;
+export type StartClientDocumentJobMutationVariables = {
+  clientId: string;
+  data: StartClientDocumentJobRequest;
+};
+
+/**
+ * Runs sequentially in pack order through the queue so own instructions regenerate before training themes and the half-yearly evaluation report runs last. `update` regenerates stale drafts and creates fresh drafts for behind issued documents while leaving hand-edited drafts untouched. `issue` issues non-stale drafts without `acceptUnfilled`, leaving drafts with `DE COMPLETAT` skipped. `409` with `document_job_running` while another job is active for the same client and set, `nothing_to_update` or `nothing_to_issue` when nothing qualifies, or `client_archived`.
+ * @summary Start a background bulk update or bulk issue job on one of a client's documentation sets
+ */
+export const useStartClientDocumentJob = <TError = ErrorType<ApiErrorResponse>, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof startClientDocumentJob>>,
+      TError,
+      StartClientDocumentJobMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof startClientDocumentJob>>,
+  TError,
+  StartClientDocumentJobMutationVariables,
+  TContext
+> => {
+  return useMutation(getStartClientDocumentJobMutationOptions(options), queryClient);
+};
+
+export const getGetCurrentClientDocumentJobUrl = (
+  clientId: string,
+  params?: GetCurrentClientDocumentJobParams
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/clients/${clientId}/documents/jobs/current?${stringifiedParams}`
+    : `/clients/${clientId}/documents/jobs/current`;
+};
+
+/**
+ * @summary Get the running bulk job for one of a client's documentation sets, if any
+ */
+export const getCurrentClientDocumentJob = async (
+  clientId: string,
+  params?: GetCurrentClientDocumentJobParams,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<CurrentClientDocumentJobResponse> => {
+  return apiFetch<CurrentClientDocumentJobResponse>(
+    getGetCurrentClientDocumentJobUrl(clientId, params),
+    {
+      ...options,
+      method: 'GET',
+    }
+  );
+};
+
+export const getGetCurrentClientDocumentJobQueryKey = (
+  clientId: string,
+  params?: GetCurrentClientDocumentJobParams
+) => {
+  return [`/clients/${clientId}/documents/jobs/current`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetCurrentClientDocumentJobQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCurrentClientDocumentJob>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  params?: GetCurrentClientDocumentJobParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCurrentClientDocumentJob>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetCurrentClientDocumentJobQueryKey(clientId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCurrentClientDocumentJob>>> = ({
+    signal,
+  }) => getCurrentClientDocumentJob(clientId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: clientId !== null && clientId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getCurrentClientDocumentJob>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetCurrentClientDocumentJobQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCurrentClientDocumentJob>>
+>;
+export type GetCurrentClientDocumentJobQueryError = ErrorType<ApiErrorResponse>;
+
+/** @summary Get the running bulk job for one of a client's documentation sets, if any */
+export function useGetCurrentClientDocumentJob<
+  TData = Awaited<ReturnType<typeof getCurrentClientDocumentJob>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  params: undefined | GetCurrentClientDocumentJobParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCurrentClientDocumentJob>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCurrentClientDocumentJob>>,
+          TError,
+          Awaited<ReturnType<typeof getCurrentClientDocumentJob>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get the running bulk job for one of a client's documentation sets, if any */
+export function useGetCurrentClientDocumentJob<
+  TData = Awaited<ReturnType<typeof getCurrentClientDocumentJob>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  params?: GetCurrentClientDocumentJobParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCurrentClientDocumentJob>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCurrentClientDocumentJob>>,
+          TError,
+          Awaited<ReturnType<typeof getCurrentClientDocumentJob>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get the running bulk job for one of a client's documentation sets, if any */
+export function useGetCurrentClientDocumentJob<
+  TData = Awaited<ReturnType<typeof getCurrentClientDocumentJob>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  params?: GetCurrentClientDocumentJobParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCurrentClientDocumentJob>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get the running bulk job for one of a client's documentation sets, if any */
+export function useGetCurrentClientDocumentJob<
+  TData = Awaited<ReturnType<typeof getCurrentClientDocumentJob>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  params?: GetCurrentClientDocumentJobParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCurrentClientDocumentJob>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetCurrentClientDocumentJobQueryOptions(clientId, params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetClientDocumentJobUrl = (clientId: string, jobId: string) => {
+  return `/clients/${clientId}/documents/jobs/${jobId}`;
+};
+
+/**
+ * @summary Get a client bulk document job with its progress and per-document results
+ */
+export const getClientDocumentJob = async (
+  clientId: string,
+  jobId: string,
+  options?: Parameters<typeof apiFetch>[1]
+): Promise<ClientDocumentJobResponse> => {
+  return apiFetch<ClientDocumentJobResponse>(getGetClientDocumentJobUrl(clientId, jobId), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetClientDocumentJobQueryKey = (clientId: string, jobId: string) => {
+  return [`/clients/${clientId}/documents/jobs/${jobId}`] as const;
+};
+
+export const getGetClientDocumentJobQueryOptions = <
+  TData = Awaited<ReturnType<typeof getClientDocumentJob>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  jobId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getClientDocumentJob>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetClientDocumentJobQueryKey(clientId, jobId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getClientDocumentJob>>> = ({ signal }) =>
+    getClientDocumentJob(clientId, jobId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: clientId !== null && clientId !== undefined && jobId !== null && jobId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getClientDocumentJob>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetClientDocumentJobQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getClientDocumentJob>>
+>;
+export type GetClientDocumentJobQueryError = ErrorType<ApiErrorResponse>;
+
+/** @summary Get a client bulk document job with its progress and per-document results */
+export function useGetClientDocumentJob<
+  TData = Awaited<ReturnType<typeof getClientDocumentJob>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  jobId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getClientDocumentJob>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getClientDocumentJob>>,
+          TError,
+          Awaited<ReturnType<typeof getClientDocumentJob>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get a client bulk document job with its progress and per-document results */
+export function useGetClientDocumentJob<
+  TData = Awaited<ReturnType<typeof getClientDocumentJob>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  jobId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getClientDocumentJob>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getClientDocumentJob>>,
+          TError,
+          Awaited<ReturnType<typeof getClientDocumentJob>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get a client bulk document job with its progress and per-document results */
+export function useGetClientDocumentJob<
+  TData = Awaited<ReturnType<typeof getClientDocumentJob>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  jobId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getClientDocumentJob>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Get a client bulk document job with its progress and per-document results */
+export function useGetClientDocumentJob<
+  TData = Awaited<ReturnType<typeof getClientDocumentJob>>,
+  TError = ErrorType<ApiErrorResponse>,
+>(
+  clientId: string,
+  jobId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getClientDocumentJob>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetClientDocumentJobQueryOptions(clientId, jobId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getGetDocumentArchiveUrl = (clientId: string, params?: GetDocumentArchiveParams) => {
   const normalizedParams = new URLSearchParams();
