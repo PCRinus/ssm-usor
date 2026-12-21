@@ -8,27 +8,36 @@ import { type ReactNode, useState } from 'react';
 
 import { useMe } from '@/features/account/use-me';
 
-import { AnalyticsConsentPage, type ConsentAnswers } from './analytics-consent-page';
+import { AnalyticsConsentPage } from './analytics-consent-page';
 
-// Asks on the way in only. Once the app shows, a later read of the account must not put the
-// questions over a form that is being filled in.
+// Asks on the way in only: what the account's first read finds decides for the whole visit, so a
+// later one never puts the questions over a form that is being filled in.
 export function AnalyticsConsentGate({ children }: { children: ReactNode }) {
   const me = useMe();
-  const [entered, setEntered] = useState(false);
+  // Undefined until the account is read, empty once the person is in.
+  const [asked, setAsked] = useState<AnalyticsPurpose[]>();
   const choices = me.data?.analyticsChoices;
   // The choices are the account's own, so an admin acting as a member would answer for themselves.
-  const asked = me.data?.impersonation ? null : choices;
-  const answers = asked && storedAnswers(asked);
-  const unanswered = answers && analyticsPurposes.some((purpose) => answers[purpose] === undefined);
+  const acting = Boolean(me.data?.impersonation);
 
-  if (!entered && (me.data ? !unanswered : me.isError)) setEntered(true);
+  if (!asked && (me.data || me.isError)) {
+    setAsked(
+      choices && !acting
+        ? analyticsPurposes.filter(
+            (purpose) => choiceAnswer(choices, purpose, currentAnalyticsNoticeVersion) === undefined
+          )
+        : []
+    );
+  }
 
-  if (entered || !answers || !unanswered) return children;
-  return <AnalyticsConsentPage stored={answers} onEnter={() => setEntered(true)} />;
+  if (asked?.length && !acting) {
+    return <AnalyticsConsentPage purposes={asked} onEnter={() => setAsked([])} />;
+  }
+  return (
+    // The app shows while the account is read, and someone who has begun to type in it is not
+    // interrupted: they are asked at their next visit.
+    <div className="contents" onInputCapture={asked ? undefined : () => setAsked([])}>
+      {children}
+    </div>
+  );
 }
-
-const storedAnswers = (choices: Parameters<typeof choiceAnswer>[0]): ConsentAnswers => {
-  const answer = (purpose: AnalyticsPurpose) =>
-    choiceAnswer(choices, purpose, currentAnalyticsNoticeVersion);
-  return { analytics: answer('analytics'), replay: answer('replay') };
-};

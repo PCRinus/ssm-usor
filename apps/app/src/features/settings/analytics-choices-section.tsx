@@ -33,9 +33,9 @@ const purposeCopy: Record<AnalyticsPurpose, { label: string; about: ReactNode }>
       <>
         <p>
           Putem revedea ce s-a întâmplat pe ecranul tău, ca să aflăm unde se blochează oamenii.
-          Ascundem numele persoanelor, datele lor personale și ce scrii în câmpuri. Rămân vizibile
-          datele de lucru ale organizației, de exemplu firmele client, posturile și instrucțiunile,
-          cu textul pe care îl scrii în ele.
+          Ascundem numele persoanelor și datele lor personale. Rămân vizibile datele de lucru ale
+          organizației, de exemplu firmele client, posturile și instrucțiunile, cu textul pe care îl
+          scrii în ele.
         </p>
         <p>
           Înregistrările le vede doar echipa SSM Ușor. Nu evaluăm pe nimeni după ele și nu le arătăm

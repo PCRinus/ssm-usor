@@ -43,7 +43,7 @@ function MembershipGate() {
     return <Navigate to="/configurare" replace />;
   }
   return (
-    <AnalyticsConsentGate>
+    <AnalyticsConsentGate key={session?.user.id}>
       <AppShell />
     </AnalyticsConsentGate>
   );

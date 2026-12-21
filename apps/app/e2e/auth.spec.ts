@@ -69,15 +69,21 @@ test('a session loads the API identity, survives a reload, and signs out', async
 
   const initialIdentity = page.waitForResponse(meUrl);
   await page.goto('/dashboard');
-  expect((await initialIdentity).status()).toBe(200);
+  const identity = await initialIdentity;
+  expect(identity.status()).toBe(200);
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  // Asked once per environment, and again whenever the notice's version is raised.
-  const consent = page.getByTestId('analytics-consent');
-  await expect(greeting.or(consent)).toBeVisible();
-  if (await consent.isVisible()) {
-    await page.getByTestId('analytics-consent-analytics-no').check({ force: true });
-    await page.getByTestId('analytics-consent-replay-no').check({ force: true });
+  // Asked once per environment, as a refusal stands under every later notice. The dashboard may
+  // show for a moment before the questions do, so the account says whether they will.
+  const { analyticsChoices } = (await identity.json()) as {
+    analyticsChoices: Record<'analytics' | 'replay', unknown> | null;
+  };
+  const unanswered = (['analytics', 'replay'] as const).filter(
+    (purpose) => analyticsChoices && !analyticsChoices[purpose]
+  );
+  if (unanswered.length > 0) {
+    for (const purpose of unanswered)
+      await page.getByTestId(`analytics-consent-${purpose}-no`).check({ force: true });
     await page.getByTestId('analytics-consent-enter').click();
   }
   await expect(greeting).toBeVisible();

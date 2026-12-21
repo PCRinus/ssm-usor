@@ -1,7 +1,8 @@
 import { currentAnalyticsNoticeVersion } from '@ssm-usor/contracts';
+import { onlineManager } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { MeResponse } from '@/api/generated/api';
 import { meQueryKey } from '@/features/account/use-me';
@@ -24,13 +25,15 @@ const unanswered: Choices = { analytics: null, replay: null };
 function mount(
   me: Partial<MeResponse> = {},
   save?: (purpose: string) => Response | undefined,
-  path = '/actualizari'
+  path = '/actualizari',
+  readable?: Promise<void>
 ) {
   vi.stubGlobal('scrollTo', vi.fn());
   let stored = me.analyticsChoices === undefined ? unanswered : me.analyticsChoices;
   const saved: unknown[] = [];
+  const readMe = () => Response.json(meRecord({ ...me, analyticsChoices: stored }));
   mockApi((init, { pathname }) => {
-    if (pathname === '/me') return Response.json(meRecord({ ...me, analyticsChoices: stored }));
+    if (pathname === '/me') return readable ? readable.then(readMe) : readMe();
     const purpose = /^\/me\/analytics-choices\/(\w+)$/.exec(pathname)?.[1];
     if (!purpose || init?.method !== 'PUT') return undefined;
     const body = JSON.parse(String(init.body)) as { granted: boolean };
@@ -83,20 +86,22 @@ describe('the analytics questions on the way in', () => {
     expect(screen.queryByTestId('analytics-consent')).toBeNull();
   });
 
-  it('come back for a grant under an earlier notice, with the other answer kept', async () => {
-    const { user } = mount({
+  it('come back alone for a grant under an earlier notice, beside a refusal', async () => {
+    const { saved, user } = mount({
       analyticsChoices: { analytics: answer(false), replay: answer(true, '2026-01-01') },
     });
     const button = await enter();
-    expect(radio('analytics-consent-analytics-no').checked).toBe(true);
-    expect(radio('analytics-consent-replay-yes').checked).toBe(false);
+    expect(screen.queryByTestId('analytics-consent-analytics-no')).toBeNull();
+    expect(screen.getByText('Răspunde la întrebare ca să continui.')).toBeTruthy();
     await user.click(radio('analytics-consent-replay-yes'));
-    expect(button.disabled).toBe(false);
+    await user.click(button);
+    await shell();
+    expect(saved).toHaveLength(1);
   });
 
-  it('let the person in, or try again, when an answer is not saved', async () => {
+  it('keep what was saved when the other answer was not, and can be sent again', async () => {
     let fails = true;
-    const { saved, user } = mount({}, (purpose) =>
+    const { runtime, saved, user } = mount({}, (purpose) =>
       fails && purpose === 'replay' ? failed() : undefined
     );
     await user.click(await screen.findByTestId('analytics-consent-analytics-yes'));
@@ -105,11 +110,45 @@ describe('the analytics questions on the way in', () => {
     const error = await screen.findByTestId('analytics-consent-error');
     expect(error.textContent).toContain('Nu am putut salva răspunsurile.');
     expect((await enter()).disabled).toBe(false);
+    expect(
+      runtime.queryClient.getQueryData<MeResponse>(meQueryKey('user-one'))?.analyticsChoices
+    ).toEqual({ analytics: answer(true), replay: null });
 
     fails = false;
     await user.click(screen.getByRole('button', { name: 'Încearcă din nou' }));
     await shell();
     expect(saved).toHaveLength(4);
+  });
+
+  it('let the person in offline', async () => {
+    const { user } = mount({}, () => {
+      throw new TypeError('Failed to fetch');
+    });
+    const button = await enter();
+    onlineManager.setOnline(false);
+    onTestFinished(() => onlineManager.setOnline(true));
+    await user.click(radio('analytics-consent-analytics-no'));
+    await user.click(radio('analytics-consent-replay-no'));
+    await user.click(button);
+    await screen.findByTestId('analytics-consent-error');
+    await user.click(await enter());
+    await shell();
+  });
+
+  it('wait for the next visit of someone who typed before the account was read', async () => {
+    let answerMe = () => {};
+    const readable = new Promise<void>((resolve) => (answerMe = resolve));
+    const { runtime, user } = mount({}, undefined, '/clienti/nou', readable);
+    const name = await screen.findByTestId<HTMLInputElement>('client-legal-name');
+    await user.type(name, 'Alfa');
+    answerMe();
+    await waitFor(() =>
+      expect(
+        runtime.queryClient.getQueryData<MeResponse>(meQueryKey('user-one'))?.analyticsChoices
+      ).toEqual(unanswered)
+    );
+    expect(screen.getByTestId<HTMLInputElement>('client-legal-name').value).toBe('Alfa');
+    expect(screen.queryByTestId('analytics-consent')).toBeNull();
   });
 
   it('enter without saving after a failure', async () => {
@@ -120,7 +159,7 @@ describe('the analytics questions on the way in', () => {
     await screen.findByTestId('analytics-consent-error');
     await user.click(await enter());
     await shell();
-    expect(saved).toHaveLength(1);
+    expect(saved).toHaveLength(2);
     expect(
       runtime.queryClient.getQueryData<MeResponse>(meQueryKey('user-one'))?.analyticsChoices
     ).toEqual(unanswered);

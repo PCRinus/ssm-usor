@@ -1,8 +1,4 @@
-import {
-  type AnalyticsPurpose,
-  analyticsPurposes,
-  currentAnalyticsNoticeVersion,
-} from '@ssm-usor/contracts';
+import { type AnalyticsPurpose, currentAnalyticsNoticeVersion } from '@ssm-usor/contracts';
 import { AnswerPair } from '@ssm-usor/ui/components/answer-pair';
 import { Button } from '@ssm-usor/ui/components/button';
 import { Notice } from '@ssm-usor/ui/components/notice';
@@ -14,7 +10,8 @@ import { useApi } from '@/api/use-api';
 import { PublicFrame, PublicFrameAction } from '@/app/public-frame';
 import { privacyPolicyUrl } from '@/features/settings/analytics-choices-section';
 
-export type ConsentAnswers = Record<AnalyticsPurpose, boolean | undefined>;
+// A request that hangs would keep the person out as surely as an error would.
+const saveTimeout = 15_000;
 
 const questions: Record<AnalyticsPurpose, { title: string; about: string }> = {
   analytics: {
@@ -24,41 +21,57 @@ const questions: Record<AnalyticsPurpose, { title: string; about: string }> = {
   replay: {
     title: 'Înregistrarea sesiunilor',
     about:
-      'Putem revedea ce s-a întâmplat pe ecranul tău, ca să aflăm unde te-ai blocat. Numele persoanelor, datele personale și ce scrii în câmpuri sunt ascunse. Firmele client, posturile și instrucțiunile se văd.',
+      'Putem revedea ce s-a întâmplat pe ecranul tău, ca să aflăm unde te-ai blocat. Numele persoanelor și datele lor personale sunt ascunse. Datele de lucru se văd, de exemplu firmele client, posturile și instrucțiunile, cu textul pe care îl scrii în ele.',
   },
 };
 
 export function AnalyticsConsentPage({
-  stored,
+  purposes,
   onEnter,
 }: {
-  stored: ConsentAnswers;
+  purposes: AnalyticsPurpose[];
   onEnter: () => void;
 }) {
   const { request, queryClient, key } = useApi();
-  const [answers, setAnswers] = useState(stored);
+  const [answers, setAnswers] = useState<Partial<Record<AnalyticsPurpose, boolean>>>({});
   const save = useMutation({
-    mutationFn: async ({ analytics, replay }: Record<AnalyticsPurpose, boolean>) => {
-      const answer = (purpose: AnalyticsPurpose, granted: boolean) =>
-        setMyAnalyticsChoice(
-          purpose,
-          { granted, noticeVersion: currentAnalyticsNoticeVersion },
-          request
-        );
-      await answer('analytics', analytics);
-      return answer('replay', replay);
-    },
-    // A read started before the save would land after it and ask again.
-    onSuccess: async (analyticsChoices) => {
+    // Offline, a mutation waits for the network by default, and would keep the person out.
+    networkMode: 'always',
+    // Both at once: a second request sent after an account switch would carry the other account.
+    mutationFn: async (given: [AnalyticsPurpose, boolean][]) => {
+      const results = await Promise.allSettled(
+        given.map(async ([purpose, granted]) => {
+          const saved = await setMyAnalyticsChoice(
+            purpose,
+            { granted, noticeVersion: currentAnalyticsNoticeVersion },
+            { ...request, signal: AbortSignal.timeout(saveTimeout) }
+          );
+          // Its answer may predate the other request's, so only its own purpose is taken.
+          return { [purpose]: saved[purpose] };
+        })
+      );
+      const saved = results.flatMap((result) =>
+        result.status === 'fulfilled' ? [result.value] : []
+      );
       const queryKey = key(getGetMeQueryKey());
+      // A read started before the save would land after it and bring the unanswered choices back.
       await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData<MeResponse>(queryKey, (me) => me && { ...me, analyticsChoices });
-      onEnter();
+      queryClient.setQueryData<MeResponse>(queryKey, (me) =>
+        me?.analyticsChoices
+          ? { ...me, analyticsChoices: Object.assign({}, me.analyticsChoices, ...saved) }
+          : me
+      );
+      const failure = results.find((result) => result.status === 'rejected');
+      if (failure) throw failure.reason;
     },
+    onSuccess: onEnter,
   });
-  const { analytics, replay } = answers;
-  const complete = analytics !== undefined && replay !== undefined;
-  const submit = () => complete && save.mutate({ analytics, replay });
+  const given = purposes.flatMap((purpose): [AnalyticsPurpose, boolean][] => {
+    const granted = answers[purpose];
+    return granted === undefined ? [] : [[purpose, granted]];
+  });
+  const complete = given.length === purposes.length;
+  const submit = () => save.mutate(given);
 
   return (
     <PublicFrame
@@ -67,7 +80,7 @@ export function AnalyticsConsentPage({
       description="Alegi ce poate vedea echipa SSM Ușor. Aplicația merge la fel, orice răspunzi."
     >
       <div className="grid gap-5 divide-y">
-        {analyticsPurposes.map((purpose) => (
+        {purposes.map((purpose) => (
           <Question
             key={purpose}
             purpose={purpose}
@@ -114,7 +127,9 @@ export function AnalyticsConsentPage({
           <p className="text-center text-[0.8125rem] leading-5 text-muted-foreground">
             {save.isError
               ? 'Poți intra și acum. Te întrebăm din nou data viitoare.'
-              : 'Răspunde la ambele întrebări ca să continui.'}
+              : purposes.length > 1
+                ? 'Răspunde la ambele întrebări ca să continui.'
+                : 'Răspunde la întrebare ca să continui.'}
           </p>
         )}
       </div>
