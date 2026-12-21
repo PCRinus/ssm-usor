@@ -105,7 +105,14 @@ export function createCaptureSession({ token, recording }: CaptureSessionOptions
 
   const permits = (purpose: Grant) => (purpose === 'identity' ? anyAllowed() : allowed[purpose]);
 
-  function beforeSend(event: CaptureResult | null) {
+  // PostHog looks up the city and coordinates of the IP address as an event arrives, before its
+  // "Discard client IP data" setting drops the address, unless the event asks it not to.
+  function beforeSend(event: CaptureResult | null): CaptureResult | null {
+    const kept = privateCopy(event);
+    return kept && { ...kept, properties: { ...kept.properties, $geoip_disable: true } };
+  }
+
+  function privateCopy(event: CaptureResult | null) {
     // Whatever the SDK captures before the session runs as the account belongs to no one who
     // allowed it.
     if (!event || !subject || event.properties.distinct_id !== subject.accountId) return null;
