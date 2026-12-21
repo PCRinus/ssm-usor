@@ -7,9 +7,8 @@ import { listSliceFiles as defaultListSliceFiles } from './collect';
 import { type OrganizationExportQueueDeps, resendNextForDonePart } from './queue';
 import type { ArchiveFileSource, ListSliceFiles, SliceExport, SliceTarget } from './slice-source';
 
-// Leave 8 MiB outside this budget for the emitted chunk while it uploads, so the reads in flight
-// plus the pending and uploading chunks stay within 24 MiB per slice in steady state
-// (peaking around 41 MiB when a single 25 MiB upload is admitted alone).
+// Two full chunks can sit outside this budget, one uploading and one waiting for it, so a slice
+// holds at most 32 MiB, or about 41 MiB when a single 25 MiB upload is admitted alone.
 export const defaultReadAheadBudgetBytes = 16 * 1024 * 1024;
 // A Worker invocation waits for the headers of six requests at once and queues the rest.
 export const defaultMaxReadAheadFiles = 6;
@@ -105,7 +104,6 @@ export async function runOrganizationExportSlice(
   const writer = createPartWriter();
   const uploadedChunks: PartChunkDescriptor[] = [];
   const runtimeOmissions: string[] = [];
-  // One chunk uploads while the next is read and filled; the budget above leaves room for it.
   let uploading: Promise<void> = Promise.resolve();
   async function uploadChunk(chunk: Uint8Array, index: number) {
     const path = `parts/${exportRow!.id}/${partRow!.id}/${attemptId}/${index}`;

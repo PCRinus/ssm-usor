@@ -161,21 +161,24 @@ function fileStore(
    */
   function batchReader(bucket: string, context: string) {
     const paths: string[] = [];
-    const batches: Promise<(string | null)[]>[] = [];
+    const batches: Promise<Map<string | null, string>>[] = [];
 
     async function signBatch(start: number) {
       const { data } = await storage
         .from(bucket)
         .createSignedUrls(paths.slice(start, start + signBatchSize), 3600);
-      return (data ?? []).map((link) => (link.error ? null : link.signedUrl));
+      return new Map(
+        (data ?? []).flatMap((link) =>
+          link.error || !link.signedUrl ? [] : [[link.path, link.signedUrl] as const]
+        )
+      );
     }
 
     return (path: string, maxBytes: number) => {
-      const index = paths.push(path) - 1;
+      const batch = Math.floor((paths.push(path) - 1) / signBatchSize);
       return async () => {
-        const batch = Math.floor(index / signBatchSize);
         batches[batch] ??= signBatch(batch * signBatchSize);
-        const link = (await batches[batch])[index % signBatchSize];
+        const link = (await batches[batch]).get(path);
         // Signed alone, a file the batch could not sign answers its own error.
         return link ? readSigned(link, context, maxBytes) : read(bucket, path, context, maxBytes);
       };

@@ -1727,10 +1727,16 @@ describe('organization export engine: join', () => {
     });
     const removed: string[] = [];
     let writes = 0;
+    const nextFile = makeFile('Biblioteca/Procedura.docx', 'Q'.repeat(2000));
+    let nextFileRead = () => {};
+    const whenNextFileRead = new Promise<void>((resolve) => {
+      nextFileRead = resolve;
+    });
     const files = {
       ...backend.deps.files,
       writeOrganizationExportChunk: async (path: string, bytes: Uint8Array) => {
         writes += 1;
+        if (writes === 1) await whenNextFileRead;
         if (writes === 2) throw new ApiError('service_unavailable');
         await backend.deps.files.writeOrganizationExportChunk(path, bytes);
       },
@@ -1745,10 +1751,20 @@ describe('organization export engine: join', () => {
         { exportId, partId: part1Id },
         {
           listFiles: async () => ({
-            files: [makeFile('Biblioteca/Instructiune.docx', 'P'.repeat(4000))],
+            files: [
+              makeFile('Biblioteca/Instructiune.docx', 'P'.repeat(1200)),
+              {
+                ...nextFile,
+                read: (omit) => {
+                  nextFileRead();
+                  return nextFile.read(omit);
+                },
+              },
+            ],
             omissions: [],
           }),
           chunkSize: 1024,
+          maxReadAheadFiles: 1,
           createAttemptId: () => 'attempt',
         }
       )
