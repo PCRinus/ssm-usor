@@ -9,7 +9,15 @@ import {
   DropdownMenuTrigger,
 } from '@ssm-usor/ui/components/dropdown-menu';
 import { cn } from '@ssm-usor/ui/lib/utils';
-import { Lock, MoreHorizontal, Pencil, PenLine, Trash2 } from 'lucide-react';
+import {
+  LoaderCircle,
+  Lock,
+  MoreHorizontal,
+  Pencil,
+  PenLine,
+  RotateCw,
+  Trash2,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { CellNote } from '@/components/data-table/cell-note';
@@ -63,6 +71,9 @@ export function TrainingActions({
   locks,
   label,
   testId,
+  checking = false,
+  checkFailed = false,
+  onRetryCheck,
   onOpenChange,
   onEdit,
   onDelete,
@@ -70,11 +81,16 @@ export function TrainingActions({
   locks: ReturnType<typeof trainingLocks>;
   label: string;
   testId: string;
+  checking?: boolean;
+  checkFailed?: boolean;
+  onRetryCheck?: () => void;
   onOpenChange?: (open: boolean) => void;
   onEdit: () => void;
   onDelete: () => void;
 }) {
   const lock = locks.edit ?? locks.delete;
+  const editDisabled = locks.edit !== null || checking || checkFailed;
+  const deleteDisabled = locks.delete !== null || checking || checkFailed;
   return (
     <DropdownMenu onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
@@ -97,18 +113,48 @@ export function TrainingActions({
             {lock}
           </DropdownMenuLabel>
         )}
-        <DropdownMenuItem
-          data-testid={`${testId}-edit`}
-          disabled={locks.edit !== null}
-          onSelect={onEdit}
-        >
+        {checking && (
+          <DropdownMenuLabel
+            data-testid={`${testId}-checking`}
+            className="text-xs font-normal text-muted-foreground"
+          >
+            <LoaderCircle
+              aria-hidden="true"
+              className="mr-1 inline size-3.5 animate-spin align-[-2px]"
+            />
+            Se verifică semnăturile…
+          </DropdownMenuLabel>
+        )}
+        {checkFailed && (
+          <>
+            <DropdownMenuLabel
+              data-testid={`${testId}-check-error`}
+              className="text-xs font-normal text-destructive-foreground"
+            >
+              Nu am putut verifica semnăturile.
+            </DropdownMenuLabel>
+            {onRetryCheck && (
+              <DropdownMenuItem
+                data-testid={`${testId}-check-retry`}
+                onSelect={(event) => {
+                  event.preventDefault();
+                  onRetryCheck();
+                }}
+              >
+                <RotateCw aria-hidden="true" />
+                Încearcă din nou
+              </DropdownMenuItem>
+            )}
+          </>
+        )}
+        <DropdownMenuItem data-testid={`${testId}-edit`} disabled={editDisabled} onSelect={onEdit}>
           <Pencil aria-hidden="true" />
           Modifică
         </DropdownMenuItem>
         <DropdownMenuItem
           data-testid={`${testId}-delete`}
           variant="destructive"
-          disabled={locks.delete !== null}
+          disabled={deleteDisabled}
           onSelect={onDelete}
         >
           <Trash2 aria-hidden="true" />

@@ -105,6 +105,48 @@ describe('produceScene structural sharing', () => {
     expect(base.walls.some((w) => w.id === 'w_new')).toBe(false);
   });
 
+  it('unwraps nested proxies when a filtered array is read again before finalizing', () => {
+    const base = createStarterPlan('birou_parter');
+    const removedId = base.symbols[0]!.id;
+    const keptSymbol = base.symbols[1]!;
+
+    const next = produceScene(base, (draft) => {
+      draft.symbols = draft.symbols.filter((s) => s.id !== removedId);
+      const found = draft.symbols.find((s) => s.id === keptSymbol.id);
+      expect(found?.id).toBe(keptSymbol.id);
+    });
+
+    expect(() => structuredClone(next)).not.toThrow();
+    expect(next.symbols[0]).toBe(keptSymbol);
+  });
+
+  it('unwraps nested proxies inside newly created plain objects spread from a draft', () => {
+    const base = createStarterPlan('plan_gol');
+    base.rooms.push({
+      id: 'poly_src',
+      x: 100,
+      y: 100,
+      w: 120,
+      h: 80,
+      points: [
+        { x: 100, y: 100 },
+        { x: 220, y: 100 },
+        { x: 220, y: 180 },
+      ],
+      label: 'Original',
+      kind: 'office',
+    });
+
+    const next = produceScene(base, (draft) => {
+      draft.rooms.push({ ...draft.rooms[0]!, id: 'poly_copy' });
+    });
+
+    expect(() => structuredClone(next)).not.toThrow();
+    expect(next.rooms).toHaveLength(2);
+    expect(next.rooms[1]!.id).toBe('poly_copy');
+    expect(next.rooms[1]!.points).toBe(base.rooms[0]!.points);
+  });
+
   it('returns the exact base scene reference on a no-op updater', () => {
     const base = createStarterPlan('birou_parter');
     const next = produceScene(base, (draft) => {

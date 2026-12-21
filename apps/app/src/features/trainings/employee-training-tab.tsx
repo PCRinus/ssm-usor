@@ -611,14 +611,17 @@ function OwnTrainingActions({
   onDelete: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const signatures = useRecordSignatures(
-    clientId,
-    record.id,
-    record.training.source === 'app' && open
-  );
+  const baseLocks = trainingLocks(record);
+  const needsSignatures =
+    record.training.source === 'app' && (baseLocks.edit === null || baseLocks.delete === null);
+  const signatures = useRecordSignatures(clientId, record.id, needsSignatures && open);
+  const awaitingSignatures = needsSignatures && signatures.data === undefined;
   return (
     <TrainingActions
       locks={trainingLocks(record, signatures.data)}
+      checking={awaitingSignatures && (signatures.isFetching || !signatures.isError)}
+      checkFailed={awaitingSignatures && signatures.isError && !signatures.isFetching}
+      onRetryCheck={() => void signatures.refetch()}
       label={trainingLabel(record.training)}
       testId="training-record"
       onOpenChange={setOpen}

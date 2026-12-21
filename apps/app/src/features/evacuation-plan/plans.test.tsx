@@ -1,5 +1,5 @@
 import { createStarterPlan, type EvacuationPlanScene } from '@ssm-usor/evacuation-plan';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -241,19 +241,74 @@ describe('evacuation plan directory', () => {
       expect(screen.getByTestId('plans-total').textContent).toContain('1 plan · 1 client')
     );
   });
-  it('renders lightweight format thumbnails without per-row scene fetches on list load', async () => {
-    const other = {
-      ...plan,
-      id: crypto.randomUUID(),
-      levelTitle: 'Etaj 1',
-      paperFormat: 'A4' as const,
-    };
-    setup([plan, other]);
-    const table = within(await screen.findByRole('table'));
-    const thumbs = table.getAllByTestId('plan-thumbnail');
-    expect(thumbs.map((thumb) => thumb.dataset.format)).toEqual(['A3', 'A4']);
-    expect(requestsTo(`/evacuation-plans/${plan.id}`, 'GET')).toHaveLength(0);
-    expect(requestsTo(`/evacuation-plans/${other.id}`, 'GET')).toHaveLength(0);
+  it('defers thumbnail scene fetches until visible, renders PosterPreviewSvg, and caches revisits', async () => {
+    const observers: Array<{
+      node: Element;
+      report: IntersectionObserverCallback;
+      disconnect: ReturnType<typeof vi.fn>;
+    }> = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        disconnect = vi.fn();
+        constructor(private report: IntersectionObserverCallback) {}
+        observe(node: Element) {
+          observers.push({ node, report: this.report, disconnect: this.disconnect });
+        }
+        unobserve() {}
+      }
+    );
+    try {
+      const other = {
+        ...plan,
+        id: crypto.randomUUID(),
+        levelTitle: 'Etaj 1',
+        paperFormat: 'A4' as const,
+      };
+      const user = userEvent.setup();
+      setup([plan, other]);
+      const table = within(await screen.findByRole('table'));
+      const thumbs = table.getAllByTestId('plan-thumbnail');
+      expect(thumbs).toHaveLength(2);
+      expect(requestsTo(`/evacuation-plans/${plan.id}`, 'GET')).toHaveLength(0);
+      expect(requestsTo(`/evacuation-plans/${other.id}`, 'GET')).toHaveLength(0);
+
+      const first = observers[0]!;
+      act(() => {
+        first.report(
+          [{ isIntersecting: true, target: first.node } as IntersectionObserverEntry],
+          {} as IntersectionObserver
+        );
+      });
+
+      await waitFor(() =>
+        expect(requestsTo(`/evacuation-plans/${plan.id}`, 'GET')).toHaveLength(1)
+      );
+      await waitFor(() => expect(thumbs[0]!.querySelector('svg[viewBox]')).not.toBeNull());
+      expect(first.disconnect).toHaveBeenCalled();
+      expect(requestsTo(`/evacuation-plans/${other.id}`, 'GET')).toHaveLength(0);
+
+      await user.click(table.getAllByRole('link', { name: 'Editează' })[0]!);
+      await screen.findByTestId('evacuation-topbar');
+      expect(requestsTo(`/evacuation-plans/${plan.id}`, 'GET')).toHaveLength(2);
+
+      await user.click(screen.getByTestId('page-back'));
+      const refreshedTable = within(await screen.findByRole('table'));
+      const revisitedThumbs = refreshedTable.getAllByTestId('plan-thumbnail');
+      const revisitedFirst = observers.find((entry) => entry.node === revisitedThumbs[0])!;
+      act(() => {
+        revisitedFirst.report(
+          [{ isIntersecting: true, target: revisitedFirst.node } as IntersectionObserverEntry],
+          {} as IntersectionObserver
+        );
+      });
+
+      await waitFor(() => expect(revisitedThumbs[0]!.querySelector('svg[viewBox]')).not.toBeNull());
+      expect(requestsTo(`/evacuation-plans/${plan.id}`, 'GET')).toHaveLength(2);
+      expect(requestsTo(`/evacuation-plans/${other.id}`, 'GET')).toHaveLength(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('fetches a fresh drawing before editing a cached plan', async () => {
