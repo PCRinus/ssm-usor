@@ -828,6 +828,56 @@ describe('the client administrator', () => {
     ]);
   });
 
+  it('defers signed agreement rows and file-link fetches until opened on demand', async () => {
+    const signedEmployee = '6f0c3e43-0c1b-4f4b-8a1e-0000000000e4';
+    mockQuery(useListPortalSigningAgreements, {
+      items: [
+        awaiting(first, 'Pop'),
+        {
+          employee: { id: signedEmployee, lastName: 'Marin', firstName: 'Dan' },
+          awaitingEmployer: false,
+          agreement: {
+            ...agreementAwaitingEmployer,
+            state: 'signed_electronically',
+            employerSignedAt: '2026-10-18T09:00:00Z',
+            signedAt: '2026-10-18T09:00:00Z',
+            awaiting: null,
+          },
+        },
+      ],
+    });
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue({} as Window);
+    try {
+      const user = userEvent.setup();
+      mountPortal(signedIn(), '/angajati/semnaturi');
+      const initialRows = await screen.findAllByTestId('agreement-row');
+      expect(initialRows).toHaveLength(1);
+      expect(getPortalEmployeeSigningAgreementLink).not.toHaveBeenCalled();
+
+      await user.click(screen.getByText('Un act adițional semnat electronic de ambele părți'));
+      const allRows = await screen.findAllByTestId('agreement-row');
+      expect(allRows).toHaveLength(2);
+      expect(getPortalEmployeeSigningAgreementLink).not.toHaveBeenCalled();
+
+      await user.click(within(allRows[1]!).getByTestId('agreement-pdf'));
+      await waitFor(() =>
+        expect(getPortalEmployeeSigningAgreementLink).toHaveBeenCalledWith(
+          administrator.participantId,
+          signedEmployee,
+          expect.objectContaining({ baseUrl: 'http://localhost:8787' })
+        )
+      );
+      expect(openSpy).toHaveBeenCalledWith(expect.stringContaining('/files/download?'), '_blank');
+      const openedUrl = new URL(openSpy.mock.calls[0]![0] as string);
+      expect(openedUrl.searchParams.get('source')).toBe(
+        'https://files.example.test/signed/employee-agreement'
+      );
+      expect(openedUrl.searchParams.get('disposition')).toBe('inline');
+    } finally {
+      openSpy.mockRestore();
+    }
+  });
+
   it('signs their own agreement as the employee when the administrator is one', async () => {
     const both = { ...administrator, employeeId };
     mockQuery(useGetPortalMe, portalMe(both));
