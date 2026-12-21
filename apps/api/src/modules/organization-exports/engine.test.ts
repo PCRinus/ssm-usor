@@ -1612,26 +1612,27 @@ describe('organization export engine: join', () => {
     expect(deliveries).toBe(lastDelivery);
     expect(exportRow.last_progressed_at).toBe('2026-12-20T11:55:00.000Z');
 
-    vi.useFakeTimers();
-    try {
-      vi.setSystemTime(new Date(clockMs + 3 * 60 * 1000));
-      const dlqMsg = {
-        id: 'j-loop',
-        body: { type: 'join', exportId },
-        attempts: 1,
-        acked: false,
-        ack() {
-          this.acked = true;
-        },
-        retry() {},
-      };
-      await consumeOrganizationExportDeadLetters({ messages: [dlqMsg] }, backend.env, backend.deps);
-      expect(dlqMsg.acked).toBe(true);
-      expect(exportRow.state).toBe('failed');
-      expect(backend.sentAlerts[0]?.lines).toContain('Reason: dead_letter_join');
-    } finally {
-      vi.useRealTimers();
-    }
+    const errored = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let acked = false;
+    const deadLetter = {
+      id: 'j-loop',
+      body: { type: 'join', exportId },
+      attempts: 1,
+      ack() {
+        acked = true;
+      },
+      retry() {},
+    };
+    await consumeOrganizationExportDeadLetters(
+      { messages: [deadLetter] },
+      backend.env,
+      backend.deps
+    );
+    expect(acked).toBe(true);
+    // Left to the watchdog, which its untouched last_progressed_at lets see the stall.
+    expect(exportRow.state).toBe('preparing');
+    expect(backend.sentQueueCalls).toEqual([]);
+    errored.mockRestore();
   });
 
   it('stamps last_progressed_at only when the upload offset advances, never on lease claim alone', async () => {
