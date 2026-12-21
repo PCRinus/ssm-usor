@@ -375,7 +375,7 @@ function setupUpstream(
     records?: unknown[];
     ssmSheets?: unknown[];
     suSheets?: unknown[];
-    sheetRows?: unknown[];
+    sheetRows?: Record<string, unknown>[];
     trainingSignatures?: unknown[];
     agreement?: unknown;
     agreementSignatures?: unknown[];
@@ -402,7 +402,8 @@ function setupUpstream(
       if (domain === 'eq.su') return options.suSheets ?? [];
       return [];
     },
-    '/rest/v1/signed_sheet_rows': () => options.sheetRows ?? [],
+    '/rest/v1/signed_sheet_rows': () =>
+      (options.sheetRows ?? []).map((row) => ({ voided_at: null, ...row })),
     '/rest/v1/training_signatures': () => options.trainingSignatures ?? [],
     '/rest/v1/employee_signing_agreements': () => options.agreement ?? null,
     '/rest/v1/agreement_signatures': () => options.agreementSignatures ?? [],
@@ -860,6 +861,31 @@ describe('GET /portal/participants/:participantId/archive', () => {
     });
   });
 
+  it('leaves out an uncertified sheet, and a sheet whose signed training moved to another one', async () => {
+    const uncertifiedSheetId = 's1s1s1s1-0000-4000-8000-000000000021';
+    const abandonedSheetId = 's1s1s1s1-0000-4000-8000-000000000022';
+    setupUpstream({
+      ssmSheets: [
+        makeSheet(uncertifiedSheetId, 'ssm', 1, 'sheets/uncertified.pdf', { certified_at: null }),
+        makeSheet(abandonedSheetId, 'ssm', 2, 'sheets/abandoned.pdf'),
+      ],
+      sheetRows: [
+        { signed_sheet_id: uncertifiedSheetId, training_record_id: ssmRecordId },
+        {
+          signed_sheet_id: abandonedSheetId,
+          training_record_id: ssmRecordId,
+          voided_at: '2026-01-07T08:00:00Z',
+        },
+      ],
+      trainingSignatures: [electronicTrainingSig(ssmRecordId)],
+    });
+
+    const response = await apiRequest(archivePath, {}, buildEnv({ PDF_CONVERSION: undefined }));
+    expect(response.status).toBe(200);
+    const files = unzipSync(new Uint8Array(await response.arrayBuffer()));
+    expect(Object.keys(files)).toEqual(['Datele mele.txt']);
+  });
+
   it('includes paper-signed addendum scan and keeps unsigned, voided-only, paper-only sheets and test sheets out', async () => {
     const voidedSheetId = 's1s1s1s1-0000-4000-8000-000000000011';
     const paperSheetId = 's1s1s1s1-0000-4000-8000-000000000012';
@@ -1223,6 +1249,7 @@ describe('GET /portal/participants/:participantId/archive', () => {
       id: `row-${String(i + 1).padStart(4, '0')}`,
       signed_sheet_id: ssmSheetId,
       training_record_id: recordIds[i % uniqueRecords]!,
+      voided_at: null,
     }));
     const allSignatures = Array.from({ length: totalRows }, (_, i) =>
       electronicTrainingSig(recordIds[i % uniqueRecords]!, {

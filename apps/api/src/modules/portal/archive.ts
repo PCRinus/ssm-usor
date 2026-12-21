@@ -298,16 +298,20 @@ async function readTrainingSignatures(
   sheets: StoredSheet[]
 ): Promise<{
   recordIdsBySheet: Map<string, Set<string>>;
+  liveRecordIdsBySheet: Map<string, Set<string>>;
   signatures: TrainingSignatureRow[];
 }> {
   const recordIdsBySheet = new Map<string, Set<string>>();
-  if (sheets.length === 0) return { recordIdsBySheet, signatures: [] };
+  // A corrected training can move to another sheet; the voided row it leaves behind still names
+  // it, and must not make the old sheet look signed.
+  const liveRecordIdsBySheet = new Map<string, Set<string>>();
+  if (sheets.length === 0) return { recordIdsBySheet, liveRecordIdsBySheet, signatures: [] };
   const sheetRows = await inBatches(
     sheets.map((sheet) => sheet.id),
     (batch, from, to) =>
       db
         .from('signed_sheet_rows')
-        .select('id, signed_sheet_id, training_record_id')
+        .select('id, signed_sheet_id, training_record_id, voided_at')
         .in('signed_sheet_id', batch)
         .eq('client_id', ids.clientId)
         .order('id')
@@ -318,11 +322,15 @@ async function readTrainingSignatures(
   for (const row of sheetRows) {
     if (!row.training_record_id) continue;
     allRecordIds.add(row.training_record_id);
-    const set = recordIdsBySheet.get(row.signed_sheet_id) ?? new Set<string>();
-    set.add(row.training_record_id);
-    recordIdsBySheet.set(row.signed_sheet_id, set);
+    for (const map of row.voided_at === null
+      ? [recordIdsBySheet, liveRecordIdsBySheet]
+      : [recordIdsBySheet]) {
+      const set = map.get(row.signed_sheet_id) ?? new Set<string>();
+      set.add(row.training_record_id);
+      map.set(row.signed_sheet_id, set);
+    }
   }
-  if (allRecordIds.size === 0) return { recordIdsBySheet, signatures: [] };
+  if (allRecordIds.size === 0) return { recordIdsBySheet, liveRecordIdsBySheet, signatures: [] };
   const signatures = await inBatches<TrainingSignatureRow>(
     [...allRecordIds],
     (batch, from, to) =>
@@ -340,7 +348,7 @@ async function readTrainingSignatures(
     'portal archive training evidence'
   );
   signatures.sort(bySignedAtThenId);
-  return { recordIdsBySheet, signatures };
+  return { recordIdsBySheet, liveRecordIdsBySheet, signatures };
 }
 
 async function readAgreementSignatures(
@@ -524,15 +532,16 @@ export const getPortalEmployeeArchive: RouteHandler<
       .filter((row) => row.method === 'electronic' && row.voided_at === null)
       .map((row) => row.training_record_id)
   );
-  const sheetHasLiveElectronicSignature = (sheet: StoredSheet) => {
-    for (const recordId of trainingEvidence.recordIdsBySheet.get(sheet.id) ?? []) {
+  const isSignedSheet = (sheet: StoredSheet) => {
+    if (sheet.certifiedAt === null) return false;
+    for (const recordId of trainingEvidence.liveRecordIdsBySheet.get(sheet.id) ?? []) {
       if (liveElectronicRecordIds.has(recordId)) return true;
     }
     return false;
   };
   const sheetsByDomain: Record<TrainingDomain, StoredSheet[]> = {
-    ssm: candidateSheetsByDomain.ssm.filter(sheetHasLiveElectronicSignature),
-    su: candidateSheetsByDomain.su.filter(sheetHasLiveElectronicSignature),
+    ssm: candidateSheetsByDomain.ssm.filter(isSignedSheet),
+    su: candidateSheetsByDomain.su.filter(isSignedSheet),
   };
 
   const signaturesByTestSheet = new Map<string, TestSheetSignatureRow[]>();
