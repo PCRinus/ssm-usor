@@ -278,6 +278,31 @@ export async function everyRow<T>(
   }
 }
 
+// The ids travel in the request's address, and the hosted data API refuses one of some 400 ids.
+const idBatchSize = 100;
+
+export function idBatches(ids: readonly string[]) {
+  return Array.from({ length: Math.ceil(ids.length / idBatchSize) }, (_, index) =>
+    ids.slice(index * idBatchSize, (index + 1) * idBatchSize)
+  );
+}
+
+/** Every row of any number of ids, the batches read side by side and answered in order. */
+export async function everyRowOf<T>(
+  ids: readonly string[],
+  page: (
+    batch: string[],
+    from: number,
+    to: number
+  ) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  context: string
+) {
+  const batches = await Promise.all(
+    idBatches(ids).map((batch) => everyRow((from, to) => page(batch, from, to), context))
+  );
+  return batches.flat();
+}
+
 type Saved<T> = PromiseLike<{ data: T; error: PostgrestError | null }>;
 
 // Not an upsert: PostgREST's would also set the keys, which members may not update.

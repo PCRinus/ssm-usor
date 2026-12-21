@@ -12148,10 +12148,9 @@ export type Database = {
       issue_signature_requests: {
         Args: { p_requests: Json };
         Returns: {
-          id: string;
+          ids: string[];
           signer_account_id: string;
           slot: Database['public']['Enums']['signer_slot'];
-          training_record_id: string;
         }[];
       };
       issue_work_accident_dossier: {

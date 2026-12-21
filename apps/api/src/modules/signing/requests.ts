@@ -8,7 +8,7 @@ import type { Context } from 'hono';
 
 import type { Json } from '../../database.types';
 import { createAdminClient } from '../../lib/admin-db';
-import { type DataClient, fromDatabaseError } from '../../lib/db';
+import { type DataClient, everyRowOf, fromDatabaseError, idBatches } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { isImpersonating } from '../../lib/impersonation';
@@ -88,8 +88,6 @@ export async function planSignatureRequests(
   return { signers, directory };
 }
 
-type IssuedRow = { id: string; slot: SignerSlot; signer_account_id: string | null };
-
 type Replacement = {
   training_record_id: string;
   slot: SignerSlot;
@@ -99,14 +97,19 @@ type Replacement = {
 };
 
 async function withdrawnEmployees(db: DataClient, employeeIds: string[]) {
-  if (employeeIds.length === 0) return new Set<string>();
-  const { data, error } = await db
-    .from('employee_signing_agreements')
-    .select('employee_id')
-    .in('employee_id', employeeIds)
-    .eq('state', 'withdrawn');
-  if (error) throw fromDatabaseError(error, 'withdrawn signing agreements');
-  return new Set(data.map((row) => row.employee_id));
+  const rows = await everyRowOf(
+    employeeIds,
+    (batch, from, to) =>
+      db
+        .from('employee_signing_agreements')
+        .select('employee_id')
+        .in('employee_id', batch)
+        .eq('state', 'withdrawn')
+        .order('employee_id')
+        .range(from, to),
+    'withdrawn signing agreements'
+  );
+  return new Set(rows.map((row) => row.employee_id));
 }
 
 // A training typed from paper asks nobody: its signatures are on the paper. A slot whose live
@@ -132,18 +135,24 @@ export async function issueSignatureRequests(
   if (recordIds.length === 0) return 0;
 
   const [live, withdrawn] = await Promise.all([
-    db
-      .from('signature_requests')
-      .select('id, training_record_id, slot, state, signer_account_id')
-      .in('training_record_id', recordIds)
-      .neq('state', 'void'),
+    everyRowOf(
+      recordIds,
+      (batch, from, to) =>
+        db
+          .from('signature_requests')
+          .select('id, training_record_id, slot, state, signer_account_id')
+          .in('training_record_id', batch)
+          .neq('state', 'void')
+          .order('id')
+          .range(from, to),
+      'live signature requests'
+    ),
     withdrawnEmployees(
       db,
       training.training_records.map((record) => record.employee_id)
     ),
   ]);
-  if (live.error) throw fromDatabaseError(live.error, 'live signature requests');
-  const liveOf = new Map(live.data.map((row) => [`${row.training_record_id}:${row.slot}`, row]));
+  const liveOf = new Map(live.map((row) => [`${row.training_record_id}:${row.slot}`, row]));
 
   const { signers, directory } = plan;
   const wanted = training.training_records.flatMap((record) =>
@@ -183,11 +192,9 @@ export async function issueSignatureRequests(
     p_requests: replacements as unknown as Json,
   });
   if (issued.error) throw fromDatabaseError(issued.error, 'issue signature requests');
-  const rows: IssuedRow[] = issued.data.map((row) => ({
-    id: row.id,
-    slot: row.slot as SignerSlot,
-    signer_account_id: row.signer_account_id,
-  }));
+  const rows = issued.data.flatMap(({ ids, slot, signer_account_id }) =>
+    ids.map((id) => ({ id, slot, signer_account_id }))
+  );
 
   await notifySigners(c, db, directory, rows);
   return rows.length;
@@ -252,11 +259,19 @@ export async function notifySigners(
 
   // Members may insert requests but not change them; notified_at is the API's to set.
   try {
-    const { error } = await createAdminClient(c)
-      .from('signature_requests')
-      .update({ notified_at: new Date().toISOString() })
-      .in('id', notified);
-    if (error) console.error(`Signature requests notified_at failed: ${error.code ?? 'no code'}`);
+    const admin = createAdminClient(c);
+    const notifiedAt = new Date().toISOString();
+    await Promise.all(
+      idBatches(notified).map(async (batch) => {
+        const { error } = await admin
+          .from('signature_requests')
+          .update({ notified_at: notifiedAt })
+          .in('id', batch);
+        if (error) {
+          console.error(`Signature requests notified_at failed: ${error.code ?? 'no code'}`);
+        }
+      })
+    );
   } catch {
     console.error('Signature requests notified_at failed: no secret key.');
   }

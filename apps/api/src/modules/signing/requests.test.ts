@@ -125,6 +125,13 @@ type Issue = {
   reason: string | null;
 };
 
+// The training's own answer reads its slots' signers from the same table.
+const isLiveRead = ({ url }: { url: URL }) => url.searchParams.has('training_record_id');
+const liveOnly =
+  (rows: unknown[]): UpstreamRoute =>
+  (call) =>
+    isLiveRead(call) ? rows : [];
+
 const issued = () =>
   (callsTo('/rest/v1/rpc/issue_signature_requests', 'POST')[0]?.body as { p_requests: Issue[] })
     ?.p_requests;
@@ -161,15 +168,20 @@ function upstream(overrides: Record<string, UpstreamRoute> = {}) {
           ]
         : [trainingDetail],
     'GET /rest/v1/signature_requests': () => [],
-    '/rest/v1/rpc/issue_signature_requests': ({ body: payload }) =>
-      (payload as { p_requests: Issue[] }).p_requests
-        .filter((row) => row.signer_account_id)
-        .map((row) => ({
-          id: `f0000000-0000-4000-8000-${String((nextRequestId += 1)).padStart(12, '0')}`,
-          training_record_id: row.training_record_id,
-          slot: row.slot,
-          signer_account_id: row.signer_account_id,
-        })),
+    '/rest/v1/rpc/issue_signature_requests': ({ body: payload }) => {
+      const bySigner = new Map<
+        string,
+        { signer_account_id: string; slot: string; ids: string[] }
+      >();
+      for (const { slot, signer_account_id } of (payload as { p_requests: Issue[] }).p_requests) {
+        if (!signer_account_id) continue;
+        const key = `${signer_account_id}:${slot}`;
+        const row = bySigner.get(key) ?? { signer_account_id, slot, ids: [] };
+        row.ids.push(`f0000000-0000-4000-8000-${String((nextRequestId += 1)).padStart(12, '0')}`);
+        bySigner.set(key, row);
+      }
+      return [...bySigner.values()];
+    },
     'PATCH /rest/v1/signature_requests': () => [],
     '/rest/v1/employee_signing_agreements': () => [],
     '/rest/v1/training_records': () => [],
@@ -283,20 +295,55 @@ describe('requests issued when a training is saved', () => {
     expect(stamp!.body).toEqual({ notified_at: expect.any(String) });
   });
 
+  it('stamps the requests of a training of many people a hundred at a time', async () => {
+    const recordOf = (n: number) => `d0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    upstream({
+      '/rest/v1/trainings': ({ url }) =>
+        url.searchParams.get('select')!.startsWith('id,source')
+          ? [
+              {
+                id: trainingId,
+                source: 'app',
+                verifier_name: null,
+                training_records: Array.from({ length: 250 }, (_, n) => ({
+                  id: recordOf(n),
+                  employee_id: recordOf(n),
+                  admitted_on: null,
+                })),
+              },
+            ]
+          : [trainingDetail],
+    });
+
+    expect((await save()).status).toBe(201);
+
+    expect(issued()).toHaveLength(250);
+    expect(
+      callsTo('/rest/v1/signature_requests', 'PATCH').map(
+        ({ url }) => url.searchParams.get('id')!.split(',').length
+      )
+    ).toEqual([100, 100, 50]);
+    expect(
+      callsTo('/rest/v1/signature_requests', 'GET')
+        .filter(isLiveRead)
+        .map(({ url }) => url.searchParams.get('training_record_id')!.split(',').length)
+    ).toEqual([100, 100, 50]);
+  });
+
   it('leaves a slot with a live request alone, so a save after an edit issues only what it voided', async () => {
     upstream({
-      'GET /rest/v1/signature_requests': () => [
+      'GET /rest/v1/signature_requests': liveOnly([
         { training_record_id: ionRecord, slot: 'trainee' },
         { training_record_id: ionRecord, slot: 'trainer' },
         { training_record_id: ionRecord, slot: 'admitter' },
         { training_record_id: mariaRecord, slot: 'trainer' },
-      ],
+      ]),
     });
 
     const response = await save(body, `/clients/${clientId}/trainings/${trainingId}`, 'PUT');
 
     expect(response.status).toBe(200);
-    const [live] = callsTo('/rest/v1/signature_requests', 'GET');
+    const [live] = callsTo('/rest/v1/signature_requests', 'GET').filter(isLiveRead);
     expect(live!.url.searchParams.get('state')).toBe('neq.void');
     expect(
       issued()!.map(
@@ -314,14 +361,14 @@ describe('requests issued when a training is saved', () => {
       signer_account_id: signer,
     });
     upstream({
-      'GET /rest/v1/signature_requests': () => [
+      'GET /rest/v1/signature_requests': liveOnly([
         pending('a1', ionRecord, 'trainee', ionAccount),
         pending('a2', ionRecord, 'trainer', managerAccount),
         pending('a3', ionRecord, 'admitter', managerAccount),
         pending('a4', mariaRecord, 'trainee', mariaAccount),
         { ...pending('a5', mariaRecord, 'trainer', managerAccount), state: 'signed' },
         pending('a6', mariaRecord, 'admitter', managerAccount),
-      ],
+      ]),
     });
 
     const response = await save(
@@ -360,7 +407,7 @@ describe('requests issued when a training is saved', () => {
           : [trainingDetail],
     });
     expect((await save({ ...body, source: 'paper' })).status).toBe(201);
-    expect(callsTo('/rest/v1/signature_requests')).toHaveLength(0);
+    expect(callsTo('/rest/v1/signature_requests').filter(isLiveRead)).toHaveLength(0);
     expect(callsTo('/rest/v1/rpc/issue_signature_requests')).toHaveLength(0);
     expect(sendSignatureRequestEmail).not.toHaveBeenCalled();
   });

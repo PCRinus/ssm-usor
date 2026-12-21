@@ -626,12 +626,12 @@ describe('GET /clients/{clientId}/trainings/{trainingId}', () => {
     const trainerAccount = 'a0000000-0000-4000-8000-000000000003';
     const managerAccount = 'a0000000-0000-4000-8000-000000000004';
     mockUpstream({
-      requests: () =>
-        Response.json([
-          { slot: 'trainer', signer_account_id: trainerAccount },
-          { slot: 'admitter', signer_account_id: managerAccount },
-          { slot: 'trainer', signer_account_id: managerAccount },
-        ]),
+      requests: (_init, url) => {
+        const signer = { 'eq.trainer': trainerAccount, 'eq.admitter': managerAccount }[
+          url!.searchParams.get('slot')!
+        ];
+        return Response.json(signer ? [{ signer_account_id: signer }] : []);
+      },
     });
 
     const body = trainingResponseSchema.parse(await (await request(trainingPath)).json());
@@ -643,7 +643,9 @@ describe('GET /clients/{clientId}/trainings/{trainingId}', () => {
     });
     const query = searchOf('/rest/v1/signature_requests');
     expect(query.get('state')).toBe('neq.void');
-    expect(query.get('slot')).toBe('in.(trainer,verifier,admitter)');
+    expect(query.get('training_records.training_id')).toBe(`eq.${trainingRow.id}`);
+    expect(query.get('order')).toBe('issued_at.asc');
+    expect(query.get('limit')).toBe('1');
     expect(query.get('signer_account_id')).toBe('not.is.null');
   });
 

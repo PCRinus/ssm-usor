@@ -20,7 +20,7 @@ import {
 import { Zip, ZipPassThrough } from 'fflate';
 
 import { contentDisposition } from '../../lib/content-disposition';
-import { type DataClient, everyRow, fromDatabaseError } from '../../lib/db';
+import { type DataClient, everyRow, everyRowOf, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { createAdminFileStore } from '../../lib/files';
@@ -50,7 +50,6 @@ import { accidentDocumentFileName, ownAccidentDocuments } from './accident-docum
 import type { getPortalEmployeeArchiveRoute } from './archive-routes';
 import { portalEmployeeData, trainingRecords } from './handlers';
 
-const inBatchSize = 100;
 const maxArchiveFileBytes = 25 * 1024 * 1024;
 const maxArchiveBytes = 60 * 1024 * 1024;
 
@@ -270,23 +269,6 @@ function agreementArchiveSource(agreement: AgreementRow | null) {
   return null;
 }
 
-async function inBatches<T>(
-  ids: readonly string[],
-  fetchPage: (
-    batch: string[],
-    from: number,
-    to: number
-  ) => PromiseLike<{ data: T[] | null; error: unknown }>,
-  context: string
-): Promise<T[]> {
-  const rows: T[] = [];
-  for (let start = 0; start < ids.length; start += inBatchSize) {
-    const batch = ids.slice(start, start + inBatchSize);
-    rows.push(...(await everyRow((from, to) => fetchPage(batch, from, to), context)));
-  }
-  return rows;
-}
-
 const bySignedAtThenId = (
   a: { signed_at: string; id: string },
   b: { signed_at: string; id: string }
@@ -306,7 +288,7 @@ async function readTrainingSignatures(
   // it, and must not make the old sheet look signed.
   const liveRecordIdsBySheet = new Map<string, Set<string>>();
   if (sheets.length === 0) return { recordIdsBySheet, liveRecordIdsBySheet, signatures: [] };
-  const sheetRows = await inBatches(
+  const sheetRows = await everyRowOf(
     sheets.map((sheet) => sheet.id),
     (batch, from, to) =>
       db
@@ -331,7 +313,7 @@ async function readTrainingSignatures(
     }
   }
   if (allRecordIds.size === 0) return { recordIdsBySheet, liveRecordIdsBySheet, signatures: [] };
-  const signatures = await inBatches<TrainingSignatureRow>(
+  const signatures = await everyRowOf<TrainingSignatureRow>(
     [...allRecordIds],
     (batch, from, to) =>
       db
@@ -381,7 +363,7 @@ async function readTestSheetSignatures(
   testSheetIds: string[]
 ): Promise<TestSheetSignatureRow[]> {
   if (testSheetIds.length === 0) return [];
-  const signatures = await inBatches<TestSheetSignatureRow>(
+  const signatures = await everyRowOf<TestSheetSignatureRow>(
     testSheetIds,
     (batch, from, to) =>
       db

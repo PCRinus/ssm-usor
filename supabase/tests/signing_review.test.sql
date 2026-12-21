@@ -435,9 +435,9 @@ select isnt(
 );
 
 select results_eq(
-  $$ select slot::text, signer_account_id from public.issue_signature_requests(
+  $$ select slot::text, signer_account_id, cardinality(ids) from public.issue_signature_requests(
        '[{"training_record_id": "7a7a7a7a-0000-4000-8000-000000000001", "slot": "trainer", "signer_account_id": "aaaaaaaa-0000-4000-8000-000000000002", "replaces": null, "reason": null}]'::jsonb) $$,
-  $$ values ('trainer', 'aaaaaaaa-0000-4000-8000-000000000002'::uuid) $$,
+  $$ values ('trainer', 'aaaaaaaa-0000-4000-8000-000000000002'::uuid, 1) $$,
   'a member issues a save''s requests through one call'
 );
 select throws_ok(

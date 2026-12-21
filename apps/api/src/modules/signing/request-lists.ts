@@ -17,7 +17,7 @@ import {
 import type { Context } from 'hono';
 
 import { createAdminClient } from '../../lib/admin-db';
-import { createDataClient, fromDatabaseError } from '../../lib/db';
+import { createDataClient, everyRow, everyRowOf } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError } from '../../lib/errors';
 import { createPortalReadClient, participationOf } from '../../lib/participant';
@@ -153,15 +153,18 @@ export const listClientSignatureRequests: RouteHandler<
   const { state } = c.req.valid('query');
   const db = createDataClient(c);
   await requireClient(db, clientId);
-  const { data, error } = await db
-    .from('signature_requests')
-    .select(listColumns)
-    .eq('client_id', clientId)
-    .eq('state', state)
-    .order('issued_at')
-    .order('id')
-    .limit(2000);
-  if (error) throw fromDatabaseError(error, 'client signature requests');
+  const data = await everyRow(
+    (from, to) =>
+      db
+        .from('signature_requests')
+        .select(listColumns)
+        .eq('client_id', clientId)
+        .eq('state', state)
+        .order('issued_at')
+        .order('id')
+        .range(from, to),
+    'client signature requests'
+  );
   const rows = (data as unknown as ListRow[]).filter(visible);
   const directory = rows.some((row) => row.signer_account_id)
     ? await signersOfClient(db, clientId)
@@ -331,27 +334,33 @@ async function portalItems(
   const recordIds = [...new Set(requests.flatMap((request) => request.training_record_id ?? []))];
   const sheetIds = [...new Set(requests.flatMap((request) => request.test_sheet_id ?? []))];
   const [records, sheets] = await Promise.all([
-    recordIds.length === 0
-      ? { data: [], error: null }
-      : admin
+    everyRowOf(
+      recordIds,
+      (batch, from, to) =>
+        admin
           .from('training_records')
           .select(portalRecordColumns)
           .eq('client_id', clientId)
-          .in('id', recordIds),
-    sheetIds.length === 0
-      ? { data: [], error: null }
-      : admin
+          .in('id', batch)
+          .order('id')
+          .range(from, to),
+      'portal signature records'
+    ),
+    everyRowOf(
+      sheetIds,
+      (batch, from, to) =>
+        admin
           .from('test_sheets')
           .select(portalSheetColumns)
           .eq('client_id', clientId)
-          .in('id', sheetIds),
+          .in('id', batch)
+          .order('id')
+          .range(from, to),
+      'portal signature test sheets'
+    ),
   ]);
-  if (records.error) throw fromDatabaseError(records.error, 'portal signature records');
-  if (sheets.error) throw fromDatabaseError(sheets.error, 'portal signature test sheets');
-  const recordOf = new Map(
-    (records.data as unknown as PortalRecordRow[]).map((row) => [row.id, row])
-  );
-  const sheetOf = new Map((sheets.data as unknown as PortalSheetRow[]).map((row) => [row.id, row]));
+  const recordOf = new Map((records as unknown as PortalRecordRow[]).map((row) => [row.id, row]));
+  const sheetOf = new Map((sheets as unknown as PortalSheetRow[]).map((row) => [row.id, row]));
   return requests.flatMap((request) => {
     const record = request.training_record_id ? recordOf.get(request.training_record_id) : null;
     if (record) return [toPortalRequest(request, record)];
@@ -368,16 +377,20 @@ export const listPortalSignatureRequests: RouteHandler<
 > = async (c) => {
   const { participantId } = c.req.valid('param');
   const { clientId } = participationOf(c, participantId);
-  const { data: requests, error } = await createDataClient(c)
-    .from('signature_requests')
-    .select(portalRequestColumns)
-    .eq('signer_account_id', c.get('user').id)
-    .eq('client_id', clientId)
-    .eq('state', 'pending')
-    .order('issued_at')
-    .order('id')
-    .limit(1000);
-  if (error) throw fromDatabaseError(error, 'portal signature requests');
+  const db = createDataClient(c);
+  const requests = await everyRow(
+    (from, to) =>
+      db
+        .from('signature_requests')
+        .select(portalRequestColumns)
+        .eq('signer_account_id', c.get('user').id)
+        .eq('client_id', clientId)
+        .eq('state', 'pending')
+        .order('issued_at')
+        .order('id')
+        .range(from, to),
+    'portal signature requests'
+  );
   return c.json({ items: await portalItems(c, clientId, requests as PortalRequestRow[]) }, 200);
 };
 
@@ -394,17 +407,21 @@ export const listPortalClientSignatureRequests: RouteHandler<
       "Only the client administrator sees the client's signature requests."
     );
   }
-  const { data, error } = await createPortalReadClient(c)
-    .from('signature_requests')
-    .select(portalRequestColumns)
-    .eq('client_id', participation.clientId)
-    .eq('state', 'pending')
-    .order('issued_at')
-    .order('id')
-    .limit(2000);
-  if (error) throw fromDatabaseError(error, 'portal client signature requests');
+  const db = createPortalReadClient(c);
+  const requests = await everyRow(
+    (from, to) =>
+      db
+        .from('signature_requests')
+        .select(portalRequestColumns)
+        .eq('client_id', participation.clientId)
+        .eq('state', 'pending')
+        .order('issued_at')
+        .order('id')
+        .range(from, to),
+    'portal client signature requests'
+  );
   return c.json(
-    { items: await portalItems(c, participation.clientId, data as PortalRequestRow[]) },
+    { items: await portalItems(c, participation.clientId, requests as PortalRequestRow[]) },
     200
   );
 };

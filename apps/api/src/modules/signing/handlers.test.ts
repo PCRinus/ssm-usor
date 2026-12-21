@@ -373,6 +373,21 @@ const listRow = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe('the members’ request lists', () => {
+  it('GET /clients/{clientId}/signature-requests lists every request past the thousandth', async () => {
+    const rows = Array.from({ length: 1200 }, (_, n) => listRow({ id: requestIdOf(n) }));
+    mockUpstream({
+      '/rest/v1/clients': () => [{ id: clientId }],
+      '/rest/v1/rpc/organization_member_list': () => members,
+      '/rest/v1/client_participants': () => [],
+      '/rest/v1/signature_requests': ({ url }) => pageOf(rows, url),
+    });
+
+    const response = await request(`/clients/${clientId}/signature-requests`);
+
+    const { items } = signatureRequestListResponseSchema.parse(await response.json());
+    expect(items.map((item) => item.id)).toEqual(rows.map((row) => row.id));
+  });
+
   it('GET /clients/{clientId}/signature-requests leaves out a request whose record a policy hides', async () => {
     mockUpstream({
       '/rest/v1/clients': () => [{ id: clientId }],
@@ -484,6 +499,13 @@ const participation = (kind: string, employee: string | null) => ({
   language: null,
 });
 
+const pageOf = <T>(rows: T[], url: URL) => {
+  const from = Number(url.searchParams.get('offset') ?? 0);
+  return rows.slice(from, from + Math.min(1000, Number(url.searchParams.get('limit') ?? 1000)));
+};
+
+const requestIdOf = (n: number) => `f0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
 const portalRecord = {
   id: recordId,
   occupation: 'Sudor',
@@ -584,6 +606,33 @@ describe('the portal’s request lists', () => {
 
     expect(await response.json()).toEqual({ items: [] });
     expect(callsTo('/rest/v1/training_records')).toHaveLength(0);
+  });
+
+  it('gives the client administrator every pending request, its records read a hundred ids at a time', async () => {
+    const rows = Array.from({ length: 1200 }, (_, n) => ({
+      id: requestIdOf(n),
+      slot: 'trainee',
+      issued_at: '2026-10-02T08:00:00+00:00',
+      training_record_id: requestIdOf(n),
+      test_sheet_id: null,
+    }));
+    const batches: number[] = [];
+    portalUpstream('client_administrator', {
+      '/rest/v1/signature_requests': ({ url }) => pageOf(rows, url),
+      '/rest/v1/training_records': ({ url }) => {
+        const ids = url.searchParams.get('id')!.slice('in.('.length, -1).split(',');
+        batches.push(ids.length);
+        return ids.map((id) => ({ ...portalRecord, id }));
+      },
+    });
+
+    const response = await request(
+      `/portal/participants/${participantId}/employees/signature-requests`
+    );
+
+    const { items } = portalSignatureRequestsResponseSchema.parse(await response.json());
+    expect(items.map((item) => item.record!.id)).toEqual(rows.map((row) => row.id));
+    expect(batches).toEqual(Array.from({ length: 12 }, () => 100));
   });
 
   it("gives the client administrator the client's pending requests, as the administrator", async () => {

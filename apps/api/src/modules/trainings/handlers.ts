@@ -16,7 +16,7 @@ import { proposalEmployeeIds, searchTerms } from '@ssm-usor/contracts';
 import type { Context } from 'hono';
 
 import type { Database, Json } from '../../database.types';
-import { createDataClient, type DataClient, fromDatabaseError } from '../../lib/db';
+import { createDataClient, type DataClient, everyRowOf, fromDatabaseError } from '../../lib/db';
 import type { ApiEnv } from '../../lib/env';
 import { ApiError, failureLabel } from '../../lib/errors';
 import { listPage, orderedBy } from '../../lib/list-page';
@@ -107,12 +107,15 @@ async function findClient(db: DataClient, clientId: string) {
 }
 
 async function loadTraining(db: DataClient, clientId: string, trainingId: string) {
-  const { data, error } = await db
-    .from('trainings')
-    .select(`${trainingColumns}, training_records(${recordColumns})`)
-    .eq('id', trainingId)
-    .eq('client_id', clientId)
-    .maybeSingle();
+  const [{ data, error }, signers] = await Promise.all([
+    db
+      .from('trainings')
+      .select(`${trainingColumns}, training_records(${recordColumns})`)
+      .eq('id', trainingId)
+      .eq('client_id', clientId)
+      .maybeSingle(),
+    slotSignersOf(db, trainingId),
+  ]);
   if (error) throw fromDatabaseError(error, 'get training');
   if (!data) throw noSuchTraining();
   const { training_records: records, ...training } = data;
@@ -127,10 +130,7 @@ async function loadTraining(db: DataClient, clientId: string, trainingId: string
       verifier: training.verifier_name ? slotState('verifier') : null,
       admitter: records.some((record) => record.admitted_on) ? slotState('admitter') : null,
     },
-    signers: await slotSignersOf(
-      db,
-      records.map((record) => record.id)
-    ),
+    signers,
     records: records
       .map((record) => ({
         id: record.id,
@@ -151,24 +151,33 @@ async function loadTraining(db: DataClient, clientId: string, trainingId: string
   } satisfies TrainingDetail;
 }
 
-async function slotSignersOf(db: DataClient, recordIds: string[]) {
-  const signers: TrainingDetail['signers'] = { trainer: null, verifier: null, admitter: null };
-  if (recordIds.length === 0) return signers;
-  const { data, error } = await db
-    .from('signature_requests')
-    .select('slot, signer_account_id')
-    .in('training_record_id', recordIds)
-    .in('slot', ['trainer', 'verifier', 'admitter'])
-    .neq('state', 'void')
-    .not('signer_account_id', 'is', null)
-    .order('issued_at');
-  if (error) throw fromDatabaseError(error, 'training signers');
-  for (const { slot, signer_account_id: accountId } of data) {
-    if (slot === 'trainer' || slot === 'verifier' || slot === 'admitter') {
-      signers[slot] ??= accountId;
-    }
-  }
-  return signers;
+// Whoever was asked first for a slot, over all the training's records.
+async function slotSignersOf(
+  db: DataClient,
+  trainingId: string
+): Promise<TrainingDetail['signers']> {
+  const signerOf = async (slot: 'trainer' | 'verifier' | 'admitter') => {
+    const { data, error } = await db
+      .from('signature_requests')
+      .select(
+        'signer_account_id, training_records!signature_requests_record_of_client!inner(training_id)'
+      )
+      .eq('training_records.training_id', trainingId)
+      .eq('slot', slot)
+      .neq('state', 'void')
+      .not('signer_account_id', 'is', null)
+      .order('issued_at')
+      .limit(1)
+      .maybeSingle();
+    if (error) throw fromDatabaseError(error, 'training signers');
+    return data?.signer_account_id ?? null;
+  };
+  const [trainer, verifier, admitter] = await Promise.all([
+    signerOf('trainer'),
+    signerOf('verifier'),
+    signerOf('admitter'),
+  ]);
+  return { trainer, verifier, admitter };
 }
 
 const invalid = (path: string, message: string) =>
@@ -176,13 +185,19 @@ const invalid = (path: string, message: string) =>
 
 /** The attendees' records each print the name of the person's job position as it is now. */
 async function attendeesOf(db: DataClient, clientId: string, body: TrainingRequest) {
-  const { data, error } = await db
-    .from('employees')
-    .select('id, job_positions(name)')
-    .eq('client_id', clientId)
-    .is('archived_at', null)
-    .in('id', body.employeeIds);
-  if (error) throw fromDatabaseError(error, 'find attendees');
+  const data = await everyRowOf(
+    body.employeeIds,
+    (batch, from, to) =>
+      db
+        .from('employees')
+        .select('id, job_positions(name)')
+        .eq('client_id', clientId)
+        .is('archived_at', null)
+        .in('id', batch)
+        .order('id')
+        .range(from, to),
+    'find attendees'
+  );
   if (data.length !== body.employeeIds.length) {
     throw invalid('employeeIds', 'Every attendee must be an employee of this client.');
   }
@@ -617,13 +632,18 @@ export const getTrainingProposal: RouteHandler<typeof getTrainingProposalRoute, 
             .limit(1)
             .maybeSingle()
         : null,
-      attendeeIds.length > 0
-        ? db
+      everyRowOf(
+        attendeeIds,
+        (batch, from, to) =>
+          db
             .from('employees')
             .select('id, last_name, first_name')
             .eq('client_id', clientId)
-            .in('id', attendeeIds)
-        : null,
+            .in('id', batch)
+            .order('id')
+            .range(from, to),
+        'proposal: attendees'
+      ),
     ]);
   for (const [result, context] of [
     [position, 'proposal: job position'],
@@ -632,7 +652,6 @@ export const getTrainingProposal: RouteHandler<typeof getTrainingProposalRoute, 
     [manager, 'proposal: workplace manager'],
     [fireSafety, 'proposal: fire safety'],
     [themes, 'proposal: themes'],
-    [attendees, 'proposal: attendees'],
   ] as const) {
     if (result?.error) throw fromDatabaseError(result.error, context);
   }
@@ -669,7 +688,7 @@ export const getTrainingProposal: RouteHandler<typeof getTrainingProposalRoute, 
           fireSafetyTechnicianJobTitle
         ),
       },
-      trainees: (attendees?.data ?? []).map((employee) => ({
+      trainees: attendees.map((employee) => ({
         employeeId: employee.id,
         fullName: `${employee.first_name} ${employee.last_name}`,
       })),

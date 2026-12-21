@@ -1957,7 +1957,8 @@ after an edit issues only what the edit voided (the database voids the pending r
 record whose printed facts or source change). A pending request addressed to someone else gives
 way with `signer_changed`, and one whose slot is now null or left out with `paper`. All of it is
 one call to `issue_signature_requests`, as the member, so a request is voided only together with
-its replacement; a refusal there (the database's `SIG05`, `SIG03`) is logged and the save still
+its replacement, answered one row per signer and slot so that a training of 500 people stays
+under the data API's 1,000 rows; a refusal there (the database's `SIG05`, `SIG03`) is logged and the save still
 answers `201` or `200`, the next save issuing what is missing. A signed request is never touched by
 a save. Then the rows: for each record whose employee has a stored sheet of the domain, the record
 takes a row if it has none and its row is filled again from the record as it is now while no live
