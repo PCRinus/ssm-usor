@@ -19,6 +19,7 @@ import { safetySheetErrorReasons } from './fire-safety';
 import { importErrorReasons } from './imports';
 import { invitationErrorReasons } from './invitations';
 import { itmReportErrorReasons } from './itm-reports';
+import { organizationExportErrorReasons } from './organization-exports';
 import { memberErrorReasons, onboardingErrorReasons } from './organizations';
 import { bulkInvitationFailureReasons, participantErrorReasons } from './participants';
 import { brandingNotInPlanReason, offersNotInPlanReason } from './plan-features';
@@ -82,6 +83,7 @@ const otherApiErrorReasons = [
   'no_room_for_signature',
   'no_subscription',
   'not_canceling',
+  'not_implemented',
   'not_issued',
   'nothing_behind',
   'nothing_to_archive',
@@ -132,6 +134,7 @@ export const apiErrorReasons = [
   ...valuesOf(dutiesAcknowledgementErrorReasons),
   ...valuesOf(employeeConflictReasons),
   ...valuesOf(itmReportErrorReasons),
+  ...valuesOf(organizationExportErrorReasons),
   ...evaluationProfileErrorReasons,
   ...valuesOf(safetySheetErrorReasons),
   ...valuesOf(importErrorReasons),

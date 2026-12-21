@@ -65,6 +65,7 @@ export * from './list';
 export * from './mail';
 export * from './name-match';
 export * from './organization-employees';
+export * from './organization-exports';
 export * from './organizations';
 export * from './participant-channels';
 export * from './participants';
@@ -165,6 +166,7 @@ export const apiErrorCodeSchema = z.enum([
   'conflict',
   'unprocessable',
   'service_unavailable',
+  'not_implemented',
   'internal_error',
   'client_outdated',
 ]);

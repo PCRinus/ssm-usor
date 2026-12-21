@@ -14,6 +14,7 @@ export const errorStatus = {
   conflict: 409,
   unprocessable: 422,
   service_unavailable: 503,
+  not_implemented: 501,
   internal_error: 500,
   client_outdated: 426,
 } as const satisfies Record<ApiErrorCode, number>;
@@ -26,6 +27,7 @@ export const defaultMessages = {
   conflict: 'The request conflicts with existing data.',
   unprocessable: 'The request is well formed but cannot be carried out.',
   service_unavailable: 'The service is temporarily unavailable.',
+  not_implemented: 'This endpoint is not implemented yet.',
   internal_error: 'An unexpected error occurred.',
   client_outdated: 'This client was built for an older API. Reload the page.',
 } as const satisfies Record<ApiErrorCode, string>;
