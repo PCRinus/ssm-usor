@@ -832,7 +832,7 @@ describe('GET /portal/participants/:participantId/archive', () => {
     expect(trainingLines).toHaveLength(4);
     expect(trainingLines[1]).toContain(';2026-01-05 11:30:00;Dată greșită pe propriul rând;');
     expect(trainingLines[2]).toContain('"Popescu; ""Ion"""');
-    expect(trainingLines[2]).toContain(';+40 722 111 222;');
+    expect(trainingLines[2]).toContain(';0040 722 111 222;');
     expect(trainingLines[2]).toContain('198.51.100.10');
     expect(trainingLines[2]).toContain('EmployeeAgent/1.0');
     expect(filledColumns(trainingCsv, 3)).toEqual({
@@ -853,7 +853,7 @@ describe('GET /portal/participants/:participantId/archive', () => {
       files['Teste/Testul la angajare SSM - 06.01.2026 - dovezi semnături.csv']!
     );
     expect(testCsv.startsWith('\uFEFF')).toBe(true);
-    expect(testCsv).toContain('+40 722 111 222');
+    expect(testCsv).toContain('0040 722 111 222');
     expect(filledColumns(testCsv, 2)).toEqual({
       Semnatar: 'Specialist SSM',
       'Semnat la': '2026-01-06 14:02:00',
