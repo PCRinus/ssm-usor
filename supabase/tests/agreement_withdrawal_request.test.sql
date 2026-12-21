@@ -1,5 +1,5 @@
 begin;
-select plan(30);
+select plan(32);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -24,7 +24,9 @@ insert into public.employees (id, organization_id, client_id, job_position_id, l
   ('e1e1e1e1-0000-4000-8000-000000000003', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'b1b1b1b1-0000-4000-8000-000000000001', 'Marin', 'Dan', 'Sudor', '2020-03-01', 'dan@example.com'),
   ('e1e1e1e1-0000-4000-8000-000000000004', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'b1b1b1b1-0000-4000-8000-000000000001', 'Stan', 'Maria', 'Sudor', '2020-03-01', 'maria@example.com'),
   ('e1e1e1e1-0000-4000-8000-000000000005', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'b1b1b1b1-0000-4000-8000-000000000001', 'Dinu', 'Radu', 'Sudor', '2020-03-01', 'radu@example.com'),
-  ('e1e1e1e1-0000-4000-8000-000000000006', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'b1b1b1b1-0000-4000-8000-000000000001', 'Vasile', 'Elena', 'Sudor', '2020-03-01', 'elena@example.com');
+  ('e1e1e1e1-0000-4000-8000-000000000006', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'b1b1b1b1-0000-4000-8000-000000000001', 'Vasile', 'Elena', 'Sudor', '2020-03-01', 'elena@example.com'),
+  ('e1e1e1e1-0000-4000-8000-000000000007', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'b1b1b1b1-0000-4000-8000-000000000001', 'Pop', 'Vlad', 'Sudor', '2020-03-01', 'vlad@example.com'),
+  ('e1e1e1e1-0000-4000-8000-000000000008', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'b1b1b1b1-0000-4000-8000-000000000001', 'Rusu', 'Ileana', 'Sudor', '2020-03-01', 'ileana@example.com');
 
 insert into public.client_files (id, organization_id, client_id, name, original_file_name, mime_type, size_bytes, sha256, uploaded_by) values
   ('f1f1f1f1-0000-4000-8000-000000000001', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 'Act adițional semnat', 'act.pdf', 'application/pdf', 10, repeat('a', 64), 'aaaaaaaa-0000-4000-8000-000000000001'),
@@ -46,6 +48,17 @@ returns void language sql as $$
 $$;
 
 select pg_temp.act_as('aaaaaaaa-0000-4000-8000-000000000001');
+
+select lives_ok(
+  $$ insert into public.employee_signing_agreements (employee_id, organization_id, client_id, text_version, state, signed_at)
+     values ('e1e1e1e1-0000-4000-8000-000000000007', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 2, 'signed_on_paper', '2026-10-02 12:00+03') $$,
+  'a member records a paper agreement never handed out from the app'
+);
+select lives_ok(
+  $$ insert into public.employee_signing_agreements (employee_id, organization_id, client_id, text_version, state)
+     values ('e1e1e1e1-0000-4000-8000-000000000008', '11111111-0000-4000-8000-000000000001', 'c1c1c1c1-0000-4000-8000-000000000001', 2, 'in_contract') $$,
+  'a member records an agreement held by the contract of a new hire'
+);
 
 select throws_ok(
   $$ update public.employee_signing_agreements set withdrawal_requested_on = '2026-11-10'
