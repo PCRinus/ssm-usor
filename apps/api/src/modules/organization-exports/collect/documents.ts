@@ -67,8 +67,9 @@ export async function collectClientDocuments(
           const filePath = paths.file(folderPath, `${baseName}.docx`);
           files.push({
             path: filePath,
-            size: null,
-            maxBytes: documentsBucketMaxBytes,
+            // An estimate for the read-ahead, not a limit: appended annexes can take the document
+            // past what its stored file may be.
+            size: documentsBucketMaxBytes,
             modifiedAt,
             read: async (reportOmission) =>
               withAnnexes(
@@ -107,8 +108,7 @@ export async function collectClientDocuments(
         const filePath = paths.file(folderPath, `${baseName}.docx`);
         files.push({
           path: filePath,
-          size: null,
-          maxBytes: documentsBucketMaxBytes,
+          size: documentsBucketMaxBytes,
           modifiedAt: dateOf(draft.edited_at ?? draft.created_at, exportRow.requestedAt),
           read: async (reportOmission) =>
             withAnnexes(
