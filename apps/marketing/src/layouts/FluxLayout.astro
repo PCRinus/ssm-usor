@@ -6,7 +6,6 @@ import { Font } from 'astro:assets';
 import { page } from '../components/site/copy';
 import SiteFooter from '../components/site/SiteFooter.astro';
 import SiteHeader from '../components/site/SiteHeader.astro';
-import { checkMetaDescription } from '../lib/metaDescription';
 
 interface Props {
   title: string;
@@ -28,7 +27,6 @@ const {
   type = 'website',
   image: preview = { path: '/brand/og.png', alt: page.imageAlt },
 } = Astro.props;
-if (!noindex) checkMetaDescription(description, Astro.url.pathname);
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const image = new URL(preview.path, Astro.site);
 ---
