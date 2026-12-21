@@ -102,7 +102,6 @@ function KnowledgeTestFlow({
     try {
       await saveController.waitForIdle();
       if (!mountedRef.current) return;
-      const abandonedError = saveController.consumeAbandonedError();
       const { attempt } = await startPortalTestAttempt(
         participantId,
         domain,
@@ -110,6 +109,7 @@ function KnowledgeTestFlow({
         apiRequest
       );
       if (!mountedRef.current) return;
+      const abandonedError = saveController.consumeAbandonedError(attempt.id);
       setScreen({
         kind: 'sitting',
         attempt,

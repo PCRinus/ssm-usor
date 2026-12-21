@@ -24,7 +24,8 @@ export interface AttemptSaveSession {
 export class AttemptSaveController {
   private processingPromise: Promise<void> | null = null;
   private activeSessionId = 0;
-  private abandonedError: { questionIndex: number; cause: unknown } | null = null;
+  private abandonedError: { attemptId: string; questionIndex: number; cause: unknown } | null =
+    null;
 
   async waitForIdle(): Promise<void> {
     while (this.processingPromise) {
@@ -32,10 +33,11 @@ export class AttemptSaveController {
     }
   }
 
-  consumeAbandonedError(): { questionIndex: number; cause: unknown } | null {
+  consumeAbandonedError(attemptId: string): { questionIndex: number; cause: unknown } | null {
     const error = this.abandonedError;
     this.abandonedError = null;
-    return error;
+    if (!error || error.attemptId !== attemptId) return null;
+    return { questionIndex: error.questionIndex, cause: error.cause };
   }
 
   openSession(params: {
@@ -122,20 +124,26 @@ export class AttemptSaveController {
                 }
               },
               (cause) => {
-                failed = true;
                 params.savedAnswers[item.questionIndex] = undefined;
-                const remaining = pendingQueue.splice(0);
-                for (const unsaved of remaining) {
-                  const saved = params.savedAnswers[unsaved.questionIndex];
-                  queuedAnswers[unsaved.questionIndex] = saved ? [...saved] : undefined;
-                }
                 if (isActive()) {
+                  failed = true;
+                  const remaining = pendingQueue.splice(0);
+                  for (const unsaved of remaining) {
+                    const saved = params.savedAnswers[unsaved.questionIndex];
+                    queuedAnswers[unsaved.questionIndex] = saved ? [...saved] : undefined;
+                  }
                   syncEarliestPending();
                   saveError = { questionIndex: item.questionIndex, cause };
                   params.onSaveError(item.questionIndex, cause);
                 } else {
+                  pendingQueue.shift();
+                  queuedAnswers[item.questionIndex] = undefined;
                   abandonedDidWork = true;
-                  this.abandonedError = { questionIndex: item.questionIndex, cause };
+                  this.abandonedError ??= {
+                    attemptId: params.attemptId,
+                    questionIndex: item.questionIndex,
+                    cause,
+                  };
                 }
               }
             );

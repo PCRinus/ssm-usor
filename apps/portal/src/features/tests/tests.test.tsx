@@ -941,6 +941,56 @@ describe('the sitting', () => {
     await waitFor(() => expect(invalidateSpy).toHaveBeenCalled());
   });
 
+  it('keeps an abandoned save failure until resume succeeds and shows it on that question', async () => {
+    const fullAttempt = attempt(firstAttempt.id, 10);
+    let rejectQ9!: () => void;
+    vi.mocked(startPortalTestAttempt)
+      .mockResolvedValueOnce({ attempt: fullAttempt })
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({ attempt: fullAttempt });
+    vi.mocked(answerPortalTestAttempt).mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectQ9 = () => reject(new TypeError('Failed to fetch'));
+        })
+    );
+
+    const user = userEvent.setup();
+    const runtime = mountPortal(signedIn(), '/instruiri/test/ssm/hiring');
+    await user.click(await screen.findByTestId('test-start'));
+    await screen.findByTestId('test-sitting');
+
+    await user.click(screen.getByTestId('test-back'));
+    expect(screen.getByTestId('test-counter').textContent).toBe('9 din 10');
+
+    await user.click(option('Varianta A'));
+    await user.click(option('Varianta B'));
+    await user.click(screen.getByTestId('test-next'));
+
+    await act(() => runtime.router.navigate({ to: '/instruiri' }));
+    await screen.findByTestId('training-page');
+
+    await act(async () => {
+      rejectQ9();
+    });
+
+    await act(() =>
+      runtime.router.navigate({
+        to: '/instruiri/test/$domain/$test',
+        params: { domain: 'ssm', test: 'hiring' },
+      })
+    );
+    await user.click(await screen.findByTestId('test-start'));
+    expect(await screen.findByText(/Nu am putut porni testul/)).toBeTruthy();
+
+    await user.click(screen.getByTestId('test-start'));
+    await screen.findByTestId('test-sitting');
+    expect(screen.getByTestId('test-counter').textContent).toBe('9 din 10');
+    expect((await screen.findByTestId('test-sitting-error')).textContent).toContain(
+      'Nu am putut salva răspunsul'
+    );
+  });
+
   it('drains an in-flight save before resuming after leaving via Înapoi', async () => {
     const serverAnswers: number[][] = Array.from({ length: 10 }, () => []);
     let resolveFirstSave!: () => void;
