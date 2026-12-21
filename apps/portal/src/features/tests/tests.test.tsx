@@ -22,6 +22,7 @@ import {
 import { ApiHttpError } from '@/api/http';
 import { portalReplay } from '@/app/observability/posthog';
 import { openOutdatedDialog, resetReloadStore } from '@/features/reload/reload-store';
+import { resetAttemptSaveControllers } from '@/features/tests/attempt';
 import {
   disposeRuntimes,
   fakeAuthClient,
@@ -110,6 +111,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  resetAttemptSaveControllers();
   act(() => resetReloadStore());
   disposeRuntimes();
 });
@@ -770,19 +772,19 @@ describe('the sitting', () => {
     expect(finishPortalTestAttempt).toHaveBeenCalledTimes(1);
   });
 
-  it('does not dispatch queued answers or finish after unmounting mid-save', async () => {
+  it('drains queued answers without finishing when unmounting mid-save', async () => {
     vi.mocked(startPortalTestAttempt).mockResolvedValue({
       attempt: attempt(firstAttempt.id, 8),
     });
-    let resolveQ9!: () => void;
-    vi.mocked(answerPortalTestAttempt).mockImplementationOnce(
+    const pending: Array<() => void> = [];
+    vi.mocked(answerPortalTestAttempt).mockImplementation(
       (_participant, attemptId, questionIndex, { chosen }) =>
         new Promise((resolve) => {
-          resolveQ9 = () => {
+          pending.push(() => {
             const answered = attempt(attemptId, 8);
             answered.questions[Number(questionIndex)]!.chosen = chosen;
             resolve({ attempt: answered });
-          };
+          });
         })
     );
     const user = userEvent.setup();
@@ -800,12 +802,143 @@ describe('the sitting', () => {
     await screen.findByTestId('training-page');
 
     await act(async () => {
-      resolveQ9();
-      await Promise.resolve();
+      pending.shift()!();
+    });
+    await waitFor(() => expect(answerPortalTestAttempt).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      pending.shift()!();
     });
 
-    expect(answerPortalTestAttempt).toHaveBeenCalledTimes(1);
     expect(finishPortalTestAttempt).not.toHaveBeenCalled();
+  });
+
+  it('re-confirms a reverted answer after a failed save response before finishing', async () => {
+    vi.mocked(startPortalTestAttempt).mockResolvedValue({
+      attempt: attempt(firstAttempt.id, 10),
+    });
+    vi.mocked(answerPortalTestAttempt).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const user = await openSitting();
+    await user.click(screen.getByTestId('test-back'));
+    expect(screen.getByTestId('test-counter').textContent).toBe('9 din 10');
+
+    await user.click(option('Varianta A'));
+    await user.click(option('Varianta B'));
+    await user.click(screen.getByTestId('test-next'));
+    expect(await screen.findByTestId('test-sitting-error')).toBeTruthy();
+    expect(screen.getByTestId('test-counter').textContent).toBe('9 din 10');
+
+    await user.click(option('Varianta B'));
+    await user.click(option('Varianta A'));
+    await user.click(screen.getByTestId('test-next'));
+
+    await waitFor(() =>
+      expect(answerPortalTestAttempt).toHaveBeenNthCalledWith(
+        2,
+        participantId,
+        firstAttempt.id,
+        '8',
+        { chosen: [0] },
+        expect.anything()
+      )
+    );
+  });
+
+  it('drains all queued answers across route navigation and return before resuming', async () => {
+    const serverAnswers: number[][] = Array.from({ length: 10 }, () => [0]);
+    const pending: Array<() => void> = [];
+    vi.mocked(startPortalTestAttempt).mockImplementation(async () => {
+      const current = attempt(firstAttempt.id, 10);
+      current.questions.forEach((question, at) => {
+        question.chosen = [...serverAnswers[at]!];
+      });
+      return { attempt: current };
+    });
+    vi.mocked(answerPortalTestAttempt).mockImplementation(
+      (_participant, attemptId, questionIndex, { chosen }) =>
+        new Promise((resolve) => {
+          pending.push(() => {
+            serverAnswers[Number(questionIndex)] = [...chosen];
+            const current = attempt(attemptId, 10);
+            current.questions[Number(questionIndex)]!.chosen = [...chosen];
+            resolve({ attempt: current });
+          });
+        })
+    );
+
+    const user = userEvent.setup();
+    const runtime = mountPortal(signedIn(), '/instruiri/test/ssm/hiring');
+    await user.click(await screen.findByTestId('test-start'));
+    await screen.findByTestId('test-sitting');
+
+    for (let step = 0; step < 9; step += 1) {
+      await user.click(screen.getByTestId('test-back'));
+    }
+    expect(screen.getByTestId('test-counter').textContent).toBe('1 din 10');
+
+    await user.click(option('Varianta A'));
+    await user.click(option('Varianta B'));
+    await user.click(screen.getByTestId('test-next'));
+
+    await user.click(option('Varianta A'));
+    await user.click(option('Varianta B'));
+    await user.click(screen.getByTestId('test-next'));
+
+    await act(() => runtime.router.navigate({ to: '/instruiri' }));
+    await screen.findByTestId('training-page');
+    await act(() =>
+      runtime.router.navigate({
+        to: '/instruiri/test/$domain/$test',
+        params: { domain: 'ssm', test: 'hiring' },
+      })
+    );
+    await user.click(await screen.findByTestId('test-start'));
+    expect(startPortalTestAttempt).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      pending.shift()!();
+    });
+    await waitFor(() => expect(pending).toHaveLength(1));
+    expect(startPortalTestAttempt).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      pending.shift()!();
+    });
+
+    await screen.findByTestId('test-sitting');
+    expect(startPortalTestAttempt).toHaveBeenCalledTimes(2);
+    expect(serverAnswers[0]).toEqual([1]);
+    expect(serverAnswers[1]).toEqual([1]);
+  });
+
+  it('still invalidates test and signing queries if unmounted while finish is in flight', async () => {
+    vi.mocked(startPortalTestAttempt).mockResolvedValue({
+      attempt: attempt(firstAttempt.id, 10),
+    });
+    let resolveFinish!: (value: TestAttemptOutcome) => void;
+    vi.mocked(finishPortalTestAttempt).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFinish = resolve;
+        })
+    );
+    const invalidateSpy = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    const user = userEvent.setup();
+    const runtime = mountPortal(signedIn(), '/instruiri/test/ssm/hiring');
+    await user.click(await screen.findByTestId('test-start'));
+    await screen.findByTestId('test-sitting');
+
+    await user.click(screen.getByTestId('test-submit'));
+    await waitFor(() => expect(finishPortalTestAttempt).toHaveBeenCalledTimes(1));
+    invalidateSpy.mockClear();
+
+    await act(() => runtime.router.navigate({ to: '/instruiri' }));
+    await screen.findByTestId('training-page');
+
+    await act(async () => {
+      resolveFinish(outcome({ passed: true }));
+    });
+
+    await waitFor(() => expect(invalidateSpy).toHaveBeenCalled());
   });
 
   it('drains an in-flight save before resuming after leaving via Înapoi', async () => {

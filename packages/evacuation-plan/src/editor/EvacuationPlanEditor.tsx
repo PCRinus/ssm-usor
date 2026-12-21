@@ -240,7 +240,10 @@ export function EvacuationPlanEditor({
   useEffect(() => {
     mountedRef.current = true;
     const burst = textBurstRef.current;
+    const onPageHide = () => commitDrag(false);
+    window.addEventListener('pagehide', onPageHide);
     return () => {
+      window.removeEventListener('pagehide', onPageHide);
       mountedRef.current = false;
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       if (burst.timer) clearTimeout(burst.timer);

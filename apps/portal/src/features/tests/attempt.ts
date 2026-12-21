@@ -22,19 +22,26 @@ export interface AttemptSaveSession {
 }
 
 export class AttemptSaveController {
-  private inFlight: Promise<void> | null = null;
+  private processingPromise: Promise<void> | null = null;
   private activeSessionId = 0;
+  private abandonedError: { questionIndex: number; cause: unknown } | null = null;
 
-  async waitForInFlight(): Promise<void> {
-    while (this.inFlight) {
-      await this.inFlight.catch(() => {});
+  async waitForIdle(): Promise<void> {
+    while (this.processingPromise) {
+      await this.processingPromise.catch(() => {});
     }
+  }
+
+  consumeAbandonedError(): { questionIndex: number; cause: unknown } | null {
+    const error = this.abandonedError;
+    this.abandonedError = null;
+    return error;
   }
 
   openSession(params: {
     participantId: string;
     attemptId: string;
-    savedAnswers: number[][];
+    savedAnswers: (number[] | undefined)[];
     getApiRequest: () => ApiRequestOptions;
     onPendingChange: (earliestQuestionIndex: number | null) => void;
     onBeforeRequest: (questionIndex: number) => void;
@@ -42,11 +49,14 @@ export class AttemptSaveController {
     onAbandonedSettle?: () => void;
   }): AttemptSaveSession {
     const sessionId = ++this.activeSessionId;
-    const queuedAnswers = params.savedAnswers.map((chosen) => [...chosen]);
+    const queuedAnswers: (number[] | undefined)[] = params.savedAnswers.map((chosen) =>
+      chosen ? [...chosen] : undefined
+    );
     const pendingQueue: { questionIndex: number; chosen: number[] }[] = [];
     let processing: Promise<void> | null = null;
     let saveError: { questionIndex: number; cause: unknown } | null = null;
     let abandoned = false;
+    let abandonedDidWork = false;
 
     const isActive = () => !abandoned && this.activeSessionId === sessionId;
 
@@ -59,7 +69,8 @@ export class AttemptSaveController {
 
     const enqueue = (questionIndex: number, nextChosen: number[]) => {
       if (!isActive()) return;
-      if (sameChoice(nextChosen, queuedAnswers[questionIndex] ?? [])) return;
+      const queued = queuedAnswers[questionIndex];
+      if (queued !== undefined && sameChoice(nextChosen, queued)) return;
       queuedAnswers[questionIndex] = [...nextChosen];
       // Index 0 may already be in flight, so coalesce only into unstarted entries after it.
       const existing = pendingQueue.findIndex(
@@ -75,19 +86,25 @@ export class AttemptSaveController {
 
     const process = (): Promise<void> => {
       if (processing) return processing;
+      const previous = this.processingPromise;
       const run = (async () => {
         try {
-          while (this.inFlight) {
-            await this.inFlight.catch(() => {});
+          if (previous) {
+            await previous.catch(() => {});
           }
           while (pendingQueue.length > 0) {
-            if (!isActive()) {
+            if (this.activeSessionId !== sessionId) {
               pendingQueue.length = 0;
               return;
             }
             const item = pendingQueue[0]!;
-            params.onBeforeRequest(item.questionIndex);
-            const tracked = answerPortalTestAttempt(
+            if (isActive()) {
+              params.onBeforeRequest(item.questionIndex);
+            } else {
+              abandonedDidWork = true;
+            }
+            let failed = false;
+            await answerPortalTestAttempt(
               params.participantId,
               params.attemptId,
               String(item.questionIndex),
@@ -97,46 +114,48 @@ export class AttemptSaveController {
               ({ attempt }) => {
                 params.savedAnswers[item.questionIndex] =
                   attempt.questions[item.questionIndex]?.chosen ?? item.chosen;
-                if (!isActive()) {
-                  pendingQueue.length = 0;
-                  params.onAbandonedSettle?.();
-                  return;
-                }
                 pendingQueue.shift();
-                syncEarliestPending();
+                if (isActive()) {
+                  syncEarliestPending();
+                } else {
+                  abandonedDidWork = true;
+                }
               },
               (cause) => {
+                failed = true;
+                params.savedAnswers[item.questionIndex] = undefined;
                 const remaining = pendingQueue.splice(0);
                 for (const unsaved of remaining) {
-                  queuedAnswers[unsaved.questionIndex] = [
-                    ...(params.savedAnswers[unsaved.questionIndex] ?? []),
-                  ];
+                  const saved = params.savedAnswers[unsaved.questionIndex];
+                  queuedAnswers[unsaved.questionIndex] = saved ? [...saved] : undefined;
                 }
-                if (!isActive()) {
-                  params.onAbandonedSettle?.();
-                  return;
+                if (isActive()) {
+                  syncEarliestPending();
+                  saveError = { questionIndex: item.questionIndex, cause };
+                  params.onSaveError(item.questionIndex, cause);
+                } else {
+                  abandonedDidWork = true;
+                  this.abandonedError = { questionIndex: item.questionIndex, cause };
                 }
-                syncEarliestPending();
-                saveError = { questionIndex: item.questionIndex, cause };
-                params.onSaveError(item.questionIndex, cause);
               }
             );
-            this.inFlight = tracked;
-            try {
-              await tracked;
-            } finally {
-              if (this.inFlight === tracked) {
-                this.inFlight = null;
-              }
-            }
-            if (saveError || !isActive()) break;
+            if (failed) break;
+          }
+          if (abandonedDidWork) {
+            params.onAbandonedSettle?.();
           }
         } finally {
           processing = null;
         }
       })();
-      processing = run;
-      return run;
+      const trackedRun = run.finally(() => {
+        if (this.processingPromise === trackedRun) {
+          this.processingPromise = null;
+        }
+      });
+      processing = trackedRun;
+      this.processingPromise = trackedRun;
+      return trackedRun;
     };
 
     const drain = async () => {
@@ -147,10 +166,8 @@ export class AttemptSaveController {
 
     const abandon = () => {
       abandoned = true;
-      if (pendingQueue.length > 1) {
-        pendingQueue.splice(1);
-      } else if (!processing) {
-        pendingQueue.length = 0;
+      if (pendingQueue.length > 0 && !processing) {
+        void process();
       }
     };
 
@@ -168,4 +185,19 @@ export class AttemptSaveController {
       abandon,
     };
   }
+}
+
+const attemptSaveControllers = new Map<string, AttemptSaveController>();
+
+export function attemptSaveControllerFor(key: string): AttemptSaveController {
+  let controller = attemptSaveControllers.get(key);
+  if (!controller) {
+    controller = new AttemptSaveController();
+    attemptSaveControllers.set(key, controller);
+  }
+  return controller;
+}
+
+export function resetAttemptSaveControllers() {
+  attemptSaveControllers.clear();
 }

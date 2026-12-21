@@ -284,7 +284,14 @@ describe('evacuation plan directory', () => {
       await waitFor(() =>
         expect(requestsTo(`/evacuation-plans/${plan.id}`, 'GET')).toHaveLength(1)
       );
-      await waitFor(() => expect(thumbs[0]!.querySelector('svg[viewBox]')).not.toBeNull());
+      await waitFor(() =>
+        expect(
+          thumbs[0]!.querySelector('svg[aria-label^="Previzualizare plan de evacuare"]')
+        ).not.toBeNull()
+      );
+      expect(
+        thumbs[1]!.querySelector('svg[aria-label^="Previzualizare plan de evacuare"]')
+      ).toBeNull();
       expect(first.disconnect).toHaveBeenCalled();
       expect(requestsTo(`/evacuation-plans/${other.id}`, 'GET')).toHaveLength(0);
 
@@ -303,7 +310,11 @@ describe('evacuation plan directory', () => {
         );
       });
 
-      await waitFor(() => expect(revisitedThumbs[0]!.querySelector('svg[viewBox]')).not.toBeNull());
+      await waitFor(() =>
+        expect(
+          revisitedThumbs[0]!.querySelector('svg[aria-label^="Previzualizare plan de evacuare"]')
+        ).not.toBeNull()
+      );
       expect(requestsTo(`/evacuation-plans/${plan.id}`, 'GET')).toHaveLength(2);
       expect(requestsTo(`/evacuation-plans/${other.id}`, 'GET')).toHaveLength(0);
     } finally {

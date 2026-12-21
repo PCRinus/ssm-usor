@@ -137,13 +137,29 @@ export function produceScene(
       if (finalized.has(target)) return finalized.get(target);
       finalized.set(target, target);
       if (Array.isArray(target)) {
+        const baseArr = state.fromBase && Array.isArray(state.base) ? state.base : null;
         for (let i = 0; i < target.length; i += 1) {
-          target[i] = finalize(target[i]);
+          const item = target[i];
+          if (
+            baseArr &&
+            i < baseArr.length &&
+            Object.is(baseArr[i], item) &&
+            isObject(item) &&
+            !drafts.has(item)
+          ) {
+            continue;
+          }
+          target[i] = finalize(item);
         }
       } else {
         const rec = target as Record<string, unknown>;
+        const baseRec = state.fromBase ? (state.base as Record<string, unknown>) : null;
         for (const key of Object.keys(rec)) {
-          rec[key] = finalize(rec[key]);
+          const item = rec[key];
+          if (baseRec && Object.is(baseRec[key], item) && isObject(item) && !drafts.has(item)) {
+            continue;
+          }
+          rec[key] = finalize(item);
         }
       }
       return target;

@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
 import { captureEvent } from '@/app/observability/posthog';
 
-// `question` counts from 1: the question on screen, whose tick is not saved yet, unless `sending`:
-// then every answer is saved and only the sending of the test is left.
+// `question` counts from 1: the earliest question with an unsaved tick (or the one on screen),
+// unless `sending`: then every answer is saved and only the sending of the test is left.
 export type ReloadContext =
   | { kind: 'test'; question: number; sending?: boolean }
   | { kind: 'signing'; signedBefore: boolean }

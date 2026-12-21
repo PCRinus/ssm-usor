@@ -154,4 +154,34 @@ describe('produceScene structural sharing', () => {
     });
     expect(next).toBe(base);
   });
+
+  it('skips traversing untouched base branches when finalizing a single-symbol move', () => {
+    const base = createStarterPlan('birou_parter');
+    let untouchedReads = 0;
+    const watchedRooms = Array.from({ length: 100 }, (_, i) => {
+      const room = {
+        id: `r_${i}`,
+        x: i * 10,
+        y: 0,
+        w: 80,
+        h: 60,
+        label: `R${i}`,
+        kind: 'office' as const,
+      };
+      return new Proxy(room, {
+        ownKeys(target) {
+          untouchedReads += 1;
+          return Reflect.ownKeys(target);
+        },
+      });
+    });
+    const sceneWithManyRooms = { ...base, rooms: watchedRooms };
+
+    const next = produceScene(sceneWithManyRooms, (draft) => {
+      draft.symbols[0]!.x += 10;
+    });
+
+    expect(next.rooms).toBe(watchedRooms);
+    expect(untouchedReads).toBe(0);
+  });
 });

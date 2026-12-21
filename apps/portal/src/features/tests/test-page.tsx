@@ -27,14 +27,14 @@ import { invalidateSigningQueries } from '@/features/signing/signing-items';
 import { testTitleMessage } from '@/lib/labels';
 import { useApiRequest } from '@/lib/request';
 
-import { type Attempt, AttemptSaveController, resumeIndexOf } from './attempt';
+import { type Attempt, attemptSaveControllerFor, resumeIndexOf } from './attempt';
 import { StudyCard } from './study-card';
 import { TestResult } from './test-result';
 import { TestSitting } from './test-sitting';
 
 type Screen =
   | { kind: 'card' }
-  | { kind: 'sitting'; attempt: Attempt; index: number }
+  | { kind: 'sitting'; attempt: Attempt; index: number; initialError: unknown | null }
   | { kind: 'result'; outcome: TestAttemptOutcome };
 
 function testOf(domain: string, test: string) {
@@ -81,7 +81,7 @@ function KnowledgeTestFlow({
   const [screen, setScreen] = useState<Screen>({ kind: 'card' });
   const [starting, setStarting] = useState(false);
   const [startFailure, setStartFailure] = useState<string | null>(null);
-  const [saveController] = useState(() => new AttemptSaveController());
+  const saveController = attemptSaveControllerFor(`${participantId}:${domain}:${knowledgeTest}`);
   const mountedRef = useRef(true);
   const title = i18n._(testTitleMessage(domain, knowledgeTest));
 
@@ -100,8 +100,9 @@ function KnowledgeTestFlow({
     setStarting(true);
     setStartFailure(null);
     try {
-      await saveController.waitForInFlight();
+      await saveController.waitForIdle();
       if (!mountedRef.current) return;
+      const abandonedError = saveController.consumeAbandonedError();
       const { attempt } = await startPortalTestAttempt(
         participantId,
         domain,
@@ -109,7 +110,12 @@ function KnowledgeTestFlow({
         apiRequest
       );
       if (!mountedRef.current) return;
-      setScreen({ kind: 'sitting', attempt, index: resumeIndexOf(attempt) });
+      setScreen({
+        kind: 'sitting',
+        attempt,
+        index: abandonedError?.questionIndex ?? resumeIndexOf(attempt),
+        initialError: abandonedError?.cause ?? null,
+      });
       invalidateTests();
     } catch (cause) {
       if (!mountedRef.current) return;
@@ -128,10 +134,9 @@ function KnowledgeTestFlow({
   }
 
   function finished(outcome: TestAttemptOutcome) {
-    if (!mountedRef.current) return;
-    setScreen({ kind: 'result', outcome });
     invalidateTests();
     if (outcome.passed) void invalidateSigningQueries(queryClient);
+    if (mountedRef.current) setScreen({ kind: 'result', outcome });
   }
 
   if (screen.kind === 'sitting') {
@@ -142,10 +147,9 @@ function KnowledgeTestFlow({
         title={title}
         attempt={screen.attempt}
         initialIndex={screen.index}
+        initialError={screen.initialError}
         saveController={saveController}
-        onAbandonedSettle={() => {
-          if (mountedRef.current) invalidateTests();
-        }}
+        onAbandonedSettle={() => invalidateTests()}
         onLeave={() => {
           setScreen({ kind: 'card' });
           invalidateTests();

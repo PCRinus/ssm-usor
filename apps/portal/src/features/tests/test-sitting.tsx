@@ -36,6 +36,7 @@ export function TestSitting({
   title,
   attempt: startedAttempt,
   initialIndex,
+  initialError = null,
   saveController,
   onAbandonedSettle,
   onLeave,
@@ -45,6 +46,7 @@ export function TestSitting({
   title: string;
   attempt: Attempt;
   initialIndex: number;
+  initialError?: unknown | null;
   saveController: AttemptSaveController;
   onAbandonedSettle?: () => void;
   onLeave: () => void;
@@ -59,11 +61,13 @@ export function TestSitting({
   const [submitting, setSubmitting] = useState(false);
   const [sending, setSending] = useState(false);
   const [submitGuarded, setSubmitGuarded] = useState(false);
-  const [failure, setFailure] = useState<MessageDescriptor | null>(null);
+  const [failure, setFailure] = useState<MessageDescriptor | null>(() =>
+    initialError && !isClientOutdatedError(initialError) ? failureOf(initialError, false) : null
+  );
   const [earliestPending, setEarliestPending] = useState<number | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const questionId = useId();
-  const savedAnswersRef = useRef<number[][]>(
+  const savedAnswersRef = useRef<(number[] | undefined)[]>(
     startedAttempt.questions.map((question) => [...question.chosen])
   );
   const sessionRef = useRef<AttemptSaveSession | null>(null);
@@ -175,10 +179,10 @@ export function TestSitting({
       await session.drain();
       if (!session.isActive() || session.lastError()) return;
 
-      const unsavedIndex = answers.findIndex(
-        (selected, at) =>
-          selected.length === 0 || !sameChoice(selected, savedAnswersRef.current[at] ?? [])
-      );
+      const unsavedIndex = answers.findIndex((selected, at) => {
+        const saved = savedAnswersRef.current[at];
+        return selected.length === 0 || saved === undefined || !sameChoice(selected, saved);
+      });
       if (unsavedIndex !== -1) {
         setIndex(unsavedIndex);
         return;
@@ -187,7 +191,6 @@ export function TestSitting({
       setSending(true);
       setReloadContext({ kind: 'test', question: position, sending: true });
       const outcome = await finishPortalTestAttempt(participantId, startedAttempt.id, apiRequest);
-      if (!session.isActive()) return;
       onFinished(outcome);
     } catch (cause) {
       if (session.isActive() && !isClientOutdatedError(cause)) {
