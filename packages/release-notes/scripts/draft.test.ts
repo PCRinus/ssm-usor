@@ -266,30 +266,23 @@ describe('validateDraft', () => {
   });
 });
 
-const gateway = {
-  url: 'https://gateway.example/v1/account/ssm-usor',
-  token: 'test-token',
-  anthropicApiKey: 'test-key',
-};
+const apiKey = 'test-key';
 
 describe('draftUpdate', () => {
-  it.each([undefined, { ...gateway, anthropicApiKey: ' ' }])(
-    'skips the model without gateway or Anthropic credentials',
-    async (credentials) => {
-      const call = vi.fn();
+  it.each([undefined, ' '])('skips the model without an Anthropic key', async (credentials) => {
+    const call = vi.fn();
 
-      await expect(draftUpdate(source, { gateway: credentials, call })).resolves.toEqual({
-        kind: 'fallback',
-        reason: 'drafting requires AI_GATEWAY_URL, AI_GATEWAY_TOKEN and ANTHROPIC_API_KEY',
-      });
-      expect(call).not.toHaveBeenCalled();
-    }
-  );
+    await expect(draftUpdate(source, { apiKey: credentials, call })).resolves.toEqual({
+      kind: 'fallback',
+      reason: 'ANTHROPIC_API_KEY is not set',
+    });
+    expect(call).not.toHaveBeenCalled();
+  });
 
   it('sends the pull requests and the numbered items, and returns the accepted draft', async () => {
     const call = vi.fn().mockResolvedValue(goodDraft());
 
-    const outcome = await draftUpdate(source, { gateway, call });
+    const outcome = await draftUpdate(source, { apiKey, call });
 
     expect(outcome).toMatchObject({ kind: 'drafted', model: draftModel });
     const prompt = call.mock.calls[0]![0];
@@ -300,14 +293,14 @@ describe('draftUpdate', () => {
 
   it('falls back when the call fails or the answer is rejected', async () => {
     const failing = vi.fn().mockRejectedValue(new Error('overloaded'));
-    await expect(draftUpdate(source, { gateway, call: failing })).resolves.toEqual({
+    await expect(draftUpdate(source, { apiKey, call: failing })).resolves.toEqual({
       kind: 'fallback',
       reason: 'the call failed: overloaded',
     });
 
     const grown = { ...goodDraft(), fixes: [...goodDraft().fixes, { sources: ['R2'], text: 'x' }] };
     const rejecting = vi.fn().mockResolvedValue(grown);
-    await expect(draftUpdate(source, { gateway, call: rejecting })).resolves.toEqual({
+    await expect(draftUpdate(source, { apiKey, call: rejecting })).resolves.toEqual({
       kind: 'fallback',
       reason: 'the draft was rejected: it cites R2, which no pull request wrote',
     });
@@ -327,7 +320,7 @@ describe('assembleRelease with a draft', () => {
     const draft = await draftUpdate(
       { pullRequests: requests, contributions: collected.contributions },
       {
-        gateway,
+        apiKey,
         call: async () => ({
           ...goodDraft(),
           features: [],
@@ -353,7 +346,7 @@ describe('assembleRelease with a draft', () => {
     const collected = collectBlocks(pullRequests);
     if (collected.kind !== 'collected') throw new Error(collected.kind);
     const draft = await draftUpdate(source, {
-      gateway,
+      apiKey,
       call: vi.fn().mockResolvedValue(goodDraft()),
     });
 

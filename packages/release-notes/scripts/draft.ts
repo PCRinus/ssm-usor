@@ -62,14 +62,8 @@ export interface DraftSource {
   contributions: Contribution[];
 }
 
-export interface Gateway {
-  url: string;
-  token: string;
-  anthropicApiKey: string;
-}
-
 export interface DraftOptions {
-  gateway: Gateway | undefined;
+  apiKey: string | undefined;
   call?: DraftCall;
 }
 
@@ -78,12 +72,12 @@ export async function draftUpdate(
   options: DraftOptions
 ): Promise<DraftOutcome> {
   if (source.pullRequests.length === 0) return fallback('nothing was merged');
-  if (!options.gateway?.anthropicApiKey.trim())
-    return fallback('drafting requires AI_GATEWAY_URL, AI_GATEWAY_TOKEN and ANTHROPIC_API_KEY');
+  const apiKey = options.apiKey?.trim();
+  if (!apiKey) return fallback('ANTHROPIC_API_KEY is not set');
 
   let answer: unknown;
   try {
-    const call = options.call ?? (await import('./claude.js')).claudeCall(options.gateway);
+    const call = options.call ?? (await import('./claude.js')).claudeCall(apiKey);
     answer = await call(draftPrompt(source));
   } catch (error) {
     return fallback(`the call failed: ${error instanceof Error ? error.message : String(error)}`);

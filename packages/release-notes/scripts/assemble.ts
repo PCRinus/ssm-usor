@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
 import { fail, required, warn } from './cli.js';
-import { draftUpdate, type Gateway } from './draft.js';
+import { draftUpdate } from './draft.js';
 import { assembleRelease, collectBlocks, describeFailures, type PullRequest } from './release.js';
 
 const { values } = parseArgs({
@@ -24,10 +24,9 @@ if (collected.kind === 'invalid') {
     'Fix the ## Actualizări block in the description of each pull request named above, then run Deploy production again.',
   ]);
 }
-const gateway = readGateway();
 const draft = await draftUpdate(
   { pullRequests, contributions: collected.contributions },
-  { gateway }
+  { apiKey: process.env.ANTHROPIC_API_KEY }
 );
 if (draft.kind === 'fallback' && pullRequests.length > 0) {
   warn(`No model draft, using the original pull request items: ${draft.reason}.`);
@@ -35,13 +34,6 @@ if (draft.kind === 'fallback' && pullRequests.length > 0) {
 const result = assembleRelease(pullRequests, collected, trailer, draft);
 writeFileSync(out, `${result.body}\n`);
 console.log(result.summary);
-
-function readGateway(): Gateway | undefined {
-  const url = process.env.AI_GATEWAY_URL?.trim();
-  const token = process.env.AI_GATEWAY_TOKEN?.trim();
-  const anthropicApiKey = process.env.ANTHROPIC_API_KEY?.trim();
-  return url && token && anthropicApiKey ? { url, token, anthropicApiKey } : undefined;
-}
 
 function readPullRequests(path: string): PullRequest[] {
   const data: unknown = JSON.parse(readFileSync(path, 'utf8'));

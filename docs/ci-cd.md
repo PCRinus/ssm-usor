@@ -222,7 +222,7 @@ a queue that does not exist; the deployment token needs **Queues → Edit** for 
 ([deployment guide](deployment.md#create-the-cloudflare-api-token)). The step can be repeated:
 an existing queue is left as it is. The API job also uploads the repository's `AI_GATEWAY_URL`
 variable and `AI_GATEWAY_TOKEN` secret to the Worker, as secrets, when they are set, for imports
-from documents ([deployment guide](deployment.md#the-same-gateway-for-imports-from-documents)),
+from documents ([deployment guide](deployment.md#imports-from-documents)),
 and the environment's `DISCORD_ALERTS_WEBHOOK` secret when it is set, for the imports' and the
 sign-in limits' alerts ([deployment guide](deployment.md#discord-alerts-for-imports-and-sign-in-limits)), and `DISCORD_BILLING_WEBHOOK`
 for the alerts on invoicing problems ([deployment guide](deployment.md#discord-alerts-for-invoicing));
@@ -321,9 +321,9 @@ them into one update. Claude Sonnet 5.5 at high effort drafts the headline and l
 items that describe the same change and proposes lines marked "(propus)" for pull requests
 that look user-facing but carry no block.
 
-The job uses `AI_GATEWAY_URL` and `AI_GATEWAY_TOKEN` to reach Cloudflare AI Gateway and sends
-`ANTHROPIC_API_KEY` for Anthropic billing ([deployment guide](deployment.md#ai-gateway-for-the-update-draft)).
-If any setting is missing, the call fails or the answer fails validation, the job keeps the original
+The job calls Anthropic Messages directly with the repository secret `ANTHROPIC_API_KEY`
+([deployment guide](deployment.md#anthropic-for-the-update-draft)). If the key is missing,
+the call fails or the answer fails validation, the job keeps the original
 items, derives a headline of at most 160 characters from the first item and leaves the lead empty.
 The summary explains why. An invalid pull request block stops the run and identifies the pull
 request and line to fix. Edit the description and run again.

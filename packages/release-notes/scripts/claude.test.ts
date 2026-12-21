@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { claudeCall } from './claude';
 
 describe('claudeCall', () => {
-  it('requests Sonnet through AI Gateway with the Anthropic key', async () => {
+  it('requests Sonnet directly from Anthropic using only the API key', async () => {
     const calls: { url: string; headers: Headers; body: unknown }[] = [];
     const fetcher: typeof fetch = async (input, init) => {
       calls.push({
@@ -25,18 +25,14 @@ describe('claudeCall', () => {
       );
     };
 
-    const call = claudeCall(
-      { url: 'https://gateway.example/v1/acc/gw', token: 'gw-tok', anthropicApiKey: 'sk-ant-test' },
-      fetcher
-    );
+    const call = claudeCall('sk-ant-test', fetcher);
     await expect(call({ system: 'S', user: 'U' })).resolves.toEqual({ headline: 'Test' });
     expect(calls[0]!.body).toMatchObject({
       model: 'claude-sonnet-5-5',
       output_config: { effort: 'high' },
     });
-    expect(calls[0]!.url).toBe('https://gateway.example/v1/acc/gw/anthropic/v1/messages');
-    expect(calls[0]!.headers.get('x-api-key')).toBe('sk-ant-test');
-    expect(calls[0]!.headers.get('authorization')).toBeNull();
-    expect(calls[0]!.headers.get('cf-aig-authorization')).toBe('Bearer gw-tok');
+    expect(calls[0]!.url).toBe('https://api.anthropic.com/v1/messages');
+    expect(calls[0]!.headers.get('authorization')).toBe('Bearer sk-ant-test');
+    expect(calls[0]!.headers.get('cf-aig-authorization')).toBeNull();
   });
 });
