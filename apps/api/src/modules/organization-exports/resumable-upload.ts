@@ -5,6 +5,9 @@ import { ApiError } from '../../lib/errors';
 
 const tusVersion = '1.0.0';
 const tusTimeoutMs = 60_000;
+// Workers reject `redirect: 'error'` before sending. A redirect still fails, as a non-ok status,
+// so the secret key never follows one.
+const redirect = 'manual';
 
 export const organizationExportsBucket = 'organization-exports';
 
@@ -83,7 +86,7 @@ export async function createResumableUpload({
 
   const response = await timedFetch(tusTimeoutMs)(endpoint.href, {
     method: 'POST',
-    redirect: 'error',
+    redirect,
     headers: {
       Authorization: `Bearer ${secretKey}`,
       apikey: secretKey,
@@ -126,7 +129,7 @@ export async function getResumableUploadOffset(
 
   const response = await timedFetch(tusTimeoutMs)(target.href, {
     method: 'HEAD',
-    redirect: 'error',
+    redirect,
     headers: {
       Authorization: `Bearer ${secretKey}`,
       apikey: secretKey,
@@ -160,7 +163,7 @@ export async function patchResumableUploadChunk(
 
   const response = await timedFetch(tusTimeoutMs)(target.href, {
     method: 'PATCH',
-    redirect: 'error',
+    redirect,
     headers: {
       Authorization: `Bearer ${secretKey}`,
       apikey: secretKey,
