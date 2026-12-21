@@ -48,29 +48,110 @@ export function TestSitting({
 }) {
   const { t, i18n } = useLingui();
   const apiRequest = useApiRequest();
-  const [saved, setSaved] = useState(startedAttempt);
   const [answers, setAnswers] = useState(() =>
     startedAttempt.questions.map((question) => question.chosen)
   );
   const [index, setIndex] = useState(initialIndex);
-  const [busy, setBusy] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<MessageDescriptor | null>(null);
+  const [earliestPending, setEarliestPending] = useState<number | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const questionId = useId();
+  const savedAnswersRef = useRef<number[][]>(
+    startedAttempt.questions.map((question) => question.chosen)
+  );
+  const queuedAnswersRef = useRef<number[][]>(
+    startedAttempt.questions.map((question) => question.chosen)
+  );
+  const pendingQueueRef = useRef<{ questionIndex: number; chosen: number[] }[]>([]);
+  const processingRef = useRef<Promise<void> | null>(null);
+  const saveErrorRef = useRef<{ questionIndex: number; cause: unknown } | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     headingRef.current?.focus();
   }, [index]);
 
-  const total = saved.questions.length;
-  const question = saved.questions[index]!;
+  const total = startedAttempt.questions.length;
+  const question = startedAttempt.questions[index]!;
   const chosen = answers[index] ?? [];
   const last = index === total - 1;
   const position = index + 1;
-  const setReloadContext = useReloadContext({ kind: 'test', question: position });
+  const reloadQuestion = earliestPending !== null ? earliestPending + 1 : position;
+  const setReloadContext = useReloadContext({ kind: 'test', question: reloadQuestion });
+
+  const syncEarliestPending = () => {
+    if (!mountedRef.current) return;
+    const queue = pendingQueueRef.current;
+    setEarliestPending(
+      queue.length > 0 ? Math.min(...queue.map((item) => item.questionIndex)) : null
+    );
+  };
+
+  const enqueueSave = (questionIndex: number, nextChosen: number[]) => {
+    if (sameChoice(nextChosen, queuedAnswersRef.current[questionIndex] ?? [])) return;
+    queuedAnswersRef.current[questionIndex] = nextChosen;
+    const queued = pendingQueueRef.current;
+    // Index 0 may already be in flight, so coalesce only into unstarted entries after it.
+    const existing = queued.findIndex(
+      (item, pos) => pos > 0 && item.questionIndex === questionIndex
+    );
+    if (existing !== -1) {
+      queued[existing] = { questionIndex, chosen: nextChosen };
+    } else {
+      queued.push({ questionIndex, chosen: nextChosen });
+    }
+    syncEarliestPending();
+  };
+
+  const processQueue = (): Promise<void> => {
+    if (processingRef.current) return processingRef.current;
+    const run = (async () => {
+      while (pendingQueueRef.current.length > 0) {
+        const item = pendingQueueRef.current[0]!;
+        setReloadContext({ kind: 'test', question: item.questionIndex + 1 });
+        try {
+          const { attempt } = await answerPortalTestAttempt(
+            participantId,
+            startedAttempt.id,
+            String(item.questionIndex),
+            { chosen: item.chosen },
+            apiRequest
+          );
+          savedAnswersRef.current[item.questionIndex] =
+            attempt.questions[item.questionIndex]?.chosen ?? item.chosen;
+          pendingQueueRef.current.shift();
+          syncEarliestPending();
+        } catch (cause) {
+          const remaining = pendingQueueRef.current.splice(0);
+          for (const unsaved of remaining) {
+            queuedAnswersRef.current[unsaved.questionIndex] =
+              savedAnswersRef.current[unsaved.questionIndex] ?? [];
+          }
+          syncEarliestPending();
+          saveErrorRef.current = { questionIndex: item.questionIndex, cause };
+          if (mountedRef.current && !isClientOutdatedError(cause)) {
+            setFailure(failureOf(cause, false));
+            setIndex(item.questionIndex);
+          }
+          break;
+        }
+      }
+      processingRef.current = null;
+    })();
+    processingRef.current = run;
+    return run;
+  };
 
   const toggle = (option: number) => {
-    if (busy) return;
+    if (submitting) return;
     const next = chosen.includes(option)
       ? chosen.filter((each) => each !== option)
       : [...chosen, option].sort((a, b) => a - b);
@@ -79,33 +160,36 @@ export function TestSitting({
   };
 
   async function next() {
-    if (busy || chosen.length === 0) return;
-    setBusy(true);
+    if (submitting || chosen.length === 0) return;
     setFailure(null);
-    setReloadContext({ kind: 'test', question: position });
-    let finishing = false;
+    saveErrorRef.current = null;
+
+    if (!last) {
+      enqueueSave(index, chosen);
+      if (pendingQueueRef.current.length > 0) void processQueue();
+      setIndex(index + 1);
+      return;
+    }
+
+    setSubmitting(true);
+    for (let at = 0; at < total; at += 1) {
+      const selected = answers[at] ?? [];
+      if (selected.length > 0) enqueueSave(at, selected);
+    }
+
     try {
-      if (!sameChoice(chosen, question.chosen)) {
-        const { attempt } = await answerPortalTestAttempt(
-          participantId,
-          saved.id,
-          String(index),
-          { chosen },
-          apiRequest
-        );
-        setSaved(attempt);
+      while (pendingQueueRef.current.length > 0 || processingRef.current) {
+        await processQueue();
       }
-      if (last) {
-        finishing = true;
-        setReloadContext({ kind: 'test', question: position, sending: true });
-        onFinished(await finishPortalTestAttempt(participantId, saved.id, apiRequest));
-      } else {
-        setIndex(index + 1);
-      }
+      if (saveErrorRef.current) return;
+      setReloadContext({ kind: 'test', question: position, sending: true });
+      onFinished(await finishPortalTestAttempt(participantId, startedAttempt.id, apiRequest));
     } catch (cause) {
-      if (!isClientOutdatedError(cause)) setFailure(failureOf(cause, finishing));
+      if (mountedRef.current && !isClientOutdatedError(cause)) {
+        setFailure(failureOf(cause, true));
+      }
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setSubmitting(false);
     }
   }
 
@@ -125,7 +209,7 @@ export function TestSitting({
             {t`${position} din ${total}`}
           </p>
           <ol className="flex gap-1" aria-hidden="true">
-            {saved.questions.map((each, at) => (
+            {startedAttempt.questions.map((each, at) => (
               <li
                 key={each.questionId}
                 className={cn(
@@ -173,7 +257,7 @@ export function TestSitting({
                     data-no-replay
                     className="ph-no-capture peer absolute -inset-px z-10 size-[calc(100%+2px)] cursor-pointer opacity-0 disabled:cursor-default"
                     checked={checked}
-                    disabled={busy}
+                    disabled={submitting}
                     onChange={() => toggle(at)}
                   />
                   <span
@@ -207,7 +291,7 @@ export function TestSitting({
           variant="outline"
           data-testid="test-back"
           className="h-12 px-5 text-base"
-          disabled={busy}
+          disabled={submitting}
           onClick={() => (index === 0 ? onLeave() : setIndex(index - 1))}
         >
           <Trans>Înapoi</Trans>
@@ -216,10 +300,10 @@ export function TestSitting({
           data-replay-copy
           data-testid={last ? 'test-submit' : 'test-next'}
           className="h-12 text-base sm:px-8"
-          disabled={busy || chosen.length === 0}
+          disabled={submitting || chosen.length === 0}
           onClick={() => void next()}
         >
-          {busy && <LoaderCircle aria-hidden="true" className="animate-spin" />}
+          {submitting && <LoaderCircle aria-hidden="true" className="animate-spin" />}
           {last ? t`Trimite testul` : t`Continuă`}
         </Button>
       </div>
