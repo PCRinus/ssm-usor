@@ -12,9 +12,11 @@ const preferenceKey = 'ssmusor-analytics';
 // Everything PostHog stores is named after this, not after the project's token: the app and the
 // portal use the same project, and a visitor of the site must not become one of their accounts.
 const storageName = 'ssmusor-site';
+const consentName = `${storageName}-consent`;
 
 let client: PostHog | undefined;
 let stopped = false;
+let accepted = false;
 const pending: Array<[string, Properties]> = [];
 
 export function track(event: string, properties: Properties = {}) {
@@ -56,20 +58,34 @@ function forgetVisitor() {
   }
 }
 
-function applyAnswer(accepted: boolean) {
-  if (accepted) {
-    if (!client?.has_opted_in_capturing()) client?.opt_in_capturing();
-    client?.set_config(withAnswer(true));
+function applyAnswer(answer: boolean) {
+  if (!client || answer === accepted) return;
+  accepted = answer;
+  if (answer) {
+    client.opt_in_capturing();
+    client.set_config(withAnswer(true));
   } else {
-    client?.set_config(withAnswer(false));
-    if (client?.has_opted_in_capturing()) client.opt_out_capturing();
+    client.set_config(withAnswer(false));
+    client.opt_out_capturing();
     forgetVisitor();
   }
 }
 
+// A no given in one tab erases what the others share with it, and they would store it again.
+function followOtherTabs() {
+  const check = () => {
+    if (accepted && localStorage.getItem(consentName) !== '1') applyAnswer(false);
+  };
+  window.addEventListener('storage', check);
+  // A page kept for the back button gets no storage events.
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) check();
+  });
+}
+
 // No answer counts as a no: PostHog then keeps no identity and stores nothing.
-function withAnswer(accepted: boolean) {
-  return { opt_out_capturing_by_default: !accepted, capture_heatmaps: accepted };
+function withAnswer(answer: boolean) {
+  return { opt_out_capturing_by_default: !answer, capture_heatmaps: answer };
 }
 
 async function load() {
@@ -79,7 +95,7 @@ async function load() {
       // Content blockers refuse scripts PostHog fetches from /static/ on the proxy host.
       import('posthog-js/dist/web-vitals-with-attribution'),
     ]);
-    const accepted = (await readCookieAnswer().catch(() => undefined)) === true;
+    accepted = (await readCookieAnswer().catch(() => undefined)) === true;
     if (!accepted) forgetVisitor();
     posthog.init(token!, {
       // PostHog's managed proxy on our domain, as in the app: Firefox's tracking protection
@@ -96,7 +112,7 @@ async function load() {
       },
       persistence: 'localStorage',
       persistence_name: storageName,
-      consent_persistence_name: `${storageName}-consent`,
+      consent_persistence_name: consentName,
       cross_subdomain_cookie: false,
       // Without it PostHog's servers add the city, looked up from the IP address, to the events of
       // everyone who has accepted.
@@ -115,6 +131,7 @@ async function load() {
       disable_external_dependency_loading: true,
     });
     client = posthog;
+    followOtherTabs();
     for (const [event, properties] of pending.splice(0)) track(event, properties);
   } catch {
     stopped = true;

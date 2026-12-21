@@ -8,7 +8,7 @@ type Sent = { event: string; properties: Record<string, unknown> };
 const NO_IDENTITY = '$posthog_cookieless';
 
 // PostHog gathers a heatmap for five seconds, then holds it with the other events for three.
-const ALL_SENT = 9000;
+const ALL_SENT = 10_000;
 
 function decode(body: Buffer): Sent[] {
   const text = (body[0] === 0x1f ? gunzipSync(body) : body).toString();
@@ -187,11 +187,33 @@ test('the answer can be changed from the footer, and a no erases what was kept',
   await expect(no(page)).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('a no in one tab holds in the others too', async ({ page, context }) => {
+  const sent = await listen(context);
+  await page.goto('/');
+  await yes(page).click();
+  await expect.poll(() => stored(page)).toContain('ph_ssmusor-site');
+  const other = await context.newPage();
+  await other.goto('/preturi/');
+  await expect.poll(() => pageviews(sent)).toHaveLength(2);
+
+  await reopen(page).click();
+  await no(page).click();
+  await expect.poll(() => stored(page)).toEqual([ANSWER]);
+  await page.waitForTimeout(ALL_SENT);
+  sent.length = 0;
+  await visit(other, sent);
+  expectAnonymous(sent);
+  expect(await stored(other)).toEqual([ANSWER]);
+  await reopen(other).click();
+  await expect(no(other)).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('on a phone the card waits for the first scroll', async ({ page, context }) => {
   const sent = await listen(context);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await expect.poll(() => pageviews(sent)).toHaveLength(1);
+  await page.waitForTimeout(1000);
   await expect(card(page)).toBeHidden();
   await page.mouse.wheel(0, 300);
   await expect(card(page)).toBeVisible();

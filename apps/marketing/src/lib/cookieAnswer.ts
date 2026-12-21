@@ -1,4 +1,6 @@
 const category = 'analytics';
+// Raise it when the cookies serve a new purpose, such as ads: everyone is asked again.
+const revision = 1;
 
 let library: ReturnType<typeof start> | undefined;
 
@@ -8,8 +10,7 @@ async function start() {
   const { default: consent } =
     await import('vanilla-cookieconsent/dist/core/cookieconsent-core.esm.js');
   await consent.run({
-    // Raise it when the cookies serve a new purpose, such as ads: everyone is asked again.
-    revision: 1,
+    revision,
     manageScriptTags: false,
     // An empty domain keeps the cookie off app.ssmusor.ro and portal.ssmusor.ro.
     cookie: { name: 'ssmusor-cookies', domain: '', expiresAfterDays: 182 },
@@ -30,7 +31,9 @@ function load() {
 /** `undefined` until the visitor has answered, and again once the answer has expired. */
 export async function readCookieAnswer(): Promise<boolean | undefined> {
   const consent = await load();
-  return consent.validConsent() ? consent.acceptedCategory(category) : undefined;
+  // The cookie itself, because the library does not notice an answer given in another tab.
+  const answer = consent.getCookie();
+  return answer.revision === revision ? answer.categories.includes(category) : undefined;
 }
 
 export async function saveCookieAnswer(accepted: boolean) {
