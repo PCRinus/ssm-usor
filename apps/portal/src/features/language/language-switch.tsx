@@ -8,11 +8,11 @@ import {
   type PortalMeResponseParticipationsItem,
   useSetPortalLanguage,
 } from '@/api/generated/api';
-import { activateLocale, type Locale } from '@/app/i18n';
+import { type Locale, useRequestedLocale } from '@/app/i18n';
 import type { Participation } from '@/features/participation/participation-context';
 import { useApiRequest } from '@/lib/request';
 
-import { chooseDeviceLocale, deviceLocale, rememberDeviceLocale } from './locale';
+import { chooseDeviceLocale, deviceLocale, rememberDeviceLocale, switchLocale } from './locale';
 
 // Each language is named in itself, so a reader finds theirs whichever one is showing.
 const options: { locale: Locale; short: string; name: string }[] = [
@@ -28,6 +28,7 @@ export function LanguageSwitch({
   className?: string;
 }) {
   const { t, i18n } = useLingui();
+  const selected = useRequestedLocale() ?? i18n.locale;
   return (
     <div
       role="group"
@@ -36,7 +37,7 @@ export function LanguageSwitch({
       className={cn('inline-flex shrink-0 rounded-full border bg-card p-0.5', className)}
     >
       {options.map(({ locale, short, name }) => {
-        const active = i18n.locale === locale;
+        const active = selected === locale;
         return (
           <button
             key={locale}
@@ -77,7 +78,7 @@ export function ParticipantLanguageSwitch({
   function choose(language: Locale) {
     const key = getGetPortalMeQueryKey();
     const show = (shown: PortalMeResponseParticipationsItem['language']) => {
-      void activateLocale(shown ?? deviceLocale());
+      switchLocale(shown ?? deviceLocale());
       // A write marks a failed read as successful, and capture would restart on choices that may
       // have been withdrawn since.
       if (queryClient.getQueryState(key)?.status === 'error') return;

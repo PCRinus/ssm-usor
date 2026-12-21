@@ -164,13 +164,15 @@ string missing from the compiled catalog would show its id.
 The locale is chosen in this order (`src/features/language/locale.ts`):
 
 1. Signed in, the language saved on the chosen participation (`client_participants.language`,
-   `language` in `/portal/me`), applied by `ParticipantGate` before the first paint.
+   `language` in `/portal/me`), applied by `ParticipantGate` (synchronously before paint once the
+   catalog is loaded, or as soon as the English catalog finishes loading).
 2. Otherwise the choice remembered on the device, in `localStorage` under
    `ssm-usor.portal.language`.
 3. Otherwise the browser: Romanian when any of `navigator.languages` starts with `ro`, English
    otherwise.
 
-`activateLocale` sets the catalog, `<html lang>` and the tab title, without a reload. The switch
+`activateLocale` loads the English catalog on demand (Romanian is bundled statically) and sets the
+catalog, `<html lang>` and the tab title, without a reload. The switch
 (`src/features/language/language-switch.tsx`, "RO | EN") sits in the header beside the account
 menu from 640 px, as a row of _Contul meu_ for the phone, and under the card of every page in the
 public frame (sign-in, the client picker, the privacy notice), above the version line. Where a
