@@ -1,0 +1,62 @@
+{
+  "/": {
+    "updated": "2026-12-20",
+    "content": "ed0e96845375506b"
+  },
+  "/calculator-risc-incdpm/": {
+    "updated": "2026-12-21",
+    "content": "935a8642df2250e6"
+  },
+  "/calculator-stingatoare/": {
+    "updated": "2026-12-20",
+    "content": "af8796367a8ce009"
+  },
+  "/functionalitati/accidente-de-munca/": {
+    "updated": "2026-12-16",
+    "content": "39feafb405b8e4c1"
+  },
+  "/functionalitati/documente-ssm-su/": {
+    "updated": "2026-12-16",
+    "content": "caa78871d1ab4178"
+  },
+  "/functionalitati/evaluare-riscuri/": {
+    "updated": "2026-12-16",
+    "content": "f74fcda1bbfae179"
+  },
+  "/functionalitati/import-ai/": {
+    "updated": "2026-12-16",
+    "content": "0c3d588348f645ce"
+  },
+  "/functionalitati/legislatie/": {
+    "updated": "2026-12-16",
+    "content": "358042369f6a2922"
+  },
+  "/functionalitati/portal-instruiri/": {
+    "updated": "2026-12-16",
+    "content": "3c2c356c8733c2c7"
+  },
+  "/functionalitati/radar/": {
+    "updated": "2026-12-21",
+    "content": "394e0418d0667f5e"
+  },
+  "/functionalitati/raport-semestrial-itm/": {
+    "updated": "2026-12-20",
+    "content": "23a74943e195a05a"
+  },
+  "/indicatoare-de-securitate/": {
+    "updated": "2026-12-21",
+    "content": "794ca3ea40d3930a"
+  },
+  "/plan-de-evacuare/": {
+    "updated": "2026-12-21",
+    "content": "60d80a397173d478"
+  },
+  "/preturi/": {
+    "updated": "2026-12-21",
+    "content": "aad8cd090c79d9c7"
+  },
+  "/preturi/calculator/": {
+    "updated": "2026-11-14",
+    "content": "21433b9427caff8f"
+  }
+}

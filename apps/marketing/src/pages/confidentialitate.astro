@@ -1,6 +1,6 @@
 ---
 import { links } from '../components/site/copy';
-import { legalEntity } from '../components/site/legal';
+import { legalEntity, legalUpdated } from '../components/site/legal';
 import LegalPage from '../components/site/LegalPage.astro';
 
 /** Highlights entity details until they are filled in. */
@@ -10,7 +10,7 @@ const M = legalEntity.filled ? 'span' : 'mark';
 <LegalPage
   title="Politica de confidențialitate"
   description="Cum prelucrează SSM Ușor datele personale ale vizitatorilor, ale furnizorilor și ale lucrătorilor clienților lor."
-  updated="18 decembrie 2026"
+  updated={legalUpdated['/confidentialitate/']}
 >
   {!legalEntity.filled && (
     <p class="note">

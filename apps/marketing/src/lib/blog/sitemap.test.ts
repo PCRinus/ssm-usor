@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { postLastmods, withPostLastmod } from './sitemap';
+import { blogLastmods } from './sitemap';
 
 let directory: string | undefined;
 afterEach(() => {
@@ -12,38 +12,43 @@ afterEach(() => {
   directory = undefined;
 });
 
+function blog(posts: Record<string, string>): string {
+  directory = mkdtempSync(join(tmpdir(), 'blog-'));
+  for (const [slug, frontMatter] of Object.entries(posts)) {
+    writeFileSync(join(directory, `${slug}.md`), `---\n${frontMatter}\n---\n\nText\n`);
+  }
+  return directory;
+}
+
 describe('sitemap dates', () => {
   it('dates each post by its update, else its publication', () => {
-    directory = mkdtempSync(join(tmpdir(), 'blog-'));
-    writeFileSync(
-      join(directory, 'nou.md'),
-      '---\ntitle: "A"\npublished: 2026-12-03\n---\n\nText\n'
+    const dates = blogLastmods(
+      blog({
+        nou: 'topic: ssm\npublished: 2026-12-03',
+        revizuit: 'topic: ssm\npublished: 2026-12-03\nupdated: "2027-01-15"',
+      })
     );
-    writeFileSync(
-      join(directory, 'revizuit.md'),
-      '---\ntitle: "B"\npublished: 2026-12-03\nupdated: "2027-01-15"\n---\n\nText\n'
-    );
+    expect(dates.get('/blog/nou/')).toBe('2026-12-03');
+    expect(dates.get('/blog/revizuit/')).toBe('2027-01-15');
+  });
 
-    expect(postLastmods(directory)).toEqual(
-      new Map([
-        ['/blog/nou/', '2026-12-03'],
-        ['/blog/revizuit/', '2027-01-15'],
-      ])
+  it.each([
+    ['first', 'a', 'b'],
+    ['last', 'b', 'a'],
+  ])('dates each list by its newest post when that file is read %s', (_, newest, older) => {
+    const dates = blogLastmods(
+      blog({
+        [newest]: 'topic: ssm\npublished: 2026-12-03',
+        [older]: 'topic: ssm\npublished: 2026-11-01\nupdated: 2027-01-15',
+        c: 'topic: su-psi\npublished: 2026-10-01',
+      })
     );
+    expect(dates.get('/blog/')).toBe('2026-12-03');
+    expect(dates.get('/blog/ssm/')).toBe('2026-12-03');
+    expect(dates.get('/blog/su-psi/')).toBe('2026-10-01');
   });
 
   it('finds nothing while the blog has no folder', () => {
-    expect(postLastmods(join(tmpdir(), 'no-such-blog-folder'))).toEqual(new Map());
-  });
-
-  it('leaves every other page as the sitemap made it', () => {
-    const dates = new Map([['/blog/nou/', '2026-12-03']]);
-    expect(withPostLastmod({ url: 'https://ssmusor.ro/blog/nou/' }, dates)).toEqual({
-      url: 'https://ssmusor.ro/blog/nou/',
-      lastmod: '2026-12-03',
-    });
-    expect(withPostLastmod({ url: 'https://ssmusor.ro/preturi/' }, dates)).toEqual({
-      url: 'https://ssmusor.ro/preturi/',
-    });
+    expect(blogLastmods(join(tmpdir(), 'no-such-blog-folder'))).toEqual(new Map());
   });
 });

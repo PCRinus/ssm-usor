@@ -1,9 +1,11 @@
 ---
 import FluxLayout from '../../layouts/FluxLayout.astro';
+import { formatDate } from '../../lib/blog/dates';
 
 interface Props {
   title: string;
   description: string;
+  /** YYYY-MM-DD */
   updated: string;
 }
 
@@ -14,7 +16,9 @@ const { title, description, updated } = Astro.props;
   <article class="legal wrap">
     <header>
       <h1>{title}</h1>
-      <p class="updated">Ultima actualizare: {updated}</p>
+      <p class="updated">
+        Ultima actualizare: <time datetime={updated}>{formatDate(new Date(updated))}</time>
+      </p>
     </header>
     <div class="prose">
       <slot />

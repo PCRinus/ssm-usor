@@ -14,3 +14,10 @@ export const legalEntity = {
   city: 'Timișoara',
   emailProvider: 'Resend (Plus Five Five, Inc.)',
 };
+
+/** The day each text last changed: shown on the page and sent to search engines in the sitemap. */
+export const legalUpdated = {
+  '/termeni/': '2026-12-18',
+  '/confidentialitate/': '2026-12-18',
+  '/prelucrare-date/': '2026-12-10',
+};
